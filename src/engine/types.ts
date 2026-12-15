@@ -1,0 +1,62 @@
+/**
+ * What the rest of the game sees of the 3D view. Only src/engine and src/scenes import Babylon.
+ *
+ * Loading rule (guardrail 3): createGameView resolves only when every dog in the roster
+ * has loaded. If any dog fails, it rejects and the shell shows a calm "getting things
+ * ready" retry. The game never continues with one dog because another failed to load,
+ * and never shows a broken, T-posed or partly loaded dog.
+ */
+import type { ActionId, DogId, DogPack, MoodId, OutfitChoice } from '../dogs/types';
+import type { PetRegion, Vec2, World } from '../sim/types';
+
+export type Quality = 'low' | 'balanced' | 'high';
+
+export type PickResult =
+  | { readonly kind: 'dog'; readonly dog: DogId; readonly region: PetRegion; readonly at: Vec2 }
+  | { readonly kind: 'floor'; readonly at: Vec2 }
+  | { readonly kind: 'prop'; readonly prop: 'food-bowl' | 'water-bowl' | 'toy-basket'; readonly at: Vec2 }
+  | { readonly kind: 'none' };
+
+export interface ViewStats {
+  readonly fps: number;
+  readonly frameMs: number;
+  readonly drawCalls: number;
+  readonly activeMeshes: number;
+  readonly triangles: number;
+  readonly textureMemoryMB: number;
+  readonly renderer: string;
+  readonly hardwareScaling: number;
+}
+
+export interface GameViewOptions {
+  readonly quality: Quality;
+  readonly reducedMotion: boolean;
+  /** 0..1 while models download and prepare. */
+  readonly onProgress?: (fraction: number) => void;
+}
+
+export interface GameView {
+  /** Draws the world interpolated between the last two sim states (alpha 0..1). */
+  render(prev: World, curr: World, alpha: number): void;
+  /** Maps a pointer position (CSS px, relative to the viewport) to what is under it. */
+  pick(clientX: number, clientY: number): PickResult;
+  setQuality(quality: Quality): void;
+  setReducedMotion(reduced: boolean): void;
+  setOutfit(dog: DogId, choice: OutfitChoice, now: Date): void;
+  /** Called on resize, fold and rotation. */
+  resize(): void;
+  stats(): ViewStats;
+  /** Developer tools only (Dog lab). Never used by gameplay. */
+  readonly debug: {
+    play(dog: DogId, action: ActionId): void;
+    mood(dog: DogId, mood: MoodId): void;
+    release(dog: DogId): void;
+  };
+  dispose(): void;
+}
+
+export type CreateGameView = (
+  canvas: HTMLCanvasElement,
+  packs: readonly DogPack[],
+  options: GameViewOptions,
+) => Promise<GameView>;
