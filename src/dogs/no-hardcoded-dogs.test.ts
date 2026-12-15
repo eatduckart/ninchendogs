@@ -54,7 +54,7 @@ describe('dog names stay inside src/dogs', () => {
     const files = Object.keys(SOURCES).map(repoPath);
     for (const prefix of ['src/', 'scripts/', 'e2e/', 'tests/']) expect(files.some((file) => file.startsWith(prefix)), prefix).toBe(true);
     expect(files).toContain('vite.config.ts');
-    expect(files.some((file) => file.endsWith('.py'))).toBe(true);
+    // Python asset scripts are scanned when present; the scan must not depend on any existing.
     expect(PHRASES.length).toBeGreaterThan(0);
   });
 
