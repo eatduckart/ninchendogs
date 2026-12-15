@@ -153,6 +153,14 @@ describe('inside the card', () => {
     expect(card(m)).toBeNull();
   });
 
+  test('Escape puts the card away even when focus has left it', () => {
+    const m = mount();
+    m.tapDog('a');
+    (document.activeElement as HTMLElement | null)?.blur();
+    escape(document.body);
+    expect(card(m)).toBeNull();
+  });
+
   test('shows the dog\'s mark on its plate when the pack has one, and nothing when it has none', () => {
     const m = mount({ hud: readyHud([dogChip('a', 'Nova', { mark: '/dogs/a/mark.png' }), dogChip('b', 'Juniper')]) });
     m.tapDog('a');
