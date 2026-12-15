@@ -10,7 +10,7 @@ import type { HomeLayout } from '../scenes/home/layout';
 import type { BodyClock, Mind, Routine, SimDog } from './state';
 import type { Desire, Gait } from './body';
 import { distance, headingTo } from './math';
-import { arrived, settlePoint, standOff } from './navigation';
+import { arrived, reachablePoint, settlePoint, standOff } from './navigation';
 import type { BowlState, DogState, Posture, SimEvent, ToyState, Vec2 } from './types';
 import type { Wants } from './wants';
 
@@ -101,11 +101,36 @@ export function toward(from: Vec2, to: Vec2, metres: number): Vec2 {
   return { x: from.x + ((to.x - from.x) / d) * metres, z: from.z + ((to.z - from.z) / d) * metres };
 }
 
-/** Side-by-side places just in front of the player, one per dog in roster order. */
+/**
+ * Side-by-side places just in front of the player, one per dog in roster order, where a dog can
+ * walk. The layout keeps the bowls' and the basket's places clear of them (places.test.ts).
+ */
 export function playerSlot(env: PlanEnv): Vec2 {
   const spread = (env.index - (env.count - 1) / 2) * 0.5;
-  return settlePoint({ x: env.layout.player.x + spread, z: env.layout.player.z - 0.34 }, env.pack.radius, env.layout);
+  return reachablePoint({ x: env.layout.player.x + spread, z: env.layout.player.z - 0.34 }, env.pack.radius, env.layout);
 }
+
+/**
+ * Right up against the player, one place per dog in roster order, where a dog can walk, and far
+ * enough apart that two dogs there never crowd each other: for a paws-up lean, a lap, or a nap
+ * pressed against them. The layout keeps the bowls' and the basket's places clear of them
+ * (places.test.ts).
+ */
+export function besidePlayer(layout: HomeLayout, pack: DogPack, index: number, count: number): Vec2 {
+  const spread = (index - (count - 1) / 2) * 0.7;
+  return reachablePoint({ x: layout.player.x + spread, z: layout.player.z - pack.radius * 1.05 }, pack.radius, layout);
+}
+
+/** Long enough to cross the room twice; past this a routine gives up quietly. */
+export const TRAVEL_S = 20;
+
+export const startFood = (now: number): Routine => ({ kind: 'food', stage: 'go', hope: null, stageUntil: 0, until: now + TRAVEL_S + 30 });
+export const startWater = (now: number): Routine => ({ kind: 'water', stage: 'go', started: false, stageUntil: 0, until: now + TRAVEL_S + 10 });
+export const startPlayer = (now: number, called: boolean): Routine =>
+  ({ kind: 'player', stage: 'go', called, stageUntil: 0, until: now + TRAVEL_S + 12 });
+export const startToy = (now: number, toy: ToyId, toPlayer: boolean, detour: Vec2 | null): Routine =>
+  ({ kind: 'toy', toy, stage: 'chase', toPlayer, detour, points: [], leg: 0, teased: false, stageUntil: 0, until: now + TRAVEL_S + 25 });
+export const startLook = (now: number, at: Vec2 | 'player', seconds: number): Routine => ({ kind: 'look', at, until: now + seconds });
 
 export interface BowlPlaces {
   readonly spot: Vec2;

@@ -1,9 +1,11 @@
 /**
- * The few form controls Settings needs, all native inputs underneath (so keyboards, screen
- * readers and switch access behave as expected) drawn as 44px tiles and switches.
+ * The few form controls Settings and a dog's card need, all native inputs underneath (so
+ * keyboards, screen readers and switch access behave as expected) drawn as 44px tiles and
+ * switches.
  */
 import { Check } from 'lucide-preact';
 import { useId } from 'preact/hooks';
+import { DogMark } from '../DogMark';
 
 export function Switch({ label, checked, onChange }: {
   readonly label: string;
@@ -29,9 +31,13 @@ export interface ChoiceOption<T extends string> {
   readonly label: string;
 }
 
-/** One choice from a few: radio tiles. The chosen tile also carries a check mark. */
-export function Choices<T extends string>({ legend, value, options, onChange }: {
+/**
+ * One choice from a few: radio tiles. The chosen tile also carries a check mark. A group about
+ * one dog may carry that dog's mark beside its legend.
+ */
+export function Choices<T extends string>({ legend, mark, value, options, onChange }: {
   readonly legend: string;
+  readonly mark?: string | null;
   readonly value: T;
   readonly options: readonly ChoiceOption<T>[];
   readonly onChange: (value: T) => void;
@@ -39,7 +45,10 @@ export function Choices<T extends string>({ legend, value, options, onChange }: 
   const name = useId();
   return (
     <fieldset class="nd-choices">
-      <legend>{legend}</legend>
+      <legend>
+        {mark !== undefined && <DogMark src={mark} size="small" />}
+        <span>{legend}</span>
+      </legend>
       {options.map((option) => (
         <Tile
           key={option.id}
@@ -56,12 +65,14 @@ export function Choices<T extends string>({ legend, value, options, onChange }: 
 
 /**
  * A labelled tile around a native radio or checkbox. A checkbox shows what its owner decides:
- * a tap the owner declines (the choice does not change) leaves the box as it was.
+ * a tap the owner declines (the choice does not change) leaves the box as it was. A tile that
+ * stands for a dog may carry the dog's mark beside the name.
  */
-export function Tile({ type, name, label, checked, disabled = false, onChange, testId }: {
+export function Tile({ type, name, label, mark, checked, disabled = false, onChange, testId }: {
   readonly type: 'radio' | 'checkbox';
   readonly name?: string;
   readonly label: string;
+  readonly mark?: string | null;
   readonly checked: boolean;
   readonly disabled?: boolean;
   readonly onChange: () => void;
@@ -83,7 +94,8 @@ export function Tile({ type, name, label, checked, disabled = false, onChange, t
           if (type === 'checkbox') input.checked = checked;
         }}
       />
-      {checked && <Check />}
+      {checked && <Check aria-hidden="true" />}
+      {mark !== undefined && <DogMark src={mark} size="small" />}
       <span>{label}</span>
     </label>
   );

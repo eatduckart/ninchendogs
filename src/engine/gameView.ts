@@ -3,26 +3,40 @@
  * one actor per dog pack. main.ts drives it: render(prev, curr, alpha) once per animation
  * frame (there is no internal render loop), pick() for input, resize() on any layout change.
  *
- * Loading (guardrail 3): every dog loads in parallel and the promise resolves only when all
- * are ready and their shaders compiled. Any failure, a lost GPU context or the timeout disposes
- * everything and rejects with a GameViewError; the shell then shows its calm "getting things
- * ready" retry. Nothing ever draws one dog alone, a dog half loaded, or a bind pose.
+ * Loading (guardrail 3): every dog, and the sofa they rest on, loads in parallel and the promise
+ * resolves only when all are ready and their shaders compiled. Any failure, a lost GPU context or
+ * the timeout disposes everything and rejects with a GameViewError; the shell then shows its calm
+ * "getting things ready" retry. Nothing ever draws one dog alone, a dog half loaded, a bind pose, or
+ * a dog resting on a seat that is not there.
  */
 import { CreatePickingRay } from '@babylonjs/core/Culling/ray.core';
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Viewport } from '@babylonjs/core/Maths/math.viewport';
 import { Scene } from '@babylonjs/core/scene';
+import { gateValue } from '../config/gates';
 import type { DogId, DogPack } from '../dogs/types';
-import { HOME } from '../scenes/home/layout';
+import type { FramingSubject } from '../scenes/home/camera';
+import { HOME, perchHeightAt } from '../scenes/home/layout';
 import { createHomeScene } from '../scenes/home/homeScene';
+import { SOFA_MODEL } from '../scenes/home/sofa';
 import type { DogState } from '../sim/types';
 import { createDogActor, type ActorHit, type DogActor } from './dogActor';
+import { dogWins } from './pickGeometry';
 import { asGameViewError, GameViewError } from './errors';
 import { interpolateDog, lerp, safeAlpha, type DogPose } from './interpolate';
 import { fetchModelBytes } from './loadModel';
 import { hardwareScalingLevel, QUALITY_PROFILES } from './quality';
 import { createStatsProbe } from './stats';
-import type { CreateGameView, GameView, GameViewOptions, PickResult, Quality } from './types';
+import {
+  cameraModeFrom,
+  type CreateGameView,
+  type DogFraming,
+  type GameView,
+  type GameViewOptions,
+  type PickResult,
+  type Quality,
+} from './types';
 
 export const DEFAULT_TIMEOUT_MS = 30_000;
 /** How far from a dog a fingertip may land and still count, in CSS pixels at that dog. */
@@ -110,17 +124,18 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     scene.useRightHandedSystem = true;
     // Input is ours (src/input/gestures.ts); Babylon need not pick on every pointer move.
     scene.detachControl();
-    const home = createHomeScene(scene, HOME, quality);
+    const home = createHomeScene(scene, HOME, quality, options.camera ?? cameraModeFrom(gateValue('home.camera', false)));
     engine.resize();
     home.fit(engine.getRenderWidth() / Math.max(1, engine.getRenderHeight()));
 
-    const expected = packs.reduce((sum, p) => sum + Math.max(1, p.model.bytes), 0);
-    const received = new Map<DogId, number>();
+    const expected = packs.reduce((sum, p) => sum + Math.max(1, p.model.bytes), 0) + SOFA_MODEL.bytes;
+    /** Bytes received per model: each dog's by its id, and the sofa's. */
+    const received = new Map<string, number>();
     let prepared = 0;
     let reported = 0;
     const report = (): void => {
       const bytes = [...received.values()].reduce((a, b) => a + b, 0);
-      const fraction = 0.85 * Math.min(1, bytes / Math.max(1, expected)) + 0.15 * (packs.length ? prepared / packs.length : 1);
+      const fraction = 0.85 * Math.min(1, bytes / Math.max(1, expected)) + 0.15 * (prepared / (packs.length + 1));
       if (fraction > reported) {
         reported = fraction;
         options.onProgress?.(Math.min(1, fraction));
@@ -148,14 +163,29 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
       report();
       return actor;
     });
+    const furnishing = (async () => {
+      const bytes = await fetchModelBytes(SOFA_MODEL.url, {
+        signal: controller.signal,
+        expectedBytes: SOFA_MODEL.bytes,
+        onBytes: (loaded, total) => {
+          received.set('sofa', Math.min(SOFA_MODEL.bytes, (loaded / Math.max(1, total)) * SOFA_MODEL.bytes));
+          report();
+        },
+      });
+      await home.furnish(bytes, controller.signal);
+      prepared++;
+      report();
+    })();
+    const all = [...tasks, furnishing];
     try {
-      await Promise.all(tasks);
+      await Promise.all(all);
     } catch (error) {
       if (!controller.signal.aborted) controller.abort(error);
-      await Promise.allSettled(tasks);
+      await Promise.allSettled(all);
       throw error;
     }
     const byId = new Map(actors.map((a) => [a.id, a]));
+    const heightOf = new Map(packs.map((p) => [p.id, p.model.heightM]));
     for (const pack of packs) {
       const actor = byId.get(pack.id);
       if (actor) home.lighting.addBlob(actor.root, 0.62 * pack.model.heightM);
@@ -183,6 +213,42 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     const restored = readyEngine.onContextRestoredObservable.add(() => {
       contextLost = false;
     });
+    /** Dev tools only: each placed dog's standing height and posed box, projected to CSS px. */
+    const framing = (): DogFraming[] => {
+      const rect = canvas.getBoundingClientRect();
+      const viewport = new Viewport(0, 0, rect.width, rect.height);
+      const transform = readyScene.getTransformMatrix();
+      const toScreen = (p: Vector3): Vector3 => Vector3.Project(p, Matrix.IdentityReadOnly, transform, viewport);
+      return actors.flatMap((actor) => {
+        if (!actor.root.isEnabled()) return [];
+        const base = actor.root.getAbsolutePosition();
+        const feet = toScreen(base);
+        const top = toScreen(base.add(new Vector3(0, heightOf.get(actor.id) ?? 0.5, 0)));
+        const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+        for (const mesh of actor.meshes) {
+          if (!mesh.isEnabled() || !mesh.isVisible || mesh.getTotalVertices() === 0) continue;
+          // The posed box, read and then put back, so culling keeps the box it had.
+          const info = mesh.getBoundingInfo();
+          const min = info.minimum.clone();
+          const max = info.maximum.clone();
+          mesh.refreshBoundingInfo({ applySkeleton: true, applyMorph: true });
+          for (const corner of mesh.getBoundingInfo().boundingBox.vectorsWorld) {
+            const at = toScreen(corner);
+            box.left = Math.min(box.left, at.x);
+            box.right = Math.max(box.right, at.x);
+            box.top = Math.min(box.top, at.y);
+            box.bottom = Math.max(box.bottom, at.y);
+          }
+          mesh.getBoundingInfo().reConstruct(min, max, mesh.getWorldMatrix());
+        }
+        const round = (n: number): number => Math.round(n * 10) / 10;
+        return [{
+          dog: actor.id,
+          heightPx: round(feet.y - top.y),
+          box: { left: round(box.left), top: round(box.top), right: round(box.right), bottom: round(box.bottom) },
+        }];
+      });
+    };
     const rescale = (): void => {
       readyEngine.setHardwareScalingLevel(hardwareScalingLevel(quality, window.devicePixelRatio));
       readyEngine.resize();
@@ -199,16 +265,23 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         const simTime = lerp(prev.t, curr.t, a);
         const simDt = lastSim === null ? 0 : Math.min(0.25, Math.max(0, simTime - lastSim));
         lastSim = simTime;
-        for (const actor of actors) {
+        const placed = actors.flatMap((actor) => {
           const state = curr.dogs[actor.id];
           if (!state) {
             actor.hide();
-            continue;
+            return [];
           }
           const pose = interpolateDog(prev.dogs[actor.id], state, a);
+          return [{ actor, state, pose, elevation: perchHeightAt(HOME, pose) }];
+        });
+        // The camera moves first, so every dog looks at where it is this frame.
+        const subjects: FramingSubject[] = placed.map(({ actor, pose, elevation }) =>
+          ({ x: pose.x, z: pose.z, y: elevation, height: heightOf.get(actor.id) ?? 0.5 }));
+        home.frameCamera(subjects, wallDt, reducedMotion);
+        for (const { actor, state, pose, elevation } of placed) {
           const hand = hands.get(actor.id);
           actor.update({
-            pose, state, simTime, simDt, wallDt, reducedMotion,
+            pose, state, simTime, simDt, wallDt, reducedMotion, elevation,
             lookTarget: lookTargetFor(state, pose, home.camera.position),
             hand: state.petting && hand && now - hand.at < HAND_MEMORY_MS ? hand.point : null,
           });
@@ -235,7 +308,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
           if (hit && (!best || hit.t < best.hit.t)) best = { actor, hit };
         }
         const place = home.pick(ray);
-        if (best && (!place || best.hit.t <= place.t)) {
+        if (best && dogWins(best.hit.t, place)) {
           const point = new Vector3(best.hit.point.x, best.hit.point.y, best.hit.point.z);
           hands.set(best.actor.id, { point, at: performance.now() });
           return { kind: 'dog', dog: best.actor.id, region: best.hit.region, at: { x: point.x, z: point.z } };
@@ -255,12 +328,16 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
       setOutfit(dog, choice, now) {
         byId.get(dog)?.wear(choice, now);
       },
+      setCamera(mode) {
+        home.setCameraMode(mode);
+      },
       resize: rescale,
       stats: () => probe.read(),
       debug: {
         play: (dog, action) => byId.get(dog)?.debug.play(action),
         mood: (dog, mood) => byId.get(dog)?.debug.mood(mood),
         resume: (dog) => byId.get(dog)?.debug.resume(),
+        framing: () => (disposed ? [] : framing()),
       },
       dispose() {
         if (disposed) return;

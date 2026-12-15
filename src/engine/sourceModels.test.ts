@@ -56,7 +56,7 @@ const FIXTURES: readonly Fixture[] = [
       nap: posture(['curl_down', 1.6], ['curled_sleep', 5], ['curl_rise', 0.9]),
       belly_up: posture(['belly_up_wiggle', 1.6], ['belly_up_nap', 5], ['belly_up_rise', 1]),
       greet: once('paws_up', 1.2), pickup: once('pickup', 0.6), drop: once('drop', 0.6), shake_off: once('idle_shake', 1.2),
-      yawn: once('idle_yawn', 2.4), look_around: once('idle_look', 3), blink: once('blink', 0.333333),
+      look_around: once('idle_look', 3), blink: once('blink', 0.333333),
     },
   },
   {

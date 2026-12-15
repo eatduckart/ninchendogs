@@ -35,7 +35,7 @@ import { loadModelContainer } from './loadModel';
 import { createLook, LOOK_LIMITS, measureFaceForward, type Look } from './look';
 import { createMoodRig, dampChannels, MOOD_RANGE, moodChannels, NEUTRAL_MOOD, withLean, type Lean, type MoodChannels } from './moodLayer';
 import { freshPosition, freshWorldMatrix } from './nodes';
-import { classifyPetRegion, closestOnSegment, pointAt, rayCapsule, raySphere, type Ray, type Vec3 } from './pickGeometry';
+import { classifyPetRegion, hitDogParts, type Ray, type Vec3 } from './pickGeometry';
 import { createPoseSampler } from './poseSampler';
 import { BREATH_HZ, blinkClosure, blinkProgress, breathValue, lidWeights, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState } from './vitals';
 import { createWardrobe, garmentNames, resolveOutfit } from './wardrobe';
@@ -60,6 +60,8 @@ export interface ActorFrame {
   readonly lookTarget: Vector3 | null;
   /** Last touch point on this dog while it is being petted. */
   readonly hand: Vector3 | null;
+  /** Height of what the dog stands on (a perch such as the sofa's seat); 0 or absent on the floor. */
+  readonly elevation?: number;
 }
 
 export interface ActorHit {
@@ -77,7 +79,7 @@ export interface DogActor {
   update(frame: ActorFrame): void;
   /** Not home this session (or not yet placed): nothing is drawn. */
   hide(): void;
-  /** Ray against the dog's head and body; `inflate` widens both for a fingertip. */
+  /** Ray against the dog's head, body and back paws; `inflate` widens them for a fingertip. */
   hit(ray: Ray, inflate: number): ActorHit | null;
   wear(choice: OutfitChoice, now: Date): void;
   /** The coat outline on or off (the quality tier decides). */
@@ -151,6 +153,8 @@ const DEFAULT_BREATH = { base: 0, depth: 0.18 } as const;
 const CHEST_SWELL = 0.014;
 /** A body lean of this many radians at full petting, toward the hand. */
 const LEAN_ROLL = 0.05;
+/** A back paw's pick sphere, as a share of the dog's height. */
+const PAW_RADIUS = 0.1;
 
 /**
  * Everything an actor made besides the model container. The container is always disposed
@@ -312,6 +316,8 @@ function build(
   const idleClip = clipsOf(idle)[idle.kind === 'posture' ? 1 : 0];
   sampler.apply([{ clip: idleClip, time: 0, loop: true, weight: 1 }]);
   groundModel(visual, container.meshes);
+  const backPaws = findBackPaws(root, container.transformNodes, neck, tail[0], pack.model.heightM);
+  const pawRadius = PAW_RADIUS * pack.model.heightM;
 
   const meshes = container.meshes.filter((mesh) => mesh.getTotalVertices() > 0);
   for (const mesh of meshes) shadows.add(mesh);
@@ -326,6 +332,7 @@ function build(
   let breathPhase = (seed % 1000) / 1000;
   let blink: BlinkState = startBlink(seed);
   let wagPhase = 0;
+  let bouncePhase = (seed % 997) / 997;
   let placed = false;
   let posture: DogState['posture'] = 'stand';
   let debugPlay: { action: ActionId; elapsed: number } | null = null;
@@ -406,7 +413,7 @@ function build(
       if (disposed) return;
       const { pose, state } = frame;
       root.setEnabled(true);
-      root.position.set(pose.x, 0, pose.z);
+      root.position.set(pose.x, frame.elevation ?? 0, pose.z);
       root.rotation.y = yawForHeading(pose.heading);
       posture = state.posture;
 
@@ -426,6 +433,10 @@ function build(
       const channels = withLean(mood, leanState);
       wagPhase = (wagPhase + frame.wallDt * 2 * Math.PI * MOOD_RANGE.wagHz * (frame.reducedMotion ? 0.6 : 1)) % (2 * Math.PI * 1000);
       lean.rotation.z = -leanState.side * LEAN_ROLL * leanState.amount * (frame.reducedMotion ? 0.5 : 1);
+      // A springy mood bobs the standing body a little; it settles while the dog sits or rests.
+      bouncePhase = (bouncePhase + frame.wallDt * MOOD_RANGE.bounceHz) % 1;
+      const bob = posture === 'stand' ? channels.bounce * MOOD_RANGE.bounce * pack.model.heightM : 0;
+      lean.position.y = bob * Math.abs(Math.sin(bouncePhase * Math.PI)) * (frame.reducedMotion ? 0.4 : 1);
       moodRig.apply(channels, wagPhase, frame.reducedMotion);
       look.apply(frame.lookTarget, frame.wallDt, { reducedMotion: frame.reducedMotion, snap: !placed });
       writeVitals(channels, frame.wallDt, pose.speed);
@@ -446,21 +457,20 @@ function build(
       const back = tail[0] ? freshPosition(tail[0]) : front.add(front.subtract(headAt).scale(1.5));
       const a = front.subtract(new Vector3(0, 0.4 * bodyRadius, 0));
       const b = back.subtract(new Vector3(0, 0.6 * bodyRadius, 0));
-      const tHead = raySphere(ray, headCenter, headRadius + inflate);
-      const tBody = rayCapsule(ray, a, b, bodyRadius + inflate);
-      const candidates = [
-        tHead === null ? null : { t: tHead, part: 'head' as const },
-        tBody === null ? null : { t: tBody, part: 'torso' as const },
-      ].filter((c): c is { t: number; part: 'head' | 'torso' } => !!c && pointAt(ray, c.t).y > -0.01);
-      if (!candidates.length) return null;
-      const best = candidates.reduce((x, y) => (y.t < x.t ? y : x));
-      const point = pointAt(ray, best.t);
-      const center = best.part === 'head' ? headCenter : closestOnSegment(point, a, b);
-      const region = classifyPetRegion(
-        { part: best.part, point, center, radius: best.part === 'head' ? headRadius : bodyRadius },
-        posture === 'belly_up',
-      );
-      return { t: best.t, point, region };
+      const paws = backPaws.map((paw) => {
+        // The paw and the bottom of the leg above it, never sunk below the floor it stands on.
+        const at = Vector3.Lerp(freshPosition(paw), paw.parent instanceof TransformNode ? freshPosition(paw.parent) : freshPosition(paw), 0.35);
+        at.y = Math.max(at.y, root.position.y + 0.6 * pawRadius);
+        return at;
+      });
+      const hit = hitDogParts(ray, {
+        head: { center: headCenter, radius: headRadius },
+        body: { a, b, radius: bodyRadius },
+        paws,
+        pawRadius,
+      }, inflate);
+      if (!hit) return null;
+      return { t: hit.t, point: hit.point, region: classifyPetRegion(hit, posture === 'belly_up') };
     },
     wear(choice, now) {
       wardrobe.wear(resolveOutfit(pack.outfits, choice, now));
@@ -487,6 +497,37 @@ function build(
     },
   };
   return actor;
+}
+
+/**
+ * The back paws, measured once in the first idle pose with no pack field: on each side, the lowest
+ * bone that ends a chain (no bone hangs from it), near the floor and behind the middle of the body
+ * (between the neck and the tail). Every leg so far ends in such a bone, whatever its rig calls it.
+ */
+export function findBackPaws(
+  root: TransformNode,
+  nodes: readonly TransformNode[],
+  neck: TransformNode,
+  tailBase: TransformNode | undefined,
+  heightM: number,
+): TransformNode[] {
+  const toRoot = freshWorldMatrix(root).clone().invert();
+  const local = (node: TransformNode): Vector3 => Vector3.TransformCoordinates(freshPosition(node), toRoot);
+  const neckAt = local(neck);
+  // The dog faces -Z in its root's frame, so its rear is toward +Z.
+  const rearZ = tailBase ? local(tailBase).z : neckAt.z + 0.6 * heightM;
+  const middle = (neckAt.z + rearZ) / 2;
+  const parents = new Set(nodes.map((node) => node.parent));
+  const sides = new Map<number, { node: TransformNode; y: number }>();
+  for (const node of nodes) {
+    if (parents.has(node)) continue;
+    const at = local(node);
+    if (at.y > 0.25 * heightM || at.z <= middle) continue;
+    const side = at.x < neckAt.x ? -1 : 1;
+    const best = sides.get(side);
+    if (!best || at.y < best.y) sides.set(side, { node, y: at.y });
+  }
+  return [...sides.values()].map((entry) => entry.node);
 }
 
 /** The bone a dog's neck hangs from: where a model with no breath shape breathes. */

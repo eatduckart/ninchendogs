@@ -49,7 +49,7 @@ in `docs/RESEARCH.md`, section 6 (design system) and section 7 (UI references).
 | Source rule | Here |
 |---|---|
 | Motion is experimental and never decorates | UI chrome stays calm on the four motion tokens (section 6); the dogs and game feedback get a named "game feel" layer; reduced motion turns UI animation off but the dogs keep breathing and blinking |
-| One flat page surface | Plus a small, named over-scene layer for controls that float on the 3D view (provisional until G3), each pair contrast-measured against the scene |
+| One flat page surface | Plus a small, named over-scene layer for controls that float on the 3D view (since G3: Settings, the Care button and drawer, the dog card), each pair contrast-measured against the scene |
 | Warning and danger anatomy for problems | Reserved for real problems (a save that could not be written, offline, the microphone blocked). Never used for a dog's wants, never beside a dog's portrait |
 | Remy's mark is the only identity | Two dogs need matching marks and avatars (G6). A white dog on cream paper has almost no separation, so Loki's avatar and card need a deliberately cooler or muted ground |
 | Boutique-hospitality voice | Kept warm and plain, third person, present tense, as invitations; the final copy voice is part of G6 |
@@ -177,34 +177,56 @@ Mixed case only. No all-caps, no letter-spaced capitals, no handwriting face.
 - Small states may use the approved brush-ink spot style (a few navy strokes, one apricot
   wash, one subject on a fixed light paper disc), never recoloured, never a substitute dog.
 - **Marks** are receipt-bound: any resize, crop or re-encode is a new file with a new
-  receipt. Remy's flat cut-paper bust exists; Loki has no mark yet (G6 commissions one in
-  the same style, through `docs/LOKI.md` section 10). The old daycare launcher icons show one
+  receipt. Decided at G6 and G6b (2026-12-15): Remy's approved flat cut-paper bust, and for
+  Loki the original candidate krea-3 used as drawn (`public/dogs/<id>/mark.webp`, each with
+  `src/dogs/<id>/mark.receipt.json`). They show on a cool mineral plate, decorative, beside
+  the dog's written name. The old daycare launcher icons show one
   dog and belong to the old site: do not reuse them.
 - Artwork is never recoloured, inverted, clipped or filtered for a theme.
 
-## 9. HUD and navigation (pending G3)
+## 9. HUD and navigation (decided at G3, 2026-12-15)
 
-Gate G3 decides these; until then the provisional options below are built behind switches
-(`hud.status`, `hud.care` in `src/config/gates.ts`), flippable on a phone in dev mode.
+The owner's own picks (`docs/DECISIONS.md`); switches `hud.status` and `hud.care` in
+`src/config/gates.ts` are decided.
 
-| Question | Provisional (recommended) | Alternative behind the switch |
-|---|---|---|
-| How wants show | A picture "want" chip per dog; full meters one tap away | Small meters per dog |
-| Care controls | Three or four large labelled buttons | One button that opens a tray |
-| Navigation | Labelled bottom tabs, home as the hub; unbuilt tabs hidden | Decided at G3 |
+| Question | Decided |
+|---|---|
+| How wants show | **Nothing on screen.** No chips, name pills or Pet buttons on the home: the dogs show what they would like through how they behave, with an occasional soft caption. Tapping a dog opens a small card about that dog |
+| Care controls | **One Care button** at the bottom that opens a small drawer: Food, Water, Toy and Call. Food and Toy show their choices in place of those four, in one row with Back, so the drawer is never taller than one row; each choice closes the drawer |
+| Navigation | **Labelled bottom tabs, only once other places exist.** None exist yet, so there is no tab bar |
 
-Rules that hold whichever option wins:
+On the home screen: the wordmark and Settings at the top, an occasional first-run hint, the
+caption line and the Care button. Nothing else.
+
+Rules:
 
 - **Wants, not needs.** Named warmly ("ready for a snack"), never red, never draining,
-  never a countdown, never "last fed" or days-since stamps. The worst a chip can say is the
-  mildest "ready for".
-- **Dog chips** show the dog's name in text and a picture; mood and want are words plus an
-  icon, never colour alone. Not-selected is an outline, never grey or faded.
+  never a countdown, never "last fed" or days-since stamps. The worst a card can say is the
+  mildest "ready for"; with nothing wanted it says the dog is all set.
+- **The dog card** is not modal and opens near the top, over the wall and window, so the
+  dogs on the floor stay in view under every camera; they keep reacting, the caption keeps
+  narrating, and a tap on another dog switches the card. It shows the dog's mark on the same
+  cool mineral plate for every dog, the name in text, how the dog seems and what the dog
+  would like in words (never a meter, number or colour), Pet and Call, and, when the dog has
+  outfits, one line "Outfit: <current>" that unfolds the choice. A tap on the floor or a
+  prop, Escape or the close button puts it away; a stroke on a dog leaves it open.
+- **The Care drawer** never grows past one row, so the floor in front of the player, where a
+  dog comes to sit hopefully when Care opens, stays in view: Food and Toy swap the four buttons
+  for their choices (Back first, the same height), and Back or Escape brings the four back.
+- **Keyboard and switch users** reach each dog's card through focus-only "About <name>"
+  buttons that appear near the top while focused; closing a card returns focus there.
+- **Over-scene controls** (Care, Settings, the focus-only buttons) use the two-tone focus
+  ring (paper plus ink), since they sit straight on the 3D view.
 - **Captions** are short third-person lines from `src/strings`, also sent to a polite live
-  region. Nothing written as a dog; no speech or thought bubbles.
-- **Shared selectors:** `#app` carries `data-phase` (the HudModel phase); care buttons
-  `care-food`, `care-water`, `care-toy`, `care-call`; settings `open-settings`; version label
-  `version-label`; each dog chip `dog-chip-<id>` (all as `data-testid`).
+  region. Nothing written as a dog; no speech or thought bubbles; no line gives a dog a
+  pronoun, so a new dog needs no new copy.
+- **Shared selectors** (all `data-testid` unless noted): `#app` carries `data-phase` (the
+  HudModel phase); the Care button `care-open`; inside the open drawer `care-food`,
+  `care-water`, `care-toy`, `care-call`, and in their place the choices `food-<id>` and
+  `toy-<id>` with `care-back`;
+  the focus-only card buttons `dog-open-<id>`; the card `dog-card` (with `data-dog`), and
+  inside it `dog-card-mood`, `dog-card-want`, `dog-card-pet`, `dog-card-call`,
+  `dog-card-close`, `dog-card-outfit` (the folded outfit choice); settings `open-settings`; version label `version-label`.
 - **Loading and retry:** a calm "getting things ready" view over dimmed artwork with a
   progress line; on failure a gentle retry. Never one dog alone, never a dog's name next to a
   failure word.

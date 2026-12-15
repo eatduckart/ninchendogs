@@ -66,14 +66,19 @@ a separate sandbox save) or a fresh browser profile. Never reset real progress.
 ## Touch
 
 - [ ] Stroking a dog to pet it feels responsive; slow strokes feel best.
-- [ ] Tapping a dog, or its chip, picks that dog.
+- [ ] Tapping a dog opens that dog's card; tapping the other dog switches it; tapping the
+      floor puts it away. Tapping a dog curled on the sofa opens its card too.
 - [ ] A long press never selects text or opens a menu; a double tap never zooms.
 - [ ] Every button is easy to hit with a thumb.
 - [ ] A stroke that starts near the screen edge does not go back a page.
 
 ## Care
 
-- [ ] Food, Water, Toy and Call each do what they say.
+- [ ] Care opens Food, Water, Toy and Call, and each does what it says. Food and Toy show
+      their choices in the same one row, with Back; a dog that comes over hopefully stays in
+      view above the drawer.
+- [ ] The camera (follow, until G2 is decided) keeps both dogs in view and holds still while
+      they potter about; with reduced motion on it does not move by itself.
 - [ ] Captions read in the third person and gently; nothing is written as a dog.
 - [ ] Wants read warmly ("ready for a snack"); nothing is red, draining, or a "last fed"
       time.

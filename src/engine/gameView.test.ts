@@ -58,6 +58,9 @@ vi.mock('../scenes/home/homeScene', () => ({
     lighting: { add: () => undefined, remove: () => undefined, addBlob: () => undefined },
     camera: { position: { clone: () => ({}) }, fov: 1 },
     fit: () => undefined,
+    setCameraMode: () => undefined,
+    frameCamera: () => undefined,
+    furnish: async () => undefined,
     update: () => undefined,
     setQuality: () => undefined,
     pick: () => null,
@@ -75,34 +78,49 @@ const downloads: (() => void)[] = [];
 const finishDownloads = (): void => {
   for (const finish of downloads.splice(0)) finish();
 };
+/** When set, the sofa's download answers with this error as soon as it finishes. */
+let sofaAnswer: Error | null = null;
 vi.mock('./loadModel', () => ({
-  fetchModelBytes: vi.fn((_url: string, { signal }: { signal: AbortSignal }) => new Promise<Uint8Array>((resolve, reject) => {
+  fetchModelBytes: vi.fn((url: string, { signal }: { signal: AbortSignal }) => new Promise<Uint8Array>((resolve, reject) => {
     signal.addEventListener('abort', () => reject(signal.reason), { once: true });
-    downloads.push(() => resolve(new Uint8Array(16)));
+    downloads.push(() => (url.includes('props/sofa') && sofaAnswer ? reject(sofaAnswer) : resolve(new Uint8Array(16))));
   })),
 }));
 
 const { createGameView } = await import('./gameView');
 const PACKS = [fakePack('dog-a'), fakePack('dog-b')];
+/** Every dog's model, and the sofa's. */
+const MODELS = PACKS.length + 1;
 const options = { quality: 'balanced' as const, reducedMotion: false, timeoutMs: 30_000 };
 
 beforeEach(() => {
   engines.length = 0;
   sceneReady = null;
   downloads.length = 0;
+  sofaAnswer = null;
+});
+
+describe('getting the room ready', () => {
+  it('waits for the sofa too, and shows the calm retry rather than a room without it', async () => {
+    sofaAnswer = new GameViewError('load-failed', 'The sofa is not ready yet.');
+    const ready = createGameView(document.createElement('canvas'), PACKS, options);
+    await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
+    finishDownloads();
+    await expect(ready).rejects.toMatchObject({ name: 'GameViewError', kind: 'load-failed' });
+  });
 });
 
 describe('getting ready when the GPU context goes away', () => {
   it('gives up at once while the models download, rather than waiting for the timeout', async () => {
     const ready = createGameView(document.createElement('canvas'), PACKS, options);
-    await vi.waitFor(() => expect(downloads).toHaveLength(PACKS.length));
+    await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
     engines[0].loseContext();
     await expect(ready).rejects.toMatchObject({ name: 'GameViewError', kind: 'context-lost' });
   });
 
   it('gives up when the context went away just as the scene became ready', async () => {
     const ready = createGameView(document.createElement('canvas'), PACKS, options);
-    await vi.waitFor(() => expect(downloads).toHaveLength(PACKS.length));
+    await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
     finishDownloads();
     await vi.waitFor(() => expect(sceneReady).not.toBeNull());
     engines[0].lost = true;
@@ -114,7 +132,7 @@ describe('getting ready when the GPU context goes away', () => {
 
   it('is ready when the context stays', async () => {
     const ready = createGameView(document.createElement('canvas'), PACKS, options);
-    await vi.waitFor(() => expect(downloads).toHaveLength(PACKS.length));
+    await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
     finishDownloads();
     await vi.waitFor(() => expect(sceneReady).not.toBeNull());
     sceneReady?.();

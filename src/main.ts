@@ -16,6 +16,7 @@ import { keepForOffline, registerServiceWorker, requestPersistentStorage, setBef
 import { deviceId } from './save/device';
 import { saveSlotFor } from './save/slot';
 import { openSaveStore } from './save/store';
+import { SOFA_MODEL } from './scenes/home/sofa';
 import { createGame } from './shell/game';
 import { BOOTING_HUD } from './shell/hudModel';
 import { browserDeviceHints, resolveQuality } from './shell/quality';
@@ -75,10 +76,12 @@ async function boot(): Promise<void> {
     quality: () => resolveQuality(settings.peek().quality, device),
     seed: randomSeed,
     random: Math.random,
-    // Every dog in the roster, not only those at home, and every daypart's music stay playable
-    // offline from the very first visit, so choosing who's home offline never waits on a download.
+    // Every dog in the roster (model and mark), not only those at home, the furniture and every
+    // daypart's music stay playable offline from the very first visit, so choosing who's home
+    // offline never waits on a download.
     onReady: () => void keepForOffline([
-      ...packs().map((pack) => pack.model.url),
+      ...packs().flatMap((pack) => (pack.mark ? [pack.model.url, pack.mark.url] : [pack.model.url])),
+      SOFA_MODEL.url,
       MESHOPT_DECODER_URL,
       ...DAYPARTS.map((daypart) => musicUrl(daypart)),
     ]),

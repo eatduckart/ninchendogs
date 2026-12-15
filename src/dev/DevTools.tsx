@@ -41,7 +41,7 @@ function renderTab(tab: TabId, { hooks, settings, version }: DevToolsDeps): JSX.
     case 'lab':
       return <DogLabTab hooks={hooks} />;
     case 'gates':
-      return <GatesTab />;
+      return <GatesTab hooks={hooks} />;
     case 'save':
       return <SaveTab hooks={hooks} />;
     case 'log':

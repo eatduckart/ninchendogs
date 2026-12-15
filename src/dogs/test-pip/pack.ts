@@ -67,6 +67,8 @@ export const pack: DogPack = {
     bored: { earLift: -0.1, tailHeight: -0.1, tailWag: 0.05 },
     puzzled: { earLift: 0.2, headTilt: 0.25, tailWag: 0.1 },
     watchful: { earLift: 0.3, tailHeight: 0.1, tailWag: 0, blinkRate: 0.8 },
+    shy: { earLift: -0.1, headPitch: -0.05, tailHeight: 0.05, tailWag: 0.1 },
+    mischievous: { earLift: 0.3, headTilt: 0.15, tailHeight: 0.3, tailWag: 0.5, bounce: 0.15 },
   },
   outfits: [],
   defaultOutfit: 'none',
@@ -92,4 +94,6 @@ export const pack: DogPack = {
   sounds: { snuffle: 'snuffle' },
   walkSpeed: 0.35,
   radius: 0.22,
+  // No habits and no identity mark: it is a stand-in for proving the pack contract.
+  habits: [],
 };

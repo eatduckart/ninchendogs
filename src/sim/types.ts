@@ -9,7 +9,7 @@
  *   createWorld(ctx, { seed, roster }): World
  *   stepWorld(world, intents, ctx): World      // advances exactly SIM_DT
  */
-import type { ActionId, DogId, DogPack, MoodId } from '../dogs/types';
+import type { ActionId, DogId, DogPack, HabitId, MoodId } from '../dogs/types';
 import type { FoodId, ToyId, WantId } from '../game/ids';
 import type { HomeLayout } from '../scenes/home/layout';
 
@@ -25,7 +25,8 @@ export interface Vec2 {
 }
 
 export type Posture = 'stand' | 'sit' | 'lie' | 'nap' | 'belly_up';
-export type PetRegion = 'head' | 'chin' | 'back' | 'belly';
+/** Where a stroke lands. `paws` is the back paws. */
+export type PetRegion = 'head' | 'chin' | 'back' | 'belly' | 'paws';
 
 export interface DogState {
   readonly id: DogId;
@@ -98,7 +99,9 @@ export type Intent =
   | { readonly kind: 'serve-food'; readonly food: FoodId }
   | { readonly kind: 'serve-water' }
   | { readonly kind: 'toss-toy'; readonly toy: ToyId; readonly to: Vec2 }
-  | { readonly kind: 'tap-floor'; readonly at: Vec2 };
+  | { readonly kind: 'tap-floor'; readonly at: Vec2 }
+  /** The player opened the Care menu or the food picker (sent each time either opens). */
+  | { readonly kind: 'care-open' };
 
 export type SoundCue = 'snuffle' | 'bark' | 'squeak' | 'huff' | 'bowl' | 'water' | 'pat';
 
@@ -112,11 +115,19 @@ export type SimEvent =
   | { readonly kind: 'want'; readonly dog: DogId; readonly want: WantId | null }
   | { readonly kind: 'cue'; readonly dog: DogId | null; readonly cue: SoundCue }
   | { readonly kind: 'pickup' | 'drop'; readonly dog: DogId; readonly toy: ToyId }
-  | { readonly kind: 'care'; readonly dog: DogId; readonly what: 'meal' | 'drink' | 'pet' | 'play' };
+  | { readonly kind: 'care'; readonly dog: DogId; readonly what: 'meal' | 'drink' | 'pet' | 'play' }
+  /** A dog begins one of its pack's habits (once per moment, for an occasional caption). */
+  | { readonly kind: 'habit'; readonly dog: DogId; readonly habit: HabitId };
 
 export interface SimContext {
   readonly packs: ReadonlyMap<DogId, DogPack>;
   readonly layout: HomeLayout;
+  /**
+   * Gate G1 (`dogs.newMoods`): the shy and mischievous moments as proposed in the portrayal contract (4.1),
+   * which wait on the owner's confirmation. Off or absent, nothing makes a dog shy or mischievous:
+   * something new reads as curious and teasing play as playful.
+   */
+  readonly newMoods?: boolean;
 }
 
 export interface CreateWorldOptions {

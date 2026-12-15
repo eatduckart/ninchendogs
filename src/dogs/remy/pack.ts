@@ -5,6 +5,8 @@
  * so they cannot drift from the file that ships. src/dogs/contract.test.ts checks it all.
  */
 import type { ClipRef, DogPack } from '../types';
+// Only the hash is imported, so the receipt's notes stay in the repository, out of the shipped bundle.
+import { sha256 as markSha256 } from './mark.receipt.json';
 import model from './model.generated.json';
 
 const clipSeconds = new Map(model.animations.map((a) => [a.name, a.seconds]));
@@ -66,7 +68,8 @@ export const pack: DogPack = {
     pickup: { kind: 'once', clip: clip('pickup'), tags: ['play'] },
     drop: { kind: 'once', clip: clip('drop'), tags: ['play'] },
     shake_off: { kind: 'once', clip: clip('idle_shake'), tags: ['active'] },
-    yawn: { kind: 'once', clip: clip('idle_yawn'), tags: ['calm'] },
+    // yawn stays unbound until the face work (gate G8): opening this model's mouth only stretches
+    // the snout, as the owner saw at G5. It falls back to idle.
     blink: { kind: 'once', clip: clip('blink'), tags: ['calm', 'eyes-closed'] },
   },
   // Bold and bouncy: big wags and a high tail, ears up for anything new.
@@ -82,10 +85,14 @@ export const pack: DogPack = {
     bored: { earLift: -0.2, headPitch: -0.1, tailHeight: -0.15, tailWag: 0.05, blinkRate: 1.1 },
     puzzled: { earLift: 0.3, headTilt: 0.45, tailHeight: 0.1, tailWag: 0.15 },
     watchful: { earLift: 0.5, headPitch: 0.05, tailHeight: 0.15, tailWag: 0, blinkRate: 0.8 },
+    // Every pack poses every mood. His boldness keeps shyness out of his day (gate G1).
+    shy: { earLift: -0.2, headTilt: 0.1, headPitch: -0.08, tailHeight: 0.1, tailWag: 0.15 },
+    mischievous: { earLift: 0.65, headTilt: 0.3, headPitch: 0.1, tailHeight: 0.6, tailWag: 0.85, bounce: 0.3 },
   },
   outfits: [],
   defaultOutfit: 'none',
-  // Provisional until gate G1.
+  // From the owner's "who they are" sheet (gate G1, 2026-12-15): outgoing, loves attention, quick
+  // to play and to learn (he knows sit and paw), easily distracted, a picky eater, and never shy.
   personality: {
     sociability: 0.95,
     playfulness: 0.9,
@@ -99,14 +106,29 @@ export const pack: DogPack = {
   },
   // Per minute of active play. Washing arrives later, so nothing asks to be tidied yet.
   wantRates: { snack: 0.03, drink: 0.03, attention: 0.06, play: 0.06, rest: 0.03, tidy: 0 },
+  // Gate G1: salmon over everyday kibble, his plush macaron ball, and the couch, curled up in a
+  // ball (his nap posture is the curl).
   preferences: {
     favouriteFood: 'salmon',
     ordinaryFood: 'kibble',
-    favouriteToy: 'ball',
-    napSpot: 'rug',
+    favouriteToy: 'macaron',
+    napSpot: 'sofa',
     sunbeamLover: false,
   },
-  sounds: { greet: 'huff', snuffle: 'snuffle', happy: 'huff' },
+  // One soft synthetic bark when he would love attention; his paw grumble is the soft huff.
+  sounds: { greet: 'huff', snuffle: 'snuffle', happy: 'huff', bark: 'bark', grumble: 'huff' },
   walkSpeed: 0.32,
   radius: 0.22,
+  // Gate G1, his habits: he barks for attention, likes being chased with a toy in his mouth, grumbles
+  // when his back paws are touched, stands up and leans on people to say hello, and likes a lap.
+  habits: [
+    // His little invitation bounce goes with the bark.
+    { kind: 'attention-bark', gesture: 'play_bounce' },
+    { kind: 'keep-away' },
+    { kind: 'paw-grumble' },
+    { kind: 'paws-up-greet' },
+    { kind: 'lap-rest' },
+  ],
+  // Gate G6: his approved identity mark from the earlier game (see mark.receipt.json).
+  mark: { url: `/dogs/remy/mark.webp?v=${markSha256.slice(0, 12)}` },
 };

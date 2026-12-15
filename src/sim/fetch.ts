@@ -1,12 +1,14 @@
 /**
  * Toy play: chase a toy (after it lands), pick it up, then either bring it back to the player
- * and drop it there, or play with it alone for a little while. Every toy ends on the floor,
- * reachable, whatever interrupts the game.
+ * and drop it there, or slip off a little way with it and play alone for a while. A dog with
+ * keep-away may first lead the player on a loop with the toy (tease) before it is caught. Every
+ * toy ends on the floor, reachable, whatever interrupts the game.
  */
 import type { DogPack } from '../dogs/types';
 import { queueGesture, type Desire } from './body';
 import { ahead, angleDelta, distance, headingTo } from './math';
 import { arrived, settlePoint } from './navigation';
+import { slipPoint } from './habits';
 import { emit, finish, GIVE_UP_S, playerSlot, reached, still, stablePosture, stuckTime, toward, travel, type Draft, type PlanEnv } from './plan';
 import { randomRange } from './rng';
 import type { Routine } from './state';
@@ -61,6 +63,24 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
     }
     case 'pickup':
       return still('stand', 'idle', toy.pos, toy.pos);
+    case 'slip': {
+      const goal = r.points[0];
+      if (!goal || reached(dog, goal) || stuckTime(dog, goal) > GIVE_UP_S) {
+        set({ ...r, stage: 'play', points: [], stageUntil: 0 });
+        return still('stand', 'play_bounce');
+      }
+      return travel(goal, 'trot', null);
+    }
+    case 'tease': {
+      // Off with the toy in a loop; after the last point it heads back to be caught (carry).
+      const goal = r.points[r.leg];
+      if (!goal) {
+        set({ ...r, stage: 'carry' });
+        return still('stand', 'idle', 'player', 'player');
+      }
+      if (reached(dog, goal) || stuckTime(dog, goal) > GIVE_UP_S) set({ ...r, leg: r.leg + 1, stage: r.leg + 1 >= r.points.length ? 'carry' : 'tease' });
+      return travel(goal, 'trot', 'player', 'stand', r.leg + 1 >= r.points.length ? 'player' : null);
+    }
     case 'carry': {
       const slot = playerSlot(env);
       if (reached(dog, slot)) {
@@ -102,7 +122,9 @@ export function toyGestureDone(env: PlanEnv, d: Draft, gesture: 'pickup' | 'drop
     }
     scratch.toys[r.toy] = { ...toy, heldBy: dog.id, pos: mouth };
     d.holding = r.toy;
-    d.routine = { ...r, stage: r.toPlayer ? 'carry' : 'play', stageUntil: 0 };
+    d.routine = r.toPlayer
+      ? { ...r, stage: 'carry', stageUntil: 0 }
+      : { ...r, stage: 'slip', points: [slipPoint(env, pos)], leg: 0, stageUntil: 0 };
     emit(env, { kind: 'pickup', dog: dog.id, toy: r.toy });
     return;
   }

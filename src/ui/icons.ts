@@ -4,11 +4,15 @@
  * and no sky, star or time symbols near a dog (the red-flag checklist, section 8.1).
  */
 import type { LucideIcon } from 'lucide-preact';
-import { Droplet, Hand, HandHeart, Soup, Volleyball } from 'lucide-preact';
+import { Droplet, Hand, HandHeart, HandHelping, Soup, Volleyball } from 'lucide-preact';
 
-/** Beside the Pet button by each dog's name. */
+/** Beside the Pet button in a dog's card. */
 export const PET_ICON: LucideIcon = HandHeart;
 
+/** Beside the one Care button at the bottom of the home. */
+export const CARE_OPEN_ICON: LucideIcon = HandHelping;
+
+/** Inside the Care drawer; Call also sits beside "Call over" in a dog's card. */
 export const CARE_ICONS = {
   food: Soup,
   water: Droplet,

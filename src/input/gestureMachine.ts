@@ -4,6 +4,7 @@
  *
  *   tap a dog            -> tap-dog
  *   tap the floor        -> tap-floor (bowls and the basket count as the floor where they stand)
+ *   tap anything else    -> no intent; the step is marked `emptyTap` (the wall or window: an open card steps aside)
  *   press and drag a dog -> pet start, pet move (with stroke speed in CSS px/s), pet end
  *   press and hold a dog -> pet start too: a still hand is a pet
  * One pointer at a time; a second finger is ignored, never treated as a new gesture.
@@ -51,6 +52,8 @@ export const IDLE: GestureState = { kind: 'idle' };
 export interface GestureStep {
   readonly state: GestureState;
   readonly intents: readonly Intent[];
+  /** A tap that landed on nothing the dogs care about (the wall, the window): it sends no intent. */
+  readonly emptyTap?: true;
 }
 
 const stay = (state: GestureState): GestureStep => ({ state, intents: [] });
@@ -115,7 +118,7 @@ export function pointerUp(state: GestureState, pointer: number, sample: PointerS
   const target = state.target;
   if (target.kind === 'dog') return { state: IDLE, intents: [{ kind: 'tap-dog', dog: target.dog }] };
   if (target.kind === 'floor' || target.kind === 'prop') return { state: IDLE, intents: [{ kind: 'tap-floor', at: target.at }] };
-  return stay(IDLE);
+  return { state: IDLE, intents: [], emptyTap: true };
 }
 
 /**

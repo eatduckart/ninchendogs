@@ -1,8 +1,8 @@
 /**
- * The home diorama, provisional for gate G2: a fixed portrait-first view into a sunny room
- * modelled on the cover art. Builds the room, furniture, bowls, toys, camera and lights;
- * draws what the sim says is in the bowls and where the toys are; answers what is under a
- * ray. Every position comes from the layout.
+ * The home diorama, provisional for gate G2: a portrait-first view into a sunny room modelled on
+ * the cover art. Builds the room, furniture, bowls, toys, the sofa, camera and lights; frames the
+ * room as gate G2's camera switch says (wide, close or follow); draws what the sim says is in the
+ * bowls and where the toys are; answers what is under a ray. Every position comes from the layout.
  */
 import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import type { Material } from '@babylonjs/core/Materials/material';
@@ -15,23 +15,35 @@ import type { DogId } from '../../dogs/types';
 import { TOY_IDS } from '../../game/ids';
 import { lerp, lerpVec2, safeAlpha } from '../../engine/interpolate';
 import { followNode } from '../../engine/nodes';
-import { pointAt, rayCylinder, rayPlaneY, type Ray } from '../../engine/pickGeometry';
-import type { Quality } from '../../engine/types';
+import { pointAt, rayBox, rayCylinder, rayPlaneY, type Ray } from '../../engine/pickGeometry';
+import type { CameraMode, Quality } from '../../engine/types';
 import type { ToyState, Vec2, World } from '../../sim/types';
-import { fitHomeCamera } from './camera';
-import type { HomeLayout } from './layout';
+import { createCameraDirector, shapeChanged, type CameraFit, type FramingSubject } from './camera';
+import { perchHeightAt, type HomeLayout } from './layout';
 import { createHomeLighting, type HomeLighting } from './lighting';
 import { createHomeMaterials } from './materials';
 import { HOME_PALETTE } from './palette';
 import { buildProps, PROP_SHAPES } from './props';
 import { buildRoom, ROOM } from './room';
+import { placeSofa, type Sofa } from './sofa';
 import { buildToys } from './toys';
 
-export type HomeProp = keyof typeof PROP_SHAPES;
+export type HomeProp = keyof typeof PROP_SHAPES | 'sofa';
 
 export type HomePick =
-  | { readonly kind: 'prop'; readonly prop: HomeProp; readonly t: number; readonly at: Vec2 }
+  | {
+      readonly kind: 'prop';
+      readonly prop: HomeProp;
+      readonly t: number;
+      readonly at: Vec2;
+      /**
+       * A dog may rest on it (the sofa): it is tested as its whole box, which wraps a dog curled on
+       * its seat, so a dog hit always wins over it.
+       */
+      readonly holdsDogs: boolean;
+    }
   | { readonly kind: 'floor'; readonly t: number; readonly at: Vec2 };
+
 
 export interface HomeFrame {
   readonly prev: World;
@@ -46,10 +58,19 @@ export interface HomeFrame {
 export interface HomeScene {
   readonly camera: TargetCamera;
   readonly lighting: HomeLighting;
-  /** Refits the fixed camera to the canvas shape: portrait phone, near-square fold, desktop. */
+  /**
+   * Refits the camera to the canvas shape (portrait phone, near-square fold, desktop): at once when
+   * the shape really changed (rotation, fold), else smoothly.
+   */
   fit(aspect: number): void;
+  /** Changes the framing (gate G2); the camera eases over to it. */
+  setCameraMode(mode: CameraMode): void;
+  /** Moves the camera for this frame. Call before the dogs are posed, so they look at where it is. */
+  frameCamera(subjects: readonly FramingSubject[], dt: number, reducedMotion: boolean): void;
+  /** Stands the sofa in the room from its model's bytes (part of getting ready). */
+  furnish(sofaBytes: ArrayBufferView, signal: AbortSignal): Promise<void>;
   update(frame: HomeFrame): void;
-  /** Bowls, basket or floor under a ray (dogs are tested by their actors). */
+  /** Bowls, basket, sofa or floor under a ray (dogs are tested by their actors). */
   pick(ray: Ray): HomePick | null;
   setQuality(quality: Quality): void;
 }
@@ -84,7 +105,7 @@ function flightPoint(flight: ToyState['inFlight'], simTime: number): { x: number
   };
 }
 
-export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality): HomeScene {
+export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality, cameraMode: CameraMode = 'wide'): HomeScene {
   scene.clearColor = Color4.FromHexString(`${HOME_PALETTE.clear}FF`);
   const camera = new TargetCamera('home camera', new Vector3(0, 4, 8), scene);
   camera.minZ = 0.1;
@@ -106,15 +127,43 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
 
   const toyYaw = new Map(TOY_IDS.map((id, i) => [id, 0.6 + i * 1.9]));
   const spin = new Quaternion();
+  const director = createCameraDirector(cameraMode);
+  let aspect = 0.5;
+  let fittedAspect: number | null = null;
+  let reducedMotion = false;
+  let subjects: readonly FramingSubject[] = [];
+  let sofa: Sofa | null = null;
+
+  const apply = (fit: CameraFit): void => {
+    camera.fov = fit.fov;
+    camera.position.set(fit.position.x, fit.position.y, fit.position.z);
+    camera.setTarget(new Vector3(fit.target.x, fit.target.y, fit.target.z));
+  };
+  const step = (dt: number, reducedMotion: boolean): void => {
+    apply(director.step({ aspect, layout, subjects, dt, reducedMotion }));
+  };
+  /** Toys rest on whatever is under them: the floor, or the sofa's seat. */
+  const groundAt = (at: Vec2): number => perchHeightAt(layout, at);
 
   return {
     camera,
     lighting,
-    fit(aspect) {
-      const fit = fitHomeCamera(aspect, layout);
-      camera.fov = fit.fov;
-      camera.position.set(fit.position.x, fit.position.y, fit.position.z);
-      camera.setTarget(new Vector3(fit.target.x, fit.target.y, fit.target.z));
+    fit(next) {
+      if (shapeChanged(fittedAspect, next)) director.snap();
+      fittedAspect = next;
+      aspect = next;
+      step(0, reducedMotion);
+    },
+    setCameraMode(mode) {
+      director.setMode(mode);
+    },
+    frameCamera(next, dt, reduced) {
+      subjects = next;
+      reducedMotion = reduced;
+      step(dt, reduced);
+    },
+    async furnish(sofaBytes, signal) {
+      sofa = await placeSofa(scene, sofaBytes, signal, lighting);
     },
     update(frame) {
       const { prev, curr, simTime } = frame;
@@ -134,7 +183,10 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
         const before = prev.toys[id];
         const flight = flightPoint(now.inFlight, simTime);
         const at = flight ?? (before && !before.heldBy && !before.inFlight ? lerpVec2(before.pos, now.pos, alpha) : now.pos);
-        toy.root.position.set(at.x, toy.restHeight + (flight?.lift ?? 0), at.z);
+        const ground = now.inFlight && flight
+          ? lerp(groundAt(now.inFlight.from), groundAt(now.inFlight.to), flight.progress)
+          : groundAt(at);
+        toy.root.position.set(at.x, toy.restHeight + ground + (flight?.lift ?? 0), at.z);
         Quaternion.RotationYawPitchRollToRef(toyYaw.get(id) ?? 0, 0, flight ? flight.progress * Math.PI * 2 : 0, spin);
         (toy.root.rotationQuaternion ??= Quaternion.Identity()).copyFrom(spin);
         toy.root.scaling.setAll(1);
@@ -143,11 +195,16 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     },
     pick(ray) {
       let best: HomePick | null = null;
-      for (const prop of Object.keys(PROP_SHAPES) as HomeProp[]) {
+      for (const prop of Object.keys(PROP_SHAPES) as (keyof typeof PROP_SHAPES)[]) {
         const spot = layout.spots[prop];
         const shape = PROP_SHAPES[prop];
         const t = rayCylinder(ray, { x: spot.x, y: 0, z: spot.z }, shape.radius, shape.height);
-        if (t !== null && (!best || t < best.t)) best = { kind: 'prop', prop, t, at: { x: spot.x, z: spot.z } };
+        if (t !== null && (!best || t < best.t)) best = { kind: 'prop', prop, t, at: { x: spot.x, z: spot.z }, holdsDogs: false };
+      }
+      if (sofa) {
+        const t = rayBox(ray, sofa.min, sofa.max);
+        const seat = layout.spots.sofa;
+        if (t !== null && (!best || t < best.t)) best = { kind: 'prop', prop: 'sofa', t, at: { x: seat.x, z: seat.z }, holdsDogs: true };
       }
       if (best) return best;
       const t = rayPlaneY(ray, 0);

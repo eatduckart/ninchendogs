@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 5340;
+/** NINCHENDOGS_E2E_PORT moves the preview server, so a run never clashes with another one on 5340. */
+const PORT = Number(process.env.NINCHENDOGS_E2E_PORT) || 5340;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const PREVIEW = `npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`;
 

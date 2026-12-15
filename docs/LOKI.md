@@ -111,7 +111,7 @@ The plan's eight guardrails, condensed. The plan is the full text.
 
 | Rule | Where it lives |
 |---|---|
-| Only allowlisted moods exist: happy, excited, curious, focused, content, proud, playful, sleepy, bored, puzzled, watchful | `MOOD_IDS` in `src/dogs/types.ts` |
+| Only allowlisted moods exist: happy, excited, curious, focused, content, proud, playful, sleepy, bored, puzzled, watchful, shy, mischievous (the last two from the owner's G1 words, 2026-12-15; how they show awaits the owner's confirmation, see 4.1) | `MOOD_IDS` in `src/dogs/types.ts` |
 | No clip binding may carry hurt, sick, scared, distress, sad, scolded, limp, dead or cower | `BANNED_TAGS` in `src/dogs/types.ts`, checked by the pack contract test for every dog |
 | Wants rise only during active play, never while away, and cap at the mildest "ready for" | `WANT_CAP` in `src/sim/types.ts`; `wantRates` in each pack |
 | Wants and moods are session-only and never saved | `src/save/types.ts` |
@@ -140,6 +140,26 @@ what applies.
    neglected, lost, aged or absent state exists in the build, the data, dev mode or unused
    assets. Enforce with a state-machine property test that includes returning after gaps
    from zero days to five years.
+   *Owner decision G1 (2026-12-15), the owner's words as relayed: the moods that are most him
+   are "curious, shy, cat-like, tricky"; leave out "greeting strangers, and looking hurt, sad,
+   angry or anything overtly negative". The full answer is in `docs/DECISIONS.md` (G1).*
+   *Proposed, awaiting the owner's confirmation (how the build reads those words; nothing here
+   is the owner's wording): shy and mischievous join the allowlist for every dog, and
+   frightened stays excluded. Shy shows only for a dog with boldness under 0.5, only about
+   something new, and only for a moment. Its triggers, in full: (1) a tap on a spot of floor
+   that is not near one tapped for that dog earlier in the session: a look of 1.5 to 3
+   seconds from where the dog is, then it comes closer, curious, and sniffs; (2) the first
+   toss in a session of a toy the dog has not seen, never its own favourite and never the
+   toys lying out from the start: a 2-second look. At most two shy moments a session; a spot
+   pointed to stays known for the whole session, and a tap that only puts a dog's card away is
+   not pointing. Nothing else makes a dog shy: a call, a tap on the dog or a stroke always gets
+   the same warm answer, however long it has been, and ends a shy look at once. Until the owner
+   confirms, the build holds all of this behind the G1 switch `dogs.newMoods`: nothing reads as
+   shy or mischievous (something new is curious, teasing play is playful). Shy
+   looks like ears eased back a little (never pinned), head a touch low, tail level or
+   higher with a small wag, and normal blinking and breathing. Mischievous is bright (ears
+   up, a quick tilt, a small bounce) and shows while slipping off with a toy, in keep-away and
+   in the play-flee skip.*
 2. **The same gentle rules for both dogs.** Apply every wellbeing rule to Remy too, so Loki
    is never marked out as the fragile one and nothing ever needs changing later.
    *Owner decision D18: a comfort floor for both dogs.*
@@ -565,7 +585,7 @@ about when or how. Defaults apply until answered.
 
 | Question | Default until answered | Where it is asked |
 |---|---|---|
-| Which moods and habits were especially him, and anything to correct or leave out | The documented traits in section 1 | G1 |
+| Which moods and habits were especially him, and anything to correct or leave out | Answered at G1 on 2026-12-15 (`docs/DECISIONS.md`) | G1 |
 | Who is home today | Both, with no explanation shown | G1, in Settings |
 | Which of his real tricks to use, and anything he should never be shown doing | No "play dead", "bang" or "speak" for him | G9 |
 | Whether his tongue tip should ever show | Closed mouth, as approved | G8 |

@@ -22,10 +22,12 @@ export interface MoodChannels {
   readonly lidClose: number;
   readonly blinkRate: number;
   readonly breathRate: number;
+  /** 0 still .. 1 a small springy bob of the body. */
+  readonly bounce: number;
 }
 
 export const NEUTRAL_MOOD: MoodChannels = {
-  earLift: 0, headTilt: 0, headPitch: 0, tailHeight: 0, tailWag: 0, lidClose: 0, blinkRate: 1, breathRate: 1,
+  earLift: 0, headTilt: 0, headPitch: 0, tailHeight: 0, tailWag: 0, lidClose: 0, blinkRate: 1, breathRate: 1, bounce: 0,
 };
 
 /** Guardrail: a tail is never tucked, whatever a pack asks for. */
@@ -43,6 +45,7 @@ export function moodChannels(pose: MoodPose): MoodChannels {
     lidClose: clamp(pose.lidClose ?? 0, 0, 1),
     blinkRate: clamp(pose.blinkRate ?? 1, 0.2, 3),
     breathRate: clamp(pose.breathRate ?? 1, 0.4, 2.5),
+    bounce: clamp(pose.bounce ?? 0, 0, 1),
   };
 }
 
@@ -60,6 +63,8 @@ const PET_RESPONSE: Readonly<Record<PetRegion, Partial<Record<keyof MoodChannels
   chin: { headPitch: 0.5, lidClose: 0.35 },
   back: { tailWag: 0.3, lidClose: 0.2 },
   belly: { tailWag: 0.2, lidClose: 0.3 },
+  // A light touch on the back paws: ears ease back a touch and the tail keeps a small wag.
+  paws: { earLift: -0.1, tailWag: 0.1 },
 };
 
 export interface Lean {
@@ -90,6 +95,9 @@ export const MOOD_RANGE = {
   tailHeight: 0.4,
   wag: 0.45,
   wagHz: 3.2,
+  /** Height of a full bounce, as a share of the dog's height, and its rate. */
+  bounce: 0.025,
+  bounceHz: 1.6,
 } as const;
 
 export interface MoodBones {

@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { FOOD_IDS, TOY_IDS, WANT_IDS } from '../game/ids';
-import { MOOD_IDS } from '../dogs/types';
+import { HABIT_IDS, LATER_HABIT_IDS, MOOD_IDS } from '../dogs/types';
 import type { PetRegion, SimEvent } from '../sim/types';
 import { captionFor } from './captions';
 import { en, outfitLabel } from './en';
 import { BANNED_WORDS, collectStrings, lintText, SAMPLE_NAME } from './lint';
 
+/** Regions with a line of their own; a stroke on the back paws is quiet (its habit speaks). */
 const REGIONS: readonly PetRegion[] = ['head', 'chin', 'back', 'belly'];
 
 /** Every caption the game can produce, for the sample name. */
@@ -17,8 +18,11 @@ function everyCaption(): string[] {
     ...FOOD_IDS.flatMap((food): SimEvent[] => [{ kind: 'eat', dog, food }, { kind: 'snub', dog, food }]),
     ...REGIONS.map((region): SimEvent => ({ kind: 'petted', dog, region })),
     ...TOY_IDS.flatMap((toy): SimEvent[] => [{ kind: 'pickup', dog, toy }, { kind: 'drop', dog, toy }]),
+    ...HABIT_IDS.map((habit): SimEvent => ({ kind: 'habit', dog, habit })),
+    { kind: 'petted', dog, region: 'paws' },
   ];
-  return events.map((event) => captionFor(event, () => SAMPLE_NAME)).filter((line): line is string => line !== null);
+  // The newer habit lines that wait on the owner's read of the copy (gate G1) are linted too.
+  return events.map((event) => captionFor(event, () => SAMPLE_NAME, { newHabitLines: true })).filter((line): line is string => line !== null);
 }
 
 describe('gentle copy', () => {
@@ -31,14 +35,44 @@ describe('gentle copy', () => {
 
   test('every caption follows the gentle-copy rules', () => {
     const lines = everyCaption();
-    expect(lines.length).toBe(2 + FOOD_IDS.length * 2 + REGIONS.length + TOY_IDS.length * 2);
+    const habits = HABIT_IDS.length - LATER_HABIT_IDS.length;
+    expect(lines.length).toBe(2 + FOOD_IDS.length * 2 + REGIONS.length + TOY_IDS.length * 2 + habits);
     const problems = lines.flatMap((line) => lintText(line).map((p) => `${line}: ${p.rule} ${p.detail}`));
     expect(problems).toEqual([]);
   });
 
-  test('every want and mood has warm words', () => {
-    for (const want of WANT_IDS) expect(en.wants[want]).toMatch(/^[a-z]/);
-    for (const mood of MOOD_IDS) expect(en.moods[mood]).toMatch(/^[a-z]/);
+  test('every want and mood has warm words, read about the dog in the third person', () => {
+    const aboutTheDog = new RegExp(`^${SAMPLE_NAME} [a-z][^.]*\\.$`);
+    for (const want of WANT_IDS) expect(en.wants[want](SAMPLE_NAME)).toMatch(aboutTheDog);
+    for (const mood of MOOD_IDS) {
+      expect(en.moods[mood]).toMatch(/^[a-z]/);
+      expect(en.dogCard.mood(SAMPLE_NAME, en.moods[mood])).toMatch(aboutTheDog);
+      expect(lintText(en.dogCard.mood(SAMPLE_NAME, en.moods[mood]))).toEqual([]);
+    }
+    expect(en.dogCard.settled(SAMPLE_NAME)).toMatch(aboutTheDog);
+  });
+
+  test('wants stay the mildest wishes, never needs', () => {
+    for (const want of WANT_IDS) {
+      const text = en.wants[want](SAMPLE_NAME);
+      expect(text).toMatch(/ (is ready|would love|could use) /);
+      expect(text).not.toMatch(/\b(needs?|must|hungry|thirsty)\b/i);
+    }
+  });
+
+  test('no line gives a dog a pronoun, so every dog pack reads alike', () => {
+    const pronoun = /\b(he|him|his|himself|she|her|hers|herself)\b/i;
+    expect(collectStrings(en).filter(({ text }) => pronoun.test(text))).toEqual([]);
+  });
+
+  test('the habit captions are warm third-person lines that begin with the dog and never scold', () => {
+    const lines = Object.values(en.captions.habits).map((line) => line(SAMPLE_NAME));
+    expect(lines.length).toBe(HABIT_IDS.length - LATER_HABIT_IDS.length);
+    for (const text of lines) {
+      expect(text).toMatch(new RegExp(`^${SAMPLE_NAME} [a-z].*\\.$`));
+      expect(lintText(text)).toEqual([]);
+      expect(text).not.toMatch(/\b(no|not allowed|stop|don't|growls?|bad|scared|runs away)\b/i);
+    }
   });
 
   test('outfit labels never show a raw key', () => {

@@ -1,10 +1,11 @@
 /**
  * Every dog pack against the model it ships and against the gentle content rules that bind
  * every dog alike: required actions bound, real clips with true durations, honest tags and no
- * banned ones, exactly the allowed moods, bones, morphs and wardrobe parts that exist, signs of
- * life (a blink shape, and a breath shape or a chest bone to breathe through), and the exact file
- * the pack names. The phone budget fails a player's dog above it or above its recorded allowance;
- * for a dev-only test dog it only warns.
+ * banned ones, exactly the allowed moods (shy and mischievous kept gentle), bones, morphs and
+ * wardrobe parts that exist, signs of life (a blink shape, and a breath shape or a chest bone to
+ * breathe through), habits it fits, and the exact files the pack names (model and identity mark).
+ * The phone budget fails a player's dog above it or above its recorded allowance; for a dev-only
+ * test dog it only warns.
  */
 import { type Document, NodeIO, Primitive } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, type Transform as TextureTransform } from '@gltf-transform/extensions';
@@ -16,9 +17,37 @@ import { WANT_CAP } from '../sim/types';
 import { en } from '../strings/en';
 import { DOG_PACKS, devPacks } from './registry';
 import {
-  type ActionBinding, BANNED_TAGS, CONTENT_TAGS, type ClipRef, type DogPack, MOOD_IDS, type OutfitRender, PHONE_BUDGET,
-  REQUIRED_ACTIONS,
+  type ActionBinding, BANNED_TAGS, CONTENT_TAGS, type ClipRef, type DogPack, fitsHabit, HABIT_IDS, HABIT_SOUNDS, LATER_HABIT_IDS,
+  MOOD_IDS, type MoodPose, type OutfitRender, PHONE_BUDGET, REQUIRED_ACTIONS,
 } from './types';
+
+/** What src/dogs/<id>/mark.receipt.json records about the shipped mark. */
+interface MarkReceipt {
+  readonly file: string;
+  readonly sha256: string;
+  readonly bytes: number;
+  readonly width: number;
+  readonly height: number;
+  readonly source: { readonly sha256: string };
+}
+const RECEIPTS = import.meta.glob<MarkReceipt>('./*/mark.receipt.json', { eager: true, import: 'default' });
+/** Each pack's own source, to check what it takes from its receipt. */
+const PACK_SOURCES = import.meta.glob<string>('./*/pack.ts', { eager: true, query: '?raw', import: 'default' });
+/** Identity marks are 512 px square. */
+const MARK_PX = 512;
+
+/** Size and alpha from a WebP header (extended, or simple lossless); null for anything else. */
+function webpInfo(bytes: Uint8Array): { width: number; height: number; alpha: boolean } | null {
+  const ascii = (at: number, n: number) => String.fromCharCode(...bytes.subarray(at, at + n));
+  if (bytes.length < 30 || ascii(0, 4) !== 'RIFF' || ascii(8, 4) !== 'WEBP') return null;
+  const u24 = (at: number) => bytes[at]! | (bytes[at + 1]! << 8) | (bytes[at + 2]! << 16);
+  if (ascii(12, 4) === 'VP8X') return { width: u24(24) + 1, height: u24(27) + 1, alpha: (bytes[20]! & 0x10) !== 0 };
+  if (ascii(12, 4) === 'VP8L' && bytes[20] === 0x2f) {
+    const bits = (bytes[21]! | (bytes[22]! << 8) | (bytes[23]! << 16) | (bytes[24]! << 24)) >>> 0;
+    return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1, alpha: ((bits >>> 28) & 1) === 1 };
+  }
+  return null;
+}
 
 /** Extensions the engine imports a loader for. Anything else must be dropped by the optimiser. */
 const SUPPORTED_EXTENSIONS = new Set([
@@ -231,9 +260,75 @@ describe.each(PACKS)('%s pack', (_id, pack) => {
       within(mood, 'lidClose', pose.lidClose, 0, 0.75);
       within(mood, 'blinkRate', pose.blinkRate, 0.25, 3);
       within(mood, 'breathRate', pose.breathRate, 0.25, 3);
+      // A little bounce at most.
+      within(mood, 'bounce', pose.bounce, 0, 0.5);
       if (pose.lidClose !== undefined && mood !== 'sleepy') problems.push(`${mood}: only sleepy lowers the lids`);
     }
     expect(problems).toEqual([]);
+  });
+
+  it('keeps shy gently reserved and mischievous bright', () => {
+    const problems: string[] = [];
+    const within = (mood: string, key: keyof MoodPose, value: number | undefined, min: number, max: number) => {
+      if (!(value !== undefined && value >= min && value <= max)) problems.push(`${mood}.${key} = ${value}, wanted ${min}..${max}`);
+    };
+    const { shy, mischievous } = pack.moods;
+    // Ears eased back a little (never pinned), head a touch low (never hung), tail level or higher
+    // with a small wag, eyes and breath as usual: watching from a little way off, never cowering.
+    within('shy', 'earLift', shy.earLift, -0.35, 0);
+    within('shy', 'headPitch', shy.headPitch, -0.2, 0);
+    within('shy', 'tailHeight', shy.tailHeight, 0, 0.3);
+    within('shy', 'tailWag', shy.tailWag, 0.05, 0.4);
+    within('shy', 'blinkRate', shy.blinkRate ?? 1, 0.8, 1.2);
+    within('shy', 'breathRate', shy.breathRate ?? 1, 0.9, 1.1);
+    within('shy', 'bounce', shy.bounce ?? 0, 0, 0);
+    // Ears up, a quick tilt either way, a little bounce, tail going.
+    within('mischievous', 'earLift', mischievous.earLift, 0.3, 1);
+    within('mischievous', 'headTilt', Math.abs(mischievous.headTilt ?? 0), 0.15, 0.6);
+    within('mischievous', 'bounce', mischievous.bounce, 0.05, 0.5);
+    within('mischievous', 'tailWag', mischievous.tailWag, 0.3, 1);
+    expect(problems).toEqual([]);
+  });
+
+  it('declares only habits it fits, each once, with the sounds and gestures they need', () => {
+    const problems: string[] = [];
+    const seen = new Set<string>();
+    for (const habit of pack.habits ?? []) {
+      const kind = habit.kind;
+      if (!(HABIT_IDS as readonly string[]).includes(kind)) problems.push(`unknown habit ${kind}`);
+      if (seen.has(kind)) problems.push(`${kind} is listed twice`);
+      seen.add(kind);
+      const later = (LATER_HABIT_IDS as readonly string[]).includes(kind);
+      if (later !== ('arrivesWith' in habit)) problems.push(`${kind}: only a habit kept for later names what it arrives with`);
+      if (later) continue;
+      if (!fitsHabit(pack.personality, kind)) problems.push(`${kind}: the personality is outside its trait bounds`);
+      for (const sound of HABIT_SOUNDS[kind] ?? []) if (!pack.sounds[sound]) problems.push(`${kind}: no cue for its ${sound} sound`);
+      if (habit.kind === 'attention-bark' && !pack.actions[habit.gesture]) problems.push(`${kind}: gesture ${habit.gesture} is not bound`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('shows the identity mark it ships, exactly as its receipt records', async () => {
+    if (DOG_PACKS.includes(pack)) expect(pack.mark, 'every dog players meet has an identity mark').toBeDefined();
+    const mark = pack.mark;
+    if (!mark) return;
+    const receipt = RECEIPTS[`./${pack.id}/mark.receipt.json`];
+    expect(receipt, `src/dogs/${pack.id}/mark.receipt.json`).toBeDefined();
+    expect(receipt!.file).toBe(`public/dogs/${pack.id}/mark.webp`);
+    expect(mark.url).toBe(`/dogs/${pack.id}/mark.webp?v=${receipt!.sha256.slice(0, 12)}`);
+    // Decorative wherever it shows (the name is always beside it): a mark carries no alt text of its own.
+    expect(Object.keys(mark).sort()).toEqual(['url']);
+    const bytes = await new ModelFiles().bytes(pathOf(new URL(`public${mark.url.split('?')[0]}`, REPO)));
+    expect(bytes.byteLength).toBe(receipt!.bytes);
+    expect(await sha256Hex(bytes)).toBe(receipt!.sha256);
+    expect(receipt!.source.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(webpInfo(bytes)).toEqual({ width: MARK_PX, height: MARK_PX, alpha: true });
+    expect([receipt!.width, receipt!.height]).toEqual([MARK_PX, MARK_PX]);
+    // Only the hash is read from the receipt (a named import), so its gate notes, source paths and
+    // steps stay in the repository and never reach the shipped bundle.
+    const source = PACK_SOURCES[`./${pack.id}/pack.ts`] ?? '';
+    const imports = source.split('\n').filter((line) => line.includes('mark.receipt.json') && line.trimStart().startsWith('import'));
+    expect(imports).toEqual(["import { sha256 as markSha256 } from './mark.receipt.json';"]);
   });
 
   it('names bones and morph targets its model has', () => {

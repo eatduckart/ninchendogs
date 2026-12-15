@@ -19,6 +19,8 @@ const back: PickResult = { kind: 'dog', dog: 'a', region: 'back', at: { x: 0, z:
 const other: PickResult = { kind: 'dog', dog: 'b', region: 'head', at: { x: 1, z: 0 } };
 const floor: PickResult = { kind: 'floor', at: { x: 0.4, z: 0.2 } };
 const bowl: PickResult = { kind: 'prop', prop: 'water-bowl', at: { x: -0.62, z: 0.72 } };
+const paws: PickResult = { kind: 'dog', dog: 'a', region: 'paws', at: { x: 0, z: 0.2 } };
+const sofa: PickResult = { kind: 'prop', prop: 'sofa', at: { x: -0.98, z: -0.88 } };
 const none: PickResult = { kind: 'none' };
 const at = (x: number, y: number, t: number): PointerSample => ({ x, y, t });
 
@@ -47,6 +49,38 @@ describe('gestures', () => {
     expect(play([(s) => pointerDown(s, 1, at(0, 0, 0), bowl), (s) => pointerUp(s, 1, at(0, 0, 90))]).intents)
       .toEqual([{ kind: 'tap-floor', at: { x: -0.62, z: 0.72 } }]);
     expect(play([(s) => pointerDown(s, 1, at(0, 0, 0), none), (s) => pointerUp(s, 1, at(0, 0, 90))]).intents).toEqual([]);
+  });
+
+  it('a tap on nothing the dogs care about (the wall, the window) sends no intent but is marked, so an open card can step aside', () => {
+    const up = pointerUp(pointerDown(IDLE, 1, at(0, 0, 0), none).state, 1, at(0, 0, 90));
+    expect(up.intents).toEqual([]);
+    expect(up.emptyTap).toBe(true);
+    // A press there that turns into a drag, or is held too long, is not a tap.
+    const dragged = pointerMove(pointerDown(IDLE, 1, at(0, 0, 0), none).state, 1, at(40, 0, 50), none);
+    expect(pointerUp(dragged.state, 1, at(40, 0, 90)).emptyTap).toBeUndefined();
+    expect(pointerUp(pointerDown(IDLE, 1, at(0, 0, 0), none).state, 1, at(0, 0, 900)).emptyTap).toBeUndefined();
+    // A tap on the floor or a dog is not empty.
+    expect(pointerUp(pointerDown(IDLE, 1, at(0, 0, 0), floor).state, 1, at(0, 0, 90)).emptyTap).toBeUndefined();
+  });
+
+  it('taps a dog wherever the tap lands, its back paws too, so its card can open', () => {
+    expect(play([(s) => pointerDown(s, 1, at(100, 100, 0), paws), (s) => pointerUp(s, 1, at(101, 100, 100))]).intents)
+      .toEqual([{ kind: 'tap-dog', dog: 'a' }]);
+  });
+
+  it('strokes the back paws as the paws, and slides on to the back', () => {
+    const { intents } = play([
+      (s) => pointerDown(s, 3, at(100, 200, 0), paws),
+      (s) => pointerMove(s, 3, at(100, 215, 30), paws),
+      (s) => pointerMove(s, 3, at(100, 180, 60), back),
+      (s) => pointerUp(s, 3, at(100, 175, 80)),
+    ]);
+    expect(intents.map((i) => (i.kind === 'pet' ? `${i.phase}:${i.region}` : i.kind))).toEqual(['start:paws', 'move:back', 'end:back']);
+  });
+
+  it('taps the sofa as the floor at its seat, which invites a dog over', () => {
+    expect(play([(s) => pointerDown(s, 1, at(0, 0, 0), sofa), (s) => pointerUp(s, 1, at(0, 0, 90))]).intents)
+      .toEqual([{ kind: 'tap-floor', at: { x: -0.98, z: -0.88 } }]);
   });
 
   it('strokes a dog: start, moves with speed in px/s, end', () => {

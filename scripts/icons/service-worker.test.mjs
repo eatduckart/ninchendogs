@@ -24,9 +24,9 @@ describe('service worker config', () => {
     expect(workbox.cleanupOutdatedCaches).toBe(true);
   });
 
-  it('precaches the app shell only, never dogs, audio or decoders', () => {
+  it('precaches the app shell only, never dogs, props, audio or decoders', () => {
     expect(workbox.globPatterns).toEqual(['**/*.{js,css,html,woff2,svg,png,webmanifest}']);
-    expect(workbox.globIgnores).toEqual(expect.arrayContaining(['dogs/**', 'audio/**', 'decoders/**']));
+    expect(workbox.globIgnores).toEqual(expect.arrayContaining(['dogs/**', 'props/**', 'audio/**', 'decoders/**']));
   });
 
   it('leaves an oversized file out of the precache instead of failing the build', () => {
@@ -49,10 +49,15 @@ describe('service worker config', () => {
     }
   });
 
-  it('caches dogs, audio and decoders the first time they are fetched', () => {
+  it('caches dogs, props, audio and decoders the first time they are fetched', () => {
     expect(routeFor('/dogs/pack/model.glb?v=1a2b3c')).toMatchObject({
       handler: 'CacheFirst',
       options: { cacheName: 'dogs-v1', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 20 } },
+    });
+    expect(routeFor('/dogs/pack/mark.webp?v=9f8e7d')).toMatchObject({ handler: 'CacheFirst', options: { cacheName: 'dogs-v1' } });
+    expect(routeFor('/props/sofa.glb?v=6461079f49a1')).toMatchObject({
+      handler: 'CacheFirst',
+      options: { cacheName: 'props-v1', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 20 } },
     });
     expect(routeFor('/audio/home-morning.mp3')).toMatchObject({
       handler: 'CacheFirst',
@@ -80,7 +85,7 @@ describe('service worker config', () => {
     // throw there, so each one is rebuilt here from its text alone.
     for (const route of workbox.runtimeCaching) {
       const copied = new Function(`return (${route.urlPattern.toString()});`)();
-      for (const path of ['/dogs/a.glb', '/audio/a.mp3', '/decoders/a.wasm', '/assets/a.js', '/index.html']) {
+      for (const path of ['/dogs/a.glb', '/props/a.glb', '/audio/a.mp3', '/decoders/a.wasm', '/assets/a.js', '/index.html']) {
         const request = { url: new URL(path, ORIGIN), sameOrigin: true };
         expect(copied(request), `${route.options.cacheName} on ${path}`).toBe(route.urlPattern(request));
       }
