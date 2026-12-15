@@ -1,0 +1,41 @@
+{
+ "dog": "remy",
+ "motion": "run",
+ "rig": "current",
+ "file": "artifacts/g5/remy/run__current.mp4",
+ "model": "../remy-daycare-app/game/public/models/remy.glb",
+ "clips": [
+  {
+   "clip": "run",
+   "repeat": 8
+  }
+ ],
+ "seconds": 3.4667,
+ "frames": 104,
+ "fps": 30,
+ "naturalSeconds": 3.4667,
+ "window": null,
+ "lowestPointMm": {
+  "min": -2,
+  "max": 29.6,
+  "framesBelowMinus2mm": 0
+ },
+ "camera": {
+  "framing": "standard",
+  "lensMm": 50,
+  "azimuthDeg": 35,
+  "locationBlender": [
+   0.6883,
+   0.9892,
+   0.454
+  ],
+  "aimBlender": [
+   0,
+   0.0062,
+   0.25
+  ]
+ },
+ "renderSeconds": 22.2,
+ "bytes": 350285,
+ "sha256": "73754f680c21a20b9e8d56dedf014d69a764825d69c9c7d181d3ca6069e0232a"
+}

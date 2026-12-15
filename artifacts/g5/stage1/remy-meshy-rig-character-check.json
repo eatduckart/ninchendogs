@@ -1,0 +1,57 @@
+{
+ "source": "assets-source/meshy/remy/rig/rigged-character.glb",
+ "sha256": "77082687c40ac9af321a790a9d7ef62e56fd75888dec09bfc8a11e7678eca714",
+ "mode": "static",
+ "meshes": [
+  {
+   "name": "Mesh_0",
+   "vertices": 76955,
+   "polygons": 45904
+  }
+ ],
+ "armatures": [
+  {
+   "name": "purebind_armature",
+   "bones": 56
+  }
+ ],
+ "actions": [],
+ "boundsBlender": {
+  "min": [
+   -0.14345,
+   -0.28347,
+   0.0
+  ],
+  "max": [
+   0.14345,
+   0.28347,
+   0.5
+  ]
+ },
+ "boundsGltf": {
+  "min": [
+   -0.14345,
+   0.0,
+   -0.28347
+  ],
+  "max": [
+   0.14345,
+   0.5,
+   0.28347
+  ]
+ },
+ "heightMetres": 0.5,
+ "vertexCount": 76955,
+ "layout": {
+  "grid": [
+   [
+    "front",
+    "side"
+   ],
+   [
+    "top",
+    "quarter"
+   ]
+  ]
+ }
+}

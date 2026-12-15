@@ -1,0 +1,371 @@
+{
+ "schemaVersion": 1,
+ "dog": "remy",
+ "date": "2026-12-15",
+ "question": "Which retarget method carries the legacy signature clips onto the Meshy skeleton without losing paw contact or pushing limbs into the body?",
+ "methods": {
+  "constraints": "Specified first: Copy Rotation (world) per mapped bone from helpers on the legacy bones at the Meshy rest transforms (rest-pose corrected), Copy Transforms on the root, then an IK pass per leg (no stretch) pulling the paw joint onto the legacy paw; baked. Run: transfer.py remy --skip-library --method constraints.",
+  "skinFit": "Shipped: per frame, weighted Kabsch fit of each Meshy bone to the approved mesh as the legacy rig deforms it, refined with 4 SSDR sweeps on the blended skin; root follows legacy body. Same checks, same frames."
+ },
+ "reading": "All numbers compare the approved Remy_Coat on the new skin with the same mesh on the legacy skin, vertex for vertex, at every 30 fps frame. Soles are the lowest 12 mm of the rest coat per paw; planted = legacy sole within 5 mm of rest height and moving < 1 mm per frame. Crossing pairs count lower-limb triangles intersecting torso triangles (every 3rd frame); fur shells that touch at the elbows and folds count too, so compare with the legacy value.",
+ "verdict": "constraints: the joints of the two skeletons sit centimetres apart and the bones skin different regions, so equal rotations land paws and head elsewhere (hind soles 29 mm off in paws_up where IK could not reach; 15-17 mm off in sit/lie/rest; mesh p99 22-70 mm). skin-fit: soles within 1.05 mm of the legacy in every clip, planted slide <= 0.005 mm (sit_down front paws 1.28 mm, the same as the legacy), mesh p99 5-26 mm, crossings close to the legacy except at the sit elbows (37 vs 4, fur touching, not visible in renders).",
+ "clips": {
+  "paws_up": {
+   "skinFit": {
+    "meshDeviationFromLegacyMm": {
+     "max": 51.76,
+     "atFrame": 5,
+     "p99Max": 23.14,
+     "p99Mean": 23
+    },
+    "soleToLegacyMaxMm": 1.025,
+    "plantedSlideMaxMm": 0.003,
+    "legacyPlantedSlideMaxMm": 0,
+    "lowestSoleCentroidZmm": 5.333,
+    "legacyLowestSoleCentroidZmm": 5.515,
+    "limbTorsoCrossingPairs": {
+     "new": 0,
+     "legacy": 0
+    },
+    "pawContactPass": null
+   },
+   "constraints": {
+    "meshDeviationFromLegacyMm": {
+     "max": 89.8,
+     "atFrame": 0,
+     "p99Max": 69.75,
+     "p99Mean": 69.44
+    },
+    "soleToLegacyMaxMm": 29.414,
+    "plantedSlideMaxMm": 0,
+    "legacyPlantedSlideMaxMm": 0,
+    "lowestSoleCentroidZmm": 34.598,
+    "legacyLowestSoleCentroidZmm": 5.515,
+    "limbTorsoCrossingPairs": {
+     "new": 0,
+     "legacy": 0
+    },
+    "pawContactPass": {
+     "chainRotationChangeDeg": {
+      "frontHorselink.L": 60.452,
+      "frontHorselink.R": 60.462,
+      "rearFoot.L": 45.399,
+      "rearFoot.R": 45.399
+     },
+     "effectorToTargetMaxMm": {
+      "frontHorselink.L": 15.369,
+      "frontHorselink.R": 13.042,
+      "rearFoot.L": 29.514,
+      "rearFoot.R": 29.514
+     }
+    }
+   }
+  },
+  "belly_up_wiggle": {
+   "skinFit": {
+    "meshDeviationFromLegacyMm": {
+     "max": 53.08,
+     "atFrame": 35,
+     "p99Max": 26.27,
+     "p99Mean": 19.9
+    },
+    "soleToLegacyMaxMm": 1.011,
+    "plantedSlideMaxMm": 0,
+    "legacyPlantedSlideMaxMm": 0,
+    "lowestSoleCentroidZmm": -9.991,
+    "legacyLowestSoleCentroidZmm": -9.916,
+    "limbTorsoCrossingPairs": {
+     "new": 317,
+     "legacy": 367
+    },
+    "pawContactPass": null
+   },
+   "constraints": {
+    "meshDeviationFromLegacyMm": {
+     "max": 80.83,
+     "atFrame": 35,
+     "p99Max": 62.66,
+     "p99Mean": 50.81
+    },
+    "soleToLegacyMaxMm": 16.949,
+    "plantedSlideMaxMm": 0,
+    "legacyPlantedSlideMaxMm": 0,
+    "lowestSoleCentroidZmm": -5.26,
+    "legacyLowestSoleCentroidZmm": -9.916,
+    "limbTorsoCrossingPairs": {
+     "new": 323,
+     "legacy": 367
+    },
+    "pawContactPass": {
+     "chainRotationChangeDeg": {
+      "frontHorselink.L": 100.274,
+      "frontHorselink.R": 88.388,
+      "rearFoot.L": 49.21,
+      "rearFoot.R": 45.749
+     },
+     "effectorToTargetMaxMm": {
+      "frontHorselink.L": 3.98,
+      "frontHorselink.R": 3.022,
+      "rearFoot.L": 0,
+      "rearFoot.R": 0
+     }
+    }
+   }
+  },
+  "idle_yawn": {
+   "skinFit": {
+    "meshDeviationFromLegacyMm": {
+     "max": 24.27,
+     "atFrame": 29,
+     "p99Max": 4.98,
+     "p99Mean": 2.61
+    },
+    "soleToLegacyMaxMm": 0.005,
+    "plantedSlideMaxMm": 0.005,
+    "legacyPlantedSlideMaxMm": 0,
+    "lowestSoleCentroidZmm": 5.294,
+    "legacyLowestSoleCentroidZmm": 5.294,
+    "limbTorsoCrossingPairs": {
+     "new": 0,
+     "legacy": 0
+    },
+    "pawContactPass": null
+   },
+   "constraints": {
+    "meshDeviationFromLegacyMm": {
+     "max": 40.88,
+     "atFrame": 30,
+     "p99Max": 22.43,
+     "p99Mean": 11.96
+    },
+    "soleToLegacyMaxMm": 0,
+    "plantedSlideMaxMm": 0,
+    "legacyPlantedSlideMaxMm": 0,
+    "lowestSoleCentroidZmm": 5.294,
+    "legacyLowestSoleCentroidZmm": 5.294,
+    "limbTorsoCrossingPairs": {
+     "new": 0,
+     "legacy": 0
+    },
+    "pawContactPass": {
+     "chainRotationChangeDeg": {
+      "frontHorselink.L": 0,
+      "frontHorselink.R": 0,
+      "rearFoot.L": 0,
+      "rearFoot.R": 0
+     },
+     "effectorToTargetMaxMm": {
+      "frontHorselink.L": 0,
+      "frontHorselink.R": 0,
+      "rearFoot.L": 0,
+      "rearFoot.R": 0
+     }
+    }
+   }
+  },
+  "sit_down": {
+   "skinFit": {
+    "meshDeviationFromLegacyMm": {
+     "max": 22.85,
+     "atFrame": 24,
+     "p99Max": 8.46,
+     "p99Mean": 4.38
+    },
+    "soleToLegacyMaxMm": 0.806,
+    "plantedSlideMaxMm": 1.278,
+    "legacyPlantedSlideMaxMm": 1.277,
+    "lowestSoleCentroidZmm": -8.481,
+    "legacyLowestSoleCentroidZmm": -8.355,
+    "limbTorsoCrossingPairs": {
+     "new": 37,
+     "legacy": 4
+    },
+    "pawContactPass": null
+   },
+   "constraints": {
+    "meshDeviationFromLegacyMm": {
+     "max": 56,
+     "atFrame": 24,
+     "p99Max": 37.08,
+     "p99Mean": 22.76
+    },
+    "soleToLegacyMaxMm": 16.022,
+    "plantedSlideMaxMm": 1.264,
+    "legacyPlantedSlideMaxMm": 1.277,
+    "lowestSoleCentroidZmm": -5.26,
+    "legacyLowestSoleCentroidZmm": -8.355,
+    "limbTorsoCrossingPairs": {
+     "new": 434,
+     "legacy": 4
+    },
+    "pawContactPass": {
+     "chainRotationChangeDeg": {
+      "frontHorselink.L": 13.371,
+      "frontHorselink.R": 13.371,
+      "rearFoot.L": 43.761,
+      "rearFoot.R": 43.761
+     },
+     "effectorToTargetMaxMm": {
+      "frontHorselink.L": 0,
+      "frontHorselink.R": 0,
+      "rearFoot.L": 0,
+      "rearFoot.R": 0
+     }
+    }
+   }
+  },
+  "sit": {
+   "skinFit": {
+    "meshDeviationFromLegacyMm": {
+     "max": 22.85,
+     "atFrame": 69,
+     "p99Max": 8.46,
+     "p99Mean": 8.46
+    },
+    "soleToLegacyMaxMm": 0.806,
+    "plantedSlideMaxMm": 0,
+    "legacyPlantedSlideMaxMm": 0,
+    "lowestSoleCentroidZmm": -8.481,
+    "legacyLowestSoleCentroidZmm": -8.355,
+    "limbTorsoCrossingPairs": {
+     "new": 37,
+     "legacy": 4
+    },
+    "pawContactPass": null
+   },
+   "constraints": {
+    "meshDeviationFromLegacyMm": {
+     "max": 56,
+     "atFrame": 3,
+     "p99Max": 37.08,
+     "p99Mean": 37.08
+    },
+    "soleToLegacyMaxMm": 16.022,
+    "plantedSlideMaxMm": 0,
+    "legacyPlantedSlideMaxMm": 0,
+    "lowestSoleCentroidZmm": -5.26,
+    "legacyLowestSoleCentroidZmm": -8.355,
+    "limbTorsoCrossingPairs": {
+     "new": 271,
+     "legacy": 4
+    },
+    "pawContactPass": {
+     "chainRotationChangeDeg": {
+      "frontHorselink.L": 13.371,
+      "frontHorselink.R": 13.371,
+      "rearFoot.L": 43.761,
+      "rearFoot.R": 43.761
+     },
+     "effectorToTargetMaxMm": {
+      "frontHorselink.L": 0,
+      "frontHorselink.R": 0,
+      "rearFoot.L": 0,
+      "rearFoot.R": 0
+     }
+    }
+   }
+  },
+  "lie_down": {
+   "skinFit": {
+    "meshDeviationFromLegacyMm": {
+     "max": 27.65,
+     "atFrame": 36,
+     "p99Max": 16.54,
+     "p99Mean": 10.53
+    },
+    "soleToLegacyMaxMm": 1.041,
+    "plantedSlideMaxMm": 0,
+    "legacyPlantedSlideMaxMm": 0,
+    "lowestSoleCentroidZmm": -10.608,
+    "legacyLowestSoleCentroidZmm": -10.562,
+    "limbTorsoCrossingPairs": {
+     "new": 176,
+     "legacy": 137
+    },
+    "pawContactPass": null
+   },
+   "constraints": {
+    "meshDeviationFromLegacyMm": {
+     "max": 56,
+     "atFrame": 11,
+     "p99Max": 41.82,
+     "p99Mean": 38.51
+    },
+    "soleToLegacyMaxMm": 16.953,
+    "plantedSlideMaxMm": 0,
+    "legacyPlantedSlideMaxMm": 0,
+    "lowestSoleCentroidZmm": -5.26,
+    "legacyLowestSoleCentroidZmm": -10.562,
+    "limbTorsoCrossingPairs": {
+     "new": 339,
+     "legacy": 137
+    },
+    "pawContactPass": {
+     "chainRotationChangeDeg": {
+      "frontHorselink.L": 20.482,
+      "frontHorselink.R": 20.483,
+      "rearFoot.L": 45.651,
+      "rearFoot.R": 45.749
+     },
+     "effectorToTargetMaxMm": {
+      "frontHorselink.L": 0,
+      "frontHorselink.R": 0,
+      "rearFoot.L": 0,
+      "rearFoot.R": 0
+     }
+    }
+   }
+  },
+  "rest": {
+   "skinFit": {
+    "meshDeviationFromLegacyMm": {
+     "max": 27.55,
+     "atFrame": 24,
+     "p99Max": 16.3,
+     "p99Mean": 16.3
+    },
+    "soleToLegacyMaxMm": 1.042,
+    "plantedSlideMaxMm": 0,
+    "legacyPlantedSlideMaxMm": 0,
+    "lowestSoleCentroidZmm": 6.112,
+    "legacyLowestSoleCentroidZmm": 6.24,
+    "limbTorsoCrossingPairs": {
+     "new": 176,
+     "legacy": 135
+    },
+    "pawContactPass": null
+   },
+   "constraints": {
+    "meshDeviationFromLegacyMm": {
+     "max": 53.09,
+     "atFrame": 6,
+     "p99Max": 41.82,
+     "p99Mean": 41.82
+    },
+    "soleToLegacyMaxMm": 16.855,
+    "plantedSlideMaxMm": 0,
+    "legacyPlantedSlideMaxMm": 0,
+    "lowestSoleCentroidZmm": 17.254,
+    "legacyLowestSoleCentroidZmm": 6.24,
+    "limbTorsoCrossingPairs": {
+     "new": 114,
+     "legacy": 135
+    },
+    "pawContactPass": {
+     "chainRotationChangeDeg": {
+      "frontHorselink.L": 15.249,
+      "frontHorselink.R": 15.248,
+      "rearFoot.L": 42.913,
+      "rearFoot.R": 43.077
+     },
+     "effectorToTargetMaxMm": {
+      "frontHorselink.L": 0,
+      "frontHorselink.R": 0,
+      "rearFoot.L": 0,
+      "rearFoot.R": 0
+     }
+    }
+   }
+  }
+ }
+}

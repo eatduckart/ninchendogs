@@ -1,0 +1,41 @@
+{
+ "dog": "remy",
+ "motion": "fox_sit",
+ "rig": "meshy",
+ "file": "artifacts/g5/remy/fox_sit__meshy.mp4",
+ "model": "assets-source/meshy/remy/combined.glb",
+ "clips": [
+  {
+   "clip": "meshy_fox_sit",
+   "repeat": 3
+  }
+ ],
+ "seconds": 4.1,
+ "frames": 123,
+ "fps": 30,
+ "naturalSeconds": 4.1,
+ "window": null,
+ "lowestPointMm": {
+  "min": -11.5,
+  "max": -1.6,
+  "framesBelowMinus2mm": 108
+ },
+ "camera": {
+  "framing": "standard",
+  "lensMm": 50,
+  "azimuthDeg": 35,
+  "locationBlender": [
+   0.6883,
+   0.9892,
+   0.454
+  ],
+  "aimBlender": [
+   0,
+   0.0062,
+   0.25
+  ]
+ },
+ "renderSeconds": 27.2,
+ "bytes": 172217,
+ "sha256": "4a2ac5f5d0bfeb42d6cb3862effa332ea9c1bcc5ce13745ff04ea201f5544798"
+}

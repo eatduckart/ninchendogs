@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meshy re-rig review</title>
+<meta name="claude:search" content="A review page for a gentle dog-care game in development comparing two small dogs' current animation rigs with automatically rigged versions: side-by-side looping clips of walking, running, eating, sitting, greeting and close-up faces, with a choice per dog. Decisions are approved or sent back from a bar fixed to the bottom. Also called an animation comparison or rig review.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=Geist:wght@400..700&display=swap">
+<link rel="stylesheet" href="kit.css">
+<style>.pairhero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pairhero figure{margin:0;display:grid;gap:4px}.pairhero img{border-radius:10px;border:6px solid var(--card)}.pairhero figcaption{font-size:14px;color:var(--muted)}</style>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="gate-line">ninchendogs · review gate G5</p>
+      <h1>Meshy re-rig</h1>
+      <p class="lede">Both dogs were rigged on copies with Meshy's four-legged skeleton and given its animation library. Every clip below was checked frame by frame first; ones where a dog looked wrong were held back. Videos play as you scroll.</p>
+    </div>
+    <div class="pairhero">
+      <figure><img src="remy/portrait__meshy.png" alt="Remy's face on the Meshy rig"><figcaption>Remy, Meshy rig</figcaption></figure>
+      <figure><img src="loki/portrait__meshy.png" alt="Loki's face on the Meshy rig"><figcaption>Loki, Meshy rig</figcaption></figure>
+    </div>
+  </div>
+</header>
+<main id="cards"></main>
+<footer class="bar" aria-label="Your decision">
+  <div class="in">
+    <div id="fb-box" hidden>
+      <label class="field" for="fb-text">Feedback for Claude
+        <textarea id="fb-text" placeholder="What should change, and why?"></textarea>
+      </label>
+    </div>
+    <div class="row">
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <button id="fb-toggle" type="button" aria-expanded="false" aria-controls="fb-box">Feedback</button>
+      <button id="approve" class="primary" type="button">Approve</button>
+      <button id="copy" class="link" type="button">Copy</button>
+    </div>
+  </div>
+</footer>
+<script id="gate" type="application/json">{
+ "id": "G5",
+ "title": "Meshy re-rig",
+ "cards": [
+  {
+   "id": "remy",
+   "title": "Remy",
+   "ask": "Same mesh, fur and face on both sides; only the skeleton and motions differ. Meshy's clips dip his paws 1 to 3 cm into the floor (fixable), never blink on their own (the game blinks for them), and cannot curl his tongue.",
+   "evidence": [
+    {
+     "title": "Face up close",
+     "note": "A close three-quarter view of the face in each rig's own standing idle: check the eyes, muzzle and ears keep their shape, with no pinching or stretched texture.",
+     "media": [
+      {
+       "type": "img",
+       "src": "remy/portrait__current.png",
+       "label": "Today's rig",
+       "alt": "Face up close, Today's rig"
+      },
+      {
+       "type": "img",
+       "src": "remy/portrait__meshy.png",
+       "label": "Meshy rig",
+       "alt": "Face up close, Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Standing at rest",
+     "note": "Standing at rest: compare how alive each one reads (breathing, weight shifts, head and ears) and whether either looks stiff or frozen.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/idle__current.mp4",
+       "label": "Today's rig",
+       "alt": "Standing at rest, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/idle__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Standing at rest, Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Walk",
+     "note": "Walking in place (the game moves him at 0.32 m/s), so each planted paw should slide back at an even pace and lift cleanly, with no skating, snapping or paws sinking into the floor.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/walk__current.mp4",
+       "label": "Today's rig",
+       "alt": "Walk, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/walk__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Walk, Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Run",
+     "note": "Running in place (the game moves him at 1.55 m/s): look for a readable gallop with different leading and trailing legs, no jitter where the loop repeats, and paws that stay on the floor.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/run__current.mp4",
+       "label": "Today's rig",
+       "alt": "Run, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/run__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Run, Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Eating",
+     "note": "Head down to an unseen bowl: the neck should bend softly, the front paws stay planted and the mouth move naturally near the floor.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/eat__current.mp4",
+       "label": "Today's rig",
+       "alt": "Eating, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/eat__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Eating, Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Sit",
+     "note": "Sitting down and holding the sit, carried over from the current clip, so the two should match in how the hind legs fold and the elbows and rump meet the floor.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/sit__current.mp4",
+       "label": "Today's rig",
+       "alt": "Sit, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/sit__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Sit, Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Lying down",
+     "note": "Lying down and resting, carried over from the current clip, so the two should match in how the legs fold under the body, with nothing poking through the coat.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/lie__current.mp4",
+       "label": "Today's rig",
+       "alt": "Lying down, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/lie__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Lying down, Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Paws-up hello",
+     "note": "The paws-up greeting three times, carried over from the current clip: the hind paws should stay planted and the rise and drop should look springy, not stiff.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/greet__current.mp4",
+       "label": "Today's rig",
+       "alt": "Paws-up hello, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/greet__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Paws-up hello, Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Yawn",
+     "note": "Two yawns carried over from the current clip, where the Meshy rig moves the tongue only with the jaw: look at the open mouth and face for pinching or stretching.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/yawn__current.mp4",
+       "label": "Today's rig",
+       "alt": "Yawn, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/yawn__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Yawn, Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Hop",
+     "note": "Hops in place, where the current clip leaves the height to the game (so he barely leaves the floor here) and Meshy's fawn jump lifts him itself: judge take-off, landing and how dog-like each looks.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/jump__current.mp4",
+       "label": "Today's rig",
+       "alt": "Hop, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/jump__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Hop, Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Sniffing",
+     "note": "Nose to the ground (Meshy's is a cat clip): compare how dog-like the head-down sniff reads and whether the paws stay put. The Meshy version is held back for repair.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/sniff__current.mp4",
+       "label": "Today's rig",
+       "alt": "Sniffing, Today's rig"
+      }
+     ]
+    },
+    {
+     "title": "Being petted, sitting (Meshy only)",
+     "note": "Meshy only, the first 5 s of 6.7 s, sitting for a pet and lifting a front paw: look for a natural, happy lean into the hand.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/petted_sit__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Being petted, sitting (Meshy only), Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Being petted, standing (Meshy only)",
+     "note": "Meshy only, the first 5 s of 6.7 s, a subtle standing lean into a pet: check it reads as enjoying it rather than swaying.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/petted_stand__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Being petted, standing (Meshy only), Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Tail wag (Meshy only)",
+     "note": "Meshy only, a tail wag that is small on the pom-pom tail: check the wag is visible and the rest of the body stays relaxed.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/wag_tail__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Tail wag (Meshy only), Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Stretch (Meshy only)",
+     "note": "Meshy only, a play-bow stretch from a fox clip: the front legs should reach forward and the chest dip and rise while the paws stay planted.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/stretch__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Stretch (Meshy only), Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Held sit (Meshy only)",
+     "note": "Meshy only, a held sit from a fox clip with no sitting down or getting up: does it read as a dog's sit, and does the small loop look alive or stiff?",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/fox_sit__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Held sit (Meshy only), Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Idle with a squat (Meshy only)",
+     "note": "Meshy only, the last 5 s of 6.3 s of the clip Meshy names dog_squat, a weight shift with the rear lowering near the end: please check it does not read as a toileting squat.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/idle02__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Idle with a squat (Meshy only), Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Short idle (Meshy only)",
+     "note": "Meshy only, a short standing idle played twice: check the loop joins smoothly and does not look stiff.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/idle03__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Short idle (Meshy only), Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Idle with a bow (Meshy only)",
+     "note": "Meshy only, the first 5 s of 7 s of a longer idle with a playful bow: judge whether it suits a calm idle or reads more like play.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/idle04__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Idle with a bow (Meshy only), Meshy rig"
+      }
+     ]
+    }
+   ],
+   "options": [
+    {
+     "id": "switch-later",
+     "label": "Keep today's rig for Dec 25, switch in January",
+     "recommended": true,
+     "desc": "Dec 25 ships the motions you already approved. In January the floor contact is fixed, the petting and tail-wag clips are brought in, and you get one more look before the switch."
+    },
+    {
+     "id": "switch-now",
+     "label": "Switch before Dec 25",
+     "desc": "Fix the floor contact now and switch if a second look passes. Brings the petting and tail-wag motions sooner, with less time to polish."
+    },
+    {
+     "id": "keep",
+     "label": "Keep today's rig for good",
+     "desc": "New motions such as petting reactions are authored by hand on his current rig in Blender instead."
+    }
+   ]
+  },
+  {
+   "id": "loki",
+   "title": "Loki",
+   "ask": "His approved look is untouched on both sides. Meshy gave him a smaller skeleton than Remy's: no ear or jaw bones, so Meshy clips cannot move his ears. Carried onto it, his sit and sphinx rest crumpled the long fur under his rump and creased his flank, so those are held back, and four library clips that looked wrong on him were left out.",
+   "evidence": [
+    {
+     "title": "Face up close",
+     "note": "A close three-quarter view of his face in his standing idle: check the eyes, muzzle and ears keep their shape, with no pinching or stretched texture.",
+     "media": [
+      {
+       "type": "img",
+       "src": "loki/portrait__current.png",
+       "label": "Today's rig",
+       "alt": "Face up close, Today's rig"
+      },
+      {
+       "type": "img",
+       "src": "loki/portrait__meshy.png",
+       "label": "Meshy rig",
+       "alt": "Face up close, Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Standing at rest",
+     "note": "Standing at rest: how alive he reads (breathing, small weight shifts, head and ears) and whether anything looks stiff or frozen.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/idle__current.mp4",
+       "label": "Today's rig",
+       "alt": "Standing at rest, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "loki/idle__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Standing at rest, Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Walk",
+     "note": "Walking in place (the game moves him at 0.42 m/s), so each planted paw should slide back at an even pace and lift cleanly, with no skating, snapping or paws sinking into the floor.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/walk__current.mp4",
+       "label": "Today's rig",
+       "alt": "Walk, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "loki/walk__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Walk, Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Run",
+     "note": "Running in place (the game moves him at 1.8 m/s): a readable small-dog gallop with no jitter where the loop repeats and paws that stay on the floor.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/run__current.mp4",
+       "label": "Today's rig",
+       "alt": "Run, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "loki/run__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Run, Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Eating",
+     "note": "Head down to his bowl (a plain cream ceramic bowl placed under his muzzle): the neck should bend softly, the muzzle reach into the bowl and the front paws stay planted.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/eat__current.mp4",
+       "label": "Today's rig",
+       "alt": "Eating, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "loki/eat__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Eating, Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Sit",
+     "note": "Sitting down and holding the sit: watch the hind legs fold and the coat settle. The Meshy version is held back for repair.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/sit__current.mp4",
+       "label": "Today's rig",
+       "alt": "Sit, Today's rig"
+      }
+     ]
+    },
+    {
+     "title": "Lying down",
+     "note": "Settling down and resting: watch the legs fold under the body, the coat settle and the breathing while he rests. The Meshy version is held back for repair.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/lie__current.mp4",
+       "label": "Today's rig",
+       "alt": "Lying down, Today's rig"
+      }
+     ]
+    },
+    {
+     "title": "Paws-up hello",
+     "note": "His paws-up greeting twice: the hind paws should stay planted and the rise should look light and happy.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/greet__current.mp4",
+       "label": "Today's rig",
+       "alt": "Paws-up hello, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "loki/greet__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Paws-up hello, Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Sniffing",
+     "note": "Nose to the ground: how natural the head-down sniff reads and whether the paws stay put. The Meshy version is held back for repair.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/sniff__current.mp4",
+       "label": "Today's rig",
+       "alt": "Sniffing, Today's rig"
+      }
+     ]
+    },
+    {
+     "title": "Being petted, standing (Meshy only)",
+     "note": "Meshy only, the first 5 s of 6.7 s, a gentle standing lean into a pet: check it reads as enjoying it rather than swaying.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/petted_stand__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Being petted, standing (Meshy only), Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Tail wag (Meshy only)",
+     "note": "Meshy only, a standing tail wag on his plumed tail: check the wag is visible and the rest of the body stays relaxed.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/wag_tail__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Tail wag (Meshy only), Meshy rig"
+      }
+     ]
+    },
+    {
+     "title": "Short idle (Meshy only)",
+     "note": "Meshy only, a short standing idle played twice: check the loop joins smoothly and does not look stiff.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/idle03__meshy.mp4",
+       "label": "Meshy rig",
+       "alt": "Short idle (Meshy only), Meshy rig"
+      }
+     ]
+    }
+   ],
+   "options": [
+    {
+     "id": "keep",
+     "label": "Keep his current rig",
+     "recommended": true,
+     "desc": "His sit, rest, greeting, walk and run stay exactly as you approved them. New motions are authored on his own rig in Blender, using the Meshy clips only as reference."
+    },
+    {
+     "id": "repair",
+     "label": "Repair and look again",
+     "desc": "Fix the fur under his rump, the flank crease and the floor contact on the Meshy rig, then a fresh review before anything changes."
+    },
+    {
+     "id": "switch",
+     "label": "Switch with what passed",
+     "desc": "Use the Meshy rig for the clips that passed and keep the held-back motions out until they are repaired."
+    }
+   ],
+   "next": "\u003cb>Either way:\u003c/b> nothing changes in the game until you approve it, and his approved model stays the source of truth."
+  }
+ ]
+}</script>
+<script src="kit.js"></script>
+</body>
+</html>

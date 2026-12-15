@@ -1,0 +1,71 @@
+{
+ "dog": "loki",
+ "motion": "eat",
+ "rig": "meshy",
+ "file": "artifacts/g5/loki/eat__meshy.mp4",
+ "model": "assets-source/meshy/loki/combined.glb",
+ "clips": [
+  {
+   "clip": "meshy_eat",
+   "repeat": 1
+  }
+ ],
+ "seconds": 4.1667,
+ "frames": 125,
+ "fps": 30,
+ "naturalSeconds": 4.1667,
+ "window": null,
+ "lowestPointMm": {
+  "min": -24.3,
+  "max": -7.6,
+  "framesBelowMinus2mm": 125
+ },
+ "eyelids": {
+  "closureMax": 0,
+  "framesAtLeastQuarter": 0,
+  "longestQuarterClosedFrames": 0,
+  "longestHalfClosedFrames": 0,
+  "keys": {
+   "LidQuarter": 0.25,
+   "LidHalf": 0.5,
+   "LidThreeQuarter": 0.75,
+   "Blink": 1
+  }
+ },
+ "camera": {
+  "framing": "standard",
+  "lensMm": 50,
+  "azimuthDeg": 35,
+  "locationBlender": [
+   0.6952,
+   0.9818,
+   0.3589
+  ],
+  "aimBlender": [
+   0.0069,
+   -0.0012,
+   0.1875
+  ]
+ },
+ "renderSeconds": 24.6,
+ "props": [
+  {
+   "prop": "bowl",
+   "centreBlender": [
+    0.0013,
+    0.18,
+    0
+   ],
+   "outerDiameterMm": 140,
+   "heightMm": 45,
+   "muzzleLowestMm": 19.5,
+   "muzzleLowestAtSeconds": 1.3,
+   "movedForwardMm": 30,
+   "bodyClearanceMm": 4,
+   "headVerticesInWallMax": 286,
+   "headBelowInnerFloorMm": 0
+  }
+ ],
+ "bytes": 262451,
+ "sha256": "827d90029e44217448dc8bd4745b9424ef3d7f4747b4f7bbd801e6fb38d5433c"
+}

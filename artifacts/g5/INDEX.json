@@ -1,0 +1,1721 @@
+{
+ "schemaVersion": 1,
+ "gate": "G5",
+ "date": "2026-12-15",
+ "about": "Comparison renders for gate G5: each dog on its current (approved game) rig and on the Meshy rig, in one neutral studio. Pairs share identical framing. Clips play in place, as the game plays them; the floor is y = 0 and nothing was moved to hide floor contact, so lowestPointMm is the raw clip (negative = below the floor). Every file here was screened by eye; anything that looked wrong is listed under heldBack, described in words, and is not in this folder.",
+ "setup": {
+  "renderer": "Blender 5.3 Eevee, scripts/assets/meshy/render_g5.py (registry: scripts/assets/meshy/dogs.json g5Studio and each dog's g5 block)",
+  "size": [
+   720,
+   720
+  ],
+  "fps": 30,
+  "maxSeconds": 5,
+  "video": "H.264 in MP4 (Blender FFmpeg, CRF MEDIUM, preset GOOD, keyframe every 30 frames)",
+  "floor": "#F3EBDD",
+  "backdrop": "#FBF5EA",
+  "light": "soft warm three-point: key, fill and rim suns with wide angles, plus a low warm ambient",
+  "camera": "three-quarter front, 35 degrees to the dog's right, 50 mm lens, 1.2 m from the dog for every dog (true relative size), height = the dog's eyes + 0.15 x its height",
+  "props": "bowl: a plain cream ceramic food bowl (#EFE0BF), 140 mm across and 45 mm tall, on the floor under the muzzle where it is lowest in that render (both rigs), in loki eat",
+  "portrait": "85 mm lens, 30 degrees to the dog's right, 8 degrees above the eyes, 1.45 dog heights away, following the eyes",
+  "screening": "Every MP4 decoded back with g5_sheet.py (Blender FFmpeg) and checked by eye as 8-frame strips, the two rigs of a pair side by side, with full-size frames wherever anything was unclear (yawn peak, greet, sniff, jump, fox sit, petted sit, the end of idle02, stretch, walk, Meshy idle, and Loki eat, lie and greet). Eyelid and blink shape keys were sampled on every frame of every rendered legacy clip: they move only during blinks (3 to 4 frames), during the yawn, and a quarter-closed in Remy eat with his face to the floor; no eyes are held half closed while still. The Meshy clips carry no eyelid animation, so their eyes stay open. Loki (stage 3, 2026-12-15): every MP4 decoded back frame by frame in Blender; the change between consecutive frames measured on every frame to catch single-frame pops (none found); strips of every second or third frame cropped to the dog and viewed with the Read tool, every frame where anything was unclear, full-size frames and zoomed crops of paws, face and the bowl, and the official g5_sheet.py pair sheets at review size. render_g5.py now records eyelid closure on every frame of every render (LidQuarter, LidHalf, LidThreeQuarter and Blink weighted 0.25 to 1): his current clips close the lids only for blinks of at most 8 frames, and the Meshy clips never close them. Eat renders of both rigs stand a plain cream ceramic bowl, 14 cm across, under his muzzle."
+ },
+ "files": [
+  {
+   "file": "artifacts/g5/remy/eat__current.mp4",
+   "dog": "remy",
+   "motion": "eat",
+   "rig": "current",
+   "kind": "video",
+   "seconds": 4,
+   "lookFor": "Head down to an unseen bowl: the neck should bend softly, the front paws stay planted and the mouth move naturally near the floor.",
+   "screeningNote": "The loop starts and stays head down at the bowl; his lids sit a quarter closed while eating, as in the game clip, with the face turned to the floor.",
+   "source": {
+    "clips": [
+     {
+      "clip": "eat",
+      "repeat": 2
+     }
+    ],
+    "window": null
+   },
+   "model": "../remy-daycare-app/game/public/models/remy.glb",
+   "bytes": 140558,
+   "sha256": "2d79be5ade3a6642c88b7a56b55659f268850f581436001d945db44f8c17cc50",
+   "lowestPointMm": {
+    "min": -2,
+    "max": -2,
+    "framesBelowMinus2mm": 0
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/eat__meshy.mp4",
+   "dog": "remy",
+   "motion": "eat",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 4.1667,
+   "lookFor": "Head down to an unseen bowl: the neck should bend softly, the front paws stay planted and the mouth move naturally near the floor.",
+   "screeningNote": "Dips to the bowl and comes back up; paws up to 13 mm below the floor.",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_eat",
+      "repeat": 1
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/remy/combined.glb",
+   "bytes": 306317,
+   "sha256": "85fe3142fc89902e7339717e0a63bd9660a292c4aa7b47715eb7f1eccf8a0c07",
+   "lowestPointMm": {
+    "min": -13.2,
+    "max": -0.6,
+    "framesBelowMinus2mm": 99
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/fox_sit__meshy.mp4",
+   "dog": "remy",
+   "motion": "fox_sit",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 4.1,
+   "lookFor": "Meshy only, a held sit from a fox clip with no sitting down or getting up: does it read as a dog's sit, and does the small loop look alive or stiff?",
+   "screeningNote": "A proper upright sit; the clip turns him about 30 degrees toward the camera; paws up to 11.5 mm below the floor.",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_fox_sit",
+      "repeat": 3
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/remy/combined.glb",
+   "bytes": 172217,
+   "sha256": "4a2ac5f5d0bfeb42d6cb3862effa332ea9c1bcc5ce13745ff04ea201f5544798",
+   "lowestPointMm": {
+    "min": -11.5,
+    "max": -1.6,
+    "framesBelowMinus2mm": 108
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/greet__current.mp4",
+   "dog": "remy",
+   "motion": "greet",
+   "rig": "current",
+   "kind": "video",
+   "seconds": 3.6,
+   "lookFor": "The paws-up greeting three times, carried over from the current clip: the hind paws should stay planted and the rise and drop should look springy, not stiff.",
+   "screeningNote": "Upright for the whole clip (it is the hold; the game rises into it). At the top of each bat the near front paw comes up beside the muzzle. Rendered with the tall framing so his head stays in frame.",
+   "source": {
+    "clips": [
+     {
+      "clip": "paws_up",
+      "repeat": 3
+     }
+    ],
+    "window": null
+   },
+   "model": "../remy-daycare-app/game/public/models/remy.glb",
+   "bytes": 141730,
+   "sha256": "25fb07c1cedbf528d5a0f1f8360a333753e193a3186d016ea97488c4aca43d9a",
+   "lowestPointMm": {
+    "min": 0.3,
+    "max": 0.3,
+    "framesBelowMinus2mm": 0
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/greet__meshy.mp4",
+   "dog": "remy",
+   "motion": "greet",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 3.6,
+   "lookFor": "The paws-up greeting three times, carried over from the current clip: the hind paws should stay planted and the rise and drop should look springy, not stiff.",
+   "screeningNote": "Matches the current clip; the near front paw comes up beside the muzzle at the top of each bat, as in the original.",
+   "source": {
+    "clips": [
+     {
+      "clip": "retarget_paws_up",
+      "repeat": 3
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/remy/combined.glb",
+   "bytes": 140158,
+   "sha256": "446f42d26ecf9d45644330d80898c42b6b09c97fc10e3975b1afa64edc207cec",
+   "lowestPointMm": {
+    "min": -0.2,
+    "max": -0.2,
+    "framesBelowMinus2mm": 0
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/idle02__meshy.mp4",
+   "dog": "remy",
+   "motion": "idle02",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 5,
+   "lookFor": "Meshy only, the last 5 s of 6.3 s of the clip Meshy names dog_squat, a weight shift with the rear lowering near the end: please check it does not read as a toileting squat.",
+   "screeningNote": "From this three-quarter front view the rear-lowering at the end reads as a slight crouch with the head lowered; a side view would show it more clearly.",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_idle02",
+      "repeat": 1
+     }
+    ],
+    "window": [
+     1.3333,
+     6.3333
+    ]
+   },
+   "model": "assets-source/meshy/remy/combined.glb",
+   "bytes": 239835,
+   "sha256": "0ee386f47b3862ddd97bbec10f400a09e33ee70881f583e07cc5336c14112891",
+   "lowestPointMm": {
+    "min": -19.5,
+    "max": -6.7,
+    "framesBelowMinus2mm": 150
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/idle03__meshy.mp4",
+   "dog": "remy",
+   "motion": "idle03",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 3.2667,
+   "lookFor": "Meshy only, a short standing idle played twice: check the loop joins smoothly and does not look stiff.",
+   "screeningNote": "Small weight shifts; the loop joins without a visible jump.",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_idle03",
+      "repeat": 2
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/remy/combined.glb",
+   "bytes": 163894,
+   "sha256": "bdec929c89f8514928d1943211f0ea5eea087d30c7a9d8768429f9398e65c278",
+   "lowestPointMm": {
+    "min": -9.9,
+    "max": -7,
+    "framesBelowMinus2mm": 98
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/idle04__meshy.mp4",
+   "dog": "remy",
+   "motion": "idle04",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 5,
+   "lookFor": "Meshy only, the first 5 s of 7 s of a longer idle with a playful bow: judge whether it suits a calm idle or reads more like play.",
+   "screeningNote": "Looks around, lifts a paw, and by 5 s is in a low head-down bow.",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_idle04",
+      "repeat": 1
+     }
+    ],
+    "window": [
+     0,
+     5
+    ]
+   },
+   "model": "assets-source/meshy/remy/combined.glb",
+   "bytes": 376108,
+   "sha256": "ef1b67560185978dc70c3cb3dd9fa564b153dca40632a394956fc30633107411",
+   "lowestPointMm": {
+    "min": -21.7,
+    "max": 2.7,
+    "framesBelowMinus2mm": 132
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/idle__current.mp4",
+   "dog": "remy",
+   "motion": "idle",
+   "rig": "current",
+   "kind": "video",
+   "seconds": 4,
+   "lookFor": "Standing at rest: compare how alive each one reads (breathing, weight shifts, head and ears) and whether either looks stiff or frozen.",
+   "screeningNote": "Eyes open apart from the clip's own blinks; paws on the floor.",
+   "source": {
+    "clips": [
+     {
+      "clip": "idle",
+      "repeat": 1
+     }
+    ],
+    "window": null
+   },
+   "model": "../remy-daycare-app/game/public/models/remy.glb",
+   "bytes": 146964,
+   "sha256": "7c42dad8b5aff2ebb630ab1644c08c1523361fb0cbcc48fd49835fb942736ce1",
+   "lowestPointMm": {
+    "min": 0,
+    "max": 0,
+    "framesBelowMinus2mm": 0
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/idle__meshy.mp4",
+   "dog": "remy",
+   "motion": "idle",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 3,
+   "lookFor": "Standing at rest: compare how alive each one reads (breathing, weight shifts, head and ears) and whether either looks stiff or frozen.",
+   "screeningNote": "Head looks down and around; paws 9 to 13.5 mm below the floor throughout (raw clip), barely visible at this size; no blinks, as the Meshy clips have no eyelid animation.",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_idle01",
+      "repeat": 1
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/remy/combined.glb",
+   "bytes": 142790,
+   "sha256": "b5cb5b686a5a9e5f4e07e1e8bf7b3c86dc4b2fb995f4d2e6d6fcf3889a0401c8",
+   "lowestPointMm": {
+    "min": -13.5,
+    "max": -8.8,
+    "framesBelowMinus2mm": 90
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/jump__current.mp4",
+   "dog": "remy",
+   "motion": "jump",
+   "rig": "current",
+   "kind": "video",
+   "seconds": 3.6,
+   "lookFor": "Hops in place, where the current clip leaves the height to the game (so he barely leaves the floor here) and Meshy's fawn jump lifts him itself: judge take-off, landing and how dog-like each looks.",
+   "screeningNote": "Small hops of about 7 cm, the game adds the rest; paws land on the floor.",
+   "source": {
+    "clips": [
+     {
+      "group": [
+       {
+        "clip": "jump_takeoff",
+        "repeat": 1
+       },
+       {
+        "clip": "jump_air",
+        "repeat": 1
+       },
+       {
+        "clip": "jump_land",
+        "repeat": 1
+       }
+      ],
+      "repeat": 3
+     }
+    ],
+    "window": null
+   },
+   "model": "../remy-daycare-app/game/public/models/remy.glb",
+   "bytes": 153633,
+   "sha256": "c11fb1cdeb9828d60e5453afa1e1ab7bcd932892c8c704ca3fad9f4d8d1c66ce",
+   "lowestPointMm": {
+    "min": -2,
+    "max": 72.8,
+    "framesBelowMinus2mm": 0
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/jump__meshy.mp4",
+   "dog": "remy",
+   "motion": "jump",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 3.5,
+   "lookFor": "Hops in place, where the current clip leaves the height to the game (so he barely leaves the floor here) and Meshy's fawn jump lifts him itself: judge take-off, landing and how dog-like each looks.",
+   "screeningNote": "Leaps about 40 cm by itself and lands front feet first, nose down, like a playful bound; paws sink up to 33 mm into the floor on landing.",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_fawn_jump",
+      "repeat": 5
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/remy/combined.glb",
+   "bytes": 308191,
+   "sha256": "fe333ce5c2dfdac2f1c14c8c8c68208611206a154c2999df2f8b9d2ae832eca1",
+   "lowestPointMm": {
+    "min": -33.1,
+    "max": 399.5,
+    "framesBelowMinus2mm": 25
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/lie__current.mp4",
+   "dog": "remy",
+   "motion": "lie",
+   "rig": "current",
+   "kind": "video",
+   "seconds": 5,
+   "lookFor": "Lying down and resting, carried over from the current clip, so the two should match in how the legs fold under the body, with nothing poking through the coat.",
+   "screeningNote": "Cut at 5.0 s of 5.2 s. The approved clip rests 14 to 20 mm below the floor at the belly.",
+   "source": {
+    "clips": [
+     {
+      "clip": "lie_down",
+      "repeat": 1
+     },
+     {
+      "clip": "rest",
+      "repeat": 1
+     }
+    ],
+    "window": [
+     0,
+     5
+    ]
+   },
+   "model": "../remy-daycare-app/game/public/models/remy.glb",
+   "bytes": 183374,
+   "sha256": "260b21b59d2556c7baf3b319c9f19b3563c6d57b27c87c0ed2854644f9c170ff",
+   "lowestPointMm": {
+    "min": -19.7,
+    "max": -14.2,
+    "framesBelowMinus2mm": 150
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/lie__meshy.mp4",
+   "dog": "remy",
+   "motion": "lie",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 5,
+   "lookFor": "Lying down and resting, carried over from the current clip, so the two should match in how the legs fold under the body, with nothing poking through the coat.",
+   "screeningNote": "Matches the current clip (lowest points within 0.7 mm).",
+   "source": {
+    "clips": [
+     {
+      "clip": "retarget_lie_down",
+      "repeat": 1
+     },
+     {
+      "clip": "retarget_rest",
+      "repeat": 1
+     }
+    ],
+    "window": [
+     0,
+     5
+    ]
+   },
+   "model": "assets-source/meshy/remy/combined.glb",
+   "bytes": 184339,
+   "sha256": "73269137c5203741270b317e8e738db4639b9ee8ddc7f4794882f04042d734dc",
+   "lowestPointMm": {
+    "min": -19.5,
+    "max": -14.9,
+    "framesBelowMinus2mm": 150
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/petted_sit__meshy.mp4",
+   "dog": "remy",
+   "motion": "petted_sit",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 5,
+   "lookFor": "Meshy only, the first 5 s of 6.7 s, sitting for a pet and lifting a front paw: look for a natural, happy lean into the hand.",
+   "screeningNote": "Sits, then lifts a front paw; the 5 s window ends before he stands again.",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_petted_sit",
+      "repeat": 1
+     }
+    ],
+    "window": [
+     0,
+     5
+    ]
+   },
+   "model": "assets-source/meshy/remy/combined.glb",
+   "bytes": 302966,
+   "sha256": "21139d8eca19d8e767b74eea34aba4e87e8382669fa7e77e9b3c804c739cd995",
+   "lowestPointMm": {
+    "min": -8.7,
+    "max": 25.4,
+    "framesBelowMinus2mm": 19
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/petted_stand__meshy.mp4",
+   "dog": "remy",
+   "motion": "petted_stand",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 5,
+   "lookFor": "Meshy only, the first 5 s of 6.7 s, a subtle standing lean into a pet: check it reads as enjoying it rather than swaying.",
+   "screeningNote": "A subtle lean; paws 9 to 14 mm below the floor throughout.",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_petted_stand",
+      "repeat": 1
+     }
+    ],
+    "window": [
+     0,
+     5
+    ]
+   },
+   "model": "assets-source/meshy/remy/combined.glb",
+   "bytes": 270664,
+   "sha256": "c9917215837d1c3c94b6bc28dfef72718b7787894059e341f51b13a2f65f8434",
+   "lowestPointMm": {
+    "min": -13.6,
+    "max": -8.8,
+    "framesBelowMinus2mm": 150
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/portrait__current.png",
+   "dog": "remy",
+   "motion": "portrait",
+   "rig": "current",
+   "kind": "still",
+   "seconds": null,
+   "lookFor": "A close three-quarter view of the face in each rig's own standing idle: check the eyes, muzzle and ears keep their shape, with no pinching or stretched texture.",
+   "screeningNote": "Current idle at 2.0 s: eyes open and clear, muzzle and ears hold their shape.",
+   "source": {
+    "clip": "idle",
+    "atSeconds": 2
+   },
+   "model": "../remy-daycare-app/game/public/models/remy.glb",
+   "bytes": 562023,
+   "sha256": "66f811c621b608127c77fdc7ffbd340e3f26d8f155991bdfb0754f69113a7823"
+  },
+  {
+   "file": "artifacts/g5/remy/portrait__meshy.png",
+   "dog": "remy",
+   "motion": "portrait",
+   "rig": "meshy",
+   "kind": "still",
+   "seconds": null,
+   "lookFor": "A close three-quarter view of the face in each rig's own standing idle: check the eyes, muzzle and ears keep their shape, with no pinching or stretched texture.",
+   "screeningNote": "Meshy idle01 at 1.5 s: eyes open and clear, muzzle and ears hold their shape; head tipped a little lower than the current one.",
+   "source": {
+    "clip": "meshy_idle01",
+    "atSeconds": 1.5
+   },
+   "model": "assets-source/meshy/remy/combined.glb",
+   "bytes": 567969,
+   "sha256": "a5d2a03b7ed036f80fe9749cc31da1e2adf107585043fd81e78a33c8d4bbea31"
+  },
+  {
+   "file": "artifacts/g5/remy/run__current.mp4",
+   "dog": "remy",
+   "motion": "run",
+   "rig": "current",
+   "kind": "video",
+   "seconds": 3.4667,
+   "lookFor": "Running in place (the game moves him at 1.55 m/s): look for a readable gallop with different leading and trailing legs, no jitter where the loop repeats, and paws that stay on the floor.",
+   "screeningNote": "Paws within 2 mm of the floor at contact.",
+   "source": {
+    "clips": [
+     {
+      "clip": "run",
+      "repeat": 8
+     }
+    ],
+    "window": null
+   },
+   "model": "../remy-daycare-app/game/public/models/remy.glb",
+   "bytes": 350285,
+   "sha256": "73754f680c21a20b9e8d56dedf014d69a764825d69c9c7d181d3ca6069e0232a",
+   "lowestPointMm": {
+    "min": -2,
+    "max": 29.6,
+    "framesBelowMinus2mm": 0
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/run__meshy.mp4",
+   "dog": "remy",
+   "motion": "run",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 3.3333,
+   "lookFor": "Running in place (the game moves him at 1.55 m/s): look for a readable gallop with different leading and trailing legs, no jitter where the loop repeats, and paws that stay on the floor.",
+   "screeningNote": "A bigger, bounding gallop than the current run; paws dip up to 15 mm below the floor at contact.",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_run",
+      "repeat": 8
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/remy/combined.glb",
+   "bytes": 513987,
+   "sha256": "646be215c41b146eded328cc4fe663c1e9f199f879d83717c8e4f010ad2eca88",
+   "lowestPointMm": {
+    "min": -15.2,
+    "max": 39.5,
+    "framesBelowMinus2mm": 40
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/sit__current.mp4",
+   "dog": "remy",
+   "motion": "sit",
+   "rig": "current",
+   "kind": "video",
+   "seconds": 4.8,
+   "lookFor": "Sitting down and holding the sit, carried over from the current clip, so the two should match in how the hind legs fold and the elbows and rump meet the floor.",
+   "screeningNote": "The approved clip itself sinks up to 19 mm below the floor at the rump.",
+   "source": {
+    "clips": [
+     {
+      "clip": "sit_down",
+      "repeat": 1
+     },
+     {
+      "clip": "sit",
+      "repeat": 1
+     }
+    ],
+    "window": null
+   },
+   "model": "../remy-daycare-app/game/public/models/remy.glb",
+   "bytes": 178970,
+   "sha256": "23bd4ad681b73b378f4953f6c1c45f5e5060b894261929e8917c110785a09bb7",
+   "lowestPointMm": {
+    "min": -19.2,
+    "max": 0,
+    "framesBelowMinus2mm": 137
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/sit__meshy.mp4",
+   "dog": "remy",
+   "motion": "sit",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 4.8,
+   "lookFor": "Sitting down and holding the sit, carried over from the current clip, so the two should match in how the hind legs fold and the elbows and rump meet the floor.",
+   "screeningNote": "Matches the current clip (lowest point -19.3 against -19.2 mm).",
+   "source": {
+    "clips": [
+     {
+      "clip": "retarget_sit_down",
+      "repeat": 1
+     },
+     {
+      "clip": "retarget_sit",
+      "repeat": 1
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/remy/combined.glb",
+   "bytes": 178608,
+   "sha256": "6b1fbe97bb9a3614ca5172273ce43421c15b49c86b4bd7dfc5e16e642180e96d",
+   "lowestPointMm": {
+    "min": -19.3,
+    "max": 0,
+    "framesBelowMinus2mm": 137
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/sniff__current.mp4",
+   "dog": "remy",
+   "motion": "sniff",
+   "rig": "current",
+   "kind": "video",
+   "seconds": 3,
+   "lookFor": "Nose to the ground (Meshy's is a cat clip): compare how dog-like the head-down sniff reads and whether the paws stay put.",
+   "screeningNote": "Head down and back up; paws on the floor. Its Meshy partner is held back.",
+   "source": {
+    "clips": [
+     {
+      "clip": "sniff",
+      "repeat": 1
+     }
+    ],
+    "window": null
+   },
+   "model": "../remy-daycare-app/game/public/models/remy.glb",
+   "bytes": 182799,
+   "sha256": "198499ef68c6a64c49fa532437f30ea6e26ed9ed556830f67d3db19f6edd47d7",
+   "lowestPointMm": {
+    "min": -2,
+    "max": 0,
+    "framesBelowMinus2mm": 0
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/stretch__meshy.mp4",
+   "dog": "remy",
+   "motion": "stretch",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 3.6667,
+   "lookFor": "Meshy only, a play-bow stretch from a fox clip: the front legs should reach forward and the chest dip and rise while the paws stay planted.",
+   "screeningNote": "A natural play bow with the forearms flat on the floor, up to 26 mm below it.",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_fox_stretch",
+      "repeat": 1
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/remy/combined.glb",
+   "bytes": 267758,
+   "sha256": "2f5a4b289d0ca38564bd78b6bf61e2475b6e95ca35c51a08da7e8f97bd48e484",
+   "lowestPointMm": {
+    "min": -25.6,
+    "max": -3.5,
+    "framesBelowMinus2mm": 110
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/wag_tail__meshy.mp4",
+   "dog": "remy",
+   "motion": "wag_tail",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 3.2667,
+   "lookFor": "Meshy only, a tail wag that is small on the pom-pom tail: check the wag is visible and the rest of the body stays relaxed.",
+   "screeningNote": "The wag is subtle on the pom-pom tail; paws 7 to 10 mm below the floor.",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_wag_tail",
+      "repeat": 2
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/remy/combined.glb",
+   "bytes": 170898,
+   "sha256": "7ee9e174f61087529acaef7394b0c49d9b4f5c4bbf0f031bc71cc6f6de8e1c90",
+   "lowestPointMm": {
+    "min": -9.9,
+    "max": -7,
+    "framesBelowMinus2mm": 98
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/walk__current.mp4",
+   "dog": "remy",
+   "motion": "walk",
+   "rig": "current",
+   "kind": "video",
+   "seconds": 4,
+   "lookFor": "Walking in place (the game moves him at 0.32 m/s), so each planted paw should slide back at an even pace and lift cleanly, with no skating, snapping or paws sinking into the floor.",
+   "screeningNote": "Paws stay within 2 mm of the floor.",
+   "source": {
+    "clips": [
+     {
+      "clip": "walk",
+      "repeat": 4
+     }
+    ],
+    "window": null
+   },
+   "model": "../remy-daycare-app/game/public/models/remy.glb",
+   "bytes": 308412,
+   "sha256": "89b2c98eb13dab6c67aa8d14c217feee720482fd8146968789fc46e8470667af",
+   "lowestPointMm": {
+    "min": -1.9,
+    "max": 0.3,
+    "framesBelowMinus2mm": 0
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/walk__meshy.mp4",
+   "dog": "remy",
+   "motion": "walk",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 4,
+   "lookFor": "Walking in place (the game moves him at 0.32 m/s), so each planted paw should slide back at an even pace and lift cleanly, with no skating, snapping or paws sinking into the floor.",
+   "screeningNote": "Bigger leg action than the current walk; paws dip up to 20 mm below the floor in 78 of 120 frames (raw clip, not corrected).",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_walk",
+      "repeat": 6
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/remy/combined.glb",
+   "bytes": 385633,
+   "sha256": "72f59c63a5d8cea986b5f06d6b4d7fdbd2fd23951e10f06966f19747ea2c79a0",
+   "lowestPointMm": {
+    "min": -19.6,
+    "max": 5,
+    "framesBelowMinus2mm": 78
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/yawn__current.mp4",
+   "dog": "remy",
+   "motion": "yawn",
+   "rig": "current",
+   "kind": "video",
+   "seconds": 4.8,
+   "lookFor": "Two yawns carried over from the current clip, where the Meshy rig moves the tongue only with the jaw: look at the open mouth and face for pinching or stretching.",
+   "screeningNote": "Eyes squeeze shut during each yawn, as a yawning dog's do; the tongue shows.",
+   "source": {
+    "clips": [
+     {
+      "clip": "idle_yawn",
+      "repeat": 2
+     }
+    ],
+    "window": null
+   },
+   "model": "../remy-daycare-app/game/public/models/remy.glb",
+   "bytes": 202698,
+   "sha256": "607052d4d4fe9664688289875c6e4c5974934ff7c161035ffb3ffb7ca9a4a082",
+   "lowestPointMm": {
+    "min": 0,
+    "max": 0,
+    "framesBelowMinus2mm": 0
+   }
+  },
+  {
+   "file": "artifacts/g5/remy/yawn__meshy.mp4",
+   "dog": "remy",
+   "motion": "yawn",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 4.8,
+   "lookFor": "Two yawns carried over from the current clip, where the Meshy rig moves the tongue only with the jaw: look at the open mouth and face for pinching or stretching.",
+   "screeningNote": "Matches the current clip; the tongue, now carried by the jaw, reads the same at full size.",
+   "source": {
+    "clips": [
+     {
+      "clip": "retarget_idle_yawn",
+      "repeat": 2
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/remy/combined.glb",
+   "bytes": 201637,
+   "sha256": "03d5c9d7feeca666f7147c2bdfa95d3f648db8ad3c52dc8f085b1e3efcfc92ab",
+   "lowestPointMm": {
+    "min": 0,
+    "max": 0,
+    "framesBelowMinus2mm": 0
+   }
+  },
+  {
+   "file": "artifacts/g5/loki/eat__current.mp4",
+   "dog": "loki",
+   "motion": "eat",
+   "rig": "current",
+   "kind": "video",
+   "seconds": 4,
+   "lookFor": "Head down to his bowl (a plain cream ceramic bowl placed under his muzzle): the neck should bend softly, the muzzle reach into the bowl and the front paws stay planted.",
+   "screeningNote": "With the bowl under his muzzle he reads as crouched over his food: front legs bent, face in the bowl with his nose at its near rim, bobbing gently. His long crown hair falls forward over his head in a wide fan, as long hair does with the head down. Lids open throughout; paws on the floor. The bowl stands 19 mm clear of his chest coat; a few beard strands pass through its rim.",
+   "source": {
+    "clips": [
+     {
+      "clip": "eat",
+      "repeat": 2
+     }
+    ],
+    "window": null
+   },
+   "model": "../remy-daycare-app/game/public/models/loki-elastic-sprint.glb",
+   "bytes": 144293,
+   "sha256": "7605bb1ff70fa576f824dbdcc2645a302889586e6ba81566504d46f519aa2223",
+   "lowestPointMm": {
+    "min": 0,
+    "max": 0,
+    "framesBelowMinus2mm": 0
+   },
+   "eyelids": {
+    "closureMax": 0,
+    "framesAtLeastQuarter": 0,
+    "longestQuarterClosedFrames": 0,
+    "longestHalfClosedFrames": 0,
+    "keys": {
+     "LidQuarter": 0.25,
+     "LidHalf": 0.5,
+     "LidThreeQuarter": 0.75,
+     "Blink": 1
+    }
+   },
+   "props": [
+    {
+     "prop": "bowl",
+     "centreBlender": [
+      0.0095,
+      0.2096,
+      0
+     ],
+     "outerDiameterMm": 140,
+     "heightMm": 45,
+     "muzzleLowestMm": 40.7,
+     "muzzleLowestAtSeconds": 0.3,
+     "movedForwardMm": 0,
+     "bodyClearanceMm": 19.3,
+     "headVerticesInWallMax": 16,
+     "headBelowInnerFloorMm": 0
+    }
+   ]
+  },
+  {
+   "file": "artifacts/g5/loki/eat__meshy.mp4",
+   "dog": "loki",
+   "motion": "eat",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 4.1667,
+   "lookFor": "Head down to his bowl (a plain cream ceramic bowl placed under his muzzle): the neck should bend softly, the muzzle reach into the bowl and the front paws stay planted.",
+   "screeningNote": "Stands by his bowl looking at the camera, dips his face into it, eats and comes back up. His near front paw stands 4 mm clear of the bowl; beard and ear fur go over the rim into the bowl. Paws 8 to 24 mm below the floor throughout (raw clip).",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_eat",
+      "repeat": 1
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/loki/combined.glb",
+   "bytes": 262451,
+   "sha256": "827d90029e44217448dc8bd4745b9424ef3d7f4747b4f7bbd801e6fb38d5433c",
+   "lowestPointMm": {
+    "min": -24.3,
+    "max": -7.6,
+    "framesBelowMinus2mm": 125
+   },
+   "eyelids": {
+    "closureMax": 0,
+    "framesAtLeastQuarter": 0,
+    "longestQuarterClosedFrames": 0,
+    "longestHalfClosedFrames": 0,
+    "keys": {
+     "LidQuarter": 0.25,
+     "LidHalf": 0.5,
+     "LidThreeQuarter": 0.75,
+     "Blink": 1
+    }
+   },
+   "props": [
+    {
+     "prop": "bowl",
+     "centreBlender": [
+      0.0013,
+      0.18,
+      0
+     ],
+     "outerDiameterMm": 140,
+     "heightMm": 45,
+     "muzzleLowestMm": 19.5,
+     "muzzleLowestAtSeconds": 1.3,
+     "movedForwardMm": 30,
+     "bodyClearanceMm": 4,
+     "headVerticesInWallMax": 286,
+     "headBelowInnerFloorMm": 0
+    }
+   ]
+  },
+  {
+   "file": "artifacts/g5/loki/greet__current.mp4",
+   "dog": "loki",
+   "motion": "greet",
+   "rig": "current",
+   "kind": "video",
+   "seconds": 4,
+   "lookFor": "His paws-up greeting twice: the hind paws should stay planted and the rise should look light and happy.",
+   "screeningNote": "He bobs up and paws the air with his front feet twice, looking toward the camera; hind paws planted.",
+   "source": {
+    "clips": [
+     {
+      "clip": "greet",
+      "repeat": 2
+     }
+    ],
+    "window": null
+   },
+   "model": "../remy-daycare-app/game/public/models/loki-elastic-sprint.glb",
+   "bytes": 195337,
+   "sha256": "b88a85208bf7e0d644fd82aa420b27e8d460fbfe9d679402b3db036403bc3230",
+   "lowestPointMm": {
+    "min": 0,
+    "max": 0,
+    "framesBelowMinus2mm": 0
+   },
+   "eyelids": {
+    "closureMax": 0,
+    "framesAtLeastQuarter": 0,
+    "longestQuarterClosedFrames": 0,
+    "longestHalfClosedFrames": 0,
+    "keys": {
+     "LidQuarter": 0.25,
+     "LidHalf": 0.5,
+     "LidThreeQuarter": 0.75,
+     "Blink": 1
+    }
+   }
+  },
+  {
+   "file": "artifacts/g5/loki/greet__meshy.mp4",
+   "dog": "loki",
+   "motion": "greet",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 4,
+   "lookFor": "His paws-up greeting twice: the hind paws should stay planted and the rise should look light and happy.",
+   "screeningNote": "Matches his current greet: paws up twice with round paws, hind paws planted, face unchanged.",
+   "source": {
+    "clips": [
+     {
+      "clip": "retarget_greet",
+      "repeat": 2
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/loki/combined.glb",
+   "bytes": 194970,
+   "sha256": "2403bb122b0e81879feb67e3a4280baa77e2917efc69e6ea0d7d177bfc59ab67",
+   "lowestPointMm": {
+    "min": -0.4,
+    "max": 0,
+    "framesBelowMinus2mm": 0
+   },
+   "eyelids": {
+    "closureMax": 0,
+    "framesAtLeastQuarter": 0,
+    "longestQuarterClosedFrames": 0,
+    "longestHalfClosedFrames": 0,
+    "keys": {
+     "LidQuarter": 0.25,
+     "LidHalf": 0.5,
+     "LidThreeQuarter": 0.75,
+     "Blink": 1
+    }
+   }
+  },
+  {
+   "file": "artifacts/g5/loki/idle03__meshy.mp4",
+   "dog": "loki",
+   "motion": "idle03",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 3.2667,
+   "lookFor": "Meshy only, a short standing idle played twice: check the loop joins smoothly and does not look stiff.",
+   "screeningNote": "A short standing idle played twice; the loop joins smoothly. Paws 14 to 18 mm below the floor throughout (raw clip).",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_idle03",
+      "repeat": 2
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/loki/combined.glb",
+   "bytes": 132503,
+   "sha256": "07437e1a6852b1c943459e0aad297974890797d8f4f934d955618725c5a349a5",
+   "lowestPointMm": {
+    "min": -18.4,
+    "max": -14,
+    "framesBelowMinus2mm": 98
+   },
+   "eyelids": {
+    "closureMax": 0,
+    "framesAtLeastQuarter": 0,
+    "longestQuarterClosedFrames": 0,
+    "longestHalfClosedFrames": 0,
+    "keys": {
+     "LidQuarter": 0.25,
+     "LidHalf": 0.5,
+     "LidThreeQuarter": 0.75,
+     "Blink": 1
+    }
+   }
+  },
+  {
+   "file": "artifacts/g5/loki/idle__current.mp4",
+   "dog": "loki",
+   "motion": "idle",
+   "rig": "current",
+   "kind": "video",
+   "seconds": 4,
+   "lookFor": "Standing at rest: how alive he reads (breathing, small weight shifts, head and ears) and whether anything looks stiff or frozen.",
+   "screeningNote": "Looks toward the camera; eyes open apart from one 6-frame blink of his own; paws on the floor.",
+   "source": {
+    "clips": [
+     {
+      "clip": "idle",
+      "repeat": 1
+     }
+    ],
+    "window": null
+   },
+   "model": "../remy-daycare-app/game/public/models/loki-elastic-sprint.glb",
+   "bytes": 99960,
+   "sha256": "b9f28420c4359bf99211ecceee354f3c662e2316eae5ef4980811df5f60b1b22",
+   "lowestPointMm": {
+    "min": 0,
+    "max": 0,
+    "framesBelowMinus2mm": 0
+   },
+   "eyelids": {
+    "closureMax": 1,
+    "framesAtLeastQuarter": 7,
+    "longestQuarterClosedFrames": 7,
+    "longestHalfClosedFrames": 6,
+    "keys": {
+     "LidQuarter": 0.25,
+     "LidHalf": 0.5,
+     "LidThreeQuarter": 0.75,
+     "Blink": 1
+    }
+   }
+  },
+  {
+   "file": "artifacts/g5/loki/idle__meshy.mp4",
+   "dog": "loki",
+   "motion": "idle",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 3,
+   "lookFor": "Standing at rest: how alive he reads (breathing, small weight shifts, head and ears) and whether anything looks stiff or frozen.",
+   "screeningNote": "Meshy idle01 in his natural stance: a weight shift and a look around, opening with his head low and looking up at the camera, then raising it. He stands a little lower than in his current idle: the raw clip keeps his paws 18 to 26 mm below the floor in every frame, so at full size his toe tufts are hidden in the floor. No blinks (Meshy clips carry no eyelid animation).",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_idle01",
+      "repeat": 1
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/loki/combined.glb",
+   "bytes": 113398,
+   "sha256": "c179e44d8249e2526d429e2673e26ac72e971c38b3abc1d8bfaff4aa1ee07116",
+   "lowestPointMm": {
+    "min": -26.1,
+    "max": -17.9,
+    "framesBelowMinus2mm": 90
+   },
+   "eyelids": {
+    "closureMax": 0,
+    "framesAtLeastQuarter": 0,
+    "longestQuarterClosedFrames": 0,
+    "longestHalfClosedFrames": 0,
+    "keys": {
+     "LidQuarter": 0.25,
+     "LidHalf": 0.5,
+     "LidThreeQuarter": 0.75,
+     "Blink": 1
+    }
+   }
+  },
+  {
+   "file": "artifacts/g5/loki/lie__current.mp4",
+   "dog": "loki",
+   "motion": "lie",
+   "rig": "current",
+   "kind": "video",
+   "seconds": 5,
+   "lookFor": "Settling down and resting: watch the legs fold under the body, the coat settle and the breathing while he rests.",
+   "screeningNote": "Cut at 5.0 s of 5.5 s. Settles into a sphinx rest looking toward the camera; eyes open while resting apart from one short blink.",
+   "source": {
+    "clips": [
+     {
+      "clip": "settle",
+      "repeat": 1
+     },
+     {
+      "clip": "rest",
+      "repeat": 1
+     }
+    ],
+    "window": [
+     0,
+     5
+    ]
+   },
+   "model": "../remy-daycare-app/game/public/models/loki-elastic-sprint.glb",
+   "bytes": 149301,
+   "sha256": "71a5c3ad32cf4225cffeaf88b2cee2f122f93a0902a24e2b95cbdccc9dc97fb2",
+   "lowestPointMm": {
+    "min": -0.4,
+    "max": 0,
+    "framesBelowMinus2mm": 0
+   },
+   "eyelids": {
+    "closureMax": 1,
+    "framesAtLeastQuarter": 8,
+    "longestQuarterClosedFrames": 8,
+    "longestHalfClosedFrames": 6,
+    "keys": {
+     "LidQuarter": 0.25,
+     "LidHalf": 0.5,
+     "LidThreeQuarter": 0.75,
+     "Blink": 1
+    }
+   }
+  },
+  {
+   "file": "artifacts/g5/loki/petted_stand__meshy.mp4",
+   "dog": "loki",
+   "motion": "petted_stand",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 5,
+   "lookFor": "Meshy only, the first 5 s of 6.7 s, a gentle standing lean into a pet: check it reads as enjoying it rather than swaying.",
+   "screeningNote": "First 5 s of 6.7 s: he stands with his head lowered and tipped, looking up at the camera as if leaning into a hand. Paws 19 to 29 mm below the floor throughout (raw clip), so he stands visibly lower than in his current idle.",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_petted_stand",
+      "repeat": 1
+     }
+    ],
+    "window": [
+     0,
+     5
+    ]
+   },
+   "model": "assets-source/meshy/loki/combined.glb",
+   "bytes": 218220,
+   "sha256": "b8f8443638c0d610534f6976e91ae3515a1d93ee1d15817b01fb4712da471aea",
+   "lowestPointMm": {
+    "min": -29,
+    "max": -19.3,
+    "framesBelowMinus2mm": 150
+   },
+   "eyelids": {
+    "closureMax": 0,
+    "framesAtLeastQuarter": 0,
+    "longestQuarterClosedFrames": 0,
+    "longestHalfClosedFrames": 0,
+    "keys": {
+     "LidQuarter": 0.25,
+     "LidHalf": 0.5,
+     "LidThreeQuarter": 0.75,
+     "Blink": 1
+    }
+   }
+  },
+  {
+   "file": "artifacts/g5/loki/portrait__current.png",
+   "dog": "loki",
+   "motion": "portrait",
+   "rig": "current",
+   "kind": "still",
+   "seconds": null,
+   "lookFor": "A close three-quarter view of his face in his standing idle: check the eyes, muzzle and ears keep their shape, with no pinching or stretched texture.",
+   "screeningNote": "His idle at 2.0 s: eyes open and bright, muzzle and ears hold their shape.",
+   "source": {
+    "clip": "idle",
+    "atSeconds": 2
+   },
+   "model": "../remy-daycare-app/game/public/models/loki-elastic-sprint.glb",
+   "bytes": 566197,
+   "sha256": "9d3957bd5b31bca50c182a7fd32e87968322cd26adb5a9107bec7882f7445d01"
+  },
+  {
+   "file": "artifacts/g5/loki/portrait__meshy.png",
+   "dog": "loki",
+   "motion": "portrait",
+   "rig": "meshy",
+   "kind": "still",
+   "seconds": null,
+   "lookFor": "A close three-quarter view of his face in his standing idle: check the eyes, muzzle and ears keep their shape, with no pinching or stretched texture.",
+   "screeningNote": "Meshy idle01 at 2.5 s: eyes open and bright, head gently tilted, muzzle and ears hold their shape. At 1.5 s (the time Remy's portrait uses) his head is tipped down and the brow fur covers the tops of his eyes, which looked doleful, so his registry entry now picks 2.5 s.",
+   "source": {
+    "clip": "meshy_idle01",
+    "atSeconds": 2.5
+   },
+   "model": "assets-source/meshy/loki/combined.glb",
+   "bytes": 557363,
+   "sha256": "4d284c424243109d1ddd21c34000c9ffcace25e4df5bb9894c41f654108f468d"
+  },
+  {
+   "file": "artifacts/g5/loki/run__current.mp4",
+   "dog": "loki",
+   "motion": "run",
+   "rig": "current",
+   "kind": "video",
+   "seconds": 3.6,
+   "lookFor": "Running in place (the game moves him at 1.8 m/s): a readable small-dog gallop with no jitter where the loop repeats and paws that stay on the floor.",
+   "screeningNote": "A quick small-dog gallop in place; paws on the floor at contact.",
+   "source": {
+    "clips": [
+     {
+      "clip": "sprint",
+      "repeat": 12
+     }
+    ],
+    "window": null
+   },
+   "model": "../remy-daycare-app/game/public/models/loki-elastic-sprint.glb",
+   "bytes": 263687,
+   "sha256": "ae915cc21f7fb6007c708700adc63f7eb476c6855bac197d432e0d4323ed4f0f",
+   "lowestPointMm": {
+    "min": 0,
+    "max": 11.8,
+    "framesBelowMinus2mm": 0
+   },
+   "eyelids": {
+    "closureMax": 0,
+    "framesAtLeastQuarter": 0,
+    "longestQuarterClosedFrames": 0,
+    "longestHalfClosedFrames": 0,
+    "keys": {
+     "LidQuarter": 0.25,
+     "LidHalf": 0.5,
+     "LidThreeQuarter": 0.75,
+     "Blink": 1
+    }
+   }
+  },
+  {
+   "file": "artifacts/g5/loki/run__meshy.mp4",
+   "dog": "loki",
+   "motion": "run",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 3.3333,
+   "lookFor": "Running in place (the game moves him at 1.8 m/s): a readable small-dog gallop with no jitter where the loop repeats and paws that stay on the floor.",
+   "screeningNote": "A bounding small-dog gallop. At the stretched-out moment of each stride (2 frames) his head pitches down so the brow fur covers the tops of his eyes, and a small dark crease opens in the coat behind his near ear; both pass too fast to read in motion. Paws dip up to 22 mm below the floor at contact.",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_run",
+      "repeat": 8
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/loki/combined.glb",
+   "bytes": 402815,
+   "sha256": "e6da7e0f2ca0be5d764ad7b0e14465d74ad7d5502428533c5b86be5f85e9459f",
+   "lowestPointMm": {
+    "min": -22.5,
+    "max": 16.4,
+    "framesBelowMinus2mm": 32
+   },
+   "eyelids": {
+    "closureMax": 0,
+    "framesAtLeastQuarter": 0,
+    "longestQuarterClosedFrames": 0,
+    "longestHalfClosedFrames": 0,
+    "keys": {
+     "LidQuarter": 0.25,
+     "LidHalf": 0.5,
+     "LidThreeQuarter": 0.75,
+     "Blink": 1
+    }
+   }
+  },
+  {
+   "file": "artifacts/g5/loki/sit__current.mp4",
+   "dog": "loki",
+   "motion": "sit",
+   "rig": "current",
+   "kind": "video",
+   "seconds": 5,
+   "lookFor": "Sitting down and holding the sit: watch the hind legs fold and the coat settle.",
+   "screeningNote": "Cut at 5.0 s of 5.2 s. Sits down and looks toward the camera; one blink.",
+   "source": {
+    "clips": [
+     {
+      "clip": "sit_down",
+      "repeat": 1
+     },
+     {
+      "clip": "sit",
+      "repeat": 1
+     }
+    ],
+    "window": [
+     0,
+     5
+    ]
+   },
+   "model": "../remy-daycare-app/game/public/models/loki-elastic-sprint.glb",
+   "bytes": 144747,
+   "sha256": "f91a5582e595cc2afd51243025f85f57e25f31bf7866650303c7d78abcdd5bcb",
+   "lowestPointMm": {
+    "min": -0.2,
+    "max": 0,
+    "framesBelowMinus2mm": 0
+   },
+   "eyelids": {
+    "closureMax": 1,
+    "framesAtLeastQuarter": 8,
+    "longestQuarterClosedFrames": 8,
+    "longestHalfClosedFrames": 6,
+    "keys": {
+     "LidQuarter": 0.25,
+     "LidHalf": 0.5,
+     "LidThreeQuarter": 0.75,
+     "Blink": 1
+    }
+   }
+  },
+  {
+   "file": "artifacts/g5/loki/sniff__current.mp4",
+   "dog": "loki",
+   "motion": "sniff",
+   "rig": "current",
+   "kind": "video",
+   "seconds": 3,
+   "lookFor": "Nose to the ground: how natural the head-down sniff reads and whether the paws stay put.",
+   "screeningNote": "Head down to the floor and back up; his eyes look down at the floor while he sniffs, lids open; paws on the floor. There is no Meshy sniff for him to pair with.",
+   "source": {
+    "clips": [
+     {
+      "clip": "sniff",
+      "repeat": 1
+     }
+    ],
+    "window": null
+   },
+   "model": "../remy-daycare-app/game/public/models/loki-elastic-sprint.glb",
+   "bytes": 131231,
+   "sha256": "5622dab96c646ab144616c349901b29d338fae5eeab5658b0b3700ba6e1e028b",
+   "lowestPointMm": {
+    "min": 0,
+    "max": 0,
+    "framesBelowMinus2mm": 0
+   },
+   "eyelids": {
+    "closureMax": 0,
+    "framesAtLeastQuarter": 0,
+    "longestQuarterClosedFrames": 0,
+    "longestHalfClosedFrames": 0,
+    "keys": {
+     "LidQuarter": 0.25,
+     "LidHalf": 0.5,
+     "LidThreeQuarter": 0.75,
+     "Blink": 1
+    }
+   }
+  },
+  {
+   "file": "artifacts/g5/loki/wag_tail__meshy.mp4",
+   "dog": "loki",
+   "motion": "wag_tail",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 3.2667,
+   "lookFor": "Meshy only, a standing tail wag on his plumed tail: check the wag is visible and the rest of the body stays relaxed.",
+   "screeningNote": "Standing relaxed and upright; the wag is small on his plumed tail. Paws 14 to 18 mm below the floor throughout (raw clip).",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_wag_tail",
+      "repeat": 2
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/loki/combined.glb",
+   "bytes": 151639,
+   "sha256": "ba507193badfbf790d5aeb5945557ad1f6440cffd11fe2d03aea83cb6f109042",
+   "lowestPointMm": {
+    "min": -18.4,
+    "max": -14,
+    "framesBelowMinus2mm": 98
+   },
+   "eyelids": {
+    "closureMax": 0,
+    "framesAtLeastQuarter": 0,
+    "longestQuarterClosedFrames": 0,
+    "longestHalfClosedFrames": 0,
+    "keys": {
+     "LidQuarter": 0.25,
+     "LidHalf": 0.5,
+     "LidThreeQuarter": 0.75,
+     "Blink": 1
+    }
+   }
+  },
+  {
+   "file": "artifacts/g5/loki/walk__current.mp4",
+   "dog": "loki",
+   "motion": "walk",
+   "rig": "current",
+   "kind": "video",
+   "seconds": 4.0333,
+   "lookFor": "Walking in place (the game moves him at 0.42 m/s), so each planted paw should slide back at an even pace and lift cleanly, with no skating, snapping or paws sinking into the floor.",
+   "screeningNote": "A slow stroll in place; paws stay on the floor; eyes open throughout.",
+   "source": {
+    "clips": [
+     {
+      "clip": "walk_regular",
+      "repeat": 11
+     }
+    ],
+    "window": null
+   },
+   "model": "../remy-daycare-app/game/public/models/loki-elastic-sprint.glb",
+   "bytes": 260963,
+   "sha256": "79855a83fda899764bfc5420938a53a6f50a838f9ee2e872e0cd8f6d6e8e27b9",
+   "lowestPointMm": {
+    "min": 0,
+    "max": 0,
+    "framesBelowMinus2mm": 0
+   },
+   "eyelids": {
+    "closureMax": 0,
+    "framesAtLeastQuarter": 0,
+    "longestQuarterClosedFrames": 0,
+    "longestHalfClosedFrames": 0,
+    "keys": {
+     "LidQuarter": 0.25,
+     "LidHalf": 0.5,
+     "LidThreeQuarter": 0.75,
+     "Blink": 1
+    }
+   }
+  },
+  {
+   "file": "artifacts/g5/loki/walk__meshy.mp4",
+   "dog": "loki",
+   "motion": "walk",
+   "rig": "meshy",
+   "kind": "video",
+   "seconds": 4,
+   "lookFor": "Walking in place (the game moves him at 0.42 m/s), so each planted paw should slide back at an even pace and lift cleanly, with no skating, snapping or paws sinking into the floor.",
+   "screeningNote": "A calm walk in place with more leg action than his current walk; the clip carries him about 3 cm forward of his rest spot. Paws dip up to 11 mm below the floor at contact; the front paws flex at the wrist as they lift.",
+   "source": {
+    "clips": [
+     {
+      "clip": "meshy_walk",
+      "repeat": 6
+     }
+    ],
+    "window": null
+   },
+   "model": "assets-source/meshy/loki/combined.glb",
+   "bytes": 306318,
+   "sha256": "a788d93569663db284f9cc707a42c6733dde5d7bd988a90966a22517f3c534b3",
+   "lowestPointMm": {
+    "min": -11.1,
+    "max": 7.7,
+    "framesBelowMinus2mm": 54
+   },
+   "eyelids": {
+    "closureMax": 0,
+    "framesAtLeastQuarter": 0,
+    "longestQuarterClosedFrames": 0,
+    "longestHalfClosedFrames": 0,
+    "keys": {
+     "LidQuarter": 0.25,
+     "LidHalf": 0.5,
+     "LidThreeQuarter": 0.75,
+     "Blink": 1
+    }
+   }
+  }
+ ],
+ "pairs": [
+  {
+   "dog": "remy",
+   "motion": "eat",
+   "current": "artifacts/g5/remy/eat__current.mp4",
+   "meshy": "artifacts/g5/remy/eat__meshy.mp4"
+  },
+  {
+   "dog": "remy",
+   "motion": "greet",
+   "current": "artifacts/g5/remy/greet__current.mp4",
+   "meshy": "artifacts/g5/remy/greet__meshy.mp4"
+  },
+  {
+   "dog": "remy",
+   "motion": "idle",
+   "current": "artifacts/g5/remy/idle__current.mp4",
+   "meshy": "artifacts/g5/remy/idle__meshy.mp4"
+  },
+  {
+   "dog": "remy",
+   "motion": "jump",
+   "current": "artifacts/g5/remy/jump__current.mp4",
+   "meshy": "artifacts/g5/remy/jump__meshy.mp4"
+  },
+  {
+   "dog": "remy",
+   "motion": "lie",
+   "current": "artifacts/g5/remy/lie__current.mp4",
+   "meshy": "artifacts/g5/remy/lie__meshy.mp4"
+  },
+  {
+   "dog": "remy",
+   "motion": "portrait",
+   "current": "artifacts/g5/remy/portrait__current.png",
+   "meshy": "artifacts/g5/remy/portrait__meshy.png"
+  },
+  {
+   "dog": "remy",
+   "motion": "run",
+   "current": "artifacts/g5/remy/run__current.mp4",
+   "meshy": "artifacts/g5/remy/run__meshy.mp4"
+  },
+  {
+   "dog": "remy",
+   "motion": "sit",
+   "current": "artifacts/g5/remy/sit__current.mp4",
+   "meshy": "artifacts/g5/remy/sit__meshy.mp4"
+  },
+  {
+   "dog": "remy",
+   "motion": "walk",
+   "current": "artifacts/g5/remy/walk__current.mp4",
+   "meshy": "artifacts/g5/remy/walk__meshy.mp4"
+  },
+  {
+   "dog": "remy",
+   "motion": "yawn",
+   "current": "artifacts/g5/remy/yawn__current.mp4",
+   "meshy": "artifacts/g5/remy/yawn__meshy.mp4"
+  },
+  {
+   "dog": "loki",
+   "motion": "eat",
+   "current": "artifacts/g5/loki/eat__current.mp4",
+   "meshy": "artifacts/g5/loki/eat__meshy.mp4"
+  },
+  {
+   "dog": "loki",
+   "motion": "greet",
+   "current": "artifacts/g5/loki/greet__current.mp4",
+   "meshy": "artifacts/g5/loki/greet__meshy.mp4"
+  },
+  {
+   "dog": "loki",
+   "motion": "idle",
+   "current": "artifacts/g5/loki/idle__current.mp4",
+   "meshy": "artifacts/g5/loki/idle__meshy.mp4"
+  },
+  {
+   "dog": "loki",
+   "motion": "portrait",
+   "current": "artifacts/g5/loki/portrait__current.png",
+   "meshy": "artifacts/g5/loki/portrait__meshy.png"
+  },
+  {
+   "dog": "loki",
+   "motion": "run",
+   "current": "artifacts/g5/loki/run__current.mp4",
+   "meshy": "artifacts/g5/loki/run__meshy.mp4"
+  },
+  {
+   "dog": "loki",
+   "motion": "walk",
+   "current": "artifacts/g5/loki/walk__current.mp4",
+   "meshy": "artifacts/g5/loki/walk__meshy.mp4"
+  }
+ ],
+ "heldBack": [
+  {
+   "dog": "remy",
+   "motion": "sniff",
+   "rig": "meshy",
+   "reason": "Meshy 1057 Cat-Sniff with Head Down: in its second half Remy drops into a cat-like crouch with his hind legs splayed flat behind him, the whole body floats up to 32 mm above the floor so the front paws hang in the air, and a pointed crease sticks out of the chest fur as he stretches his neck up to look up."
+  },
+  {
+   "dog": "loki",
+   "motion": "stretch",
+   "rig": "meshy",
+   "reason": "Meshy 1147 Fox-Stretch: in the bow both front paws turn their soles to the camera as flat, toeless grey discs, so his front legs read like cut-off stumps; his near hind leg hangs off the floor, and his forearms sink up to 34.5 mm into the floor."
+  },
+  {
+   "dog": "loki",
+   "motion": "idle02",
+   "rig": "meshy",
+   "reason": "Meshy 1099 Idle02 (Meshy names it dog_squat), last 5 s: the window ends with his rear lowered on bent hind legs and his head down, eyes turned down and aside, which reads as the start of a squat and a little subdued. Paws 14 to 28 mm below the floor."
+  }
+ ],
+ "notRendered": [
+  {
+   "dog": "remy",
+   "motion": "sleep",
+   "rig": "meshy",
+   "reason": "Meshy 1060 Cat-Sleep was held back in stage 1 (a collapsed curled sleep) and is not in combined.glb, so there is no Meshy sleep to compare; the current nap was not rendered on its own."
+  },
+  {
+   "dog": "remy",
+   "motion": "belly_up",
+   "rig": "both",
+   "reason": "Not rendered: the retarget covers only the belly-up wiggle, which ends on his back with eyes closed as a lead-in to the nap, and the nap itself has no retarget to pair it with."
+  },
+  {
+   "dog": "loki",
+   "motion": "sit",
+   "rig": "meshy",
+   "reason": "His retargeted sit (retarget_sit_down, retarget_sit) is held back from stage 2: the long hind-leg fur under his rump folds into crumpled sheets (Meshy has no counterpart for his fur.hind helper bones) and the rump and tail dip up to 17 mm into the floor. render_g5.py skips it until it is repaired; the current sit is in the folder on its own."
+  },
+  {
+   "dog": "loki",
+   "motion": "lie",
+   "rig": "meshy",
+   "reason": "His retargeted lie (retarget_settle, retarget_rest) is held back from stage 2: a crease runs across his flank at the waist and his chest and forearms dip 17 to 18 mm into the floor. render_g5.py skips it until it is repaired; the current lie is in the folder on its own."
+  },
+  {
+   "dog": "loki",
+   "motion": "sniff",
+   "rig": "meshy",
+   "reason": "There is no Meshy sniff for him: clip 1057 Cat-Sniff was never requested for Loki (it looked wrong on Remy)."
+  },
+  {
+   "dog": "loki",
+   "motion": "petted_sit",
+   "rig": "meshy",
+   "reason": "Meshy 1095 Petted While Sitting was held back in stage 2 (his hindquarters and tail sink up to 89 mm into the floor as he sits) and is not in his combined.glb."
+  },
+  {
+   "dog": "loki",
+   "motion": "jump",
+   "rig": "meshy",
+   "reason": "Meshy 1115 Fawn-Jump was held back in stage 2 (a deer's flat, horizontal leap with legs stretched fore and aft, landing 61 mm into the floor) and is not in his combined.glb."
+  },
+  {
+   "dog": "loki",
+   "motion": "fox_sit",
+   "rig": "meshy",
+   "reason": "Meshy 1149 Fox-Sit was held back in stage 2 (a half squat with one hind leg splayed sideways) and is not in his combined.glb."
+  },
+  {
+   "dog": "loki",
+   "motion": "idle04",
+   "rig": "meshy",
+   "reason": "Meshy 1105 Idle04 was held back in stage 2 (a deep bow with his face at the floor and one front leg folded under, which could read as cowering) and is not in his combined.glb."
+  }
+ ],
+ "problems": []
+}

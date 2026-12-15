@@ -1,0 +1,166 @@
+{
+ "source": "assets-source/meshy/remy/clips/1095-petted-while-sitting.glb",
+ "sha256": "431c85321c7e2ce339dc7878ab28981a9d969b3486c42aaf6fb578ef9add49f3",
+ "mode": "clip",
+ "meshes": [
+  {
+   "name": "Mesh_0",
+   "vertices": 76955,
+   "polygons": 45904
+  }
+ ],
+ "armatures": [
+  {
+   "name": "purebind_armature",
+   "bones": 56
+  }
+ ],
+ "actions": [
+  {
+   "name": "dog_petted_while_sitting",
+   "frame_range": [
+    0.0,
+    160.0
+   ]
+  }
+ ],
+ "action": "dog_petted_while_sitting",
+ "frameRange": [
+  0.0,
+  160.0
+ ],
+ "fps": 24,
+ "sampledFrames": [
+  {
+   "frame": 0.0,
+   "min": [
+    -0.1296,
+    -0.2544,
+    -0.0087
+   ],
+   "max": [
+    0.1564,
+    0.3001,
+    0.5538
+   ],
+   "diagonal": 0.84
+  },
+  {
+   "frame": 22.857,
+   "min": [
+    -0.1272,
+    -0.227,
+    -0.0023
+   ],
+   "max": [
+    0.163,
+    0.3048,
+    0.5318
+   ],
+   "diagonal": 0.8076
+  },
+  {
+   "frame": 45.714,
+   "min": [
+    -0.1317,
+    -0.161,
+    0.0143
+   ],
+   "max": [
+    0.1557,
+    0.3231,
+    0.5695
+   ],
+   "diagonal": 0.7907
+  },
+  {
+   "frame": 68.571,
+   "min": [
+    -0.1391,
+    -0.21,
+    0.0006
+   ],
+   "max": [
+    0.1348,
+    0.2947,
+    0.5632
+   ],
+   "diagonal": 0.8039
+  },
+  {
+   "frame": 91.429,
+   "min": [
+    -0.133,
+    -0.1827,
+    0.0019
+   ],
+   "max": [
+    0.1538,
+    0.2961,
+    0.5744
+   ],
+   "diagonal": 0.7996
+  },
+  {
+   "frame": 114.286,
+   "min": [
+    -0.129,
+    -0.2129,
+    0.002
+   ],
+   "max": [
+    0.1606,
+    0.3001,
+    0.5546
+   ],
+   "diagonal": 0.8078
+  },
+  {
+   "frame": 137.143,
+   "min": [
+    -0.1339,
+    -0.2238,
+    -0.0004
+   ],
+   "max": [
+    0.1653,
+    0.3031,
+    0.5301
+   ],
+   "diagonal": 0.8053
+  },
+  {
+   "frame": 160.0,
+   "min": [
+    -0.1296,
+    -0.2544,
+    -0.0087
+   ],
+   "max": [
+    0.1564,
+    0.3001,
+    0.5538
+   ],
+   "diagonal": 0.84
+  }
+ ],
+ "lowestPointZ": -0.0087,
+ "maxDiagonalRatio": 1.0,
+ "minDiagonalRatio": 0.941,
+ "layout": {
+  "rows": [
+   "side",
+   "quarter"
+  ],
+  "columns": [
+   0.0,
+   22.86,
+   45.71,
+   68.57,
+   91.43,
+   114.29,
+   137.14,
+   160.0
+  ]
+ }
+}

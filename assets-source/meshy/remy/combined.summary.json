@@ -1,0 +1,3802 @@
+{
+ "schemaVersion": 1,
+ "dog": "remy",
+ "date": "2026-12-15",
+ "blender": "5.3.1",
+ "fps": 30,
+ "inputs": {
+  "source": {
+   "path": "../remy-daycare-app/game/public/models/remy.glb",
+   "sha256": "5beda561953685a93faa42592636a617e1b5b3e28b1ed337bb81362a69982bf6"
+  },
+  "meshyRig": {
+   "path": "assets-source/meshy/remy/rig/rigged-character.glb",
+   "sha256": "77082687c40ac9af321a790a9d7ef62e56fd75888dec09bfc8a11e7678eca714"
+  },
+  "bakeTransform": "assets-source/meshy/remy/upload/bake-transform.json",
+  "rigTransform": "assets-source/meshy/remy/rig/rig-transform.json"
+ },
+ "alignment": {
+  "method": "approved body mesh at rest (shape keys at zero) against the Meshy rig mesh after the inverse of the stage-1 transform; nearest Meshy vertex for every approved vertex; landmarks computed the same way on both meshes (nose: most forward 2 mm; tail: highest point of the rear fifth; paws: centroid of the lowest 10 mm in each quarter)",
+  "nearestVertexMm": {
+   "max": 0.0929,
+   "p99": 0.0001,
+   "mean": 0.0001
+  },
+  "boundsApproved": {
+   "minGltf": [
+    -0.14345,
+    0.0,
+    -0.28964
+   ],
+   "maxGltf": [
+    0.14345,
+    0.5,
+    0.2773
+   ]
+  },
+  "boundsMeshy": {
+   "minGltf": [
+    -0.14345,
+    0.0,
+    -0.28964
+   ],
+   "maxGltf": [
+    0.14345,
+    0.5,
+    0.2773
+   ]
+  },
+  "boundsResidualMm": 0.0,
+  "landmarks": {
+   "noseTip": {
+    "approvedGltf": [
+     0.00058,
+     0.34657,
+     -0.28867
+    ],
+    "meshyGltf": [
+     0.00058,
+     0.34657,
+     -0.28867
+    ],
+    "residualMm": 0.0
+   },
+   "tailTip": {
+    "approvedGltf": [
+     -0.00113,
+     0.40077,
+     0.21921
+    ],
+    "meshyGltf": [
+     -0.00113,
+     0.40077,
+     0.21921
+    ],
+    "residualMm": 0.0
+   },
+   "pawForeLeft": {
+    "approvedGltf": [
+     -0.05134,
+     0.00419,
+     -0.0983
+    ],
+    "meshyGltf": [
+     -0.05134,
+     0.00419,
+     -0.0983
+    ],
+    "residualMm": 0.0
+   },
+   "pawForeRight": {
+    "approvedGltf": [
+     0.05383,
+     0.00429,
+     -0.09865
+    ],
+    "meshyGltf": [
+     0.05383,
+     0.00429,
+     -0.09865
+    ],
+    "residualMm": 0.0
+   },
+   "pawHindLeft": {
+    "approvedGltf": [
+     -0.05501,
+     0.0047,
+     0.22128
+    ],
+    "meshyGltf": [
+     -0.05501,
+     0.0047,
+     0.22128
+    ],
+    "residualMm": 0.0
+   },
+   "pawHindRight": {
+    "approvedGltf": [
+     0.05813,
+     0.00479,
+     0.22018
+    ],
+    "meshyGltf": [
+     0.05813,
+     0.00479,
+     0.22018
+    ],
+    "residualMm": 0.0
+   }
+  },
+  "allMeshesVertexCount": 76934,
+  "meshyRigToSource": {
+   "formula": "p_source = R_y(-yaw) * (p_rig - t), glTF axes",
+   "yawRadians": 3.141592653589793,
+   "t": [
+    0,
+    0,
+    -0.0061676
+   ],
+   "armatureRootNodeOffsetGltf": [
+    0.0,
+    0.25,
+    -0.0
+   ],
+   "armatureNodeWorldGltf": [
+    [
+     -1.0,
+     0.0,
+     1e-07,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     -1e-07,
+     0.0,
+     -1.0,
+     -0.0061676
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  }
+ },
+ "weights": {
+  "Remy_Coat": {
+   "vertices": 76934,
+   "groups": 56,
+   "maxInfluences": 4,
+   "unweightedVertices": 0,
+   "weightSumRange": [
+    1.0,
+    1.0
+   ],
+   "bonesUsed": 56,
+   "topBones": [
+    [
+     "spine2",
+     15959
+    ],
+    [
+     "head",
+     15851
+    ],
+    [
+     "head_02",
+     13912
+    ],
+    [
+     "neck2",
+     13598
+    ],
+    [
+     "spine_04",
+     12932
+    ],
+    [
+     "rearLeg.L_02",
+     10559
+    ],
+    [
+     "rearLeg.R_02",
+     10545
+    ],
+    [
+     "rearUpr.R",
+     7853
+    ]
+   ],
+   "method": "Data Transfer modifier applied (shape keys kept: the modifier is non-geometric)",
+   "shapeKeys": [
+    "Breath",
+    "EyeRetreat",
+    "Quarter",
+    "Half",
+    "ThreeQuarter",
+    "Blink"
+   ],
+   "shapeKeyBones": {
+    "_basis": {
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "Breath": {
+     "maxMoveMm": 0.683,
+     "verticesMovedOver1mm": 0,
+     "newBonesShare": {},
+     "legacyBonesShare": {},
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "EyeRetreat": {
+     "maxMoveMm": 0.0,
+     "verticesMovedOver1mm": 0,
+     "newBonesShare": {},
+     "legacyBonesShare": {},
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "Quarter": {
+     "maxMoveMm": 4.486,
+     "verticesMovedOver1mm": 2486,
+     "newBonesShare": {
+      "head": 0.8451,
+      "head_02": 0.0521,
+      "neck2": 0.0517,
+      "jaw_01": 0.0285,
+      "head_09": 0.0126,
+      "head_13": 0.0078
+     },
+     "legacyBonesShare": {
+      "head": 0.9772,
+      "jaw": 0.0228
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "Half": {
+     "maxMoveMm": 8.971,
+     "verticesMovedOver1mm": 3588,
+     "newBonesShare": {
+      "head": 0.841,
+      "neck2": 0.0501,
+      "head_02": 0.0481,
+      "jaw_01": 0.0386,
+      "head_09": 0.0121,
+      "head_13": 0.0073
+     },
+     "legacyBonesShare": {
+      "head": 0.9653,
+      "jaw": 0.0347,
+      "ear.L": 0.0,
+      "ear_tip.L": 0.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "ThreeQuarter": {
+     "maxMoveMm": 13.457,
+     "verticesMovedOver1mm": 3996,
+     "newBonesShare": {
+      "head": 0.8401,
+      "neck2": 0.05,
+      "head_02": 0.0475,
+      "jaw_01": 0.0401,
+      "head_09": 0.0121,
+      "head_13": 0.0073
+     },
+     "legacyBonesShare": {
+      "head": 0.9636,
+      "jaw": 0.0364,
+      "ear.R": 0.0,
+      "ear_tip.R": 0.0,
+      "ear.L": 0.0,
+      "ear_tip.L": 0.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "Blink": {
+     "maxMoveMm": 17.942,
+     "verticesMovedOver1mm": 4254,
+     "newBonesShare": {
+      "head": 0.8396,
+      "neck2": 0.05,
+      "head_02": 0.0473,
+      "jaw_01": 0.0406,
+      "head_09": 0.0121,
+      "head_13": 0.0073
+     },
+     "legacyBonesShare": {
+      "head": 0.9629,
+      "jaw": 0.0371,
+      "ear.R": 0.0,
+      "ear_tip.R": 0.0,
+      "ear.L": 0.0,
+      "ear_tip.L": 0.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    }
+   }
+  },
+  "Remy_Tongue": {
+   "vertices": 288,
+   "groups": 56,
+   "maxInfluences": 1,
+   "unweightedVertices": 0,
+   "weightSumRange": [
+    1.0,
+    1.0
+   ],
+   "bonesUsed": 1,
+   "topBones": [
+    [
+     "jaw_01",
+     288
+    ]
+   ],
+   "method": "legacy weights renamed through legacyToMeshy (tongue -> jaw_01 [registry], tongue_02 -> jaw_01 [registry], tongue_03 -> jaw_01 [registry]), normalised, limited to 4",
+   "shapeKeys": [],
+   "shapeKeyBones": {}
+  }
+ },
+ "carrySocket": {
+  "node": "CarrySocket",
+  "parentBone": "head",
+  "restWorldGltf": [
+   [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1e-07,
+    0.9999999,
+    0.3126999
+   ],
+   [
+    0.0,
+    -0.9999999,
+    -1e-07,
+    -0.2599
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ]
+ },
+ "actions": [
+  {
+   "sourceClip": "dog_petted_while_sitting",
+   "nativeFps": 24.0,
+   "nativeKeys": 161,
+   "sourceSeconds": 6.66667,
+   "seconds": 6.66667,
+   "frames30": 200.0,
+   "keys": 201,
+   "cycle": "closed",
+   "closingKeyAppended": false,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 100,
+     "maxMm": 0.088,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 200,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    }
+   ],
+   "name": "meshy_petted_sit",
+   "kind": "meshy",
+   "actionId": 1095,
+   "libraryName": "Dog-Petted While Sitting",
+   "file": "assets-source/meshy/remy/clips/1095-petted-while-sitting.glb",
+   "fileSha256": "431c85321c7e2ce339dc7878ab28981a9d969b3486c42aaf6fb578ef9add49f3",
+   "screening": "review",
+   "loopSeamDeg": 0.197,
+   "loopSeamMm": 0.0
+  },
+  {
+   "sourceClip": "dog_eat",
+   "nativeFps": 24.0,
+   "nativeKeys": 101,
+   "sourceSeconds": 4.16667,
+   "seconds": 4.16667,
+   "frames30": 124.99999237060547,
+   "keys": 126,
+   "cycle": "closed",
+   "closingKeyAppended": false,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 62,
+     "maxMm": 0.092,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 124,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    }
+   ],
+   "name": "meshy_eat",
+   "kind": "meshy",
+   "actionId": 1096,
+   "libraryName": "Dog-Eat",
+   "file": "assets-source/meshy/remy/clips/1096-eat.glb",
+   "fileSha256": "5ded1bf8fb460af823b3fc05424a2f803475fd265940e0cc306fdb83ca2f6cac",
+   "screening": "review",
+   "loopSeamDeg": 0.0005,
+   "loopSeamMm": 0.0
+  },
+  {
+   "sourceClip": "dog_dog_over",
+   "nativeFps": 24.0,
+   "nativeKeys": 73,
+   "sourceSeconds": 3.0,
+   "seconds": 3.0,
+   "frames30": 90.0,
+   "keys": 91,
+   "cycle": "none",
+   "closingKeyAppended": false,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 45,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 90,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    }
+   ],
+   "name": "meshy_idle01",
+   "kind": "meshy",
+   "actionId": 1097,
+   "libraryName": "Dog-Idle01",
+   "file": "assets-source/meshy/remy/clips/1097-idle01.glb",
+   "fileSha256": "6ed960f3ac66cc63b5b2908a6e3c2ce297e7a4b1d57f095e28489a9aea5803d1",
+   "screening": "review",
+   "loopSeamDeg": 28.7663,
+   "loopSeamMm": 28.1916
+  },
+  {
+   "sourceClip": "dog_dog_petting",
+   "nativeFps": 24.0,
+   "nativeKeys": 161,
+   "sourceSeconds": 6.66667,
+   "seconds": 6.66667,
+   "frames30": 200.0,
+   "keys": 201,
+   "cycle": "closed",
+   "closingKeyAppended": false,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 100,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 200,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    }
+   ],
+   "name": "meshy_petted_stand",
+   "kind": "meshy",
+   "actionId": 1098,
+   "libraryName": "Dog-Petted While Standing",
+   "file": "assets-source/meshy/remy/clips/1098-petted-while-standing.glb",
+   "fileSha256": "ef0222e3e9220cfd87675a64ac128b27b326aabe6c8ef6230a86f11587347800",
+   "screening": "review",
+   "loopSeamDeg": 0.1109,
+   "loopSeamMm": 0.0
+  },
+  {
+   "sourceClip": "dog_dog_squat",
+   "nativeFps": 24.0,
+   "nativeKeys": 153,
+   "sourceSeconds": 6.33333,
+   "seconds": 6.33333,
+   "frames30": 190.0,
+   "keys": 191,
+   "cycle": "none",
+   "closingKeyAppended": false,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 95,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 190,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    }
+   ],
+   "name": "meshy_idle02",
+   "kind": "meshy",
+   "actionId": 1099,
+   "libraryName": "Dog-Idle02",
+   "file": "assets-source/meshy/remy/clips/1099-idle02.glb",
+   "fileSha256": "6e0888b9e87b4f30e5c44fd1e06a53ac16ff8cb91e826f67c0896ac8a7de7b02",
+   "screening": "review",
+   "loopSeamDeg": 28.76,
+   "loopSeamMm": 28.1916
+  },
+  {
+   "sourceClip": "dog_idle",
+   "nativeFps": 24.0,
+   "nativeKeys": 39,
+   "sourceSeconds": 1.58333,
+   "seconds": 1.625,
+   "frames30": 48.75,
+   "keys": 50,
+   "cycle": "open",
+   "closingKeyAppended": true,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 23,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 47,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    }
+   ],
+   "name": "meshy_idle03",
+   "kind": "meshy",
+   "actionId": 1104,
+   "libraryName": "Dog-Idle03",
+   "file": "assets-source/meshy/remy/clips/1104-idle03.glb",
+   "fileSha256": "4e99595ce39b47982a107bb8607628ff5733a46b0089cbc50d9c5dc1f1e3dc0b",
+   "screening": "review",
+   "loopSeamDeg": 0.0,
+   "loopSeamMm": 0.0
+  },
+  {
+   "sourceClip": "dog_idle1",
+   "nativeFps": 24.0,
+   "nativeKeys": 169,
+   "sourceSeconds": 7.0,
+   "seconds": 7.0,
+   "frames30": 210.0,
+   "keys": 211,
+   "cycle": "closed",
+   "closingKeyAppended": false,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 105,
+     "maxMm": 0.092,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 210,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    }
+   ],
+   "name": "meshy_idle04",
+   "kind": "meshy",
+   "actionId": 1105,
+   "libraryName": "Dog-Idle04",
+   "file": "assets-source/meshy/remy/clips/1105-idle04.glb",
+   "fileSha256": "d69730a2d6f34e9ddab3783ed9f155a02c2d671f5846d7a81ffe5939426c497a",
+   "screening": "review",
+   "loopSeamDeg": 0.0001,
+   "loopSeamMm": 0.0
+  },
+  {
+   "sourceClip": "dog_run",
+   "nativeFps": 24.0,
+   "nativeKeys": 10,
+   "sourceSeconds": 0.375,
+   "seconds": 0.41667,
+   "frames30": 12.5,
+   "keys": 14,
+   "cycle": "open",
+   "closingKeyAppended": true,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.092,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 5,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 11,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    }
+   ],
+   "name": "meshy_run",
+   "kind": "meshy",
+   "actionId": 1106,
+   "libraryName": "Dog-Run",
+   "file": "assets-source/meshy/remy/clips/1106-run.glb",
+   "fileSha256": "baf5e2610d37e245923f9f3e9f7181465858d7871c6e99cebe11833d01dbcbe4",
+   "screening": "review",
+   "loopSeamDeg": 0.0,
+   "loopSeamMm": 0.0
+  },
+  {
+   "sourceClip": "dog_walk",
+   "nativeFps": 24.0,
+   "nativeKeys": 17,
+   "sourceSeconds": 0.66667,
+   "seconds": 0.66667,
+   "frames30": 20.0,
+   "keys": 21,
+   "cycle": "closed",
+   "closingKeyAppended": false,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 10,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 20,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    }
+   ],
+   "name": "meshy_walk",
+   "kind": "meshy",
+   "actionId": 1107,
+   "libraryName": "Dog-Walk",
+   "file": "assets-source/meshy/remy/clips/1107-walk.glb",
+   "fileSha256": "c40e8c1c534036778566ca8588bc28593830d74ec1fabee99e25482f82cdfb68",
+   "screening": "review",
+   "loopSeamDeg": 0.0003,
+   "loopSeamMm": 0.0
+  },
+  {
+   "sourceClip": "dog_wag_tail",
+   "nativeFps": 24.0,
+   "nativeKeys": 39,
+   "sourceSeconds": 1.58333,
+   "seconds": 1.625,
+   "frames30": 48.75,
+   "keys": 50,
+   "cycle": "open",
+   "closingKeyAppended": true,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 23,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 47,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    }
+   ],
+   "name": "meshy_wag_tail",
+   "kind": "meshy",
+   "actionId": 1108,
+   "libraryName": "Dog-Wag Tail",
+   "file": "assets-source/meshy/remy/clips/1108-wag-tail.glb",
+   "fileSha256": "c60480a2414e2a3844c7971807c3ec5e7e8319265dd48ecc955829ba78aaf1cc",
+   "screening": "review",
+   "loopSeamDeg": 0.0,
+   "loopSeamMm": 0.0
+  },
+  {
+   "sourceClip": "fox_sit",
+   "nativeFps": 30.0,
+   "nativeKeys": 41,
+   "sourceSeconds": 1.33333,
+   "seconds": 1.36667,
+   "frames30": 41.0,
+   "keys": 42,
+   "cycle": "open",
+   "closingKeyAppended": true,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 20,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 40,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    }
+   ],
+   "name": "meshy_fox_sit",
+   "kind": "meshy",
+   "actionId": 1149,
+   "libraryName": "Fox-Sit",
+   "file": "assets-source/meshy/remy/clips/1149-fox-sit.glb",
+   "fileSha256": "6bb9364d5589675048af7584db9668e232e03d06fcf25fcc6c8c5921a18c28a0",
+   "screening": "review",
+   "loopSeamDeg": 0.0,
+   "loopSeamMm": 0.0
+  },
+  {
+   "sourceClip": "fox_stretch",
+   "nativeFps": 30.0,
+   "nativeKeys": 111,
+   "sourceSeconds": 3.66667,
+   "seconds": 3.66667,
+   "frames30": 110.0,
+   "keys": 111,
+   "cycle": "closed",
+   "closingKeyAppended": false,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 55,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 110,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    }
+   ],
+   "name": "meshy_fox_stretch",
+   "kind": "meshy",
+   "actionId": 1147,
+   "libraryName": "Fox-Stretch",
+   "file": "assets-source/meshy/remy/clips/1147-fox-stretch.glb",
+   "fileSha256": "f1c92cecc9d68e7d8f831f5273e0d574a261fa77a3b640aa485216ababe07faa",
+   "screening": "review",
+   "loopSeamDeg": 0.0079,
+   "loopSeamMm": 0.0
+  },
+  {
+   "sourceClip": "fawn_run02",
+   "nativeFps": 30.0,
+   "nativeKeys": 22,
+   "sourceSeconds": 0.7,
+   "seconds": 0.7,
+   "frames30": 21.0,
+   "keys": 22,
+   "cycle": "closed",
+   "closingKeyAppended": false,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 10,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 21,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    }
+   ],
+   "name": "meshy_fawn_jump",
+   "kind": "meshy",
+   "actionId": 1115,
+   "libraryName": "Fawn-Jump",
+   "file": "assets-source/meshy/remy/clips/1115-fawn-jump.glb",
+   "fileSha256": "20926ff56d8e521766e03a8cf451270957b1f0ffdbe9013f87f50bb3a51d278e",
+   "screening": "review",
+   "loopSeamDeg": 0.0084,
+   "loopSeamMm": 0.0
+  },
+  {
+   "sourceClip": "cat_idle2",
+   "nativeFps": 30.0,
+   "nativeKeys": 125,
+   "sourceSeconds": 4.13333,
+   "seconds": 4.13333,
+   "frames30": 124.0,
+   "keys": 125,
+   "cycle": "closed",
+   "closingKeyAppended": false,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.092,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 62,
+     "maxMm": 0.093,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    },
+    {
+     "frame": 124,
+     "maxMm": 0.092,
+     "p99Mm": 0.0,
+     "meanMm": 0.0001
+    }
+   ],
+   "name": "meshy_cat_sniff",
+   "kind": "meshy",
+   "actionId": 1057,
+   "libraryName": "Cat-Sniff with Head Down",
+   "file": "assets-source/meshy/remy/clips/1057-cat-sniff-head-down.glb",
+   "fileSha256": "48fd9c766d2046faca0160df6df0ad75fb154b620ae8dae3ccf7d800e472186e",
+   "screening": "review",
+   "loopSeamDeg": 0.0002,
+   "loopSeamMm": 0.0
+  },
+  {
+   "name": "retarget_paws_up",
+   "kind": "retarget",
+   "method": "skin-fit",
+   "legacyClip": "paws_up",
+   "seconds": 1.2,
+   "frames30": 36.0,
+   "keys": 37,
+   "morphChannels": true,
+   "loopSeamDeg": 0.0,
+   "loopSeamMm": 0.0,
+   "legacyLoopSeamDeg": 0.0,
+   "legacyLoopSeamMm": 0.0,
+   "pawContactPass": null,
+   "checks": {
+    "meshDeviationFromLegacyMm": {
+     "max": 51.76,
+     "atFrame": 5,
+     "p99Max": 23.14,
+     "p99Mean": 23.0
+    },
+    "lowestVertexZmm": -0.18,
+    "lowestLegacyVertexZmm": 0.31,
+    "paws": {
+     "foreLeft": {
+      "plantedIntervals": [],
+      "maxNewSlideInPlantedMm": null,
+      "maxLegacySlideInPlantedMm": null,
+      "maxNewToLegacyMm": 1.025,
+      "lowestNewSoleCentroidZmm": 449.783,
+      "lowestLegacySoleCentroidZmm": 450.049
+     },
+     "foreRight": {
+      "plantedIntervals": [],
+      "maxNewSlideInPlantedMm": null,
+      "maxLegacySlideInPlantedMm": null,
+      "maxNewToLegacyMm": 0.798,
+      "lowestNewSoleCentroidZmm": 385.243,
+      "lowestLegacySoleCentroidZmm": 385.23
+     },
+     "hindLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         36
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.003,
+        "newDriftMm": 0.004,
+        "newToLegacyMm": 0.224
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.003,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.224,
+      "lowestNewSoleCentroidZmm": 5.333,
+      "lowestLegacySoleCentroidZmm": 5.515
+     },
+     "hindRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         36
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.003,
+        "newDriftMm": 0.004,
+        "newToLegacyMm": 0.155
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.003,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.155,
+      "lowestNewSoleCentroidZmm": 5.391,
+      "lowestLegacySoleCentroidZmm": 5.545
+     }
+    },
+    "limbTorsoIntersections": {
+     "framesChecked": 13,
+     "crossingPairsLegacyMax": 0,
+     "crossingPairsNewMax": 0,
+     "limbVerticesInsideTorsoLegacyMax": 713,
+     "limbVerticesInsideTorsoNewMax": 664,
+     "deepestInsideLegacyMm": 40.59,
+     "deepestInsideNewMm": 27.79,
+     "framesWhereNewIsDeeper": []
+    }
+   }
+  },
+  {
+   "name": "retarget_belly_up_wiggle",
+   "kind": "retarget",
+   "method": "skin-fit",
+   "legacyClip": "belly_up_wiggle",
+   "seconds": 1.6,
+   "frames30": 48.0,
+   "keys": 49,
+   "morphChannels": true,
+   "loopSeamDeg": 178.6764,
+   "loopSeamMm": 145.9453,
+   "legacyLoopSeamDeg": 132.8113,
+   "legacyLoopSeamMm": 307.916,
+   "pawContactPass": null,
+   "checks": {
+    "meshDeviationFromLegacyMm": {
+     "max": 53.08,
+     "atFrame": 35,
+     "p99Max": 26.27,
+     "p99Mean": 19.9
+    },
+    "lowestVertexZmm": -41.72,
+    "lowestLegacyVertexZmm": -44.1,
+    "paws": {
+     "foreLeft": {
+      "plantedIntervals": [],
+      "maxNewSlideInPlantedMm": null,
+      "maxLegacySlideInPlantedMm": null,
+      "maxNewToLegacyMm": 0.976,
+      "lowestNewSoleCentroidZmm": -5.255,
+      "lowestLegacySoleCentroidZmm": -5.226
+     },
+     "foreRight": {
+      "plantedIntervals": [],
+      "maxNewSlideInPlantedMm": null,
+      "maxLegacySlideInPlantedMm": null,
+      "maxNewToLegacyMm": 0.779,
+      "lowestNewSoleCentroidZmm": -5.224,
+      "lowestLegacySoleCentroidZmm": -5.196
+     },
+     "hindLeft": {
+      "plantedIntervals": [],
+      "maxNewSlideInPlantedMm": null,
+      "maxLegacySlideInPlantedMm": null,
+      "maxNewToLegacyMm": 1.011,
+      "lowestNewSoleCentroidZmm": -9.991,
+      "lowestLegacySoleCentroidZmm": -9.916
+     },
+     "hindRight": {
+      "plantedIntervals": [],
+      "maxNewSlideInPlantedMm": null,
+      "maxLegacySlideInPlantedMm": null,
+      "maxNewToLegacyMm": 0.416,
+      "lowestNewSoleCentroidZmm": -9.136,
+      "lowestLegacySoleCentroidZmm": -9.139
+     }
+    },
+    "limbTorsoIntersections": {
+     "framesChecked": 17,
+     "crossingPairsLegacyMax": 367,
+     "crossingPairsNewMax": 317,
+     "limbVerticesInsideTorsoLegacyMax": 3355,
+     "limbVerticesInsideTorsoNewMax": 3394,
+     "deepestInsideLegacyMm": 48.81,
+     "deepestInsideNewMm": 49.4,
+     "framesWhereNewIsDeeper": [
+      12,
+      15,
+      24
+     ]
+    }
+   }
+  },
+  {
+   "name": "retarget_idle_yawn",
+   "kind": "retarget",
+   "method": "skin-fit",
+   "legacyClip": "idle_yawn",
+   "seconds": 2.4,
+   "frames30": 72.0,
+   "keys": 73,
+   "morphChannels": true,
+   "loopSeamDeg": 0.0,
+   "loopSeamMm": 0.0,
+   "legacyLoopSeamDeg": 0.0,
+   "legacyLoopSeamMm": 0.0,
+   "pawContactPass": null,
+   "checks": {
+    "meshDeviationFromLegacyMm": {
+     "max": 24.27,
+     "atFrame": 29,
+     "p99Max": 4.98,
+     "p99Mean": 2.61
+    },
+    "lowestVertexZmm": 0.0,
+    "lowestLegacyVertexZmm": 0.0,
+    "paws": {
+     "foreLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         72
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.005,
+        "newDriftMm": 0.005,
+        "newToLegacyMm": 0.005
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.005,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.005,
+      "lowestNewSoleCentroidZmm": 5.294,
+      "lowestLegacySoleCentroidZmm": 5.294
+     },
+     "foreRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         72
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.004,
+        "newDriftMm": 0.004,
+        "newToLegacyMm": 0.004
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.004,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.004,
+      "lowestNewSoleCentroidZmm": 5.583,
+      "lowestLegacySoleCentroidZmm": 5.584
+     },
+     "hindLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         72
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 0.0
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.0,
+      "lowestNewSoleCentroidZmm": 5.515,
+      "lowestLegacySoleCentroidZmm": 5.515
+     },
+     "hindRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         72
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 0.0
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.0,
+      "lowestNewSoleCentroidZmm": 5.546,
+      "lowestLegacySoleCentroidZmm": 5.546
+     }
+    },
+    "limbTorsoIntersections": {
+     "framesChecked": 25,
+     "crossingPairsLegacyMax": 0,
+     "crossingPairsNewMax": 0,
+     "limbVerticesInsideTorsoLegacyMax": 745,
+     "limbVerticesInsideTorsoNewMax": 752,
+     "deepestInsideLegacyMm": 37.18,
+     "deepestInsideNewMm": 37.18,
+     "framesWhereNewIsDeeper": []
+    }
+   }
+  },
+  {
+   "name": "retarget_sit_down",
+   "kind": "retarget",
+   "method": "skin-fit",
+   "legacyClip": "sit_down",
+   "seconds": 0.8,
+   "frames30": 24.0,
+   "keys": 25,
+   "morphChannels": true,
+   "loopSeamDeg": 69.182,
+   "loopSeamMm": 126.425,
+   "legacyLoopSeamDeg": 91.4797,
+   "legacyLoopSeamMm": 66.6348,
+   "pawContactPass": null,
+   "checks": {
+    "meshDeviationFromLegacyMm": {
+     "max": 22.85,
+     "atFrame": 24,
+     "p99Max": 8.46,
+     "p99Mean": 4.38
+    },
+    "lowestVertexZmm": -19.28,
+    "lowestLegacyVertexZmm": -19.19,
+    "paws": {
+     "foreLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         21,
+         24
+        ],
+        "legacySlideMm": 1.277,
+        "newSlideMm": 1.277,
+        "newDriftMm": 1.438,
+        "newToLegacyMm": 0.016
+       }
+      ],
+      "maxNewSlideInPlantedMm": 1.277,
+      "maxLegacySlideInPlantedMm": 1.277,
+      "maxNewToLegacyMm": 0.016,
+      "lowestNewSoleCentroidZmm": -5.201,
+      "lowestLegacySoleCentroidZmm": -5.197
+     },
+     "foreRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         21,
+         24
+        ],
+        "legacySlideMm": 1.277,
+        "newSlideMm": 1.278,
+        "newDriftMm": 1.442,
+        "newToLegacyMm": 0.026
+       }
+      ],
+      "maxNewSlideInPlantedMm": 1.278,
+      "maxLegacySlideInPlantedMm": 1.277,
+      "maxNewToLegacyMm": 0.026,
+      "lowestNewSoleCentroidZmm": -5.197,
+      "lowestLegacySoleCentroidZmm": -5.188
+     },
+     "hindLeft": {
+      "plantedIntervals": [],
+      "maxNewSlideInPlantedMm": null,
+      "maxLegacySlideInPlantedMm": null,
+      "maxNewToLegacyMm": 0.806,
+      "lowestNewSoleCentroidZmm": -8.481,
+      "lowestLegacySoleCentroidZmm": -8.355
+     },
+     "hindRight": {
+      "plantedIntervals": [],
+      "maxNewSlideInPlantedMm": null,
+      "maxLegacySlideInPlantedMm": null,
+      "maxNewToLegacyMm": 0.302,
+      "lowestNewSoleCentroidZmm": -7.469,
+      "lowestLegacySoleCentroidZmm": -7.463
+     }
+    },
+    "limbTorsoIntersections": {
+     "framesChecked": 9,
+     "crossingPairsLegacyMax": 4,
+     "crossingPairsNewMax": 37,
+     "limbVerticesInsideTorsoLegacyMax": 743,
+     "limbVerticesInsideTorsoNewMax": 713,
+     "deepestInsideLegacyMm": 45.72,
+     "deepestInsideNewMm": 46.41,
+     "framesWhereNewIsDeeper": [
+      6,
+      9,
+      12,
+      15,
+      18
+     ]
+    }
+   }
+  },
+  {
+   "name": "retarget_sit",
+   "kind": "retarget",
+   "method": "skin-fit",
+   "legacyClip": "sit",
+   "seconds": 4.0,
+   "frames30": 120.0,
+   "keys": 121,
+   "morphChannels": true,
+   "loopSeamDeg": 0.0,
+   "loopSeamMm": 0.0,
+   "legacyLoopSeamDeg": 0.0,
+   "legacyLoopSeamMm": 0.0,
+   "pawContactPass": null,
+   "checks": {
+    "meshDeviationFromLegacyMm": {
+     "max": 22.85,
+     "atFrame": 69,
+     "p99Max": 8.46,
+     "p99Mean": 8.46
+    },
+    "lowestVertexZmm": -19.28,
+    "lowestLegacyVertexZmm": -19.19,
+    "paws": {
+     "foreLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         120
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 0.016
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.016,
+      "lowestNewSoleCentroidZmm": -5.201,
+      "lowestLegacySoleCentroidZmm": -5.197
+     },
+     "foreRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         120
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 0.026
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.026,
+      "lowestNewSoleCentroidZmm": -5.197,
+      "lowestLegacySoleCentroidZmm": -5.188
+     },
+     "hindLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         120
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 0.806
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.806,
+      "lowestNewSoleCentroidZmm": -8.481,
+      "lowestLegacySoleCentroidZmm": -8.355
+     },
+     "hindRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         120
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 0.302
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.302,
+      "lowestNewSoleCentroidZmm": -7.469,
+      "lowestLegacySoleCentroidZmm": -7.463
+     }
+    },
+    "limbTorsoIntersections": {
+     "framesChecked": 41,
+     "crossingPairsLegacyMax": 4,
+     "crossingPairsNewMax": 37,
+     "limbVerticesInsideTorsoLegacyMax": 745,
+     "limbVerticesInsideTorsoNewMax": 436,
+     "deepestInsideLegacyMm": 45.15,
+     "deepestInsideNewMm": 46.99,
+     "framesWhereNewIsDeeper": [
+      87
+     ]
+    }
+   }
+  },
+  {
+   "name": "retarget_lie_down",
+   "kind": "retarget",
+   "method": "skin-fit",
+   "legacyClip": "lie_down",
+   "seconds": 1.2,
+   "frames30": 36.0,
+   "keys": 37,
+   "morphChannels": true,
+   "loopSeamDeg": 130.2016,
+   "loopSeamMm": 170.8857,
+   "legacyLoopSeamDeg": 81.1836,
+   "legacyLoopSeamMm": 57.9633,
+   "pawContactPass": null,
+   "checks": {
+    "meshDeviationFromLegacyMm": {
+     "max": 27.65,
+     "atFrame": 36,
+     "p99Max": 16.54,
+     "p99Mean": 10.53
+    },
+    "lowestVertexZmm": -19.46,
+    "lowestLegacyVertexZmm": -19.73,
+    "paws": {
+     "foreLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         7
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 0.016
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.972,
+      "lowestNewSoleCentroidZmm": -5.303,
+      "lowestLegacySoleCentroidZmm": -5.238
+     },
+     "foreRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         7
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 0.026
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.737,
+      "lowestNewSoleCentroidZmm": -5.232,
+      "lowestLegacySoleCentroidZmm": -5.194
+     },
+     "hindLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         7
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 0.806
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 1.041,
+      "lowestNewSoleCentroidZmm": -10.608,
+      "lowestLegacySoleCentroidZmm": -10.562
+     },
+     "hindRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         7
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 0.302
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.43,
+      "lowestNewSoleCentroidZmm": -9.84,
+      "lowestLegacySoleCentroidZmm": -9.85
+     }
+    },
+    "limbTorsoIntersections": {
+     "framesChecked": 13,
+     "crossingPairsLegacyMax": 137,
+     "crossingPairsNewMax": 176,
+     "limbVerticesInsideTorsoLegacyMax": 966,
+     "limbVerticesInsideTorsoNewMax": 1102,
+     "deepestInsideLegacyMm": 48.5,
+     "deepestInsideNewMm": 49.42,
+     "framesWhereNewIsDeeper": [
+      6,
+      18,
+      21,
+      27,
+      30,
+      33,
+      36
+     ]
+    }
+   }
+  },
+  {
+   "name": "retarget_rest",
+   "kind": "retarget",
+   "method": "skin-fit",
+   "legacyClip": "rest",
+   "seconds": 4.0,
+   "frames30": 120.0,
+   "keys": 121,
+   "morphChannels": true,
+   "loopSeamDeg": 0.0,
+   "loopSeamMm": 0.0,
+   "legacyLoopSeamDeg": 0.0,
+   "legacyLoopSeamMm": 0.0,
+   "pawContactPass": null,
+   "checks": {
+    "meshDeviationFromLegacyMm": {
+     "max": 27.55,
+     "atFrame": 24,
+     "p99Max": 16.3,
+     "p99Mean": 16.3
+    },
+    "lowestVertexZmm": -17.98,
+    "lowestLegacyVertexZmm": -19.73,
+    "paws": {
+     "foreLeft": {
+      "plantedIntervals": [],
+      "maxNewSlideInPlantedMm": null,
+      "maxLegacySlideInPlantedMm": null,
+      "maxNewToLegacyMm": 0.968,
+      "lowestNewSoleCentroidZmm": 19.402,
+      "lowestLegacySoleCentroidZmm": 20.071
+     },
+     "foreRight": {
+      "plantedIntervals": [],
+      "maxNewSlideInPlantedMm": null,
+      "maxLegacySlideInPlantedMm": null,
+      "maxNewToLegacyMm": 0.683,
+      "lowestNewSoleCentroidZmm": 21.152,
+      "lowestLegacySoleCentroidZmm": 21.616
+     },
+     "hindLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         120
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 1.042
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 1.042,
+      "lowestNewSoleCentroidZmm": 6.112,
+      "lowestLegacySoleCentroidZmm": 6.24
+     },
+     "hindRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         120
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 0.43
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.43,
+      "lowestNewSoleCentroidZmm": 7.086,
+      "lowestLegacySoleCentroidZmm": 7.114
+     }
+    },
+    "limbTorsoIntersections": {
+     "framesChecked": 41,
+     "crossingPairsLegacyMax": 135,
+     "crossingPairsNewMax": 176,
+     "limbVerticesInsideTorsoLegacyMax": 1022,
+     "limbVerticesInsideTorsoNewMax": 981,
+     "deepestInsideLegacyMm": 38.58,
+     "deepestInsideNewMm": 48.68,
+     "framesWhereNewIsDeeper": [
+      0,
+      3,
+      6,
+      9,
+      12,
+      15,
+      18,
+      21,
+      24,
+      27,
+      30,
+      33,
+      36,
+      39,
+      42,
+      45,
+      48,
+      51,
+      54,
+      57,
+      60,
+      63,
+      66,
+      69,
+      72,
+      75,
+      78,
+      81,
+      84,
+      87,
+      90,
+      93,
+      96,
+      99,
+      102,
+      105,
+      108,
+      111,
+      114,
+      117,
+      120
+     ]
+    }
+   }
+  }
+ ],
+ "heldBack": [
+  {
+   "actionId": 1060,
+   "name": "Cat-Sleep",
+   "file": "assets-source/meshy/remy/clips/1060-cat-sleep.glb",
+   "screening": "held back"
+  },
+  {
+   "actionId": 1188,
+   "name": "Leopard-Lie Down",
+   "file": "assets-source/meshy/remy/clips/1188-leopard-lie-down.glb",
+   "screening": "held back"
+  },
+  {
+   "actionId": 1183,
+   "name": "Leopard-Get Up from Lying Down",
+   "file": "assets-source/meshy/remy/clips/1183-leopard-get-up.glb",
+   "screening": "held back"
+  }
+ ],
+ "retarget": {
+  "method": "skin-fit",
+  "fitMinWeight": 0.02,
+  "fitMinMass": 30.0,
+  "refinementSweeps": 4,
+  "refinementMinWeight": 0.1,
+  "fittedBones": [
+   "chest",
+   "clavicle.L",
+   "clavicle.R",
+   "frontFoot.L",
+   "frontFoot.R",
+   "frontHorselink.L",
+   "frontHorselink.R",
+   "frontLeg.L_04",
+   "frontLeg.R_04",
+   "frontLwr.L",
+   "frontLwr.R",
+   "frontToe.L",
+   "frontToe.R",
+   "frontUpr.L",
+   "frontUpr.R",
+   "head",
+   "head_01",
+   "head_02",
+   "head_03",
+   "head_04",
+   "head_05",
+   "head_06",
+   "head_07",
+   "head_08",
+   "head_09",
+   "head_10",
+   "head_11",
+   "head_12",
+   "head_13",
+   "head_14",
+   "hips",
+   "jaw_01",
+   "neck1",
+   "neck2",
+   "rearFoot.L",
+   "rearFoot.R",
+   "rearHorselink.L",
+   "rearHorselink.R",
+   "rearLeg.L_02",
+   "rearLeg.L_05",
+   "rearLeg.R_02",
+   "rearLeg.R_05",
+   "rearLwr.L",
+   "rearLwr.R",
+   "rearToe.L",
+   "rearToe.R",
+   "rearUpr.L",
+   "rearUpr.R",
+   "spine2",
+   "spine_02",
+   "spine_04",
+   "tail1",
+   "tail2",
+   "tail4"
+  ],
+  "rigidBones": {
+   "jaw": "jaw",
+   "root": "body"
+  },
+  "skinOverlap": {
+   "root": {
+    "mass": 0.361,
+    "legacyShares": [
+     [
+      "spine_01",
+      0.671
+     ],
+     [
+      "body",
+      0.131
+     ],
+     [
+      "spine_02",
+      0.116
+     ]
+    ]
+   },
+   "hips": {
+    "mass": 351.463,
+    "legacyShares": [
+     [
+      "spine_01",
+      0.496
+     ],
+     [
+      "tail_01",
+      0.257
+     ],
+     [
+      "hind_upper.L",
+      0.07
+     ]
+    ]
+   },
+   "tail1": {
+    "mass": 192.865,
+    "legacyShares": [
+     [
+      "tail_01",
+      0.454
+     ],
+     [
+      "tail_02",
+      0.364
+     ],
+     [
+      "tail_03",
+      0.125
+     ]
+    ]
+   },
+   "tail2": {
+    "mass": 4135.026,
+    "legacyShares": [
+     [
+      "tail_02",
+      0.444
+     ],
+     [
+      "tail_03",
+      0.288
+     ],
+     [
+      "tail_01",
+      0.253
+     ]
+    ]
+   },
+   "tail4": {
+    "mass": 680.764,
+    "legacyShares": [
+     [
+      "tail_03",
+      0.525
+     ],
+     [
+      "tail_02",
+      0.386
+     ],
+     [
+      "tail_01",
+      0.089
+     ]
+    ]
+   },
+   "spine_02": {
+    "mass": 112.203,
+    "legacyShares": [
+     [
+      "spine_01",
+      0.36
+     ],
+     [
+      "hind_upper.L",
+      0.216
+     ],
+     [
+      "hind_upper.R",
+      0.186
+     ]
+    ]
+   },
+   "spine2": {
+    "mass": 6839.062,
+    "legacyShares": [
+     [
+      "body",
+      0.355
+     ],
+     [
+      "spine_01",
+      0.143
+     ],
+     [
+      "spine_02",
+      0.136
+     ]
+    ]
+   },
+   "spine_04": {
+    "mass": 2779.369,
+    "legacyShares": [
+     [
+      "body",
+      0.327
+     ],
+     [
+      "spine_02",
+      0.17
+     ],
+     [
+      "chest",
+      0.131
+     ]
+    ]
+   },
+   "chest": {
+    "mass": 338.426,
+    "legacyShares": [
+     [
+      "chest",
+      0.385
+     ],
+     [
+      "neck",
+      0.225
+     ],
+     [
+      "spine_02",
+      0.173
+     ]
+    ]
+   },
+   "neck1": {
+    "mass": 1354.747,
+    "legacyShares": [
+     [
+      "fore_upper.R",
+      0.271
+     ],
+     [
+      "jaw",
+      0.266
+     ],
+     [
+      "fore_upper.L",
+      0.266
+     ]
+    ]
+   },
+   "neck2": {
+    "mass": 763.12,
+    "legacyShares": [
+     [
+      "head",
+      0.875
+     ],
+     [
+      "jaw",
+      0.068
+     ]
+    ]
+   },
+   "head": {
+    "mass": 9253.354,
+    "legacyShares": [
+     [
+      "head",
+      0.876
+     ],
+     [
+      "jaw",
+      0.1
+     ]
+    ]
+   },
+   "jaw_01": {
+    "mass": 992.653,
+    "legacyShares": [
+     [
+      "head",
+      0.612
+     ],
+     [
+      "jaw",
+      0.386
+     ]
+    ]
+   },
+   "jaw": {
+    "mass": 38.67,
+    "legacyShares": [
+     [
+      "jaw",
+      0.72
+     ],
+     [
+      "head",
+      0.28
+     ]
+    ]
+   },
+   "head_02": {
+    "mass": 4637.539,
+    "legacyShares": [
+     [
+      "head",
+      0.696
+     ],
+     [
+      "neck",
+      0.095
+     ],
+     [
+      "ear.L",
+      0.09
+     ]
+    ]
+   },
+   "head_01": {
+    "mass": 258.044,
+    "legacyShares": [
+     [
+      "head",
+      0.925
+     ],
+     [
+      "ear.R",
+      0.039
+     ],
+     [
+      "ear.L",
+      0.033
+     ]
+    ]
+   },
+   "head_04": {
+    "mass": 1737.704,
+    "legacyShares": [
+     [
+      "ear_tip.L",
+      0.512
+     ],
+     [
+      "neck",
+      0.182
+     ],
+     [
+      "ear.L",
+      0.121
+     ]
+    ]
+   },
+   "head_03": {
+    "mass": 112.089,
+    "legacyShares": [
+     [
+      "ear_tip.L",
+      0.816
+     ],
+     [
+      "ear.L",
+      0.126
+     ],
+     [
+      "neck",
+      0.032
+     ]
+    ]
+   },
+   "head_08": {
+    "mass": 967.209,
+    "legacyShares": [
+     [
+      "ear_tip.L",
+      0.792
+     ],
+     [
+      "fore_upper.L",
+      0.066
+     ],
+     [
+      "neck",
+      0.066
+     ]
+    ]
+   },
+   "head_07": {
+    "mass": 314.171,
+    "legacyShares": [
+     [
+      "ear_tip.L",
+      0.83
+     ],
+     [
+      "fore_upper.L",
+      0.069
+     ],
+     [
+      "neck",
+      0.06
+     ]
+    ]
+   },
+   "head_10": {
+    "mass": 252.645,
+    "legacyShares": [
+     [
+      "ear_tip.L",
+      0.483
+     ],
+     [
+      "ear.L",
+      0.33
+     ],
+     [
+      "neck",
+      0.116
+     ]
+    ]
+   },
+   "head_09": {
+    "mass": 1102.631,
+    "legacyShares": [
+     [
+      "ear.L",
+      0.488
+     ],
+     [
+      "head",
+      0.337
+     ],
+     [
+      "ear_tip.L",
+      0.159
+     ]
+    ]
+   },
+   "head_06": {
+    "mass": 1747.045,
+    "legacyShares": [
+     [
+      "ear_tip.R",
+      0.507
+     ],
+     [
+      "neck",
+      0.182
+     ],
+     [
+      "ear.R",
+      0.121
+     ]
+    ]
+   },
+   "head_05": {
+    "mass": 132.808,
+    "legacyShares": [
+     [
+      "ear_tip.R",
+      0.814
+     ],
+     [
+      "ear.R",
+      0.128
+     ],
+     [
+      "neck",
+      0.031
+     ]
+    ]
+   },
+   "head_12": {
+    "mass": 912.196,
+    "legacyShares": [
+     [
+      "ear_tip.R",
+      0.782
+     ],
+     [
+      "fore_upper.R",
+      0.078
+     ],
+     [
+      "neck",
+      0.065
+     ]
+    ]
+   },
+   "head_11": {
+    "mass": 363.849,
+    "legacyShares": [
+     [
+      "ear_tip.R",
+      0.828
+     ],
+     [
+      "fore_upper.R",
+      0.075
+     ],
+     [
+      "neck",
+      0.054
+     ]
+    ]
+   },
+   "head_14": {
+    "mass": 246.91,
+    "legacyShares": [
+     [
+      "ear_tip.R",
+      0.447
+     ],
+     [
+      "ear.R",
+      0.336
+     ],
+     [
+      "neck",
+      0.131
+     ]
+    ]
+   },
+   "head_13": {
+    "mass": 1152.336,
+    "legacyShares": [
+     [
+      "ear.R",
+      0.459
+     ],
+     [
+      "head",
+      0.376
+     ],
+     [
+      "ear_tip.R",
+      0.147
+     ]
+    ]
+   },
+   "clavicle.R": {
+    "mass": 2140.285,
+    "legacyShares": [
+     [
+      "fore_upper.R",
+      0.612
+     ],
+     [
+      "neck",
+      0.094
+     ],
+     [
+      "chest",
+      0.093
+     ]
+    ]
+   },
+   "frontUpr.R": {
+    "mass": 1698.509,
+    "legacyShares": [
+     [
+      "fore_upper.R",
+      0.564
+     ],
+     [
+      "fore_lower.R",
+      0.283
+     ],
+     [
+      "fore_upper.L",
+      0.062
+     ]
+    ]
+   },
+   "frontLwr.R": {
+    "mass": 1551.38,
+    "legacyShares": [
+     [
+      "fore_lower.R",
+      0.685
+     ],
+     [
+      "fore_upper.R",
+      0.22
+     ],
+     [
+      "body",
+      0.035
+     ]
+    ]
+   },
+   "frontLeg.R_04": {
+    "mass": 1136.029,
+    "legacyShares": [
+     [
+      "fore_lower.R",
+      0.831
+     ],
+     [
+      "fore_paw.R",
+      0.133
+     ],
+     [
+      "fore_upper.R",
+      0.033
+     ]
+    ]
+   },
+   "frontHorselink.R": {
+    "mass": 975.087,
+    "legacyShares": [
+     [
+      "fore_lower.R",
+      0.598
+     ],
+     [
+      "fore_paw.R",
+      0.4
+     ]
+    ]
+   },
+   "frontFoot.R": {
+    "mass": 261.669,
+    "legacyShares": [
+     [
+      "fore_paw.R",
+      0.671
+     ],
+     [
+      "fore_lower.R",
+      0.329
+     ]
+    ]
+   },
+   "frontToe.R": {
+    "mass": 217.542,
+    "legacyShares": [
+     [
+      "fore_paw.R",
+      0.934
+     ],
+     [
+      "fore_lower.R",
+      0.066
+     ]
+    ]
+   },
+   "clavicle.L": {
+    "mass": 2133.603,
+    "legacyShares": [
+     [
+      "fore_upper.L",
+      0.614
+     ],
+     [
+      "neck",
+      0.099
+     ],
+     [
+      "chest",
+      0.094
+     ]
+    ]
+   },
+   "frontUpr.L": {
+    "mass": 1674.444,
+    "legacyShares": [
+     [
+      "fore_upper.L",
+      0.563
+     ],
+     [
+      "fore_lower.L",
+      0.277
+     ],
+     [
+      "fore_upper.R",
+      0.067
+     ]
+    ]
+   },
+   "frontLwr.L": {
+    "mass": 1510.422,
+    "legacyShares": [
+     [
+      "fore_lower.L",
+      0.694
+     ],
+     [
+      "fore_upper.L",
+      0.218
+     ],
+     [
+      "body",
+      0.031
+     ]
+    ]
+   },
+   "frontLeg.L_04": {
+    "mass": 1097.839,
+    "legacyShares": [
+     [
+      "fore_lower.L",
+      0.825
+     ],
+     [
+      "fore_paw.L",
+      0.14
+     ],
+     [
+      "fore_upper.L",
+      0.032
+     ]
+    ]
+   },
+   "frontHorselink.L": {
+    "mass": 1058.606,
+    "legacyShares": [
+     [
+      "fore_lower.L",
+      0.584
+     ],
+     [
+      "fore_paw.L",
+      0.413
+     ]
+    ]
+   },
+   "frontFoot.L": {
+    "mass": 244.962,
+    "legacyShares": [
+     [
+      "fore_paw.L",
+      0.681
+     ],
+     [
+      "fore_lower.L",
+      0.319
+     ]
+    ]
+   },
+   "frontToe.L": {
+    "mass": 248.176,
+    "legacyShares": [
+     [
+      "fore_paw.L",
+      0.927
+     ],
+     [
+      "fore_lower.L",
+      0.073
+     ]
+    ]
+   },
+   "rearUpr.R": {
+    "mass": 1748.726,
+    "legacyShares": [
+     [
+      "hind_upper.R",
+      0.538
+     ],
+     [
+      "tail_01",
+      0.198
+     ],
+     [
+      "spine_01",
+      0.168
+     ]
+    ]
+   },
+   "rearLeg.R_02": {
+    "mass": 2726.907,
+    "legacyShares": [
+     [
+      "hind_upper.R",
+      0.596
+     ],
+     [
+      "hind_lower.R",
+      0.248
+     ],
+     [
+      "hind_upper.L",
+      0.054
+     ]
+    ]
+   },
+   "rearLwr.R": {
+    "mass": 2105.937,
+    "legacyShares": [
+     [
+      "hind_lower.R",
+      0.666
+     ],
+     [
+      "hind_upper.R",
+      0.196
+     ],
+     [
+      "hind_hock.R",
+      0.114
+     ]
+    ]
+   },
+   "rearHorselink.R": {
+    "mass": 1363.583,
+    "legacyShares": [
+     [
+      "hind_lower.R",
+      0.481
+     ],
+     [
+      "hind_hock.R",
+      0.433
+     ],
+     [
+      "hind_paw.R",
+      0.071
+     ]
+    ]
+   },
+   "rearLeg.R_05": {
+    "mass": 1045.032,
+    "legacyShares": [
+     [
+      "hind_hock.R",
+      0.584
+     ],
+     [
+      "hind_paw.R",
+      0.278
+     ],
+     [
+      "hind_lower.R",
+      0.138
+     ]
+    ]
+   },
+   "rearFoot.R": {
+    "mass": 253.449,
+    "legacyShares": [
+     [
+      "hind_paw.R",
+      0.503
+     ],
+     [
+      "hind_hock.R",
+      0.475
+     ],
+     [
+      "hind_lower.R",
+      0.022
+     ]
+    ]
+   },
+   "rearToe.R": {
+    "mass": 321.82,
+    "legacyShares": [
+     [
+      "hind_paw.R",
+      0.794
+     ],
+     [
+      "hind_hock.R",
+      0.201
+     ]
+    ]
+   },
+   "rearUpr.L": {
+    "mass": 1667.282,
+    "legacyShares": [
+     [
+      "hind_upper.L",
+      0.56
+     ],
+     [
+      "tail_01",
+      0.182
+     ],
+     [
+      "spine_01",
+      0.171
+     ]
+    ]
+   },
+   "rearLeg.L_02": {
+    "mass": 2788.778,
+    "legacyShares": [
+     [
+      "hind_upper.L",
+      0.596
+     ],
+     [
+      "hind_lower.L",
+      0.248
+     ],
+     [
+      "hind_upper.R",
+      0.054
+     ]
+    ]
+   },
+   "rearLwr.L": {
+    "mass": 2160.594,
+    "legacyShares": [
+     [
+      "hind_lower.L",
+      0.669
+     ],
+     [
+      "hind_upper.L",
+      0.19
+     ],
+     [
+      "hind_hock.L",
+      0.119
+     ]
+    ]
+   },
+   "rearHorselink.L": {
+    "mass": 1420.922,
+    "legacyShares": [
+     [
+      "hind_lower.L",
+      0.48
+     ],
+     [
+      "hind_hock.L",
+      0.432
+     ],
+     [
+      "hind_paw.L",
+      0.073
+     ]
+    ]
+   },
+   "rearLeg.L_05": {
+    "mass": 1079.615,
+    "legacyShares": [
+     [
+      "hind_hock.L",
+      0.577
+     ],
+     [
+      "hind_paw.L",
+      0.286
+     ],
+     [
+      "hind_lower.L",
+      0.137
+     ]
+    ]
+   },
+   "rearFoot.L": {
+    "mass": 255.211,
+    "legacyShares": [
+     [
+      "hind_paw.L",
+      0.51
+     ],
+     [
+      "hind_hock.L",
+      0.467
+     ],
+     [
+      "hind_lower.L",
+      0.023
+     ]
+    ]
+   },
+   "rearToe.L": {
+    "mass": 278.332,
+    "legacyShares": [
+     [
+      "hind_paw.L",
+      0.796
+     ],
+     [
+      "hind_hock.L",
+      0.202
+     ]
+    ]
+   }
+  },
+  "clips": [
+   "paws_up",
+   "belly_up_wiggle",
+   "idle_yawn",
+   "sit_down",
+   "sit",
+   "lie_down",
+   "rest"
+  ],
+  "rootFollows": {
+   "meshy": "root",
+   "legacy": "body"
+  },
+  "plantedRule": {
+   "heightMm": 5.0,
+   "speedMmPerFrame": 1.0,
+   "soleBandMm": 12.0,
+   "soleVertices": {
+    "foreLeft": 286,
+    "foreRight": 269,
+    "hindLeft": 291,
+    "hindRight": 313
+   }
+  },
+  "contactRule": {
+   "everyNthFrame": 3,
+   "torso": [
+    "body",
+    "spine_01",
+    "spine_02",
+    "chest"
+   ],
+   "limbs": [
+    "fore_lower.L",
+    "fore_paw.L",
+    "fore_lower.R",
+    "fore_paw.R",
+    "hind_lower.L",
+    "hind_hock.L",
+    "hind_paw.L",
+    "hind_lower.R",
+    "hind_hock.R",
+    "hind_paw.R"
+   ],
+   "faces": {
+    "torso": 3654,
+    "limbs": 8617
+   }
+  }
+ },
+ "graft": {
+  "meshes": {
+   "Remy_Coat": {
+    "grafted": true,
+    "vertices": 76934,
+    "exportedVertices": 76964,
+    "morphTargets": 6
+   },
+   "Remy_Tongue": {
+    "grafted": true,
+    "vertices": 288,
+    "exportedVertices": 288,
+    "morphTargets": 0
+   }
+  },
+  "images": [
+   {
+    "name": "coat-albedo",
+    "bytes": "identical"
+   }
+  ],
+  "bytes": 18977300,
+  "sha256": "2861916043f2b115a4def9cf2dfe4bb936cac18e5e2dbebf87931ce3c8f10b60"
+ },
+ "decodeCompare": {
+  "original": "old repo: game/public/models/remy.glb",
+  "rerigged": "assets-source/meshy/remy/combined.glb",
+  "meshes": {
+   "Remy_Coat": {
+    "decodedValuesIdentical": {
+     "POSITION": true,
+     "NORMAL": true,
+     "TEXCOORD_0": true,
+     "indices": true,
+     "morphTargets": true
+    },
+    "vertices": {
+     "original": 76934,
+     "rerigged": 76934,
+     "reriggedUnmatched": 0,
+     "originalNotCovered": 0
+    },
+    "triangles": {
+     "original": 45906,
+     "rerigged": 45906,
+     "unmatched": 0,
+     "multisetDifference": 0
+    },
+    "maxDifference": {
+     "positionM": 0,
+     "uv": 0,
+     "normalDeg": 0
+    },
+    "morphTargets": {
+     "names": {
+      "original": [
+       "Breath",
+       "EyeRetreat",
+       "Quarter",
+       "Half",
+       "ThreeQuarter",
+       "Blink"
+      ],
+      "rerigged": [
+       "Breath",
+       "EyeRetreat",
+       "Quarter",
+       "Half",
+       "ThreeQuarter",
+       "Blink"
+      ],
+      "same": true
+     },
+     "defaultWeights": {
+      "original": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rerigged": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     "maxPositionDeltaDifferenceM": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "maxNormalDeltaDifference": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "verticesWithNormalDeltaDifferenceOver005": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "skin": {
+     "original": {
+      "maxInfluences": 4,
+      "weightSum": [
+       1,
+       1
+      ]
+     },
+     "rerigged": {
+      "maxInfluences": 4,
+      "weightSum": [
+       1,
+       1
+      ]
+     }
+    }
+   },
+   "Remy_Tongue": {
+    "decodedValuesIdentical": {
+     "POSITION": true,
+     "NORMAL": true,
+     "TEXCOORD_0": null,
+     "indices": true,
+     "morphTargets": true
+    },
+    "vertices": {
+     "original": 288,
+     "rerigged": 288,
+     "reriggedUnmatched": 0,
+     "originalNotCovered": 0
+    },
+    "triangles": {
+     "original": 556,
+     "rerigged": 556,
+     "unmatched": 0,
+     "multisetDifference": 0
+    },
+    "maxDifference": {
+     "positionM": 0,
+     "uv": 0,
+     "normalDeg": 0
+    },
+    "morphTargets": {
+     "names": {
+      "original": null,
+      "rerigged": null,
+      "same": true
+     },
+     "defaultWeights": {
+      "original": null,
+      "rerigged": null
+     },
+     "maxPositionDeltaDifferenceM": [],
+     "maxNormalDeltaDifference": [],
+     "verticesWithNormalDeltaDifferenceOver005": []
+    },
+    "skin": {
+     "original": {
+      "maxInfluences": 2,
+      "weightSum": [
+       1,
+       1
+      ]
+     },
+     "rerigged": {
+      "maxInfluences": 1,
+      "weightSum": [
+       1,
+       1
+      ]
+     }
+    }
+   }
+  },
+  "images": {
+   "original": [
+    {
+     "name": "coat-albedo",
+     "mimeType": "image/png",
+     "bytes": 6754542,
+     "sha256": "76648d328532945985b25a34cea7f3d59be40069d927848179262658d8f9234e"
+    }
+   ],
+   "rerigged": [
+    {
+     "name": "coat-albedo",
+     "mimeType": "image/png",
+     "bytes": 6754542,
+     "sha256": "76648d328532945985b25a34cea7f3d59be40069d927848179262658d8f9234e"
+    }
+   ],
+   "sameBytes": true
+  },
+  "materials": [
+   {
+    "name": "Remy_Coat",
+    "present": true,
+    "same": true,
+    "original": "{\"doubleSided\":true,\"pbrMetallicRoughness\":{}}",
+    "rerigged": "{\"doubleSided\":true,\"pbrMetallicRoughness\":{}}"
+   },
+   {
+    "name": "Remy_Tongue",
+    "present": true,
+    "same": true,
+    "original": "{\"doubleSided\":true,\"pbrMetallicRoughness\":{}}",
+    "rerigged": "{\"doubleSided\":true,\"pbrMetallicRoughness\":{}}"
+   }
+  ],
+  "node": {
+   "node": "CarrySocket",
+   "positionDifferenceMm": 0,
+   "axisDifferenceDeg": 0,
+   "parent": {
+    "original": "head",
+    "rerigged": "head"
+   },
+   "reriggedIsJoint": false
+  },
+  "skins": [
+   {
+    "name": "Remy_Rig",
+    "joints": 56
+   }
+  ],
+  "animations": [
+   {
+    "name": "meshy_cat_sniff",
+    "seconds": 4.13333,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56
+    }
+   },
+   {
+    "name": "meshy_eat",
+    "seconds": 4.16667,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56
+    }
+   },
+   {
+    "name": "meshy_fawn_jump",
+    "seconds": 0.7,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56
+    }
+   },
+   {
+    "name": "meshy_fox_sit",
+    "seconds": 1.36667,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56
+    }
+   },
+   {
+    "name": "meshy_fox_stretch",
+    "seconds": 3.66667,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56
+    }
+   },
+   {
+    "name": "meshy_idle01",
+    "seconds": 3,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56
+    }
+   },
+   {
+    "name": "meshy_idle02",
+    "seconds": 6.33333,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56
+    }
+   },
+   {
+    "name": "meshy_idle03",
+    "seconds": 1.625,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56
+    }
+   },
+   {
+    "name": "meshy_idle04",
+    "seconds": 7,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56
+    }
+   },
+   {
+    "name": "meshy_petted_sit",
+    "seconds": 6.66667,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56
+    }
+   },
+   {
+    "name": "meshy_petted_stand",
+    "seconds": 6.66667,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56
+    }
+   },
+   {
+    "name": "meshy_run",
+    "seconds": 0.41667,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56
+    }
+   },
+   {
+    "name": "meshy_wag_tail",
+    "seconds": 1.625,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56
+    }
+   },
+   {
+    "name": "meshy_walk",
+    "seconds": 0.66667,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56
+    }
+   },
+   {
+    "name": "retarget_belly_up_wiggle",
+    "seconds": 1.6,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56,
+     "weights": 1
+    }
+   },
+   {
+    "name": "retarget_idle_yawn",
+    "seconds": 2.4,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56,
+     "weights": 1
+    }
+   },
+   {
+    "name": "retarget_lie_down",
+    "seconds": 1.2,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56,
+     "weights": 1
+    }
+   },
+   {
+    "name": "retarget_paws_up",
+    "seconds": 1.2,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56,
+     "weights": 1
+    }
+   },
+   {
+    "name": "retarget_rest",
+    "seconds": 4,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56,
+     "weights": 1
+    }
+   },
+   {
+    "name": "retarget_sit",
+    "seconds": 4,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56,
+     "weights": 1
+    }
+   },
+   {
+    "name": "retarget_sit_down",
+    "seconds": 0.8,
+    "channels": {
+     "translation": 56,
+     "rotation": 56,
+     "scale": 56,
+     "weights": 1
+    }
+   }
+  ],
+  "fails": []
+ },
+ "bones": [
+  {
+   "name": "root",
+   "parent": null,
+   "headGltf": [
+    -0.001107,
+    0.313117,
+    0.189827
+   ]
+  },
+  {
+   "name": "hips",
+   "parent": "root",
+   "headGltf": [
+    -0.001107,
+    0.315332,
+    0.167681
+   ]
+  },
+  {
+   "name": "tail1",
+   "parent": "hips",
+   "headGltf": [
+    -0.001107,
+    0.319761,
+    0.194256
+   ]
+  },
+  {
+   "name": "tail2",
+   "parent": "tail1",
+   "headGltf": [
+    -0.001107,
+    0.335263,
+    0.216403
+   ]
+  },
+  {
+   "name": "tail4",
+   "parent": "tail2",
+   "headGltf": [
+    -0.003322,
+    0.368483,
+    0.238549
+   ]
+  },
+  {
+   "name": "spine_02",
+   "parent": "hips",
+   "headGltf": [
+    -0.001107,
+    0.284327,
+    0.189827
+   ]
+  },
+  {
+   "name": "spine2",
+   "parent": "spine_02",
+   "headGltf": [
+    -0.001107,
+    0.26218,
+    0.125603
+   ]
+  },
+  {
+   "name": "spine_04",
+   "parent": "spine2",
+   "headGltf": [
+    -0.001107,
+    0.246678,
+    0.037018
+   ]
+  },
+  {
+   "name": "chest",
+   "parent": "spine_04",
+   "headGltf": [
+    -0.001107,
+    0.264395,
+    -0.020563
+   ]
+  },
+  {
+   "name": "neck1",
+   "parent": "chest",
+   "headGltf": [
+    -0.001107,
+    0.268824,
+    -0.104719
+   ]
+  },
+  {
+   "name": "neck2",
+   "parent": "neck1",
+   "headGltf": [
+    -0.001107,
+    0.328619,
+    -0.144582
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck2",
+   "headGltf": [
+    -0.001107,
+    0.395058,
+    -0.18223
+   ]
+  },
+  {
+   "name": "jaw_01",
+   "parent": "head",
+   "headGltf": [
+    -0.001107,
+    0.341907,
+    -0.230952
+   ]
+  },
+  {
+   "name": "jaw",
+   "parent": "jaw_01",
+   "headGltf": [
+    -0.001107,
+    0.32419,
+    -0.255313
+   ]
+  },
+  {
+   "name": "head_02",
+   "parent": "head",
+   "headGltf": [
+    -0.001107,
+    0.412775,
+    -0.144582
+   ]
+  },
+  {
+   "name": "head_01",
+   "parent": "head_02",
+   "headGltf": [
+    -0.001107,
+    0.47257,
+    -0.142367
+   ]
+  },
+  {
+   "name": "head_04",
+   "parent": "head",
+   "headGltf": [
+    -0.060902,
+    0.357409,
+    -0.135723
+   ]
+  },
+  {
+   "name": "head_03",
+   "parent": "head_04",
+   "headGltf": [
+    -0.118483,
+    0.35298,
+    -0.126865
+   ]
+  },
+  {
+   "name": "head_08",
+   "parent": "head_03",
+   "headGltf": [
+    -0.091907,
+    0.355195,
+    -0.133509
+   ]
+  },
+  {
+   "name": "head_07",
+   "parent": "head_08",
+   "headGltf": [
+    -0.114053,
+    0.315331,
+    -0.126865
+   ]
+  },
+  {
+   "name": "head_10",
+   "parent": "head_03",
+   "headGltf": [
+    -0.091907,
+    0.379556,
+    -0.133509
+   ]
+  },
+  {
+   "name": "head_09",
+   "parent": "head_10",
+   "headGltf": [
+    -0.094122,
+    0.395058,
+    -0.140152
+   ]
+  },
+  {
+   "name": "head_06",
+   "parent": "head",
+   "headGltf": [
+    0.058688,
+    0.357409,
+    -0.135723
+   ]
+  },
+  {
+   "name": "head_05",
+   "parent": "head_06",
+   "headGltf": [
+    0.116268,
+    0.350765,
+    -0.126865
+   ]
+  },
+  {
+   "name": "head_12",
+   "parent": "head_05",
+   "headGltf": [
+    0.089692,
+    0.355195,
+    -0.133509
+   ]
+  },
+  {
+   "name": "head_11",
+   "parent": "head_12",
+   "headGltf": [
+    0.111839,
+    0.315331,
+    -0.126865
+   ]
+  },
+  {
+   "name": "head_14",
+   "parent": "head_05",
+   "headGltf": [
+    0.089692,
+    0.379555,
+    -0.133509
+   ]
+  },
+  {
+   "name": "head_13",
+   "parent": "head_14",
+   "headGltf": [
+    0.091907,
+    0.395058,
+    -0.140153
+   ]
+  },
+  {
+   "name": "clavicle.R",
+   "parent": "chest",
+   "headGltf": [
+    0.027683,
+    0.273253,
+    -0.073714
+   ]
+  },
+  {
+   "name": "frontUpr.R",
+   "parent": "clavicle.R",
+   "headGltf": [
+    0.049829,
+    0.211244,
+    -0.093645
+   ]
+  },
+  {
+   "name": "frontLwr.R",
+   "parent": "frontUpr.R",
+   "headGltf": [
+    0.049829,
+    0.155878,
+    -0.084787
+   ]
+  },
+  {
+   "name": "frontLeg.R_04",
+   "parent": "frontLwr.R",
+   "headGltf": [
+    0.049829,
+    0.104942,
+    -0.084787
+   ]
+  },
+  {
+   "name": "frontHorselink.R",
+   "parent": "frontLeg.R_04",
+   "headGltf": [
+    0.049829,
+    0.062864,
+    -0.084787
+   ]
+  },
+  {
+   "name": "frontFoot.R",
+   "parent": "frontHorselink.R",
+   "headGltf": [
+    0.049829,
+    0.02743,
+    -0.089216
+   ]
+  },
+  {
+   "name": "frontToe.R",
+   "parent": "frontFoot.R",
+   "headGltf": [
+    0.049829,
+    0.018571,
+    -0.113577
+   ]
+  },
+  {
+   "name": "clavicle.L",
+   "parent": "chest",
+   "headGltf": [
+    -0.029897,
+    0.273253,
+    -0.073714
+   ]
+  },
+  {
+   "name": "frontUpr.L",
+   "parent": "clavicle.L",
+   "headGltf": [
+    -0.052044,
+    0.211244,
+    -0.093646
+   ]
+  },
+  {
+   "name": "frontLwr.L",
+   "parent": "frontUpr.L",
+   "headGltf": [
+    -0.052044,
+    0.155878,
+    -0.084787
+   ]
+  },
+  {
+   "name": "frontLeg.L_04",
+   "parent": "frontLwr.L",
+   "headGltf": [
+    -0.052044,
+    0.104942,
+    -0.084787
+   ]
+  },
+  {
+   "name": "frontHorselink.L",
+   "parent": "frontLeg.L_04",
+   "headGltf": [
+    -0.052044,
+    0.062864,
+    -0.084787
+   ]
+  },
+  {
+   "name": "frontFoot.L",
+   "parent": "frontHorselink.L",
+   "headGltf": [
+    -0.052044,
+    0.02743,
+    -0.089217
+   ]
+  },
+  {
+   "name": "frontToe.L",
+   "parent": "frontFoot.L",
+   "headGltf": [
+    -0.054258,
+    0.016357,
+    -0.111363
+   ]
+  },
+  {
+   "name": "rearUpr.R",
+   "parent": "hips",
+   "headGltf": [
+    0.023254,
+    0.293185,
+    0.189827
+   ]
+  },
+  {
+   "name": "rearLeg.R_02",
+   "parent": "rearUpr.R",
+   "headGltf": [
+    0.052044,
+    0.242249,
+    0.194256
+   ]
+  },
+  {
+   "name": "rearLwr.R",
+   "parent": "rearLeg.R_02",
+   "headGltf": [
+    0.049829,
+    0.169166,
+    0.194256
+   ]
+  },
+  {
+   "name": "rearHorselink.R",
+   "parent": "rearLwr.R",
+   "headGltf": [
+    0.049829,
+    0.1138,
+    0.227475
+   ]
+  },
+  {
+   "name": "rearLeg.R_05",
+   "parent": "rearHorselink.R",
+   "headGltf": [
+    0.049829,
+    0.067293,
+    0.231905
+   ]
+  },
+  {
+   "name": "rearFoot.R",
+   "parent": "rearLeg.R_05",
+   "headGltf": [
+    0.049829,
+    0.02743,
+    0.236334
+   ]
+  },
+  {
+   "name": "rearToe.R",
+   "parent": "rearFoot.R",
+   "headGltf": [
+    0.056473,
+    0.018572,
+    0.214188
+   ]
+  },
+  {
+   "name": "rearUpr.L",
+   "parent": "hips",
+   "headGltf": [
+    -0.025468,
+    0.293185,
+    0.189827
+   ]
+  },
+  {
+   "name": "rearLeg.L_02",
+   "parent": "rearUpr.L",
+   "headGltf": [
+    -0.052044,
+    0.242249,
+    0.194256
+   ]
+  },
+  {
+   "name": "rearLwr.L",
+   "parent": "rearLeg.L_02",
+   "headGltf": [
+    -0.052044,
+    0.169166,
+    0.194256
+   ]
+  },
+  {
+   "name": "rearHorselink.L",
+   "parent": "rearLwr.L",
+   "headGltf": [
+    -0.052044,
+    0.1138,
+    0.227476
+   ]
+  },
+  {
+   "name": "rearLeg.L_05",
+   "parent": "rearHorselink.L",
+   "headGltf": [
+    -0.052044,
+    0.067293,
+    0.231905
+   ]
+  },
+  {
+   "name": "rearFoot.L",
+   "parent": "rearLeg.L_05",
+   "headGltf": [
+    -0.052044,
+    0.02743,
+    0.236334
+   ]
+  },
+  {
+   "name": "rearToe.L",
+   "parent": "rearFoot.L",
+   "headGltf": [
+    -0.060902,
+    0.016357,
+    0.216402
+   ]
+  }
+ ],
+ "roles": {
+  "root": "root",
+  "hips": "hips",
+  "spine": [
+   "spine_02",
+   "spine2",
+   "spine_04",
+   "chest"
+  ],
+  "neck": "neck1",
+  "head": "head",
+  "jaw": "jaw_01",
+  "earL": "head_04",
+  "earR": "head_06",
+  "tail": [
+   "tail1",
+   "tail2",
+   "tail4"
+  ],
+  "carrySocket": "CarrySocket"
+ },
+ "meshes": {
+  "Remy_Coat": {
+   "node": "Remy_Coat",
+   "vertices": 76934
+  },
+  "Remy_Tongue": {
+   "node": "Remy_Tongue",
+   "vertices": 288
+  }
+ },
+ "outputs": {
+  "combinedGlb": {
+   "path": "assets-source/meshy/remy/combined.glb",
+   "bytes": 18977300,
+   "sha256": "2861916043f2b115a4def9cf2dfe4bb936cac18e5e2dbebf87931ce3c8f10b60"
+  },
+  "combinedBlend": {
+   "path": "assets-source/meshy/remy/combined.blend",
+   "bytes": 22767500
+  }
+ },
+ "roundTrip": {
+  "report": "assets-source/meshy/remy/combined.verify.json",
+  "restMaxMm": 0.00015,
+  "worstMm": 0.0219,
+  "actionsChecked": 21
+ }
+}

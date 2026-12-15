@@ -1,0 +1,207 @@
+{
+ "source": "assets-source/meshy/remy/combined.glb",
+ "sha256": "2861916043f2b115a4def9cf2dfe4bb936cac18e5e2dbebf87931ce3c8f10b60",
+ "mode": "pose",
+ "meshes": [
+  {
+   "name": "Remy_Coat.001",
+   "vertices": 76934,
+   "polygons": 45906
+  },
+  {
+   "name": "Remy_Tongue",
+   "vertices": 288,
+   "polygons": 556
+  }
+ ],
+ "armatures": [
+  {
+   "name": "Remy_Rig",
+   "bones": 56
+  }
+ ],
+ "actions": [
+  {
+   "name": "meshy_cat_sniff",
+   "frame_range": [
+    0.0,
+    124.0
+   ]
+  },
+  {
+   "name": "meshy_eat",
+   "frame_range": [
+    0.0,
+    125.0
+   ]
+  },
+  {
+   "name": "meshy_fawn_jump",
+   "frame_range": [
+    0.0,
+    21.0
+   ]
+  },
+  {
+   "name": "meshy_fox_sit",
+   "frame_range": [
+    0.0,
+    41.0
+   ]
+  },
+  {
+   "name": "meshy_fox_stretch",
+   "frame_range": [
+    0.0,
+    110.0
+   ]
+  },
+  {
+   "name": "meshy_idle01",
+   "frame_range": [
+    0.0,
+    90.0
+   ]
+  },
+  {
+   "name": "meshy_idle02",
+   "frame_range": [
+    0.0,
+    190.0
+   ]
+  },
+  {
+   "name": "meshy_idle03",
+   "frame_range": [
+    0.0,
+    48.75
+   ]
+  },
+  {
+   "name": "meshy_idle04",
+   "frame_range": [
+    0.0,
+    210.0
+   ]
+  },
+  {
+   "name": "meshy_petted_sit",
+   "frame_range": [
+    0.0,
+    200.0
+   ]
+  },
+  {
+   "name": "meshy_petted_stand",
+   "frame_range": [
+    0.0,
+    200.0
+   ]
+  },
+  {
+   "name": "meshy_run",
+   "frame_range": [
+    0.0,
+    12.5
+   ]
+  },
+  {
+   "name": "meshy_wag_tail",
+   "frame_range": [
+    0.0,
+    48.75
+   ]
+  },
+  {
+   "name": "meshy_walk",
+   "frame_range": [
+    0.0,
+    20.0
+   ]
+  },
+  {
+   "name": "retarget_belly_up_wiggle",
+   "frame_range": [
+    0.0,
+    48.0
+   ]
+  },
+  {
+   "name": "retarget_idle_yawn",
+   "frame_range": [
+    0.0,
+    72.0
+   ]
+  },
+  {
+   "name": "retarget_lie_down",
+   "frame_range": [
+    0.0,
+    36.0
+   ]
+  },
+  {
+   "name": "retarget_paws_up",
+   "frame_range": [
+    0.0,
+    36.0
+   ]
+  },
+  {
+   "name": "retarget_rest",
+   "frame_range": [
+    0.0,
+    120.0
+   ]
+  },
+  {
+   "name": "retarget_sit",
+   "frame_range": [
+    0.0,
+    120.0
+   ]
+  },
+  {
+   "name": "retarget_sit_down",
+   "frame_range": [
+    0.0,
+    24.0
+   ]
+  }
+ ],
+ "action": "retarget_paws_up",
+ "frame": 0.0,
+ "fps": 30,
+ "frameRange": [
+  0.0,
+  36.0
+ ],
+ "boundsGltf": {
+  "min": [
+   -0.1438,
+   -0.00017,
+   -0.18093
+  ],
+  "max": [
+   0.14424,
+   0.76093,
+   0.29656
+  ]
+ },
+ "lowestPointMetres": -0.00017,
+ "shapeKeyValues": {
+  "Breath": 0.1,
+  "EyeRetreat": 0.0,
+  "Quarter": 0.0,
+  "Half": 0.0,
+  "ThreeQuarter": 0.0,
+  "Blink": 0.0
+ },
+ "layout": {
+  "row": [
+   "front",
+   "side",
+   "quarter"
+  ]
+ }
+}

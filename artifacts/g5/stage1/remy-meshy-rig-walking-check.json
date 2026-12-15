@@ -1,0 +1,136 @@
+{
+ "source": "assets-source/meshy/remy/rig/walking.glb",
+ "sha256": "4762c556e16c6926f1c1c94c30a093125d692b54d567f35b23e6db4b678858bc",
+ "mode": "clip",
+ "meshes": [
+  {
+   "name": "Mesh_0",
+   "vertices": 76955,
+   "polygons": 45904
+  }
+ ],
+ "armatures": [
+  {
+   "name": "purebind_armature",
+   "bones": 56
+  }
+ ],
+ "actions": [
+  {
+   "name": "Walking",
+   "frame_range": [
+    0.0,
+    16.0
+   ]
+  }
+ ],
+ "action": "Walking",
+ "frameRange": [
+  0.0,
+  16.0
+ ],
+ "fps": 24,
+ "sampledFrames": [
+  {
+   "frame": 0.0,
+   "min": [
+    -0.1285,
+    -0.3251,
+    -0.0074
+   ],
+   "max": [
+    0.1583,
+    0.2497,
+    0.4995
+   ],
+   "diagonal": 0.8183
+  },
+  {
+   "frame": 3.2,
+   "min": [
+    -0.1349,
+    -0.3195,
+    -0.0118
+   ],
+   "max": [
+    0.1521,
+    0.2878,
+    0.485
+   ],
+   "diagonal": 0.8354
+  },
+  {
+   "frame": 6.4,
+   "min": [
+    -0.1428,
+    -0.3185,
+    0.0026
+   ],
+   "max": [
+    0.1442,
+    0.25,
+    0.5056
+   ],
+   "diagonal": 0.8115
+  },
+  {
+   "frame": 9.6,
+   "min": [
+    -0.1419,
+    -0.3253,
+    -0.0173
+   ],
+   "max": [
+    0.1452,
+    0.2922,
+    0.4867
+   ],
+   "diagonal": 0.8472
+  },
+  {
+   "frame": 12.8,
+   "min": [
+    -0.135,
+    -0.3144,
+    0.0031
+   ],
+   "max": [
+    0.1519,
+    0.2483,
+    0.5007
+   ],
+   "diagonal": 0.8041
+  },
+  {
+   "frame": 16.0,
+   "min": [
+    -0.1285,
+    -0.3251,
+    -0.0074
+   ],
+   "max": [
+    0.1583,
+    0.2497,
+    0.4995
+   ],
+   "diagonal": 0.8183
+  }
+ ],
+ "lowestPointZ": -0.0173,
+ "maxDiagonalRatio": 1.035,
+ "minDiagonalRatio": 0.983,
+ "layout": {
+  "rows": [
+   "side",
+   "quarter"
+  ],
+  "columns": [
+   0.0,
+   3.2,
+   6.4,
+   9.6,
+   12.8,
+   16.0
+  ]
+ }
+}
