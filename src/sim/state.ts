@@ -23,24 +23,66 @@ export type Routine =
       /** Seconds to stay once settled. */
       readonly hold: number;
       readonly settledAt: number | null;
+      /** touching-nap: this nap is pressed up against the player (narrated once, as it settles). */
+      readonly touching?: boolean;
       readonly until: number;
     }
-  | { readonly kind: 'food'; readonly stage: 'go' | 'wait' | 'sniff' | 'eat' | 'hopeful'; readonly stageUntil: number; readonly until: number }
+  | {
+      readonly kind: 'food';
+      readonly stage: 'go' | 'wait' | 'sniff' | 'eat' | 'hopeful';
+      /** Where a dog that passed on the food sits hopefully, clear of the bowl (chosen once). */
+      readonly hope: Vec2 | null;
+      readonly stageUntil: number;
+      readonly until: number;
+    }
   | { readonly kind: 'water'; readonly stage: 'go' | 'wait' | 'drink'; readonly started: boolean; readonly stageUntil: number; readonly until: number }
   | {
       readonly kind: 'toy';
       readonly toy: ToyId;
-      readonly stage: 'chase' | 'pickup' | 'carry' | 'play' | 'drop';
+      /** slip: trotting off a little way to play alone; tease: keep-away, toy in mouth. */
+      readonly stage: 'chase' | 'pickup' | 'carry' | 'play' | 'drop' | 'slip' | 'tease';
       /** Bring it back to the player (fetch) rather than play alone. */
       readonly toPlayer: boolean;
       /** A distractible dog may stop for a sniff on the way. */
       readonly detour: Vec2 | null;
+      /** Waypoints for slip and tease, and the one being walked to. */
+      readonly points: readonly Vec2[];
+      readonly leg: number;
+      /** Keep-away happens at most once per toy game. */
+      readonly teased: boolean;
       readonly stageUntil: number;
       readonly until: number;
     }
-  | { readonly kind: 'player'; readonly stage: 'go' | 'stay'; readonly called: boolean; readonly stageUntil: number; readonly until: number }
+  | {
+      readonly kind: 'player';
+      readonly stage: 'go' | 'stay';
+      readonly called: boolean;
+      /** lap-rest: already lying up against the player during this stay (narrated once). */
+      readonly lapped?: boolean;
+      readonly stageUntil: number;
+      readonly until: number;
+    }
   | { readonly kind: 'watch'; readonly target: DogId | null; readonly until: number }
-  | { readonly kind: 'space'; readonly goal: Vec2; readonly until: number };
+  | { readonly kind: 'space'; readonly goal: Vec2; readonly until: number }
+  /** attention-bark: turn to the player, one soft bark and a gesture, then a hopeful wait. */
+  | { readonly kind: 'ask'; readonly stage: 'face' | 'wait'; readonly stageUntil: number; readonly until: number }
+  /** begging: sit by the player looking up brightly, until fed or the moment passes. */
+  | { readonly kind: 'beg'; readonly until: number }
+  /** A playful dog bounces at another to invite a game. */
+  | { readonly kind: 'invite'; readonly target: DogId; readonly stage: 'go' | 'bounce'; readonly stageUntil: number; readonly until: number }
+  /** play-flee: a light run off and a circle back, then a playful look at the inviter. */
+  | { readonly kind: 'dodge'; readonly from: DogId; readonly points: readonly Vec2[]; readonly leg: number; readonly stageUntil: number; readonly until: number }
+  /** A short bounce back at a dog that invited play. */
+  | { readonly kind: 'romp'; readonly with: DogId; readonly until: number }
+  /** A shy look at something new: watch from here, come a little closer slowly, pause, sniff. */
+  | {
+      readonly kind: 'approach';
+      readonly at: Vec2;
+      readonly goal: Vec2;
+      readonly stage: 'watch' | 'near' | 'pause' | 'sniff';
+      readonly stageUntil: number;
+      readonly until: number;
+    };
 
 /** The posture machine's timing. One-shots and posture phases always run to their end. */
 export interface BodyClock {
@@ -78,6 +120,23 @@ export interface Mind {
   readonly startedMovingAt: number;
   /** The noticeable want last announced, so `want` events fire only on change. */
   readonly shownWant: WantId | null;
+  /** Sim time the player last reached out to this dog (a call, tap or stroke, a toss for it, food it came for). */
+  readonly attendedAt: number;
+  /** attention-bark: when the last one was (-1 for never) and how many went unanswered since. */
+  readonly askedAt: number;
+  readonly asks: number;
+  /** When this dog last invited another to play (-1 for never). */
+  readonly invitedAt: number;
+  /** The play invitation this dog last answered, so it answers each one once. */
+  readonly answered: string | null;
+  /** paw-grumble: when the last grumble was (-1 for never); the paw stays tucked a moment after it. */
+  readonly pawGrumbledAt: number;
+  /** Toys this dog has seen this session (from the start, the ones lying out); one it has not is something new. */
+  readonly seenToys: readonly ToyId[];
+  /** Floor spots the player has pointed this dog to this session; a tap near none of them is something new. */
+  readonly seenSpots: readonly Vec2[];
+  /** Shy moments this session (gate G1's proposed reading); a dog is shy only the first few times. */
+  readonly shyMoments: number;
 }
 
 export interface SimDog extends DogState {
@@ -88,7 +147,7 @@ export interface SimWorld extends World {
   readonly dogs: Readonly<Record<DogId, SimDog>>;
 }
 
-export function freshMind(routine: Routine): Mind {
+export function freshMind(routine: Routine, seenToys: readonly ToyId[] = []): Mind {
   return {
     routine,
     body: { until: 0, gesture: null, queue: [] },
@@ -104,11 +163,20 @@ export function freshMind(routine: Routine): Mind {
     snubbedServing: false,
     startedMovingAt: -1,
     shownWant: null,
+    attendedAt: 0,
+    askedAt: -1,
+    asks: 0,
+    invitedAt: -1,
+    answered: null,
+    pawGrumbledAt: -1,
+    seenToys,
+    seenSpots: [],
+    shyMoments: 0,
   };
 }
 
 /** Worlds built elsewhere (a dev panel, a test) may lack minds; they start idle and calm. */
 export function mindOf(dog: DogState, now: number): Mind {
   const mind = (dog as Partial<SimDog>).mind;
-  return mind ?? freshMind({ kind: 'idle', until: now + 1 });
+  return mind ?? freshMind({ kind: 'idle', until: now + 1 }, dog.holding ? [dog.holding] : []);
 }

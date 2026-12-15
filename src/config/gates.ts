@@ -21,21 +21,54 @@ export interface GateSwitch {
 
 export const GATE_SWITCHES: readonly GateSwitch[] = [
   {
-    gate: 'G2', key: 'home.camera', label: 'Home camera',
-    options: [{ id: 'diorama', label: 'Fixed diorama' }, { id: 'close', label: 'Closer, follows the dogs' }],
-    provisional: 'diorama',
+    // G1 is decided, but how the build reads two of the owner's words waits on the owner's
+    // confirmation (the portrayal contract, 4.1): the shy look at something new, and mischief while teasing
+    // with a toy or skipping off in play. Until then those moments read with the moods approved
+    // before G1 (curious about something new, playful in play) and nothing makes a dog shy.
+    gate: 'G1', key: 'dogs.newMoods', label: 'Shy and mischievous moments',
+    options: [
+      { id: 'held', label: 'Held: something new reads as curious, teasing play as playful' },
+      { id: 'proposed', label: 'Proposed: a brief shy look at something new, mischievous while teasing' },
+    ],
+    provisional: 'held',
   },
   {
-    // Decided 2026-12-15 (the owner's pick): the dogs show their wants; chips show names only.
+    // G1: the lines for the paws-up greeting, lap rest, play-flee and the touching nap wait on the
+    // owner's read of the copy (docs/DECISIONS.md, G1). Until then those moments pass without a line.
+    gate: 'G1', key: 'captions.newHabits', label: 'New habit lines',
+    options: [
+      { id: 'held', label: 'Held: no line yet for the paws-up greeting, lap rest, play-flee or touching nap' },
+      { id: 'shown', label: 'Shown: a line for each of those moments' },
+    ],
+    provisional: 'held',
+  },
+  {
+    // Open: three framings built side by side so the owner can compare them on a phone. Wide, the
+    // gate's recommended fixed diorama, is the one used until G2 is decided; follow moves gently
+    // to keep every dog in view at a nearer framing; close is fixed, so on a portrait phone it cuts
+    // the room's sides (the sofa's seat, the beds, a dog walking by the walls) and is there to compare.
+    gate: 'G2', key: 'home.camera', label: 'Home camera',
+    options: [
+      { id: 'wide', label: 'Wide: the whole room, fixed' },
+      { id: 'close', label: 'Close: nearer and lower, fixed; on a phone the sides of the room are cut' },
+      { id: 'follow', label: 'Follow: gently keeps every dog in view' },
+    ],
+    provisional: 'wide',
+  },
+  {
+    // Decided 2026-12-15 (the owner's pick): nothing on screen; the dogs show what they would
+    // like through how they behave, with an occasional soft caption, and a tap opens a dog's card.
     gate: 'G3', key: 'hud.status', label: 'How wants show',
     options: [{ id: 'none', label: 'Nothing on screen; the dogs show it' }],
     provisional: 'none',
     decided: 'none',
   },
   {
+    // Decided 2026-12-15 (the owner's pick): one Care button opening Food, Water, Toy and Call.
     gate: 'G3', key: 'hud.care', label: 'Care controls',
-    options: [{ id: 'tray', label: 'Large labelled buttons' }, { id: 'drawer', label: 'One button that opens a tray' }],
-    provisional: 'tray',
+    options: [{ id: 'drawer', label: 'One Care button that opens Food, Water, Toy and Call' }],
+    provisional: 'drawer',
+    decided: 'drawer',
   },
   {
     gate: 'G4', key: 'care.boost', label: 'What good care gives',

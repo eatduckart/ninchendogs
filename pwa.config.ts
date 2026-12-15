@@ -6,8 +6,9 @@ import type { VitePWAOptions } from 'vite-plugin-pwa';
  * Service worker and offline caching (workbox generateSW, registered from src/pwa).
  *
  * - The precache holds only the app shell: code, styles, fonts, icons and the manifest.
- *   Dog models, audio and decoders are kept out by path and cached the first time they
- *   are fetched, so their URLs must change whenever their content does.
+ *   Dog models and marks, props (the sofa), audio and decoders are kept out by path and
+ *   cached the first time they are fetched, so their URLs must change whenever their
+ *   content does.
  * - A new version downloads in the background and then waits (no skipWaiting or
  *   clientsClaim): the player applies it from the "update ready" prompt.
  * - Firebase Auth's reserved /__/ URLs always go to the network, never to the app shell.
@@ -22,7 +23,7 @@ export const pwaOptions: Partial<VitePWAOptions> = {
   showMaximumFileSizeToCacheInBytesWarning: true,
   workbox: {
     globPatterns: ['**/*.{js,css,html,woff2,svg,png,webmanifest}'],
-    globIgnores: ['dogs/**', 'audio/**', 'decoders/**'],
+    globIgnores: ['dogs/**', 'props/**', 'audio/**', 'decoders/**'],
     navigateFallback: '/index.html',
     navigateFallbackDenylist: [/^\/__\//],
     cleanupOutdatedCaches: true,
@@ -33,6 +34,11 @@ export const pwaOptions: Partial<VitePWAOptions> = {
         urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/dogs/'),
         handler: 'CacheFirst',
         options: { cacheName: 'dogs-v1', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 20 } },
+      },
+      {
+        urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/props/'),
+        handler: 'CacheFirst',
+        options: { cacheName: 'props-v1', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 20 } },
       },
       {
         urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/audio/'),

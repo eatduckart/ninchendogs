@@ -15,7 +15,7 @@ export const BOOTING_HUD: HudModel = { phase: 'booting', progress: 0, dogs: [], 
 
 const quantise = (value: number): number => Math.round(value / ATTENTIVE_STEP) * ATTENTIVE_STEP;
 
-/** One chip per dog at home, in roster order. */
+/** One chip per dog at home, in roster order: what a dog's card reads (the home screen shows none of it, G3). */
 export function chipsFor(
   world: World,
   packs: ReadonlyMap<DogId, DogPack>,
@@ -28,6 +28,7 @@ export function chipsFor(
     return [{
       id,
       name: pack.name,
+      mark: pack.mark?.url ?? null,
       mood: dog.mood,
       want: noticeableWant(dog),
       attentive: quantise(dog.attentive),
@@ -38,7 +39,7 @@ export function chipsFor(
 }
 
 function sameChip(a: DogChip, b: DogChip): boolean {
-  return a.id === b.id && a.name === b.name && a.mood === b.mood && a.want === b.want
+  return a.id === b.id && a.name === b.name && a.mark === b.mark && a.mood === b.mood && a.want === b.want
     && a.attentive === b.attentive && a.outfit === b.outfit && a.outfits === b.outfits;
 }
 
@@ -63,5 +64,5 @@ export function patchHud(hud: HudModel, patch: Partial<HudModel>): HudModel {
 }
 
 function sameRoster(a: HudModel['roster'], b: HudModel['roster']): boolean {
-  return a.length === b.length && a.every((dog, i) => dog.id === b[i].id && dog.name === b[i].name);
+  return a.length === b.length && a.every((dog, i) => dog.id === b[i].id && dog.name === b[i].name && dog.mark === b[i].mark);
 }

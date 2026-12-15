@@ -6,6 +6,8 @@
  * Every binding and pose here is calm or happy, and his tail never drops below -0.3.
  */
 import type { ClipRef, DogPack, OutfitDef, OutfitRender } from '../types';
+// Only the hash is imported, so the receipt's notes stay in the repository, out of the shipped bundle.
+import { sha256 as markSha256 } from './mark.receipt.json';
 import model from './model.generated.json';
 
 const clipSeconds = new Map(model.animations.map((a) => [a.name, a.seconds]));
@@ -103,10 +105,16 @@ export const pack: DogPack = {
     bored: { earLift: -0.15, headPitch: -0.05, tailHeight: -0.2, tailWag: 0.05 },
     puzzled: { earLift: 0.25, headTilt: 0.35, tailHeight: 0.05, tailWag: 0.1 },
     watchful: { earLift: 0.45, headPitch: 0.05, tailHeight: 0.1, tailWag: 0, blinkRate: 0.8 },
+    // Gate G1, moods that are most him. Shy is gently reserved: ears eased back a little, head a
+    // touch low, tail level with a small wag, eyes blinking as usual; never cowering or tucked.
+    shy: { earLift: -0.2, headTilt: 0.1, headPitch: -0.1, tailHeight: 0.05, tailWag: 0.12 },
+    // Cat-like and tricky: ears up, a quick tilt, a little bounce.
+    mischievous: { earLift: 0.55, headTilt: 0.3, headPitch: 0.05, tailHeight: 0.45, tailWag: 0.6, bounce: 0.2 },
   },
   outfits,
   defaultOutfit: 'seasonal',
-  // Provisional until gate G1.
+  // From the owner's "who they are" sheet (gate G1, 2026-12-15): curious, shy at first, cat-like and
+  // tricky; locked on to food; likes his space; steady to learn (he knows sit).
   personality: {
     sociability: 0.55,
     playfulness: 0.55,
@@ -130,4 +138,16 @@ export const pack: DogPack = {
   sounds: { greet: 'snuffle', snuffle: 'snuffle', bark: 'bark', happy: 'huff' },
   walkSpeed: 0.28,
   radius: 0.207,
+  // Gate G1, his habits: he begs for human food, skips off when the other dog bounces at him to
+  // play, and naps touching someone familiar. Barking at strangers and coming along on trips wait
+  // for walks. Left out on purpose: greeting strangers.
+  habits: [
+    { kind: 'begging' },
+    { kind: 'play-flee' },
+    { kind: 'touching-nap' },
+    { kind: 'stranger-bark', arrivesWith: 'walks' },
+    { kind: 'come-along', arrivesWith: 'walks' },
+  ],
+  // Gate G6: the original candidate, used as drawn (see mark.receipt.json).
+  mark: { url: `/dogs/loki/mark.webp?v=${markSha256.slice(0, 12)}` },
 };

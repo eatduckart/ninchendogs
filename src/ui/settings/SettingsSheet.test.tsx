@@ -110,6 +110,36 @@ describe("who's home today", () => {
     expect(m.actions.setWhoIsHome).toHaveBeenCalledTimes(2);
   });
 
+  test("each dog's tile carries the dog's mark beside the name, ticked or not", () => {
+    const marked = readyHud([dogChip('a', 'Nova', { mark: '/dogs/a/mark.png' }), dogChip('b', 'Juniper')]);
+    const m = openSettings({ hud: marked, settings: { ...DEFAULT_SETTINGS, whoIsHome: ['b'] } });
+    const label = tile(m, 'a').closest('label');
+    expect(tile(m, 'a').checked).toBe(false);
+    expect(label?.querySelector('.nd-mark img')?.getAttribute('src')).toBe('/dogs/a/mark.png');
+    expect(label?.querySelector('.nd-mark')?.getAttribute('data-size')).toBe('small');
+    expect(label?.textContent).toBe('Nova');
+    expect(tile(m, 'b').closest('label')?.querySelector('.nd-mark')).toBeNull();
+    expect(tile(m, 'everyone').closest('label')?.querySelector('.nd-mark')).toBeNull();
+  });
+
+  test('a mark that cannot be shown takes the others in the list with it, so no dog is shown without one beside a dog with one', () => {
+    const outfits: OutfitDef[] = [{ id: 'everyday', labelKey: 'outfit.everyday', render: {} }];
+    const marked = readyHud([
+      dogChip('a', 'Nova', { mark: '/dogs/a/mark.png', outfits }),
+      dogChip('b', 'Juniper', { mark: '/dogs/b/mark.png', outfits }),
+    ]);
+    const m = openSettings({ hud: marked });
+    const home = tile(m, 'a').closest('fieldset')!;
+    expect(home.querySelectorAll('.nd-mark')).toHaveLength(2);
+    expect(sheet(m).querySelectorAll('.nd-mark')).toHaveLength(4);
+    act(() => {
+      home.querySelector('img[src="/dogs/b/mark.png"]')!.dispatchEvent(new Event('error'));
+    });
+    expect(home.querySelectorAll('.nd-mark')).toHaveLength(0);
+    expect(tile(m, 'a').closest('label')?.textContent).toBe('Nova');
+    expect(tile(m, 'b').closest('label')?.textContent).toBe('Juniper');
+  });
+
   test('everyone brings every dog home again', () => {
     const m = openSettings({ hud: three, settings: { ...DEFAULT_SETTINGS, whoIsHome: ['b'] } });
     expect(tile(m, 'everyone').checked).toBe(false);
@@ -186,6 +216,13 @@ describe('the other settings', () => {
     expect(options[0]?.querySelector('input')?.checked).toBe(true);
     click(options[3]?.querySelector('input') as HTMLInputElement);
     expect(m.actions.setOutfit).toHaveBeenCalledExactlyOnceWith('b', 'christmas');
+  });
+
+  test("each dog's outfit choice carries the dog's mark", () => {
+    const outfits: OutfitDef[] = [{ id: 'everyday', labelKey: 'outfit.everyday', render: {} }];
+    const m = openSettings({ hud: readyHud([dogChip('b', 'Juniper', { outfits, mark: '/dogs/b/mark.png' })]) });
+    const legend = Array.from(sheet(m).querySelectorAll('legend')).find((l) => l.textContent === en.outfits.forDog('Juniper'));
+    expect(legend?.querySelector('.nd-mark img')?.getAttribute('src')).toBe('/dogs/b/mark.png');
   });
 
   test('no outfit section when no pack has outfits', () => {

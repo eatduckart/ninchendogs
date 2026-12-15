@@ -1,13 +1,16 @@
 /**
- * Turns the dog's current routine into a Desire for the posture machine. Food, water and toy
- * play have their own modules; the quieter routines live here.
+ * Turns the dog's current routine into a Desire for the posture machine. Food, water, toy play and
+ * pack habits have their own modules; the quieter routines live here.
  */
+import { activeHabit } from '../dogs/types';
 import { queueGesture, type Desire } from './body';
 import { planFood, planWater } from './care';
 import { planToy } from './fetch';
+import { planApproach, planAsk, planBeg, planDodge, planInvite, planRomp } from './habits';
 import { distance } from './math';
-import { settlePoint } from './navigation';
-import { emit, finish, near, playerSlot, reached, still, stablePosture, travel, type Draft, type PlanEnv } from './plan';
+import {
+  besidePlayer, emit, finish, playerSlot, reached, still, stablePosture, travel, type Draft, type PlanEnv,
+} from './plan';
 import { randomRange } from './rng';
 import type { RestPosture, Routine } from './state';
 import { SIM_DT } from './types';
@@ -45,6 +48,18 @@ export function planRoutine(env: PlanEnv, d: Draft): Desire {
     case 'space':
       if (reached(env.dog, r.goal)) finish(d, env.now);
       return travel(r.goal, 'walk', null);
+    case 'ask':
+      return planAsk(env, d, r);
+    case 'beg':
+      return planBeg(env, d, r);
+    case 'invite':
+      return planInvite(env, d, r);
+    case 'dodge':
+      return planDodge(env, d, r);
+    case 'romp':
+      return planRomp(env, d, r);
+    case 'approach':
+      return planApproach(env, d, r);
   }
 }
 
@@ -66,7 +81,11 @@ function planRest(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'rest' }>)
   const settled = dog.posture === r.posture && dog.posturePhase === 'hold';
   if (settled) {
     const settledAt = r.settledAt ?? now;
-    if (r.settledAt === null) d.routine = { ...r, settledAt };
+    if (r.settledAt === null) {
+      d.routine = { ...r, settledAt };
+      // touching-nap: told once, as the dog settles against the player.
+      if (r.touching) emit(env, { kind: 'habit', dog: dog.id, habit: 'touching-nap' });
+    }
     d.wants = easeWant(d.wants, 'rest', REST_EASE[r.posture] * SIM_DT);
     const rested = r.posture === 'nap' && now - settledAt > 12 && d.wants.rest < 0.03;
     if (now >= settledAt + r.hold || rested) {
@@ -79,11 +98,14 @@ function planRest(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'rest' }>)
 }
 
 function planPlayer(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'player' }>): Desire {
-  const { dog, now, pack } = env;
+  const { dog, now, pack, layout } = env;
   const slot = playerSlot(env);
   if (r.stage === 'go') {
-    if (!reached(dog, slot)) {
-      return travel(slot, r.called ? 'trot' : 'walk', 'player', 'stand', distance(dog.pos, slot) < 1.2 ? 'player' : null);
+    // paws-up-greet: the first greeting of a session comes right up close for a paws-up lean.
+    const lean = r.called && !d.greeted && activeHabit(pack, 'paws-up-greet') !== undefined;
+    const target = lean ? besidePlayer(layout, pack, env.index, env.count) : slot;
+    if (!reached(dog, target)) {
+      return travel(target, r.called ? 'trot' : 'walk', 'player', 'stand', distance(dog.pos, target) < 1.2 ? 'player' : null);
     }
     if (r.called && !d.greeted) {
       d.greeted = true;
@@ -93,17 +115,28 @@ function planPlayer(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'player'
       emit(env, { kind: 'greet', dog: dog.id });
       const cue = pack.sounds.greet;
       if (cue) emit(env, { kind: 'cue', dog: dog.id, cue });
+      // The paws-up lean is told after the greeting, so its own line is the one shown.
+      if (lean) emit(env, { kind: 'habit', dog: dog.id, habit: 'paws-up-greet' });
     }
     d.routine = { ...r, stage: 'stay', stageUntil: now + (r.called ? 6 : 3 + pack.personality.sociability * 6) };
     return still('stand', 'idle', 'player', 'player');
   }
   if (now >= r.stageUntil) finish(d, now);
   d.wants = easeWant(d.wants, 'attention', 0.01 * SIM_DT);
+  // lap-rest: lie right up against the player, as on a lap (told once a stay, as it settles);
+  // otherwise sit in front of them.
+  if (activeHabit(pack, 'lap-rest')) {
+    if (!r.lapped && d.routine === r && dog.posture === 'lie' && dog.posturePhase === 'hold') {
+      d.routine = { ...r, lapped: true };
+      emit(env, { kind: 'habit', dog: dog.id, habit: 'lap-rest' });
+    }
+    return travel(besidePlayer(layout, pack, env.index, env.count), 'walk', 'player', 'lie', 'player');
+  }
   return travel(slot, 'walk', 'player', 'sit', 'player');
 }
 
 function planWatch(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'watch' }>): Desire {
-  const { dog, layout, pack } = env;
+  const { dog, pack } = env;
   if (r.target !== null) {
     const other = env.others.find((o) => o.id === r.target);
     if (!other) {
@@ -112,8 +145,7 @@ function planWatch(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'watch' }
     }
     return still(pack.personality.focus >= 0.5 ? 'sit' : 'stand', 'idle', other.pos, other.pos);
   }
-  const windowSpot = layout.spots.window;
-  const at = settlePoint(windowSpot, pack.radius, layout);
-  const view = { x: windowSpot.x, z: layout.wallZ };
-  return travel(at, 'walk', windowSpot.facing ?? Math.PI, 'sit', near(dog.pos, at, 0.5) ? view : null);
+  // Calmly watching the room from right here, facing in. Never sitting at the window with its back
+  // to the room, gazing out: that reads as waiting at a window (the portrayal red flags, 8.4).
+  return still(pack.personality.focus >= 0.5 ? 'sit' : 'stand', 'idle', 'player', 'player');
 }

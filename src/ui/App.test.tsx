@@ -22,6 +22,16 @@ function mount(options: Parameters<typeof mountApp>[0] = {}): Mounted {
   return app;
 }
 
+/** A pointer going down on the 3D stage (a canvas), as a stroke or a tap on a dog begins. */
+function touchStage(): void {
+  const stage = document.createElement('canvas');
+  document.body.append(stage);
+  act(() => {
+    stage.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  });
+  stage.remove();
+}
+
 const loading = (progress: number): HudModel => ({ phase: 'loading', progress, dogs: [], roster: [], caption: null });
 
 describe('phases', () => {
@@ -58,72 +68,174 @@ describe('phases', () => {
     expect(m.actions.retryLoad).toHaveBeenCalledOnce();
   });
 
-  test('neither loading nor retry ever shows a dog chip', () => {
+  test('neither loading nor retry ever shows a dog or the Care button', () => {
     for (const hud of [loading(0.9), { ...loading(0), phase: 'retry' as const }]) {
-      const m = mount({ hud: { ...hud, dogs: [dogChip('a', 'Nova')], roster: [{ id: 'a', name: 'Nova' }] } });
-      expect(m.host.querySelector('[data-testid^="dog-chip-"]')).toBeNull();
+      const m = mount({ hud: { ...hud, dogs: [dogChip('a', 'Nova')], roster: [{ id: 'a', name: 'Nova', mark: null }] } });
+      expect(m.host.querySelector('[data-testid^="dog-open-"], [data-testid="dog-card"], [data-testid="care-open"]')).toBeNull();
       m.unmount();
       app = null;
     }
   });
 });
 
-describe('the care tray', () => {
-  test('has the four labelled buttons', () => {
+describe('the home screen', () => {
+  test('shows only the wordmark, Settings and Care: no chip, name, pet button or want on screen', () => {
+    const m = mount({ hud: readyHud([dogChip('a', 'Nova', { want: 'snack', mood: 'excited' }), dogChip('b', 'Juniper')]) });
+    expect(m.host.querySelector('[data-testid^="dog-chip-"], [data-testid^="pet-"]')).toBeNull();
+    expect(m.host.querySelector('[data-testid="dog-card"]')).toBeNull();
+    // The dogs' names are only in the focus-only row that opens their cards.
+    const keys = m.host.querySelector('.nd-dog-keys');
+    const outside = Array.from(m.host.querySelectorAll('.nd-hud > *')).filter((el) => el !== keys);
+    for (const el of outside) {
+      expect(el.textContent).not.toContain('Nova');
+      expect(el.textContent).not.toContain(en.wants.snack('Nova'));
+    }
+    expect(byTestId(m.host, 'care-open').textContent).toBe(en.care.open);
+    expect(m.host.querySelector('[data-testid="care-food"]')).toBeNull();
+  });
+
+  test('keyboard and switch users have a button per dog that opens its card', () => {
+    const m = mount({ hud: readyHud([dogChip('a', 'Nova'), dogChip('third-pack', 'Basil')]) });
+    const keys = Array.from(m.host.querySelectorAll<HTMLButtonElement>('.nd-dog-keys button'));
+    expect(keys.map((b) => b.textContent)).toEqual([en.dogCard.open('Nova'), en.dogCard.open('Basil')]);
+    expect(keys.map((b) => b.dataset.testid)).toEqual(['dog-open-a', 'dog-open-third-pack']);
+    expect(m.host.querySelector('.nd-dog-keys')?.getAttribute('aria-label')).toBe(en.hud.dogs);
+  });
+});
+
+describe('the Care button', () => {
+  const openCare = (m: Mounted) => click(byTestId(m.host, 'care-open'));
+
+  test('opens a drawer with the four labelled choices and focuses the first', () => {
     const m = mount();
+    const care = byTestId(m.host, 'care-open');
+    expect(care.getAttribute('aria-expanded')).toBe('false');
+    openCare(m);
+    expect(care.getAttribute('aria-expanded')).toBe('true');
+    const drawer = m.host.querySelector(`#${care.getAttribute('aria-controls') ?? 'none'}`);
+    expect(drawer?.getAttribute('aria-label')).toBe(en.care.group);
     expect(['food', 'water', 'toy', 'call'].map((id) => byTestId(m.host, `care-${id}`).textContent)).toEqual([
       en.care.food, en.care.water, en.care.toy, en.care.call,
     ]);
+    expect(document.activeElement).toBe(byTestId(m.host, 'care-food'));
   });
 
-  test('water serves at once', () => {
+  test('the dogs hear of it each time the drawer or its food picker opens, and at no other time', () => {
     const m = mount();
+    expect(m.actions.careOpened).not.toHaveBeenCalled();
+    openCare(m);
+    expect(m.actions.careOpened).toHaveBeenCalledTimes(1);
+    click(byTestId(m.host, 'care-food'));
+    expect(m.actions.careOpened).toHaveBeenCalledTimes(2);
+    click(byTestId(m.host, 'care-back'));
+    click(byTestId(m.host, 'care-toy'));
+    expect(m.actions.careOpened).toHaveBeenCalledTimes(2);
+    openCare(m);
+    expect(m.actions.careOpened).toHaveBeenCalledTimes(2);
+    openCare(m);
+    expect(m.actions.careOpened).toHaveBeenCalledTimes(3);
+  });
+
+  test('a second tap on Care puts the drawer away', () => {
+    const m = mount();
+    openCare(m);
+    openCare(m);
+    expect(m.host.querySelector('[data-testid="care-food"]')).toBeNull();
+    expect(byTestId(m.host, 'care-open').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test('water serves at once and the drawer closes back to Care', () => {
+    const m = mount();
+    openCare(m);
     click(byTestId(m.host, 'care-water'));
     expect(m.actions.serveWater).toHaveBeenCalledOnce();
+    expect(m.host.querySelector('[data-testid="care-water"]')).toBeNull();
+    expect(document.activeElement).toBe(byTestId(m.host, 'care-open'));
   });
 
   test('call calls every dog at home', () => {
     const m = mount({ hud: readyHud([dogChip('a', 'Nova'), dogChip('b', 'Juniper'), dogChip('c', 'Basil')]) });
+    openCare(m);
     click(byTestId(m.host, 'care-call'));
     expect(m.actions.call.mock.calls).toEqual([['a'], ['b'], ['c']]);
+    expect(m.host.querySelector('[data-testid="care-call"]')).toBeNull();
   });
 
-  test('food opens a picker of the four foods; choosing one serves it and closes the picker', () => {
+  test('food shows every food in place of the four buttons, one row with Back first; choosing one serves it and closes the drawer', () => {
     const m = mount();
-    const food = byTestId(m.host, 'care-food');
-    expect(food.getAttribute('aria-expanded')).toBe('false');
-    click(food);
-    expect(food.getAttribute('aria-expanded')).toBe('true');
+    openCare(m);
+    click(byTestId(m.host, 'care-food'));
+    const picker = m.host.querySelector('#nd-food-picker');
+    expect(picker?.getAttribute('role')).toBe('group');
+    expect(m.host.querySelector(`#${picker?.getAttribute('aria-labelledby') ?? 'none'}`)?.textContent).toBe(en.care.chooseFood);
+    // The drawer stays one row tall: the four buttons give way to the choices.
+    for (const id of ['food', 'water', 'toy', 'call']) expect(m.host.querySelector(`[data-testid="care-${id}"]`)).toBeNull();
+    const back = byTestId(m.host, 'care-back');
+    expect(back.getAttribute('aria-label')).toBe(en.care.back);
+    expect(picker?.firstElementChild?.nextElementSibling).toBe(back);
     const options = Array.from(m.host.querySelectorAll<HTMLButtonElement>('#nd-food-picker [data-choice]'));
     expect(options.map((o) => o.dataset.choice)).toEqual([...FOOD_IDS]);
+    expect(options.map((o) => o.textContent)).toEqual(FOOD_IDS.map((id) => en.foods[id]));
     expect(document.activeElement).toBe(options[0]);
     click(options.find((o) => o.dataset.choice === 'salmon') as HTMLButtonElement);
     expect(m.actions.serveFood).toHaveBeenCalledExactlyOnceWith('salmon');
     expect(m.host.querySelector('#nd-food-picker')).toBeNull();
-    expect(document.activeElement).toBe(food);
+    expect(m.host.querySelector('[data-testid="care-food"]')).toBeNull();
+    expect(document.activeElement).toBe(byTestId(m.host, 'care-open'));
   });
 
-  test('toy opens a picker of the toys; choosing one tosses it', () => {
+  test('toy opens a picker of every toy, each by name; choosing one tosses it', () => {
     const m = mount();
+    openCare(m);
     click(byTestId(m.host, 'care-toy'));
     const options = Array.from(m.host.querySelectorAll<HTMLButtonElement>('#nd-toy-picker [data-choice]'));
     expect(options.map((o) => o.dataset.choice)).toEqual([...TOY_IDS]);
+    expect(options.map((o) => o.textContent)).toEqual(TOY_IDS.map((id) => en.toys[id]));
     click(options.find((o) => o.dataset.choice === 'rope') as HTMLButtonElement);
     expect(m.actions.tossToy).toHaveBeenCalledExactlyOnceWith('rope');
   });
 
-  test('a picker closes with Escape or a second tap, serving nothing', () => {
+  test('Escape in a picker closes only the picker; Escape again puts the drawer away', () => {
     const m = mount();
+    openCare(m);
     click(byTestId(m.host, 'care-food'));
-    act(() => {
-      m.host.querySelector('#nd-food-picker button')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    });
+    const escape = (el: Element | null) =>
+      act(() => {
+        el?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      });
+    escape(m.host.querySelector('#nd-food-picker [data-choice]'));
     expect(m.host.querySelector('#nd-food-picker')).toBeNull();
-    click(byTestId(m.host, 'care-toy'));
-    click(byTestId(m.host, 'care-toy'));
-    expect(m.host.querySelector('#nd-toy-picker')).toBeNull();
+    expect(document.activeElement).toBe(byTestId(m.host, 'care-food'));
+    escape(byTestId(m.host, 'care-food'));
+    expect(m.host.querySelector('[data-testid="care-food"]')).toBeNull();
+    expect(document.activeElement).toBe(byTestId(m.host, 'care-open'));
     expect(m.actions.serveFood).not.toHaveBeenCalled();
+  });
+
+  test('Back returns to the four buttons, tossing nothing, with focus on Toy', () => {
+    const m = mount();
+    openCare(m);
+    click(byTestId(m.host, 'care-toy'));
+    click(byTestId(m.host, 'care-back'));
+    expect(m.host.querySelector('#nd-toy-picker')).toBeNull();
+    expect(document.activeElement).toBe(byTestId(m.host, 'care-toy'));
     expect(m.actions.tossToy).not.toHaveBeenCalled();
+  });
+
+  test('a drawer always opens on its four buttons, never on a picker left open', () => {
+    const m = mount();
+    openCare(m);
+    click(byTestId(m.host, 'care-food'));
+    openCare(m);
+    openCare(m);
+    expect(m.host.querySelector('#nd-food-picker')).toBeNull();
+  });
+
+  test('touching the scene puts the drawer away', () => {
+    const m = mount();
+    openCare(m);
+    touchStage();
+    expect(m.host.querySelector('[data-testid="care-food"]')).toBeNull();
   });
 });
 
@@ -183,27 +295,40 @@ describe('rotate back', () => {
 describe('first-run hints', () => {
   const hint = (m: Mounted) => m.host.querySelector('.nd-hint')?.textContent ?? null;
 
-  test('one at a time, and touching the scene hides the petting hint', () => {
+  test('they teach the controls in order, one at a time, and doing each one hides its hint', () => {
     const m = mount();
     expect(hint(m)).toBeNull();
     m.advance(HINT_FIRST_MS);
     expect(hint(m)).toBe(en.hints.pet);
-    const stage = document.createElement('canvas');
-    document.body.append(stage);
-    act(() => {
-      stage.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-    });
-    stage.remove();
+    touchStage();
     expect(hint(m)).toBeNull();
     m.advance(HINT_GAP_MS);
-    expect(hint(m)).toBe(en.hints.food);
-    click(byTestId(m.host, 'care-food'));
+    expect(hint(m)).toBe(en.hints.card);
+    m.tapDog('a');
     expect(hint(m)).toBeNull();
     m.advance(HINT_GAP_MS);
-    expect(hint(m)).toBe(en.hints.call);
-    click(byTestId(m.host, 'dog-chip-a'));
+    expect(hint(m)).toBe(en.hints.care);
+    click(byTestId(m.host, 'care-open'));
     expect(hint(m)).toBeNull();
-    expect(JSON.parse(m.storage.getItem(HINTS_KEY) ?? '[]')).toEqual(['pet', 'food', 'call']);
+    expect(JSON.parse(m.storage.getItem(HINTS_KEY) ?? '[]')).toEqual(['pet', 'card', 'care']);
+  });
+
+  test('the hints match the controls there are', () => {
+    expect(en.hints.pet).toMatch(/^Stroke a dog/);
+    expect(en.hints.card).toMatch(/^Tap a dog/);
+    expect(en.hints.care).toContain(en.care.open);
+  });
+
+  test('petting from a dog card also counts as petting', () => {
+    const m = mount();
+    m.advance(HINT_FIRST_MS);
+    expect(hint(m)).toBe(en.hints.pet);
+    click(byTestId(m.host, 'dog-open-a'));
+    click(byTestId(m.host, 'dog-card-pet'));
+    expect(hint(m)).toBeNull();
+    m.advance(HINT_GAP_MS);
+    // Opening the card already taught the next hint, so Care is next.
+    expect(hint(m)).toBe(en.hints.care);
   });
 
   test('hints wait while Settings is open, then carry on', () => {
@@ -235,7 +360,7 @@ describe('first-run hints', () => {
 
   test('a device that has seen them all sees none', () => {
     const storage = new MemoryStorage();
-    storage.setItem(HINTS_KEY, JSON.stringify(['pet', 'food', 'call']));
+    storage.setItem(HINTS_KEY, JSON.stringify(['pet', 'card', 'care']));
     const m = mount({ storage });
     m.advance(60_000);
     expect(hint(m)).toBeNull();
@@ -243,7 +368,7 @@ describe('first-run hints', () => {
 
   test('iPhone Safari gets the Home Screen card once, after the hints', () => {
     const storage = new MemoryStorage();
-    storage.setItem(HINTS_KEY, JSON.stringify(['pet', 'food', 'call']));
+    storage.setItem(HINTS_KEY, JSON.stringify(['pet', 'card', 'care']));
     const m = mount({ storage, ios: true });
     m.advance(HINT_FIRST_MS);
     const card = m.host.querySelector('.nd-card');

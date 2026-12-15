@@ -10,14 +10,37 @@ import type { DogState } from './types';
 const BORED_AT = 0.55;
 const SLEEPY_AT = 0.5;
 
-export function deriveMood(dog: Pick<DogState, 'wants' | 'attentive' | 'petting' | 'posture'>, mind: Mind, now: number): MoodId {
+/**
+ * `newMoods` is gate G1's `dogs.newMoods` (SimContext.newMoods): off, nothing reads as shy or
+ * mischievous, and those moments show with the moods approved before G1.
+ */
+export function deriveMood(dog: Pick<DogState, 'wants' | 'attentive' | 'petting' | 'posture'>, mind: Mind, now: number, newMoods = false): MoodId {
+  const mood = moodFor(dog, mind, now);
+  if (newMoods) return mood;
+  return mood === 'shy' ? 'curious' : mood === 'mischievous' ? 'playful' : mood;
+}
+
+function moodFor(dog: Pick<DogState, 'wants' | 'attentive' | 'petting' | 'posture'>, mind: Mind, now: number): MoodId {
   if (mind.moodHold && mind.moodHold.until > now) return mind.moodHold.mood;
   if (dog.petting) return mind.strokeQuality > 0.6 || dog.attentive > 0.4 ? 'happy' : 'content';
   if (dog.posture === 'nap') return 'sleepy';
   const r = mind.routine;
   switch (r.kind) {
     case 'toy':
-      return r.stage === 'carry' ? 'proud' : 'playful';
+      // Slipping off with a toy, or leading the player on a loop with it, is a little mischief.
+      return r.stage === 'carry' ? 'proud' : r.stage === 'slip' || r.stage === 'tease' ? 'mischievous' : 'playful';
+    case 'dodge':
+      return r.leg < r.points.length ? 'mischievous' : 'playful';
+    case 'invite':
+      return r.stage === 'go' ? 'excited' : 'playful';
+    case 'romp':
+    case 'ask':
+      return 'playful';
+    case 'beg':
+      return 'focused';
+    case 'approach':
+      // Shy only for the brief look from where it is; coming closer, it is curious.
+      return r.stage === 'watch' ? 'shy' : 'curious';
     case 'food':
       return r.stage === 'sniff' ? 'curious' : r.stage === 'wait' || r.stage === 'hopeful' ? 'watchful' : 'focused';
     case 'watch':

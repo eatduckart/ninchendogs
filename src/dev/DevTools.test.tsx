@@ -10,6 +10,7 @@ import { WANT_CAP, type DogState, type World } from '../sim/types';
 import { allWants } from './cheats';
 import { closeDevTools, openDevTools } from './index';
 import { activeTab, sandboxInUse, TAB_IDS, timeScale } from './state';
+import type { GameView } from '../engine/types';
 import type { DevHooks } from './types';
 
 vi.mock('../pwa', async () => {
@@ -110,8 +111,9 @@ function button(text: string): HTMLButtonElement {
   return found;
 }
 
-async function openPanel(settings = signal<Settings>({ ...DEFAULT_SETTINGS, devMode: true })) {
+async function openPanel(settings = signal<Settings>({ ...DEFAULT_SETTINGS, devMode: true }), view: DevHooks['view'] = () => null) {
   const fake = fakeHooks();
+  fake.hooks.view = view;
   await act(() => openDevTools({ hooks: fake.hooks, settings, version: '0.1.0 · test' }));
   await act(() => byTestId('dev-toggle')?.click());
   return { ...fake, settings };
@@ -212,6 +214,34 @@ describe('dev tools', () => {
     await act(() => radio.click());
     expect(gateValue(sw.key, true)).toBe(other.id);
     expect(document.getElementById('dev-tabpanel')?.textContent).toContain('reload to apply');
+  });
+
+  it('changes the home camera at once while the home is on screen', async () => {
+    const setCamera = vi.fn();
+    await openPanel(undefined, () => ({ setCamera, debug: { framing: () => [] } }) as unknown as GameView);
+    await showTab('gates');
+    const sw = GATE_SWITCHES.find((g) => g.key === 'home.camera')!;
+    // A radio that is already checked sends no change, so only real changes reach the view.
+    let current = gateValue(sw.key, true);
+    const changes: string[] = [];
+    for (const option of sw.options) {
+      const radio = document.querySelector<HTMLInputElement>(`input[name="dev-gate-${sw.key}"][value="${option.id}"]`)!;
+      await act(() => radio.click());
+      expect(gateValue(sw.key, true)).toBe(option.id);
+      if (option.id !== current) changes.push(option.id);
+      current = option.id;
+    }
+    expect(setCamera.mock.calls.map(([mode]) => mode as string)).toEqual(changes);
+    expect(document.getElementById('dev-tabpanel')?.textContent).toContain('applied now');
+  });
+
+  it('reads how tall each dog stands on screen beside the camera switch', async () => {
+    const framing = [{ dog: 'test-dog', heightPx: 118.4, box: { left: 100, top: 300, right: 220, bottom: 420 } }];
+    await openPanel(undefined, () => ({ setCamera: vi.fn(), debug: { framing: () => framing } }) as unknown as GameView);
+    await showTab('gates');
+    const line = byTestId('dev-dog-framing');
+    expect(line?.textContent).toBe('On screen now: Test dog about 118 px tall.');
+    expect(JSON.parse(line?.dataset.framing ?? '[]')).toEqual(framing);
   });
 
   it('takes itself away when dev mode turns off', async () => {

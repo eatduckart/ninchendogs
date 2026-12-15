@@ -4,13 +4,14 @@
  * sniffs ordinary food, politely passes and watches the player hopefully, and a food-loving
  * dog eats whatever is there. Nobody ever refuses food in a distressed way.
  */
-import { resolveAction } from '../dogs/types';
+import { activeHabit, resolveAction } from '../dogs/types';
 import type { Desire } from './body';
-import { bowlPlaces, emit, finish, GIVE_UP_S, near, playerSlot, still, stablePosture, stuckTime, toward, travel, type Draft, type PlanEnv } from './plan';
-import { arrived, settlePoint } from './navigation';
+import { ahead, distance, headingTo } from './math';
+import { bowlPlaces, emit, finish, GIVE_UP_S, near, playerSlot, still, stablePosture, stuckTime, travel, type BowlPlaces, type Draft, type PlanEnv } from './plan';
+import { arrived, clearLine, isFree, settlePoint } from './navigation';
 import { randomRange } from './rng';
 import type { Routine } from './state';
-import { SIM_DT } from './types';
+import { SIM_DT, type Vec2 } from './types';
 import { easeWant } from './wants';
 
 /** A full bowl lasts about seven seconds of eating. */
@@ -24,18 +25,37 @@ const DRINK_BOOST = 0.08;
 type FoodRoutine = Extract<Routine, { kind: 'food' }>;
 type WaterRoutine = Extract<Routine, { kind: 'water' }>;
 
+/**
+ * Where a dog sits hopefully after passing on the food, chosen once as it turns away: the place
+ * nearest the player among those a full clearance from the bowl and a straight, clear walk away,
+ * so a dog eating there is never crowded whatever stands between the bowl and the player.
+ */
+function hopefulPoint(env: PlanEnv, place: BowlPlaces): Vec2 {
+  const { pack, layout, dog } = env;
+  const slot = playerSlot(env);
+  const base = headingTo(place.at, slot);
+  let best: Vec2 | null = null;
+  for (let turn = 0; turn < 16; turn++) {
+    const p = settlePoint(ahead(place.at, base + (turn * Math.PI) / 8, place.clearance + 0.05), pack.radius, layout);
+    const ok = distance(p, place.at) >= place.clearance && isFree(p, pack.radius, layout) && clearLine(dog.pos, p, pack.radius, layout);
+    if (ok && (!best || distance(p, slot) < distance(best, slot))) best = p;
+  }
+  return best ?? place.wait;
+}
+
 export function planFood(env: PlanEnv, d: Draft, r: FoodRoutine): Desire {
   const { scratch, now, pack, dog } = env;
   const place = bowlPlaces(env, 'food-bowl');
   const bowls = scratch.bowls;
   const someoneElseEating = scratch.eater !== null && scratch.eater !== dog.id;
-  const waitTurn = (): Desire => travel(place.wait, 'walk', place.spot, 'sit', place.spot);
+  // A dog with the begging habit waits its turn looking up at the player rather than at the bowl.
+  const lookTo = activeHabit(pack, 'begging') ? 'player' : place.spot;
+  const waitTurn = (): Desire => travel(place.wait, 'walk', lookTo, 'sit', lookTo);
 
   if (r.stage === 'hopeful') {
     if (now >= r.stageUntil) finish(d, now);
     // Hopeful, toward the player and clear of the bowl, so a dog eating there is never crowded.
-    const hope = settlePoint(toward(place.at, playerSlot(env), place.clearance), pack.radius, env.layout);
-    return travel(hope, 'walk', 'player', 'sit', 'player');
+    return travel(r.hope ?? place.wait, 'walk', 'player', 'sit', 'player');
   }
   if (bowls.food === null || bowls.foodLeft <= 0) {
     if (scratch.eater === dog.id) scratch.eater = null;
@@ -72,7 +92,7 @@ export function planFood(env: PlanEnv, d: Draft, r: FoodRoutine): Desire {
         emit(env, { kind: 'snub', dog: dog.id, food });
         d.snubbedServing = true;
         d.moodHold = { mood: 'puzzled', until: now + 3 };
-        d.routine = { ...r, stage: 'hopeful', stageUntil: now + 8 + pack.personality.sociability * 6 };
+        d.routine = { ...r, stage: 'hopeful', hope: hopefulPoint(env, place), stageUntil: now + 8 + pack.personality.sociability * 6 };
       }
       return still('stand', 'sniff', place.face, place.spot);
     case 'eat': {

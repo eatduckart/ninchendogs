@@ -1,6 +1,7 @@
 /**
  * Furniture and things the dogs use: two beds (numbered, never named after a dog), the food
  * and water bowls with what is in them, and the toy basket. Placed from the layout's spots.
+ * The sofa is a model of its own (sofa.ts).
  */
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -121,7 +122,8 @@ export function buildProps(scene: Scene, layout: HomeLayout, m: HomeMaterials): 
     ...bowl(scene, 'food bowl', spots['food-bowl'], 1, m.foodBowl, m.bowlInside),
     ...bowl(scene, 'water bowl', spots['water-bowl'], 0.93, m.waterBowl, m.bowlInside),
     ...bed(scene, 'bed 1', spots['bed-1'], -0.35, m.linen, m.chambray, m.cushion),
-    ...bed(scene, 'bed 2', spots['bed-2'], 0.35, m.sage, m.cushion, m.sageDark),
+    // Along the right wall, turned a little toward the room.
+    ...bed(scene, 'bed 2', spots['bed-2'], 1.25, m.sage, m.cushion, m.sageDark),
     ...basket(scene, spots['toy-basket'], m),
   ];
   const lastFood: { food: FoodId | null } = { food: null };

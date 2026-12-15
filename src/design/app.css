@@ -21,6 +21,8 @@
   --lift: 0 1px 0 var(--lift-edge), 0 12px 20px -16px var(--shade);
   /* A 3px coat ring outside a 2px card-coloured gap. */
   --focus-ring: 0 0 0 2px var(--card), 0 0 0 5px var(--ring);
+  /* Controls drawn straight over the 3D scene: 3px paper, then 3px ink (docs/DESIGN.md, 3). */
+  --focus-ring-scene: 0 0 0 3px var(--card), 0 0 0 6px var(--foreground);
   --target: 2.75rem;
   --column: 36rem;
   --safe-top: env(safe-area-inset-top, 0px);
@@ -151,6 +153,8 @@ svg { flex: none; }
 #app :where(button, input, select, textarea, label, a[href]),
 .nd-picker,
 .nd-card,
+.nd-care-drawer,
+.nd-dog-card,
 .nd-update { pointer-events: auto; }
 
 /* A portrait column, centred on desktop and on an unfolded Fold. */
@@ -336,40 +340,32 @@ svg { flex: none; }
   color: var(--foreground);
 }
 
-.nd-chips {
+/* Settings sits straight on the scene, so its focus ring is the two-tone one. */
+.nd-topbar .nd-icon-button:focus-visible { box-shadow: var(--focus-ring-scene); }
+
+/* One button per dog that opens the dog's card, for keyboard and switch users. The home shows
+   nothing about the dogs (gate G3), so the row is hidden until one of its buttons has focus. */
+.nd-dog-keys {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.5rem;
 }
 
-/* A dog's name (calls the dog) and its Pet button sit together. */
-.nd-chip-group {
-  display: flex;
-  gap: 0.25rem;
+.nd-dog-keys:not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
-.nd-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-width: var(--target);
-  max-width: 100%;
-  min-height: var(--target);
-  padding: 0.375rem 0.875rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--card);
-  color: var(--card-foreground);
-  box-shadow: var(--lift);
-  font-weight: 650;
-  line-height: 1.25;
-}
-
-.nd-chip:hover { background: var(--muted); }
-.nd-chip:focus-visible { box-shadow: var(--focus-ring); }
-.nd-chip-pet { padding-inline: 0.625rem 0.75rem; font-weight: 550; }
-.nd-chip-pet svg { width: 1.25rem; height: 1.25rem; color: var(--primary); }
+.nd-dog-keys .nd-button { box-shadow: var(--lift); }
+.nd-dog-keys .nd-button:focus-visible { box-shadow: var(--focus-ring-scene); }
 
 .nd-hint-slot {
   display: flex;
@@ -409,11 +405,59 @@ svg { flex: none; }
   animation: nd-rise 200ms ease-out both;
 }
 
-.nd-tray-area {
+/* ---------- Care: one button, and the drawer it opens (gate G3) ---------- */
+
+.nd-care-area {
   display: flex;
+  flex: none;
   flex-direction: column;
+  align-items: center;
   gap: 0.5rem;
 }
+
+/* Large, labelled and low on the screen, where a thumb rests. */
+.nd-care-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: min(13rem, 100%);
+  min-height: 3.5rem;
+  padding: 0.75rem 1.25rem 0.75rem 1.5rem;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-card);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: var(--lift);
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.nd-care-open:hover { background: color-mix(in srgb, var(--primary) 92%, var(--foreground)); }
+.nd-care-open:focus-visible { box-shadow: var(--focus-ring-scene); }
+.nd-care-open svg { width: 1.5rem; height: 1.5rem; }
+
+/* Open or closed shows in the chevron's direction as well as aria-expanded. */
+.nd-care-chevron { transition: transform 200ms ease-out; }
+.nd-care-open[aria-expanded="true"] .nd-care-chevron { transform: rotate(180deg); }
+
+.nd-care-drawer {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--lift);
+  animation: nd-rise 180ms ease-out both;
+}
+
+/* Inside the drawer's paper, the choices need no lift of their own. */
+.nd-care-drawer .nd-care { box-shadow: none; }
 
 .nd-tray {
   display: grid;
@@ -445,43 +489,130 @@ svg { flex: none; }
 .nd-care:focus-visible { box-shadow: var(--focus-ring); }
 .nd-care svg { width: 1.75rem; height: 1.75rem; color: var(--primary); }
 
-/* An open picker is marked by an underline bar and a darker edge, not by the fill alone. */
-.nd-care[aria-expanded="true"] {
-  border-color: var(--foreground);
-  background: var(--muted);
-  box-shadow: inset 0 -3px 0 var(--primary);
-}
-
-/* Focus stays visible on an open picker's button, together with its underline bar. */
-.nd-care[aria-expanded="true"]:focus-visible { box-shadow: var(--focus-ring), inset 0 -3px 0 var(--primary); }
-
+/* Food or Toy: the choices take the four buttons' place, in one row of the same height with Back
+   first, so the drawer never grows over the floor in front of the player. Each choice is at least
+   a full target wide and never narrower than its longest word; with enlarged text that no longer
+   fits in one row, the choices wrap onto a second row rather than squeeze or overlap. */
 .nd-picker {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 0.5rem;
-  padding: 0.5rem 0.75rem 0.75rem;
+  animation: nd-rise 160ms ease-out both;
+}
+
+.nd-picker > .nd-care {
+  flex: 1 0 var(--target);
+  /* Never narrower than the longest word in the label (min-content), nor than a target. */
+  min-width: auto;
+  padding-inline: 0.125rem;
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+.nd-picker > .nd-picker-back { flex: 0 0 var(--target); padding-inline: 0; }
+
+/* ---------- A dog's card (gate G3) ---------- */
+
+/* Not modal: it sits near the top, over the wall and window, and stays short so most of the floor
+   stays in view. The outfit choice stays folded to one line until asked for, and then takes the
+   place of the lines and actions (DogCard.tsx), so the card grows by a row at most. */
+.nd-dog-card {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  max-height: 50vh;
+  max-height: 50dvh;
+  padding: 0.75rem 0.75rem 1rem 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--card);
   color: var(--card-foreground);
   box-shadow: var(--lift);
-  animation: nd-rise 180ms ease-out both;
+  animation: nd-rise 240ms ease-out both;
 }
 
-.nd-picker-head {
+/* The parts a folded-open outfit choice stands in for. */
+.nd-dog-card [hidden] { display: none; }
+
+/* With very large text the name drops below the mark rather than squeezing to one letter a line. */
+.nd-dog-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.nd-dog-card-head .nd-title {
+  flex: 1 1 5em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nd-dog-card-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-right: 0.25rem;
+}
+
+/* Pet and Call side by side on a phone; they wrap only when text is enlarged. */
+.nd-dog-card .nd-actions > .nd-button { flex: 1 1 7rem; }
+
+.nd-dog-card-outfit > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  min-height: var(--target);
+  padding: 0 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  font-weight: 650;
+  list-style: none;
+  cursor: pointer;
 }
 
-.nd-picker-title { font-weight: 650; }
-
-.nd-picker-options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
+.nd-dog-card-outfit > summary::-webkit-details-marker { display: none; }
+.nd-dog-card-outfit > summary:hover { background: var(--muted); }
+.nd-dog-card-outfit > summary:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
 }
+.nd-dog-card-outfit[open] > summary { margin-bottom: 0.5rem; }
+.nd-dog-card-chevron { flex: none; transition: transform 200ms ease-out; }
+.nd-dog-card-outfit[open] .nd-dog-card-chevron { transform: rotate(180deg); }
+
+/* The line above already names the group, so its legend is for screen readers only. */
+.nd-dog-card-outfit .nd-choices > legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Marks ---------- */
+
+/* Every dog's mark sits on the same cool, muted plate, so a white coat still reads on cream
+   paper. The art inside is shown whole: contained, never cropped or recoloured. */
+.nd-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-card);
+  background: var(--status-confirmed);
+}
+
+/* Sized in px: the plate keeps its size as text grows, so the dog's name keeps the room. */
+.nd-mark[data-size="large"] { width: 64px; height: 64px; padding: 4px; }
+.nd-mark[data-size="small"] { width: 2rem; height: 2rem; padding: 0.125rem; border-radius: var(--radius-control); }
+.nd-mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
 
 .nd-card {
   display: flex;
@@ -698,6 +829,9 @@ svg { flex: none; }
 }
 
 .nd-choices > legend {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin-bottom: 0.5rem;
   padding: 0;
   font-weight: 650;
@@ -833,7 +967,7 @@ svg { flex: none; }
 /* ---------- Forced colours ---------- */
 
 @media (forced-colors: active) {
-  :is(.nd-chip, .nd-care, .nd-card, .nd-picker, .nd-hint, .nd-update, .nd-choice, .nd-icon-button, .nd-caption > span) {
+  :is(.nd-care, .nd-care-open, .nd-care-drawer, .nd-dog-card, .nd-card, .nd-picker, .nd-hint, .nd-update, .nd-choice, .nd-icon-button, .nd-caption > span) {
     border: 1px solid CanvasText;
   }
 

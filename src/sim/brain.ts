@@ -1,19 +1,21 @@
 /**
  * DogBrain: one brain for every dog pack. Each step it lets wants rise, keeps petting and
- * crowding honest, picks or continues a routine, hands the routine's Desire to the posture
- * machine, and derives mood and gaze. Behaviour differs between dogs only through the pack's
- * personality, preferences, want rates and clip timings: no dog id is ever consulted.
+ * crowding honest, answers play invitations, picks or continues a routine, hands the routine's
+ * Desire to the posture machine, and derives mood and gaze. Behaviour differs between dogs only
+ * through the pack's personality, preferences, habits, want rates and clip timings: no dog id is
+ * ever consulted.
  */
 import type { DogPack } from '../dogs/types';
 import type { HomeLayout } from '../scenes/home/layout';
-import { queueGesture, stepBody, type Desire } from './body';
+import { faceHeading, queueGesture, stepBody, type Desire } from './body';
 import { mouthPoint, toyGestureDone } from './fetch';
-import { distance } from './math';
+import { answerInvite, askReady, startAsk } from './habits';
+import { angleDelta, distance } from './math';
 import { deriveMood } from './mood';
-import { arrived, type Neighbour } from './navigation';
+import { arrived, hopEnd, isFree, type Neighbour } from './navigation';
 import { reached, stablePosture, stuckTime, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
-import { chooseRoutine, spaceGoal } from './routines';
+import { chooseRoutine, restPlace, spaceGoal } from './routines';
 import type { SimDog } from './state';
 import { SIM_DT, type Vec2 } from './types';
 import { easeWant, noticeableWant, riseWants } from './wants';
@@ -29,6 +31,8 @@ export interface BrainContext {
   readonly others: readonly SimDog[];
   readonly neighbours: readonly Neighbour[];
   readonly scratch: Scratch;
+  /** Gate G1's shy and mischievous moments (SimContext.newMoods). */
+  readonly newMoods: boolean;
 }
 
 /** Petting ends by itself this long after the last stroke, in case a pointer-up is lost. */
@@ -47,7 +51,32 @@ const GAZE_ON_S = 5;
 const MOVING_MPS = 0.02;
 
 /** Closer than this, another dog feels crowding: 0.3 m for the most tolerant, 0.75 m for the least. */
-const comfortRadius = (pack: DogPack): number => 0.3 + (1 - pack.personality.crowdTolerance) * 0.45;
+export const comfortRadius = (pack: DogPack): number => 0.3 + (1 - pack.personality.crowdTolerance) * 0.45;
+
+/** Within 90 degrees of facing straight at the back wall (heading pi is toward -z): its back is to the room. */
+export function facesBackWall(heading: number): boolean {
+  return Math.abs(angleDelta(Math.PI, heading)) < Math.PI / 2;
+}
+
+/**
+ * How far from facing the back wall a dog that sits or lies down always turns: 105 degrees, so even
+ * at the edge of turning (the body settles within about 11 degrees of its target) it is side-on or
+ * partly toward the room, never with its back to it.
+ */
+const ROOMWARD_RAD = (105 * Math.PI) / 180;
+
+/**
+ * The heading a dog settles at when it would like `heading`: unchanged when that already faces the
+ * room enough, else turned just far enough toward the room on the side it was already turning
+ * (toward the room's middle when it faces the wall square on). Its gaze may still follow what it
+ * watches: only the body turns.
+ */
+export function roomward(heading: number, pos: Vec2): number {
+  const off = angleDelta(Math.PI, heading);
+  if (Math.abs(off) >= ROOMWARD_RAD) return heading;
+  const side = Math.abs(off) > 1e-3 ? Math.sign(off) : pos.x > 0 ? 1 : -1;
+  return angleDelta(0, Math.PI + side * ROOMWARD_RAD);
+}
 
 function nearestOther(dog: SimDog, others: readonly SimDog[]): SimDog | null {
   let best: SimDog | null = null;
@@ -55,10 +84,11 @@ function nearestOther(dog: SimDog, others: readonly SimDog[]): SimDog | null {
   return best;
 }
 
-/** Routines that already involve being close to someone are never cut short by crowding. */
+/** Routines that already involve being close to someone, or moving off, are never cut short by crowding. */
 function crowdExempt(d: Draft, petting: boolean): boolean {
   const r = d.routine;
   return petting || r.kind === 'space' || r.kind === 'player' || r.kind === 'toy' || r.kind === 'water' ||
+    r.kind === 'ask' || r.kind === 'beg' || r.kind === 'invite' || r.kind === 'dodge' || r.kind === 'romp' ||
     (r.kind === 'food' && r.stage !== 'hopeful');
 }
 
@@ -96,6 +126,9 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     d.attentive = Math.min(1, d.attentive + PET_BOOST_PER_S * m.strokeQuality * SIM_DT);
   }
 
+  // A play invitation aimed at this dog gets one answer (a game of chase, a bounce back, or a look).
+  const answered = answerInvite(env, d, m.answered) ?? m.answered;
+
   const other = nearestOther(dog, c.others);
   const crowded = !crowdExempt(d, petting !== null) && other !== null && distance(other.pos, dog.pos) < comfortRadius(pack);
   let crowdedFor = crowded ? m.crowdedFor + SIM_DT : 0;
@@ -105,12 +138,21 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     crowdedFor = 0;
   }
 
+  let { askedAt, asks, invitedAt } = m;
   if (now >= d.routine.until) {
-    const next = chooseRoutine({ ...dog, wants: d.wants, rng: d.rng, mind: { ...m, snubbedServing: d.snubbedServing } }, {
-      pack, layout: c.layout, now, bowls: scratch.bowls, toys: scratch.toys, others: c.others,
-    });
-    d.routine = next.routine;
-    d.rng = next.rng;
+    if (askReady(dog, pack, d.wants, now)) {
+      // attention-bark: one soft bark and a hopeful wait, never more than once a minute.
+      d.routine = startAsk(now);
+      askedAt = now;
+      asks = m.asks + 1;
+    } else {
+      const next = chooseRoutine({ ...dog, wants: d.wants, rng: d.rng, mind: { ...m, snubbedServing: d.snubbedServing } }, {
+        pack, layout: c.layout, now, bowls: scratch.bowls, toys: scratch.toys, others: c.others, index: c.index, count: c.count,
+      });
+      d.routine = next.routine;
+      d.rng = next.rng;
+      if (next.routine.kind === 'invite') invitedAt = now;
+    }
   }
   // A toy is only ever carried during toy play; anything else sets it down first.
   if (d.holding !== null && d.routine.kind !== 'toy') d.body = queueGesture(d.body, 'drop');
@@ -126,9 +168,32 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   if (glance) desire = { ...desire, lookAt: glance.at };
   else if (desire.lookAt === null && desire.goal === null) desire = { ...desire, lookAt: idleGaze(dog, c) };
 
-  // Blocked short of a loose goal for a while: settle here rather than press on.
+  // Blocked short of a loose goal for a while: settle here rather than press on (never part-way up onto a seat).
   const goal = desire.goal;
-  if (goal && reached(dog, goal)) desire = { ...desire, goal: null };
+  if (goal && reached(dog, goal) && (arrived(dog.pos, goal) || isFree(dog.pos, pack.radius, c.layout))) desire = { ...desire, goal: null };
+  // Stopped part-way through a hop onto or off a seat (a stroke, a look at something): finish the hop
+  // first, at whichever end is nearer, keeping the routine's posture and any petting for when it lands.
+  if (desire.goal === null) {
+    const end = hopEnd(dog.pos, pack.radius, c.layout);
+    if (end && !arrived(dog.pos, end)) desire = { ...desire, goal: end };
+  }
+  // Never sit or lie down across a bed's rim: step just clear of it first.
+  if (!petting && desire.goal === null && desire.posture !== 'stand' && stablePosture(dog) === 'stand') {
+    const place = restPlace(dog.pos, desire.posture, pack.radius, c.layout);
+    if (place) desire = { ...desire, goal: place };
+  }
+  // A dog sitting or lying down always faces the room: never with its back to it, facing the window
+  // wall (the portrayal red flags, 8.2 turning away and 8.4 waiting at a window). With nowhere in
+  // particular to face, the heading is chosen once as it settles and kept in its rest routine; a
+  // dog settling to watch something behind it turns its body roomward and only looks round.
+  const settling = !petting && desire.posture !== 'stand' && stablePosture(dog) === 'stand' &&
+    (desire.goal === null || arrived(dog.pos, desire.goal));
+  if (settling) {
+    const wanted = faceHeading(desire.face, dog.pos, c.layout.player);
+    const heading = roomward(wanted ?? dog.heading, dog.pos);
+    if (wanted === null && d.routine.kind === 'rest' && d.routine.facing === null) d.routine = { ...d.routine, facing: heading };
+    if (wanted === null || heading !== wanted) desire = { ...desire, face: heading };
+  }
   const frame = {
     pos: dog.pos, heading: dog.heading, speed: dog.speed, action: dog.action, actionStartedAt: dog.actionStartedAt,
     posturePhase: dog.posturePhase, posture: dog.posture, body: d.body,
@@ -173,9 +238,13 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       snubbedServing: d.snubbedServing,
       startedMovingAt: dog.speed < MOVING_MPS && res.speed >= MOVING_MPS ? now : m.startedMovingAt,
       shownWant,
+      askedAt,
+      asks,
+      invitedAt,
+      answered,
     },
   };
-  const mood = deriveMood(next, next.mind, now);
+  const mood = deriveMood(next, next.mind, now, c.newMoods);
   if (mood !== dog.mood) scratch.events.push({ kind: 'mood', dog: dog.id, mood });
   if (shownWant !== m.shownWant) scratch.events.push({ kind: 'want', dog: dog.id, want: shownWant });
   return mood === dog.mood ? next : { ...next, mood };

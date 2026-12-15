@@ -2,12 +2,15 @@
 import { signal, type Signal } from '@preact/signals';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameAudio } from '../audio';
+import { setGateOverride } from '../config/gates';
 import { DEFAULT_SETTINGS, type Settings } from '../config/settings';
 import type { DogPack } from '../dogs/types';
 import type { GameView } from '../engine/types';
 import { emptySave } from '../save/schema';
 import { openMemoryStore } from '../save/store';
+import * as sim from '../sim';
 import { fakePack } from '../sim/testing';
+import type { Intent, SimContext } from '../sim/types';
 import type { HudModel } from '../ui/types';
 import { createGame, type Game } from './game';
 import { BOOTING_HUD } from './hudModel';
@@ -18,14 +21,19 @@ const created: {
   canvas: HTMLCanvasElement;
   packs: readonly DogPack[];
   quality: string;
+  camera?: string;
   contextLost?: () => void;
 }[] = [];
+/** The gesture layer's sink for the latest view: what a tap or stroke on the scene sends. */
+let gestureSink: ((intent: Intent) => void) | null = null;
+/** The gesture layer's sink for a tap on nothing the dogs care about (the wall, the window). */
+let emptyTapSink: (() => void) | null = null;
 let failNext = false;
 /** When set, the next view waits for this before it is ready. */
 let holdNext: Promise<void> | null = null;
 
 vi.mock('../engine/gameView', () => ({
-  createGameView: vi.fn(async (canvas: HTMLCanvasElement, packs: readonly DogPack[], options: { quality: string; onContextLost?: () => void }) => {
+  createGameView: vi.fn(async (canvas: HTMLCanvasElement, packs: readonly DogPack[], options: { quality: string; camera?: string; onContextLost?: () => void }) => {
     const hold = holdNext;
     holdNext = null;
     if (hold) await hold;
@@ -44,13 +52,27 @@ vi.mock('../engine/gameView', () => ({
       debug: { play: vi.fn(), mood: vi.fn(), resume: vi.fn() },
       dispose: vi.fn(),
     } as unknown as GameView;
-    created.push({ view, canvas, packs, quality: options.quality, contextLost: options.onContextLost });
+    created.push({ view, canvas, packs, quality: options.quality, camera: options.camera, contextLost: options.onContextLost });
     return view;
   }),
 }));
-vi.mock('../input/gestures', () => ({ attachGestures: vi.fn(() => () => undefined) }));
+vi.mock('../input/gestures', () => ({
+  attachGestures: vi.fn((_canvas: unknown, _view: unknown, sink: (intent: Intent) => void, onEmptyTap?: () => void) => {
+    gestureSink = sink;
+    emptyTapSink = onEmptyTap ?? null;
+    return () => undefined;
+  }),
+}));
+// The real simulation, watched so a test can see which intents reach it.
+vi.mock('../sim', async (original) => {
+  const actual = await original<typeof sim>();
+  return { ...actual, stepWorld: vi.fn(actual.stepWorld) };
+});
 
-const PACKS = [fakePack('dog-a', 'picky'), fakePack('dog-b', 'food-lover')];
+const MARK = { url: '/dogs/dog-a/mark.webp?v=0a1b2c' };
+const PACKS = [fakePack('dog-a', 'picky', { mark: MARK }), fakePack('dog-b', 'food-lover')];
+/** Every intent the sim has been handed so far. */
+const sentIntents = (): Intent[] => vi.mocked(sim.stepWorld).mock.calls.flatMap(([, intents]) => [...intents]);
 const writer = { device: 'device-a', build: 'build-1', now: () => 1_000 };
 
 interface Harness {
@@ -108,6 +130,10 @@ const bond = (s: SaveSession, which: 'real' | 'active'): number =>
 
 beforeEach(() => {
   created.length = 0;
+  gestureSink = null;
+  emptyTapSink = null;
+  vi.mocked(sim.stepWorld).mockClear();
+  localStorage.clear();
   failNext = false;
   holdNext = null;
   clock = 0;
@@ -253,6 +279,89 @@ describe('the running game', () => {
     for (let i = 0; i < 24 && bond(h.session, 'active') === 0; i++) h.play(5);
     expect(bond(h.session, 'active')).toBeGreaterThan(0);
     expect(bond(h.session, 'real')).toBe(0);
+  });
+
+  it("carries each dog's identity mark to the HUD, or null for a dog without one", async () => {
+    const h = await harness();
+    expect(h.hud.value.roster).toEqual([
+      { id: 'dog-a', name: 'Test dog-a', mark: MARK.url },
+      { id: 'dog-b', name: 'Test dog-b', mark: null },
+    ]);
+    expect(h.hud.value.dogs.map((d) => d.mark)).toEqual([MARK.url, null]);
+  });
+
+  it('tells the sim each time Care opens, so a dog who loves food can come over hopefully', async () => {
+    const h = await harness();
+    h.play(0.1);
+    h.game.actions.careOpened();
+    h.play(0.1);
+    h.game.actions.careOpened();
+    h.play(0.1);
+    expect(sentIntents().filter((intent) => intent.kind === 'care-open')).toHaveLength(2);
+  });
+
+  it('tells the UI of each tap in the scene (a dog, or null for the floor) and still sends it to the sim', async () => {
+    const h = await harness();
+    const taps: (string | null)[] = [];
+    const stop = h.game.actions.watchSceneTaps((dog) => {
+      taps.push(dog);
+    });
+    gestureSink?.({ kind: 'tap-dog', dog: 'dog-b' });
+    gestureSink?.({ kind: 'tap-floor', at: { x: 0, z: 0 } });
+    gestureSink?.({ kind: 'pet', dog: 'dog-a', region: 'head', phase: 'start', strokeSpeed: 80 });
+    h.play(0.1);
+    expect(taps).toEqual(['dog-b', null]);
+    expect(sentIntents()).toContainEqual({ kind: 'tap-dog', dog: 'dog-b' });
+    expect(sentIntents()).toContainEqual({ kind: 'tap-floor', at: { x: 0, z: 0 } });
+    // A tap on the wall or window sends nothing to the dogs, but an open card hears of it.
+    emptyTapSink?.();
+    expect(taps).toEqual(['dog-b', null, null]);
+    stop();
+    gestureSink?.({ kind: 'tap-dog', dog: 'dog-a' });
+    expect(taps).toEqual(['dog-b', null, null]);
+  });
+
+  it('keeps a floor tap that only put a card away from the dogs; a tap on a dog always reaches them', async () => {
+    const h = await harness();
+    let cardOpen = true;
+    h.game.actions.watchSceneTaps((dog) => {
+      if (dog !== null) return false;
+      const putAway = cardOpen;
+      cardOpen = false;
+      return putAway;
+    });
+    gestureSink?.({ kind: 'tap-floor', at: { x: 0.1, z: 0.1 } });
+    gestureSink?.({ kind: 'tap-floor', at: { x: 0.2, z: 0.2 } });
+    gestureSink?.({ kind: 'tap-dog', dog: 'dog-a' });
+    h.play(0.1);
+    const taps = sentIntents().filter((intent) => intent.kind === 'tap-floor' || intent.kind === 'tap-dog');
+    expect(taps).toEqual([{ kind: 'tap-floor', at: { x: 0.2, z: 0.2 } }, { kind: 'tap-dog', dog: 'dog-a' }]);
+  });
+
+  it('holds the G1 shy and mischievous reading and the newer habit lines until the owner confirms them', async () => {
+    const contexts = (): SimContext[] => vi.mocked(sim.stepWorld).mock.calls.map(([, , ctx]) => ctx);
+    const h = await harness();
+    h.play(0.1);
+    expect(contexts().at(-1)?.newMoods).toBe(false);
+    setGateOverride('dogs.newMoods', 'proposed');
+    setGateOverride('captions.newHabits', 'shown');
+    // Overrides apply only in dev mode.
+    const plain = await harness();
+    plain.play(0.1);
+    expect(contexts().at(-1)?.newMoods).toBe(false);
+    const dev = await harness({ devMode: true });
+    dev.play(0.1);
+    expect(contexts().at(-1)?.newMoods).toBe(true);
+  });
+
+  it('frames the home with the camera gate: the recommended option, or a dev-mode override', async () => {
+    await harness();
+    expect(created[0].camera).toBe('wide');
+    setGateOverride('home.camera', 'close');
+    await harness();
+    expect(created[1].camera).toBe('wide');
+    await harness({ devMode: true });
+    expect(created[2].camera).toBe('close');
   });
 
   it('records an outfit choice and shows it at once', async () => {

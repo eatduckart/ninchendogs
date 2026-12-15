@@ -83,9 +83,10 @@ describe('food manners come from the pack', () => {
       runFor(start, ctx, 20, onFirstStep([{ kind: 'serve-food', food: 'kibble' }]), (_, next) => {
         const [a, b] = next.order.map((id) => next.dogs[id] as SimDog);
         if (distance(a.pos, bowl) < 0.45 && distance(b.pos, bowl) < 0.45) bothNearBowl++;
-        // While either is at the bowl and both are about the food (heading there, eating, waiting,
-        // sniffing or hopeful), they keep clear of each other, handovers included.
-        const atBowl = distance(a.pos, bowl) < 0.4 || distance(b.pos, bowl) < 0.4;
+        // While either is at the bowl (sniffing, eating, waiting or hopeful there; not just walking
+        // past on its way in) and both are about the food, they keep clear of each other, handovers
+        // included.
+        const atBowl = [a, b].some((dog) => distance(dog.pos, bowl) < 0.4 && dog.mind.routine.kind === 'food' && dog.mind.routine.stage !== 'go');
         const both = a.mind.routine.kind === 'food' && b.mind.routine.kind === 'food';
         if (atBowl && both) closestWhileEating = Math.min(closestWhileEating, distance(a.pos, b.pos));
       });
@@ -192,7 +193,8 @@ describe('focus and curiosity', () => {
 
   it('tapping the floor makes the nearest dog look or walk over to sniff', () => {
     const ctx = fakeContext([fakePack('a')]);
-    const spot = { x: 0.8, z: -0.7 };
+    // Open floor, clear of the beds and the props.
+    const spot = { x: 0.35, z: -0.65 };
     for (let seed = 1; seed <= 6; seed++) {
       let noticed = false;
       runFor(createWorld(ctx, { seed, roster: ['a'] }), ctx, 8, onFirstStep([{ kind: 'tap-floor', at: spot }]), (_, next) => {

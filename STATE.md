@@ -7,11 +7,121 @@ device), what was not checked, and the next action. Earlier entries stay as hist
 ## Goal
 
 A Care-core build playable on the owner's phone by **2026-12-25** (D3, D25): the home scene
-with both dogs, petting, feeding and watering, want chips, Loki's wardrobe, hints, settings,
+with both dogs, petting, feeding and watering, each dog's card (G3), Loki's wardrobe, hints, settings,
 dev mode, a guest save with Google sync, installable and offline. Voice tricks, walks,
 contests, the shop and interiors follow in January.
 
 ## Entries
+
+### 2026-12-15: second review round on the gate build (same branch)
+
+Branch `claude/gate-decisions` (not merged). From the second independent review.
+
+- **Held until the owner confirms (G1):** two switches, `dogs.newMoods` and
+  `captions.newHabits`, both held by default: nothing is shy or mischievous (something new reads
+  as curious, teasing play as playful) and the paws-up, lap rest, play-flee and touching-nap lines
+  stay quiet. Dev mode flips them. Proposed shy is now at most twice a session, a pointed-to spot
+  stays known all session, a floor tap that only closes a dog's card no longer reaches the dogs,
+  and a call, a tap on the dog or a stroke ends a shy look at once.
+- **Paw grumble:** at most once in five minutes, never for a dog lying down or napping; other
+  strokes on the back paws are strokes along the back.
+- **Camera (G2 still open):** `wide`, the gate's recommended fixed diorama, is provisional again;
+  follow and close stay in dev mode to compare.
+- **Home layout:** the bowls moved to the rug's left side by the sofa's front and the toy basket
+  under the window, so the places dogs take beside the player no longer sit on the bowls' or the
+  toys' places (`src/sim/places.test.ts`); dogs start toward the back of the rug. The G2 captures
+  in `artifacts/` predate this and need retaking.
+- **Hop:** a dog stopped part-way through a hop onto or off the sofa or a bed finishes it first.
+- **UI:** a tap on the wall or window puts a dog's card away; the outfit choice unfolds in place of
+  the card's lines and buttons; the Care choices wrap instead of squeezing under large text; the
+  card's mark keeps its size so the name has room; marks in a Settings list show all or none.
+- **Bundle:** packs import only the mark hash, so the receipts' notes no longer ship.
+
+### 2026-12-15: review fixes on the gate build (same branch)
+
+Branch `claude/gate-decisions` (not merged). From the independent review of the gate build.
+
+- **Camera (G2 still open):** `follow` is now the provisional option: `close` is fixed and, on a
+  portrait phone, cuts the sides of the room (a dog curled on the sofa sat half off the left
+  edge). Follow holds still while the dogs potter about (it aims with room to spare and re-aims
+  only when a dog nears the edge), never moves by itself under reduced motion (it holds one
+  framing that fits the whole floor), and a resize cuts only for a new screen shape (rotation,
+  fold). `src/scenes/home/framing.test.ts` runs the real dogs (naps on the sofa and in the
+  sunbeam included) and fails if the option the family sees ever lets a dog off screen.
+- **Portrayal:** a call or a tap is always met warmly, however long it has been (the two-minute
+  shy answer is gone); shy shows only about something new (a new spot tapped on the floor, a toy
+  not seen this session), only as a brief look, never at a dog's own favourite toy. A sitting or
+  lying dog always faces the room (never within 90 degrees of the window wall); the sunbeam faces
+  the room. The attention bark stops after three unanswered barks. The paw-grumble caption now
+  describes the paw being tucked away. `docs/LOKI.md` 4.1 now separates the owner's words from
+  the build's reading, which is marked proposed, with every shy trigger listed (also in
+  `docs/DECISIONS.md`, G1).
+- **Habits and home:** paws-up greet, lap rest and touching nap are each told once as they
+  happen. Beds are obstacles and low perches: walking dogs go round the rims; a dog whose nap
+  spot is a bed steps in from the room side. A dog curled on the sofa can be tapped and stroked
+  (the sofa's box never wins over a dog).
+- **HUD:** Food and Toy show their choices in place of the drawer's four buttons, one row with
+  Back, so the begging dog stays in view; a tap on the floor puts a dog's card away
+  (`GameActions.watchDogTaps` became `watchSceneTaps`, null for a floor tap). `DogMark.alt`
+  dropped (marks are decorative). e2e taps a dog on the canvas and flips the camera live;
+  `NINCHENDOGS_E2E_PORT` moves the preview port.
+- **Checks (automated):** typecheck, lint, Vitest (pack checks included), build, Playwright smoke
+  (12 of 12, installed Chrome, port 5351), Firestore rules tests (emulator on 5361).
+  **Emulated:** G2 and G3 retaken in headless Chrome at 390x844 and 884x1104, with nap shots;
+  each viewed and pre-screened before replacing the old set (three held back and described in
+  the INDEX files: a back-turned moment at 884x1104 under close and under follow, and a mid-blink
+  frame behind a dog card). Standing height in CSS px (mean of settled and care, larger and
+  smaller dog): 390x844 wide 45 and 33, close 125 and 74, follow 125 and 74; 884x1104 wide 108
+  and 78, close 163 and 103, follow 170 and 99. Close at 390x844 puts the dog napping on the
+  sofa partly off the left edge (`close-390x844-nap.png`); follow keeps it in view.
+- **Not checked:** anything on a real phone; follow in a long live session.
+
+### 2026-12-15: gates G1, G3 and G6 (with G6b) built; G2 framings ready to compare
+
+Branch `claude/gate-decisions` (not merged). Decisions logged in `docs/DECISIONS.md`.
+
+- **G1 who they are:** moods `shy` and `mischievous` added to `MOOD_IDS` (`docs/LOKI.md` 3
+  and 4.1 carry the owner-decision note); habits as pack data, shown only when a dog's
+  personality numbers fit: Remy's attention bark, keep-away, paw grumble (one soft huff, no
+  growl sound), paws-up greet and lap rest; Loki's begging when Care opens, play-flee and
+  touching nap; barking at strangers and coming along stored for walks. Remy's macaron toy
+  (procedural) and his sofa nap spot: the earlier game's sofa, optimised to 139 KB with a
+  receipt, against the left wall, with a 0.35 m seat the dogs hop onto. Bowls, toy basket and
+  the second bed moved to make room for closer framings.
+- **G3 HUD:** nothing on screen but the wordmark, Settings, an occasional hint or caption and
+  one Care button (Food, Water, Toy, Call). A tap on a dog opens its card (mark, name, how the
+  dog seems, what the dog would like, Pet, Call, outfits); focus-only buttons reach it from a
+  keyboard. Switches `hud.status` and `hud.care` decided; no tab bar.
+- **G6 and G6b brand:** Loki's mark is the original krea-3 candidate as drawn (alpha 252 to
+  254 raised to 255), Remy's is his approved mark; both lossless WebP with receipts, shown in
+  the dog card and Settings, kept for offline play. The icon stays the letter; first run goes
+  straight in.
+- **G2 home framing (open):** `home.camera` now offers `wide` (today's view), `close`
+  (provisional) and `follow`. In dev mode the Gates tab switches the camera live and reads how
+  tall each dog stands on screen. Measured (standing height in CSS px, mean of the settled and
+  care shots, larger and smaller dog): 390x844 wide 45 and 33, close 125 and 84, follow 113 and
+  74; 884x1104 wide 109 and 78, close 152 and 107, follow 161 and 99. Captures and measurements:
+  `artifacts/g2/` (`INDEX.json`), G3 captures in `artifacts/g3/`; re-take with
+  `scripts/gates/capture-home.mjs`.
+- **Found in the captures and fixed:** a dog could sit or lie across a bed's rim (the second bed
+  now stands in the open floor): wander goals keep clear of beds and a dog about to rest across
+  one steps just clear of it first (only a dog whose nap spot is a bed lies in it) (`BED_REACH`,
+  `bedUnder` in `src/scenes/home/layout.ts`). The idle "watch" sent a dog to sit at the window
+  with its back to the room, which `docs/LOKI.md` 8.4 lists as a red flag (waiting at a window);
+  it now watches the room from where it is, and a dog settling down with nowhere in particular
+  to face turns toward the room rather than the window wall. The dog card covered both dogs on a
+  phone; it now opens near the top with the outfit choice folded. `src/sim/resting.test.ts`
+  holds the sim fixes.
+- **Shell:** marks in the HUD model, `care-open` sent each time Care or its food picker
+  opens, taps on a dog routed to the UI, the camera option passed to the view; the sofa and
+  marks cached for offline (`props-v1` runtime cache).
+- **Checks (automated):** typecheck, lint, Vitest, pack checks, build, Playwright smoke in
+  installed Chrome (phone, iPhone-sized, desktop), Firestore rules tests; results in the PR.
+  **Emulated:** headless Chrome captures at 390x844 and 884x1104, each viewed.
+- **Not checked:** anything on a real phone; how follow feels in motion; the sofa hop seen
+  live in a long session; VoiceOver or TalkBack on the non-modal card.
+- **Next:** publish G2 as a fresh artifact from the captures; the owner reads the new copy
+  (habit captions, card lines) and the softened paw grumble; a real-device pass.
 
 ### 2026-12-15: repository bootstrapped; M0 foundation under way
 
@@ -36,16 +146,16 @@ contests, the shop and interiors follow in January.
 
 ## Gates
 
-All six Dec 25 gates are **open** (cards and recommendations in `docs/DECISIONS.md`).
+G1, G3 and G6 are decided; G2, G4 and G5 are open (cards and recommendations in `docs/DECISIONS.md`).
 
 | Gate | Topic | State |
 |---|---|---|
-| G1 | Who they are | Open; artifact being prepared |
-| G2 | Home | Open; provisional switch `home.camera` |
-| G3 | HUD and navigation | Open; artifact being prepared; switches `hud.status`, `hud.care` |
+| G1 | Who they are | **Decided 2026-12-15**; built |
+| G2 | Home | Open; `home.camera` offers wide, close and follow (provisional); captures in `artifacts/g2/` |
+| G3 | HUD and navigation | **Decided 2026-12-15**; built; `hud.status` and `hud.care` decided |
 | G4 | Care loop | Open; switch `care.boost` |
 | G5 | Meshy re-rig | Open; proof stage 1 under way (D21: current rigs until a Meshy rig is approved, cut-off about Dec 20) |
-| G6 | Brand and first run | Open; Loki mark candidates in preparation |
+| G6 | Brand and first run | **Decided 2026-12-15** with G6b (Loki's mark: the original krea-3); built |
 
 ## Waiting on the owner
 
@@ -82,6 +192,7 @@ previews and phone testing wait on it.
 
 ## Approvals on record
 
+- **2026-12-15:** gates G1, G3, G6 and G6b decided (`docs/DECISIONS.md`, decision log).
 - **2026-12-15:** the plan approved, with decisions D1 to D31 (`docs/DECISIONS.md`).
 - **2026-09-28 (earlier project):** the owner's portrayal rule for Loki, carried over
   unchanged by D17 (`docs/LOKI.md`).

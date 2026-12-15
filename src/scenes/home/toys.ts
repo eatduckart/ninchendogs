@@ -1,9 +1,11 @@
 /**
- * The three toys: a felt ball, the purple rubber chicken and a two-colour rope. Each toy's
- * origin is where a dog holds it, crosswise in the mouth, so a held toy simply follows the
+ * The toys: a felt ball, the purple rubber chicken, a two-colour rope and a plush macaron. Each
+ * toy's origin is where a dog holds it, crosswise in the mouth, so a held toy simply follows the
  * dog's grip node.
  */
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
+import { CreateLathe } from '@babylonjs/core/Meshes/Builders/latheBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder';
@@ -121,10 +123,48 @@ function rope(scene: Scene, m: HomeMaterials): Toy {
   return { root, restHeight: 0.024, meshes: finish(root, [...strands, ...knots]) };
 }
 
+/** Soft pastel plush colours for the macaron: shells, the piped seam round each shell, the filling. */
+export const MACARON_COLOURS = { shell: '#E6BCC5', piping: '#D7A6B1', filling: '#F3E7D4' } as const;
+
+/**
+ * A plush ball shaped like a macaron, about 9 cm across and 6.6 cm tall: two domed shells with a
+ * soft piped seam at each rim and a cream filling between. Held flat in the mouth like a biscuit;
+ * origin at its middle.
+ */
+function macaron(scene: Scene): Toy {
+  const root = new TransformNode('toy macaron', scene);
+  const plush = (name: string, hex: string): StandardMaterial => createSoftCelMaterial(scene, `macaron ${name}`, hex, 0.16);
+  const shell = plush('shell', MACARON_COLOURS.shell);
+  const piping = plush('piping', MACARON_COLOURS.piping);
+  const filling = plush('filling', MACARON_COLOURS.filling);
+  // The upper shell's outline, from the top of the dome round to just under its rim.
+  const dome = [[0, 0.033], [0.014, 0.0322], [0.026, 0.0295], [0.035, 0.0245], [0.0415, 0.0185], [0.045, 0.0125], [0.0445, 0.0085], [0.04, 0.0065], [0, 0.0065]]
+    .map(([r, y]) => new Vector3(r, y, 0));
+  const shells = [1, -1].map((side) => {
+    const mesh = CreateLathe(`macaron shell ${side > 0 ? 'top' : 'bottom'}`, { shape: dome, tessellation: 36, sideOrientation: Mesh.DOUBLESIDE }, scene);
+    if (side < 0) {
+      mesh.scaling.y = -1;
+      mesh.bakeCurrentTransformIntoVertices();
+    }
+    mesh.material = shell;
+    return mesh;
+  });
+  const seams = [1, -1].map((side) => {
+    const seam = CreateTorus(`macaron seam ${side > 0 ? 'top' : 'bottom'}`, { diameter: 0.084, thickness: 0.0075, tessellation: 36 }, scene);
+    seam.position.y = side * 0.0085;
+    seam.material = piping;
+    return seam;
+  });
+  const middle = CreateCylinder('macaron filling', { diameter: 0.078, height: 0.014, tessellation: 36 }, scene);
+  middle.material = filling;
+  return { root, restHeight: 0.033, meshes: finish(root, [...shells, ...seams, middle]) };
+}
+
 export function buildToys(scene: Scene, m: HomeMaterials): ReadonlyMap<ToyId, Toy> {
   return new Map<ToyId, Toy>([
     ['ball', ball(scene, m)],
     ['purple-chicken', chicken(scene)],
     ['rope', rope(scene, m)],
+    ['macaron', macaron(scene)],
   ]);
 }

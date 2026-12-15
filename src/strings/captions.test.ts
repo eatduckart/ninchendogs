@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
+import { HABIT_IDS, LATER_HABIT_IDS, type HabitId } from '../dogs/types';
 import { FOOD_IDS, TOY_IDS } from '../game/ids';
 import type { PetRegion, SimEvent } from '../sim/types';
-import { captionFor } from './captions';
+import { captionFor, NEW_HABIT_LINES } from './captions';
 import { en } from './en';
 import { lintText } from './lint';
 
@@ -64,6 +65,38 @@ describe('captionFor', () => {
     const regions: readonly PetRegion[] = ['head', 'chin', 'back', 'belly'];
     const lines = regions.map((region) => captionFor({ kind: 'petted', dog: 'a', region }, nameOf));
     expect(new Set(lines).size).toBe(regions.length);
+  });
+
+  test('a stroke on the back paws is quiet: a dog who minds it says so through its habit', () => {
+    expect(captionFor({ kind: 'petted', dog: 'a', region: 'paws' }, nameOf)).toBeNull();
+    expect(captionFor({ kind: 'habit', dog: 'a', habit: 'paw-grumble' }, nameOf)).toBe('Nova tucks those back paws away with a soft little grumble.');
+  });
+
+  test('each habit that shows today has its own warm line naming the dog', () => {
+    const shown = HABIT_IDS.filter((habit) => !(LATER_HABIT_IDS as readonly HabitId[]).includes(habit));
+    const lines = shown.map((habit) => captionFor({ kind: 'habit', dog: 'b', habit }, nameOf, { newHabitLines: true }));
+    expect(new Set(lines).size).toBe(shown.length);
+    for (const line of lines) {
+      expect(line).toMatch(/^Juniper [a-z].*\.$/);
+      expect(lintText(line ?? '')).toEqual([]);
+    }
+    expect(captionFor({ kind: 'habit', dog: 'b', habit: 'begging' }, nameOf)).toBe('Juniper is hoping for a taste.');
+    expect(captionFor({ kind: 'habit', dog: 'b', habit: 'keep-away' }, nameOf)).toBe("Juniper trots off with the toy, hoping you'll give chase.");
+    expect(captionFor({ kind: 'habit', dog: 'b', habit: 'attention-bark' }, nameOf)).toBe('Juniper gives a little bark for some attention.');
+  });
+
+  test('the newer habit lines stay quiet until the owner has read the copy (gate G1), and show when switched on', () => {
+    expect(NEW_HABIT_LINES).toEqual(['paws-up-greet', 'lap-rest', 'play-flee', 'touching-nap']);
+    for (const habit of NEW_HABIT_LINES) {
+      expect(captionFor({ kind: 'habit', dog: 'a', habit }, nameOf), habit).toBeNull();
+      expect(captionFor({ kind: 'habit', dog: 'a', habit }, nameOf, { newHabitLines: true }), habit).toMatch(/^Nova /);
+    }
+    // The lines already read stay on either way.
+    expect(captionFor({ kind: 'habit', dog: 'b', habit: 'begging' }, nameOf)).toBe('Juniper is hoping for a taste.');
+  });
+
+  test('habits kept for walks stay quiet until walks arrive', () => {
+    for (const habit of LATER_HABIT_IDS) expect(captionFor({ kind: 'habit', dog: 'a', habit }, nameOf)).toBeNull();
   });
 
   test('no caption is ever in the first person', () => {

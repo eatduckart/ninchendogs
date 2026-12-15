@@ -1,0 +1,22 @@
+{
+  "file": "public/dogs/loki/mark.webp",
+  "sha256": "1b6f1914f6460e6b2c362023205979585d834d80154b6af65000ed0cf2118e50",
+  "bytes": 109450,
+  "width": 512,
+  "height": 512,
+  "format": "webp lossless, transparent",
+  "approved": "Gates G6 and G6b, 2026-12-15: the original krea-3 candidate, used as drawn (no redraw)",
+  "source": {
+    "path": "gates/g6-brand/candidates/loki-mark-krea-3.png",
+    "sha256": "c6dcd7ff086e70d1da2aaca2393fc88d0c7c08d69b7003b56e778c8aba6e375e",
+    "bytes": 2521630,
+    "width": 2048,
+    "height": 2048
+  },
+  "steps": [
+    "Raised subject alpha 252 to 254 to 255 (1882425 pixels); no other pixel changed",
+    "Resized 2048 to 512 px with the lanczos3 kernel (alpha premultiplied)",
+    "Encoded as lossless WebP, effort 6"
+  ],
+  "tool": "sharp 0.35.6 (libvips 8.18.8, libwebp 1.6.0)"
+}

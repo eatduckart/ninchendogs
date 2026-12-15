@@ -1,0 +1,565 @@
+{
+  "gate": "G2",
+  "what": "The home at each home.camera option, after the greeting settles, mid-care (food served from the Care drawer, dogs at the bowls) and at nap time (each dog in its own nap spot).",
+  "provisional": "follow",
+  "notes": {
+    "wide": "Fixed: the whole room, every place a dog can be in view at every size.",
+    "close": "Fixed, nearer and lower. On a portrait phone it cuts the sides of the room: the sofa seat (a nap spot) sits at the left edge, so a dog curled there is partly off screen, and the beds run past the edges; on the unfolded Fold everything stays in view. For comparing only.",
+    "follow": "Moves gently to keep every dog in view, wherever it goes (the option used until G2 is decided). Holds still while the dogs move about inside the frame; under reduced motion it holds one framing that fits the whole floor."
+  },
+  "captured": "2026-12-15T19:16:21.954Z",
+  "server": "http://127.0.0.1:5360 (vite preview of the production build)",
+  "browser": "Chrome 158.0.8127.108, headless, throwaway profile, mobile emulation with touch",
+  "renderer": "ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "deviceScaleFactor": 2,
+  "setup": [
+    "Dev mode on (?dev=1); the home.camera gate override set per shot, as on the owner's phone.",
+    "First-run hints marked as seen, and the Dev button and panel hidden, so only the home shows.",
+    "Quality setting left on auto."
+  ],
+  "sizes": [
+    {
+      "size": "390x844",
+      "is": "a phone"
+    },
+    {
+      "size": "884x1104",
+      "is": "a large foldable, unfolded"
+    }
+  ],
+  "measure": "heightPx: the dog's standing height (its pack's heightM) at its spot, projected by the live camera, in CSS px. box: the posed body's projected bounding box in CSS px from the top left. dogOffScreen: any box past a screen edge. Read from the dev Gates tab within a second of each shot. meanHeightPx averages the settled and care shots.",
+  "food": "salmon",
+  "meanHeightPx": {
+    "390x844": {
+      "wide": {
+        "loki": 33,
+        "remy": 45
+      },
+      "close": {
+        "loki": 74,
+        "remy": 125
+      },
+      "follow": {
+        "loki": 74,
+        "remy": 125
+      }
+    },
+    "884x1104": {
+      "wide": {
+        "loki": 78,
+        "remy": 108
+      },
+      "close": {
+        "remy": 163,
+        "loki": 103
+      },
+      "follow": {
+        "remy": 170,
+        "loki": 99
+      }
+    }
+  },
+  "shots": [
+    {
+      "file": "g2/wide-390x844-settled.png",
+      "option": "wide",
+      "size": "390x844",
+      "moment": "settled",
+      "settled": true,
+      "waitedMs": 11339,
+      "dogOffScreen": false,
+      "dogs": [
+        {
+          "dog": "loki",
+          "heightPx": 33.3,
+          "box": {
+            "left": 188.5,
+            "top": 437.2,
+            "right": 249.4,
+            "bottom": 510.6
+          }
+        },
+        {
+          "dog": "remy",
+          "heightPx": 45,
+          "box": {
+            "left": 128.2,
+            "top": 441.3,
+            "right": 206.5,
+            "bottom": 526.5
+          }
+        }
+      ]
+    },
+    {
+      "file": "g2/wide-390x844-care.png",
+      "option": "wide",
+      "size": "390x844",
+      "moment": "care",
+      "eating": true,
+      "waitedMs": 5858,
+      "dogOffScreen": false,
+      "dogs": [
+        {
+          "dog": "loki",
+          "heightPx": 32.8,
+          "box": {
+            "left": 175.7,
+            "top": 384.1,
+            "right": 232.3,
+            "bottom": 454
+          }
+        },
+        {
+          "dog": "remy",
+          "heightPx": 44.9,
+          "box": {
+            "left": 134.2,
+            "top": 447.6,
+            "right": 205.5,
+            "bottom": 506.4
+          }
+        }
+      ]
+    },
+    {
+      "file": "g2/wide-390x844-nap.png",
+      "option": "wide",
+      "size": "390x844",
+      "moment": "nap",
+      "waitedMs": 14172,
+      "dogOffScreen": false,
+      "dogs": [
+        {
+          "dog": "loki",
+          "heightPx": 32.6,
+          "box": {
+            "left": 209.6,
+            "top": 373.6,
+            "right": 272.6,
+            "bottom": 436
+          }
+        },
+        {
+          "dog": "remy",
+          "heightPx": 45.3,
+          "box": {
+            "left": 62.3,
+            "top": 322.5,
+            "right": 114.3,
+            "bottom": 382.1
+          }
+        }
+      ],
+      "everyDogNappedJustBefore": true
+    },
+    {
+      "file": "g2/close-390x844-settled.png",
+      "option": "close",
+      "size": "390x844",
+      "moment": "settled",
+      "settled": true,
+      "waitedMs": 36911,
+      "dogOffScreen": false,
+      "dogs": [
+        {
+          "dog": "loki",
+          "heightPx": 72.2,
+          "box": {
+            "left": 226.9,
+            "top": 478.4,
+            "right": 342.4,
+            "bottom": 561.8
+          }
+        },
+        {
+          "dog": "remy",
+          "heightPx": 127.3,
+          "box": {
+            "left": 74.8,
+            "top": 516.5,
+            "right": 207.1,
+            "bottom": 680.8
+          }
+        }
+      ]
+    },
+    {
+      "file": "g2/close-390x844-care.png",
+      "option": "close",
+      "size": "390x844",
+      "moment": "care",
+      "eating": true,
+      "waitedMs": 5324,
+      "dogOffScreen": false,
+      "dogs": [
+        {
+          "dog": "loki",
+          "heightPx": 75.6,
+          "box": {
+            "left": 161.6,
+            "top": 465.2,
+            "right": 264.6,
+            "bottom": 573
+          }
+        },
+        {
+          "dog": "remy",
+          "heightPx": 123.1,
+          "box": {
+            "left": 61.5,
+            "top": 515.9,
+            "right": 220.6,
+            "bottom": 642.8
+          }
+        }
+      ]
+    },
+    {
+      "file": "g2/close-390x844-nap.png",
+      "option": "close",
+      "size": "390x844",
+      "moment": "nap",
+      "waitedMs": 15190,
+      "dogOffScreen": true,
+      "dogs": [
+        {
+          "dog": "loki",
+          "heightPx": 72.2,
+          "box": {
+            "left": 226.7,
+            "top": 478.7,
+            "right": 342.5,
+            "bottom": 561.9
+          }
+        },
+        {
+          "dog": "remy",
+          "heightPx": 92.5,
+          "box": {
+            "left": -27.9,
+            "top": 394.2,
+            "right": 54.1,
+            "bottom": 470.4
+          }
+        }
+      ],
+      "everyDogNappedJustBefore": true
+    },
+    {
+      "file": "g2/follow-390x844-settled.png",
+      "option": "follow",
+      "size": "390x844",
+      "moment": "settled",
+      "settled": true,
+      "waitedMs": 21357,
+      "dogOffScreen": false,
+      "dogs": [
+        {
+          "dog": "loki",
+          "heightPx": 71.8,
+          "box": {
+            "left": 228.4,
+            "top": 476.7,
+            "right": 340,
+            "bottom": 560.8
+          }
+        },
+        {
+          "dog": "remy",
+          "heightPx": 127.5,
+          "box": {
+            "left": 85.5,
+            "top": 517.4,
+            "right": 224.5,
+            "bottom": 680.1
+          }
+        }
+      ]
+    },
+    {
+      "file": "g2/follow-390x844-care.png",
+      "option": "follow",
+      "size": "390x844",
+      "moment": "care",
+      "eating": true,
+      "waitedMs": 5334,
+      "dogOffScreen": false,
+      "dogs": [
+        {
+          "dog": "loki",
+          "heightPx": 75.6,
+          "box": {
+            "left": 168.7,
+            "top": 465.1,
+            "right": 271.8,
+            "bottom": 572.8
+          }
+        },
+        {
+          "dog": "remy",
+          "heightPx": 123.3,
+          "box": {
+            "left": 77.2,
+            "top": 516.4,
+            "right": 233,
+            "bottom": 641.8
+          }
+        }
+      ]
+    },
+    {
+      "file": "g2/follow-390x844-nap.png",
+      "option": "follow",
+      "size": "390x844",
+      "moment": "nap",
+      "waitedMs": 14120,
+      "dogOffScreen": false,
+      "dogs": [
+        {
+          "dog": "loki",
+          "heightPx": 58.4,
+          "box": {
+            "left": 261.4,
+            "top": 518.2,
+            "right": 356.7,
+            "bottom": 600.2
+          }
+        },
+        {
+          "dog": "remy",
+          "heightPx": 77.2,
+          "box": {
+            "left": 43.3,
+            "top": 443.5,
+            "right": 117.3,
+            "bottom": 519
+          }
+        }
+      ],
+      "everyDogNappedJustBefore": true
+    },
+    {
+      "file": "g2/wide-884x1104-settled.png",
+      "option": "wide",
+      "size": "884x1104",
+      "moment": "settled",
+      "settled": true,
+      "waitedMs": 11344,
+      "dogOffScreen": false,
+      "dogs": [
+        {
+          "dog": "loki",
+          "heightPx": 79.7,
+          "box": {
+            "left": 427.8,
+            "top": 487.8,
+            "right": 562.7,
+            "bottom": 645.4
+          }
+        },
+        {
+          "dog": "remy",
+          "heightPx": 106.8,
+          "box": {
+            "left": 332.7,
+            "top": 459.9,
+            "right": 439.7,
+            "bottom": 637.4
+          }
+        }
+      ]
+    },
+    {
+      "file": "g2/wide-884x1104-care.png",
+      "option": "wide",
+      "size": "884x1104",
+      "moment": "care",
+      "eating": false,
+      "waitedMs": 40187,
+      "dogOffScreen": false,
+      "dogs": [
+        {
+          "dog": "loki",
+          "heightPx": 76.5,
+          "box": {
+            "left": 389,
+            "top": 411.7,
+            "right": 512.3,
+            "bottom": 541.8
+          }
+        },
+        {
+          "dog": "remy",
+          "heightPx": 108.8,
+          "box": {
+            "left": 306.4,
+            "top": 488.2,
+            "right": 476.1,
+            "bottom": 676.1
+          }
+        }
+      ]
+    },
+    {
+      "file": "g2/wide-884x1104-nap.png",
+      "option": "wide",
+      "size": "884x1104",
+      "moment": "nap",
+      "waitedMs": 18195,
+      "dogOffScreen": false,
+      "dogs": [
+        {
+          "dog": "loki",
+          "heightPx": 74.5,
+          "box": {
+            "left": 472.6,
+            "top": 382.1,
+            "right": 603.3,
+            "bottom": 503
+          }
+        },
+        {
+          "dog": "remy",
+          "heightPx": 104.3,
+          "box": {
+            "left": 167.3,
+            "top": 275.1,
+            "right": 274.7,
+            "bottom": 391.2
+          }
+        }
+      ],
+      "everyDogNappedJustBefore": true
+    },
+    {
+      "file": "g2/close-884x1104-care.png",
+      "option": "close",
+      "size": "884x1104",
+      "moment": "care",
+      "eating": true,
+      "waitedMs": 4259,
+      "dogOffScreen": false,
+      "dogs": [
+        {
+          "dog": "remy",
+          "heightPx": 163.2,
+          "box": {
+            "left": 264.2,
+            "top": 664.1,
+            "right": 472.2,
+            "bottom": 828.5
+          }
+        },
+        {
+          "dog": "loki",
+          "heightPx": 103,
+          "box": {
+            "left": 396.1,
+            "top": 612.7,
+            "right": 538,
+            "bottom": 757.9
+          }
+        }
+      ]
+    },
+    {
+      "file": "g2/close-884x1104-nap.png",
+      "option": "close",
+      "size": "884x1104",
+      "moment": "nap",
+      "waitedMs": 23207,
+      "dogOffScreen": false,
+      "dogs": [
+        {
+          "dog": "remy",
+          "heightPx": 123.6,
+          "box": {
+            "left": 144.4,
+            "top": 518.2,
+            "right": 255.9,
+            "bottom": 617.6
+          }
+        },
+        {
+          "dog": "loki",
+          "heightPx": 95.6,
+          "box": {
+            "left": 476.3,
+            "top": 625,
+            "right": 624,
+            "bottom": 732.9
+          }
+        }
+      ],
+      "everyDogNappedJustBefore": true
+    },
+    {
+      "file": "g2/follow-884x1104-settled.png",
+      "option": "follow",
+      "size": "884x1104",
+      "moment": "settled",
+      "settled": true,
+      "waitedMs": 19126,
+      "dogOffScreen": false,
+      "dogs": [
+        {
+          "dog": "remy",
+          "heightPx": 173.2,
+          "box": {
+            "left": 273.8,
+            "top": 673.7,
+            "right": 461.8,
+            "bottom": 888.5
+          }
+        },
+        {
+          "dog": "loki",
+          "heightPx": 96.6,
+          "box": {
+            "left": 477.1,
+            "top": 627.5,
+            "right": 625.6,
+            "bottom": 737.3
+          }
+        }
+      ]
+    },
+    {
+      "file": "g2/follow-884x1104-care.png",
+      "option": "follow",
+      "size": "884x1104",
+      "moment": "care",
+      "eating": true,
+      "waitedMs": 5319,
+      "dogOffScreen": false,
+      "dogs": [
+        {
+          "dog": "remy",
+          "heightPx": 167.2,
+          "box": {
+            "left": 264.1,
+            "top": 671.8,
+            "right": 476.4,
+            "bottom": 840.9
+          }
+        },
+        {
+          "dog": "loki",
+          "heightPx": 101.8,
+          "box": {
+            "left": 396.2,
+            "top": 610.3,
+            "right": 534.3,
+            "bottom": 752.4
+          }
+        }
+      ]
+    }
+  ],
+  "heldBack": [
+    "follow at 884x1104, nap time: not kept. The second dog had woken and was walking away from the camera with its back turned, and the shot did not show the nap it is labelled for.",
+    "close at 884x1104, settled: not kept. A dog was caught mid toy pick-up with its back to the camera, which reads as turning away."
+  ],
+  "napNote": "Nap time: each dog was made ready for a rest from dev mode (a sandbox save); the State tab showed every dog napping just before the shot (everyDogNappedJustBefore). A light napper may have woken in the seconds before the shot."
+}

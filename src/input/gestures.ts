@@ -19,7 +19,13 @@ import {
 } from './gestureMachine';
 import { isFoldOrRotate, readViewport } from './viewport';
 
-export function attachGestures(canvas: HTMLCanvasElement, view: Pick<GameView, 'pick'>, onIntent: (intent: Intent) => void): () => void {
+/** `onEmptyTap` hears a tap on nothing the dogs care about (the wall, the window), which sends no intent. */
+export function attachGestures(
+  canvas: HTMLCanvasElement,
+  view: Pick<GameView, 'pick'>,
+  onIntent: (intent: Intent) => void,
+  onEmptyTap: () => void = () => {},
+): () => void {
   canvas.style.touchAction = 'none';
   canvas.style.setProperty('user-select', 'none');
   canvas.style.setProperty('-webkit-user-select', 'none');
@@ -37,6 +43,7 @@ export function attachGestures(canvas: HTMLCanvasElement, view: Pick<GameView, '
     state = step.state;
     if (state.kind !== 'pressed') clearHold();
     for (const intent of step.intents) onIntent(intent);
+    if (step.emptyTap) onEmptyTap();
   };
   const sample = (event: PointerEvent): PointerSample => ({ x: event.clientX, y: event.clientY, t: event.timeStamp });
 
