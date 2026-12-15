@@ -1,0 +1,35 @@
+# Dependencies, builds and reports
+node_modules/
+dist/
+dev-dist/
+coverage/
+playwright-report/
+test-results/
+.vite/
+*.local
+*.tsbuildinfo
+
+# Environment files (the Firebase web config is public and lives in src/config)
+.env
+.env.*
+!.env.example
+
+# Firebase local state and logs
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+database-debug.log*
+pubsub-debug.log*
+
+# Owner's private reference media: never committed (only the README is tracked)
+/references/*
+!/references/README.md
+
+# Local tool state
+.DS_Store
+Thumbs.db
+*.blend1
+.claude/settings.local.json
+.claude/worktrees/
+assets-source/**/tmp/

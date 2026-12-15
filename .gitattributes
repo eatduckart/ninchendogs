@@ -1,0 +1,34 @@
+# Keep text byte-identical on every OS: hashes, receipts and generated files depend on it.
+* text=auto eol=lf
+
+# Binary assets are never diffed or converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.glb binary
+*.ktx2 binary
+*.mp3 binary
+*.wav binary
+*.ogg binary
+*.mp4 binary
+*.webm binary
+*.woff2 binary
+
+# Large authoring sources live in Git LFS. Runtime assets under public/ stay plain blobs,
+# so CI and the deploy never need LFS.
+assets-source/**/*.glb filter=lfs diff=lfs merge=lfs -text
+assets-source/**/*.gltf filter=lfs diff=lfs merge=lfs -text
+assets-source/**/*.bin filter=lfs diff=lfs merge=lfs -text
+assets-source/**/*.blend filter=lfs diff=lfs merge=lfs -text
+assets-source/**/*.fbx filter=lfs diff=lfs merge=lfs -text
+assets-source/**/*.png filter=lfs diff=lfs merge=lfs -text
+assets-source/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+assets-source/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
+assets-source/**/*.webp filter=lfs diff=lfs merge=lfs -text
+assets-source/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+assets-source/**/*.mov filter=lfs diff=lfs merge=lfs -text
+assets-source/**/*.wav filter=lfs diff=lfs merge=lfs -text
+assets-source/**/*.zip filter=lfs diff=lfs merge=lfs -text
