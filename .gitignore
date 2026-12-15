@@ -27,9 +27,17 @@ pubsub-debug.log*
 !/references/README.md
 
 # Local tool state
+__pycache__/
 .DS_Store
 Thumbs.db
 *.blend1
 .claude/settings.local.json
 .claude/worktrees/
 assets-source/**/tmp/
+
+# Drafts held back from the owner (docs/LOKI.md section 10), reviewer-only diagnostics and raw
+# generation outputs stay on this machine: never committed, never shown.
+gates/**/held-back/
+gates/**/symmetry/
+gates/**/raw/
+artifacts/**/held-back/

@@ -1,0 +1,446 @@
+{
+  "gate": "G6 brand and first run: Loki mark refinement",
+  "date": "2026-12-15",
+  "request": "Owner chose gates/g6-brand/candidates/loki-mark-krea-3.png and asked to fix the snout, which looks asymmetrical, and to make the ears a bit less round and flatter against the sides of the head, closer to a Maltese drop ear; everything else (soft style, softer grey inner lines, brown eyes, friendly expression, colours, framing, line weight, transparent background) to stay. A correction, not a restyle.",
+  "summary": "6 image edits of the chosen mark, 2 per service; within each service the prompt is the same except for how strongly the ears change (n=1 gentle, n=2 stronger). Krea used a masked edit (only muzzle and ears may change); Higgsfield and Magnific used unmasked edits with the chosen mark as the only reference. Plus a free mirror-symmetry check of the base and every result in symmetry/.",
+  "policy": "One paid submission per item, no re-rolls. Every batch was written to docs/GENERATION-LEDGER.md before submission with its quote and balance. Prompts carry no names. Only the chosen mark was sent (no likeness references, no owner photos).",
+  "base": {
+    "file": "gates/g6-brand/candidates/loki-mark-krea-3.png",
+    "sha256": "c6dcd7ff086e70d1da2aaca2393fc88d0c7c08d69b7003b56e778c8aba6e375e",
+    "model": "openai/gpt-image-2.6-flare via Krea",
+    "note": "subject alpha 252-254"
+  },
+  "prompts": {
+    "gentle": "Correct this illustration of a small white dog's head and shoulders. Make only the two changes below and keep everything else exactly as it is.\n\n1. Muzzle: make the muzzle and nose area symmetrical about the centre line of the face (the line from the middle of the forehead, between the eyes and down through the nose, following the head's gentle tilt). Both sides of the muzzle are the same shape and size, with matching fluffy cheek outlines; the nose sits centred on that line, and the small closed smile is centred under the nose, its two sides mirror images of each other.\n\n2. Ears: make both ears slightly longer, slightly narrower and less round, hanging flat against the sides of the head like a Maltese's soft drop ears, with silky fur falling downward. Keep this change gentle: the ears stay close to their present size and mainly lose some of their roundness.\n\nKeep the same soft illustration style, the soft grey inner lines, the line weight, the colours, the brown eyes and their catchlights, the friendly, relaxed expression, the head tilt, the fringe, the chest, the framing and the transparent background. Add nothing.",
+    "stronger": "Correct this illustration of a small white dog's head and shoulders. Make only the two changes below and keep everything else exactly as it is.\n\n1. Muzzle: make the muzzle and nose area symmetrical about the centre line of the face (the line from the middle of the forehead, between the eyes and down through the nose, following the head's gentle tilt). Both sides of the muzzle are the same shape and size, with matching fluffy cheek outlines; the nose sits centred on that line, and the small closed smile is centred under the nose, its two sides mirror images of each other.\n\n2. Ears: make both ears longer, narrower and much less round, hanging flat against the sides of the head like a Maltese's soft drop ears, with long silky fur falling straight downward to a little below the jaw line. Make this change clearly visible; the ears stay soft and fluffy.\n\nKeep the same soft illustration style, the soft grey inner lines, the line weight, the colours, the brown eyes and their catchlights, the friendly, relaxed expression, the head tilt, the fringe, the chest, the framing and the transparent background. Add nothing.",
+    "kreaVariant": "For Krea the words \"the transparent background\" read \"the plain flat green background, which also fills any area the ears no longer cover\", because its base was flattened on green."
+  },
+  "symmetryReading": [
+    "The check mirrors each image two ways: A about the face centre line (eye line levelled, so the head tilt is allowed for) and B about a vertical line through the nose (the image as drawn).",
+    "The base nose and mouth are already close to mirror-symmetric about its tilted face line (mouth-box line overlap 0.86); about the vertical they are not (0.09). Its lopsided look comes from the tilted muzzle plus the uneven cheek outlines of the three-quarter turn (muzzle-box overlap 0.57).",
+    "Krea and Magnific (Nano Banana 3) kept the tilt: they evened out the smile arms and cheek fur but score about the same as the base on both axes (A mouth 0.71 to 0.86 against 0.86; B mouth 0.03 to 0.04 against 0.09).",
+    "Higgsfield (gpt-image 2.6) set the nose and smile upright: they score far higher about the vertical (B mouth 0.58 and 0.47) but now sit at an angle to the eye line (A mouth 0.07; nose 24 px off the face line).",
+    "So none of the six both keeps the head tilt and makes the cheeks match; the reviewer has to choose between the tilt-following muzzle (Krea, Magnific) and the upright one (Higgsfield).",
+    "The symmetry images include deliberately mirrored, half-swapped faces: they are reviewer diagnostics, not for the owner (LOKI.md 8.10)."
+  ],
+  "failedSubmissions": [
+    {
+      "batch": "Krea batch R",
+      "jobIds": [
+        "811516ea-a09c-4ebf-8664-98cd354de5e1",
+        "a0b24409-96e2-4fb5-9cd1-64bb130f2088"
+      ],
+      "error": "Transparent (RGBA) base images are not supported for masked editing.",
+      "charged": false,
+      "followUp": "one corrected resubmission per item as Krea batch R2 (base flattened on green, transparency recovered locally)"
+    }
+  ],
+  "tools": {
+    "symmetry": "gates/g6-brand/refine/symmetry/make-symmetry.mjs",
+    "key": "gates/g6-brand/refine/key-green.mjs",
+    "keyCheck": "key-green.mjs run on the green-flattened base gives back the base alpha within 0.75/255 on average, no pixel off by more than 64",
+    "mask": {
+      "file": "gates/g6-brand/refine/inputs/krea-edit-mask.png",
+      "sha256": "3e90f35056f8fea8f1215b409235b810176d2f038b993ddcebc6b3631eacba53",
+      "how": "drawn with sharp from SVG: an ellipse 1010 x 464 px rotated -13.5 deg centred at (1085, 1222), and two polygons over the ears and the background beside and below them; eyes, fringe, crown and chest left black"
+    }
+  },
+  "spend": {
+    "krea": {
+      "unit": "Krea compute units",
+      "quoted": 74.67,
+      "before": 99048.91,
+      "after": 98920.69,
+      "actual": 128.22,
+      "note": "batch R rejected unbilled; batch R2 cost about 64.11 per edit against a 37.33 exact preflight"
+    },
+    "higgsfield": {
+      "unit": "Higgsfield credits",
+      "quoted": 4,
+      "before": 2869,
+      "after": 2865,
+      "actual": 4
+    },
+    "magnific": {
+      "unit": "Magnific credits",
+      "quoted": 130,
+      "before": 547690,
+      "after": 547560,
+      "actual": 130
+    }
+  },
+  "files": [
+    {
+      "file": "gates/g6-brand/refine/refine-krea-1.png",
+      "service": "krea",
+      "model": "google/nano-banana-3",
+      "earChange": "gentle",
+      "settings": "1:1, 2K, background opaque, thinking_level high, masked edit (mask_url), base flattened on #00B140; transparency recovered locally with key-green.mjs",
+      "prompt": "Correct this illustration of a small white dog's head and shoulders. Make only the two changes below and keep everything else exactly as it is.\n\n1. Muzzle: make the muzzle and nose area symmetrical about the centre line of the face (the line from the middle of the forehead, between the eyes and down through the nose, following the head's gentle tilt). Both sides of the muzzle are the same shape and size, with matching fluffy cheek outlines; the nose sits centred on that line, and the small closed smile is centred under the nose, its two sides mirror images of each other.\n\n2. Ears: make both ears slightly longer, slightly narrower and less round, hanging flat against the sides of the head like a Maltese's soft drop ears, with silky fur falling downward. Keep this change gentle: the ears stay close to their present size and mainly lose some of their roundness.\n\nKeep the same soft illustration style, the soft grey inner lines, the line weight, the colours, the brown eyes and their catchlights, the friendly, relaxed expression, the head tilt, the fringe, the chest, the framing and the plain flat green background, which also fills any area the ears no longer cover. Add nothing.",
+      "base": {
+        "file": "gates/g6-brand/candidates/loki-mark-krea-3.png",
+        "sha256": "c6dcd7ff086e70d1da2aaca2393fc88d0c7c08d69b7003b56e778c8aba6e375e"
+      },
+      "editInputs": [
+        {
+          "file": "gates/g6-brand/refine/inputs/krea-edit-base-on-green.png",
+          "role": "image to edit (base flattened on chroma green)",
+          "sha256": "6df63df090597af24437d902a3438ae4de90302108d4452c1c8a8e86b9bc54b2"
+        },
+        {
+          "file": "gates/g6-brand/refine/inputs/krea-edit-mask.png",
+          "role": "mask, white = may change (muzzle ellipse along the face tilt, both ears and the background just outside and below them)",
+          "sha256": "3e90f35056f8fea8f1215b409235b810176d2f038b993ddcebc6b3631eacba53"
+        }
+      ],
+      "jobId": "10fdc647-69cb-4430-858f-d193a7bc2c47",
+      "cost": {
+        "quoted": 37.33,
+        "quoteKind": "exact preflight",
+        "actualApprox": 64.11,
+        "actualNote": "batch R2 balance change 128.22 split evenly",
+        "unit": "Krea compute units"
+      },
+      "sha256": "4b6f5cd178cddbaf8164aada95d16613f8d36f336feda738c4cffb639cd35035",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "rawServiceOutput": {
+        "file": "gates/g6-brand/refine/raw/refine-krea-1-raw-on-green.png",
+        "sha256": "28329d7d5eed43bbecb5ce4878bbeaf7354175b52a8f8302d7cbf2804f77481c",
+        "note": "opaque RGB on #00B140 exactly as delivered"
+      },
+      "changeOutsideMuzzleAndEars": {
+        "meanAbsDiff255": 0.41,
+        "pctPixelsOver24": 0.02,
+        "note": "against the base, both flattened on paper, outside the white area of krea-edit-mask.png"
+      },
+      "symmetry": {
+        "image": "gates/g6-brand/refine/symmetry/refine-krea-1-symmetry.png",
+        "eyeLineTiltDeg": -13.73,
+        "faceLine": {
+          "noseOffsetPx": -5,
+          "noseOffsetPctOfEyeSpacing": -0.9,
+          "mouthBox": {
+            "lineIoU": 0.71,
+            "meanLumDiff": 8.02
+          },
+          "muzzleBox": {
+            "lineIoU": 0.555,
+            "meanLumDiff": 18.23
+          }
+        },
+        "upright": {
+          "mouthBox": {
+            "lineIoU": 0.025,
+            "meanLumDiff": 39.14
+          },
+          "muzzleBox": {
+            "lineIoU": 0.266,
+            "meanLumDiff": 42.64
+          }
+        }
+      },
+      "prescreen": "pass",
+      "notes": "Masked edit, so only the muzzle and ears changed (outside the mask the result matches the edit base within 0.24/255). The smile is redrawn with two even arms under a centred philtrum and still follows the head tilt; cheek fur evened out a little. Ears slimmer, a little longer, still softly rounded at the ends. Eyes, fringe, crown and chest are the base pixels. Subject alpha is 255 (base 252-254)."
+    },
+    {
+      "file": "gates/g6-brand/refine/refine-krea-2.png",
+      "service": "krea",
+      "model": "google/nano-banana-3",
+      "earChange": "stronger",
+      "settings": "1:1, 2K, background opaque, thinking_level high, masked edit (mask_url), base flattened on #00B140; transparency recovered locally with key-green.mjs",
+      "prompt": "Correct this illustration of a small white dog's head and shoulders. Make only the two changes below and keep everything else exactly as it is.\n\n1. Muzzle: make the muzzle and nose area symmetrical about the centre line of the face (the line from the middle of the forehead, between the eyes and down through the nose, following the head's gentle tilt). Both sides of the muzzle are the same shape and size, with matching fluffy cheek outlines; the nose sits centred on that line, and the small closed smile is centred under the nose, its two sides mirror images of each other.\n\n2. Ears: make both ears longer, narrower and much less round, hanging flat against the sides of the head like a Maltese's soft drop ears, with long silky fur falling straight downward to a little below the jaw line. Make this change clearly visible; the ears stay soft and fluffy.\n\nKeep the same soft illustration style, the soft grey inner lines, the line weight, the colours, the brown eyes and their catchlights, the friendly, relaxed expression, the head tilt, the fringe, the chest, the framing and the plain flat green background, which also fills any area the ears no longer cover. Add nothing.",
+      "base": {
+        "file": "gates/g6-brand/candidates/loki-mark-krea-3.png",
+        "sha256": "c6dcd7ff086e70d1da2aaca2393fc88d0c7c08d69b7003b56e778c8aba6e375e"
+      },
+      "editInputs": [
+        {
+          "file": "gates/g6-brand/refine/inputs/krea-edit-base-on-green.png",
+          "role": "image to edit (base flattened on chroma green)",
+          "sha256": "6df63df090597af24437d902a3438ae4de90302108d4452c1c8a8e86b9bc54b2"
+        },
+        {
+          "file": "gates/g6-brand/refine/inputs/krea-edit-mask.png",
+          "role": "mask, white = may change",
+          "sha256": "3e90f35056f8fea8f1215b409235b810176d2f038b993ddcebc6b3631eacba53"
+        }
+      ],
+      "jobId": "6d7ad306-6e84-462f-a86a-e2374e77a54b",
+      "cost": {
+        "quoted": 37.33,
+        "quoteKind": "exact preflight",
+        "actualApprox": 64.11,
+        "actualNote": "batch R2 balance change 128.22 split evenly",
+        "unit": "Krea compute units"
+      },
+      "sha256": "f54f13be9bbd5eade9fac654c4c4cf4119d9793da5be88698a8206a0165ecd89",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "rawServiceOutput": {
+        "file": "gates/g6-brand/refine/raw/refine-krea-2-raw-on-green.png",
+        "sha256": "466c66974fe3f359c8f4eee5f4f5a7d3074884e30f7f778ac585eb6fc5662858",
+        "note": "opaque RGB on #00B140 exactly as delivered"
+      },
+      "changeOutsideMuzzleAndEars": {
+        "meanAbsDiff255": 0.41,
+        "pctPixelsOver24": 0.02,
+        "note": "against the base, both flattened on paper, outside the white area of krea-edit-mask.png"
+      },
+      "symmetry": {
+        "image": "gates/g6-brand/refine/symmetry/refine-krea-2-symmetry.png",
+        "eyeLineTiltDeg": -13.73,
+        "faceLine": {
+          "noseOffsetPx": -5,
+          "noseOffsetPctOfEyeSpacing": -0.9,
+          "mouthBox": {
+            "lineIoU": 0.791,
+            "meanLumDiff": 7.85
+          },
+          "muzzleBox": {
+            "lineIoU": 0.569,
+            "meanLumDiff": 18.3
+          }
+        },
+        "upright": {
+          "mouthBox": {
+            "lineIoU": 0.032,
+            "meanLumDiff": 43.34
+          },
+          "muzzleBox": {
+            "lineIoU": 0.256,
+            "meanLumDiff": 43.15
+          }
+        }
+      },
+      "prescreen": "pass",
+      "notes": "Masked edit as krea-1. Clearly long, narrow drop ears with straight silky strands; because of the head tilt the viewer-left ear hangs much lower than the right, down to the bottom edge of the bust. Smile even and centred, following the tilt. Rest of the image is the base pixels."
+    },
+    {
+      "file": "gates/g6-brand/refine/refine-higgsfield-1.png",
+      "service": "higgsfield",
+      "model": "gpt_image_2_6",
+      "earChange": "gentle",
+      "settings": "1:1, 2k, quality high, background transparent, credits (not unlim); chosen mark as the only image reference (media b0dbbbad-96bc-4692-a083-619c8e4362b5)",
+      "prompt": "Correct this illustration of a small white dog's head and shoulders. Make only the two changes below and keep everything else exactly as it is.\n\n1. Muzzle: make the muzzle and nose area symmetrical about the centre line of the face (the line from the middle of the forehead, between the eyes and down through the nose, following the head's gentle tilt). Both sides of the muzzle are the same shape and size, with matching fluffy cheek outlines; the nose sits centred on that line, and the small closed smile is centred under the nose, its two sides mirror images of each other.\n\n2. Ears: make both ears slightly longer, slightly narrower and less round, hanging flat against the sides of the head like a Maltese's soft drop ears, with silky fur falling downward. Keep this change gentle: the ears stay close to their present size and mainly lose some of their roundness.\n\nKeep the same soft illustration style, the soft grey inner lines, the line weight, the colours, the brown eyes and their catchlights, the friendly, relaxed expression, the head tilt, the fringe, the chest, the framing and the transparent background. Add nothing.",
+      "base": {
+        "file": "gates/g6-brand/candidates/loki-mark-krea-3.png",
+        "sha256": "c6dcd7ff086e70d1da2aaca2393fc88d0c7c08d69b7003b56e778c8aba6e375e"
+      },
+      "jobId": "811c0c70-a18f-4743-a24c-352ede5b4493",
+      "cost": {
+        "quoted": 2,
+        "quoteKind": "exact",
+        "actual": 2,
+        "unit": "Higgsfield credits"
+      },
+      "sha256": "e36f8961db7d79e5eda95e6fcfe80a4700ca397adfc001c990daae694ebf0981",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "changeOutsideMuzzleAndEars": {
+        "meanAbsDiff255": 4.14,
+        "pctPixelsOver24": 2.16,
+        "note": "against the base, both flattened on paper, outside the white area of krea-edit-mask.png"
+      },
+      "symmetry": {
+        "image": "gates/g6-brand/refine/symmetry/refine-higgsfield-1-symmetry.png",
+        "eyeLineTiltDeg": -12.93,
+        "faceLine": {
+          "noseOffsetPx": -24,
+          "noseOffsetPctOfEyeSpacing": -4.6,
+          "mouthBox": {
+            "lineIoU": 0.074,
+            "meanLumDiff": 32.62
+          },
+          "muzzleBox": {
+            "lineIoU": 0.32,
+            "meanLumDiff": 30.71
+          }
+        },
+        "upright": {
+          "mouthBox": {
+            "lineIoU": 0.578,
+            "meanLumDiff": 10.81
+          },
+          "muzzleBox": {
+            "lineIoU": 0.402,
+            "meanLumDiff": 28.35
+          }
+        }
+      },
+      "prescreen": "pass with a note (alpha haze, see notes)",
+      "notes": "Whole image redrawn by the model that drew the base: the head reads a touch more frontal and the face is a little rounder. Nose and smile are redrawn upright and mirror-symmetric about a vertical line (the most visibly even snout of the six), while the eyes keep the tilt, so about the tilted face line the nose sits 24 px left. Ears slimmer and a little longer, hanging closer to the head. Alpha haze: off-subject mean alpha 4.7/255 (base 0.06) shows as grey smudges round the outline on light grounds; clamp low alpha before any use."
+    },
+    {
+      "file": "gates/g6-brand/refine/refine-higgsfield-2.png",
+      "service": "higgsfield",
+      "model": "gpt_image_2_6",
+      "earChange": "stronger",
+      "settings": "1:1, 2k, quality high, background transparent, credits (not unlim); chosen mark as the only image reference (media b0dbbbad-96bc-4692-a083-619c8e4362b5)",
+      "prompt": "Correct this illustration of a small white dog's head and shoulders. Make only the two changes below and keep everything else exactly as it is.\n\n1. Muzzle: make the muzzle and nose area symmetrical about the centre line of the face (the line from the middle of the forehead, between the eyes and down through the nose, following the head's gentle tilt). Both sides of the muzzle are the same shape and size, with matching fluffy cheek outlines; the nose sits centred on that line, and the small closed smile is centred under the nose, its two sides mirror images of each other.\n\n2. Ears: make both ears longer, narrower and much less round, hanging flat against the sides of the head like a Maltese's soft drop ears, with long silky fur falling straight downward to a little below the jaw line. Make this change clearly visible; the ears stay soft and fluffy.\n\nKeep the same soft illustration style, the soft grey inner lines, the line weight, the colours, the brown eyes and their catchlights, the friendly, relaxed expression, the head tilt, the fringe, the chest, the framing and the transparent background. Add nothing.",
+      "base": {
+        "file": "gates/g6-brand/candidates/loki-mark-krea-3.png",
+        "sha256": "c6dcd7ff086e70d1da2aaca2393fc88d0c7c08d69b7003b56e778c8aba6e375e"
+      },
+      "jobId": "0d7c2d5b-5690-41f1-beab-cc1a8c23910c",
+      "cost": {
+        "quoted": 2,
+        "quoteKind": "exact",
+        "actual": 2,
+        "unit": "Higgsfield credits"
+      },
+      "sha256": "6bfbfe221bbc1476e156c2eba4ed67a63e3590953d4bf92a70d1dd9d75a428de",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "changeOutsideMuzzleAndEars": {
+        "meanAbsDiff255": 4.4,
+        "pctPixelsOver24": 1.88,
+        "note": "against the base, both flattened on paper, outside the white area of krea-edit-mask.png"
+      },
+      "symmetry": {
+        "image": "gates/g6-brand/refine/symmetry/refine-higgsfield-2-symmetry.png",
+        "eyeLineTiltDeg": -13.44,
+        "faceLine": {
+          "noseOffsetPx": -24,
+          "noseOffsetPctOfEyeSpacing": -4.8,
+          "mouthBox": {
+            "lineIoU": 0.072,
+            "meanLumDiff": 32.17
+          },
+          "muzzleBox": {
+            "lineIoU": 0.316,
+            "meanLumDiff": 31.84
+          }
+        },
+        "upright": {
+          "mouthBox": {
+            "lineIoU": 0.47,
+            "meanLumDiff": 13.3
+          },
+          "muzzleBox": {
+            "lineIoU": 0.391,
+            "meanLumDiff": 30.69
+          }
+        }
+      },
+      "prescreen": "pass with a note (alpha haze, see notes)",
+      "notes": "As higgsfield-1, with long, narrow, straight drop ears hanging flat beside the cheeks to below the jaw: the most Maltese-like ears of the set and nearly even left and right. Upright symmetric snout. Same alpha haze (mean 3.1/255) plus a faint elliptical ring in the background; clamp low alpha before any use."
+    },
+    {
+      "file": "gates/g6-brand/refine/refine-magnific-1.png",
+      "service": "magnific",
+      "model": "imagen-nano-banana-3",
+      "earChange": "gentle",
+      "settings": "1:1, 2k, transparentBackground, thinkingLevel high; chosen mark as the only image reference (creation vQVko07a47), no mask",
+      "prompt": "Correct this illustration of a small white dog's head and shoulders. Make only the two changes below and keep everything else exactly as it is.\n\n1. Muzzle: make the muzzle and nose area symmetrical about the centre line of the face (the line from the middle of the forehead, between the eyes and down through the nose, following the head's gentle tilt). Both sides of the muzzle are the same shape and size, with matching fluffy cheek outlines; the nose sits centred on that line, and the small closed smile is centred under the nose, its two sides mirror images of each other.\n\n2. Ears: make both ears slightly longer, slightly narrower and less round, hanging flat against the sides of the head like a Maltese's soft drop ears, with silky fur falling downward. Keep this change gentle: the ears stay close to their present size and mainly lose some of their roundness.\n\nKeep the same soft illustration style, the soft grey inner lines, the line weight, the colours, the brown eyes and their catchlights, the friendly, relaxed expression, the head tilt, the fringe, the chest, the framing and the transparent background. Add nothing.",
+      "base": {
+        "file": "gates/g6-brand/candidates/loki-mark-krea-3.png",
+        "sha256": "c6dcd7ff086e70d1da2aaca2393fc88d0c7c08d69b7003b56e778c8aba6e375e"
+      },
+      "jobId": "JNKAU2EOq4",
+      "cost": {
+        "quoted": 65,
+        "quoteKind": "exact",
+        "actual": 65,
+        "unit": "Magnific credits"
+      },
+      "sha256": "4d6113db2709575a10da08b32bce94be525b57b8cd7c790069a52c90b069371f",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "changeOutsideMuzzleAndEars": {
+        "meanAbsDiff255": 1.05,
+        "pctPixelsOver24": 0.48,
+        "note": "against the base, both flattened on paper, outside the white area of krea-edit-mask.png"
+      },
+      "symmetry": {
+        "image": "gates/g6-brand/refine/symmetry/refine-magnific-1-symmetry.png",
+        "eyeLineTiltDeg": -13.73,
+        "faceLine": {
+          "noseOffsetPx": -5,
+          "noseOffsetPctOfEyeSpacing": -0.9,
+          "mouthBox": {
+            "lineIoU": 0.826,
+            "meanLumDiff": 6.46
+          },
+          "muzzleBox": {
+            "lineIoU": 0.559,
+            "meanLumDiff": 19.12
+          }
+        },
+        "upright": {
+          "mouthBox": {
+            "lineIoU": 0.036,
+            "meanLumDiff": 43.38
+          },
+          "muzzleBox": {
+            "lineIoU": 0.252,
+            "meanLumDiff": 46.37
+          }
+        }
+      },
+      "prescreen": "pass",
+      "notes": "Unmasked edit that still kept almost everything else (1.05/255 mean change outside the muzzle and ear areas). Smile with even arms and a centred philtrum, following the tilt; a soft grey line now rings the muzzle puff on both sides. Ears slimmer and a little longer. Very close to krea-1."
+    },
+    {
+      "file": "gates/g6-brand/refine/refine-magnific-2.png",
+      "service": "magnific",
+      "model": "imagen-nano-banana-3",
+      "earChange": "stronger",
+      "settings": "1:1, 2k, transparentBackground, thinkingLevel high; chosen mark as the only image reference (creation vQVko07a47), no mask",
+      "prompt": "Correct this illustration of a small white dog's head and shoulders. Make only the two changes below and keep everything else exactly as it is.\n\n1. Muzzle: make the muzzle and nose area symmetrical about the centre line of the face (the line from the middle of the forehead, between the eyes and down through the nose, following the head's gentle tilt). Both sides of the muzzle are the same shape and size, with matching fluffy cheek outlines; the nose sits centred on that line, and the small closed smile is centred under the nose, its two sides mirror images of each other.\n\n2. Ears: make both ears longer, narrower and much less round, hanging flat against the sides of the head like a Maltese's soft drop ears, with long silky fur falling straight downward to a little below the jaw line. Make this change clearly visible; the ears stay soft and fluffy.\n\nKeep the same soft illustration style, the soft grey inner lines, the line weight, the colours, the brown eyes and their catchlights, the friendly, relaxed expression, the head tilt, the fringe, the chest, the framing and the transparent background. Add nothing.",
+      "base": {
+        "file": "gates/g6-brand/candidates/loki-mark-krea-3.png",
+        "sha256": "c6dcd7ff086e70d1da2aaca2393fc88d0c7c08d69b7003b56e778c8aba6e375e"
+      },
+      "jobId": "SyH3sZGUb8",
+      "cost": {
+        "quoted": 65,
+        "quoteKind": "exact",
+        "actual": 65,
+        "unit": "Magnific credits"
+      },
+      "sha256": "b0ad5d516cc7caa15c89eeabe18531513bb905f6f790a5bee2f2307a7447d2c0",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "changeOutsideMuzzleAndEars": {
+        "meanAbsDiff255": 1.69,
+        "pctPixelsOver24": 0.78,
+        "note": "against the base, both flattened on paper, outside the white area of krea-edit-mask.png"
+      },
+      "symmetry": {
+        "image": "gates/g6-brand/refine/symmetry/refine-magnific-2-symmetry.png",
+        "eyeLineTiltDeg": -13.73,
+        "faceLine": {
+          "noseOffsetPx": -5,
+          "noseOffsetPctOfEyeSpacing": -0.9,
+          "mouthBox": {
+            "lineIoU": 0.859,
+            "meanLumDiff": 4.88
+          },
+          "muzzleBox": {
+            "lineIoU": 0.569,
+            "meanLumDiff": 18.61
+          }
+        },
+        "upright": {
+          "mouthBox": {
+            "lineIoU": 0.03,
+            "meanLumDiff": 38.38
+          },
+          "muzzleBox": {
+            "lineIoU": 0.267,
+            "meanLumDiff": 43.46
+          }
+        }
+      },
+      "prescreen": "pass",
+      "notes": "Ears noticeably longer and narrower with straight strands, ending around the jaw line, left lower than right because of the tilt; slightly ragged split tip on the viewer-left ear. Muzzle as magnific-1. Rest kept close to the base (1.69/255 mean change outside the muzzle and ear areas)."
+    }
+  ]
+}

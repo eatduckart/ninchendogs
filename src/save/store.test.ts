@@ -1,0 +1,356 @@
+import 'fake-indexeddb/auto';
+import { IDBFactory, forceCloseDatabase } from 'fake-indexeddb';
+import { unwrap } from 'idb';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { applyEvents, markSeen } from './apply';
+import { DB_NAME, STORE_NAME, connectSaveDb, lastGoodKey, type SaveDb } from './db';
+import { canonicalJson, emptySave, parseSave } from './schema';
+import { openMemoryStore, openSaveStore, type SaveStatus, type SaveStoreOptions } from './store';
+import type { SaveV1 } from './types';
+
+let clockMs = 1_000;
+const options = (extra: Partial<SaveStoreOptions> = {}): SaveStoreOptions => ({
+  device: 'device-a',
+  build: 'build-1',
+  now: () => clockMs,
+  writeDelayMs: 5,
+  ...extra,
+});
+const feed = (dog = 'dog-a') => (s: SaveV1): SaveV1 => applyEvents(s, [{ kind: 'care', dog, what: 'meal' }], clockMs);
+const mealsOf = (save: SaveV1, dog = 'dog-a'): number => save.dogs[dog]?.meals ?? 0;
+
+async function testDb(): Promise<SaveDb> {
+  const db = await connectSaveDb(() => undefined);
+  if (!db) throw new Error('the test database did not open');
+  return db;
+}
+
+async function asideKeys(db: SaveDb): Promise<string[]> {
+  return (await db.getAllKeys(STORE_NAME)).filter((key) => key.includes(':unreadable:'));
+}
+
+function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => { resolve = r; });
+  return { promise, resolve };
+}
+
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory();
+  clockMs = 1_000;
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('openSaveStore round trip', () => {
+  it('keeps progress from one visit to the next', async () => {
+    const store = await openSaveStore('main', options());
+    expect(store.status.value).toBe('saved');
+    store.update(feed());
+    expect(mealsOf(store.current())).toBe(1);
+    expect(store.status.value).toBe('unsaved');
+    await store.flush();
+    expect(store.status.value).toBe('saved');
+
+    const next = await openSaveStore('main', options({ device: 'device-b' }));
+    expect(mealsOf(next.current())).toBe(1);
+    expect(canonicalJson(next.current())).toBe(canonicalJson(store.current()));
+  });
+
+  it('writes shortly after the first change, folding quick changes into one write', async () => {
+    const store = await openSaveStore('main', options());
+    const rev = store.current().rev;
+    const seen: SaveStatus[] = [];
+    store.status.subscribe((value) => void seen.push(value));
+    store.update(feed());
+    store.update(feed());
+    store.update((s) => markSeen(s, 'hint.feed'));
+    await vi.waitFor(() => expect(store.status.value).toBe('saved'));
+    expect(store.current().rev).toBe(rev + 1);
+    expect(seen).toEqual(['saved', 'unsaved', 'saving', 'saved']);
+    const next = await openSaveStore('main', options());
+    expect(mealsOf(next.current())).toBe(2);
+    expect(next.current().seen).toEqual(['hint.feed']);
+  });
+
+  it('keeps each slot separate', async () => {
+    const main = await openSaveStore('main', options());
+    main.update(feed());
+    await main.flush();
+    const preview = await openSaveStore('preview', options());
+    expect(mealsOf(preview.current())).toBe(0);
+  });
+
+  it('keeps the last-good copy one write behind the slot', async () => {
+    const store = await openSaveStore('main', options());
+    store.update(feed());
+    await store.flush();
+    const earlier = store.current();
+    store.update(feed());
+    await store.flush();
+    const db = await testDb();
+    expect(canonicalJson(parseSave(await db.get(STORE_NAME, lastGoodKey('main')))!)).toBe(canonicalJson(earlier));
+    expect(mealsOf(parseSave(await db.get(STORE_NAME, 'main'))!)).toBe(2);
+  });
+});
+
+describe('changes only add', () => {
+  it('never lets an update take progress away', async () => {
+    const store = await openSaveStore('main', options());
+    store.update(feed());
+    store.update((s) => ({ ...s, dogs: {}, seen: [] }));
+    expect(mealsOf(store.current())).toBe(1);
+    await store.flush();
+    expect(mealsOf((await openSaveStore('main', options())).current())).toBe(1);
+  });
+
+  it('skips an update that throws or produces an invalid save, without throwing', async () => {
+    const store = await openSaveStore('main', options());
+    const before = canonicalJson(store.current());
+    expect(() => store.update(() => { throw new Error('change failed'); })).not.toThrow();
+    store.update((s) => ({ ...s, rev: -1 }));
+    expect(canonicalJson(store.current())).toBe(before);
+    expect(store.status.value).toBe('saved');
+    expect(console.warn).toHaveBeenCalled();
+  });
+});
+
+describe('two tabs', () => {
+  it('keeps both tabs’ progress when they write at the same time', async () => {
+    const a = await openSaveStore('main', options({ device: 'device-a' }));
+    const b = await openSaveStore('main', options({ device: 'device-b' }));
+    a.update(feed());
+    a.update((s) => markSeen(s, 'hint.feed'));
+    b.update(feed());
+    b.update((s) => markSeen(s, 'hint.pet'));
+    await Promise.all([a.flush(), b.flush()]);
+
+    const later = await openSaveStore('main', options({ device: 'device-c' }));
+    expect(mealsOf(later.current())).toBe(2);
+    expect(later.current().seen).toEqual(['hint.feed', 'hint.pet']);
+  });
+});
+
+describe('unreadable data', () => {
+  it('sets an unreadable save aside under a dated key and starts a fresh one', async () => {
+    const db = await testDb();
+    const broken = { schema: 1, rev: 'not a number' };
+    await db.put(STORE_NAME, broken, 'main');
+
+    const store = await openSaveStore('main', options());
+    expect(Object.keys(store.current().dogs)).toEqual([]);
+    expect(store.status.value).toBe('saved');
+    const aside = await asideKeys(db);
+    expect(aside).toEqual(['main:unreadable:1970-01-01T00:00:01.000Z']);
+    expect(await db.get(STORE_NAME, aside[0]!)).toEqual(broken);
+    expect(parseSave(await db.get(STORE_NAME, 'main'))).not.toBeNull();
+  });
+
+  it('recovers from the last-good copy when the main record is unreadable', async () => {
+    const db = await testDb();
+    const good = applyEvents(emptySave('device-a', 'build-1', 500), [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 600);
+    await db.put(STORE_NAME, 'garbled', 'main');
+    await db.put(STORE_NAME, good, lastGoodKey('main'));
+
+    const store = await openSaveStore('main', options());
+    expect(mealsOf(store.current())).toBe(1);
+    expect(await db.get(STORE_NAME, (await asideKeys(db))[0]!)).toBe('garbled');
+  });
+
+  it('never overwrites a save from a newer build, and keeps this visit in memory', async () => {
+    const db = await testDb();
+    const future = { schema: 2, somethingNew: true };
+    const older = applyEvents(emptySave('device-a', 'build-1', 500), [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 600);
+    await db.put(STORE_NAME, future, 'main');
+    await db.put(STORE_NAME, older, lastGoodKey('main'));
+
+    const store = await openSaveStore('main', options());
+    expect(store.status.value).toBe('unavailable');
+    expect(mealsOf(store.current())).toBe(1);
+    store.update(feed());
+    await store.flush();
+    expect(mealsOf(store.current())).toBe(2);
+    expect(store.status.value).toBe('unavailable');
+
+    const after = await testDb();
+    expect(await after.get(STORE_NAME, 'main')).toEqual(future);
+    expect(await asideKeys(after)).toEqual([]);
+  });
+});
+
+describe('export and import', () => {
+  it('merges an imported copy into the current save, never replacing it', async () => {
+    const other = await openSaveStore('preview', options({ device: 'device-b' }));
+    other.update(feed('dog-a'));
+    other.update(feed('dog-a'));
+    other.update((s) => markSeen(s, 'hint.pet'));
+    const copy = await other.exportBlob().text();
+
+    const store = await openSaveStore('main', options());
+    store.update(feed('dog-b'));
+    store.update((s) => markSeen(s, 'hint.feed'));
+    expect(await store.importText(copy)).toBe(true);
+    expect(mealsOf(store.current(), 'dog-a')).toBe(2);
+    expect(mealsOf(store.current(), 'dog-b')).toBe(1);
+    expect(store.current().seen).toEqual(['hint.feed', 'hint.pet']);
+    expect(store.status.value).toBe('saved');
+
+    const next = await openSaveStore('main', options());
+    expect(canonicalJson(next.current())).toBe(canonicalJson(store.current()));
+  });
+
+  it('refuses text that is not a save copy and changes nothing', async () => {
+    const store = await openSaveStore('main', options());
+    store.update(feed());
+    await store.flush();
+    const before = canonicalJson(store.current());
+    expect(await store.importText('not a save copy')).toBe(false);
+    expect(await store.importText(JSON.stringify(store.current()))).toBe(false);
+    expect(canonicalJson(store.current())).toBe(before);
+  });
+
+  it('exporting and then importing changes nothing, however often it is repeated', async () => {
+    const store = await openSaveStore('main', options());
+    store.update(feed());
+    store.update((s) => markSeen(s, 'hint.pet'));
+    await store.flush();
+    const before = canonicalJson(store.current());
+    const blob = store.exportBlob();
+    expect(blob.type).toBe('application/json');
+    const copy = await blob.text();
+
+    expect(await store.importText(copy)).toBe(true);
+    expect(await store.importText(copy)).toBe(true);
+    expect(canonicalJson(store.current())).toBe(before);
+    expect(canonicalJson((await openSaveStore('main', options())).current())).toBe(before);
+  });
+});
+
+describe('flush', () => {
+  it('resolves when there is nothing to write', async () => {
+    const store = await openSaveStore('main', options());
+    await expect(store.flush()).resolves.toBeUndefined();
+    expect(store.status.value).toBe('saved');
+  });
+
+  it('resolves when a write fails, keeps the change, and writes it on the next try', async () => {
+    let failNext = false;
+    const connect = async (onClosed: () => void): Promise<SaveDb | null> => {
+      const db = await connectSaveDb(onClosed);
+      if (!db) return null;
+      return new Proxy(db, {
+        get(target, prop) {
+          if (prop === 'transaction' && failNext) {
+            failNext = false;
+            return () => { throw new DOMException('The disk is full', 'QuotaExceededError'); };
+          }
+          const value: unknown = Reflect.get(target, prop, target);
+          return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+        },
+      });
+    };
+    const store = await openSaveStore('main', options({ connect }));
+    failNext = true;
+    store.update(feed());
+    await expect(store.flush()).resolves.toBeUndefined();
+    expect(store.status.value).toBe('unsaved');
+    expect(mealsOf(store.current())).toBe(1);
+
+    await store.flush();
+    expect(store.status.value).toBe('saved');
+    expect(mealsOf((await openSaveStore('main', options())).current())).toBe(1);
+  });
+});
+
+describe('when IndexedDB is unavailable', () => {
+  async function expectMemoryOnly(): Promise<void> {
+    const store = await openSaveStore('main', options());
+    expect(store.status.value).toBe('unavailable');
+    store.update(feed());
+    expect(mealsOf(store.current())).toBe(1);
+    await expect(store.flush()).resolves.toBeUndefined();
+    expect(store.status.value).toBe('unavailable');
+    const copy = await store.exportBlob().text();
+    expect(await store.importText(copy)).toBe(true);
+    expect(mealsOf(store.current())).toBe(1);
+  }
+
+  it('plays on in memory when the browser has no IndexedDB', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    await expectMemoryOnly();
+  });
+
+  it('plays on in memory when opening IndexedDB is refused', async () => {
+    vi.stubGlobal('indexedDB', { open: () => { throw new DOMException('Storage is turned off', 'SecurityError'); } });
+    await expectMemoryOnly();
+  });
+});
+
+describe('openMemoryStore', () => {
+  it('starts from its seed, keeps changes for this visit and never writes to the device', async () => {
+    const main = await openSaveStore('main', options());
+    main.update(feed());
+    await main.flush();
+    const sandbox = openMemoryStore(main.current(), options());
+    expect(mealsOf(sandbox.current())).toBe(1);
+    sandbox.update(feed());
+    sandbox.update(feed());
+    await sandbox.flush();
+    expect(mealsOf(sandbox.current())).toBe(3);
+    expect(sandbox.status.value).toBe('unavailable');
+    expect(mealsOf(main.current())).toBe(1);
+    const db = await testDb();
+    expect((await db.getAllKeys(STORE_NAME)).filter((key) => key.startsWith('sandbox'))).toEqual([]);
+    expect(mealsOf(parseSave(await db.get(STORE_NAME, 'main'))!)).toBe(1);
+    db.close();
+  });
+});
+
+describe('connection changes', () => {
+  it('still uses a connection that arrives after the open timeout', async () => {
+    const seed = await openSaveStore('main', options());
+    seed.update(feed());
+    seed.update(feed());
+    await seed.flush();
+
+    const late = deferred<SaveDb | null>();
+    const store = await openSaveStore('main', options({ connect: () => late.promise, openTimeoutMs: 1 }));
+    expect(store.status.value).toBe('unavailable');
+    store.update(feed());
+    expect(mealsOf(store.current())).toBe(1);
+
+    late.resolve(await testDb());
+    await vi.waitFor(() => expect(store.status.value).toBe('saved'));
+    expect(mealsOf(store.current())).toBe(3);
+    expect(mealsOf((await openSaveStore('main', options())).current())).toBe(3);
+  });
+
+  it('keeps progress in memory when the browser closes the connection', async () => {
+    const opened: { db?: SaveDb | null } = {};
+    const connect = async (onClosed: () => void): Promise<SaveDb | null> => (opened.db = await connectSaveDb(onClosed));
+    const store = await openSaveStore('main', options({ connect }));
+    forceCloseDatabase(unwrap(opened.db!) as unknown as Parameters<typeof forceCloseDatabase>[0]);
+    await vi.waitFor(() => expect(store.status.value).toBe('unavailable'));
+    store.update(feed());
+    await store.flush();
+    expect(mealsOf(store.current())).toBe(1);
+  });
+
+  it('steps aside when a newer build upgrades the database', async () => {
+    const store = await openSaveStore('main', options());
+    store.update(feed());
+    const upgraded = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, 2);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error ?? new Error('upgrade failed'));
+    });
+    expect(store.status.value).toBe('unavailable');
+    expect(mealsOf(store.current())).toBe(1);
+    await expect(store.flush()).resolves.toBeUndefined();
+    upgraded.close();
+  });
+});

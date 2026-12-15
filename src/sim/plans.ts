@@ -1,0 +1,119 @@
+/**
+ * Turns the dog's current routine into a Desire for the posture machine. Food, water and toy
+ * play have their own modules; the quieter routines live here.
+ */
+import { queueGesture, type Desire } from './body';
+import { planFood, planWater } from './care';
+import { planToy } from './fetch';
+import { distance } from './math';
+import { settlePoint } from './navigation';
+import { emit, finish, near, playerSlot, reached, still, stablePosture, travel, type Draft, type PlanEnv } from './plan';
+import { randomRange } from './rng';
+import type { RestPosture, Routine } from './state';
+import { SIM_DT } from './types';
+import { easeWant } from './wants';
+
+/** How much each resting posture eases the rest want, per second once settled. */
+const REST_EASE: Readonly<Record<RestPosture, number>> = { sit: 0.01, lie: 0.025, nap: 0.06 };
+const GREET_BOOST = 0.05;
+
+export function planRoutine(env: PlanEnv, d: Draft): Desire {
+  const r = d.routine;
+  switch (r.kind) {
+    case 'idle':
+      return still(stablePosture(env.dog));
+    case 'wander':
+      return planWander(env, d, r);
+    case 'sniff':
+      return still('stand', 'sniff');
+    case 'look': {
+      const posture = stablePosture(env.dog);
+      return still(posture, 'idle', posture === 'stand' ? r.at : null, r.at);
+    }
+    case 'rest':
+      return planRest(env, d, r);
+    case 'food':
+      return planFood(env, d, r);
+    case 'water':
+      return planWater(env, d, r);
+    case 'toy':
+      return planToy(env, d, r);
+    case 'player':
+      return planPlayer(env, d, r);
+    case 'watch':
+      return planWatch(env, d, r);
+    case 'space':
+      if (reached(env.dog, r.goal)) finish(d, env.now);
+      return travel(r.goal, 'walk', null);
+  }
+}
+
+function planWander(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'wander' }>): Desire {
+  if (!reached(env.dog, r.goal)) return travel(r.goal, 'walk', null);
+  if (r.then === 'sniff') {
+    const [seconds, rng] = randomRange(d.rng, 2, 4);
+    d.rng = rng;
+    d.routine = { kind: 'sniff', until: env.now + seconds };
+    return still('stand', 'sniff');
+  }
+  d.body = queueGesture(d.body, 'look_around');
+  d.routine = { kind: 'idle', until: env.now + 2.5 };
+  return still('stand');
+}
+
+function planRest(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'rest' }>): Desire {
+  const { dog, now } = env;
+  const settled = dog.posture === r.posture && dog.posturePhase === 'hold';
+  if (settled) {
+    const settledAt = r.settledAt ?? now;
+    if (r.settledAt === null) d.routine = { ...r, settledAt };
+    d.wants = easeWant(d.wants, 'rest', REST_EASE[r.posture] * SIM_DT);
+    const rested = r.posture === 'nap' && now - settledAt > 12 && d.wants.rest < 0.03;
+    if (now >= settledAt + r.hold || rested) {
+      finish(d, now);
+      // Waking from a nap ends with a stretch once standing; it is queued, never forced.
+      if (r.posture === 'nap') d.body = queueGesture(d.body, 'stretch');
+    }
+  }
+  return r.goal ? travel(r.goal, 'walk', r.facing, r.posture) : still(r.posture, 'idle', r.facing);
+}
+
+function planPlayer(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'player' }>): Desire {
+  const { dog, now, pack } = env;
+  const slot = playerSlot(env);
+  if (r.stage === 'go') {
+    if (!reached(dog, slot)) {
+      return travel(slot, r.called ? 'trot' : 'walk', 'player', 'stand', distance(dog.pos, slot) < 1.2 ? 'player' : null);
+    }
+    if (r.called && !d.greeted) {
+      d.greeted = true;
+      d.body = queueGesture(d.body, 'greet');
+      d.moodHold = { mood: 'excited', until: now + 3 };
+      d.attentive = Math.min(1, d.attentive + GREET_BOOST);
+      emit(env, { kind: 'greet', dog: dog.id });
+      const cue = pack.sounds.greet;
+      if (cue) emit(env, { kind: 'cue', dog: dog.id, cue });
+    }
+    d.routine = { ...r, stage: 'stay', stageUntil: now + (r.called ? 6 : 3 + pack.personality.sociability * 6) };
+    return still('stand', 'idle', 'player', 'player');
+  }
+  if (now >= r.stageUntil) finish(d, now);
+  d.wants = easeWant(d.wants, 'attention', 0.01 * SIM_DT);
+  return travel(slot, 'walk', 'player', 'sit', 'player');
+}
+
+function planWatch(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'watch' }>): Desire {
+  const { dog, layout, pack } = env;
+  if (r.target !== null) {
+    const other = env.others.find((o) => o.id === r.target);
+    if (!other) {
+      finish(d, env.now);
+      return still(stablePosture(dog));
+    }
+    return still(pack.personality.focus >= 0.5 ? 'sit' : 'stand', 'idle', other.pos, other.pos);
+  }
+  const windowSpot = layout.spots.window;
+  const at = settlePoint(windowSpot, pack.radius, layout);
+  const view = { x: windowSpot.x, z: layout.wallZ };
+  return travel(at, 'walk', windowSpot.facing ?? Math.PI, 'sit', near(dog.pos, at, 0.5) ? view : null);
+}

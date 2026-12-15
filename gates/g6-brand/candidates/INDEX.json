@@ -1,0 +1,110 @@
+{
+  "gate": "G6 brand and first run",
+  "date": "2026-12-15",
+  "review": "Independent pre-screen of the G6 candidates (the reviewer did not make them), against docs/LOKI.md sections 8.3, 8.9, 8.10 and 8.12 and the G6 checks: likeness (small white Maltese, cream ears, parted fringe, dark round eyes, black nose), healthy, happy and at ease, a style that pairs with Remy's flat mark, no text, paws, bones or clip-art, clean edges, and for pair icons both dogs readable at 48 px at true relative size (Loki 75% of Remy's height).",
+  "method": [
+    "Every file was viewed full size, flattened on paper #FBF5EA and mineral #BBCCCC, as face and bottom-edge crops, beside Remy's mark (public/img/remy-mark-color-web-512.png and game/public/img/remy-identity.png in the old repo) and the four Loki likeness renders.",
+    "Thumbnails at 48 and 96 px were made with sharp into thumbs/ (marks on paper, on mineral and inside a mineral disc; pair icons plain and under a rounded-corner mask).",
+    "Alpha was checked on every mark: one connected subject, no stray specks, and off-subject haze of mean alpha 1 to 2 out of 255, which is invisible on both grounds.",
+    "Ear colour was sampled against the forehead: lightness gap 3.7 to 9.2 points on the kept marks, 1.4 and 1.6 on the two held back.",
+    "Pair-icon size was measured on 1024 px versions: in the true-scale composite, Loki's head top sits about 0.7 of Remy's head height (top of head to nose) below Remy's, level with Remy's eyes; the generated icons put it only 0.31 to 0.47 below, which implies Loki at about 85 to 90 percent of Remy's height."
+  ],
+  "kept": [
+    {
+      "file": "gates/g6-brand/candidates/loki-mark-krea-4.png",
+      "kind": "loki-mark",
+      "rank": 1,
+      "note": "The clearest likeness of the set, with a centre-parted fringe, distinctly cream ears, bright round eyes and an open smile in Remy's navy-line style that stays readable at 48 px; its fur strokes are a little busier than Remy's, and its subject alpha is 252 to 254, so clamp it to 255 if it is adopted.",
+      "sha256": "0128f49d5a2579b7c6ffa2eafc0918dce43a4299495ce738c7589db8307aa5bd",
+      "thumbs": ["gates/g6-brand/candidates/thumbs/loki-mark-krea-4-mineral-48.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-4-mineral-96.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-4-paper-48.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-4-paper-96.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-4-disc-48.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-4-disc-96.png"]
+    },
+    {
+      "file": "gates/g6-brand/candidates/loki-mark-krea-1.png",
+      "kind": "loki-mark",
+      "rank": 2,
+      "note": "The closest match to Remy's line weight, flat fills, muzzle shape and open-mouth smile, with cream ears and bright eyes that stay clear at 48 px; the centre parting is only suggested by the hair arcs above each eye.",
+      "sha256": "0ba76661fbe11517544cf56d5d5d152ae470ac8948ad28684c91456d3737ab75",
+      "thumbs": ["gates/g6-brand/candidates/thumbs/loki-mark-krea-1-mineral-48.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-1-mineral-96.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-1-paper-48.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-1-paper-96.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-1-disc-48.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-1-disc-96.png"]
+    },
+    {
+      "file": "gates/g6-brand/candidates/loki-mark-higgsfield-1.png",
+      "kind": "loki-mark",
+      "rank": 3,
+      "note": "A clear centre parting, cream ears, navy outlines and a soft closed smile that read well at 48 px; the head sits a little small in the frame next to Remy's, and its subject alpha is 252 to 254.",
+      "sha256": "5aa267ca0208be55604eacd984ff52739c7b8b64c2044c5233852c6bd3aba695",
+      "thumbs": ["gates/g6-brand/candidates/thumbs/loki-mark-higgsfield-1-mineral-48.png", "gates/g6-brand/candidates/thumbs/loki-mark-higgsfield-1-mineral-96.png", "gates/g6-brand/candidates/thumbs/loki-mark-higgsfield-1-paper-48.png", "gates/g6-brand/candidates/thumbs/loki-mark-higgsfield-1-paper-96.png", "gates/g6-brand/candidates/thumbs/loki-mark-higgsfield-1-disc-48.png", "gates/g6-brand/candidates/thumbs/loki-mark-higgsfield-1-disc-96.png"]
+    },
+    {
+      "file": "gates/g6-brand/candidates/loki-mark-krea-2.png",
+      "kind": "loki-mark",
+      "rank": 4,
+      "note": "The same close style match as krea-1 with the most clearly cream ears, but the navy fringe line hanging beside his left eye reads as a stray line at 48 px.",
+      "sha256": "ee32a2d469182c2624a52914a1b546e4ee7ed8bbfa9d1ee7f7bee7583799be9b",
+      "thumbs": ["gates/g6-brand/candidates/thumbs/loki-mark-krea-2-mineral-48.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-2-mineral-96.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-2-paper-48.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-2-paper-96.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-2-disc-48.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-2-disc-96.png"]
+    },
+    {
+      "file": "gates/g6-brand/candidates/loki-mark-higgsfield-2.png",
+      "kind": "loki-mark",
+      "rank": 5,
+      "note": "A clear centre parting, cream ears and a happy open smile, though the lash strokes and tan patches around the eyes make the eye area busier and a little shadowed at 48 px, and its subject alpha is 252 to 254.",
+      "sha256": "8b398a548f9577f149262d85711db73712708c513a2118813eb5707ce4af4c73",
+      "thumbs": ["gates/g6-brand/candidates/thumbs/loki-mark-higgsfield-2-mineral-48.png", "gates/g6-brand/candidates/thumbs/loki-mark-higgsfield-2-mineral-96.png", "gates/g6-brand/candidates/thumbs/loki-mark-higgsfield-2-paper-48.png", "gates/g6-brand/candidates/thumbs/loki-mark-higgsfield-2-paper-96.png", "gates/g6-brand/candidates/thumbs/loki-mark-higgsfield-2-disc-48.png", "gates/g6-brand/candidates/thumbs/loki-mark-higgsfield-2-disc-96.png"]
+    },
+    {
+      "file": "gates/g6-brand/candidates/loki-mark-krea-3.png",
+      "kind": "loki-mark",
+      "rank": 6,
+      "note": "A friendly, centre-parted face that is very clean at 48 px, but the soft grey airbrushed inner lines and brown eyes make it the loosest match to Remy's flat navy-line mark, and its subject alpha is 252 to 254.",
+      "sha256": "c6dcd7ff086e70d1da2aaca2393fc88d0c7c08d69b7003b56e778c8aba6e375e",
+      "thumbs": ["gates/g6-brand/candidates/thumbs/loki-mark-krea-3-mineral-48.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-3-mineral-96.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-3-paper-48.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-3-paper-96.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-3-disc-48.png", "gates/g6-brand/candidates/thumbs/loki-mark-krea-3-disc-96.png"]
+    }
+  ],
+  "heldBack": [
+    {
+      "file": "gates/g6-brand/candidates/held-back/loki-mark-magnific-1.png",
+      "reason": "Likeness: the ears are almost the same white as the face (lightness gap about 1.4 points, against 3.7 to 9.2 on the kept marks), so his cream ears do not show, and the fringe parting is faint.",
+      "sha256": "950d26ae4b9e9be726136f351353b99247e20c7d745ea837483e82793a3e2be1"
+    },
+    {
+      "file": "gates/g6-brand/candidates/held-back/loki-mark-magnific-2.png",
+      "reason": "Likeness: the long ears are white rather than cream (lightness gap about 1.6 points) and the fringe parting is faint; it was the only left-facing mark, but a mirrored copy of a kept mark gives the same pairing.",
+      "sha256": "79e81f17fa7ac0ef36efccf1957a6f676ea6aa85c79710799fc124077c9bdf25"
+    },
+    {
+      "file": "gates/g6-brand/candidates/held-back/pair-icon-krea-1.png",
+      "reason": "Relative size: Loki's head top is only 148 px below Remy's on the 1024 px tile (about 0.47 of Remy's head height, where true scale needs about 0.7, level with Remy's eyes), so he reads at roughly 85% of Remy's height instead of 75% (docs/LOKI.md 8.10).",
+      "sha256": "9813eea5603a6db37e284e708160a08a24908d1ed7eb5cd6d60d83812de761c4"
+    },
+    {
+      "file": "gates/g6-brand/candidates/held-back/pair-icon-krea-2.png",
+      "reason": "Relative size: Loki's head top is only 132 px below Remy's (about 0.40 of Remy's head height), so he reads at roughly 87% of Remy's height instead of 75% (docs/LOKI.md 8.10).",
+      "sha256": "7e4e8a38f127fd4c5e06ffe11d0bb5db03ffc02586a5f54d3eb26f3d7e2c949d"
+    },
+    {
+      "file": "gates/g6-brand/candidates/held-back/pair-icon-higgsfield-1.png",
+      "reason": "Relative size: Loki's head top is only 99 px below Remy's (about 0.31 of Remy's head height), so he reads at roughly 90% of Remy's height, the old proportion the owner replaced with 75%; Remy's ear tip also touches the rounded-corner mask.",
+      "sha256": "6a2dfdc1c1374ec346c654dab1daff6f22220e7a8de55a820d2997fc9f048be7"
+    },
+    {
+      "file": "gates/g6-brand/candidates/held-back/pair-icon-magnific-1.png",
+      "reason": "Relative size: Loki's head top is only 130 px below Remy's (about 0.41 of Remy's head height), so he reads at roughly 87% of Remy's height instead of 75% (docs/LOKI.md 8.10); the original was JPEG only.",
+      "sha256": "301017ba531c0ca3c5312d481e228a28a29d4347c4b3e6ca2e590b6ce374af4b"
+    },
+    {
+      "file": "gates/g6-brand/candidates/held-back/pair-icon-magnific-1.jpg",
+      "reason": "The delivered JPEG of pair-icon-magnific-1, held back with it for the same relative-size reason.",
+      "sha256": "708922cf999d8da20508fd70b7224e803feb5b6cb2bbea0472a780ab0c258991"
+    },
+    {
+      "file": "gates/g6-brand/candidates/held-back/composite-pair.png",
+      "reason": "Although it is the only pair at true 75% size, it fails as an icon: Remy's painted cut-out and Loki's outlined 3D render are two different styles and neither matches Remy's flat mark, at 48 px Loki's head is about 7 px across and fades into the mineral ground, and the render's lowered head and neutral closed mouth do not read as happy.",
+      "sha256": "e2be51c4108e3ec3ec93fbfe3d77149430c0102c1e5a13e479c1fa3f1a530732"
+    }
+  ],
+  "notes": [
+    "No pair icon survived. The pair-icon prompt asked only for Remy 'slightly taller' and Loki 'a little smaller', and all four generated icons came out at about 85 to 90 percent. A zero-cost next step is to compose the icon locally from Remy's approved mark and the chosen Loki mark, with Loki's head at about 0.85 of Remy's and its top level with Remy's eyes (the proportion measured in the true-scale composite), then pre-screen it again.",
+    "All six kept marks tilt the same way as Remy's. A mirrored copy for side-by-side use is a new receipt-bound file (docs/DESIGN.md, Marks).",
+    "Thumbnails of held-back files were moved to held-back/thumbs/ with them. The held-back/ folder is not git-ignored yet; it should be (for example gates/**/held-back/) so that it is never committed (docs/LOKI.md section 10).",
+    "RAW-INDEX.json is the generator's raw record and still describes the held-back files; review pages should be built from this INDEX.json only."
+  ]
+}

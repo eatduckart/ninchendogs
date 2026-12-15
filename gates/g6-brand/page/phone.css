@@ -1,0 +1,41 @@
+/* Phone mock-ups for review gates: a drawn room (room.svg), the two dogs and HUD pieces, sized in container units. */
+  .phone{container-type:inline-size;position:relative;width:min(100%,250px);margin-inline:auto;aspect-ratio:390/844;border-radius:9cqw;overflow:hidden;border:2.2cqw solid #222233;background:#F4E8D3 url(room.svg) center/cover;box-shadow:0 18px 26px -22px rgba(34,34,51,.7);color:#222233}
+  .phone .d1{position:absolute;left:7%;bottom:27%;width:49%}
+  .phone .d2{position:absolute;right:7%;bottom:27%;width:34%}
+  .phone .top{position:absolute;top:5cqw;left:5cqw;right:5cqw;display:flex;justify-content:space-between;align-items:center}
+  .phone .word{font:600 6cqw/1 "Fraunces",Georgia,serif}
+  .phone .gear{width:10cqw;height:10cqw;border-radius:50%;background:#FFFDF8;border:.6cqw solid #716B80;display:grid;place-items:center;font:600 3.4cqw "Geist",system-ui,sans-serif}
+  .phone .chips{position:absolute;top:19cqw;left:4cqw;right:4cqw;display:flex;gap:2.6cqw}
+  .phone .chip{flex:1;background:#FFFDF8;border:.6cqw solid #D9CFC0;border-radius:3cqw;padding:2.2cqw 2.8cqw;display:grid;gap:.6cqw;font-family:"Geist",system-ui,sans-serif}
+  .phone .chip b{font-size:4cqw;font-weight:650}
+  .phone .chip span{font-size:3.4cqw;color:#5D586C}
+  .phone .bar{height:1.6cqw;border-radius:1cqw;background:#EFE3D2;overflow:hidden}
+  .phone .bar i{display:block;height:100%;background:#8B5A2B}
+  .phone .meter{display:grid;grid-template-columns:9cqw 1fr;gap:1.4cqw;align-items:center;font-size:2.9cqw;color:#5D586C}
+  .phone .tray{position:absolute;left:3.5cqw;right:3.5cqw;bottom:4.5cqw;display:grid;grid-template-columns:repeat(4,1fr);gap:2.2cqw}
+  .phone .tray.up{bottom:21cqw}
+  .phone .tray i{font:650 3.6cqw/1 "Geist",system-ui,sans-serif;font-style:normal;background:#FFFDF8;border:.6cqw solid #716B80;border-radius:2.6cqw;height:16cqw;display:grid;place-items:center}
+  .phone .tabs{position:absolute;left:0;right:0;bottom:0;height:17cqw;background:#FFFDF8;border-top:.6cqw solid #D9CFC0;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center;font:600 3.1cqw "Geist",system-ui,sans-serif;color:#5D586C}
+  .phone .tabs b{color:#8B5A2B;box-shadow:inset 0 .9cqw 0 #8B5A2B;padding-top:3cqw}
+  .phone .caption{position:absolute;left:6cqw;right:6cqw;bottom:24cqw;text-align:center;font:500 3.6cqw "Geist",system-ui,sans-serif;background:rgba(255,253,248,.92);border-radius:3cqw;padding:2cqw}
+  .phone .sheet{position:absolute;left:0;right:0;bottom:0;height:52%;background:#FFFDF8;border-radius:5cqw 5cqw 0 0;border-top:.6cqw solid #D9CFC0;padding:5cqw;display:grid;align-content:start;gap:2.6cqw;font:600 4cqw "Geist",system-ui,sans-serif}
+  .phone .sheet span{border-bottom:.4cqw dashed #D9CFC0;padding-bottom:2cqw}
+  .phone .fab{position:absolute;right:5cqw;bottom:6cqw;background:#8B5A2B;color:#FFF8ED;border-radius:999px;padding:3.6cqw 6cqw;font:650 4cqw "Geist",system-ui,sans-serif}
+  .phone .fab.left{right:auto;left:5cqw;background:#FFFDF8;color:#222233;border:.6cqw solid #716B80}
+  .phone .tag{position:absolute;background:#FFFDF8;border:.6cqw solid #716B80;border-radius:2cqw;padding:1.2cqw 2.4cqw;font:650 3.4cqw "Geist",system-ui,sans-serif}
+  .phone .shelf{position:absolute;left:4cqw;right:4cqw;bottom:5cqw;height:15cqw;background:#E3CBA6;border-radius:2.6cqw;display:flex;gap:3cqw;align-items:center;padding:0 4cqw}
+  .phone .shelf u{width:11cqw;height:9cqw;border-radius:50%;background:#C8956A;text-decoration:none}
+  .phone .shelf u.w{background:#91B5B8}
+  .phone .shelf u.t{background:#7E5A8C;width:9cqw;border-radius:40% 60% 50% 50%}
+  .phone .hint{position:absolute;left:6cqw;right:6cqw;bottom:23cqw;font:600 3.6cqw "Geist",system-ui,sans-serif;text-align:center;background:#FFDDAA;border-radius:2cqw;padding:1.6cqw}
+  .vis{padding:4px 0 6px}
+  .phone .bubble{position:absolute;left:8cqw;right:8cqw;top:62cqw;background:#FFFDF8;border:.6cqw solid #716B80;border-radius:3cqw;padding:2.6cqw;text-align:center;font:600 3.8cqw "Geist",system-ui,sans-serif}
+  .phone .screen{position:absolute;inset:0;background:#FBF5EA;display:grid;align-content:center;justify-items:center;gap:4cqw;padding:10cqw;text-align:center;font-family:"Geist",system-ui,sans-serif}
+  .phone .screen img{width:46cqw}
+  .phone .screen h4{margin:0;font:600 7cqw/1.1 "Fraunces",Georgia,serif}
+  .phone .screen p{margin:0;font-size:3.8cqw;color:#5D586C}
+  .phone .btn{background:#8B5A2B;color:#FFF8ED;border-radius:2.4cqw;padding:3.4cqw 6cqw;font:650 4cqw "Geist",system-ui,sans-serif;width:100%}
+  .phone .btn.alt{background:#FFFDF8;color:#222233;border:.6cqw solid #716B80}
+  .phone .dots{display:flex;gap:2cqw}.phone .dots i{width:2.4cqw;height:2.4cqw;border-radius:50%;background:#D9CFC0}.phone .dots i.on{background:#8B5A2B}
+  .phone .card{position:absolute;left:5cqw;right:5cqw;bottom:24cqw;background:#FFFDF8;border:.6cqw solid #D9CFC0;border-radius:4cqw;padding:4.4cqw;display:grid;gap:2.6cqw;font:500 3.6cqw/1.3 "Geist",system-ui,sans-serif;color:#222233}
+  .phone .card b{font:600 4.6cqw "Fraunces",Georgia,serif}

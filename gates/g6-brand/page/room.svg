@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4E8D3"/><stop offset="1" stop-color="#EEDDC2"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFD7E2"/><stop offset="1" stop-color="#F3E9D2"/></linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8B78A"/><stop offset="1" stop-color="#C69E6E"/></linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF3D6" stop-opacity=".75"/><stop offset="1" stop-color="#FFF3D6" stop-opacity="0"/></linearGradient>
+    <clipPath id="win"><path d="M120 330 V170 a75 75 0 0 1 150 0 V330 Z"/></clipPath>
+  </defs>
+  <rect width="390" height="844" fill="url(#wall)"/>
+  <!-- window and the park beyond -->
+  <path d="M112 338 V170 a83 83 0 0 1 166 0 V338 Z" fill="#FFFDF8"/>
+  <g clip-path="url(#win)">
+    <rect x="110" y="80" width="170" height="260" fill="url(#sky)"/>
+    <ellipse cx="150" cy="300" rx="70" ry="44" fill="#9DB688"/>
+    <ellipse cx="245" cy="306" rx="64" ry="40" fill="#8CA877"/>
+    <ellipse cx="196" cy="322" rx="90" ry="26" fill="#B9C98F"/>
+    <rect x="186" y="200" width="6" height="90" fill="#7E6A55"/>
+    <circle cx="189" cy="196" r="34" fill="#A7BE8E"/>
+  </g>
+  <path d="M195 95 V338 M120 250 H270" stroke="#FFFDF8" stroke-width="6"/>
+  <rect x="104" y="334" width="182" height="12" rx="3" fill="#FFFDF8"/>
+  <!-- floor -->
+  <path d="M0 520 H390 V844 H0 Z" fill="url(#floor)"/>
+  <path d="M0 520 H390" stroke="#B98F5E" stroke-width="4"/>
+  <g stroke="#B88E5D" stroke-opacity=".35" stroke-width="2"><path d="M0 590 H390 M0 668 H390 M0 760 H390"/></g>
+  <!-- sunbeam from the window -->
+  <path d="M120 520 L270 520 L330 700 L150 700 Z" fill="url(#beam)"/>
+  <!-- rug -->
+  <ellipse cx="195" cy="640" rx="150" ry="58" fill="#9FB3C0"/>
+  <ellipse cx="195" cy="640" rx="130" ry="47" fill="none" stroke="#C8D6DE" stroke-width="4"/>
+  <!-- beds -->
+  <ellipse cx="62" cy="548" rx="54" ry="20" fill="#B8C9C6"/><ellipse cx="62" cy="544" rx="40" ry="12" fill="#D8E3E0"/>
+  <ellipse cx="330" cy="548" rx="54" ry="20" fill="#E7C9A0"/><ellipse cx="330" cy="544" rx="40" ry="12" fill="#F5E3C5"/>
+  <!-- bowls -->
+  <ellipse cx="62" cy="742" rx="26" ry="9" fill="#8B5A2B"/><ellipse cx="62" cy="738" rx="22" ry="6" fill="#C8956A"/>
+  <ellipse cx="116" cy="768" rx="24" ry="8" fill="#91B5B8"/><ellipse cx="116" cy="764" rx="20" ry="5" fill="#CFE3E6"/>
+</svg>

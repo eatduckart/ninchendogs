@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Who they are review</title>
+<meta name="claude:search" content="A review page for a gentle dog-care game in development. It shows how two dogs, an apricot poodle and a small white fluffy dog, will behave in the game, with editable favourites and habits and a choice about which dogs are home. Decisions are approved or sent back from a bar fixed to the bottom. Also called a decision card or design review.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=Geist:wght@400..700&display=swap">
+<link rel="stylesheet" href="kit.css">
+<style>
+  .pair{position:relative;height:100%}
+  .pair .remy{left:4%;width:52%}
+  .pair .loki{right:7%;width:37%;bottom:6%}
+</style>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="gate-line">ninchendogs · review gate G1</p>
+      <h1>Who they are</h1>
+      <p class="lede">This is how Remy and Loki show up in the game for now. Correct anything that isn't them, add what only you know, then approve. Nothing about how they look changes here.</p>
+    </div>
+    <div class="arch" role="img" aria-label="Remy and Loki side by side under an arched window">
+      <div class="sun"></div>
+      <div class="pair">
+        <img class="remy" src="remy.webp" alt="">
+        <img class="loki" src="loki.webp" alt="">
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="cards"></main>
+
+<footer class="bar" aria-label="Your decision">
+  <div class="in">
+    <div id="fb-box" hidden>
+      <label class="field" for="fb-text">Feedback for Claude
+        <textarea id="fb-text" placeholder="What should change, and why?"></textarea>
+      </label>
+    </div>
+    <div class="row">
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <button id="fb-toggle" type="button" aria-expanded="false" aria-controls="fb-box">Feedback</button>
+      <button id="approve" class="primary" type="button">Approve</button>
+      <button id="copy" class="link" type="button">Copy</button>
+    </div>
+  </div>
+</footer>
+
+<script id="gate" type="application/json">
+{
+  "id": "G1",
+  "title": "Who they are",
+  "cards": [
+    {
+      "id": "remy",
+      "title": "Remy",
+      "ask": "Every behaviour below comes from the brief and the notes from the old game. The personality numbers that drive it are set from this sheet.",
+      "sheet": {
+        "img": "remy.webp",
+        "alt": "Remy, an apricot toy poodle in a teddy clip",
+        "traits": [
+          ["Outgoing", "Comes to say hello first, follows the player around and asks for attention."],
+          ["Playful", "Invites play with a little bounce and is quick to chase a toy."],
+          ["Clever", "Picks up new tricks quickly (tricks arrive in January)."],
+          ["Easily distracted", "Can wander off mid-task to check on something new: a toy, a sound, or Loki."],
+          ["Inspects everything", "Sniffs every new thing in the room before he settles."],
+          ["Picky eater", "Turns his nose up at plain kibble and holds out for salmon."],
+          ["Claims soft spots", "Wiggles belly-up on the rug and naps there."],
+          ["Paws-up hello", "Stands up on his back legs to greet people."]
+        ]
+      },
+      "fields": [
+        { "id": "food", "label": "Favourite food", "value": "Salmon" },
+        { "id": "everyday", "label": "Everyday food", "value": "Kibble" },
+        { "id": "toy", "label": "Favourite toy", "value": "A ball" },
+        { "id": "nap", "label": "Favourite nap spot", "value": "The rug, belly-up" },
+        { "id": "tricks", "label": "Tricks he knows", "placeholder": "For example: sit, paw, spin" },
+        { "id": "habits", "label": "Habits to include", "multiline": true, "placeholder": "Little things he does that the game should show" },
+        { "id": "leave", "label": "Anything to leave out", "multiline": true, "placeholder": "Anything that isn't him" }
+      ]
+    },
+    {
+      "id": "loki",
+      "title": "Loki",
+      "ask": "He always appears healthy and at ease in the game: happy, curious, content or watchful, and at most a little sleepy or bored.",
+      "sheet": {
+        "img": "loki.webp",
+        "alt": "Loki, a small white Maltese with soft cream ears",
+        "traits": [
+          ["Warm with family", "Greets the people he loves with paws up, then settles close by."],
+          ["Shy at first", "Watches new things from a little way off before he comes over."],
+          ["Steady and determined", "Takes longer to learn a trick, and keeps it for good once he has it."],
+          ["Focused, above all on food", "Eats with total focus and watches closely whenever food is out."],
+          ["Loves home comforts", "Naps in the sunbeam by the window and settles by familiar feet."],
+          ["Likes his space", "Steps away calmly when Remy crowds him, then carries on."],
+          ["The purple chicken", "Carries his purple rubber chicken around and brings it back only sometimes."],
+          ["His own pace", "Strolls a little slower than Remy and keeps up happily in play."]
+        ]
+      },
+      "fields": [
+        { "id": "food", "label": "Favourite food", "value": "Chicken" },
+        { "id": "everyday", "label": "Everyday food", "value": "Kibble" },
+        { "id": "toy", "label": "Favourite toy", "value": "His purple rubber chicken" },
+        { "id": "nap", "label": "Favourite nap spot", "value": "The sunbeam by the window" },
+        { "id": "tricks", "label": "Tricks he knows", "placeholder": "For example: sit, paw" },
+        { "id": "moods", "label": "Moods that are most him", "placeholder": "For example: curious, content, watchful" },
+        { "id": "habits", "label": "Habits to include", "multiline": true, "placeholder": "Little things he does that the game should show" },
+        { "id": "leave", "label": "Anything to leave out", "multiline": true, "placeholder": "Anything that isn't him, or anything you would rather not see" }
+      ]
+    },
+    {
+      "id": "home",
+      "title": "Who's home today",
+      "ask": "Some days someone may want time with just one of them. How should that choice work?",
+      "options": [
+        {
+          "id": "setting",
+          "label": "A quiet setting",
+          "recommended": true,
+          "desc": "In Settings: Everyone, just Remy or just Loki. It starts on Everyone and can change at any moment. The game never comments on who is home, and the other dog's bed and toys stay as ordinary furniture.",
+          "visual": "<div class=\"mock\"><div class=\"row\"><span>Who's home today</span></div><div class=\"row\"><span class=\"pill on\">Everyone</span><span class=\"pill\">Remy</span><span class=\"pill\">Loki</span></div></div>"
+        },
+        {
+          "id": "ask",
+          "label": "Ask when the game opens",
+          "desc": "A small choice every time the game starts. Easy to find, but it asks on every visit.",
+          "visual": "<div class=\"mock\"><div class=\"row\" style=\"justify-content:center\">Who's coming to play?</div><div class=\"row\"><span class=\"pill on\">Both</span><span class=\"pill\">Remy</span><span class=\"pill\">Loki</span></div></div>"
+        },
+        {
+          "id": "always",
+          "label": "Always both",
+          "desc": "No choice: both dogs are always home together.",
+          "visual": "<div class=\"mock\"><div class=\"row\"><span>Remy</span><span class=\"pill\">Ready to play</span></div><div class=\"row\"><span>Loki</span><span class=\"pill\">Content</span></div></div>"
+        }
+      ],
+      "next": "<b>After you approve:</b> the dogs' personality numbers, favourite foods, toys and nap spots are updated from these sheets, and you can see the result on the next preview link."
+    }
+  ]
+}
+</script>
+<script src="kit.js"></script>
+</body>
+</html>

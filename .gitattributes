@@ -32,3 +32,15 @@ assets-source/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 assets-source/**/*.mov filter=lfs diff=lfs merge=lfs -text
 assets-source/**/*.wav filter=lfs diff=lfs merge=lfs -text
 assets-source/**/*.zip filter=lfs diff=lfs merge=lfs -text
+
+# Gate pages and proof renders keep their pictures in Git LFS too, so the history stays small.
+# Nothing in CI reads them, so a checkout without LFS is fine.
+gates/**/*.png filter=lfs diff=lfs merge=lfs -text
+gates/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+gates/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
+gates/**/*.webp filter=lfs diff=lfs merge=lfs -text
+artifacts/**/*.png filter=lfs diff=lfs merge=lfs -text
+artifacts/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+artifacts/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
+artifacts/**/*.webp filter=lfs diff=lfs merge=lfs -text
+artifacts/**/*.mp4 filter=lfs diff=lfs merge=lfs -text

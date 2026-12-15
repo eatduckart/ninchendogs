@@ -1,0 +1,77 @@
+{
+  "gate": "G6 brand and first run: Loki mark refinement",
+  "date": "2026-12-15",
+  "base": {
+    "file": "gates/g6-brand/candidates/loki-mark-krea-3.png",
+    "sha256": "c6dcd7ff086e70d1da2aaca2393fc88d0c7c08d69b7003b56e778c8aba6e375e"
+  },
+  "review": "Independent pre-screen of the six refinements of the owner's chosen mark (the reviewer did not make them). Owner's request: even out the snout, which looks lopsided, and make the ears a bit less round and flatter against the sides of the head, like a Maltese's soft drop ears. Everything else stays: soft style, soft grey inner lines, brown eyes, friendly expression, colours, framing, line weight, transparent background. A refinement is kept only if the muzzle and nose are visibly more even than the base, the ears are less round, flatter and read as Maltese drop ears, everything else matches the base, he looks healthy, bright-eyed and happy with no distortion or stray marks, and the background stays transparent. Checked against docs/LOKI.md 8.3, 8.4 and 8.10.",
+  "method": [
+    "The base and every refinement were viewed full size, flattened on white, paper #FBF5EA and a dark ground, with the nose and mouth cropped at 1:1 and both ears side by side with the base's.",
+    "The refiner's mirror images in symmetry/ were viewed for every file. A is the face line, with the eye line levelled. B is upright through the nose.",
+    "Alpha was measured on every file: the share of background pixels that are not fully clear, mean and peak alpha in the corners, the alpha profile across the head outline, and green spill at the edges of the Krea files keyed out of green.",
+    "Change from the base outside the muzzle and ears was measured on the forehead and eyes and on the chest, as mean colour difference out of 255.",
+    "Thumbnails at 48 and 96 px were made with sharp into thumbs/: on paper, on mineral #BBCCCC and inside a mineral disc, laid out like candidates/thumbs. They were compared with the base's thumbnails in candidates/thumbs/.",
+    "The four likeness references in gates/g6-brand/inputs/ were used to judge ear length."
+  ],
+  "kept": [
+    {
+      "file": "gates/g6-brand/refine/refine-krea-2.png",
+      "kind": "loki-mark",
+      "rank": 1,
+      "note": "Only the muzzle and ears changed (the rest is within 1/255 of the base), the smile is now even on both sides without the dark patch under its right half, and the ears hang flat and silky like a Maltese's, though they are a good deal longer than the 'a bit less round' the owner asked for and longer than his ears in the likeness references, so he may want them shorter.",
+      "sha256": "f54f13be9bbd5eade9fac654c4c4cf4119d9793da5be88698a8206a0165ecd89",
+      "raw": "gates/g6-brand/refine/raw/refine-krea-2-raw-on-green.png",
+      "thumbs": [
+        "gates/g6-brand/refine/thumbs/refine-krea-2-mineral-48.png",
+        "gates/g6-brand/refine/thumbs/refine-krea-2-mineral-96.png",
+        "gates/g6-brand/refine/thumbs/refine-krea-2-paper-48.png",
+        "gates/g6-brand/refine/thumbs/refine-krea-2-paper-96.png",
+        "gates/g6-brand/refine/thumbs/refine-krea-2-disc-48.png",
+        "gates/g6-brand/refine/thumbs/refine-krea-2-disc-96.png"
+      ]
+    }
+  ],
+  "heldBack": [
+    {
+      "file": "gates/g6-brand/refine/held-back/refine-higgsfield-1.png",
+      "reason": "Background not clean: about 53% of the background pixels have alpha 1 to 24, and there is a band of alpha 25 to 50 in dark grey just outside the outline (112,520 partly transparent pixels, against about 5,000 to 7,000 on the others). It shows as grey smudges around the head on paper and white, even at 48 and 96 px. Apart from this, it has the most even snout of the six (an upright nose and smile; the nose sits 24 px off the tilted face line) and gently narrowed ears close to his real ear length.",
+      "sha256": "e36f8961db7d79e5eda95e6fcfe80a4700ca397adfc001c990daae694ebf0981"
+    },
+    {
+      "file": "gates/g6-brand/refine/held-back/refine-higgsfield-2.png",
+      "reason": "Background not clean: about 48% of the background pixels have alpha 1 to 24, with smudges along the outline and a faint ring around the head that shows on paper at 48 and 96 px. Apart from this, its snout is as even as higgsfield-1's, and its long, narrow ears hang flat.",
+      "sha256": "6bfbfe221bbc1476e156c2eba4ed67a63e3590953d4bf92a70d1dd9d75a428de"
+    },
+    {
+      "file": "gates/g6-brand/refine/held-back/refine-krea-1.png",
+      "reason": "Snout not fixed: the smile keeps the base's long left arm and short right hook, and a new dark philtrum stroke runs up into the nose between the nostrils. The viewer-right ear is still almost as round as the base's.",
+      "sha256": "4b6f5cd178cddbaf8164aada95d16613f8d36f336feda738c4cffb639cd35035"
+    },
+    {
+      "file": "gates/g6-brand/refine/held-back/raw/refine-krea-1-raw-on-green.png",
+      "reason": "The original green-ground Krea file behind refine-krea-1, held back with it for the same reasons.",
+      "sha256": "28329d7d5eed43bbecb5ce4878bbeaf7354175b52a8f8302d7cbf2804f77481c"
+    },
+    {
+      "file": "gates/g6-brand/refine/held-back/refine-magnific-1.png",
+      "reason": "Not just a correction: new grey contour lines now outline the muzzle and cheeks and make the face read differently from the base. The viewer-right ear stays nearly as round and wide as before.",
+      "sha256": "4d6113db2709575a10da08b32bce94be525b57b8cd7c790069a52c90b069371f"
+    },
+    {
+      "file": "gates/g6-brand/refine/held-back/refine-magnific-2.png",
+      "reason": "Snout not fixed: the smile is still weighted to the left as in the base, and a new dark philtrum stroke runs up into the nose. The narrower ears also gained new hair flicks at their tops, and the viewer-left ear tip is ragged.",
+      "sha256": "b0ad5d516cc7caa15c89eeabe18531513bb905f6f790a5bee2f2307a7447d2c0"
+    }
+  ],
+  "notes": [
+    "Only one refinement survived, and its snout fix is the gentler kind: the smile follows the head tilt and is even on both sides, but the cheek outlines still differ, as the three-quarter turn requires. Only the two Higgsfield results make the snout look even in the picture as drawn, and they were held back for their backgrounds alone. Both problems can be fixed locally at no cost. Their haze sits at alpha 18 to 50 right outside the navy outline, which jumps to 230 or more, so clearing alpha below about 100 outside the outline should separate the two cleanly. A cleaned copy is a new file and must be pre-screened again before the owner sees it.",
+    "Judge the ear length of refine-krea-2 on the owner's own words. He asked for the ears to be 'a bit' less round. In refine-krea-2 they hang to the chest with pointed tips and smooth outlines, while his ears in the likeness references end near the jaw. If he finds them too long, refine-higgsfield-1, once cleaned, has the closest ear length.",
+    "Krea-2's own record: masked edit on a green ground, keyed locally. No green spill at the edges (0 tinted pixels). Background is alpha 0 with RGB 0. Subject alpha is 255 (the base was 252 to 254), so no clamp is needed.",
+    "The Magnific files store grey colour values in fully transparent pixels (alpha 0, RGB about 160,153,145). Normal compositing never shows these, but tools that ignore alpha do show them. This was not a reason for holding them back.",
+    "As the refiner reported, the tip of krea-2's viewer-left ear ends right beside the lower-left corner of the chest outline. It stops a few pixels short of touching it and looks natural at full size and at 48 and 96 px. Background shows through between each ear and the neck, which also looks natural for drop ears.",
+    "symmetry/ contains mirrored, half-swapped faces of all six files plus the base, so it is a reviewer diagnostic and must never be shown to the owner (docs/LOKI.md 8.10). SYMMETRY.json still lists the held-back files at their old paths.",
+    "Thumbnails of held-back files were moved to held-back/thumbs/ with them. The held-back/ folder is still not git-ignored (.gitignore has no held-back entry); it should be, for example gates/**/held-back/.",
+    "RAW-INDEX.json is the generator's raw record and still describes the held-back files; build review pages from this INDEX.json only."
+  ]
+}

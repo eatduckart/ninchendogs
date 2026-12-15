@@ -1,0 +1,152 @@
+{
+  "url": "/dogs/test-pip/model.glb?v=afd9a5dc53d3",
+  "sha256": "afd9a5dc53d3b08a368e9d58a5d717d88165f16eb5c201fa676ce4007c55804f",
+  "bytes": 787056,
+  "triangles": 8776,
+  "extensionsUsed": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp",
+    "KHR_mesh_quantization"
+  ],
+  "animations": [
+    {
+      "name": "idle",
+      "seconds": 4
+    },
+    {
+      "name": "sniff_greeting",
+      "seconds": 1.4
+    },
+    {
+      "name": "walk",
+      "seconds": 0.64
+    },
+    {
+      "name": "trot",
+      "seconds": 0.28
+    },
+    {
+      "name": "run",
+      "seconds": 0.28
+    },
+    {
+      "name": "turn_left",
+      "seconds": 0.2
+    },
+    {
+      "name": "turn_right",
+      "seconds": 0.2
+    },
+    {
+      "name": "play_bow_entry",
+      "seconds": 0.4
+    },
+    {
+      "name": "play_bow_hold",
+      "seconds": 1.6
+    },
+    {
+      "name": "play_bow_exit",
+      "seconds": 0.4
+    },
+    {
+      "name": "retrieve",
+      "seconds": 1.1
+    },
+    {
+      "name": "carry",
+      "seconds": 0.36
+    },
+    {
+      "name": "drop",
+      "seconds": 0.6
+    },
+    {
+      "name": "tug",
+      "seconds": 1.2
+    },
+    {
+      "name": "startle",
+      "seconds": 0.28
+    },
+    {
+      "name": "recovery",
+      "seconds": 0.6
+    },
+    {
+      "name": "sit_entry",
+      "seconds": 0.7
+    },
+    {
+      "name": "sit_hold",
+      "seconds": 4
+    },
+    {
+      "name": "sit_exit",
+      "seconds": 0.65
+    },
+    {
+      "name": "rest_entry",
+      "seconds": 0.85
+    },
+    {
+      "name": "rest_hold",
+      "seconds": 5
+    },
+    {
+      "name": "rest_exit",
+      "seconds": 0.95
+    }
+  ],
+  "morphTargets": [
+    "blink.L",
+    "blink.R",
+    "rest.furRelax"
+  ],
+  "nodes": [
+    "hind_paw.L",
+    "hind_lower.L",
+    "hind_upper.L",
+    "hind_paw.R",
+    "hind_lower.R",
+    "hind_upper.R",
+    "fore_paw.L",
+    "fore_lower.L",
+    "fore_upper.L",
+    "fore_paw.R",
+    "fore_lower.R",
+    "fore_upper.R",
+    "ear.L",
+    "ear.R",
+    "tongue",
+    "jaw",
+    "lid_upper.L",
+    "lid_upper.R",
+    "mouth_socket",
+    "head",
+    "neck",
+    "chest",
+    "spine",
+    "tail_03",
+    "tail_02",
+    "tail_01",
+    "tail_base",
+    "pelvis",
+    "root",
+    "Dog approved exterior",
+    "Dog jaw exterior",
+    "Dog lower mouth interior",
+    "Dog lower tooth.L",
+    "Dog lower tooth.R",
+    "Dog oral chamber interior",
+    "Dog recessed seam lining interior",
+    "Dog relaxed eyelash.L",
+    "Dog relaxed eyelash.R",
+    "Dog tongue interior",
+    "Dog upper gum interior",
+    "Dog upper mouth interior",
+    "Dog upper tooth.L",
+    "Dog upper tooth.R",
+    "Dog rig"
+  ]
+}

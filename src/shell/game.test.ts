@@ -1,0 +1,264 @@
+// @vitest-environment happy-dom
+import { signal, type Signal } from '@preact/signals';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { GameAudio } from '../audio';
+import { DEFAULT_SETTINGS, type Settings } from '../config/settings';
+import type { DogPack } from '../dogs/types';
+import type { GameView } from '../engine/types';
+import { emptySave } from '../save/schema';
+import { openMemoryStore } from '../save/store';
+import { fakePack } from '../sim/testing';
+import type { HudModel } from '../ui/types';
+import { createGame, type Game } from './game';
+import { BOOTING_HUD } from './hudModel';
+import { createSaveSession, type SaveSession } from './saveSession';
+
+const created: {
+  view: GameView;
+  canvas: HTMLCanvasElement;
+  packs: readonly DogPack[];
+  quality: string;
+  contextLost?: () => void;
+}[] = [];
+let failNext = false;
+/** When set, the next view waits for this before it is ready. */
+let holdNext: Promise<void> | null = null;
+
+vi.mock('../engine/gameView', () => ({
+  createGameView: vi.fn(async (canvas: HTMLCanvasElement, packs: readonly DogPack[], options: { quality: string; onContextLost?: () => void }) => {
+    const hold = holdNext;
+    holdNext = null;
+    if (hold) await hold;
+    if (failNext) {
+      failNext = false;
+      throw new Error('a model did not arrive');
+    }
+    const view: GameView = {
+      render: vi.fn(),
+      pick: () => ({ kind: 'none' }),
+      setQuality: vi.fn(),
+      setReducedMotion: vi.fn(),
+      setOutfit: vi.fn(),
+      resize: vi.fn(),
+      stats: vi.fn(),
+      debug: { play: vi.fn(), mood: vi.fn(), resume: vi.fn() },
+      dispose: vi.fn(),
+    } as unknown as GameView;
+    created.push({ view, canvas, packs, quality: options.quality, contextLost: options.onContextLost });
+    return view;
+  }),
+}));
+vi.mock('../input/gestures', () => ({ attachGestures: vi.fn(() => () => undefined) }));
+
+const PACKS = [fakePack('dog-a', 'picky'), fakePack('dog-b', 'food-lover')];
+const writer = { device: 'device-a', build: 'build-1', now: () => 1_000 };
+
+interface Harness {
+  readonly game: Game;
+  readonly hud: Signal<HudModel>;
+  readonly settings: Signal<Settings>;
+  readonly session: SaveSession;
+  readonly audio: GameAudio;
+  readonly fresh: ReturnType<typeof vi.fn>;
+  /** Runs animation frames covering `seconds` of real time, one every `frameMs`. */
+  play(seconds: number, frameMs?: number): void;
+}
+
+let frameCallback: FrameRequestCallback | null = null;
+let clock = 0;
+
+async function harness(initial: Partial<Settings> = {}, { waitForPhase = true } = {}): Promise<Harness> {
+  const hud = signal<HudModel>(BOOTING_HUD);
+  const settings = signal({ ...DEFAULT_SETTINGS, ...initial });
+  const session = createSaveSession(openMemoryStore(emptySave('device-a', 'build-1', 0), writer), writer);
+  const audio = { unlock: vi.fn(), applySettings: vi.fn(), play: vi.fn(), startMusic: vi.fn(), stopMusic: vi.fn(), suspend: vi.fn(), resume: vi.fn() };
+  const canvas = document.createElement('canvas');
+  const fresh = vi.fn(() => document.createElement('canvas'));
+  const game = createGame({
+    canvas: () => canvas,
+    freshCanvas: fresh,
+    settings,
+    hud,
+    audio,
+    saves: Promise.resolve(session),
+    packs: () => PACKS,
+    quality: () => {
+      const chosen = settings.peek().quality;
+      return chosen === 'auto' ? 'balanced' : chosen;
+    },
+    seed: () => 42,
+    random: () => 0.5,
+    onReady: vi.fn(),
+  });
+  game.start();
+  if (waitForPhase) await vi.waitFor(() => expect(['ready', 'retry']).toContain(hud.value.phase));
+  return {
+    game, hud, settings, session, audio, fresh,
+    play(seconds, frameMs = 1000 / 60) {
+      for (let t = 0; t < seconds * 1000; t += frameMs) {
+        clock += frameMs;
+        frameCallback?.(clock);
+      }
+    },
+  };
+}
+
+const bond = (s: SaveSession, which: 'real' | 'active'): number =>
+  Object.values((which === 'real' ? s.real : s.active()).current().dogs).reduce((sum, dog) => sum + dog.bond, 0);
+
+beforeEach(() => {
+  created.length = 0;
+  failNext = false;
+  holdNext = null;
+  clock = 0;
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+    frameCallback = cb;
+    return 1;
+  });
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('the running game', () => {
+  it('shows the home with every dog at home, and each comes over to say hello', async () => {
+    const h = await harness();
+    expect(h.hud.value.phase).toBe('ready');
+    expect(h.hud.value.dogs.map((d) => d.id)).toEqual(['dog-a', 'dog-b']);
+    expect(h.audio.startMusic).toHaveBeenCalledTimes(1);
+    const captions = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      h.play(0.25);
+      if (h.hud.value.caption) captions.add(h.hud.value.caption);
+    }
+    expect(created[0].view.render).toHaveBeenCalled();
+    expect([...captions].some((line) => /comes over to say hello/.test(line))).toBe(true);
+  });
+
+  it('counts care in the save as it happens', async () => {
+    const h = await harness();
+    h.game.actions.serveFood('salmon');
+    for (let i = 0; i < 24 && bond(h.session, 'real') === 0; i++) h.play(5);
+    expect(bond(h.session, 'real')).toBeGreaterThan(0);
+  });
+
+  it('shows the calm retry when loading fails, and Try again loads the home on a fresh canvas', async () => {
+    failNext = true;
+    const h = await harness();
+    expect(h.hud.value.phase).toBe('retry');
+    h.game.actions.retryLoad();
+    await vi.waitFor(() => expect(h.hud.value.phase).toBe('ready'));
+    expect(h.fresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the calm retry once when a frame cannot finish, and Try again rebuilds the home', async () => {
+    const h = await harness();
+    vi.mocked(created[0].view.render).mockImplementation(() => {
+      throw new Error('a draw that did not finish');
+    });
+    h.play(0.5);
+    expect(h.hud.value.phase).toBe('retry');
+    expect(created[0].view.render).toHaveBeenCalledTimes(1);
+    expect(created[0].view.dispose).toHaveBeenCalled();
+    expect(console.warn).toHaveBeenCalledTimes(1);
+    h.game.actions.retryLoad();
+    await vi.waitFor(() => expect(h.hud.value.phase).toBe('ready'));
+    expect(h.fresh).toHaveBeenCalledTimes(1);
+    h.play(0.5);
+    expect(created[1].view.render).toHaveBeenCalled();
+  });
+
+  it('applies a quality change made while the home was loading', async () => {
+    let release = (): void => undefined;
+    holdNext = new Promise((resolve) => {
+      release = resolve;
+    });
+    const h = await harness({ quality: 'balanced' }, { waitForPhase: false });
+    await vi.waitFor(() => expect(h.hud.value.phase).toBe('loading'));
+    h.settings.value = { ...h.settings.value, quality: 'low', reducedMotion: 'on' };
+    h.game.applySettings(h.settings.value);
+    release();
+    await vi.waitFor(() => expect(h.hud.value.phase).toBe('ready'));
+    expect(created[0].quality).toBe('balanced');
+    expect(created[0].view.setQuality).toHaveBeenCalledExactlyOnceWith('low');
+    expect(created[0].view.setReducedMotion).toHaveBeenCalledExactlyOnceWith(true);
+    h.game.applySettings(h.settings.value);
+    expect(created[0].view.setQuality).toHaveBeenCalledTimes(1);
+  });
+
+  it('neither steps nor draws while play is paused, and carries on without catching up', async () => {
+    const h = await harness();
+    h.play(0.5);
+    const draws = vi.mocked(created[0].view.render).mock.calls.length;
+    h.game.setPaused(true);
+    h.game.actions.serveFood('salmon');
+    h.play(60);
+    expect(created[0].view.render).toHaveBeenCalledTimes(draws);
+    expect(bond(h.session, 'real')).toBe(0);
+    h.game.setPaused(false);
+    h.play(0.5);
+    expect(vi.mocked(created[0].view.render).mock.calls.length).toBeGreaterThan(draws);
+  });
+
+  it('draws about 60 times a second on a 120 Hz display', async () => {
+    const h = await harness();
+    h.play(0.1);
+    const before = vi.mocked(created[0].view.render).mock.calls.length;
+    h.play(2, 1000 / 120);
+    const draws = vi.mocked(created[0].view.render).mock.calls.length - before;
+    expect(draws).toBeGreaterThanOrEqual(115);
+    expect(draws).toBeLessThanOrEqual(125);
+  });
+
+  it('pets a dog from a button: one gentle stroke, counted as care', async () => {
+    const h = await harness();
+    h.play(0.1);
+    h.game.actions.pet('dog-b');
+    h.play(0.1);
+    expect(h.session.real.current().dogs['dog-b']?.bond ?? 0).toBeGreaterThan(0);
+    h.game.actions.pet('not-at-home');
+    h.play(3);
+    expect(h.hud.value.phase).toBe('ready');
+  });
+
+  it('shows the retry when the GPU context is lost, and retries on a fresh canvas', async () => {
+    const h = await harness();
+    created[0].contextLost?.();
+    expect(h.hud.value.phase).toBe('retry');
+    h.game.actions.retryLoad();
+    await vi.waitFor(() => expect(h.hud.value.phase).toBe('ready'));
+    expect(h.fresh).toHaveBeenCalledTimes(1);
+    expect(created[0].view.dispose).toHaveBeenCalled();
+  });
+
+  it("changes who's home in place, loading again only for a dog not loaded yet", async () => {
+    const h = await harness({ whoIsHome: ['dog-b'] });
+    expect(h.hud.value.dogs.map((d) => d.id)).toEqual(['dog-b']);
+    h.game.actions.setWhoIsHome('all');
+    await vi.waitFor(() => expect(h.hud.value.dogs.map((d) => d.id)).toEqual(['dog-a', 'dog-b']));
+    expect(created).toHaveLength(2);
+    h.game.actions.setWhoIsHome(['dog-a']);
+    expect(h.hud.value.dogs.map((d) => d.id)).toEqual(['dog-a']);
+    expect(created).toHaveLength(2);
+  });
+
+  it('moves to the sandbox before any cheat, so the real save never sees its effects', async () => {
+    const h = await harness();
+    h.game.dev.setTimeScale(8);
+    expect(h.session.inSandbox()).toBe(true);
+    h.game.actions.serveFood('salmon');
+    for (let i = 0; i < 24 && bond(h.session, 'active') === 0; i++) h.play(5);
+    expect(bond(h.session, 'active')).toBeGreaterThan(0);
+    expect(bond(h.session, 'real')).toBe(0);
+  });
+
+  it('records an outfit choice and shows it at once', async () => {
+    const h = await harness();
+    h.game.actions.setOutfit('dog-a', 'none');
+    expect(created[0].view.setOutfit).toHaveBeenLastCalledWith('dog-a', 'none', expect.any(Date));
+    expect(h.session.real.current().dogs['dog-a']?.outfit).toBe('none');
+  });
+});

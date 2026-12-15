@@ -1,0 +1,218 @@
+/**
+ * Steering inside the open home room. The room is small and convex with a few round props,
+ * so local steering (seek, slide around circles, keep apart from other dogs) is enough and
+ * stays cheap and deterministic; no grid search is needed.
+ */
+import type { HomeLayout } from '../scenes/home/layout';
+import { angleDelta, clamp, distance, headingTo, turnToward } from './math';
+import type { Vec2 } from './types';
+
+/** Closer than this to a goal counts as arrived. */
+const ARRIVE_M = 0.05;
+/** How quickly a walking dog turns (rad/s); fast enough to follow a curve, never a snap. */
+const TURN_RATE = 4.5;
+/** How far ahead of a prop a dog starts curving round it. */
+const AVOID_MARGIN = 0.3;
+/** Extra gap two dogs keep between their navigation circles. */
+const DOG_GAP = 0.08;
+
+/** The one arrival test, shared by planners and the body so they never disagree. */
+export const arrived = (pos: Vec2, goal: Vec2): boolean => distance(pos, goal) <= ARRIVE_M;
+
+export interface Neighbour {
+  readonly pos: Vec2;
+  readonly radius: number;
+}
+
+const onFloor = (p: Vec2, layout: HomeLayout): boolean =>
+  p.x >= layout.floor.minX && p.x <= layout.floor.maxX && p.z >= layout.floor.minZ && p.z <= layout.floor.maxZ;
+
+const toFloor = (p: Vec2, layout: HomeLayout): Vec2 =>
+  ({ x: clamp(p.x, layout.floor.minX, layout.floor.maxX), z: clamp(p.z, layout.floor.minZ, layout.floor.maxZ) });
+
+/**
+ * Pinned between a prop and a wall: slide along the wall to the nearer side that is clear,
+ * so a settled point is never pushed out of a prop and straight back in by the wall.
+ */
+function slideAlongWall(q: Vec2, o: Vec2, clear: number, layout: HomeLayout): Vec2 {
+  const { minX, maxX, minZ, maxZ } = layout.floor;
+  const along = (offset: number, centre: number, from: number, lo: number, hi: number): number | undefined => {
+    const span = Math.sqrt(Math.max(0, clear * clear - offset * offset)) + 1e-6;
+    const options = from >= centre ? [centre + span, centre - span] : [centre - span, centre + span];
+    return options.find((v) => v >= lo && v <= hi);
+  };
+  if (q.z === minZ || q.z === maxZ) {
+    const x = along(q.z - o.z, o.x, q.x, minX, maxX);
+    if (x !== undefined) return { x, z: q.z };
+  }
+  if (q.x === minX || q.x === maxX) {
+    const z = along(q.x - o.x, o.z, q.z, minZ, maxZ);
+    if (z !== undefined) return { x: q.x, z };
+  }
+  return q;
+}
+
+/** Keeps a dog centre on the floor and outside every prop. */
+export function settlePoint(p: Vec2, radius: number, layout: HomeLayout): Vec2 {
+  let q = toFloor(p, layout);
+  for (let pass = 0; pass < 3; pass++) {
+    let moved = false;
+    for (const o of layout.obstacles) {
+      const dx = q.x - o.x, dz = q.z - o.z, d = Math.hypot(dx, dz), clear = o.r + radius;
+      if (d >= clear) continue;
+      moved = true;
+      // A centre exactly on a prop leaves toward the room's middle rather than an arbitrary side.
+      const nx = d > 1e-6 ? dx / d : -Math.sign(o.x) || 1, nz = d > 1e-6 ? dz / d : 0;
+      q = toFloor({ x: o.x + nx * (clear + 1e-6), z: o.z + nz * (clear + 1e-6) }, layout);
+      if (distance(q, o) < clear) q = slideAlongWall(q, o, clear, layout);
+    }
+    if (!moved) break;
+  }
+  return q;
+}
+
+/** The prop under a named spot (a bowl or the basket), if there is one. */
+function obstacleAt(layout: HomeLayout, spot: Vec2): (Vec2 & { readonly r: number }) | null {
+  return layout.obstacles.find((o) => distance(o, spot) < 0.05) ?? null;
+}
+
+/**
+ * Where to stand so the dog's front reaches a prop: just outside it, on the side the spot's
+ * `facing` says a dog arrives from (or the side nearest `from` when the spot has no facing).
+ */
+export function standOff(layout: HomeLayout, spot: Vec2 & { readonly facing?: number }, radius: number, from: Vec2): Vec2 {
+  const prop = obstacleAt(layout, spot);
+  const reach = (prop ? prop.r : 0) + radius + 0.01;
+  const facing = spot.facing ?? headingTo(from, spot);
+  return settlePoint({ x: spot.x - Math.sin(facing) * reach, z: spot.z - Math.cos(facing) * reach }, radius, layout);
+}
+
+export interface SteerResult {
+  readonly pos: Vec2;
+  readonly heading: number;
+  /** Actual travel speed this step (m/s). */
+  readonly speed: number;
+  readonly arrived: boolean;
+}
+
+/** One fixed step of travel toward `goal`. */
+export function steer(
+  pos: Vec2,
+  heading: number,
+  goal: Vec2,
+  speed: number,
+  radius: number,
+  neighbours: readonly Neighbour[],
+  layout: HomeLayout,
+  dt: number,
+): SteerResult {
+  const gx = goal.x - pos.x, gz = goal.z - pos.z, dist = Math.hypot(gx, gz);
+  if (dist <= ARRIVE_M) return { pos, heading, speed: 0, arrived: true };
+  let dx = gx / dist, dz = gz / dist;
+
+  for (const o of layout.obstacles) {
+    const ox = pos.x - o.x, oz = pos.z - o.z, d = Math.hypot(ox, oz), clear = o.r + radius;
+    if (d < 1e-6 || d > clear + AVOID_MARGIN) continue;
+    const towardProp = -(ox * dx + oz * dz) / d;
+    if (towardProp <= 0) continue;
+    const w = ((clear + AVOID_MARGIN - d) / AVOID_MARGIN) * towardProp * 1.5;
+    // Slide round the prop on the side nearer the goal direction, unless that side runs into
+    // the room's edge (a prop close to a wall leaves only one way round).
+    let tx = -oz / d, tz = ox / d;
+    const side = (sx: number, sz: number): number =>
+      sx * dx + sz * dz - (onFloor({ x: pos.x + sx * 0.25, z: pos.z + sz * 0.25 }, layout) ? 0 : 2);
+    if (side(-tx, -tz) > side(tx, tz)) { tx = -tx; tz = -tz; }
+    dx += tx * w;
+    dz += tz * w;
+  }
+  for (const n of neighbours) {
+    const nx = pos.x - n.pos.x, nz = pos.z - n.pos.z, d = Math.hypot(nx, nz), keep = radius + n.radius + DOG_GAP;
+    if (d < 1e-6 || d > keep + 0.25) continue;
+    const w = ((keep + 0.25 - d) / 0.25) * 0.9;
+    dx += (nx / d) * w;
+    dz += (nz / d) * w;
+  }
+  const len = Math.hypot(dx, dz);
+  if (len < 1e-6) return { pos, heading, speed: 0, arrived: false };
+  dx /= len;
+  dz /= len;
+
+  const want = Math.atan2(dx, dz);
+  const error = Math.abs(angleDelta(heading, want));
+  const nextHeading = turnToward(heading, want, TURN_RATE * dt);
+  // A dog facing away from where it wants to go mostly turns first instead of sliding sideways.
+  const pace = speed * (error > 1.4 ? 0.25 : 1 - error * 0.35);
+  const travel = Math.min(dist, pace * dt);
+  let next = settlePoint({ x: pos.x + dx * travel, z: pos.z + dz * travel }, radius, layout);
+  // Never step into another dog's body; sliding along it is fine, closing in is not.
+  for (const n of neighbours) {
+    const keep = radius + n.radius;
+    const d = distance(next, n.pos);
+    if (d < keep && d < distance(pos, n.pos)) next = pos;
+  }
+  const moved = distance(pos, next);
+  return { pos: next, heading: nextHeading, speed: moved / dt, arrived: arrived(next, goal) };
+}
+
+/**
+ * Which parts of the floor a dog of a given size can actually walk to from the middle of the
+ * room. Props near walls can close off small pockets (behind a bowl in a corner); goals there
+ * would never be reached. Computed once per layout and radius on a 10 cm grid.
+ */
+const CELL_M = 0.1;
+/** Gaps narrower than this (a hairline between a prop and a wall) count as closed. */
+const PASSAGE_MARGIN_M = 0.05;
+interface ReachGrid {
+  readonly cols: number;
+  readonly rows: number;
+  readonly ok: Uint8Array;
+}
+const reachCache = new WeakMap<HomeLayout, Map<number, ReachGrid>>();
+
+const isClear = (p: Vec2, radius: number, layout: HomeLayout): boolean =>
+  onFloor(p, layout) && layout.obstacles.every((o) => distance(p, o) >= o.r + radius + PASSAGE_MARGIN_M);
+
+function reachGrid(layout: HomeLayout, radius: number): ReachGrid {
+  const byRadius = reachCache.get(layout) ?? new Map<number, ReachGrid>();
+  reachCache.set(layout, byRadius);
+  const cached = byRadius.get(radius);
+  if (cached) return cached;
+  const { minX, maxX, minZ, maxZ } = layout.floor;
+  const cols = Math.floor((maxX - minX) / CELL_M) + 1, rows = Math.floor((maxZ - minZ) / CELL_M) + 1;
+  const at = (i: number): Vec2 => ({ x: minX + (i % cols) * CELL_M, z: minZ + Math.floor(i / cols) * CELL_M });
+  const ok = new Uint8Array(cols * rows);
+  const centre = settlePoint({ x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 }, radius, layout);
+  const start = Math.round((centre.z - minZ) / CELL_M) * cols + Math.round((centre.x - minX) / CELL_M);
+  const queue = [start];
+  ok[start] = 1;
+  while (queue.length > 0) {
+    const i = queue.pop() as number;
+    const cx = i % cols, cz = Math.floor(i / cols);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cx + dx, nz = cz + dz, n = nz * cols + nx;
+      if (nx < 0 || nx >= cols || nz < 0 || nz >= rows || ok[n] || !isClear(at(n), radius, layout)) continue;
+      ok[n] = 1;
+      queue.push(n);
+    }
+  }
+  const grid = { cols, rows, ok };
+  byRadius.set(radius, grid);
+  return grid;
+}
+
+/** The settled point if a dog can walk there, else the nearest point it can. */
+export function reachablePoint(p: Vec2, radius: number, layout: HomeLayout): Vec2 {
+  const q = settlePoint(p, radius, layout);
+  const { cols, rows, ok } = reachGrid(layout, radius);
+  const { minX, minZ } = layout.floor;
+  const cx = clamp(Math.round((q.x - minX) / CELL_M), 0, cols - 1), cz = clamp(Math.round((q.z - minZ) / CELL_M), 0, rows - 1);
+  if (ok[cz * cols + cx]) return q;
+  let best = q, bestD = Infinity;
+  for (let i = 0; i < ok.length; i++) {
+    if (!ok[i]) continue;
+    const c = { x: minX + (i % cols) * CELL_M, z: minZ + Math.floor(i / cols) * CELL_M };
+    const d = distance(c, q);
+    if (d < bestD) { best = c; bestD = d; }
+  }
+  return best;
+}

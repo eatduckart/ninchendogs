@@ -1,0 +1,460 @@
+/*
+ * Dev tools, styled plainly with the design tokens (src/design/tokens.css). Fallbacks keep
+ * the panel readable if it ever opens before the app stylesheet. House rules: flat
+ * surfaces and plain borders only; state is never shown by colour alone; 44 px targets.
+ */
+
+.dev-root {
+  --dev-layer: 10000;
+  --dev-overlay-layer: 9999;
+  --dev-gap: 8px;
+  /* Set by lift.ts so the Dev button never covers one of the game's controls. */
+  --dev-lift: 0px;
+  --dev-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--type-status-helper-size, 14px);
+  line-height: var(--type-status-helper-line-height, 1.4);
+  color: var(--card-foreground, #222233);
+}
+
+.dev-root :focus-visible {
+  outline: 3px solid var(--ring, #8B5A2B);
+  outline-offset: 2px;
+}
+
+/* The Dev button: bottom-left, inside the safe area, raised above any control there. */
+.dev-toggle {
+  position: fixed;
+  left: calc(env(safe-area-inset-left, 0px) + var(--dev-gap));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--dev-gap) + var(--dev-lift));
+  z-index: var(--dev-layer);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border, #716B80);
+  border-radius: var(--radius-control, 6px);
+  background: var(--card, #FFFDF8);
+  color: var(--card-foreground, #222233);
+  font: inherit;
+  font-size: var(--type-compact-label-size, 13px);
+  font-weight: var(--type-compact-label-weight, 650);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+/*
+ * Above the Dev button, and at most 60% of the screen so the dogs stay in view. A fixed
+ * height (not a max) keeps the tab row in one place while tapping between tabs.
+ */
+.dev-panel {
+  position: fixed;
+  left: calc(env(safe-area-inset-left, 0px) + var(--dev-gap));
+  right: calc(env(safe-area-inset-right, 0px) + var(--dev-gap));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--dev-lift) + 44px + 2 * var(--dev-gap));
+  z-index: var(--dev-layer);
+  display: flex;
+  flex-direction: column;
+  max-width: 440px;
+  height: min(60vh, calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--dev-lift) - 76px));
+  height: min(60dvh, 560px, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--dev-lift) - 76px));
+  border: 1px solid var(--border, #716B80);
+  border-radius: var(--radius-card, 8px);
+  background: var(--card, #FFFDF8);
+  color: var(--card-foreground, #222233);
+}
+
+.dev-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--dev-gap);
+  padding: var(--dev-gap);
+  border-bottom: 1px solid var(--rule, #D8C8B0);
+}
+
+.dev-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex: 1;
+}
+
+.dev-tab,
+.dev-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border, #716B80);
+  border-radius: var(--radius-control, 6px);
+  background: var(--background, #FBF5EA);
+  color: var(--foreground, #222233);
+  font: inherit;
+  font-weight: 500;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+/* Selected and pressed states change weight and underline as well as colour. */
+.dev-tab[aria-selected="true"],
+.dev-btn[aria-pressed="true"],
+.dev-btn[aria-checked="true"] {
+  border-color: var(--foreground, #222233);
+  background: var(--accent, #FFDDAA);
+  color: var(--accent-foreground, #222233);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.dev-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dev-btn-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.dev-sub {
+  color: var(--muted-foreground, #5D586C);
+  font-size: 12px;
+}
+
+.dev-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 12px;
+}
+
+.dev-body:focus-visible {
+  outline-offset: -3px;
+}
+
+.dev-section {
+  margin: 0 0 16px;
+}
+
+.dev-h {
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.dev-h4 {
+  margin: 12px 0 4px;
+  font-size: var(--type-compact-label-size, 13px);
+  font-weight: var(--type-compact-label-weight, 650);
+}
+
+.dev-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dev-gap);
+  margin: var(--dev-gap) 0;
+}
+
+.dev-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 6px;
+}
+
+.dev-rows {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+
+.dev-row {
+  display: grid;
+  grid-template-columns: minmax(8em, 40%) 1fr;
+  gap: var(--dev-gap);
+  padding: 3px 0;
+  border-bottom: 1px solid var(--rule, #D8C8B0);
+}
+
+.dev-row dt {
+  color: var(--muted-foreground, #5D586C);
+}
+
+.dev-row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.dev-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A fixed last column keeps every bar the same length, with or without a button. */
+.dev-meter-row {
+  display: grid;
+  grid-template-columns: 7.5em 1fr 3.5em 5em;
+  align-items: center;
+  gap: var(--dev-gap);
+  min-height: 44px;
+}
+
+.dev-meter-name {
+  overflow-wrap: anywhere;
+}
+
+.dev-meter-row .dev-btn {
+  width: 100%;
+  padding: 0 6px;
+}
+
+.dev-num {
+  font-family: var(--dev-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.dev-bar {
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border, #716B80);
+  border-radius: 4px;
+  background: var(--muted, #EFE3D2);
+}
+
+.dev-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--primary, #8B5A2B);
+}
+
+.dev-note {
+  margin: 6px 0;
+  color: var(--muted-foreground, #5D586C);
+}
+
+.dev-status {
+  margin: 6px 0;
+  color: var(--card-foreground, #222233);
+  font-weight: 600;
+}
+
+/* Kept in the accessibility tree while empty, so the first message is still announced. */
+.dev-status:empty {
+  margin: 0;
+}
+
+/* Pack check rows: the verdict is a written word; the heavier edge is only a second cue. */
+.dev-verdict {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  gap: var(--dev-gap);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--rule, #D8C8B0);
+  overflow-wrap: anywhere;
+}
+
+.dev-verdict-mark {
+  font-weight: 650;
+}
+
+.dev-verdict[data-ok="false"] {
+  padding-left: 6px;
+  border-left: 3px solid var(--warning-border, #855600);
+}
+
+.dev-field {
+  display: flex;
+  align-items: center;
+  gap: var(--dev-gap);
+  min-height: 44px;
+  margin: var(--dev-gap) 0;
+}
+
+.dev-select {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--input, #716B80);
+  border-radius: var(--radius-control, 6px);
+  background: var(--background, #FBF5EA);
+  color: var(--foreground, #222233);
+  font: inherit;
+}
+
+.dev-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.dev-check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--primary, #8B5A2B);
+}
+
+.dev-fieldset {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--rule, #D8C8B0);
+  border-radius: var(--radius-card, 8px);
+}
+
+.dev-fieldset > legend {
+  padding: 0 4px;
+}
+
+.dev-pre {
+  max-height: 50vh;
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  border: 1px solid var(--rule, #D8C8B0);
+  border-radius: var(--radius-control, 6px);
+  background: var(--background, #FBF5EA);
+  color: var(--foreground, #222233);
+  font: 12px/1.45 var(--dev-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.dev-log {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dev-log-entry {
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--rule, #D8C8B0);
+  border-radius: var(--radius-control, 6px);
+}
+
+/* The level is also written in each entry's meta line; the edge is only a second cue. */
+.dev-log-entry[data-level="warn"] {
+  border-left: 4px solid var(--warning-border, #855600);
+}
+
+.dev-log-entry[data-level="error"] {
+  border-left: 4px solid var(--destructive, #9B2C2C);
+}
+
+.dev-log-meta {
+  color: var(--muted-foreground, #5D586C);
+  font-size: 12px;
+}
+
+.dev-log-text {
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.dev-details > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.dev-spark {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  border: 1px solid var(--rule, #D8C8B0);
+  border-radius: var(--radius-control, 6px);
+  background: var(--background, #FBF5EA);
+}
+
+.dev-spark-line {
+  fill: none;
+  stroke: var(--primary, #8B5A2B);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.dev-spark-budget {
+  stroke: var(--muted-foreground, #5D586C);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Layout overlays never take input, so the game stays playable under them. */
+.dev-safe {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  right: env(safe-area-inset-right, 0px);
+  bottom: env(safe-area-inset-bottom, 0px);
+  left: env(safe-area-inset-left, 0px);
+  z-index: var(--dev-overlay-layer);
+  outline: 2px dashed var(--ring, #8B5A2B);
+  outline-offset: -2px;
+  pointer-events: none;
+}
+
+.dev-safe-label,
+.dev-tap-label {
+  position: absolute;
+  padding: 1px 6px;
+  border: 1px solid var(--border, #716B80);
+  border-radius: var(--radius-stamp, 3px);
+  background: var(--card, #FFFDF8);
+  color: var(--card-foreground, #222233);
+  font: 11px/1.3 var(--dev-mono);
+  white-space: nowrap;
+}
+
+.dev-safe-label {
+  top: 4px;
+  right: 4px;
+}
+
+.dev-taps {
+  position: fixed;
+  inset: 0;
+  z-index: var(--dev-overlay-layer);
+  pointer-events: none;
+}
+
+.dev-tap {
+  position: fixed;
+  box-sizing: border-box;
+  outline: 1px solid var(--ring, #8B5A2B);
+  outline-offset: -1px;
+}
+
+/* Small targets: dashed and labelled with their size, not just a different colour. */
+.dev-tap[data-small] {
+  outline: 2px dashed var(--destructive, #9B2C2C);
+  outline-offset: -2px;
+}
+
+.dev-tap-label {
+  top: 100%;
+  left: 0;
+  border-color: var(--destructive, #9B2C2C);
+}

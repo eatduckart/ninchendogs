@@ -1,0 +1,861 @@
+/*
+ * The app layer over the design-system tokens. tokens.css carries only colours and type
+ * metrics, so the families, corners, depth and the focus ring are app values here, as in the
+ * design system's own app stylesheet. Bottom-sheet and button shapes follow its layout sheet.
+ *
+ * House rules: no glows, no backdrop blur, no gradients; state is never shown by colour
+ * alone; every control is at least 44px; focus is always visible, forced colours included.
+ */
+@import "./tokens.css";
+
+:root {
+  --font-display: "Fraunces Variable", Georgia, serif;
+  --font-text: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --radius-stamp: 3px;
+  --lift-edge: #E9DCC8;
+  --shade: rgba(34, 34, 51, 0.45);
+  --scrim: rgba(34, 34, 51, 0.42);
+  /* Built from theme variables, so these follow the theme without a dark copy. */
+  --lift: 0 1px 0 var(--lift-edge), 0 12px 20px -16px var(--shade);
+  /* A 3px coat ring outside a 2px card-coloured gap. */
+  --focus-ring: 0 0 0 2px var(--card), 0 0 0 5px var(--ring);
+  --target: 2.75rem;
+  --column: 36rem;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* Dark depth in the three selector forms tokens.css uses: the media query (no-script
+   fallback), then the two values a theme bootstrap may set on html. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --lift-edge: #10101A;
+    --shade: rgba(0, 0, 0, 0.6);
+    --scrim: rgba(0, 0, 0, 0.55);
+  }
+}
+
+:root[data-theme="light"] {
+  --lift-edge: #E9DCC8;
+  --shade: rgba(34, 34, 51, 0.45);
+  --scrim: rgba(34, 34, 51, 0.42);
+}
+
+:root[data-theme="dark"] {
+  --lift-edge: #10101A;
+  --shade: rgba(0, 0, 0, 0.6);
+  --scrim: rgba(0, 0, 0, 0.55);
+}
+
+/* ---------- Base ---------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  font-family: var(--font-text);
+  font-size: 100%;
+  font-weight: var(--type-body-weight);
+  line-height: var(--type-body-line-height);
+  letter-spacing: var(--type-body-tracking);
+  color-scheme: light dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: var(--type-body-size);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(button, input, select, textarea) { font: inherit; color: inherit; }
+:where(h1, h2, h3, h4, p, ul, ol, fieldset) { margin: 0; }
+:where(ul) { padding: 0; list-style: none; }
+:where(button) { cursor: pointer; }
+:where(button:disabled) { cursor: default; }
+svg { flex: none; }
+
+/* One focus ring for every control. Forced colours drop the shadow and paint the transparent
+   outline in a system colour instead, so focus stays visible there too. */
+:where(button, input, select, textarea, a[href], [tabindex]):focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+.nd-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Stage and overlay ---------- */
+
+/* The 3D view fills the viewport behind everything. Strokes and drags belong to the game,
+   never to page scroll, zoom or text selection. */
+#stage {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  outline: none;
+}
+
+/* The UI overlays the stage. While the home is showing it lets touches through to the scene,
+   and only its controls and cards take them. Until then it covers the stage completely, so a
+   partly drawn scene is never seen. A pinch or quick double tap on a control never zooms the
+   page (iOS ignores the viewport's zoom limits); sheets still scroll. */
+#app {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: 100vh;
+  height: 100dvh;
+  touch-action: pan-x pan-y;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#app:not([data-phase="ready"]) {
+  pointer-events: auto;
+  background: var(--background);
+}
+
+#app :where(button, input, select, textarea, label, a[href]),
+.nd-picker,
+.nd-card,
+.nd-update { pointer-events: auto; }
+
+/* A portrait column, centred on desktop and on an unfolded Fold. */
+.nd-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: var(--column);
+  height: 100%;
+  margin-inline: auto;
+  padding:
+    calc(0.5rem + var(--safe-top))
+    calc(1rem + var(--safe-right))
+    calc(0.75rem + var(--safe-bottom))
+    calc(1rem + var(--safe-left));
+}
+
+/* ---------- Type ---------- */
+
+.nd-wordmark {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 80, "WONK" 1;
+  font-size: var(--type-page-title-size);
+  font-weight: var(--type-page-title-weight);
+  line-height: var(--type-page-title-line-height);
+  letter-spacing: var(--type-page-title-tracking);
+}
+
+.nd-title {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 60, "WONK" 1;
+  font-size: var(--type-section-title-size);
+  font-weight: var(--type-section-title-weight);
+  line-height: var(--type-section-title-line-height);
+  letter-spacing: var(--type-section-title-tracking);
+}
+
+.nd-subtitle {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 60, "WONK" 1;
+  font-size: 1.25rem;
+  font-weight: var(--type-section-title-weight);
+  line-height: 1.25;
+  letter-spacing: -0.1px;
+}
+
+.nd-minor {
+  font-size: var(--type-body-size);
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.nd-helper {
+  font-size: var(--type-status-helper-size);
+  font-weight: var(--type-status-helper-weight);
+  line-height: var(--type-status-helper-line-height);
+  letter-spacing: var(--type-status-helper-tracking);
+  color: var(--muted-foreground);
+}
+
+/* ---------- Buttons ---------- */
+
+.nd-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--target);
+  padding: 0.625rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: var(--type-body-size);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  /* Focus rings appear at once instead of animating. */
+  transition-property: background-color, color, border-color;
+  transition-duration: 150ms;
+}
+
+.nd-button:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 92%, var(--foreground)); }
+
+.nd-button[data-variant="outline"] {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.nd-button[data-variant="outline"]:hover:not(:disabled) { background: var(--muted); }
+
+.nd-button[data-variant="quiet"] {
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.nd-button[data-variant="quiet"]:hover:not(:disabled) { background: var(--muted); }
+.nd-button:disabled { opacity: 0.55; }
+.nd-button svg { width: 1.25rem; height: 1.25rem; }
+
+.nd-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--lift);
+  font-size: var(--type-compact-label-size);
+  font-weight: var(--type-compact-label-weight);
+  line-height: var(--type-compact-label-line-height);
+  letter-spacing: var(--type-compact-label-tracking);
+}
+
+.nd-icon-button[data-variant="plain"] { border-color: transparent; box-shadow: none; }
+.nd-icon-button:hover { background: var(--muted); }
+.nd-icon-button svg { width: 1.375rem; height: 1.375rem; }
+.nd-icon-button:focus-visible { box-shadow: var(--focus-ring); }
+
+/* ---------- Loading and retry ---------- */
+
+.nd-screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.5rem 0.5rem;
+  text-align: center;
+}
+
+.nd-progress {
+  width: min(18rem, 100%);
+  height: 0.625rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.nd-progress-fill {
+  height: 100%;
+  background: var(--primary);
+  transition: width 300ms ease-out;
+}
+
+/* ---------- Home HUD ---------- */
+
+.nd-hud {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+.nd-hud-fill { flex: 1; min-height: 0; }
+
+.nd-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: var(--target);
+}
+
+/* The wordmark sits on a small plate so it reads over any part of the scene. */
+.nd-topbar .nd-wordmark {
+  min-width: 0;
+  padding: 0 0.5rem;
+  border-radius: var(--radius-card);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.nd-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+/* A dog's name (calls the dog) and its Pet button sit together. */
+.nd-chip-group {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.nd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: var(--target);
+  max-width: 100%;
+  min-height: var(--target);
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--lift);
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.nd-chip:hover { background: var(--muted); }
+.nd-chip:focus-visible { box-shadow: var(--focus-ring); }
+.nd-chip-pet { padding-inline: 0.625rem 0.75rem; font-weight: 550; }
+.nd-chip-pet svg { width: 1.25rem; height: 1.25rem; color: var(--primary); }
+
+.nd-hint-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+}
+
+.nd-hint {
+  max-width: 22rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--lift);
+  text-align: center;
+  animation: nd-rise 240ms ease-out both;
+}
+
+.nd-caption {
+  display: flex;
+  justify-content: center;
+  min-height: 1.75rem;
+  text-align: center;
+}
+
+.nd-caption > span {
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--lift);
+  font-size: var(--type-status-helper-size);
+  font-weight: var(--type-status-helper-weight);
+  line-height: var(--type-status-helper-line-height);
+  animation: nd-rise 200ms ease-out both;
+}
+
+.nd-tray-area {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.nd-tray {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.nd-care {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 0;
+  min-height: 4.25rem;
+  padding: 0.5rem 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--lift);
+  font-size: var(--type-body-size);
+  font-weight: 650;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.nd-care:hover { background: var(--muted); }
+.nd-care:focus-visible { box-shadow: var(--focus-ring); }
+.nd-care svg { width: 1.75rem; height: 1.75rem; color: var(--primary); }
+
+/* An open picker is marked by an underline bar and a darker edge, not by the fill alone. */
+.nd-care[aria-expanded="true"] {
+  border-color: var(--foreground);
+  background: var(--muted);
+  box-shadow: inset 0 -3px 0 var(--primary);
+}
+
+/* Focus stays visible on an open picker's button, together with its underline bar. */
+.nd-care[aria-expanded="true"]:focus-visible { box-shadow: var(--focus-ring), inset 0 -3px 0 var(--primary); }
+
+.nd-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--lift);
+  animation: nd-rise 180ms ease-out both;
+}
+
+.nd-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.nd-picker-title { font-weight: 650; }
+
+.nd-picker-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.nd-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  max-width: 24rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--lift);
+  animation: nd-rise 240ms ease-out both;
+}
+
+.nd-card-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nd-card-steps li { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; }
+.nd-card-steps svg { width: 1.25rem; height: 1.25rem; color: var(--primary); }
+.nd-card > .nd-button { align-self: flex-end; }
+
+.nd-update {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--lift);
+}
+
+.nd-update-actions { display: flex; gap: 0.25rem; }
+
+/* ---------- Bottom sheet ---------- */
+
+/* The sheet is a modal dialog in the top layer, so it inherits nothing from the pass-through
+   overlay and always sits above the stage. */
+.nd-sheet {
+  inset: auto 0 0;
+  width: 100%;
+  max-width: min(var(--column), 100%);
+  max-height: calc(100dvh - var(--safe-top) - 1rem);
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--card);
+  color: var(--card-foreground);
+  pointer-events: auto;
+  animation: nd-sheet-in 220ms ease-out both;
+}
+
+.nd-sheet[open] { display: flex; flex-direction: column; }
+.nd-sheet::backdrop { background: var(--scrim); }
+
+/* Fills the dialog, so a click whose target is the dialog itself landed on the backdrop. */
+.nd-sheet-inner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.nd-sheet-grab {
+  flex: none;
+  width: 2.25rem;
+  height: 0.25rem;
+  margin: 0.5rem auto 0;
+  border-radius: 0.125rem;
+  background: var(--border);
+}
+
+.nd-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem calc(0.5rem + var(--safe-right)) 0.25rem calc(1rem + var(--safe-left));
+}
+
+.nd-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-height: 0;
+  padding: 0.5rem calc(1rem + var(--safe-right)) calc(1.5rem + var(--safe-bottom)) calc(1rem + var(--safe-left));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.nd-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.nd-section p { overflow-wrap: anywhere; }
+
+.nd-status:empty { display: none; }
+
+.nd-status {
+  font-size: var(--type-status-helper-size);
+  font-weight: var(--type-status-helper-weight);
+  line-height: var(--type-status-helper-line-height);
+}
+
+.nd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.nd-actions > .nd-button { flex: 1 1 10rem; }
+
+/* A switch: the knob's position carries the state; the fill only repeats it. */
+.nd-switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: var(--target);
+  cursor: pointer;
+}
+
+.nd-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.nd-switch-track {
+  position: relative;
+  flex: none;
+  width: 3.25rem;
+  height: 1.875rem;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  background: var(--muted);
+  transition: background-color 150ms, border-color 150ms;
+}
+
+.nd-switch-track::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--border);
+  content: "";
+  transition: transform 150ms;
+}
+
+.nd-switch input:checked + .nd-switch-track { border-color: var(--primary); background: var(--primary); }
+.nd-switch input:checked + .nd-switch-track::after { background: var(--primary-foreground); transform: translateX(1.375rem); }
+
+/* The input itself is invisible, so its ring is drawn on the track it controls. */
+.nd-switch input:focus-visible { box-shadow: none; }
+.nd-switch input:focus-visible + .nd-switch-track {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+.nd-range {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 3rem;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--target);
+}
+
+.nd-range input {
+  width: 100%;
+  min-height: var(--target);
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.nd-range output { text-align: end; font-variant-numeric: tabular-nums; }
+
+/* Choices: radio or checkbox groups drawn as large labelled tiles. The chosen tile carries a
+   check mark and a heavier weight as well as the accent fill. */
+/* Equal tiles: two columns on a phone, one row in the wider desktop column. A tile left over
+   keeps its column's width instead of stretching across the row. */
+.nd-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.nd-choices > legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 650;
+}
+
+.nd-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-width: 0;
+  min-height: var(--target);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  color: var(--card-foreground);
+  text-align: center;
+  cursor: pointer;
+}
+
+.nd-choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* The input itself is invisible, so its ring is drawn on the tile around it. */
+.nd-choice input:focus-visible { box-shadow: none; }
+.nd-choice:has(input:focus-visible) {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+@supports not selector(:has(*)) {
+  .nd-choice:focus-within { box-shadow: var(--focus-ring); }
+}
+
+.nd-choice:hover { background: var(--muted); }
+.nd-choice svg { width: 1.125rem; height: 1.125rem; }
+
+.nd-choice[data-checked] {
+  border-color: var(--foreground);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-weight: 650;
+}
+
+.nd-choice[data-disabled] { cursor: default; }
+.nd-choice[data-disabled] input { cursor: default; }
+
+.nd-version {
+  align-self: flex-start;
+  min-height: var(--target);
+  padding: 0.5rem 0.25rem;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: var(--type-status-helper-size);
+  font-variant-numeric: tabular-nums;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ---------- Rotate back ---------- */
+
+/* Phones held sideways get a calm full-screen note. It is a modal dialog, so it also sits
+   above an open settings sheet. */
+.nd-rotate {
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 1.5rem calc(1.5rem + var(--safe-right)) 1.5rem calc(1.5rem + var(--safe-left));
+  border: 0;
+  background: var(--background);
+  color: var(--foreground);
+  pointer-events: auto;
+}
+
+.nd-rotate[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.nd-rotate::backdrop { background: var(--background); }
+.nd-rotate-icons { display: flex; gap: 0.5rem; color: var(--primary); }
+.nd-rotate-icons svg { width: 2.5rem; height: 2.5rem; }
+
+/* ---------- Motion ---------- */
+
+@keyframes nd-rise {
+  from { opacity: 0; transform: translateY(0.375rem); }
+}
+
+@keyframes nd-sheet-in {
+  from { opacity: 0.6; transform: translateY(1.5rem); }
+}
+
+/* Reduced motion follows the device unless the player chose otherwise in Settings
+   (the UI mirrors that choice on html as data-motion = system | on | off). */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="off"]) *,
+  :root:not([data-motion="off"]) *::before,
+  :root:not([data-motion="off"]) *::after,
+  :root:not([data-motion="off"]) ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+:root[data-motion="on"] *,
+:root[data-motion="on"] *::before,
+:root[data-motion="on"] *::after,
+:root[data-motion="on"] ::backdrop {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ---------- Forced colours ---------- */
+
+@media (forced-colors: active) {
+  :is(.nd-chip, .nd-care, .nd-card, .nd-picker, .nd-hint, .nd-update, .nd-choice, .nd-icon-button, .nd-caption > span) {
+    border: 1px solid CanvasText;
+  }
+
+  /* A double edge marks an open picker; the outline stays free for focus. */
+  .nd-care[aria-expanded="true"] { border: 3px double CanvasText; }
+
+  /* These opt out of forced colours, so their focus outline is given a colour explicitly. */
+  .nd-switch input:focus-visible + .nd-switch-track,
+  .nd-choice:has(input:focus-visible) { outline-color: CanvasText; }
+
+  .nd-progress { border-color: CanvasText; }
+
+  .nd-progress-fill,
+  .nd-switch-track,
+  .nd-choice[data-checked],
+  .nd-sheet-grab { forced-color-adjust: none; }
+
+  .nd-progress-fill { background: Highlight; }
+  .nd-switch-track { border-color: ButtonText; background: Canvas; }
+  .nd-switch-track::after { background: ButtonText; }
+  .nd-switch input:checked + .nd-switch-track { border-color: Highlight; background: Highlight; }
+  .nd-switch input:checked + .nd-switch-track::after { background: HighlightText; }
+  .nd-choice[data-checked] { border-color: Highlight; background: Highlight; color: HighlightText; }
+  .nd-sheet-grab { background: CanvasText; }
+}

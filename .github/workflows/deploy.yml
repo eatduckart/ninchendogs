@@ -1,0 +1,122 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One release at a time, and never cut short: a newer push waits for the running deploy.
+concurrency:
+  group: deploy-live
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/verify
+        with:
+          channel: live
+
+      - name: Keep the built site for the deploy
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+      - name: Keep the smoke-test report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+  deploy:
+    name: deploy
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      # Secrets cannot appear in an if:, so this step records only whether the key exists. The key
+      # itself is handed to the steps that use it and to no other, so no install script or other
+      # tool ever runs with it in its environment or in a parent process's.
+      - name: Check for the deploy key
+        id: key
+        env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS }}
+        run: echo "present=${KEY:+yes}" >> "$GITHUB_OUTPUT"
+
+      - name: Note why nothing deploys yet
+        if: steps.key.outputs.present != 'yes'
+        run: echo "::notice title=Nothing deployed::The live site deploys once the FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS secret exists. The verify checks still ran and passed."
+
+      - uses: actions/checkout@v7
+        if: steps.key.outputs.present == 'yes'
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        if: steps.key.outputs.present == 'yes'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      # npx firebase-tools below then runs the version pinned in package-lock.json. Dependency
+      # install scripts run here, before the key is written anywhere.
+      - name: Install dependencies
+        if: steps.key.outputs.present == 'yes'
+        run: npm ci
+
+      - name: Fetch the built site
+        if: steps.key.outputs.present == 'yes'
+        uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist
+
+      - name: Write the deploy key to a private file
+        if: steps.key.outputs.present == 'yes'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS }}
+        run: |
+          umask 077
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-deploy-key.json"
+
+      # Rules go first: a site that relies on new rules must never go live before them.
+      - name: Deploy Firestore rules and indexes
+        if: steps.key.outputs.present == 'yes'
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-deploy-key.json
+        run: npx firebase-tools deploy --only firestore:rules,firestore:indexes --project ninchendogs --non-interactive
+
+      - name: Deploy the live site
+        if: steps.key.outputs.present == 'yes'
+        # Pinned to a reviewed commit (the v0 tag on 2026-12-15): it receives the deploy key.
+        uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS }}
+          projectId: ninchendogs
+          channelId: live
+
+      - name: Remove the deploy key file
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/firebase-deploy-key.json"

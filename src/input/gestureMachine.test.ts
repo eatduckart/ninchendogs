@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import type { PickResult } from '../engine/types';
+import type { Intent } from '../sim/types';
+import {
+  GESTURE,
+  IDLE,
+  pointerCancel,
+  pointerDown,
+  pointerHeld,
+  pointerMove,
+  pointerUp,
+  strokeSpeed,
+  type GestureState,
+  type PointerSample,
+} from './gestureMachine';
+
+const head: PickResult = { kind: 'dog', dog: 'a', region: 'head', at: { x: 0, z: 0 } };
+const back: PickResult = { kind: 'dog', dog: 'a', region: 'back', at: { x: 0, z: 0.1 } };
+const other: PickResult = { kind: 'dog', dog: 'b', region: 'head', at: { x: 1, z: 0 } };
+const floor: PickResult = { kind: 'floor', at: { x: 0.4, z: 0.2 } };
+const bowl: PickResult = { kind: 'prop', prop: 'water-bowl', at: { x: -0.62, z: 0.72 } };
+const none: PickResult = { kind: 'none' };
+const at = (x: number, y: number, t: number): PointerSample => ({ x, y, t });
+
+/** Feeds a sequence of events and collects every intent. */
+function play(events: ((state: GestureState) => { state: GestureState; intents: readonly Intent[] })[]): { state: GestureState; intents: Intent[] } {
+  let state: GestureState = IDLE;
+  const intents: Intent[] = [];
+  for (const event of events) {
+    const step = event(state);
+    state = step.state;
+    intents.push(...step.intents);
+  }
+  return { state, intents };
+}
+
+describe('gestures', () => {
+  it('taps a dog', () => {
+    const { intents, state } = play([(s) => pointerDown(s, 1, at(100, 100, 0), head), (s) => pointerUp(s, 1, at(102, 101, 120))]);
+    expect(intents).toEqual([{ kind: 'tap-dog', dog: 'a' }]);
+    expect(state).toBe(IDLE);
+  });
+
+  it('taps the floor, and a bowl counts as the floor where it stands', () => {
+    expect(play([(s) => pointerDown(s, 1, at(0, 0, 0), floor), (s) => pointerUp(s, 1, at(0, 0, 90))]).intents)
+      .toEqual([{ kind: 'tap-floor', at: { x: 0.4, z: 0.2 } }]);
+    expect(play([(s) => pointerDown(s, 1, at(0, 0, 0), bowl), (s) => pointerUp(s, 1, at(0, 0, 90))]).intents)
+      .toEqual([{ kind: 'tap-floor', at: { x: -0.62, z: 0.72 } }]);
+    expect(play([(s) => pointerDown(s, 1, at(0, 0, 0), none), (s) => pointerUp(s, 1, at(0, 0, 90))]).intents).toEqual([]);
+  });
+
+  it('strokes a dog: start, moves with speed in px/s, end', () => {
+    const { intents } = play([
+      (s) => pointerDown(s, 7, at(100, 100, 0), head),
+      (s) => pointerMove(s, 7, at(115, 100, 30), head),
+      (s) => pointerMove(s, 7, at(130, 100, 60), back),
+      (s) => pointerMove(s, 7, at(145, 100, 90), back),
+      (s) => pointerUp(s, 7, at(150, 100, 100)),
+    ]);
+    expect(intents.map((i) => (i.kind === 'pet' ? `${i.phase}:${i.region}` : i.kind))).toEqual(['start:head', 'move:back', 'move:back', 'end:back']);
+    const moves = intents.filter((i): i is Extract<Intent, { kind: 'pet' }> => i.kind === 'pet' && i.phase === 'move');
+    expect(moves[0].strokeSpeed).toBe(500);
+  });
+
+  it('keeps the stroke on the first dog when it slides off or onto the other dog', () => {
+    const { intents } = play([
+      (s) => pointerDown(s, 1, at(0, 0, 0), head),
+      (s) => pointerMove(s, 1, at(20, 0, 20), head),
+      (s) => pointerMove(s, 1, at(40, 0, 40), other),
+      (s) => pointerMove(s, 1, at(60, 0, 60), none),
+      (s) => pointerUp(s, 1, at(60, 0, 70)),
+    ]);
+    expect(intents.every((i) => i.kind === 'pet' && i.dog === 'a' && i.region === 'head')).toBe(true);
+    expect(intents.at(-1)).toMatchObject({ phase: 'end' });
+  });
+
+  it('pets with a still hand once a press is held', () => {
+    const { intents, state } = play([
+      (s) => pointerDown(s, 1, at(0, 0, 0), back),
+      (s) => pointerHeld(s, GESTURE.holdMs - 1),
+      (s) => pointerHeld(s, GESTURE.holdMs + 5),
+    ]);
+    expect(intents).toEqual([{ kind: 'pet', dog: 'a', region: 'back', phase: 'start', strokeSpeed: 0 }]);
+    expect(state.kind).toBe('petting');
+  });
+
+  it('does not tap after a long press elsewhere, nor after a drag that started off the dogs', () => {
+    expect(play([(s) => pointerDown(s, 1, at(0, 0, 0), floor), (s) => pointerUp(s, 1, at(0, 0, 900))]).intents).toEqual([]);
+    expect(play([
+      (s) => pointerDown(s, 1, at(0, 0, 0), floor),
+      (s) => pointerMove(s, 1, at(60, 0, 40), head),
+      (s) => pointerUp(s, 1, at(60, 0, 80)),
+    ]).intents).toEqual([]);
+  });
+
+  it('listens to one pointer only: a second finger changes nothing', () => {
+    const { intents } = play([
+      (s) => pointerDown(s, 1, at(0, 0, 0), head),
+      (s) => pointerDown(s, 2, at(300, 300, 10), floor),
+      (s) => pointerUp(s, 2, at(300, 300, 50)),
+      (s) => pointerUp(s, 1, at(1, 0, 80)),
+    ]);
+    expect(intents).toEqual([{ kind: 'tap-dog', dog: 'a' }]);
+  });
+
+  it('ends a stroke gently when the gesture is cancelled', () => {
+    const { intents, state } = play([
+      (s) => pointerDown(s, 1, at(0, 0, 0), head),
+      (s) => pointerMove(s, 1, at(30, 0, 30), head),
+      (s) => pointerCancel(s),
+    ]);
+    expect(intents.at(-1)).toMatchObject({ kind: 'pet', phase: 'end', dog: 'a' });
+    expect(state).toBe(IDLE);
+    expect(play([(s) => pointerDown(s, 1, at(0, 0, 0), head), (s) => pointerCancel(s, 1)]).intents).toEqual([]);
+  });
+
+  it('measures stroke speed over the recent path only', () => {
+    expect(strokeSpeed([at(0, 0, 0), at(30, 40, 100)], 100)).toBe(500);
+    expect(strokeSpeed([at(0, 0, 0), at(300, 0, 10), at(300, 0, 400)], 400)).toBe(0);
+    expect(strokeSpeed([at(0, 0, 0)], 0)).toBe(0);
+  });
+});

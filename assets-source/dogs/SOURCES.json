@@ -1,0 +1,40 @@
+{
+  "about": "Approved dog models copied unchanged from the earlier project. Paths are relative to assets-source/dogs/ (file) and to that project's root (origin). Never edit these files: derivatives are built by scripts/assets/optimize-glb.mjs.",
+  "sources": [
+    {
+      "file": "remy/source/remy.glb",
+      "bytes": 15385932,
+      "sha256": "5beda561953685a93faa42592636a617e1b5b3e28b1ed337bb81362a69982bf6",
+      "origin": "game/public/models/remy.glb",
+      "copied": "2026-12-15"
+    },
+    {
+      "file": "loki/source/loki-26.glb",
+      "bytes": 19005624,
+      "sha256": "c8d21738623e24937a37819bf83aad715645010768123927cb005c94cdf3e175",
+      "origin": "game/public/models/loki-26.glb",
+      "copied": "2026-12-15"
+    },
+    {
+      "file": "loki/source/loki-standard-sweater.glb",
+      "bytes": 26602796,
+      "sha256": "b52052bd581e0d02a58bb6247dc0ac4d0cdc142482c87c86ddfad124e34a211d",
+      "origin": "game/public/models/loki-standard-sweater.glb",
+      "copied": "2026-12-15"
+    },
+    {
+      "file": "loki/source/loki-elastic-sprint.glb",
+      "bytes": 26639952,
+      "sha256": "0f8a95a9fa8cce24ab09bda12d01388737cf52d1d758c248081b5d8494fa97aa",
+      "origin": "game/public/models/loki-elastic-sprint.glb",
+      "copied": "2026-12-15"
+    },
+    {
+      "file": "test-pip/source/pip.glb",
+      "bytes": 5772084,
+      "sha256": "c727e865e835cf2100a3f7afc0c02dd9e94a29a77be550c0c9307e1adb8dcb0b",
+      "origin": "game/public/models/pip.glb",
+      "copied": "2026-12-15"
+    }
+  ]
+}

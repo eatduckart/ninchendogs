@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loki's mark redraw review</title>
+<meta name="claude:search" content="A review page for a gentle dog-care game in development: three redraws of a small white dog's flat identity mark, each fixing an uneven snout and rounder ears, shown beside the original drawing. One is approved or sent back from a bar fixed to the bottom. Also called a logo revision review or character mark options.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=Geist:wght@400..700&display=swap">
+<link rel="stylesheet" href="kit.css">
+<style>
+  .ba{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;background:#BBCCCC;border-radius:14px;padding:18px;border:6px solid var(--card)}
+  .ba figure{margin:0;display:grid;gap:6px;justify-items:center}
+  .ba figcaption{font-size:14px;color:#222233;font-weight:600}
+  .ba .arrow{font:600 28px var(--display);color:#222233}
+  .tile{display:grid;place-items:center;background:#BBCCCC;border-radius:8px;padding:14px;aspect-ratio:1}
+  .tile img{width:88%}
+</style>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="gate-line">ninchendogs · review gate G6b</p>
+      <h1>Loki's mark, redrawn</h1>
+      <p class="lede">Your pick, with the two fixes you asked for: an even snout, and ears that are less round and lie flatter against his head. Each redraw keeps the soft style, grey lines and brown eyes you chose. Three of six passed the likeness and happiness check.</p>
+    </div>
+    <div class="ba" role="img" aria-label="The original drawing beside the recommended redraw">
+      <figure><img src="base.webp" alt=""><figcaption>Your pick</figcaption></figure>
+      <span class="arrow" aria-hidden="true">→</span>
+      <figure><img src="gentle.webp" alt=""><figcaption>Recommended redraw</figcaption></figure>
+    </div>
+  </div>
+</header>
+
+<main id="cards"></main>
+
+<footer class="bar" aria-label="Your decision">
+  <div class="in">
+    <div id="fb-box" hidden>
+      <label class="field" for="fb-text">Feedback for Claude
+        <textarea id="fb-text" placeholder="What should change, and why?"></textarea>
+      </label>
+    </div>
+    <div class="row">
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <button id="fb-toggle" type="button" aria-expanded="false" aria-controls="fb-box">Feedback</button>
+      <button id="approve" class="primary" type="button">Approve</button>
+      <button id="copy" class="link" type="button">Copy</button>
+    </div>
+  </div>
+</footer>
+
+<script id="gate" type="application/json">
+{
+  "id": "G6b",
+  "title": "Loki's mark, redrawn",
+  "cards": [
+    {
+      "id": "mark",
+      "title": "Which redraw?",
+      "ask": "All three have an even snout. They differ in how far the ears changed.",
+      "options": [
+        { "id": "gentle", "label": "Gently narrowed ears", "recommended": true, "desc": "The smallest change from your pick: ears a little longer and flatter, close to his real ear length. The nose and smile are now upright and even.", "visual": "<div class=\"tile\"><img src=\"gentle.webp\" alt=\"Redraw with gently narrowed ears\"></div>" },
+        { "id": "longer", "label": "Longer, narrower ears", "desc": "Same even snout, with longer silky ears hanging flat down the sides of his head.", "visual": "<div class=\"tile\"><img src=\"longer.webp\" alt=\"Redraw with longer ears\"></div>" },
+        { "id": "tilt", "label": "Longest ears, head tilt kept", "desc": "Keeps the original's slight head tilt, with an even smile. The ears are much longer than you asked for and reach his chest.", "visual": "<div class=\"tile\"><img src=\"tilt.webp\" alt=\"Redraw with the longest ears and the head tilt kept\"></div>" }
+      ],
+      "next": "<b>After you approve:</b> the chosen mark is cleaned at full resolution (a faint speck of grey around the outline is removed) and used for Loki in the game's dog cards and settings. The app icon stays the plain letter and the first run goes straight into the home, as you chose."
+    }
+  ]
+}
+</script>
+<script src="kit.js"></script>
+</body>
+</html>
