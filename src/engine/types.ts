@@ -33,6 +33,12 @@ export interface GameViewOptions {
   readonly reducedMotion: boolean;
   /** 0..1 while models download and prepare. */
   readonly onProgress?: (fraction: number) => void;
+  /** The GPU context was lost: drawing has paused; the shell shows its calm retry. */
+  readonly onContextLost?: () => void;
+  /** Milliseconds before getting ready counts as failed. Default 30 s. */
+  readonly timeoutMs?: number;
+  /** Cancels loading (the shell moved on); everything created is disposed. */
+  readonly signal?: AbortSignal;
 }
 
 export interface GameView {
@@ -50,7 +56,8 @@ export interface GameView {
   readonly debug: {
     play(dog: DogId, action: ActionId): void;
     mood(dog: DogId, mood: MoodId): void;
-    release(dog: DogId): void;
+    /** The dog carries on with its usual behaviour (ends any lab preview). */
+    resume(dog: DogId): void;
   };
   dispose(): void;
 }

@@ -1,0 +1,6 @@
+{
+  "source": "source/loki-elastic-sprint.glb",
+  "simplify": [
+    { "mesh": "Loki_StandardSweater", "maxTriangles": 20000 }
+  ]
+}

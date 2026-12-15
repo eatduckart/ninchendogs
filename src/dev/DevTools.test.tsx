@@ -1,0 +1,224 @@
+// @vitest-environment happy-dom
+import { signal } from '@preact/signals';
+import { act } from 'preact/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GATE_SWITCHES, gateValue } from '../config/gates';
+import { DEFAULT_SETTINGS, type Settings } from '../config/settings';
+import { MOOD_IDS, type DogPack, type MoodId, type MoodPose } from '../dogs/types';
+import { WANT_IDS, type WantId } from '../game/ids';
+import { WANT_CAP, type DogState, type World } from '../sim/types';
+import { allWants } from './cheats';
+import { closeDevTools, openDevTools } from './index';
+import { activeTab, sandboxInUse, TAB_IDS, timeScale } from './state';
+import type { DevHooks } from './types';
+
+vi.mock('../pwa', async () => {
+  const { signal: makeSignal } = await import('@preact/signals');
+  return {
+    serviceWorkerInfo: vi.fn(async () => ({ state: 'activated', scope: '/' })),
+    clearCaches: vi.fn(async () => undefined),
+    updateReady: makeSignal(false),
+  };
+});
+
+const clip = (name: string) => ({ clip: name, seconds: 1 });
+
+/** A complete pack for a made-up dog: the panel must work from pack data alone. */
+const testPack: DogPack = {
+  id: 'test-dog',
+  name: 'Test dog',
+  gentle: true,
+  model: { url: '/dogs/test-dog/model.glb', sha256: '0'.repeat(64), bytes: 2_000_000, triangles: 12_000, visualYaw: 0, heightM: 0.4, rig: 'meshy-quadruped-v1' },
+  bones: { root: 'root', neck: 'neck', head: 'head' },
+  morphs: {},
+  actions: {
+    idle: { kind: 'loop', clip: clip('idle'), tags: ['calm'] },
+    walk: { kind: 'loop', clip: clip('walk'), metresPerSecond: 0.6, tags: ['active'] },
+    sit: { kind: 'posture', enter: clip('sit_in'), hold: clip('sit'), exit: clip('sit_out'), tags: ['calm'] },
+    lie: { kind: 'posture', enter: clip('lie_in'), hold: clip('lie'), exit: clip('lie_out'), tags: ['rest'] },
+    eat: { kind: 'loop', clip: clip('eat'), tags: ['food'] },
+    greet: { kind: 'once', clip: clip('greet'), tags: ['social'] },
+  },
+  moods: Object.fromEntries(MOOD_IDS.map((m) => [m, {}])) as Record<MoodId, MoodPose>,
+  outfits: [{ id: 'scarf', labelKey: 'outfit.scarf', render: {} }],
+  defaultOutfit: 'seasonal',
+  personality: { sociability: 0.6, playfulness: 0.5, learnRate: 0.5, focus: 0.4, foodDrive: 0.7, energy: 0.5, boldness: 0.5, pickiness: 0.2, crowdTolerance: 0.5 },
+  wantRates: Object.fromEntries(WANT_IDS.map((w) => [w, 0.01])) as Record<WantId, number>,
+  preferences: { favouriteFood: 'salmon', ordinaryFood: 'kibble', favouriteToy: 'ball', napSpot: 'bed-1', sunbeamLover: true },
+  sounds: {},
+  walkSpeed: 0.6,
+  radius: 0.2,
+};
+
+const testDog: DogState = {
+  id: 'test-dog',
+  pos: { x: 0.1, z: 0.2 },
+  heading: 0,
+  speed: 0,
+  action: 'idle',
+  actionStartedAt: 0,
+  posturePhase: null,
+  posture: 'stand',
+  mood: 'content',
+  wants: { ...allWants(0), snack: 0.3 },
+  attentive: 0.2,
+  lookAt: null,
+  holding: null,
+  petting: null,
+  rng: 1,
+};
+
+function fakeHooks() {
+  const calls: string[] = [];
+  let sandbox = false;
+  let world: World = {
+    t: 12,
+    tick: 720,
+    dogs: { 'test-dog': testDog },
+    order: ['test-dog'],
+    bowls: { food: null, foodLeft: 0, water: 1 },
+    toys: {},
+    events: [],
+  };
+  const hooks: DevHooks = {
+    world: () => world,
+    packs: () => [testPack],
+    view: () => null,
+    patchDog: (id, patch) => {
+      calls.push(`patch ${id} ${JSON.stringify(patch)}`);
+      const dog = world.dogs[id];
+      if (dog) world = { ...world, dogs: { ...world.dogs, [id]: { ...dog, ...patch } } };
+    },
+    setTimeScale: (scale) => calls.push(`scale ${scale}`),
+    skipSeconds: (seconds) => calls.push(`skip ${seconds}`),
+    enterSandbox: () => {
+      calls.push('enter sandbox');
+      sandbox = true;
+    },
+    inSandbox: () => sandbox,
+    saveJson: () => '{"schema":1,"rev":3}',
+    resetSandbox: () => calls.push('reset sandbox'),
+  };
+  return { hooks, calls };
+}
+
+const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+
+function button(text: string): HTMLButtonElement {
+  const found = [...document.querySelectorAll<HTMLButtonElement>('#dev-tools button')].find((b) => b.textContent?.trim() === text);
+  if (!found) throw new Error(`No dev button reads "${text}"`);
+  return found;
+}
+
+async function openPanel(settings = signal<Settings>({ ...DEFAULT_SETTINGS, devMode: true })) {
+  const fake = fakeHooks();
+  await act(() => openDevTools({ hooks: fake.hooks, settings, version: '0.1.0 · test' }));
+  await act(() => byTestId('dev-toggle')?.click());
+  return { ...fake, settings };
+}
+
+async function showTab(id: (typeof TAB_IDS)[number]) {
+  await act(() => byTestId(`dev-tab-${id}`)?.click());
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  activeTab.value = 'build';
+  timeScale.value = 1;
+  sandboxInUse.value = false;
+});
+
+afterEach(() => {
+  closeDevTools();
+  vi.restoreAllMocks();
+});
+
+describe('dev tools', () => {
+  it('stays away while dev mode is off', async () => {
+    const { hooks } = fakeHooks();
+    const settings = signal<Settings>({ ...DEFAULT_SETTINGS, devMode: false });
+    await act(() => openDevTools({ hooks, settings, version: 'test' }));
+    expect(document.getElementById('dev-tools')).toBeNull();
+  });
+
+  it('shows a Dev button that opens and closes the panel', async () => {
+    const fake = fakeHooks();
+    const settings = signal<Settings>({ ...DEFAULT_SETTINGS, devMode: true });
+    await act(() => openDevTools({ hooks: fake.hooks, settings, version: 'test' }));
+    await act(() => openDevTools({ hooks: fake.hooks, settings, version: 'test' }));
+    expect(document.querySelectorAll('#dev-tools')).toHaveLength(1);
+
+    const toggle = byTestId('dev-toggle')!;
+    expect(toggle.textContent).toBe('Dev');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    await act(() => toggle.click());
+    expect(byTestId('dev-panel')).not.toBeNull();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    await act(() => button('Close').click());
+    expect(byTestId('dev-panel')).toBeNull();
+  });
+
+  it('draws every tab without a problem', async () => {
+    const warn = vi.spyOn(console, 'warn');
+    await openPanel();
+    for (const id of TAB_IDS) {
+      await showTab(id);
+      expect(byTestId(`dev-tab-${id}`)?.getAttribute('aria-selected')).toBe('true');
+      expect(document.getElementById('dev-tabpanel')?.textContent).not.toContain('could not draw');
+    }
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('moves arrow-key focus between tabs', async () => {
+    await openPanel();
+    const tabs = byTestId('dev-tab-build')!.parentElement!;
+    await act(() => {
+      tabs.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    });
+    expect(activeTab.value).toBe('perf');
+    await act(() => {
+      tabs.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    });
+    expect(activeTab.value).toBe(TAB_IDS[TAB_IDS.length - 1]);
+  });
+
+  it('moves the session to the sandbox before any cheat reaches the sim', async () => {
+    const { calls } = await openPanel();
+    await showTab('state');
+    await act(() => button('All ready').click());
+    expect(calls).toEqual(['enter sandbox', `patch test-dog ${JSON.stringify({ wants: allWants(WANT_CAP) })}`]);
+    expect(byTestId('dev-toggle')?.textContent).toBe('Dev · sandbox');
+
+    await act(() => button('2×').click());
+    await act(() => button('+1 minute').click());
+    expect(calls.slice(2)).toEqual(['scale 2', 'skip 60']); // already in the sandbox: no second entry
+  });
+
+  it('never lets a want go above the gentle cap', async () => {
+    const { calls } = await openPanel();
+    await showTab('state');
+    // `snack` is above zero, so its button clears it; `drink` is at zero, so its button sets it ready.
+    await act(() => button('Ready').click());
+    const patch = JSON.parse(calls.at(-1)!.replace(/^patch test-dog /, '')) as { wants: Record<WantId, number> };
+    expect(Math.max(...Object.values(patch.wants))).toBeLessThanOrEqual(WANT_CAP);
+  });
+
+  it('writes gate switch choices as per-device overrides', async () => {
+    await openPanel();
+    await showTab('gates');
+    const sw = GATE_SWITCHES[0]!;
+    const other = sw.options.find((o) => o.id !== (sw.decided ?? sw.provisional))!;
+    const radio = document.querySelector<HTMLInputElement>(`input[name="dev-gate-${sw.key}"][value="${other.id}"]`)!;
+    await act(() => radio.click());
+    expect(gateValue(sw.key, true)).toBe(other.id);
+    expect(document.getElementById('dev-tabpanel')?.textContent).toContain('reload to apply');
+  });
+
+  it('takes itself away when dev mode turns off', async () => {
+    const { settings } = await openPanel();
+    await act(() => {
+      settings.value = { ...settings.value, devMode: false };
+    });
+    expect(document.getElementById('dev-tools')).toBeNull();
+  });
+});

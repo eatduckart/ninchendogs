@@ -1,0 +1,31 @@
+{
+  "what": "Home Again, the owner-approved daypart music, copied byte-identical from the earlier game. Never re-encode or edit these files; a change needs the owner's approval and a new receipt.",
+  "sourceRoot": "Root of the earlier game's repository; each source path below is relative to it.",
+  "copiedOn": "2026-12-15",
+  "files": [
+    {
+      "path": "music/home-again-morning.mp3",
+      "daypart": "morning",
+      "revision": 1,
+      "source": "game/public/audio/home-again-morning.mp3",
+      "sha256": "79b750ee73b74b90617a279309db3319d64368dce07f8ba82a53640cbe2cb506",
+      "bytes": 1844396
+    },
+    {
+      "path": "music/home-again-midday.mp3",
+      "daypart": "midday",
+      "revision": 5,
+      "source": "game/public/audio/home-again-midday.mp3",
+      "sha256": "b279d1d920fdde7b6924bb76c578bee510c60839812c5a7a9ddf16afc0bff0e4",
+      "bytes": 1627820
+    },
+    {
+      "path": "music/home-again-evening.mp3",
+      "daypart": "evening",
+      "revision": 3,
+      "source": "game/public/audio/home-again-evening.mp3",
+      "sha256": "7c19ef7b238f32f5e1f480d2b61ce60e5615fd9a42eae0cf753403b32c276ffa",
+      "bytes": 1153196
+    }
+  ]
+}

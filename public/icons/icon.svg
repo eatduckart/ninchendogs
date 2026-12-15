@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>ninchendogs</title>
+  <!-- Provisional mark until gate G6: a cream disc with a serif n, no dog likeness. -->
+  <rect width="512" height="512" rx="112" fill="#8B5A2B"/>
+  <circle cx="256" cy="256" r="176" fill="#FBF5EA"/>
+  <path fill="#8B5A2B" transform="translate(165 184)" d="M8 144H72V132H64Q56 132 56 124V60C60 38 78 30 96 30C114 30 126 42 126 64V124Q126 132 118 132H110V144H174V132H166Q158 132 158 124V64C158 24 134 -2 100 -2C80 -2 64 8 56 28V0H8V12H16Q24 12 24 20V124Q24 132 16 132H8Z"/>
+</svg>

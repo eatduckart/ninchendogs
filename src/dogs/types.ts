@@ -88,7 +88,31 @@ export interface MoodPose {
   readonly breathRate?: number; // multiplier, 1 = normal
 }
 
-export type RigProfile = 'legacy-remy' | 'legacy-loki' | 'meshy-quadruped-v1';
+/**
+ * How a pack's skeleton was made. Nothing reads it to decide behaviour: every per-rig number the
+ * engine needs is measured from the model's own bind pose or given by the pack's bones and morphs.
+ * custom: a bespoke skeleton described entirely by this pack's own bones and morphs.
+ * meshy-quadruped-v1: the shared Meshy quadruped skeleton, whose clips can be shared across packs.
+ */
+export type RigProfile = 'custom' | 'meshy-quadruped-v1';
+
+/**
+ * The phone budget for one dog (the plan's dogs pipeline): the shipped file, and the most
+ * triangles it draws at once (its fullest outfit). The pack contract fails a pack above it,
+ * unless the pack records a temporary allowance.
+ */
+export const PHONE_BUDGET = { bytes: 3 * 1024 * 1024, triangles: 25_000 } as const;
+
+/**
+ * A recorded, temporary allowance above PHONE_BUDGET. The pack contract fails above it and asks
+ * for it to be lowered as soon as the model slims, so a model over budget can only shrink.
+ */
+export interface BudgetAllowance {
+  readonly bytes: number;
+  readonly triangles: number;
+  /** Why the model is over budget for now, and which gate brings it back under. */
+  readonly reason: string;
+}
 
 export interface DogModel {
   /** Served path under public/, e.g. "/dogs/<id>/model.glb". */
@@ -100,6 +124,9 @@ export interface DogModel {
   readonly visualYaw: number;
   readonly heightM: number;
   readonly rig: RigProfile;
+  /** Soft-cel coat grade, which lifts mid-tone fur; part of some dogs' approved look. */
+  readonly coatGrade?: boolean;
+  readonly budgetAllowance?: BudgetAllowance;
 }
 
 export interface RigBones {
@@ -113,14 +140,49 @@ export interface RigBones {
   readonly carrySocket?: string;
 }
 
+/**
+ * Signs of life (guardrail 3) need two things from every model: a blink shape, and breathing.
+ * A model with no breath shape breathes through the bone its neck hangs from (the chest).
+ */
 export interface RigMorphs {
-  readonly blink?: string;
+  /**
+   * Every target that closes the eyes in a blink, driven together (one name, or one per eye).
+   * Required: the pack contract and the engine refuse a pack whose model has none. Bind
+   * ActionId 'blink' as a 'once' to the authored blink clip when the model has one: every
+   * procedural blink then replays its curves.
+   */
+  readonly blink?: readonly string[];
+  /** The chest's breath shape; without one, the chest bone swells gently instead. */
   readonly breath?: string;
-  /** Graded lid keys from slightly closed to nearly closed. */
+  /** Graded lid keys from slightly closed to nearly closed, mildest first, not including the blink keys. */
   readonly lids?: readonly string[];
 }
 
 export type OutfitChoice = 'seasonal' | 'none' | string;
+
+/** Picks one tile of a palette atlas for a garment's base-colour texture. */
+export interface OutfitPalette {
+  /** The model's material whose base-colour texture holds the atlas. */
+  readonly material: string;
+  readonly uOffset: number;
+  readonly uScale: number;
+  readonly vOffset?: number;
+  readonly vScale?: number;
+}
+
+/**
+ * How an outfit shows, as node names in the pack's model. Wearing an outfit applies exactly
+ * this; an outfit with id 'none' describes the dog with nothing on.
+ */
+export interface OutfitRender {
+  /** The clothing itself: shown while worn, with cloth shading and no outline. */
+  readonly garments?: readonly string[];
+  /** Other nodes shown only while this outfit is worn (a fitted coat under a sweater). */
+  readonly show?: readonly string[];
+  /** Nodes hidden while this outfit is worn (the full natural coat). */
+  readonly hide?: readonly string[];
+  readonly palette?: OutfitPalette;
+}
 
 export interface OutfitDef {
   readonly id: string;
@@ -128,8 +190,7 @@ export interface OutfitDef {
   readonly labelKey: string;
   /** Calendar months (1-12) when "seasonal" picks this outfit. */
   readonly months?: readonly number[];
-  /** Engine-specific data the pack's renderer needs (mesh names, palette offsets). */
-  readonly render: Readonly<Record<string, unknown>>;
+  readonly render: OutfitRender;
 }
 
 /** 0..1 traits every system reads. No system checks a dog's id to decide behaviour. */

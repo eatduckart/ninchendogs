@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <title>Dog model viewer</title>
+    <style>
+      body { margin: 0; background: #f4efe6; color: #3c352d; font: 14px/1.4 system-ui, sans-serif; }
+      canvas { display: block; width: 640px; height: 640px; }
+      pre { margin: 12px; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view" width="640" height="640"></canvas>
+    <pre id="report">Getting the models ready.</pre>
+    <script type="module" src="./viewer.ts"></script>
+  </body>
+</html>

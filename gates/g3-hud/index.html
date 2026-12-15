@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HUD and navigation review</title>
+<meta name="claude:search" content="A review page for a gentle dog-care game in development, comparing phone screen layouts: how the dogs' wants are shown, how players move between places, and where the care buttons sit. Each option is a drawn phone mock-up over a cosy room with two dogs. Decisions are approved or sent back from a bar fixed to the bottom. Also called a decision card, wireframe review or UI options board.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=Geist:wght@400..700&display=swap">
+<link rel="stylesheet" href="kit.css">
+<style>
+  .hero-phones{display:flex;gap:14px;justify-content:center;align-items:flex-end}
+  .hero-phones .phone{width:min(46%,230px)}
+  .phone{container-type:inline-size;position:relative;width:min(100%,250px);margin-inline:auto;aspect-ratio:390/844;border-radius:9cqw;overflow:hidden;border:2.2cqw solid #222233;background:#F4E8D3 url(room.svg) center/cover;box-shadow:0 18px 26px -22px rgba(34,34,51,.7);color:#222233}
+  .phone .d1{position:absolute;left:7%;bottom:27%;width:49%}
+  .phone .d2{position:absolute;right:7%;bottom:27%;width:34%}
+  .phone .top{position:absolute;top:5cqw;left:5cqw;right:5cqw;display:flex;justify-content:space-between;align-items:center}
+  .phone .word{font:600 6cqw/1 "Fraunces",Georgia,serif}
+  .phone .gear{width:10cqw;height:10cqw;border-radius:50%;background:#FFFDF8;border:.6cqw solid #716B80;display:grid;place-items:center;font:600 3.4cqw "Geist",system-ui,sans-serif}
+  .phone .chips{position:absolute;top:19cqw;left:4cqw;right:4cqw;display:flex;gap:2.6cqw}
+  .phone .chip{flex:1;background:#FFFDF8;border:.6cqw solid #D9CFC0;border-radius:3cqw;padding:2.2cqw 2.8cqw;display:grid;gap:.6cqw;font-family:"Geist",system-ui,sans-serif}
+  .phone .chip b{font-size:4cqw;font-weight:650}
+  .phone .chip span{font-size:3.4cqw;color:#5D586C}
+  .phone .bar{height:1.6cqw;border-radius:1cqw;background:#EFE3D2;overflow:hidden}
+  .phone .bar i{display:block;height:100%;background:#8B5A2B}
+  .phone .meter{display:grid;grid-template-columns:9cqw 1fr;gap:1.4cqw;align-items:center;font-size:2.9cqw;color:#5D586C}
+  .phone .tray{position:absolute;left:3.5cqw;right:3.5cqw;bottom:4.5cqw;display:grid;grid-template-columns:repeat(4,1fr);gap:2.2cqw}
+  .phone .tray.up{bottom:21cqw}
+  .phone .tray i{font:650 3.6cqw/1 "Geist",system-ui,sans-serif;font-style:normal;background:#FFFDF8;border:.6cqw solid #716B80;border-radius:2.6cqw;height:16cqw;display:grid;place-items:center}
+  .phone .tabs{position:absolute;left:0;right:0;bottom:0;height:17cqw;background:#FFFDF8;border-top:.6cqw solid #D9CFC0;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center;font:600 3.1cqw "Geist",system-ui,sans-serif;color:#5D586C}
+  .phone .tabs b{color:#8B5A2B;box-shadow:inset 0 .9cqw 0 #8B5A2B;padding-top:3cqw}
+  .phone .caption{position:absolute;left:6cqw;right:6cqw;bottom:24cqw;text-align:center;font:500 3.6cqw "Geist",system-ui,sans-serif;background:rgba(255,253,248,.92);border-radius:3cqw;padding:2cqw}
+  .phone .sheet{position:absolute;left:0;right:0;bottom:0;height:52%;background:#FFFDF8;border-radius:5cqw 5cqw 0 0;border-top:.6cqw solid #D9CFC0;padding:5cqw;display:grid;align-content:start;gap:2.6cqw;font:600 4cqw "Geist",system-ui,sans-serif}
+  .phone .sheet span{border-bottom:.4cqw dashed #D9CFC0;padding-bottom:2cqw}
+  .phone .fab{position:absolute;right:5cqw;bottom:6cqw;background:#8B5A2B;color:#FFF8ED;border-radius:999px;padding:3.6cqw 6cqw;font:650 4cqw "Geist",system-ui,sans-serif}
+  .phone .fab.left{right:auto;left:5cqw;background:#FFFDF8;color:#222233;border:.6cqw solid #716B80}
+  .phone .tag{position:absolute;background:#FFFDF8;border:.6cqw solid #716B80;border-radius:2cqw;padding:1.2cqw 2.4cqw;font:650 3.4cqw "Geist",system-ui,sans-serif}
+  .phone .shelf{position:absolute;left:4cqw;right:4cqw;bottom:5cqw;height:15cqw;background:#E3CBA6;border-radius:2.6cqw;display:flex;gap:3cqw;align-items:center;padding:0 4cqw}
+  .phone .shelf u{width:11cqw;height:9cqw;border-radius:50%;background:#C8956A;text-decoration:none}
+  .phone .shelf u.w{background:#91B5B8}
+  .phone .shelf u.t{background:#7E5A8C;width:9cqw;border-radius:40% 60% 50% 50%}
+  .phone .hint{position:absolute;left:6cqw;right:6cqw;bottom:23cqw;font:600 3.6cqw "Geist",system-ui,sans-serif;text-align:center;background:#FFDDAA;border-radius:2cqw;padding:1.6cqw}
+  .vis{padding:4px 0 6px}
+</style>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="gate-line">ninchendogs · review gate G3</p>
+      <h1>HUD and navigation</h1>
+      <p class="lede">Three choices about what sits on the phone screen around the dogs. The goal is a screen a beginner understands at a glance, with the dogs as the main thing to look at.</p>
+    </div>
+    <div class="hero-phones" aria-hidden="true">
+      <div class="phone"><img class="d1" src="remy.webp" alt=""><img class="d2" src="loki.webp" alt=""><div class="top"><span class="word">ninchendogs</span><span class="gear">···</span></div><div class="chips"><div class="chip"><b>Remy</b><span>Ready to play</span></div><div class="chip"><b>Loki</b><span>Content</span></div></div><div class="tray"><i>Food</i><i>Water</i><i>Toy</i><i>Call</i></div></div>
+      <div class="phone"><img class="d1" src="remy.webp" alt=""><img class="d2" src="loki.webp" alt=""><div class="top"><span class="word">ninchendogs</span><span class="gear">···</span></div><div class="caption">Loki is watching the food bowl.</div><div class="fab">Care</div></div>
+    </div>
+  </div>
+</header>
+
+<main id="cards"></main>
+
+<footer class="bar" aria-label="Your decision">
+  <div class="in">
+    <div id="fb-box" hidden>
+      <label class="field" for="fb-text">Feedback for Claude
+        <textarea id="fb-text" placeholder="What should change, and why?"></textarea>
+      </label>
+    </div>
+    <div class="row">
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <button id="fb-toggle" type="button" aria-expanded="false" aria-controls="fb-box">Feedback</button>
+      <button id="approve" class="primary" type="button">Approve</button>
+      <button id="copy" class="link" type="button">Copy</button>
+    </div>
+  </div>
+</footer>
+
+<script id="gate" type="application/json">
+{
+  "id": "G3",
+  "title": "HUD and navigation",
+  "cards": [
+    {
+      "id": "status",
+      "title": "How the dogs' wants show",
+      "ask": "Wants are always gentle (ready for a snack, would love some attention) and never become needs. How should they appear?",
+      "options": [
+        {
+          "id": "chips",
+          "label": "A chip for each dog",
+          "recommended": true,
+          "desc": "One short line per dog at the top: what they would like right now, or their mood when content. Tap a chip to call that dog. A fuller view is one more tap away.",
+          "pros": ["Readable at a glance, in words", "Never looks like a to-do list"],
+          "visual": "<div class=\"phone\"><img class=\"d1\" src=\"remy.webp\" alt=\"\"><img class=\"d2\" src=\"loki.webp\" alt=\"\"><div class=\"top\"><span class=\"word\">ninchendogs</span><span class=\"gear\">···</span></div><div class=\"chips\"><div class=\"chip\"><b>Remy</b><span>Ready to play</span></div><div class=\"chip\"><b>Loki</b><span>Ready for a snack</span></div></div><div class=\"tray\"><i>Food</i><i>Water</i><i>Toy</i><i>Call</i></div></div>"
+        },
+        {
+          "id": "meters",
+          "label": "Small meters for each dog",
+          "desc": "Four thin bars per dog (snack, drink, attention, play) always on screen.",
+          "pros": ["Most information at once", "Feels more like a game HUD", "Bars going down can read like chores"],
+          "visual": "<div class=\"phone\"><img class=\"d1\" src=\"remy.webp\" alt=\"\"><img class=\"d2\" src=\"loki.webp\" alt=\"\"><div class=\"top\"><span class=\"word\">ninchendogs</span><span class=\"gear\">···</span></div><div class=\"chips\"><div class=\"chip\"><b>Remy</b><div class=\"meter\">Snack<div class=\"bar\"><i style=\"width:70%\"></i></div></div><div class=\"meter\">Drink<div class=\"bar\"><i style=\"width:85%\"></i></div></div><div class=\"meter\">Pets<div class=\"bar\"><i style=\"width:40%\"></i></div></div><div class=\"meter\">Play<div class=\"bar\"><i style=\"width:30%\"></i></div></div></div><div class=\"chip\"><b>Loki</b><div class=\"meter\">Snack<div class=\"bar\"><i style=\"width:35%\"></i></div></div><div class=\"meter\">Drink<div class=\"bar\"><i style=\"width:80%\"></i></div></div><div class=\"meter\">Pets<div class=\"bar\"><i style=\"width:75%\"></i></div></div><div class=\"meter\">Play<div class=\"bar\"><i style=\"width:65%\"></i></div></div></div></div><div class=\"tray\"><i>Food</i><i>Water</i><i>Toy</i><i>Call</i></div></div>"
+        },
+        {
+          "id": "none",
+          "label": "Nothing on screen",
+          "desc": "The dogs show it themselves: one waits by the bowl, the other brings a toy. A soft caption names it now and then. Tap a dog to see how they are.",
+          "pros": ["The calmest, most natural screen", "Beginners may miss what to do"],
+          "visual": "<div class=\"phone\"><img class=\"d1\" src=\"remy.webp\" alt=\"\"><img class=\"d2\" src=\"loki.webp\" alt=\"\"><div class=\"top\"><span class=\"word\">ninchendogs</span><span class=\"gear\">···</span></div><div class=\"caption\">Loki is watching the food bowl.</div><div class=\"tray\"><i>Food</i><i>Water</i><i>Toy</i><i>Call</i></div></div>"
+        }
+      ]
+    },
+    {
+      "id": "nav",
+      "title": "Getting around",
+      "ask": "On Dec 25 there is only the home, so nothing shows yet. As training, walks, contests and the shop arrive in January, how should players move between them?",
+      "options": [
+        {
+          "id": "tabs",
+          "label": "Labelled tabs at the bottom",
+          "recommended": true,
+          "desc": "Home, Train, Walk, Contests and Shop, each with an icon and a word. A tab appears only once that place is built.",
+          "pros": ["Every place is always one tap away", "The most familiar pattern on phones"],
+          "visual": "<div class=\"phone\"><img class=\"d1\" src=\"remy.webp\" alt=\"\"><img class=\"d2\" src=\"loki.webp\" alt=\"\"><div class=\"top\"><span class=\"word\">ninchendogs</span><span class=\"gear\">···</span></div><div class=\"chips\"><div class=\"chip\"><b>Remy</b><span>Ready to play</span></div><div class=\"chip\"><b>Loki</b><span>Content</span></div></div><div class=\"tray up\"><i>Food</i><i>Water</i><i>Toy</i><i>Call</i></div><div class=\"tabs\"><b>Home</b><span>Train</span><span>Walk</span><span>Contests</span><span>Shop</span></div></div>"
+        },
+        {
+          "id": "hub",
+          "label": "One Places button",
+          "desc": "A single button opens a sheet listing the places. The home screen stays clearer, at the cost of one more tap.",
+          "pros": ["Least on screen", "Places are hidden until you open the sheet"],
+          "visual": "<div class=\"phone\"><img class=\"d1\" src=\"remy.webp\" alt=\"\"><img class=\"d2\" src=\"loki.webp\" alt=\"\"><div class=\"top\"><span class=\"word\">ninchendogs</span><span class=\"gear\">···</span></div><div class=\"sheet\"><span>Home</span><span>Train</span><span>Walk</span><span>Contests</span><span>Shop</span></div></div>"
+        },
+        {
+          "id": "scene",
+          "label": "Places in the room",
+          "desc": "Tap things in the home: the front door for a walk, a ribbon board for contests, a shopping bag for the shop.",
+          "pros": ["Charming and part of the world", "Harder for beginners to discover"],
+          "visual": "<div class=\"phone\"><img class=\"d1\" src=\"remy.webp\" alt=\"\"><img class=\"d2\" src=\"loki.webp\" alt=\"\"><div class=\"top\"><span class=\"word\">ninchendogs</span><span class=\"gear\">···</span></div><span class=\"tag\" style=\"left:5cqw;top:44cqw\">Door: walk</span><span class=\"tag\" style=\"right:5cqw;top:44cqw\">Ribbons: contests</span><span class=\"tag\" style=\"right:6cqw;top:118cqw\">Bag: shop</span><div class=\"tray\"><i>Food</i><i>Water</i><i>Toy</i><i>Call</i></div></div>"
+        }
+      ]
+    },
+    {
+      "id": "care",
+      "title": "Care controls",
+      "ask": "Petting is always direct: stroke a dog with your finger. Where should food, water, a toy and calling the dogs live?",
+      "options": [
+        {
+          "id": "tray",
+          "label": "Four large labelled buttons",
+          "recommended": true,
+          "desc": "Food, Water, Toy and Call along the bottom. Food and Toy open a small picker, so a picky eater can be offered something better.",
+          "pros": ["Nothing to discover", "Big, easy targets for thumbs"],
+          "visual": "<div class=\"phone\"><img class=\"d1\" src=\"remy.webp\" alt=\"\"><img class=\"d2\" src=\"loki.webp\" alt=\"\"><div class=\"top\"><span class=\"word\">ninchendogs</span><span class=\"gear\">···</span></div><div class=\"chips\"><div class=\"chip\"><b>Remy</b><span>Ready for a snack</span></div><div class=\"chip\"><b>Loki</b><span>Content</span></div></div><div class=\"tray\"><i>Food</i><i>Water</i><i>Toy</i><i>Call</i></div></div>"
+        },
+        {
+          "id": "drawer",
+          "label": "One Care button",
+          "desc": "A single button opens the same four choices. A cleaner screen with one extra tap every time.",
+          "pros": ["More room for the dogs", "Slower for frequent care"],
+          "visual": "<div class=\"phone\"><img class=\"d1\" src=\"remy.webp\" alt=\"\"><img class=\"d2\" src=\"loki.webp\" alt=\"\"><div class=\"top\"><span class=\"word\">ninchendogs</span><span class=\"gear\">···</span></div><div class=\"chips\"><div class=\"chip\"><b>Remy</b><span>Ready for a snack</span></div><div class=\"chip\"><b>Loki</b><span>Content</span></div></div><div class=\"fab\">Care</div></div>"
+        },
+        {
+          "id": "shelf",
+          "label": "Drag from a shelf",
+          "desc": "A shelf of bowls and toys at the bottom of the room; drag one onto the floor or to a dog.",
+          "pros": ["Hands-on and playful", "Dragging is fiddly on small screens"],
+          "visual": "<div class=\"phone\"><img class=\"d1\" src=\"remy.webp\" alt=\"\"><img class=\"d2\" src=\"loki.webp\" alt=\"\"><div class=\"top\"><span class=\"word\">ninchendogs</span><span class=\"gear\">···</span></div><div class=\"hint\">Drag the bowl to fill it</div><div class=\"shelf\"><u></u><u class=\"w\"></u><u class=\"t\"></u></div></div>"
+        }
+      ],
+      "next": "<b>Until you decide:</b> the recommended options are built, and on your phone you can flip the wants display and care controls yourself: Settings, tap the version seven times, then Dev, then Gates. <b>After you approve:</b> the Dec 25 build uses your choices."
+    }
+  ]
+}
+</script>
+<script src="kit.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+/**
+ * Builds the HudModel the UI renders from the simulation and the save. Pure, and careful to
+ * hand back the very same objects when nothing a player could see has changed, so the HUD does
+ * not re-render with every frame.
+ */
+import type { DogId, DogPack, OutfitChoice } from '../dogs/types';
+import { noticeableWant } from '../sim/wants';
+import type { World } from '../sim/types';
+import type { DogChip, HudModel } from '../ui/types';
+
+/** Attentive is shown as a mark past a threshold; finer steps than this are invisible. */
+const ATTENTIVE_STEP = 0.05;
+
+export const BOOTING_HUD: HudModel = { phase: 'booting', progress: 0, dogs: [], roster: [], caption: null };
+
+const quantise = (value: number): number => Math.round(value / ATTENTIVE_STEP) * ATTENTIVE_STEP;
+
+/** One chip per dog at home, in roster order. */
+export function chipsFor(
+  world: World,
+  packs: ReadonlyMap<DogId, DogPack>,
+  outfitOf: (pack: DogPack) => OutfitChoice,
+): DogChip[] {
+  return world.order.flatMap((id) => {
+    const dog = world.dogs[id];
+    const pack = packs.get(id);
+    if (!dog || !pack) return [];
+    return [{
+      id,
+      name: pack.name,
+      mood: dog.mood,
+      want: noticeableWant(dog),
+      attentive: quantise(dog.attentive),
+      outfit: outfitOf(pack),
+      outfits: pack.outfits,
+    }];
+  });
+}
+
+function sameChip(a: DogChip, b: DogChip): boolean {
+  return a.id === b.id && a.name === b.name && a.mood === b.mood && a.want === b.want
+    && a.attentive === b.attentive && a.outfit === b.outfit && a.outfits === b.outfits;
+}
+
+export function sameChips(a: readonly DogChip[], b: readonly DogChip[]): boolean {
+  return a.length === b.length && a.every((chip, i) => sameChip(chip, b[i]));
+}
+
+/** `hud` with `patch` applied, or `hud` itself when the patch changes nothing visible. */
+export function patchHud(hud: HudModel, patch: Partial<HudModel>): HudModel {
+  const dogs = patch.dogs && !sameChips(patch.dogs, hud.dogs) ? patch.dogs : hud.dogs;
+  const roster = patch.roster && !sameRoster(patch.roster, hud.roster) ? patch.roster : hud.roster;
+  const next: HudModel = {
+    phase: patch.phase ?? hud.phase,
+    progress: patch.progress ?? hud.progress,
+    caption: patch.caption === undefined ? hud.caption : patch.caption,
+    dogs,
+    roster,
+  };
+  const same = next.phase === hud.phase && next.progress === hud.progress && next.caption === hud.caption
+    && next.dogs === hud.dogs && next.roster === hud.roster;
+  return same ? hud : next;
+}
+
+function sameRoster(a: HudModel['roster'], b: HudModel['roster']): boolean {
+  return a.length === b.length && a.every((dog, i) => dog.id === b[i].id && dog.name === b[i].name);
+}

@@ -50,6 +50,11 @@ export interface DogState {
   readonly petting: { readonly region: PetRegion; readonly since: number } | null;
   /** Per-dog random stream state (mulberry32), JSON-safe. */
   readonly rng: number;
+  /**
+   * The brain's own memory (what the dog is busy with and why): opaque, JSON-safe and owned by
+   * src/sim. Engine, UI and tools never read it; code that patches a DogState keeps it as is.
+   */
+  readonly mind?: unknown;
 }
 
 export interface BowlState {

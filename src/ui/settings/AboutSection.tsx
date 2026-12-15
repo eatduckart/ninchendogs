@@ -1,0 +1,43 @@
+/**
+ * About, the privacy note, the Install button (only when the browser offers one) and the
+ * version label. Seven quick taps on the version toggle dev mode on this device (D8).
+ */
+import { SquarePlus } from 'lucide-preact';
+import { useState } from 'preact/hooks';
+import { en as s } from '../../strings/en';
+import { useUi } from '../context';
+import { createTapCounter } from './devTaps';
+import { updateSetting } from './update';
+
+export function AboutSection() {
+  const { settings, version, devModeChanged, pwa, env } = useUi();
+  const [tap] = useState(() => createTapCounter(env.now));
+  const [notice, setNotice] = useState('');
+
+  const onVersionTap = () => {
+    if (!tap()) return;
+    const on = !settings.value.devMode;
+    updateSetting(settings, 'devMode', on);
+    devModeChanged?.(on);
+    setNotice(on ? s.devMode.on : s.devMode.off);
+  };
+
+  return (
+    <section class="nd-section">
+      <h3 class="nd-subtitle">{s.settings.about.title}</h3>
+      <p>{s.settings.about.body}</p>
+      <h4 class="nd-minor">{s.settings.about.privacyTitle}</h4>
+      <p>{s.settings.about.privacy}</p>
+      {pwa.installAvailable.value && (
+        <button type="button" class="nd-button" data-variant="outline" data-testid="install" onClick={() => void pwa.promptInstall()}>
+          <SquarePlus />
+          {s.settings.install}
+        </button>
+      )}
+      <button type="button" class="nd-version" data-testid="version-label" onClick={onVersionTap}>
+        {s.settings.about.version(version)}
+      </button>
+      <p class="nd-status" role="status">{notice}</p>
+    </section>
+  );
+}

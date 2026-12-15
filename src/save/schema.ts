@@ -1,0 +1,168 @@
+/**
+ * What a save is: the strict parser, the empty save and canonical equality.
+ *
+ * parseSave is all-or-nothing, as the Firestore rules will be: one bad field rejects the whole
+ * document, so nothing half-valid is ever joined into a player's progress. It never throws.
+ * Bounds may only ever widen: a save that parsed once must parse in every later build.
+ *
+ * Dogs are keyed by pack id and created on first care, so adding a dog needs no change here,
+ * and a save that knows a dog this build does not is still read and kept whole.
+ */
+import type { DogId, OutfitChoice } from '../dogs/types';
+import { FOOD_IDS, isFoodId, type FoodId } from '../game/ids';
+import { SAVE_SCHEMA, type DogProgress, type SaveV1 } from './types';
+
+/** Far above anything the game writes; they only stop a damaged or hand-made file from growing without end. */
+export const MAX_DOGS = 64;
+export const MAX_SEEN = 1024;
+/** Longest device id, build sha or household id; the Firestore rules test reads it from here. */
+export const LABEL_MAX = 64;
+
+// Ids start with a letter or digit, so '__proto__' can never become a key.
+const DOG_KEY = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+const OUTFIT = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
+const SEEN_ID = /^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,95}$/;
+const LABEL = new RegExp(`^[A-Za-z0-9._:-]{1,${LABEL_MAX}}$`);
+
+/** Every pack id must satisfy this for its progress to be saved (the dogs contract test checks it). */
+export const isDogKey = (v: unknown): v is DogId => typeof v === 'string' && DOG_KEY.test(v);
+export const isOutfitChoice = (v: unknown): v is OutfitChoice => typeof v === 'string' && OUTFIT.test(v);
+/** Hint and milestone ids kept in `seen`. */
+export const isSeenId = (v: unknown): v is string => typeof v === 'string' && SEEN_ID.test(v);
+/** Device ids, build shas and household ids. */
+export const isLabel = (v: unknown): v is string => typeof v === 'string' && LABEL.test(v);
+/** Counters and ms timestamps: whole, non-negative and exactly representable. */
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+
+/** Plain objects only (JSON, IndexedDB and Firestore all produce them); arrays, dates and class instances are not saves. */
+export function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
+  const proto: unknown = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+
+export function hasExactKeys(v: Record<string, unknown>, keys: readonly string[]): boolean {
+  const own = Object.keys(v);
+  return own.length === keys.length && keys.every((k) => Object.hasOwn(v, k));
+}
+
+/** A clock reading as a save timestamp: a device clock that jumps or breaks must still produce a valid save. */
+export function clock(now: number): number {
+  return Number.isFinite(now) ? Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.floor(now))) : 0;
+}
+
+/** One step up, saturating, so a counter can never overflow into an invalid save. */
+export const bump = (n: number): number => Math.min(Number.MAX_SAFE_INTEGER, n + 1);
+
+const MAX_DATE_MS = 8.64e15;
+export const isoTime = (ms: number): string => new Date(Math.min(clock(ms), MAX_DATE_MS)).toISOString();
+
+/** Informational labels fall back rather than making a save unwritable. */
+export const labelOr = (v: string): string => (isLabel(v) ? v : 'unknown');
+
+/** A dog's entry before its first care. `outfit` is a placeholder until outfitChosenAt is set. */
+export const EMPTY_DOG_PROGRESS: DogProgress = {
+  bond: 0, meals: 0, drinks: 0, pets: 0, plays: 0, outfit: 'seasonal', outfitChosenAt: 0,
+};
+
+/** A dog's own entry. Plain property access would also find inherited names such as "constructor". */
+export function dogEntry(dogs: Readonly<Record<DogId, DogProgress>>, dog: DogId): DogProgress | undefined {
+  return Object.hasOwn(dogs, dog) ? dogs[dog] : undefined;
+}
+
+export function emptySave(device: string, build: string, now: number): SaveV1 {
+  const at = clock(now);
+  return {
+    schema: SAVE_SCHEMA,
+    rev: 0,
+    updatedAt: at,
+    createdAt: at,
+    device: labelOr(device),
+    build: labelOr(build),
+    householdId: null,
+    dogs: {},
+    pantry: {},
+    seen: [],
+  };
+}
+
+const SAVE_KEYS = ['schema', 'rev', 'updatedAt', 'createdAt', 'device', 'build', 'householdId', 'dogs', 'pantry', 'seen'] as const;
+const DOG_KEYS = ['bond', 'meals', 'drinks', 'pets', 'plays', 'outfit', 'outfitChosenAt'] as const;
+
+/** The save in canonical form (dogs and seen sorted, pantry in FOOD_IDS order), or null if anything is off. */
+export function parseSave(raw: unknown): SaveV1 | null {
+  if (!isPlainRecord(raw) || !hasExactKeys(raw, SAVE_KEYS) || raw.schema !== SAVE_SCHEMA) return null;
+  const { rev, updatedAt, createdAt, device, build, householdId } = raw;
+  if (!isCount(rev) || !isCount(updatedAt) || !isCount(createdAt)) return null;
+  if (!isLabel(device) || !isLabel(build) || !(householdId === null || isLabel(householdId))) return null;
+  const dogs = parseDogs(raw.dogs);
+  const pantry = parsePantry(raw.pantry);
+  const seen = parseSeen(raw.seen);
+  if (!dogs || !pantry || !seen) return null;
+  return { schema: SAVE_SCHEMA, rev, updatedAt, createdAt, device, build, householdId, dogs, pantry, seen };
+}
+
+/** Written by a newer build: never parsed, overwritten or set aside here, because that build will read it. */
+export function isFutureSave(raw: unknown): boolean {
+  return isPlainRecord(raw) && Number.isSafeInteger(raw.schema) && (raw.schema as number) > SAVE_SCHEMA;
+}
+
+function parseDogs(raw: unknown): Record<DogId, DogProgress> | null {
+  if (!isPlainRecord(raw)) return null;
+  const ids = Object.keys(raw).sort();
+  if (ids.length > MAX_DOGS || !ids.every(isDogKey)) return null;
+  const dogs: Record<DogId, DogProgress> = {};
+  for (const id of ids) {
+    const entry = parseDogProgress(raw[id]);
+    if (!entry) return null;
+    dogs[id] = entry;
+  }
+  return dogs;
+}
+
+function parseDogProgress(raw: unknown): DogProgress | null {
+  if (!isPlainRecord(raw) || !hasExactKeys(raw, DOG_KEYS)) return null;
+  const { bond, meals, drinks, pets, plays, outfit, outfitChosenAt } = raw;
+  if (!isCount(bond) || !isCount(meals) || !isCount(drinks) || !isCount(pets) || !isCount(plays)) return null;
+  if (!isOutfitChoice(outfit) || !isCount(outfitChosenAt)) return null;
+  return { bond, meals, drinks, pets, plays, outfit, outfitChosenAt };
+}
+
+function parsePantry(raw: unknown): Partial<Record<FoodId, number>> | null {
+  if (!isPlainRecord(raw) || !Object.keys(raw).every(isFoodId)) return null;
+  const pantry: Partial<Record<FoodId, number>> = {};
+  for (const food of FOOD_IDS) {
+    if (!Object.hasOwn(raw, food)) continue;
+    const count = raw[food];
+    if (!isCount(count)) return null;
+    pantry[food] = count;
+  }
+  return pantry;
+}
+
+function parseSeen(raw: unknown): string[] | null {
+  if (!Array.isArray(raw)) return null;
+  // Array.from turns holes in a sparse array into undefined, which the id check then rejects.
+  const items: unknown[] = Array.from(raw);
+  if (items.length > MAX_SEEN || !items.every(isSeenId)) return null;
+  const seen = (items as string[]).sort();
+  return new Set(seen).size === seen.length ? seen : null;
+}
+
+/** Equal saves give equal text: object keys are sorted and `seen` is compared as the set it is. */
+export function canonicalJson(save: SaveV1): string {
+  return stableJson({ ...save, seen: [...new Set(save.seen)].sort() });
+}
+
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map((item: unknown) => stableJson(item)).join(',')}]`;
+  if (typeof value === 'object' && value !== null) {
+    const record = value as Record<string, unknown>;
+    const fields = Object.keys(record)
+      .sort()
+      .filter((key) => record[key] !== undefined)
+      .map((key) => `${JSON.stringify(key)}:${stableJson(record[key])}`);
+    return `{${fields.join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+}

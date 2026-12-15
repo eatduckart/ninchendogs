@@ -1,0 +1,251 @@
+// @vitest-environment happy-dom
+import { act } from 'preact/test-utils';
+import { afterEach, describe, expect, test } from 'vitest';
+import { DEFAULT_SETTINGS } from '../../config/settings';
+import type { OutfitDef } from '../../dogs/types';
+import { en } from '../../strings/en';
+import { byTestId, click, dogChip, mountApp, readyHud, settle } from '../test-harness';
+
+type Mounted = ReturnType<typeof mountApp>;
+let app: Mounted | null = null;
+
+afterEach(() => {
+  app?.unmount();
+  app = null;
+});
+
+function openSettings(options: Parameters<typeof mountApp>[0] = {}): Mounted {
+  app = mountApp(options);
+  click(byTestId(app.host, 'open-settings'));
+  return app;
+}
+
+function sheet(m: Mounted): HTMLDialogElement {
+  const dialog = m.host.querySelector<HTMLDialogElement>('dialog.nd-sheet');
+  if (!dialog) throw new Error('Settings sheet is not open');
+  return dialog;
+}
+
+function tapVersion(m: Mounted, times: number, gapMs = 300) {
+  for (let i = 0; i < times; i += 1) {
+    m.clock.advanceBy(gapMs);
+    click(byTestId(m.host, 'version-label'));
+  }
+}
+
+describe('settings sheet', () => {
+  test('opens as a modal sheet and closes back to the settings button', () => {
+    const m = openSettings();
+    expect(sheet(m).open).toBe(true);
+    expect(sheet(m).getAttribute('aria-labelledby')).toBeTruthy();
+    click(m.host.querySelector(`[aria-label="${en.settings.close}"]`) as HTMLElement);
+    expect(m.host.querySelector('dialog.nd-sheet')).toBeNull();
+    expect(document.activeElement).toBe(byTestId(m.host, 'open-settings'));
+  });
+
+  test('shows the version label', () => {
+    const m = openSettings();
+    expect(byTestId(m.host, 'version-label').textContent).toBe('Version 1.2.3 · test');
+  });
+});
+
+describe('seven taps on the version', () => {
+  test('toggle dev mode on, say so, and tell the shell', () => {
+    const m = openSettings();
+    tapVersion(m, 6);
+    expect(m.settings.value.devMode).toBe(false);
+    tapVersion(m, 1);
+    expect(m.settings.value.devMode).toBe(true);
+    expect(m.devModeChanged).toHaveBeenLastCalledWith(true);
+    expect(sheet(m).textContent).toContain(en.devMode.on);
+  });
+
+  test('seven more toggle it back off', () => {
+    const m = openSettings({ settings: { ...DEFAULT_SETTINGS, devMode: true } });
+    tapVersion(m, 7);
+    expect(m.settings.value.devMode).toBe(false);
+    expect(m.devModeChanged).toHaveBeenLastCalledWith(false);
+    expect(sheet(m).textContent).toContain(en.devMode.off);
+  });
+
+  test('slow taps never toggle it', () => {
+    const m = openSettings();
+    tapVersion(m, 14, 2000);
+    expect(m.settings.value.devMode).toBe(false);
+    expect(m.devModeChanged).not.toHaveBeenCalled();
+  });
+
+  test('other settings are kept when dev mode changes', () => {
+    const m = openSettings({ settings: { ...DEFAULT_SETTINGS, volume: 0.35, music: false } });
+    tapVersion(m, 7);
+    expect(m.settings.value).toEqual({ ...DEFAULT_SETTINGS, volume: 0.35, music: false, devMode: true });
+  });
+});
+
+describe("who's home today", () => {
+  const three = readyHud([dogChip('a', 'Nova'), dogChip('b', 'Juniper'), dogChip('c', 'Basil')]);
+  const tile = (m: Mounted, id: string) => byTestId(m.host, `home-${id}`) as HTMLInputElement;
+
+  test('lists everyone and every dog in the roster, with no explanation text', () => {
+    const m = openSettings({ hud: three });
+    const group = tile(m, 'everyone').closest('fieldset');
+    expect(tile(m, 'everyone').checked).toBe(true);
+    for (const id of ['a', 'b', 'c']) expect(tile(m, id).checked).toBe(true);
+    expect(group?.querySelectorAll('p')).toHaveLength(0);
+    expect(group?.textContent).toBe(`${en.settings.home.title}${en.settings.home.everyone}NovaJuniperBasil`);
+  });
+
+  test('never becomes empty: at least one dog always stays ticked, and no dog tile is disabled', () => {
+    const m = openSettings({ hud: three });
+    click(tile(m, 'a'));
+    expect(m.settings.value.whoIsHome).toEqual(['b', 'c']);
+    expect(m.actions.setWhoIsHome).toHaveBeenLastCalledWith(['b', 'c']);
+    click(tile(m, 'b'));
+    expect(m.settings.value.whoIsHome).toEqual(['c']);
+    expect(tile(m, 'c').disabled).toBe(false);
+    click(tile(m, 'c'));
+    expect(m.settings.value.whoIsHome).toEqual(['c']);
+    expect(tile(m, 'c').checked).toBe(true);
+    for (const id of ['a', 'b', 'c']) expect(tile(m, id).disabled).toBe(false);
+    expect(m.actions.setWhoIsHome).toHaveBeenCalledTimes(2);
+  });
+
+  test('everyone brings every dog home again', () => {
+    const m = openSettings({ hud: three, settings: { ...DEFAULT_SETTINGS, whoIsHome: ['b'] } });
+    expect(tile(m, 'everyone').checked).toBe(false);
+    click(tile(m, 'everyone'));
+    expect(m.settings.value.whoIsHome).toBe('all');
+    expect(m.actions.setWhoIsHome).toHaveBeenLastCalledWith('all');
+    expect(tile(m, 'everyone').disabled).toBe(true);
+  });
+
+  test('ticking the remaining dogs one by one comes back to everyone', () => {
+    const m = openSettings({ hud: three, settings: { ...DEFAULT_SETTINGS, whoIsHome: ['a'] } });
+    click(tile(m, 'b'));
+    expect(m.settings.value.whoIsHome).toEqual(['a', 'b']);
+    click(tile(m, 'c'));
+    expect(m.settings.value.whoIsHome).toBe('all');
+  });
+});
+
+describe('the other settings', () => {
+  test('sound and music switches write the settings signal', () => {
+    const m = openSettings();
+    const effects = Array.from(sheet(m).querySelectorAll<HTMLInputElement>('input[role="switch"]'));
+    expect(effects).toHaveLength(2);
+    click(effects[0] as HTMLInputElement);
+    expect(m.settings.value.sound).toBe(false);
+    click(effects[1] as HTMLInputElement);
+    expect(m.settings.value.music).toBe(false);
+  });
+
+  test('volume moves in steps and is spoken as a percentage', () => {
+    const m = openSettings();
+    const slider = sheet(m).querySelector<HTMLInputElement>('input[type="range"]');
+    if (!slider) throw new Error('no volume slider');
+    expect(slider.getAttribute('aria-valuetext')).toBe('80%');
+    act(() => {
+      slider.value = '40';
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(m.settings.value.volume).toBeCloseTo(0.4);
+  });
+
+  test('reduced motion follows the choice and is mirrored on the page', () => {
+    const m = openSettings();
+    expect(document.documentElement.dataset.motion).toBe('system');
+    const on = Array.from(sheet(m).querySelectorAll('label')).find((l) => l.textContent === en.settings.display.motionOptions.on);
+    click(on?.querySelector('input') as HTMLInputElement);
+    expect(m.settings.value.reducedMotion).toBe('on');
+    expect(document.documentElement.dataset.motion).toBe('on');
+  });
+
+  test('graphics offers auto, low, balanced and high', () => {
+    const m = openSettings();
+    const labels = Array.from(sheet(m).querySelectorAll('fieldset'))
+      .find((f) => f.querySelector('legend')?.textContent === en.settings.display.graphics)
+      ?.querySelectorAll('label');
+    expect(Array.from(labels ?? []).map((l) => l.textContent)).toEqual(['Automatic', 'Low', 'Balanced', 'High']);
+    const high = Array.from(labels ?? []).find((l) => l.textContent === 'High');
+    click(high?.querySelector('input') as HTMLInputElement);
+    expect(m.settings.value.quality).toBe('high');
+  });
+
+  test('outfits appear only for dogs whose pack has them', () => {
+    const outfits: OutfitDef[] = [
+      { id: 'everyday', labelKey: 'outfit.everyday', render: {} },
+      { id: 'christmas', labelKey: 'outfit.christmas', months: [12], render: {} },
+    ];
+    const m = openSettings({ hud: readyHud([dogChip('a', 'Nova'), dogChip('b', 'Juniper', { outfits, outfit: 'seasonal' })]) });
+    const legends = Array.from(sheet(m).querySelectorAll('legend')).map((l) => l.textContent);
+    expect(legends).toContain(en.outfits.forDog('Juniper'));
+    expect(legends).not.toContain(en.outfits.forDog('Nova'));
+    const group = Array.from(sheet(m).querySelectorAll('fieldset')).find((f) => f.querySelector('legend')?.textContent === en.outfits.forDog('Juniper'));
+    const options = Array.from(group?.querySelectorAll('label') ?? []);
+    expect(options.map((l) => l.textContent)).toEqual(['Follow the seasons', 'No outfit', 'Everyday', 'Christmas']);
+    expect(options[0]?.querySelector('input')?.checked).toBe(true);
+    click(options[3]?.querySelector('input') as HTMLInputElement);
+    expect(m.actions.setOutfit).toHaveBeenCalledExactlyOnceWith('b', 'christmas');
+  });
+
+  test('no outfit section when no pack has outfits', () => {
+    const m = openSettings();
+    expect(sheet(m).textContent).not.toContain(en.outfits.title);
+  });
+
+  test('the install button shows only when the browser offers an install', () => {
+    const m = openSettings();
+    expect(m.host.querySelector('[data-testid="install"]')).toBeNull();
+    act(() => {
+      m.pwa.installAvailable.value = true;
+    });
+    click(byTestId(m.host, 'install'));
+    expect(m.pwa.promptInstall).toHaveBeenCalledOnce();
+  });
+
+  test('about and privacy are there in plain words', () => {
+    const m = openSettings();
+    expect(sheet(m).textContent).toContain(en.settings.about.privacy);
+    expect(sheet(m).textContent).toContain(en.settings.about.body);
+  });
+});
+
+describe('save a copy and load a copy', () => {
+  test('save a copy exports the save and hands it over as a dated file', async () => {
+    const m = openSettings();
+    await settle(() => byTestId(m.host, 'save-copy').click());
+    expect(m.actions.exportSave).toHaveBeenCalledOnce();
+    const [blob, name, options] = m.saveFile.mock.calls[0] ?? [];
+    expect(blob).toBeInstanceOf(Blob);
+    expect(name).toMatch(/^ninchendogs-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(options).toEqual({ share: false });
+    expect(sheet(m).textContent).toContain(en.settings.progress.saved);
+  });
+
+  test('a save that cannot be made says so gently', async () => {
+    const m = openSettings();
+    m.actions.exportSave.mockRejectedValueOnce(new Error('storage closed'));
+    await settle(() => byTestId(m.host, 'save-copy').click());
+    expect(sheet(m).textContent).toContain(en.settings.progress.saveTrouble);
+  });
+
+  test('load a copy merges the chosen file, and says nothing is replaced', async () => {
+    const m = openSettings();
+    expect(sheet(m).textContent).toContain(en.settings.progress.loadNote);
+    const input = byTestId(m.host, 'load-copy-file') as HTMLInputElement;
+    const file = new File(['{}'], 'copy.json', { type: 'application/json' });
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    await settle(() => input.dispatchEvent(new Event('change', { bubbles: true })));
+    expect(m.actions.importSave).toHaveBeenCalledExactlyOnceWith(file);
+    expect(sheet(m).textContent).toContain(en.settings.progress.loaded);
+  });
+
+  test('an unreadable file changes nothing and says so', async () => {
+    const m = openSettings();
+    m.actions.importSave.mockRejectedValueOnce(new Error('not a save'));
+    const input = byTestId(m.host, 'load-copy-file') as HTMLInputElement;
+    Object.defineProperty(input, 'files', { value: [new File(['x'], 'x.json')], configurable: true });
+    await settle(() => input.dispatchEvent(new Event('change', { bubbles: true })));
+    expect(sheet(m).textContent).toContain(en.settings.progress.loadTrouble);
+  });
+});

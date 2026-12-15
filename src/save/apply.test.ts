@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import type { SimEvent } from '../sim/types';
+import { applyEvents, chooseOutfit, markSeen, outfitChoice } from './apply';
+import { COUNTER_KEYS, randomEvents, randomSave, seeded, upTo } from './fixtures';
+import { canonicalJson, dogEntry, emptySave, parseSave } from './schema';
+import type { SaveV1 } from './types';
+
+const start = (): SaveV1 => emptySave('device-a', 'build-1', 1_000);
+const care = (dog: string, what: 'meal' | 'drink' | 'pet' | 'play'): SimEvent => ({ kind: 'care', dog, what });
+
+describe('applyEvents', () => {
+  it('never decreases anything and always yields a valid save', () => {
+    const r = seeded(11);
+    for (let round = 0; round < 400; round++) {
+      const before = randomSave(r);
+      const after = applyEvents(before, randomEvents(r, upTo(r, 12)), upTo(r, 10));
+      expect(parseSave(after)).not.toBeNull();
+      expect(after.rev).toBe(before.rev);
+      expect(after.createdAt).toBe(before.createdAt);
+      expect(after.updatedAt).toBeGreaterThanOrEqual(before.updatedAt);
+      expect(after.seen).toEqual(before.seen);
+      expect(after.pantry).toEqual(before.pantry);
+      for (const id of Object.keys(before.dogs)) {
+        const was = dogEntry(before.dogs, id)!;
+        const now = dogEntry(after.dogs, id)!;
+        for (const key of COUNTER_KEYS) expect(now[key]).toBeGreaterThanOrEqual(was[key]);
+        expect([now.outfit, now.outfitChosenAt]).toEqual([was.outfit, was.outfitChosenAt]);
+      }
+    }
+  });
+
+  it('counts each care moment and deepens the bond by one step, the same for every dog', () => {
+    const save = applyEvents(start(), [care('dog-a', 'meal'), care('dog-a', 'pet'), care('dog-b', 'drink'), care('dog-b', 'play')], 2_000);
+    expect(save.dogs['dog-a']).toMatchObject({ meals: 1, pets: 1, drinks: 0, plays: 0, bond: 2 });
+    expect(save.dogs['dog-b']).toMatchObject({ meals: 0, pets: 0, drinks: 1, plays: 1, bond: 2 });
+    expect(save.updatedAt).toBe(2_000);
+  });
+
+  it('creates a dog’s entry on its first care, with no outfit chosen yet', () => {
+    const save = applyEvents(start(), [care('dog-new', 'pet')], 2_000);
+    expect(save.dogs['dog-new']).toEqual({ bond: 1, meals: 0, drinks: 0, pets: 1, plays: 0, outfit: 'seasonal', outfitChosenAt: 0 });
+  });
+
+  it('ignores events that are not completed care, and ids a save cannot hold', () => {
+    const before = start();
+    const events: SimEvent[] = [
+      { kind: 'eat', dog: 'dog-a', food: 'kibble' },
+      { kind: 'snub', dog: 'dog-a', food: 'kibble' },
+      { kind: 'petted', dog: 'dog-a', region: 'back' },
+      { kind: 'greet', dog: 'dog-a' },
+      care('not a dog id', 'meal'),
+      care('__proto__', 'meal'),
+    ];
+    expect(applyEvents(before, events, 5_000)).toBe(before);
+  });
+
+  it('treats an inherited property name as an ordinary dog id', () => {
+    const save = applyEvents(start(), [care('constructor', 'meal')], 2_000);
+    expect(dogEntry(save.dogs, 'constructor')?.meals).toBe(1);
+    expect(parseSave(save)).not.toBeNull();
+  });
+
+  it('never moves updatedAt back when the clock does', () => {
+    const save = applyEvents({ ...start(), updatedAt: 9_000 }, [care('dog-a', 'meal')], 10);
+    expect(save.updatedAt).toBe(9_000);
+  });
+});
+
+describe('markSeen', () => {
+  it('remembers an id once, keeping the list sorted', () => {
+    const once = markSeen(markSeen(start(), 'hint.pet'), 'hint.feed');
+    expect(once.seen).toEqual(['hint.feed', 'hint.pet']);
+    expect(markSeen(once, 'hint.pet')).toBe(once);
+  });
+
+  it('ignores ids that a save cannot hold', () => {
+    const save = start();
+    expect(markSeen(save, 'not an id')).toBe(save);
+    expect(markSeen(save, '')).toBe(save);
+  });
+});
+
+describe('chooseOutfit and outfitChoice', () => {
+  it('uses the pack default until the player chooses', () => {
+    const save = applyEvents(start(), [care('dog-a', 'pet')], 2_000);
+    expect(outfitChoice(save, 'dog-a', 'seasonal')).toBe('seasonal');
+    expect(outfitChoice(save, 'dog-unknown', 'none')).toBe('none');
+    const chosen = chooseOutfit(save, 'dog-a', 'none', 3_000);
+    expect(outfitChoice(chosen, 'dog-a', 'seasonal')).toBe('none');
+    expect(chosen.dogs['dog-a']?.outfitChosenAt).toBe(3_000);
+  });
+
+  it('records an explicit choice of the default too, since a manual choice wins', () => {
+    const chosen = chooseOutfit(start(), 'dog-a', 'seasonal', 3_000);
+    expect(chosen.dogs['dog-a']?.outfitChosenAt).toBe(3_000);
+  });
+
+  it('stamps a new choice later than the last one even when the clock went back', () => {
+    const first = chooseOutfit(start(), 'dog-a', 'sweater', 5_000);
+    const second = chooseOutfit(first, 'dog-a', 'none', 1_000);
+    expect(second.dogs['dog-a']?.outfitChosenAt).toBe(5_001);
+    expect(second.dogs['dog-a']?.outfit).toBe('none');
+  });
+
+  it('keeps counters when the outfit changes', () => {
+    const fed = applyEvents(start(), [care('dog-a', 'meal')], 2_000);
+    expect(chooseOutfit(fed, 'dog-a', 'none', 3_000).dogs['dog-a']).toMatchObject({ meals: 1, bond: 1 });
+  });
+
+  it('returns the same save for a repeated choice or an id it cannot hold', () => {
+    const chosen = chooseOutfit(start(), 'dog-a', 'none', 3_000);
+    expect(chooseOutfit(chosen, 'dog-a', 'none', 4_000)).toBe(chosen);
+    expect(chooseOutfit(chosen, 'not a dog id', 'none', 4_000)).toBe(chosen);
+    expect(chooseOutfit(chosen, 'dog-a', 'two words', 4_000)).toBe(chosen);
+    expect(canonicalJson(parseSave(chosen)!)).toBe(canonicalJson(chosen));
+  });
+});

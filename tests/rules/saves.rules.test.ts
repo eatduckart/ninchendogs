@@ -1,0 +1,202 @@
+/**
+ * Cloud save rules (firestore.rules), checked against the Firestore emulator with the
+ * demo project only. Run with `npm run test:rules`.
+ */
+import { readFileSync } from 'node:fs';
+import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
+import type { RulesTestEnvironment } from '@firebase/rules-unit-testing';
+import { collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { FOOD_IDS } from '../../src/game/ids';
+import { LABEL_MAX, MAX_DOGS, MAX_SEEN, parseSave } from '../../src/save/schema';
+import type { DogProgress, SaveV1 } from '../../src/save/types';
+
+const PROJECT_ID = 'demo-ninchendogs';
+const OWNER = 'player-one';
+const OTHER = 'player-two';
+const NEWCOMER = 'player-three';
+
+/** The rules' own pantry cap, well above one entry per food. */
+const PANTRY_CAP = 32;
+
+type Data = Record<string, unknown>;
+
+let env: RulesTestEnvironment;
+
+beforeAll(async () => {
+  if (!process.env.FIRESTORE_EMULATOR_HOST) {
+    throw new Error('The rules tests need the Firestore emulator. Run them with: npm run test:rules');
+  }
+  env = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: { rules: readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8') },
+  });
+});
+
+afterAll(async () => {
+  await env?.cleanup();
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+});
+
+const progress: DogProgress = {
+  bond: 3, meals: 1, drinks: 1, pets: 4, plays: 0, outfit: 'seasonal', outfitChosenAt: 0,
+};
+
+/** A complete save. Typing it as SaveV1 keeps its fields exactly in step with the contract. */
+function validSave(changes: Data = {}): Data {
+  const save: SaveV1 = {
+    schema: 1,
+    rev: 1,
+    updatedAt: 1_765_800_000_000,
+    createdAt: 1_765_700_000_000,
+    device: 'device-test',
+    build: 'abc1234',
+    householdId: null,
+    dogs: { 'dog-a': progress },
+    pantry: { salmon: 2 },
+    seen: ['first-care'],
+  };
+  return { ...save, ...changes };
+}
+
+const savePath = (uid: string, slot = 'main'): string => `users/${uid}/saves/${slot}`;
+const signedIn = (uid: string) => env.authenticatedContext(uid).firestore();
+const visitor = () => env.unauthenticatedContext().firestore();
+
+/** Sets up what a test starts from, with the rules switched off. */
+async function seed(path: string, data: Data): Promise<void> {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), path), data);
+  });
+}
+
+const without = (data: Data, key: string): Data =>
+  Object.fromEntries(Object.entries(data).filter(([k]) => k !== key));
+const mapOf = (count: number, value: unknown): Data =>
+  Object.fromEntries(Array.from({ length: count }, (_, n) => [`key-${n}`, value]));
+const listOf = (count: number): string[] => Array.from({ length: count }, (_, n) => `hint-${n}`);
+
+/** Each turns a valid save into one the rules must refuse. */
+const BAD_SHAPES: readonly (readonly [string, (save: Data) => Data])[] = [
+  ['an unknown field', (s) => ({ ...s, extra: true })],
+  ...Object.keys(validSave()).map((key) => [`a missing ${key}`, (s: Data) => without(s, key)] as const),
+  ['schema 2', (s) => ({ ...s, schema: 2 })],
+  ['schema as text', (s) => ({ ...s, schema: '1' })],
+  ['a negative rev', (s) => ({ ...s, rev: -1 })],
+  ['a fractional rev', (s) => ({ ...s, rev: 2.5 })],
+  ['rev as text', (s) => ({ ...s, rev: '2' })],
+  ['a fractional updatedAt', (s) => ({ ...s, updatedAt: 1.5 })],
+  ['a negative createdAt', (s) => ({ ...s, createdAt: -1 })],
+  ['createdAt as text', (s) => ({ ...s, createdAt: '2026-12-15' })],
+  [`a device id over ${LABEL_MAX} characters`, (s) => ({ ...s, device: 'd'.repeat(LABEL_MAX + 1) })],
+  ['a device id that is not text', (s) => ({ ...s, device: 7 })],
+  [`a build over ${LABEL_MAX} characters`, (s) => ({ ...s, build: 'b'.repeat(LABEL_MAX + 1) })],
+  [`a household id over ${LABEL_MAX} characters`, (s) => ({ ...s, householdId: 'h'.repeat(LABEL_MAX + 1) })],
+  ['a household id that is not text', (s) => ({ ...s, householdId: 12 })],
+  ['dogs as a list', (s) => ({ ...s, dogs: [] })],
+  [`more than ${MAX_DOGS} dogs`, (s) => ({ ...s, dogs: mapOf(MAX_DOGS + 1, progress) })],
+  ['pantry as a number', (s) => ({ ...s, pantry: 3 })],
+  [`more than ${PANTRY_CAP} pantry entries`, (s) => ({ ...s, pantry: mapOf(PANTRY_CAP + 1, 1) })],
+  ['seen as a map', (s) => ({ ...s, seen: { welcome: true } })],
+  [`more than ${MAX_SEEN} seen entries`, (s) => ({ ...s, seen: listOf(MAX_SEEN + 1) })],
+];
+
+describe('cloud saves', () => {
+  it('uses saves the game itself would read', () => {
+    expect(parseSave(validSave())).not.toBeNull();
+  });
+
+  it('lets the owner create, read, update and delete their own save', async () => {
+    const ref = doc(signedIn(OWNER), savePath(OWNER));
+    await assertSucceeds(setDoc(ref, validSave()));
+    await assertSucceeds(getDoc(ref));
+    await assertSucceeds(setDoc(ref, validSave({ rev: 2 })));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  it('lets the owner list their own saves', async () => {
+    await seed(savePath(OWNER), validSave());
+    await seed(savePath(OWNER, 'preview'), validSave());
+    await assertSucceeds(getDocs(collection(signedIn(OWNER), `users/${OWNER}/saves`)));
+  });
+
+  it('keeps a separate preview slot and refuses every other slot name', async () => {
+    const db = signedIn(OWNER);
+    await assertSucceeds(setDoc(doc(db, savePath(OWNER, 'preview')), validSave()));
+    for (const slot of ['sandbox', 'backup', 'Main']) {
+      await assertFails(setDoc(doc(db, savePath(OWNER, slot)), validSave()));
+      await assertFails(getDoc(doc(db, savePath(OWNER, slot))));
+    }
+  });
+
+  it('accepts the largest save the game itself can read, so every device save can sync', async () => {
+    const largest = validSave({
+      rev: 0,
+      updatedAt: 0,
+      createdAt: 0,
+      device: 'd'.repeat(LABEL_MAX),
+      build: 'b'.repeat(LABEL_MAX),
+      householdId: 'h'.repeat(LABEL_MAX),
+      dogs: mapOf(MAX_DOGS, progress),
+      pantry: Object.fromEntries(FOOD_IDS.map((food) => [food, 3])),
+      seen: listOf(MAX_SEEN),
+    });
+    expect(parseSave(largest)).not.toBeNull();
+    await assertSucceeds(setDoc(doc(signedIn(OWNER), savePath(OWNER)), largest));
+  });
+
+  it('accepts an update only when rev goes up', async () => {
+    const ref = doc(signedIn(OWNER), savePath(OWNER));
+    await assertSucceeds(setDoc(ref, validSave({ rev: 5 })));
+    await assertFails(setDoc(ref, validSave({ rev: 5 })));
+    await assertFails(setDoc(ref, validSave({ rev: 4 })));
+    await assertFails(updateDoc(ref, { seen: ['first-care', 'first-walk'] }));
+    await assertSucceeds(setDoc(ref, validSave({ rev: 6 })));
+    await assertSucceeds(updateDoc(ref, { rev: 7, seen: ['first-care', 'first-walk'] }));
+  });
+
+  it("never lets another player read, change or remove someone else's save", async () => {
+    await seed(savePath(OWNER), validSave());
+    const db = signedIn(OTHER);
+    const ref = doc(db, savePath(OWNER));
+    await assertFails(getDoc(ref));
+    await assertFails(setDoc(ref, validSave({ rev: 2 })));
+    await assertFails(deleteDoc(ref));
+    await assertFails(setDoc(doc(db, savePath(NEWCOMER)), validSave()));
+    await assertFails(getDocs(collection(db, `users/${OWNER}/saves`)));
+    await assertFails(getDocs(collectionGroup(db, 'saves')));
+  });
+
+  it('turns away anyone who is not signed in', async () => {
+    await seed(savePath(OWNER), validSave());
+    const db = visitor();
+    await assertFails(getDoc(doc(db, savePath(OWNER))));
+    await assertFails(setDoc(doc(db, savePath(OWNER)), validSave({ rev: 2 })));
+    await assertFails(setDoc(doc(db, savePath(NEWCOMER)), validSave()));
+    await assertFails(deleteDoc(doc(db, savePath(OWNER))));
+  });
+
+  it('keeps every other path closed, even to a signed-in player', async () => {
+    const db = signedIn(OWNER);
+    const paths = [`users/${OWNER}`, `users/${OWNER}/settings/main`, `saves/${OWNER}`, `${savePath(OWNER)}/history/1`];
+    for (const path of paths) {
+      await assertFails(getDoc(doc(db, path)));
+      await assertFails(setDoc(doc(db, path), validSave()));
+    }
+  });
+
+  describe('refuses a badly shaped save', () => {
+    it.each(BAD_SHAPES)('on create: %s', async (_shape, corrupt) => {
+      await assertFails(setDoc(doc(signedIn(OWNER), savePath(OWNER)), corrupt(validSave())));
+    });
+
+    it.each(BAD_SHAPES)('on update: %s', async (_shape, corrupt) => {
+      await seed(savePath(OWNER), validSave({ rev: 1 }));
+      // rev goes up unless the case itself breaks rev, so the shape is what gets refused.
+      await assertFails(setDoc(doc(signedIn(OWNER), savePath(OWNER)), corrupt(validSave({ rev: 2 }))));
+    });
+  });
+});

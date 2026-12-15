@@ -1,0 +1,138 @@
+/**
+ * Shared pieces for routine planners. A planner reads the dog as it was at the start of the
+ * step, writes its decisions into a Draft (this dog's next memory) and the step's Scratch
+ * (bowls, toys, events), and returns the Desire the posture machine should work toward.
+ * Drafts and Scratch are local to one step; stepWorld still returns fresh immutable records.
+ */
+import type { ActionId, DogId, DogPack } from '../dogs/types';
+import type { SpotId, ToyId } from '../game/ids';
+import type { HomeLayout } from '../scenes/home/layout';
+import type { BodyClock, Mind, Routine, SimDog } from './state';
+import type { Desire, Gait } from './body';
+import { distance, headingTo } from './math';
+import { arrived, settlePoint, standOff } from './navigation';
+import type { BowlState, DogState, Posture, SimEvent, ToyState, Vec2 } from './types';
+import type { Wants } from './wants';
+
+export interface Draft {
+  routine: Routine;
+  wants: Wants;
+  attentive: number;
+  rng: number;
+  body: BodyClock;
+  greeted: boolean;
+  moodHold: Mind['moodHold'];
+  ateServing: boolean;
+  snubbedServing: boolean;
+  holding: ToyId | null;
+}
+
+/** World-level state shared by every dog during one step. */
+export interface Scratch {
+  bowls: BowlState;
+  toys: Partial<Record<ToyId, ToyState>>;
+  readonly events: SimEvent[];
+  /** Only one dog eats (or drinks) at a time; the others wait nearby. */
+  eater: DogId | null;
+  drinker: DogId | null;
+}
+
+export interface PlanEnv {
+  /** This dog at the start of the step. */
+  readonly dog: SimDog;
+  readonly pack: DogPack;
+  readonly layout: HomeLayout;
+  /** Sim time at the end of this step. */
+  readonly now: number;
+  /** Roster position and size, for side-by-side places in front of the player. */
+  readonly index: number;
+  readonly count: number;
+  readonly others: readonly SimDog[];
+  /** Another dog's navigation radius, from its pack. */
+  readonly radiusOf: (id: DogId) => number;
+  readonly scratch: Scratch;
+}
+
+export const still = (posture: Posture, loop: ActionId = 'idle', face: Desire['face'] = null, lookAt: Desire['lookAt'] = null): Desire =>
+  ({ posture, goal: null, gait: 'walk', face, loop, lookAt });
+
+export const travel = (
+  goal: Vec2,
+  gait: Gait,
+  face: Desire['face'],
+  posture: Posture = 'stand',
+  lookAt: Desire['lookAt'] = null,
+  loop: ActionId = 'idle',
+): Desire => ({ posture, goal, gait, face, loop, lookAt });
+
+/** Past this, a dog blocked short of a loose goal (a place to sit, a spot to walk to) settles where it is. */
+const STUCK_S = 1.5;
+/** Past this, a dog blocked from a bowl or a toy gives up politely and does something else. */
+export const GIVE_UP_S = 4;
+
+/** Seconds this dog has been held up short of this particular goal. */
+export const stuckTime = (dog: SimDog, goal: Vec2): number => {
+  const s = dog.mind.stuck;
+  return s && distance(s.goal, goal) < 0.05 ? s.seconds : 0;
+};
+
+/** Arrived, or close and blocked by another dog long enough that here will do. */
+export const reached = (dog: SimDog, goal: Vec2): boolean =>
+  arrived(dog.pos, goal) || (stuckTime(dog, goal) > STUCK_S && distance(dog.pos, goal) < 0.6);
+
+export const near = (a: Vec2, b: Vec2, metres: number): boolean => distance(a, b) < metres;
+
+/** Ends the routine; the brain draws the next one on the following step. */
+export const finish = (d: Draft, now: number): void => {
+  d.routine = { kind: 'idle', until: now };
+};
+
+/** The posture a dog is settling into: a dog already rising counts as standing. */
+export const stablePosture = (dog: DogState): Posture => (dog.posturePhase === 'exit' ? 'stand' : dog.posture);
+
+export const emit = (env: PlanEnv, event: SimEvent): void => {
+  env.scratch.events.push(event);
+};
+
+/** A point `metres` from `from` toward `to`. */
+export function toward(from: Vec2, to: Vec2, metres: number): Vec2 {
+  const d = distance(from, to);
+  if (d < 1e-6) return from;
+  return { x: from.x + ((to.x - from.x) / d) * metres, z: from.z + ((to.z - from.z) / d) * metres };
+}
+
+/** Side-by-side places just in front of the player, one per dog in roster order. */
+export function playerSlot(env: PlanEnv): Vec2 {
+  const spread = (env.index - (env.count - 1) / 2) * 0.5;
+  return settlePoint({ x: env.layout.player.x + spread, z: env.layout.player.z - 0.34 }, env.pack.radius, env.layout);
+}
+
+export interface BowlPlaces {
+  readonly spot: Vec2;
+  /** Where the dog stands to reach the bowl. */
+  readonly at: Vec2;
+  /** Where a dog waits its turn, a body length back toward the room. */
+  readonly wait: Vec2;
+  readonly face: number;
+  /** How far from the stand point another dog keeps while one is at the bowl. */
+  readonly clearance: number;
+}
+
+/**
+ * How far behind the bowl's stand point a dog waits its turn: a clear gap plus the reach of both
+ * bodies (nose or tail sits about one and a half radii from a dog's centre), so the waiting dog's
+ * head never reaches the dog at the bowl.
+ */
+const WAIT_GAP_M = 0.15;
+const BODY_REACH = 1.5;
+
+export function bowlPlaces(env: PlanEnv, id: Extract<SpotId, 'food-bowl' | 'water-bowl'>): BowlPlaces {
+  const { layout, pack, dog } = env;
+  const spot = layout.spots[id];
+  const at = standOff(layout, spot, pack.radius, dog.pos);
+  const centre = { x: (layout.floor.minX + layout.floor.maxX) / 2, z: (layout.floor.minZ + layout.floor.maxZ) / 2 };
+  const widest = Math.max(pack.radius, ...env.others.map((other) => env.radiusOf(other.id)));
+  const clearance = WAIT_GAP_M + BODY_REACH * (pack.radius + widest);
+  const wait = settlePoint(toward(at, centre, clearance), pack.radius, layout);
+  return { spot, at, wait, face: headingTo(at, spot), clearance };
+}

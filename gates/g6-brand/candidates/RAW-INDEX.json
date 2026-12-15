@@ -1,0 +1,901 @@
+{
+  "gate": "G6 brand and first run",
+  "date": "2026-12-15",
+  "summary": "8 Loki identity-mark candidates (4 Krea, 2 Higgsfield, 2 Magnific), 4 paired app-icon candidates (2 Krea, 1 Higgsfield, 1 Magnific), 1 local composite. All pre-screened against docs/LOKI.md sections 8.3, 8.9, 8.10 and 8.12; nothing held back.",
+  "policy": "Renders only: no owner photos were cropped or sent. Prompts carry no names, dates or private facts and no sad or pleading words. One submission per item, no retries. Every paid batch is in docs/GENERATION-LEDGER.md with quote and balances.",
+  "bestLokiMark": {
+    "file": "gates/g6-brand/candidates/loki-mark-krea-1.png",
+    "why": "closest to the approved apricot mark in line weight, flat fills, muzzle and ear construction; clean, bright, relaxed eyes that hold up at small sizes; used as the part-B reference"
+  },
+  "observations": [
+    "Seven of eight marks turn the same way as the apricot mark despite the mirrored-tilt instruction; loki-mark-magnific-2 is the mirrored one.",
+    "Marks are transparent 2048 px PNGs. The gpt-image ones (krea-3, krea-4, higgsfield-1, higgsfield-2) have subject alpha 252-254 rather than 255: visually opaque, clamp to 255 if one is adopted.",
+    "Any adopted mark or icon is a new receipt-bound file when resized or re-encoded (docs/DESIGN.md section 8)."
+  ],
+  "prompts": {
+    "loki-mark closed smile": "Identity mark illustration. Draw a head-and-shoulders bust of the small white Maltese dog shown in the second, third and fourth images, in exactly the same illustration style as the apricot poodle mark in the first image, so the two marks read as a matched pair.\n\nStyle, copied exactly from the first image: flat cut-paper look; one continuous dark navy outline (#232C3C) of the same line weight around the silhouette and the main inner shapes (ears, muzzle, chest fur); flat solid colour fills; minimal soft shading in two or three flat tones; a small white catchlight in each eye; no texture, no gradients, no glow. Same framing as the first image: head and upper chest centred in a square, the chest ending in a soft curved edge at the bottom, even margins. Same gentle head tilt and three-quarter turn as the first image, mirrored so the dog faces toward the left side of the frame.\n\nThe dog (use the second to fourth images for identity only, not for expression): a small white Maltese with a rounded fluffy head, a fringe parted in the centre that falls to each side above the eyes, long soft drop ears in pale warm cream, large dark round eyes, a small black button nose and a short white muzzle. Clean bright white coat shaded with very pale warm cream; no grey on the muzzle and no marks under the eyes. A healthy, well-groomed, sturdy little dog.\n\nExpression: calm, relaxed and friendly; eyes open, round and bright, looking at the viewer; brows relaxed and level; mouth closed in a small soft smile.\n\nTransparent background. No text, no letters, no paw prints, no bones, no collar, no props, no frame, no drop shadow.",
+    "loki-mark open smile": "Identity mark illustration. Draw a head-and-shoulders bust of the small white Maltese dog shown in the second, third and fourth images, in exactly the same illustration style as the apricot poodle mark in the first image, so the two marks read as a matched pair.\n\nStyle, copied exactly from the first image: flat cut-paper look; one continuous dark navy outline (#232C3C) of the same line weight around the silhouette and the main inner shapes (ears, muzzle, chest fur); flat solid colour fills; minimal soft shading in two or three flat tones; a small white catchlight in each eye; no texture, no gradients, no glow. Same framing as the first image: head and upper chest centred in a square, the chest ending in a soft curved edge at the bottom, even margins. Same gentle head tilt and three-quarter turn as the first image, mirrored so the dog faces toward the left side of the frame.\n\nThe dog (use the second to fourth images for identity only, not for expression): a small white Maltese with a rounded fluffy head, a fringe parted in the centre that falls to each side above the eyes, long soft drop ears in pale warm cream, large dark round eyes, a small black button nose and a short white muzzle. Clean bright white coat shaded with very pale warm cream; no grey on the muzzle and no marks under the eyes. A healthy, well-groomed, sturdy little dog.\n\nExpression: calm, relaxed and friendly; eyes open, round and bright, looking at the viewer; brows relaxed and level; a small, soft open-mouth smile like the poodle's, with no tongue showing.\n\nTransparent background. No text, no letters, no paw prints, no bones, no collar, no props, no frame, no drop shadow.",
+    "pair-icon": "App icon illustration. Two dog busts side by side, drawn in exactly the flat identity-mark style of the two reference images: on the left, the apricot toy poodle from the first image; on the right, the small white Maltese from the second image. Keep each dog's design from its reference: the same face, ears and coat colours.\n\nArrangement: the poodle on the left is slightly taller, the top of his head a little higher than the Maltese's; the Maltese sits on the right, a little lower and a little smaller. They are close together, shoulders touching, the Maltese's shoulder slightly in front. Each head turns slightly toward the other.\n\nStyle for both, copied from the references: one continuous dark navy outline (#232C3C) of the same weight, flat solid colour fills, minimal soft shading in two or three flat tones, a small white catchlight in each eye, no texture, no gradients, no glow. Both calm, relaxed and friendly: eyes open and bright, brows relaxed, small soft smiles.\n\nBackground: a flat, solid mineral grey-green (#BBCCCC) filling the whole square edge to edge; no border, no circle, no vignette, no shadow. Composition: centred; the heads are large and fill most of the square, kept inside the central safe area (about the middle 80%) so rounded icon corners never touch the faces; the chests run down off the bottom edge. Bold, simple shapes that stay readable at 48 pixels.\n\nNo text, no letters, no paw prints, no bones, no hearts, no stars, no clouds, no sparkles, no props, no frame."
+  },
+  "inputs": {
+    "style": {
+      "file": "gates/g6-brand/inputs/style-ref-mark-on-mineral.png",
+      "sha256": "223c175f562e4011c05358fc7189b1564b86c86b7a85d27fc025e290626d6803",
+      "role": "style reference (image 1)",
+      "derivedFrom": {
+        "file": "old repo: game/public/img/remy-identity.png",
+        "sha256": "0e918400719a3280243fa2eb104357a3223080e82dd476f8bd40e5540ccd14c4"
+      },
+      "how": "flattened on #BBCCCC, resized 1536 to 1024 px (sharp)"
+    },
+    "face": {
+      "file": "gates/g6-brand/inputs/likeness-ref-face.png",
+      "sha256": "d3c917a5d5038c25373a6157e964ef1eb9fe849f6efdef1722eeeb0e82a861b3",
+      "role": "likeness reference (image 2)",
+      "derivedFrom": {
+        "file": "old repo: game/qa/bff/actions-26/proof-c8d21738/neutral-face.png",
+        "sha256": "656fa88d13da50b6efd078698658e77cb49a780b051e20c41e8f2ce837bed438"
+      },
+      "how": "head crop x150 y0 1050x900 (sharp)"
+    },
+    "front": {
+      "file": "gates/g6-brand/inputs/likeness-ref-front.png",
+      "sha256": "40f28272772b75ba76c1d55ee27a185d21c32fb1155f3e3552c777c325d85667",
+      "role": "likeness reference (image 3)",
+      "derivedFrom": {
+        "file": "old repo: game/qa/loki-standard-sweater/evidence/no-outfit-front.png",
+        "sha256": "b8804f8472b19f1787513b029e63837fd86c17cbe48b0e1ce618560424b9cb97"
+      },
+      "how": "dog-only crop x440 y245 390x545, UI text cropped out (sharp)"
+    },
+    "standing": {
+      "file": "gates/g6-brand/inputs/likeness-ref-standing.png",
+      "sha256": "b52736626d46fff30857468fd401b10091920d9e9cff81459b89df7365b92fca",
+      "role": "likeness reference (image 4)",
+      "derivedFrom": {
+        "file": "old repo: public/img/bff-guide/welcome.webp",
+        "sha256": "fbf61c2368270b46335b9534bcf10be2a43b6b0310a87cf1e64a8e6f1ae5049b"
+      },
+      "how": "flattened on #BBCCCC, 384 px (sharp)"
+    },
+    "lokiMark": {
+      "file": "gates/g6-brand/inputs/loki-mark-ref-krea-1-on-mineral.png",
+      "sha256": "534b5e0517e41122fb00ed9adf994b54157ec2861c8cd4c2b38b03ce142855a1",
+      "role": "Loki-mark reference (image 2)",
+      "derivedFrom": {
+        "file": "gates/g6-brand/candidates/loki-mark-krea-1.png",
+        "sha256": "0ba76661fbe11517544cf56d5d5d152ae470ac8948ad28684c91456d3737ab75"
+      },
+      "how": "best Loki-mark candidate flattened on #BBCCCC, resized 2048 to 1024 px (sharp)"
+    },
+    "remyCut": {
+      "file": "gates/g1-who-they-are/remy.webp",
+      "sha256": "1bd9fb825ad07ae9ce115dc5c5cd10743ca7cb26965c0ab7756bbbc9554e064f",
+      "role": "Remy cut-out (G1)"
+    },
+    "lokiRender": {
+      "file": "old repo: public/img/bff-guide/welcome.webp",
+      "sha256": "fbf61c2368270b46335b9534bcf10be2a43b6b0310a87cf1e64a8e6f1ae5049b",
+      "role": "Loki render (approved 3D likeness)"
+    }
+  },
+  "serviceUploads": {
+    "krea": "uploaded via get_upload_url presigned POST",
+    "higgsfield": {
+      "style-ref-mark-on-mineral.png": "a28e97d4-73f2-4deb-b3f6-e8ca933191cf",
+      "likeness-ref-face.png": "f64e7d4b-ca9d-486e-91ae-ea6a408c76ba",
+      "likeness-ref-front.png": "78b6dece-acc5-4f57-8136-3af2ba5a4bbb",
+      "likeness-ref-standing.png": "0792ad48-a2f5-4809-9b2b-651b1134a412",
+      "loki-mark-ref-krea-1-on-mineral.png": "bde14f6f-295b-4eaf-9a59-92dcaae6d39e"
+    },
+    "magnific": {
+      "style-ref-mark-on-mineral.png": "rgaOHF4xtc",
+      "likeness-ref-face.png": "rgaOHHpxtc",
+      "likeness-ref-front.png": "eI2fcVudqL",
+      "likeness-ref-standing.png": "KLmwubnkqp",
+      "loki-mark-ref-krea-1-on-mineral.png": "9ZjW3nyNYZ",
+      "note": "uploaded hidden from the library"
+    }
+  },
+  "spend": {
+    "krea": {
+      "unit": "Krea compute units",
+      "batchA": {
+        "quoted": 329.11,
+        "actual": 354.74,
+        "before": 99561.8,
+        "after": 99207.06
+      },
+      "batchB": {
+        "quoted": 164.56,
+        "actual": 158.15,
+        "before": 99207.06,
+        "after": 99048.91
+      },
+      "total": 512.89
+    },
+    "higgsfield": {
+      "unit": "Higgsfield credits",
+      "batchA": {
+        "quoted": 4,
+        "actual": 4,
+        "before": 2875,
+        "after": 2871
+      },
+      "batchB": {
+        "quoted": 2,
+        "actual": 2,
+        "before": 2871,
+        "after": 2869
+      },
+      "total": 6
+    },
+    "magnific": {
+      "unit": "Magnific credits",
+      "batchA": {
+        "quoted": 130,
+        "actual": 130,
+        "before": 547885,
+        "after": 547755
+      },
+      "batchB": {
+        "quoted": 65,
+        "actual": 65,
+        "before": 547755,
+        "after": 547690
+      },
+      "total": 195
+    }
+  },
+  "files": [
+    {
+      "file": "gates/g6-brand/candidates/loki-mark-krea-1.png",
+      "kind": "loki-mark",
+      "service": "krea",
+      "model": "google/nano-banana-3",
+      "settings": "1:1, 2K, background transparent, thinking_level high",
+      "prompt": "Identity mark illustration. Draw a head-and-shoulders bust of the small white Maltese dog shown in the second, third and fourth images, in exactly the same illustration style as the apricot poodle mark in the first image, so the two marks read as a matched pair.\n\nStyle, copied exactly from the first image: flat cut-paper look; one continuous dark navy outline (#232C3C) of the same line weight around the silhouette and the main inner shapes (ears, muzzle, chest fur); flat solid colour fills; minimal soft shading in two or three flat tones; a small white catchlight in each eye; no texture, no gradients, no glow. Same framing as the first image: head and upper chest centred in a square, the chest ending in a soft curved edge at the bottom, even margins. Same gentle head tilt and three-quarter turn as the first image, mirrored so the dog faces toward the left side of the frame.\n\nThe dog (use the second to fourth images for identity only, not for expression): a small white Maltese with a rounded fluffy head, a fringe parted in the centre that falls to each side above the eyes, long soft drop ears in pale warm cream, large dark round eyes, a small black button nose and a short white muzzle. Clean bright white coat shaded with very pale warm cream; no grey on the muzzle and no marks under the eyes. A healthy, well-groomed, sturdy little dog.\n\nExpression: calm, relaxed and friendly; eyes open, round and bright, looking at the viewer; brows relaxed and level; mouth closed in a small soft smile.\n\nTransparent background. No text, no letters, no paw prints, no bones, no collar, no props, no frame, no drop shadow.",
+      "inputs": [
+        {
+          "file": "gates/g6-brand/inputs/style-ref-mark-on-mineral.png",
+          "sha256": "223c175f562e4011c05358fc7189b1564b86c86b7a85d27fc025e290626d6803",
+          "role": "style reference (image 1)",
+          "derivedFrom": {
+            "file": "old repo: game/public/img/remy-identity.png",
+            "sha256": "0e918400719a3280243fa2eb104357a3223080e82dd476f8bd40e5540ccd14c4"
+          },
+          "how": "flattened on #BBCCCC, resized 1536 to 1024 px (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-face.png",
+          "sha256": "d3c917a5d5038c25373a6157e964ef1eb9fe849f6efdef1722eeeb0e82a861b3",
+          "role": "likeness reference (image 2)",
+          "derivedFrom": {
+            "file": "old repo: game/qa/bff/actions-26/proof-c8d21738/neutral-face.png",
+            "sha256": "656fa88d13da50b6efd078698658e77cb49a780b051e20c41e8f2ce837bed438"
+          },
+          "how": "head crop x150 y0 1050x900 (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-front.png",
+          "sha256": "40f28272772b75ba76c1d55ee27a185d21c32fb1155f3e3552c777c325d85667",
+          "role": "likeness reference (image 3)",
+          "derivedFrom": {
+            "file": "old repo: game/qa/loki-standard-sweater/evidence/no-outfit-front.png",
+            "sha256": "b8804f8472b19f1787513b029e63837fd86c17cbe48b0e1ce618560424b9cb97"
+          },
+          "how": "dog-only crop x440 y245 390x545, UI text cropped out (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-standing.png",
+          "sha256": "b52736626d46fff30857468fd401b10091920d9e9cff81459b89df7365b92fca",
+          "role": "likeness reference (image 4)",
+          "derivedFrom": {
+            "file": "old repo: public/img/bff-guide/welcome.webp",
+            "sha256": "fbf61c2368270b46335b9534bcf10be2a43b6b0310a87cf1e64a8e6f1ae5049b"
+          },
+          "how": "flattened on #BBCCCC, 384 px (sharp)"
+        }
+      ],
+      "jobId": "d33e1bc0-010b-42a1-adb1-6a4873c4ba12",
+      "cost": {
+        "quoted": 37.33,
+        "unit": "Krea compute units",
+        "quoteKind": "exact"
+      },
+      "sha256": "0ba76661fbe11517544cf56d5d5d152ae470ac8948ad28684c91456d3737ab75",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "prescreen": "pass",
+      "notes": "Closest to the apricot mark in line language, muzzle puff and ear curls; clean bright eyes. Turns the same way as the apricot mark (not mirrored). Chosen as the best Loki mark and used as the part-B reference."
+    },
+    {
+      "file": "gates/g6-brand/candidates/loki-mark-krea-2.png",
+      "kind": "loki-mark",
+      "service": "krea",
+      "model": "google/nano-banana-3",
+      "settings": "1:1, 2K, background transparent, thinking_level high",
+      "prompt": "Identity mark illustration. Draw a head-and-shoulders bust of the small white Maltese dog shown in the second, third and fourth images, in exactly the same illustration style as the apricot poodle mark in the first image, so the two marks read as a matched pair.\n\nStyle, copied exactly from the first image: flat cut-paper look; one continuous dark navy outline (#232C3C) of the same line weight around the silhouette and the main inner shapes (ears, muzzle, chest fur); flat solid colour fills; minimal soft shading in two or three flat tones; a small white catchlight in each eye; no texture, no gradients, no glow. Same framing as the first image: head and upper chest centred in a square, the chest ending in a soft curved edge at the bottom, even margins. Same gentle head tilt and three-quarter turn as the first image, mirrored so the dog faces toward the left side of the frame.\n\nThe dog (use the second to fourth images for identity only, not for expression): a small white Maltese with a rounded fluffy head, a fringe parted in the centre that falls to each side above the eyes, long soft drop ears in pale warm cream, large dark round eyes, a small black button nose and a short white muzzle. Clean bright white coat shaded with very pale warm cream; no grey on the muzzle and no marks under the eyes. A healthy, well-groomed, sturdy little dog.\n\nExpression: calm, relaxed and friendly; eyes open, round and bright, looking at the viewer; brows relaxed and level; a small, soft open-mouth smile like the poodle's, with no tongue showing.\n\nTransparent background. No text, no letters, no paw prints, no bones, no collar, no props, no frame, no drop shadow.",
+      "inputs": [
+        {
+          "file": "gates/g6-brand/inputs/style-ref-mark-on-mineral.png",
+          "sha256": "223c175f562e4011c05358fc7189b1564b86c86b7a85d27fc025e290626d6803",
+          "role": "style reference (image 1)",
+          "derivedFrom": {
+            "file": "old repo: game/public/img/remy-identity.png",
+            "sha256": "0e918400719a3280243fa2eb104357a3223080e82dd476f8bd40e5540ccd14c4"
+          },
+          "how": "flattened on #BBCCCC, resized 1536 to 1024 px (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-face.png",
+          "sha256": "d3c917a5d5038c25373a6157e964ef1eb9fe849f6efdef1722eeeb0e82a861b3",
+          "role": "likeness reference (image 2)",
+          "derivedFrom": {
+            "file": "old repo: game/qa/bff/actions-26/proof-c8d21738/neutral-face.png",
+            "sha256": "656fa88d13da50b6efd078698658e77cb49a780b051e20c41e8f2ce837bed438"
+          },
+          "how": "head crop x150 y0 1050x900 (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-front.png",
+          "sha256": "40f28272772b75ba76c1d55ee27a185d21c32fb1155f3e3552c777c325d85667",
+          "role": "likeness reference (image 3)",
+          "derivedFrom": {
+            "file": "old repo: game/qa/loki-standard-sweater/evidence/no-outfit-front.png",
+            "sha256": "b8804f8472b19f1787513b029e63837fd86c17cbe48b0e1ce618560424b9cb97"
+          },
+          "how": "dog-only crop x440 y245 390x545, UI text cropped out (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-standing.png",
+          "sha256": "b52736626d46fff30857468fd401b10091920d9e9cff81459b89df7365b92fca",
+          "role": "likeness reference (image 4)",
+          "derivedFrom": {
+            "file": "old repo: public/img/bff-guide/welcome.webp",
+            "sha256": "fbf61c2368270b46335b9534bcf10be2a43b6b0310a87cf1e64a8e6f1ae5049b"
+          },
+          "how": "flattened on #BBCCCC, 384 px (sharp)"
+        }
+      ],
+      "jobId": "2196a5c9-153c-47e1-a631-98cfa122548f",
+      "cost": {
+        "quoted": 37.33,
+        "unit": "Krea compute units",
+        "quoteKind": "exact"
+      },
+      "sha256": "ee32a2d469182c2624a52914a1b546e4ee7ed8bbfa9d1ee7f7bee7583799be9b",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "prescreen": "pass",
+      "notes": "Strong style match, soft open smile. A heavy lid/fringe line over the viewer-right eye muddies at 48 px. Same turn as the apricot mark."
+    },
+    {
+      "file": "gates/g6-brand/candidates/loki-mark-krea-3.png",
+      "kind": "loki-mark",
+      "service": "krea",
+      "model": "openai/gpt-image-2.6-flare",
+      "settings": "1:1, 2K, quality high, background transparent",
+      "prompt": "Identity mark illustration. Draw a head-and-shoulders bust of the small white Maltese dog shown in the second, third and fourth images, in exactly the same illustration style as the apricot poodle mark in the first image, so the two marks read as a matched pair.\n\nStyle, copied exactly from the first image: flat cut-paper look; one continuous dark navy outline (#232C3C) of the same line weight around the silhouette and the main inner shapes (ears, muzzle, chest fur); flat solid colour fills; minimal soft shading in two or three flat tones; a small white catchlight in each eye; no texture, no gradients, no glow. Same framing as the first image: head and upper chest centred in a square, the chest ending in a soft curved edge at the bottom, even margins. Same gentle head tilt and three-quarter turn as the first image, mirrored so the dog faces toward the left side of the frame.\n\nThe dog (use the second to fourth images for identity only, not for expression): a small white Maltese with a rounded fluffy head, a fringe parted in the centre that falls to each side above the eyes, long soft drop ears in pale warm cream, large dark round eyes, a small black button nose and a short white muzzle. Clean bright white coat shaded with very pale warm cream; no grey on the muzzle and no marks under the eyes. A healthy, well-groomed, sturdy little dog.\n\nExpression: calm, relaxed and friendly; eyes open, round and bright, looking at the viewer; brows relaxed and level; mouth closed in a small soft smile.\n\nTransparent background. No text, no letters, no paw prints, no bones, no collar, no props, no frame, no drop shadow.",
+      "inputs": [
+        {
+          "file": "gates/g6-brand/inputs/style-ref-mark-on-mineral.png",
+          "sha256": "223c175f562e4011c05358fc7189b1564b86c86b7a85d27fc025e290626d6803",
+          "role": "style reference (image 1)",
+          "derivedFrom": {
+            "file": "old repo: game/public/img/remy-identity.png",
+            "sha256": "0e918400719a3280243fa2eb104357a3223080e82dd476f8bd40e5540ccd14c4"
+          },
+          "how": "flattened on #BBCCCC, resized 1536 to 1024 px (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-face.png",
+          "sha256": "d3c917a5d5038c25373a6157e964ef1eb9fe849f6efdef1722eeeb0e82a861b3",
+          "role": "likeness reference (image 2)",
+          "derivedFrom": {
+            "file": "old repo: game/qa/bff/actions-26/proof-c8d21738/neutral-face.png",
+            "sha256": "656fa88d13da50b6efd078698658e77cb49a780b051e20c41e8f2ce837bed438"
+          },
+          "how": "head crop x150 y0 1050x900 (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-front.png",
+          "sha256": "40f28272772b75ba76c1d55ee27a185d21c32fb1155f3e3552c777c325d85667",
+          "role": "likeness reference (image 3)",
+          "derivedFrom": {
+            "file": "old repo: game/qa/loki-standard-sweater/evidence/no-outfit-front.png",
+            "sha256": "b8804f8472b19f1787513b029e63837fd86c17cbe48b0e1ce618560424b9cb97"
+          },
+          "how": "dog-only crop x440 y245 390x545, UI text cropped out (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-standing.png",
+          "sha256": "b52736626d46fff30857468fd401b10091920d9e9cff81459b89df7365b92fca",
+          "role": "likeness reference (image 4)",
+          "derivedFrom": {
+            "file": "old repo: public/img/bff-guide/welcome.webp",
+            "sha256": "fbf61c2368270b46335b9534bcf10be2a43b6b0310a87cf1e64a8e6f1ae5049b"
+          },
+          "how": "flattened on #BBCCCC, 384 px (sharp)"
+        }
+      ],
+      "jobId": "816187b9-8155-4645-8764-1975dc50382d",
+      "cost": {
+        "quoted": 127.22,
+        "unit": "Krea compute units",
+        "quoteKind": "estimate",
+        "actualApprox": 140.04,
+        "actualNote": "derived from batch balance change 354.74 minus 2 x 37.33"
+      },
+      "sha256": "c6dcd7ff086e70d1da2aaca2393fc88d0c7c08d69b7003b56e778c8aba6e375e",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "prescreen": "pass",
+      "notes": "Clear centre-parted fringe and round head, but softer gradient shading than the flat apricot mark; brown irises. Subject alpha 252-254 (visually opaque; clamp to 255 if adopted)."
+    },
+    {
+      "file": "gates/g6-brand/candidates/loki-mark-krea-4.png",
+      "kind": "loki-mark",
+      "service": "krea",
+      "model": "openai/gpt-image-2.6-flare",
+      "settings": "1:1, 2K, quality high, background transparent",
+      "prompt": "Identity mark illustration. Draw a head-and-shoulders bust of the small white Maltese dog shown in the second, third and fourth images, in exactly the same illustration style as the apricot poodle mark in the first image, so the two marks read as a matched pair.\n\nStyle, copied exactly from the first image: flat cut-paper look; one continuous dark navy outline (#232C3C) of the same line weight around the silhouette and the main inner shapes (ears, muzzle, chest fur); flat solid colour fills; minimal soft shading in two or three flat tones; a small white catchlight in each eye; no texture, no gradients, no glow. Same framing as the first image: head and upper chest centred in a square, the chest ending in a soft curved edge at the bottom, even margins. Same gentle head tilt and three-quarter turn as the first image, mirrored so the dog faces toward the left side of the frame.\n\nThe dog (use the second to fourth images for identity only, not for expression): a small white Maltese with a rounded fluffy head, a fringe parted in the centre that falls to each side above the eyes, long soft drop ears in pale warm cream, large dark round eyes, a small black button nose and a short white muzzle. Clean bright white coat shaded with very pale warm cream; no grey on the muzzle and no marks under the eyes. A healthy, well-groomed, sturdy little dog.\n\nExpression: calm, relaxed and friendly; eyes open, round and bright, looking at the viewer; brows relaxed and level; a small, soft open-mouth smile like the poodle's, with no tongue showing.\n\nTransparent background. No text, no letters, no paw prints, no bones, no collar, no props, no frame, no drop shadow.",
+      "inputs": [
+        {
+          "file": "gates/g6-brand/inputs/style-ref-mark-on-mineral.png",
+          "sha256": "223c175f562e4011c05358fc7189b1564b86c86b7a85d27fc025e290626d6803",
+          "role": "style reference (image 1)",
+          "derivedFrom": {
+            "file": "old repo: game/public/img/remy-identity.png",
+            "sha256": "0e918400719a3280243fa2eb104357a3223080e82dd476f8bd40e5540ccd14c4"
+          },
+          "how": "flattened on #BBCCCC, resized 1536 to 1024 px (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-face.png",
+          "sha256": "d3c917a5d5038c25373a6157e964ef1eb9fe849f6efdef1722eeeb0e82a861b3",
+          "role": "likeness reference (image 2)",
+          "derivedFrom": {
+            "file": "old repo: game/qa/bff/actions-26/proof-c8d21738/neutral-face.png",
+            "sha256": "656fa88d13da50b6efd078698658e77cb49a780b051e20c41e8f2ce837bed438"
+          },
+          "how": "head crop x150 y0 1050x900 (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-front.png",
+          "sha256": "40f28272772b75ba76c1d55ee27a185d21c32fb1155f3e3552c777c325d85667",
+          "role": "likeness reference (image 3)",
+          "derivedFrom": {
+            "file": "old repo: game/qa/loki-standard-sweater/evidence/no-outfit-front.png",
+            "sha256": "b8804f8472b19f1787513b029e63837fd86c17cbe48b0e1ce618560424b9cb97"
+          },
+          "how": "dog-only crop x440 y245 390x545, UI text cropped out (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-standing.png",
+          "sha256": "b52736626d46fff30857468fd401b10091920d9e9cff81459b89df7365b92fca",
+          "role": "likeness reference (image 4)",
+          "derivedFrom": {
+            "file": "old repo: public/img/bff-guide/welcome.webp",
+            "sha256": "fbf61c2368270b46335b9534bcf10be2a43b6b0310a87cf1e64a8e6f1ae5049b"
+          },
+          "how": "flattened on #BBCCCC, 384 px (sharp)"
+        }
+      ],
+      "jobId": "d7897a3a-fbb3-4d56-97b3-fe807ce38bae",
+      "cost": {
+        "quoted": 127.22,
+        "unit": "Krea compute units",
+        "quoteKind": "estimate",
+        "actualApprox": 140.04,
+        "actualNote": "derived from batch balance change 354.74 minus 2 x 37.33"
+      },
+      "sha256": "0128f49d5a2579b7c6ffa2eafc0918dce43a4299495ce738c7589db8307aa5bd",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "prescreen": "pass",
+      "notes": "Roundest Maltese head and clearest parted fringe; reads best at 48-96 px of the gpt set. Subject alpha 252-254 (clamp if adopted)."
+    },
+    {
+      "file": "gates/g6-brand/candidates/loki-mark-higgsfield-1.png",
+      "kind": "loki-mark",
+      "service": "higgsfield",
+      "model": "gpt_image_2_6",
+      "settings": "1:1, 2k, quality high, background transparent, credits (not unlim)",
+      "prompt": "Identity mark illustration. Draw a head-and-shoulders bust of the small white Maltese dog shown in the second, third and fourth images, in exactly the same illustration style as the apricot poodle mark in the first image, so the two marks read as a matched pair.\n\nStyle, copied exactly from the first image: flat cut-paper look; one continuous dark navy outline (#232C3C) of the same line weight around the silhouette and the main inner shapes (ears, muzzle, chest fur); flat solid colour fills; minimal soft shading in two or three flat tones; a small white catchlight in each eye; no texture, no gradients, no glow. Same framing as the first image: head and upper chest centred in a square, the chest ending in a soft curved edge at the bottom, even margins. Same gentle head tilt and three-quarter turn as the first image, mirrored so the dog faces toward the left side of the frame.\n\nThe dog (use the second to fourth images for identity only, not for expression): a small white Maltese with a rounded fluffy head, a fringe parted in the centre that falls to each side above the eyes, long soft drop ears in pale warm cream, large dark round eyes, a small black button nose and a short white muzzle. Clean bright white coat shaded with very pale warm cream; no grey on the muzzle and no marks under the eyes. A healthy, well-groomed, sturdy little dog.\n\nExpression: calm, relaxed and friendly; eyes open, round and bright, looking at the viewer; brows relaxed and level; mouth closed in a small soft smile.\n\nTransparent background. No text, no letters, no paw prints, no bones, no collar, no props, no frame, no drop shadow.",
+      "inputs": [
+        {
+          "file": "gates/g6-brand/inputs/style-ref-mark-on-mineral.png",
+          "sha256": "223c175f562e4011c05358fc7189b1564b86c86b7a85d27fc025e290626d6803",
+          "role": "style reference (image 1)",
+          "derivedFrom": {
+            "file": "old repo: game/public/img/remy-identity.png",
+            "sha256": "0e918400719a3280243fa2eb104357a3223080e82dd476f8bd40e5540ccd14c4"
+          },
+          "how": "flattened on #BBCCCC, resized 1536 to 1024 px (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-face.png",
+          "sha256": "d3c917a5d5038c25373a6157e964ef1eb9fe849f6efdef1722eeeb0e82a861b3",
+          "role": "likeness reference (image 2)",
+          "derivedFrom": {
+            "file": "old repo: game/qa/bff/actions-26/proof-c8d21738/neutral-face.png",
+            "sha256": "656fa88d13da50b6efd078698658e77cb49a780b051e20c41e8f2ce837bed438"
+          },
+          "how": "head crop x150 y0 1050x900 (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-front.png",
+          "sha256": "40f28272772b75ba76c1d55ee27a185d21c32fb1155f3e3552c777c325d85667",
+          "role": "likeness reference (image 3)",
+          "derivedFrom": {
+            "file": "old repo: game/qa/loki-standard-sweater/evidence/no-outfit-front.png",
+            "sha256": "b8804f8472b19f1787513b029e63837fd86c17cbe48b0e1ce618560424b9cb97"
+          },
+          "how": "dog-only crop x440 y245 390x545, UI text cropped out (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-standing.png",
+          "sha256": "b52736626d46fff30857468fd401b10091920d9e9cff81459b89df7365b92fca",
+          "role": "likeness reference (image 4)",
+          "derivedFrom": {
+            "file": "old repo: public/img/bff-guide/welcome.webp",
+            "sha256": "fbf61c2368270b46335b9534bcf10be2a43b6b0310a87cf1e64a8e6f1ae5049b"
+          },
+          "how": "flattened on #BBCCCC, 384 px (sharp)"
+        }
+      ],
+      "jobId": "1990857a-ea25-45f4-88b6-e727ef771096",
+      "cost": {
+        "quoted": 2,
+        "unit": "Higgsfield credits",
+        "quoteKind": "exact",
+        "actual": 2
+      },
+      "sha256": "5aa267ca0208be55604eacd984ff52739c7b8b64c2044c5233852c6bd3aba695",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "prescreen": "pass",
+      "notes": "Near-frontal with a slight tilt, small lash flicks, parted fringe; head sits smaller in the frame than the apricot mark. Mouth drawn slightly open despite the closed-smile prompt. Subject alpha max 254."
+    },
+    {
+      "file": "gates/g6-brand/candidates/loki-mark-higgsfield-2.png",
+      "kind": "loki-mark",
+      "service": "higgsfield",
+      "model": "gpt_image_2_6",
+      "settings": "1:1, 2k, quality high, background transparent, credits (not unlim)",
+      "prompt": "Identity mark illustration. Draw a head-and-shoulders bust of the small white Maltese dog shown in the second, third and fourth images, in exactly the same illustration style as the apricot poodle mark in the first image, so the two marks read as a matched pair.\n\nStyle, copied exactly from the first image: flat cut-paper look; one continuous dark navy outline (#232C3C) of the same line weight around the silhouette and the main inner shapes (ears, muzzle, chest fur); flat solid colour fills; minimal soft shading in two or three flat tones; a small white catchlight in each eye; no texture, no gradients, no glow. Same framing as the first image: head and upper chest centred in a square, the chest ending in a soft curved edge at the bottom, even margins. Same gentle head tilt and three-quarter turn as the first image, mirrored so the dog faces toward the left side of the frame.\n\nThe dog (use the second to fourth images for identity only, not for expression): a small white Maltese with a rounded fluffy head, a fringe parted in the centre that falls to each side above the eyes, long soft drop ears in pale warm cream, large dark round eyes, a small black button nose and a short white muzzle. Clean bright white coat shaded with very pale warm cream; no grey on the muzzle and no marks under the eyes. A healthy, well-groomed, sturdy little dog.\n\nExpression: calm, relaxed and friendly; eyes open, round and bright, looking at the viewer; brows relaxed and level; a small, soft open-mouth smile like the poodle's, with no tongue showing.\n\nTransparent background. No text, no letters, no paw prints, no bones, no collar, no props, no frame, no drop shadow.",
+      "inputs": [
+        {
+          "file": "gates/g6-brand/inputs/style-ref-mark-on-mineral.png",
+          "sha256": "223c175f562e4011c05358fc7189b1564b86c86b7a85d27fc025e290626d6803",
+          "role": "style reference (image 1)",
+          "derivedFrom": {
+            "file": "old repo: game/public/img/remy-identity.png",
+            "sha256": "0e918400719a3280243fa2eb104357a3223080e82dd476f8bd40e5540ccd14c4"
+          },
+          "how": "flattened on #BBCCCC, resized 1536 to 1024 px (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-face.png",
+          "sha256": "d3c917a5d5038c25373a6157e964ef1eb9fe849f6efdef1722eeeb0e82a861b3",
+          "role": "likeness reference (image 2)",
+          "derivedFrom": {
+            "file": "old repo: game/qa/bff/actions-26/proof-c8d21738/neutral-face.png",
+            "sha256": "656fa88d13da50b6efd078698658e77cb49a780b051e20c41e8f2ce837bed438"
+          },
+          "how": "head crop x150 y0 1050x900 (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-front.png",
+          "sha256": "40f28272772b75ba76c1d55ee27a185d21c32fb1155f3e3552c777c325d85667",
+          "role": "likeness reference (image 3)",
+          "derivedFrom": {
+            "file": "old repo: game/qa/loki-standard-sweater/evidence/no-outfit-front.png",
+            "sha256": "b8804f8472b19f1787513b029e63837fd86c17cbe48b0e1ce618560424b9cb97"
+          },
+          "how": "dog-only crop x440 y245 390x545, UI text cropped out (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-standing.png",
+          "sha256": "b52736626d46fff30857468fd401b10091920d9e9cff81459b89df7365b92fca",
+          "role": "likeness reference (image 4)",
+          "derivedFrom": {
+            "file": "old repo: public/img/bff-guide/welcome.webp",
+            "sha256": "fbf61c2368270b46335b9534bcf10be2a43b6b0310a87cf1e64a8e6f1ae5049b"
+          },
+          "how": "flattened on #BBCCCC, 384 px (sharp)"
+        }
+      ],
+      "jobId": "6b4150bd-792f-4908-8a1b-136b23b99b8e",
+      "cost": {
+        "quoted": 2,
+        "unit": "Higgsfield credits",
+        "quoteKind": "exact",
+        "actual": 2
+      },
+      "sha256": "8b398a548f9577f149262d85711db73712708c513a2118813eb5707ce4af4c73",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "prescreen": "pass",
+      "notes": "Near-frontal, open smile; smaller in frame. Subject alpha max 254."
+    },
+    {
+      "file": "gates/g6-brand/candidates/loki-mark-magnific-1.png",
+      "kind": "loki-mark",
+      "service": "magnific",
+      "model": "imagen-nano-banana-3",
+      "settings": "1:1, 2k, transparentBackground, thinkingLevel high",
+      "prompt": "Identity mark illustration. Draw a head-and-shoulders bust of the small white Maltese dog shown in the second, third and fourth images, in exactly the same illustration style as the apricot poodle mark in the first image, so the two marks read as a matched pair.\n\nStyle, copied exactly from the first image: flat cut-paper look; one continuous dark navy outline (#232C3C) of the same line weight around the silhouette and the main inner shapes (ears, muzzle, chest fur); flat solid colour fills; minimal soft shading in two or three flat tones; a small white catchlight in each eye; no texture, no gradients, no glow. Same framing as the first image: head and upper chest centred in a square, the chest ending in a soft curved edge at the bottom, even margins. Same gentle head tilt and three-quarter turn as the first image, mirrored so the dog faces toward the left side of the frame.\n\nThe dog (use the second to fourth images for identity only, not for expression): a small white Maltese with a rounded fluffy head, a fringe parted in the centre that falls to each side above the eyes, long soft drop ears in pale warm cream, large dark round eyes, a small black button nose and a short white muzzle. Clean bright white coat shaded with very pale warm cream; no grey on the muzzle and no marks under the eyes. A healthy, well-groomed, sturdy little dog.\n\nExpression: calm, relaxed and friendly; eyes open, round and bright, looking at the viewer; brows relaxed and level; mouth closed in a small soft smile.\n\nTransparent background. No text, no letters, no paw prints, no bones, no collar, no props, no frame, no drop shadow.",
+      "inputs": [
+        {
+          "file": "gates/g6-brand/inputs/style-ref-mark-on-mineral.png",
+          "sha256": "223c175f562e4011c05358fc7189b1564b86c86b7a85d27fc025e290626d6803",
+          "role": "style reference (image 1)",
+          "derivedFrom": {
+            "file": "old repo: game/public/img/remy-identity.png",
+            "sha256": "0e918400719a3280243fa2eb104357a3223080e82dd476f8bd40e5540ccd14c4"
+          },
+          "how": "flattened on #BBCCCC, resized 1536 to 1024 px (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-face.png",
+          "sha256": "d3c917a5d5038c25373a6157e964ef1eb9fe849f6efdef1722eeeb0e82a861b3",
+          "role": "likeness reference (image 2)",
+          "derivedFrom": {
+            "file": "old repo: game/qa/bff/actions-26/proof-c8d21738/neutral-face.png",
+            "sha256": "656fa88d13da50b6efd078698658e77cb49a780b051e20c41e8f2ce837bed438"
+          },
+          "how": "head crop x150 y0 1050x900 (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-front.png",
+          "sha256": "40f28272772b75ba76c1d55ee27a185d21c32fb1155f3e3552c777c325d85667",
+          "role": "likeness reference (image 3)",
+          "derivedFrom": {
+            "file": "old repo: game/qa/loki-standard-sweater/evidence/no-outfit-front.png",
+            "sha256": "b8804f8472b19f1787513b029e63837fd86c17cbe48b0e1ce618560424b9cb97"
+          },
+          "how": "dog-only crop x440 y245 390x545, UI text cropped out (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-standing.png",
+          "sha256": "b52736626d46fff30857468fd401b10091920d9e9cff81459b89df7365b92fca",
+          "role": "likeness reference (image 4)",
+          "derivedFrom": {
+            "file": "old repo: public/img/bff-guide/welcome.webp",
+            "sha256": "fbf61c2368270b46335b9534bcf10be2a43b6b0310a87cf1e64a8e6f1ae5049b"
+          },
+          "how": "flattened on #BBCCCC, 384 px (sharp)"
+        }
+      ],
+      "jobId": "bxISuiA5Y2",
+      "cost": {
+        "quoted": 65,
+        "unit": "Magnific credits",
+        "quoteKind": "exact",
+        "actual": 65
+      },
+      "sha256": "950d26ae4b9e9be726136f351353b99247e20c7d745ea837483e82793a3e2be1",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "prescreen": "pass",
+      "notes": "Good style match, very light cream shading; same turn as the apricot mark."
+    },
+    {
+      "file": "gates/g6-brand/candidates/loki-mark-magnific-2.png",
+      "kind": "loki-mark",
+      "service": "magnific",
+      "model": "imagen-nano-banana-3",
+      "settings": "1:1, 2k, transparentBackground, thinkingLevel high",
+      "prompt": "Identity mark illustration. Draw a head-and-shoulders bust of the small white Maltese dog shown in the second, third and fourth images, in exactly the same illustration style as the apricot poodle mark in the first image, so the two marks read as a matched pair.\n\nStyle, copied exactly from the first image: flat cut-paper look; one continuous dark navy outline (#232C3C) of the same line weight around the silhouette and the main inner shapes (ears, muzzle, chest fur); flat solid colour fills; minimal soft shading in two or three flat tones; a small white catchlight in each eye; no texture, no gradients, no glow. Same framing as the first image: head and upper chest centred in a square, the chest ending in a soft curved edge at the bottom, even margins. Same gentle head tilt and three-quarter turn as the first image, mirrored so the dog faces toward the left side of the frame.\n\nThe dog (use the second to fourth images for identity only, not for expression): a small white Maltese with a rounded fluffy head, a fringe parted in the centre that falls to each side above the eyes, long soft drop ears in pale warm cream, large dark round eyes, a small black button nose and a short white muzzle. Clean bright white coat shaded with very pale warm cream; no grey on the muzzle and no marks under the eyes. A healthy, well-groomed, sturdy little dog.\n\nExpression: calm, relaxed and friendly; eyes open, round and bright, looking at the viewer; brows relaxed and level; a small, soft open-mouth smile like the poodle's, with no tongue showing.\n\nTransparent background. No text, no letters, no paw prints, no bones, no collar, no props, no frame, no drop shadow.",
+      "inputs": [
+        {
+          "file": "gates/g6-brand/inputs/style-ref-mark-on-mineral.png",
+          "sha256": "223c175f562e4011c05358fc7189b1564b86c86b7a85d27fc025e290626d6803",
+          "role": "style reference (image 1)",
+          "derivedFrom": {
+            "file": "old repo: game/public/img/remy-identity.png",
+            "sha256": "0e918400719a3280243fa2eb104357a3223080e82dd476f8bd40e5540ccd14c4"
+          },
+          "how": "flattened on #BBCCCC, resized 1536 to 1024 px (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-face.png",
+          "sha256": "d3c917a5d5038c25373a6157e964ef1eb9fe849f6efdef1722eeeb0e82a861b3",
+          "role": "likeness reference (image 2)",
+          "derivedFrom": {
+            "file": "old repo: game/qa/bff/actions-26/proof-c8d21738/neutral-face.png",
+            "sha256": "656fa88d13da50b6efd078698658e77cb49a780b051e20c41e8f2ce837bed438"
+          },
+          "how": "head crop x150 y0 1050x900 (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-front.png",
+          "sha256": "40f28272772b75ba76c1d55ee27a185d21c32fb1155f3e3552c777c325d85667",
+          "role": "likeness reference (image 3)",
+          "derivedFrom": {
+            "file": "old repo: game/qa/loki-standard-sweater/evidence/no-outfit-front.png",
+            "sha256": "b8804f8472b19f1787513b029e63837fd86c17cbe48b0e1ce618560424b9cb97"
+          },
+          "how": "dog-only crop x440 y245 390x545, UI text cropped out (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/likeness-ref-standing.png",
+          "sha256": "b52736626d46fff30857468fd401b10091920d9e9cff81459b89df7365b92fca",
+          "role": "likeness reference (image 4)",
+          "derivedFrom": {
+            "file": "old repo: public/img/bff-guide/welcome.webp",
+            "sha256": "fbf61c2368270b46335b9534bcf10be2a43b6b0310a87cf1e64a8e6f1ae5049b"
+          },
+          "how": "flattened on #BBCCCC, 384 px (sharp)"
+        }
+      ],
+      "jobId": "jUCPKWjLD0",
+      "cost": {
+        "quoted": 65,
+        "unit": "Magnific credits",
+        "quoteKind": "exact",
+        "actual": 65
+      },
+      "sha256": "79e81f17fa7ac0ef36efccf1957a6f676ea6aa85c79710799fc124077c9bdf25",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "prescreen": "pass",
+      "notes": "The only mark with the mirrored tilt (turned toward the left), so it faces the apricot mark when placed on its right. Longer, narrower ears."
+    },
+    {
+      "file": "gates/g6-brand/candidates/pair-icon-krea-1.png",
+      "kind": "pair-icon",
+      "service": "krea",
+      "model": "google/nano-banana-3",
+      "settings": "1:1, 2K, background opaque, thinking_level high",
+      "prompt": "App icon illustration. Two dog busts side by side, drawn in exactly the flat identity-mark style of the two reference images: on the left, the apricot toy poodle from the first image; on the right, the small white Maltese from the second image. Keep each dog's design from its reference: the same face, ears and coat colours.\n\nArrangement: the poodle on the left is slightly taller, the top of his head a little higher than the Maltese's; the Maltese sits on the right, a little lower and a little smaller. They are close together, shoulders touching, the Maltese's shoulder slightly in front. Each head turns slightly toward the other.\n\nStyle for both, copied from the references: one continuous dark navy outline (#232C3C) of the same weight, flat solid colour fills, minimal soft shading in two or three flat tones, a small white catchlight in each eye, no texture, no gradients, no glow. Both calm, relaxed and friendly: eyes open and bright, brows relaxed, small soft smiles.\n\nBackground: a flat, solid mineral grey-green (#BBCCCC) filling the whole square edge to edge; no border, no circle, no vignette, no shadow. Composition: centred; the heads are large and fill most of the square, kept inside the central safe area (about the middle 80%) so rounded icon corners never touch the faces; the chests run down off the bottom edge. Bold, simple shapes that stay readable at 48 pixels.\n\nNo text, no letters, no paw prints, no bones, no hearts, no stars, no clouds, no sparkles, no props, no frame.",
+      "inputs": [
+        {
+          "file": "gates/g6-brand/inputs/style-ref-mark-on-mineral.png",
+          "sha256": "223c175f562e4011c05358fc7189b1564b86c86b7a85d27fc025e290626d6803",
+          "role": "style reference (image 1)",
+          "derivedFrom": {
+            "file": "old repo: game/public/img/remy-identity.png",
+            "sha256": "0e918400719a3280243fa2eb104357a3223080e82dd476f8bd40e5540ccd14c4"
+          },
+          "how": "flattened on #BBCCCC, resized 1536 to 1024 px (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/loki-mark-ref-krea-1-on-mineral.png",
+          "sha256": "534b5e0517e41122fb00ed9adf994b54157ec2861c8cd4c2b38b03ce142855a1",
+          "role": "Loki-mark reference (image 2)",
+          "derivedFrom": {
+            "file": "gates/g6-brand/candidates/loki-mark-krea-1.png",
+            "sha256": "0ba76661fbe11517544cf56d5d5d152ae470ac8948ad28684c91456d3737ab75"
+          },
+          "how": "best Loki-mark candidate flattened on #BBCCCC, resized 2048 to 1024 px (sharp)"
+        }
+      ],
+      "jobId": "1e321d7a-0dff-48a9-b219-cd04a311cba9",
+      "cost": {
+        "quoted": 37.33,
+        "unit": "Krea compute units",
+        "quoteKind": "exact"
+      },
+      "sha256": "9813eea5603a6db37e284e708160a08a24908d1ed7eb5cd6d60d83812de761c4",
+      "width": 2048,
+      "height": 2048,
+      "alpha": false,
+      "prescreen": "pass",
+      "notes": "Half-bodies running off the bottom edge, poodle clearly taller on the left; white dog leans slightly toward him. Faces inside the safe area; reads at 48 px."
+    },
+    {
+      "file": "gates/g6-brand/candidates/pair-icon-krea-2.png",
+      "kind": "pair-icon",
+      "service": "krea",
+      "model": "openai/gpt-image-2.6-flare",
+      "settings": "1:1, 2K, quality high, background opaque",
+      "prompt": "App icon illustration. Two dog busts side by side, drawn in exactly the flat identity-mark style of the two reference images: on the left, the apricot toy poodle from the first image; on the right, the small white Maltese from the second image. Keep each dog's design from its reference: the same face, ears and coat colours.\n\nArrangement: the poodle on the left is slightly taller, the top of his head a little higher than the Maltese's; the Maltese sits on the right, a little lower and a little smaller. They are close together, shoulders touching, the Maltese's shoulder slightly in front. Each head turns slightly toward the other.\n\nStyle for both, copied from the references: one continuous dark navy outline (#232C3C) of the same weight, flat solid colour fills, minimal soft shading in two or three flat tones, a small white catchlight in each eye, no texture, no gradients, no glow. Both calm, relaxed and friendly: eyes open and bright, brows relaxed, small soft smiles.\n\nBackground: a flat, solid mineral grey-green (#BBCCCC) filling the whole square edge to edge; no border, no circle, no vignette, no shadow. Composition: centred; the heads are large and fill most of the square, kept inside the central safe area (about the middle 80%) so rounded icon corners never touch the faces; the chests run down off the bottom edge. Bold, simple shapes that stay readable at 48 pixels.\n\nNo text, no letters, no paw prints, no bones, no hearts, no stars, no clouds, no sparkles, no props, no frame.",
+      "inputs": [
+        {
+          "file": "gates/g6-brand/inputs/style-ref-mark-on-mineral.png",
+          "sha256": "223c175f562e4011c05358fc7189b1564b86c86b7a85d27fc025e290626d6803",
+          "role": "style reference (image 1)",
+          "derivedFrom": {
+            "file": "old repo: game/public/img/remy-identity.png",
+            "sha256": "0e918400719a3280243fa2eb104357a3223080e82dd476f8bd40e5540ccd14c4"
+          },
+          "how": "flattened on #BBCCCC, resized 1536 to 1024 px (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/loki-mark-ref-krea-1-on-mineral.png",
+          "sha256": "534b5e0517e41122fb00ed9adf994b54157ec2861c8cd4c2b38b03ce142855a1",
+          "role": "Loki-mark reference (image 2)",
+          "derivedFrom": {
+            "file": "gates/g6-brand/candidates/loki-mark-krea-1.png",
+            "sha256": "0ba76661fbe11517544cf56d5d5d152ae470ac8948ad28684c91456d3737ab75"
+          },
+          "how": "best Loki-mark candidate flattened on #BBCCCC, resized 2048 to 1024 px (sharp)"
+        }
+      ],
+      "jobId": "2edcbbb5-5e32-4e4b-a88c-2ae0ea4f14db",
+      "cost": {
+        "quoted": 127.22,
+        "unit": "Krea compute units",
+        "quoteKind": "estimate",
+        "actualApprox": 120.82,
+        "actualNote": "derived from batch balance change 158.15 minus 37.33"
+      },
+      "sha256": "7e4e8a38f127fd4c5e06ffe11d0bb5db03ffc02586a5f54d3eb26f3d7e2c949d",
+      "width": 2048,
+      "height": 2048,
+      "alpha": false,
+      "prescreen": "pass",
+      "notes": "Mark-style busts with arc bottoms (did not run off the bottom edge as asked), big heads, strongest read at 48 px; white dog frontal."
+    },
+    {
+      "file": "gates/g6-brand/candidates/pair-icon-higgsfield-1.png",
+      "kind": "pair-icon",
+      "service": "higgsfield",
+      "model": "gpt_image_2_6",
+      "settings": "1:1, 2k, quality high, background opaque, credits (not unlim)",
+      "prompt": "App icon illustration. Two dog busts side by side, drawn in exactly the flat identity-mark style of the two reference images: on the left, the apricot toy poodle from the first image; on the right, the small white Maltese from the second image. Keep each dog's design from its reference: the same face, ears and coat colours.\n\nArrangement: the poodle on the left is slightly taller, the top of his head a little higher than the Maltese's; the Maltese sits on the right, a little lower and a little smaller. They are close together, shoulders touching, the Maltese's shoulder slightly in front. Each head turns slightly toward the other.\n\nStyle for both, copied from the references: one continuous dark navy outline (#232C3C) of the same weight, flat solid colour fills, minimal soft shading in two or three flat tones, a small white catchlight in each eye, no texture, no gradients, no glow. Both calm, relaxed and friendly: eyes open and bright, brows relaxed, small soft smiles.\n\nBackground: a flat, solid mineral grey-green (#BBCCCC) filling the whole square edge to edge; no border, no circle, no vignette, no shadow. Composition: centred; the heads are large and fill most of the square, kept inside the central safe area (about the middle 80%) so rounded icon corners never touch the faces; the chests run down off the bottom edge. Bold, simple shapes that stay readable at 48 pixels.\n\nNo text, no letters, no paw prints, no bones, no hearts, no stars, no clouds, no sparkles, no props, no frame.",
+      "inputs": [
+        {
+          "file": "gates/g6-brand/inputs/style-ref-mark-on-mineral.png",
+          "sha256": "223c175f562e4011c05358fc7189b1564b86c86b7a85d27fc025e290626d6803",
+          "role": "style reference (image 1)",
+          "derivedFrom": {
+            "file": "old repo: game/public/img/remy-identity.png",
+            "sha256": "0e918400719a3280243fa2eb104357a3223080e82dd476f8bd40e5540ccd14c4"
+          },
+          "how": "flattened on #BBCCCC, resized 1536 to 1024 px (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/loki-mark-ref-krea-1-on-mineral.png",
+          "sha256": "534b5e0517e41122fb00ed9adf994b54157ec2861c8cd4c2b38b03ce142855a1",
+          "role": "Loki-mark reference (image 2)",
+          "derivedFrom": {
+            "file": "gates/g6-brand/candidates/loki-mark-krea-1.png",
+            "sha256": "0ba76661fbe11517544cf56d5d5d152ae470ac8948ad28684c91456d3737ab75"
+          },
+          "how": "best Loki-mark candidate flattened on #BBCCCC, resized 2048 to 1024 px (sharp)"
+        }
+      ],
+      "jobId": "a2662920-83b0-4cf9-aef1-04697c105f66",
+      "cost": {
+        "quoted": 2,
+        "unit": "Higgsfield credits",
+        "quoteKind": "exact",
+        "actual": 2
+      },
+      "sha256": "6a2dfdc1c1374ec346c654dab1daff6f22220e7a8de55a820d2997fc9f048be7",
+      "width": 2048,
+      "height": 2048,
+      "alpha": false,
+      "prescreen": "pass",
+      "notes": "Mark-style busts with arc bottoms; the pair sits wide, so the poodle ear tip touches a rounded-corner mask (faces stay clear)."
+    },
+    {
+      "file": "gates/g6-brand/candidates/pair-icon-magnific-1.png",
+      "kind": "pair-icon",
+      "service": "magnific",
+      "model": "imagen-nano-banana-3",
+      "settings": "1:1, 2k, opaque, thinkingLevel high",
+      "prompt": "App icon illustration. Two dog busts side by side, drawn in exactly the flat identity-mark style of the two reference images: on the left, the apricot toy poodle from the first image; on the right, the small white Maltese from the second image. Keep each dog's design from its reference: the same face, ears and coat colours.\n\nArrangement: the poodle on the left is slightly taller, the top of his head a little higher than the Maltese's; the Maltese sits on the right, a little lower and a little smaller. They are close together, shoulders touching, the Maltese's shoulder slightly in front. Each head turns slightly toward the other.\n\nStyle for both, copied from the references: one continuous dark navy outline (#232C3C) of the same weight, flat solid colour fills, minimal soft shading in two or three flat tones, a small white catchlight in each eye, no texture, no gradients, no glow. Both calm, relaxed and friendly: eyes open and bright, brows relaxed, small soft smiles.\n\nBackground: a flat, solid mineral grey-green (#BBCCCC) filling the whole square edge to edge; no border, no circle, no vignette, no shadow. Composition: centred; the heads are large and fill most of the square, kept inside the central safe area (about the middle 80%) so rounded icon corners never touch the faces; the chests run down off the bottom edge. Bold, simple shapes that stay readable at 48 pixels.\n\nNo text, no letters, no paw prints, no bones, no hearts, no stars, no clouds, no sparkles, no props, no frame.",
+      "inputs": [
+        {
+          "file": "gates/g6-brand/inputs/style-ref-mark-on-mineral.png",
+          "sha256": "223c175f562e4011c05358fc7189b1564b86c86b7a85d27fc025e290626d6803",
+          "role": "style reference (image 1)",
+          "derivedFrom": {
+            "file": "old repo: game/public/img/remy-identity.png",
+            "sha256": "0e918400719a3280243fa2eb104357a3223080e82dd476f8bd40e5540ccd14c4"
+          },
+          "how": "flattened on #BBCCCC, resized 1536 to 1024 px (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/loki-mark-ref-krea-1-on-mineral.png",
+          "sha256": "534b5e0517e41122fb00ed9adf994b54157ec2861c8cd4c2b38b03ce142855a1",
+          "role": "Loki-mark reference (image 2)",
+          "derivedFrom": {
+            "file": "gates/g6-brand/candidates/loki-mark-krea-1.png",
+            "sha256": "0ba76661fbe11517544cf56d5d5d152ae470ac8948ad28684c91456d3737ab75"
+          },
+          "how": "best Loki-mark candidate flattened on #BBCCCC, resized 2048 to 1024 px (sharp)"
+        }
+      ],
+      "jobId": "SyH3O26Ub8",
+      "cost": {
+        "quoted": 65,
+        "unit": "Magnific credits",
+        "quoteKind": "exact",
+        "actual": 65
+      },
+      "sha256": "301017ba531c0ca3c5312d481e228a28a29d4347c4b3e6ca2e590b6ce374af4b",
+      "width": 2048,
+      "height": 2048,
+      "alpha": false,
+      "prescreen": "pass",
+      "notes": "Lossless PNG re-encode of pair-icon-magnific-1.jpg (the service delivered JPEG only). Half-bodies, white dog head tilted toward the poodle; faces inside the safe area."
+    },
+    {
+      "file": "gates/g6-brand/candidates/pair-icon-magnific-1.jpg",
+      "kind": "pair-icon",
+      "service": "magnific",
+      "model": "imagen-nano-banana-3",
+      "settings": "original download of creation SyH3O26Ub8",
+      "prompt": "App icon illustration. Two dog busts side by side, drawn in exactly the flat identity-mark style of the two reference images: on the left, the apricot toy poodle from the first image; on the right, the small white Maltese from the second image. Keep each dog's design from its reference: the same face, ears and coat colours.\n\nArrangement: the poodle on the left is slightly taller, the top of his head a little higher than the Maltese's; the Maltese sits on the right, a little lower and a little smaller. They are close together, shoulders touching, the Maltese's shoulder slightly in front. Each head turns slightly toward the other.\n\nStyle for both, copied from the references: one continuous dark navy outline (#232C3C) of the same weight, flat solid colour fills, minimal soft shading in two or three flat tones, a small white catchlight in each eye, no texture, no gradients, no glow. Both calm, relaxed and friendly: eyes open and bright, brows relaxed, small soft smiles.\n\nBackground: a flat, solid mineral grey-green (#BBCCCC) filling the whole square edge to edge; no border, no circle, no vignette, no shadow. Composition: centred; the heads are large and fill most of the square, kept inside the central safe area (about the middle 80%) so rounded icon corners never touch the faces; the chests run down off the bottom edge. Bold, simple shapes that stay readable at 48 pixels.\n\nNo text, no letters, no paw prints, no bones, no hearts, no stars, no clouds, no sparkles, no props, no frame.",
+      "inputs": [
+        {
+          "file": "gates/g6-brand/inputs/style-ref-mark-on-mineral.png",
+          "sha256": "223c175f562e4011c05358fc7189b1564b86c86b7a85d27fc025e290626d6803",
+          "role": "style reference (image 1)",
+          "derivedFrom": {
+            "file": "old repo: game/public/img/remy-identity.png",
+            "sha256": "0e918400719a3280243fa2eb104357a3223080e82dd476f8bd40e5540ccd14c4"
+          },
+          "how": "flattened on #BBCCCC, resized 1536 to 1024 px (sharp)"
+        },
+        {
+          "file": "gates/g6-brand/inputs/loki-mark-ref-krea-1-on-mineral.png",
+          "sha256": "534b5e0517e41122fb00ed9adf994b54157ec2861c8cd4c2b38b03ce142855a1",
+          "role": "Loki-mark reference (image 2)",
+          "derivedFrom": {
+            "file": "gates/g6-brand/candidates/loki-mark-krea-1.png",
+            "sha256": "0ba76661fbe11517544cf56d5d5d152ae470ac8948ad28684c91456d3737ab75"
+          },
+          "how": "best Loki-mark candidate flattened on #BBCCCC, resized 2048 to 1024 px (sharp)"
+        }
+      ],
+      "jobId": "SyH3O26Ub8",
+      "cost": {
+        "quoted": 0,
+        "unit": "Magnific credits",
+        "note": "same generation as pair-icon-magnific-1.png; cost counted there"
+      },
+      "sha256": "708922cf999d8da20508fd70b7224e803feb5b6cb2bbea0472a780ab0c258991",
+      "width": 2048,
+      "height": 2048,
+      "alpha": false,
+      "prescreen": "pass",
+      "notes": "Original bytes as delivered (JPEG). The .png beside it is its lossless re-encode."
+    },
+    {
+      "file": "gates/g6-brand/candidates/composite-pair.png",
+      "kind": "pair-icon",
+      "service": "local-sharp",
+      "model": "sharp (no generation)",
+      "settings": "Loki on the left, Remy on the right, both unmirrored so they face inward; feet on one ground line (y 790); Loki head-to-paw height 405.1 px = 0.75 x Remy 540.2 px; Remy resized to 529x541 at (448, 251), Loki to 479x479 at (-1, 344), lanczos3; soft contact shadow under Loki only (ellipse cx 230 cy 786 rx 162 ry 20, #7d7a77 at 0.42, blur 6) because Remy's cut-out already carries a painted floor shadow",
+      "prompt": null,
+      "inputs": [
+        {
+          "file": "gates/g1-who-they-are/remy.webp",
+          "sha256": "1bd9fb825ad07ae9ce115dc5c5cd10743ca7cb26965c0ab7756bbbc9554e064f",
+          "role": "Remy cut-out (G1)"
+        },
+        {
+          "file": "old repo: public/img/bff-guide/welcome.webp",
+          "sha256": "fbf61c2368270b46335b9534bcf10be2a43b6b0310a87cf1e64a8e6f1ae5049b",
+          "role": "Loki render (approved 3D likeness)"
+        }
+      ],
+      "jobId": null,
+      "cost": {
+        "quoted": 0,
+        "unit": "none"
+      },
+      "sha256": "e2be51c4108e3ec3ec93fbfe3d77149430c0102c1e5a13e479c1fa3f1a530732",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "prescreen": "pass with a note",
+      "notes": "True relative size from the approved art without generation. Mixed styles (painted G1 cut-out beside the outlined 3D render). Inherits the welcome render's neutral, slightly lowered-head expression, so it reads better as a size reference than as a brand mark. A Remy-left version would need both images mirrored; avoided to keep the approved art unaltered."
+    }
+  ]
+}

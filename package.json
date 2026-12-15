@@ -11,15 +11,17 @@
     "dev": "vite",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p scripts/assets/viewer/tsconfig.json",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:rules": "firebase emulators:exec --only firestore --project demo-ninchendogs \"vitest run --config vitest.rules.config.ts\"",
     "e2e": "playwright test",
     "assets:dogs": "node scripts/assets/optimize-glb.mjs",
-    "check:packs": "node scripts/assets/check-pack.mjs",
-    "check": "npm run typecheck && npm run lint && npm test && npm run check:packs"
+    "check:packs": "vitest run src/dogs",
+    "check": "npm run typecheck && npm run lint && npm test && npm run check:packs",
+    "assets:view": "node scripts/assets/viewer/run.mjs",
+    "icons": "node scripts/icons/make-icons.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "8.56.2",

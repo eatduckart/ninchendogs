@@ -1,0 +1,96 @@
+name: pr
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to the same pull request replaces the run still in progress.
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # The required status check on main: keep the job id and name exactly "verify".
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/verify
+        with:
+          channel: preview
+
+      - name: Keep the built site for the preview
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+      - name: Keep the smoke-test report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+  preview:
+    name: preview
+    needs: verify
+    # Pull requests from forks never receive the deploy key, so only this repository's own
+    # branches get a preview link.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      checks: write
+    steps:
+      # Secrets cannot appear in an if:, so this step records only whether the key exists. The key
+      # itself is handed to the steps that use it and to no other, so no install script or other
+      # tool ever runs with it in its environment or in a parent process's.
+      - name: Check for the deploy key
+        id: key
+        env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS }}
+        run: echo "present=${KEY:+yes}" >> "$GITHUB_OUTPUT"
+
+      - name: Note why there is no preview yet
+        if: steps.key.outputs.present != 'yes'
+        run: echo "::notice title=No preview yet::Preview links start once the FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS secret exists. The verify checks still ran and passed."
+
+      - uses: actions/checkout@v7
+        if: steps.key.outputs.present == 'yes'
+        with:
+          persist-credentials: false
+
+      - name: Fetch the built site
+        if: steps.key.outputs.present == 'yes'
+        uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist
+
+      - name: Deploy a preview channel
+        if: steps.key.outputs.present == 'yes'
+        # Pinned to a reviewed commit (the v0 tag on 2026-12-15): it receives the deploy key.
+        uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS }}
+          projectId: ninchendogs
+          expires: 7d

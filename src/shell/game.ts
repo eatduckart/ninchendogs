@@ -1,0 +1,429 @@
+/**
+ * The running game: one simulation, one 3D view and the save, driven by one animation-frame
+ * loop. Everything here works from dog packs and sim state; no dog is named, so any roster
+ * plays the same way.
+ *
+ * Loading rule (guardrail 3): the home is shown only once every dog at home has loaded; any
+ * failure, a lost GPU context or a frame that cannot finish shows the calm "getting things
+ * ready" retry instead, and the retry always draws on a fresh canvas.
+ * Time rule (guardrail 2): the simulation steps only while the page is visible, the home is on
+ * screen and play is not paused (a phone held sideways), a few steps per frame at most, so time
+ * away changes nothing.
+ */
+import type { Signal } from '@preact/signals';
+import type { GameAudio } from '../audio';
+import { prefersReducedMotion, type Settings } from '../config/settings';
+import type { DevHooks } from '../dev/types';
+import { rosterFor } from '../dogs/registry';
+import type { DogId, DogPack, OutfitChoice } from '../dogs/types';
+import { createGameView } from '../engine/gameView';
+import type { GameView, Quality } from '../engine/types';
+import { FOOD_IDS, type FoodId, type ToyId } from '../game/ids';
+import { attachGestures } from '../input/gestures';
+import { applyEvents, chooseOutfit, outfitChoice } from '../save/apply';
+import { HOME } from '../scenes/home/layout';
+import { createWorld, SIM_HZ, stepWorld } from '../sim';
+import type { Intent, SimContext, SimEvent, Vec2, World } from '../sim/types';
+import { captionFor } from '../strings/captions';
+import type { GameActions, HudModel } from '../ui/types';
+import { tickClock } from './clock';
+import { chipsFor, patchHud } from './hudModel';
+import { FRESH_PACE, pace, type PaceState } from './pacing';
+import type { SaveSession } from './saveSession';
+
+/** The HUD follows the simulation about ten times a second. */
+const HUD_INTERVAL_MS = 100;
+/** A caption stays up this long after the moment it describes. */
+const CAPTION_MS = 5000;
+/** Dev "skip ahead" steps this many sim steps per task, so the page stays responsive. */
+const SKIP_CHUNK_STEPS = 3000;
+const MAX_SKIP_SECONDS = 3600;
+const DEFAULT_TOY: ToyId = 'ball';
+/** A pet from a button (keyboard, switch access) is one slow stroke along the back this long. */
+const BUTTON_PET_MS = 1500;
+const BUTTON_PET_STROKE = { region: 'back', strokeSpeed: 120 } as const;
+
+export interface GameDeps {
+  /** The canvas the view draws on now. */
+  readonly canvas: () => HTMLCanvasElement;
+  /** Swaps in a fresh canvas (a lost GPU context cannot be used again) and returns it. */
+  readonly freshCanvas: () => HTMLCanvasElement;
+  readonly settings: Signal<Settings>;
+  readonly hud: Signal<HudModel>;
+  readonly audio: GameAudio;
+  /** Resolves once the save is open (it never rejects). */
+  readonly saves: Promise<SaveSession>;
+  /** Every pack this session may show (the roster, plus dev-only packs when asked for). */
+  readonly packs: () => readonly DogPack[];
+  readonly quality: () => Quality;
+  /** A per-session random seed for the simulation. */
+  readonly seed: () => number;
+  readonly random: () => number;
+  /** The home is on screen with these dogs. */
+  readonly onReady: (packs: readonly DogPack[]) => void;
+}
+
+export interface Game {
+  readonly actions: GameActions;
+  readonly dev: DevHooks;
+  /** Loads the home for the dogs at home and starts the frame loop. */
+  start(): void;
+  /** Applies graphics and motion settings to the view. */
+  applySettings(settings: Settings): void;
+  /** Pauses play while the home cannot be seen or used (a phone held sideways): no steps, no drawing. */
+  setPaused(paused: boolean): void;
+  resize(): void;
+}
+
+interface Loaded {
+  readonly packs: readonly DogPack[];
+  readonly view: GameView;
+  readonly detach: () => void;
+}
+
+const emptyContext = (): SimContext => ({ packs: new Map(), layout: HOME });
+
+export function createGame(deps: GameDeps): Game {
+  const { hud, settings, audio } = deps;
+  let generation = 0;
+  let loaded: Loaded | null = null;
+  let saves: SaveSession | null = null;
+  let ctx = emptyContext();
+  let curr: World = createWorld(ctx, { seed: 0, roster: [] });
+  let prev = curr;
+  let intents: Intent[] = [];
+  let carry = 0;
+  let lastFrame: number | null = null;
+  /** The latest frame's timestamp: captions and the HUD follow frame time. */
+  let frameTime = 0;
+  let lastHud = -Infinity;
+  let timeScale = 1;
+  let skipping = false;
+  /** The next load draws on a fresh canvas: the last attempt failed or lost its GPU context. */
+  let freshCanvasNext = false;
+  let paused = false;
+  let paceState: PaceState = FRESH_PACE;
+  /** When each button pet ends, in frame time. */
+  const petEnds = new Map<DogId, number>();
+  let musicStarted = false;
+  let caption: { readonly text: string; readonly until: number } | null = null;
+  let applied: { quality: Quality; reducedMotion: boolean } | null = null;
+
+  void deps.saves.then((session) => {
+    saves = session;
+  });
+
+  const setHud = (patch: Partial<HudModel>): void => {
+    const next = patchHud(hud.peek(), patch);
+    if (next !== hud.peek()) hud.value = next;
+  };
+  const rosterLabels = (): HudModel['roster'] => deps.packs().map((p) => ({ id: p.id, name: p.name }));
+  const packsAtHome = (): readonly DogPack[] => rosterFor(settings.peek().whoIsHome, deps.packs());
+  const nameOf = (id: DogId): string => ctx.packs.get(id)?.name ?? '';
+  const outfitOf = (pack: DogPack): OutfitChoice =>
+    saves ? outfitChoice(saves.active().current(), pack.id, pack.defaultOutfit) : pack.defaultOutfit;
+
+  function refreshHud(now: number): void {
+    lastHud = now;
+    const text = caption && now < caption.until ? caption.text : null;
+    if (!text) caption = null;
+    setHud({ dogs: chipsFor(curr, ctx.packs, outfitOf), caption: text });
+  }
+
+  /** Every step's events: progress for the save, sounds, and a caption for moments worth one. */
+  function consume(events: readonly SimEvent[], quiet: boolean): void {
+    const care = events.filter((e) => e.kind === 'care');
+    if (care.length > 0 && saves) {
+      const now = Date.now();
+      saves.active().update((s) => applyEvents(s, care, now));
+    }
+    if (quiet) return;
+    for (const event of events) {
+      if (event.kind === 'cue') audio.play(event.cue);
+      const line = captionFor(event, nameOf);
+      if (line) caption = { text: line, until: frameTime + CAPTION_MS };
+    }
+  }
+
+  function step(): void {
+    prev = curr;
+    curr = stepWorld(curr, intents, ctx);
+    intents = [];
+    consume(curr.events, false);
+  }
+
+  /** A fresh session for these dogs: calm, content, and each comes over to say hello. */
+  function startWorld(packs: readonly DogPack[]): void {
+    ctx = { packs: new Map(packs.map((p) => [p.id, p])), layout: HOME };
+    curr = createWorld(ctx, { seed: deps.seed(), roster: packs.map((p) => p.id) });
+    prev = curr;
+    carry = 0;
+    caption = null;
+    intents = curr.order.map((dog) => ({ kind: 'call', dog }));
+  }
+
+  function teardown(): void {
+    if (!loaded) return;
+    loaded.detach();
+    loaded.view.dispose();
+    loaded = null;
+  }
+
+  async function load(packs: readonly DogPack[]): Promise<void> {
+    const token = ++generation;
+    teardown();
+    applied = null;
+    setHud({ phase: 'loading', progress: 0, dogs: [], caption: null, roster: rosterLabels() });
+    const canvas = freshCanvasNext ? deps.freshCanvas() : deps.canvas();
+    freshCanvasNext = false;
+    // The view is built with these, and they are recorded as applied: anything that changes
+    // while the home loads is applied once it is ready.
+    const quality = deps.quality();
+    const reducedMotion = prefersReducedMotion(settings.peek().reducedMotion);
+    let view: GameView;
+    try {
+      view = await createGameView(canvas, packs, {
+        quality,
+        reducedMotion,
+        onProgress: (fraction) => {
+          if (token === generation) setHud({ progress: Math.round(fraction * 100) / 100 });
+        },
+        onContextLost: () => {
+          if (token !== generation) return;
+          freshCanvasNext = true;
+          setHud({ phase: 'retry' });
+        },
+      });
+    } catch (error) {
+      if (token !== generation) return;
+      freshCanvasNext = true;
+      console.warn('The home is not ready yet; the calm retry is showing.', error);
+      setHud({ phase: 'retry' });
+      return;
+    }
+    const session = await deps.saves;
+    if (token !== generation) {
+      view.dispose();
+      return;
+    }
+    saves = session;
+    loaded = { packs, view, detach: attachGestures(canvas, view, (intent) => intents.push(intent)) };
+    applied = { quality, reducedMotion };
+    applySettings(settings.peek());
+    paceState = FRESH_PACE;
+    petEnds.clear();
+    const now = new Date();
+    for (const pack of packs) view.setOutfit(pack.id, outfitOf(pack), now);
+    startWorld(packs);
+    setHud({ phase: 'ready', progress: 1 });
+    refreshHud(frameTime);
+    if (!musicStarted) {
+      musicStarted = true;
+      audio.startMusic(new Date());
+    }
+    deps.onReady(packs);
+  }
+
+  /** Ends button pets whose stroke is done. */
+  function endButtonPets(now: number): void {
+    for (const [dog, end] of petEnds) {
+      if (now < end) continue;
+      petEnds.delete(dog);
+      intents.push({ kind: 'pet', dog, phase: 'end', ...BUTTON_PET_STROKE });
+    }
+  }
+
+  /** Draws when the pacer says a draw is due: about 60 a second at most, whatever the display. */
+  function draw(view: GameView, from: World, to: World, alpha: number, now: number): void {
+    const paced = pace(paceState, now);
+    paceState = paced.state;
+    if (paced.draw) view.render(from, to, alpha);
+  }
+
+  function advance(view: GameView, elapsed: number, now: number): void {
+    if (skipping) {
+      // A dev skip is stepping between frames; the dogs keep breathing meanwhile.
+      draw(view, curr, curr, 1, now);
+      return;
+    }
+    endButtonPets(now);
+    const tick = tickClock(carry, elapsed, timeScale);
+    carry = tick.carry;
+    for (let i = 0; i < tick.steps; i++) step();
+    // Drawn even when no step ran: breathing and blinking never stop.
+    draw(view, prev, curr, tick.alpha, now);
+    if (now - lastHud >= HUD_INTERVAL_MS) refreshHud(now);
+  }
+
+  /**
+   * A frame that cannot finish would throw again on every frame, freezing the dogs: show the
+   * calm retry instead (once), and let Try again rebuild the home on a fresh canvas.
+   */
+  function frameDidNotFinish(error: unknown): void {
+    console.warn('A frame did not finish; the calm retry is showing.', error);
+    freshCanvasNext = true;
+    generation++;
+    try {
+      teardown();
+    } catch {
+      loaded = null;
+    }
+    setHud({ phase: 'retry' });
+  }
+
+  function frame(now: number): void {
+    requestAnimationFrame(frame);
+    const elapsed = lastFrame === null ? 0 : now - lastFrame;
+    lastFrame = now;
+    frameTime = now;
+    if (!loaded || hud.peek().phase !== 'ready' || document.hidden || paused) return;
+    try {
+      advance(loaded.view, elapsed, now);
+    } catch (error) {
+      frameDidNotFinish(error);
+    }
+  }
+
+  function applySettings(next: Settings): void {
+    if (!loaded) return;
+    const quality = deps.quality();
+    const reducedMotion = prefersReducedMotion(next.reducedMotion);
+    if (applied?.quality !== quality) loaded.view.setQuality(quality);
+    if (applied?.reducedMotion !== reducedMotion) loaded.view.setReducedMotion(reducedMotion);
+    applied = { quality, reducedMotion };
+  }
+
+  /** Who's home changed: a fresh world when every dog is already loaded, else a fresh load. */
+  function setWhoIsHome(choice: 'all' | readonly DogId[]): void {
+    const next = rosterFor(choice, deps.packs());
+    const ids = next.map((p) => p.id);
+    if (loaded && ids.length === curr.order.length && ids.every((id, i) => curr.order[i] === id)) return;
+    if (loaded && hud.peek().phase === 'ready' && next.every((p) => loaded?.packs.includes(p))) {
+      startWorld(next);
+      refreshHud(frameTime);
+      return;
+    }
+    void load(next);
+  }
+
+  /** A spot on the open floor in front of the player, a little different every time. */
+  function tossTarget(): Vec2 {
+    const { floor } = HOME;
+    const x = floor.minX * 0.6 + (floor.maxX - floor.minX) * 0.6 * deps.random();
+    const z = floor.minZ * 0.5 + (0.3 - floor.minZ * 0.5) * deps.random();
+    return { x, z };
+  }
+
+  const actions: GameActions = {
+    serveFood(food: FoodId = FOOD_IDS[0]) {
+      intents.push({ kind: 'serve-food', food });
+    },
+    serveWater() {
+      intents.push({ kind: 'serve-water' });
+    },
+    tossToy(toy: ToyId = DEFAULT_TOY) {
+      intents.push({ kind: 'toss-toy', toy, to: tossTarget() });
+    },
+    call(dog) {
+      intents.push({ kind: 'call', dog });
+    },
+    pet(dog) {
+      if (!ctx.packs.has(dog)) return;
+      intents.push({ kind: 'pet', dog, phase: petEnds.has(dog) ? 'move' : 'start', ...BUTTON_PET_STROKE });
+      petEnds.set(dog, frameTime + BUTTON_PET_MS);
+    },
+    setOutfit(dog, choice) {
+      if (!saves) return;
+      const now = Date.now();
+      saves.active().update((s) => chooseOutfit(s, dog, choice, now));
+      loaded?.view.setOutfit(dog, choice, new Date(now));
+      refreshHud(frameTime);
+    },
+    setWhoIsHome,
+    async exportSave() {
+      return (await deps.saves).real.exportBlob();
+    },
+    async importSave(file) {
+      const session = await deps.saves;
+      if (file.size > 2_000_000 || !(await session.importText(await file.text()))) throw new Error('This file is not a save copy.');
+      const now = new Date();
+      for (const pack of loaded?.packs ?? []) loaded?.view.setOutfit(pack.id, outfitOf(pack), now);
+      refreshHud(frameTime);
+    },
+    retryLoad() {
+      void load(packsAtHome());
+    },
+  };
+
+  /** Dev cheats: each moves the session to the sandbox save first, and does nothing if it cannot. */
+  const sandboxed = (): boolean => {
+    saves?.enterSandbox();
+    return saves?.inSandbox() ?? false;
+  };
+
+  function skipSeconds(seconds: number): void {
+    if (!loaded || skipping || !sandboxed()) return;
+    const total = Math.round(Math.min(MAX_SKIP_SECONDS, Math.max(0, seconds)) * SIM_HZ);
+    const token = generation;
+    let done = 0;
+    skipping = true;
+    const chunk = (): void => {
+      if (token !== generation) {
+        skipping = false;
+        return;
+      }
+      const n = Math.min(SKIP_CHUNK_STEPS, total - done);
+      for (let i = 0; i < n; i++) {
+        curr = stepWorld(curr, [], ctx);
+        consume(curr.events, true);
+      }
+      done += n;
+      if (done < total) {
+        setTimeout(chunk, 0);
+        return;
+      }
+      prev = curr;
+      skipping = false;
+      refreshHud(frameTime);
+    };
+    chunk();
+  }
+
+  const dev: DevHooks = {
+    world: () => curr,
+    packs: () => loaded?.packs ?? [],
+    view: () => (loaded && hud.peek().phase === 'ready' ? loaded.view : null),
+    patchDog(id, patch) {
+      const dog = curr.dogs[id];
+      if (!dog || !sandboxed()) return;
+      curr = { ...curr, dogs: { ...curr.dogs, [id]: { ...dog, ...patch } } };
+      refreshHud(frameTime);
+    },
+    setTimeScale(scale) {
+      if (!sandboxed()) return;
+      timeScale = Number.isFinite(scale) ? Math.min(8, Math.max(0, scale)) : 1;
+    },
+    skipSeconds,
+    enterSandbox: () => saves?.enterSandbox(),
+    inSandbox: () => saves?.inSandbox() ?? false,
+    saveJson: () => JSON.stringify(saves?.active().current() ?? null, null, 2),
+    resetSandbox: () => saves?.resetSandbox(),
+  };
+
+  return {
+    actions,
+    dev,
+    start() {
+      setHud({ roster: rosterLabels() });
+      void load(packsAtHome());
+      requestAnimationFrame(frame);
+    },
+    applySettings,
+    setPaused(next) {
+      paused = next;
+    },
+    resize() {
+      loaded?.view.resize();
+    },
+  };
+}

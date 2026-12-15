@@ -1,0 +1,62 @@
+rules_version = '2';
+
+// Cloud saves are owner-only. The shape check is deliberately shallow: the app parses every
+// save strictly and joins device and cloud copies additively (src/save), so these rules only
+// keep each document owned, well-formed at the top level and small. That keeps every write
+// far below Firestore's 1,000-expression budget, however large a save grows.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedInAs(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Sandbox saves never leave the device, so the cloud holds only these two slots.
+    // Preview deploys write to their own slot and never touch the real one.
+    function cloudSlot(slot) {
+      return slot in ['main', 'preview'];
+    }
+
+    // The SaveV1 fields (src/save/types.ts). Every one is required; householdId may be null.
+    function saveFields() {
+      return ['schema', 'rev', 'updatedAt', 'createdAt', 'device', 'build', 'householdId',
+              'dogs', 'pantry', 'seen'];
+    }
+
+    // The limits are never tighter than the device's own parser (src/save/schema.ts: labels
+    // of up to 64 characters, MAX_DOGS, MAX_SEEN, one pantry entry per food). Its bounds only
+    // ever widen, and a save the device accepts must always be able to reach the cloud;
+    // tests/rules checks the two stay in step.
+    function validSave(d) {
+      return d.keys().hasOnly(saveFields()) && d.keys().hasAll(saveFields())
+        && d.schema == 1
+        && d.rev is int && d.rev >= 0
+        && d.updatedAt is int && d.updatedAt >= 0
+        && d.createdAt is int && d.createdAt >= 0
+        && d.device is string && d.device.size() <= 64
+        && d.build is string && d.build.size() <= 64
+        && (d.householdId == null || (d.householdId is string && d.householdId.size() <= 64))
+        && d.dogs is map && d.dogs.size() <= 64
+        && d.pantry is map && d.pantry.size() <= 32
+        && d.seen is list && d.seen.size() <= 1024;
+    }
+
+    match /users/{uid}/saves/{slot} {
+      // A list query names no single slot (slot is null), and it can only ever find the
+      // owner's own saves, which create already limits to the two cloud slots.
+      allow list: if signedInAs(uid);
+      allow get, delete: if signedInAs(uid) && cloudSlot(slot);
+      allow create: if signedInAs(uid) && cloudSlot(slot) && validSave(request.resource.data);
+      // Every write raises rev, so a device holding an older copy can never overwrite a newer
+      // one; it reads, merges and writes again instead.
+      allow update: if signedInAs(uid) && cloudSlot(slot) && validSave(request.resource.data)
+        && request.resource.data.rev > resource.data.rev;
+    }
+
+    // Everything else stays closed. Rules only ever grant access, so this simply states the
+    // default plainly for whoever reads this file next.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

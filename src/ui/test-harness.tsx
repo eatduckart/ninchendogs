@@ -1,0 +1,128 @@
+/**
+ * Shared fakes for the UI tests (never imported by the app): a switchable media query, and an
+ * <App> mounted with a manual clock, memory storage, fake actions and a fake PWA module.
+ * Dog names here are stand-ins, never the names of real dog packs.
+ */
+import { signal, type Signal } from '@preact/signals';
+import { render } from 'preact';
+import { act } from 'preact/test-utils';
+import { vi } from 'vitest';
+import { DEFAULT_SETTINGS, type Settings } from '../config/settings';
+import { App } from './App';
+import type { MediaQueryLike, UiEnv } from './env';
+import type { PwaApi } from './pwa';
+import { FakeClock, MemoryStorage } from './test-fakes';
+import type { DogChip, GameActions, HudModel } from './types';
+
+/** A media query a test can flip; listeners hear a change event like the real thing. */
+export class FakeMediaQuery extends EventTarget {
+  constructor(public matches = false) {
+    super();
+  }
+  set(matches: boolean): void {
+    this.matches = matches;
+    this.dispatchEvent(new Event('change'));
+  }
+}
+
+export function dogChip(id: string, name: string, extra: Partial<DogChip> = {}): DogChip {
+  return { id, name, mood: 'content', want: null, attentive: 0, outfit: 'seasonal', outfits: [], ...extra };
+}
+
+export function readyHud(dogs: readonly DogChip[], extra: Partial<HudModel> = {}): HudModel {
+  return { phase: 'ready', progress: 1, dogs, roster: dogs.map(({ id, name }) => ({ id, name })), caption: null, ...extra };
+}
+
+export function fakeActions() {
+  return {
+    serveFood: vi.fn<GameActions['serveFood']>(),
+    serveWater: vi.fn<GameActions['serveWater']>(),
+    tossToy: vi.fn<GameActions['tossToy']>(),
+    call: vi.fn<GameActions['call']>(),
+    pet: vi.fn<GameActions['pet']>(),
+    setOutfit: vi.fn<GameActions['setOutfit']>(),
+    setWhoIsHome: vi.fn<GameActions['setWhoIsHome']>(),
+    exportSave: vi.fn<GameActions['exportSave']>(async () => new Blob(['{}'], { type: 'application/json' })),
+    importSave: vi.fn<GameActions['importSave']>(async () => {}),
+    retryLoad: vi.fn<GameActions['retryLoad']>(),
+  } satisfies GameActions;
+}
+
+export function fakePwa(platform: { readonly ios?: boolean; readonly standalone?: boolean } = {}) {
+  return {
+    updateReady: signal(false),
+    installAvailable: signal(false),
+    applyUpdate: vi.fn<PwaApi['applyUpdate']>(),
+    promptInstall: vi.fn<PwaApi['promptInstall']>(async () => 'accepted'),
+    isStandalone: () => platform.standalone ?? false,
+    isIos: () => platform.ios ?? false,
+  } satisfies PwaApi;
+}
+
+export interface MountOptions {
+  readonly hud?: HudModel;
+  readonly settings?: Settings;
+  readonly storage?: MemoryStorage;
+  readonly sideways?: boolean;
+  readonly ios?: boolean;
+}
+
+export function mountApp(options: MountOptions = {}) {
+  const host = document.createElement('div');
+  host.id = 'app';
+  document.body.append(host);
+  const clock = new FakeClock();
+  const storage = options.storage ?? new MemoryStorage();
+  const media = new FakeMediaQuery(options.sideways ?? false);
+  const saveFile = vi.fn<UiEnv['saveFile']>(async () => 'saved');
+  const env: UiEnv = {
+    storage,
+    matchMedia: () => media as unknown as MediaQueryLike,
+    setTimeout: clock.setTimeout,
+    clearTimeout: clock.clearTimeout,
+    now: clock.read,
+    saveFile,
+  };
+  const hud: Signal<HudModel> = signal(options.hud ?? readyHud([dogChip('a', 'Nova'), dogChip('b', 'Juniper')]));
+  const settings = signal<Settings>(options.settings ?? DEFAULT_SETTINGS);
+  const actions = fakeActions();
+  const pwa = fakePwa({ ios: options.ios });
+  const devModeChanged = vi.fn<(on: boolean) => void>();
+  act(() => {
+    render(
+      <App host={host} hud={hud} settings={settings} actions={actions} version="1.2.3 · test" devModeChanged={devModeChanged} pwa={pwa} env={env} />,
+      host,
+    );
+  });
+  return {
+    host, hud, settings, actions, pwa, env, clock, storage, media, saveFile, devModeChanged,
+    /** Moves the manual clock inside act(), so any re-render it causes is flushed. */
+    advance(ms: number) {
+      act(() => clock.advanceBy(ms));
+    },
+    unmount() {
+      act(() => render(null, host));
+      host.remove();
+    },
+  };
+}
+
+export function byTestId(root: ParentNode, id: string): HTMLElement {
+  const el = root.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+  if (!el) throw new Error(`No element with data-testid="${id}"`);
+  return el;
+}
+
+export function click(el: Element): void {
+  act(() => {
+    (el as HTMLElement).click();
+  });
+}
+
+/** Runs `start`, then lets every promise it set going finish before the DOM is checked. */
+export async function settle(start: () => void): Promise<void> {
+  await act(async () => {
+    start();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}

@@ -1,0 +1,125 @@
+// @vitest-environment happy-dom
+/**
+ * Getting the view ready when the GPU context goes away part way (a phone short of memory, or
+ * the app sent to the background during the first download). Babylon, the home scene and the
+ * dog actors are stand-ins here: what is checked is that loading gives up at once with a
+ * 'context-lost' error (the shell then shows its calm retry on a fresh canvas), never a home that
+ * names dogs it cannot draw.
+ */
+import { Observable } from '@babylonjs/core/Misc/observable';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakePack } from '../sim/testing';
+import { GameViewError } from './errors';
+
+const engines: FakeEngine[] = [];
+let sceneReady: (() => void) | null = null;
+
+class FakeEngine {
+  readonly webGLVersion = 2;
+  readonly onContextLostObservable = new Observable<unknown>();
+  readonly onContextRestoredObservable = new Observable<unknown>();
+  lost = false;
+  readonly _gl = { isContextLost: () => this.lost };
+  constructor() {
+    engines.push(this);
+  }
+  setHardwareScalingLevel(): void {}
+  resize(): void {}
+  getRenderWidth(): number {
+    return 390;
+  }
+  getRenderHeight(): number {
+    return 844;
+  }
+  beginFrame(): void {}
+  endFrame(): void {}
+  dispose(): void {}
+  /** What the browser does when the context goes away. */
+  loseContext(): void {
+    this.lost = true;
+    this.onContextLostObservable.notifyObservers(null);
+  }
+}
+
+vi.mock('@babylonjs/core/Engines/engine', () => ({ Engine: FakeEngine }));
+vi.mock('@babylonjs/core/scene', () => ({
+  Scene: class {
+    useRightHandedSystem = false;
+    detachControl(): void {}
+    executeWhenReady(callback: () => void): void {
+      sceneReady = callback;
+    }
+    render(): void {}
+    dispose(): void {}
+  },
+}));
+vi.mock('../scenes/home/homeScene', () => ({
+  createHomeScene: () => ({
+    lighting: { add: () => undefined, remove: () => undefined, addBlob: () => undefined },
+    camera: { position: { clone: () => ({}) }, fov: 1 },
+    fit: () => undefined,
+    update: () => undefined,
+    setQuality: () => undefined,
+    pick: () => null,
+  }),
+}));
+vi.mock('./stats', () => ({ createStatsProbe: () => ({ read: () => ({}), dispose: () => undefined }) }));
+vi.mock('./dogActor', () => ({
+  createDogActor: vi.fn(async (_scene: unknown, pack: { id: string }) => ({
+    id: pack.id, root: {}, grip: null, meshes: [], update: () => undefined, hide: () => undefined,
+    hit: () => null, wear: () => undefined, setOutline: () => undefined, debug: {}, dispose: () => undefined,
+  })),
+}));
+/** Downloads that only end when told to, or when loading is called off. */
+const downloads: (() => void)[] = [];
+const finishDownloads = (): void => {
+  for (const finish of downloads.splice(0)) finish();
+};
+vi.mock('./loadModel', () => ({
+  fetchModelBytes: vi.fn((_url: string, { signal }: { signal: AbortSignal }) => new Promise<Uint8Array>((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    downloads.push(() => resolve(new Uint8Array(16)));
+  })),
+}));
+
+const { createGameView } = await import('./gameView');
+const PACKS = [fakePack('dog-a'), fakePack('dog-b')];
+const options = { quality: 'balanced' as const, reducedMotion: false, timeoutMs: 30_000 };
+
+beforeEach(() => {
+  engines.length = 0;
+  sceneReady = null;
+  downloads.length = 0;
+});
+
+describe('getting ready when the GPU context goes away', () => {
+  it('gives up at once while the models download, rather than waiting for the timeout', async () => {
+    const ready = createGameView(document.createElement('canvas'), PACKS, options);
+    await vi.waitFor(() => expect(downloads).toHaveLength(PACKS.length));
+    engines[0].loseContext();
+    await expect(ready).rejects.toMatchObject({ name: 'GameViewError', kind: 'context-lost' });
+  });
+
+  it('gives up when the context went away just as the scene became ready', async () => {
+    const ready = createGameView(document.createElement('canvas'), PACKS, options);
+    await vi.waitFor(() => expect(downloads).toHaveLength(PACKS.length));
+    finishDownloads();
+    await vi.waitFor(() => expect(sceneReady).not.toBeNull());
+    engines[0].lost = true;
+    sceneReady?.();
+    const error = await ready.catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(GameViewError);
+    expect((error as GameViewError).kind).toBe('context-lost');
+  });
+
+  it('is ready when the context stays', async () => {
+    const ready = createGameView(document.createElement('canvas'), PACKS, options);
+    await vi.waitFor(() => expect(downloads).toHaveLength(PACKS.length));
+    finishDownloads();
+    await vi.waitFor(() => expect(sceneReady).not.toBeNull());
+    sceneReady?.();
+    const view = await ready;
+    expect(typeof view.render).toBe('function');
+    view.dispose();
+  });
+});

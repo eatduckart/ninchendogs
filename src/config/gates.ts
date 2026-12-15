@@ -26,9 +26,11 @@ export const GATE_SWITCHES: readonly GateSwitch[] = [
     provisional: 'diorama',
   },
   {
+    // Decided 2026-12-15 (the owner's pick): the dogs show their wants; chips show names only.
     gate: 'G3', key: 'hud.status', label: 'How wants show',
-    options: [{ id: 'chips', label: 'Picture chips per dog' }, { id: 'meters', label: 'Small meters per dog' }],
-    provisional: 'chips',
+    options: [{ id: 'none', label: 'Nothing on screen; the dogs show it' }],
+    provisional: 'none',
+    decided: 'none',
   },
   {
     gate: 'G3', key: 'hud.care', label: 'Care controls',
@@ -37,7 +39,7 @@ export const GATE_SWITCHES: readonly GateSwitch[] = [
   },
   {
     gate: 'G4', key: 'care.boost', label: 'What good care gives',
-    options: [{ id: 'attentive', label: 'A visible "attentive" glow' }, { id: 'none', label: 'Nothing extra' }],
+    options: [{ id: 'attentive', label: 'A visible "attentive" boost' }, { id: 'none', label: 'Nothing extra' }],
     provisional: 'attentive',
   },
 ];

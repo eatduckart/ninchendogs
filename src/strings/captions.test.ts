@@ -1,0 +1,81 @@
+import { describe, expect, test } from 'vitest';
+import { FOOD_IDS, TOY_IDS } from '../game/ids';
+import type { PetRegion, SimEvent } from '../sim/types';
+import { captionFor } from './captions';
+import { en } from './en';
+import { lintText } from './lint';
+
+const names: Readonly<Record<string, string>> = { a: 'Nova', b: 'Juniper' };
+const nameOf = (id: string) => names[id] ?? 'Someone';
+
+describe('captionFor', () => {
+  const captioned: SimEvent[] = [
+    { kind: 'greet', dog: 'a' },
+    { kind: 'eat', dog: 'a', food: 'salmon' },
+    { kind: 'snub', dog: 'b', food: 'kibble' },
+    { kind: 'drink', dog: 'b' },
+    { kind: 'petted', dog: 'a', region: 'chin' },
+    { kind: 'pickup', dog: 'b', toy: 'purple-chicken' },
+    { kind: 'drop', dog: 'b', toy: 'rope' },
+  ];
+
+  test.each(captioned)('$kind gets a warm third-person line that names the dog', (event) => {
+    const line = captionFor(event, nameOf);
+    expect(line).not.toBeNull();
+    expect(line).toMatch(/^(Nova|Juniper) /);
+    expect(line).toMatch(/\.$/);
+    expect(lintText(line ?? '')).toEqual([]);
+  });
+
+  test('quiet events have no caption', () => {
+    const quiet: SimEvent[] = [
+      { kind: 'mood', dog: 'a', mood: 'sleepy' },
+      { kind: 'want', dog: 'a', want: 'snack' },
+      { kind: 'want', dog: 'a', want: null },
+      { kind: 'cue', dog: null, cue: 'bowl' },
+      { kind: 'care', dog: 'a', what: 'meal' },
+    ];
+    for (const event of quiet) expect(captionFor(event, nameOf), event.kind).toBeNull();
+  });
+
+  test('the dog in the event is the dog in the line', () => {
+    expect(captionFor({ kind: 'drink', dog: 'b' }, nameOf)).toBe('Juniper has a drink of fresh water.');
+    expect(captionFor({ kind: 'greet', dog: 'unknown' }, nameOf)).toBe('Someone comes over to say hello.');
+  });
+
+  test('food and toys are named the way a sentence needs', () => {
+    for (const food of FOOD_IDS) {
+      expect(captionFor({ kind: 'eat', dog: 'a', food }, nameOf)).toContain(` ${en.foodNouns[food]}.`);
+    }
+    for (const toy of TOY_IDS) {
+      expect(captionFor({ kind: 'pickup', dog: 'a', toy }, nameOf)).toContain(` ${en.toyNouns[toy]}.`);
+    }
+  });
+
+  test('a snub is about the food: the dog is holding out for something special', () => {
+    for (const food of FOOD_IDS) {
+      const line = captionFor({ kind: 'snub', dog: 'a', food }, nameOf) ?? '';
+      expect(line).toContain(en.foodNouns[food]);
+      expect(line).toContain('something special');
+    }
+  });
+
+  test('every petting region has its own line', () => {
+    const regions: readonly PetRegion[] = ['head', 'chin', 'back', 'belly'];
+    const lines = regions.map((region) => captionFor({ kind: 'petted', dog: 'a', region }, nameOf));
+    expect(new Set(lines).size).toBe(regions.length);
+  });
+
+  test('no caption is ever in the first person', () => {
+    const lines = [
+      ...FOOD_IDS.flatMap((food) => [captionFor({ kind: 'eat', dog: 'a', food }, nameOf), captionFor({ kind: 'snub', dog: 'a', food }, nameOf)]),
+      ...TOY_IDS.flatMap((toy) => [captionFor({ kind: 'pickup', dog: 'a', toy }, nameOf), captionFor({ kind: 'drop', dog: 'a', toy }, nameOf)]),
+      captionFor({ kind: 'greet', dog: 'a' }, nameOf),
+      captionFor({ kind: 'drink', dog: 'a' }, nameOf),
+    ];
+    for (const line of lines) {
+      expect(lintText(line ?? '').map((p) => p.rule), line ?? '').not.toContain('first person');
+      expect(line).not.toMatch(/["“”]/);
+    }
+  });
+});

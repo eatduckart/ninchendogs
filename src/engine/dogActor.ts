@@ -1,0 +1,514 @@
+/**
+ * One dog on screen, built from its DogPack alone: no dog is named here, and nothing about a
+ * particular dog is decided here. Adding a dog means adding a pack; this file does not change.
+ *
+ * Every frame, in this order: place the root, sample the clip mix, add the mood (ears, head,
+ * tail), the petting lean and the gaze, then breathing and blinking. Breathing and blinking run
+ * on real time and never stop: a pack must name a blink shape its model has, and a model with
+ * no breath shape breathes through the bone its neck hangs from (the chest on every rig so far).
+ */
+import type { Animation } from '@babylonjs/core/Animations/animation';
+import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
+import type { AssetContainer } from '@babylonjs/core/assetContainer';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { MorphTarget } from '@babylonjs/core/Morph/morphTarget';
+import type { Scene } from '@babylonjs/core/scene';
+import {
+  ACTION_FALLBACKS,
+  REQUIRED_ACTIONS,
+  type ActionBinding,
+  type ActionId,
+  type DogId,
+  type DogPack,
+  type MoodId,
+  type OutfitChoice,
+} from '../dogs/types';
+import type { DogState, PetRegion } from '../sim/types';
+import { advancePostureClock, cueFor, type PostureClock } from './clipTiming';
+import { EMPTY_MIX, stepMix, type MixState } from './clipMixer';
+import { applyDogLook, releaseUnused } from './dogMaterials';
+import { asGameViewError, GameViewError } from './errors';
+import { yawForHeading, type DogPose } from './interpolate';
+import { loadModelContainer } from './loadModel';
+import { createLook, LOOK_LIMITS, measureFaceForward, type Look } from './look';
+import { createMoodRig, dampChannels, MOOD_RANGE, moodChannels, NEUTRAL_MOOD, withLean, type Lean, type MoodChannels } from './moodLayer';
+import { freshPosition, freshWorldMatrix } from './nodes';
+import { classifyPetRegion, closestOnSegment, pointAt, rayCapsule, raySphere, type Ray, type Vec3 } from './pickGeometry';
+import { createPoseSampler } from './poseSampler';
+import { BREATH_HZ, blinkClosure, blinkProgress, breathValue, lidWeights, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState } from './vitals';
+import { createWardrobe, garmentNames, resolveOutfit } from './wardrobe';
+
+/** Where the dog's meshes register to cast the sun's shadow (and leave it on disposal). */
+export interface ShadowCasters {
+  add(mesh: AbstractMesh): void;
+  remove(mesh: AbstractMesh): void;
+}
+
+export interface ActorFrame {
+  readonly pose: DogPose;
+  readonly state: DogState;
+  /** Interpolated sim seconds for this frame. */
+  readonly simTime: number;
+  /** Sim seconds since the previous frame; zero while the game is paused. */
+  readonly simDt: number;
+  /** Real seconds since the previous frame: breathing, blinking, fades and gaze use it. */
+  readonly wallDt: number;
+  readonly reducedMotion: boolean;
+  /** World point the dog attends to, or null to relax the gaze. */
+  readonly lookTarget: Vector3 | null;
+  /** Last touch point on this dog while it is being petted. */
+  readonly hand: Vector3 | null;
+}
+
+export interface ActorHit {
+  readonly t: number;
+  readonly point: Vec3;
+  readonly region: PetRegion;
+}
+
+export interface DogActor {
+  readonly id: DogId;
+  readonly root: TransformNode;
+  /** A carried toy follows this node (in the mouth), when the rig has a carry socket. */
+  readonly grip: TransformNode | null;
+  readonly meshes: readonly AbstractMesh[];
+  update(frame: ActorFrame): void;
+  /** Not home this session (or not yet placed): nothing is drawn. */
+  hide(): void;
+  /** Ray against the dog's head and body; `inflate` widens both for a fingertip. */
+  hit(ray: Ray, inflate: number): ActorHit | null;
+  wear(choice: OutfitChoice, now: Date): void;
+  /** The coat outline on or off (the quality tier decides). */
+  setOutline(on: boolean): void;
+  readonly debug: {
+    play(action: ActionId): void;
+    mood(mood: MoodId): void;
+    resume(): void;
+  };
+  dispose(): void;
+}
+
+const clipsOf = (binding: ActionBinding): string[] =>
+  binding.kind === 'posture' ? [binding.enter.clip, binding.hold.clip, binding.exit.clip] : [binding.clip.clip];
+
+/** The pack's bindings whose clips the model really has; the required ones must all be there. */
+function usableBindings(pack: DogPack, groups: readonly AnimationGroup[]): Map<ActionId, ActionBinding> {
+  const names = new Set(groups.map((g) => g.name));
+  const usable = new Map<ActionId, ActionBinding>();
+  const missing: string[] = [];
+  for (const [action, binding] of Object.entries(pack.actions) as [ActionId, ActionBinding | undefined][]) {
+    if (!binding) continue;
+    const absent = clipsOf(binding).filter((clip) => !names.has(clip));
+    if (absent.length) missing.push(`${action} (${absent.join(', ')})`);
+    else usable.set(action, binding);
+  }
+  const unbound = REQUIRED_ACTIONS.filter((action) => !usable.has(action));
+  if (unbound.length) {
+    throw new GameViewError('invalid-asset', `Assets for ${pack.id} are not ready: no clip yet for ${unbound.join(', ')}.`, { dog: pack.id });
+  }
+  if (missing.length) console.info(`[engine] ${pack.id}: these actions use the shared fallbacks until their clips arrive:`, missing);
+  return usable;
+}
+
+/** Follows the shared fallbacks to an action this dog can show; idle always exists. */
+function bindingFor(bindings: ReadonlyMap<ActionId, ActionBinding>, action: ActionId): { action: ActionId; binding: ActionBinding } {
+  const seen = new Set<ActionId>();
+  for (let current: ActionId | undefined = action; current && !seen.has(current); current = ACTION_FALLBACKS[current]) {
+    const binding = bindings.get(current);
+    if (binding) return { action: current, binding };
+    seen.add(current);
+  }
+  return { action: 'idle', binding: bindings.get('idle') as ActionBinding };
+}
+
+interface MorphTrack {
+  readonly targets: readonly MorphTarget[];
+  readonly animation: Animation;
+}
+
+/** First track per morph name in a clip, applied to every target with that name. */
+function morphTracks(group: AnimationGroup, byName: ReadonlyMap<string, readonly MorphTarget[]>): MorphTrack[] {
+  const tracks = new Map<string, MorphTrack>();
+  for (const { target, animation } of group.targetedAnimations) {
+    if (!(target instanceof MorphTarget) || animation.targetProperty !== 'influence' || tracks.has(target.name)) continue;
+    tracks.set(target.name, { targets: byName.get(target.name) ?? [target], animation });
+  }
+  return [...tracks.values()];
+}
+
+function keyRange(group: AnimationGroup, morph: string): { lo: number; hi: number } | null {
+  const entry = group.targetedAnimations.find((t) => t.target instanceof MorphTarget && t.target.name === morph);
+  if (!entry) return null;
+  const values = entry.animation.getKeys().map((k) => Number(k.value)).filter(Number.isFinite);
+  return values.length ? { lo: Math.min(...values), hi: Math.max(...values) } : null;
+}
+
+/** Breath depth when a clip does not breathe on its own (short one-shots). */
+const DEFAULT_BREATH = { base: 0, depth: 0.18 } as const;
+/** How much the chest bone swells at the top of a breath when the model has no breath shape. */
+const CHEST_SWELL = 0.014;
+/** A body lean of this many radians at full petting, toward the hand. */
+const LEAN_ROLL = 0.05;
+
+/**
+ * Everything an actor made besides the model container. The container is always disposed
+ * first (it owns the rig), then these in reverse, skipping nodes the rig took with it.
+ */
+class Owned {
+  private readonly items: { dispose(): void }[] = [];
+
+  add<T extends { dispose(): void }>(item: T): T {
+    this.items.push(item);
+    return item;
+  }
+
+  node(node: TransformNode): TransformNode {
+    this.items.push({ dispose: () => node.isDisposed() || node.dispose() });
+    return node;
+  }
+
+  disposeAfter(container: AssetContainer): void {
+    container.dispose();
+    for (const item of this.items.reverse()) item.dispose();
+    this.items.length = 0;
+  }
+}
+
+export async function createDogActor(
+  scene: Scene,
+  pack: DogPack,
+  bytes: ArrayBufferView,
+  deps: { readonly shadows: ShadowCasters; readonly signal: AbortSignal; readonly outline?: boolean },
+): Promise<DogActor> {
+  const container = await loadModelContainer(scene, bytes, deps.signal).catch((error: unknown) => {
+    throw asGameViewError(error, 'invalid-asset', pack.id);
+  });
+  const owned = new Owned();
+  try {
+    return build(scene, pack, container, { shadows: deps.shadows, outline: deps.outline ?? true }, owned);
+  } catch (error) {
+    owned.disposeAfter(container);
+    throw asGameViewError(error, 'invalid-asset', pack.id);
+  }
+}
+
+function build(
+  scene: Scene,
+  pack: DogPack,
+  container: AssetContainer,
+  { shadows, outline }: { readonly shadows: ShadowCasters; readonly outline: boolean },
+  owned: Owned,
+): DogActor {
+  // A model never brings its own camera or lights into the room.
+  for (const item of [...container.cameras, ...container.lights]) item.dispose();
+  container.cameras.length = 0;
+  container.lights.length = 0;
+  for (const group of container.animationGroups) group.stop();
+
+  const bindings = usableBindings(pack, container.animationGroups);
+  const garments = garmentNames(pack.outfits);
+  const dogLook = applyDogLook(scene, container, { coatGrade: pack.model.coatGrade === true, garments, outline });
+  for (const material of dogLook.materials) owned.add(material);
+  const wardrobe = owned.add(createWardrobe(scene, container.meshes, pack.outfits));
+  releaseUnused(container);
+  container.addAllToScene();
+
+  const root = owned.node(new TransformNode(`dog ${pack.id}`, scene));
+  const lean = owned.node(new TransformNode(`dog ${pack.id} lean`, scene));
+  const visual = owned.node(new TransformNode(`dog ${pack.id} model`, scene));
+  lean.parent = root;
+  visual.parent = lean;
+  visual.rotation.y = pack.model.visualYaw;
+  for (const node of [...container.meshes, ...container.transformNodes]) if (!node.parent) node.parent = visual;
+  root.setEnabled(false);
+
+  const nodes = new Map<string, TransformNode>();
+  for (const node of [...container.transformNodes, ...container.meshes]) if (!nodes.has(node.name)) nodes.set(node.name, node);
+  const bone = (name: string | undefined): TransformNode | undefined => (name ? nodes.get(name) : undefined);
+  const { bones, morphs } = pack;
+  const neck = bone(bones.neck);
+  const head = bone(bones.head);
+  if (!bone(bones.root) || !neck || !head) {
+    throw new GameViewError('invalid-asset', `Assets for ${pack.id} are not ready: the pack's root, neck and head bones are not all in this model.`, { dog: pack.id });
+  }
+  const earL = bone(bones.earL);
+  const earR = bone(bones.earR);
+  const tail = (bones.tail ?? []).flatMap((name) => bone(name) ?? []);
+  const socket = bone(bones.carrySocket);
+  const snout = socket ?? bone(bones.jaw) ?? null;
+
+  const morphTargets = container.morphTargetManagers.flatMap((manager) =>
+    Array.from({ length: manager.numTargets }, (_, i) => manager.getTarget(i)));
+  const byName = new Map<string, MorphTarget[]>();
+  for (const target of morphTargets) byName.set(target.name, [...(byName.get(target.name) ?? []), target]);
+  const blinkKeys = (morphs.blink ?? []).filter((name) => byName.has(name));
+  // Lid closure in steps, mildest first: each graded lid key, then every blink key together (one
+  // per eye on some rigs), so both eyes always close as one.
+  const lidSteps = [...(morphs.lids ?? []).filter((name) => byName.has(name)).map((name) => [name]), ...(blinkKeys.length ? [blinkKeys] : [])];
+  const closureKeys = lidSteps.flat();
+  if (!blinkKeys.length) {
+    throw new GameViewError('invalid-asset', `Assets for ${pack.id} are not ready: the pack names no blink shape this model has.`, { dog: pack.id });
+  }
+  const breathMorph = morphs.breath && byName.has(morphs.breath) ? morphs.breath : null;
+  const chest = breathMorph ? null : chestOf(neck, visual);
+  const chestChildren = chest ? chest.getChildren((n): n is TransformNode => n instanceof TransformNode, true) : [];
+  if (!breathMorph) {
+    if (!chest) throw new GameViewError('invalid-asset', `Assets for ${pack.id} are not ready: no breath shape, and the neck hangs from no bone.`, { dog: pack.id });
+    console.info(`[engine] ${pack.id}: breathing comes from its chest bone (the model has no breath shape).`);
+  }
+
+  // The authored blink, when the pack has one, is replayed for every procedural blink: its lid
+  // sequence and any eye shapes that move with it are the approved look of a blink.
+  const blinkBinding = bindings.get('blink');
+  const blinkGroup = blinkBinding?.kind === 'once' ? container.animationGroups.find((g) => g.name === blinkBinding.clip.clip) : undefined;
+  const blinkCurves = blinkGroup ? morphTracks(blinkGroup, byName).filter((track) => track.targets[0].name !== morphs.breath) : [];
+  const blinkFps = blinkGroup?.targetedAnimations[0]?.animation.framePerSecond ?? 60;
+  const blinkSeconds = blinkGroup ? Math.max(0.1, (blinkGroup.to - blinkGroup.from) / blinkFps) : 0.17;
+  const closureMorphs = [...new Set([...closureKeys, ...blinkCurves.map((track) => track.targets[0].name)])];
+
+  // Measure the rig before any clip writes to it: the bind pose is the reference for every axis.
+  const moodRig = createMoodRig(root, { earL, earR, neck, head, tail });
+  const look: Look = createLook({
+    root, visual, neck, head,
+    profile: { faceForwardModel: measureFaceForward(visual, head, snout), ...LOOK_LIMITS },
+  });
+  let grip: TransformNode | null = null;
+  if (socket) {
+    // A toy is held in the model's own axes (crosswise in the mouth in the neutral pose), then
+    // follows the head. glTF bone axes need not be model axes, so normalise the bind basis once.
+    grip = owned.node(new TransformNode(`dog ${pack.id} grip`, scene));
+    grip.parent = socket;
+    const socketBind = Quaternion.Identity();
+    const visualBind = Quaternion.Identity();
+    freshWorldMatrix(socket).decompose(undefined, socketBind);
+    freshWorldMatrix(visual).decompose(undefined, visualBind);
+    grip.rotationQuaternion = socketBind.conjugate().multiply(visualBind).normalize();
+  }
+
+  const sampler = createPoseSampler(container.animationGroups, {
+    morphTargets,
+    procedural: new Set(breathMorph ? [breathMorph] : []),
+    ownedNodes: [earL, earR, neck, head, ...tail].filter((n): n is TransformNode => !!n),
+    ownedMorphs: closureMorphs,
+    ownedScales: chest ? [chest, ...chestChildren] : [],
+  });
+
+  const breathByClip = new Map<string, { base: number; depth: number }>();
+  const blinksOnItsOwn = new Set<string>();
+  for (const group of container.animationGroups) {
+    const breath = breathMorph ? keyRange(group, breathMorph) : null;
+    breathByClip.set(group.name, breath && breath.hi - breath.lo > 0.02 ? { base: breath.lo, depth: breath.hi - breath.lo } : { base: breath?.lo ?? 0, depth: DEFAULT_BREATH.depth });
+    const closes = blinkKeys.some((name) => {
+      const range = keyRange(group, name);
+      return range !== null && range.lo < 0.2 && range.hi > 0.8;
+    });
+    if (closes) blinksOnItsOwn.add(group.name);
+  }
+
+  // Never a bind pose: the first idle frame is on before anything can draw.
+  const idle = bindings.get('idle') as ActionBinding;
+  const idleClip = clipsOf(idle)[idle.kind === 'posture' ? 1 : 0];
+  sampler.apply([{ clip: idleClip, time: 0, loop: true, weight: 1 }]);
+  groundModel(visual, container.meshes);
+
+  const meshes = container.meshes.filter((mesh) => mesh.getTotalVertices() > 0);
+  for (const mesh of meshes) shadows.add(mesh);
+  owned.add({ dispose: () => meshes.forEach((mesh) => shadows.remove(mesh)) });
+  wardrobe.wear(resolveOutfit(pack.outfits, pack.defaultOutfit, new Date()));
+
+  const seed = seedFrom(pack.id);
+  let clock: PostureClock | null = null;
+  let mix: MixState = EMPTY_MIX;
+  let mood: MoodChannels = NEUTRAL_MOOD;
+  let leanState: Lean = { amount: 0, side: 0, region: null };
+  let breathPhase = (seed % 1000) / 1000;
+  let blink: BlinkState = startBlink(seed);
+  let wagPhase = 0;
+  let placed = false;
+  let posture: DogState['posture'] = 'stand';
+  let debugPlay: { action: ActionId; elapsed: number } | null = null;
+  let debugMood: MoodId | null = null;
+  let disposed = false;
+  const toLocal = new Matrix();
+
+  const timingFor = (state: DogState, simTime: number): { action: ActionId; actionStartedAt: number; posturePhase: DogState['posturePhase']; time: number } => {
+    if (!debugPlay) return { action: state.action, actionStartedAt: state.actionStartedAt, posturePhase: state.posturePhase, time: simTime };
+    const { binding } = bindingFor(bindings, debugPlay.action);
+    const enter = binding.kind === 'posture' ? binding.enter.seconds : 0;
+    return {
+      action: debugPlay.action,
+      actionStartedAt: 0,
+      posturePhase: binding.kind === 'posture' ? (debugPlay.elapsed < enter ? 'enter' : 'hold') : null,
+      time: debugPlay.elapsed,
+    };
+  };
+
+  const writeVitals = (channels: MoodChannels, wallDt: number, speed: number): void => {
+    const postureHz = posture === 'nap' || posture === 'belly_up' ? 0.65 : posture === 'lie' ? 0.8 : 1;
+    const paceHz = speed > 0.6 ? 1.5 : 1;
+    breathPhase = stepBreath(breathPhase, wallDt, BREATH_HZ * channels.breathRate * postureHz * paceHz);
+    if (breathMorph) {
+      let value = 0;
+      for (const source of mix.sources) {
+        const shape = breathByClip.get(source.clip) ?? DEFAULT_BREATH;
+        value += source.weight * (shape.base + shape.depth * breathValue(breathPhase));
+      }
+      for (const target of byName.get(breathMorph) ?? []) target.influence = value;
+    } else if (chest) {
+      // The sampler rewrote these scales this frame, so the swell never accumulates. Each child
+      // takes the inverse, so only the chest itself swells and the legs and neck keep their size.
+      const swell = 1 + CHEST_SWELL * breathValue(breathPhase);
+      chest.scaling.scaleInPlace(swell);
+      for (const child of chestChildren) child.scaling.scaleInPlace(1 / swell);
+    }
+    // A clip that already blinks on its own needs fewer extra blinks.
+    const dominant = mix.sources.reduce((a, b) => (b.weight > a.weight ? b : a), mix.sources[0]);
+    const rate = channels.blinkRate * (dominant && blinksOnItsOwn.has(dominant.clip) ? 0.6 : 1);
+    blink = stepBlink(blink, wallDt, rate, blinkSeconds);
+    const raise = (name: string, value: number): void => {
+      for (const target of byName.get(name) ?? []) if (value > target.influence) target.influence = value;
+    };
+    const raiseSteps = (closure: number): void => {
+      const weights = lidWeights(closure, lidSteps.length);
+      lidSteps.forEach((names, i) => names.forEach((name) => raise(name, weights[i])));
+    };
+    raiseSteps(channels.lidClose);
+    const progress = blinkProgress(blink, blinkSeconds);
+    if (progress === null) return;
+    if (blinkCurves.length && blinkGroup) {
+      const frame = blinkGroup.from + progress * blinkSeconds * blinkFps;
+      for (const track of blinkCurves) raise(track.targets[0].name, Number(track.animation.evaluate(frame)));
+    } else {
+      raiseSteps(blinkClosure(progress));
+    }
+  };
+
+  const updateLean = (state: DogState, hand: Vector3 | null, dt: number): void => {
+    const target = state.petting ? 1 : 0;
+    const amount = leanState.amount + (target - leanState.amount) * (1 - Math.exp(-4 * dt));
+    let side = leanState.side;
+    if (hand && state.petting) {
+      freshWorldMatrix(root).invertToRef(toLocal);
+      const local = Vector3.TransformCoordinates(hand, toLocal);
+      side += (Math.max(-1, Math.min(1, local.x / 0.12)) - side) * (1 - Math.exp(-6 * dt));
+    }
+    leanState = { amount: amount < 1e-3 ? 0 : amount, side, region: state.petting?.region ?? leanState.region };
+  };
+
+  const actor: DogActor = {
+    id: pack.id,
+    root,
+    grip,
+    meshes,
+    update(frame) {
+      if (disposed) return;
+      const { pose, state } = frame;
+      root.setEnabled(true);
+      root.position.set(pose.x, 0, pose.z);
+      root.rotation.y = yawForHeading(pose.heading);
+      posture = state.posture;
+
+      if (debugPlay) debugPlay.elapsed += frame.wallDt;
+      const timing = timingFor(state, frame.simTime);
+      const { binding } = bindingFor(bindings, timing.action);
+      if (debugPlay && binding.kind === 'once' && debugPlay.elapsed > binding.clip.seconds) debugPlay = { action: 'idle', elapsed: 0 };
+      clock = advancePostureClock(clock, timing, timing.time);
+      const speed = debugPlay && binding.kind === 'loop' ? binding.metresPerSecond ?? 0 : pose.speed;
+      const cue = cueFor(binding, clock, timing.time, speed);
+      mix = stepMix(mix, cue, { simDt: debugPlay ? frame.wallDt : frame.simDt, wallDt: frame.wallDt, durationOf: sampler.duration });
+      sampler.apply(mix.sources);
+
+      const target = moodChannels(pack.moods[debugMood ?? state.mood] ?? {});
+      mood = placed ? dampChannels(mood, target, frame.wallDt) : target;
+      updateLean(state, frame.hand, frame.wallDt);
+      const channels = withLean(mood, leanState);
+      wagPhase = (wagPhase + frame.wallDt * 2 * Math.PI * MOOD_RANGE.wagHz * (frame.reducedMotion ? 0.6 : 1)) % (2 * Math.PI * 1000);
+      lean.rotation.z = -leanState.side * LEAN_ROLL * leanState.amount * (frame.reducedMotion ? 0.5 : 1);
+      moodRig.apply(channels, wagPhase, frame.reducedMotion);
+      look.apply(frame.lookTarget, frame.wallDt, { reducedMotion: frame.reducedMotion, snap: !placed });
+      writeVitals(channels, frame.wallDt, pose.speed);
+      placed = true;
+    },
+    hide() {
+      root.setEnabled(false);
+      placed = false;
+    },
+    hit(ray, inflate) {
+      if (disposed || !root.isEnabled()) return null;
+      const headAt = freshPosition(head);
+      const snoutAt = snout ? freshPosition(snout) : headAt;
+      const headCenter = Vector3.Lerp(headAt, snoutAt, 0.4);
+      const headRadius = Math.max(0.05, 0.8 * Vector3.Distance(headAt, snoutAt));
+      const bodyRadius = 0.24 * pack.model.heightM;
+      const front = freshPosition(neck);
+      const back = tail[0] ? freshPosition(tail[0]) : front.add(front.subtract(headAt).scale(1.5));
+      const a = front.subtract(new Vector3(0, 0.4 * bodyRadius, 0));
+      const b = back.subtract(new Vector3(0, 0.6 * bodyRadius, 0));
+      const tHead = raySphere(ray, headCenter, headRadius + inflate);
+      const tBody = rayCapsule(ray, a, b, bodyRadius + inflate);
+      const candidates = [
+        tHead === null ? null : { t: tHead, part: 'head' as const },
+        tBody === null ? null : { t: tBody, part: 'torso' as const },
+      ].filter((c): c is { t: number; part: 'head' | 'torso' } => !!c && pointAt(ray, c.t).y > -0.01);
+      if (!candidates.length) return null;
+      const best = candidates.reduce((x, y) => (y.t < x.t ? y : x));
+      const point = pointAt(ray, best.t);
+      const center = best.part === 'head' ? headCenter : closestOnSegment(point, a, b);
+      const region = classifyPetRegion(
+        { part: best.part, point, center, radius: best.part === 'head' ? headRadius : bodyRadius },
+        posture === 'belly_up',
+      );
+      return { t: best.t, point, region };
+    },
+    wear(choice, now) {
+      wardrobe.wear(resolveOutfit(pack.outfits, choice, now));
+    },
+    setOutline(on) {
+      for (const mesh of dogLook.outlined) mesh.renderOutline = on;
+    },
+    debug: {
+      play(action) {
+        debugPlay = { action, elapsed: 0 };
+      },
+      mood(next) {
+        debugMood = next;
+      },
+      resume() {
+        debugPlay = null;
+        debugMood = null;
+      },
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      owned.disposeAfter(container);
+    },
+  };
+  return actor;
+}
+
+/** The bone a dog's neck hangs from: where a model with no breath shape breathes. */
+function chestOf(neck: TransformNode, visual: TransformNode): TransformNode | null {
+  const parent = neck.parent;
+  return parent instanceof TransformNode && parent !== visual ? parent : null;
+}
+
+/**
+ * Sets the model so its lowest point in the first idle frame touches the floor (y = 0). The
+ * legacy models are already grounded; a new rig exported off the floor needs no hand fix.
+ */
+function groundModel(visual: TransformNode, meshes: readonly AbstractMesh[]): void {
+  for (const mesh of meshes) mesh.skeleton?.prepare(true);
+  let lowest = Infinity;
+  for (const mesh of meshes) {
+    if (!mesh.getTotalVertices() || !mesh.isEnabled(false)) continue;
+    mesh.refreshBoundingInfo({ applySkeleton: true, applyMorph: false });
+    mesh.computeWorldMatrix(true);
+    lowest = Math.min(lowest, mesh.getBoundingInfo().boundingBox.minimumWorld.y);
+  }
+  if (!Number.isFinite(lowest)) return;
+  if (Math.abs(lowest) > 0.05) console.warn(`[engine] a model was ${lowest.toFixed(3)} m off the floor; grounded it.`);
+  visual.position.y -= lowest;
+}

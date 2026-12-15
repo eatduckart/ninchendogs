@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brand and first run review</title>
+<meta name="claude:search" content="A review page for a gentle dog-care game in development: candidate identity marks for a small white dog drawn to match an apricot poodle's flat outlined mark, app-icon options showing both dogs, and phone mock-ups of the first minutes in the game and the sign-in prompt. Decisions are approved or sent back from a bar fixed to the bottom. Also called a brand review or logo and onboarding options board.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=Geist:wght@400..700&display=swap">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="phone.css">
+<style>
+  .marks{display:flex;align-items:flex-end;justify-content:center;gap:2%;background:#BBCCCC;border-radius:999px 999px 14px 14px;padding:10% 6% 0;border:6px solid var(--card);overflow:hidden}
+  .marks img:first-child{width:52%}
+  .marks img:last-child{width:39%}
+  .tile{display:flex;align-items:flex-end;justify-content:center;gap:4%;background:#BBCCCC;border-radius:8px;padding:14px 14px 0;aspect-ratio:4/3}
+  .tile img.r{width:46%;opacity:.55}
+  .tile img.l{width:40%}
+  .icons{display:flex;align-items:center;justify-content:center;gap:18px;background:var(--wash);border-radius:8px;padding:16px;aspect-ratio:4/3}
+  .icons img{border-radius:22%;box-shadow:0 10px 18px -14px rgba(34,34,51,.7)}
+  .icons .big{width:46%}
+  .icons .small{width:48px}
+  .ref{display:flex;gap:14px;align-items:center;margin:-4px 0 18px;color:var(--muted);font-size:15px}
+  .ref img{width:72px;background:#BBCCCC;border-radius:8px;padding:4px}
+</style>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="gate-line">ninchendogs · review gate G6</p>
+      <h1>Brand and first run</h1>
+      <p class="lede">Loki gets an identity mark to match Remy's, the app icon shows them together, and the first minutes in the game are decided here. Every Loki candidate below passed an independent check for likeness and for looking happy and at ease.</p>
+    </div>
+    <div class="marks" role="img" aria-label="Remy's mark beside the recommended Loki mark">
+      <img src="remy-mark.webp" alt="">
+      <img src="loki-krea-4.webp" alt="">
+    </div>
+  </div>
+</header>
+
+<main id="cards"></main>
+
+<footer class="bar" aria-label="Your decision">
+  <div class="in">
+    <div id="fb-box" hidden>
+      <label class="field" for="fb-text">Feedback for Claude
+        <textarea id="fb-text" placeholder="What should change, and why?"></textarea>
+      </label>
+    </div>
+    <div class="row">
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <button id="fb-toggle" type="button" aria-expanded="false" aria-controls="fb-box">Feedback</button>
+      <button id="approve" class="primary" type="button">Approve</button>
+      <button id="copy" class="link" type="button">Copy</button>
+    </div>
+  </div>
+</footer>
+
+<script id="gate" type="application/json">
+{
+  "id": "G6",
+  "title": "Brand and first run",
+  "cards": [
+    {
+      "id": "mark",
+      "title": "Loki's mark",
+      "ask": "Drawn to pair with Remy's approved mark (shown faded beside each). Six candidates passed the check; two more were held back because his cream ears came out pure white.",
+      "options": [
+        { "id": "krea-4", "label": "Clearest likeness", "recommended": true, "desc": "Centre-parted fringe, cream ears, bright round eyes and a soft open smile. Fur strokes are a touch busier than Remy's.", "visual": "<div class=\"tile\"><img class=\"r\" src=\"remy-mark.webp\" alt=\"\"><img class=\"l\" src=\"loki-krea-4.webp\" alt=\"Candidate 1\"></div>" },
+        { "id": "krea-1", "label": "Closest to Remy's style", "desc": "Matches Remy's line weight, flat fills and muzzle most closely. The parting is only suggested.", "visual": "<div class=\"tile\"><img class=\"r\" src=\"remy-mark.webp\" alt=\"\"><img class=\"l\" src=\"loki-krea-1.webp\" alt=\"Candidate 2\"></div>" },
+        { "id": "higgsfield-1", "label": "Closed smile", "desc": "Clear parting and cream ears with a gentle closed smile. The head sits a little small beside Remy's.", "visual": "<div class=\"tile\"><img class=\"r\" src=\"remy-mark.webp\" alt=\"\"><img class=\"l\" src=\"loki-higgsfield-1.webp\" alt=\"Candidate 3\"></div>" },
+        { "id": "krea-2", "label": "Creamiest ears", "desc": "Same close style as the second, with the most clearly cream ears; one fringe line beside his eye shows at small sizes.", "visual": "<div class=\"tile\"><img class=\"r\" src=\"remy-mark.webp\" alt=\"\"><img class=\"l\" src=\"loki-krea-2.webp\" alt=\"Candidate 4\"></div>" },
+        { "id": "higgsfield-2", "label": "Biggest smile", "desc": "A happy open smile and clear parting; the eye area is a little busier.", "visual": "<div class=\"tile\"><img class=\"r\" src=\"remy-mark.webp\" alt=\"\"><img class=\"l\" src=\"loki-higgsfield-2.webp\" alt=\"Candidate 5\"></div>" },
+        { "id": "krea-3", "label": "Softest drawing", "desc": "Very clean when small, but softer grey lines and brown eyes match Remy's mark least.", "visual": "<div class=\"tile\"><img class=\"r\" src=\"remy-mark.webp\" alt=\"\"><img class=\"l\" src=\"loki-krea-3.webp\" alt=\"Candidate 6\"></div>" }
+      ],
+      "fields": [
+        { "id": "notes", "label": "Notes on his mark", "hint": "Anything to adjust on the one you pick: ears, fringe, smile, eyes.", "multiline": true, "placeholder": "Optional" }
+      ]
+    },
+    {
+      "id": "icon",
+      "title": "App icon",
+      "ask": "What sits on the home screen. Both pairs are built from the two marks at true size: Loki at 75% of Remy's height. Each is shown large and at real phone size.",
+      "options": [
+        { "id": "pair-mineral", "label": "Both of them, on mineral", "recommended": true, "desc": "The two marks together on the design system's mineral blue. Stands out on most home screens.", "visual": "<div class=\"icons\"><img class=\"big\" src=\"pair-mineral.webp\" alt=\"Both dogs on a mineral blue icon\"><img class=\"small\" src=\"pair-mineral.webp\" alt=\"\"></div>" },
+        { "id": "pair-paper", "label": "Both of them, on paper", "desc": "The same pair on the warm paper colour. Softer, but white Loki has less contrast against it.", "visual": "<div class=\"icons\"><img class=\"big\" src=\"pair-paper.webp\" alt=\"Both dogs on a warm paper icon\"><img class=\"small\" src=\"pair-paper.webp\" alt=\"\"></div>" },
+        { "id": "neutral", "label": "No dogs, a simple letter", "desc": "The placeholder in the build today: a lowercase n on coat brown. Neutral, but says nothing about who is inside.", "visual": "<div class=\"icons\"><img class=\"big\" src=\"neutral-icon.png\" alt=\"A plain letter n icon\"><img class=\"small\" src=\"neutral-icon.png\" alt=\"\"></div>" }
+      ],
+      "next": "The game's name stays set in Fraunces, the design system's display face, in lowercase: <b>ninchendogs</b>."
+    },
+    {
+      "id": "firstrun",
+      "title": "First run and sign-in",
+      "ask": "What a new player sees in the first minutes. Every line follows one voice: warm, plain, third person, and nothing is ever said by the dogs.",
+      "options": [
+        { "id": "straight-in", "label": "Straight into the home", "recommended": true, "desc": "One tap and the dogs are there. Short hints appear one at a time (stroke a dog to pet them, tap Food), each shown once. After the first bit of care, a small card offers sign-in to keep progress on every device, with Later. This matches your earlier ruling against a redundant splash.", "visual": "<div class=\"phone\"><img class=\"d1\" src=\"remy.webp\" alt=\"\"><img class=\"d2\" src=\"loki.webp\" alt=\"\"><div class=\"top\"><span class=\"word\">ninchendogs</span><span class=\"gear\">···</span></div><div class=\"bubble\">Stroke a dog to pet them</div><div class=\"card\"><b>Keep them on every device</b><span>Sign in with Google to save progress here and on your other devices.</span><span class=\"btn\">Sign in with Google</span><span class=\"btn alt\">Later</span></div><div class=\"tray\"><i>Food</i><i>Water</i><i>Toy</i><i>Call</i></div></div>" },
+        { "id": "welcome", "label": "A short welcome first", "desc": "Three quick screens: one for each dog, then how care works. Sign-in is offered at the end, skippable.", "visual": "<div class=\"phone\"><div class=\"screen\"><img src=\"remy-mark.webp\" alt=\"\"><h4>This is Remy</h4><p>Friendly with everyone, curious about everything, and very particular about dinner.</p><div class=\"dots\"><i class=\"on\"></i><i></i><i></i></div><span class=\"btn\">Next</span></div></div>" },
+        { "id": "sign-in-first", "label": "Sign in first", "desc": "A sign-in screen before the home, with a quiet way to play as a guest. Saves are safe from the start, but it puts a form in front of the dogs.", "visual": "<div class=\"phone\"><div class=\"screen\"><img src=\"pair-mineral.webp\" alt=\"\" style=\"border-radius:22%\"><h4>ninchendogs</h4><p>Sign in to keep your progress on every device.</p><span class=\"btn\">Sign in with Google</span><span class=\"btn alt\">Play as a guest</span></div></div>" }
+      ],
+      "next": "<b>After you approve:</b> Loki's mark is finished at full resolution, the icon set (including the rounded and maskable versions phones need) is made from the chosen pair, and the first-run flow is built for the Dec 25 version."
+    }
+  ]
+}
+</script>
+<script src="kit.js"></script>
+</body>
+</html>

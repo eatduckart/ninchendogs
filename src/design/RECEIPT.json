@@ -1,0 +1,8 @@
+{
+  "file": "src/design/tokens.css",
+  "rule": "Byte-identical copy of the design system's generated tokens. Never edit it here: copy it again from the source and update this receipt.",
+  "source": "src/styles/tokens.css",
+  "sourceCommit": "ad3c713",
+  "sha256": "d9f2b0797b2ba0a241072412fccd0e1990fb0f881c2f2fb58a9663ed183415b9",
+  "copiedOn": "2026-12-15"
+}

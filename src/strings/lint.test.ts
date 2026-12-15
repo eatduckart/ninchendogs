@@ -1,0 +1,76 @@
+import { describe, expect, test } from 'vitest';
+import { FOOD_IDS, TOY_IDS, WANT_IDS } from '../game/ids';
+import { MOOD_IDS } from '../dogs/types';
+import type { PetRegion, SimEvent } from '../sim/types';
+import { captionFor } from './captions';
+import { en, outfitLabel } from './en';
+import { BANNED_WORDS, collectStrings, lintText, SAMPLE_NAME } from './lint';
+
+const REGIONS: readonly PetRegion[] = ['head', 'chin', 'back', 'belly'];
+
+/** Every caption the game can produce, for the sample name. */
+function everyCaption(): string[] {
+  const dog = 'sample';
+  const events: SimEvent[] = [
+    { kind: 'greet', dog },
+    { kind: 'drink', dog },
+    ...FOOD_IDS.flatMap((food): SimEvent[] => [{ kind: 'eat', dog, food }, { kind: 'snub', dog, food }]),
+    ...REGIONS.map((region): SimEvent => ({ kind: 'petted', dog, region })),
+    ...TOY_IDS.flatMap((toy): SimEvent[] => [{ kind: 'pickup', dog, toy }, { kind: 'drop', dog, toy }]),
+  ];
+  return events.map((event) => captionFor(event, () => SAMPLE_NAME)).filter((line): line is string => line !== null);
+}
+
+describe('gentle copy', () => {
+  test('every string in en.ts follows the gentle-copy rules', () => {
+    const found = collectStrings(en);
+    expect(found.length).toBeGreaterThan(60);
+    const problems = found.flatMap(({ path, text }) => lintText(text).map((p) => `${path}: ${p.rule} ${p.detail}`));
+    expect(problems).toEqual([]);
+  });
+
+  test('every caption follows the gentle-copy rules', () => {
+    const lines = everyCaption();
+    expect(lines.length).toBe(2 + FOOD_IDS.length * 2 + REGIONS.length + TOY_IDS.length * 2);
+    const problems = lines.flatMap((line) => lintText(line).map((p) => `${line}: ${p.rule} ${p.detail}`));
+    expect(problems).toEqual([]);
+  });
+
+  test('every want and mood has warm words', () => {
+    for (const want of WANT_IDS) expect(en.wants[want]).toMatch(/^[a-z]/);
+    for (const mood of MOOD_IDS) expect(en.moods[mood]).toMatch(/^[a-z]/);
+  });
+
+  test('outfit labels never show a raw key', () => {
+    for (const key of ['outfit.seasonal', 'outfit.none', 'outfit.everyday', 'outfit.halloween', 'outfit.christmas', 'outfit.winter']) {
+      expect(outfitLabel(key)).not.toContain('outfit.');
+    }
+    expect(outfitLabel('outfit.some-future-key')).toBe(en.outfits.unnamed);
+  });
+});
+
+describe('the rules themselves', () => {
+  test('each listed word is caught, with its common endings', () => {
+    for (const word of BANNED_WORDS) {
+      expect(lintText(`The ${word} here.`).map((p) => p.rule), word).toContain('banned word');
+    }
+    for (const line of ['Nova missed the ball.', 'The rope is missing.', 'A painful moment.', 'Sadly, no.']) {
+      expect(lintText(line).map((p) => p.rule), line).toContain('banned word');
+    }
+  });
+
+  test('words that only contain a listed word pass', () => {
+    for (const line of ['Close the sheet.', 'Fill the bowl.', 'Dismiss this card.', 'The paint is fresh.', 'Still here.']) {
+      expect(lintText(line), line).toEqual([]);
+    }
+  });
+
+  test('first person, capitals, exclamations and emoji are caught', () => {
+    expect(lintText('I am ready.').map((p) => p.rule)).toContain('first person');
+    expect(lintText("Where's my bowl.").map((p) => p.rule)).toContain('first person');
+    expect(lintText('That is OK.').map((p) => p.rule)).toContain('all caps');
+    expect(lintText('Hello there!').map((p) => p.rule)).toContain('exclamation');
+    expect(lintText('A ball \u{1F3BE}').map((p) => p.rule)).toContain('emoji');
+    expect(lintText('Tap Share, then Add to Home Screen on your iPhone.')).toEqual([]);
+  });
+});

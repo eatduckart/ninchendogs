@@ -1,0 +1,132 @@
+/**
+ * Pointer gestures as a pure state machine: what a press, a drag, a hold or a release means, and
+ * which intents that sends. The DOM wiring (gestures.ts) only feeds it events and picks.
+ *
+ *   tap a dog            -> tap-dog
+ *   tap the floor        -> tap-floor (bowls and the basket count as the floor where they stand)
+ *   press and drag a dog -> pet start, pet move (with stroke speed in CSS px/s), pet end
+ *   press and hold a dog -> pet start too: a still hand is a pet
+ * One pointer at a time; a second finger is ignored, never treated as a new gesture.
+ */
+import type { DogId } from '../dogs/types';
+import type { PickResult } from '../engine/types';
+import type { Intent, PetRegion } from '../sim/types';
+
+export const GESTURE = {
+  /** Movement beyond this many CSS px turns a press into a drag. */
+  slopPx: 10,
+  /** A press held this long on a dog, without moving, starts petting. */
+  holdMs: 320,
+  /** A tap is released sooner than this. */
+  tapMs: 450,
+  /** Stroke speed is measured over this recent window. */
+  speedWindowMs: 120,
+  /** At most one pet move per this many ms (the sim reads intents at 60 Hz). */
+  moveIntervalMs: 16,
+} as const;
+
+export interface PointerSample {
+  readonly x: number;
+  readonly y: number;
+  /** Milliseconds, from the event clock. */
+  readonly t: number;
+}
+
+export type GestureState =
+  | { readonly kind: 'idle' }
+  | { readonly kind: 'pressed'; readonly pointer: number; readonly start: PointerSample; readonly target: PickResult }
+  | {
+      readonly kind: 'petting';
+      readonly pointer: number;
+      readonly dog: DogId;
+      readonly region: PetRegion;
+      readonly samples: readonly PointerSample[];
+      readonly lastMoveAt: number;
+    }
+  /** Pressed somewhere that is not a dog and moved away: nothing more until release. */
+  | { readonly kind: 'ignored'; readonly pointer: number };
+
+export const IDLE: GestureState = { kind: 'idle' };
+
+export interface GestureStep {
+  readonly state: GestureState;
+  readonly intents: readonly Intent[];
+}
+
+const stay = (state: GestureState): GestureStep => ({ state, intents: [] });
+
+/** Path length over time across the recent samples, CSS px per second. */
+export function strokeSpeed(samples: readonly PointerSample[], now: number): number {
+  const recent = samples.filter((s) => now - s.t <= GESTURE.speedWindowMs);
+  if (recent.length < 2) return 0;
+  let distance = 0;
+  for (let i = 1; i < recent.length; i++) distance += Math.hypot(recent[i].x - recent[i - 1].x, recent[i].y - recent[i - 1].y);
+  const span = recent[recent.length - 1].t - recent[0].t;
+  return span > 0 ? (distance / span) * 1000 : 0;
+}
+
+const pet = (dog: DogId, region: PetRegion, phase: 'start' | 'move' | 'end', speed: number): Intent => ({
+  kind: 'pet', dog, region, phase, strokeSpeed: Math.round(speed),
+});
+
+function startPetting(pointer: number, dog: DogId, region: PetRegion, samples: readonly PointerSample[]): GestureStep {
+  const now = samples[samples.length - 1].t;
+  return {
+    state: { kind: 'petting', pointer, dog, region, samples, lastMoveAt: now },
+    intents: [pet(dog, region, 'start', 0)],
+  };
+}
+
+export function pointerDown(state: GestureState, pointer: number, sample: PointerSample, target: PickResult): GestureStep {
+  if (state.kind !== 'idle') return stay(state);
+  return stay({ kind: 'pressed', pointer, start: sample, target });
+}
+
+/** `target` is what lies under the pointer now (the stroke may slide from head to back). */
+export function pointerMove(state: GestureState, pointer: number, sample: PointerSample, target: PickResult): GestureStep {
+  if (state.kind === 'pressed' && state.pointer === pointer) {
+    if (Math.hypot(sample.x - state.start.x, sample.y - state.start.y) <= GESTURE.slopPx) return stay(state);
+    if (state.target.kind !== 'dog') return stay({ kind: 'ignored', pointer });
+    return startPetting(pointer, state.target.dog, state.target.region, [state.start, sample]);
+  }
+  if (state.kind !== 'petting' || state.pointer !== pointer) return stay(state);
+  const samples = [...state.samples.filter((s) => sample.t - s.t <= GESTURE.speedWindowMs), sample];
+  // Sliding off the dog keeps the stroke going; sliding onto the other dog does not switch dogs.
+  const region = target.kind === 'dog' && target.dog === state.dog ? target.region : state.region;
+  if (sample.t - state.lastMoveAt < GESTURE.moveIntervalMs) return stay({ ...state, samples, region });
+  return {
+    state: { ...state, samples, region, lastMoveAt: sample.t },
+    intents: [pet(state.dog, region, 'move', strokeSpeed(samples, sample.t))],
+  };
+}
+
+/** The hold timer fired: a press still resting on a dog becomes a pet. */
+export function pointerHeld(state: GestureState, now: number): GestureStep {
+  if (state.kind !== 'pressed' || state.target.kind !== 'dog' || now - state.start.t < GESTURE.holdMs) return stay(state);
+  return startPetting(state.pointer, state.target.dog, state.target.region, [{ ...state.start, t: now }]);
+}
+
+export function pointerUp(state: GestureState, pointer: number, sample: PointerSample): GestureStep {
+  if (state.kind === 'idle' || state.pointer !== pointer) return stay(state);
+  if (state.kind === 'petting') {
+    return { state: IDLE, intents: [pet(state.dog, state.region, 'end', strokeSpeed([...state.samples, sample], sample.t))] };
+  }
+  if (state.kind === 'ignored' || sample.t - state.start.t > GESTURE.tapMs) return stay(IDLE);
+  const target = state.target;
+  if (target.kind === 'dog') return { state: IDLE, intents: [{ kind: 'tap-dog', dog: target.dog }] };
+  if (target.kind === 'floor' || target.kind === 'prop') return { state: IDLE, intents: [{ kind: 'tap-floor', at: target.at }] };
+  return stay(IDLE);
+}
+
+/**
+ * The gesture cannot continue (the browser took the pointer, the page was hidden, the screen
+ * rotated or folded). A stroke in progress ends gently; nothing else is sent.
+ */
+export function pointerCancel(state: GestureState, pointer: number | null = null): GestureStep {
+  if (state.kind === 'idle' || (pointer !== null && state.pointer !== pointer)) return stay(state);
+  if (state.kind === 'petting') {
+    const last = state.samples[state.samples.length - 1];
+    return { state: IDLE, intents: [pet(state.dog, state.region, 'end', last ? strokeSpeed(state.samples, last.t) : 0)] };
+  }
+  return stay(IDLE);
+}

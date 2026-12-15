@@ -8,6 +8,8 @@ export default defineConfig([
     ignores: [
       'dist/**', 'dev-dist/**', 'coverage/**', 'playwright-report/**', 'test-results/**',
       'public/**', 'assets-source/**', 'references/**', 'artifacts/**',
+      // Review-gate pages (one-off artifacts for the owner), not game code.
+      'gates/**',
     ],
   },
   js.configs.recommended,

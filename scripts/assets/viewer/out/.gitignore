@@ -1,0 +1,3 @@
+# Rendered stills and reports are local checks, never committed.
+*
+!.gitignore

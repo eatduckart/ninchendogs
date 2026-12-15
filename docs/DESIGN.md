@@ -1,0 +1,249 @@
+# Design
+
+The rules every screen, sheet, chip and line of text follows. They come from the earlier
+project's design system (the daycare site's "Little Retreat" system), kept, adapted or
+lifted as listed in section 2. Visual directions that need a picture are **not** settled
+here: they are review gates (G2 home, G3 HUD and navigation, G6 brand and first run). While
+a gate waits, the recommended option is built behind a switch in `src/config/gates.ts` and
+nothing is locked (D7).
+
+`docs/LOKI.md` outranks this document wherever they touch. Background and measurements are
+in `docs/RESEARCH.md`, section 6 (design system) and section 7 (UI references).
+
+## 1. Token source and receipt
+
+- **Source.** The old repository's compiled token file, `src/styles/tokens.css`, generated
+  from its pinned design-system snapshot (`remy-design-system-snapshot-2026-09-09`,
+  PROMOTION-004, lifecycle "candidate") plus the app-owned Little Retreat amendment
+  (`little-retreat-1`, approved 2026-11-21). The old repository is read-only from here.
+- **Copy.** `src/design/tokens.css`, byte-identical. Expected: 5,433 bytes, SHA-256
+  `d9f2b0797b2ba0a241072412fccd0e1990fb0f881c2f2fb58a9663ed183415b9`, from the old
+  repository's commit `ad3c7133` (2026-11-22, the last change to that file).
+- **Receipt.** `src/design/RECEIPT.json` records the source path, source commit and
+  SHA-256. Check it with `sha256sum src/design/tokens.css`.
+- **Never hand-edit the copy.** Game-only values (over-scene surfaces, spacing, radii,
+  motion, z-index) live in ninchendogs-owned CSS in `src/design/` (`app.css`). A re-sync is a
+  new copy, a new receipt and a reviewed diff, never an edit.
+- **Theme.** The shell ships the light theme (`<html data-theme="light">`, theme colour
+  #FBF5EA). The dark values stay in the token file so dark mode can come later; every
+  over-scene colour pair would need measuring again per theme first.
+
+## 2. Rules: kept, adapted, lifted
+
+**Kept as house rules** (plan guardrail 6):
+
+- No bones, paws, hydrants or pet clip-art; no substitute or generic dogs; no realistic or
+  pencil-sketch rendering.
+- No emoji (as icons, bullets or decoration); no all-caps systems; mixed, sentence-case copy.
+- No coral; no purple gradients; no decorative gradients or texture; no glows; no backdrop
+  blur; overlays are a flat scrim.
+- State is never carried by colour alone: a word, an icon and an outline or shape together.
+- 44 px minimum touch targets; one visible focus ring; visible, logical keyboard focus.
+- Flat tonal surfaces; hierarchy from type, grouping and visible borders; the paper lift is
+  the one depth effect.
+- Never borrow third-party compositions, characters, branded colours, artwork or wording.
+  References are research only (`docs/RESEARCH.md`, sections 7 and 8).
+
+**Adapted for a game:**
+
+| Source rule | Here |
+|---|---|
+| Motion is experimental and never decorates | UI chrome stays calm on the four motion tokens (section 6); the dogs and game feedback get a named "game feel" layer; reduced motion turns UI animation off but the dogs keep breathing and blinking |
+| One flat page surface | Plus a small, named over-scene layer for controls that float on the 3D view (provisional until G3), each pair contrast-measured against the scene |
+| Warning and danger anatomy for problems | Reserved for real problems (a save that could not be written, offline, the microphone blocked). Never used for a dog's wants, never beside a dog's portrait |
+| Remy's mark is the only identity | Two dogs need matching marks and avatars (G6). A white dog on cream paper has almost no separation, so Loki's avatar and card need a deliberately cooler or muted ground |
+| Boutique-hospitality voice | Kept warm and plain, third person, present tense, as invitations; the final copy voice is part of G6 |
+
+**Lifted because the brief requires them:** inventory, commerce, and more than one dog.
+
+## 3. Colour
+
+Use the semantic tokens, never raw hex, in components. Light values:
+
+| Token | Light | Use |
+|---|---|---|
+| `--background` | #FBF5EA | Page canvas |
+| `--foreground` | #222233 | Body text (ink) |
+| `--card`, `--popover` | #FFFDF8 | Cards, sheets, bars |
+| `--primary` | #8B5A2B | Primary action fill, active tab ("coat") |
+| `--primary-foreground` | #FFF8ED | Label on primary |
+| `--secondary` | #BBCCCC | Secondary action ("mineral") |
+| `--muted` | #EFE3D2 | Quiet regions, hover |
+| `--muted-foreground` | #5D586C | Secondary text |
+| `--accent` | #FFDDAA | Selected fill ("biscuit") |
+| `--border`, `--input` | #716B80 | Visible borders, fields |
+| `--ring` | #8B5A2B | Focus |
+| `--destructive` | #9B2C2C | Real failures only |
+| `--warning-subtle`, `--warning-border` | #FFF0C2, #855600 | Warning field and rail (warning text stays ink) |
+| `--status-pending`, `--status-confirmed` | #F6D9B0, #DCE6E4 | Apricot and mineral stamps |
+| `--rule` | #D8C8B0 | Decorative hairlines only |
+
+Contrast targets: 4.5:1 for text, 3:1 for non-text cues and focus. **Never** ink on coat
+(2.67:1) or dark ink on coat-lift (2.50:1). Warning amber and coat brown differ by only
+1.08:1, so shape and label must carry the difference. Over the live 3D scene a single coat
+ring reaches at most 2.99:1: draw a two-tone focus ring (3 px ink plus 3 px paper) on the
+overlay, because WebGL paints over box shadows.
+
+Near any dog: no red, empty or flashing meters, no greyed-out or desaturated portraits (use
+an outline for "not selected"), no warning triangles. See `docs/LOKI.md` section 8.1.
+
+## 4. Type
+
+- **Display:** Fraunces Variable (soft, wonky cut: SOFT 60 WONK 1 for titles, SOFT 80
+  WONK 1 for the home greeting), for titles, dog names and results.
+- **Text:** Geist Variable for everything functional, including HUD numbers (tabular
+  figures).
+- Both are self-hosted from `@fontsource-variable/fraunces` and `@fontsource-variable/geist`
+  (SIL Open Font License 1.1; keep the licence text with any copied font files) and
+  precached by the service worker. Skip the Fraunces italic (150 KB) unless italics are used.
+
+| Role | Size / weight / line-height / tracking | Family |
+|---|---|---|
+| Home header | 46 / 600 / 1.15 / -1px (36px at 280px wide and below) | Fraunces |
+| Page title | 28 / 600 / 1.25 / -0.4px | Fraunces |
+| Section title | 24 / 650 / 1.25 / -0.2px | Fraunces |
+| Body | 16 / 450 / 1.5 / 0 | Geist |
+| Compact label | 13 / 650 / 1.25 / 0.1px | Geist |
+| Status helper | 14 / 500 / 1.4 / 0 | Geist |
+| Button | 16 / 600 / 1.25 | Geist |
+| Tab label | 12 / 650 | Geist |
+
+Mixed case only. No all-caps, no letter-spaced capitals, no handwriting face.
+
+## 5. Spacing, layout, radii, elevation
+
+- **Spacing:** a 4 px unit on the scale 4, 8, 12, 16, 24, 32. 4 between lines in a card, 8
+  icon to text, 12 between blocks, 16 card and sheet padding and the phone gutter, 24
+  between sections, 32 desktop gutter. These are app values, not source tokens; define them
+  once in `src/design/app.css`.
+- **Targets:** at least 44 px on every interactive element (2.75rem).
+- **Portrait first.** Phone content capped at 36rem and centred. On desktop and the
+  unfolded Fold the stage is a centred portrait column. Lay out with the safe-area insets
+  (`env(safe-area-inset-*)`) on every edge; bottom bars add the bottom inset.
+- **Radii:** controls 6 px (buttons, fields, chips, switches); cards and panels 8 px (also
+  sheet top corners); stamps 3 px; the sheet grab handle is 2.25rem by 0.25rem.
+- **Elevation:** flat tonal surfaces. The paper lift (`0 1px 0 var(--lift-edge), 0 12px 20px
+  -16px var(--shade)`) is the only shadow. Scrims are flat colour with no blur.
+- **Focus:** `--focus-ring` (`0 0 0 2px var(--card), 0 0 0 5px var(--ring)` over a
+  transparent outline); the two-tone ring over the 3D scene (section 3).
+- **Layering:** one small named z-index scale in `src/design/app.css` (canvas, HUD, sheets,
+  dialogs, overlays); no ad hoc numbers.
+
+## 6. Motion
+
+- **Chrome tokens** (from the approved but unshipped source plan): quick 120 ms, move
+  240 ms, enter 280 ms, exit 200 ms. Sheets rise in 280 ms with `cubic-bezier(.2,.8,.2,1)`
+  and fall in 200 ms ease-in; scrims fade 280 ms in and 200 ms out; a result line fades in
+  160 ms. No chrome animation loops.
+- **Game feel** (dogs, care feedback, rewards) is a separate named layer, designed in the
+  care and expression gates (G4, G8). It may be lively; it never startles, never flashes
+  and never pulses a warning.
+- **Reduced motion** (system setting or the in-game setting): UI movement stops and every
+  state has a still end state, but the dogs keep breathing and blinking, and no dog is ever
+  frozen mid-pose (`docs/LOKI.md` must 12).
+- Every state stays understandable with animation off.
+
+## 7. Icons
+
+- **Lucide** (ISC) through `lucide-preact`: inline SVG, `currentColor`, 2 px stroke, round
+  caps.
+- An icon sits beside a visible text label and is `aria-hidden`; an icon never replaces
+  useful state text.
+- Sizes: 24 px in tabs, 16 px inside buttons, 14 px in stamps, 20 px in result lines.
+- **Never:** `bone`, `paw-print`, `dog` and other pet clip-art; and never near a dog:
+  skull, heart-crack, thermometer, bandage, warning triangles, or hearts that drain.
+- Neutral verbs that fit: utensils (food), droplets (water), hand-heart (pet), mic (voice),
+  shower-head or bath (washing, January), disc-3 (disc), trophy, medal or ribbon (contests),
+  shopping-bag or store (shop), coins (currency, named at G14), gift, map or route (walks),
+  settings.
+
+## 8. Artwork: the background anchor
+
+- **The anchor** is the earlier game's ink-and-wash cover art (old repo
+  `game/public/img/retreat-cover.png`, 1376x768, SHA-256 `60b8b039...`): a storybook
+  interior of cream plaster and honey oak, a large arched window onto a sunlit pocket park,
+  a dusty muted blue rug. Generated with Magnific text-to-image (Nano Banana 2 Flash) on
+  2026-09-25; the full prompt is stored in the old repo's `game/docs/generation-receipts.json`
+  (`requests.concept`).
+- **Style seed:** cream plaster, honey oak, dusty muted blue, arched window, gentle banded
+  cel shadows, restrained fine outlines, chunky curved geometry, soft warm daylight; never
+  isometric, never photoreal, no text in the image.
+- **Never crop it for portrait.** Portrait backgrounds (menus, loading, shop, contests) are
+  regenerated in the same style (Krea is the main tool; plan generation role 4), each with
+  a ledger entry first (`docs/GENERATION-LEDGER.md`) and a receipt.
+- **The home** (G2, provisional): a 3D room rebuilt on the cover's composition (arched
+  window, rug, beds, bowls, a painted view), framed as a fixed portrait diorama with the dogs
+  in the top 60%.
+- Small states may use the approved brush-ink spot style (a few navy strokes, one apricot
+  wash, one subject on a fixed light paper disc), never recoloured, never a substitute dog.
+- **Marks** are receipt-bound: any resize, crop or re-encode is a new file with a new
+  receipt. Remy's flat cut-paper bust exists; Loki has no mark yet (G6 commissions one in
+  the same style, through `docs/LOKI.md` section 10). The old daycare launcher icons show one
+  dog and belong to the old site: do not reuse them.
+- Artwork is never recoloured, inverted, clipped or filtered for a theme.
+
+## 9. HUD and navigation (pending G3)
+
+Gate G3 decides these; until then the provisional options below are built behind switches
+(`hud.status`, `hud.care` in `src/config/gates.ts`), flippable on a phone in dev mode.
+
+| Question | Provisional (recommended) | Alternative behind the switch |
+|---|---|---|
+| How wants show | A picture "want" chip per dog; full meters one tap away | Small meters per dog |
+| Care controls | Three or four large labelled buttons | One button that opens a tray |
+| Navigation | Labelled bottom tabs, home as the hub; unbuilt tabs hidden | Decided at G3 |
+
+Rules that hold whichever option wins:
+
+- **Wants, not needs.** Named warmly ("ready for a snack"), never red, never draining,
+  never a countdown, never "last fed" or days-since stamps. The worst a chip can say is the
+  mildest "ready for".
+- **Dog chips** show the dog's name in text and a picture; mood and want are words plus an
+  icon, never colour alone. Not-selected is an outline, never grey or faded.
+- **Captions** are short third-person lines from `src/strings`, also sent to a polite live
+  region. Nothing written as a dog; no speech or thought bubbles.
+- **Shared selectors:** `#app` carries `data-phase` (the HudModel phase); care buttons
+  `care-food`, `care-water`, `care-toy`, `care-call`; settings `open-settings`; version label
+  `version-label`; each dog chip `dog-chip-<id>` (all as `data-testid`).
+- **Loading and retry:** a calm "getting things ready" view over dimmed artwork with a
+  progress line; on failure a gentle retry. Never one dog alone, never a dog's name next to a
+  failure word.
+- **Leaving:** every screen can be left in one tap, with autosave and no confirmation that
+  mentions a dog.
+
+## 10. Copy
+
+- Every player-facing string lives in `src/strings/en.ts` (D16); nothing is generated at
+  runtime near a dog.
+- Sentence case; literal verbs on buttons; invitations, present tense, a neutral guide;
+  third person for both dogs.
+- A voice miss belongs to the guide: "I didn't catch that".
+- A dismiss button says what it keeps ("Not now").
+- Problems: say what happened in the first five words, then the recovery; never pair a
+  dog's name with a failure word ("Couldn't save your progress", not a dog's name).
+- Never show raw ids, enum values or error codes.
+- Run the copy watchlist in `docs/LOKI.md` section 8.6 on every new string.
+
+## 11. Accessibility
+
+- 44 px targets, visible focus, logical focus order.
+- Dialogs and sheets trap and restore focus, close with Escape and a visible close button,
+  and add no history entry.
+- Persistent labels (placeholders never replace labels); errors tied to their fields.
+- Text scaling and 200% zoom reflow without loss.
+- Reduced motion, reduced transparency and forced colours each have a working path (system
+  colours for active markers, a transparent outline fallback for focus).
+- Live-region announcements for captions, care results and state changes; screen readers
+  never announce a dog as disabled, unavailable or missing.
+- Busy or blocked buttons stay focusable with `aria-disabled`.
+- Declared contrast pairs are not rendered accessibility: screen reader and phone checks
+  are device results (`docs/DEVICE-CHECKLIST.md`).
+
+## 12. Known pitfalls
+
+- lightningcss (Vite's CSS minifier) drops `translate` from any rule that also sets
+  `transform`; keep them in separate rules and check the built CSS.
+- `color-mix`, `:has`, `svh`/`dvh` and scroll-driven animation are unverified on physical
+  iOS Safari and Android; give each a fallback.
+- Fraunces with all four axes is 121 KB; keep it precached and do not block first paint on
+  it.

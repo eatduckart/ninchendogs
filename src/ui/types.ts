@@ -35,6 +35,8 @@ export interface GameActions {
   serveWater(): void;
   tossToy(toy?: ToyId): void;
   call(dog: DogId): void;
+  /** One slow stroke along the dog's back: petting without touch (keyboard, switch access). */
+  pet(dog: DogId): void;
   setOutfit(dog: DogId, choice: OutfitChoice): void;
   /** 'all' or a non-empty subset; applies on the next load without explanation. */
   setWhoIsHome(choice: 'all' | readonly DogId[]): void;
