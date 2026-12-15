@@ -17,7 +17,20 @@ export function deriveMood(dog: Pick<DogState, 'wants' | 'attentive' | 'petting'
   const r = mind.routine;
   switch (r.kind) {
     case 'toy':
-      return r.stage === 'carry' ? 'proud' : 'playful';
+      // Slipping off with a toy, or leading the player on a loop with it, is a little mischief.
+      return r.stage === 'carry' ? 'proud' : r.stage === 'slip' || r.stage === 'tease' ? 'mischievous' : 'playful';
+    case 'dodge':
+      return r.leg < r.points.length ? 'mischievous' : 'playful';
+    case 'invite':
+      return r.stage === 'go' ? 'excited' : 'playful';
+    case 'romp':
+    case 'ask':
+      return 'playful';
+    case 'beg':
+      return 'focused';
+    case 'approach':
+      // Shy only for the brief look from where it is; coming closer, it is curious.
+      return r.stage === 'watch' ? 'shy' : 'curious';
     case 'food':
       return r.stage === 'sniff' ? 'curious' : r.stage === 'wait' || r.stage === 'hopeful' ? 'watchful' : 'focused';
     case 'watch':

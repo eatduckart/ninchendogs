@@ -4,8 +4,10 @@
  * clip timings unlike any real pack so tests prove durations come from pack data.
  */
 import { MOOD_IDS, type ActionBinding, type DogPack, type MoodPose, type Personality } from '../dogs/types';
+import { FOOD_IDS, TOY_IDS } from '../game/ids';
 import { HOME } from '../scenes/home/layout';
-import { SIM_HZ, type Intent, type SimContext, type SimEvent, type World } from './types';
+import { nextRandom } from './rng';
+import { SIM_HZ, type Intent, type PetRegion, type SimContext, type SimEvent, type World } from './types';
 import { stepWorld } from './world';
 
 const loop = (clip: string, seconds: number): ActionBinding => ({ kind: 'loop', clip: { clip, seconds }, tags: ['calm'] });
@@ -92,4 +94,37 @@ export function runFor(
     w = next;
   }
   return { world: w, events };
+}
+
+const REGIONS: readonly PetRegion[] = ['head', 'chin', 'back', 'belly', 'paws'];
+
+/**
+ * A seeded stream of player input for the given dogs (about two actions a second), including
+ * malformed values and unknown dogs the sim must shrug off.
+ */
+export function randomPlay(seed: number, roster: readonly string[]): (w: World) => readonly Intent[] {
+  let s = seed >>> 0 || 1;
+  const draw = (): number => {
+    const [u, next] = nextRandom(s);
+    s = next;
+    return u;
+  };
+  const pick = <T,>(items: readonly T[]): T => items[Math.floor(draw() * items.length)] as T;
+  const point = () => (draw() < 0.05 ? { x: Number.NaN, z: 9 } : { x: draw() * 3.6 - 1.8, z: draw() * 3 - 1.5 });
+  return () => {
+    if (draw() > 0.03) return [];
+    const dog = draw() < 0.03 ? 'nobody' : pick(roster);
+    switch (Math.floor(draw() * 9)) {
+      case 0: return [{ kind: 'call', dog }];
+      case 1: return [{ kind: 'tap-dog', dog }];
+      case 2: return [{ kind: 'pet', dog, region: pick(REGIONS), phase: pick(['start', 'move', 'move', 'end'] as const), strokeSpeed: draw() * 1500 }];
+      case 3: return [{ kind: 'serve-food', food: pick(FOOD_IDS) }];
+      case 4: return [{ kind: 'serve-water' }];
+      case 5: return [{ kind: 'toss-toy', toy: pick(TOY_IDS), to: point() }];
+      case 6: return [{ kind: 'tap-floor', at: point() }];
+      case 7: return [{ kind: 'call', dog }, { kind: 'pet', dog, region: 'head', phase: 'start', strokeSpeed: 60 }];
+      case 8: return [{ kind: 'care-open' }];
+      default: return [];
+    }
+  };
 }

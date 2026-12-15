@@ -1,9 +1,10 @@
 /**
  * Steering inside the open home room. The room is small and convex with a few round props,
  * so local steering (seek, slide around circles, keep apart from other dogs) is enough and
- * stays cheap and deterministic; no grid search is needed.
+ * stays cheap and deterministic; no grid search is needed. A raised seat (a layout perch, such
+ * as the sofa) is reached only by a straight hop from the point just in front of its spot.
  */
-import type { HomeLayout } from '../scenes/home/layout';
+import type { HomeLayout, Perch } from '../scenes/home/layout';
 import { angleDelta, clamp, distance, headingTo, turnToward } from './math';
 import type { Vec2 } from './types';
 
@@ -215,4 +216,90 @@ export function reachablePoint(p: Vec2, radius: number, layout: HomeLayout): Vec
     if (d < bestD) { best = c; bestD = d; }
   }
   return best;
+}
+
+/** On the floor and clear of every prop: anywhere a dog can stand without being on a perch or hopping. */
+export const isFree = (p: Vec2, radius: number, layout: HomeLayout): boolean =>
+  onFloor(p, layout) && layout.obstacles.every((o) => distance(p, o) >= o.r + radius - 1e-3);
+
+/** The perch whose seat holds this point, if any. */
+function perchUnder(layout: HomeLayout, p: Vec2): Perch | undefined {
+  return layout.perches?.find((r) => p.x >= r.minX && p.x <= r.maxX && p.z >= r.minZ && p.z <= r.maxZ);
+}
+
+/** Where a dog stands to hop onto a perch: just in front of the perch's spot. */
+export function perchEntry(layout: HomeLayout, perch: Perch, radius: number): Vec2 {
+  const spot = layout.spots[perch.spot];
+  return standOff(layout, spot, radius, spot);
+}
+
+/** How far from the straight line between a perch's entry and its spot still counts as on the hop. */
+const HOP_LINE_M = 0.08;
+
+function nearSegment(p: Vec2, a: Vec2, b: Vec2): boolean {
+  const abx = b.x - a.x, abz = b.z - a.z, len2 = abx * abx + abz * abz;
+  const t = len2 > 0 ? clamp(((p.x - a.x) * abx + (p.z - a.z) * abz) / len2, 0, 1) : 0;
+  return distance(p, { x: a.x + abx * t, z: a.z + abz * t }) <= HOP_LINE_M;
+}
+
+export interface Route {
+  /** Where to head this step. */
+  readonly target: Vec2;
+  /** A straight hop onto or off a perch, past the props that keep everyone else off it. */
+  readonly hop: boolean;
+}
+
+/**
+ * The next leg toward a goal. A dog on a perch, or part-way through a hop, first hops back to the
+ * perch's entry (or on up, when that perch is where it is going); a goal on a perch is reached by
+ * walking to its entry and hopping from there. Everything else is ordinary steering.
+ */
+export function perchRoute(pos: Vec2, goal: Vec2, radius: number, layout: HomeLayout): Route {
+  const perches = layout.perches ?? [];
+  if (perches.length === 0) return { target: goal, hop: false };
+  const goalPerch = perchUnder(layout, goal);
+  if (!isFree(pos, radius, layout)) {
+    for (const perch of perches) {
+      const entry = perchEntry(layout, perch, radius);
+      if (!nearSegment(pos, entry, layout.spots[perch.spot])) continue;
+      return perch === goalPerch ? { target: goal, hop: true } : { target: entry, hop: true };
+    }
+  }
+  if (goalPerch) {
+    const entry = perchEntry(layout, goalPerch, radius);
+    if (arrived(pos, entry)) return { target: goal, hop: true };
+    // The entry sits right against the props round the seat; with a clear line, walk straight to it.
+    return { target: entry, hop: clearLine(pos, entry, radius, layout) };
+  }
+  return { target: goal, hop: false };
+}
+
+/**
+ * One fixed step of a straight move (a hop, or the last clear stretch to a perch's entry): turn to
+ * face it first, never into another dog's body, and all the way to the end, so a hop never stops
+ * part-way inside the props round a seat.
+ */
+export function hop(pos: Vec2, heading: number, target: Vec2, speed: number, radius: number, neighbours: readonly Neighbour[], dt: number): SteerResult {
+  const dist = distance(pos, target);
+  if (dist <= 1e-6) return { pos: target, heading, speed: 0, arrived: true };
+  const want = headingTo(pos, target);
+  const error = Math.abs(angleDelta(heading, want));
+  const nextHeading = turnToward(heading, want, TURN_RATE * dt);
+  const pace = error > 1 ? 0 : speed * (1 - error * 0.35);
+  const travel = Math.min(dist, pace * dt);
+  let next = { x: pos.x + ((target.x - pos.x) / dist) * travel, z: pos.z + ((target.z - pos.z) / dist) * travel };
+  for (const n of neighbours) {
+    const d = distance(next, n.pos);
+    if (d < radius + n.radius && d < distance(pos, n.pos)) next = pos;
+  }
+  return { pos: next, heading: nextHeading, speed: distance(pos, next) / dt, arrived: arrived(next, target) };
+}
+
+/** A body of this radius can walk straight from a to b without touching a prop. */
+export function clearLine(a: Vec2, b: Vec2, radius: number, layout: HomeLayout): boolean {
+  const abx = b.x - a.x, abz = b.z - a.z, len2 = abx * abx + abz * abz;
+  return layout.obstacles.every((o) => {
+    const t = len2 > 0 ? clamp(((o.x - a.x) * abx + (o.z - a.z) * abz) / len2, 0, 1) : 0;
+    return distance(o, { x: a.x + abx * t, z: a.z + abz * t }) >= o.r + radius - 1e-3;
+  });
 }

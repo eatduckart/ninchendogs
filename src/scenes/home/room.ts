@@ -14,22 +14,22 @@ import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
-import type { HomeLayout } from './layout';
+import { ROOM_HALF_WIDTH, RUG, WINDOW, type HomeLayout } from './layout';
 import type { HomeMaterials } from './materials';
 
 export const ROOM = {
-  halfWidth: 1.7,
+  halfWidth: ROOM_HALF_WIDTH,
   wallHeight: 8,
   /** The floor and side walls run toward the camera this far. */
   front: 12,
-  window: { halfWidth: 1.15, sill: 0.42, spring: 1.4, depth: 0.16, frame: 0.035 },
+  window: { ...WINDOW, depth: 0.16, frame: 0.035 },
   mullions: [-0.42, 0.42],
   /**
    * The painted park hangs this far behind the wall, sized to fill the opening from any camera
    * the fit can choose (the view through it drops a little as the camera rises).
    */
   backdrop: { gap: 0.5, size: 3.6, centreY: 1.25 },
-  rug: { width: 1.7, depth: 1.15 },
+  rug: RUG,
 } as const;
 
 type Corner = readonly [number, number, number];

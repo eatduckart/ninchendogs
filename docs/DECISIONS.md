@@ -44,7 +44,7 @@ a fresh artifact; until a gate is decided its recommended option is built behind
 | D30 | Firestore in `us-central1` (permanent) |
 | D31 | Dec 25 sound: the approved Home Again daypart tracks at quiet levels, soft touch and bowl effects, the existing synthetic dog cues used sparingly; nothing recorded from either dog |
 
-## Review gates (all open)
+## Review gates
 
 Each gate round is a fresh artifact: up to three cards, options side by side with the
 recommended one pre-selected, trade-offs, what happens next, and Approve and Feedback.
@@ -54,12 +54,12 @@ Recommendations are in brackets.
 
 | Gate | Cards | Status | Switches |
 |---|---|---|---|
-| G1 Who they are | A one-page sheet per dog: traits to behaviours, favourite foods and toys, real tricks and habits, moods that were especially them, anything to correct or leave out [the brief plus the documented habits; Remy the picky eater, Loki the food lover, steady and determined]; a quiet "who's home today" choice (both, Remy, Loki) [in Settings, default both, no explanation shown] | Open | |
-| G2 Home | Framing and camera [a fixed portrait diorama, dogs filling the top 60%]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | Open | `home.camera` |
-| G3 HUD and navigation | Status [picture "want" chips per dog, full meters one tap away]; navigation [labelled bottom tabs, home as the hub; unbuilt tabs hidden]; care controls [3 to 4 large labelled buttons] | Open | `hud.status`, `hud.care` |
+| G1 Who they are | A one-page sheet per dog: traits to behaviours, favourite foods and toys, real tricks and habits, moods that were especially them, anything to correct or leave out [the brief plus the documented habits; Remy the picky eater, Loki the food lover, steady and determined]; a quiet "who's home today" choice (both, Remy, Loki) [in Settings, default both, no explanation shown] | **Decided 2026-12-15** (log below) | |
+| G2 Home | Framing and camera [a fixed portrait diorama, dogs filling the top 60%]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | Open: three framings built to compare (wide, close, follow; follow provisional, as the only near framing that keeps both dogs in view on a phone; close cuts the room's sides on a phone) | `home.camera` |
+| G3 HUD and navigation | Status [picture "want" chips per dog, full meters one tap away]; navigation [labelled bottom tabs, home as the hub; unbuilt tabs hidden]; care controls [3 to 4 large labelled buttons] | **Decided 2026-12-15** (log below) | `hud.status`, `hud.care` (both decided) |
 | G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Open | `care.boost` |
 | G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | Open | |
-| G6 Brand and first run | Wordmark and app icon with both dogs (needs a 2D Loki mark: Krea candidates and variants); first-run flow [one tap, straight into the home]; sign-in prompt [after the first care session, with Later]; copy voice | Open | |
+| G6 Brand and first run | Wordmark and app icon with both dogs (needs a 2D Loki mark: Krea candidates and variants); first-run flow [one tap, straight into the home]; sign-in prompt [after the first care session, with Later]; copy voice | **Decided 2026-12-15** with G6b (log below) | |
 
 ### January
 
@@ -97,4 +97,124 @@ paraphrase a ruling about Loki.
 - Supersedes: <earlier entry, or none>
 ```
 
-No entries yet.
+### 2026-12-15: Loki's mark redraw (G6b)
+- Asked: which redraw of the chosen mark (an even snout, ears less round and flatter).
+- Options: gentle, gently narrowed ears [recommended]; longer, narrower ears; longest ears
+  with the head tilt kept.
+- Chosen: none of the redraws. Loki's identity mark is the **original candidate krea-3,
+  used as drawn**; the only change allowed is raising its subject alpha from 252 to 254 up
+  to 255.
+- Source: the owner's answer to the G6b artifact (`gates/g6b-mark/page`), relayed in the
+  2026-12-15 build brief.
+- Changes: `public/dogs/loki/mark.webp` made from
+  `gates/g6-brand/candidates/loki-mark-krea-3.png` (alpha 252 to 254 raised to 255, resized
+  to 512 px, lossless WebP), pinned by SHA-256 in `src/dogs/loki/mark.receipt.json` and
+  `pack.mark`. The redraws are not used anywhere.
+- Supersedes: the G6 mark card's "Notes on his mark" redraw request.
+
+### 2026-12-15: Brand and first run (G6)
+- Asked: Loki's identity mark; the app icon; the first run and sign-in.
+- Options: mark: krea-4 clearest likeness [recommended], krea-1, higgsfield-1, krea-2,
+  higgsfield-2, krea-3 softest drawing. Icon: both marks on mineral [recommended], both on
+  paper, no dogs, a simple letter. First run: straight into the home [recommended], a short
+  welcome first, sign in first.
+- Chosen: mark krea-3 (then kept as drawn at G6b); **the app icon stays the plain letter**;
+  **first run goes straight into the home**. Remy's identity mark is his approved mark from
+  the earlier game (the 512 px colour web mark; its 1536 px identity master is the source).
+- Source: the owner's answers to the G6 artifact (`gates/g6-brand/page`), relayed in the
+  2026-12-15 build brief.
+- Changes: `public/dogs/remy/mark.webp` (lossless WebP, every visible pixel identical to
+  the approved mark) with `src/dogs/remy/mark.receipt.json`; `DogPack.mark` in both packs;
+  marks shown on a mineral plate in each dog's card and in Settings (who's home, outfits),
+  decorative (`alt=""`) because the name is always written beside them; marks kept for
+  offline play. Icons and the first run were already built this way; nothing else changed.
+  The sign-in card after the first care is not built yet.
+- Supersedes: none.
+
+### 2026-12-15: HUD and navigation (G3)
+- Asked: how the dogs' wants show; getting around; care controls.
+- Options: status: a chip for each dog [recommended], small meters, nothing on screen.
+  Navigation: labelled tabs at the bottom [recommended], one Places button, places in the
+  room. Care: four large labelled buttons [recommended], one Care button, drag from a shelf.
+- Chosen (the owner's own picks, not the recommendations): **nothing on screen** (no chips,
+  name pills or Pet buttons on the home; the dogs show what they would like through how they
+  behave, with an occasional soft caption; tapping a dog opens a small card about that dog);
+  **one Care button** that opens Food, Water, Toy and Call; **labelled bottom tabs only once
+  other places exist** (none yet, so no tab bar now).
+- Source: the owner's answers to the G3 artifact (`gates/g3-hud`), relayed in the
+  2026-12-15 build brief.
+- Changes: `hud.status` decided `none` and `hud.care` decided `drawer` in
+  `src/config/gates.ts` (the `tray` option deleted). The chips and the four-button tray are
+  gone; `src/ui/hud/Care.tsx` (the drawer), `DogCard.tsx` (opened by a tap on a dog through
+  `GameActions.watchSceneTaps`, which reports a tap on the floor or a prop as null, so the card
+  steps aside) and `DogKeys.tsx` (focus-only buttons for keyboard and switch users) replace
+  them. The card opens near the top of the home with the outfit choice folded to one line,
+  because at the bottom it covered both dogs under the closer cameras; a tap on the floor, Escape
+  or its close button puts it away. Food and Toy show their choices in place of the drawer's four
+  buttons, one row with Back, because a taller picker covered the floor where a hopeful dog sits.
+  Opening Care or the food choice sends the sim's `care-open` intent.
+  First-run hints teach stroking, tapping a dog and Care. No tab bar is built.
+  `docs/DESIGN.md` section 9 rewritten; e2e selectors updated.
+- Supersedes: none.
+
+### 2026-12-15: Who they are (G1)
+- Asked: a sheet per dog (foods, toy, nap spot, tricks, habits, moods, anything to leave
+  out) and who's home today.
+- Options: each sheet pre-filled from the brief and the documented habits; who's home: a
+  quiet setting [recommended], ask when the game opens, always both.
+- Chosen, in the owner's words as relayed:
+  - **Remy:** "favourite food salmon, everyday kibble; favourite toy a plush macaron ball
+    toy; favourite nap spot the couch, curled up in a ball; knows sit and paw; habits to
+    include: loves attention and barks when he wants it; likes being chased with a toy in
+    his mouth; growls when you touch his back paws; stands on his hind legs and leans on
+    people when meeting them; likes sitting or lying on people's laps; leave out: shyness
+    around people or other dogs, barking at strangers."
+  - **Loki:** "favourite food chicken, everyday kibble; favourite toy his purple rubber
+    chicken; nap spot the sunbeam by the window; knows sit; moods that are most him:
+    curious, shy, cat-like, tricky; habits to include: barks at strangers; naps while
+    touching a familiar person; runs away from Remy when Remy is excited and wants to play;
+    begs for human food; wants to come along on trips; leave out: greeting strangers, and
+    looking hurt, sad, angry or anything overtly negative."
+  - **Who's home today:** a quiet setting (already built).
+- Source: the owner's answers to the G1 artifact (`gates/g1-who-they-are`), relayed in the
+  2026-12-15 build brief.
+- Changes:
+  - `MOOD_IDS` gains `shy` and `mischievous` (append only; "cat-like" and "tricky" read
+    as mischievous, "curious" already existed). Shy is gentle and brief (ears eased back a
+    little, tail level or higher with a small wag) and reachable only by a dog with boldness
+    under 0.5, so never Remy. `docs/LOKI.md` sections 3 and 4.1 updated; how shy and
+    mischievous show is marked there as proposed, awaiting the owner's confirmation.
+  - **Every shy trigger, for the owner to approve or narrow** (revised after review): (1) a tap
+    on a spot of floor not near one already tapped for that dog this session: a shy look of 1.5
+    to 3 seconds from where it is, then it comes closer, curious, and sniffs; (2) the first toss
+    this session of a toy the dog has not seen, never its own favourite and never the toys lying
+    out from the start: a 2-second shy look. Nothing else: a call, a tap on the dog or a stroke
+    always gets the same warm answer, however long it has been (an earlier draft made a call or
+    tap shy after two minutes without the player; that was removed as a greeting that changes
+    with time).
+  - `TOY_IDS` gains `macaron` (a procedural plush macaron) and `SPOT_IDS` gains `sofa`
+    (the earlier game's sofa against the left wall, seat at 0.35 m). Remy: favourite toy the
+    macaron, nap spot the sofa, curled.
+  - Habits are pack data (`DogPack.habits`), shown only when the dog's personality numbers
+    fit. Remy: attention bark (one soft bark, then a hopeful sit; at most once a minute, the
+    wait doubling while unanswered), keep-away with a toy, a paw grumble, the paws-up lean
+    when greeting, and lap rest. Loki: begging when Care opens, play-flee from an excited
+    invitation (trots off lightly, circles back, ends playful), and the touching nap.
+    Barking at strangers and coming along on trips are stored for walks (January) and
+    nothing reads them yet.
+  - **The growl is softened.** `docs/LOKI.md` 8.5 lists growl as a red flag for both dogs,
+    so the back-paw moment is one soft grumble on the existing synthetic `huff` cue, a paw
+    tucked away, contentment at once, and the caption "<name> tucks those back paws away with
+    a soft little grumble." (it describes what the dog does, never that the player did
+    something wrong). A sound of his own would be an audio change and its own gate.
+    Remy's attention bark uses the existing synthetic `bark` cue.
+  - Tricks (Remy: sit and paw; Loki: sit) are recorded here for G9; tricks have no ids
+    until January.
+  - Left out as asked: Remy is never shy and never barks at strangers; Loki never greets
+    strangers and never looks hurt, sad or angry (the existing allowlist already holds).
+  - New habit captions (paws-up greet, lap rest, play-flee, touching nap) and the dog-card
+    lines wait on the owner's read of the copy. Each habit moment is told once: the paws-up
+    lean with the first greeting, lap rest as the dog settles against the player, the touching
+    nap as it settles. The attention bark stops after three unanswered barks until the player
+    next reaches out, so an open home never keeps calling.
+- Supersedes: none.

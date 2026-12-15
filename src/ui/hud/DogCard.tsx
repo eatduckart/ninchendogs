@@ -1,0 +1,102 @@
+/**
+ * A small card about one dog (gate G3, the owner's pick), opened by tapping the dog in the scene,
+ * or by the focus-only buttons in DogKeys for keyboard and switch users. It shows the dog's mark
+ * and name, how the dog seems, what the dog would like right now in gentle words (or that the dog
+ * is all set), Pet (one slow stroke, for anyone not using touch) and Call, and, when the pack has
+ * outfits, a one-line "Outfit: <current>" that unfolds the choice. No meter, number or colour
+ * stands for a want. It sits near the top of the home, over the wall and window, so the card stays
+ * small and the dogs on the floor stay in view whichever camera frames the home.
+ *
+ * It is not modal: the dogs stay in full view and keep reacting, the caption line keeps
+ * narrating, and a tap on another dog shows that dog instead. A tap anywhere else in the scene
+ * (the floor, a bowl), Escape or the close button puts it away; a stroke on a dog leaves it open.
+ * Everything comes from the dog's DogChip, so the card follows the HudModel as it changes
+ * and a new dog pack appears here with no UI change.
+ */
+import { ChevronDown, X } from 'lucide-preact';
+import { useEffect, useId, useRef } from 'preact/hooks';
+import type { DogId, OutfitChoice } from '../../dogs/types';
+import { en as s } from '../../strings/en';
+import { DogMark } from '../DogMark';
+import { CARE_ICONS, PET_ICON } from '../icons';
+import { Choices } from '../settings/controls';
+import { outfitOptions } from '../settings/OutfitSection';
+import type { DogChip } from '../types';
+
+const CallIcon = CARE_ICONS.call;
+
+export function DogCard({ dog, onClose, onPet, onCall, onOutfit }: {
+  readonly dog: DogChip;
+  readonly onClose: () => void;
+  readonly onPet: (dog: DogId) => void;
+  readonly onCall: (dog: DogId) => void;
+  readonly onOutfit: (dog: DogId, choice: OutfitChoice) => void;
+}) {
+  const titleId = useId();
+  const linesId = useId();
+  const pet = useRef<HTMLButtonElement>(null);
+  // Focus lands on Pet whenever a dog's card opens; the card's description reads the two lines.
+  useEffect(() => pet.current?.focus(), [dog.id]);
+
+  return (
+    <section
+      class="nd-dog-card"
+      role="dialog"
+      aria-labelledby={titleId}
+      aria-describedby={linesId}
+      data-testid="dog-card"
+      data-dog={dog.id}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onClose();
+      }}
+    >
+      <div class="nd-dog-card-head">
+        <DogMark src={dog.mark} size="large" />
+        <h2 id={titleId} class="nd-title">{dog.name}</h2>
+        <button
+          type="button"
+          class="nd-icon-button"
+          data-variant="plain"
+          data-testid="dog-card-close"
+          aria-label={s.dogCard.close}
+          onClick={onClose}
+        >
+          <X />
+        </button>
+      </div>
+      <div id={linesId} class="nd-dog-card-lines">
+        <p data-testid="dog-card-mood">{s.dogCard.mood(dog.name, s.moods[dog.mood])}</p>
+        <p data-testid="dog-card-want">{dog.want ? s.wants[dog.want](dog.name) : s.dogCard.settled(dog.name)}</p>
+      </div>
+      <div class="nd-actions">
+        <button ref={pet} type="button" class="nd-button" data-testid="dog-card-pet" onClick={() => onPet(dog.id)}>
+          <PET_ICON aria-hidden="true" />
+          {s.dogCard.pet}
+        </button>
+        <button type="button" class="nd-button" data-variant="outline" data-testid="dog-card-call" onClick={() => onCall(dog.id)}>
+          <CallIcon aria-hidden="true" />
+          {s.dogCard.call}
+        </button>
+      </div>
+      {dog.outfits.length > 0 && <OutfitChoice dog={dog} onOutfit={onOutfit} />}
+    </section>
+  );
+}
+
+/** The outfit in one line, unfolding to the choice; folded again for each dog shown. */
+function OutfitChoice({ dog, onOutfit }: {
+  readonly dog: DogChip;
+  readonly onOutfit: (dog: DogId, choice: OutfitChoice) => void;
+}) {
+  const options = outfitOptions(dog);
+  const current = options.find((option) => option.id === dog.outfit)?.label ?? options[0]?.label ?? '';
+  return (
+    <details key={dog.id} class="nd-dog-card-outfit" data-testid="dog-card-outfit">
+      <summary>
+        <span>{s.dogCard.outfitNow(current)}</span>
+        <ChevronDown class="nd-dog-card-chevron" aria-hidden="true" />
+      </summary>
+      <Choices legend={s.dogCard.outfit} value={dog.outfit} options={options} onChange={(choice) => onOutfit(dog.id, choice)} />
+    </details>
+  );
+}

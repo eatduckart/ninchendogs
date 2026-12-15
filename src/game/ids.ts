@@ -6,12 +6,13 @@
 export const FOOD_IDS = ['kibble', 'salmon', 'chicken', 'biscuit'] as const;
 export type FoodId = (typeof FOOD_IDS)[number];
 
-export const TOY_IDS = ['ball', 'purple-chicken', 'rope'] as const;
+/** `macaron` is a plush ball shaped like a macaron. */
+export const TOY_IDS = ['ball', 'purple-chicken', 'rope', 'macaron'] as const;
 export type ToyId = (typeof TOY_IDS)[number];
 
-/** Named places in the home. Beds are numbered, never named after a dog. */
+/** Named places in the home. Beds are numbered, never named after a dog. `sofa` is the couch. */
 export const SPOT_IDS = [
-  'food-bowl', 'water-bowl', 'rug', 'bed-1', 'bed-2', 'sunbeam', 'window', 'toy-basket',
+  'food-bowl', 'water-bowl', 'rug', 'bed-1', 'bed-2', 'sunbeam', 'window', 'toy-basket', 'sofa',
 ] as const;
 export type SpotId = (typeof SPOT_IDS)[number];
 

@@ -12,12 +12,13 @@
  */
 import type { Signal } from '@preact/signals';
 import type { GameAudio } from '../audio';
+import { gateValue } from '../config/gates';
 import { prefersReducedMotion, type Settings } from '../config/settings';
 import type { DevHooks } from '../dev/types';
 import { rosterFor } from '../dogs/registry';
 import type { DogId, DogPack, OutfitChoice } from '../dogs/types';
 import { createGameView } from '../engine/gameView';
-import type { GameView, Quality } from '../engine/types';
+import { cameraModeFrom, type GameView, type Quality } from '../engine/types';
 import { FOOD_IDS, type FoodId, type ToyId } from '../game/ids';
 import { attachGestures } from '../input/gestures';
 import { applyEvents, chooseOutfit, outfitChoice } from '../save/apply';
@@ -108,6 +109,8 @@ export function createGame(deps: GameDeps): Game {
   let musicStarted = false;
   let caption: { readonly text: string; readonly until: number } | null = null;
   let applied: { quality: Quality; reducedMotion: boolean } | null = null;
+  /** The UI's listeners for taps on a dog in the scene (each opens that dog's card). */
+  const tapWatchers = new Set<(dog: DogId | null) => void>();
 
   void deps.saves.then((session) => {
     saves = session;
@@ -117,7 +120,8 @@ export function createGame(deps: GameDeps): Game {
     const next = patchHud(hud.peek(), patch);
     if (next !== hud.peek()) hud.value = next;
   };
-  const rosterLabels = (): HudModel['roster'] => deps.packs().map((p) => ({ id: p.id, name: p.name }));
+  const rosterLabels = (): HudModel['roster'] =>
+    deps.packs().map((p) => ({ id: p.id, name: p.name, mark: p.mark?.url ?? null }));
   const packsAtHome = (): readonly DogPack[] => rosterFor(settings.peek().whoIsHome, deps.packs());
   const nameOf = (id: DogId): string => ctx.packs.get(id)?.name ?? '';
   const outfitOf = (pack: DogPack): OutfitChoice =>
@@ -180,11 +184,14 @@ export function createGame(deps: GameDeps): Game {
     // while the home loads is applied once it is ready.
     const quality = deps.quality();
     const reducedMotion = prefersReducedMotion(settings.peek().reducedMotion);
+    // The home's framing (gate G2): the decided or recommended option, or a dev-mode override.
+    const camera = cameraModeFrom(gateValue('home.camera', settings.peek().devMode));
     let view: GameView;
     try {
       view = await createGameView(canvas, packs, {
         quality,
         reducedMotion,
+        camera,
         onProgress: (fraction) => {
           if (token === generation) setHud({ progress: Math.round(fraction * 100) / 100 });
         },
@@ -207,7 +214,7 @@ export function createGame(deps: GameDeps): Game {
       return;
     }
     saves = session;
-    loaded = { packs, view, detach: attachGestures(canvas, view, (intent) => intents.push(intent)) };
+    loaded = { packs, view, detach: attachGestures(canvas, view, gesture) };
     applied = { quality, reducedMotion };
     applySettings(settings.peek());
     paceState = FRESH_PACE;
@@ -222,6 +229,14 @@ export function createGame(deps: GameDeps): Game {
       audio.startMusic(new Date());
     }
     deps.onReady(packs);
+  }
+
+  /** Every gesture goes to the sim; a tap also tells the UI (a dog's card opens, or steps aside). */
+  function gesture(intent: Intent): void {
+    intents.push(intent);
+    const tapped = intent.kind === 'tap-dog' ? intent.dog : intent.kind === 'tap-floor' ? null : undefined;
+    if (tapped === undefined) return;
+    for (const watcher of [...tapWatchers]) watcher(tapped);
   }
 
   /** Ends button pets whose stroke is done. */
@@ -340,6 +355,15 @@ export function createGame(deps: GameDeps): Game {
       refreshHud(frameTime);
     },
     setWhoIsHome,
+    careOpened() {
+      intents.push({ kind: 'care-open' });
+    },
+    watchSceneTaps(onTap) {
+      tapWatchers.add(onTap);
+      return () => {
+        tapWatchers.delete(onTap);
+      };
+    },
     async exportSave() {
       return (await deps.saves).real.exportBlob();
     },

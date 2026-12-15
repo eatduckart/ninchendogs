@@ -1,6 +1,7 @@
 /**
  * An outfit choice for each dog at home whose pack has outfits; nothing at all otherwise.
- * "Follow the seasons" lets the pack's calendar pick; a manual choice wins until changed.
+ * "Follow the seasons" lets the pack's calendar pick; a manual choice wins until changed. The
+ * same choice sits in each dog's card; both write through GameActions.setOutfit.
  */
 import { useComputed } from '@preact/signals';
 import type { OutfitChoice } from '../../dogs/types';
@@ -32,6 +33,7 @@ export function OutfitSection() {
         <Choices
           key={dog.id}
           legend={s.outfits.forDog(dog.name)}
+          mark={dog.mark}
           value={dog.outfit}
           options={outfitOptions(dog)}
           onChange={(choice) => actions.setOutfit(dog.id, choice)}

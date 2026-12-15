@@ -1,0 +1,141 @@
+{
+  "gate": "G3",
+  "what": "A dog card opened by a tap on the dog, and the Care drawer with its food picker, on a 390x844 phone.",
+  "camera": "follow",
+  "captured": "2026-12-15T19:16:21.954Z",
+  "server": "http://127.0.0.1:5360 (vite preview of the production build)",
+  "browser": "Chrome 158.0.8127.108, headless, throwaway profile, mobile emulation with touch",
+  "renderer": "ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "deviceScaleFactor": 2,
+  "setup": [
+    "Dev mode on (?dev=1); the home.camera gate override set per shot, as on the owner's phone.",
+    "First-run hints marked as seen, and the Dev button and panel hidden, so only the home shows.",
+    "Quality setting left on auto."
+  ],
+  "shots": [
+    {
+      "file": "g3/dog-card-loki-390x844.png",
+      "moment": "dog card open",
+      "dog": "loki",
+      "openedBy": "tap on the dog",
+      "framing": [
+        {
+          "dog": "loki",
+          "heightPx": 75.4,
+          "box": {
+            "left": 213.8,
+            "top": 538.1,
+            "right": 322.6,
+            "bottom": 655.9
+          }
+        },
+        {
+          "dog": "remy",
+          "heightPx": 81.2,
+          "box": {
+            "left": 77.3,
+            "top": 447.8,
+            "right": 170.3,
+            "bottom": 550
+          }
+        }
+      ],
+      "settle": {
+        "settled": true,
+        "waitedMs": 35787
+      }
+    },
+    {
+      "file": "g3/dog-card-loki-closeup-390x844.png",
+      "moment": "dog card, close up",
+      "dog": "loki"
+    },
+    {
+      "file": "g3/dog-card-loki-outfits-390x844.png",
+      "moment": "dog card, outfit choice unfolded",
+      "dog": "loki",
+      "framing": [
+        {
+          "dog": "loki",
+          "heightPx": 75.3,
+          "box": {
+            "left": 213.6,
+            "top": 538.1,
+            "right": 321.7,
+            "bottom": 655.9
+          }
+        },
+        {
+          "dog": "remy",
+          "heightPx": 81.2,
+          "box": {
+            "left": 77.4,
+            "top": 448.9,
+            "right": 170.4,
+            "bottom": 550.5
+          }
+        }
+      ]
+    },
+    {
+      "file": "g3/dog-card-remy-closeup-390x844.png",
+      "moment": "dog card, close up",
+      "dog": "remy"
+    },
+    {
+      "file": "g3/care-drawer-390x844.png",
+      "moment": "Care drawer open, 4 s later",
+      "framing": [
+        {
+          "dog": "loki",
+          "heightPx": 78.4,
+          "box": {
+            "left": 178.8,
+            "top": 551.9,
+            "right": 294.3,
+            "bottom": 680.5
+          }
+        },
+        {
+          "dog": "remy",
+          "heightPx": 94.8,
+          "box": {
+            "left": 140.4,
+            "top": 496.2,
+            "right": 264.3,
+            "bottom": 621.7
+          }
+        }
+      ]
+    },
+    {
+      "file": "g3/care-food-picker-390x844.png",
+      "moment": "food choice open (in place of the four buttons)",
+      "framing": [
+        {
+          "dog": "loki",
+          "heightPx": 78.4,
+          "box": {
+            "left": 178.8,
+            "top": 551.9,
+            "right": 294.3,
+            "bottom": 680.5
+          }
+        },
+        {
+          "dog": "remy",
+          "heightPx": 98.4,
+          "box": {
+            "left": 104.6,
+            "top": 501.2,
+            "right": 203,
+            "bottom": 648.8
+          }
+        }
+      ]
+    }
+  ],
+  "heldBack": [
+    "The first dog card, full screen: not kept. The other dog was caught mid-blink and its eyes read as half-closed. The card itself is in the close-up."
+  ]
+}

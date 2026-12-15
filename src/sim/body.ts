@@ -7,7 +7,7 @@
 import { resolveAction, type ActionId, type DogPack } from '../dogs/types';
 import type { HomeLayout } from '../scenes/home/layout';
 import { angleDelta, distance, headingTo, turnToward } from './math';
-import { arrived, steer, type Neighbour } from './navigation';
+import { arrived, hop, perchRoute, steer, type Neighbour } from './navigation';
 import type { BodyClock } from './state';
 import { SIM_DT, type DogState, type Posture, type Vec2 } from './types';
 
@@ -88,7 +88,8 @@ const show = (f: BodyFrame, action: ActionId, now: number, phase: DogState['post
   ...extra,
 });
 
-function faceHeading(face: Desire['face'], pos: Vec2, player: Vec2): number | null {
+/** The heading a Desire's face asks for from `pos`, or null when it asks for none. */
+export function faceHeading(face: Desire['face'], pos: Vec2, player: Vec2): number | null {
   if (face === null) return null;
   if (typeof face === 'number') return face;
   return headingTo(pos, face === 'player' ? player : face);
@@ -139,7 +140,11 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
   // 4. Standing: travel, then face, then settle into the wanted posture or loop.
   if (desire.goal && !arrived(f.pos, desire.goal)) {
     const speed = desire.gait === 'trot' ? pack.walkSpeed * TROT_FACTOR : pack.walkSpeed;
-    const s = steer(f.pos, f.heading, desire.goal, speed, pack.radius, w.neighbours, w.layout, SIM_DT);
+    // Onto or off a raised seat only by a straight hop from just in front of it (see perchRoute).
+    const route = perchRoute(f.pos, desire.goal, pack.radius, w.layout);
+    const s = route.hop
+      ? hop(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, w.neighbours, SIM_DT)
+      : steer(f.pos, f.heading, route.target, speed, pack.radius, w.neighbours, w.layout, SIM_DT);
     const gaitAction: ActionId = w.holding ? 'carry' : desire.gait;
     const moving = show(f, resolveAction(pack, gaitAction), now, null);
     return { ...moving, pos: s.pos, heading: s.heading, speed: s.speed, finished, settled: false };

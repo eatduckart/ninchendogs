@@ -1,0 +1,28 @@
+{
+  "file": "public/dogs/remy/mark.webp",
+  "sha256": "ee63e8d799d6e8527a54db7af01f030f8843eec8035634e6a7a303111c021b5d",
+  "bytes": 109268,
+  "width": 512,
+  "height": 512,
+  "format": "webp lossless, transparent",
+  "approved": "Gate G6, 2026-12-15: his approved identity mark from the earlier game",
+  "source": {
+    "repository": "the earlier game",
+    "path": "public/img/remy-mark-color-web-512.png",
+    "sha256": "a7bd88e8cbb84dec4e2e97631f43a84020848c57bec80851736cc945ce3a2ff5",
+    "bytes": 186163,
+    "width": 512,
+    "height": 512
+  },
+  "master": {
+    "repository": "the earlier game",
+    "path": "game/public/img/remy-identity.png",
+    "sha256": "0e918400719a3280243fa2eb104357a3223080e82dd476f8bd40e5540ccd14c4",
+    "width": 1536,
+    "height": 1536
+  },
+  "steps": [
+    "Encoded as lossless WebP, effort 6; every visible pixel is identical to the source"
+  ],
+  "tool": "sharp 0.35.6 (libvips 8.18.8, libwebp 1.6.0)"
+}

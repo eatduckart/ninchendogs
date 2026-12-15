@@ -1,43 +1,27 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MOOD_IDS, type DogPack } from '../dogs/types';
-import { FOOD_IDS, TOY_IDS, WANT_IDS } from '../game/ids';
-import { nextRandom } from './rng';
+import { WANT_IDS } from '../game/ids';
+import { perchHeightAt } from '../scenes/home/layout';
+import { SHY_BOLDNESS } from './habits';
+import { distance } from './math';
 import type { SimDog } from './state';
-import { fakeContext, fakePack, runFor } from './testing';
-import { SIM_DT, WANT_CAP, type Intent, type PetRegion, type World } from './types';
+import { fakeContext, fakePack, randomPlay, runFor } from './testing';
+import { SIM_DT, WANT_CAP } from './types';
 import { NOTICE_AT, noticeableWant } from './wants';
 import { createWorld, stepWorld } from './world';
 
-const packs = (): DogPack[] => [fakePack('a', 'picky'), fakePack('b', 'food-lover'), fakePack('c')];
+/** Three profiles carrying every habit the brain reads; the steady one naps on the sofa seat. */
+const packs = (): DogPack[] => [
+  fakePack('a', 'picky', {
+    sounds: { greet: 'huff', bark: 'bark', grumble: 'huff' },
+    habits: [{ kind: 'attention-bark', gesture: 'look_around' }, { kind: 'keep-away' }, { kind: 'paw-grumble' }, { kind: 'paws-up-greet' }, { kind: 'lap-rest' }],
+  }),
+  fakePack('b', 'food-lover', { habits: [{ kind: 'begging' }, { kind: 'play-flee' }, { kind: 'touching-nap' }, { kind: 'come-along', arrivesWith: 'walks' }] }),
+  fakePack('c', 'steady', { preferences: { ...fakePack('c').preferences, napSpot: 'sofa' } }),
+];
 const ROSTER = ['a', 'b', 'c'];
-const REGIONS: readonly PetRegion[] = ['head', 'chin', 'back', 'belly'];
 
-/** A seeded stream of player input, including malformed values the sim must shrug off. */
-function randomIntents(seed: number): (w: World) => readonly Intent[] {
-  let s = seed >>> 0 || 1;
-  const draw = (): number => {
-    const [u, next] = nextRandom(s);
-    s = next;
-    return u;
-  };
-  const pick = <T,>(items: readonly T[]): T => items[Math.floor(draw() * items.length)];
-  const point = () => (draw() < 0.05 ? { x: Number.NaN, z: 9 } : { x: draw() * 3.6 - 1.8, z: draw() * 3 - 1.5 });
-  return () => {
-    if (draw() > 0.03) return [];
-    const dog = draw() < 0.03 ? 'nobody' : pick(ROSTER);
-    switch (Math.floor(draw() * 9)) {
-      case 0: return [{ kind: 'call', dog }];
-      case 1: return [{ kind: 'tap-dog', dog }];
-      case 2: return [{ kind: 'pet', dog, region: pick(REGIONS), phase: pick(['start', 'move', 'move', 'end'] as const), strokeSpeed: draw() * 1500 }];
-      case 3: return [{ kind: 'serve-food', food: pick(FOOD_IDS) }];
-      case 4: return [{ kind: 'serve-water' }];
-      case 5: return [{ kind: 'toss-toy', toy: pick(TOY_IDS), to: point() }];
-      case 6: return [{ kind: 'tap-floor', at: point() }];
-      case 7: return [{ kind: 'call', dog }, { kind: 'pet', dog, region: 'head', phase: 'start', strokeSpeed: 60 }];
-      default: return [];
-    }
-  };
-}
+const randomIntents = (seed: number) => randomPlay(seed, ROSTER);
 
 afterEach(() => {
   vi.useRealTimers();
@@ -109,11 +93,23 @@ describe('stepWorld', () => {
     for (let seed = 1; seed <= 6; seed++) {
       const ctx = fakeContext(packs());
       const { floor } = ctx.layout;
+      const sounds = new Map<string, number>();
       runFor(createWorld(ctx, { seed, roster: ROSTER }), ctx, 150, randomIntents(seed * 31), (prev, next) => {
         check(next.events.length < 40, 'events are only this step');
+        for (const e of next.events) {
+          if (e.kind !== 'habit' || (e.habit !== 'attention-bark' && e.habit !== 'paw-grumble')) continue;
+          // One attention-bark a minute at most; one grumble per tucked paw.
+          const key = `${e.dog}:${e.habit}`, gap = e.habit === 'attention-bark' ? 60 : 6;
+          check(next.t - (sounds.get(key) ?? -Infinity) >= gap - 1e-9, `${e.habit} not repeated`);
+          sounds.set(key, next.t);
+        }
         for (const id of next.order) {
           const a = prev.dogs[id] as SimDog, b = next.dogs[id] as SimDog;
           const pack = ctx.packs.get(id) as DogPack;
+          check(pack.personality.boldness < SHY_BOLDNESS || b.mood !== 'shy', 'only a reserved dog is shy');
+          // No jumps: never faster than a trot, onto and off the sofa seat included.
+          check(distance(a.pos, b.pos) <= pack.walkSpeed * 1.9 * SIM_DT + 1e-9, 'moves no faster than a trot');
+          check(pack.preferences.napSpot === 'sofa' || perchHeightAt(ctx.layout, b.pos) === 0, 'only its nap goer is on the seat');
           check((MOOD_IDS as readonly string[]).includes(b.mood), `mood ${b.mood}`);
           for (const w of WANT_IDS) check(b.wants[w] >= 0 && b.wants[w] <= WANT_CAP, `want ${w} in range`);
           check(b.attentive >= 0 && b.attentive <= 1, 'attentive in range');

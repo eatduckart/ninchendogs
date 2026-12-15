@@ -5,7 +5,7 @@
  */
 import { resolveAction, type DogId, type DogPack } from '../dogs/types';
 import type { ToyId } from '../game/ids';
-import type { HomeLayout } from '../scenes/home/layout';
+import { bedUnder, type HomeLayout } from '../scenes/home/layout';
 import { stepDog } from './brain';
 import { applyIntent, movementStimuli, noticeStimuli, type IntentEnv } from './intents';
 import { distance } from './math';
@@ -19,7 +19,12 @@ import { initialWants } from './wants';
 /** Side by side on the rug, facing the player. */
 function startPlace(index: number, count: number, pack: DogPack, layout: HomeLayout): Vec2 {
   const rug = layout.spots.rug;
-  return settlePoint({ x: rug.x + (index - (count - 1) / 2) * 0.6, z: rug.z }, pack.radius, layout);
+  let p = settlePoint({ x: rug.x + (index - (count - 1) / 2) * 0.6, z: rug.z }, pack.radius, layout);
+  // Never across a bed's rim: a dog at the end of a long row steps in toward the rug's middle.
+  for (let step = 0; step < 12 && bedUnder(layout, p, pack.radius); step++) {
+    p = settlePoint({ x: p.x + Math.sign(rug.x - p.x) * 0.05, z: p.z }, pack.radius, layout);
+  }
+  return p;
 }
 
 /** Each dog's favourite toy lies on the floor beside the basket at the start of a session. */
@@ -39,6 +44,9 @@ function startToys(roster: readonly DogId[], ctx: SimContext): Partial<Record<To
 
 export function createWorld(ctx: SimContext, opts: CreateWorldOptions): World {
   const roster = opts.roster.filter((id, i, all) => ctx.packs.has(id) && all.indexOf(id) === i);
+  const toys = startToys(roster, ctx);
+  // The toys lying out from the start are familiar to every dog: none of them is something new.
+  const familiar = Object.keys(toys) as ToyId[];
   const dogs: Record<DogId, SimDog> = {};
   roster.forEach((id, index) => {
     const pack = ctx.packs.get(id) as DogPack;
@@ -59,7 +67,7 @@ export function createWorld(ctx: SimContext, opts: CreateWorldOptions): World {
       petting: null,
       rng: streamSeed(opts.seed >>> 0, `dog:${id}`),
       // Staggered first decisions so dogs never move in lockstep.
-      mind: freshMind({ kind: 'idle', until: 0.8 + index * 0.6 }),
+      mind: freshMind({ kind: 'idle', until: 0.8 + index * 0.6 }, familiar),
     };
   });
   const world: SimWorld = {
@@ -68,7 +76,7 @@ export function createWorld(ctx: SimContext, opts: CreateWorldOptions): World {
     dogs,
     order: roster,
     bowls: { food: null, foodLeft: 0, water: 1 },
-    toys: startToys(roster, ctx),
+    toys,
     events: [],
   };
   return world;

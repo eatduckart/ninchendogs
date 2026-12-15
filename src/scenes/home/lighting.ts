@@ -20,7 +20,7 @@ import type { HomeMaterials } from './materials';
 
 export interface HomeLighting extends ShadowCasters {
   setQuality(quality: Quality): void;
-  /** A soft disc on the floor under `follow`, shown only while the shadow map is off. */
+  /** A soft disc under `follow` (on the floor, or the seat it rests on), shown only while the shadow map is off. */
   addBlob(follow: TransformNode, radius: number): void;
   /** Keeps blobs under the things they follow; call once per frame. */
   update(): void;
@@ -81,7 +81,7 @@ export function createHomeLighting(scene: Scene, materials: HomeMaterials, quali
         mesh.setEnabled(shown);
         if (!shown) continue;
         const at = follow.getAbsolutePosition();
-        mesh.position.set(at.x, 0.008, at.z);
+        mesh.position.set(at.x, at.y + 0.008, at.z);
       }
     },
   };

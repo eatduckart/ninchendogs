@@ -41,11 +41,13 @@ export const ACTION_FALLBACKS: Readonly<Partial<Record<ActionId, ActionId>>> = {
 
 /**
  * The only moods that exist (guardrail 2). There is deliberately no sad, scared, hurt,
- * unwell, lonely or guilty mood anywhere in the game.
+ * unwell, lonely or guilty mood anywhere in the game. Append-only.
+ * shy: gently reserved, watching from a little way off and coming over slowly; never cowering.
+ * mischievous: bright and playful, slipping off with a toy or dodging in fun.
  */
 export const MOOD_IDS = [
   'happy', 'excited', 'curious', 'focused', 'content', 'proud', 'playful',
-  'sleepy', 'bored', 'puzzled', 'watchful',
+  'sleepy', 'bored', 'puzzled', 'watchful', 'shy', 'mischievous',
 ] as const;
 export type MoodId = (typeof MOOD_IDS)[number];
 
@@ -86,6 +88,7 @@ export interface MoodPose {
   readonly lidClose?: number; // 0 open .. 1 closed (sleepy only; breathing always continues)
   readonly blinkRate?: number; // multiplier, 1 = normal
   readonly breathRate?: number; // multiplier, 1 = normal
+  readonly bounce?: number; // 0 still .. 1 a springy bob of the body (kept small: a little bounce)
 }
 
 /**
@@ -214,8 +217,93 @@ export interface DogPreferences {
   readonly sunbeamLover: boolean;
 }
 
-export type DogSound = 'greet' | 'snuffle' | 'bark' | 'happy';
+/** What a dog's sound is for; the pack names the synthetic cue that voices it. `grumble` is short and soft. */
+export type DogSound = 'greet' | 'snuffle' | 'bark' | 'happy' | 'grumble';
 export type SoundCueId = 'snuffle' | 'bark' | 'squeak' | 'huff';
+
+/**
+ * Little things a dog does, opted into by its pack; the brain reads them and never the dog's id,
+ * so any dog can take one up. Append-only. Each is gentle by construction:
+ * attention-bark: a sociable dog that would love attention and has gone a while without it gives
+ *   one soft bark with a gesture of its own, then waits hopefully (never more than once a minute).
+ * keep-away: a playful dog holding a toy trots off with it when tapped or called, circles, lets
+ *   itself be caught and drops the toy.
+ * paw-grumble: stroking its back paws gets one short, soft grumble; it tucks the paw away and is
+ *   content again at once. No other region does this.
+ * paws-up-greet: the greeting comes right up close, a paws-up lean on the player.
+ * lap-rest: when it stays with the player it lies right up against them, as on a lap.
+ * begging: a food-loving dog comes and sits looking up brightly whenever the Care menu or the food
+ *   picker opens, until it is fed.
+ * play-flee: a dog that likes room runs off lightly when another dog bounces at it to play, circles
+ *   and comes back: a game, never a fright.
+ * touching-nap: a sleepy dog that has just been petted naps pressed up against the player.
+ * stranger-bark, come-along: recorded now for walks (January); nothing reads them yet.
+ */
+export const HABIT_IDS = [
+  'attention-bark', 'keep-away', 'paw-grumble', 'paws-up-greet', 'lap-rest', 'begging', 'play-flee',
+  'touching-nap', 'stranger-bark', 'come-along',
+] as const;
+export type HabitId = (typeof HABIT_IDS)[number];
+/** Habits kept for a feature that has not arrived yet; the brain ignores them. */
+export const LATER_HABIT_IDS = ['stranger-bark', 'come-along'] as const satisfies readonly HabitId[];
+export type LaterHabitId = (typeof LATER_HABIT_IDS)[number];
+
+export type Habit =
+  | { readonly kind: 'attention-bark'; /** A gesture the pack binds directly, shown with the bark. */ readonly gesture: ActionId }
+  | { readonly kind: 'keep-away' }
+  | { readonly kind: 'paw-grumble' }
+  | { readonly kind: 'paws-up-greet' }
+  | { readonly kind: 'lap-rest' }
+  | { readonly kind: 'begging' }
+  | { readonly kind: 'play-flee' }
+  | { readonly kind: 'touching-nap' }
+  | { readonly kind: LaterHabitId; /** The feature that will read it. */ readonly arrivesWith: 'walks' };
+
+/** The sounds a habit voices; a pack with the habit maps each in `sounds`. */
+export const HABIT_SOUNDS: Readonly<Partial<Record<HabitId, readonly DogSound[]>>> = {
+  'attention-bark': ['bark'],
+  'paw-grumble': ['grumble'],
+};
+
+/**
+ * The personality a habit fits. A habit only shows for a dog whose traits lie in these bounds,
+ * and the pack contract test fails a pack that declares one it does not fit.
+ */
+export const HABIT_TRAITS: Readonly<Partial<Record<HabitId, Readonly<Partial<Record<keyof Personality, { readonly min?: number; readonly max?: number }>>>>>> = {
+  'attention-bark': { sociability: { min: 0.7 } },
+  'keep-away': { playfulness: { min: 0.6 } },
+  'lap-rest': { sociability: { min: 0.6 } },
+  begging: { foodDrive: { min: 0.7 } },
+  'play-flee': { crowdTolerance: { max: 0.5 } },
+};
+
+/** True when a personality lies inside a habit's trait bounds (a habit without bounds fits every dog). */
+export function fitsHabit(personality: Personality, habit: HabitId): boolean {
+  const bounds = HABIT_TRAITS[habit] ?? {};
+  return (Object.keys(bounds) as (keyof Personality)[]).every((trait) => {
+    const { min = 0, max = 1 } = bounds[trait] ?? {};
+    return personality[trait] >= min && personality[trait] <= max;
+  });
+}
+
+/**
+ * The pack's entry for a habit the brain may show now: declared, not kept for later, and a fit for
+ * the dog's personality. Undefined otherwise.
+ */
+export function activeHabit<K extends Exclude<HabitId, LaterHabitId>>(pack: DogPack, kind: K): Extract<Habit, { readonly kind: K }> | undefined {
+  const habit = pack.habits?.find((h): h is Extract<Habit, { readonly kind: K }> => h.kind === kind);
+  return habit && fitsHabit(pack.personality, kind) ? habit : undefined;
+}
+
+/**
+ * A dog's identity mark: a flat, transparent 512 px portrait (WebP) for cards and lists. It is
+ * always decorative (gate G6): the dog's name is written beside it wherever it shows, so it has no
+ * alt text of its own.
+ */
+export interface DogMark {
+  /** Served path under public/ with its content version: "/dogs/<id>/mark.webp?v=<first 12 of its sha256>". */
+  readonly url: string;
+}
 
 export interface DogPack {
   readonly id: DogId;
@@ -238,6 +326,10 @@ export interface DogPack {
   readonly walkSpeed: number;
   /** Navigation radius in metres. */
   readonly radius: number;
+  /** Habits this dog shows, each at most once (see HABIT_IDS). None when absent. */
+  readonly habits?: readonly Habit[];
+  /** Every dog players meet has one (the pack contract checks it); a dev-only test dog may not. */
+  readonly mark?: DogMark;
 }
 
 /** Follows ACTION_FALLBACKS until the pack binds an action. Always returns a bound action. */

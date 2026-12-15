@@ -2,16 +2,17 @@
  * What the player does (Intents) and what the dogs notice (Stimuli). Intents change bowls,
  * toys and the dogs' routines; a call always gets a response. Stimuli give distractible
  * dogs (low focus) a chance to drop what they are doing; focused dogs finish their task, and a
- * food-loving dog at its bowl hardly notices anything at all.
+ * food-loving dog at its bowl hardly notices anything at all. A call, tap or stroke is the player
+ * reaching out to that dog (Mind.attendedAt), and pack habits answer some of these moments.
  */
 import { isFoodId, isToyId, type ToyId } from '../game/ids';
-import type { DogId, DogPack } from '../dogs/types';
+import { activeHabit, type DogId, type DogPack } from '../dogs/types';
+import { begReady, isNewSpot, isShy, keepAwayReady, startApproach, startBeg, startKeepAway, withSpot } from './habits';
 import { clamp, distance, forwardOf, headingTo, isFiniteVec } from './math';
 import { reachablePoint, settlePoint } from './navigation';
-import { toward, type Scratch } from './plan';
+import { stablePosture, startFood, startLook, startPlayer, startToy, startWater, toward, type Scratch } from './plan';
 import { nextRandom } from './rng';
-import { startFood, startLook, startPlayer, startToy, startWater } from './routines';
-import type { Mind, SimDog } from './state';
+import type { Mind, Routine, SimDog } from './state';
 import type { Intent, SimContext, Vec2 } from './types';
 
 export interface Stimulus {
@@ -32,6 +33,14 @@ export interface IntentEnv {
 }
 
 const TAP_BOOST = 0.03;
+/** paw-grumble: the paw stays tucked away this long, so one stroke gets one grumble. */
+const PAW_TUCK_S = 6;
+/**
+ * The player reaching out to this dog (a call, tap or stroke, a toy tossed for it, food it comes
+ * for): it now feels attended to, and any unanswered attention-barks are behind it. Play it chose
+ * for itself does not count.
+ */
+const attended = (now: number): Partial<Mind> => ({ attendedAt: now, asks: 0 });
 
 /** Slow strokes feel best: up to about 120 px/s is ideal, very fast swipes count a little. */
 export const strokeQuality = (pxPerSecond: number): number =>
@@ -46,10 +55,10 @@ function update(e: IntentEnv, id: DogId, patch: Partial<Omit<SimDog, 'mind'>>, m
   e.dogs[id] = { ...dog, ...patch, mind: { ...dog.mind, ...mind } };
 }
 
-/** Busy in a way a fleeting interest should not cut: being petted, carrying a toy, answering a call. */
+/** Busy in a way a fleeting interest should not cut: being petted, carrying a toy, answering a call, a game of chase. */
 function engaged(dog: SimDog): boolean {
   const r = dog.mind.routine;
-  return dog.petting !== null || dog.holding !== null || (r.kind === 'player' && r.called && r.stage === 'go');
+  return dog.petting !== null || dog.holding !== null || (r.kind === 'player' && r.called && r.stage === 'go') || r.kind === 'dodge';
 }
 
 /** A dog that cares about food finishes its meal before anything else. */
@@ -64,18 +73,33 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
     case 'call': {
       const dog = e.dogs[intent.dog];
       if (!dog) return;
-      const r = dog.mind.routine;
-      const routine = r.kind === 'player' && r.stage === 'stay' ? { ...r, called: true, stageUntil: now + 6, until: now + 8 } : startPlayer(now, true);
-      update(e, dog.id, {}, { routine, glance: { at: 'player', until: now + 1.5 } });
       e.stimuli.push({ kind: 'call', at: ctx.layout.player, source: dog.id, toy: null });
+      // keep-away: holding a toy, a dog with the habit answers by trotting off with it, to be caught.
+      if (keepAwayReady(dog, packOf(e, dog.id))) {
+        keepAway(e, dog);
+        return;
+      }
+      // Always the same warm answer, however long it has been since the player last reached out.
+      const r = dog.mind.routine;
+      const routine = r.kind === 'player' && r.stage === 'stay'
+        ? { ...r, called: true, stageUntil: now + 6, until: now + 8 }
+        : startPlayer(now, true);
+      update(e, dog.id, {}, { routine, glance: { at: 'player', until: now + 1.5 }, ...attended(now) });
       return;
     }
     case 'tap-dog': {
       const dog = e.dogs[intent.dog];
       if (!dog) return;
-      const hold = dog.mind.moodHold && dog.mind.moodHold.until > now ? dog.mind.moodHold : { mood: 'happy' as const, until: now + 2 };
+      const pack = packOf(e, dog.id);
+      if (keepAwayReady(dog, pack)) {
+        keepAway(e, dog);
+        return;
+      }
+      // A tap is always met warmly (a napping dog wakes brightly), however long it has been.
+      const fresh = { mood: 'happy' as const, until: now + 2 };
+      const hold = dog.mind.moodHold && dog.mind.moodHold.until > now ? dog.mind.moodHold : fresh;
       update(e, dog.id, { attentive: Math.min(1, dog.attentive + TAP_BOOST) }, {
-        glance: { at: 'player', until: now + 2 }, wagUntil: now + 1.5, moodHold: hold,
+        glance: { at: 'player', until: now + 2 }, wagUntil: now + 1.5, moodHold: hold, ...attended(now),
       });
       return;
     }
@@ -86,17 +110,31 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
         update(e, dog.id, { petting: null });
         return;
       }
+      if (intent.region === 'paws' && activeHabit(packOf(e, dog.id), 'paw-grumble')) {
+        pawGrumble(e, dog);
+        return;
+      }
       const quality = strokeQuality(intent.strokeSpeed);
       if (dog.petting === null) {
-        update(e, dog.id, { petting: { region: intent.region, since: now } }, { petInputAt: now, strokeQuality: quality });
+        update(e, dog.id, { petting: { region: intent.region, since: now } }, { petInputAt: now, strokeQuality: quality, ...attended(now) });
         scratch.events.push({ kind: 'petted', dog: dog.id, region: intent.region });
         scratch.events.push({ kind: 'care', dog: dog.id, what: 'pet' });
         scratch.events.push({ kind: 'cue', dog: dog.id, cue: 'pat' });
         return;
       }
       update(e, dog.id, { petting: { region: intent.region, since: dog.petting.since } }, {
-        petInputAt: now, strokeQuality: dog.mind.strokeQuality * 0.8 + quality * 0.2,
+        petInputAt: now, strokeQuality: dog.mind.strokeQuality * 0.8 + quality * 0.2, ...attended(now),
       });
+      return;
+    }
+    case 'care-open': {
+      // begging: a food-loving dog comes to sit by the player, looking up, until it is fed.
+      for (const id of e.order) {
+        const dog = e.dogs[id];
+        if (!begReady(dog, packOf(e, id))) continue;
+        if (dog.mind.routine.kind !== 'beg') scratch.events.push({ kind: 'habit', dog: id, habit: 'begging' });
+        update(e, id, {}, { routine: startBeg(now), glance: { at: 'player', until: now + 1.5 } });
+      }
       return;
     }
     case 'serve-food': {
@@ -109,7 +147,7 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
         const favourite = intent.food === pack.preferences.favouriteFood;
         const interest = pack.personality.foodDrive * 0.6 + dog.wants.snack + (favourite ? 0.3 : 0);
         const comes = interest > 0.35 && !engaged(dog);
-        update(e, id, {}, { ateServing: false, snubbedServing: false, ...(comes ? { routine: startFood(now) } : {}) });
+        update(e, id, {}, { ateServing: false, snubbedServing: false, ...(comes ? { routine: startFood(now), ...attended(now) } : {}) });
       }
       return;
     }
@@ -129,6 +167,35 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
       tapFloor(e, intent.at);
       return;
   }
+}
+
+function keepAway(e: IntentEnv, dog: SimDog): void {
+  const { now, ctx, scratch } = e;
+  const { routine, rng } = startKeepAway(dog, packOf(e, dog.id), ctx.layout, now);
+  update(e, dog.id, { rng }, { routine, glance: { at: 'player', until: now + 1 }, wagUntil: now + 1, ...attended(now) });
+  scratch.events.push({ kind: 'habit', dog: dog.id, habit: 'keep-away' });
+}
+
+/**
+ * paw-grumble: one short, soft grumble, and the paw is tucked away (a standing dog that is at ease
+ * sits down, which tucks its back paws under it). It is content again at once, and while the paw
+ * stays tucked a stroke there finds nothing to grumble about.
+ */
+function pawGrumble(e: IntentEnv, dog: SimDog): void {
+  const { now, scratch, ctx } = e;
+  if (now < dog.mind.pawTuckUntil) return;
+  const cue = packOf(e, dog.id).sounds.grumble;
+  if (cue) scratch.events.push({ kind: 'cue', dog: dog.id, cue });
+  scratch.events.push({ kind: 'habit', dog: dog.id, habit: 'paw-grumble' });
+  const r = dog.mind.routine;
+  const atEase = r.kind === 'idle' || r.kind === 'sniff' || r.kind === 'look' || r.kind === 'watch' || (r.kind === 'player' && r.stage === 'stay');
+  const tuck: Partial<Mind> = atEase && stablePosture(dog) === 'stand'
+    ? { routine: { kind: 'rest', posture: 'sit', goal: null, facing: headingTo(dog.pos, ctx.layout.player), hold: 4, settledAt: null, until: now + 8 } satisfies Routine }
+    : {};
+  update(e, dog.id, { petting: null }, {
+    pawTuckUntil: now + PAW_TUCK_S, moodHold: { mood: 'content', until: now + 2.5 }, glance: { at: 'player', until: now + 1.5 },
+    ...tuck, ...attended(now),
+  });
 }
 
 function tossToy(e: IntentEnv, toy: ToyId, requested: Vec2): void {
@@ -163,7 +230,7 @@ function tossToy(e: IntentEnv, toy: ToyId, requested: Vec2): void {
     const detour = w < (1 - p.focus) * 0.5
       ? settlePoint({ x: mid.x + sideways.x * 0.4, z: mid.z + sideways.z * 0.4 }, packOf(e, dog.id).radius, ctx.layout)
       : null;
-    update(e, dog.id, { rng: r3 }, { routine: startToy(now, toy, v < 0.4 + p.sociability * 0.6, detour), glance: { at: to, until: now + 1 } });
+    update(e, dog.id, { rng: r3 }, { routine: startToy(now, toy, v < 0.4 + p.sociability * 0.6, detour), glance: { at: to, until: now + 1 }, ...attended(now) });
     return;
   }
 }
@@ -181,11 +248,19 @@ function tapFloor(e: IntentEnv, requested: Vec2): void {
   }
   if (!nearest) return;
   const pack = packOf(e, nearest.id);
+  const seenSpots = withSpot(nearest, at);
+  // A spot the player has not pointed to before is something new: a shy dog watches it from here
+  // for a moment first, then comes closer, curious. A spot it already knows gets the ordinary look.
+  if (isShy(pack) && isNewSpot(nearest, at)) {
+    const { routine, rng } = startApproach(nearest, pack, at, ctx.layout, now);
+    update(e, nearest.id, { rng }, { routine, glance: { at, until: now + 1.5 }, seenSpots });
+    return;
+  }
   const [u, rng] = nextRandom(nearest.rng);
   const goes = u < 0.3 + pack.personality.boldness * 0.7;
   const goal = reachablePoint(toward(at, nearest.pos, pack.radius * 1.1), pack.radius, ctx.layout);
   const routine = goes ? { kind: 'wander' as const, goal, then: 'sniff' as const, until: now + 15 } : startLook(now, at, 2.5);
-  update(e, nearest.id, { rng }, { routine, glance: { at, until: now + 1.5 } });
+  update(e, nearest.id, { rng }, { routine, glance: { at, until: now + 1.5 }, seenSpots });
 }
 
 /** Gives each dog a chance to be distracted by each stimulus, in roster order. */
@@ -194,17 +269,26 @@ export function noticeStimuli(e: IntentEnv): void {
   for (const s of e.stimuli) {
     for (const id of e.order) {
       if (s.source === id) continue;
+      // A toy this dog has not seen this session is something new; a shy dog is shy of it for a moment.
+      // Never its own favourite toy, nor the toys lying out from the start (createWorld counts them seen).
+      const newToy = s.kind === 'toy' && s.toy !== null && !e.dogs[id].mind.seenToys.includes(s.toy) &&
+        s.toy !== packOf(e, id).preferences.favouriteToy;
+      if (s.kind === 'toy' && s.toy !== null && !e.dogs[id].mind.seenToys.includes(s.toy)) {
+        update(e, id, {}, { seenToys: [...e.dogs[id].mind.seenToys, s.toy] });
+      }
       const dog = e.dogs[id];
       const r = dog.mind.routine;
       if (dog.petting || (r.kind === 'toy' && r.toy === s.toy)) continue;
-      const p = packOf(e, id).personality;
+      const pack = packOf(e, id);
+      const p = pack.personality;
       const napping = r.kind === 'rest' && r.posture === 'nap';
       let chance = (1 - p.focus) ** 2 * (s.kind === 'move' ? 0.4 : 0.8);
       if (r.kind === 'food' && r.stage === 'eat') chance = p.foodDrive >= 0.7 ? 0 : chance * (1 - p.foodDrive);
       if (r.kind === 'player' && r.called) chance *= 0.3;
       if (napping) chance *= 0.2;
-      if (dog.holding !== null) chance = 0;
-      const glance = !napping && s.kind !== 'move' ? { glance: { at: s.at, until: now + 1.2 } } : {};
+      if (dog.holding !== null || r.kind === 'dodge') chance = 0;
+      const shyLook = newToy && !napping && isShy(pack) ? { moodHold: { mood: 'shy' as const, until: now + 2 } } : {};
+      const glance = !napping && s.kind !== 'move' ? { glance: { at: s.at, until: now + 1.2 }, ...shyLook } : {};
       if (chance <= 0) {
         if (r.kind !== 'food' || r.stage !== 'eat') update(e, id, {}, glance);
         continue;

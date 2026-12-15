@@ -1,0 +1,158 @@
+/**
+ * Care (gate G3, the owner's pick): one large labelled button at the bottom of the home opens a
+ * small drawer with Food, Water, Toy and Call. Food and Toy show their choices in place of those
+ * four, in one row with Back, so the drawer is never taller than one row and a dog that comes to
+ * sit hopefully in front of the player stays in view; a picky eater can be offered something
+ * better. Water serves at once; Call calls every dog at home. Each choice closes the drawer
+ * again, so the dogs have the screen.
+ *
+ * The drawer is not modal: the scene stays in full view. Opening it moves focus to its first
+ * button; Escape, a second tap on Care, or a touch on the scene puts it away. Whether it is open
+ * belongs to the home (Hud), which keeps only one panel open at a time.
+ */
+import { ChevronUp } from 'lucide-preact';
+import type { RefObject } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { FOOD_IDS, TOY_IDS } from '../../game/ids';
+import { en as s } from '../../strings/en';
+import { useUi } from '../context';
+import { CARE_ICONS, CARE_OPEN_ICON } from '../icons';
+import { ChoicePicker } from './ChoicePicker';
+
+export type CareChoice = keyof typeof CARE_ICONS;
+type Picker = 'food' | 'toy';
+
+const DRAWER = 'nd-care-drawer';
+const FOOD_PICKER = 'nd-food-picker';
+const TOY_PICKER = 'nd-toy-picker';
+
+export function Care({ open, onOpenChange }: {
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+}) {
+  const { actions, hud } = useUi();
+  const [picker, setPicker] = useState<Picker | null>(null);
+  const careButton = useRef<HTMLButtonElement>(null);
+  const foodButton = useRef<HTMLButtonElement>(null);
+  const toyButton = useRef<HTMLButtonElement>(null);
+  /** The button a closed picker hands focus back to, once the four buttons are back. */
+  const returnTo = useRef<Picker | null>(null);
+
+  // A drawer always opens on its four buttons, with focus on the first. Opening it (and opening
+  // the food choice) is news to the dogs: one fond of food may come over hopefully.
+  useEffect(() => {
+    setPicker(null);
+    returnTo.current = null;
+    if (!open) return;
+    actions.careOpened();
+    foodButton.current?.focus();
+  }, [open, actions]);
+
+  useEffect(() => {
+    if (picker !== null || returnTo.current === null) return;
+    (returnTo.current === 'food' ? foodButton : toyButton).current?.focus();
+    returnTo.current = null;
+  }, [picker]);
+
+  /** A choice was made, or the drawer was put away: close it and hand focus back to Care. */
+  const finish = () => {
+    onOpenChange(false);
+    careButton.current?.focus();
+  };
+  const closePicker = () => {
+    returnTo.current = picker;
+    setPicker(null);
+  };
+  const openPicker = (next: Picker) => {
+    setPicker(next);
+    if (next === 'food') actions.careOpened();
+  };
+
+  return (
+    <div
+      class="nd-care-area"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && open) finish();
+      }}
+    >
+      {open && (
+        <div id={DRAWER} class="nd-care-drawer" role="group" aria-label={s.care.group}>
+          {picker === 'food' ? (
+            <ChoicePicker
+              id={FOOD_PICKER}
+              testIdPrefix="food"
+              title={s.care.chooseFood}
+              options={FOOD_IDS.map((food) => ({ id: food, label: s.foods[food] }))}
+              onPick={(food) => {
+                actions.serveFood(food);
+                finish();
+              }}
+              onClose={closePicker}
+            />
+          ) : picker === 'toy' ? (
+            <ChoicePicker
+              id={TOY_PICKER}
+              testIdPrefix="toy"
+              title={s.care.chooseToy}
+              options={TOY_IDS.map((toy) => ({ id: toy, label: s.toys[toy] }))}
+              onPick={(toy) => {
+                actions.tossToy(toy);
+                finish();
+              }}
+              onClose={closePicker}
+            />
+          ) : (
+            <div class="nd-tray">
+              <CareChoiceButton choice="food" label={s.care.food} buttonRef={foodButton} onClick={() => openPicker('food')} />
+              <CareChoiceButton
+                choice="water"
+                label={s.care.water}
+                onClick={() => {
+                  actions.serveWater();
+                  finish();
+                }}
+              />
+              <CareChoiceButton choice="toy" label={s.care.toy} buttonRef={toyButton} onClick={() => openPicker('toy')} />
+              <CareChoiceButton
+                choice="call"
+                label={s.care.call}
+                onClick={() => {
+                  for (const dog of hud.value.dogs) actions.call(dog.id);
+                  finish();
+                }}
+              />
+            </div>
+          )}
+        </div>
+      )}
+      <button
+        ref={careButton}
+        type="button"
+        class="nd-care-open"
+        data-testid="care-open"
+        aria-expanded={open}
+        aria-controls={open ? DRAWER : undefined}
+        onClick={() => onOpenChange(!open)}
+      >
+        <CARE_OPEN_ICON aria-hidden="true" />
+        <span>{s.care.open}</span>
+        <ChevronUp class="nd-care-chevron" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+function CareChoiceButton({ choice, label, onClick, buttonRef }: {
+  readonly choice: CareChoice;
+  readonly label: string;
+  readonly onClick: () => void;
+  readonly buttonRef?: RefObject<HTMLButtonElement>;
+}) {
+  const Icon = CARE_ICONS[choice];
+  return (
+    <button ref={buttonRef} type="button" class="nd-care" data-testid={`care-${choice}`} onClick={onClick}>
+      <Icon aria-hidden="true" />
+      <span>{label}</span>
+    </button>
+  );
+}

@@ -18,6 +18,12 @@ describe('HUD chips', () => {
     expect(chips.every((c) => c.want === null && c.mood === 'content' && c.outfit === 'none')).toBe(true);
   });
 
+  it("carries the pack's identity mark, or null when the pack has none", () => {
+    const marked = fakeContext([fakePack('dog-a', 'picky', { mark: { url: '/dogs/dog-a/mark.webp?v=1' } }), packs[1]]);
+    const chips = chipsFor(world, marked.packs, (pack) => pack.defaultOutfit);
+    expect(chips.map((c) => [c.id, c.mark])).toEqual([['dog-b', null], ['dog-a', '/dogs/dog-a/mark.webp?v=1']]);
+  });
+
   it('names a want only once it is noticeable', () => {
     const ready = withDog(world, 'dog-a', { wants: { ...world.dogs['dog-a'].wants, snack: 0.6 } });
     expect(chipsFor(ready, ctx.packs, () => 'none').find((c) => c.id === 'dog-a')?.want).toBe('snack');
@@ -40,6 +46,14 @@ describe('patchHud', () => {
     expect(next).not.toBe(ready);
     expect(next.dogs).toBe(ready.dogs);
     expect(patchHud(next, { caption: null }).caption).toBeNull();
+  });
+
+  it('takes a new roster only when a name or mark changes', () => {
+    const roster = [{ id: 'dog-a', name: 'Test dog-a', mark: null }];
+    const withRoster = patchHud(ready, { roster });
+    expect(patchHud(withRoster, { roster: [{ id: 'dog-a', name: 'Test dog-a', mark: null }] })).toBe(withRoster);
+    const marked = patchHud(withRoster, { roster: [{ id: 'dog-a', name: 'Test dog-a', mark: '/dogs/dog-a/mark.webp?v=1' }] });
+    expect(marked.roster[0].mark).toBe('/dogs/dog-a/mark.webp?v=1');
   });
 
   it('takes new chips when a mood changes', () => {

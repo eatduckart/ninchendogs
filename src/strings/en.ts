@@ -3,25 +3,28 @@
  *
  * Voice: gentle, sentence case, third person; invitations, never urgency. Nothing is ever
  * written as a dog: no first person, no speech. Dog names only ever arrive as arguments,
- * so a new dog pack needs no new copy here. lint.test.ts checks every entry, and every
- * caption, against the gentle-copy rules in lint.ts.
+ * and no line carries a pronoun for a dog, so a new dog pack needs no new copy here.
+ * lint.test.ts checks every entry, and every caption, against the gentle-copy rules in lint.ts.
  */
-import type { MoodId } from '../dogs/types';
+import type { HabitId, LaterHabitId, MoodId } from '../dogs/types';
 import type { FoodId, ToyId, WantId } from '../game/ids';
 import type { PetRegion } from '../sim/types';
 import type { QualitySetting, ReducedMotionSetting } from '../config/settings';
 
-/** Warm names for each want: always the mildest "ready for", never a need. */
+/**
+ * What a dog would like right now, as a line in its card: always the mildest "ready for",
+ * never a need.
+ */
 const wants = {
-  snack: 'ready for a snack',
-  drink: 'ready for a drink',
-  attention: 'would love some attention',
-  play: 'ready to play',
-  rest: 'ready for a rest',
-  tidy: 'could use a tidy',
-} as const satisfies Record<WantId, string>;
+  snack: (name: string) => `${name} is ready for a snack.`,
+  drink: (name: string) => `${name} is ready for a drink.`,
+  attention: (name: string) => `${name} would love some attention.`,
+  play: (name: string) => `${name} is ready to play.`,
+  rest: (name: string) => `${name} is ready for a rest.`,
+  tidy: (name: string) => `${name} could use a tidy.`,
+} as const satisfies Record<WantId, (name: string) => string>;
 
-/** Shown in place of a want when a dog wants nothing in particular. */
+/** A word or two for each mood, for the line "<name> seems <mood>." in a dog's card. */
 const moods = {
   happy: 'happy',
   excited: 'excited',
@@ -34,6 +37,8 @@ const moods = {
   bored: 'a little bored',
   puzzled: 'mildly puzzled',
   watchful: 'calmly watchful',
+  shy: 'a little shy',
+  mischievous: 'up to something',
 } as const satisfies Record<MoodId, string>;
 
 /** Labels for buttons and pickers. */
@@ -56,12 +61,14 @@ const toys = {
   ball: 'Ball',
   'purple-chicken': 'Purple chicken',
   rope: 'Rope toy',
+  macaron: 'Macaron ball',
 } as const satisfies Record<ToyId, string>;
 
 const toyNouns = {
   ball: 'ball',
   'purple-chicken': 'purple chicken',
   rope: 'rope toy',
+  macaron: 'macaron ball',
 } as const satisfies Record<ToyId, string>;
 
 /** Keyed by OutfitDef.labelKey, plus the two choices every outfit picker offers. */
@@ -74,6 +81,9 @@ const outfitLabels: Readonly<Partial<Record<string, string>>> = {
   'outfit.winter': 'Winter',
 };
 
+/** The habits that show today; the rest wait for walks (January) and stay quiet until then. */
+type ShownHabit = Exclude<HabitId, LaterHabitId>;
+
 /**
  * Third-person narration for the moments worth a caption. Each line describes what the dog
  * does; none speaks for the dog or judges it. A snub is about the food: the dog is holding
@@ -84,14 +94,33 @@ const captions = {
   eat: (name: string, food: string) => `${name} tucks into the ${food}.`,
   snub: (name: string, food: string) => `${name} sniffs the ${food} and holds out for something special.`,
   drink: (name: string) => `${name} has a drink of fresh water.`,
+  /**
+   * A stroke on the back paws has no line of its own: a dog who minds it says so through its
+   * paw-grumble habit, which has the line, and the two must never disagree.
+   */
   petted: {
     head: (name: string) => `${name} leans into the head pats.`,
     chin: (name: string) => `${name} tips up for a chin scratch.`,
     back: (name: string) => `${name} settles in for a back scratch.`,
     belly: (name: string) => `${name} stretches out for a belly rub.`,
-  } satisfies Record<PetRegion, (name: string) => string>,
+  } satisfies Record<Exclude<PetRegion, 'paws'>, (name: string) => string>,
   pickup: (name: string, toy: string) => `${name} picks up the ${toy}.`,
   drop: (name: string, toy: string) => `${name} sets the ${toy} down.`,
+  /**
+   * Each dog's own ways (gate G1), told warmly and briefly. A dog who would rather keep those
+   * back paws out of it is never told off for it; a dog hoping for a taste is never refused in
+   * words; a dog who skips away from a bouncy invitation is playing, never frightened.
+   */
+  habits: {
+    'attention-bark': (name: string) => `${name} gives a little bark for some attention.`,
+    'keep-away': (name: string) => `${name} trots off with the toy, hoping you'll give chase.`,
+    'paw-grumble': (name: string) => `${name} tucks those back paws away with a soft little grumble.`,
+    'paws-up-greet': (name: string) => `${name} stands up tall to lean in for a hello.`,
+    'lap-rest': (name: string) => `${name} settles in close for some lap time.`,
+    begging: (name: string) => `${name} is hoping for a taste.`,
+    'play-flee': (name: string) => `${name} skips off and circles back, making a game of it.`,
+    'touching-nap': (name: string) => `${name} snuggles up close for a snooze.`,
+  } satisfies Record<ShownHabit, (name: string) => string>,
 } as const;
 
 export const en = {
@@ -110,15 +139,13 @@ export const en = {
 
   hud: {
     openSettings: 'Settings',
+    /** The buttons that open each dog's card without touch; they show only while focused. */
     dogs: 'Dogs at home',
-    /** Accessible name of a dog's chip: tapping it calls that dog over. */
-    chip: (name: string) => `Call ${name}`,
-    /** The button beside each chip: one slow stroke, for players not using touch. */
-    pet: 'Pet',
-    petDog: (name: string) => `Pet ${name}`,
   },
 
   care: {
+    /** The one Care button at the bottom of the home (gate G3). */
+    open: 'Care',
     group: 'Care',
     food: 'Food',
     water: 'Water',
@@ -126,7 +153,26 @@ export const en = {
     call: 'Call',
     chooseFood: 'Choose a food',
     chooseToy: 'Choose a toy',
+    /** Leaves a food or toy choice for the four Care buttons again. */
+    back: 'Back',
     close: 'Close',
+  },
+
+  /** A small card about one dog, opened by tapping the dog (gate G3). */
+  dogCard: {
+    /** The focus-only button that opens a dog's card for keyboard and switch users. */
+    open: (name: string) => `About ${name}`,
+    close: 'Close',
+    mood: (name: string, mood: string) => `${name} seems ${mood}.`,
+    /** When a dog would like nothing in particular. */
+    settled: (name: string) => `${name} is all set for now.`,
+    /** One slow stroke along the back, for players not using touch. */
+    pet: 'Pet',
+    /** Calls this dog over (Care's Call calls every dog at home). */
+    call: 'Call',
+    outfit: 'Outfit',
+    /** The folded outfit line on a dog's card: what the dog wears now. */
+    outfitNow: (outfit: string) => `Outfit: ${outfit}`,
   },
 
   wants,
@@ -200,10 +246,11 @@ export const en = {
     off: 'Developer mode is off',
   },
 
+  /** First-run cards, one at a time, in this order, each once per device. */
   hints: {
-    pet: 'Stroke a dog slowly for a gentle pat.',
-    food: 'Tap Food to fill the bowl.',
-    call: "Tap a dog's name to call them over.",
+    pet: 'Stroke a dog slowly to pet them.',
+    card: 'Tap a dog to see how they are.',
+    care: 'Open Care for food, water, a toy or to call them.',
   },
 
   installHelp: {

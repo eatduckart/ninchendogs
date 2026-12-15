@@ -2,7 +2,9 @@
  * Who's home today: everyone, or a group of dogs that is never empty. Every dog's tile stays
  * enabled (a screen reader never hears a dog announced as unavailable); a tap that would leave
  * nobody ticked simply changes nothing. There is deliberately no explanation text (gate G1).
- * The roster comes from the HudModel, so every dog pack in the registry appears here.
+ * Each dog's tile carries the dog's mark beside the name, the same whether ticked or not (an
+ * unticked dog is never greyed or faded). The roster comes from the HudModel, so every dog pack
+ * in the registry appears here.
  */
 import { useComputed } from '@preact/signals';
 import { en as s } from '../../strings/en';
@@ -42,6 +44,7 @@ export function HomeSection() {
             key={dog.id}
             type="checkbox"
             label={dog.name}
+            mark={dog.mark}
             checked={home.includes(dog.id)}
             testId={`home-${dog.id}`}
             onChange={() => choose(toggleDog(choice, ids, dog.id))}

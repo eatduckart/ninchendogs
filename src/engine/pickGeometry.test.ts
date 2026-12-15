@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import { fitCloseCamera, fitHomeCamera } from '../scenes/home/camera';
+import { HOME, SOFA } from '../scenes/home/layout';
 import {
   classifyPetRegion,
   closestOnSegment,
+  dogWins,
+  hitDogParts,
   pointAt,
+  rayBox,
   rayCapsule,
   rayCylinder,
   rayPlaneY,
   raySphere,
+  type DogShapes,
   type Ray,
   type Vec3,
 } from './pickGeometry';
@@ -81,5 +87,90 @@ describe('pet regions', () => {
   it('reads any touch on the body of a dog lying belly-up as the belly', () => {
     expect(classifyPetRegion({ ...torso, point: { x: 0, y: 0.37, z: 0 } }, true)).toBe('belly');
     expect(classifyPetRegion({ ...head, point: { x: 0, y: 0.44, z: -0.2 } }, true)).toBe('head');
+  });
+});
+
+describe('boxes', () => {
+  it('hits an axis-aligned box on its near face and misses beside it', () => {
+    const min = { x: -1.7, y: 0, z: -1.4 };
+    const max = { x: -0.8, y: 0.67, z: 0.3 };
+    const t = rayBox(ray(camera, { x: -1.2, y: 0.4, z: -0.5 }), min, max);
+    expect(t).not.toBeNull();
+    const hit = pointAt(ray(camera, { x: -1.2, y: 0.4, z: -0.5 }), t as number);
+    expect(hit.y).toBeLessThanOrEqual(0.67 + 1e-9);
+    expect(rayBox(ray(camera, { x: 0, y: 0, z: 0 }), min, max)).toBeNull();
+    expect(rayBox({ origin: { x: -1, y: 0.3, z: 0 }, direction: { x: 0, y: 1, z: 0 } }, min, max)).toBe(0);
+  });
+});
+
+describe('a dog\'s parts', () => {
+  /** A small dog facing -Z: head forward and up, the body behind it, two back paws at the rear. */
+  const shapes: DogShapes = {
+    head: { center: { x: 0, y: 0.36, z: -0.18 }, radius: 0.07 },
+    body: { a: { x: 0, y: 0.25, z: -0.08 }, b: { x: 0, y: 0.25, z: 0.18 }, radius: 0.1 },
+    paws: [{ x: -0.055, y: 0.04, z: 0.22 }, { x: 0.055, y: 0.04, z: 0.22 }],
+    pawRadius: 0.045,
+  };
+  const behind: Vec3 = { x: 0, y: 1.2, z: 1.6 };
+
+  it('reads a touch on a back paw as the paws, seen from behind and above', () => {
+    const hit = hitDogParts(ray(behind, shapes.paws[1]), shapes, 0.06);
+    expect(hit?.part).toBe('paws');
+    expect(hit && classifyPetRegion(hit, false)).toBe('paws');
+  });
+
+  it('keeps a touch on the back as the back, even with fingertip slop around the paws', () => {
+    const hit = hitDogParts(ray(behind, { x: 0, y: 0.35, z: 0.05 }), shapes, 0.06);
+    expect(hit?.part).toBe('torso');
+    expect(hit && classifyPetRegion(hit, false)).toBe('back');
+  });
+
+  it('prefers the part a touch really lands on over the slop around a nearer one', () => {
+    // Straight down onto the head: the head is hit itself, so the slop around the body does not win.
+    const hit = hitDogParts({ origin: { x: 0, y: 2, z: -0.2 }, direction: { x: 0, y: -1, z: 0 } }, shapes, 0.09);
+    expect(hit?.part).toBe('head');
+  });
+
+  it('still finds a dog with the fingertip slop when a touch lands just beside it', () => {
+    const near = hitDogParts({ origin: { x: 0.15, y: 2, z: 0.05 }, direction: { x: 0, y: -1, z: 0 } }, shapes, 0.08);
+    expect(near?.part).toBe('torso');
+    expect(hitDogParts({ origin: { x: 0.4, y: 2, z: 0.05 }, direction: { x: 0, y: -1, z: 0 } }, shapes, 0.08)).toBeNull();
+  });
+
+  it('reads a dog with no paws found by its head and body alone', () => {
+    const hit = hitDogParts(ray(behind, { x: 0.055, y: 0.04, z: 0.22 }), { ...shapes, paws: [] }, 0.06);
+    expect(hit?.part).not.toBe('paws');
+  });
+});
+
+describe('a dog curled on the sofa', () => {
+  /** The sofa as the scene tests it: one box over its whole footprint, up to its back. */
+  const sofaMin = { x: SOFA.centre.x - SOFA.depth / 2, y: 0, z: SOFA.centre.z - SOFA.length / 2 };
+  const sofaMax = { x: SOFA.centre.x + SOFA.depth / 2, y: SOFA.height, z: SOFA.centre.z + SOFA.length / 2 };
+  const seat = HOME.spots.sofa;
+  const seatY = HOME.perches?.find((p) => p.spot === 'sofa')?.height ?? 0.35;
+  /** A curled dog: a body capsule just above the seat, along it. */
+  const body = { a: { x: seat.x, y: seatY + 0.14, z: seat.z - 0.16 }, b: { x: seat.x, y: seatY + 0.14, z: seat.z + 0.16 }, r: 0.13 };
+
+  it('is what a touch on it reaches, from the close and the wide camera, on a phone and the unfolded Fold', () => {
+    for (const aspect of [390 / 844, 884 / 1104]) {
+      for (const fit of [fitCloseCamera(aspect, HOME), fitHomeCamera(aspect, HOME)]) {
+        const toBack = ray(fit.position, { x: seat.x, y: seatY + 0.27, z: seat.z });
+        const dogT = rayCapsule(toBack, body.a, body.b, body.r);
+        const sofaT = rayBox(toBack, sofaMin, sofaMax);
+        expect(dogT).not.toBeNull();
+        expect(sofaT).not.toBeNull();
+        // The box is entered before the dog, so the sofa would win on distance alone.
+        expect(sofaT!).toBeLessThan(dogT!);
+        expect(dogWins(dogT!, { t: sofaT!, holdsDogs: true })).toBe(true);
+      }
+    }
+  });
+
+  it('a nearer bowl or the floor in front still wins over a dog behind it; nothing else hit, the dog wins', () => {
+    expect(dogWins(2, { t: 1.5, holdsDogs: false })).toBe(false);
+    expect(dogWins(1.2, { t: 1.5, holdsDogs: false })).toBe(true);
+    expect(dogWins(2, { t: 1.5 })).toBe(false);
+    expect(dogWins(2, null)).toBe(true);
   });
 });

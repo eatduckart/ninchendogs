@@ -1,0 +1,28 @@
+{
+  "what": "Props for the home that come from outside this repository. Each file is a phone-size derivative of a source model; the source itself is never edited. Rebuild only from the recorded source with the recorded steps, then update this receipt and the hash in src/scenes/home/sofa.ts.",
+  "sourceRoot": "Root of the earlier game's repository; each source path below is relative to it.",
+  "builtOn": "2026-12-15",
+  "files": [
+    {
+      "path": "sofa.glb",
+      "source": "game/public/models/environment/sofa.glb",
+      "sourceCommit": "69bfba2",
+      "sourceSha256": "20d2b95b11499c33eb2b6a832eb3bcbaa535f2db41045bc47e6c0f34b7ca9628",
+      "sourceBytes": 1426592,
+      "sha256": "6461079f49a1065b1c6e05b4a11bf4cf0c534463b9ea5b2534cdfb60be072da3",
+      "bytes": 139228,
+      "triangles": { "source": 11000, "built": 6000 },
+      "steps": [
+        "dropUnsampledTextures() from scripts/assets/glb-steps.mjs (base colour only; KHR_materials_specular removed)",
+        "simplifyMesh(MeshoptSimplifier, { mesh: <the one mesh>, maxTriangles: 6000 }) from scripts/assets/glb-steps.mjs (index buffer only, borders locked)",
+        "prune({ keepLeaves: true }), dedup({ keepUniqueNames: true })",
+        "textureCompress: base colour to WebP, at most 1024 px, quality 88, effort 100",
+        "reorder({ encoder: MeshoptEncoder, target: 'size' })",
+        "quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12 })",
+        "stripExtras() from scripts/assets/glb-steps.mjs",
+        "EXT_meshopt_compression, method QUANTIZE (lossless over the quantized data)"
+      ],
+      "shape": "Unchanged: 2.9 x 1.15 x 1.05 model units, seat facing -Z. The home fits it into the SOFA box in src/scenes/home/layout.ts at load."
+    }
+  ]
+}

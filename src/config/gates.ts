@@ -21,21 +21,32 @@ export interface GateSwitch {
 
 export const GATE_SWITCHES: readonly GateSwitch[] = [
   {
+    // Open: three framings built side by side so the owner can compare them on a phone. Follow is
+    // the one used until G2 is decided, because it is the only near framing that keeps both dogs
+    // in view wherever they go; close is fixed, so on a portrait phone it cuts the room's sides
+    // (the sofa's seat, the beds, a dog walking by the walls) and is there to compare.
     gate: 'G2', key: 'home.camera', label: 'Home camera',
-    options: [{ id: 'diorama', label: 'Fixed diorama' }, { id: 'close', label: 'Closer, follows the dogs' }],
-    provisional: 'diorama',
+    options: [
+      { id: 'wide', label: 'Wide: the whole room, fixed' },
+      { id: 'close', label: 'Close: nearer and lower, fixed; on a phone the sides of the room are cut' },
+      { id: 'follow', label: 'Follow: gently keeps every dog in view' },
+    ],
+    provisional: 'follow',
   },
   {
-    // Decided 2026-12-15 (the owner's pick): the dogs show their wants; chips show names only.
+    // Decided 2026-12-15 (the owner's pick): nothing on screen; the dogs show what they would
+    // like through how they behave, with an occasional soft caption, and a tap opens a dog's card.
     gate: 'G3', key: 'hud.status', label: 'How wants show',
     options: [{ id: 'none', label: 'Nothing on screen; the dogs show it' }],
     provisional: 'none',
     decided: 'none',
   },
   {
+    // Decided 2026-12-15 (the owner's pick): one Care button opening Food, Water, Toy and Call.
     gate: 'G3', key: 'hud.care', label: 'Care controls',
-    options: [{ id: 'tray', label: 'Large labelled buttons' }, { id: 'drawer', label: 'One button that opens a tray' }],
-    provisional: 'tray',
+    options: [{ id: 'drawer', label: 'One Care button that opens Food, Water, Toy and Call' }],
+    provisional: 'drawer',
+    decided: 'drawer',
   },
   {
     gate: 'G4', key: 'care.boost', label: 'What good care gives',

@@ -1,16 +1,18 @@
 /**
  * What a dog does next when nothing is asking for it: one seeded weighted draw over routines,
- * weighted only by the pack's personality, preferences and the dog's current wants. Calm,
+ * weighted only by the pack's personality, preferences, habits and the dog's current wants. Calm,
  * low-energy dogs linger; energetic ones change activity more often.
  */
 import type { DogPack } from '../dogs/types';
-import { TOY_IDS, type ToyId } from '../game/ids';
-import type { HomeLayout } from '../scenes/home/layout';
+import { TOY_IDS, type SpotId, type ToyId } from '../game/ids';
+import { BED_REACH, bedUnder, type HomeLayout } from '../scenes/home/layout';
+import { inviteTarget, napsTouching } from './habits';
 import { distance, forwardOf, headingTo } from './math';
 import { reachablePoint, settlePoint } from './navigation';
+import { besidePlayer, startFood, startLook, startPlayer, startToy, startWater, TRAVEL_S } from './plan';
 import { nextRandom, pickWeighted, randomRange } from './rng';
 import type { Routine, SimDog } from './state';
-import type { BowlState, ToyState, Vec2 } from './types';
+import type { BowlState, Posture, ToyState, Vec2 } from './types';
 import { NOTICE_AT } from './wants';
 
 export interface RoutineEnv {
@@ -20,10 +22,14 @@ export interface RoutineEnv {
   readonly bowls: BowlState;
   readonly toys: Readonly<Partial<Record<ToyId, ToyState>>>;
   readonly others: readonly SimDog[];
+  /** Roster position and size, for places beside the player. */
+  readonly index: number;
+  readonly count: number;
 }
 
-/** Long enough to cross the room twice; past this a routine gives up quietly. */
-const TRAVEL_S = 20;
+/** A named place, or the rug when this home has no such place (a layout older than the pack). */
+const spotOf = (layout: HomeLayout, id: SpotId): HomeLayout['spots'][SpotId] =>
+  (Object.hasOwn(layout.spots, id) ? layout.spots[id] : undefined) ?? layout.spots.rug;
 
 /** Seconds scale: 0.4 for the most energetic dog, 1.4 for the calmest. */
 const lingerOf = (pack: DogPack): number => 1.4 - pack.personality.energy;
@@ -51,13 +57,38 @@ function randomFloorPoint(rng: number, radius: number, layout: HomeLayout): read
   return [reachablePoint({ x, z }, radius, layout), b];
 }
 
-export const startFood = (now: number): Routine => ({ kind: 'food', stage: 'go', stageUntil: 0, until: now + TRAVEL_S + 30 });
-export const startWater = (now: number): Routine => ({ kind: 'water', stage: 'go', started: false, stageUntil: 0, until: now + TRAVEL_S + 10 });
-export const startPlayer = (now: number, called: boolean): Routine =>
-  ({ kind: 'player', stage: 'go', called, stageUntil: 0, until: now + TRAVEL_S + 12 });
-export const startToy = (now: number, toy: ToyId, toPlayer: boolean, detour: Vec2 | null): Routine =>
-  ({ kind: 'toy', toy, stage: 'chase', toPlayer, detour, stageUntil: 0, until: now + TRAVEL_S + 25 });
-export const startLook = (now: number, at: Vec2 | 'player', seconds: number): Routine => ({ kind: 'look', at, until: now + seconds });
+/** A random floor point that does not leave the dog standing across a bed's rim (a few draws). */
+function wanderPoint(rng: number, radius: number, layout: HomeLayout): readonly [Vec2, number] {
+  let [goal, next] = randomFloorPoint(rng, radius, layout);
+  for (let tries = 0; tries < 6 && bedUnder(layout, goal, radius); tries++) [goal, next] = randomFloorPoint(next, radius, layout);
+  return [goal, next];
+}
+
+/** How far past its middle a sitting dog's body reaches; a lying dog stretches about its radius. */
+const SIT_REACH_M = 0.12;
+/** Close enough to a bed's middle to be resting in the bed. */
+export const IN_BED_M = 0.15;
+
+/**
+ * Where a dog about to sit or lie down where it stands should settle instead: null when right here
+ * is fine (clear of every bed, or already in the middle of one), else just clear of the bed it
+ * would lie across. A bed is only a resting place for a dog whose nap spot it is, since a dog
+ * longer than the bed would hang over its rim.
+ */
+export function restPlace(pos: Vec2, posture: Posture, radius: number, layout: HomeLayout): Vec2 | null {
+  const reach = posture === 'sit' ? SIT_REACH_M : radius;
+  const bed = bedUnder(layout, pos, reach);
+  if (!bed || distance(pos, bed) < IN_BED_M) return null;
+  const clear = BED_REACH + reach + 0.05;
+  // Away from the bed's middle, or toward the room's middle when a wall is in the way.
+  const middle = { x: 0, z: 0 };
+  for (const from of [pos, middle]) {
+    const dir = forwardOf(distance(from, bed) > 1e-3 ? headingTo(bed, from) : headingTo(bed, middle));
+    const goal = reachablePoint({ x: bed.x + dir.x * clear, z: bed.z + dir.z * clear }, radius, layout);
+    if (!bedUnder(layout, goal, reach)) return goal;
+  }
+  return null;
+}
 
 /** Somewhere about 1.2 m away from a dog that has stayed too close, clear of props and walls. */
 export function spaceGoal(self: Vec2, other: Vec2, radius: number, layout: HomeLayout): Vec2 | null {
@@ -65,18 +96,19 @@ export function spaceGoal(self: Vec2, other: Vec2, radius: number, layout: HomeL
   for (const turn of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8]) {
     const dir = forwardOf(away + (turn * Math.PI) / 8);
     const goal = reachablePoint({ x: self.x + dir.x * 1.2, z: self.z + dir.z * 1.2 }, radius, layout);
-    if (distance(goal, other) > 0.65 && distance(goal, self) > 0.35) return goal;
+    if (distance(goal, other) > 0.65 && distance(goal, self) > 0.35 && !bedUnder(layout, goal, radius)) return goal;
   }
   return null;
 }
 
-type Choice = 'wander' | 'sniff' | 'look' | 'sit' | 'lie' | 'nap' | 'sunbeam' | 'food' | 'water' | 'toy' | 'player' | 'watch';
+type Choice = 'wander' | 'sniff' | 'look' | 'sit' | 'lie' | 'nap' | 'sunbeam' | 'food' | 'water' | 'toy' | 'player' | 'watch' | 'invite';
 
 export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine: Routine; readonly rng: number } {
   const { pack, layout, now } = env;
   const p = pack.personality, w = dog.wants, prefs = pack.preferences;
   const linger = lingerOf(pack);
   const toy = freeToy(dog.pos, env.toys);
+  const playmate = inviteTarget(dog, pack, env.others, now);
   const weights: Record<Choice, number> = {
     wander: 0.9 + p.energy,
     sniff: 0.5 + p.boldness * 0.6,
@@ -90,6 +122,7 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
     toy: toy ? p.playfulness * (0.6 + w.play * 4) : 0,
     player: p.sociability * (0.5 + w.attention * 4),
     watch: 0.3 + p.focus * (1 - p.energy) * 1.6,
+    invite: playmate ? 0.35 + w.play * 1.5 : 0,
   };
   const [choice, r0] = pickWeighted(dog.rng, weights);
   let rng = r0;
@@ -98,12 +131,12 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
     rng = next;
     return v;
   };
-  const rest = (posture: 'sit' | 'lie' | 'nap', goal: Vec2 | null, hold: number, facing: number | null = null): Routine =>
-    ({ kind: 'rest', posture, goal, facing, hold, settledAt: null, until: now + TRAVEL_S + hold });
+  const rest = (posture: 'sit' | 'lie' | 'nap', goal: Vec2 | null, hold: number, facing: number | null = null, touching = false): Routine =>
+    ({ kind: 'rest', posture, goal, facing, hold, settledAt: null, ...(touching ? { touching } : {}), until: now + TRAVEL_S + hold });
 
   switch (choice) {
     case 'wander': {
-      const [goal, next] = randomFloorPoint(rng, pack.radius, layout);
+      const [goal, next] = wanderPoint(rng, pack.radius, layout);
       rng = next;
       return { routine: { kind: 'wander', goal, then: draw(0, 1) < 0.6 ? 'sniff' : 'look', until: now + TRAVEL_S }, rng };
     }
@@ -122,8 +155,14 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
     case 'lie':
       return { routine: rest('lie', null, draw(8, 16) * linger), rng };
     case 'nap': {
-      const spot = layout.spots[prefs.napSpot];
-      return { routine: rest('nap', settlePoint(spot, pack.radius, layout), draw(20, 40), spot.facing ?? null), rng };
+      // touching-nap: just petted, a sleepy dog naps pressed up against the player, facing them.
+      if (napsTouching(dog, pack, now)) return { routine: rest('nap', besidePlayer(layout, pack, env.index, env.count), draw(20, 40), 0, true), rng };
+      const spot = spotOf(layout, prefs.napSpot);
+      // A spot on a perch (the sofa's seat, a bed) is the goal itself: the dog hops up or steps in.
+      // Once there it curls up facing the room (the spot's own facing is the way it steps in).
+      const onSeat = layout.perches?.some((perch) => perch.spot === prefs.napSpot) ?? false;
+      const goal = onSeat ? spot : settlePoint(spot, pack.radius, layout);
+      return { routine: rest('nap', goal, draw(20, 40), onSeat ? headingTo(spot, layout.player) : spot.facing ?? null), rng };
     }
     case 'sunbeam': {
       const spot = layout.spots.sunbeam;
@@ -138,6 +177,9 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
       break;
     case 'player':
       return { routine: startPlayer(now, false), rng };
+    case 'invite':
+      if (playmate) return { routine: { kind: 'invite', target: playmate.id, stage: 'go', stageUntil: 0, until: now + 14 }, rng };
+      break;
     case 'watch': {
       const other = env.others.length > 0 && draw(0, 1) < 0.6 ? env.others[Math.floor(draw(0, env.others.length))] : undefined;
       return { routine: { kind: 'watch', target: other?.id ?? null, until: now + TRAVEL_S + draw(6, 12) * linger }, rng };
