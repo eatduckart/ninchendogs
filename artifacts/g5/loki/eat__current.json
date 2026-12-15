@@ -1,0 +1,71 @@
+{
+ "dog": "loki",
+ "motion": "eat",
+ "rig": "current",
+ "file": "artifacts/g5/loki/eat__current.mp4",
+ "model": "../remy-daycare-app/game/public/models/loki-elastic-sprint.glb",
+ "clips": [
+  {
+   "clip": "eat",
+   "repeat": 2
+  }
+ ],
+ "seconds": 4,
+ "frames": 120,
+ "fps": 30,
+ "naturalSeconds": 4,
+ "window": null,
+ "lowestPointMm": {
+  "min": 0,
+  "max": 0,
+  "framesBelowMinus2mm": 0
+ },
+ "eyelids": {
+  "closureMax": 0,
+  "framesAtLeastQuarter": 0,
+  "longestQuarterClosedFrames": 0,
+  "longestHalfClosedFrames": 0,
+  "keys": {
+   "LidQuarter": 0.25,
+   "LidHalf": 0.5,
+   "LidThreeQuarter": 0.75,
+   "Blink": 1
+  }
+ },
+ "camera": {
+  "framing": "standard",
+  "lensMm": 50,
+  "azimuthDeg": 35,
+  "locationBlender": [
+   0.6952,
+   0.9818,
+   0.3589
+  ],
+  "aimBlender": [
+   0.0069,
+   -0.0012,
+   0.1875
+  ]
+ },
+ "renderSeconds": 21.6,
+ "props": [
+  {
+   "prop": "bowl",
+   "centreBlender": [
+    0.0095,
+    0.2096,
+    0
+   ],
+   "outerDiameterMm": 140,
+   "heightMm": 45,
+   "muzzleLowestMm": 40.7,
+   "muzzleLowestAtSeconds": 0.3,
+   "movedForwardMm": 0,
+   "bodyClearanceMm": 19.3,
+   "headVerticesInWallMax": 16,
+   "headBelowInnerFloorMm": 0
+  }
+ ],
+ "bytes": 144293,
+ "sha256": "7605bb1ff70fa576f824dbdcc2645a302889586e6ba81566504d46f519aa2223"
+}

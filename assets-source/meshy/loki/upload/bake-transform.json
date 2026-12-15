@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "dog": "loki",
+  "date": "2026-12-15",
+  "blender": "5.3.1",
+  "source": {
+    "path": "../remy-daycare-app/game/public/models/loki-elastic-sprint.glb",
+    "sha256": "0f8a95a9fa8cce24ab09bda12d01388737cf52d1d758c248081b5d8494fa97aa",
+    "joints": 32,
+    "clips": 22
+  },
+  "bodyMeshes": [
+    {
+      "gltfMesh": "Loki_NaturalCoat",
+      "blenderObject": "Loki_NaturalCoat.001",
+      "vertices": 30161,
+      "triangles": 26569,
+      "baseColourImage": {
+        "name": "derived-eye-albedo",
+        "size": [
+          2048,
+          2048
+        ]
+      }
+    }
+  ],
+  "leftOut": {
+    "Loki_StandardSweater": "outfit, kept off the upload (natural coat only)",
+    "Mesh0.001 main connected surface": "coat used under the sweater (node Loki20_Coat); the natural-coat node is used instead",
+    "Loki21_capSurface_0": "eyelid, collapsed to a sub-millimetre point at rest",
+    "Loki21_capSurface_1": "eyelid, collapsed to a sub-millimetre point at rest",
+    "Loki21_lashSurface_0": "eyelash, collapsed to a sub-millimetre point at rest",
+    "Loki21_lashSurface_1": "eyelash, collapsed to a sub-millimetre point at rest"
+  },
+  "sameTopologyMeshes": [
+    {
+      "body": "Loki_NaturalCoat",
+      "other": "Mesh0.001 main connected surface",
+      "maxVertexDistanceMetres": 0.0782233
+    }
+  ],
+  "pose": "bind (rest) pose; armature removed; every morph target at zero (basis positions)",
+  "transform": {
+    "space": "glTF: right-handed, +Y up, metres",
+    "formula": "p_static = R_y(yaw) * p_source (also applied to normals); no translation, no scale",
+    "derivation": "yaw = yawFromForward('-Z') + visualYawRadians (-0.5352737379558496), normalised to (-pi, pi]",
+    "yawRadians": 2.6063189156339437,
+    "yawDegrees": 149.33107393093826,
+    "quaternionXYZW": [
+      0.0,
+      0.9643985260776614,
+      0.0,
+      0.2644531771396106
+    ],
+    "matrix4x4RowMajor": [
+      [
+        -0.8601290342015315,
+        0.0,
+        0.5100765084999903,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        -0.5100765084999903,
+        0.0,
+        -0.8601290342015315,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "inverse": {
+      "yawRadians": -2.6063189156339437,
+      "quaternionXYZW": [
+        0.0,
+        -0.9643985260776614,
+        0.0,
+        0.2644531771396106
+      ],
+      "matrix4x4RowMajor": [
+        [
+          -0.8601290342015315,
+          0.0,
+          -0.5100765084999903,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.5100765084999903,
+          0.0,
+          -0.8601290342015315,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "checks": {
+    "bodyAxisJoints": {
+      "fore": [
+        "fore.upper.L",
+        "fore.upper.R"
+      ],
+      "hind": [
+        "hind.upper.L",
+        "hind.upper.R"
+      ]
+    },
+    "bodyHeadingSourceDegrees": -148.788,
+    "bodyHeadingStaticDegrees": 0.543,
+    "headingNote": "atan2(x, z) of (fore - hind) in glTF; 0 means facing +Z",
+    "boundsGltf": {
+      "min": [
+        -0.121645,
+        0.0,
+        -0.242667
+      ],
+      "max": [
+        0.10779,
+        0.375,
+        0.240327
+      ]
+    },
+    "heightMetres": 0.375,
+    "registryHeightMetres": 0.375,
+    "normalsMaxErrorAfterRotation": 0.00115,
+    "customNormalsCleared": false
+  },
+  "output": {
+    "path": "assets-source/meshy/loki/upload/static.glb",
+    "bytes": 6443160,
+    "sha256": "41ea154285e891ab7dd7027c3a10419e4eb0e42369fcf883273a484ed1de3c6a"
+  }
+}

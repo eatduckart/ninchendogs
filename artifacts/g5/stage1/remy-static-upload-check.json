@@ -1,0 +1,52 @@
+{
+ "source": "assets-source/meshy/remy/upload/static.glb",
+ "sha256": "2b1cb91ab00a2a156876f261f621744543e6b63a836efea153d8f24c8cabf1dc",
+ "mode": "static",
+ "meshes": [
+  {
+   "name": "Remy_Coat_static",
+   "vertices": 76959,
+   "polygons": 45906
+  }
+ ],
+ "armatures": [],
+ "actions": [],
+ "boundsBlender": {
+  "min": [
+   -0.14345,
+   -0.28964,
+   0.0
+  ],
+  "max": [
+   0.14345,
+   0.2773,
+   0.5
+  ]
+ },
+ "boundsGltf": {
+  "min": [
+   -0.14345,
+   0.0,
+   -0.2773
+  ],
+  "max": [
+   0.14345,
+   0.5,
+   0.28964
+  ]
+ },
+ "heightMetres": 0.5,
+ "vertexCount": 76959,
+ "layout": {
+  "grid": [
+   [
+    "front",
+    "side"
+   ],
+   [
+    "top",
+    "quarter"
+   ]
+  ]
+ }
+}

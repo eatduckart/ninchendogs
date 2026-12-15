@@ -1,0 +1,41 @@
+{
+ "dog": "remy",
+ "motion": "run",
+ "rig": "meshy",
+ "file": "artifacts/g5/remy/run__meshy.mp4",
+ "model": "assets-source/meshy/remy/combined.glb",
+ "clips": [
+  {
+   "clip": "meshy_run",
+   "repeat": 8
+  }
+ ],
+ "seconds": 3.3333,
+ "frames": 100,
+ "fps": 30,
+ "naturalSeconds": 3.3333,
+ "window": null,
+ "lowestPointMm": {
+  "min": -15.2,
+  "max": 39.5,
+  "framesBelowMinus2mm": 40
+ },
+ "camera": {
+  "framing": "standard",
+  "lensMm": 50,
+  "azimuthDeg": 35,
+  "locationBlender": [
+   0.6883,
+   0.9892,
+   0.454
+  ],
+  "aimBlender": [
+   0,
+   0.0062,
+   0.25
+  ]
+ },
+ "renderSeconds": 21.6,
+ "bytes": 513987,
+ "sha256": "646be215c41b146eded328cc4fe663c1e9f199f879d83717c8e4f010ad2eca88"
+}

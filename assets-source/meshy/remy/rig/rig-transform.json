@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "dog": "remy",
+  "date": "2026-12-15",
+  "meshy": {
+    "retextureTask": "01a27a2c-d329-7595-9ad2-678cbc6af3e9",
+    "rigCheckTask": "01a27a2e-c38c-775b-8df9-a30034e29450",
+    "rigTask": "01a27a2f-8d02-72ed-8bdf-7d5833d456cb",
+    "animationType": "quadruped",
+    "heightMeters": 0.5
+  },
+  "space": "glTF: right-handed, +Y up, metres",
+  "uploadToRig": {
+    "translation": [
+      0,
+      0,
+      -0.0061676
+    ],
+    "rotation": "none",
+    "scale": 1,
+    "maxResidualMetres": 1.19e-7,
+    "evidence": "POSITION accessor min/max of rig/rigged-character.glb against upload/static.glb; same triangle count apart from 2 faces Meshy dropped"
+  },
+  "sourceToRig": {
+    "formula": "p_rig = R_y(yaw) * p_source + t",
+    "yawRadians": 3.141592653589793,
+    "t": [
+      0,
+      0,
+      -0.0061676
+    ]
+  },
+  "rigToSource": {
+    "formula": "p_source = R_y(-yaw) * (p_rig - t)",
+    "yawRadians": -3.141592653589793,
+    "t": [
+      0,
+      0,
+      -0.0061676
+    ]
+  },
+  "armature": {
+    "rootNode": "purebind_armature",
+    "rootTranslation": [
+      0,
+      0.25,
+      0
+    ],
+    "meshNodeMatrix": "identity",
+    "joints": 56,
+    "jointNames": [
+      "root",
+      "hips",
+      "tail4",
+      "tail2",
+      "tail1",
+      "chest",
+      "spine_04",
+      "spine2",
+      "spine_02",
+      "rearToe.R",
+      "rearFoot.R",
+      "rearLeg.R_05",
+      "rearHorselink.R",
+      "rearLwr.R",
+      "rearLeg.R_02",
+      "rearUpr.R",
+      "rearToe.L",
+      "rearFoot.L",
+      "rearLeg.L_05",
+      "rearHorselink.L",
+      "rearLwr.L",
+      "rearLeg.L_02",
+      "rearUpr.L",
+      "head",
+      "neck2",
+      "neck1",
+      "frontToe.R",
+      "frontFoot.R",
+      "frontHorselink.R",
+      "frontLeg.R_04",
+      "frontLwr.R",
+      "frontUpr.R",
+      "clavicle.R",
+      "frontToe.L",
+      "frontFoot.L",
+      "frontHorselink.L",
+      "frontLeg.L_04",
+      "frontLwr.L",
+      "frontUpr.L",
+      "clavicle.L",
+      "jaw",
+      "jaw_01",
+      "head_01",
+      "head_02",
+      "head_03",
+      "head_04",
+      "head_05",
+      "head_06",
+      "head_07",
+      "head_08",
+      "head_09",
+      "head_10",
+      "head_11",
+      "head_12",
+      "head_13",
+      "head_14"
+    ]
+  },
+  "clipsShareSkeleton": true,
+  "notes": [
+    "Every library clip in ../clips uses the same 56-joint skin and the same 45,904-triangle mesh as rigged-character.glb.",
+    "The rig walking clip is byte-identical in its binary chunk to library clip 1107; only the animation name differs."
+  ]
+}

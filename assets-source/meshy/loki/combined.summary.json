@@ -1,0 +1,7450 @@
+{
+ "schemaVersion": 1,
+ "dog": "loki",
+ "date": "2026-12-15",
+ "blender": "5.3.1",
+ "fps": 30,
+ "inputs": {
+  "source": {
+   "path": "../remy-daycare-app/game/public/models/loki-elastic-sprint.glb",
+   "sha256": "0f8a95a9fa8cce24ab09bda12d01388737cf52d1d758c248081b5d8494fa97aa"
+  },
+  "meshyRig": {
+   "path": "assets-source/meshy/loki/rig/rigged-character.glb",
+   "sha256": "6108fafea6895a81cf7d32119e19cd97125c0a4f2836ea7fe12e0c019e38610a"
+  },
+  "bakeTransform": "assets-source/meshy/loki/upload-a-stance/bake-transform.json",
+  "rigTransform": "assets-source/meshy/loki/rig/rig-transform.json",
+  "uploadPose": "a-stance"
+ },
+ "alignment": {
+  "method": "approved body mesh in the upload pose (source armature posed with uploadPose.poseBonesLocal, shape keys at zero) against the Meshy rig mesh after the inverse of the stage-1 yaw, rig translation and floorTranslation; nearest Meshy vertex for every approved vertex; landmarks as for a bind-pose upload",
+  "nearestVertexMm": {
+   "max": 0.0997,
+   "p99": 0.0005,
+   "mean": 0.0004
+  },
+  "boundsApproved": {
+   "minGltf": [
+    -0.18775,
+    0.01077,
+    -0.22743
+   ],
+   "maxGltf": [
+    0.21323,
+    0.375,
+    0.26496
+   ]
+  },
+  "boundsMeshy": {
+   "minGltf": [
+    -0.18775,
+    0.01077,
+    -0.22743
+   ],
+   "maxGltf": [
+    0.21323,
+    0.375,
+    0.26496
+   ]
+  },
+  "boundsResidualMm": 0.0,
+  "landmarks": {
+   "noseTip": {
+    "approvedGltf": [
+     -0.11274,
+     0.24749,
+     -0.21126
+    ],
+    "meshyGltf": [
+     -0.11287,
+     0.24795,
+     -0.21127
+    ],
+    "residualMm": 0.474
+   },
+   "tailTip": {
+    "approvedGltf": [
+     0.08799,
+     0.32438,
+     0.14624
+    ],
+    "meshyGltf": [
+     0.0883,
+     0.32444,
+     0.14461
+    ],
+    "residualMm": 1.661
+   },
+   "pawForeLeft": {
+    "approvedGltf": [
+     -0.15348,
+     0.01515,
+     -0.05773
+    ],
+    "meshyGltf": [
+     -0.16132,
+     0.01469,
+     -0.05208
+    ],
+    "residualMm": 9.67
+   },
+   "pawForeRight": {
+    "approvedGltf": [
+     0.01272,
+     0.01485,
+     -0.15171
+    ],
+    "meshyGltf": [
+     0.00821,
+     0.0147,
+     -0.14834
+    ],
+    "residualMm": 5.625
+   },
+   "pawHindLeft": {
+    "approvedGltf": [
+     -0.00322,
+     0.01424,
+     0.23448
+    ],
+    "meshyGltf": [
+     -0.0023,
+     0.01381,
+     0.23427
+    ],
+    "residualMm": 1.043
+   },
+   "pawHindRight": {
+    "approvedGltf": [
+     0.18492,
+     0.01425,
+     0.1141
+    ],
+    "meshyGltf": [
+     0.18382,
+     0.01389,
+     0.11441
+    ],
+    "residualMm": 1.203
+   }
+  },
+  "allMeshesVertexCount": 30161,
+  "meshyRigToSource": {
+   "formula": "p_posed_source = R_y(-yaw) * (p_rig - t - floorTranslation), glTF axes; then the rebase (joints and Meshy vertices back to rest, see 'rebase')",
+   "yawRadians": 2.6063189156339437,
+   "t": [
+    -0.0103255,
+    0,
+    0.00117
+   ],
+   "floorTranslationGltf": [
+    0.0,
+    -0.010773771,
+    -0.0
+   ],
+   "armatureRootNodeOffsetGltf": [
+    0.0,
+    0.182113,
+    -0.0
+   ],
+   "armatureNodeWorldGltf": [
+    [
+     -0.8601292,
+     0.0,
+     -0.5100765,
+     -0.0082845
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0107738
+    ],
+    [
+     0.5100765,
+     0.0,
+     -0.8601292,
+     0.0062731
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  }
+ },
+ "rebase": {
+  "why": "the rig was made from a posed upload (its rest pose is that pose); every joint goes back by inverse linear-blend skinning: the legacy skinning matrices of the upload pose, blended with the legacy weights of the approved surface around the joint (every vertex within the nearest distance + 15 mm, weighted by 1/distance^2), inverted and applied to the joint; every Meshy vertex goes back to the rest position of the approved vertex it sits on; joint rest orientations are kept. A joint whose surrounding skin is less than 0.2 posed bones does not move",
+  "upload": "a-stance",
+  "legacyBonesInUploadPose": [
+   "fore.lower.L",
+   "fore.lower.R",
+   "fore.paw.L",
+   "fore.paw.R",
+   "fore.upper.L",
+   "fore.upper.R",
+   "fur.hind.hock.L",
+   "fur.hind.hock.R",
+   "fur.hind.lower.L",
+   "fur.hind.lower.R",
+   "fur.hind.upper.L",
+   "fur.hind.upper.R",
+   "hind.hock.L",
+   "hind.hock.R",
+   "hind.lower.L",
+   "hind.lower.R",
+   "hind.paw.L",
+   "hind.paw.R",
+   "hind.upper.L",
+   "hind.upper.R"
+  ],
+  "skinningMatchesRecordMax": 3.725290298461914e-09,
+  "meshyVertexToPosedApprovedVertexMm": {
+   "max": 0.0005,
+   "p99": 0.00048
+  },
+  "meshyMeshBackToRestMaxErrorMm": 3.6e-05,
+  "boneOrientationChangeMax": 1.1920928955078125e-07,
+  "jointPlacementErrorMm": 0.0,
+  "jointsMoved": [
+   "frontHorselink.L",
+   "frontHorselink.R",
+   "frontLwr.L",
+   "frontLwr.R",
+   "frontToe.L",
+   "frontToe.R",
+   "frontUpr.L",
+   "frontUpr.R",
+   "rearFoot.L",
+   "rearFoot.R",
+   "rearHorselink.L",
+   "rearHorselink.R",
+   "rearLeg.L_05",
+   "rearLeg.R_05",
+   "rearLwr.L",
+   "rearLwr.R",
+   "rearToe.L",
+   "rearToe.R",
+   "rearUpr.L",
+   "rearUpr.R"
+  ],
+  "jointsKept": [
+   "chest",
+   "clavicle.L",
+   "clavicle.R",
+   "head",
+   "hips",
+   "neck1",
+   "neck_01",
+   "neck_03",
+   "root",
+   "spine_02",
+   "spine_03",
+   "spine_04",
+   "tail1",
+   "tail4"
+  ],
+  "bonesWhosePoseDependsOnNoMovedJoint": [
+   "chest",
+   "clavicle.L",
+   "clavicle.R",
+   "head",
+   "hips",
+   "neck1",
+   "neck_01",
+   "neck_03",
+   "root",
+   "spine_02",
+   "spine_03",
+   "spine_04",
+   "tail1",
+   "tail4"
+  ],
+  "joints": {
+   "root": {
+    "legacyBoneMoved": false,
+    "posedSkinShare": 0.0,
+    "moveMm": 0.0,
+    "surfaceVertices": 228,
+    "nearestSurfaceMm": 36.4,
+    "legacySkinAtJoint": [
+     [
+      "body",
+      0.972
+     ],
+     [
+      "chest",
+      0.028
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.022124,
+     0.208924,
+     0.070496
+    ],
+    "restHeadGltf": [
+     0.022124,
+     0.208924,
+     0.070496
+    ],
+    "dominantLegacyBone": "body",
+    "dominantBoneDifferenceMm": 0.0,
+    "vertexFitDifferenceMm": 0.533
+   },
+   "hips": {
+    "legacyBoneMoved": false,
+    "posedSkinShare": 0.0507,
+    "moveMm": 0.0,
+    "surfaceVertices": 221,
+    "nearestSurfaceMm": 40.89,
+    "legacySkinAtJoint": [
+     [
+      "body",
+      0.923
+     ],
+     [
+      "fur.hind.upper.L",
+      0.032
+     ],
+     [
+      "fur.hind.lower.L",
+      0.017
+     ],
+     [
+      "tail.tip",
+      0.015
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.044862,
+     0.157983,
+     0.116237
+    ],
+    "restHeadGltf": [
+     0.044862,
+     0.157983,
+     0.116237
+    ],
+    "dominantLegacyBone": "body",
+    "dominantBoneDifferenceMm": 0.0,
+    "vertexFitDifferenceMm": 0.375
+   },
+   "tail1": {
+    "legacyBoneMoved": false,
+    "posedSkinShare": 0.0,
+    "moveMm": 0.0,
+    "surfaceVertices": 322,
+    "nearestSurfaceMm": 16.99,
+    "legacySkinAtJoint": [
+     [
+      "body",
+      0.864
+     ],
+     [
+      "tail.base",
+      0.108
+     ],
+     [
+      "tail.tip",
+      0.027
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.052618,
+     0.235337,
+     0.118218
+    ],
+    "restHeadGltf": [
+     0.052618,
+     0.235337,
+     0.118218
+    ],
+    "dominantLegacyBone": "body",
+    "dominantBoneDifferenceMm": 0.0,
+    "vertexFitDifferenceMm": 0.0
+   },
+   "rearUpr.L": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 0.2978,
+    "moveMm": 2.205,
+    "surfaceVertices": 98,
+    "nearestSurfaceMm": 26.87,
+    "legacySkinAtJoint": [
+     [
+      "body",
+      0.676
+     ],
+     [
+      "fur.hind.upper.L",
+      0.294
+     ],
+     [
+      "tail.tip",
+      0.016
+     ],
+     [
+      "tail.base",
+      0.011
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.009406,
+     0.150436,
+     0.152618
+    ],
+    "restHeadGltf": [
+     0.009744,
+     0.152319,
+     0.151523
+    ],
+    "dominantLegacyBone": "body",
+    "dominantBoneDifferenceMm": 2.205,
+    "vertexFitDifferenceMm": 2.137
+   },
+   "rearUpr.R": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 0.3562,
+    "moveMm": 2.939,
+    "surfaceVertices": 135,
+    "nearestSurfaceMm": 30.71,
+    "legacySkinAtJoint": [
+     [
+      "body",
+      0.618
+     ],
+     [
+      "fur.hind.upper.R",
+      0.353
+     ],
+     [
+      "tail.tip",
+      0.015
+     ],
+     [
+      "tail.base",
+      0.01
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.103528,
+     0.150436,
+     0.096801
+    ],
+    "restHeadGltf": [
+     0.102128,
+     0.153002,
+     0.0965
+    ],
+    "dominantLegacyBone": "body",
+    "dominantBoneDifferenceMm": 2.939,
+    "vertexFitDifferenceMm": 3.031
+   },
+   "spine_02": {
+    "legacyBoneMoved": false,
+    "posedSkinShare": 0.0,
+    "moveMm": 0.0,
+    "surfaceVertices": 228,
+    "nearestSurfaceMm": 36.4,
+    "legacySkinAtJoint": [
+     [
+      "body",
+      0.972
+     ],
+     [
+      "chest",
+      0.028
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.022124,
+     0.208924,
+     0.070496
+    ],
+    "restHeadGltf": [
+     0.022124,
+     0.208924,
+     0.070496
+    ],
+    "dominantLegacyBone": "body",
+    "dominantBoneDifferenceMm": 0.0,
+    "vertexFitDifferenceMm": 0.015
+   },
+   "tail4": {
+    "legacyBoneMoved": false,
+    "posedSkinShare": 0.0,
+    "moveMm": 0.0,
+    "surfaceVertices": 512,
+    "nearestSurfaceMm": 28.61,
+    "legacySkinAtJoint": [
+     [
+      "tail.base",
+      0.619
+     ],
+     [
+      "body",
+      0.257
+     ],
+     [
+      "tail.tip",
+      0.124
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.10517,
+     0.252318,
+     0.155052
+    ],
+    "restHeadGltf": [
+     0.10517,
+     0.252318,
+     0.155052
+    ],
+    "dominantLegacyBone": "tail.base",
+    "dominantBoneDifferenceMm": 0.0,
+    "vertexFitDifferenceMm": 0.001
+   },
+   "rearLwr.L": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 0.8355,
+    "moveMm": 17.279,
+    "surfaceVertices": 661,
+    "nearestSurfaceMm": 26.95,
+    "legacySkinAtJoint": [
+     [
+      "fur.hind.lower.L",
+      0.639
+     ],
+     [
+      "fur.hind.upper.L",
+      0.182
+     ],
+     [
+      "body",
+      0.165
+     ],
+     [
+      "fur.hind.hock.L",
+      0.014
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.011463,
+     0.095722,
+     0.193075
+    ],
+    "restHeadGltf": [
+     0.018533,
+     0.093826,
+     0.177422
+    ],
+    "dominantLegacyBone": "fur.hind.lower.L",
+    "dominantBoneDifferenceMm": 3.401,
+    "vertexFitDifferenceMm": 2.576
+   },
+   "rearLwr.R": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 0.6242,
+    "moveMm": 13.022,
+    "surfaceVertices": 582,
+    "nearestSurfaceMm": 28.03,
+    "legacySkinAtJoint": [
+     [
+      "fur.hind.lower.R",
+      0.456
+     ],
+     [
+      "body",
+      0.376
+     ],
+     [
+      "fur.hind.upper.R",
+      0.145
+     ],
+     [
+      "fur.hind.hock.R",
+      0.023
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.138041,
+     0.095722,
+     0.118011
+    ],
+    "restHeadGltf": [
+     0.125169,
+     0.094003,
+     0.117052
+    ],
+    "dominantLegacyBone": "fur.hind.lower.R",
+    "dominantBoneDifferenceMm": 7.831,
+    "vertexFitDifferenceMm": 6.016
+   },
+   "spine_03": {
+    "legacyBoneMoved": false,
+    "posedSkinShare": 0.0,
+    "moveMm": 0.0,
+    "surfaceVertices": 250,
+    "nearestSurfaceMm": 38.9,
+    "legacySkinAtJoint": [
+     [
+      "body",
+      0.677
+     ],
+     [
+      "chest",
+      0.323
+     ]
+    ],
+    "uploadHeadGltf": [
+     -0.00386,
+     0.203264,
+     0.026681
+    ],
+    "restHeadGltf": [
+     -0.00386,
+     0.203264,
+     0.026681
+    ],
+    "dominantLegacyBone": "body",
+    "dominantBoneDifferenceMm": 0.0,
+    "vertexFitDifferenceMm": 0.041
+   },
+   "rearHorselink.L": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 0.9979,
+    "moveMm": 37.427,
+    "surfaceVertices": 454,
+    "nearestSurfaceMm": 16.5,
+    "legacySkinAtJoint": [
+     [
+      "fur.hind.hock.L",
+      0.376
+     ],
+     [
+      "fur.hind.lower.L",
+      0.361
+     ],
+     [
+      "hind.paw.L",
+      0.262
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.010934,
+     0.057988,
+     0.232871
+    ],
+    "restHeadGltf": [
+     0.026176,
+     0.048086,
+     0.200154
+    ],
+    "dominantLegacyBone": "hind.paw.L",
+    "dominantBoneDifferenceMm": 7.394,
+    "vertexFitDifferenceMm": 4.115
+   },
+   "rearHorselink.R": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 0.9807,
+    "moveMm": 37.151,
+    "surfaceVertices": 437,
+    "nearestSurfaceMm": 19.27,
+    "legacySkinAtJoint": [
+     [
+      "fur.hind.hock.R",
+      0.369
+     ],
+     [
+      "fur.hind.lower.R",
+      0.333
+     ],
+     [
+      "hind.paw.R",
+      0.279
+     ],
+     [
+      "body",
+      0.019
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.17646,
+     0.057988,
+     0.13471
+    ],
+    "restHeadGltf": [
+     0.14073,
+     0.048073,
+     0.132417
+    ],
+    "dominantLegacyBone": "hind.paw.R",
+    "dominantBoneDifferenceMm": 7.679,
+    "vertexFitDifferenceMm": 4.155
+   },
+   "spine_04": {
+    "legacyBoneMoved": false,
+    "posedSkinShare": 0.0,
+    "moveMm": 0.0,
+    "surfaceVertices": 372,
+    "nearestSurfaceMm": 52.5,
+    "legacySkinAtJoint": [
+     [
+      "chest",
+      0.714
+     ],
+     [
+      "body",
+      0.285
+     ]
+    ],
+    "uploadHeadGltf": [
+     -0.033693,
+     0.201377,
+     -0.023626
+    ],
+    "restHeadGltf": [
+     -0.033693,
+     0.201377,
+     -0.023626
+    ],
+    "dominantLegacyBone": "chest",
+    "dominantBoneDifferenceMm": 0.0,
+    "vertexFitDifferenceMm": 0.88
+   },
+   "rearFoot.L": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 1.0,
+    "moveMm": 44.768,
+    "surfaceVertices": 98,
+    "nearestSurfaceMm": 9.61,
+    "legacySkinAtJoint": [
+     [
+      "hind.paw.L",
+      1.0
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.00216,
+     0.020254,
+     0.240268
+    ],
+    "restHeadGltf": [
+     0.020431,
+     0.009335,
+     0.200883
+    ],
+    "dominantLegacyBone": "hind.paw.L",
+    "dominantBoneDifferenceMm": 0.0,
+    "vertexFitDifferenceMm": 0.0
+   },
+   "rearFoot.R": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 1.0,
+    "moveMm": 44.77,
+    "surfaceVertices": 72,
+    "nearestSurfaceMm": 10.35,
+    "legacySkinAtJoint": [
+     [
+      "hind.paw.R",
+      0.999
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.183914,
+     0.020254,
+     0.132484
+    ],
+    "restHeadGltf": [
+     0.14059,
+     0.009335,
+     0.129625
+    ],
+    "dominantLegacyBone": "hind.paw.R",
+    "dominantBoneDifferenceMm": 0.002,
+    "vertexFitDifferenceMm": 0.001
+   },
+   "chest": {
+    "legacyBoneMoved": false,
+    "posedSkinShare": 0.1525,
+    "moveMm": 0.0,
+    "surfaceVertices": 1479,
+    "nearestSurfaceMm": 68.94,
+    "legacySkinAtJoint": [
+     [
+      "chest",
+      0.778
+     ],
+     [
+      "fore.upper.L",
+      0.073
+     ],
+     [
+      "fore.upper.R",
+      0.07
+     ],
+     [
+      "neck",
+      0.058
+     ]
+    ],
+    "uploadHeadGltf": [
+     -0.050053,
+     0.163643,
+     -0.051214
+    ],
+    "restHeadGltf": [
+     -0.050053,
+     0.163643,
+     -0.051214
+    ],
+    "dominantLegacyBone": "chest",
+    "dominantBoneDifferenceMm": 0.0,
+    "vertexFitDifferenceMm": 0.543
+   },
+   "rearLeg.L_05": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 1.0,
+    "moveMm": 44.768,
+    "surfaceVertices": 32,
+    "nearestSurfaceMm": 4.37,
+    "legacySkinAtJoint": [
+     [
+      "hind.paw.L",
+      1.0
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.00216,
+     0.014594,
+     0.240268
+    ],
+    "restHeadGltf": [
+     0.020431,
+     0.003675,
+     0.200883
+    ],
+    "dominantLegacyBone": "hind.paw.L",
+    "dominantBoneDifferenceMm": 0.0,
+    "vertexFitDifferenceMm": 0.0
+   },
+   "rearLeg.R_05": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 1.0,
+    "moveMm": 44.768,
+    "surfaceVertices": 36,
+    "nearestSurfaceMm": 5.91,
+    "legacySkinAtJoint": [
+     [
+      "hind.paw.R",
+      1.0
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.183914,
+     0.014594,
+     0.132484
+    ],
+    "restHeadGltf": [
+     0.140592,
+     0.003675,
+     0.129625
+    ],
+    "dominantLegacyBone": "hind.paw.R",
+    "dominantBoneDifferenceMm": 0.0,
+    "vertexFitDifferenceMm": 0.0
+   },
+   "neck_01": {
+    "legacyBoneMoved": false,
+    "posedSkinShare": 0.0,
+    "moveMm": 0.0,
+    "surfaceVertices": 708,
+    "nearestSurfaceMm": 54.74,
+    "legacySkinAtJoint": [
+     [
+      "chest",
+      0.664
+     ],
+     [
+      "head",
+      0.179
+     ],
+     [
+      "neck",
+      0.13
+     ],
+     [
+      "body",
+      0.026
+     ]
+    ],
+    "uploadHeadGltf": [
+     -0.057752,
+     0.224017,
+     -0.064196
+    ],
+    "restHeadGltf": [
+     -0.057752,
+     0.224017,
+     -0.064196
+    ],
+    "dominantLegacyBone": "chest",
+    "dominantBoneDifferenceMm": 0.0,
+    "vertexFitDifferenceMm": 0.001
+   },
+   "clavicle.R": {
+    "legacyBoneMoved": false,
+    "posedSkinShare": 0.0021,
+    "moveMm": 0.0,
+    "surfaceVertices": 147,
+    "nearestSurfaceMm": 27.83,
+    "legacySkinAtJoint": [
+     [
+      "chest",
+      0.899
+     ],
+     [
+      "neck",
+      0.074
+     ],
+     [
+      "head",
+      0.015
+     ],
+     [
+      "body",
+      0.01
+     ]
+    ],
+    "uploadHeadGltf": [
+     -0.00852,
+     0.201377,
+     -0.07365
+    ],
+    "restHeadGltf": [
+     -0.00852,
+     0.201377,
+     -0.07365
+    ],
+    "dominantLegacyBone": "chest",
+    "dominantBoneDifferenceMm": 0.0,
+    "vertexFitDifferenceMm": 1.373
+   },
+   "clavicle.L": {
+    "legacyBoneMoved": false,
+    "posedSkinShare": 0.0018,
+    "moveMm": 0.0,
+    "surfaceVertices": 144,
+    "nearestSurfaceMm": 28.02,
+    "legacySkinAtJoint": [
+     [
+      "chest",
+      0.873
+     ],
+     [
+      "neck",
+      0.072
+     ],
+     [
+      "head",
+      0.035
+     ],
+     [
+      "body",
+      0.018
+     ]
+    ],
+    "uploadHeadGltf": [
+     -0.09417,
+     0.201377,
+     -0.029438
+    ],
+    "restHeadGltf": [
+     -0.09417,
+     0.201377,
+     -0.029438
+    ],
+    "dominantLegacyBone": "chest",
+    "dominantBoneDifferenceMm": 0.0,
+    "vertexFitDifferenceMm": 0.68
+   },
+   "rearToe.L": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 1.0,
+    "moveMm": 44.785,
+    "surfaceVertices": 117,
+    "nearestSurfaceMm": 9.53,
+    "legacySkinAtJoint": [
+     [
+      "hind.paw.L",
+      0.987
+     ],
+     [
+      "fur.hind.hock.L",
+      0.013
+     ]
+    ],
+    "uploadHeadGltf": [
+     -0.003614,
+     0.020254,
+     0.230531
+    ],
+    "restHeadGltf": [
+     0.014664,
+     0.009345,
+     0.191128
+    ],
+    "dominantLegacyBone": "hind.paw.L",
+    "dominantBoneDifferenceMm": 0.022,
+    "vertexFitDifferenceMm": 0.076
+   },
+   "rearToe.R": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 1.0,
+    "moveMm": 44.776,
+    "surfaceVertices": 126,
+    "nearestSurfaceMm": 9.73,
+    "legacySkinAtJoint": [
+     [
+      "hind.paw.R",
+      0.996
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.182706,
+     0.018367,
+     0.115652
+    ],
+    "restHeadGltf": [
+     0.139375,
+     0.007449,
+     0.112792
+    ],
+    "dominantLegacyBone": "hind.paw.R",
+    "dominantBoneDifferenceMm": 0.009,
+    "vertexFitDifferenceMm": 0.036
+   },
+   "neck1": {
+    "legacyBoneMoved": false,
+    "posedSkinShare": 0.0,
+    "moveMm": 0.0,
+    "surfaceVertices": 814,
+    "nearestSurfaceMm": 49.56,
+    "legacySkinAtJoint": [
+     [
+      "head",
+      0.49
+     ],
+     [
+      "chest",
+      0.35
+     ],
+     [
+      "neck",
+      0.135
+     ],
+     [
+      "ear.L",
+      0.013
+     ]
+    ],
+    "uploadHeadGltf": [
+     -0.060827,
+     0.261751,
+     -0.095275
+    ],
+    "restHeadGltf": [
+     -0.060827,
+     0.261751,
+     -0.095275
+    ],
+    "dominantLegacyBone": "head",
+    "dominantBoneDifferenceMm": 0.0,
+    "vertexFitDifferenceMm": 0.0
+   },
+   "frontUpr.R": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 0.6774,
+    "moveMm": 7.058,
+    "surfaceVertices": 544,
+    "nearestSurfaceMm": 33.35,
+    "legacySkinAtJoint": [
+     [
+      "fore.upper.R",
+      0.665
+     ],
+     [
+      "chest",
+      0.312
+     ],
+     [
+      "fore.lower.R",
+      0.013
+     ]
+    ],
+    "uploadHeadGltf": [
+     -0.005879,
+     0.141003,
+     -0.08399
+    ],
+    "restHeadGltf": [
+     -0.008431,
+     0.143285,
+     -0.077818
+    ],
+    "dominantLegacyBone": "chest",
+    "dominantBoneDifferenceMm": 7.058,
+    "vertexFitDifferenceMm": 3.612
+   },
+   "frontUpr.L": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 0.6313,
+    "moveMm": 6.387,
+    "surfaceVertices": 275,
+    "nearestSurfaceMm": 30.47,
+    "legacySkinAtJoint": [
+     [
+      "fore.upper.L",
+      0.621
+     ],
+     [
+      "chest",
+      0.361
+     ],
+     [
+      "fore.lower.L",
+      0.01
+     ]
+    ],
+    "uploadHeadGltf": [
+     -0.108058,
+     0.141003,
+     -0.034363
+    ],
+    "restHeadGltf": [
+     -0.101724,
+     0.140347,
+     -0.033878
+    ],
+    "dominantLegacyBone": "fore.upper.L",
+    "dominantBoneDifferenceMm": 3.73,
+    "vertexFitDifferenceMm": 4.198
+   },
+   "neck_03": {
+    "legacyBoneMoved": false,
+    "posedSkinShare": 0.0,
+    "moveMm": 0.0,
+    "surfaceVertices": 706,
+    "nearestSurfaceMm": 48.5,
+    "legacySkinAtJoint": [
+     [
+      "head",
+      0.991
+     ]
+    ],
+    "uploadHeadGltf": [
+     -0.066073,
+     0.303259,
+     -0.144808
+    ],
+    "restHeadGltf": [
+     -0.066073,
+     0.303259,
+     -0.144808
+    ],
+    "dominantLegacyBone": "head",
+    "dominantBoneDifferenceMm": 0.0
+   },
+   "frontLwr.R": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 0.9035,
+    "moveMm": 22.472,
+    "surfaceVertices": 342,
+    "nearestSurfaceMm": 21.53,
+    "legacySkinAtJoint": [
+     [
+      "fore.lower.R",
+      0.621
+     ],
+     [
+      "fore.upper.R",
+      0.283
+     ],
+     [
+      "chest",
+      0.085
+     ],
+     [
+      "body",
+      0.012
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.012576,
+     0.090062,
+     -0.08616
+    ],
+    "restHeadGltf": [
+     0.003729,
+     0.092769,
+     -0.065682
+    ],
+    "dominantLegacyBone": "fore.lower.R",
+    "dominantBoneDifferenceMm": 2.399,
+    "vertexFitDifferenceMm": 4.358
+   },
+   "frontLwr.L": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 0.9945,
+    "moveMm": 24.405,
+    "surfaceVertices": 253,
+    "nearestSurfaceMm": 18.39,
+    "legacySkinAtJoint": [
+     [
+      "fore.lower.L",
+      0.645
+     ],
+     [
+      "fore.upper.L",
+      0.349
+     ]
+    ],
+    "uploadHeadGltf": [
+     -0.119475,
+     0.091949,
+     -0.016625
+    ],
+    "restHeadGltf": [
+     -0.095163,
+     0.09119,
+     -0.014637
+    ],
+    "dominantLegacyBone": "fore.paw.L",
+    "dominantBoneDifferenceMm": 24.714,
+    "vertexFitDifferenceMm": 5.87
+   },
+   "head": {
+    "legacyBoneMoved": false,
+    "posedSkinShare": 0.0,
+    "moveMm": 0.0,
+    "surfaceVertices": 735,
+    "nearestSurfaceMm": 42.38,
+    "legacySkinAtJoint": [
+     [
+      "head",
+      0.999
+     ]
+    ],
+    "uploadHeadGltf": [
+     -0.069262,
+     0.307032,
+     -0.153884
+    ],
+    "restHeadGltf": [
+     -0.069262,
+     0.307032,
+     -0.153884
+    ],
+    "dominantLegacyBone": "head",
+    "dominantBoneDifferenceMm": 0.0,
+    "vertexFitDifferenceMm": 0.0
+   },
+   "frontHorselink.R": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 1.0,
+    "moveMm": 48.204,
+    "surfaceVertices": 23,
+    "nearestSurfaceMm": 5.03,
+    "legacySkinAtJoint": [
+     [
+      "fore.paw.R",
+      1.0
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.012501,
+     0.014594,
+     -0.134373
+    ],
+    "restHeadGltf": [
+     -0.007205,
+     0.003836,
+     -0.091716
+    ],
+    "dominantLegacyBone": "fore.paw.R",
+    "dominantBoneDifferenceMm": 0.0
+   },
+   "frontHorselink.L": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 1.0,
+    "moveMm": 48.204,
+    "surfaceVertices": 20,
+    "nearestSurfaceMm": 5.97,
+    "legacySkinAtJoint": [
+     [
+      "fore.paw.L",
+      1.0
+     ]
+    ],
+    "uploadHeadGltf": [
+     -0.156875,
+     0.014594,
+     -0.042703
+    ],
+    "restHeadGltf": [
+     -0.109993,
+     0.003836,
+     -0.039534
+    ],
+    "dominantLegacyBone": "fore.paw.L",
+    "dominantBoneDifferenceMm": 0.0,
+    "vertexFitDifferenceMm": 0.0
+   },
+   "frontToe.R": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 1.0,
+    "moveMm": 48.215,
+    "surfaceVertices": 141,
+    "nearestSurfaceMm": 8.45,
+    "legacySkinAtJoint": [
+     [
+      "fore.paw.R",
+      0.994
+     ]
+    ],
+    "uploadHeadGltf": [
+     0.007387,
+     0.018368,
+     -0.146695
+    ],
+    "restHeadGltf": [
+     -0.012323,
+     0.007618,
+     -0.104026
+    ],
+    "dominantLegacyBone": "fore.paw.R",
+    "dominantBoneDifferenceMm": 0.015,
+    "vertexFitDifferenceMm": 0.039
+   },
+   "frontToe.L": {
+    "legacyBoneMoved": true,
+    "posedSkinShare": 1.0,
+    "moveMm": 48.217,
+    "surfaceVertices": 147,
+    "nearestSurfaceMm": 9.96,
+    "legacySkinAtJoint": [
+     [
+      "fore.paw.L",
+      0.991
+     ]
+    ],
+    "uploadHeadGltf": [
+     -0.168479,
+     0.020254,
+     -0.051176
+    ],
+    "restHeadGltf": [
+     -0.121589,
+     0.009476,
+     -0.048007
+    ],
+    "dominantLegacyBone": "fore.paw.L",
+    "dominantBoneDifferenceMm": 0.022,
+    "vertexFitDifferenceMm": 0.046
+   }
+  }
+ },
+ "alignmentAtRest": {
+  "method": "approved body mesh at rest against the Meshy rig mesh after the rebase (every Meshy vertex on the rest position of the approved vertex it sat on in the upload pose)",
+  "nearestVertexMm": {
+   "max": 0.0994,
+   "p99": 0.0,
+   "mean": 0.0
+  },
+  "boundsApproved": {
+   "minGltf": [
+    -0.17424,
+    0.0,
+    -0.22743
+   ],
+   "maxGltf": [
+    0.17008,
+    0.375,
+    0.22644
+   ]
+  },
+  "boundsMeshy": {
+   "minGltf": [
+    -0.17424,
+    0.0,
+    -0.22743
+   ],
+   "maxGltf": [
+    0.17008,
+    0.375,
+    0.22644
+   ]
+  },
+  "boundsResidualMm": 0.0,
+  "landmarks": {
+   "noseTip": {
+    "approvedGltf": [
+     -0.11274,
+     0.24749,
+     -0.21126
+    ],
+    "meshyGltf": [
+     -0.11287,
+     0.24795,
+     -0.21127
+    ],
+    "residualMm": 0.475
+   },
+   "tailTip": {
+    "approvedGltf": [
+     0.08799,
+     0.32438,
+     0.14624
+    ],
+    "meshyGltf": [
+     0.0883,
+     0.32444,
+     0.14461
+    ],
+    "residualMm": 1.661
+   },
+   "pawForeLeft": {
+    "approvedGltf": [
+     -0.11013,
+     0.00439,
+     -0.05246
+    ],
+    "meshyGltf": [
+     -0.11289,
+     0.00403,
+     -0.0494
+    ],
+    "residualMm": 4.141
+   },
+   "pawForeRight": {
+    "approvedGltf": [
+     -0.00698,
+     0.0041,
+     -0.10906
+    ],
+    "meshyGltf": [
+     -0.0081,
+     0.00385,
+     -0.108
+    ],
+    "residualMm": 1.563
+   },
+   "pawHindLeft": {
+    "approvedGltf": [
+     0.01505,
+     0.00332,
+     0.1951
+    ],
+    "meshyGltf": [
+     0.01597,
+     0.00289,
+     0.19489
+    ],
+    "residualMm": 1.043
+   },
+   "pawHindRight": {
+    "approvedGltf": [
+     0.14211,
+     0.0035,
+     0.11176
+    ],
+    "meshyGltf": [
+     0.14127,
+     0.00322,
+     0.11227
+    ],
+    "residualMm": 1.03
+   }
+  },
+  "allMeshesVertexCount": 30161
+ },
+ "weightSplits": {
+  "why": "Meshy skinned each of his paws with the forearm or hock bone and left its own joint (frontHorselink, rearFoot) almost unweighted (mass 2.6 and 1.2 against 655 and 263), so the paw cannot bend at the wrist: retargeting his greet and rest, where the legacy paws curl, folded the paw tips into points (10 to 11 mm sole error against the legacy). On the Meshy mesh, before any transfer, each vertex moves the share of that weight that the legacy skin gives the paw over to the paw joint; the soles then sit within 0.2 to 0.5 mm of the legacy soles. Meshy's own clips then bend the paw at those joints as they rotate them. Remove this block to keep Meshy's paw weights as delivered.",
+  "splits": [
+   {
+    "from": "frontLwr.L",
+    "to": "frontHorselink.L",
+    "legacy": [
+     "fore.paw.L"
+    ],
+    "verticesChanged": 575,
+    "weightMoved": 336.063,
+    "before": {
+     "fromMass": 654.734,
+     "toMass": 2.603
+    },
+    "after": {
+     "fromMass": 318.671,
+     "toMass": 338.666
+    }
+   },
+   {
+    "from": "frontLwr.R",
+    "to": "frontHorselink.R",
+    "legacy": [
+     "fore.paw.R"
+    ],
+    "verticesChanged": 575,
+    "weightMoved": 263.586,
+    "before": {
+     "fromMass": 650.352,
+     "toMass": 2.045
+    },
+    "after": {
+     "fromMass": 386.765,
+     "toMass": 265.631
+    }
+   },
+   {
+    "from": "rearHorselink.L",
+    "to": "rearFoot.L",
+    "legacy": [
+     "hind.paw.L"
+    ],
+    "verticesChanged": 600,
+    "weightMoved": 194.579,
+    "before": {
+     "fromMass": 263.144,
+     "toMass": 1.213
+    },
+    "after": {
+     "fromMass": 68.565,
+     "toMass": 195.792
+    }
+   },
+   {
+    "from": "rearHorselink.R",
+    "to": "rearFoot.R",
+    "legacy": [
+     "hind.paw.R"
+    ],
+    "verticesChanged": 516,
+    "weightMoved": 113.867,
+    "before": {
+     "fromMass": 158.579,
+     "toMass": 0.7
+    },
+    "after": {
+     "fromMass": 44.712,
+     "toMass": 114.567
+    }
+   }
+  ],
+  "meshyMeshInfluencesDroppedAfterSplit": 1184
+ },
+ "weights": {
+  "Loki_NaturalCoat": {
+   "vertices": 30161,
+   "groups": 34,
+   "maxInfluences": 4,
+   "unweightedVertices": 0,
+   "weightSumRange": [
+    1.0,
+    1.0
+   ],
+   "bonesUsed": 34,
+   "topBones": [
+    [
+     "neck1",
+     11647
+    ],
+    [
+     "neck_01",
+     11198
+    ],
+    [
+     "head",
+     10170
+    ],
+    [
+     "clavicle.R",
+     7028
+    ],
+    [
+     "hips",
+     6812
+    ],
+    [
+     "tail1",
+     6262
+    ],
+    [
+     "tail4",
+     5709
+    ],
+    [
+     "neck_03",
+     5056
+    ]
+   ],
+   "method": "Data Transfer modifier applied (shape keys kept: the modifier is non-geometric) from the Meshy mesh moved back to rest",
+   "node": "Loki_NaturalCoat",
+   "shapeKeys": [
+    "Breath",
+    "EyeRetreat",
+    "SitCoat3",
+    "RestCoat2",
+    "RestCoat3",
+    "RestCoat4",
+    "GroundCoat1",
+    "RestTransition"
+   ],
+   "shapeKeyBones": {
+    "_basis": {
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "Breath": {
+     "maxMoveMm": 1.515,
+     "verticesMovedOver1mm": 1302,
+     "newBonesShare": {
+      "spine_03": 0.1976,
+      "spine_02": 0.1439,
+      "clavicle.L": 0.1317,
+      "clavicle.R": 0.1153,
+      "root": 0.1103,
+      "frontUpr.L": 0.09
+     },
+     "legacyBonesShare": {
+      "body": 0.4733,
+      "chest": 0.3393,
+      "fore.upper.L": 0.0941,
+      "fore.upper.R": 0.0567,
+      "fur.hind.upper.L": 0.0211,
+      "fur.hind.upper.R": 0.0148
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "EyeRetreat": {
+     "maxMoveMm": 6.0,
+     "verticesMovedOver1mm": 199,
+     "newBonesShare": {
+      "neck1": 0.5219,
+      "head": 0.4681,
+      "neck_01": 0.0094,
+      "clavicle.R": 0.0004,
+      "neck_03": 0.0002
+     },
+     "legacyBonesShare": {
+      "head": 0.9881,
+      "ear.R": 0.0119,
+      "neck": 0.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "SitCoat3": {
+     "maxMoveMm": 47.117,
+     "verticesMovedOver1mm": 2230,
+     "newBonesShare": {
+      "rearUpr.R": 0.332,
+      "rearUpr.L": 0.221,
+      "tail4": 0.1295,
+      "rearLwr.L": 0.08,
+      "tail1": 0.0729,
+      "hips": 0.0659
+     },
+     "legacyBonesShare": {
+      "body": 0.69,
+      "fur.hind.lower.L": 0.1057,
+      "tail.tip": 0.0672,
+      "fur.hind.lower.R": 0.0531,
+      "tail.base": 0.0448,
+      "fur.hind.upper.L": 0.0175
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "RestCoat2": {
+     "maxMoveMm": 39.004,
+     "verticesMovedOver1mm": 1141,
+     "newBonesShare": {
+      "frontUpr.R": 0.3853,
+      "frontLwr.R": 0.3434,
+      "frontUpr.L": 0.1355,
+      "frontLwr.L": 0.0727,
+      "spine_03": 0.0265,
+      "spine_04": 0.0263
+     },
+     "legacyBonesShare": {
+      "fore.lower.R": 0.4846,
+      "chest": 0.243,
+      "fore.lower.L": 0.1053,
+      "body": 0.0878,
+      "fore.upper.R": 0.0683,
+      "fore.upper.L": 0.006
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "RestCoat3": {
+     "maxMoveMm": 40.303,
+     "verticesMovedOver1mm": 1535,
+     "newBonesShare": {
+      "frontUpr.R": 0.3613,
+      "frontLwr.R": 0.3015,
+      "frontUpr.L": 0.1629,
+      "frontLwr.L": 0.078,
+      "spine_03": 0.0397,
+      "spine_04": 0.0272
+     },
+     "legacyBonesShare": {
+      "fore.lower.R": 0.4121,
+      "chest": 0.2696,
+      "fore.lower.L": 0.1196,
+      "body": 0.1172,
+      "fore.upper.R": 0.0583,
+      "fore.upper.L": 0.012
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "RestCoat4": {
+     "maxMoveMm": 31.875,
+     "verticesMovedOver1mm": 1597,
+     "newBonesShare": {
+      "frontUpr.R": 0.3411,
+      "frontLwr.R": 0.233,
+      "frontUpr.L": 0.2088,
+      "frontLwr.L": 0.0866,
+      "spine_03": 0.0556,
+      "spine_04": 0.0338
+     },
+     "legacyBonesShare": {
+      "chest": 0.3304,
+      "fore.lower.R": 0.3077,
+      "body": 0.1596,
+      "fore.lower.L": 0.1356,
+      "fore.upper.R": 0.0378,
+      "fore.upper.L": 0.0189
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "GroundCoat1": {
+     "maxMoveMm": 8.058,
+     "verticesMovedOver1mm": 73,
+     "newBonesShare": {
+      "frontLwr.R": 0.8313,
+      "frontUpr.R": 0.135,
+      "frontHorselink.R": 0.0338
+     },
+     "legacyBonesShare": {
+      "fore.lower.R": 0.8829,
+      "chest": 0.0726,
+      "fore.paw.R": 0.038,
+      "body": 0.0064,
+      "fore.upper.R": 0.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "RestTransition": {
+     "maxMoveMm": 10.849,
+     "verticesMovedOver1mm": 1063,
+     "newBonesShare": {
+      "frontUpr.L": 0.2296,
+      "frontUpr.R": 0.1838,
+      "rearUpr.R": 0.1263,
+      "frontLwr.R": 0.0909,
+      "rearUpr.L": 0.0828,
+      "spine_03": 0.0707
+     },
+     "legacyBonesShare": {
+      "chest": 0.2618,
+      "body": 0.194,
+      "fur.hind.lower.R": 0.157,
+      "fur.hind.lower.L": 0.1014,
+      "fore.lower.R": 0.0944,
+      "fore.lower.L": 0.0917
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    }
+   }
+  },
+  "Loki21_lashSurface_0": {
+   "vertices": 105,
+   "groups": 34,
+   "maxInfluences": 4,
+   "unweightedVertices": 0,
+   "weightSumRange": [
+    1.0,
+    1.0
+   ],
+   "bonesUsed": 4,
+   "topBones": [
+    [
+     "neck_01",
+     105
+    ],
+    [
+     "neck1",
+     105
+    ],
+    [
+     "neck_03",
+     105
+    ],
+    [
+     "head",
+     105
+    ]
+   ],
+   "method": "Data Transfer modifier applied (shape keys kept: the modifier is non-geometric) from the new weights of Loki_NaturalCoat",
+   "node": "Loki21_Lash_L",
+   "shapeKeys": [
+    "LidQuarter",
+    "LidHalf",
+    "LidThreeQuarter",
+    "Blink"
+   ],
+   "shapeKeyBones": {
+    "_basis": {
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "LidQuarter": {
+     "maxMoveMm": 23.114,
+     "verticesMovedOver1mm": 105,
+     "newBonesShare": {
+      "head": 0.5592,
+      "neck1": 0.4362,
+      "neck_01": 0.0044,
+      "neck_03": 0.0002
+     },
+     "legacyBonesShare": {
+      "head": 1.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "LidHalf": {
+     "maxMoveMm": 23.303,
+     "verticesMovedOver1mm": 105,
+     "newBonesShare": {
+      "head": 0.5592,
+      "neck1": 0.4362,
+      "neck_01": 0.0044,
+      "neck_03": 0.0002
+     },
+     "legacyBonesShare": {
+      "head": 1.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "LidThreeQuarter": {
+     "maxMoveMm": 24.22,
+     "verticesMovedOver1mm": 105,
+     "newBonesShare": {
+      "head": 0.5592,
+      "neck1": 0.4362,
+      "neck_01": 0.0044,
+      "neck_03": 0.0002
+     },
+     "legacyBonesShare": {
+      "head": 1.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "Blink": {
+     "maxMoveMm": 25.821,
+     "verticesMovedOver1mm": 105,
+     "newBonesShare": {
+      "head": 0.5592,
+      "neck1": 0.4362,
+      "neck_01": 0.0044,
+      "neck_03": 0.0002
+     },
+     "legacyBonesShare": {
+      "head": 1.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    }
+   }
+  },
+  "Loki21_lashSurface_1": {
+   "vertices": 105,
+   "groups": 34,
+   "maxInfluences": 4,
+   "unweightedVertices": 0,
+   "weightSumRange": [
+    1.0,
+    1.0
+   ],
+   "bonesUsed": 4,
+   "topBones": [
+    [
+     "neck_01",
+     105
+    ],
+    [
+     "neck1",
+     105
+    ],
+    [
+     "head",
+     105
+    ],
+    [
+     "clavicle.R",
+     105
+    ]
+   ],
+   "method": "Data Transfer modifier applied (shape keys kept: the modifier is non-geometric) from the new weights of Loki_NaturalCoat",
+   "node": "Loki21_Lash_R",
+   "shapeKeys": [
+    "LidQuarter",
+    "LidHalf",
+    "LidThreeQuarter",
+    "Blink"
+   ],
+   "shapeKeyBones": {
+    "_basis": {
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "LidQuarter": {
+     "maxMoveMm": 21.888,
+     "verticesMovedOver1mm": 105,
+     "newBonesShare": {
+      "neck1": 0.6213,
+      "head": 0.3683,
+      "neck_01": 0.0096,
+      "clavicle.R": 0.0009
+     },
+     "legacyBonesShare": {
+      "head": 1.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "LidHalf": {
+     "maxMoveMm": 22.238,
+     "verticesMovedOver1mm": 105,
+     "newBonesShare": {
+      "neck1": 0.6213,
+      "head": 0.3682,
+      "neck_01": 0.0096,
+      "clavicle.R": 0.0009
+     },
+     "legacyBonesShare": {
+      "head": 1.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "LidThreeQuarter": {
+     "maxMoveMm": 23.339,
+     "verticesMovedOver1mm": 105,
+     "newBonesShare": {
+      "neck1": 0.6213,
+      "head": 0.3682,
+      "neck_01": 0.0096,
+      "clavicle.R": 0.0009
+     },
+     "legacyBonesShare": {
+      "head": 1.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "Blink": {
+     "maxMoveMm": 25.178,
+     "verticesMovedOver1mm": 105,
+     "newBonesShare": {
+      "neck1": 0.6213,
+      "head": 0.3682,
+      "neck_01": 0.0096,
+      "clavicle.R": 0.0009
+     },
+     "legacyBonesShare": {
+      "head": 1.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    }
+   }
+  },
+  "Loki21_capSurface_0": {
+   "vertices": 218,
+   "groups": 34,
+   "maxInfluences": 4,
+   "unweightedVertices": 0,
+   "weightSumRange": [
+    1.0,
+    1.0
+   ],
+   "bonesUsed": 4,
+   "topBones": [
+    [
+     "neck_01",
+     218
+    ],
+    [
+     "neck1",
+     218
+    ],
+    [
+     "neck_03",
+     218
+    ],
+    [
+     "head",
+     218
+    ]
+   ],
+   "method": "Data Transfer modifier applied (shape keys kept: the modifier is non-geometric) from the new weights of Loki_NaturalCoat",
+   "node": "Loki21_Lid_L",
+   "shapeKeys": [
+    "LidQuarter",
+    "LidHalf",
+    "LidThreeQuarter",
+    "Blink"
+   ],
+   "shapeKeyBones": {
+    "_basis": {
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "LidQuarter": {
+     "maxMoveMm": 25.018,
+     "verticesMovedOver1mm": 218,
+     "newBonesShare": {
+      "head": 0.559,
+      "neck1": 0.4365,
+      "neck_01": 0.0044,
+      "neck_03": 0.0002
+     },
+     "legacyBonesShare": {
+      "head": 1.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "LidHalf": {
+     "maxMoveMm": 25.144,
+     "verticesMovedOver1mm": 218,
+     "newBonesShare": {
+      "head": 0.5589,
+      "neck1": 0.4365,
+      "neck_01": 0.0044,
+      "neck_03": 0.0002
+     },
+     "legacyBonesShare": {
+      "head": 1.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "LidThreeQuarter": {
+     "maxMoveMm": 26.211,
+     "verticesMovedOver1mm": 218,
+     "newBonesShare": {
+      "head": 0.5589,
+      "neck1": 0.4365,
+      "neck_01": 0.0044,
+      "neck_03": 0.0002
+     },
+     "legacyBonesShare": {
+      "head": 1.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "Blink": {
+     "maxMoveMm": 29.932,
+     "verticesMovedOver1mm": 218,
+     "newBonesShare": {
+      "head": 0.5589,
+      "neck1": 0.4365,
+      "neck_01": 0.0044,
+      "neck_03": 0.0002
+     },
+     "legacyBonesShare": {
+      "head": 1.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    }
+   }
+  },
+  "Loki21_capSurface_1": {
+   "vertices": 218,
+   "groups": 34,
+   "maxInfluences": 4,
+   "unweightedVertices": 0,
+   "weightSumRange": [
+    1.0,
+    1.0
+   ],
+   "bonesUsed": 4,
+   "topBones": [
+    [
+     "neck_01",
+     218
+    ],
+    [
+     "neck1",
+     218
+    ],
+    [
+     "head",
+     218
+    ],
+    [
+     "clavicle.R",
+     218
+    ]
+   ],
+   "method": "Data Transfer modifier applied (shape keys kept: the modifier is non-geometric) from the new weights of Loki_NaturalCoat",
+   "node": "Loki21_Lid_R",
+   "shapeKeys": [
+    "LidQuarter",
+    "LidHalf",
+    "LidThreeQuarter",
+    "Blink"
+   ],
+   "shapeKeyBones": {
+    "_basis": {
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "LidQuarter": {
+     "maxMoveMm": 23.592,
+     "verticesMovedOver1mm": 218,
+     "newBonesShare": {
+      "neck1": 0.6214,
+      "head": 0.3681,
+      "neck_01": 0.0096,
+      "clavicle.R": 0.0009
+     },
+     "legacyBonesShare": {
+      "head": 1.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "LidHalf": {
+     "maxMoveMm": 23.876,
+     "verticesMovedOver1mm": 218,
+     "newBonesShare": {
+      "neck1": 0.6215,
+      "head": 0.368,
+      "neck_01": 0.0096,
+      "clavicle.R": 0.0009
+     },
+     "legacyBonesShare": {
+      "head": 1.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "LidThreeQuarter": {
+     "maxMoveMm": 25.334,
+     "verticesMovedOver1mm": 218,
+     "newBonesShare": {
+      "neck1": 0.6215,
+      "head": 0.368,
+      "neck_01": 0.0096,
+      "clavicle.R": 0.0009
+     },
+     "legacyBonesShare": {
+      "head": 1.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "Blink": {
+     "maxMoveMm": 29.937,
+     "verticesMovedOver1mm": 218,
+     "newBonesShare": {
+      "neck1": 0.6216,
+      "head": 0.3679,
+      "neck_01": 0.0096,
+      "clavicle.R": 0.0009
+     },
+     "legacyBonesShare": {
+      "head": 1.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    }
+   }
+  },
+  "Loki_StandardSweater": {
+   "vertices": 57198,
+   "groups": 34,
+   "maxInfluences": 4,
+   "unweightedVertices": 0,
+   "weightSumRange": [
+    1.0,
+    1.0
+   ],
+   "bonesUsed": 12,
+   "topBones": [
+    [
+     "spine_03",
+     27035
+    ],
+    [
+     "root",
+     25982
+    ],
+    [
+     "spine_02",
+     23380
+    ],
+    [
+     "clavicle.R",
+     18360
+    ],
+    [
+     "clavicle.L",
+     17385
+    ],
+    [
+     "neck_01",
+     16001
+    ],
+    [
+     "hips",
+     15929
+    ],
+    [
+     "neck1",
+     12699
+    ]
+   ],
+   "method": "Data Transfer modifier applied (shape keys kept: the modifier is non-geometric) from the Meshy mesh moved back to rest; then only root, hips, spine_02, spine_03, spine_04, chest, clavicle.L, clavicle.R, frontUpr.L, frontUpr.R, neck_01, neck1 (renormalised; 0 vertices left without weight took their nearest vertex's)",
+   "node": "Loki_StandardSweater",
+   "shapeKeys": [
+    "Breath",
+    "EyeRetreat",
+    "SitCoat3",
+    "RestCoat2",
+    "RestCoat3",
+    "RestCoat4",
+    "GroundCoat1",
+    "RestTransition"
+   ],
+   "shapeKeyBones": {
+    "_basis": {
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "Breath": {
+     "maxMoveMm": 1.458,
+     "verticesMovedOver1mm": 9388,
+     "newBonesShare": {
+      "spine_03": 0.261,
+      "spine_02": 0.2222,
+      "root": 0.183,
+      "clavicle.L": 0.1444,
+      "clavicle.R": 0.0673,
+      "frontUpr.L": 0.0492
+     },
+     "legacyBonesShare": {
+      "body": 0.5077,
+      "chest": 0.4742,
+      "fore.upper.L": 0.0164,
+      "fore.upper.R": 0.0014,
+      "neck": 0.0004
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "EyeRetreat": {
+     "maxMoveMm": 0.0,
+     "verticesMovedOver1mm": 0,
+     "newBonesShare": {},
+     "legacyBonesShare": {},
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "SitCoat3": {
+     "maxMoveMm": 18.083,
+     "verticesMovedOver1mm": 1690,
+     "newBonesShare": {
+      "root": 0.5916,
+      "hips": 0.4084
+     },
+     "legacyBonesShare": {
+      "body": 1.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "RestCoat2": {
+     "maxMoveMm": 6.252,
+     "verticesMovedOver1mm": 273,
+     "newBonesShare": {
+      "frontUpr.R": 0.6741,
+      "frontUpr.L": 0.2738,
+      "spine_04": 0.0354,
+      "spine_03": 0.0074,
+      "clavicle.R": 0.0062,
+      "chest": 0.003
+     },
+     "legacyBonesShare": {
+      "chest": 0.9762,
+      "fore.upper.R": 0.014,
+      "body": 0.0097
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "RestCoat3": {
+     "maxMoveMm": 14.798,
+     "verticesMovedOver1mm": 1837,
+     "newBonesShare": {
+      "frontUpr.R": 0.6485,
+      "frontUpr.L": 0.2642,
+      "clavicle.R": 0.0309,
+      "spine_03": 0.0277,
+      "spine_04": 0.023,
+      "clavicle.L": 0.0044
+     },
+     "legacyBonesShare": {
+      "chest": 0.8224,
+      "fore.upper.R": 0.1308,
+      "body": 0.033,
+      "fore.upper.L": 0.0138
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "RestCoat4": {
+     "maxMoveMm": 14.014,
+     "verticesMovedOver1mm": 2327,
+     "newBonesShare": {
+      "frontUpr.R": 0.5077,
+      "frontUpr.L": 0.4011,
+      "spine_03": 0.0326,
+      "spine_04": 0.0233,
+      "clavicle.R": 0.02,
+      "clavicle.L": 0.014
+     },
+     "legacyBonesShare": {
+      "chest": 0.823,
+      "fore.upper.R": 0.0848,
+      "fore.upper.L": 0.0526,
+      "body": 0.0396
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "GroundCoat1": {
+     "maxMoveMm": 0.0,
+     "verticesMovedOver1mm": 0,
+     "newBonesShare": {},
+     "legacyBonesShare": {},
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "RestTransition": {
+     "maxMoveMm": 1.67,
+     "verticesMovedOver1mm": 73,
+     "newBonesShare": {
+      "frontUpr.L": 0.8157,
+      "frontUpr.R": 0.1554,
+      "clavicle.L": 0.0181,
+      "spine_04": 0.0108
+     },
+     "legacyBonesShare": {
+      "chest": 0.9905,
+      "fore.upper.L": 0.0064,
+      "body": 0.0031
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    }
+   }
+  },
+  "Mesh0.001 main connected surface": {
+   "vertices": 30161,
+   "groups": 34,
+   "maxInfluences": 4,
+   "unweightedVertices": 0,
+   "weightSumRange": [
+    1.0,
+    1.0
+   ],
+   "bonesUsed": 34,
+   "topBones": [
+    [
+     "neck1",
+     11713
+    ],
+    [
+     "neck_01",
+     11186
+    ],
+    [
+     "head",
+     9142
+    ],
+    [
+     "clavicle.R",
+     6986
+    ],
+    [
+     "hips",
+     6740
+    ],
+    [
+     "tail1",
+     5800
+    ],
+    [
+     "tail4",
+     5436
+    ],
+    [
+     "neck_03",
+     5029
+    ]
+   ],
+   "method": "Data Transfer modifier applied (shape keys kept: the modifier is non-geometric) from the Meshy mesh moved back to rest; under the garment Loki_StandardSweater its weights (within 10 mm fully, fading out by 25 mm): 6046 vertices fully, 4235 blended",
+   "node": "Loki20_Coat",
+   "shapeKeys": [
+    "Breath",
+    "EyeRetreat",
+    "SitCoat3",
+    "RestCoat2",
+    "RestCoat3",
+    "RestCoat4",
+    "GroundCoat1",
+    "RestTransition"
+   ],
+   "shapeKeyBones": {
+    "_basis": {
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "Breath": {
+     "maxMoveMm": 1.491,
+     "verticesMovedOver1mm": 1036,
+     "newBonesShare": {
+      "spine_03": 0.2305,
+      "spine_02": 0.1789,
+      "root": 0.1551,
+      "clavicle.L": 0.1227,
+      "clavicle.R": 0.1185,
+      "frontUpr.R": 0.0894
+     },
+     "legacyBonesShare": {
+      "body": 0.5063,
+      "chest": 0.4094,
+      "fore.upper.R": 0.0504,
+      "fore.upper.L": 0.0295,
+      "fur.hind.upper.L": 0.003,
+      "fur.hind.upper.R": 0.0013
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "EyeRetreat": {
+     "maxMoveMm": 6.0,
+     "verticesMovedOver1mm": 199,
+     "newBonesShare": {
+      "neck1": 0.5219,
+      "head": 0.4681,
+      "neck_01": 0.0094,
+      "clavicle.R": 0.0004,
+      "neck_03": 0.0002
+     },
+     "legacyBonesShare": {
+      "head": 0.9881,
+      "ear.R": 0.0119,
+      "neck": 0.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "SitCoat3": {
+     "maxMoveMm": 47.117,
+     "verticesMovedOver1mm": 2330,
+     "newBonesShare": {
+      "rearUpr.R": 0.3196,
+      "rearUpr.L": 0.213,
+      "tail4": 0.1274,
+      "rearLwr.L": 0.0787,
+      "hips": 0.0766,
+      "tail1": 0.0717
+     },
+     "legacyBonesShare": {
+      "body": 0.6945,
+      "fur.hind.lower.L": 0.1042,
+      "tail.tip": 0.0661,
+      "fur.hind.lower.R": 0.0523,
+      "tail.base": 0.0441,
+      "fur.hind.upper.L": 0.0174
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "RestCoat2": {
+     "maxMoveMm": 39.004,
+     "verticesMovedOver1mm": 888,
+     "newBonesShare": {
+      "frontLwr.R": 0.464,
+      "frontUpr.R": 0.3553,
+      "frontLwr.L": 0.0984,
+      "frontUpr.L": 0.0631,
+      "frontHorselink.R": 0.0049,
+      "clavicle.R": 0.0045
+     },
+     "legacyBonesShare": {
+      "fore.lower.R": 0.6452,
+      "fore.lower.L": 0.1337,
+      "chest": 0.1159,
+      "fore.upper.R": 0.0816,
+      "body": 0.0102,
+      "fore.upper.L": 0.0066
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "RestCoat3": {
+     "maxMoveMm": 40.303,
+     "verticesMovedOver1mm": 1369,
+     "newBonesShare": {
+      "frontLwr.R": 0.4119,
+      "frontUpr.R": 0.3376,
+      "frontLwr.L": 0.1065,
+      "frontUpr.L": 0.1052,
+      "frontHorselink.R": 0.0102,
+      "spine_04": 0.0086
+     },
+     "legacyBonesShare": {
+      "fore.lower.R": 0.5535,
+      "chest": 0.1793,
+      "fore.lower.L": 0.1533,
+      "fore.upper.R": 0.0706,
+      "body": 0.0152,
+      "fore.upper.L": 0.0125
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "RestCoat4": {
+     "maxMoveMm": 31.875,
+     "verticesMovedOver1mm": 1348,
+     "newBonesShare": {
+      "frontLwr.R": 0.3671,
+      "frontUpr.R": 0.2952,
+      "frontUpr.L": 0.1568,
+      "frontLwr.L": 0.1358,
+      "frontHorselink.R": 0.0127,
+      "spine_04": 0.0118
+     },
+     "legacyBonesShare": {
+      "fore.lower.R": 0.4739,
+      "chest": 0.2243,
+      "fore.lower.L": 0.198,
+      "fore.upper.R": 0.047,
+      "fore.upper.L": 0.022,
+      "body": 0.0189
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "GroundCoat1": {
+     "maxMoveMm": 8.058,
+     "verticesMovedOver1mm": 73,
+     "newBonesShare": {
+      "frontLwr.R": 0.8313,
+      "frontUpr.R": 0.135,
+      "frontHorselink.R": 0.0338
+     },
+     "legacyBonesShare": {
+      "fore.lower.R": 0.8829,
+      "chest": 0.0726,
+      "fore.paw.R": 0.038,
+      "body": 0.0064,
+      "fore.upper.R": 0.0
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    },
+    "RestTransition": {
+     "maxMoveMm": 10.849,
+     "verticesMovedOver1mm": 437,
+     "newBonesShare": {
+      "rearUpr.R": 0.2236,
+      "frontUpr.L": 0.2072,
+      "frontLwr.R": 0.1594,
+      "rearUpr.L": 0.1467,
+      "frontLwr.L": 0.0653,
+      "rearLwr.R": 0.06
+     },
+     "legacyBonesShare": {
+      "fur.hind.lower.R": 0.278,
+      "fur.hind.lower.L": 0.1796,
+      "fore.lower.R": 0.1635,
+      "fore.lower.L": 0.139,
+      "chest": 0.1033,
+      "fore.upper.L": 0.0832
+     },
+     "maxDifferenceToApprovedMetres": 0.0
+    }
+   }
+  }
+ },
+ "restPoseCheck": {
+  "about": "every approved mesh on the new skeleton at its rest pose (no action, morphs at zero) against its approved basis positions, mm",
+  "maxMm": {
+   "Mesh0.001 main connected surface": 4e-05,
+   "Loki21_lashSurface_0": 3.4e-05,
+   "Loki21_lashSurface_1": 3.2e-05,
+   "Loki21_capSurface_0": 3.6e-05,
+   "Loki21_capSurface_1": 3.3e-05,
+   "Loki_StandardSweater": 3.5e-05,
+   "Loki_NaturalCoat": 4e-05
+  }
+ },
+ "carrySocket": {
+  "node": "CarrySocket",
+  "parentBone": "head",
+  "restWorldGltf": [
+   [
+    0.9999998,
+    -0.0,
+    -0.0,
+    -0.074
+   ],
+   [
+    1e-07,
+    -1e-07,
+    0.9999998,
+    0.237
+   ],
+   [
+    0.0,
+    -0.9999998,
+    2e-07,
+    -0.216
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ]
+ },
+ "screening": "artifacts/g5/stage1/loki-clips/SCREENING.json",
+ "actions": [
+  {
+   "sourceClip": "dog_eat",
+   "nativeFps": 24.0,
+   "nativeKeys": 101,
+   "sourceSeconds": 4.16667,
+   "seconds": 4.16667,
+   "frames30": 124.99999237060547,
+   "keys": 126,
+   "cycle": "closed",
+   "closingKeyAppended": false,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.182113,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.118,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.099,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    },
+    {
+     "frame": 62,
+     "maxMm": 0.108,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.099,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    },
+    {
+     "frame": 124,
+     "maxMm": 0.118,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.099,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    }
+   ],
+   "name": "meshy_eat",
+   "kind": "meshy",
+   "actionId": 1096,
+   "libraryName": "Dog-Eat",
+   "file": "assets-source/meshy/loki/clips/1096-eat.glb",
+   "fileSha256": "365ff53a6e839c071149eeba7221b3103cdaf3696226c416a1af52098280c4a5",
+   "screening": "review",
+   "loopSeamDeg": 0.0003,
+   "loopSeamMm": 0.0,
+   "floorContact": {
+    "lowestVertexZmm": -24.31,
+    "atFrame": 74,
+    "highestLowestVertexZmm": -7.56,
+    "soleCentroidZmm": {
+     "foreLeft": {
+      "min": 0.61,
+      "max": 17.37
+     },
+     "foreRight": {
+      "min": -11.42,
+      "max": 11.49
+     },
+     "hindLeft": {
+      "min": -14.24,
+      "max": -0.21
+     },
+     "hindRight": {
+      "min": -11.33,
+      "max": 6.14
+     }
+    },
+    "framesChecked": 125,
+    "slideOnBodyMm": {
+     "Loki20_Coat": {
+      "max": 46.03,
+      "p99Max": 30.54
+     },
+     "Loki21_Lash_L": {
+      "max": 8.79,
+      "p99Max": 8.55
+     },
+     "Loki21_Lash_R": {
+      "max": 7.5,
+      "p99Max": 7.41
+     },
+     "Loki21_Lid_L": {
+      "max": 9.68,
+      "p99Max": 9.31
+     },
+     "Loki21_Lid_R": {
+      "max": 9.25,
+      "p99Max": 8.23
+     },
+     "Loki_StandardSweater": {
+      "max": 45.21,
+      "p99Max": 30.32
+     }
+    }
+   }
+  },
+  {
+   "sourceClip": "dog_dog_over",
+   "nativeFps": 24.0,
+   "nativeKeys": 73,
+   "sourceSeconds": 3.0,
+   "seconds": 3.0,
+   "frames30": 90.0,
+   "keys": 91,
+   "cycle": "none",
+   "closingKeyAppended": false,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.182113,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.118,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.098,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    },
+    {
+     "frame": 45,
+     "maxMm": 0.117,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.098,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    },
+    {
+     "frame": 90,
+     "maxMm": 0.118,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.098,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    }
+   ],
+   "name": "meshy_idle01",
+   "kind": "meshy",
+   "actionId": 1097,
+   "libraryName": "Dog-Idle01",
+   "file": "assets-source/meshy/loki/clips/1097-idle01.glb",
+   "fileSha256": "e114add06872735490838133d342ca4092b3f57e7288462e31cf5e8cc8d38779",
+   "screening": "review",
+   "loopSeamDeg": 35.2519,
+   "loopSeamMm": 23.1105,
+   "floorContact": {
+    "lowestVertexZmm": -26.06,
+    "atFrame": 0,
+    "highestLowestVertexZmm": -17.87,
+    "soleCentroidZmm": {
+     "foreLeft": {
+      "min": -8.46,
+      "max": 4.0
+     },
+     "foreRight": {
+      "min": -19.58,
+      "max": -0.9
+     },
+     "hindLeft": {
+      "min": -17.02,
+      "max": -6.83
+     },
+     "hindRight": {
+      "min": -19.18,
+      "max": -11.29
+     }
+    },
+    "framesChecked": 91,
+    "slideOnBodyMm": {
+     "Loki20_Coat": {
+      "max": 41.61,
+      "p99Max": 18.5
+     },
+     "Loki21_Lash_L": {
+      "max": 2.03,
+      "p99Max": 2.01
+     },
+     "Loki21_Lash_R": {
+      "max": 1.55,
+      "p99Max": 1.54
+     },
+     "Loki21_Lid_L": {
+      "max": 3.57,
+      "p99Max": 3.33
+     },
+     "Loki21_Lid_R": {
+      "max": 2.61,
+      "p99Max": 2.51
+     },
+     "Loki_StandardSweater": {
+      "max": 12.91,
+      "p99Max": 7.31
+     }
+    }
+   }
+  },
+  {
+   "sourceClip": "dog_dog_petting",
+   "nativeFps": 24.0,
+   "nativeKeys": 161,
+   "sourceSeconds": 6.66667,
+   "seconds": 6.66667,
+   "frames30": 200.0,
+   "keys": 201,
+   "cycle": "closed",
+   "closingKeyAppended": false,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.182113,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.117,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.098,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    },
+    {
+     "frame": 100,
+     "maxMm": 0.116,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.098,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    },
+    {
+     "frame": 200,
+     "maxMm": 0.117,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.098,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    }
+   ],
+   "name": "meshy_petted_stand",
+   "kind": "meshy",
+   "actionId": 1098,
+   "libraryName": "Dog-Petted While Standing",
+   "file": "assets-source/meshy/loki/clips/1098-petted-while-standing.glb",
+   "fileSha256": "5f9bcd8345d4d194cd4f90e3379b907c982cac17576545969a0f311eecdb69e7",
+   "screening": "review",
+   "loopSeamDeg": 0.1031,
+   "loopSeamMm": 0.0,
+   "floorContact": {
+    "lowestVertexZmm": -29.04,
+    "atFrame": 47,
+    "highestLowestVertexZmm": -19.34,
+    "soleCentroidZmm": {
+     "foreLeft": {
+      "min": 1.56,
+      "max": 9.47
+     },
+     "foreRight": {
+      "min": -9.17,
+      "max": -2.01
+     },
+     "hindLeft": {
+      "min": -18.67,
+      "max": -10.72
+     },
+     "hindRight": {
+      "min": -20.88,
+      "max": -11.52
+     }
+    },
+    "framesChecked": 201,
+    "slideOnBodyMm": {
+     "Loki20_Coat": {
+      "max": 37.92,
+      "p99Max": 18.54
+     },
+     "Loki21_Lash_L": {
+      "max": 2.59,
+      "p99Max": 2.58
+     },
+     "Loki21_Lash_R": {
+      "max": 2.32,
+      "p99Max": 2.25
+     },
+     "Loki21_Lid_L": {
+      "max": 4.64,
+      "p99Max": 4.33
+     },
+     "Loki21_Lid_R": {
+      "max": 3.4,
+      "p99Max": 3.34
+     },
+     "Loki_StandardSweater": {
+      "max": 13.82,
+      "p99Max": 6.95
+     }
+    }
+   }
+  },
+  {
+   "sourceClip": "dog_dog_squat",
+   "nativeFps": 24.0,
+   "nativeKeys": 153,
+   "sourceSeconds": 6.33333,
+   "seconds": 6.33333,
+   "frames30": 190.0,
+   "keys": 191,
+   "cycle": "none",
+   "closingKeyAppended": false,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.182113,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.118,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.098,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    },
+    {
+     "frame": 95,
+     "maxMm": 0.118,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.098,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    },
+    {
+     "frame": 190,
+     "maxMm": 0.118,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.098,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    }
+   ],
+   "name": "meshy_idle02",
+   "kind": "meshy",
+   "actionId": 1099,
+   "libraryName": "Dog-Idle02",
+   "file": "assets-source/meshy/loki/clips/1099-idle02.glb",
+   "fileSha256": "7531e7082af6fd635b7386047f124797ff97421fb5a1abce66eaea62f599c6b6",
+   "screening": "review",
+   "loopSeamDeg": 35.285,
+   "loopSeamMm": 23.1105,
+   "floorContact": {
+    "lowestVertexZmm": -28.42,
+    "atFrame": 190,
+    "highestLowestVertexZmm": -14.12,
+    "soleCentroidZmm": {
+     "foreLeft": {
+      "min": -11.47,
+      "max": 6.46
+     },
+     "foreRight": {
+      "min": -22.55,
+      "max": 2.85
+     },
+     "hindLeft": {
+      "min": -17.04,
+      "max": -4.03
+     },
+     "hindRight": {
+      "min": -19.97,
+      "max": -8.74
+     }
+    },
+    "framesChecked": 191,
+    "slideOnBodyMm": {
+     "Loki20_Coat": {
+      "max": 32.94,
+      "p99Max": 15.41
+     },
+     "Loki21_Lash_L": {
+      "max": 1.64,
+      "p99Max": 1.63
+     },
+     "Loki21_Lash_R": {
+      "max": 1.46,
+      "p99Max": 1.43
+     },
+     "Loki21_Lid_L": {
+      "max": 2.93,
+      "p99Max": 2.81
+     },
+     "Loki21_Lid_R": {
+      "max": 2.56,
+      "p99Max": 2.49
+     },
+     "Loki_StandardSweater": {
+      "max": 11.59,
+      "p99Max": 6.23
+     }
+    }
+   }
+  },
+  {
+   "sourceClip": "dog_idle",
+   "nativeFps": 24.0,
+   "nativeKeys": 39,
+   "sourceSeconds": 1.58333,
+   "seconds": 1.625,
+   "frames30": 48.75,
+   "keys": 50,
+   "cycle": "open",
+   "closingKeyAppended": true,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.182113,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.118,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.099,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    },
+    {
+     "frame": 23,
+     "maxMm": 0.118,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.099,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    },
+    {
+     "frame": 47,
+     "maxMm": 0.118,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.099,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    }
+   ],
+   "name": "meshy_idle03",
+   "kind": "meshy",
+   "actionId": 1104,
+   "libraryName": "Dog-Idle03",
+   "file": "assets-source/meshy/loki/clips/1104-idle03.glb",
+   "fileSha256": "c3b975b94e7154b6d1cc88246ac72edbee81611767603a253d5d4c1a9bead085",
+   "screening": "review",
+   "loopSeamDeg": 0.0,
+   "loopSeamMm": 0.0,
+   "floorContact": {
+    "lowestVertexZmm": -18.42,
+    "atFrame": 0,
+    "highestLowestVertexZmm": -13.97,
+    "soleCentroidZmm": {
+     "foreLeft": {
+      "min": -3.12,
+      "max": 4.59
+     },
+     "foreRight": {
+      "min": -10.35,
+      "max": -0.07
+     },
+     "hindLeft": {
+      "min": -8.1,
+      "max": -4.48
+     },
+     "hindRight": {
+      "min": -12.54,
+      "max": -9.0
+     }
+    },
+    "framesChecked": 49,
+    "slideOnBodyMm": {
+     "Loki20_Coat": {
+      "max": 19.56,
+      "p99Max": 11.45
+     },
+     "Loki21_Lash_L": {
+      "max": 0.93,
+      "p99Max": 0.92
+     },
+     "Loki21_Lash_R": {
+      "max": 1.38,
+      "p99Max": 1.36
+     },
+     "Loki21_Lid_L": {
+      "max": 1.69,
+      "p99Max": 1.67
+     },
+     "Loki21_Lid_R": {
+      "max": 2.25,
+      "p99Max": 2.11
+     },
+     "Loki_StandardSweater": {
+      "max": 9.64,
+      "p99Max": 4.98
+     }
+    }
+   }
+  },
+  {
+   "sourceClip": "dog_run",
+   "nativeFps": 24.0,
+   "nativeKeys": 10,
+   "sourceSeconds": 0.375,
+   "seconds": 0.41667,
+   "frames30": 12.5,
+   "keys": 14,
+   "cycle": "open",
+   "closingKeyAppended": true,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.182113,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.113,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.096,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    },
+    {
+     "frame": 5,
+     "maxMm": 0.113,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.099,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    },
+    {
+     "frame": 11,
+     "maxMm": 0.118,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.097,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    }
+   ],
+   "name": "meshy_run",
+   "kind": "meshy",
+   "actionId": 1106,
+   "libraryName": "Dog-Run",
+   "file": "assets-source/meshy/loki/clips/1106-run.glb",
+   "fileSha256": "4739ad2bc7adbd4f5e681bec48fcbad21fa3253ac5c9661b972934fde905950f",
+   "screening": "review",
+   "loopSeamDeg": 0.0,
+   "loopSeamMm": 0.0,
+   "floorContact": {
+    "lowestVertexZmm": -19.37,
+    "atFrame": 5,
+    "highestLowestVertexZmm": 16.38,
+    "soleCentroidZmm": {
+     "foreLeft": {
+      "min": 18.57,
+      "max": 77.81
+     },
+     "foreRight": {
+      "min": 14.49,
+      "max": 66.34
+     },
+     "hindLeft": {
+      "min": -9.36,
+      "max": 121.21
+     },
+     "hindRight": {
+      "min": 2.92,
+      "max": 82.82
+     }
+    },
+    "framesChecked": 13,
+    "slideOnBodyMm": {
+     "Loki20_Coat": {
+      "max": 44.82,
+      "p99Max": 25.49
+     },
+     "Loki21_Lash_L": {
+      "max": 3.13,
+      "p99Max": 3.08
+     },
+     "Loki21_Lash_R": {
+      "max": 3.03,
+      "p99Max": 2.94
+     },
+     "Loki21_Lid_L": {
+      "max": 7.26,
+      "p99Max": 7.1
+     },
+     "Loki21_Lid_R": {
+      "max": 5.03,
+      "p99Max": 4.92
+     },
+     "Loki_StandardSweater": {
+      "max": 27.33,
+      "p99Max": 16.18
+     }
+    }
+   }
+  },
+  {
+   "sourceClip": "dog_walk",
+   "nativeFps": 24.0,
+   "nativeKeys": 17,
+   "sourceSeconds": 0.66667,
+   "seconds": 0.66667,
+   "frames30": 20.0,
+   "keys": 21,
+   "cycle": "closed",
+   "closingKeyAppended": false,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.182113,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.117,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.095,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    },
+    {
+     "frame": 10,
+     "maxMm": 0.113,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.096,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    },
+    {
+     "frame": 20,
+     "maxMm": 0.117,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.095,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    }
+   ],
+   "name": "meshy_walk",
+   "kind": "meshy",
+   "actionId": 1107,
+   "libraryName": "Dog-Walk",
+   "file": "assets-source/meshy/loki/clips/1107-walk.glb",
+   "fileSha256": "c133f13275bffadcd817f263ce991dad358e9d6960457fe685a82e308d9e2960",
+   "screening": "review",
+   "loopSeamDeg": 0.0005,
+   "loopSeamMm": 0.0,
+   "floorContact": {
+    "lowestVertexZmm": -11.09,
+    "atFrame": 13,
+    "highestLowestVertexZmm": 7.73,
+    "soleCentroidZmm": {
+     "foreLeft": {
+      "min": 10.83,
+      "max": 29.14
+     },
+     "foreRight": {
+      "min": 7.08,
+      "max": 24.45
+     },
+     "hindLeft": {
+      "min": 0.34,
+      "max": 21.84
+     },
+     "hindRight": {
+      "min": 3.64,
+      "max": 25.99
+     }
+    },
+    "framesChecked": 21,
+    "slideOnBodyMm": {
+     "Loki20_Coat": {
+      "max": 40.4,
+      "p99Max": 26.91
+     },
+     "Loki21_Lash_L": {
+      "max": 1.05,
+      "p99Max": 1.04
+     },
+     "Loki21_Lash_R": {
+      "max": 0.86,
+      "p99Max": 0.85
+     },
+     "Loki21_Lid_L": {
+      "max": 1.74,
+      "p99Max": 1.72
+     },
+     "Loki21_Lid_R": {
+      "max": 1.54,
+      "p99Max": 1.44
+     },
+     "Loki_StandardSweater": {
+      "max": 31.73,
+      "p99Max": 12.34
+     }
+    }
+   }
+  },
+  {
+   "sourceClip": "dog_wag_tail",
+   "nativeFps": 24.0,
+   "nativeKeys": 39,
+   "sourceSeconds": 1.58333,
+   "seconds": 1.625,
+   "frames30": 48.75,
+   "keys": 50,
+   "cycle": "open",
+   "closingKeyAppended": true,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.182113,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.118,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.099,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    },
+    {
+     "frame": 23,
+     "maxMm": 0.118,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.099,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    },
+    {
+     "frame": 47,
+     "maxMm": 0.118,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.099,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    }
+   ],
+   "name": "meshy_wag_tail",
+   "kind": "meshy",
+   "actionId": 1108,
+   "libraryName": "Dog-Wag Tail",
+   "file": "assets-source/meshy/loki/clips/1108-wag-tail.glb",
+   "fileSha256": "7c082bb94b14a8e0fdfcf85664cba95b0f99532de772aa7db4741d723957a60b",
+   "screening": "review",
+   "loopSeamDeg": 0.0,
+   "loopSeamMm": 0.0,
+   "floorContact": {
+    "lowestVertexZmm": -18.42,
+    "atFrame": 0,
+    "highestLowestVertexZmm": -13.97,
+    "soleCentroidZmm": {
+     "foreLeft": {
+      "min": -3.12,
+      "max": 4.59
+     },
+     "foreRight": {
+      "min": -10.35,
+      "max": -0.07
+     },
+     "hindLeft": {
+      "min": -8.1,
+      "max": -4.48
+     },
+     "hindRight": {
+      "min": -12.54,
+      "max": -9.0
+     }
+    },
+    "framesChecked": 49,
+    "slideOnBodyMm": {
+     "Loki20_Coat": {
+      "max": 20.82,
+      "p99Max": 11.2
+     },
+     "Loki21_Lash_L": {
+      "max": 0.93,
+      "p99Max": 0.92
+     },
+     "Loki21_Lash_R": {
+      "max": 1.38,
+      "p99Max": 1.36
+     },
+     "Loki21_Lid_L": {
+      "max": 1.69,
+      "p99Max": 1.67
+     },
+     "Loki21_Lid_R": {
+      "max": 2.25,
+      "p99Max": 2.11
+     },
+     "Loki_StandardSweater": {
+      "max": 9.64,
+      "p99Max": 5.13
+     }
+    }
+   }
+  },
+  {
+   "sourceClip": "fox_stretch",
+   "nativeFps": 30.0,
+   "nativeKeys": 111,
+   "sourceSeconds": 3.66667,
+   "seconds": 3.66667,
+   "frames30": 110.0,
+   "keys": 111,
+   "cycle": "closed",
+   "closingKeyAppended": false,
+   "restMaxDifferenceMm": 0.0,
+   "rootOffsetMovedIntoKeys": [
+    0.0,
+    0.182113,
+    0.0
+   ],
+   "fidelityAgainstMeshyMesh": [
+    {
+     "frame": 0,
+     "maxMm": 0.118,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.097,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    },
+    {
+     "frame": 55,
+     "maxMm": 0.1,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.096,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    },
+    {
+     "frame": 110,
+     "maxMm": 0.118,
+     "p99Mm": 0.001,
+     "meanMm": 0.0006,
+     "vertices": 15988,
+     "againstMeshyMeshAtRestStance": {
+      "maxMm": 0.097,
+      "p99Mm": 0.0,
+      "meanMm": 0.0
+     }
+    }
+   ],
+   "name": "meshy_fox_stretch",
+   "kind": "meshy",
+   "actionId": 1147,
+   "libraryName": "Fox-Stretch",
+   "file": "assets-source/meshy/loki/clips/1147-fox-stretch.glb",
+   "fileSha256": "09b285bd6df1ad2d26511c3b456e406570bf87d266735f264d33f67a7380276c",
+   "screening": "review",
+   "loopSeamDeg": 0.0132,
+   "loopSeamMm": 0.0,
+   "floorContact": {
+    "lowestVertexZmm": -34.52,
+    "atFrame": 72,
+    "highestLowestVertexZmm": 0.82,
+    "soleCentroidZmm": {
+     "foreLeft": {
+      "min": 1.6,
+      "max": 48.79
+     },
+     "foreRight": {
+      "min": 4.95,
+      "max": 57.54
+     },
+     "hindLeft": {
+      "min": 20.75,
+      "max": 41.92
+     },
+     "hindRight": {
+      "min": 18.15,
+      "max": 41.93
+     }
+    },
+    "framesChecked": 111,
+    "slideOnBodyMm": {
+     "Loki20_Coat": {
+      "max": 56.52,
+      "p99Max": 36.3
+     },
+     "Loki21_Lash_L": {
+      "max": 5.59,
+      "p99Max": 5.42
+     },
+     "Loki21_Lash_R": {
+      "max": 5.52,
+      "p99Max": 5.35
+     },
+     "Loki21_Lid_L": {
+      "max": 6.54,
+      "p99Max": 6.17
+     },
+     "Loki21_Lid_R": {
+      "max": 6.5,
+      "p99Max": 5.85
+     },
+     "Loki_StandardSweater": {
+      "max": 37.44,
+      "p99Max": 19.62
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_greet",
+   "kind": "retarget",
+   "method": "skin-fit",
+   "legacyClip": "greet",
+   "seconds": 2.0,
+   "frames30": 60.0,
+   "keys": 61,
+   "morphChannels": true,
+   "morphChannelsFrom": {
+    "Loki20_Coat": "KEMesh0.001 main connected surface",
+    "Loki21_Lash_L": "KELoki21_lashSurface_0",
+    "Loki21_Lash_R": "KELoki21_lashSurface_1",
+    "Loki21_Lid_L": "KELoki21_capSurface_0",
+    "Loki21_Lid_R": "KELoki21_capSurface_1",
+    "Loki_StandardSweater": "KELoki_StandardSweater.001",
+    "Loki_NaturalCoat": "KELoki_NaturalCoat.001"
+   },
+   "loopSeamDeg": 0.0,
+   "loopSeamMm": 0.0,
+   "legacyLoopSeamDeg": 0.0,
+   "legacyLoopSeamMm": 0.0,
+   "pawContactPass": null,
+   "checks": {
+    "meshDeviationFromLegacyMm": {
+     "max": 17.93,
+     "atFrame": 35,
+     "p99Max": 12.4,
+     "p99Mean": 8.92
+    },
+    "lowestVertexZmm": -0.39,
+    "lowestLegacyVertexZmm": 0.0,
+    "paws": {
+     "foreLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         3
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 0.0
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.454,
+      "lowestNewSoleCentroidZmm": 5.795,
+      "lowestLegacySoleCentroidZmm": 5.795
+     },
+     "foreRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         3
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 0.0
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.34,
+      "lowestNewSoleCentroidZmm": 4.546,
+      "lowestLegacySoleCentroidZmm": 4.546
+     },
+     "hindLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         60
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.161,
+        "newDriftMm": 0.163,
+        "newToLegacyMm": 0.163
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.161,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.163,
+      "lowestNewSoleCentroidZmm": 4.086,
+      "lowestLegacySoleCentroidZmm": 4.107
+     },
+     "hindRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         60
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.275,
+        "newDriftMm": 0.28,
+        "newToLegacyMm": 0.28
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.275,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.28,
+      "lowestNewSoleCentroidZmm": 4.349,
+      "lowestLegacySoleCentroidZmm": 4.351
+     }
+    },
+    "otherMeshesDeviationFromLegacyMm": {
+     "Loki20_Coat": {
+      "max": 19.47,
+      "atFrame": 48,
+      "p99Max": 12.83,
+      "p99Mean": 9.34
+     },
+     "Loki21_Lash_L": {
+      "max": 0.55,
+      "atFrame": 37,
+      "p99Max": 0.55,
+      "p99Mean": 0.24
+     },
+     "Loki21_Lash_R": {
+      "max": 0.81,
+      "atFrame": 22,
+      "p99Max": 0.81,
+      "p99Mean": 0.47
+     },
+     "Loki21_Lid_L": {
+      "max": 0.55,
+      "atFrame": 37,
+      "p99Max": 0.55,
+      "p99Mean": 0.24
+     },
+     "Loki21_Lid_R": {
+      "max": 0.81,
+      "atFrame": 22,
+      "p99Max": 0.81,
+      "p99Mean": 0.47
+     },
+     "Loki_StandardSweater": {
+      "max": 19.94,
+      "atFrame": 12,
+      "p99Max": 12.5,
+      "p99Mean": 8.97
+     }
+    },
+    "slideOnBodyMm": {
+     "Loki20_Coat": {
+      "legacyMax": 19.35,
+      "newMax": 15.37,
+      "legacyP99Max": 10.34,
+      "newP99Max": 8.55
+     },
+     "Loki21_Lash_L": {
+      "legacyMax": 0.6,
+      "newMax": 0.69,
+      "legacyP99Max": 0.6,
+      "newP99Max": 0.69
+     },
+     "Loki21_Lash_R": {
+      "legacyMax": 0.59,
+      "newMax": 0.72,
+      "legacyP99Max": 0.59,
+      "newP99Max": 0.72
+     },
+     "Loki21_Lid_L": {
+      "legacyMax": 0.61,
+      "newMax": 0.69,
+      "legacyP99Max": 0.61,
+      "newP99Max": 0.69
+     },
+     "Loki21_Lid_R": {
+      "legacyMax": 0.9,
+      "newMax": 0.81,
+      "legacyP99Max": 0.9,
+      "newP99Max": 0.81
+     },
+     "Loki_StandardSweater": {
+      "legacyMax": 17.89,
+      "newMax": 11.85,
+      "legacyP99Max": 11.17,
+      "newP99Max": 7.64
+     }
+    },
+    "limbTorsoIntersections": {
+     "framesChecked": 21,
+     "crossingPairsLegacyMax": 0,
+     "crossingPairsNewMax": 0,
+     "limbVerticesInsideTorsoLegacyMax": 1034,
+     "limbVerticesInsideTorsoNewMax": 727,
+     "deepestInsideLegacyMm": 47.34,
+     "deepestInsideNewMm": 40.79,
+     "framesWhereNewIsDeeper": []
+    }
+   }
+  },
+  {
+   "name": "retarget_sit_down",
+   "kind": "retarget",
+   "method": "skin-fit",
+   "legacyClip": "sit_down",
+   "seconds": 1.2,
+   "frames30": 36.0,
+   "keys": 37,
+   "morphChannels": true,
+   "morphChannelsFrom": {
+    "Loki20_Coat": "KEMesh0.001 main connected surface",
+    "Loki21_Lash_L": "KELoki21_lashSurface_0",
+    "Loki21_Lash_R": "KELoki21_lashSurface_1",
+    "Loki21_Lid_L": "KELoki21_capSurface_0",
+    "Loki21_Lid_R": "KELoki21_capSurface_1",
+    "Loki_StandardSweater": "KELoki_StandardSweater.001",
+    "Loki_NaturalCoat": "KELoki_NaturalCoat.001"
+   },
+   "loopSeamDeg": 86.4488,
+   "loopSeamMm": 276.1393,
+   "legacyLoopSeamDeg": 167.6002,
+   "legacyLoopSeamMm": 132.52,
+   "pawContactPass": null,
+   "checks": {
+    "meshDeviationFromLegacyMm": {
+     "max": 58.55,
+     "atFrame": 36,
+     "p99Max": 38.39,
+     "p99Mean": 20.49
+    },
+    "lowestVertexZmm": -16.66,
+    "lowestLegacyVertexZmm": -0.17,
+    "paws": {
+     "foreLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         36
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.196,
+        "newDriftMm": 0.307,
+        "newToLegacyMm": 0.307
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.196,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.307,
+      "lowestNewSoleCentroidZmm": 5.56,
+      "lowestLegacySoleCentroidZmm": 5.795
+     },
+     "foreRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         36
+        ],
+        "legacySlideMm": 0.025,
+        "newSlideMm": 0.406,
+        "newDriftMm": 0.45,
+        "newToLegacyMm": 0.474
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.406,
+      "maxLegacySlideInPlantedMm": 0.025,
+      "maxNewToLegacyMm": 0.474,
+      "lowestNewSoleCentroidZmm": 4.351,
+      "lowestLegacySoleCentroidZmm": 4.545
+     },
+     "hindLeft": {
+      "plantedIntervals": [],
+      "maxNewSlideInPlantedMm": null,
+      "maxLegacySlideInPlantedMm": null,
+      "maxNewToLegacyMm": 4.09,
+      "lowestNewSoleCentroidZmm": 4.089,
+      "lowestLegacySoleCentroidZmm": 4.107
+     },
+     "hindRight": {
+      "plantedIntervals": [],
+      "maxNewSlideInPlantedMm": null,
+      "maxLegacySlideInPlantedMm": null,
+      "maxNewToLegacyMm": 2.188,
+      "lowestNewSoleCentroidZmm": 4.32,
+      "lowestLegacySoleCentroidZmm": 4.351
+     }
+    },
+    "otherMeshesDeviationFromLegacyMm": {
+     "Loki20_Coat": {
+      "max": 75.48,
+      "atFrame": 36,
+      "p99Max": 34.46,
+      "p99Mean": 18.7
+     },
+     "Loki21_Lash_L": {
+      "max": 0.53,
+      "atFrame": 36,
+      "p99Max": 0.53,
+      "p99Mean": 0.24
+     },
+     "Loki21_Lash_R": {
+      "max": 1.56,
+      "atFrame": 36,
+      "p99Max": 1.56,
+      "p99Mean": 0.77
+     },
+     "Loki21_Lid_L": {
+      "max": 0.53,
+      "atFrame": 36,
+      "p99Max": 0.53,
+      "p99Mean": 0.24
+     },
+     "Loki21_Lid_R": {
+      "max": 1.56,
+      "atFrame": 36,
+      "p99Max": 1.56,
+      "p99Mean": 0.77
+     },
+     "Loki_StandardSweater": {
+      "max": 41.2,
+      "atFrame": 36,
+      "p99Max": 33.18,
+      "p99Mean": 17.69
+     }
+    },
+    "slideOnBodyMm": {
+     "Loki20_Coat": {
+      "legacyMax": 99.72,
+      "newMax": 94.07,
+      "legacyP99Max": 27.33,
+      "newP99Max": 57.69
+     },
+     "Loki21_Lash_L": {
+      "legacyMax": 0.0,
+      "newMax": 0.25,
+      "legacyP99Max": 0.0,
+      "newP99Max": 0.25
+     },
+     "Loki21_Lash_R": {
+      "legacyMax": 0.0,
+      "newMax": 0.35,
+      "legacyP99Max": 0.0,
+      "newP99Max": 0.35
+     },
+     "Loki21_Lid_L": {
+      "legacyMax": 0.0,
+      "newMax": 0.25,
+      "legacyP99Max": 0.0,
+      "newP99Max": 0.25
+     },
+     "Loki21_Lid_R": {
+      "legacyMax": 0.0,
+      "newMax": 0.36,
+      "legacyP99Max": 0.0,
+      "newP99Max": 0.36
+     },
+     "Loki_StandardSweater": {
+      "legacyMax": 63.72,
+      "newMax": 28.39,
+      "legacyP99Max": 23.56,
+      "newP99Max": 16.18
+     }
+    },
+    "limbTorsoIntersections": {
+     "framesChecked": 13,
+     "crossingPairsLegacyMax": 504,
+     "crossingPairsNewMax": 226,
+     "limbVerticesInsideTorsoLegacyMax": 1152,
+     "limbVerticesInsideTorsoNewMax": 1363,
+     "deepestInsideLegacyMm": 48.75,
+     "deepestInsideNewMm": 47.51,
+     "framesWhereNewIsDeeper": [
+      9,
+      12,
+      30,
+      33,
+      36
+     ]
+    }
+   }
+  },
+  {
+   "name": "retarget_sit",
+   "kind": "retarget",
+   "method": "skin-fit",
+   "legacyClip": "sit",
+   "seconds": 4.0,
+   "frames30": 120.0,
+   "keys": 121,
+   "morphChannels": true,
+   "morphChannelsFrom": {
+    "Loki20_Coat": "KEMesh0.001 main connected surface",
+    "Loki21_Lash_L": "KELoki21_lashSurface_0",
+    "Loki21_Lash_R": "KELoki21_lashSurface_1",
+    "Loki21_Lid_L": "KELoki21_capSurface_0",
+    "Loki21_Lid_R": "KELoki21_capSurface_1",
+    "Loki_StandardSweater": "KELoki_StandardSweater.001",
+    "Loki_NaturalCoat": "KELoki_NaturalCoat.001"
+   },
+   "loopSeamDeg": 0.0,
+   "loopSeamMm": 0.0,
+   "legacyLoopSeamDeg": 0.0,
+   "legacyLoopSeamMm": 0.0,
+   "pawContactPass": null,
+   "checks": {
+    "meshDeviationFromLegacyMm": {
+     "max": 58.55,
+     "atFrame": 0,
+     "p99Max": 38.39,
+     "p99Mean": 38.39
+    },
+    "lowestVertexZmm": -16.66,
+    "lowestLegacyVertexZmm": -0.17,
+    "paws": {
+     "foreLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         120
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 0.307
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.307,
+      "lowestNewSoleCentroidZmm": 5.559,
+      "lowestLegacySoleCentroidZmm": 5.795
+     },
+     "foreRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         120
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 0.475
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.475,
+      "lowestNewSoleCentroidZmm": 4.351,
+      "lowestLegacySoleCentroidZmm": 4.549
+     },
+     "hindLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         120
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 4.09
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 4.09,
+      "lowestNewSoleCentroidZmm": 7.469,
+      "lowestLegacySoleCentroidZmm": 4.107
+     },
+     "hindRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         120
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 2.188
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 2.188,
+      "lowestNewSoleCentroidZmm": 5.722,
+      "lowestLegacySoleCentroidZmm": 4.351
+     }
+    },
+    "otherMeshesDeviationFromLegacyMm": {
+     "Loki20_Coat": {
+      "max": 75.48,
+      "atFrame": 116,
+      "p99Max": 34.46,
+      "p99Mean": 34.46
+     },
+     "Loki21_Lash_L": {
+      "max": 0.55,
+      "atFrame": 89,
+      "p99Max": 0.55,
+      "p99Mean": 0.5
+     },
+     "Loki21_Lash_R": {
+      "max": 1.94,
+      "atFrame": 79,
+      "p99Max": 1.93,
+      "p99Mean": 1.58
+     },
+     "Loki21_Lid_L": {
+      "max": 0.55,
+      "atFrame": 89,
+      "p99Max": 0.55,
+      "p99Mean": 0.52
+     },
+     "Loki21_Lid_R": {
+      "max": 1.92,
+      "atFrame": 79,
+      "p99Max": 1.92,
+      "p99Mean": 1.58
+     },
+     "Loki_StandardSweater": {
+      "max": 41.2,
+      "atFrame": 19,
+      "p99Max": 33.18,
+      "p99Mean": 33.18
+     }
+    },
+    "slideOnBodyMm": {
+     "Loki20_Coat": {
+      "legacyMax": 99.7,
+      "newMax": 94.02,
+      "legacyP99Max": 27.33,
+      "newP99Max": 57.7
+     },
+     "Loki21_Lash_L": {
+      "legacyMax": 29.99,
+      "newMax": 29.97,
+      "legacyP99Max": 29.89,
+      "newP99Max": 29.88
+     },
+     "Loki21_Lash_R": {
+      "legacyMax": 29.16,
+      "newMax": 28.79,
+      "legacyP99Max": 29.11,
+      "newP99Max": 28.75
+     },
+     "Loki21_Lid_L": {
+      "legacyMax": 32.27,
+      "newMax": 32.19,
+      "legacyP99Max": 32.02,
+      "newP99Max": 31.95
+     },
+     "Loki21_Lid_R": {
+      "legacyMax": 31.77,
+      "newMax": 31.53,
+      "legacyP99Max": 31.62,
+      "newP99Max": 31.38
+     },
+     "Loki_StandardSweater": {
+      "legacyMax": 63.72,
+      "newMax": 28.4,
+      "legacyP99Max": 23.57,
+      "newP99Max": 16.19
+     }
+    },
+    "limbTorsoIntersections": {
+     "framesChecked": 41,
+     "crossingPairsLegacyMax": 505,
+     "crossingPairsNewMax": 185,
+     "limbVerticesInsideTorsoLegacyMax": 597,
+     "limbVerticesInsideTorsoNewMax": 1428,
+     "deepestInsideLegacyMm": 22.94,
+     "deepestInsideNewMm": 40.62,
+     "framesWhereNewIsDeeper": [
+      0,
+      3,
+      6,
+      9,
+      12,
+      15,
+      18,
+      21,
+      24,
+      27,
+      30,
+      33,
+      36,
+      39,
+      42,
+      45,
+      48,
+      51,
+      54,
+      57,
+      60,
+      63,
+      66,
+      69,
+      72,
+      75,
+      78,
+      81,
+      84,
+      87,
+      90,
+      93,
+      96,
+      99,
+      102,
+      105,
+      108,
+      111,
+      114,
+      117,
+      120
+     ]
+    }
+   }
+  },
+  {
+   "name": "retarget_rise_sit",
+   "kind": "retarget",
+   "method": "skin-fit",
+   "legacyClip": "rise_sit",
+   "seconds": 1.0,
+   "frames30": 30.0,
+   "keys": 31,
+   "morphChannels": true,
+   "morphChannelsFrom": {
+    "Loki20_Coat": "KEMesh0.001 main connected surface",
+    "Loki21_Lash_L": "KELoki21_lashSurface_0",
+    "Loki21_Lash_R": "KELoki21_lashSurface_1",
+    "Loki21_Lid_L": "KELoki21_capSurface_0",
+    "Loki21_Lid_R": "KELoki21_capSurface_1",
+    "Loki_StandardSweater": "KELoki_StandardSweater.001",
+    "Loki_NaturalCoat": "KELoki_NaturalCoat.001"
+   },
+   "loopSeamDeg": 86.4488,
+   "loopSeamMm": 276.1393,
+   "legacyLoopSeamDeg": 167.6002,
+   "legacyLoopSeamMm": 132.52,
+   "pawContactPass": null,
+   "checks": {
+    "meshDeviationFromLegacyMm": {
+     "max": 58.55,
+     "atFrame": 0,
+     "p99Max": 38.39,
+     "p99Mean": 20.47
+    },
+    "lowestVertexZmm": -16.66,
+    "lowestLegacyVertexZmm": -0.17,
+    "paws": {
+     "foreLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         30
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.196,
+        "newDriftMm": 0.307,
+        "newToLegacyMm": 0.307
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.196,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.307,
+      "lowestNewSoleCentroidZmm": 5.56,
+      "lowestLegacySoleCentroidZmm": 5.795
+     },
+     "foreRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         30
+        ],
+        "legacySlideMm": 0.025,
+        "newSlideMm": 0.406,
+        "newDriftMm": 0.45,
+        "newToLegacyMm": 0.474
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.406,
+      "maxLegacySlideInPlantedMm": 0.025,
+      "maxNewToLegacyMm": 0.474,
+      "lowestNewSoleCentroidZmm": 4.351,
+      "lowestLegacySoleCentroidZmm": 4.545
+     },
+     "hindLeft": {
+      "plantedIntervals": [],
+      "maxNewSlideInPlantedMm": null,
+      "maxLegacySlideInPlantedMm": null,
+      "maxNewToLegacyMm": 4.09,
+      "lowestNewSoleCentroidZmm": 4.086,
+      "lowestLegacySoleCentroidZmm": 4.107
+     },
+     "hindRight": {
+      "plantedIntervals": [],
+      "maxNewSlideInPlantedMm": null,
+      "maxLegacySlideInPlantedMm": null,
+      "maxNewToLegacyMm": 2.188,
+      "lowestNewSoleCentroidZmm": 4.32,
+      "lowestLegacySoleCentroidZmm": 4.351
+     }
+    },
+    "otherMeshesDeviationFromLegacyMm": {
+     "Loki20_Coat": {
+      "max": 75.48,
+      "atFrame": 0,
+      "p99Max": 34.46,
+      "p99Mean": 18.7
+     },
+     "Loki21_Lash_L": {
+      "max": 0.53,
+      "atFrame": 0,
+      "p99Max": 0.53,
+      "p99Mean": 0.24
+     },
+     "Loki21_Lash_R": {
+      "max": 1.56,
+      "atFrame": 0,
+      "p99Max": 1.56,
+      "p99Mean": 0.77
+     },
+     "Loki21_Lid_L": {
+      "max": 0.53,
+      "atFrame": 0,
+      "p99Max": 0.53,
+      "p99Mean": 0.24
+     },
+     "Loki21_Lid_R": {
+      "max": 1.56,
+      "atFrame": 0,
+      "p99Max": 1.56,
+      "p99Mean": 0.77
+     },
+     "Loki_StandardSweater": {
+      "max": 41.2,
+      "atFrame": 0,
+      "p99Max": 33.18,
+      "p99Mean": 17.68
+     }
+    },
+    "slideOnBodyMm": {
+     "Loki20_Coat": {
+      "legacyMax": 99.72,
+      "newMax": 94.07,
+      "legacyP99Max": 27.33,
+      "newP99Max": 57.69
+     },
+     "Loki21_Lash_L": {
+      "legacyMax": 0.0,
+      "newMax": 0.25,
+      "legacyP99Max": 0.0,
+      "newP99Max": 0.25
+     },
+     "Loki21_Lash_R": {
+      "legacyMax": 0.0,
+      "newMax": 0.35,
+      "legacyP99Max": 0.0,
+      "newP99Max": 0.35
+     },
+     "Loki21_Lid_L": {
+      "legacyMax": 0.0,
+      "newMax": 0.25,
+      "legacyP99Max": 0.0,
+      "newP99Max": 0.25
+     },
+     "Loki21_Lid_R": {
+      "legacyMax": 0.0,
+      "newMax": 0.36,
+      "legacyP99Max": 0.0,
+      "newP99Max": 0.36
+     },
+     "Loki_StandardSweater": {
+      "legacyMax": 63.72,
+      "newMax": 28.39,
+      "legacyP99Max": 23.56,
+      "newP99Max": 16.18
+     }
+    },
+    "limbTorsoIntersections": {
+     "framesChecked": 11,
+     "crossingPairsLegacyMax": 504,
+     "crossingPairsNewMax": 213,
+     "limbVerticesInsideTorsoLegacyMax": 1148,
+     "limbVerticesInsideTorsoNewMax": 1360,
+     "deepestInsideLegacyMm": 45.47,
+     "deepestInsideNewMm": 46.74,
+     "framesWhereNewIsDeeper": [
+      0,
+      3,
+      21
+     ]
+    }
+   }
+  },
+  {
+   "name": "retarget_settle",
+   "kind": "retarget",
+   "method": "skin-fit",
+   "legacyClip": "settle",
+   "seconds": 1.5,
+   "frames30": 45.0,
+   "keys": 46,
+   "morphChannels": true,
+   "morphChannelsFrom": {
+    "Loki20_Coat": "KEMesh0.001 main connected surface",
+    "Loki21_Lash_L": "KELoki21_lashSurface_0",
+    "Loki21_Lash_R": "KELoki21_lashSurface_1",
+    "Loki21_Lid_L": "KELoki21_capSurface_0",
+    "Loki21_Lid_R": "KELoki21_capSurface_1",
+    "Loki_StandardSweater": "KELoki_StandardSweater.001",
+    "Loki_NaturalCoat": "KELoki_NaturalCoat.001"
+   },
+   "loopSeamDeg": 132.5762,
+   "loopSeamMm": 366.4869,
+   "legacyLoopSeamDeg": 111.2908,
+   "legacyLoopSeamMm": 98.732,
+   "pawContactPass": null,
+   "checks": {
+    "meshDeviationFromLegacyMm": {
+     "max": 49.43,
+     "atFrame": 38,
+     "p99Max": 33.07,
+     "p99Mean": 15.81
+    },
+    "lowestVertexZmm": -17.88,
+    "lowestLegacyVertexZmm": -0.4,
+    "paws": {
+     "foreLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         9
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.151,
+        "newDriftMm": 0.152,
+        "newToLegacyMm": 0.152
+       },
+       {
+        "frames": [
+         23,
+         45
+        ],
+        "legacySlideMm": 2.556,
+        "newSlideMm": 2.514,
+        "newDriftMm": 2.562,
+        "newToLegacyMm": 0.18
+       }
+      ],
+      "maxNewSlideInPlantedMm": 2.514,
+      "maxLegacySlideInPlantedMm": 2.556,
+      "maxNewToLegacyMm": 0.354,
+      "lowestNewSoleCentroidZmm": 5.749,
+      "lowestLegacySoleCentroidZmm": 5.795
+     },
+     "foreRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         18
+        ],
+        "legacySlideMm": 0.002,
+        "newSlideMm": 0.276,
+        "newDriftMm": 0.41,
+        "newToLegacyMm": 0.398
+       },
+       {
+        "frames": [
+         32,
+         45
+        ],
+        "legacySlideMm": 0.001,
+        "newSlideMm": 0.029,
+        "newDriftMm": 0.039,
+        "newToLegacyMm": 0.152
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.276,
+      "maxLegacySlideInPlantedMm": 0.002,
+      "maxNewToLegacyMm": 0.404,
+      "lowestNewSoleCentroidZmm": 4.181,
+      "lowestLegacySoleCentroidZmm": 4.518
+     },
+     "hindLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         30
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 1.907,
+        "newDriftMm": 2.68,
+        "newToLegacyMm": 2.68
+       },
+       {
+        "frames": [
+         39,
+         45
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.1,
+        "newDriftMm": 0.116,
+        "newToLegacyMm": 0.842
+       }
+      ],
+      "maxNewSlideInPlantedMm": 1.907,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 2.816,
+      "lowestNewSoleCentroidZmm": 3.928,
+      "lowestLegacySoleCentroidZmm": 4.107
+     },
+     "hindRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         33
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.666,
+        "newDriftMm": 1.369,
+        "newToLegacyMm": 1.369
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.666,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 1.432,
+      "lowestNewSoleCentroidZmm": 4.08,
+      "lowestLegacySoleCentroidZmm": 4.351
+     }
+    },
+    "otherMeshesDeviationFromLegacyMm": {
+     "Loki20_Coat": {
+      "max": 66.1,
+      "atFrame": 35,
+      "p99Max": 28.49,
+      "p99Mean": 16.11
+     },
+     "Loki21_Lash_L": {
+      "max": 0.96,
+      "atFrame": 45,
+      "p99Max": 0.96,
+      "p99Mean": 0.48
+     },
+     "Loki21_Lash_R": {
+      "max": 0.88,
+      "atFrame": 45,
+      "p99Max": 0.88,
+      "p99Mean": 0.43
+     },
+     "Loki21_Lid_L": {
+      "max": 0.96,
+      "atFrame": 45,
+      "p99Max": 0.96,
+      "p99Mean": 0.48
+     },
+     "Loki21_Lid_R": {
+      "max": 0.89,
+      "atFrame": 45,
+      "p99Max": 0.89,
+      "p99Mean": 0.43
+     },
+     "Loki_StandardSweater": {
+      "max": 52.3,
+      "atFrame": 45,
+      "p99Max": 32.68,
+      "p99Mean": 20.18
+     }
+    },
+    "slideOnBodyMm": {
+     "Loki20_Coat": {
+      "legacyMax": 83.51,
+      "newMax": 70.05,
+      "legacyP99Max": 33.31,
+      "newP99Max": 46.37
+     },
+     "Loki21_Lash_L": {
+      "legacyMax": 0.58,
+      "newMax": 0.43,
+      "legacyP99Max": 0.58,
+      "newP99Max": 0.43
+     },
+     "Loki21_Lash_R": {
+      "legacyMax": 1.08,
+      "newMax": 1.02,
+      "legacyP99Max": 1.08,
+      "newP99Max": 1.02
+     },
+     "Loki21_Lid_L": {
+      "legacyMax": 0.59,
+      "newMax": 0.43,
+      "legacyP99Max": 0.59,
+      "newP99Max": 0.43
+     },
+     "Loki21_Lid_R": {
+      "legacyMax": 1.09,
+      "newMax": 1.03,
+      "legacyP99Max": 1.09,
+      "newP99Max": 1.03
+     },
+     "Loki_StandardSweater": {
+      "legacyMax": 50.37,
+      "newMax": 31.22,
+      "legacyP99Max": 25.61,
+      "newP99Max": 14.03
+     }
+    },
+    "limbTorsoIntersections": {
+     "framesChecked": 16,
+     "crossingPairsLegacyMax": 217,
+     "crossingPairsNewMax": 117,
+     "limbVerticesInsideTorsoLegacyMax": 1343,
+     "limbVerticesInsideTorsoNewMax": 1392,
+     "deepestInsideLegacyMm": 48.14,
+     "deepestInsideNewMm": 47.37,
+     "framesWhereNewIsDeeper": [
+      18,
+      21,
+      24,
+      27
+     ]
+    }
+   }
+  },
+  {
+   "name": "retarget_rest",
+   "kind": "retarget",
+   "method": "skin-fit",
+   "legacyClip": "rest",
+   "seconds": 4.0,
+   "frames30": 120.0,
+   "keys": 121,
+   "morphChannels": true,
+   "morphChannelsFrom": {
+    "Loki20_Coat": "KEMesh0.001 main connected surface",
+    "Loki21_Lash_L": "KELoki21_lashSurface_0",
+    "Loki21_Lash_R": "KELoki21_lashSurface_1",
+    "Loki21_Lid_L": "KELoki21_capSurface_0",
+    "Loki21_Lid_R": "KELoki21_capSurface_1",
+    "Loki_StandardSweater": "KELoki_StandardSweater.001",
+    "Loki_NaturalCoat": "KELoki_NaturalCoat.001"
+   },
+   "loopSeamDeg": 0.0,
+   "loopSeamMm": 0.0,
+   "legacyLoopSeamDeg": 0.0,
+   "legacyLoopSeamMm": 0.0,
+   "pawContactPass": null,
+   "checks": {
+    "meshDeviationFromLegacyMm": {
+     "max": 47.3,
+     "atFrame": 1,
+     "p99Max": 30.41,
+     "p99Mean": 30.41
+    },
+    "lowestVertexZmm": -16.63,
+    "lowestLegacyVertexZmm": -0.15,
+    "paws": {
+     "foreLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         120
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 0.172
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.172,
+      "lowestNewSoleCentroidZmm": 5.868,
+      "lowestLegacySoleCentroidZmm": 5.795
+     },
+     "foreRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         120
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 0.152
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.152,
+      "lowestNewSoleCentroidZmm": 4.527,
+      "lowestLegacySoleCentroidZmm": 4.518
+     },
+     "hindLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         120
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 0.842
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 0.842,
+      "lowestNewSoleCentroidZmm": 4.559,
+      "lowestLegacySoleCentroidZmm": 4.107
+     },
+     "hindRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         120
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.0,
+        "newDriftMm": 0.0,
+        "newToLegacyMm": 1.048
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.0,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 1.048,
+      "lowestNewSoleCentroidZmm": 4.398,
+      "lowestLegacySoleCentroidZmm": 4.351
+     }
+    },
+    "otherMeshesDeviationFromLegacyMm": {
+     "Loki20_Coat": {
+      "max": 62.63,
+      "atFrame": 0,
+      "p99Max": 28.28,
+      "p99Mean": 28.28
+     },
+     "Loki21_Lash_L": {
+      "max": 1.42,
+      "atFrame": 81,
+      "p99Max": 1.41,
+      "p99Mean": 0.98
+     },
+     "Loki21_Lash_R": {
+      "max": 0.9,
+      "atFrame": 29,
+      "p99Max": 0.9,
+      "p99Mean": 0.88
+     },
+     "Loki21_Lid_L": {
+      "max": 1.79,
+      "atFrame": 81,
+      "p99Max": 1.79,
+      "p99Mean": 1.0
+     },
+     "Loki21_Lid_R": {
+      "max": 0.95,
+      "atFrame": 81,
+      "p99Max": 0.95,
+      "p99Mean": 0.89
+     },
+     "Loki_StandardSweater": {
+      "max": 52.31,
+      "atFrame": 90,
+      "p99Max": 32.42,
+      "p99Mean": 32.42
+     }
+    },
+    "slideOnBodyMm": {
+     "Loki20_Coat": {
+      "legacyMax": 74.17,
+      "newMax": 60.16,
+      "legacyP99Max": 33.11,
+      "newP99Max": 42.69
+     },
+     "Loki21_Lash_L": {
+      "legacyMax": 30.13,
+      "newMax": 30.09,
+      "legacyP99Max": 30.03,
+      "newP99Max": 29.99
+     },
+     "Loki21_Lash_R": {
+      "legacyMax": 29.33,
+      "newMax": 29.1,
+      "legacyP99Max": 29.26,
+      "newP99Max": 29.03
+     },
+     "Loki21_Lid_L": {
+      "legacyMax": 32.27,
+      "newMax": 32.26,
+      "legacyP99Max": 32.01,
+      "newP99Max": 32.01
+     },
+     "Loki21_Lid_R": {
+      "legacyMax": 31.59,
+      "newMax": 31.37,
+      "legacyP99Max": 31.35,
+      "newP99Max": 31.14
+     },
+     "Loki_StandardSweater": {
+      "legacyMax": 44.55,
+      "newMax": 31.23,
+      "legacyP99Max": 24.83,
+      "newP99Max": 13.51
+     }
+    },
+    "limbTorsoIntersections": {
+     "framesChecked": 41,
+     "crossingPairsLegacyMax": 173,
+     "crossingPairsNewMax": 10,
+     "limbVerticesInsideTorsoLegacyMax": 775,
+     "limbVerticesInsideTorsoNewMax": 938,
+     "deepestInsideLegacyMm": 47.56,
+     "deepestInsideNewMm": 47.2,
+     "framesWhereNewIsDeeper": []
+    }
+   }
+  },
+  {
+   "name": "retarget_rise",
+   "kind": "retarget",
+   "method": "skin-fit",
+   "legacyClip": "rise",
+   "seconds": 1.0,
+   "frames30": 30.0,
+   "keys": 31,
+   "morphChannels": true,
+   "morphChannelsFrom": {
+    "Loki20_Coat": "KEMesh0.001 main connected surface",
+    "Loki21_Lash_L": "KELoki21_lashSurface_0",
+    "Loki21_Lash_R": "KELoki21_lashSurface_1",
+    "Loki21_Lid_L": "KELoki21_capSurface_0",
+    "Loki21_Lid_R": "KELoki21_capSurface_1",
+    "Loki_StandardSweater": "KELoki_StandardSweater.001",
+    "Loki_NaturalCoat": "KELoki_NaturalCoat.001"
+   },
+   "loopSeamDeg": 132.5762,
+   "loopSeamMm": 366.4869,
+   "legacyLoopSeamDeg": 111.2908,
+   "legacyLoopSeamMm": 98.732,
+   "pawContactPass": null,
+   "checks": {
+    "meshDeviationFromLegacyMm": {
+     "max": 48.49,
+     "atFrame": 4,
+     "p99Max": 32.82,
+     "p99Mean": 15.79
+    },
+    "lowestVertexZmm": -17.88,
+    "lowestLegacyVertexZmm": -0.53,
+    "paws": {
+     "foreLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         14
+        ],
+        "legacySlideMm": 2.144,
+        "newSlideMm": 2.131,
+        "newDriftMm": 2.246,
+        "newToLegacyMm": 0.172
+       },
+       {
+        "frames": [
+         24,
+         30
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.151,
+        "newDriftMm": 0.152,
+        "newToLegacyMm": 0.152
+       }
+      ],
+      "maxNewSlideInPlantedMm": 2.131,
+      "maxLegacySlideInPlantedMm": 2.144,
+      "maxNewToLegacyMm": 0.354,
+      "lowestNewSoleCentroidZmm": 5.745,
+      "lowestLegacySoleCentroidZmm": 5.795
+     },
+     "foreRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         8
+        ],
+        "legacySlideMm": 0.001,
+        "newSlideMm": 0.026,
+        "newDriftMm": 0.034,
+        "newToLegacyMm": 0.152
+       },
+       {
+        "frames": [
+         18,
+         30
+        ],
+        "legacySlideMm": 0.002,
+        "newSlideMm": 0.23,
+        "newDriftMm": 0.409,
+        "newToLegacyMm": 0.398
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.23,
+      "maxLegacySlideInPlantedMm": 0.002,
+      "maxNewToLegacyMm": 0.403,
+      "lowestNewSoleCentroidZmm": 4.187,
+      "lowestLegacySoleCentroidZmm": 4.518
+     },
+     "hindLeft": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         0,
+         4
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.1,
+        "newDriftMm": 0.116,
+        "newToLegacyMm": 0.842
+       },
+       {
+        "frames": [
+         10,
+         30
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 1.907,
+        "newDriftMm": 2.68,
+        "newToLegacyMm": 2.68
+       }
+      ],
+      "maxNewSlideInPlantedMm": 1.907,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 2.871,
+      "lowestNewSoleCentroidZmm": 3.928,
+      "lowestLegacySoleCentroidZmm": 4.107
+     },
+     "hindRight": {
+      "plantedIntervals": [
+       {
+        "frames": [
+         9,
+         30
+        ],
+        "legacySlideMm": 0.0,
+        "newSlideMm": 0.817,
+        "newDriftMm": 1.583,
+        "newToLegacyMm": 1.246
+       }
+      ],
+      "maxNewSlideInPlantedMm": 0.817,
+      "maxLegacySlideInPlantedMm": 0.0,
+      "maxNewToLegacyMm": 1.388,
+      "lowestNewSoleCentroidZmm": 4.08,
+      "lowestLegacySoleCentroidZmm": 4.351
+     }
+    },
+    "otherMeshesDeviationFromLegacyMm": {
+     "Loki20_Coat": {
+      "max": 66.67,
+      "atFrame": 7,
+      "p99Max": 28.46,
+      "p99Mean": 16.09
+     },
+     "Loki21_Lash_L": {
+      "max": 0.96,
+      "atFrame": 0,
+      "p99Max": 0.96,
+      "p99Mean": 0.48
+     },
+     "Loki21_Lash_R": {
+      "max": 0.88,
+      "atFrame": 0,
+      "p99Max": 0.88,
+      "p99Mean": 0.43
+     },
+     "Loki21_Lid_L": {
+      "max": 0.96,
+      "atFrame": 0,
+      "p99Max": 0.96,
+      "p99Mean": 0.48
+     },
+     "Loki21_Lid_R": {
+      "max": 0.89,
+      "atFrame": 0,
+      "p99Max": 0.89,
+      "p99Mean": 0.43
+     },
+     "Loki_StandardSweater": {
+      "max": 52.3,
+      "atFrame": 0,
+      "p99Max": 32.42,
+      "p99Mean": 20.13
+     }
+    },
+    "slideOnBodyMm": {
+     "Loki20_Coat": {
+      "legacyMax": 85.72,
+      "newMax": 72.94,
+      "legacyP99Max": 33.31,
+      "newP99Max": 46.18
+     },
+     "Loki21_Lash_L": {
+      "legacyMax": 0.58,
+      "newMax": 0.43,
+      "legacyP99Max": 0.58,
+      "newP99Max": 0.43
+     },
+     "Loki21_Lash_R": {
+      "legacyMax": 1.08,
+      "newMax": 1.02,
+      "legacyP99Max": 1.08,
+      "newP99Max": 1.02
+     },
+     "Loki21_Lid_L": {
+      "legacyMax": 0.59,
+      "newMax": 0.43,
+      "legacyP99Max": 0.59,
+      "newP99Max": 0.43
+     },
+     "Loki21_Lid_R": {
+      "legacyMax": 1.09,
+      "newMax": 1.03,
+      "legacyP99Max": 1.09,
+      "newP99Max": 1.03
+     },
+     "Loki_StandardSweater": {
+      "legacyMax": 51.63,
+      "newMax": 31.22,
+      "legacyP99Max": 25.54,
+      "newP99Max": 14.03
+     }
+    },
+    "limbTorsoIntersections": {
+     "framesChecked": 11,
+     "crossingPairsLegacyMax": 185,
+     "crossingPairsNewMax": 124,
+     "limbVerticesInsideTorsoLegacyMax": 1025,
+     "limbVerticesInsideTorsoNewMax": 1312,
+     "deepestInsideLegacyMm": 47.56,
+     "deepestInsideNewMm": 47.3,
+     "framesWhereNewIsDeeper": [
+      12,
+      15,
+      18
+     ]
+    }
+   }
+  },
+  {
+   "name": "retarget_walk_regular",
+   "kind": "retarget",
+   "method": "skin-fit",
+   "legacyClip": "walk_regular",
+   "seconds": 0.36667,
+   "frames30": 11.0,
+   "keys": 12,
+   "morphChannels": true,
+   "morphChannelsFrom": {
+    "Loki20_Coat": "KEMesh0.001 main connected surface",
+    "Loki21_Lash_L": "KELoki21_lashSurface_0",
+    "Loki21_Lash_R": "KELoki21_lashSurface_1",
+    "Loki21_Lid_L": "KELoki21_capSurface_0",
+    "Loki21_Lid_R": "KELoki21_capSurface_1",
+    "Loki_StandardSweater": "KELoki_StandardSweater.001",
+    "Loki_NaturalCoat": "KELoki_NaturalCoat.001"
+   },
+   "loopSeamDeg": 0.0,
+   "loopSeamMm": 0.0,
+   "legacyLoopSeamDeg": 0.0,
+   "legacyLoopSeamMm": 0.0,
+   "pawContactPass": null,
+   "checks": {
+    "meshDeviationFromLegacyMm": {
+     "max": 33.99,
+     "atFrame": 0,
+     "p99Max": 13.92,
+     "p99Mean": 11.54
+    },
+    "lowestVertexZmm": -1.62,
+    "lowestLegacyVertexZmm": 0.0,
+    "paws": {
+     "foreLeft": {
+      "plantedIntervals": [],
+      "maxNewSlideInPlantedMm": null,
+      "maxLegacySlideInPlantedMm": null,
+      "maxNewToLegacyMm": 0.349,
+      "lowestNewSoleCentroidZmm": 5.689,
+      "lowestLegacySoleCentroidZmm": 5.795
+     },
+     "foreRight": {
+      "plantedIntervals": [],
+      "maxNewSlideInPlantedMm": null,
+      "maxLegacySlideInPlantedMm": null,
+      "maxNewToLegacyMm": 0.398,
+      "lowestNewSoleCentroidZmm": 4.341,
+      "lowestLegacySoleCentroidZmm": 4.543
+     },
+     "hindLeft": {
+      "plantedIntervals": [],
+      "maxNewSlideInPlantedMm": null,
+      "maxLegacySlideInPlantedMm": null,
+      "maxNewToLegacyMm": 0.52,
+      "lowestNewSoleCentroidZmm": 3.971,
+      "lowestLegacySoleCentroidZmm": 4.107
+     },
+     "hindRight": {
+      "plantedIntervals": [],
+      "maxNewSlideInPlantedMm": null,
+      "maxLegacySlideInPlantedMm": null,
+      "maxNewToLegacyMm": 0.715,
+      "lowestNewSoleCentroidZmm": 4.192,
+      "lowestLegacySoleCentroidZmm": 4.351
+     }
+    },
+    "otherMeshesDeviationFromLegacyMm": {
+     "Loki20_Coat": {
+      "max": 31.38,
+      "atFrame": 0,
+      "p99Max": 15.15,
+      "p99Mean": 12.55
+     },
+     "Loki21_Lash_L": {
+      "max": 0.28,
+      "atFrame": 5,
+      "p99Max": 0.28,
+      "p99Mean": 0.17
+     },
+     "Loki21_Lash_R": {
+      "max": 0.45,
+      "atFrame": 5,
+      "p99Max": 0.45,
+      "p99Mean": 0.28
+     },
+     "Loki21_Lid_L": {
+      "max": 0.29,
+      "atFrame": 5,
+      "p99Max": 0.29,
+      "p99Mean": 0.17
+     },
+     "Loki21_Lid_R": {
+      "max": 0.45,
+      "atFrame": 5,
+      "p99Max": 0.45,
+      "p99Mean": 0.28
+     },
+     "Loki_StandardSweater": {
+      "max": 35.14,
+      "atFrame": 0,
+      "p99Max": 20.75,
+      "p99Mean": 16.73
+     }
+    },
+    "slideOnBodyMm": {
+     "Loki20_Coat": {
+      "legacyMax": 36.94,
+      "newMax": 30.87,
+      "legacyP99Max": 14.07,
+      "newP99Max": 11.66
+     },
+     "Loki21_Lash_L": {
+      "legacyMax": 0.18,
+      "newMax": 0.21,
+      "legacyP99Max": 0.18,
+      "newP99Max": 0.21
+     },
+     "Loki21_Lash_R": {
+      "legacyMax": 0.26,
+      "newMax": 0.28,
+      "legacyP99Max": 0.26,
+      "newP99Max": 0.28
+     },
+     "Loki21_Lid_L": {
+      "legacyMax": 0.18,
+      "newMax": 0.22,
+      "legacyP99Max": 0.18,
+      "newP99Max": 0.22
+     },
+     "Loki21_Lid_R": {
+      "legacyMax": 0.45,
+      "newMax": 0.28,
+      "legacyP99Max": 0.45,
+      "newP99Max": 0.28
+     },
+     "Loki_StandardSweater": {
+      "legacyMax": 27.42,
+      "newMax": 17.29,
+      "legacyP99Max": 10.08,
+      "newP99Max": 5.83
+     }
+    },
+    "limbTorsoIntersections": {
+     "framesChecked": 4,
+     "crossingPairsLegacyMax": 43,
+     "crossingPairsNewMax": 0,
+     "limbVerticesInsideTorsoLegacyMax": 523,
+     "limbVerticesInsideTorsoNewMax": 659,
+     "deepestInsideLegacyMm": 42.15,
+     "deepestInsideNewMm": 39.75,
+     "framesWhereNewIsDeeper": []
+    }
+   }
+  }
+ ],
+ "clipChecks": {
+  "fidelity": "approved body on the new skin against the Meshy mesh as the clip file poses it, through the rest correspondence, on the vertices no moved joint influences (new or Meshy weights); againstMeshyMeshAtRestStance: every vertex against the Meshy mesh moved back to rest and played on the same rebased skeleton (the weight transfer alone)",
+  "fidelityVertices": 15988,
+  "bodyVertices": 30161,
+  "floorContact": "every 30 fps frame on the approved body (outfit-free coat): lowest vertex and each paw's sole centroid (lowest 12 mm of the rest coat, per quarter), mm above the floor z = 0; at rest the lowest vertex is 0.0 mm",
+  "soleVertices": {
+   "foreLeft": 157,
+   "foreRight": 130,
+   "hindLeft": 103,
+   "hindRight": 131
+  },
+  "wornShapeKeyOn": {
+   "key": "Blink",
+   "meshes": [
+    "Loki21_Lash_L",
+    "Loki21_Lash_R",
+    "Loki21_Lid_L",
+    "Loki21_Lid_R"
+   ]
+  },
+  "slideOnBody": "for every other approved mesh (worn on the body, or on the mesh wornOn names for it): each vertex's offset to its nearest vertex of that mesh at rest, and how far that offset changes while the clip plays (every 2nd frame), mm: the mesh sliding over what it is worn on",
+  "wornOn": {
+   "Loki_StandardSweater": "Loki20_Coat"
+  }
+ },
+ "heldBack": [
+  {
+   "actionId": 1095,
+   "name": "Dog-Petted While Sitting",
+   "file": "assets-source/meshy/loki/clips/1095-petted-while-sitting.glb",
+   "screening": "held back"
+  },
+  {
+   "actionId": 1105,
+   "name": "Dog-Idle04",
+   "file": "assets-source/meshy/loki/clips/1105-idle04.glb",
+   "screening": "held back"
+  },
+  {
+   "actionId": 1149,
+   "name": "Fox-Sit",
+   "file": "assets-source/meshy/loki/clips/1149-fox-sit.glb",
+   "screening": "held back"
+  },
+  {
+   "actionId": 1115,
+   "name": "Fawn-Jump",
+   "file": "assets-source/meshy/loki/clips/1115-fawn-jump.glb",
+   "screening": "held back"
+  }
+ ],
+ "retarget": {
+  "method": "skin-fit",
+  "fitMinWeight": 0.02,
+  "fitMinMass": 30.0,
+  "refinementSweeps": 4,
+  "refinementMinWeight": 0.1,
+  "fittedBones": [
+   "chest",
+   "clavicle.L",
+   "clavicle.R",
+   "frontHorselink.L",
+   "frontHorselink.R",
+   "frontLwr.L",
+   "frontLwr.R",
+   "frontToe.L",
+   "frontToe.R",
+   "frontUpr.L",
+   "frontUpr.R",
+   "head",
+   "hips",
+   "neck1",
+   "neck_01",
+   "rearFoot.L",
+   "rearFoot.R",
+   "rearHorselink.L",
+   "rearHorselink.R",
+   "rearLwr.L",
+   "rearLwr.R",
+   "rearToe.L",
+   "rearToe.R",
+   "rearUpr.L",
+   "rearUpr.R",
+   "spine_02",
+   "spine_03",
+   "spine_04",
+   "tail1",
+   "tail4"
+  ],
+  "rigidBones": {
+   "neck_03": "head",
+   "rearLeg.L_05": "hind.paw.L",
+   "rearLeg.R_05": "hind.paw.R",
+   "root": "body"
+  },
+  "bonesKeptOnTheirParent": [],
+  "skinOverlap": {
+   "root": {
+    "mass": 717.929,
+    "legacyShares": [
+     [
+      "body",
+      0.895
+     ],
+     [
+      "chest",
+      0.049
+     ],
+     [
+      "fur.hind.upper.L",
+      0.026
+     ]
+    ]
+   },
+   "hips": {
+    "mass": 691.007,
+    "legacyShares": [
+     [
+      "body",
+      0.686
+     ],
+     [
+      "tail.tip",
+      0.157
+     ],
+     [
+      "tail.base",
+      0.132
+     ]
+    ]
+   },
+   "tail1": {
+    "mass": 2759.49,
+    "legacyShares": [
+     [
+      "body",
+      0.542
+     ],
+     [
+      "tail.base",
+      0.354
+     ],
+     [
+      "tail.tip",
+      0.103
+     ]
+    ]
+   },
+   "tail4": {
+    "mass": 2345.86,
+    "legacyShares": [
+     [
+      "tail.base",
+      0.583
+     ],
+     [
+      "body",
+      0.248
+     ],
+     [
+      "tail.tip",
+      0.169
+     ]
+    ]
+   },
+   "rearUpr.L": {
+    "mass": 1119.105,
+    "legacyShares": [
+     [
+      "body",
+      0.487
+     ],
+     [
+      "fur.hind.lower.L",
+      0.298
+     ],
+     [
+      "fur.hind.upper.L",
+      0.175
+     ]
+    ]
+   },
+   "rearLwr.L": {
+    "mass": 664.772,
+    "legacyShares": [
+     [
+      "fur.hind.lower.L",
+      0.582
+     ],
+     [
+      "fur.hind.hock.L",
+      0.189
+     ],
+     [
+      "hind.paw.L",
+      0.134
+     ]
+    ]
+   },
+   "rearHorselink.L": {
+    "mass": 93.134,
+    "legacyShares": [
+     [
+      "fur.hind.hock.L",
+      0.374
+     ],
+     [
+      "fur.hind.lower.L",
+      0.309
+     ],
+     [
+      "hind.paw.L",
+      0.304
+     ]
+    ]
+   },
+   "rearFoot.L": {
+    "mass": 261.431,
+    "legacyShares": [
+     [
+      "hind.paw.L",
+      0.892
+     ],
+     [
+      "fur.hind.hock.L",
+      0.1
+     ]
+    ]
+   },
+   "rearLeg.L_05": {
+    "mass": 4.434,
+    "legacyShares": [
+     [
+      "hind.paw.L",
+      1.0
+     ]
+    ]
+   },
+   "rearToe.L": {
+    "mass": 75.472,
+    "legacyShares": [
+     [
+      "hind.paw.L",
+      0.958
+     ],
+     [
+      "fur.hind.hock.L",
+      0.037
+     ]
+    ]
+   },
+   "rearUpr.R": {
+    "mass": 1523.192,
+    "legacyShares": [
+     [
+      "body",
+      0.492
+     ],
+     [
+      "fur.hind.lower.R",
+      0.18
+     ],
+     [
+      "fur.hind.upper.R",
+      0.123
+     ]
+    ]
+   },
+   "rearLwr.R": {
+    "mass": 488.311,
+    "legacyShares": [
+     [
+      "fur.hind.lower.R",
+      0.479
+     ],
+     [
+      "fur.hind.hock.R",
+      0.245
+     ],
+     [
+      "hind.paw.R",
+      0.158
+     ]
+    ]
+   },
+   "rearHorselink.R": {
+    "mass": 63.045,
+    "legacyShares": [
+     [
+      "fur.hind.hock.R",
+      0.391
+     ],
+     [
+      "fur.hind.lower.R",
+      0.321
+     ],
+     [
+      "hind.paw.R",
+      0.274
+     ]
+    ]
+   },
+   "rearFoot.R": {
+    "mass": 164.46,
+    "legacyShares": [
+     [
+      "hind.paw.R",
+      0.895
+     ],
+     [
+      "fur.hind.hock.R",
+      0.095
+     ]
+    ]
+   },
+   "rearLeg.R_05": {
+    "mass": 9.314,
+    "legacyShares": [
+     [
+      "hind.paw.R",
+      1.0
+     ]
+    ]
+   },
+   "rearToe.R": {
+    "mass": 95.578,
+    "legacyShares": [
+     [
+      "hind.paw.R",
+      0.981
+     ]
+    ]
+   },
+   "spine_02": {
+    "mass": 591.57,
+    "legacyShares": [
+     [
+      "body",
+      0.817
+     ],
+     [
+      "chest",
+      0.179
+     ]
+    ]
+   },
+   "spine_03": {
+    "mass": 779.222,
+    "legacyShares": [
+     [
+      "body",
+      0.515
+     ],
+     [
+      "chest",
+      0.463
+     ]
+    ]
+   },
+   "spine_04": {
+    "mass": 56.098,
+    "legacyShares": [
+     [
+      "chest",
+      0.657
+     ],
+     [
+      "body",
+      0.269
+     ],
+     [
+      "fore.upper.L",
+      0.035
+     ]
+    ]
+   },
+   "chest": {
+    "mass": 190.73,
+    "legacyShares": [
+     [
+      "chest",
+      0.787
+     ],
+     [
+      "neck",
+      0.1
+     ],
+     [
+      "fore.upper.L",
+      0.052
+     ]
+    ]
+   },
+   "neck_01": {
+    "mass": 591.667,
+    "legacyShares": [
+     [
+      "chest",
+      0.443
+     ],
+     [
+      "head",
+      0.279
+     ],
+     [
+      "neck",
+      0.15
+     ]
+    ]
+   },
+   "neck1": {
+    "mass": 7603.719,
+    "legacyShares": [
+     [
+      "head",
+      0.479
+     ],
+     [
+      "chest",
+      0.147
+     ],
+     [
+      "ear.L",
+      0.139
+     ]
+    ]
+   },
+   "neck_03": {
+    "mass": 1.438,
+    "legacyShares": [
+     [
+      "head",
+      0.784
+     ],
+     [
+      "ear.L",
+      0.18
+     ],
+     [
+      "ear.R",
+      0.025
+     ]
+    ]
+   },
+   "head": {
+    "mass": 2604.116,
+    "legacyShares": [
+     [
+      "head",
+      0.721
+     ],
+     [
+      "ear.L",
+      0.114
+     ],
+     [
+      "ear.R",
+      0.089
+     ]
+    ]
+   },
+   "clavicle.R": {
+    "mass": 913.686,
+    "legacyShares": [
+     [
+      "chest",
+      0.567
+     ],
+     [
+      "fore.upper.R",
+      0.202
+     ],
+     [
+      "neck",
+      0.084
+     ]
+    ]
+   },
+   "frontUpr.R": {
+    "mass": 1348.152,
+    "legacyShares": [
+     [
+      "fore.upper.R",
+      0.351
+     ],
+     [
+      "chest",
+      0.345
+     ],
+     [
+      "fore.lower.R",
+      0.187
+     ]
+    ]
+   },
+   "frontLwr.R": {
+    "mass": 544.831,
+    "legacyShares": [
+     [
+      "fore.lower.R",
+      0.745
+     ],
+     [
+      "fore.upper.R",
+      0.108
+     ],
+     [
+      "fore.paw.R",
+      0.095
+     ]
+    ]
+   },
+   "frontHorselink.R": {
+    "mass": 382.133,
+    "legacyShares": [
+     [
+      "fore.paw.R",
+      0.864
+     ],
+     [
+      "fore.lower.R",
+      0.131
+     ]
+    ]
+   },
+   "frontToe.R": {
+    "mass": 84.737,
+    "legacyShares": [
+     [
+      "fore.paw.R",
+      0.983
+     ]
+    ]
+   },
+   "clavicle.L": {
+    "mass": 1179.732,
+    "legacyShares": [
+     [
+      "chest",
+      0.637
+     ],
+     [
+      "fore.upper.L",
+      0.185
+     ],
+     [
+      "neck",
+      0.095
+     ]
+    ]
+   },
+   "frontUpr.L": {
+    "mass": 1250.589,
+    "legacyShares": [
+     [
+      "fore.upper.L",
+      0.45
+     ],
+     [
+      "chest",
+      0.285
+     ],
+     [
+      "fore.lower.L",
+      0.199
+     ]
+    ]
+   },
+   "frontLwr.L": {
+    "mass": 421.583,
+    "legacyShares": [
+     [
+      "fore.lower.L",
+      0.713
+     ],
+     [
+      "fore.upper.L",
+      0.141
+     ],
+     [
+      "fore.paw.L",
+      0.134
+     ]
+    ]
+   },
+   "frontHorselink.L": {
+    "mass": 486.865,
+    "legacyShares": [
+     [
+      "fore.paw.L",
+      0.883
+     ],
+     [
+      "fore.lower.L",
+      0.117
+     ]
+    ]
+   },
+   "frontToe.L": {
+    "mass": 53.601,
+    "legacyShares": [
+     [
+      "fore.paw.L",
+      0.983
+     ]
+    ]
+   }
+  },
+  "clips": [
+   "greet",
+   "sit_down",
+   "sit",
+   "rise_sit",
+   "settle",
+   "rest",
+   "rise",
+   "walk_regular"
+  ],
+  "rootFollows": {
+   "meshy": "root",
+   "legacy": "body"
+  },
+  "plantedRule": {
+   "heightMm": 5.0,
+   "speedMmPerFrame": 1.0,
+   "soleBandMm": 12.0,
+   "soleVertices": {
+    "foreLeft": 157,
+    "foreRight": 130,
+    "hindLeft": 103,
+    "hindRight": 131
+   }
+  },
+  "contactRule": {
+   "everyNthFrame": 3,
+   "torso": [
+    "body",
+    "chest"
+   ],
+   "limbs": [
+    "fore.lower.L",
+    "fore.paw.L",
+    "fore.lower.R",
+    "fore.paw.R",
+    "hind.lower.L",
+    "hind.hock.L",
+    "hind.paw.L",
+    "hind.lower.R",
+    "hind.hock.R",
+    "hind.paw.R",
+    "fur.hind.lower.L",
+    "fur.hind.hock.L",
+    "fur.hind.lower.R",
+    "fur.hind.hock.R"
+   ],
+   "faces": {
+    "torso": 8964,
+    "limbs": 4255
+   }
+  }
+ },
+ "graft": {
+  "meshes": {
+   "Mesh0.001 main connected surface": {
+    "grafted": true,
+    "vertices": 30161,
+    "exportedVertices": 30273,
+    "morphTargets": 8
+   },
+   "Loki21_lashSurface_0": {
+    "grafted": true,
+    "vertices": 105,
+    "exportedVertices": 105,
+    "morphTargets": 4
+   },
+   "Loki21_lashSurface_1": {
+    "grafted": true,
+    "vertices": 105,
+    "exportedVertices": 105,
+    "morphTargets": 4
+   },
+   "Loki21_capSurface_0": {
+    "grafted": true,
+    "vertices": 218,
+    "exportedVertices": 218,
+    "morphTargets": 4
+   },
+   "Loki21_capSurface_1": {
+    "grafted": true,
+    "vertices": 218,
+    "exportedVertices": 218,
+    "morphTargets": 4
+   },
+   "Loki_NaturalCoat": {
+    "grafted": true,
+    "vertices": 30161,
+    "exportedVertices": 30235,
+    "morphTargets": 8
+   },
+   "Loki_StandardSweater": {
+    "grafted": true,
+    "vertices": 57198,
+    "exportedVertices": 57198,
+    "morphTargets": 8
+   }
+  },
+  "images": [
+   {
+    "name": "normal",
+    "bytes": "original"
+   },
+   {
+    "name": "derived-eye-albedo",
+    "bytes": "original"
+   },
+   {
+    "name": "texture_0_metallic_roughness",
+    "bytes": "original"
+   },
+   {
+    "name": "Loki_StandardSweater_PaletteAtlas",
+    "bytes": "original"
+   }
+  ],
+  "nodeExtras": [
+   "Loki_NaturalCoat",
+   "Loki_StandardSweater"
+  ],
+  "materials": "original (4, with their textures, samplers and images)",
+  "extensionsUsed": [
+   "KHR_materials_specular",
+   "KHR_texture_transform"
+  ],
+  "bytes": 27224256,
+  "sha256": "78ed053d51c623b24f25941cc8bb9c569e3f6d749bb4f818f3a096b2db846893"
+ },
+ "decodeCompare": {
+  "original": "old repo: game/public/models/loki-elastic-sprint.glb",
+  "rerigged": "assets-source/meshy/loki/combined.glb",
+  "meshes": {
+   "Mesh0.001 main connected surface": {
+    "decodedValuesIdentical": {
+     "POSITION": true,
+     "NORMAL": true,
+     "TEXCOORD_0": true,
+     "indices": true,
+     "morphTargets": true
+    },
+    "vertices": {
+     "original": 30161,
+     "rerigged": 30161,
+     "reriggedUnmatched": 0,
+     "originalNotCovered": 0
+    },
+    "triangles": {
+     "original": 26569,
+     "rerigged": 26569,
+     "unmatched": 0,
+     "multisetDifference": 0
+    },
+    "maxDifference": {
+     "positionM": 0,
+     "uv": 0,
+     "normalDeg": 0
+    },
+    "morphTargets": {
+     "names": {
+      "original": [
+       "Breath",
+       "EyeRetreat",
+       "SitCoat3",
+       "RestCoat2",
+       "RestCoat3",
+       "RestCoat4",
+       "GroundCoat1",
+       "RestTransition"
+      ],
+      "rerigged": [
+       "Breath",
+       "EyeRetreat",
+       "SitCoat3",
+       "RestCoat2",
+       "RestCoat3",
+       "RestCoat4",
+       "GroundCoat1",
+       "RestTransition"
+      ],
+      "same": true
+     },
+     "defaultWeights": {
+      "original": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rerigged": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     "maxPositionDeltaDifferenceM": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "maxNormalDeltaDifference": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "verticesWithNormalDeltaDifferenceOver005": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "skin": {
+     "original": {
+      "maxInfluences": 4,
+      "weightSum": [
+       1,
+       1
+      ]
+     },
+     "rerigged": {
+      "maxInfluences": 4,
+      "weightSum": [
+       1,
+       1
+      ]
+     }
+    }
+   },
+   "Loki21_lashSurface_0": {
+    "decodedValuesIdentical": {
+     "POSITION": true,
+     "NORMAL": true,
+     "TEXCOORD_0": null,
+     "indices": true,
+     "morphTargets": true
+    },
+    "vertices": {
+     "original": 105,
+     "rerigged": 105,
+     "reriggedUnmatched": 0,
+     "originalNotCovered": 0
+    },
+    "triangles": {
+     "original": 196,
+     "rerigged": 196,
+     "unmatched": 0,
+     "multisetDifference": 0
+    },
+    "maxDifference": {
+     "positionM": 0,
+     "uv": 0,
+     "normalDeg": 0
+    },
+    "morphTargets": {
+     "names": {
+      "original": [
+       "LidQuarter",
+       "LidHalf",
+       "LidThreeQuarter",
+       "Blink"
+      ],
+      "rerigged": [
+       "LidQuarter",
+       "LidHalf",
+       "LidThreeQuarter",
+       "Blink"
+      ],
+      "same": true
+     },
+     "defaultWeights": {
+      "original": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "rerigged": [
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     "maxPositionDeltaDifferenceM": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "maxNormalDeltaDifference": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "verticesWithNormalDeltaDifferenceOver005": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "skin": {
+     "original": {
+      "maxInfluences": 1,
+      "weightSum": [
+       1,
+       1
+      ]
+     },
+     "rerigged": {
+      "maxInfluences": 4,
+      "weightSum": [
+       1,
+       1
+      ]
+     }
+    }
+   },
+   "Loki21_lashSurface_1": {
+    "decodedValuesIdentical": {
+     "POSITION": true,
+     "NORMAL": true,
+     "TEXCOORD_0": null,
+     "indices": true,
+     "morphTargets": true
+    },
+    "vertices": {
+     "original": 105,
+     "rerigged": 105,
+     "reriggedUnmatched": 0,
+     "originalNotCovered": 0
+    },
+    "triangles": {
+     "original": 196,
+     "rerigged": 196,
+     "unmatched": 0,
+     "multisetDifference": 0
+    },
+    "maxDifference": {
+     "positionM": 0,
+     "uv": 0,
+     "normalDeg": 0
+    },
+    "morphTargets": {
+     "names": {
+      "original": [
+       "LidQuarter",
+       "LidHalf",
+       "LidThreeQuarter",
+       "Blink"
+      ],
+      "rerigged": [
+       "LidQuarter",
+       "LidHalf",
+       "LidThreeQuarter",
+       "Blink"
+      ],
+      "same": true
+     },
+     "defaultWeights": {
+      "original": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "rerigged": [
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     "maxPositionDeltaDifferenceM": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "maxNormalDeltaDifference": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "verticesWithNormalDeltaDifferenceOver005": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "skin": {
+     "original": {
+      "maxInfluences": 1,
+      "weightSum": [
+       1,
+       1
+      ]
+     },
+     "rerigged": {
+      "maxInfluences": 4,
+      "weightSum": [
+       1,
+       1
+      ]
+     }
+    }
+   },
+   "Loki21_capSurface_0": {
+    "decodedValuesIdentical": {
+     "POSITION": true,
+     "NORMAL": true,
+     "TEXCOORD_0": null,
+     "indices": true,
+     "morphTargets": true
+    },
+    "vertices": {
+     "original": 218,
+     "rerigged": 218,
+     "reriggedUnmatched": 0,
+     "originalNotCovered": 0
+    },
+    "triangles": {
+     "original": 432,
+     "rerigged": 432,
+     "unmatched": 0,
+     "multisetDifference": 0
+    },
+    "maxDifference": {
+     "positionM": 0,
+     "uv": 0,
+     "normalDeg": 0
+    },
+    "morphTargets": {
+     "names": {
+      "original": [
+       "LidQuarter",
+       "LidHalf",
+       "LidThreeQuarter",
+       "Blink"
+      ],
+      "rerigged": [
+       "LidQuarter",
+       "LidHalf",
+       "LidThreeQuarter",
+       "Blink"
+      ],
+      "same": true
+     },
+     "defaultWeights": {
+      "original": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "rerigged": [
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     "maxPositionDeltaDifferenceM": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "maxNormalDeltaDifference": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "verticesWithNormalDeltaDifferenceOver005": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "skin": {
+     "original": {
+      "maxInfluences": 1,
+      "weightSum": [
+       1,
+       1
+      ]
+     },
+     "rerigged": {
+      "maxInfluences": 4,
+      "weightSum": [
+       1,
+       1
+      ]
+     }
+    }
+   },
+   "Loki21_capSurface_1": {
+    "decodedValuesIdentical": {
+     "POSITION": true,
+     "NORMAL": true,
+     "TEXCOORD_0": null,
+     "indices": true,
+     "morphTargets": true
+    },
+    "vertices": {
+     "original": 218,
+     "rerigged": 218,
+     "reriggedUnmatched": 0,
+     "originalNotCovered": 0
+    },
+    "triangles": {
+     "original": 432,
+     "rerigged": 432,
+     "unmatched": 0,
+     "multisetDifference": 0
+    },
+    "maxDifference": {
+     "positionM": 0,
+     "uv": 0,
+     "normalDeg": 0
+    },
+    "morphTargets": {
+     "names": {
+      "original": [
+       "LidQuarter",
+       "LidHalf",
+       "LidThreeQuarter",
+       "Blink"
+      ],
+      "rerigged": [
+       "LidQuarter",
+       "LidHalf",
+       "LidThreeQuarter",
+       "Blink"
+      ],
+      "same": true
+     },
+     "defaultWeights": {
+      "original": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "rerigged": [
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     "maxPositionDeltaDifferenceM": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "maxNormalDeltaDifference": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "verticesWithNormalDeltaDifferenceOver005": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "skin": {
+     "original": {
+      "maxInfluences": 1,
+      "weightSum": [
+       1,
+       1
+      ]
+     },
+     "rerigged": {
+      "maxInfluences": 4,
+      "weightSum": [
+       1,
+       1
+      ]
+     }
+    }
+   },
+   "Loki_StandardSweater": {
+    "decodedValuesIdentical": {
+     "POSITION": true,
+     "NORMAL": true,
+     "TEXCOORD_0": true,
+     "indices": true,
+     "morphTargets": true
+    },
+    "vertices": {
+     "original": 57198,
+     "rerigged": 57198,
+     "reriggedUnmatched": 0,
+     "originalNotCovered": 0
+    },
+    "triangles": {
+     "original": 113523,
+     "rerigged": 113523,
+     "unmatched": 0,
+     "multisetDifference": 0
+    },
+    "maxDifference": {
+     "positionM": 0,
+     "uv": 0,
+     "normalDeg": 0
+    },
+    "morphTargets": {
+     "names": {
+      "original": [
+       "Breath",
+       "EyeRetreat",
+       "SitCoat3",
+       "RestCoat2",
+       "RestCoat3",
+       "RestCoat4",
+       "GroundCoat1",
+       "RestTransition"
+      ],
+      "rerigged": [
+       "Breath",
+       "EyeRetreat",
+       "SitCoat3",
+       "RestCoat2",
+       "RestCoat3",
+       "RestCoat4",
+       "GroundCoat1",
+       "RestTransition"
+      ],
+      "same": true
+     },
+     "defaultWeights": {
+      "original": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rerigged": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     "maxPositionDeltaDifferenceM": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "maxNormalDeltaDifference": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "verticesWithNormalDeltaDifferenceOver005": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "skin": {
+     "original": {
+      "maxInfluences": 4,
+      "weightSum": [
+       1,
+       1
+      ]
+     },
+     "rerigged": {
+      "maxInfluences": 4,
+      "weightSum": [
+       1,
+       1
+      ]
+     }
+    }
+   },
+   "Loki_NaturalCoat": {
+    "decodedValuesIdentical": {
+     "POSITION": true,
+     "NORMAL": true,
+     "TEXCOORD_0": true,
+     "indices": true,
+     "morphTargets": true
+    },
+    "vertices": {
+     "original": 30161,
+     "rerigged": 30161,
+     "reriggedUnmatched": 0,
+     "originalNotCovered": 0
+    },
+    "triangles": {
+     "original": 26569,
+     "rerigged": 26569,
+     "unmatched": 0,
+     "multisetDifference": 0
+    },
+    "maxDifference": {
+     "positionM": 0,
+     "uv": 0,
+     "normalDeg": 0
+    },
+    "morphTargets": {
+     "names": {
+      "original": [
+       "Breath",
+       "EyeRetreat",
+       "SitCoat3",
+       "RestCoat2",
+       "RestCoat3",
+       "RestCoat4",
+       "GroundCoat1",
+       "RestTransition"
+      ],
+      "rerigged": [
+       "Breath",
+       "EyeRetreat",
+       "SitCoat3",
+       "RestCoat2",
+       "RestCoat3",
+       "RestCoat4",
+       "GroundCoat1",
+       "RestTransition"
+      ],
+      "same": true
+     },
+     "defaultWeights": {
+      "original": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rerigged": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     "maxPositionDeltaDifferenceM": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "maxNormalDeltaDifference": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "verticesWithNormalDeltaDifferenceOver005": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "skin": {
+     "original": {
+      "maxInfluences": 4,
+      "weightSum": [
+       1,
+       1
+      ]
+     },
+     "rerigged": {
+      "maxInfluences": 4,
+      "weightSum": [
+       1,
+       1
+      ]
+     }
+    }
+   }
+  },
+  "images": {
+   "original": [
+    {
+     "name": "normal",
+     "mimeType": "image/png",
+     "bytes": 5631921,
+     "sha256": "c205ddc5fde9cba116fa4482ce41078ef32a8c8105f14fb0140119418e16e742"
+    },
+    {
+     "name": "derived-eye-albedo",
+     "mimeType": "image/png",
+     "bytes": 5314683,
+     "sha256": "86d79977fbbe0c0bd851261a562cbe4848a3bd4ddced3a70a4734358cc1dfcfa"
+    },
+    {
+     "name": "texture_0_metallic_roughness",
+     "mimeType": "image/png",
+     "bytes": 229647,
+     "sha256": "469c94bb183b5c3a971fe475a370d4b11fc48f45a94f5a8bb4d11eb2daf8d46a"
+    },
+    {
+     "name": "Loki_StandardSweater_PaletteAtlas",
+     "mimeType": "image/png",
+     "bytes": 55154,
+     "sha256": "aec33b8405555fb60a7c10bcda010c849e10606d4830163fe7fa85f7feacf215"
+    }
+   ],
+   "rerigged": [
+    {
+     "name": "normal",
+     "mimeType": "image/png",
+     "bytes": 5631921,
+     "sha256": "c205ddc5fde9cba116fa4482ce41078ef32a8c8105f14fb0140119418e16e742"
+    },
+    {
+     "name": "derived-eye-albedo",
+     "mimeType": "image/png",
+     "bytes": 5314683,
+     "sha256": "86d79977fbbe0c0bd851261a562cbe4848a3bd4ddced3a70a4734358cc1dfcfa"
+    },
+    {
+     "name": "texture_0_metallic_roughness",
+     "mimeType": "image/png",
+     "bytes": 229647,
+     "sha256": "469c94bb183b5c3a971fe475a370d4b11fc48f45a94f5a8bb4d11eb2daf8d46a"
+    },
+    {
+     "name": "Loki_StandardSweater_PaletteAtlas",
+     "mimeType": "image/png",
+     "bytes": 55154,
+     "sha256": "aec33b8405555fb60a7c10bcda010c849e10606d4830163fe7fa85f7feacf215"
+    }
+   ],
+   "sameBytes": true
+  },
+  "materials": [
+   {
+    "name": "BakedMaterial",
+    "present": true,
+    "same": true,
+    "original": "{\"doubleSided\":true,\"normalTexture\":{\"texture\":{\"image\":\"c205ddc5fde9cba116fa4482ce41078ef32a8c8105f14fb0140119418e16e742\",\"name\":null,\"sampler\":{\"magFilter\":9729,\"minFilter\":9987}}},\"pbrMetallicRoughness\":{\"baseColorTexture\":{\"texture\":{\"image\":\"86d79977fbbe0c0bd851261a562cbe4848a3bd4ddced3a70a4734358cc1dfcfa\",\"name\":null,\"sampler\":{\"magFilter\":9729,\"minFilter\":9987}}},\"metallicRoughnessTexture\":{\"texture\":{\"image\":\"469c94bb183b5c3a971fe475a370d4b11fc48f45a94f5a8bb4d11eb2daf8d46a\",\"name\":null,\"sampler\":{\"magFilter\":9729,\"minFilter\":9987}}}}}",
+    "rerigged": "{\"doubleSided\":true,\"normalTexture\":{\"texture\":{\"image\":\"c205ddc5fde9cba116fa4482ce41078ef32a8c8105f14fb0140119418e16e742\",\"name\":null,\"sampler\":{\"magFilter\":9729,\"minFilter\":9987}}},\"pbrMetallicRoughness\":{\"baseColorTexture\":{\"texture\":{\"image\":\"86d79977fbbe0c0bd851261a562cbe4848a3bd4ddced3a70a4734358cc1dfcfa\",\"name\":null,\"sampler\":{\"magFilter\":9729,\"minFilter\":9987}}},\"metallicRoughnessTexture\":{\"texture\":{\"image\":\"469c94bb183b5c3a971fe475a370d4b11fc48f45a94f5a8bb4d11eb2daf8d46a\",\"name\":null,\"sampler\":{\"magFilter\":9729,\"minFilter\":9987}}}}}"
+   },
+   {
+    "name": "Loki20_Lash",
+    "present": true,
+    "same": true,
+    "original": "{\"doubleSided\":true,\"extensions\":{\"KHR_materials_specular\":{\"specularFactor\":0}},\"pbrMetallicRoughness\":{\"baseColorFactor\":[0.01600000075995922,0.01600000075995922,0.032999999821186066,1],\"metallicFactor\":0,\"roughnessFactor\":0.8999999761581421}}",
+    "rerigged": "{\"doubleSided\":true,\"extensions\":{\"KHR_materials_specular\":{\"specularFactor\":0}},\"pbrMetallicRoughness\":{\"baseColorFactor\":[0.01600000075995922,0.01600000075995922,0.032999999821186066,1],\"metallicFactor\":0,\"roughnessFactor\":0.8999999761581421}}"
+   },
+   {
+    "name": "Loki20_Lid",
+    "present": true,
+    "same": true,
+    "original": "{\"doubleSided\":true,\"extensions\":{\"KHR_materials_specular\":{\"specularFactor\":0}},\"pbrMetallicRoughness\":{\"baseColorFactor\":[0.8650000095367432,0.8500000238418579,0.824999988079071,1],\"metallicFactor\":0,\"roughnessFactor\":0.8799999952316284}}",
+    "rerigged": "{\"doubleSided\":true,\"extensions\":{\"KHR_materials_specular\":{\"specularFactor\":0}},\"pbrMetallicRoughness\":{\"baseColorFactor\":[0.8650000095367432,0.8500000238418579,0.824999988079071,1],\"metallicFactor\":0,\"roughnessFactor\":0.8799999952316284}}"
+   },
+   {
+    "name": "Loki_StandardSweater_Knit",
+    "present": true,
+    "same": true,
+    "original": "{\"doubleSided\":true,\"emissiveFactor\":[0.2,0.2,0.2],\"pbrMetallicRoughness\":{\"baseColorFactor\":[1,1,1,1],\"baseColorTexture\":{\"extensions\":{\"KHR_texture_transform\":{\"offset\":[0.0625,0],\"scale\":[0.125,1]}},\"texture\":{\"image\":\"aec33b8405555fb60a7c10bcda010c849e10606d4830163fe7fa85f7feacf215\",\"name\":\"Loki_StandardSweater_PaletteAtlas\",\"sampler\":{\"magFilter\":9729,\"minFilter\":9987,\"wrapS\":33071,\"wrapT\":10497}}},\"metallicFactor\":0,\"roughnessFactor\":1}}",
+    "rerigged": "{\"doubleSided\":true,\"emissiveFactor\":[0.2,0.2,0.2],\"pbrMetallicRoughness\":{\"baseColorFactor\":[1,1,1,1],\"baseColorTexture\":{\"extensions\":{\"KHR_texture_transform\":{\"offset\":[0.0625,0],\"scale\":[0.125,1]}},\"texture\":{\"image\":\"aec33b8405555fb60a7c10bcda010c849e10606d4830163fe7fa85f7feacf215\",\"name\":\"Loki_StandardSweater_PaletteAtlas\",\"sampler\":{\"magFilter\":9729,\"minFilter\":9987,\"wrapS\":33071,\"wrapT\":10497}}},\"metallicFactor\":0,\"roughnessFactor\":1}}"
+   }
+  ],
+  "materialsNote": "compared with keys sorted at every level and texture references resolved to sampler settings, image SHA-256 and texture name",
+  "meshMaterials": {
+   "Mesh0.001 main connected surface": {
+    "original": "BakedMaterial",
+    "rerigged": "BakedMaterial",
+    "same": true
+   },
+   "Loki21_lashSurface_0": {
+    "original": "Loki20_Lash",
+    "rerigged": "Loki20_Lash",
+    "same": true
+   },
+   "Loki21_lashSurface_1": {
+    "original": "Loki20_Lash",
+    "rerigged": "Loki20_Lash",
+    "same": true
+   },
+   "Loki21_capSurface_0": {
+    "original": "Loki20_Lid",
+    "rerigged": "Loki20_Lid",
+    "same": true
+   },
+   "Loki21_capSurface_1": {
+    "original": "Loki20_Lid",
+    "rerigged": "Loki20_Lid",
+    "same": true
+   },
+   "Loki_StandardSweater": {
+    "original": "Loki_StandardSweater_Knit",
+    "rerigged": "Loki_StandardSweater_Knit",
+    "same": true
+   },
+   "Loki_NaturalCoat": {
+    "original": "BakedMaterial",
+    "rerigged": "BakedMaterial",
+    "same": true
+   }
+  },
+  "nodeExtras": {
+   "Loki_StandardSweater": {
+    "present": true,
+    "same": true
+   },
+   "Loki_NaturalCoat": {
+    "present": true,
+    "same": true
+   }
+  },
+  "extensionsUsed": {
+   "original": [
+    "KHR_materials_specular",
+    "KHR_texture_transform"
+   ],
+   "rerigged": [
+    "KHR_materials_specular",
+    "KHR_texture_transform"
+   ],
+   "missing": []
+  },
+  "node": {
+   "node": "CarrySocket",
+   "positionDifferenceMm": 0.0001,
+   "axisDifferenceDeg": 0,
+   "parent": {
+    "original": "head",
+    "rerigged": "head"
+   },
+   "reriggedIsJoint": false
+  },
+  "skins": [
+   {
+    "name": "Loki20_Rig",
+    "joints": 34
+   }
+  ],
+  "animations": [
+   {
+    "name": "meshy_eat",
+    "seconds": 4.16667,
+    "channels": {
+     "translation": 34,
+     "rotation": 34,
+     "scale": 34
+    }
+   },
+   {
+    "name": "meshy_fox_stretch",
+    "seconds": 3.66667,
+    "channels": {
+     "translation": 34,
+     "rotation": 34,
+     "scale": 34
+    }
+   },
+   {
+    "name": "meshy_idle01",
+    "seconds": 3,
+    "channels": {
+     "translation": 34,
+     "rotation": 34,
+     "scale": 34
+    }
+   },
+   {
+    "name": "meshy_idle02",
+    "seconds": 6.33333,
+    "channels": {
+     "translation": 34,
+     "rotation": 34,
+     "scale": 34
+    }
+   },
+   {
+    "name": "meshy_idle03",
+    "seconds": 1.625,
+    "channels": {
+     "translation": 34,
+     "rotation": 34,
+     "scale": 34
+    }
+   },
+   {
+    "name": "meshy_petted_stand",
+    "seconds": 6.66667,
+    "channels": {
+     "translation": 34,
+     "rotation": 34,
+     "scale": 34
+    }
+   },
+   {
+    "name": "meshy_run",
+    "seconds": 0.41667,
+    "channels": {
+     "translation": 34,
+     "rotation": 34,
+     "scale": 34
+    }
+   },
+   {
+    "name": "meshy_wag_tail",
+    "seconds": 1.625,
+    "channels": {
+     "translation": 34,
+     "rotation": 34,
+     "scale": 34
+    }
+   },
+   {
+    "name": "meshy_walk",
+    "seconds": 0.66667,
+    "channels": {
+     "translation": 34,
+     "rotation": 34,
+     "scale": 34
+    }
+   },
+   {
+    "name": "retarget_greet",
+    "seconds": 2,
+    "channels": {
+     "translation": 34,
+     "rotation": 34,
+     "scale": 34,
+     "weights": 7
+    }
+   },
+   {
+    "name": "retarget_rest",
+    "seconds": 4,
+    "channels": {
+     "translation": 34,
+     "rotation": 34,
+     "scale": 34,
+     "weights": 7
+    }
+   },
+   {
+    "name": "retarget_rise",
+    "seconds": 1,
+    "channels": {
+     "translation": 34,
+     "rotation": 34,
+     "scale": 34,
+     "weights": 7
+    }
+   },
+   {
+    "name": "retarget_rise_sit",
+    "seconds": 1,
+    "channels": {
+     "translation": 34,
+     "rotation": 34,
+     "scale": 34,
+     "weights": 7
+    }
+   },
+   {
+    "name": "retarget_settle",
+    "seconds": 1.5,
+    "channels": {
+     "translation": 34,
+     "rotation": 34,
+     "scale": 34,
+     "weights": 7
+    }
+   },
+   {
+    "name": "retarget_sit",
+    "seconds": 4,
+    "channels": {
+     "translation": 34,
+     "rotation": 34,
+     "scale": 34,
+     "weights": 7
+    }
+   },
+   {
+    "name": "retarget_sit_down",
+    "seconds": 1.2,
+    "channels": {
+     "translation": 34,
+     "rotation": 34,
+     "scale": 34,
+     "weights": 7
+    }
+   },
+   {
+    "name": "retarget_walk_regular",
+    "seconds": 0.36667,
+    "channels": {
+     "translation": 34,
+     "rotation": 34,
+     "scale": 34,
+     "weights": 7
+    }
+   }
+  ],
+  "fails": []
+ },
+ "bones": [
+  {
+   "name": "root",
+   "parent": null,
+   "headGltf": [
+    0.022124,
+    0.208924,
+    0.070496
+   ]
+  },
+  {
+   "name": "hips",
+   "parent": "root",
+   "headGltf": [
+    0.044862,
+    0.157983,
+    0.116237
+   ]
+  },
+  {
+   "name": "tail1",
+   "parent": "hips",
+   "headGltf": [
+    0.052618,
+    0.235337,
+    0.118218
+   ]
+  },
+  {
+   "name": "tail4",
+   "parent": "tail1",
+   "headGltf": [
+    0.10517,
+    0.252318,
+    0.155052
+   ]
+  },
+  {
+   "name": "rearUpr.L",
+   "parent": "hips",
+   "headGltf": [
+    0.009744,
+    0.152319,
+    0.151523
+   ]
+  },
+  {
+   "name": "rearLwr.L",
+   "parent": "rearUpr.L",
+   "headGltf": [
+    0.018533,
+    0.093826,
+    0.177422
+   ]
+  },
+  {
+   "name": "rearHorselink.L",
+   "parent": "rearLwr.L",
+   "headGltf": [
+    0.026176,
+    0.048086,
+    0.200154
+   ]
+  },
+  {
+   "name": "rearFoot.L",
+   "parent": "rearHorselink.L",
+   "headGltf": [
+    0.020431,
+    0.009335,
+    0.200883
+   ]
+  },
+  {
+   "name": "rearLeg.L_05",
+   "parent": "rearFoot.L",
+   "headGltf": [
+    0.02043,
+    0.003675,
+    0.200883
+   ]
+  },
+  {
+   "name": "rearToe.L",
+   "parent": "rearLeg.L_05",
+   "headGltf": [
+    0.014664,
+    0.009345,
+    0.191128
+   ]
+  },
+  {
+   "name": "rearUpr.R",
+   "parent": "hips",
+   "headGltf": [
+    0.102128,
+    0.153002,
+    0.0965
+   ]
+  },
+  {
+   "name": "rearLwr.R",
+   "parent": "rearUpr.R",
+   "headGltf": [
+    0.125169,
+    0.094003,
+    0.117052
+   ]
+  },
+  {
+   "name": "rearHorselink.R",
+   "parent": "rearLwr.R",
+   "headGltf": [
+    0.14073,
+    0.048073,
+    0.132417
+   ]
+  },
+  {
+   "name": "rearFoot.R",
+   "parent": "rearHorselink.R",
+   "headGltf": [
+    0.14059,
+    0.009335,
+    0.129625
+   ]
+  },
+  {
+   "name": "rearLeg.R_05",
+   "parent": "rearFoot.R",
+   "headGltf": [
+    0.140592,
+    0.003675,
+    0.129625
+   ]
+  },
+  {
+   "name": "rearToe.R",
+   "parent": "rearLeg.R_05",
+   "headGltf": [
+    0.139375,
+    0.007449,
+    0.112792
+   ]
+  },
+  {
+   "name": "spine_02",
+   "parent": "hips",
+   "headGltf": [
+    0.022124,
+    0.208924,
+    0.070496
+   ]
+  },
+  {
+   "name": "spine_03",
+   "parent": "spine_02",
+   "headGltf": [
+    -0.00386,
+    0.203264,
+    0.026681
+   ]
+  },
+  {
+   "name": "spine_04",
+   "parent": "spine_03",
+   "headGltf": [
+    -0.033693,
+    0.201377,
+    -0.023626
+   ]
+  },
+  {
+   "name": "chest",
+   "parent": "spine_04",
+   "headGltf": [
+    -0.050053,
+    0.163643,
+    -0.051214
+   ]
+  },
+  {
+   "name": "neck_01",
+   "parent": "chest",
+   "headGltf": [
+    -0.057752,
+    0.224017,
+    -0.064196
+   ]
+  },
+  {
+   "name": "neck1",
+   "parent": "neck_01",
+   "headGltf": [
+    -0.060827,
+    0.261751,
+    -0.095275
+   ]
+  },
+  {
+   "name": "neck_03",
+   "parent": "neck1",
+   "headGltf": [
+    -0.066073,
+    0.303259,
+    -0.144808
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck_03",
+   "headGltf": [
+    -0.069262,
+    0.307032,
+    -0.153884
+   ]
+  },
+  {
+   "name": "clavicle.R",
+   "parent": "chest",
+   "headGltf": [
+    -0.00852,
+    0.201377,
+    -0.07365
+   ]
+  },
+  {
+   "name": "frontUpr.R",
+   "parent": "clavicle.R",
+   "headGltf": [
+    -0.008431,
+    0.143285,
+    -0.077818
+   ]
+  },
+  {
+   "name": "frontLwr.R",
+   "parent": "frontUpr.R",
+   "headGltf": [
+    0.003729,
+    0.092769,
+    -0.065682
+   ]
+  },
+  {
+   "name": "frontHorselink.R",
+   "parent": "frontLwr.R",
+   "headGltf": [
+    -0.007205,
+    0.003836,
+    -0.091716
+   ]
+  },
+  {
+   "name": "frontToe.R",
+   "parent": "frontHorselink.R",
+   "headGltf": [
+    -0.012323,
+    0.007618,
+    -0.104026
+   ]
+  },
+  {
+   "name": "clavicle.L",
+   "parent": "chest",
+   "headGltf": [
+    -0.09417,
+    0.201377,
+    -0.029438
+   ]
+  },
+  {
+   "name": "frontUpr.L",
+   "parent": "clavicle.L",
+   "headGltf": [
+    -0.101724,
+    0.140347,
+    -0.033878
+   ]
+  },
+  {
+   "name": "frontLwr.L",
+   "parent": "frontUpr.L",
+   "headGltf": [
+    -0.095163,
+    0.09119,
+    -0.014637
+   ]
+  },
+  {
+   "name": "frontHorselink.L",
+   "parent": "frontLwr.L",
+   "headGltf": [
+    -0.109993,
+    0.003836,
+    -0.039534
+   ]
+  },
+  {
+   "name": "frontToe.L",
+   "parent": "frontHorselink.L",
+   "headGltf": [
+    -0.121589,
+    0.009476,
+    -0.048007
+   ]
+  }
+ ],
+ "roles": {
+  "root": "root",
+  "hips": "hips",
+  "spine": [
+   "spine_02",
+   "spine_03",
+   "spine_04",
+   "chest"
+  ],
+  "neck": "neck1",
+  "head": "head",
+  "tail": [
+   "tail1",
+   "tail4"
+  ],
+  "carrySocket": "CarrySocket"
+ },
+ "rolesMissing": {
+  "jaw": "jaw_01",
+  "earL": "head_04",
+  "earR": "head_06",
+  "tail": [
+   "tail2"
+  ]
+ },
+ "meshes": {
+  "Mesh0.001 main connected surface": {
+   "node": "Loki20_Coat",
+   "vertices": 30161
+  },
+  "Loki21_lashSurface_0": {
+   "node": "Loki21_Lash_L",
+   "vertices": 105
+  },
+  "Loki21_lashSurface_1": {
+   "node": "Loki21_Lash_R",
+   "vertices": 105
+  },
+  "Loki21_capSurface_0": {
+   "node": "Loki21_Lid_L",
+   "vertices": 218
+  },
+  "Loki21_capSurface_1": {
+   "node": "Loki21_Lid_R",
+   "vertices": 218
+  },
+  "Loki_StandardSweater": {
+   "node": "Loki_StandardSweater",
+   "vertices": 57198
+  },
+  "Loki_NaturalCoat": {
+   "node": "Loki_NaturalCoat",
+   "vertices": 30161
+  }
+ },
+ "outputs": {
+  "combinedGlb": {
+   "path": "assets-source/meshy/loki/combined.glb",
+   "bytes": 27224256,
+   "sha256": "78ed053d51c623b24f25941cc8bb9c569e3f6d749bb4f818f3a096b2db846893"
+  },
+  "combinedBlend": {
+   "path": "assets-source/meshy/loki/combined.blend",
+   "bytes": 29593512
+  }
+ },
+ "roundTrip": {
+  "report": "assets-source/meshy/loki/combined.verify.json",
+  "restMaxMm": 0.00049,
+  "worstMm": 0.0246,
+  "actionsChecked": 17,
+  "meshesChecked": {
+   "Loki20_Coat": {
+    "glTFMesh": "Mesh0.001 main connected surface",
+    "vertices": 30161
+   },
+   "Loki21_Lash_L": {
+    "glTFMesh": "Loki21_lashSurface_0",
+    "vertices": 105
+   },
+   "Loki21_Lash_R": {
+    "glTFMesh": "Loki21_lashSurface_1",
+    "vertices": 105
+   },
+   "Loki21_Lid_L": {
+    "glTFMesh": "Loki21_capSurface_0",
+    "vertices": 218
+   },
+   "Loki21_Lid_R": {
+    "glTFMesh": "Loki21_capSurface_1",
+    "vertices": 218
+   },
+   "Loki_NaturalCoat": {
+    "glTFMesh": "Loki_NaturalCoat",
+    "vertices": 30161
+   },
+   "Loki_StandardSweater": {
+    "glTFMesh": "Loki_StandardSweater",
+    "vertices": 57198
+   }
+  }
+ }
+}

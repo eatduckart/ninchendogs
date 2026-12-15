@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "dog": "loki",
+  "date": "2026-12-15",
+  "upload": {
+    "folder": "upload-a-stance",
+    "bakeTransform": "assets-source/meshy/loki/upload-a-stance/bake-transform.json",
+    "pose": "a-stance",
+    "sha256": "8de01e80bdb73bf97465bb41445ca9c8b52ec5ad2ff6e89db01ab8d0ac33de76"
+  },
+  "meshy": {
+    "retextureTask": "01a27a9a-bb44-74c6-9cdb-0eb263e64df6",
+    "rigCheckTask": "01a27a9b-cdeb-70b4-be84-c44714c9c432",
+    "rigTask": "01a27a9c-164c-70a4-a98f-4347ea603a33",
+    "animationType": "quadruped",
+    "heightMeters": 0.364226,
+    "skeleton": "smartrig_v1_raw",
+    "species": "creature_gou",
+    "deliveryScale": 0.9999995283829768,
+    "deliveryHeightMeters": 0.36422601342201233
+  },
+  "space": "glTF: right-handed, +Y up, metres",
+  "uploadToRig": {
+    "translation": [
+      -0.0103255,
+      0,
+      0.00117
+    ],
+    "rotation": "none",
+    "scale": 1,
+    "measuredScale": 1.0000000505511188,
+    "scaleNote": "height ratio 1.000000051 (meshy_delivery_scale 0.9999995283829768): under 0.001% of the height, taken as 1",
+    "maxResidualMetres": 8.41e-8,
+    "evidence": "POSITION accessor min/max of rig/rigged-character.glb against upload-a-stance/static.glb (boundsGltf in bake-transform.json); 26552 triangles in the rig mesh"
+  },
+  "sourceToRig": {
+    "formula": "p_rig = Pose(R_y(yaw) * p_source + floorTranslation) + t, Pose and floorTranslation in uploadPose of bake-transform.json",
+    "yawRadians": 2.6063189156339437,
+    "t": [
+      -0.0103255,
+      0,
+      0.00117
+    ]
+  },
+  "rigToSource": {
+    "formula": "p_source = R_y(-yaw) * (Pose^-1(p_rig - t) - floorTranslation)",
+    "yawRadians": -2.6063189156339437,
+    "t": [
+      -0.0103255,
+      0,
+      0.00117
+    ]
+  },
+  "armature": {
+    "rootNode": "purebind_armature",
+    "rootTranslation": [
+      0,
+      0.18211300524031754,
+      0
+    ],
+    "meshNodeMatrix": "not identity",
+    "joints": 34,
+    "jointNames": [
+      "root",
+      "hips",
+      "tail4",
+      "tail1",
+      "rearToe.L",
+      "rearLeg.L_05",
+      "rearFoot.L",
+      "rearHorselink.L",
+      "rearLwr.L",
+      "rearUpr.L",
+      "rearToe.R",
+      "rearLeg.R_05",
+      "rearFoot.R",
+      "rearHorselink.R",
+      "rearLwr.R",
+      "rearUpr.R",
+      "chest",
+      "spine_04",
+      "spine_03",
+      "spine_02",
+      "head",
+      "neck_03",
+      "neck1",
+      "neck_01",
+      "frontToe.R",
+      "frontHorselink.R",
+      "frontLwr.R",
+      "frontUpr.R",
+      "clavicle.R",
+      "frontToe.L",
+      "frontHorselink.L",
+      "frontLwr.L",
+      "frontUpr.L",
+      "clavicle.L"
+    ]
+  }
+}

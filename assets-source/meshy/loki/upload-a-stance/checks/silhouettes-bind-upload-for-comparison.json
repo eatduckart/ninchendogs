@@ -1,0 +1,1155 @@
+{
+ "source": "assets-source/meshy/loki/upload/static.glb",
+ "sha256": "41ea154285e891ab7dd7027c3a10419e4eb0e42369fcf883273a484ed1de3c6a",
+ "heightMetres": 0.375,
+ "millimetresPerPixel": 1.0,
+ "minGapMillimetres": 3.0,
+ "views": {
+  "front": {
+   "daylightTopMetres": 0.081,
+   "daylightTopFractionOfHeight": 0.216,
+   "at2cm": {
+    "heightMetres": 0.02,
+    "runs": 2,
+    "runWidthsMetres": [
+     0.067,
+     0.059
+    ],
+    "gapWidthsMetres": [
+     0.062
+    ]
+   },
+   "at5cm": {
+    "heightMetres": 0.05,
+    "runs": 2,
+    "runWidthsMetres": [
+     0.069,
+     0.053
+    ],
+    "gapWidthsMetres": [
+     0.056
+    ]
+   },
+   "rows": [
+    {
+     "heightMetres": 0.005,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.069,
+      0.06
+     ],
+     "gapWidthsMetres": [
+      0.065
+     ]
+    },
+    {
+     "heightMetres": 0.01,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.068,
+      0.059
+     ],
+     "gapWidthsMetres": [
+      0.064
+     ]
+    },
+    {
+     "heightMetres": 0.015,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.068,
+      0.059
+     ],
+     "gapWidthsMetres": [
+      0.063
+     ]
+    },
+    {
+     "heightMetres": 0.02,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.067,
+      0.059
+     ],
+     "gapWidthsMetres": [
+      0.062
+     ]
+    },
+    {
+     "heightMetres": 0.025,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.067,
+      0.058
+     ],
+     "gapWidthsMetres": [
+      0.061
+     ]
+    },
+    {
+     "heightMetres": 0.03,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.069,
+      0.058
+     ],
+     "gapWidthsMetres": [
+      0.059
+     ]
+    },
+    {
+     "heightMetres": 0.035,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.068,
+      0.055
+     ],
+     "gapWidthsMetres": [
+      0.059
+     ]
+    },
+    {
+     "heightMetres": 0.04,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.068,
+      0.053
+     ],
+     "gapWidthsMetres": [
+      0.058
+     ]
+    },
+    {
+     "heightMetres": 0.045,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.069,
+      0.052
+     ],
+     "gapWidthsMetres": [
+      0.057
+     ]
+    },
+    {
+     "heightMetres": 0.05,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.069,
+      0.053
+     ],
+     "gapWidthsMetres": [
+      0.056
+     ]
+    },
+    {
+     "heightMetres": 0.055,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.069,
+      0.054
+     ],
+     "gapWidthsMetres": [
+      0.056
+     ]
+    },
+    {
+     "heightMetres": 0.06,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.069,
+      0.055
+     ],
+     "gapWidthsMetres": [
+      0.055
+     ]
+    },
+    {
+     "heightMetres": 0.065,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.069,
+      0.056
+     ],
+     "gapWidthsMetres": [
+      0.055
+     ]
+    },
+    {
+     "heightMetres": 0.07,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.07,
+      0.058
+     ],
+     "gapWidthsMetres": [
+      0.053
+     ]
+    },
+    {
+     "heightMetres": 0.075,
+     "runs": 3,
+     "runWidthsMetres": [
+      0.069,
+      0.022,
+      0.059
+     ],
+     "gapWidthsMetres": [
+      0.014,
+      0.017
+     ]
+    },
+    {
+     "heightMetres": 0.08,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.07,
+      0.108
+     ],
+     "gapWidthsMetres": [
+      0.004
+     ]
+    },
+    {
+     "heightMetres": 0.085,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.183
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.09,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.182
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.095,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.182
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.1,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.181
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.105,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.18
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.11,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.179
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.115,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.179
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.12,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.178
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.125,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.178
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.13,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.177
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.135,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.177
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.14,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.176
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.145,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.174
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.15,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.174
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.155,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.172
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.16,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.17
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.165,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.169
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.17,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.166
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.175,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.166
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.18,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.165
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.185,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.163
+     ],
+     "gapWidthsMetres": []
+    }
+   ]
+  },
+  "side": {
+   "daylightTopMetres": 0.113,
+   "daylightTopFractionOfHeight": 0.301,
+   "at2cm": {
+    "heightMetres": 0.02,
+    "runs": 2,
+    "runWidthsMetres": [
+     0.056,
+     0.05
+    ],
+    "gapWidthsMetres": [
+     0.214
+    ]
+   },
+   "at5cm": {
+    "heightMetres": 0.05,
+    "runs": 2,
+    "runWidthsMetres": [
+     0.061,
+     0.055
+    ],
+    "gapWidthsMetres": [
+     0.197
+    ]
+   },
+   "rows": [
+    {
+     "heightMetres": 0.005,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.06,
+      0.056
+     ],
+     "gapWidthsMetres": [
+      0.207
+     ]
+    },
+    {
+     "heightMetres": 0.01,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.059,
+      0.053
+     ],
+     "gapWidthsMetres": [
+      0.21
+     ]
+    },
+    {
+     "heightMetres": 0.015,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.056,
+      0.051
+     ],
+     "gapWidthsMetres": [
+      0.213
+     ]
+    },
+    {
+     "heightMetres": 0.02,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.056,
+      0.05
+     ],
+     "gapWidthsMetres": [
+      0.214
+     ]
+    },
+    {
+     "heightMetres": 0.025,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.055,
+      0.048
+     ],
+     "gapWidthsMetres": [
+      0.214
+     ]
+    },
+    {
+     "heightMetres": 0.03,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.055,
+      0.047
+     ],
+     "gapWidthsMetres": [
+      0.214
+     ]
+    },
+    {
+     "heightMetres": 0.035,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.056,
+      0.046
+     ],
+     "gapWidthsMetres": [
+      0.212
+     ]
+    },
+    {
+     "heightMetres": 0.04,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.058,
+      0.047
+     ],
+     "gapWidthsMetres": [
+      0.209
+     ]
+    },
+    {
+     "heightMetres": 0.045,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.06,
+      0.052
+     ],
+     "gapWidthsMetres": [
+      0.202
+     ]
+    },
+    {
+     "heightMetres": 0.05,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.061,
+      0.055
+     ],
+     "gapWidthsMetres": [
+      0.197
+     ]
+    },
+    {
+     "heightMetres": 0.055,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.062,
+      0.059
+     ],
+     "gapWidthsMetres": [
+      0.192
+     ]
+    },
+    {
+     "heightMetres": 0.06,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.064,
+      0.063
+     ],
+     "gapWidthsMetres": [
+      0.185
+     ]
+    },
+    {
+     "heightMetres": 0.065,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.065,
+      0.07
+     ],
+     "gapWidthsMetres": [
+      0.177
+     ]
+    },
+    {
+     "heightMetres": 0.07,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.067,
+      0.074
+     ],
+     "gapWidthsMetres": [
+      0.169
+     ]
+    },
+    {
+     "heightMetres": 0.075,
+     "runs": 3,
+     "runWidthsMetres": [
+      0.068,
+      0.016,
+      0.079
+     ],
+     "gapWidthsMetres": [
+      0.01,
+      0.136
+     ]
+    },
+    {
+     "heightMetres": 0.08,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.11,
+      0.084
+     ],
+     "gapWidthsMetres": [
+      0.115
+     ]
+    },
+    {
+     "heightMetres": 0.085,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.126,
+      0.086
+     ],
+     "gapWidthsMetres": [
+      0.094
+     ]
+    },
+    {
+     "heightMetres": 0.09,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.139,
+      0.088
+     ],
+     "gapWidthsMetres": [
+      0.078
+     ]
+    },
+    {
+     "heightMetres": 0.095,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.155,
+      0.09
+     ],
+     "gapWidthsMetres": [
+      0.059
+     ]
+    },
+    {
+     "heightMetres": 0.1,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.17,
+      0.093
+     ],
+     "gapWidthsMetres": [
+      0.043
+     ]
+    },
+    {
+     "heightMetres": 0.105,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.186,
+      0.093
+     ],
+     "gapWidthsMetres": [
+      0.03
+     ]
+    },
+    {
+     "heightMetres": 0.11,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.207,
+      0.095
+     ],
+     "gapWidthsMetres": [
+      0.012
+     ]
+    },
+    {
+     "heightMetres": 0.115,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.319
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.12,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.321
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.125,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.322
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.13,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.325
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.135,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.326
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.14,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.326
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.145,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.325
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.15,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.326
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.155,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.326
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.16,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.325
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.165,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.325,
+      0.027
+     ],
+     "gapWidthsMetres": [
+      0.033
+     ]
+    },
+    {
+     "heightMetres": 0.17,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.327,
+      0.04
+     ],
+     "gapWidthsMetres": [
+      0.014
+     ]
+    },
+    {
+     "heightMetres": 0.175,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.379
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.18,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.381
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.185,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.383
+     ],
+     "gapWidthsMetres": []
+    }
+   ]
+  },
+  "back": {
+   "daylightTopMetres": 0.081,
+   "daylightTopFractionOfHeight": 0.216,
+   "at2cm": {
+    "heightMetres": 0.02,
+    "runs": 2,
+    "runWidthsMetres": [
+     0.059,
+     0.067
+    ],
+    "gapWidthsMetres": [
+     0.062
+    ]
+   },
+   "at5cm": {
+    "heightMetres": 0.05,
+    "runs": 2,
+    "runWidthsMetres": [
+     0.053,
+     0.069
+    ],
+    "gapWidthsMetres": [
+     0.056
+    ]
+   },
+   "rows": [
+    {
+     "heightMetres": 0.005,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.06,
+      0.069
+     ],
+     "gapWidthsMetres": [
+      0.065
+     ]
+    },
+    {
+     "heightMetres": 0.01,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.059,
+      0.068
+     ],
+     "gapWidthsMetres": [
+      0.064
+     ]
+    },
+    {
+     "heightMetres": 0.015,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.059,
+      0.068
+     ],
+     "gapWidthsMetres": [
+      0.063
+     ]
+    },
+    {
+     "heightMetres": 0.02,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.059,
+      0.067
+     ],
+     "gapWidthsMetres": [
+      0.062
+     ]
+    },
+    {
+     "heightMetres": 0.025,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.058,
+      0.067
+     ],
+     "gapWidthsMetres": [
+      0.061
+     ]
+    },
+    {
+     "heightMetres": 0.03,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.058,
+      0.069
+     ],
+     "gapWidthsMetres": [
+      0.059
+     ]
+    },
+    {
+     "heightMetres": 0.035,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.055,
+      0.068
+     ],
+     "gapWidthsMetres": [
+      0.059
+     ]
+    },
+    {
+     "heightMetres": 0.04,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.053,
+      0.068
+     ],
+     "gapWidthsMetres": [
+      0.058
+     ]
+    },
+    {
+     "heightMetres": 0.045,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.052,
+      0.069
+     ],
+     "gapWidthsMetres": [
+      0.057
+     ]
+    },
+    {
+     "heightMetres": 0.05,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.053,
+      0.069
+     ],
+     "gapWidthsMetres": [
+      0.056
+     ]
+    },
+    {
+     "heightMetres": 0.055,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.054,
+      0.069
+     ],
+     "gapWidthsMetres": [
+      0.056
+     ]
+    },
+    {
+     "heightMetres": 0.06,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.055,
+      0.069
+     ],
+     "gapWidthsMetres": [
+      0.055
+     ]
+    },
+    {
+     "heightMetres": 0.065,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.056,
+      0.069
+     ],
+     "gapWidthsMetres": [
+      0.055
+     ]
+    },
+    {
+     "heightMetres": 0.07,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.058,
+      0.07
+     ],
+     "gapWidthsMetres": [
+      0.053
+     ]
+    },
+    {
+     "heightMetres": 0.075,
+     "runs": 3,
+     "runWidthsMetres": [
+      0.059,
+      0.022,
+      0.069
+     ],
+     "gapWidthsMetres": [
+      0.017,
+      0.014
+     ]
+    },
+    {
+     "heightMetres": 0.08,
+     "runs": 2,
+     "runWidthsMetres": [
+      0.108,
+      0.07
+     ],
+     "gapWidthsMetres": [
+      0.004
+     ]
+    },
+    {
+     "heightMetres": 0.085,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.183
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.09,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.182
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.095,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.182
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.1,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.181
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.105,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.18
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.11,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.179
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.115,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.179
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.12,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.178
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.125,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.178
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.13,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.177
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.135,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.177
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.14,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.176
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.145,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.174
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.15,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.174
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.155,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.172
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.16,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.17
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.165,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.169
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.17,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.166
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.175,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.166
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.18,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.165
+     ],
+     "gapWidthsMetres": []
+    },
+    {
+     "heightMetres": 0.185,
+     "runs": 1,
+     "runWidthsMetres": [
+      0.163
+     ],
+     "gapWidthsMetres": []
+    }
+   ]
+  }
+ }
+}

@@ -17,6 +17,7 @@
   };
 
   const state = { choices: {}, fields: {}, feedback: '' };
+  let io = null; // shared IntersectionObserver for evidence videos
   for (const c of gate.cards) {
     if (c.options) state.choices[c.id] = (c.options.find((o) => o.recommended) || c.options[0]).id;
     for (const f of c.fields || []) state.fields[c.id + '.' + f.id] = f.value || '';
@@ -28,11 +29,42 @@
       el('div', { class: 'wrap' },
         el('h2', {}, c.title),
         c.ask ? el('p', { class: 'ask' }, c.ask) : null,
+        c.evidence ? evidence(c) : null,
         c.sheet ? sheet(c) : null,
         c.options ? options(c) : null,
         c.fields && !c.sheet ? fields(c) : null,
         c.next ? el('p', { class: 'next', html: c.next }) : null));
     main.append(sec);
+  }
+
+  // Side-by-side media (videos play only while on screen, muted and looping).
+  function evidence(c) {
+    const box = el('div', { class: 'evidence' });
+    for (const m of c.evidence) {
+      const grid = el('div', { class: 'ev-grid' + (m.media.length === 1 ? ' one' : '') });
+      for (const v of m.media) {
+        let media;
+        if (v.type === 'img') media = el('img', { src: v.src, alt: v.alt || '', loading: 'lazy' });
+        else {
+          media = el('video', { src: v.src, preload: 'metadata', 'aria-label': v.alt || v.label });
+          media.muted = true; media.loop = true; media.playsInline = true;
+          watch(media);
+        }
+        grid.append(el('figure', {}, media, el('figcaption', {}, v.label)));
+      }
+      box.append(el('div', { class: 'ev' }, el('h3', {}, m.title), m.note ? el('p', { class: 'desc' }, m.note) : null, grid));
+    }
+    return box;
+  }
+  function watch(video) {
+    if (!('IntersectionObserver' in window)) { video.controls = true; return; }
+    io = io || new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting && !matchMedia('(prefers-reduced-motion: reduce)').matches) e.target.play().catch(() => { e.target.controls = true; });
+        else e.target.pause();
+      }
+    }, { threshold: 0.4 });
+    io.observe(video);
   }
 
   function sheet(c) {

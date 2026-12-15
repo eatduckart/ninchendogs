@@ -1,0 +1,1553 @@
+{
+ "source": "../remy-daycare-app/game/public/models/loki-elastic-sprint.glb",
+ "objects": [
+  {
+   "name": "Icosphere",
+   "type": "MESH",
+   "parent": null,
+   "parent_type": null,
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": [],
+   "mesh": "Icosphere",
+   "vertices": 42,
+   "polygons": 80,
+   "triangles": 80,
+   "materials": [],
+   "uv_layers": [
+    "UVMap"
+   ],
+   "color_attributes": [],
+   "vertex_groups": 0,
+   "shape_keys": [],
+   "rest_bounds_blender": {
+    "min": [
+     -0.95106,
+     -1.0,
+     -1.0
+    ],
+    "max": [
+     0.95106,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "Loki20_Coat",
+   "type": "EMPTY",
+   "parent": "Loki20_Rig",
+   "parent_type": "OBJECT",
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Loki20_Rig",
+   "type": "ARMATURE",
+   "parent": null,
+   "parent_type": null,
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Loki21_capSurface_0",
+   "type": "MESH",
+   "parent": "Loki20_Rig",
+   "parent_type": "OBJECT",
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": [
+    "ARMATURE:Armature"
+   ],
+   "mesh": "Loki21_capSurface_0",
+   "vertices": 218,
+   "polygons": 432,
+   "triangles": 432,
+   "materials": [
+    "Loki20_Lid"
+   ],
+   "uv_layers": [],
+   "color_attributes": [],
+   "vertex_groups": 32,
+   "shape_keys": [
+    "Basis",
+    "LidQuarter",
+    "LidHalf",
+    "LidThreeQuarter",
+    "Blink"
+   ],
+   "rest_bounds_blender": {
+    "min": [
+     -0.10385,
+     0.17111,
+     0.30713
+    ],
+    "max": [
+     -0.10355,
+     0.17138,
+     0.30743
+    ]
+   }
+  },
+  {
+   "name": "Loki21_capSurface_1",
+   "type": "MESH",
+   "parent": "Loki20_Rig",
+   "parent_type": "OBJECT",
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": [
+    "ARMATURE:Armature"
+   ],
+   "mesh": "Loki21_capSurface_1",
+   "vertices": 218,
+   "polygons": 432,
+   "triangles": 432,
+   "materials": [
+    "Loki20_Lid"
+   ],
+   "uv_layers": [],
+   "color_attributes": [],
+   "vertex_groups": 32,
+   "shape_keys": [
+    "Basis",
+    "LidQuarter",
+    "LidHalf",
+    "LidThreeQuarter",
+    "Blink"
+   ],
+   "rest_bounds_blender": {
+    "min": [
+     -0.02969,
+     0.17776,
+     0.29805
+    ],
+    "max": [
+     -0.02934,
+     0.17793,
+     0.29834
+    ]
+   }
+  },
+  {
+   "name": "Loki21_Lash_L",
+   "type": "EMPTY",
+   "parent": "Loki20_Rig",
+   "parent_type": "OBJECT",
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Loki21_Lash_R",
+   "type": "EMPTY",
+   "parent": "Loki20_Rig",
+   "parent_type": "OBJECT",
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Loki21_lashSurface_0",
+   "type": "MESH",
+   "parent": "Loki20_Rig",
+   "parent_type": "OBJECT",
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": [
+    "ARMATURE:Armature"
+   ],
+   "mesh": "Loki21_lashSurface_0",
+   "vertices": 105,
+   "polygons": 196,
+   "triangles": 196,
+   "materials": [
+    "Loki20_Lash"
+   ],
+   "uv_layers": [],
+   "color_attributes": [],
+   "vertex_groups": 32,
+   "shape_keys": [
+    "Basis",
+    "LidQuarter",
+    "LidHalf",
+    "LidThreeQuarter",
+    "Blink"
+   ],
+   "rest_bounds_blender": {
+    "min": [
+     -0.10381,
+     0.17119,
+     0.30723
+    ],
+    "max": [
+     -0.1036,
+     0.17137,
+     0.30729
+    ]
+   }
+  },
+  {
+   "name": "Loki21_lashSurface_1",
+   "type": "MESH",
+   "parent": "Loki20_Rig",
+   "parent_type": "OBJECT",
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": [
+    "ARMATURE:Armature"
+   ],
+   "mesh": "Loki21_lashSurface_1",
+   "vertices": 105,
+   "polygons": 196,
+   "triangles": 196,
+   "materials": [
+    "Loki20_Lash"
+   ],
+   "uv_layers": [],
+   "color_attributes": [],
+   "vertex_groups": 32,
+   "shape_keys": [
+    "Basis",
+    "LidQuarter",
+    "LidHalf",
+    "LidThreeQuarter",
+    "Blink"
+   ],
+   "rest_bounds_blender": {
+    "min": [
+     -0.02964,
+     0.17784,
+     0.29815
+    ],
+    "max": [
+     -0.0294,
+     0.17793,
+     0.29821
+    ]
+   }
+  },
+  {
+   "name": "Loki21_Lid_L",
+   "type": "EMPTY",
+   "parent": "Loki20_Rig",
+   "parent_type": "OBJECT",
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Loki21_Lid_R",
+   "type": "EMPTY",
+   "parent": "Loki20_Rig",
+   "parent_type": "OBJECT",
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Loki_NaturalCoat",
+   "type": "EMPTY",
+   "parent": "Loki20_Rig",
+   "parent_type": "OBJECT",
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Loki_NaturalCoat.001",
+   "type": "MESH",
+   "parent": "Loki20_Rig",
+   "parent_type": "OBJECT",
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": [
+    "ARMATURE:Armature"
+   ],
+   "mesh": "Loki_NaturalCoat",
+   "vertices": 30161,
+   "polygons": 26569,
+   "triangles": 26569,
+   "materials": [
+    "BakedMaterial"
+   ],
+   "uv_layers": [
+    "UVMap"
+   ],
+   "color_attributes": [],
+   "vertex_groups": 32,
+   "shape_keys": [
+    "Basis",
+    "Breath",
+    "EyeRetreat",
+    "SitCoat3",
+    "RestCoat2",
+    "RestCoat3",
+    "RestCoat4",
+    "GroundCoat1",
+    "RestTransition"
+   ],
+   "rest_bounds_blender": {
+    "min": [
+     -0.17424,
+     -0.22644,
+     0.0
+    ],
+    "max": [
+     0.17008,
+     0.22743,
+     0.375
+    ]
+   }
+  },
+  {
+   "name": "Loki_StandardSweater",
+   "type": "EMPTY",
+   "parent": "Loki20_Rig",
+   "parent_type": "OBJECT",
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Loki_StandardSweater.001",
+   "type": "MESH",
+   "parent": "Loki20_Rig",
+   "parent_type": "OBJECT",
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": [
+    "ARMATURE:Armature"
+   ],
+   "mesh": "Loki_StandardSweater",
+   "vertices": 57198,
+   "polygons": 113523,
+   "triangles": 113523,
+   "materials": [
+    "Loki_StandardSweater_Knit"
+   ],
+   "uv_layers": [
+    "UVMap"
+   ],
+   "color_attributes": [],
+   "vertex_groups": 32,
+   "shape_keys": [
+    "Basis",
+    "Breath",
+    "EyeRetreat",
+    "SitCoat3",
+    "RestCoat2",
+    "RestCoat3",
+    "RestCoat4",
+    "GroundCoat1",
+    "RestTransition"
+   ],
+   "rest_bounds_blender": {
+    "min": [
+     -0.15154,
+     -0.16557,
+     0.10954
+    ],
+    "max": [
+     0.12833,
+     0.14408,
+     0.27119
+    ]
+   }
+  },
+  {
+   "name": "Mesh0.001 main connected surface",
+   "type": "MESH",
+   "parent": "Loki20_Rig",
+   "parent_type": "OBJECT",
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": [
+    "ARMATURE:Armature"
+   ],
+   "mesh": "Mesh0.001 main connected surface",
+   "vertices": 30161,
+   "polygons": 26569,
+   "triangles": 26569,
+   "materials": [
+    "BakedMaterial"
+   ],
+   "uv_layers": [
+    "UVMap"
+   ],
+   "color_attributes": [],
+   "vertex_groups": 32,
+   "shape_keys": [
+    "Basis",
+    "Breath",
+    "EyeRetreat",
+    "SitCoat3",
+    "RestCoat2",
+    "RestCoat3",
+    "RestCoat4",
+    "GroundCoat1",
+    "RestTransition"
+   ],
+   "rest_bounds_blender": {
+    "min": [
+     -0.17424,
+     -0.22644,
+     0.0
+    ],
+    "max": [
+     0.17008,
+     0.22743,
+     0.375
+    ]
+   }
+  }
+ ],
+ "materials": [
+  {
+   "name": "BakedMaterial",
+   "textures": [
+    {
+     "image": "derived-eye-albedo",
+     "size": [
+      2048,
+      2048
+     ],
+     "colorspace": "sRGB",
+     "to": [
+      "BSDF_PRINCIPLED:Base Color"
+     ]
+    },
+    {
+     "image": "texture_0_metallic_roughness",
+     "size": [
+      4096,
+      4096
+     ],
+     "colorspace": "Non-Color",
+     "to": [
+      "SEPARATE_COLOR:Color"
+     ]
+    },
+    {
+     "image": "normal",
+     "size": [
+      2048,
+      2048
+     ],
+     "colorspace": "Non-Color",
+     "to": [
+      "NORMAL_MAP:Color"
+     ]
+    }
+   ],
+   "blend_method": "DITHERED"
+  },
+  {
+   "name": "Loki20_Lash",
+   "textures": [],
+   "base_color_value": [
+    0.016,
+    0.016,
+    0.033,
+    1.0
+   ],
+   "blend_method": "DITHERED"
+  },
+  {
+   "name": "Loki20_Lid",
+   "textures": [],
+   "base_color_value": [
+    0.865,
+    0.85,
+    0.825,
+    1.0
+   ],
+   "blend_method": "DITHERED"
+  },
+  {
+   "name": "Loki_StandardSweater_Knit",
+   "textures": [
+    {
+     "image": "Loki_StandardSweater_PaletteAtlas",
+     "size": [
+      8192,
+      256
+     ],
+     "colorspace": "sRGB",
+     "to": [
+      "BSDF_PRINCIPLED:Base Color"
+     ]
+    }
+   ],
+   "blend_method": "DITHERED"
+  }
+ ],
+ "armatures": [
+  {
+   "name": "Loki20_Rig",
+   "bone_count": 32,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "head_gltf": [
+      0.0,
+      0.0,
+      -0.0
+     ],
+     "tail_gltf": [
+      0.0,
+      0.192789,
+      -0.0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "head_gltf": [
+      0.053256,
+      0.153,
+      0.10451
+     ],
+     "tail_gltf": [
+      0.02402,
+      0.162744,
+      0.055211
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "body",
+     "head_gltf": [
+      0.002248,
+      0.17,
+      0.018497
+     ],
+     "tail_gltf": [
+      -0.042129,
+      0.205,
+      -0.056334
+     ]
+    },
+    {
+     "name": "fore.upper.L",
+     "parent": "chest",
+     "head_gltf": [
+      -0.103588,
+      0.174,
+      -0.030637
+     ],
+     "tail_gltf": [
+      -0.102568,
+      0.094,
+      -0.028917
+     ]
+    },
+    {
+     "name": "fore.lower.L",
+     "parent": "fore.upper.L",
+     "head_gltf": [
+      -0.102568,
+      0.094,
+      -0.028917
+     ],
+     "tail_gltf": [
+      -0.1143,
+      0.014,
+      -0.0487
+     ]
+    },
+    {
+     "name": "fore.paw.L",
+     "parent": "fore.lower.L",
+     "head_gltf": [
+      -0.1143,
+      0.014,
+      -0.0487
+     ],
+     "tail_gltf": [
+      -0.156759,
+      0.014,
+      -0.120298
+     ]
+    },
+    {
+     "name": "fore.upper.R",
+     "parent": "chest",
+     "head_gltf": [
+      0.001712,
+      0.174,
+      -0.090937
+     ],
+     "tail_gltf": [
+      0.002732,
+      0.094,
+      -0.089217
+     ]
+    },
+    {
+     "name": "fore.lower.R",
+     "parent": "fore.upper.R",
+     "head_gltf": [
+      0.002732,
+      0.094,
+      -0.089217
+     ],
+     "tail_gltf": [
+      -0.009,
+      0.014,
+      -0.109
+     ]
+    },
+    {
+     "name": "fore.paw.R",
+     "parent": "fore.lower.R",
+     "head_gltf": [
+      -0.009,
+      0.014,
+      -0.109
+     ],
+     "tail_gltf": [
+      -0.051459,
+      0.014,
+      -0.180598
+     ]
+    },
+    {
+     "name": "neck",
+     "parent": "chest",
+     "head_gltf": [
+      -0.042129,
+      0.205,
+      -0.056334
+     ],
+     "tail_gltf": [
+      -0.068,
+      0.264,
+      -0.132
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck",
+     "head_gltf": [
+      -0.068,
+      0.264,
+      -0.132
+     ],
+     "tail_gltf": [
+      -0.069725,
+      0.295486,
+      -0.143646
+     ]
+    },
+    {
+     "name": "CarrySocket",
+     "parent": "head",
+     "head_gltf": [
+      -0.074,
+      0.237,
+      -0.216
+     ],
+     "tail_gltf": [
+      -0.074,
+      0.237,
+      -0.249615
+     ]
+    },
+    {
+     "name": "ear.L",
+     "parent": "head",
+     "head_gltf": [
+      -0.14,
+      0.332,
+      -0.125
+     ],
+     "tail_gltf": [
+      -0.144806,
+      0.299322,
+      -0.118753
+     ]
+    },
+    {
+     "name": "ear.R",
+     "parent": "head",
+     "head_gltf": [
+      -0.009,
+      0.336,
+      -0.168
+     ],
+     "tail_gltf": [
+      0.004784,
+      0.305435,
+      -0.165603
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "head_gltf": [
+      -0.068,
+      0.251,
+      -0.163
+     ],
+     "tail_gltf": [
+      -0.071429,
+      0.236596,
+      -0.193179
+     ]
+    },
+    {
+     "name": "LookTarget",
+     "parent": "head",
+     "head_gltf": [
+      -0.072,
+      0.294,
+      -0.173
+     ],
+     "tail_gltf": [
+      -0.072,
+      0.294,
+      -0.206615
+     ]
+    },
+    {
+     "name": "hind.upper.L",
+     "parent": "body",
+     "head_gltf": [
+      0.002848,
+      0.162,
+      0.173497
+     ],
+     "tail_gltf": [
+      -0.006843,
+      0.102,
+      0.157154
+     ]
+    },
+    {
+     "name": "hind.lower.L",
+     "parent": "hind.upper.L",
+     "head_gltf": [
+      -0.006843,
+      0.102,
+      0.157154
+     ],
+     "tail_gltf": [
+      0.01713,
+      0.041,
+      0.19758
+     ]
+    },
+    {
+     "name": "hind.hock.L",
+     "parent": "hind.lower.L",
+     "head_gltf": [
+      0.01713,
+      0.041,
+      0.19758
+     ],
+     "tail_gltf": [
+      0.0156,
+      0.014,
+      0.195
+     ]
+    },
+    {
+     "name": "hind.paw.L",
+     "parent": "hind.hock.L",
+     "head_gltf": [
+      0.0156,
+      0.014,
+      0.195
+     ],
+     "tail_gltf": [
+      0.001743,
+      0.014,
+      0.171634
+     ]
+    },
+    {
+     "name": "fur.hind.hock.L",
+     "parent": "hind.hock.L",
+     "head_gltf": [
+      0.01713,
+      0.041,
+      0.19758
+     ],
+     "tail_gltf": [
+      0.0156,
+      0.014,
+      0.195
+     ]
+    },
+    {
+     "name": "fur.hind.lower.L",
+     "parent": "hind.lower.L",
+     "head_gltf": [
+      -0.006843,
+      0.102,
+      0.157154
+     ],
+     "tail_gltf": [
+      0.01713,
+      0.041,
+      0.19758
+     ]
+    },
+    {
+     "name": "fur.hind.upper.L",
+     "parent": "hind.upper.L",
+     "head_gltf": [
+      0.002848,
+      0.162,
+      0.173497
+     ],
+     "tail_gltf": [
+      -0.006843,
+      0.102,
+      0.157154
+     ]
+    },
+    {
+     "name": "hind.upper.R",
+     "parent": "body",
+     "head_gltf": [
+      0.128648,
+      0.162,
+      0.090097
+     ],
+     "tail_gltf": [
+      0.118957,
+      0.102,
+      0.073754
+     ]
+    },
+    {
+     "name": "hind.lower.R",
+     "parent": "hind.upper.R",
+     "head_gltf": [
+      0.118957,
+      0.102,
+      0.073754
+     ],
+     "tail_gltf": [
+      0.14293,
+      0.041,
+      0.11418
+     ]
+    },
+    {
+     "name": "hind.hock.R",
+     "parent": "hind.lower.R",
+     "head_gltf": [
+      0.14293,
+      0.041,
+      0.11418
+     ],
+     "tail_gltf": [
+      0.1414,
+      0.014,
+      0.1116
+     ]
+    },
+    {
+     "name": "hind.paw.R",
+     "parent": "hind.hock.R",
+     "head_gltf": [
+      0.1414,
+      0.014,
+      0.1116
+     ],
+     "tail_gltf": [
+      0.127543,
+      0.014,
+      0.088234
+     ]
+    },
+    {
+     "name": "fur.hind.hock.R",
+     "parent": "hind.hock.R",
+     "head_gltf": [
+      0.14293,
+      0.041,
+      0.11418
+     ],
+     "tail_gltf": [
+      0.1414,
+      0.014,
+      0.1116
+     ]
+    },
+    {
+     "name": "fur.hind.lower.R",
+     "parent": "hind.lower.R",
+     "head_gltf": [
+      0.118957,
+      0.102,
+      0.073754
+     ],
+     "tail_gltf": [
+      0.14293,
+      0.041,
+      0.11418
+     ]
+    },
+    {
+     "name": "fur.hind.upper.R",
+     "parent": "hind.upper.R",
+     "head_gltf": [
+      0.128648,
+      0.162,
+      0.090097
+     ],
+     "tail_gltf": [
+      0.118957,
+      0.102,
+      0.073754
+     ]
+    },
+    {
+     "name": "tail.base",
+     "parent": "body",
+     "head_gltf": [
+      0.072639,
+      0.197,
+      0.137195
+     ],
+     "tail_gltf": [
+      0.093552,
+      0.26,
+      0.17246
+     ]
+    },
+    {
+     "name": "tail.tip",
+     "parent": "tail.base",
+     "head_gltf": [
+      0.093552,
+      0.26,
+      0.17246
+     ],
+     "tail_gltf": [
+      0.103309,
+      0.187308,
+      0.188914
+     ]
+    }
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "name": "attention",
+   "frame_range": [
+    0.0,
+    57.6
+   ]
+  },
+  {
+   "name": "bark",
+   "frame_range": [
+    0.0,
+    19.2
+   ]
+  },
+  {
+   "name": "blink",
+   "frame_range": [
+    0.0,
+    8.0
+   ]
+  },
+  {
+   "name": "carry",
+   "frame_range": [
+    0.0,
+    6.4
+   ]
+  },
+  {
+   "name": "chew",
+   "frame_range": [
+    0.0,
+    28.8
+   ]
+  },
+  {
+   "name": "drop",
+   "frame_range": [
+    0.0,
+    14.4
+   ]
+  },
+  {
+   "name": "eat",
+   "frame_range": [
+    0.0,
+    48.0
+   ]
+  },
+  {
+   "name": "greet",
+   "frame_range": [
+    0.0,
+    48.0
+   ]
+  },
+  {
+   "name": "idle",
+   "frame_range": [
+    0.0,
+    96.0
+   ]
+  },
+  {
+   "name": "pickup",
+   "frame_range": [
+    0.0,
+    14.4
+   ]
+  },
+  {
+   "name": "rest",
+   "frame_range": [
+    0.0,
+    96.0
+   ]
+  },
+  {
+   "name": "rise",
+   "frame_range": [
+    0.0,
+    24.0
+   ]
+  },
+  {
+   "name": "rise_sit",
+   "frame_range": [
+    0.0,
+    24.0
+   ]
+  },
+  {
+   "name": "run",
+   "frame_range": [
+    0.0,
+    6.0
+   ]
+  },
+  {
+   "name": "settle",
+   "frame_range": [
+    0.0,
+    36.0
+   ]
+  },
+  {
+   "name": "sit",
+   "frame_range": [
+    0.0,
+    96.0
+   ]
+  },
+  {
+   "name": "sit_down",
+   "frame_range": [
+    0.0,
+    28.8
+   ]
+  },
+  {
+   "name": "sniff",
+   "frame_range": [
+    0.0,
+    72.0
+   ]
+  },
+  {
+   "name": "sprint",
+   "frame_range": [
+    0.0,
+    7.2
+   ]
+  },
+  {
+   "name": "trot",
+   "frame_range": [
+    0.0,
+    7.2
+   ]
+  },
+  {
+   "name": "walk",
+   "frame_range": [
+    0.0,
+    20.8
+   ]
+  },
+  {
+   "name": "walk_regular",
+   "frame_range": [
+    0.0,
+    8.8
+   ]
+  }
+ ],
+ "scene_rest_bounds_blender": {
+  "min": [
+   -0.95106,
+   -1.0,
+   -1.0
+  ],
+  "max": [
+   0.95106,
+   1.0,
+   1.0
+  ]
+ },
+ "scene_rest_bounds_gltf": {
+  "min": [
+   -0.951058,
+   -1.0,
+   -1.0
+  ],
+  "max": [
+   0.951058,
+   1.0,
+   1.0
+  ]
+ },
+ "images": [
+  {
+   "name": "derived-eye-albedo",
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "name": "Loki_StandardSweater_PaletteAtlas",
+   "size": [
+    8192,
+    256
+   ]
+  },
+  {
+   "name": "normal",
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "name": "texture_0_metallic_roughness",
+   "size": [
+    4096,
+    4096
+   ]
+  }
+ ]
+}

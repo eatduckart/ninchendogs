@@ -1,0 +1,53 @@
+{
+ "dog": "loki",
+ "motion": "wag_tail",
+ "rig": "meshy",
+ "file": "artifacts/g5/loki/wag_tail__meshy.mp4",
+ "model": "assets-source/meshy/loki/combined.glb",
+ "clips": [
+  {
+   "clip": "meshy_wag_tail",
+   "repeat": 2
+  }
+ ],
+ "seconds": 3.2667,
+ "frames": 98,
+ "fps": 30,
+ "naturalSeconds": 3.25,
+ "window": null,
+ "lowestPointMm": {
+  "min": -18.4,
+  "max": -14,
+  "framesBelowMinus2mm": 98
+ },
+ "eyelids": {
+  "closureMax": 0,
+  "framesAtLeastQuarter": 0,
+  "longestQuarterClosedFrames": 0,
+  "longestHalfClosedFrames": 0,
+  "keys": {
+   "LidQuarter": 0.25,
+   "LidHalf": 0.5,
+   "LidThreeQuarter": 0.75,
+   "Blink": 1
+  }
+ },
+ "camera": {
+  "framing": "standard",
+  "lensMm": 50,
+  "azimuthDeg": 35,
+  "locationBlender": [
+   0.6952,
+   0.9818,
+   0.3589
+  ],
+  "aimBlender": [
+   0.0069,
+   -0.0012,
+   0.1875
+  ]
+ },
+ "renderSeconds": 18.5,
+ "bytes": 151639,
+ "sha256": "ba507193badfbf790d5aeb5945557ad1f6440cffd11fe2d03aea83cb6f109042"
+}

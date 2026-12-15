@@ -1,0 +1,35 @@
+{
+ "dog": "remy",
+ "motion": "portrait",
+ "rig": "current",
+ "file": "artifacts/g5/remy/portrait__current.png",
+ "model": "../remy-daycare-app/game/public/models/remy.glb",
+ "clip": "idle",
+ "atSeconds": 2,
+ "eyeCentreBlender": [
+  0.0002,
+  0.2309,
+  0.379
+ ],
+ "aimBlender": [
+  0.0002,
+  0.2309,
+  0.404
+ ],
+ "cameraBlender": [
+  0.3592,
+  0.8526,
+  0.5049
+ ],
+ "lensMm": 85,
+ "shapeKeys": {
+  "Remy_Coat:Breath": 0.18,
+  "Remy_Coat:EyeRetreat": 0,
+  "Remy_Coat:Quarter": 0,
+  "Remy_Coat:Half": 0,
+  "Remy_Coat:ThreeQuarter": 0,
+  "Remy_Coat:Blink": 0
+ },
+ "bytes": 562023,
+ "sha256": "66f811c621b608127c77fdc7ffbd340e3f26d8f155991bdfb0754f69113a7823"
+}

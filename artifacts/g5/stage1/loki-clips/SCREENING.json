@@ -1,0 +1,557 @@
+{
+  "schemaVersion": 1,
+  "dog": "loki",
+  "date": "2026-12-15",
+  "method": "stage 2, on his approved model in assets-source/meshy/loki/combined.glb (approved coat, eyelids and lashes; the sweater outfit for 8 of the actions): render_check.py contact sheets (8 frames, side, three-quarter and front, Workbench) plus 480 px stills of the head-down and bow frames, each screened by eye for broken or exploded mesh, limp, hunched or collapsed pose, distorted face or paws, crumpled coat, floating or sinking; floor contact and every other number from combined.summary.json. Raw Meshy clips sink into the floor (stage 1 measured 20 to 99 mm on Meshy's own mesh); nothing here moves them up",
+  "heldBackRule": "no render of any clip is in this folder (the sheets stayed in a scratch folder); held-back library clips are left out of combined.glb by transfer.py and their GLBs stay unaltered in assets-source/meshy/loki/clips/. Held-back retargets are still in combined.glb and combined.blend (the editable scene) for repair, and must not be rendered for review until they are",
+  "clips": [
+    {
+      "actionId": 1095,
+      "name": "Dog-Petted While Sitting",
+      "file": "assets-source/meshy/loki/clips/1095-petted-while-sitting.glb",
+      "meshyTaskId": "01a27a9f-80cc-7206-8259-a872220f0e98",
+      "clip": "dog_petted_while_sitting",
+      "seconds": 6.66667,
+      "lowestPointMetres": -0.089,
+      "soleCentroidZmm": {
+        "foreLeft": {
+          "min": -36.17,
+          "max": 18.82
+        },
+        "foreRight": {
+          "min": -42.73,
+          "max": 3.38
+        },
+        "hindLeft": {
+          "min": -70.28,
+          "max": 18.07
+        },
+        "hindRight": {
+          "min": -48.47,
+          "max": 48.2
+        }
+      },
+      "status": "held back",
+      "note": "sits for a pet and lifts a front paw, but his hindquarters and tail sink up to 89 mm into the floor while he sits, so on a floor he would look as if he were crumpling into it",
+      "sheet": null
+    },
+    {
+      "actionId": 1096,
+      "name": "Dog-Eat",
+      "file": "assets-source/meshy/loki/clips/1096-eat.glb",
+      "meshyTaskId": "01a27a9f-8371-727a-8f8b-4ca0bb3805b8",
+      "clip": "dog_eat",
+      "seconds": 4.16667,
+      "lowestPointMetres": -0.024,
+      "soleCentroidZmm": {
+        "foreLeft": {
+          "min": 0.61,
+          "max": 17.37
+        },
+        "foreRight": {
+          "min": -11.42,
+          "max": 11.49
+        },
+        "hindLeft": {
+          "min": -14.24,
+          "max": -0.21
+        },
+        "hindRight": {
+          "min": -11.33,
+          "max": 6.14
+        }
+      },
+      "status": "review",
+      "note": "head down to an unseen bowl and back up; the neck bends softly and the face keeps its shape; paws 15 to 24 mm into the floor",
+      "sheet": null
+    },
+    {
+      "actionId": 1097,
+      "name": "Dog-Idle01",
+      "file": "assets-source/meshy/loki/clips/1097-idle01.glb",
+      "meshyTaskId": "01a27a9f-855b-72ec-a5d6-e326cebf1d0a",
+      "clip": "dog_dog_over",
+      "seconds": 3,
+      "lowestPointMetres": -0.026,
+      "soleCentroidZmm": {
+        "foreLeft": {
+          "min": -8.46,
+          "max": 4
+        },
+        "foreRight": {
+          "min": -19.58,
+          "max": -0.9
+        },
+        "hindLeft": {
+          "min": -17.02,
+          "max": -6.83
+        },
+        "hindRight": {
+          "min": -19.18,
+          "max": -11.29
+        }
+      },
+      "status": "review",
+      "note": "standing weight shift and look-around, reads naturally; the paws sit 8 to 20 mm below the floor through the clip",
+      "sheet": null
+    },
+    {
+      "actionId": 1098,
+      "name": "Dog-Petted While Standing",
+      "file": "assets-source/meshy/loki/clips/1098-petted-while-standing.glb",
+      "meshyTaskId": "01a27a9f-86ec-7668-a793-e6931fe2620d",
+      "clip": "dog_dog_petting",
+      "seconds": 6.66667,
+      "lowestPointMetres": -0.029,
+      "soleCentroidZmm": {
+        "foreLeft": {
+          "min": 1.56,
+          "max": 9.47
+        },
+        "foreRight": {
+          "min": -9.17,
+          "max": -2.01
+        },
+        "hindLeft": {
+          "min": -18.67,
+          "max": -10.72
+        },
+        "hindRight": {
+          "min": -20.88,
+          "max": -11.52
+        }
+      },
+      "status": "review",
+      "note": "a gentle standing lean into a pet, reads naturally; paws up to 29 mm into the floor",
+      "sheet": null
+    },
+    {
+      "actionId": 1099,
+      "name": "Dog-Idle02",
+      "file": "assets-source/meshy/loki/clips/1099-idle02.glb",
+      "meshyTaskId": "01a27a9f-88b5-75e0-bf30-27d5ff7fb54c",
+      "clip": "dog_dog_squat",
+      "seconds": 6.33333,
+      "lowestPointMetres": -0.028,
+      "soleCentroidZmm": {
+        "foreLeft": {
+          "min": -11.47,
+          "max": 6.46
+        },
+        "foreRight": {
+          "min": -22.55,
+          "max": 2.85
+        },
+        "hindLeft": {
+          "min": -17.04,
+          "max": -4.03
+        },
+        "hindRight": {
+          "min": -19.97,
+          "max": -8.74
+        }
+      },
+      "status": "review",
+      "note": "standing idle with a small weight shift and a slight lowering of the rear near the end; paws up to 28 mm into the floor",
+      "sheet": null
+    },
+    {
+      "actionId": 1104,
+      "name": "Dog-Idle03",
+      "file": "assets-source/meshy/loki/clips/1104-idle03.glb",
+      "meshyTaskId": "01a27a9f-8a9b-768d-b2d8-6439eab5c166",
+      "clip": "dog_idle",
+      "seconds": 1.625,
+      "lowestPointMetres": -0.018,
+      "soleCentroidZmm": {
+        "foreLeft": {
+          "min": -3.12,
+          "max": 4.59
+        },
+        "foreRight": {
+          "min": -10.35,
+          "max": -0.07
+        },
+        "hindLeft": {
+          "min": -8.1,
+          "max": -4.48
+        },
+        "hindRight": {
+          "min": -12.54,
+          "max": -9
+        }
+      },
+      "status": "review",
+      "note": "short standing idle, reads naturally; paws up to 18 mm into the floor",
+      "sheet": null
+    },
+    {
+      "actionId": 1105,
+      "name": "Dog-Idle04",
+      "file": "assets-source/meshy/loki/clips/1105-idle04.glb",
+      "meshyTaskId": "01a27a9f-8c62-7192-be1e-e8ed2c3fe1d5",
+      "clip": "dog_idle1",
+      "seconds": 7,
+      "lowestPointMetres": -0.034,
+      "soleCentroidZmm": {
+        "foreLeft": {
+          "min": -14.14,
+          "max": 77.37
+        },
+        "foreRight": {
+          "min": -16.2,
+          "max": 25.32
+        },
+        "hindLeft": {
+          "min": -15.82,
+          "max": 2.98
+        },
+        "hindRight": {
+          "min": -13.42,
+          "max": 3.89
+        }
+      },
+      "status": "held back",
+      "note": "after a raised paw he drops into a deep bow that buries his face at the floor with one front leg folded under a hunched body; could read as cowering",
+      "sheet": null
+    },
+    {
+      "actionId": 1106,
+      "name": "Dog-Run",
+      "file": "assets-source/meshy/loki/clips/1106-run.glb",
+      "meshyTaskId": "01a27a9f-b27b-7356-9d97-ea15fe129c67",
+      "clip": "dog_run",
+      "seconds": 0.41667,
+      "lowestPointMetres": -0.019,
+      "soleCentroidZmm": {
+        "foreLeft": {
+          "min": 18.57,
+          "max": 77.81
+        },
+        "foreRight": {
+          "min": 14.49,
+          "max": 66.34
+        },
+        "hindLeft": {
+          "min": -9.36,
+          "max": 121.21
+        },
+        "hindRight": {
+          "min": 2.92,
+          "max": 82.82
+        }
+      },
+      "status": "review",
+      "note": "a readable small-dog gallop in his natural stance; a hind paw dips up to 19 mm into the floor at one point",
+      "sheet": null
+    },
+    {
+      "actionId": 1107,
+      "name": "Dog-Walk",
+      "file": "assets-source/meshy/loki/clips/1107-walk.glb",
+      "meshyTaskId": "01a27a9f-b463-76d6-8de3-4ae878af96f6",
+      "clip": "dog_walk",
+      "seconds": 0.66667,
+      "lowestPointMetres": -0.011,
+      "soleCentroidZmm": {
+        "foreLeft": {
+          "min": 10.83,
+          "max": 29.14
+        },
+        "foreRight": {
+          "min": 7.08,
+          "max": 24.45
+        },
+        "hindLeft": {
+          "min": 0.34,
+          "max": 21.84
+        },
+        "hindRight": {
+          "min": 3.64,
+          "max": 25.99
+        }
+      },
+      "status": "review",
+      "note": "a calm walk in his natural stance; the front paws flex at the wrist when lifted (the paw-joint weight split); soles stay 0 to 11 mm above the floor",
+      "sheet": null
+    },
+    {
+      "actionId": 1108,
+      "name": "Dog-Wag Tail",
+      "file": "assets-source/meshy/loki/clips/1108-wag-tail.glb",
+      "meshyTaskId": "01a27a9f-b60e-701a-af43-9ee1e589b8fe",
+      "clip": "dog_wag_tail",
+      "seconds": 1.625,
+      "lowestPointMetres": -0.018,
+      "soleCentroidZmm": {
+        "foreLeft": {
+          "min": -3.12,
+          "max": 4.59
+        },
+        "foreRight": {
+          "min": -10.35,
+          "max": -0.07
+        },
+        "hindLeft": {
+          "min": -8.1,
+          "max": -4.48
+        },
+        "hindRight": {
+          "min": -12.54,
+          "max": -9
+        }
+      },
+      "status": "review",
+      "note": "standing tail wag, body relaxed; paws up to 18 mm into the floor",
+      "sheet": null
+    },
+    {
+      "actionId": 1149,
+      "name": "Fox-Sit",
+      "file": "assets-source/meshy/loki/clips/1149-fox-sit.glb",
+      "meshyTaskId": "01a27a9f-b7ae-70ec-822a-0a2fc36d435e",
+      "clip": "fox_sit",
+      "seconds": 1.36667,
+      "lowestPointMetres": -0.022,
+      "soleCentroidZmm": {
+        "foreLeft": {
+          "min": -5.99,
+          "max": -3.69
+        },
+        "foreRight": {
+          "min": -3.34,
+          "max": -1.61
+        },
+        "hindLeft": {
+          "min": -11.92,
+          "max": -8.07
+        },
+        "hindRight": {
+          "min": 21.72,
+          "max": 25.82
+        }
+      },
+      "status": "held back",
+      "note": "reads as a half squat with the rump off the floor and the left hind leg splayed out sideways, not a relaxed sit; a splayed leg could read as hurt",
+      "sheet": null
+    },
+    {
+      "actionId": 1147,
+      "name": "Fox-Stretch",
+      "file": "assets-source/meshy/loki/clips/1147-fox-stretch.glb",
+      "meshyTaskId": "01a27a9f-b941-72e0-97d9-a8659ff3a3cb",
+      "clip": "fox_stretch",
+      "seconds": 3.66667,
+      "lowestPointMetres": -0.035,
+      "soleCentroidZmm": {
+        "foreLeft": {
+          "min": 1.6,
+          "max": 48.79
+        },
+        "foreRight": {
+          "min": 4.95,
+          "max": 57.54
+        },
+        "hindLeft": {
+          "min": 20.75,
+          "max": 41.92
+        },
+        "hindRight": {
+          "min": 18.15,
+          "max": 41.93
+        }
+      },
+      "status": "review",
+      "note": "a happy play bow: front legs reach forward, chest low, face up, then back to standing; the paw pads show while the legs reach",
+      "sheet": null
+    },
+    {
+      "actionId": 1060,
+      "name": "Cat-Sleep",
+      "status": "not requested",
+      "note": "SKIPPED (not requested: the Remy result looked wrong)",
+      "sheet": null
+    },
+    {
+      "actionId": 1188,
+      "name": "Leopard-Lie Down",
+      "status": "not requested",
+      "note": "SKIPPED (not requested: the Remy result looked wrong)",
+      "sheet": null
+    },
+    {
+      "actionId": 1183,
+      "name": "Leopard-Get Up from Lying Down",
+      "status": "not requested",
+      "note": "SKIPPED (not requested: the Remy result looked wrong)",
+      "sheet": null
+    },
+    {
+      "actionId": 1115,
+      "name": "Fawn-Jump",
+      "file": "assets-source/meshy/loki/clips/1115-fawn-jump.glb",
+      "meshyTaskId": "01a27a9f-bb16-7211-ba78-b890f3415a0b",
+      "clip": "fawn_run02",
+      "seconds": 0.7,
+      "lowestPointMetres": -0.061,
+      "soleCentroidZmm": {
+        "foreLeft": {
+          "min": 32.74,
+          "max": 377.16
+        },
+        "foreRight": {
+          "min": 11.91,
+          "max": 390.58
+        },
+        "hindLeft": {
+          "min": -42.49,
+          "max": 360.88
+        },
+        "hindRight": {
+          "min": -31.17,
+          "max": 356.46
+        }
+      },
+      "status": "held back",
+      "note": "a deer's leap: he flies out flat and horizontal with the legs stretched fore and aft, nothing like a small dog's hop, and lands 61 mm into the floor",
+      "sheet": null
+    },
+    {
+      "actionId": 1057,
+      "name": "Cat-Sniff with Head Down",
+      "status": "not requested",
+      "note": "SKIPPED (not requested: the Remy result looked wrong)",
+      "sheet": null
+    }
+  ],
+  "retargets": [
+    {
+      "name": "retarget_greet",
+      "legacyClip": "greet",
+      "seconds": 2,
+      "status": "review",
+      "note": "his paws-up hello: the front paws rise and stay round (soles within 0.5 mm of the legacy clip), hind paws planted, face unchanged",
+      "meshDeviationFromLegacyMm": {
+        "max": 17.93,
+        "atFrame": 35,
+        "p99Max": 12.4,
+        "p99Mean": 8.92
+      },
+      "lowestVertexZmm": -0.39,
+      "lowestLegacyVertexZmm": 0,
+      "stillInCombinedGlb": true
+    },
+    {
+      "name": "retarget_walk_regular",
+      "legacyClip": "walk_regular",
+      "seconds": 0.36667,
+      "status": "review",
+      "note": "his slow stroll, close to the legacy clip (soles within 0.7 mm)",
+      "meshDeviationFromLegacyMm": {
+        "max": 33.99,
+        "atFrame": 0,
+        "p99Max": 13.92,
+        "p99Mean": 11.54
+      },
+      "lowestVertexZmm": -1.62,
+      "lowestLegacyVertexZmm": 0,
+      "stillInCombinedGlb": true
+    },
+    {
+      "name": "retarget_sit_down",
+      "legacyClip": "sit_down",
+      "seconds": 1.2,
+      "status": "held back",
+      "note": "the sit is close to the legacy sit from the front, but under the rump the long hind-leg fur folds into crumpled sheets and the rump and tail dip up to 17 mm below the floor where the legacy clip stays on it (his legacy rig moves that fur with fur.hind.* helper bones Meshy has no counterpart for)",
+      "meshDeviationFromLegacyMm": {
+        "max": 58.55,
+        "atFrame": 36,
+        "p99Max": 38.39,
+        "p99Mean": 20.49
+      },
+      "lowestVertexZmm": -16.66,
+      "lowestLegacyVertexZmm": -0.17,
+      "stillInCombinedGlb": true
+    },
+    {
+      "name": "retarget_sit",
+      "legacyClip": "sit",
+      "seconds": 4,
+      "status": "held back",
+      "note": "as retarget_sit_down: crumpled hind-leg fur under the rump and a rump and tail dip of up to 17 mm into the floor; with the sweater on the sweater itself follows well",
+      "meshDeviationFromLegacyMm": {
+        "max": 58.55,
+        "atFrame": 0,
+        "p99Max": 38.39,
+        "p99Mean": 38.39
+      },
+      "lowestVertexZmm": -16.66,
+      "lowestLegacyVertexZmm": -0.17,
+      "stillInCombinedGlb": true
+    },
+    {
+      "name": "retarget_rise_sit",
+      "legacyClip": "rise_sit",
+      "seconds": 1,
+      "status": "held back",
+      "note": "starts from the same sit, with the same crumpled hind-leg fur under the rump",
+      "meshDeviationFromLegacyMm": {
+        "max": 58.55,
+        "atFrame": 0,
+        "p99Max": 38.39,
+        "p99Mean": 20.47
+      },
+      "lowestVertexZmm": -16.66,
+      "lowestLegacyVertexZmm": -0.17,
+      "stillInCombinedGlb": true
+    },
+    {
+      "name": "retarget_settle",
+      "legacyClip": "settle",
+      "seconds": 1.5,
+      "status": "held back",
+      "note": "lying down: a crease runs across his flank at the waist that the legacy clip does not have; hidden by the sweater when he wears it",
+      "meshDeviationFromLegacyMm": {
+        "max": 49.43,
+        "atFrame": 38,
+        "p99Max": 33.07,
+        "p99Mean": 15.81
+      },
+      "lowestVertexZmm": -17.88,
+      "lowestLegacyVertexZmm": -0.4,
+      "stillInCombinedGlb": true
+    },
+    {
+      "name": "retarget_rest",
+      "legacyClip": "rest",
+      "seconds": 4,
+      "status": "held back",
+      "note": "his sphinx rest: the same crease across the flank at the waist, visible from the side, and the chest and forearms dip up to 17 mm below the floor; hidden by the sweater when he wears it",
+      "meshDeviationFromLegacyMm": {
+        "max": 47.3,
+        "atFrame": 1,
+        "p99Max": 30.41,
+        "p99Mean": 30.41
+      },
+      "lowestVertexZmm": -16.63,
+      "lowestLegacyVertexZmm": -0.15,
+      "stillInCombinedGlb": true
+    },
+    {
+      "name": "retarget_rise",
+      "legacyClip": "rise",
+      "seconds": 1,
+      "status": "held back",
+      "note": "starts from the rest with the same flank crease, then stands cleanly",
+      "meshDeviationFromLegacyMm": {
+        "max": 48.49,
+        "atFrame": 4,
+        "p99Max": 32.82,
+        "p99Mean": 15.79
+      },
+      "lowestVertexZmm": -17.88,
+      "lowestLegacyVertexZmm": -0.53,
+      "stillInCombinedGlb": true
+    }
+  ]
+}

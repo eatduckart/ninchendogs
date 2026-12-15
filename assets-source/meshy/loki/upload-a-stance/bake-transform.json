@@ -1,0 +1,1531 @@
+{
+  "schemaVersion": 1,
+  "dog": "loki",
+  "date": "2026-12-15",
+  "blender": "5.3.1",
+  "source": {
+    "path": "../remy-daycare-app/game/public/models/loki-elastic-sprint.glb",
+    "sha256": "0f8a95a9fa8cce24ab09bda12d01388737cf52d1d758c248081b5d8494fa97aa",
+    "joints": 32,
+    "clips": 22
+  },
+  "bodyMeshes": [
+    {
+      "gltfMesh": "Loki_NaturalCoat",
+      "blenderObject": "Loki_NaturalCoat.001",
+      "vertices": 30161,
+      "triangles": 26569,
+      "baseColourImage": {
+        "name": "derived-eye-albedo",
+        "size": [
+          2048,
+          2048
+        ]
+      }
+    }
+  ],
+  "leftOut": {
+    "Loki_StandardSweater": "outfit, kept off the upload (natural coat only)",
+    "Mesh0.001 main connected surface": "coat used under the sweater (node Loki20_Coat); the natural-coat node is used instead",
+    "Loki21_capSurface_0": "eyelid, collapsed to a sub-millimetre point at rest",
+    "Loki21_capSurface_1": "eyelid, collapsed to a sub-millimetre point at rest",
+    "Loki21_lashSurface_0": "eyelash, collapsed to a sub-millimetre point at rest",
+    "Loki21_lashSurface_1": "eyelash, collapsed to a sub-millimetre point at rest"
+  },
+  "sameTopologyMeshes": [
+    {
+      "body": "Loki_NaturalCoat",
+      "other": "Mesh0.001 main connected surface",
+      "maxVertexDistanceMetres": 0.0782233
+    }
+  ],
+  "pose": "upload pose 'a-stance' on the source armature (legs only, see uploadPose); armature removed; every morph target at zero",
+  "transform": {
+    "space": "glTF: right-handed, +Y up, metres",
+    "formula": "p_static = Pose(R_y(yaw) * p_source + floorTranslation), where Pose is the linear-blend skinning of uploadPose.skinningUploadGltf; the yaw part below is the same as for the bind-pose upload",
+    "derivation": "yaw = yawFromForward('-Z') + visualYawRadians (-0.5352737379558496), normalised to (-pi, pi]",
+    "yawRadians": 2.6063189156339437,
+    "yawDegrees": 149.33107393093826,
+    "quaternionXYZW": [
+      0.0,
+      0.9643985260776614,
+      0.0,
+      0.2644531771396106
+    ],
+    "matrix4x4RowMajor": [
+      [
+        -0.8601290342015315,
+        0.0,
+        0.5100765084999903,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        -0.5100765084999903,
+        0.0,
+        -0.8601290342015315,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "inverse": {
+      "yawRadians": -2.6063189156339437,
+      "quaternionXYZW": [
+        0.0,
+        -0.9643985260776614,
+        0.0,
+        0.2644531771396106
+      ],
+      "matrix4x4RowMajor": [
+        [
+          -0.8601290342015315,
+          0.0,
+          -0.5100765084999903,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.5100765084999903,
+          0.0,
+          -0.8601290342015315,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "checks": {
+    "bodyAxisJoints": {
+      "fore": [
+        "fore.upper.L",
+        "fore.upper.R"
+      ],
+      "hind": [
+        "hind.upper.L",
+        "hind.upper.R"
+      ]
+    },
+    "bodyHeadingSourceDegrees": -148.788,
+    "bodyHeadingStaticDegrees": 0.543,
+    "headingNote": "atan2(x, z) of (fore - hind) in glTF; 0 means facing +Z",
+    "boundsGltf": {
+      "min": [
+        -0.122943,
+        0.0,
+        -0.242667
+      ],
+      "max": [
+        0.143594,
+        0.364226,
+        0.240327
+      ]
+    },
+    "heightMetres": 0.364226,
+    "registryHeightMetres": 0.375,
+    "normalsMaxErrorAfterRotation": 0.00094,
+    "customNormalsCleared": false
+  },
+  "output": {
+    "path": "assets-source/meshy/loki/upload-a-stance/static.glb",
+    "bytes": 6445092,
+    "sha256": "8de01e80bdb73bf97465bb41445ca9c8b52ec5ad2ff6e89db01ab8d0ac33de76"
+  },
+  "uploadPose": {
+    "name": "a-stance",
+    "registry": {
+      "about": "Upload pose for Meshy's rig check, which refused the bind pose (limbs_not_separated: the long coat joins the short legs to the body). bake_static.py --pose a-stance turns each leg about its top joint, outward by abductDegrees and fore or aft by spreadDegrees (fore legs forward, hind legs back), then turns the level bone back so the paw stays flat; head, body and tail stay at rest. The upload is throwaway (only Meshy's skeleton fit is kept); the pose and its inverse are recorded in upload-a-stance/bake-transform.json for stage 2.",
+      "legs": [
+        {
+          "bone": "fore.upper.L",
+          "levelBone": "fore.paw.L",
+          "end": "fore"
+        },
+        {
+          "bone": "fore.upper.R",
+          "levelBone": "fore.paw.R",
+          "end": "fore"
+        },
+        {
+          "bone": "hind.upper.L",
+          "levelBone": "hind.paw.L",
+          "end": "hind"
+        },
+        {
+          "bone": "hind.upper.R",
+          "levelBone": "hind.paw.R",
+          "end": "hind"
+        }
+      ],
+      "abductDegrees": 14,
+      "spreadDegrees": 10
+    },
+    "armature": "Loki20_Rig",
+    "legs": [
+      {
+        "bone": "fore.upper.L",
+        "levelBone": "fore.paw.L",
+        "end": "fore",
+        "side": "left (+X)",
+        "abductDegrees": 14.0,
+        "spreadDegrees": -10.0,
+        "pivotRestUploadGltf": [
+          0.073472,
+          0.174,
+          0.0791901
+        ],
+        "pivotNote": "R_y(yaw) * rest joint, before floorTranslation; add floorTranslation for the frame of skinningUploadGltf, whose matrix for this bone keeps that point fixed",
+        "worldRotationUploadGltf": {
+          "formula": "R_x(spreadDegrees) * R_z(abductDegrees) about pivotRestUploadGltf",
+          "quaternionXYZW": [
+            -0.086506091,
+            0.010621614,
+            0.121405631,
+            0.988769233
+          ]
+        }
+      },
+      {
+        "bone": "fore.upper.R",
+        "levelBone": "fore.paw.R",
+        "end": "fore",
+        "side": "right (-X)",
+        "abductDegrees": -14.0,
+        "spreadDegrees": -10.0,
+        "pivotRestUploadGltf": [
+          -0.0478572,
+          0.174,
+          0.0773447
+        ],
+        "pivotNote": "R_y(yaw) * rest joint, before floorTranslation; add floorTranslation for the frame of skinningUploadGltf, whose matrix for this bone keeps that point fixed",
+        "worldRotationUploadGltf": {
+          "formula": "R_x(spreadDegrees) * R_z(abductDegrees) about pivotRestUploadGltf",
+          "quaternionXYZW": [
+            -0.086506091,
+            -0.010621614,
+            -0.121405631,
+            0.988769233
+          ]
+        }
+      },
+      {
+        "bone": "hind.upper.L",
+        "levelBone": "hind.paw.L",
+        "end": "hind",
+        "side": "left (+X)",
+        "abductDegrees": 14.0,
+        "spreadDegrees": 10.0,
+        "pivotRestUploadGltf": [
+          0.0860469,
+          0.162,
+          -0.1506823
+        ],
+        "pivotNote": "R_y(yaw) * rest joint, before floorTranslation; add floorTranslation for the frame of skinningUploadGltf, whose matrix for this bone keeps that point fixed",
+        "worldRotationUploadGltf": {
+          "formula": "R_x(spreadDegrees) * R_z(abductDegrees) about pivotRestUploadGltf",
+          "quaternionXYZW": [
+            0.086506091,
+            -0.010621614,
+            0.121405631,
+            0.988769233
+          ]
+        }
+      },
+      {
+        "bone": "hind.upper.R",
+        "levelBone": "hind.paw.R",
+        "end": "hind",
+        "side": "right (-X)",
+        "abductDegrees": -14.0,
+        "spreadDegrees": 10.0,
+        "pivotRestUploadGltf": [
+          -0.0646977,
+          0.162,
+          -0.1431152
+        ],
+        "pivotNote": "R_y(yaw) * rest joint, before floorTranslation; add floorTranslation for the frame of skinningUploadGltf, whose matrix for this bone keeps that point fixed",
+        "worldRotationUploadGltf": {
+          "formula": "R_x(spreadDegrees) * R_z(abductDegrees) about pivotRestUploadGltf",
+          "quaternionXYZW": [
+            0.086506091,
+            0.010621614,
+            -0.121405631,
+            0.988769233
+          ]
+        }
+      }
+    ],
+    "poseBonesLocal": {
+      "fore.upper.L": {
+        "rotationMode": "QUATERNION",
+        "rotationQuaternionWXYZ": [
+          0.988769233,
+          0.010722747,
+          -0.013652478,
+          0.148438811
+        ],
+        "location": [
+          0.0,
+          -1.5e-08,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "fore.paw.L": {
+        "rotationMode": "QUATERNION",
+        "rotationQuaternionWXYZ": [
+          0.988769233,
+          -0.086506061,
+          -0.121405639,
+          -0.010621684
+        ],
+        "location": [
+          7e-09,
+          1.5e-08,
+          0.0
+        ],
+        "scale": [
+          0.999999821,
+          0.99999994,
+          1.000000119
+        ]
+      },
+      "fore.upper.R": {
+        "rotationMode": "QUATERNION",
+        "rotationQuaternionWXYZ": [
+          0.988769233,
+          0.1369403,
+          0.013652475,
+          -0.058278766
+        ],
+        "location": [
+          -0.0,
+          1.5e-08,
+          0.0
+        ],
+        "scale": [
+          1.000000119,
+          1.000000119,
+          0.999999881
+        ]
+      },
+      "fore.paw.R": {
+        "rotationMode": "QUATERNION",
+        "rotationQuaternionWXYZ": [
+          0.988769233,
+          -0.086506136,
+          0.121405631,
+          0.010621642
+        ],
+        "location": [
+          0.0,
+          0.0,
+          -2e-09
+        ],
+        "scale": [
+          0.99999994,
+          1.000000119,
+          1.0
+        ]
+      },
+      "hind.upper.L": {
+        "rotationMode": "QUATERNION",
+        "rotationQuaternionWXYZ": [
+          0.988769233,
+          -0.12324293,
+          0.046777345,
+          0.070416659
+        ],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.000000119,
+          1.0,
+          1.0
+        ]
+      },
+      "hind.paw.L": {
+        "rotationMode": "QUATERNION",
+        "rotationQuaternionWXYZ": [
+          0.988769233,
+          0.086506106,
+          -0.121405602,
+          0.010621626
+        ],
+        "location": [
+          -7e-09,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          0.99999994
+        ]
+      },
+      "hind.upper.R": {
+        "rotationMode": "QUATERNION",
+        "rotationQuaternionWXYZ": [
+          0.988769233,
+          -0.036357921,
+          -0.04677742,
+          -0.137205765
+        ],
+        "location": [
+          -7e-09,
+          0.0,
+          -4e-09
+        ],
+        "scale": [
+          1.0,
+          0.99999994,
+          0.99999994
+        ]
+      },
+      "hind.paw.R": {
+        "rotationMode": "QUATERNION",
+        "rotationQuaternionWXYZ": [
+          0.988769233,
+          0.086506091,
+          0.121405624,
+          -0.010621678
+        ],
+        "location": [
+          -2.2e-08,
+          1.5e-08,
+          0.0
+        ],
+        "scale": [
+          0.99999994,
+          0.99999994,
+          1.000000238
+        ]
+      }
+    },
+    "poseBonesLocalNote": "Blender pose-bone channels (rest-relative, bone space) of the source armature as this script imports it (glTF importer, guess_original_bind_pose); setting them on that armature rebuilds this posed mesh",
+    "skinningUploadGltf": {
+      "fore.upper.L": {
+        "matrix4x4RowMajor": [
+          [
+            0.970295727,
+            -0.241921946,
+            3e-08,
+            0.04167043
+          ],
+          [
+            0.238246679,
+            0.955554724,
+            0.173648193,
+            -0.02400101
+          ],
+          [
+            -0.042009324,
+            -0.168490052,
+            0.98480773,
+            0.031791568
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            0.970295727,
+            0.23824662,
+            -0.042009342,
+            -0.033378944
+          ],
+          [
+            -0.241922036,
+            0.955554783,
+            -0.168490112,
+            0.038371842
+          ],
+          [
+            1.1e-08,
+            0.173648179,
+            0.984807849,
+            -0.027140854
+          ],
+          [
+            -0.0,
+            -0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "fore.lower.L": {
+        "matrix4x4RowMajor": [
+          [
+            0.970295846,
+            -0.241921932,
+            0.0,
+            0.041670434
+          ],
+          [
+            0.238246664,
+            0.955554783,
+            0.173648208,
+            -0.024001017
+          ],
+          [
+            -0.042009354,
+            -0.168490082,
+            0.984807968,
+            0.031791564
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            0.970295608,
+            0.23824656,
+            -0.042009294,
+            -0.033378944
+          ],
+          [
+            -0.241921976,
+            0.955554724,
+            -0.168490082,
+            0.038371842
+          ],
+          [
+            3.7e-08,
+            0.173648149,
+            0.984807551,
+            -0.027140845
+          ],
+          [
+            -0.0,
+            -0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "fore.paw.L": {
+        "matrix4x4RowMajor": [
+          [
+            0.999999881,
+            2.8e-08,
+            -6e-08,
+            0.038707498
+          ],
+          [
+            7e-09,
+            1.0,
+            0.0,
+            0.010757878
+          ],
+          [
+            6e-08,
+            1.2e-08,
+            1.0,
+            0.026639376
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            1.000000119,
+            -2.8e-08,
+            6e-08,
+            -0.038707502
+          ],
+          [
+            -7e-09,
+            1.0,
+            -0.0,
+            -0.010757878
+          ],
+          [
+            -6e-08,
+            -1.2e-08,
+            1.0,
+            -0.026639374
+          ],
+          [
+            -0.0,
+            0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "fore.upper.R": {
+        "matrix4x4RowMajor": [
+          [
+            0.970295787,
+            0.241921991,
+            3e-08,
+            -0.040909577
+          ],
+          [
+            -0.238246664,
+            0.955554843,
+            0.173648149,
+            -0.017577976
+          ],
+          [
+            0.042009354,
+            -0.168490082,
+            0.98480773,
+            0.030687492
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            0.970295668,
+            -0.23824662,
+            0.042009272,
+            0.034217335
+          ],
+          [
+            0.241921976,
+            0.955554664,
+            -0.168490052,
+            0.031864181
+          ],
+          [
+            -4.1e-08,
+            0.173648193,
+            0.984807789,
+            -0.0271689
+          ],
+          [
+            -0.0,
+            0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "fore.lower.R": {
+        "matrix4x4RowMajor": [
+          [
+            0.970295787,
+            0.241921991,
+            3e-08,
+            -0.040909577
+          ],
+          [
+            -0.238246635,
+            0.955554664,
+            0.173648119,
+            -0.017577952
+          ],
+          [
+            0.042009354,
+            -0.168490082,
+            0.98480767,
+            0.030687496
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            0.970295668,
+            -0.238246664,
+            0.042009272,
+            0.034217335
+          ],
+          [
+            0.241921991,
+            0.955554843,
+            -0.168490052,
+            0.031864163
+          ],
+          [
+            -4.1e-08,
+            0.173648223,
+            0.984807909,
+            -0.027168911
+          ],
+          [
+            -0.0,
+            0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "fore.paw.R": {
+        "matrix4x4RowMajor": [
+          [
+            1.000000119,
+            -3e-09,
+            6e-08,
+            -0.038707502
+          ],
+          [
+            7.5e-08,
+            1.000000119,
+            -1.04e-07,
+            0.01075786
+          ],
+          [
+            2.09e-07,
+            -5.4e-08,
+            1.0,
+            0.026639357
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            0.999999881,
+            3e-09,
+            -6e-08,
+            0.038707498
+          ],
+          [
+            -7.5e-08,
+            0.999999881,
+            1.04e-07,
+            -0.010757864
+          ],
+          [
+            -2.09e-07,
+            5.4e-08,
+            1.0,
+            -0.026639367
+          ],
+          [
+            -0.0,
+            0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "hind.upper.L": {
+        "matrix4x4RowMajor": [
+          [
+            0.970295787,
+            -0.241921961,
+            3e-08,
+            0.039140899
+          ],
+          [
+            0.238246635,
+            0.955554783,
+            -0.173648164,
+            -0.03994482
+          ],
+          [
+            0.042009354,
+            0.168490082,
+            0.98480773,
+            -0.031384088
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            0.970295608,
+            0.23824659,
+            0.042009272,
+            -0.027143102
+          ],
+          [
+            -0.241921946,
+            0.955554664,
+            0.168490067,
+            0.052926406
+          ],
+          [
+            -4.5e-08,
+            -0.173648179,
+            0.98480773,
+            0.02397095
+          ],
+          [
+            -0.0,
+            0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "hind.lower.L": {
+        "matrix4x4RowMajor": [
+          [
+            0.970295787,
+            -0.241921902,
+            3e-08,
+            0.039140884
+          ],
+          [
+            0.23824662,
+            0.955554903,
+            -0.173648104,
+            -0.039944835
+          ],
+          [
+            0.042009324,
+            0.168490082,
+            0.98480773,
+            -0.031384088
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            0.970295668,
+            0.23824653,
+            0.042009246,
+            -0.027143095
+          ],
+          [
+            -0.241921917,
+            0.955554664,
+            0.168490008,
+            0.05292641
+          ],
+          [
+            -2.2e-08,
+            -0.173648179,
+            0.984807849,
+            0.023970949
+          ],
+          [
+            -0.0,
+            0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "hind.hock.L": {
+        "matrix4x4RowMajor": [
+          [
+            0.970295787,
+            -0.241921902,
+            0.0,
+            0.039140884
+          ],
+          [
+            0.238246635,
+            0.955554783,
+            -0.173648164,
+            -0.03994482
+          ],
+          [
+            0.042009294,
+            0.168490067,
+            0.984807611,
+            -0.031384081
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            0.970295668,
+            0.238246545,
+            0.042009298,
+            -0.027143093
+          ],
+          [
+            -0.241921946,
+            0.955554724,
+            0.168490097,
+            0.052926406
+          ],
+          [
+            7e-09,
+            -0.173648179,
+            0.984807909,
+            0.023970949
+          ],
+          [
+            -0.0,
+            0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "hind.paw.L": {
+        "matrix4x4RowMajor": [
+          [
+            1.000000119,
+            6.9e-08,
+            3e-08,
+            0.035804428
+          ],
+          [
+            3.7e-08,
+            1.0,
+            -2.2e-08,
+            0.010919083
+          ],
+          [
+            -6e-08,
+            -4.6e-08,
+            1.0,
+            -0.024556708
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            0.999999881,
+            -6.9e-08,
+            -3e-08,
+            -0.035804424
+          ],
+          [
+            -3.7e-08,
+            1.0,
+            2.2e-08,
+            -0.010919081
+          ],
+          [
+            6e-08,
+            4.6e-08,
+            1.0,
+            0.024556706
+          ],
+          [
+            -0.0,
+            0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "fur.hind.hock.L": {
+        "matrix4x4RowMajor": [
+          [
+            0.970295787,
+            -0.241921902,
+            0.0,
+            0.039140884
+          ],
+          [
+            0.23824665,
+            0.955554783,
+            -0.173648164,
+            -0.03994482
+          ],
+          [
+            0.042009294,
+            0.168490037,
+            0.984807611,
+            -0.031384081
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            0.970295668,
+            0.238246545,
+            0.042009298,
+            -0.027143093
+          ],
+          [
+            -0.241921961,
+            0.955554724,
+            0.168490097,
+            0.052926406
+          ],
+          [
+            4e-09,
+            -0.173648149,
+            0.984807909,
+            0.02397095
+          ],
+          [
+            -0.0,
+            0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "fur.hind.lower.L": {
+        "matrix4x4RowMajor": [
+          [
+            0.970295787,
+            -0.241921872,
+            3e-08,
+            0.039140876
+          ],
+          [
+            0.23824665,
+            0.955554783,
+            -0.173648164,
+            -0.039944828
+          ],
+          [
+            0.042009383,
+            0.168490022,
+            0.98480767,
+            -0.031384096
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            0.970295668,
+            0.238246515,
+            0.042009261,
+            -0.027143082
+          ],
+          [
+            -0.241921976,
+            0.955554724,
+            0.168490082,
+            0.052926417
+          ],
+          [
+            -8.6e-08,
+            -0.173648149,
+            0.984807849,
+            0.02397096
+          ],
+          [
+            -0.0,
+            0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "fur.hind.upper.L": {
+        "matrix4x4RowMajor": [
+          [
+            0.970295787,
+            -0.241921932,
+            3e-08,
+            0.039140899
+          ],
+          [
+            0.23824662,
+            0.955554724,
+            -0.173648134,
+            -0.03994479
+          ],
+          [
+            0.042009354,
+            0.168490112,
+            0.98480773,
+            -0.031384103
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            0.970295668,
+            0.23824659,
+            0.042009261,
+            -0.027143113
+          ],
+          [
+            -0.241921961,
+            0.955554783,
+            0.168490052,
+            0.052926388
+          ],
+          [
+            -3.7e-08,
+            -0.173648223,
+            0.984807789,
+            0.023970967
+          ],
+          [
+            -0.0,
+            0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "hind.upper.R": {
+        "matrix4x4RowMajor": [
+          [
+            0.970295787,
+            0.241921857,
+            6e-08,
+            -0.038506705
+          ],
+          [
+            -0.23824665,
+            0.955554605,
+            -0.173648223,
+            -0.033544406
+          ],
+          [
+            -0.042009294,
+            0.168490052,
+            0.98480767,
+            -0.03037226
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            0.970295668,
+            -0.23824653,
+            -0.042009365,
+            0.028095134
+          ],
+          [
+            0.241922006,
+            0.955554903,
+            0.168490157,
+            0.046486571
+          ],
+          [
+            -1.5e-08,
+            -0.173648179,
+            0.984807909,
+            0.024085913
+          ],
+          [
+            -0.0,
+            0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "hind.lower.R": {
+        "matrix4x4RowMajor": [
+          [
+            0.970295787,
+            0.241921857,
+            3e-08,
+            -0.038506716
+          ],
+          [
+            -0.238246709,
+            0.955554724,
+            -0.173648193,
+            -0.033544403
+          ],
+          [
+            -0.042009324,
+            0.168489978,
+            0.98480773,
+            -0.03037226
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            0.970295668,
+            -0.23824653,
+            -0.042009328,
+            0.028095147
+          ],
+          [
+            0.241922066,
+            0.955554843,
+            0.168490127,
+            0.046486568
+          ],
+          [
+            2.6e-08,
+            -0.173648104,
+            0.984807849,
+            0.024085922
+          ],
+          [
+            -0.0,
+            0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "hind.hock.R": {
+        "matrix4x4RowMajor": [
+          [
+            0.970295787,
+            0.241921842,
+            0.0,
+            -0.038506709
+          ],
+          [
+            -0.23824665,
+            0.955554485,
+            -0.173648149,
+            -0.033544391
+          ],
+          [
+            -0.042009383,
+            0.168490022,
+            0.98480773,
+            -0.030372256
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            0.970295668,
+            -0.238246575,
+            -0.04200929,
+            0.028095141
+          ],
+          [
+            0.241922066,
+            0.955555081,
+            0.168490112,
+            0.046486564
+          ],
+          [
+            7.1e-08,
+            -0.173648193,
+            0.984807909,
+            0.024085917
+          ],
+          [
+            -0.0,
+            0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "hind.paw.R": {
+        "matrix4x4RowMajor": [
+          [
+            1.0,
+            -8e-08,
+            -1.49e-07,
+            -0.035804398
+          ],
+          [
+            -2.2e-08,
+            1.0,
+            3.7e-08,
+            0.01091912
+          ],
+          [
+            -8.9e-08,
+            2.6e-08,
+            1.0,
+            -0.024556685
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            1.0,
+            8e-08,
+            1.49e-07,
+            0.035804402
+          ],
+          [
+            2.2e-08,
+            1.0,
+            -3.7e-08,
+            -0.01091912
+          ],
+          [
+            8.9e-08,
+            -2.6e-08,
+            1.0,
+            0.024556689
+          ],
+          [
+            -0.0,
+            0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "fur.hind.hock.R": {
+        "matrix4x4RowMajor": [
+          [
+            0.970295846,
+            0.241921842,
+            -3e-08,
+            -0.038506705
+          ],
+          [
+            -0.238246679,
+            0.955554545,
+            -0.173648164,
+            -0.033544395
+          ],
+          [
+            -0.042009354,
+            0.168490022,
+            0.98480773,
+            -0.030372234
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            0.970295608,
+            -0.238246545,
+            -0.042009261,
+            0.028095135
+          ],
+          [
+            0.241922066,
+            0.955555022,
+            0.168490127,
+            0.04648656
+          ],
+          [
+            3.7e-08,
+            -0.173648179,
+            0.984807909,
+            0.024085892
+          ],
+          [
+            -0.0,
+            0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "fur.hind.lower.R": {
+        "matrix4x4RowMajor": [
+          [
+            0.970295787,
+            0.241921797,
+            0.0,
+            -0.038506709
+          ],
+          [
+            -0.238246694,
+            0.955554664,
+            -0.173648149,
+            -0.033544399
+          ],
+          [
+            -0.042009264,
+            0.168489948,
+            0.984807789,
+            -0.030372264
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            0.970295668,
+            -0.238246486,
+            -0.042009275,
+            0.028095143
+          ],
+          [
+            0.241922051,
+            0.955554903,
+            0.168490082,
+            0.046486568
+          ],
+          [
+            -2.6e-08,
+            -0.173648044,
+            0.984807849,
+            0.024085922
+          ],
+          [
+            -0.0,
+            0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      },
+      "fur.hind.upper.R": {
+        "matrix4x4RowMajor": [
+          [
+            0.970295787,
+            0.241921872,
+            6e-08,
+            -0.03850672
+          ],
+          [
+            -0.23824665,
+            0.955554605,
+            -0.173648223,
+            -0.033544406
+          ],
+          [
+            -0.042009264,
+            0.168490052,
+            0.984807611,
+            -0.030372271
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "inverseMatrix4x4RowMajor": [
+          [
+            0.970295668,
+            -0.23824653,
+            -0.042009365,
+            0.028095149
+          ],
+          [
+            0.241921991,
+            0.955554843,
+            0.168490157,
+            0.046486571
+          ],
+          [
+            -4.5e-08,
+            -0.173648179,
+            0.984807909,
+            0.024085926
+          ],
+          [
+            -0.0,
+            0.0,
+            -0.0,
+            1.0
+          ]
+        ]
+      }
+    },
+    "skinningNote": "p_upload = S * p_rest_upload for a vertex skinned only to that bone, where p_rest_upload = R_y(yaw) * p_source + floorTranslation (the bind pose in the upload frame); a blended vertex takes the weighted sum (linear blend skinning). Bones not listed are not moved (S = identity). inverseMatrix4x4RowMajor undoes a single-bone transform",
+    "floorTranslationGltf": [
+      0.0,
+      -0.010773771,
+      -0.0
+    ],
+    "restEvaluationMaxErrorMetres": 4.7e-08,
+    "follow": {
+      "Loki_NaturalCoat": {
+        "verticesOnPosedLegs": 10764,
+        "maxMoveMetres": 0.048204,
+        "maxMoveOfVerticesWithNoLegWeightMetres": 4.7e-08,
+        "cornerNormalsFacingAwayFromTheirFaceRest": 0.007879,
+        "cornerNormalsFacingAwayFromTheirFacePosed": 0.007904
+      }
+    }
+  }
+}

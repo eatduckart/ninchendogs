@@ -1,0 +1,53 @@
+{
+ "dog": "loki",
+ "motion": "run",
+ "rig": "current",
+ "file": "artifacts/g5/loki/run__current.mp4",
+ "model": "../remy-daycare-app/game/public/models/loki-elastic-sprint.glb",
+ "clips": [
+  {
+   "clip": "sprint",
+   "repeat": 12
+  }
+ ],
+ "seconds": 3.6,
+ "frames": 108,
+ "fps": 30,
+ "naturalSeconds": 3.6,
+ "window": null,
+ "lowestPointMm": {
+  "min": 0,
+  "max": 11.8,
+  "framesBelowMinus2mm": 0
+ },
+ "eyelids": {
+  "closureMax": 0,
+  "framesAtLeastQuarter": 0,
+  "longestQuarterClosedFrames": 0,
+  "longestHalfClosedFrames": 0,
+  "keys": {
+   "LidQuarter": 0.25,
+   "LidHalf": 0.5,
+   "LidThreeQuarter": 0.75,
+   "Blink": 1
+  }
+ },
+ "camera": {
+  "framing": "standard",
+  "lensMm": 50,
+  "azimuthDeg": 35,
+  "locationBlender": [
+   0.6952,
+   0.9818,
+   0.3589
+  ],
+  "aimBlender": [
+   0.0069,
+   -0.0012,
+   0.1875
+  ]
+ },
+ "renderSeconds": 18.1,
+ "bytes": 263687,
+ "sha256": "ae915cc21f7fb6007c708700adc63f7eb476c6855bac197d432e0d4323ed4f0f"
+}
