@@ -1,0 +1,677 @@
+{
+  "schemaVersion": 1,
+  "about": "Round 2 of his Meshy re-rig (gate G5, owner choice 'Repair and look again'), read by scripts/assets/meshy/rig_round2.py. It starts from the round-1 scene (combined.blend, left as it is), grafts today's ear, jaw and hind-fur helper bones onto the Meshy skeleton, repairs the limb, rump and flank weights from today's skin, carries every clip the pack binds today across with the skin fit, authors a higher paws-up hello, plants the paws on the floor in every clip and writes combined-r2.blend and combined-r2.glb beside the round-1 files. No paid generation.",
+  "base": "assets-source/meshy/loki/combined.blend",
+  "outputs": {
+    "blend": "assets-source/meshy/loki/combined-r2.blend",
+    "glb": "assets-source/meshy/loki/combined-r2.glb",
+    "summary": "assets-source/meshy/loki/combined-r2.summary.json",
+    "verify": "assets-source/meshy/loki/combined-r2.verify.json"
+  },
+  "graft": {
+    "why": "Meshy gave his rig no ear or jaw bones and nothing like today's hind-fur helpers, so his ears could not move as they do today and the long hind-leg fur had nothing to hold it in sit and lie. Each grafted bone keeps today's rest transform exactly and hangs from the Meshy bone that plays the part of its old parent; no Meshy bone is renamed or removed.",
+    "bones": [
+      {
+        "legacy": "ear.L",
+        "parent": "head"
+      },
+      {
+        "legacy": "ear.R",
+        "parent": "head"
+      },
+      {
+        "legacy": "jaw",
+        "parent": "head"
+      },
+      {
+        "legacy": "fur.hind.upper.L",
+        "parent": "rearUpr.L"
+      },
+      {
+        "legacy": "fur.hind.lower.L",
+        "parent": "rearLwr.L"
+      },
+      {
+        "legacy": "fur.hind.hock.L",
+        "parent": "rearHorselink.L"
+      },
+      {
+        "legacy": "fur.hind.upper.R",
+        "parent": "rearUpr.R"
+      },
+      {
+        "legacy": "fur.hind.lower.R",
+        "parent": "rearLwr.R"
+      },
+      {
+        "legacy": "fur.hind.hock.R",
+        "parent": "rearHorselink.R"
+      }
+    ]
+  },
+  "weights": {
+    "why": "Meshy's automatic weights let the thigh bones skin a wide band of flank and rump (about half of what rearUpr skins is today's body) and one neck bone skin both the neck and most of the head, which creased the flank, crumpled the coat under the rump when the hind legs fold, and bent the neck coat in the sit. Today's skin was approved and folds cleanly, so every mesh takes today's weights, renamed onto the Meshy bones through legacyToNew (the mesh at rest does not move). Where the Meshy chain is longer (spine, chest, neck) a source bone's weight is spread over the Meshy bones in the proportions Meshy gave them at that vertex, so Meshy's own clips still bend the spine smoothly. The ears, jaw and hind-fur helpers take today's weights on the grafted bones.",
+    "legacyToNew": {
+      "root": "root",
+      "body": [
+        "hips",
+        "spine_02",
+        "spine_03",
+        "spine_04"
+      ],
+      "chest": [
+        "chest",
+        "spine_04",
+        "neck_01",
+        "clavicle.L",
+        "clavicle.R"
+      ],
+      "neck": "neck1",
+      "head": "head",
+      "ear.L": "ear.L",
+      "ear.R": "ear.R",
+      "jaw": "jaw",
+      "fore.upper.L": "frontUpr.L",
+      "fore.lower.L": "frontLwr.L",
+      "fore.paw.L": "frontHorselink.L",
+      "fore.upper.R": "frontUpr.R",
+      "fore.lower.R": "frontLwr.R",
+      "fore.paw.R": "frontHorselink.R",
+      "hind.upper.L": "rearUpr.L",
+      "hind.lower.L": "rearLwr.L",
+      "hind.hock.L": "rearHorselink.L",
+      "hind.paw.L": "rearFoot.L",
+      "hind.upper.R": "rearUpr.R",
+      "hind.lower.R": "rearLwr.R",
+      "hind.hock.R": "rearHorselink.R",
+      "hind.paw.R": "rearFoot.R",
+      "fur.hind.upper.L": "fur.hind.upper.L",
+      "fur.hind.lower.L": "fur.hind.lower.L",
+      "fur.hind.hock.L": "fur.hind.hock.L",
+      "fur.hind.upper.R": "fur.hind.upper.R",
+      "fur.hind.lower.R": "fur.hind.lower.R",
+      "fur.hind.hock.R": "fur.hind.hock.R",
+      "tail.base": "tail1",
+      "tail.tip": "tail4"
+    },
+    "shareBones": [
+      "ear.L",
+      "ear.R",
+      "jaw"
+    ],
+    "region": {
+      "legacyBones": [
+        "fore.upper.L",
+        "fore.lower.L",
+        "fore.paw.L",
+        "fore.upper.R",
+        "fore.lower.R",
+        "fore.paw.R",
+        "hind.upper.L",
+        "hind.lower.L",
+        "hind.hock.L",
+        "hind.paw.L",
+        "hind.upper.R",
+        "hind.lower.R",
+        "hind.hock.R",
+        "hind.paw.R",
+        "fur.hind.upper.L",
+        "fur.hind.lower.L",
+        "fur.hind.hock.L",
+        "fur.hind.upper.R",
+        "fur.hind.lower.R",
+        "fur.hind.hock.R"
+      ],
+      "newBones": [
+        "clavicle.L",
+        "frontUpr.L",
+        "frontLwr.L",
+        "frontHorselink.L",
+        "frontToe.L",
+        "clavicle.R",
+        "frontUpr.R",
+        "frontLwr.R",
+        "frontHorselink.R",
+        "frontToe.R",
+        "rearUpr.L",
+        "rearLwr.L",
+        "rearHorselink.L",
+        "rearFoot.L",
+        "rearLeg.L_05",
+        "rearToe.L",
+        "rearUpr.R",
+        "rearLwr.R",
+        "rearHorselink.R",
+        "rearFoot.R",
+        "rearLeg.R_05",
+        "rearToe.R"
+      ],
+      "fullAtShare": 0.2,
+      "featherSteps": 6
+    },
+    "meshes": {
+      "Loki_NaturalCoat": {
+        "mode": "source"
+      },
+      "Loki20_Coat": {
+        "mode": "source"
+      },
+      "Loki_StandardSweater": {
+        "mode": "source"
+      },
+      "Loki21_Lid_L": {
+        "mode": "source"
+      },
+      "Loki21_Lid_R": {
+        "mode": "source"
+      },
+      "Loki21_Lash_L": {
+        "mode": "source"
+      },
+      "Loki21_Lash_R": {
+        "mode": "source"
+      }
+    }
+  },
+  "follow": {
+    "why": "In carried clips these Meshy and grafted bones copy the motion of the bone of today's rig whose weights they carry, exactly (rest-corrected world motion), so the meshes deform as in today's clips; the Meshy bones that share a source bone's weight (spine_02 to spine_04, neck_01, neck_03, the clavicles) keep the round-1 skin fit.",
+    "bones": {
+      "hips": "body",
+      "chest": "chest",
+      "head": "head",
+      "frontUpr.L": "fore.upper.L",
+      "frontLwr.L": "fore.lower.L",
+      "frontHorselink.L": "fore.paw.L",
+      "frontUpr.R": "fore.upper.R",
+      "frontLwr.R": "fore.lower.R",
+      "frontHorselink.R": "fore.paw.R",
+      "rearUpr.L": "hind.upper.L",
+      "rearLwr.L": "hind.lower.L",
+      "rearHorselink.L": "hind.hock.L",
+      "rearFoot.L": "hind.paw.L",
+      "rearUpr.R": "hind.upper.R",
+      "rearLwr.R": "hind.lower.R",
+      "rearHorselink.R": "hind.hock.R",
+      "rearFoot.R": "hind.paw.R",
+      "ear.L": "ear.L",
+      "ear.R": "ear.R",
+      "jaw": "jaw",
+      "fur.hind.upper.L": "fur.hind.upper.L",
+      "fur.hind.lower.L": "fur.hind.lower.L",
+      "fur.hind.hock.L": "fur.hind.hock.L",
+      "fur.hind.upper.R": "fur.hind.upper.R",
+      "fur.hind.lower.R": "fur.hind.lower.R",
+      "fur.hind.hock.R": "fur.hind.hock.R",
+      "neck1": "neck",
+      "tail1": "tail.base",
+      "tail4": "tail.tip"
+    }
+  },
+  "carry": {
+    "clips": [
+      "idle",
+      "walk_regular",
+      "trot",
+      "sprint",
+      "carry",
+      "sit_down",
+      "sit",
+      "rise_sit",
+      "settle",
+      "rest",
+      "rise",
+      "sniff",
+      "eat",
+      "chew",
+      "greet",
+      "attention",
+      "pickup",
+      "drop",
+      "bark",
+      "blink"
+    ],
+    "replaceRound1": true
+  },
+  "library": {
+    "keep": [
+      "meshy_eat",
+      "meshy_idle01",
+      "meshy_petted_stand",
+      "meshy_idle03",
+      "meshy_run",
+      "meshy_walk",
+      "meshy_wag_tail"
+    ],
+    "heldBack": {
+      "meshy_fox_stretch": "held back at the round-1 screening (artifacts/g5/screening.json): front soles turn to the camera as flat toeless discs",
+      "meshy_idle02": "held back at the round-1 screening (artifacts/g5/screening.json): ends in a squat-like crouch"
+    }
+  },
+  "authored": [
+    {
+      "name": "paws_up",
+      "generator": "rear-up",
+      "seconds": 3,
+      "kind": "once",
+      "about": "A higher paws-up hello from the owner's photos: he rises nearly upright on his hind legs (spine about 75 to 80 degrees from horizontal), front paws resting on an edge at a seated person's lap height, head up and bright, holds for about 1.3 s with a small head tilt, one light paw pat and a tail sway, and comes back down to his stance. Hind paws stay planted flat where he stands; stifles bend forward and hocks keep the lower hind legs upright; the back stays straight to gently rounded, never hollowed. Curves are [[frame, value], ...] at 30 fps, eased between keys; angles in degrees, distances in metres; body, chest, neck and head pitch, tail lift and curl, and the paw rest point scale with rise.",
+      "roles": {
+        "body": "body",
+        "chest": "chest",
+        "neck": "neck",
+        "head": "head",
+        "ears": [
+          "ear.L",
+          "ear.R"
+        ],
+        "tail": [
+          "tail.base",
+          "tail.tip"
+        ],
+        "hindLegs": [
+          {
+            "thigh": "hind.upper.L",
+            "shin": "hind.lower.L",
+            "hock": "hind.hock.L",
+            "paw": "hind.paw.L",
+            "fur": {
+              "fur.hind.upper.L": 0.2,
+              "fur.hind.lower.L": 0.3,
+              "fur.hind.hock.L": 0.1
+            }
+          },
+          {
+            "thigh": "hind.upper.R",
+            "shin": "hind.lower.R",
+            "hock": "hind.hock.R",
+            "paw": "hind.paw.R",
+            "fur": {
+              "fur.hind.upper.R": 0.2,
+              "fur.hind.lower.R": 0.3,
+              "fur.hind.hock.R": 0.1
+            }
+          }
+        ],
+        "foreLegs": [
+          {
+            "upper": "fore.upper.L",
+            "lower": "fore.lower.L",
+            "paw": "fore.paw.L"
+          },
+          {
+            "upper": "fore.upper.R",
+            "lower": "fore.lower.R",
+            "paw": "fore.paw.R"
+          }
+        ]
+      },
+      "curves": {
+        "rise": [
+          [
+            0,
+            0
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            26,
+            1
+          ],
+          [
+            64,
+            1
+          ],
+          [
+            84,
+            0
+          ],
+          [
+            90,
+            0
+          ]
+        ],
+        "bodyPitch": [
+          [
+            0,
+            78
+          ]
+        ],
+        "chestPitch": [
+          [
+            0,
+            73
+          ]
+        ],
+        "neckPitch": [
+          [
+            0,
+            50
+          ]
+        ],
+        "headPitch": [
+          [
+            0,
+            10
+          ]
+        ],
+        "headNod": [
+          [
+            0,
+            0
+          ],
+          [
+            4,
+            -3
+          ],
+          [
+            10,
+            0
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            36,
+            -3
+          ],
+          [
+            42,
+            0
+          ]
+        ],
+        "headTilt": [
+          [
+            0,
+            0
+          ],
+          [
+            34,
+            0
+          ],
+          [
+            44,
+            6
+          ],
+          [
+            54,
+            6
+          ],
+          [
+            62,
+            0
+          ]
+        ],
+        "hipBack": [
+          [
+            0,
+            0.008
+          ]
+        ],
+        "hipHeight": [
+          [
+            0,
+            0.12
+          ]
+        ],
+        "dip": [
+          [
+            0,
+            0
+          ],
+          [
+            3,
+            -0.004
+          ],
+          [
+            7,
+            0
+          ]
+        ],
+        "ledgeForward": [
+          [
+            0,
+            0.13
+          ]
+        ],
+        "ledgeHeight": [
+          [
+            0,
+            0.255
+          ]
+        ],
+        "pawPitch": [
+          [
+            0,
+            25
+          ]
+        ],
+        "pawArc": [
+          [
+            0,
+            0.02
+          ]
+        ],
+        "pawLift": [
+          [
+            0,
+            0
+          ],
+          [
+            40,
+            0
+          ],
+          [
+            45,
+            0.012
+          ],
+          [
+            50,
+            0
+          ],
+          [
+            90,
+            0
+          ]
+        ],
+        "earSwing": [
+          [
+            0,
+            0
+          ],
+          [
+            8,
+            0
+          ],
+          [
+            18,
+            -12
+          ],
+          [
+            28,
+            6
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            66,
+            0
+          ],
+          [
+            74,
+            8
+          ],
+          [
+            84,
+            -4
+          ],
+          [
+            90,
+            0
+          ]
+        ],
+        "tailLift": [
+          [
+            0,
+            60
+          ]
+        ],
+        "tailCurl": [
+          [
+            0,
+            30
+          ]
+        ],
+        "tailSway": [
+          [
+            0,
+            0
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            38,
+            8
+          ],
+          [
+            46,
+            -8
+          ],
+          [
+            54,
+            8
+          ],
+          [
+            62,
+            -6
+          ],
+          [
+            70,
+            0
+          ],
+          [
+            90,
+            0
+          ]
+        ],
+        "tailSide": [
+          [
+            0,
+            25
+          ]
+        ]
+      },
+      "fixPass": {
+        "date": "2026-12-15",
+        "why": "The round-2 screening held the paws-up rows back for the tail: through the hold the long plume hung straight down behind the rump to about hock height. This pass raised tailLift from 45 to 60 and tailCurl from 10 to 30 (the plume sits higher and arcs back off the rump), and lifted the hip pivot from 0.10 to 0.12 m above the hocks so he stands taller and less crouched on his hind legs (stifles 113 to 124 degrees inside, from 87 to 95; knees still ahead of the hip-hock line), with the paw rest point raised from 0.245 to 0.255 m so the elbows stay bent.",
+        "limit": "Larger tail lifts were tried (60 to 115 degrees, curls up to 120) and set aside: the plume's stalk and the lower edge of its drape carry pelvis weight in today's approved skin, so in a near-vertical stance they stay with the rump, which sits low behind the hind legs. A bigger lift separates the plume from them and leaves a thin, stretched flap hanging to hock height; a strong curl folds the plume. Moving that pelvis weight onto a tail helper bone was tried in scratch and opened gaps in the rump coat, so it is not used. Lifting the drape fully needs a skin change in the plume region, outside a pose pass."
+      }
+    }
+  ],
+  "contact": {
+    "why": "Paws meant to be down sit on the floor within toleranceMm in every kept clip: the round-1 library clips kept his paws 8 to 29 mm below the floor, and the carried clips must keep today's contact.",
+    "chains": [
+      [
+        "frontUpr.L",
+        "frontLwr.L",
+        "frontHorselink.L"
+      ],
+      [
+        "frontUpr.R",
+        "frontLwr.R",
+        "frontHorselink.R"
+      ],
+      [
+        "rearUpr.L",
+        "rearLwr.L",
+        "rearHorselink.L"
+      ],
+      [
+        "rearUpr.R",
+        "rearLwr.R",
+        "rearHorselink.R"
+      ]
+    ],
+    "root": "root",
+    "rootLiftMinMm": 2,
+    "ikMinMm": 0.5,
+    "toleranceMm": 5,
+    "rules": {
+      "carried": {
+        "bandMm": 5,
+        "stillMmPerFrame": 1.5,
+        "why": "today's clips already keep his paws on the floor; only a planted paw (low and still) or one below the floor is moved, so the steps of today's walk and trot stay as they are"
+      },
+      "authored": {
+        "bandMm": 5,
+        "stillMmPerFrame": 1.5,
+        "why": "as carried: the planted hind paws and the front paws while they stand"
+      },
+      "library": {
+        "bandMm": 10,
+        "maxDownMm": 20,
+        "why": "the round-1 library clips sink 8 to 29 mm; their in-place gaits slide the standing paws, so lowness alone marks a standing paw"
+      }
+    }
+  },
+  "posture": {
+    "why": "Library clips that stand lower than his stance are stood taller, towards a reference clip, by scripts/assets/meshy/posture_touchup.py after the contact phase (the export phase then runs as usual). The round-2 screening held meshy_petted_stand back: after the floor fix lifted the root and pinned the paws, his hindquarters sat in a deep crouch (hip joints 119 to 134 mm against 153 mm in retarget_idle) with the tail lower than in stance, and with the lowered head and upward look the clip could read as crouching.",
+    "roles": {
+      "root": "root",
+      "pelvis": "hips",
+      "neckBase": "neck_01",
+      "hindChains": [
+        [
+          "rearUpr.L",
+          "rearLwr.L",
+          "rearHorselink.L"
+        ],
+        [
+          "rearUpr.R",
+          "rearLwr.R",
+          "rearHorselink.R"
+        ]
+      ],
+      "hindPaws": [
+        "rearFoot.L",
+        "rearFoot.R"
+      ],
+      "foreChains": [
+        [
+          "frontUpr.L",
+          "frontLwr.L",
+          "frontHorselink.L"
+        ],
+        [
+          "frontUpr.R",
+          "frontLwr.R",
+          "frontHorselink.R"
+        ]
+      ],
+      "tail": [
+        "tail1",
+        "tail4"
+      ]
+    },
+    "clips": [
+      {
+        "name": "meshy_petted_stand",
+        "reference": "retarget_idle",
+        "shoulderShare": 1,
+        "hipShare": 1,
+        "keepVariation": 0.5,
+        "hockShare": 1,
+        "pawShare": 0.6,
+        "reachMargin": 0.985,
+        "smoothFrames": 8,
+        "tailFromReference": true,
+        "why": "Hip and shoulder joints rise towards the idle stance (half of the clip's own rise and fall is kept), the hocks open towards the idle stance, the paws move 60 percent of the way to their idle spots (a constant shift, so they stay planted), the rise is held back on frames where a leg would straighten fully, the tail takes his stance curl with the clip's own sway, and the head tip and look stay as they were."
+      }
+    ]
+  }
+}

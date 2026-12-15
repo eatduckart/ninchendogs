@@ -26,6 +26,13 @@ Nothing in these scripts names a dog: every dog is one entry in `dogs.json`.
 | `render_g5.py` | Blender | Stage 3: Eevee comparison videos (720x720, 30 fps, H.264 MP4) and a face portrait per dog and rig, in the one studio of `g5Studio`; `--measure` prints a new dog's eye height and centre |
 | `g5_sheet.py` | Blender | Decodes finished MP4s and lays frames out in rows, for screening the files themselves |
 | `g5-index.mjs` | Node | `promote` copies only renders screened `keep` into `artifacts/g5/<dog>/`; `index` writes `artifacts/g5/INDEX.json` (hashes, sizes, one-sentence look-fors, pairs, held-back reasons) |
+| `motion_tools.py` | Blender (library) | Round 2. Pose and key helpers that `refine_combined.py` and `finish_clips.py` import: floor contact (each paw's lowest coat point per key, a smoothed root lift plus leg IK pinning, baked back to FK rotation keys) and authored motion (key poses of root move and turn, bends and paw targets, solved analytically per frame as a two-bone leg plus metatarsus and foot, then keyed) |
+| `refine_combined.py` | Blender | Round 2, route A, after `transfer.py`: from its `combined.blend`, keeps and renames the plan's clips (the rest go), authors new motions from the plan's authored JSON, puts paws on the floor, writes side-view check sheets (`--sheets`), exports, grafts, decode-compares and runs `verify_round_trip.py`. Writes `<work>/combined.glb`, `combined.blend`, `combined.verify.json` and `refine.report.json` |
+| `finish_clips.py` | Blender | Round 2, route A, a fix pass on `refine_combined.py`'s scene: a steps JSON (`author`, `padsFlat`, `turnBones`, `overlay`, `stance`, `contact`, in order) rebuilds or adjusts the named clips and derives new ones; every clip no step names is left as it was. Then the same export, graft, decode-compare and round trip; writes `finish.report.json` |
+| `verify_round_trip.py` | Blender | Round 2, route A: replays every action of `<dir>/combined.glb` (whatever its name; `--prefixes` to narrow) against `<dir>/combined.blend`, every mesh vertex for vertex on its own shape-key slot, plus the rest pose and the carry socket. `refine_combined.py` and `finish_clips.py` run it; `verify_combined.py` stays as it was for stage 2 |
+| `rig_round2.py` | Blender | Round 2, route B: repairs a dog's round-1 scene and carries its current motions across, in phases that each save `<work>/round2-<phase>.blend` (`--from-blend` resumes, `--stop-after` stops): `rig` (graft the plan's bones from the approved source rig, repair weights; the rest pose must not move), `carry` (each plan clip becomes `retarget_<clip>` by `retarget.py`'s skin fit), `author` (generated key poses, e.g. a rear-up, carried like the rest), `contact` (paws onto the floor by IK, baked to FK), `export` (export, graft, decode-compare, `verify_glb_scene.py`, then the plan's output files) |
+| `posture_touchup.py` | Blender | Round 2, route B, between `rig_round2.py`'s `contact` and `export`: stands the plan's `posture.clips` taller toward a reference clip's stance (shoulders and hips raised, neck taking back the torso turn so the head keeps its look, paws shifted a share toward the reference, legs re-solved, the rise eased wherever a leg would lock straight), measures floor contact again with `rig_round2.py`'s rule, and writes `round2-contact.blend` back with a `posture` section in `round2-report.json` |
+| `verify_glb_scene.py` | Blender | Round 2, route B: the same replay check for any file names (`--blend`, `--glb`, `--out`, `--prefixes`); `rig_round2.py` `export` runs it |
 
 Blender: `"C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" --background --factory-startup --python <script> -- <args>`, run from the repo root.
 
@@ -129,6 +136,41 @@ locate) at the frame the muzzle is lowest, and moves forward along the dog's fac
 every non-head vertex below its rim 4 mm outside it. Each rig gets its own placement from its own clip. Nothing
 moves the dog. The sidecar records the centre, how far the muzzle dips, the body clearance and how many head
 vertices (beard, ear fur) pass through the wall.
+
+## Round 2 (G5 repair, no paid calls)
+
+Round 2 repairs the round-1 file without any paid call: all of it is Blender and Node work on the
+copies under `assets-source/meshy/<dog>/`, ending in `combined-r2.glb` and `combined-r2.blend`, with a
+`round2.json` that records how every clip was made and checked. Two routes were used, one per dog; each
+dog's `round2.json` names its route, plan and scripts. Both end with the approved meshes, morphs, materials and
+images decode-identical to the source (`graft-glb.mjs`, `compare-glb.mjs`) and every action replayed against
+the authoring scene.
+
+**Route A: transfer again, then refine.**
+
+1. `transfer.py <dog> --config <copy of dogs.json> --out <scratch>/run1`: stage 2 again with the round-2
+   overrides (recorded in `<dog>/round2-transfer.json`).
+2. `refine_combined.py <dog> --plan <dog>/round2-plan.json --blend <scratch>/run1/combined.blend --work <scratch>/final
+   --config <same copy> [--sheets <dir> --sheet-views side,quarter,front]`: keeps, renames and authors clips
+   (the authored key poses in `<dog>/authored-r2.json`, built with `motion_tools.py`), puts paws on the floor,
+   exports, grafts, decode-compares and runs `verify_round_trip.py`. Copy `combined.glb` and `combined.blend` to
+   `<dog>/combined-r2.*`.
+3. After the pre-screen, `finish_clips.py <dog> --steps <dog>/round2-fix.json --work <dir>` changes only the clips
+   its steps name (and adds derived ones), then exports and checks the same way; copy the results over
+   `combined-r2.*` again.
+
+**Route B: repair the round-1 scene in phases** (weights repaired, bones grafted from the approved rig).
+
+1. `rig_round2.py <dog> --plan <dog>/round2-plan.json --work <scratch> --stop-after contact` (phases `rig`,
+   `carry`, `author`, `contact`; resume any phase with `--from-blend <scratch>/round2-<phase>.blend`).
+2. `posture_touchup.py <dog> --plan <dog>/round2-plan.json --work <scratch>` (only when the plan has a `posture`
+   block): rewrites `<scratch>/round2-contact.blend`.
+3. `rig_round2.py <dog> --plan <dog>/round2-plan.json --work <scratch> --from-blend <scratch>/round2-contact.blend`:
+   the `export` phase writes the plan's `outputs` (`combined-r2.glb`, `.blend`, `.summary.json`,
+   `.verify.json`) with `verify_glb_scene.py`'s report.
+
+Review renders of the result come from the in-engine capture tool (`scripts/assets/capture/README.md`), not
+from Blender; Blender sheets (`--sheets`) are working checks only.
 
 ## Adding a dog
 

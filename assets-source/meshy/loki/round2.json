@@ -1,0 +1,2580 @@
+{
+ "schemaVersion": 1,
+ "date": "2026-12-15",
+ "gate": "G5 round 2 (owner choice: Repair and look again)",
+ "files": {
+  "glb": {
+   "path": "assets-source/meshy/loki/combined-r2.glb",
+   "bytes": 28454268,
+   "sha256": "95436bd6ab3f5f25db369e1f00a4681e66d87d4840574a694c80f0171120bf08"
+  },
+  "blend": "assets-source/meshy/loki/combined-r2.blend",
+  "summary": "assets-source/meshy/loki/combined-r2.summary.json",
+  "verify": "assets-source/meshy/loki/combined-r2.verify.json",
+  "plan": "assets-source/meshy/loki/round2-plan.json",
+  "scripts": [
+   "scripts/assets/meshy/rig_round2.py",
+   "scripts/assets/meshy/posture_touchup.py",
+   "scripts/assets/meshy/verify_glb_scene.py"
+  ]
+ },
+ "unchangedFromSource": {
+  "decodeCompareFails": [],
+  "note": "compare-glb.mjs against the approved source: positions, normals, UVs, indices, every morph target (eyelid keys included), materials, samplers, texture transforms and image bytes decode identical; the rest pose of every mesh sits on its approved basis within 0.000088 mm.",
+  "roundTrip": {
+   "report": "assets-source/meshy/loki/combined-r2.verify.json",
+   "restMaxMm": 0.0005,
+   "worstMm": 0.0105,
+   "actionsChecked": 28
+  }
+ },
+ "differencesFromRound1": {
+  "bones": {
+   "round1": 34,
+   "round2": 43,
+   "added": [
+    "ear.L (parent head)",
+    "ear.R (parent head)",
+    "jaw (parent head)",
+    "fur.hind.upper.L (parent rearUpr.L)",
+    "fur.hind.lower.L (parent rearLwr.L)",
+    "fur.hind.hock.L (parent rearHorselink.L)",
+    "fur.hind.upper.R (parent rearUpr.R)",
+    "fur.hind.lower.R (parent rearLwr.R)",
+    "fur.hind.hock.R (parent rearHorselink.R)"
+   ],
+   "renamedOrRemoved": [],
+   "existingBoneRestChangeMax": 0
+  },
+  "weights": "Meshy's automatic weights let the thigh bones skin a wide band of flank and rump (about half of what rearUpr skins is today's body) and one neck bone skin both the neck and most of the head, which creased the flank, crumpled the coat under the rump when the hind legs fold, and bent the neck coat in the sit. Today's skin was approved and folds cleanly, so every mesh takes today's weights, renamed onto the Meshy bones through legacyToNew (the mesh at rest does not move). Where the Meshy chain is longer (spine, chest, neck) a source bone's weight is spread over the Meshy bones in the proportions Meshy gave them at that vertex, so Meshy's own clips still bend the spine smoothly. The ears, jaw and hind-fur helpers take today's weights on the grafted bones.",
+  "weightsPerMesh": {
+   "Loki_NaturalCoat": {
+    "verticesChanged": 30134,
+    "of": 30161,
+    "maxInfluences": 4
+   },
+   "Mesh0.001 main connected surface": {
+    "verticesChanged": 30134,
+    "of": 30161,
+    "maxInfluences": 4
+   },
+   "Loki_StandardSweater": {
+    "verticesChanged": 56721,
+    "of": 57198,
+    "maxInfluences": 4
+   },
+   "Loki21_capSurface_0": {
+    "verticesChanged": 218,
+    "of": 218,
+    "maxInfluences": 1
+   },
+   "Loki21_capSurface_1": {
+    "verticesChanged": 218,
+    "of": 218,
+    "maxInfluences": 1
+   },
+   "Loki21_lashSurface_0": {
+    "verticesChanged": 105,
+    "of": 105,
+    "maxInfluences": 1
+   },
+   "Loki21_lashSurface_1": {
+    "verticesChanged": 105,
+    "of": 105,
+    "maxInfluences": 1
+   }
+  },
+  "clipsAdded": [
+   "authored_paws_up",
+   "retarget_attention",
+   "retarget_bark",
+   "retarget_blink",
+   "retarget_carry",
+   "retarget_chew",
+   "retarget_drop",
+   "retarget_eat",
+   "retarget_idle",
+   "retarget_pickup",
+   "retarget_sniff",
+   "retarget_sprint",
+   "retarget_trot"
+  ],
+  "clipsReplaced": [
+   "retarget_greet",
+   "retarget_rest",
+   "retarget_rise",
+   "retarget_rise_sit",
+   "retarget_settle",
+   "retarget_sit",
+   "retarget_sit_down",
+   "retarget_walk_regular"
+  ],
+  "clipsLeftOut": [
+   {
+    "name": "meshy_fox_stretch",
+    "why": "held back at the round-1 screening (artifacts/g5/screening.json): front soles turn to the camera as flat toeless discs"
+   },
+   {
+    "name": "meshy_idle02",
+    "why": "held back at the round-1 screening (artifacts/g5/screening.json): ends in a squat-like crouch"
+   }
+  ],
+  "libraryClipKeys": "leg and root keys rewritten by the floor-contact pass; meshy_petted_stand also stood taller by posture_touchup.py (root, hips, neck_01, leg, paw and tail keys); all other keys as in round 1"
+ },
+ "suggestedBindings": {
+  "note": "From the pack's action ids to clip names in combined-r2.glb; the pack is not edited.",
+  "idle": "retarget_idle",
+  "walk": "retarget_walk_regular",
+  "trot": "retarget_trot",
+  "run": "retarget_sprint",
+  "carry": "retarget_carry",
+  "sit": {
+   "enter": "retarget_sit_down",
+   "hold": "retarget_sit",
+   "exit": "retarget_rise_sit"
+  },
+  "lie": {
+   "enter": "retarget_settle",
+   "hold": "retarget_rest",
+   "exit": "retarget_rise"
+  },
+  "sniff": "retarget_sniff",
+  "eat": "retarget_eat",
+  "chew": "retarget_chew",
+  "greet": "authored_paws_up",
+  "look_around": "retarget_attention",
+  "pickup": "retarget_pickup",
+  "drop": "retarget_drop",
+  "bark": "retarget_bark",
+  "blink": "retarget_blink",
+  "bones": {
+   "root": "root",
+   "neck": "neck1",
+   "head": "head",
+   "jaw": "jaw",
+   "earL": "ear.L",
+   "earR": "ear.R",
+   "tail": [
+    "tail1",
+    "tail4"
+   ],
+   "carrySocket": "CarrySocket"
+  },
+  "candidatesForTheMotionGate": {
+   "petted": "meshy_petted_stand",
+   "wag": "meshy_wag_tail",
+   "idleVariety": [
+    "meshy_idle01",
+    "meshy_idle03"
+   ]
+  }
+ },
+ "clips": [
+  {
+   "name": "authored_paws_up",
+   "source": "authored in round 2 (rig_round2.py generator rear-up, curves in round2-plan.json), posed on today's skeleton and carried across",
+   "seconds": 3,
+   "kind": "once",
+   "pose": {
+    "atHoldFrame": 45,
+    "spineFromHorizontalDeg": 78.9,
+    "chestVsBodyDeg": -5,
+    "legs": {
+     "hind.upper.L": {
+      "stifleDeg": 113.3,
+      "hockDeg": 146.8,
+      "metatarsusFromVerticalDeg": 6.3,
+      "stifleAheadOfHipHockLineMm": 38,
+      "kneeForwardOfHipMm": 40.4,
+      "inReach": true
+     },
+     "hind.upper.R": {
+      "stifleDeg": 123.5,
+      "hockDeg": 153.3,
+      "metatarsusFromVerticalDeg": 6.3,
+      "stifleAheadOfHipHockLineMm": 32.6,
+      "kneeForwardOfHipMm": 37.2,
+      "inReach": true
+     },
+     "fore.upper.L": {
+      "elbowDeg": 133.2,
+      "pawHeightMm": 267,
+      "inReach": true
+     },
+     "fore.upper.R": {
+      "elbowDeg": 130.4,
+      "pawHeightMm": 267,
+      "inReach": true
+     }
+    }
+   },
+   "ears": "today's ear weights; ears swing back about 12 degrees on the rise and bounce on landing",
+   "notes": [
+    "A higher paws-up hello from the owner's photos: he rises nearly upright on his hind legs (spine about 75 to 80 degrees from horizontal), front paws resting on an edge at a seated person's lap height, head up and bright, holds for about 1.3 s with a small head tilt, one light paw pat and a tail sway, and comes back down to his stance. Hind paws stay planted flat where he stands; stifles bend forward and hocks keep the lower hind legs upright; the back stays straight to gently rounded, never hollowed. Curves are [[frame, value], ...] at 30 fps, eased between keys; angles in degrees, distances in metres; body, chest, neck and head pitch, tail lift and curl, and the paw rest point scale with rise.",
+    "The round-2 screening held the paws-up rows back for the tail: through the hold the long plume hung straight down behind the rump to about hock height. This pass raised tailLift from 45 to 60 and tailCurl from 10 to 30 (the plume sits higher and arcs back off the rump), and lifted the hip pivot from 0.10 to 0.12 m above the hocks so he stands taller and less crouched on his hind legs (stifles 113 to 124 degrees inside, from 87 to 95; knees still ahead of the hip-hock line), with the paw rest point raised from 0.245 to 0.255 m so the elbows stay bent.",
+    "Larger tail lifts were tried (60 to 115 degrees, curls up to 120) and set aside: the plume's stalk and the lower edge of its drape carry pelvis weight in today's approved skin, so in a near-vertical stance they stay with the rump, which sits low behind the hind legs. A bigger lift separates the plume from them and leaves a thin, stretched flap hanging to hock height; a strong curl folds the plume. Moving that pelvis weight onto a tail helper bone was tried in scratch and opened gaps in the rump coat, so it is not used. Lifting the drape fully needs a skin change in the plume region, outside a pose pass.",
+    "Still held back after the fix pass: the plume's lower drape hangs to about hock height behind the hind legs during the hold (see fixPass.stillHeld)."
+   ],
+   "floorContact": {
+    "rule": "authored",
+    "keyFrames": 91,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0.02,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": 0,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 17,
+      "beforeMm": [
+       0.02,
+       1.54
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": 4.74
+     },
+     "foreRight": {
+      "downFrames": 17,
+      "beforeMm": [
+       0.04,
+       1.57
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": 4.75
+     },
+     "hindLeft": {
+      "downFrames": 91,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "hindRight": {
+      "downFrames": 91,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     }
+    }
+   }
+  },
+  {
+   "name": "meshy_eat",
+   "source": "Meshy library clip 1096 (Dog-Eat), round 1 keys",
+   "seconds": 4.16667,
+   "kind": "loop",
+   "ears": "no ear keys in Meshy clips: the grafted ear bones ride on the head (the engine's mood layer can still lift them)",
+   "notes": [
+    "Meshy 1096: stands by the bowl, dips to eat and comes back up.",
+    "Now plays on the repaired weights; paws lifted onto the floor (round 1 kept them below it throughout)."
+   ],
+   "floorContact": {
+    "rule": "library",
+    "keyFrames": 126,
+    "rootLiftMm": 13.45,
+    "worstDownPawOffFloorMm": 4.18,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": -24.56,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 70,
+      "beforeMm": [
+       -10.44,
+       -0.65
+      ],
+      "afterMm": [
+       0,
+       0.89
+      ],
+      "lowestInAirMm": 0.65
+     },
+     "foreRight": {
+      "downFrames": 92,
+      "beforeMm": [
+       -17.51,
+       -5.36
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": 1.19
+     },
+     "hindLeft": {
+      "downFrames": 126,
+      "beforeMm": [
+       -18.6,
+       -5.11
+      ],
+      "afterMm": [
+       0,
+       4.18
+      ],
+      "lowestInAirMm": null
+     },
+     "hindRight": {
+      "downFrames": 126,
+      "beforeMm": [
+       -24.56,
+       -7.8
+      ],
+      "afterMm": [
+       0,
+       3.45
+      ],
+      "lowestInAirMm": null
+     }
+    }
+   }
+  },
+  {
+   "name": "meshy_idle01",
+   "source": "Meshy library clip 1097 (Dog-Idle01), round 1 keys",
+   "seconds": 3,
+   "kind": "once",
+   "ears": "no ear keys in Meshy clips: the grafted ear bones ride on the head (the engine's mood layer can still lift them)",
+   "notes": [
+    "Meshy 1097: a weight shift and a look around.",
+    "Now plays on the repaired weights; paws lifted onto the floor (round 1 kept them below it throughout)."
+   ],
+   "floorContact": {
+    "rule": "library",
+    "keyFrames": 91,
+    "rootLiftMm": 15.55,
+    "worstDownPawOffFloorMm": 1.68,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": -26.5,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 68,
+      "beforeMm": [
+       -19.52,
+       -5.02
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": 0.33
+     },
+     "foreRight": {
+      "downFrames": 91,
+      "beforeMm": [
+       -25.41,
+       -5.65
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     },
+     "hindLeft": {
+      "downFrames": 91,
+      "beforeMm": [
+       -21.19,
+       -10.82
+      ],
+      "afterMm": [
+       0,
+       1.68
+      ],
+      "lowestInAirMm": null
+     },
+     "hindRight": {
+      "downFrames": 91,
+      "beforeMm": [
+       -26.5,
+       -16.95
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     }
+    }
+   }
+  },
+  {
+   "name": "meshy_idle03",
+   "source": "Meshy library clip 1104 (Dog-Idle03), round 1 keys",
+   "seconds": 1.625,
+   "kind": "loop",
+   "ears": "no ear keys in Meshy clips: the grafted ear bones ride on the head (the engine's mood layer can still lift them)",
+   "notes": [
+    "Meshy 1104: a short standing idle.",
+    "Now plays on the repaired weights; paws lifted onto the floor (round 1 kept them below it throughout)."
+   ],
+   "floorContact": {
+    "rule": "library",
+    "keyFrames": 50,
+    "rootLiftMm": 11.06,
+    "worstDownPawOffFloorMm": 0.95,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": -18.74,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 50,
+      "beforeMm": [
+       -9.79,
+       -1.36
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     },
+     "foreRight": {
+      "downFrames": 39,
+      "beforeMm": [
+       -15.28,
+       -5.23
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": 0.27
+     },
+     "hindLeft": {
+      "downFrames": 50,
+      "beforeMm": [
+       -12.09,
+       -8.45
+      ],
+      "afterMm": [
+       0,
+       0.95
+      ],
+      "lowestInAirMm": null
+     },
+     "hindRight": {
+      "downFrames": 50,
+      "beforeMm": [
+       -18.74,
+       -14.06
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     }
+    }
+   }
+  },
+  {
+   "name": "meshy_petted_stand",
+   "source": "Meshy library clip 1098 (Dog-Petted While Standing), round 1 keys, floor contact, then stood taller by posture_touchup.py",
+   "seconds": 6.66667,
+   "kind": "loop",
+   "ears": "no ear keys in Meshy clips: the grafted ear bones ride on the head (the engine's mood layer can still lift them)",
+   "notes": [
+    "Meshy 1098: stands with the head lowered and tipped, as if leaning into a hand.",
+    "Plays on the repaired weights; the contact pass lifted the root 15.7 mm and put the paws on the floor (round 1 kept them below it throughout), which left the hindquarters in a deep crouch.",
+    "Hip and shoulder joints rise towards the idle stance (half of the clip's own rise and fall is kept), the hocks open towards the idle stance, the paws move 60 percent of the way to their idle spots (a constant shift, so they stay planted), the rise is held back on frames where a leg would straighten fully, the tail takes his stance curl with the clip's own sway, and the head tip and look stay as they were.",
+    "Hind joint angles (new rig, inside, 180 straight; idle 177.4/149.6 and 177.5/151.4): stifle and hock means 130.4/100.5 and 98.1/83.5 before, 125.9/148.6 and 152.6/107.3 after (L and R). Body lift 4.4 to 11.3 mm, torso turned 2.25 to 5.11 degrees nose-down about the shoulders, paws moved 19.1, 18.1, 14.2, 19.3 mm (L hind, R hind, L fore, R fore), share of the full rise 0.508 to 0.835 (mean 0.687), legs within reach on every frame.",
+    "A reaching hand or other touch cue was not rendered (the capture tool has no props), so the lean is still seen without its context."
+   ],
+   "floorContact": {
+    "rule": "library",
+    "keyFrames": 201,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": 0,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 201,
+      "beforeMm": [
+       0,
+       1.26
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     },
+     "foreRight": {
+      "downFrames": 201,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     },
+     "hindLeft": {
+      "downFrames": 201,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     },
+     "hindRight": {
+      "downFrames": 201,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     }
+    }
+   },
+   "floorContactBeforeTouchUp": {
+    "rootLiftMm": 15.74,
+    "worstDownPawOffFloorMm": 1.26,
+    "lowestCoatPointMm": {
+     "before": -29.49,
+     "after": 0
+    }
+   },
+   "posture": {
+    "reference": "retarget_idle",
+    "referenceMm": {
+     "hipJoint": 152.7,
+     "shoulder": 141.8
+    },
+    "before": {
+     "hipJointMm": [
+      118.7,
+      133.5,
+      125
+     ],
+     "shoulderMm": [
+      127.6,
+      141.5,
+      133.4
+     ],
+     "hind": [
+      {
+       "stifleDeg": [
+        115.7,
+        141.6,
+        130.4
+       ],
+       "hockDeg": [
+        85.5,
+        111.3,
+        100.5
+       ]
+      },
+      {
+       "stifleDeg": [
+        91,
+        106.7,
+        98.1
+       ],
+       "hockDeg": [
+        74.9,
+        101.2,
+        83.5
+       ]
+      }
+     ]
+    },
+    "after": {
+     "hipJointMm": [
+      138.6,
+      147.5,
+      144.1
+     ],
+     "shoulderMm": [
+      135.3,
+      143.8,
+      139.2
+     ],
+     "hind": [
+      {
+       "stifleDeg": [
+        114.1,
+        133.7,
+        125.9
+       ],
+       "hockDeg": [
+        139.7,
+        156,
+        148.6
+       ]
+      },
+      {
+       "stifleDeg": [
+        138.8,
+        159.9,
+        152.6
+       ],
+       "hockDeg": [
+        98.9,
+        114.1,
+        107.3
+       ]
+      }
+     ]
+    },
+    "bodyLiftMm": [
+     4.4,
+     11.3
+    ],
+    "torsoTurnDeg": [
+     -5.11,
+     -2.25
+    ],
+    "pawShiftMm": [
+     19.1,
+     18.1,
+     14.2,
+     19.3
+    ],
+    "riseShare": [
+     0.508,
+     0.835,
+     0.687
+    ],
+    "bonesRekeyed": [
+     "frontHorselink.L",
+     "frontHorselink.R",
+     "frontLwr.L",
+     "frontLwr.R",
+     "frontUpr.L",
+     "frontUpr.R",
+     "hips",
+     "neck_01",
+     "rearFoot.L",
+     "rearFoot.R",
+     "rearHorselink.L",
+     "rearHorselink.R",
+     "rearLwr.L",
+     "rearLwr.R",
+     "rearUpr.L",
+     "rearUpr.R",
+     "root",
+     "tail1",
+     "tail4"
+    ],
+    "legsInReach": true
+   }
+  },
+  {
+   "name": "meshy_run",
+   "source": "Meshy library clip 1106 (Dog-Run), round 1 keys",
+   "seconds": 0.41667,
+   "kind": "loop",
+   "ears": "no ear keys in Meshy clips: the grafted ear bones ride on the head (the engine's mood layer can still lift them)",
+   "notes": [
+    "Meshy 1106: a bounding gallop in place.",
+    "Now plays on the repaired weights; paws lifted onto the floor (round 1 kept them below it throughout)."
+   ],
+   "floorContact": {
+    "rule": "library",
+    "keyFrames": 14,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": -19.44,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 5,
+      "beforeMm": [
+       1.06,
+       4.29
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": 8.21
+     },
+     "foreRight": {
+      "downFrames": 4,
+      "beforeMm": [
+       0.29,
+       7.26
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": 5.49
+     },
+     "hindLeft": {
+      "downFrames": 3,
+      "beforeMm": [
+       -19.44,
+       -5.88
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": 6.88
+     },
+     "hindRight": {
+      "downFrames": 2,
+      "beforeMm": [
+       -6.26,
+       -1.21
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": 7.13
+     }
+    }
+   }
+  },
+  {
+   "name": "meshy_wag_tail",
+   "source": "Meshy library clip 1108 (Dog-Wag Tail), round 1 keys",
+   "seconds": 1.625,
+   "kind": "loop",
+   "ears": "no ear keys in Meshy clips: the grafted ear bones ride on the head (the engine's mood layer can still lift them)",
+   "notes": [
+    "Meshy 1108: standing relaxed, a small wag on the plumed tail.",
+    "Now plays on the repaired weights; paws lifted onto the floor (round 1 kept them below it throughout)."
+   ],
+   "floorContact": {
+    "rule": "library",
+    "keyFrames": 50,
+    "rootLiftMm": 11.06,
+    "worstDownPawOffFloorMm": 0.95,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": -18.74,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 50,
+      "beforeMm": [
+       -9.79,
+       -1.36
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     },
+     "foreRight": {
+      "downFrames": 39,
+      "beforeMm": [
+       -15.28,
+       -5.23
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": 0.27
+     },
+     "hindLeft": {
+      "downFrames": 50,
+      "beforeMm": [
+       -12.09,
+       -8.45
+      ],
+      "afterMm": [
+       0,
+       0.95
+      ],
+      "lowestInAirMm": null
+     },
+     "hindRight": {
+      "downFrames": 50,
+      "beforeMm": [
+       -18.74,
+       -14.06
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     }
+    }
+   }
+  },
+  {
+   "name": "meshy_walk",
+   "source": "Meshy library clip 1107 (Dog-Walk), round 1 keys",
+   "seconds": 0.66667,
+   "kind": "loop",
+   "ears": "no ear keys in Meshy clips: the grafted ear bones ride on the head (the engine's mood layer can still lift them)",
+   "notes": [
+    "Meshy 1107: a walk in place with more leg action than today's walk (the owner prefers today's walk).",
+    "Now plays on the repaired weights; paws lifted onto the floor (round 1 kept them below it throughout)."
+   ],
+   "floorContact": {
+    "rule": "library",
+    "keyFrames": 21,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 4.83,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": -8.53,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 10,
+      "beforeMm": [
+       -2.1,
+       7.39
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": 2.65
+     },
+     "foreRight": {
+      "downFrames": 9,
+      "beforeMm": [
+       -5.67,
+       2.89
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": 2.33
+     },
+     "hindLeft": {
+      "downFrames": 11,
+      "beforeMm": [
+       -8.53,
+       1.43
+      ],
+      "afterMm": [
+       0,
+       0.03
+      ],
+      "lowestInAirMm": 3.16
+     },
+     "hindRight": {
+      "downFrames": 10,
+      "beforeMm": [
+       -2.24,
+       5.75
+      ],
+      "afterMm": [
+       0,
+       4.83
+      ],
+      "lowestInAirMm": 6.78
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_attention",
+   "source": "today's clip 'attention' (approved source GLB), skin fit with followers",
+   "seconds": 2.4,
+   "kind": "once",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 1.74,
+    "naturalCoatP99": 0.81,
+    "otherMeshesMax": {
+     "Loki20_Coat": 1.74,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 0.17
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 73,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0.04,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": 0,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 73,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "foreRight": {
+      "downFrames": 73,
+      "beforeMm": [
+       0.04,
+       0.04
+      ],
+      "afterMm": [
+       0.04,
+       0.04
+      ],
+      "lowestInAirMm": null
+     },
+     "hindLeft": {
+      "downFrames": 73,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "hindRight": {
+      "downFrames": 73,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_bark",
+   "source": "today's clip 'bark' (approved source GLB), skin fit with followers",
+   "seconds": 0.8,
+   "kind": "once",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 2.14,
+    "naturalCoatP99": 0.71,
+    "otherMeshesMax": {
+     "Loki20_Coat": 2.14,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 0.94
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 25,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0.04,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": 0,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 25,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "foreRight": {
+      "downFrames": 25,
+      "beforeMm": [
+       0.04,
+       0.04
+      ],
+      "afterMm": [
+       0.04,
+       0.04
+      ],
+      "lowestInAirMm": null
+     },
+     "hindLeft": {
+      "downFrames": 25,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "hindRight": {
+      "downFrames": 25,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_blink",
+   "source": "today's clip 'blink' (approved source GLB), skin fit with followers",
+   "seconds": 0.33333,
+   "kind": "once",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 0,
+    "naturalCoatP99": 0,
+    "otherMeshesMax": {
+     "Loki20_Coat": 0,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 0
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 11,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0.04,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": 0,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 11,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "foreRight": {
+      "downFrames": 11,
+      "beforeMm": [
+       0.04,
+       0.04
+      ],
+      "afterMm": [
+       0.04,
+       0.04
+      ],
+      "lowestInAirMm": null
+     },
+     "hindLeft": {
+      "downFrames": 11,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "hindRight": {
+      "downFrames": 11,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_carry",
+   "source": "today's clip 'carry' (approved source GLB), skin fit with followers",
+   "seconds": 0.26667,
+   "kind": "loop",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 5.56,
+    "naturalCoatP99": 0.36,
+    "otherMeshesMax": {
+     "Loki20_Coat": 0.79,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 0.61
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [
+    "In-place gait: no paw is still on the floor, so contact was left as today's; every paw touches the floor (lowest 0.0 mm) and never goes below it."
+   ],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 9,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": 0,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 0,
+      "beforeMm": null,
+      "afterMm": null,
+      "lowestInAirMm": 0.02
+     },
+     "foreRight": {
+      "downFrames": 0,
+      "beforeMm": null,
+      "afterMm": null,
+      "lowestInAirMm": 0.04
+     },
+     "hindLeft": {
+      "downFrames": 0,
+      "beforeMm": null,
+      "afterMm": null,
+      "lowestInAirMm": 0.02
+     },
+     "hindRight": {
+      "downFrames": 0,
+      "beforeMm": null,
+      "afterMm": null,
+      "lowestInAirMm": 0
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_chew",
+   "source": "today's clip 'chew' (approved source GLB), skin fit with followers",
+   "seconds": 1.2,
+   "kind": "loop",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 0.71,
+    "naturalCoatP99": 0.31,
+    "otherMeshesMax": {
+     "Loki20_Coat": 0.71,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 0.07
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 37,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0.04,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": 0,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 37,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "foreRight": {
+      "downFrames": 37,
+      "beforeMm": [
+       0.04,
+       0.04
+      ],
+      "afterMm": [
+       0.04,
+       0.04
+      ],
+      "lowestInAirMm": null
+     },
+     "hindLeft": {
+      "downFrames": 37,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "hindRight": {
+      "downFrames": 37,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_drop",
+   "source": "today's clip 'drop' (approved source GLB), skin fit with followers",
+   "seconds": 0.6,
+   "kind": "once",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 7.33,
+    "naturalCoatP99": 1.89,
+    "otherMeshesMax": {
+     "Loki20_Coat": 7.33,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 3.12
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 19,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0.04,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": -5.72,
+     "after": -5.72
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 19,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "foreRight": {
+      "downFrames": 19,
+      "beforeMm": [
+       0.04,
+       0.04
+      ],
+      "afterMm": [
+       0.04,
+       0.04
+      ],
+      "lowestInAirMm": null
+     },
+     "hindLeft": {
+      "downFrames": 19,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "hindRight": {
+      "downFrames": 19,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_eat",
+   "source": "today's clip 'eat' (approved source GLB), skin fit with followers",
+   "seconds": 2,
+   "kind": "loop",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 7.33,
+    "naturalCoatP99": 1.89,
+    "otherMeshesMax": {
+     "Loki20_Coat": 7.33,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 3.12
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 61,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0.04,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": -5.72,
+     "after": -5.72
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 61,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "foreRight": {
+      "downFrames": 61,
+      "beforeMm": [
+       0.04,
+       0.04
+      ],
+      "afterMm": [
+       0.04,
+       0.04
+      ],
+      "lowestInAirMm": null
+     },
+     "hindLeft": {
+      "downFrames": 61,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "hindRight": {
+      "downFrames": 61,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_greet",
+   "source": "today's clip 'greet' (approved source GLB), skin fit with followers",
+   "seconds": 2,
+   "kind": "once",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 3.79,
+    "naturalCoatP99": 0.68,
+    "otherMeshesMax": {
+     "Loki20_Coat": 2.06,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 1.52
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [
+    "Today's lower greet, kept for comparison; authored_paws_up is the suggested greet."
+   ],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 61,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0.02,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": 0,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 8,
+      "beforeMm": [
+       0.02,
+       1.73
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": 3.19
+     },
+     "foreRight": {
+      "downFrames": 8,
+      "beforeMm": [
+       0.04,
+       1.64
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": 3.38
+     },
+     "hindLeft": {
+      "downFrames": 61,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "hindRight": {
+      "downFrames": 61,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_idle",
+   "source": "today's clip 'idle' (approved source GLB), skin fit with followers",
+   "seconds": 4,
+   "kind": "loop",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 0.09,
+    "naturalCoatP99": 0.05,
+    "otherMeshesMax": {
+     "Loki20_Coat": 0.09,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 0.01
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 121,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0.04,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": 0,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 121,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "foreRight": {
+      "downFrames": 121,
+      "beforeMm": [
+       0.04,
+       0.04
+      ],
+      "afterMm": [
+       0.04,
+       0.04
+      ],
+      "lowestInAirMm": null
+     },
+     "hindLeft": {
+      "downFrames": 121,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "hindRight": {
+      "downFrames": 121,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_pickup",
+   "source": "today's clip 'pickup' (approved source GLB), skin fit with followers",
+   "seconds": 0.6,
+   "kind": "once",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 7.33,
+    "naturalCoatP99": 1.89,
+    "otherMeshesMax": {
+     "Loki20_Coat": 7.33,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 3.12
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 19,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0.04,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": -5.72,
+     "after": -5.72
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 19,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "foreRight": {
+      "downFrames": 19,
+      "beforeMm": [
+       0.04,
+       0.04
+      ],
+      "afterMm": [
+       0.04,
+       0.04
+      ],
+      "lowestInAirMm": null
+     },
+     "hindLeft": {
+      "downFrames": 19,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "hindRight": {
+      "downFrames": 19,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_rest",
+   "source": "today's clip 'rest' (approved source GLB), skin fit with followers",
+   "seconds": 4,
+   "kind": "loop",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 7.05,
+    "naturalCoatP99": 1.04,
+    "otherMeshesMax": {
+     "Loki20_Coat": 2.05,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 1.8
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [
+    "Repaired: the rump coat and flank follow today's skin; the deformation matches today's clip (round 1: up to 58.6 mm off in the sit). The long rump and chest coat meets the floor as in today's clip (lowest coat point equal to today's)."
+   ],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 121,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0.04,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": -27.67,
+     "after": -27.67
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 121,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "foreRight": {
+      "downFrames": 121,
+      "beforeMm": [
+       0.04,
+       0.04
+      ],
+      "afterMm": [
+       0.04,
+       0.04
+      ],
+      "lowestInAirMm": null
+     },
+     "hindLeft": {
+      "downFrames": 121,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "hindRight": {
+      "downFrames": 121,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_rise",
+   "source": "today's clip 'rise' (approved source GLB), skin fit with followers",
+   "seconds": 1,
+   "kind": "once",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 8.18,
+    "naturalCoatP99": 1.03,
+    "otherMeshesMax": {
+     "Loki20_Coat": 2.05,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 1.8
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [
+    "Repaired: the rump coat and flank follow today's skin; the deformation matches today's clip (round 1: up to 58.6 mm off in the sit). The long rump and chest coat meets the floor as in today's clip (lowest coat point equal to today's)."
+   ],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 31,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0.04,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": -33.74,
+     "after": -33.74
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 22,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": 0.02
+     },
+     "foreRight": {
+      "downFrames": 22,
+      "beforeMm": [
+       0.04,
+       0.04
+      ],
+      "afterMm": [
+       0.04,
+       0.04
+      ],
+      "lowestInAirMm": 0.04
+     },
+     "hindLeft": {
+      "downFrames": 26,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": 0.02
+     },
+     "hindRight": {
+      "downFrames": 23,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": 0
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_rise_sit",
+   "source": "today's clip 'rise_sit' (approved source GLB), skin fit with followers",
+   "seconds": 1,
+   "kind": "once",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 4.85,
+    "naturalCoatP99": 1.17,
+    "otherMeshesMax": {
+     "Loki20_Coat": 4.11,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 3.52
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [
+    "Repaired: the rump coat and flank follow today's skin; the deformation matches today's clip (round 1: up to 58.6 mm off in the sit). The long rump and chest coat meets the floor as in today's clip (lowest coat point equal to today's)."
+   ],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 31,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0.04,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": -42.92,
+     "after": -42.92
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 31,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "foreRight": {
+      "downFrames": 31,
+      "beforeMm": [
+       0.04,
+       0.04
+      ],
+      "afterMm": [
+       0.04,
+       0.04
+      ],
+      "lowestInAirMm": null
+     },
+     "hindLeft": {
+      "downFrames": 4,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": 0.04
+     },
+     "hindRight": {
+      "downFrames": 4,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": 0.02
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_settle",
+   "source": "today's clip 'settle' (approved source GLB), skin fit with followers",
+   "seconds": 1.5,
+   "kind": "once",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 8.26,
+    "naturalCoatP99": 1.03,
+    "otherMeshesMax": {
+     "Loki20_Coat": 2.05,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 1.8
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [
+    "Repaired: the rump coat and flank follow today's skin; the deformation matches today's clip (round 1: up to 58.6 mm off in the sit). The long rump and chest coat meets the floor as in today's clip (lowest coat point equal to today's)."
+   ],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 46,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0.04,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": -34.18,
+     "after": -34.18
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 33,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": 0.02
+     },
+     "foreRight": {
+      "downFrames": 33,
+      "beforeMm": [
+       0.04,
+       0.04
+      ],
+      "afterMm": [
+       0.04,
+       0.04
+      ],
+      "lowestInAirMm": 0.04
+     },
+     "hindLeft": {
+      "downFrames": 38,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": 0.02
+     },
+     "hindRight": {
+      "downFrames": 36,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": 0
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_sit",
+   "source": "today's clip 'sit' (approved source GLB), skin fit with followers",
+   "seconds": 4,
+   "kind": "loop",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 4.85,
+    "naturalCoatP99": 1.18,
+    "otherMeshesMax": {
+     "Loki20_Coat": 4.14,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 3.52
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [
+    "Repaired: the rump coat and flank follow today's skin; the deformation matches today's clip (round 1: up to 58.6 mm off in the sit). The long rump and chest coat meets the floor as in today's clip (lowest coat point equal to today's)."
+   ],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 121,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0.04,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": -42.92,
+     "after": -42.92
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 121,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "foreRight": {
+      "downFrames": 121,
+      "beforeMm": [
+       0.04,
+       0.04
+      ],
+      "afterMm": [
+       0.04,
+       0.04
+      ],
+      "lowestInAirMm": null
+     },
+     "hindLeft": {
+      "downFrames": 121,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "hindRight": {
+      "downFrames": 121,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_sit_down",
+   "source": "today's clip 'sit_down' (approved source GLB), skin fit with followers",
+   "seconds": 1.2,
+   "kind": "once",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 4.85,
+    "naturalCoatP99": 1.17,
+    "otherMeshesMax": {
+     "Loki20_Coat": 4.11,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 3.52
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [
+    "Repaired: the rump coat and flank follow today's skin; the deformation matches today's clip (round 1: up to 58.6 mm off in the sit). The long rump and chest coat meets the floor as in today's clip (lowest coat point equal to today's)."
+   ],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 37,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0.04,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": -42.92,
+     "after": -42.92
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 37,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "foreRight": {
+      "downFrames": 37,
+      "beforeMm": [
+       0.04,
+       0.04
+      ],
+      "afterMm": [
+       0.04,
+       0.04
+      ],
+      "lowestInAirMm": null
+     },
+     "hindLeft": {
+      "downFrames": 6,
+      "beforeMm": [
+       0.02,
+       0.03
+      ],
+      "afterMm": [
+       0.02,
+       0.03
+      ],
+      "lowestInAirMm": 0.07
+     },
+     "hindRight": {
+      "downFrames": 6,
+      "beforeMm": [
+       0,
+       0.01
+      ],
+      "afterMm": [
+       0,
+       0.01
+      ],
+      "lowestInAirMm": 0.05
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_sniff",
+   "source": "today's clip 'sniff' (approved source GLB), skin fit with followers",
+   "seconds": 3,
+   "kind": "loop",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 6.23,
+    "naturalCoatP99": 1.54,
+    "otherMeshesMax": {
+     "Loki20_Coat": 6.23,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 1.52
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 91,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0.04,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": 0,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 91,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "foreRight": {
+      "downFrames": 91,
+      "beforeMm": [
+       0.04,
+       0.04
+      ],
+      "afterMm": [
+       0.04,
+       0.04
+      ],
+      "lowestInAirMm": null
+     },
+     "hindLeft": {
+      "downFrames": 91,
+      "beforeMm": [
+       0.02,
+       0.02
+      ],
+      "afterMm": [
+       0.02,
+       0.02
+      ],
+      "lowestInAirMm": null
+     },
+     "hindRight": {
+      "downFrames": 91,
+      "beforeMm": [
+       0,
+       0
+      ],
+      "afterMm": [
+       0,
+       0
+      ],
+      "lowestInAirMm": null
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_sprint",
+   "source": "today's clip 'sprint' (approved source GLB), skin fit with followers",
+   "seconds": 0.3,
+   "kind": "loop",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 6.84,
+    "naturalCoatP99": 0.38,
+    "otherMeshesMax": {
+     "Loki20_Coat": 1.04,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 1.14
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [
+    "In-place gait: no paw is still on the floor, so contact was left as today's; every paw touches the floor (lowest 0.0 mm) and never goes below it."
+   ],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 10,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": 0,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 0,
+      "beforeMm": null,
+      "afterMm": null,
+      "lowestInAirMm": 0.02
+     },
+     "foreRight": {
+      "downFrames": 0,
+      "beforeMm": null,
+      "afterMm": null,
+      "lowestInAirMm": 0.04
+     },
+     "hindLeft": {
+      "downFrames": 0,
+      "beforeMm": null,
+      "afterMm": null,
+      "lowestInAirMm": 0.02
+     },
+     "hindRight": {
+      "downFrames": 0,
+      "beforeMm": null,
+      "afterMm": null,
+      "lowestInAirMm": 0
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_trot",
+   "source": "today's clip 'trot' (approved source GLB), skin fit with followers",
+   "seconds": 0.3,
+   "kind": "loop",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 5.86,
+    "naturalCoatP99": 0.25,
+    "otherMeshesMax": {
+     "Loki20_Coat": 0.79,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 0.66
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [
+    "In-place gait: no paw is still on the floor, so contact was left as today's; every paw touches the floor (lowest 0.0 mm) and never goes below it."
+   ],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 10,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": 0,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 0,
+      "beforeMm": null,
+      "afterMm": null,
+      "lowestInAirMm": 0.02
+     },
+     "foreRight": {
+      "downFrames": 0,
+      "beforeMm": null,
+      "afterMm": null,
+      "lowestInAirMm": 0.04
+     },
+     "hindLeft": {
+      "downFrames": 0,
+      "beforeMm": null,
+      "afterMm": null,
+      "lowestInAirMm": 0.02
+     },
+     "hindRight": {
+      "downFrames": 0,
+      "beforeMm": null,
+      "afterMm": null,
+      "lowestInAirMm": 0
+     }
+    }
+   }
+  },
+  {
+   "name": "retarget_walk_regular",
+   "source": "today's clip 'walk_regular' (approved source GLB), skin fit with followers",
+   "seconds": 0.36667,
+   "kind": "loop",
+   "fidelityToTodayMm": {
+    "naturalCoatMax": 3.74,
+    "naturalCoatP99": 0.17,
+    "otherMeshesMax": {
+     "Loki20_Coat": 0.56,
+     "Loki21_Lash_L": 0,
+     "Loki21_Lash_R": 0,
+     "Loki21_Lid_L": 0,
+     "Loki21_Lid_R": 0,
+     "Loki_StandardSweater": 0.48
+    }
+   },
+   "morphChannels": true,
+   "ears": "grafted ear.L / ear.R copy today's ear motion exactly (today's ear weights)",
+   "notes": [
+    "In-place gait: no paw is still on the floor, so contact was left as today's; every paw touches the floor (lowest 0.0 mm) and never goes below it."
+   ],
+   "floorContact": {
+    "rule": "carried",
+    "keyFrames": 12,
+    "rootLiftMm": 0,
+    "worstDownPawOffFloorMm": 0,
+    "withinToleranceMm": 5,
+    "within": true,
+    "lowestCoatPointMm": {
+     "before": 0,
+     "after": 0
+    },
+    "paws": {
+     "foreLeft": {
+      "downFrames": 0,
+      "beforeMm": null,
+      "afterMm": null,
+      "lowestInAirMm": 0.02
+     },
+     "foreRight": {
+      "downFrames": 0,
+      "beforeMm": null,
+      "afterMm": null,
+      "lowestInAirMm": 0.04
+     },
+     "hindLeft": {
+      "downFrames": 0,
+      "beforeMm": null,
+      "afterMm": null,
+      "lowestInAirMm": 0.02
+     },
+     "hindRight": {
+      "downFrames": 0,
+      "beforeMm": null,
+      "afterMm": null,
+      "lowestInAirMm": 0
+     }
+    }
+   }
+  }
+ ],
+ "fixPass": {
+  "date": "2026-12-15",
+  "about": "One fix pass on the rows the round-2 pre-screen held back (artifacts/g5b/loki: greet, greet-side, petted_stand). Local Blender and Node work only; no paid generation. Only two clips changed: authored_paws_up and meshy_petted_stand. Every other animation channel in combined-r2.glb is byte-identical to the screened file (sha256 b6c769c6...974e), and the mesh attributes, skin and inverse bind matrices are identical too, so the rows that passed still show exactly what this file plays.",
+  "previousGlbSha256": "b6c769c6b6a7dbec12646fa38161bbfa13319fdc7c451579b745f76fdf3d974e",
+  "changedClips": [
+   "authored_paws_up",
+   "meshy_petted_stand"
+  ],
+  "stillHeld": [
+   {
+    "clip": "authored_paws_up",
+    "rows": [
+     "greet",
+     "greet-side"
+    ],
+    "why": "The plume's lower drape still hangs to about hock height behind the hind legs during the hold. In today's approved skin the tail stalk and the lower edge of the drape carry pelvis weight, so in a near-vertical stance they stay with the rump, which sits low behind the hind legs; the tail bones can lift the plume's upper part but not the drape. Needs a skin change in the plume region (with its own review), not a pose change."
+   }
+  ],
+  "fixed": [
+   {
+    "clip": "meshy_petted_stand",
+    "rows": [
+     "petted_stand"
+    ],
+    "what": "Stood taller towards his idle stance: hip joints 125 mm on average (range 118.7 to 133.5) to 144.1 mm (range 138.6 to 147.5; idle 152.7), shoulders 133.4 to 139.2 mm (idle 141.8); tail at his stance curl; head tip and look unchanged; paws on the floor."
+   }
+  ]
+ },
+ "fixPass2": {
+  "date": "2026-12-15",
+  "about": "Second fix pass (fix-r2b) on the rows the pre-screen held. Only meshy_petted_stand changed. Starting from the scene the first fix pass exported (its round2-contact.blend, after the contact and posture phases), a scratch Blender script re-keyed neck_01, neck1 and head on every frame of meshy_petted_stand: each bone keeps its own motion, but its nose-down pitch in the world (from his stance) is eased past a threshold towards a floor (neck_01 from -1 to about -2.5 degrees, neck1 from -1 to about -3, head from -1 to about -2.5), the head's upward nods are eased above +2 degrees (to at most about +5), and a quarter of the head pitch taken out becomes a sideways tip about the head's own forward line. Then the export phase of scripts/assets/meshy/rig_round2.py ran as usual (--from-blend, --stop-after export).",
+  "why": "The petted-while-standing render lowered and tipped his head by up to about 20 to 28 degrees nose-down (around 0.8 s and 2.6 to 3.3 s), so his eyes looked up from under the brow fur: docs/LOKI.md 8.2 (head held low) and 8.3 (pleading eyes).",
+  "settings": {
+   "action": "meshy_petted_stand",
+   "bones": {
+    "neck_01": {
+     "from": -1,
+     "depth": 1.5
+    },
+    "neck1": {
+     "from": -1,
+     "depth": 2
+    },
+    "head": {
+     "from": -1,
+     "depth": 1.5,
+     "rollPerDeg": 0.25,
+     "upMax": 2,
+     "upScale": 0.2
+    }
+   }
+  },
+  "headPitchDegBefore": [
+   -20.02,
+   16.67
+  ],
+  "headPitchDegAfter": [
+   -2.5,
+   4.93
+  ],
+  "previousGlbSha256": "d2ea59a305c8de0335dcc4ce95cd7818cb269b71f246a304f85f3b238030c3a2",
+  "unchangedProof": "every other animation compared channel by channel with the previous combined-r2.glb: identical keys and values (27 animations)",
+  "export": "decode-compare differences none; round trip worst 0.0105 mm over 28 actions",
+  "script": "scratch only (fix-r2b/tools/loki_fix.py, not in the repo); the settings above reproduce it",
+  "tailPlume": "Not changed. Handing the plume's pelvis share (and the lower drape's pelvis and hind-fur share) to helper bones that follow the tail in authored_paws_up only was tried in scratch with tail lifts of 10 to 15 degrees above his stance shape, with and without drawing the lower drape in towards the tail root. Every version creased or folded the coat across the rump during the hold, so none was exported; the paws-up rows stay held."
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "about": "G5 round 2, second fix pass (fix-r2b) after the pre-screen held the lie and lie-side rows: the front paws curled down at the wrist with the pads facing back and stayed under the chest. Starts from the round-2 scene after the first fix pass and rebuilds only the lie set from authored-r2.json, where the front legs now lie straight forward: paws 35 mm further forward than the standing spot, 15 mm further in on each side (centres about 72 mm apart instead of 94), the paw turned back to near level with the pads down (foot +27 degrees, the right paw 7 degrees less to match the left, since its rest toe direction differs). The hind set is as it was. Every other clip is left as it was. Run: blender --background --factory-startup --python scripts/assets/meshy/finish_clips.py -- remy --steps assets-source/meshy/remy/round2-fix2.json --work <dir> --config <dogs.json with the dog source in assets-source/dogs/remy/source/remy.glb>, then copy <dir>/combined.glb and combined.blend over combined-r2.glb and combined-r2.blend.",
+ "plan": "assets-source/meshy/remy/round2-plan.json",
+ "scene": "assets-source/meshy/remy/combined-r2.blend",
+ "padBones": {
+  "foreLeft": [
+   "frontFoot.L",
+   "frontToe.L"
+  ],
+  "foreRight": [
+   "frontFoot.R",
+   "frontToe.R"
+  ],
+  "hindLeft": [
+   "rearFoot.L",
+   "rearToe.L"
+  ],
+  "hindRight": [
+   "rearFoot.R",
+   "rearToe.R"
+  ]
+ },
+ "loops": [
+  "carried_idle_wag",
+  "blended_petted_stand"
+ ],
+ "steps": [
+  {
+   "op": "author",
+   "clips": [
+    "authored_lie_down",
+    "authored_rest",
+    "authored_rise"
+   ]
+  },
+  {
+   "op": "contact",
+   "clips": [
+    "authored_lie_down",
+    "authored_rest",
+    "authored_rise"
+   ],
+   "sets": "pads"
+  }
+ ]
+}

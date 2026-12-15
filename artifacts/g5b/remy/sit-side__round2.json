@@ -1,0 +1,146 @@
+{
+ "schemaVersion": 1,
+ "tool": "scripts/assets/capture/capture.mjs",
+ "job": "job.json",
+ "shot": "sit-side__round2",
+ "model": {
+  "name": "round2",
+  "glb": "assets-source/meshy/remy/combined-r2.glb",
+  "sourceSha256": "a0724add5560d220a1eadc64bdb718aeba39709328d4f36b992327ced2f36c7f",
+  "rendered": "production build of the source (optimizeModel)",
+  "renderedSha256": "f01328080a5ff226cfa4cb8cb55c0190d1b072af17cc6adec1b703bd4ded4a50",
+  "renderedBytes": 5884124,
+  "recipe": "assets-source/dogs/remy/recipe.json",
+  "pack": "remy",
+  "seed": "remy",
+  "visualYaw": 0,
+  "coatGrade": false,
+  "bones": {
+   "root": "root",
+   "neck": "neck1",
+   "head": "head",
+   "jaw": "jaw_01",
+   "earL": "head_04",
+   "earR": "head_06",
+   "tail": [
+    "tail1",
+    "tail2",
+    "tail4"
+   ],
+   "carrySocket": "CarrySocket"
+  },
+  "idleClip": "carried_idle",
+  "blink": [
+   "Blink"
+  ],
+  "blinkClip": "carried_blink",
+  "lids": [
+   "Quarter",
+   "Half",
+   "ThreeQuarter"
+  ],
+  "breath": {
+   "morph": "Breath"
+  },
+  "outfit": "none",
+  "showOnly": null,
+  "hide": null
+ },
+ "clips": [
+  {
+   "clip": "carried_sit_down",
+   "repeat": 1,
+   "seconds": 0.8,
+   "startS": 0,
+   "endS": 0.8
+  },
+  {
+   "clip": "carried_sit",
+   "repeat": 1,
+   "seconds": 4,
+   "startS": 0.8,
+   "endS": 4.8
+  }
+ ],
+ "fps": 30,
+ "size": [
+  720,
+  720
+ ],
+ "transition": "cut",
+ "floorSpeedMps": 0,
+ "posture": "sit",
+ "mood": "neutral (no mood pose)",
+ "framing": {
+  "from": "today",
+  "boundsMin": [
+   -0.14461553096771237,
+   0,
+   -0.2773047387599945
+  ],
+  "boundsMax": [
+   0.1423037946224213,
+   0.5000019642211555,
+   0.28960761427879333
+  ],
+  "eyes": [
+   -0.005761274685366297,
+   0.37910240738316664,
+   0.2307627241457994
+  ],
+  "axes": "[right, up, forward] metres in the dog frame, first idle frame"
+ },
+ "render": {
+  "engine": "the game engine: createDogActor (soft cel, outline, pose sampler, clip mixer, mood layer, vitals), home materials and lighting, createEngine options",
+  "babylon": "8.56.2",
+  "renderer": "ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "webgl": 2,
+  "browser": "chrome 158.0.8127.108",
+  "quality": "balanced"
+ },
+ "date": "2026-12-15",
+ "kind": "video",
+ "seconds": 4.8,
+ "sequenceFrames": 144,
+ "window": [
+  0,
+  4.8
+ ],
+ "frames": 144,
+ "eyes": {
+  "peakClosure": 1,
+  "blinks": [
+   {
+    "frame": 105,
+    "seconds": 3.5
+   }
+  ],
+  "longestClosedFrames": 3,
+  "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+ },
+ "camera": {
+  "kind": "side",
+  "azimuthDeg": 90,
+  "elevationDeg": 4,
+  "lensMm": 50,
+  "verticalFovDeg": 39.598,
+  "distanceM": 1.0761,
+  "position": [
+   0.0062,
+   0.3251,
+   1.0723
+  ],
+  "target": [
+   0.0062,
+   0.25,
+   -0.0012
+  ],
+  "headingDeg": 90
+ },
+ "output": {
+  "file": "sit-side__round2.mp4",
+  "bytes": 384561,
+  "sha256": "f2a0dc73d269c3aedbaa0a2700b54b39259a6b2f7eda069c8c9b060c4be23d95",
+  "codec": "H.264 MP4 via Blender FFmpeg (CRF MEDIUM, preset GOOD, keyframe every 30)"
+ }
+}

@@ -58,7 +58,7 @@ Recommendations are in brackets.
 | G2 Home | Framing and camera [a fixed portrait diorama, dogs filling the top 60%]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | Open | `home.camera` |
 | G3 HUD and navigation | Status [picture "want" chips per dog, full meters one tap away]; navigation [labelled bottom tabs, home as the hub; unbuilt tabs hidden]; care controls [3 to 4 large labelled buttons] | Open | `hud.status`, `hud.care` |
 | G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Open | `care.boost` |
-| G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | Open | |
+| G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | Round 2 in progress | |
 | G6 Brand and first run | Wordmark and app icon with both dogs (needs a 2D Loki mark: Krea candidates and variants); first-run flow [one tap, straight into the home]; sign-in prompt [after the first care session, with Later]; copy voice | Open | |
 
 ### January
@@ -97,4 +97,31 @@ paraphrase a ruling about Loki.
 - Supersedes: <earlier entry, or none>
 ```
 
-No entries yet.
+### 2026-12-15: Meshy re-rig, round 1 (G5)
+- Asked: per dog, switch to the Meshy rig, keep today's rig, or repair and look again.
+- Options: Remy: keep today's rig for Dec 25 and switch in January (recommended), switch before
+  Dec 25, keep today's rig for good. Loki: keep his current rig (recommended), repair and look
+  again, switch with what passed.
+- Chosen: Remy "Switch before Dec 25"; Loki "Repair and look again" (feedback round).
+- Owner's notes on Remy: "standing at rest is better with today's rig, meshy's rig looks too
+  bent or he's crouching"; walk: "meshy's rig has too much head movement and the ears aren't as
+  floppy feeling as today's rig, body jiggle looks a bit more realistic than today's rig but
+  today's rig has a good baseline movement"; lying down: "both today and meshy rigs look off
+  ... front paws seem to widen when down and the hind legs are bent in an unnatural upright
+  position, check the reference images for Remy sitting poses"; paws-up hello: "today's rig and
+  meshy rig looks unbalanced and the back legs have an unnatural backward bend, it should look
+  more like remy is balancing on his front legs trying to distribute his weight on only two
+  hind legs"; yawn: "both today and meshy's yawn rigs don't look right at all, his snout just
+  seems to elongate"; petted sitting and held sit (Meshy only): front paws "floating a little
+  bit off the ground".
+- Owner's notes on Loki (verbatim): "Overall Loki's today and meshy rig look too realistic, go
+  with something closer to the cuter stylized look currently in ninchendog's production build
+  as well as in remy daycare app game's production build. Today's rig walk animation looks
+  better than the meshy rig, Paws up hello doesn't go high enough, consult remy's paws up hello
+  pose".
+- Source: G5 review artifact (Meshy re-rig review), round 1, saved 2026-12-15.
+- Changes: round 2 repairs on the Meshy rigs: today's idle and walk carried onto them, new lie
+  and paws-up poses from the owner's reference photos, paws planted on the floor, Loki's rump
+  fur and flank fixed; round 2 renders come from the game engine in its own shading, not from
+  Blender. The yawn is retired from both rigs until the face work (G8).
+- Supersedes: none.

@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meshy re-rig review, round 2</title>
+<meta name="claude:search" content="A review page for a gentle dog-care game in development comparing two small dogs' current animation rigs with automatically rigged versions: side-by-side looping clips of walking, running, eating, sitting, greeting and close-up faces, with a choice per dog. Decisions are approved or sent back from a bar fixed to the bottom. Also called an animation comparison or rig review.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=Geist:wght@400..700&display=swap">
+<link rel="stylesheet" href="kit.css">
+<style>.pairhero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pairhero figure{margin:0;display:grid;gap:4px}.pairhero img{border-radius:10px;border:6px solid var(--card)}.pairhero figcaption{font-size:14px;color:var(--muted)}</style>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="gate-line">ninchendogs · review gate G5, round 2</p>
+      <h1>Meshy re-rig, round 2</h1>
+      <p class="lede">Round 2 answers your notes. Every clip is now drawn by the game itself, in the same soft cel shading you see on your phone, so the dogs look as they will in play. Each row shows today's rig beside the repaired Meshy rig; videos play as you scroll. Everything here passed two separate checks first; anything that did not is described in words instead.</p>
+    </div>
+    <div class="pairhero">
+      <figure><img src="hero-remy.png" alt="Remy's face on the Meshy rig"><figcaption>Remy, round 2</figcaption></figure>
+      <figure><img src="hero-loki.png" alt="Loki's face on the Meshy rig"><figcaption>Loki, round 2</figcaption></figure>
+    </div>
+  </div>
+</header>
+<main id="cards"></main>
+<footer class="bar" aria-label="Your decision">
+  <div class="in">
+    <div id="fb-box" hidden>
+      <label class="field" for="fb-text">Feedback for Claude
+        <textarea id="fb-text" placeholder="What should change, and why?"></textarea>
+      </label>
+    </div>
+    <div class="row">
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <button id="fb-toggle" type="button" aria-expanded="false" aria-controls="fb-box">Feedback</button>
+      <button id="approve" class="primary" type="button">Approve</button>
+      <button id="copy" class="link" type="button">Copy</button>
+    </div>
+  </div>
+</footer>
+<script id="gate" type="application/json">{
+ "id": "G5",
+ "title": "Meshy re-rig, round 2",
+ "cards": [
+  {
+   "id": "remy",
+   "title": "Remy",
+   "ask": "You chose to switch him before Dec 25. Round 2 keeps today's standing pose and walk (carried onto the Meshy rig, floppy ears and all), adds a new lie and a new paws-up drawn from your photos, plants every paw on the floor, and leaves out the yawn until the face work in January. Meshy's petted sit and its leaping jump are left out: bringing the sit's paws down made him look crouched, and the jump floats.",
+   "options": [
+    {
+     "id": "switch",
+     "label": "Switch with this set",
+     "recommended": true,
+     "desc": "Before Dec 25 his game model moves to the Meshy rig with these motions. Today's lie and paws-up are replaced by the new ones; the held sit, petted stand and tail wag join as extras. You see it in the game on a preview before it goes live."
+    },
+    {
+     "id": "another-round",
+     "label": "Another round first",
+     "desc": "Tell me in Feedback which rows to change. Today's rig stays in the game until you approve."
+    },
+    {
+     "id": "keep",
+     "label": "Keep today's rig",
+     "desc": "He stays as he is for Dec 25, with today's lie and paws-up. The new poses wait for January."
+    }
+   ],
+   "evidence": [
+    {
+     "title": "Face up close",
+     "note": "Same face, coat and eyes on both rigs.",
+     "media": [
+      {
+       "type": "img",
+       "src": "remy/portrait__today.png",
+       "label": "Today's rig",
+       "alt": "Face up close, Today's rig"
+      },
+      {
+       "type": "img",
+       "src": "remy/portrait__round2.png",
+       "label": "Meshy rig, round 2",
+       "alt": "Face up close, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Standing at rest",
+     "note": "Today's standing pose, carried over: upright, not crouched.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/idle__today.mp4",
+       "label": "Today's rig",
+       "alt": "Standing at rest, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/idle__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Standing at rest, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Walk",
+     "note": "Today's walk with its steady head and swinging ears. Planted paws should slide back evenly with the floor.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/walk__today.mp4",
+       "label": "Today's rig",
+       "alt": "Walk, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/walk__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Walk, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Walk (from the side)",
+     "note": "Watch the footfalls and the ears from the side.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/walk-side__today.mp4",
+       "label": "Today's rig",
+       "alt": "Walk, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/walk-side__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Walk, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Lying down",
+     "note": "New, from your photos: front legs straight forward, close together and flat, hind legs folded flat beside him.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/lie__today.mp4",
+       "label": "Today's rig",
+       "alt": "Lying down, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/lie__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Lying down, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Lying down (from the side)",
+     "note": "The hind legs fold flat; nothing stands up.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/lie-side__today.mp4",
+       "label": "Today's rig",
+       "alt": "Lying down, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/lie-side__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Lying down, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Paws-up hello",
+     "note": "New: he rises onto his hind legs and balances there, front paws up at lap height, then comes back down.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/greet__today.mp4",
+       "label": "Today's rig",
+       "alt": "Paws-up hello, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/greet__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Paws-up hello, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Paws-up hello (from the side)",
+     "note": "From the side: weight over the hind paws, knees forward, no backward bend.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/greet-side__today.mp4",
+       "label": "Today's rig",
+       "alt": "Paws-up hello, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/greet-side__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Paws-up hello, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Sit",
+     "note": "Today's sit, carried over, with every paw on the floor.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/sit__today.mp4",
+       "label": "Today's rig",
+       "alt": "Sit, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/sit__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Sit, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Sit (from the side)",
+     "note": "From the side: the rump settles and stays down.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/sit-side__today.mp4",
+       "label": "Today's rig",
+       "alt": "Sit, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/sit-side__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Sit, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Held sit (Meshy extra)",
+     "note": "An alert sit from Meshy's library. Its paws now rest on the floor.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/fox_sit__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Held sit (Meshy extra), Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Being petted, standing (Meshy extra)",
+     "note": "Rebuilt on his normal standing height: a gentle lean and head tilt, as if a hand were on him.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/petted_stand__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Being petted, standing (Meshy extra), Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Tail wag (Meshy extra)",
+     "note": "A quick happy wag, seen from behind so the tail shows.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/wag_tail__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Tail wag (Meshy extra), Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Run",
+     "note": "Today's run, carried over.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/run__today.mp4",
+       "label": "Today's rig",
+       "alt": "Run, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/run__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Run, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Eating",
+     "note": "Today's eat, carried over. The bowl is in the game, not in this studio.",
+     "media": [
+      {
+       "type": "video",
+       "src": "remy/eat__today.mp4",
+       "label": "Today's rig",
+       "alt": "Eating, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "remy/eat__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Eating, Meshy rig, round 2"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "loki",
+   "title": "Loki",
+   "ask": "You asked for a repair and a second look. His motions are now today's, carried onto the Meshy rig: same walk, same sit and rest, same face, and his ears move as they do today. The crumpled coat and the flank crease from round 1 are gone. The \"too realistic\" look came from how round 1 was rendered, not from his model; this round is drawn by the game itself.",
+   "options": [
+    {
+     "id": "switch",
+     "label": "Switch with this set",
+     "recommended": true,
+     "desc": "He moves to the Meshy rig with these motions, the same skeleton as Remy, so new motions can be shared between them. Nothing you see in today's game changes except the additions you approve."
+    },
+    {
+     "id": "keep",
+     "label": "Keep his current rig",
+     "desc": "He stays on his own rig. New motions, including the higher paws-up, are made for his rig by hand."
+    },
+    {
+     "id": "another-round",
+     "label": "Another round first",
+     "desc": "Tell me in Feedback what to change. Nothing changes in the game until you approve."
+    }
+   ],
+   "next": "\u003cb>His higher paws-up is not here yet.\u003c/b> It reaches the height you asked for, nearly upright like Remy's, but in that pose the lower part of his tail plume hangs down behind his hind legs, which could read as a low tail, so it was held back. In his model the plume is part of the coat over his rump, so posing alone cannot lift it; it needs a small reshape of the coat around his tail, which you would see on its own page first. Until then he keeps today's paws-up, whichever rig you choose.",
+   "evidence": [
+    {
+     "title": "Face up close",
+     "note": "Same face on both rigs, in the game's own look.",
+     "media": [
+      {
+       "type": "img",
+       "src": "loki/portrait__today.png",
+       "label": "Today's rig",
+       "alt": "Face up close, Today's rig"
+      },
+      {
+       "type": "img",
+       "src": "loki/portrait__round2.png",
+       "label": "Meshy rig, round 2",
+       "alt": "Face up close, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Standing at rest",
+     "note": "Today's standing pose, carried over.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/idle__today.mp4",
+       "label": "Today's rig",
+       "alt": "Standing at rest, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "loki/idle__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Standing at rest, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Walk",
+     "note": "Today's walk, which you preferred, carried over with his ears.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/walk__today.mp4",
+       "label": "Today's rig",
+       "alt": "Walk, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "loki/walk__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Walk, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Walk (from the side)",
+     "note": "From the side: back level, head up, tail carried over the rump.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/walk-side__today.mp4",
+       "label": "Today's rig",
+       "alt": "Walk, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "loki/walk-side__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Walk, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Sit",
+     "note": "Today's sit. The long coat under his rump now settles smoothly.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/sit__today.mp4",
+       "label": "Today's rig",
+       "alt": "Sit, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "loki/sit__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Sit, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Sit (from the side)",
+     "note": "From the side: no crumple under the rump.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/sit-side__today.mp4",
+       "label": "Today's rig",
+       "alt": "Sit, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "loki/sit-side__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Sit, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Resting",
+     "note": "Today's sphinx rest. His flank is smooth now.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/lie__today.mp4",
+       "label": "Today's rig",
+       "alt": "Resting, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "loki/lie__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Resting, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Resting (from the side)",
+     "note": "From the side: low and round, chin up.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/lie-side__today.mp4",
+       "label": "Today's rig",
+       "alt": "Resting, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "loki/lie-side__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Resting, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Run",
+     "note": "Today's run, carried over.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/run__today.mp4",
+       "label": "Today's rig",
+       "alt": "Run, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "loki/run__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Run, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Eating",
+     "note": "Today's eat. The bowl is in the game, not in this studio.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/eat__today.mp4",
+       "label": "Today's rig",
+       "alt": "Eating, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "loki/eat__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Eating, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Sniffing",
+     "note": "Today's sniff, carried over.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/sniff__today.mp4",
+       "label": "Today's rig",
+       "alt": "Sniffing, Today's rig"
+      },
+      {
+       "type": "video",
+       "src": "loki/sniff__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Sniffing, Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Being petted, standing (Meshy extra)",
+     "note": "Head level with a gentle tilt, as if a hand were on him.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/petted_stand__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Being petted, standing (Meshy extra), Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Tail wag (Meshy extra)",
+     "note": "A gentle wag; his plume moves softly.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/wag_tail__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Tail wag (Meshy extra), Meshy rig, round 2"
+      }
+     ]
+    },
+    {
+     "title": "Short idle (Meshy extra)",
+     "note": "A brief standing look around.",
+     "media": [
+      {
+       "type": "video",
+       "src": "loki/idle03__round2.mp4",
+       "label": "Meshy rig, round 2",
+       "alt": "Short idle (Meshy extra), Meshy rig, round 2"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}</script>
+<script src="kit.js"></script>
+</body>
+</html>
