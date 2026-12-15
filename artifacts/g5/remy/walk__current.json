@@ -1,0 +1,41 @@
+{
+ "dog": "remy",
+ "motion": "walk",
+ "rig": "current",
+ "file": "artifacts/g5/remy/walk__current.mp4",
+ "model": "../remy-daycare-app/game/public/models/remy.glb",
+ "clips": [
+  {
+   "clip": "walk",
+   "repeat": 4
+  }
+ ],
+ "seconds": 4,
+ "frames": 120,
+ "fps": 30,
+ "naturalSeconds": 4,
+ "window": null,
+ "lowestPointMm": {
+  "min": -1.9,
+  "max": 0.3,
+  "framesBelowMinus2mm": 0
+ },
+ "camera": {
+  "framing": "standard",
+  "lensMm": 50,
+  "azimuthDeg": 35,
+  "locationBlender": [
+   0.6883,
+   0.9892,
+   0.454
+  ],
+  "aimBlender": [
+   0,
+   0.0062,
+   0.25
+  ]
+ },
+ "renderSeconds": 24.6,
+ "bytes": 308412,
+ "sha256": "89b2c98eb13dab6c67aa8d14c217feee720482fd8146968789fc46e8470667af"
+}

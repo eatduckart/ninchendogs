@@ -1,0 +1,1108 @@
+{
+ "source": "../remy-daycare-app/game/public/models/remy.glb",
+ "objects": [
+  {
+   "name": "Icosphere",
+   "type": "MESH",
+   "parent": null,
+   "parent_type": null,
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": [],
+   "mesh": "Icosphere",
+   "vertices": 42,
+   "polygons": 80,
+   "triangles": 80,
+   "materials": [],
+   "uv_layers": [
+    "UVMap"
+   ],
+   "color_attributes": [],
+   "vertex_groups": 0,
+   "shape_keys": [],
+   "rest_bounds_blender": {
+    "min": [
+     -0.95106,
+     -1.0,
+     -1.0
+    ],
+    "max": [
+     0.95106,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "Remy_Coat",
+   "type": "EMPTY",
+   "parent": "Remy_Rig",
+   "parent_type": "OBJECT",
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Remy_Coat.001",
+   "type": "MESH",
+   "parent": "Remy_Rig",
+   "parent_type": "OBJECT",
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": [
+    "ARMATURE:Armature"
+   ],
+   "mesh": "Remy_Coat",
+   "vertices": 76934,
+   "polygons": 45906,
+   "triangles": 45906,
+   "materials": [
+    "Remy_Coat"
+   ],
+   "uv_layers": [
+    "UVMap"
+   ],
+   "color_attributes": [],
+   "vertex_groups": 33,
+   "shape_keys": [
+    "Basis",
+    "Breath",
+    "EyeRetreat",
+    "Quarter",
+    "Half",
+    "ThreeQuarter",
+    "Blink"
+   ],
+   "rest_bounds_blender": {
+    "min": [
+     -0.14345,
+     -0.2773,
+     0.0
+    ],
+    "max": [
+     0.14345,
+     0.28964,
+     0.5
+    ]
+   }
+  },
+  {
+   "name": "Remy_Rig",
+   "type": "ARMATURE",
+   "parent": null,
+   "parent_type": null,
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Remy_Tongue",
+   "type": "MESH",
+   "parent": "Remy_Rig",
+   "parent_type": "OBJECT",
+   "hide_render": false,
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "modifiers": [
+    "ARMATURE:Armature"
+   ],
+   "mesh": "Remy_Tongue",
+   "vertices": 288,
+   "polygons": 556,
+   "triangles": 556,
+   "materials": [
+    "Remy_Tongue"
+   ],
+   "uv_layers": [],
+   "color_attributes": [],
+   "vertex_groups": 33,
+   "shape_keys": [],
+   "rest_bounds_blender": {
+    "min": [
+     -0.01048,
+     0.19544,
+     0.3119
+    ],
+    "max": [
+     0.01048,
+     0.25353,
+     0.3167
+    ]
+   }
+  }
+ ],
+ "materials": [
+  {
+   "name": "Remy_Coat",
+   "textures": [
+    {
+     "image": "coat-albedo",
+     "size": [
+      2048,
+      2048
+     ],
+     "colorspace": "sRGB",
+     "to": [
+      "BSDF_PRINCIPLED:Base Color"
+     ]
+    }
+   ],
+   "blend_method": "DITHERED"
+  },
+  {
+   "name": "Remy_Tongue",
+   "textures": [],
+   "base_color_value": [
+    0.78,
+    0.33,
+    0.37,
+    1.0
+   ],
+   "blend_method": "DITHERED"
+  }
+ ],
+ "armatures": [
+  {
+   "name": "Remy_Rig",
+   "bone_count": 33,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "head_gltf": [
+      0.0,
+      0.0,
+      -0.0
+     ],
+     "tail_gltf": [
+      0.0,
+      0.260467,
+      -0.0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "head_gltf": [
+      0.0,
+      0.2529,
+      0.062325
+     ],
+     "tail_gltf": [
+      0.0,
+      0.384454,
+      0.062325
+     ]
+    },
+    {
+     "name": "hind_upper.L",
+     "parent": "body",
+     "head_gltf": [
+      -0.054925,
+      0.2629,
+      0.18735
+     ],
+     "tail_gltf": [
+      -0.054925,
+      0.1579,
+      0.16735
+     ]
+    },
+    {
+     "name": "hind_lower.L",
+     "parent": "hind_upper.L",
+     "head_gltf": [
+      -0.054925,
+      0.1579,
+      0.16735
+     ],
+     "tail_gltf": [
+      -0.054925,
+      0.085,
+      0.23235
+     ]
+    },
+    {
+     "name": "hind_hock.L",
+     "parent": "hind_lower.L",
+     "head_gltf": [
+      -0.054925,
+      0.085,
+      0.23235
+     ],
+     "tail_gltf": [
+      -0.054925,
+      0.034,
+      0.21835
+     ]
+    },
+    {
+     "name": "hind_paw.L",
+     "parent": "hind_hock.L",
+     "head_gltf": [
+      -0.054925,
+      0.034,
+      0.21835
+     ],
+     "tail_gltf": [
+      -0.054925,
+      0.002725,
+      0.175702
+     ]
+    },
+    {
+     "name": "hind_upper.R",
+     "parent": "body",
+     "head_gltf": [
+      0.054925,
+      0.2629,
+      0.18735
+     ],
+     "tail_gltf": [
+      0.054925,
+      0.1579,
+      0.16735
+     ]
+    },
+    {
+     "name": "hind_lower.R",
+     "parent": "hind_upper.R",
+     "head_gltf": [
+      0.054925,
+      0.1579,
+      0.16735
+     ],
+     "tail_gltf": [
+      0.054925,
+      0.085,
+      0.23235
+     ]
+    },
+    {
+     "name": "hind_hock.R",
+     "parent": "hind_lower.R",
+     "head_gltf": [
+      0.054925,
+      0.085,
+      0.23235
+     ],
+     "tail_gltf": [
+      0.054925,
+      0.034,
+      0.21835
+     ]
+    },
+    {
+     "name": "hind_paw.R",
+     "parent": "hind_hock.R",
+     "head_gltf": [
+      0.054925,
+      0.034,
+      0.21835
+     ],
+     "tail_gltf": [
+      0.054925,
+      0.002725,
+      0.175702
+     ]
+    },
+    {
+     "name": "spine_01",
+     "parent": "body",
+     "head_gltf": [
+      0.0,
+      0.2729,
+      0.19235
+     ],
+     "tail_gltf": [
+      0.0,
+      0.2829,
+      0.10235
+     ]
+    },
+    {
+     "name": "spine_02",
+     "parent": "spine_01",
+     "head_gltf": [
+      0.0,
+      0.2829,
+      0.10235
+     ],
+     "tail_gltf": [
+      0.0,
+      0.2879,
+      0.0023
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "spine_02",
+     "head_gltf": [
+      0.0,
+      0.2879,
+      0.0023
+     ],
+     "tail_gltf": [
+      0.0,
+      0.292977,
+      -0.078936
+     ]
+    },
+    {
+     "name": "fore_upper.L",
+     "parent": "chest",
+     "head_gltf": [
+      -0.054925,
+      0.2579,
+      -0.0857
+     ],
+     "tail_gltf": [
+      -0.054925,
+      0.1479,
+      -0.0757
+     ]
+    },
+    {
+     "name": "fore_lower.L",
+     "parent": "fore_upper.L",
+     "head_gltf": [
+      -0.054925,
+      0.1479,
+      -0.0757
+     ],
+     "tail_gltf": [
+      -0.054925,
+      0.042,
+      -0.0937
+     ]
+    },
+    {
+     "name": "fore_paw.L",
+     "parent": "fore_lower.L",
+     "head_gltf": [
+      -0.054925,
+      0.042,
+      -0.0937
+     ],
+     "tail_gltf": [
+      -0.054925,
+      -0.029071,
+      -0.174247
+     ]
+    },
+    {
+     "name": "fore_upper.R",
+     "parent": "chest",
+     "head_gltf": [
+      0.054925,
+      0.2579,
+      -0.0857
+     ],
+     "tail_gltf": [
+      0.054925,
+      0.1479,
+      -0.0757
+     ]
+    },
+    {
+     "name": "fore_lower.R",
+     "parent": "fore_upper.R",
+     "head_gltf": [
+      0.054925,
+      0.1479,
+      -0.0757
+     ],
+     "tail_gltf": [
+      0.054925,
+      0.042,
+      -0.0937
+     ]
+    },
+    {
+     "name": "fore_paw.R",
+     "parent": "fore_lower.R",
+     "head_gltf": [
+      0.054925,
+      0.042,
+      -0.0937
+     ],
+     "tail_gltf": [
+      0.054925,
+      -0.029071,
+      -0.174247
+     ]
+    },
+    {
+     "name": "neck",
+     "parent": "chest",
+     "head_gltf": [
+      0.0,
+      0.3029,
+      -0.0777
+     ],
+     "tail_gltf": [
+      0.0,
+      0.367876,
+      -0.153864
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck",
+     "head_gltf": [
+      0.0,
+      0.3683,
+      -0.1535
+     ],
+     "tail_gltf": [
+      0.0,
+      0.432315,
+      -0.1535
+     ]
+    },
+    {
+     "name": "CarrySocket",
+     "parent": "head",
+     "head_gltf": [
+      0.0,
+      0.3127,
+      -0.2599
+     ],
+     "tail_gltf": [
+      0.0,
+      0.3127,
+      -0.323915
+     ]
+    },
+    {
+     "name": "ear.L",
+     "parent": "head",
+     "head_gltf": [
+      -0.0554,
+      0.4283,
+      -0.1685
+     ],
+     "tail_gltf": [
+      -0.0754,
+      0.3783,
+      -0.1735
+     ]
+    },
+    {
+     "name": "ear_tip.L",
+     "parent": "ear.L",
+     "head_gltf": [
+      -0.0754,
+      0.3783,
+      -0.1735
+     ],
+     "tail_gltf": [
+      -0.09261,
+      0.327532,
+      -0.180671
+     ]
+    },
+    {
+     "name": "ear.R",
+     "parent": "head",
+     "head_gltf": [
+      0.0554,
+      0.4283,
+      -0.1685
+     ],
+     "tail_gltf": [
+      0.0754,
+      0.3783,
+      -0.1735
+     ]
+    },
+    {
+     "name": "ear_tip.R",
+     "parent": "ear.R",
+     "head_gltf": [
+      0.0754,
+      0.3783,
+      -0.1735
+     ],
+     "tail_gltf": [
+      0.09261,
+      0.327532,
+      -0.180671
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "head_gltf": [
+      0.0,
+      0.3147,
+      -0.1885
+     ],
+     "tail_gltf": [
+      0.0,
+      0.314325,
+      -0.195561
+     ]
+    },
+    {
+     "name": "tongue",
+     "parent": "jaw",
+     "head_gltf": [
+      0.0,
+      0.3157,
+      -0.1955
+     ],
+     "tail_gltf": [
+      0.0,
+      0.3157,
+      -0.2155
+     ]
+    },
+    {
+     "name": "tongue_02",
+     "parent": "tongue",
+     "head_gltf": [
+      0.0,
+      0.3157,
+      -0.2155
+     ],
+     "tail_gltf": [
+      0.0,
+      0.3147,
+      -0.2355
+     ]
+    },
+    {
+     "name": "tongue_03",
+     "parent": "tongue_02",
+     "head_gltf": [
+      0.0,
+      0.3147,
+      -0.2355
+     ],
+     "tail_gltf": [
+      0.0,
+      0.313589,
+      -0.255494
+     ]
+    },
+    {
+     "name": "tail_01",
+     "parent": "body",
+     "head_gltf": [
+      0.0,
+      0.3259,
+      0.2131
+     ],
+     "tail_gltf": [
+      0.0,
+      0.3499,
+      0.2211
+     ]
+    },
+    {
+     "name": "tail_02",
+     "parent": "tail_01",
+     "head_gltf": [
+      0.0,
+      0.3499,
+      0.2211
+     ],
+     "tail_gltf": [
+      0.0,
+      0.3729,
+      0.2271
+     ]
+    },
+    {
+     "name": "tail_03",
+     "parent": "tail_02",
+     "head_gltf": [
+      0.0,
+      0.3729,
+      0.2271
+     ],
+     "tail_gltf": [
+      0.0,
+      0.396407,
+      0.230626
+     ]
+    }
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "name": "belly_up_nap",
+   "frame_range": [
+    0.0,
+    120.0
+   ]
+  },
+  {
+   "name": "belly_up_rise",
+   "frame_range": [
+    0.0,
+    24.0
+   ]
+  },
+  {
+   "name": "belly_up_wiggle",
+   "frame_range": [
+    0.0,
+    38.4
+   ]
+  },
+  {
+   "name": "blink",
+   "frame_range": [
+    0.0,
+    8.0
+   ]
+  },
+  {
+   "name": "carry",
+   "frame_range": [
+    0.0,
+    24.0
+   ]
+  },
+  {
+   "name": "curl_down",
+   "frame_range": [
+    0.0,
+    38.4
+   ]
+  },
+  {
+   "name": "curl_rise",
+   "frame_range": [
+    0.0,
+    21.6
+   ]
+  },
+  {
+   "name": "curled_sleep",
+   "frame_range": [
+    0.0,
+    120.0
+   ]
+  },
+  {
+   "name": "drop",
+   "frame_range": [
+    0.0,
+    14.4
+   ]
+  },
+  {
+   "name": "eat",
+   "frame_range": [
+    0.0,
+    48.0
+   ]
+  },
+  {
+   "name": "idle",
+   "frame_range": [
+    0.0,
+    96.0
+   ]
+  },
+  {
+   "name": "idle_ear",
+   "frame_range": [
+    0.0,
+    36.0
+   ]
+  },
+  {
+   "name": "idle_look",
+   "frame_range": [
+    0.0,
+    72.0
+   ]
+  },
+  {
+   "name": "idle_shake",
+   "frame_range": [
+    0.0,
+    28.8
+   ]
+  },
+  {
+   "name": "idle_yawn",
+   "frame_range": [
+    0.0,
+    57.6
+   ]
+  },
+  {
+   "name": "jump_air",
+   "frame_range": [
+    0.0,
+    14.4
+   ]
+  },
+  {
+   "name": "jump_land",
+   "frame_range": [
+    0.0,
+    8.4
+   ]
+  },
+  {
+   "name": "jump_takeoff",
+   "frame_range": [
+    0.0,
+    6.0
+   ]
+  },
+  {
+   "name": "lap_nap",
+   "frame_range": [
+    0.0,
+    120.0
+   ]
+  },
+  {
+   "name": "lap_rise",
+   "frame_range": [
+    0.0,
+    16.8
+   ]
+  },
+  {
+   "name": "lap_settle",
+   "frame_range": [
+    0.0,
+    24.0
+   ]
+  },
+  {
+   "name": "lick_person",
+   "frame_range": [
+    0.0,
+    21.6
+   ]
+  },
+  {
+   "name": "lie_down",
+   "frame_range": [
+    0.0,
+    28.8
+   ]
+  },
+  {
+   "name": "lip_lick",
+   "frame_range": [
+    0.0,
+    9.6
+   ]
+  },
+  {
+   "name": "paws_up",
+   "frame_range": [
+    0.0,
+    28.8
+   ]
+  },
+  {
+   "name": "pickup",
+   "frame_range": [
+    0.0,
+    14.4
+   ]
+  },
+  {
+   "name": "play_bounce",
+   "frame_range": [
+    0.0,
+    19.2
+   ]
+  },
+  {
+   "name": "rest",
+   "frame_range": [
+    0.0,
+    96.0
+   ]
+  },
+  {
+   "name": "rise",
+   "frame_range": [
+    0.0,
+    14.4
+   ]
+  },
+  {
+   "name": "rise_sit",
+   "frame_range": [
+    0.0,
+    12.0
+   ]
+  },
+  {
+   "name": "run",
+   "frame_range": [
+    0.0,
+    10.4
+   ]
+  },
+  {
+   "name": "side_rise",
+   "frame_range": [
+    0.0,
+    24.0
+   ]
+  },
+  {
+   "name": "side_settle",
+   "frame_range": [
+    0.0,
+    33.6
+   ]
+  },
+  {
+   "name": "side_sleep",
+   "frame_range": [
+    0.0,
+    120.0
+   ]
+  },
+  {
+   "name": "sit",
+   "frame_range": [
+    0.0,
+    96.0
+   ]
+  },
+  {
+   "name": "sit_down",
+   "frame_range": [
+    0.0,
+    19.2
+   ]
+  },
+  {
+   "name": "sniff",
+   "frame_range": [
+    0.0,
+    72.0
+   ]
+  },
+  {
+   "name": "sprint_a",
+   "frame_range": [
+    0.0,
+    8.0
+   ]
+  },
+  {
+   "name": "sprint_b",
+   "frame_range": [
+    0.0,
+    8.0
+   ]
+  },
+  {
+   "name": "sprint_c",
+   "frame_range": [
+    0.0,
+    8.8
+   ]
+  },
+  {
+   "name": "sprint_d",
+   "frame_range": [
+    0.0,
+    8.0
+   ]
+  },
+  {
+   "name": "sprint_e",
+   "frame_range": [
+    0.0,
+    14.4
+   ]
+  },
+  {
+   "name": "sprint_f",
+   "frame_range": [
+    0.0,
+    7.2
+   ]
+  },
+  {
+   "name": "trot",
+   "frame_range": [
+    0.0,
+    16.0
+   ]
+  },
+  {
+   "name": "walk",
+   "frame_range": [
+    0.0,
+    24.0
+   ]
+  }
+ ],
+ "scene_rest_bounds_blender": {
+  "min": [
+   -0.95106,
+   -1.0,
+   -1.0
+  ],
+  "max": [
+   0.95106,
+   1.0,
+   1.0
+  ]
+ },
+ "scene_rest_bounds_gltf": {
+  "min": [
+   -0.951058,
+   -1.0,
+   -1.0
+  ],
+  "max": [
+   0.951058,
+   1.0,
+   1.0
+  ]
+ },
+ "images": [
+  {
+   "name": "coat-albedo",
+   "size": [
+    2048,
+    2048
+   ]
+  }
+ ]
+}

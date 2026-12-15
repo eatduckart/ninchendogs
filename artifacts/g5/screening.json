@@ -1,0 +1,413 @@
+{
+ "schemaVersion": 1,
+ "date": "2026-12-15",
+ "method": "Every MP4 decoded back with g5_sheet.py (Blender FFmpeg) and checked by eye as 8-frame strips, the two rigs of a pair side by side, with full-size frames wherever anything was unclear (yawn peak, greet, sniff, jump, fox sit, petted sit, the end of idle02, stretch, walk, Meshy idle, and Loki eat, lie and greet). Eyelid and blink shape keys were sampled on every frame of every rendered legacy clip: they move only during blinks (3 to 4 frames), during the yawn, and a quarter-closed in Remy eat with his face to the floor; no eyes are held half closed while still. The Meshy clips carry no eyelid animation, so their eyes stay open. Loki (stage 3, 2026-12-15): every MP4 decoded back frame by frame in Blender; the change between consecutive frames measured on every frame to catch single-frame pops (none found); strips of every second or third frame cropped to the dog and viewed with the Read tool, every frame where anything was unclear, full-size frames and zoomed crops of paws, face and the bowl, and the official g5_sheet.py pair sheets at review size. render_g5.py now records eyelid closure on every frame of every render (LidQuarter, LidHalf, LidThreeQuarter and Blink weighted 0.25 to 1): his current clips close the lids only for blinks of at most 8 frames, and the Meshy clips never close them. Eat renders of both rigs stand a plain cream ceramic bowl, 14 cm across, under his muzzle.",
+ "renders": [
+  {
+   "dog": "remy",
+   "motion": "idle",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "Eyes open apart from the clip's own blinks; paws on the floor."
+  },
+  {
+   "dog": "remy",
+   "motion": "idle",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "Head looks down and around; paws 9 to 13.5 mm below the floor throughout (raw clip), barely visible at this size; no blinks, as the Meshy clips have no eyelid animation."
+  },
+  {
+   "dog": "remy",
+   "motion": "walk",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "Paws stay within 2 mm of the floor."
+  },
+  {
+   "dog": "remy",
+   "motion": "walk",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "Bigger leg action than the current walk; paws dip up to 20 mm below the floor in 78 of 120 frames (raw clip, not corrected)."
+  },
+  {
+   "dog": "remy",
+   "motion": "run",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "Paws within 2 mm of the floor at contact."
+  },
+  {
+   "dog": "remy",
+   "motion": "run",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "A bigger, bounding gallop than the current run; paws dip up to 15 mm below the floor at contact."
+  },
+  {
+   "dog": "remy",
+   "motion": "eat",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "The loop starts and stays head down at the bowl; his lids sit a quarter closed while eating, as in the game clip, with the face turned to the floor."
+  },
+  {
+   "dog": "remy",
+   "motion": "eat",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "Dips to the bowl and comes back up; paws up to 13 mm below the floor."
+  },
+  {
+   "dog": "remy",
+   "motion": "sit",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "The approved clip itself sinks up to 19 mm below the floor at the rump."
+  },
+  {
+   "dog": "remy",
+   "motion": "sit",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "Matches the current clip (lowest point -19.3 against -19.2 mm)."
+  },
+  {
+   "dog": "remy",
+   "motion": "lie",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "Cut at 5.0 s of 5.2 s. The approved clip rests 14 to 20 mm below the floor at the belly."
+  },
+  {
+   "dog": "remy",
+   "motion": "lie",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "Matches the current clip (lowest points within 0.7 mm)."
+  },
+  {
+   "dog": "remy",
+   "motion": "greet",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "Upright for the whole clip (it is the hold; the game rises into it). At the top of each bat the near front paw comes up beside the muzzle. Rendered with the tall framing so his head stays in frame."
+  },
+  {
+   "dog": "remy",
+   "motion": "greet",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "Matches the current clip; the near front paw comes up beside the muzzle at the top of each bat, as in the original."
+  },
+  {
+   "dog": "remy",
+   "motion": "yawn",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "Eyes squeeze shut during each yawn, as a yawning dog's do; the tongue shows."
+  },
+  {
+   "dog": "remy",
+   "motion": "yawn",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "Matches the current clip; the tongue, now carried by the jaw, reads the same at full size."
+  },
+  {
+   "dog": "remy",
+   "motion": "sniff",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "Head down and back up; paws on the floor. Its Meshy partner is held back."
+  },
+  {
+   "dog": "remy",
+   "motion": "sniff",
+   "rig": "meshy",
+   "verdict": "held",
+   "reason": "Meshy 1057 Cat-Sniff with Head Down: in its second half Remy drops into a cat-like crouch with his hind legs splayed flat behind him, the whole body floats up to 32 mm above the floor so the front paws hang in the air, and a pointed crease sticks out of the chest fur as he stretches his neck up to look up."
+  },
+  {
+   "dog": "remy",
+   "motion": "jump",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "Small hops of about 7 cm, the game adds the rest; paws land on the floor."
+  },
+  {
+   "dog": "remy",
+   "motion": "jump",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "Leaps about 40 cm by itself and lands front feet first, nose down, like a playful bound; paws sink up to 33 mm into the floor on landing."
+  },
+  {
+   "dog": "remy",
+   "motion": "fox_sit",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "A proper upright sit; the clip turns him about 30 degrees toward the camera; paws up to 11.5 mm below the floor."
+  },
+  {
+   "dog": "remy",
+   "motion": "petted_sit",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "Sits, then lifts a front paw; the 5 s window ends before he stands again."
+  },
+  {
+   "dog": "remy",
+   "motion": "petted_stand",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "A subtle lean; paws 9 to 14 mm below the floor throughout."
+  },
+  {
+   "dog": "remy",
+   "motion": "wag_tail",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "The wag is subtle on the pom-pom tail; paws 7 to 10 mm below the floor."
+  },
+  {
+   "dog": "remy",
+   "motion": "stretch",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "A natural play bow with the forearms flat on the floor, up to 26 mm below it."
+  },
+  {
+   "dog": "remy",
+   "motion": "idle02",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "From this three-quarter front view the rear-lowering at the end reads as a slight crouch with the head lowered; a side view would show it more clearly."
+  },
+  {
+   "dog": "remy",
+   "motion": "idle03",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "Small weight shifts; the loop joins without a visible jump."
+  },
+  {
+   "dog": "remy",
+   "motion": "idle04",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "Looks around, lifts a paw, and by 5 s is in a low head-down bow."
+  },
+  {
+   "dog": "remy",
+   "motion": "portrait",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "Current idle at 2.0 s: eyes open and clear, muzzle and ears hold their shape."
+  },
+  {
+   "dog": "remy",
+   "motion": "portrait",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "Meshy idle01 at 1.5 s: eyes open and clear, muzzle and ears hold their shape; head tipped a little lower than the current one."
+  },
+  {
+   "dog": "loki",
+   "motion": "idle",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "Looks toward the camera; eyes open apart from one 6-frame blink of his own; paws on the floor."
+  },
+  {
+   "dog": "loki",
+   "motion": "walk",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "A slow stroll in place; paws stay on the floor; eyes open throughout."
+  },
+  {
+   "dog": "loki",
+   "motion": "run",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "A quick small-dog gallop in place; paws on the floor at contact."
+  },
+  {
+   "dog": "loki",
+   "motion": "eat",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "With the bowl under his muzzle he reads as crouched over his food: front legs bent, face in the bowl with his nose at its near rim, bobbing gently. His long crown hair falls forward over his head in a wide fan, as long hair does with the head down. Lids open throughout; paws on the floor. The bowl stands 19 mm clear of his chest coat; a few beard strands pass through its rim."
+  },
+  {
+   "dog": "loki",
+   "motion": "sit",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "Cut at 5.0 s of 5.2 s. Sits down and looks toward the camera; one blink."
+  },
+  {
+   "dog": "loki",
+   "motion": "lie",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "Cut at 5.0 s of 5.5 s. Settles into a sphinx rest looking toward the camera; eyes open while resting apart from one short blink."
+  },
+  {
+   "dog": "loki",
+   "motion": "greet",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "He bobs up and paws the air with his front feet twice, looking toward the camera; hind paws planted."
+  },
+  {
+   "dog": "loki",
+   "motion": "sniff",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "Head down to the floor and back up; his eyes look down at the floor while he sniffs, lids open; paws on the floor. There is no Meshy sniff for him to pair with."
+  },
+  {
+   "dog": "loki",
+   "motion": "portrait",
+   "rig": "current",
+   "verdict": "keep",
+   "note": "His idle at 2.0 s: eyes open and bright, muzzle and ears hold their shape."
+  },
+  {
+   "dog": "loki",
+   "motion": "idle",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "Meshy idle01 in his natural stance: a weight shift and a look around, opening with his head low and looking up at the camera, then raising it. He stands a little lower than in his current idle: the raw clip keeps his paws 18 to 26 mm below the floor in every frame, so at full size his toe tufts are hidden in the floor. No blinks (Meshy clips carry no eyelid animation)."
+  },
+  {
+   "dog": "loki",
+   "motion": "walk",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "A calm walk in place with more leg action than his current walk; the clip carries him about 3 cm forward of his rest spot. Paws dip up to 11 mm below the floor at contact; the front paws flex at the wrist as they lift."
+  },
+  {
+   "dog": "loki",
+   "motion": "run",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "A bounding small-dog gallop. At the stretched-out moment of each stride (2 frames) his head pitches down so the brow fur covers the tops of his eyes, and a small dark crease opens in the coat behind his near ear; both pass too fast to read in motion. Paws dip up to 22 mm below the floor at contact."
+  },
+  {
+   "dog": "loki",
+   "motion": "eat",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "Stands by his bowl looking at the camera, dips his face into it, eats and comes back up. His near front paw stands 4 mm clear of the bowl; beard and ear fur go over the rim into the bowl. Paws 8 to 24 mm below the floor throughout (raw clip)."
+  },
+  {
+   "dog": "loki",
+   "motion": "greet",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "Matches his current greet: paws up twice with round paws, hind paws planted, face unchanged."
+  },
+  {
+   "dog": "loki",
+   "motion": "petted_stand",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "First 5 s of 6.7 s: he stands with his head lowered and tipped, looking up at the camera as if leaning into a hand. Paws 19 to 29 mm below the floor throughout (raw clip), so he stands visibly lower than in his current idle."
+  },
+  {
+   "dog": "loki",
+   "motion": "wag_tail",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "Standing relaxed and upright; the wag is small on his plumed tail. Paws 14 to 18 mm below the floor throughout (raw clip)."
+  },
+  {
+   "dog": "loki",
+   "motion": "idle03",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "A short standing idle played twice; the loop joins smoothly. Paws 14 to 18 mm below the floor throughout (raw clip)."
+  },
+  {
+   "dog": "loki",
+   "motion": "stretch",
+   "rig": "meshy",
+   "verdict": "held",
+   "reason": "Meshy 1147 Fox-Stretch: in the bow both front paws turn their soles to the camera as flat, toeless grey discs, so his front legs read like cut-off stumps; his near hind leg hangs off the floor, and his forearms sink up to 34.5 mm into the floor."
+  },
+  {
+   "dog": "loki",
+   "motion": "idle02",
+   "rig": "meshy",
+   "verdict": "held",
+   "reason": "Meshy 1099 Idle02 (Meshy names it dog_squat), last 5 s: the window ends with his rear lowered on bent hind legs and his head down, eyes turned down and aside, which reads as the start of a squat and a little subdued. Paws 14 to 28 mm below the floor."
+  },
+  {
+   "dog": "loki",
+   "motion": "portrait",
+   "rig": "meshy",
+   "verdict": "keep",
+   "note": "Meshy idle01 at 2.5 s: eyes open and bright, head gently tilted, muzzle and ears hold their shape. At 1.5 s (the time Remy's portrait uses) his head is tipped down and the brow fur covers the tops of his eyes, which looked doleful, so his registry entry now picks 2.5 s."
+  }
+ ],
+ "notRendered": [
+  {
+   "dog": "remy",
+   "motion": "sleep",
+   "rig": "meshy",
+   "reason": "Meshy 1060 Cat-Sleep was held back in stage 1 (a collapsed curled sleep) and is not in combined.glb, so there is no Meshy sleep to compare; the current nap was not rendered on its own."
+  },
+  {
+   "dog": "remy",
+   "motion": "belly_up",
+   "rig": "both",
+   "reason": "Not rendered: the retarget covers only the belly-up wiggle, which ends on his back with eyes closed as a lead-in to the nap, and the nap itself has no retarget to pair it with."
+  },
+  {
+   "dog": "loki",
+   "motion": "sit",
+   "rig": "meshy",
+   "reason": "His retargeted sit (retarget_sit_down, retarget_sit) is held back from stage 2: the long hind-leg fur under his rump folds into crumpled sheets (Meshy has no counterpart for his fur.hind helper bones) and the rump and tail dip up to 17 mm into the floor. render_g5.py skips it until it is repaired; the current sit is in the folder on its own."
+  },
+  {
+   "dog": "loki",
+   "motion": "lie",
+   "rig": "meshy",
+   "reason": "His retargeted lie (retarget_settle, retarget_rest) is held back from stage 2: a crease runs across his flank at the waist and his chest and forearms dip 17 to 18 mm into the floor. render_g5.py skips it until it is repaired; the current lie is in the folder on its own."
+  },
+  {
+   "dog": "loki",
+   "motion": "sniff",
+   "rig": "meshy",
+   "reason": "There is no Meshy sniff for him: clip 1057 Cat-Sniff was never requested for Loki (it looked wrong on Remy)."
+  },
+  {
+   "dog": "loki",
+   "motion": "petted_sit",
+   "rig": "meshy",
+   "reason": "Meshy 1095 Petted While Sitting was held back in stage 2 (his hindquarters and tail sink up to 89 mm into the floor as he sits) and is not in his combined.glb."
+  },
+  {
+   "dog": "loki",
+   "motion": "jump",
+   "rig": "meshy",
+   "reason": "Meshy 1115 Fawn-Jump was held back in stage 2 (a deer's flat, horizontal leap with legs stretched fore and aft, landing 61 mm into the floor) and is not in his combined.glb."
+  },
+  {
+   "dog": "loki",
+   "motion": "fox_sit",
+   "rig": "meshy",
+   "reason": "Meshy 1149 Fox-Sit was held back in stage 2 (a half squat with one hind leg splayed sideways) and is not in his combined.glb."
+  },
+  {
+   "dog": "loki",
+   "motion": "idle04",
+   "rig": "meshy",
+   "reason": "Meshy 1105 Idle04 was held back in stage 2 (a deep bow with his face at the floor and one front leg folded under, which could read as cowering) and is not in his combined.glb."
+  }
+ ]
+}

@@ -1,0 +1,581 @@
+{
+ "dog": "remy",
+ "glb": "assets-source/meshy/remy/combined.glb",
+ "glbSha256": "2861916043f2b115a4def9cf2dfe4bb936cac18e5e2dbebf87931ce3c8f10b60",
+ "blend": "assets-source/meshy/remy/combined.blend",
+ "vertexCounts": [
+  76934,
+  76934
+ ],
+ "actions": {
+  "meshy_cat_sniff": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0048,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 62.0,
+     "maxMm": 0.0086,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 124.0,
+     "maxMm": 0.0048,
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    124.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    124.0
+   ]
+  },
+  "meshy_eat": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0041,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 62.0,
+     "maxMm": 0.007,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 125.0,
+     "maxMm": 0.0041,
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    125.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    125.0
+   ]
+  },
+  "meshy_fawn_jump": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0072,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 10.0,
+     "maxMm": 0.0104,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 21.0,
+     "maxMm": 0.0072,
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    21.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    21.0
+   ]
+  },
+  "meshy_fox_sit": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0102,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 20.0,
+     "maxMm": 0.0118,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 41.0,
+     "maxMm": 0.0102,
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    41.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    41.0
+   ]
+  },
+  "meshy_fox_stretch": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.006,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 55.0,
+     "maxMm": 0.0177,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 110.0,
+     "maxMm": 0.006,
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    110.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    110.0
+   ]
+  },
+  "meshy_idle01": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0054,
+     "socketMm": 0.0
+    },
+    {
+     "frame": 45.0,
+     "maxMm": 0.0075,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 90.0,
+     "maxMm": 0.0046,
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    90.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    90.0
+   ]
+  },
+  "meshy_idle02": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.005,
+     "socketMm": 0.0
+    },
+    {
+     "frame": 95.0,
+     "maxMm": 0.0054,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 190.0,
+     "maxMm": 0.0055,
+     "socketMm": 0.0
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    190.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    190.0
+   ]
+  },
+  "meshy_idle03": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0052,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 24.0,
+     "maxMm": 0.0056,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 48.75,
+     "maxMm": 0.0052,
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    48.75
+   ],
+   "blendFrameRange": [
+    0.0,
+    48.75
+   ]
+  },
+  "meshy_idle04": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0045,
+     "socketMm": 0.0
+    },
+    {
+     "frame": 105.0,
+     "maxMm": 0.0071,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 210.0,
+     "maxMm": 0.0045,
+     "socketMm": 0.0
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    210.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    210.0
+   ]
+  },
+  "meshy_petted_sit": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0041,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 100.0,
+     "maxMm": 0.0112,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 200.0,
+     "maxMm": 0.0041,
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    200.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    200.0
+   ]
+  },
+  "meshy_petted_stand": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0054,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 100.0,
+     "maxMm": 0.0064,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 200.0,
+     "maxMm": 0.0054,
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    200.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    200.0
+   ]
+  },
+  "meshy_run": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0052,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 6.0,
+     "maxMm": 0.0107,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 12.5,
+     "maxMm": 0.0052,
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    12.5
+   ],
+   "blendFrameRange": [
+    0.0,
+    12.5
+   ]
+  },
+  "meshy_wag_tail": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0052,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 24.0,
+     "maxMm": 0.0056,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 48.75,
+     "maxMm": 0.0052,
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    48.75
+   ],
+   "blendFrameRange": [
+    0.0,
+    48.75
+   ]
+  },
+  "meshy_walk": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0101,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 10.0,
+     "maxMm": 0.0082,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 20.0,
+     "maxMm": 0.01,
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    20.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    20.0
+   ]
+  },
+  "retarget_belly_up_wiggle": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0118,
+     "socketMm": 0.0002
+    },
+    {
+     "frame": 24.0,
+     "maxMm": 0.0159,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 48.0,
+     "maxMm": 0.0129,
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    48.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    48.0
+   ]
+  },
+  "retarget_idle_yawn": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0002,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 36.0,
+     "maxMm": 0.0047,
+     "socketMm": 0.0
+    },
+    {
+     "frame": 72.0,
+     "maxMm": 0.0002,
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    72.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    72.0
+   ]
+  },
+  "retarget_lie_down": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0118,
+     "socketMm": 0.0002
+    },
+    {
+     "frame": 18.0,
+     "maxMm": 0.0119,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 36.0,
+     "maxMm": 0.0154,
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    36.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    36.0
+   ]
+  },
+  "retarget_paws_up": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0219,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 18.0,
+     "maxMm": 0.0219,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 36.0,
+     "maxMm": 0.0219,
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    36.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    36.0
+   ]
+  },
+  "retarget_rest": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0119,
+     "socketMm": 0.0002
+    },
+    {
+     "frame": 60.0,
+     "maxMm": 0.0119,
+     "socketMm": 0.0002
+    },
+    {
+     "frame": 120.0,
+     "maxMm": 0.0119,
+     "socketMm": 0.0002
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    120.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    120.0
+   ]
+  },
+  "retarget_sit": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0118,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 60.0,
+     "maxMm": 0.0118,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 120.0,
+     "maxMm": 0.0118,
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    120.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    120.0
+   ]
+  },
+  "retarget_sit_down": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0002,
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 12.0,
+     "maxMm": 0.0073,
+     "socketMm": 0.0
+    },
+    {
+     "frame": 24.0,
+     "maxMm": 0.0118,
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    24.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    24.0
+   ]
+  }
+ },
+ "restMaxMm": 0.00015,
+ "worstMm": 0.0219
+}

@@ -1,0 +1,53 @@
+{
+ "dog": "loki",
+ "motion": "portrait",
+ "rig": "current",
+ "file": "artifacts/g5/loki/portrait__current.png",
+ "model": "../remy-daycare-app/game/public/models/loki-elastic-sprint.glb",
+ "clip": "idle",
+ "atSeconds": 2,
+ "eyeCentreBlender": [
+  0.0317,
+  0.1841,
+  0.3027
+ ],
+ "aimBlender": [
+  0.0317,
+  0.1841,
+  0.3215
+ ],
+ "cameraBlender": [
+  0.301,
+  0.6504,
+  0.3972
+ ],
+ "lensMm": 85,
+ "shapeKeys": {
+  "Loki21_capSurface_0:LidQuarter": 0,
+  "Loki21_capSurface_0:LidHalf": 0,
+  "Loki21_capSurface_0:LidThreeQuarter": 0,
+  "Loki21_capSurface_0:Blink": 0,
+  "Loki21_capSurface_1:LidQuarter": 0,
+  "Loki21_capSurface_1:LidHalf": 0,
+  "Loki21_capSurface_1:LidThreeQuarter": 0,
+  "Loki21_capSurface_1:Blink": 0,
+  "Loki21_lashSurface_0:LidQuarter": 0,
+  "Loki21_lashSurface_0:LidHalf": 0,
+  "Loki21_lashSurface_0:LidThreeQuarter": 0,
+  "Loki21_lashSurface_0:Blink": 0,
+  "Loki21_lashSurface_1:LidQuarter": 0,
+  "Loki21_lashSurface_1:LidHalf": 0,
+  "Loki21_lashSurface_1:LidThreeQuarter": 0,
+  "Loki21_lashSurface_1:Blink": 0,
+  "Loki_NaturalCoat:Breath": 1,
+  "Loki_NaturalCoat:EyeRetreat": 0,
+  "Loki_NaturalCoat:SitCoat3": 0,
+  "Loki_NaturalCoat:RestCoat2": 0,
+  "Loki_NaturalCoat:RestCoat3": 0,
+  "Loki_NaturalCoat:RestCoat4": 0,
+  "Loki_NaturalCoat:GroundCoat1": 0,
+  "Loki_NaturalCoat:RestTransition": 0
+ },
+ "bytes": 566197,
+ "sha256": "9d3957bd5b31bca50c182a7fd32e87968322cd26adb5a9107bec7882f7445d01"
+}

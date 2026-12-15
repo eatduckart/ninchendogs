@@ -1,0 +1,54 @@
+{
+ "dog": "remy",
+ "motion": "jump",
+ "rig": "current",
+ "file": "artifacts/g5/remy/jump__current.mp4",
+ "model": "../remy-daycare-app/game/public/models/remy.glb",
+ "clips": [
+  {
+   "group": [
+    {
+     "clip": "jump_takeoff",
+     "repeat": 1
+    },
+    {
+     "clip": "jump_air",
+     "repeat": 1
+    },
+    {
+     "clip": "jump_land",
+     "repeat": 1
+    }
+   ],
+   "repeat": 3
+  }
+ ],
+ "seconds": 3.6,
+ "frames": 108,
+ "fps": 30,
+ "naturalSeconds": 3.6,
+ "window": null,
+ "lowestPointMm": {
+  "min": -2,
+  "max": 72.8,
+  "framesBelowMinus2mm": 0
+ },
+ "camera": {
+  "framing": "tall",
+  "lensMm": 50,
+  "azimuthDeg": 35,
+  "locationBlender": [
+   0.9292,
+   1.3332,
+   0.454
+  ],
+  "aimBlender": [
+   0,
+   0.0062,
+   0.45
+  ]
+ },
+ "renderSeconds": 21.5,
+ "bytes": 153633,
+ "sha256": "c11fb1cdeb9828d60e5453afa1e1ab7bcd932892c8c704ca3fad9f4d8d1c66ce"
+}

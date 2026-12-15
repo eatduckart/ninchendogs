@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "dog": "remy",
+  "date": "2026-12-15",
+  "blender": "5.3.1",
+  "source": {
+    "path": "../remy-daycare-app/game/public/models/remy.glb",
+    "sha256": "5beda561953685a93faa42592636a617e1b5b3e28b1ed337bb81362a69982bf6",
+    "joints": 33,
+    "clips": 45
+  },
+  "bodyMeshes": [
+    {
+      "gltfMesh": "Remy_Coat",
+      "blenderObject": "Remy_Coat.001",
+      "vertices": 76934,
+      "triangles": 45906,
+      "baseColourImage": {
+        "name": "coat-albedo",
+        "size": [
+          2048,
+          2048
+        ]
+      }
+    }
+  ],
+  "leftOut": {
+    "Remy_Tongue": "small separate mesh inside the closed mouth, not part of the outer body"
+  },
+  "sameTopologyMeshes": [],
+  "pose": "bind (rest) pose; armature removed; every morph target at zero (basis positions)",
+  "transform": {
+    "space": "glTF: right-handed, +Y up, metres",
+    "formula": "p_static = R_y(yaw) * p_source (also applied to normals); no translation, no scale",
+    "derivation": "yaw = yawFromForward('-Z') + visualYawRadians (0), normalised to (-pi, pi]",
+    "yawRadians": 3.141592653589793,
+    "yawDegrees": 180.0,
+    "quaternionXYZW": [
+      0.0,
+      1.0,
+      0.0,
+      6.123233995736766e-17
+    ],
+    "matrix4x4RowMajor": [
+      [
+        -1.0,
+        0.0,
+        1.2246467991473532e-16,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        -1.2246467991473532e-16,
+        0.0,
+        -1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "inverse": {
+      "yawRadians": -3.141592653589793,
+      "quaternionXYZW": [
+        0.0,
+        -1.0,
+        0.0,
+        6.123233995736766e-17
+      ],
+      "matrix4x4RowMajor": [
+        [
+          -1.0,
+          0.0,
+          -1.2246467991473532e-16,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.2246467991473532e-16,
+          0.0,
+          -1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "checks": {
+    "bodyAxisJoints": {
+      "fore": [
+        "fore_upper.L",
+        "fore_upper.R"
+      ],
+      "hind": [
+        "hind_upper.L",
+        "hind_upper.R"
+      ]
+    },
+    "bodyHeadingSourceDegrees": 180.0,
+    "bodyHeadingStaticDegrees": -0.0,
+    "headingNote": "atan2(x, z) of (fore - hind) in glTF; 0 means facing +Z",
+    "boundsGltf": {
+      "min": [
+        -0.143446,
+        0.0,
+        -0.277305
+      ],
+      "max": [
+        0.143446,
+        0.5,
+        0.28964
+      ]
+    },
+    "heightMetres": 0.5,
+    "registryHeightMetres": 0.5,
+    "normalsMaxErrorAfterRotation": 0.000138,
+    "customNormalsCleared": false
+  },
+  "output": {
+    "path": "assets-source/meshy/remy/upload/static.glb",
+    "bytes": 9769528,
+    "sha256": "2b1cb91ab00a2a156876f261f621744543e6b63a836efea153d8f24c8cabf1dc"
+  }
+}

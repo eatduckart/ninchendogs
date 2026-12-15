@@ -84,3 +84,11 @@ button:active{transform:translateY(1px)}
 button[disabled]{opacity:.55;cursor:not-allowed}
 #fb-box[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.evidence{display:grid;gap:22px;margin-bottom:22px}
+.ev{display:grid;gap:8px;padding-bottom:18px;border-bottom:1px dashed var(--line)}
+.ev-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ev-grid.one{grid-template-columns:minmax(0,1fr);max-width:50%}
+@media(max-width:520px){.ev-grid.one{max-width:100%}}
+.ev figure{margin:0;display:grid;gap:4px}
+.ev video,.ev img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#F3EBDD;border:1px solid var(--line)}
+.ev figcaption{font-size:14px;color:var(--muted)}

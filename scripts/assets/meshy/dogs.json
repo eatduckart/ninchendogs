@@ -1,0 +1,1297 @@
+{
+  "schemaVersion": 1,
+  "about": "Registry for the Meshy re-rig pipeline. One entry per dog; the scripts never name a dog. Paths are relative to the repo root; sources are pinned by SHA-256 and only read. bakeYaw = yawFromForward(modelForward) + visualYawRadians, a right-handed rotation about glTF +Y (Blender +Z) that turns the body to face +Z, which Meshy requires. Nothing else is applied: no translation, no scale. The 'transfer' block of a dog drives stage 2 (transfer.py, retarget.py): which approved meshes get which weights, where the carry socket goes, how the legacy skeleton maps onto Meshy's, and which legacy clips are retargeted. 'meshySkeleton' holds what is the same for every dog Meshy rigs as a quadruped.",
+  "dogs": {
+    "remy": {
+      "displayName": "Remy",
+      "source": {
+        "path": "../remy-daycare-app/game/public/models/remy.glb",
+        "sha256": "5beda561953685a93faa42592636a617e1b5b3e28b1ed337bb81362a69982bf6",
+        "joints": 33,
+        "clips": 45
+      },
+      "heightMeters": 0.5,
+      "modelForward": "-Z",
+      "visualYawRadians": 0,
+      "bodyMeshes": [
+        "Remy_Coat"
+      ],
+      "leftOut": {
+        "Remy_Tongue": "small separate mesh inside the closed mouth, not part of the outer body"
+      },
+      "bodyAxisJoints": {
+        "fore": [
+          "fore_upper.L",
+          "fore_upper.R"
+        ],
+        "hind": [
+          "hind_upper.L",
+          "hind_upper.R"
+        ]
+      },
+      "texturePrompt": "A small apricot toy poodle dog standing on all four legs: soft curly apricot fur over the whole body, round dark brown eyes, black nose, natural colours.",
+      "meshy": {
+        "animationType": "quadruped"
+      },
+      "transfer": {
+        "about": "Stage 2 for Remy. Meshy bones not named in rotationMap (rearUpr.*, head_02, head_01) keep their rest pose relative to their parent during a retarget.",
+        "armatureName": "Remy_Rig",
+        "screening": "artifacts/g5/stage1/remy-clips/SCREENING.json",
+        "alignmentMeshes": [
+          "Remy_Coat"
+        ],
+        "weights": {
+          "default": "transfer",
+          "Remy_Tongue": "legacy-map"
+        },
+        "weightsWhy": {
+          "Remy_Tongue": "sits inside the closed mouth, away from the Meshy surface; its legacy tongue and jaw weights move to jaw_01"
+        },
+        "carrySocket": {
+          "node": "CarrySocket",
+          "parentBone": "head"
+        },
+        "legacyToMeshy": {
+          "root": "root",
+          "body": "hips",
+          "spine_01": "spine_02",
+          "spine_02": "spine2",
+          "chest": "chest",
+          "neck": "neck1",
+          "head": "head",
+          "CarrySocket": "head",
+          "jaw": "jaw_01",
+          "tongue": "jaw_01",
+          "tongue_02": "jaw_01",
+          "tongue_03": "jaw_01",
+          "ear.L": "head_04",
+          "ear_tip.L": "head_03",
+          "ear.R": "head_06",
+          "ear_tip.R": "head_05",
+          "tail_01": "tail1",
+          "tail_02": "tail2",
+          "tail_03": "tail4",
+          "fore_upper.L": "frontUpr.L",
+          "fore_upper.R": "frontUpr.R",
+          "fore_lower.L": "frontLwr.L",
+          "fore_lower.R": "frontLwr.R",
+          "fore_paw.L": "frontFoot.L",
+          "fore_paw.R": "frontFoot.R",
+          "hind_upper.L": "rearLeg.L_02",
+          "hind_upper.R": "rearLeg.R_02",
+          "hind_lower.L": "rearLwr.L",
+          "hind_lower.R": "rearLwr.R",
+          "hind_hock.L": "rearLeg.L_05",
+          "hind_hock.R": "rearLeg.R_05",
+          "hind_paw.L": "rearFoot.L",
+          "hind_paw.R": "rearFoot.R"
+        },
+        "retarget": {
+          "method": "skin-fit",
+          "methodWhy": "Measured on these two skeletons (artifacts/g5/stage2/retarget-method-comparison.json): copying rotations bone to bone, even with an IK paw pass, left Remy's hind paws 29 mm above the floor in paws_up (IK could not reach) and drove the folded hind legs into the body in sit, because the two skeletons put their joints centimetres apart and skin different regions. The skin fit reproduces the approved deformation instead. 'constraints' stays selectable.",
+          "clips": [
+            "paws_up",
+            "belly_up_wiggle",
+            "idle_yawn",
+            "sit_down",
+            "sit",
+            "lie_down",
+            "rest"
+          ],
+          "root": {
+            "meshy": "root",
+            "legacy": "body"
+          },
+          "fitSweeps": 4,
+          "contact": {
+            "torso": [
+              "body",
+              "spine_01",
+              "spine_02",
+              "chest"
+            ],
+            "limbs": [
+              "fore_lower.L",
+              "fore_paw.L",
+              "fore_lower.R",
+              "fore_paw.R",
+              "hind_lower.L",
+              "hind_hock.L",
+              "hind_paw.L",
+              "hind_lower.R",
+              "hind_hock.R",
+              "hind_paw.R"
+            ]
+          },
+          "constraintsMethod": {
+            "about": "Only used when method is 'constraints'.",
+            "follow": "rotation",
+            "rotationMap": {
+              "hips": "body",
+              "spine_02": "spine_01",
+              "spine2": "spine_02",
+              "spine_04": "spine_02",
+              "chest": "chest",
+              "neck1": "neck",
+              "neck2": "neck",
+              "head": "head",
+              "jaw_01": "jaw",
+              "jaw": "jaw",
+              "head_04": "ear.L",
+              "head_03": "ear.L",
+              "head_10": "ear.L",
+              "head_09": "ear.L",
+              "head_08": "ear_tip.L",
+              "head_07": "ear_tip.L",
+              "head_06": "ear.R",
+              "head_05": "ear.R",
+              "head_14": "ear.R",
+              "head_13": "ear.R",
+              "head_12": "ear_tip.R",
+              "head_11": "ear_tip.R",
+              "tail1": "tail_01",
+              "tail2": "tail_02",
+              "tail4": "tail_03",
+              "clavicle.L": "fore_upper.L",
+              "clavicle.R": "fore_upper.R",
+              "frontUpr.L": "fore_upper.L",
+              "frontUpr.R": "fore_upper.R",
+              "frontLwr.L": "fore_lower.L",
+              "frontLwr.R": "fore_lower.R",
+              "frontLeg.L_04": "fore_lower.L",
+              "frontLeg.R_04": "fore_lower.R",
+              "frontHorselink.L": "fore_paw.L",
+              "frontHorselink.R": "fore_paw.R",
+              "frontFoot.L": "fore_paw.L",
+              "frontFoot.R": "fore_paw.R",
+              "frontToe.L": "fore_paw.L",
+              "frontToe.R": "fore_paw.R",
+              "rearLeg.L_02": "hind_upper.L",
+              "rearLeg.R_02": "hind_upper.R",
+              "rearLwr.L": "hind_lower.L",
+              "rearLwr.R": "hind_lower.R",
+              "rearHorselink.L": "hind_lower.L",
+              "rearHorselink.R": "hind_lower.R",
+              "rearLeg.L_05": "hind_hock.L",
+              "rearLeg.R_05": "hind_hock.R",
+              "rearFoot.L": "hind_paw.L",
+              "rearFoot.R": "hind_paw.R",
+              "rearToe.L": "hind_paw.L",
+              "rearToe.R": "hind_paw.R"
+            },
+            "ik": [
+              {
+                "effector": "frontHorselink.L",
+                "chain": 3,
+                "legacy": "fore_paw.L"
+              },
+              {
+                "effector": "frontHorselink.R",
+                "chain": 3,
+                "legacy": "fore_paw.R"
+              },
+              {
+                "effector": "rearFoot.L",
+                "chain": 3,
+                "legacy": "hind_paw.L"
+              },
+              {
+                "effector": "rearFoot.R",
+                "chain": 3,
+                "legacy": "hind_paw.R"
+              }
+            ]
+          }
+        }
+      },
+      "g5": {
+        "about": "Stage 3 renders. Each motion is a clip sequence per rig ({clip, repeat} or {group: [...], repeat}); a sequence is cut at g5Studio.maxSeconds, startAtSeconds skips its start. framing picks a g5Studio camera framing (the same for both rigs of a pair). 'look' is the plain sentence INDEX.json gives the reviewer.",
+        "meshes": [
+          "Remy_Coat",
+          "Remy_Tongue"
+        ],
+        "eyeShapeKeys": [
+          "Blink"
+        ],
+        "eyeHeightMeters": 0.379,
+        "centre": [
+          0,
+          0.0062
+        ],
+        "rigs": {
+          "current": {
+            "model": "../remy-daycare-app/game/public/models/remy.glb",
+            "sha256": "5beda561953685a93faa42592636a617e1b5b3e28b1ed337bb81362a69982bf6"
+          },
+          "meshy": {
+            "model": "assets-source/meshy/remy/combined.glb",
+            "sha256": "2861916043f2b115a4def9cf2dfe4bb936cac18e5e2dbebf87931ce3c8f10b60"
+          }
+        },
+        "portrait": {
+          "about": "Each rig in its own standing idle, so the Meshy face is seen under Meshy motion and weights (a retargeted pose reproduces the current face by construction).",
+          "current": {
+            "clip": "idle",
+            "seconds": 2
+          },
+          "meshy": {
+            "clip": "meshy_idle01",
+            "seconds": 1.5
+          }
+        },
+        "motions": [
+          {
+            "motion": "idle",
+            "current": [
+              {
+                "clip": "idle"
+              }
+            ],
+            "meshy": [
+              {
+                "clip": "meshy_idle01"
+              }
+            ],
+            "look": "Standing at rest: compare how alive each one reads (breathing, weight shifts, head and ears) and whether either looks stiff or frozen."
+          },
+          {
+            "motion": "walk",
+            "current": [
+              {
+                "clip": "walk",
+                "repeat": 4
+              }
+            ],
+            "meshy": [
+              {
+                "clip": "meshy_walk",
+                "repeat": 6
+              }
+            ],
+            "look": "Walking in place (the game moves him at 0.32 m/s), so each planted paw should slide back at an even pace and lift cleanly, with no skating, snapping or paws sinking into the floor."
+          },
+          {
+            "motion": "run",
+            "current": [
+              {
+                "clip": "run",
+                "repeat": 8
+              }
+            ],
+            "meshy": [
+              {
+                "clip": "meshy_run",
+                "repeat": 8
+              }
+            ],
+            "look": "Running in place (the game moves him at 1.55 m/s): look for a readable gallop with different leading and trailing legs, no jitter where the loop repeats, and paws that stay on the floor."
+          },
+          {
+            "motion": "eat",
+            "current": [
+              {
+                "clip": "eat",
+                "repeat": 2
+              }
+            ],
+            "meshy": [
+              {
+                "clip": "meshy_eat"
+              }
+            ],
+            "look": "Head down to an unseen bowl: the neck should bend softly, the front paws stay planted and the mouth move naturally near the floor."
+          },
+          {
+            "motion": "sit",
+            "current": [
+              {
+                "clip": "sit_down"
+              },
+              {
+                "clip": "sit"
+              }
+            ],
+            "meshy": [
+              {
+                "clip": "retarget_sit_down"
+              },
+              {
+                "clip": "retarget_sit"
+              }
+            ],
+            "look": "Sitting down and holding the sit, carried over from the current clip, so the two should match in how the hind legs fold and the elbows and rump meet the floor."
+          },
+          {
+            "motion": "lie",
+            "current": [
+              {
+                "clip": "lie_down"
+              },
+              {
+                "clip": "rest"
+              }
+            ],
+            "meshy": [
+              {
+                "clip": "retarget_lie_down"
+              },
+              {
+                "clip": "retarget_rest"
+              }
+            ],
+            "look": "Lying down and resting, carried over from the current clip, so the two should match in how the legs fold under the body, with nothing poking through the coat."
+          },
+          {
+            "motion": "greet",
+            "current": [
+              {
+                "clip": "paws_up",
+                "repeat": 3
+              }
+            ],
+            "meshy": [
+              {
+                "clip": "retarget_paws_up",
+                "repeat": 3
+              }
+            ],
+            "look": "The paws-up greeting three times, carried over from the current clip: the hind paws should stay planted and the rise and drop should look springy, not stiff.",
+            "framing": "tall"
+          },
+          {
+            "motion": "yawn",
+            "current": [
+              {
+                "clip": "idle_yawn",
+                "repeat": 2
+              }
+            ],
+            "meshy": [
+              {
+                "clip": "retarget_idle_yawn",
+                "repeat": 2
+              }
+            ],
+            "look": "Two yawns carried over from the current clip, where the Meshy rig moves the tongue only with the jaw: look at the open mouth and face for pinching or stretching."
+          },
+          {
+            "motion": "sniff",
+            "current": [
+              {
+                "clip": "sniff"
+              }
+            ],
+            "meshy": [
+              {
+                "clip": "meshy_cat_sniff"
+              }
+            ],
+            "look": "Nose to the ground (Meshy's is a cat clip): compare how dog-like the head-down sniff reads and whether the paws stay put."
+          },
+          {
+            "motion": "jump",
+            "framing": "tall",
+            "current": [
+              {
+                "group": [
+                  {
+                    "clip": "jump_takeoff"
+                  },
+                  {
+                    "clip": "jump_air"
+                  },
+                  {
+                    "clip": "jump_land"
+                  }
+                ],
+                "repeat": 3
+              }
+            ],
+            "meshy": [
+              {
+                "clip": "meshy_fawn_jump",
+                "repeat": 5
+              }
+            ],
+            "look": "Hops in place, where the current clip leaves the height to the game (so he barely leaves the floor here) and Meshy's fawn jump lifts him itself: judge take-off, landing and how dog-like each looks."
+          },
+          {
+            "motion": "fox_sit",
+            "meshy": [
+              {
+                "clip": "meshy_fox_sit",
+                "repeat": 3
+              }
+            ],
+            "look": "Meshy only, a held sit from a fox clip with no sitting down or getting up: does it read as a dog's sit, and does the small loop look alive or stiff?"
+          },
+          {
+            "motion": "petted_sit",
+            "meshy": [
+              {
+                "clip": "meshy_petted_sit"
+              }
+            ],
+            "look": "Meshy only, the first 5 s of 6.7 s, sitting for a pet and lifting a front paw: look for a natural, happy lean into the hand."
+          },
+          {
+            "motion": "petted_stand",
+            "meshy": [
+              {
+                "clip": "meshy_petted_stand"
+              }
+            ],
+            "look": "Meshy only, the first 5 s of 6.7 s, a subtle standing lean into a pet: check it reads as enjoying it rather than swaying."
+          },
+          {
+            "motion": "wag_tail",
+            "meshy": [
+              {
+                "clip": "meshy_wag_tail",
+                "repeat": 2
+              }
+            ],
+            "look": "Meshy only, a tail wag that is small on the pom-pom tail: check the wag is visible and the rest of the body stays relaxed."
+          },
+          {
+            "motion": "stretch",
+            "meshy": [
+              {
+                "clip": "meshy_fox_stretch"
+              }
+            ],
+            "look": "Meshy only, a play-bow stretch from a fox clip: the front legs should reach forward and the chest dip and rise while the paws stay planted."
+          },
+          {
+            "motion": "idle02",
+            "meshy": [
+              {
+                "clip": "meshy_idle02"
+              }
+            ],
+            "startAtSeconds": 1.3333,
+            "look": "Meshy only, the last 5 s of 6.3 s of the clip Meshy names dog_squat, a weight shift with the rear lowering near the end: please check it does not read as a toileting squat."
+          },
+          {
+            "motion": "idle03",
+            "meshy": [
+              {
+                "clip": "meshy_idle03",
+                "repeat": 2
+              }
+            ],
+            "look": "Meshy only, a short standing idle played twice: check the loop joins smoothly and does not look stiff."
+          },
+          {
+            "motion": "idle04",
+            "meshy": [
+              {
+                "clip": "meshy_idle04"
+              }
+            ],
+            "look": "Meshy only, the first 5 s of 7 s of a longer idle with a playful bow: judge whether it suits a calm idle or reads more like play."
+          }
+        ],
+        "measured": "render_g5.py remy current --measure (rest pose, morphs at zero): eye centre = mean of the vertices the Blink shape key moves; centre = middle of the rest bounds, Blender X/Y after visualYaw",
+        "portraitLook": "A close three-quarter view of the face in each rig's own standing idle: check the eyes, muzzle and ears keep their shape, with no pinching or stretched texture."
+      }
+    },
+    "loki": {
+      "displayName": "Loki",
+      "source": {
+        "path": "../remy-daycare-app/game/public/models/loki-elastic-sprint.glb",
+        "sha256": "0f8a95a9fa8cce24ab09bda12d01388737cf52d1d758c248081b5d8494fa97aa",
+        "joints": 32,
+        "clips": 22
+      },
+      "heightMeters": 0.375,
+      "modelForward": "-Z",
+      "visualYawRadians": -0.5352737379558496,
+      "bodyMeshes": [
+        "Loki_NaturalCoat"
+      ],
+      "leftOut": {
+        "Loki_StandardSweater": "outfit, kept off the upload (natural coat only)",
+        "Mesh0.001 main connected surface": "coat used under the sweater (node Loki20_Coat); the natural-coat node is used instead",
+        "Loki21_capSurface_0": "eyelid, collapsed to a sub-millimetre point at rest",
+        "Loki21_capSurface_1": "eyelid, collapsed to a sub-millimetre point at rest",
+        "Loki21_lashSurface_0": "eyelash, collapsed to a sub-millimetre point at rest",
+        "Loki21_lashSurface_1": "eyelash, collapsed to a sub-millimetre point at rest"
+      },
+      "bodyAxisJoints": {
+        "fore": [
+          "fore.upper.L",
+          "fore.upper.R"
+        ],
+        "hind": [
+          "hind.upper.L",
+          "hind.upper.R"
+        ]
+      },
+      "texturePrompt": "A small white Maltese dog standing on all four legs: soft fluffy white fur over the whole body, round dark eyes, black nose, natural colours.",
+      "meshy": {
+        "animationType": "quadruped"
+      },
+      "uploadPoses": {
+        "a-stance": {
+          "about": "Upload pose for Meshy's rig check, which refused the bind pose (limbs_not_separated: the long coat joins the short legs to the body). bake_static.py --pose a-stance turns each leg about its top joint, outward by abductDegrees and fore or aft by spreadDegrees (fore legs forward, hind legs back), then turns the level bone back so the paw stays flat; head, body and tail stay at rest. The upload is throwaway (only Meshy's skeleton fit is kept); the pose and its inverse are recorded in upload-a-stance/bake-transform.json for stage 2.",
+          "legs": [
+            {
+              "bone": "fore.upper.L",
+              "levelBone": "fore.paw.L",
+              "end": "fore"
+            },
+            {
+              "bone": "fore.upper.R",
+              "levelBone": "fore.paw.R",
+              "end": "fore"
+            },
+            {
+              "bone": "hind.upper.L",
+              "levelBone": "hind.paw.L",
+              "end": "hind"
+            },
+            {
+              "bone": "hind.upper.R",
+              "levelBone": "hind.paw.R",
+              "end": "hind"
+            }
+          ],
+          "abductDegrees": 14,
+          "spreadDegrees": 10
+        }
+      },
+      "transfer": {
+        "about": "Loki's Meshy rig (2026-12-15) was made from the posed upload upload-a-stance (the bind-pose upload was refused with limbs_not_separated); rig/rig-transform.json names that upload and transfer.py reads it from there. The rig's rest pose is that A-stance and its skeleton has 34 joints (no jaw or ear bones): transfer.py puts the source armature in the same pose to line the meshes up, moves every Meshy joint back by inverse skinning (the legacy skin of the approved surface around the joint) and every Meshy vertex back onto its approved rest vertex, so the rest pose is his approved stance and the library clips play from it. The skin-fit retarget needs no bone map. legacyToMeshy may stay empty: any legacy bone a legacy-map mesh needs is mapped to the Meshy bone that skins the most of the same coat vertices (walking up the legacy hierarchy for bones that skin no coat).",
+        "armatureName": "Loki20_Rig",
+        "screening": "artifacts/g5/stage1/loki-clips/SCREENING.json",
+        "alignmentMeshes": [
+          "Loki_NaturalCoat"
+        ],
+        "weights": {
+          "default": "transfer",
+          "Mesh0.001 main connected surface": {
+            "transferFrom": "meshy",
+            "garmentFrom": "Loki_StandardSweater",
+            "garmentReachMm": [
+              10,
+              25
+            ]
+          },
+          "Loki_StandardSweater": {
+            "transferFrom": "meshy",
+            "onlyBones": [
+              "root",
+              "hips",
+              "spine_02",
+              "spine_03",
+              "spine_04",
+              "chest",
+              "clavicle.L",
+              "clavicle.R",
+              "frontUpr.L",
+              "frontUpr.R",
+              "neck_01",
+              "neck1"
+            ]
+          },
+          "Loki21_capSurface_0": {
+            "transferFrom": "Loki_NaturalCoat"
+          },
+          "Loki21_capSurface_1": {
+            "transferFrom": "Loki_NaturalCoat"
+          },
+          "Loki21_lashSurface_0": {
+            "transferFrom": "Loki_NaturalCoat"
+          },
+          "Loki21_lashSurface_1": {
+            "transferFrom": "Loki_NaturalCoat"
+          }
+        },
+        "weightsWhy": {
+          "Loki21_capSurface_*, Loki21_lashSurface_*": "eyelids and lashes are collapsed to a point inside each eye at rest and open over it with the Blink keys; they take the natural coat's new weights at that point (Meshy skins his eyes about 60/40 between head and neck1, so a single bone lets a closed lid slide off the eye: legacy-map put them all on neck1 and measured 4.9 mm off the legacy lids in the sit against 0.6 mm this way, and 20 to 30 mm of slide on the coat in Meshy clips against 4 to 15 mm)",
+          "Loki_StandardSweater": "the legacy sweater follows only body, chest, neck and the upper fore legs, like a garment hanging from the torso; Meshy's skin of that region also uses the thighs, tail and head, which creased the sweater's lower back in the retargeted sit (76 mm off the legacy sweater). Only the Meshy bones of the torso, neck and upper fore legs are kept (41 mm off in the sit)",
+          "Mesh0.001 main connected surface": "the fitted coat (node Loki20_Coat) is only seen under the sweater; where it lies under it (within 10 mm, fading out by 25 mm) it takes the sweater's weights so the two move together, as the legacy fitted coat there follows the same torso bones as the legacy sweater. The sweater then slides on it less than in the legacy clips (sit 28 mm against 64)"
+        },
+        "weightSplits": {
+          "why": "Meshy skinned each of his paws with the forearm or hock bone and left its own joint (frontHorselink, rearFoot) almost unweighted (mass 2.6 and 1.2 against 655 and 263), so the paw cannot bend at the wrist: retargeting his greet and rest, where the legacy paws curl, folded the paw tips into points (10 to 11 mm sole error against the legacy). On the Meshy mesh, before any transfer, each vertex moves the share of that weight that the legacy skin gives the paw over to the paw joint; the soles then sit within 0.2 to 0.5 mm of the legacy soles. Meshy's own clips then bend the paw at those joints as they rotate them. Remove this block to keep Meshy's paw weights as delivered.",
+          "splits": [
+            {
+              "from": "frontLwr.L",
+              "to": "frontHorselink.L",
+              "legacy": [
+                "fore.paw.L"
+              ]
+            },
+            {
+              "from": "frontLwr.R",
+              "to": "frontHorselink.R",
+              "legacy": [
+                "fore.paw.R"
+              ]
+            },
+            {
+              "from": "rearHorselink.L",
+              "to": "rearFoot.L",
+              "legacy": [
+                "hind.paw.L"
+              ]
+            },
+            {
+              "from": "rearHorselink.R",
+              "to": "rearFoot.R",
+              "legacy": [
+                "hind.paw.R"
+              ]
+            }
+          ]
+        },
+        "wornOn": {
+          "Loki_StandardSweater": "Loki20_Coat"
+        },
+        "wornShapeKey": "Blink",
+        "meshyRoles": {
+          "spine": [
+            "spine_02",
+            "spine_03",
+            "spine_04",
+            "chest"
+          ]
+        },
+        "carrySocket": {
+          "node": "CarrySocket",
+          "parentBone": "head"
+        },
+        "retarget": {
+          "method": "skin-fit",
+          "clips": [
+            "greet",
+            "sit_down",
+            "sit",
+            "rise_sit",
+            "settle",
+            "rest",
+            "rise",
+            "walk_regular"
+          ],
+          "root": {
+            "meshy": "root",
+            "legacy": "body"
+          },
+          "fitSweeps": 4,
+          "contact": {
+            "torso": [
+              "body",
+              "chest"
+            ],
+            "limbs": [
+              "fore.lower.L",
+              "fore.paw.L",
+              "fore.lower.R",
+              "fore.paw.R",
+              "hind.lower.L",
+              "hind.hock.L",
+              "hind.paw.L",
+              "hind.lower.R",
+              "hind.hock.R",
+              "hind.paw.R",
+              "fur.hind.lower.L",
+              "fur.hind.hock.L",
+              "fur.hind.lower.R",
+              "fur.hind.hock.R"
+            ]
+          }
+        },
+        "legacyToMeshy": {}
+      },
+      "g5": {
+        "about": "Stage 3 renders. Natural coat (outfit 'none'): the sweater and the fitted coat under it are not shown. Eat renders put the shared bowl prop (g5Studio.props.bowl) under his muzzle for both rigs. render_g5.py reads artifacts/g5/stage1/loki-clips/SCREENING.json and skips any motion that uses a held-back retarget: the meshy side of 'sit' and 'lie' (retarget_sit_down, retarget_sit, retarget_settle, retarget_rest) stays unrendered until those are repaired; his combined.glb has no meshy_cat_sniff (clip 1057 was never requested), so 'sniff' renders for the current rig only. Library clips 1095 petted-while-sitting, 1105 idle04, 1149 fox-sit and 1115 fawn-jump were held back in stage 2 and are not in combined.glb. Stage 3 (2026-12-15): rendered and screened; meshy stretch and idle02 were rendered but held back at screening (artifacts/g5/screening.json says why).",
+        "meshes": [
+          "Loki_NaturalCoat",
+          "Loki21_capSurface_0",
+          "Loki21_capSurface_1",
+          "Loki21_lashSurface_0",
+          "Loki21_lashSurface_1"
+        ],
+        "eyeShapeKeys": [
+          "Blink"
+        ],
+        "lidShapeKeys": {
+          "LidQuarter": 0.25,
+          "LidHalf": 0.5,
+          "LidThreeQuarter": 0.75,
+          "Blink": 1
+        },
+        "eyeHeightMeters": 0.3027,
+        "centre": [
+          0.0069,
+          -0.0012
+        ],
+        "rigs": {
+          "current": {
+            "model": "../remy-daycare-app/game/public/models/loki-elastic-sprint.glb",
+            "sha256": "0f8a95a9fa8cce24ab09bda12d01388737cf52d1d758c248081b5d8494fa97aa"
+          },
+          "meshy": {
+            "model": "assets-source/meshy/loki/combined.glb",
+            "sha256": "78ed053d51c623b24f25941cc8bb9c569e3f6d749bb4f818f3a096b2db846893"
+          }
+        },
+        "portrait": {
+          "about": "Each rig in its own standing idle. Meshy at 2.5 s, where his head is up and both eyes show fully (at 1.5 s the head is tipped down and the brow fur covers the tops of his eyes).",
+          "current": {
+            "clip": "idle",
+            "seconds": 2
+          },
+          "meshy": {
+            "clip": "meshy_idle01",
+            "seconds": 2.5
+          }
+        },
+        "motions": [
+          {
+            "motion": "idle",
+            "current": [
+              {
+                "clip": "idle"
+              }
+            ],
+            "meshy": [
+              {
+                "clip": "meshy_idle01"
+              }
+            ],
+            "look": "Standing at rest: how alive he reads (breathing, small weight shifts, head and ears) and whether anything looks stiff or frozen."
+          },
+          {
+            "motion": "walk",
+            "current": [
+              {
+                "clip": "walk_regular",
+                "repeat": 11
+              }
+            ],
+            "meshy": [
+              {
+                "clip": "meshy_walk",
+                "repeat": 6
+              }
+            ],
+            "look": "Walking in place (the game moves him at 0.42 m/s), so each planted paw should slide back at an even pace and lift cleanly, with no skating, snapping or paws sinking into the floor."
+          },
+          {
+            "motion": "run",
+            "current": [
+              {
+                "clip": "sprint",
+                "repeat": 12
+              }
+            ],
+            "meshy": [
+              {
+                "clip": "meshy_run",
+                "repeat": 8
+              }
+            ],
+            "look": "Running in place (the game moves him at 1.8 m/s): a readable small-dog gallop with no jitter where the loop repeats and paws that stay on the floor."
+          },
+          {
+            "motion": "eat",
+            "current": [
+              {
+                "clip": "eat",
+                "repeat": 2
+              }
+            ],
+            "meshy": [
+              {
+                "clip": "meshy_eat"
+              }
+            ],
+            "look": "Head down to his bowl (a plain cream ceramic bowl placed under his muzzle): the neck should bend softly, the muzzle reach into the bowl and the front paws stay planted.",
+            "props": [
+              "bowl"
+            ]
+          },
+          {
+            "motion": "sit",
+            "current": [
+              {
+                "clip": "sit_down"
+              },
+              {
+                "clip": "sit"
+              }
+            ],
+            "meshy": [
+              {
+                "clip": "retarget_sit_down"
+              },
+              {
+                "clip": "retarget_sit"
+              }
+            ],
+            "look": "Sitting down and holding the sit: watch the hind legs fold and the coat settle."
+          },
+          {
+            "motion": "lie",
+            "current": [
+              {
+                "clip": "settle"
+              },
+              {
+                "clip": "rest"
+              }
+            ],
+            "meshy": [
+              {
+                "clip": "retarget_settle"
+              },
+              {
+                "clip": "retarget_rest"
+              }
+            ],
+            "look": "Settling down and resting: watch the legs fold under the body, the coat settle and the breathing while he rests."
+          },
+          {
+            "motion": "greet",
+            "current": [
+              {
+                "clip": "greet",
+                "repeat": 2
+              }
+            ],
+            "meshy": [
+              {
+                "clip": "retarget_greet",
+                "repeat": 2
+              }
+            ],
+            "look": "His paws-up greeting twice: the hind paws should stay planted and the rise should look light and happy."
+          },
+          {
+            "motion": "sniff",
+            "current": [
+              {
+                "clip": "sniff"
+              }
+            ],
+            "meshy": [
+              {
+                "clip": "meshy_cat_sniff"
+              }
+            ],
+            "look": "Nose to the ground: how natural the head-down sniff reads and whether the paws stay put."
+          },
+          {
+            "motion": "petted_stand",
+            "meshy": [
+              {
+                "clip": "meshy_petted_stand"
+              }
+            ],
+            "look": "Meshy only, the first 5 s of 6.7 s, a gentle standing lean into a pet: check it reads as enjoying it rather than swaying."
+          },
+          {
+            "motion": "wag_tail",
+            "meshy": [
+              {
+                "clip": "meshy_wag_tail",
+                "repeat": 2
+              }
+            ],
+            "look": "Meshy only, a standing tail wag on his plumed tail: check the wag is visible and the rest of the body stays relaxed."
+          },
+          {
+            "motion": "stretch",
+            "meshy": [
+              {
+                "clip": "meshy_fox_stretch"
+              }
+            ],
+            "look": "Meshy only, a play-bow stretch from a fox clip: the front legs should reach forward and the chest dip and rise while the paws stay planted."
+          },
+          {
+            "motion": "idle02",
+            "meshy": [
+              {
+                "clip": "meshy_idle02"
+              }
+            ],
+            "startAtSeconds": 1.3333,
+            "look": "Meshy only, the last 5 s of 6.3 s of the clip Meshy names dog_squat, a weight shift with the rear lowering a little near the end: please check it does not read as a toileting squat."
+          },
+          {
+            "motion": "idle03",
+            "meshy": [
+              {
+                "clip": "meshy_idle03",
+                "repeat": 2
+              }
+            ],
+            "look": "Meshy only, a short standing idle played twice: check the loop joins smoothly and does not look stiff."
+          }
+        ],
+        "measured": "render_g5.py loki current --measure (rest pose, morphs at zero, natural coat and lids): eye centre = mean of the vertices the Blink shape keys move; centre = middle of the rest bounds, Blender X/Y after visualYaw",
+        "portraitLook": "A close three-quarter view of his face in his standing idle: check the eyes, muzzle and ears keep their shape, with no pinching or stretched texture."
+      }
+    }
+  },
+  "meshyDefaults": {
+    "texture": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "2k",
+      "enable_pbr": false
+    },
+    "rigDownloads": [
+      "character",
+      "walking",
+      "running"
+    ]
+  },
+  "libraryActions": [
+    {
+      "id": 1095,
+      "name": "Dog-Petted While Sitting",
+      "slug": "petted-while-sitting",
+      "set": "dog",
+      "action": "meshy_petted_sit",
+      "cycle": "closed"
+    },
+    {
+      "id": 1096,
+      "name": "Dog-Eat",
+      "slug": "eat",
+      "set": "dog",
+      "action": "meshy_eat",
+      "cycle": "closed"
+    },
+    {
+      "id": 1097,
+      "name": "Dog-Idle01",
+      "slug": "idle01",
+      "set": "dog",
+      "action": "meshy_idle01",
+      "cycle": "none"
+    },
+    {
+      "id": 1098,
+      "name": "Dog-Petted While Standing",
+      "slug": "petted-while-standing",
+      "set": "dog",
+      "action": "meshy_petted_stand",
+      "cycle": "closed"
+    },
+    {
+      "id": 1099,
+      "name": "Dog-Idle02",
+      "slug": "idle02",
+      "set": "dog",
+      "action": "meshy_idle02",
+      "cycle": "none"
+    },
+    {
+      "id": 1104,
+      "name": "Dog-Idle03",
+      "slug": "idle03",
+      "set": "dog",
+      "action": "meshy_idle03",
+      "cycle": "open"
+    },
+    {
+      "id": 1105,
+      "name": "Dog-Idle04",
+      "slug": "idle04",
+      "set": "dog",
+      "action": "meshy_idle04",
+      "cycle": "closed"
+    },
+    {
+      "id": 1106,
+      "name": "Dog-Run",
+      "slug": "run",
+      "set": "dog",
+      "action": "meshy_run",
+      "cycle": "open"
+    },
+    {
+      "id": 1107,
+      "name": "Dog-Walk",
+      "slug": "walk",
+      "set": "dog",
+      "action": "meshy_walk",
+      "cycle": "closed"
+    },
+    {
+      "id": 1108,
+      "name": "Dog-Wag Tail",
+      "slug": "wag-tail",
+      "set": "dog",
+      "action": "meshy_wag_tail",
+      "cycle": "open"
+    },
+    {
+      "id": 1149,
+      "name": "Fox-Sit",
+      "slug": "fox-sit",
+      "set": "other",
+      "action": "meshy_fox_sit",
+      "cycle": "open"
+    },
+    {
+      "id": 1147,
+      "name": "Fox-Stretch",
+      "slug": "fox-stretch",
+      "set": "other",
+      "action": "meshy_fox_stretch",
+      "cycle": "closed"
+    },
+    {
+      "id": 1060,
+      "name": "Cat-Sleep",
+      "slug": "cat-sleep",
+      "set": "other",
+      "action": "meshy_cat_sleep",
+      "cycle": "closed"
+    },
+    {
+      "id": 1188,
+      "name": "Leopard-Lie Down",
+      "slug": "leopard-lie-down",
+      "set": "other",
+      "action": "meshy_leopard_lie_down",
+      "cycle": "open"
+    },
+    {
+      "id": 1183,
+      "name": "Leopard-Get Up from Lying Down",
+      "slug": "leopard-get-up",
+      "set": "other",
+      "action": "meshy_leopard_get_up",
+      "cycle": "closed"
+    },
+    {
+      "id": 1115,
+      "name": "Fawn-Jump",
+      "slug": "fawn-jump",
+      "set": "other",
+      "action": "meshy_fawn_jump",
+      "cycle": "closed"
+    },
+    {
+      "id": 1057,
+      "name": "Cat-Sniff with Head Down",
+      "slug": "cat-sniff-head-down",
+      "set": "other",
+      "action": "meshy_cat_sniff",
+      "cycle": "closed"
+    }
+  ],
+  "deniedActions": {
+    "ids": [
+      1065,
+      1180,
+      1181,
+      1221,
+      1250,
+      1190,
+      1252
+    ],
+    "namePatterns": [
+      "death",
+      "dead",
+      "cower",
+      "howl",
+      "roar",
+      "pounce",
+      "attack",
+      "fight",
+      "tail whip"
+    ]
+  },
+  "meshySkeleton": {
+    "about": "Meshy's quadruped template (glTF asset.extras.meshy_skeleton 'smartrig_v1_raw', species 'creature_gou'): 56 joints on Remy. Not every dog gets all of them: Loki's rig (2026-12-15) has 34 of the same template (no jaw, jaw_01 or head_01 to head_14, tail1 and tail4 only, spine_03 and neck_01/neck_03 in place of spine2 and neck2, no frontLeg_04, frontFoot or rearLeg_02), so read the joint list from <dog>/rig/rig-transform.json before relying on a role. Bones point along +Y of their joint (all joints have identity rest rotation in the file). head_02/head_01 run up the top of the head; head_04/head_06 start the left/right ear fans (head_03, head_07 to head_10 left; head_05, head_11 to head_14 right). roles are what a game pack binds; legs list each chain from the shoulder or hip down.",
+    "template": "smartrig_v1_raw",
+    "joints": 56,
+    "roles": {
+      "root": "root",
+      "hips": "hips",
+      "spine": [
+        "spine_02",
+        "spine2",
+        "spine_04",
+        "chest"
+      ],
+      "neck": "neck1",
+      "head": "head",
+      "jaw": "jaw_01",
+      "earL": "head_04",
+      "earR": "head_06",
+      "tail": [
+        "tail1",
+        "tail2",
+        "tail4"
+      ]
+    },
+    "legs": {
+      "fore.L": [
+        "clavicle.L",
+        "frontUpr.L",
+        "frontLwr.L",
+        "frontLeg.L_04",
+        "frontHorselink.L",
+        "frontFoot.L",
+        "frontToe.L"
+      ],
+      "fore.R": [
+        "clavicle.R",
+        "frontUpr.R",
+        "frontLwr.R",
+        "frontLeg.R_04",
+        "frontHorselink.R",
+        "frontFoot.R",
+        "frontToe.R"
+      ],
+      "hind.L": [
+        "rearUpr.L",
+        "rearLeg.L_02",
+        "rearLwr.L",
+        "rearHorselink.L",
+        "rearLeg.L_05",
+        "rearFoot.L",
+        "rearToe.L"
+      ],
+      "hind.R": [
+        "rearUpr.R",
+        "rearLeg.R_02",
+        "rearLwr.R",
+        "rearHorselink.R",
+        "rearLeg.R_05",
+        "rearFoot.R",
+        "rearToe.R"
+      ]
+    }
+  },
+  "g5Studio": {
+    "about": "Stage 3 (gate G5) comparison renders, render_g5.py. One neutral setup for every dog and rig: the same lights, floor, backdrop, lens, camera azimuth and distance, so each dog appears at its true size; only the camera height follows the dog (its eye height plus aboveEyesFraction of its height). Azimuths are degrees from the way the dog faces (glTF -Z after the pack's visualYaw), positive toward the dog's right. The world shows backdropHex to the camera and gives the rest a soft warm ambient; the floor is matte floorHex near the dog and fades into the backdrop colour between fadeStart and fadeEnd metres, so there is no horizon line. The floor is y = 0 and nothing is moved to hide floor contact. Clips are in place, as the game plays them.",
+    "size": 720,
+    "fps": 30,
+    "maxSeconds": 5,
+    "floorHex": "#F3EBDD",
+    "backdropHex": "#FBF5EA",
+    "floor": {
+      "size": 60,
+      "roughness": 0.85,
+      "specular": 0.2,
+      "fadeStart": 2,
+      "fadeEnd": 8
+    },
+    "ambient": {
+      "colour": [
+        1,
+        0.95,
+        0.88
+      ],
+      "strength": 0.3
+    },
+    "lights": {
+      "key": {
+        "type": "SUN",
+        "azimuth": 70,
+        "elevation": 40,
+        "angleDegrees": 20,
+        "strength": 1.9,
+        "colour": [
+          1,
+          0.9,
+          0.78
+        ]
+      },
+      "fill": {
+        "type": "SUN",
+        "azimuth": -50,
+        "elevation": 22,
+        "angleDegrees": 35,
+        "strength": 0.8,
+        "colour": [
+          1,
+          0.95,
+          0.89
+        ]
+      },
+      "rim": {
+        "type": "SUN",
+        "azimuth": 195,
+        "elevation": 48,
+        "angleDegrees": 15,
+        "strength": 0.7,
+        "colour": [
+          1,
+          0.9,
+          0.8
+        ]
+      }
+    },
+    "camera": {
+      "lens": 50,
+      "azimuth": 35,
+      "distanceMeters": 1.2,
+      "aboveEyesFraction": 0.15,
+      "framings": {
+        "standard": {
+          "aimHeightFraction": 0.5
+        },
+        "tall": {
+          "aimHeightFraction": 0.9,
+          "distanceScale": 1.35
+        }
+      }
+    },
+    "portrait": {
+      "lens": 85,
+      "azimuth": 30,
+      "elevation": 8,
+      "distanceHeights": 1.45,
+      "aimAboveEyesFraction": 0.05,
+      "about": "Close three-quarter still that follows the eyes (mean of the vertices the eye shape keys move) in the portrait pose; distance and aim scale with the dog height so each face fills the frame alike."
+    },
+    "eevee": {
+      "taa_render_samples": 32,
+      "use_shadows": true,
+      "shadow_ray_count": 2,
+      "shadow_step_count": 8,
+      "use_raytracing": true,
+      "use_fast_gi": true
+    },
+    "encoder": {
+      "crf": "MEDIUM",
+      "preset": "GOOD",
+      "gop": 30
+    },
+    "props": {
+      "about": "Props shown only in the motions whose g5 entry lists them under 'props'. Shape and colour are shared by every dog; where a prop stands is worked out per render from that rig's own clip (render_g5.py), and the sidecar records it.",
+      "bowl": {
+        "shape": "bowl",
+        "label": "plain cream ceramic food bowl",
+        "about": "A plain cream ceramic food bowl, 14 cm across, for every eat render of both rigs. It stands on the floor under the muzzle (the head's front-most 12 mm, the head being every vertex within headRadiusHeights x the dog's height of the eyes) at the moment the muzzle is lowest, and moves forward along the dog's facing only as far as needed to keep every non-head vertex below its rim clearanceMeters outside it, with the muzzle still noseInsideMarginMeters inside the rim.",
+        "colourHex": "#EFE0BF",
+        "roughness": 0.3,
+        "coat": 0.35,
+        "outerDiameterMeters": 0.14,
+        "baseDiameterMeters": 0.105,
+        "heightMeters": 0.045,
+        "wallMeters": 0.008,
+        "baseMeters": 0.007,
+        "segments": 96,
+        "placement": {
+          "headRadiusHeights": 0.35,
+          "noseDepthMeters": 0.012,
+          "clearanceMeters": 0.004,
+          "stepMeters": 0.002,
+          "noseInsideMarginMeters": 0.015
+        }
+      }
+    },
+    "lightingNote": "Calibrated in Eevee: a sun adds strength x sin(elevation) / pi to the floor, the ambient adds its strength, so lit floor = floorHex x ~0.95 and the key shadow keeps about half of that. Measured on the test still: backdrop renders exactly #FBF5EA."
+  }
+}

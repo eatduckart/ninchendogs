@@ -1,0 +1,52 @@
+{
+ "source": "assets-source/meshy/loki/upload-a-stance/static.glb",
+ "sha256": "8de01e80bdb73bf97465bb41445ca9c8b52ec5ad2ff6e89db01ab8d0ac33de76",
+ "mode": "static",
+ "meshes": [
+  {
+   "name": "Loki_NaturalCoat_static",
+   "vertices": 30299,
+   "polygons": 26569
+  }
+ ],
+ "armatures": [],
+ "actions": [],
+ "boundsBlender": {
+  "min": [
+   -0.12294,
+   -0.24033,
+   0.0
+  ],
+  "max": [
+   0.14359,
+   0.24267,
+   0.36423
+  ]
+ },
+ "boundsGltf": {
+  "min": [
+   -0.12294,
+   0.0,
+   -0.24267
+  ],
+  "max": [
+   0.14359,
+   0.36423,
+   0.24033
+  ]
+ },
+ "heightMetres": 0.36423,
+ "vertexCount": 30299,
+ "layout": {
+  "grid": [
+   [
+    "front",
+    "side"
+   ],
+   [
+    "back",
+    "bottom"
+   ]
+  ]
+ }
+}

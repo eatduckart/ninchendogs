@@ -1,0 +1,427 @@
+{
+  "schemaVersion": 1,
+  "generated": "2026-12-15",
+  "note": "Meshy outputs as downloaded (unaltered). Inputs are the static bakes uploaded to Meshy; their transforms are in <dog>/upload/bake-transform.json, and the rig offsets in <dog>/rig/rig-transform.json.",
+  "inputs": [
+    {
+      "path": "assets-source/meshy/remy/upload/static.glb",
+      "bytes": 9769528,
+      "sha256": "2b1cb91ab00a2a156876f261f621744543e6b63a836efea153d8f24c8cabf1dc",
+      "dog": "remy",
+      "meshyUploadId": "01a27a2c5cbe72cb993c802300b50c19.glb",
+      "consumedByTask": "01a27a2c-d329-7595-9ad2-678cbc6af3e9",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/upload/static.glb",
+      "bytes": 6443160,
+      "sha256": "41ea154285e891ab7dd7027c3a10419e4eb0e42369fcf883273a484ed1de3c6a",
+      "dog": "loki",
+      "meshyUploadId": "01a27a2c5d2c73329f64348bcf95899a.glb",
+      "consumedByTask": "01a27a2c-dec3-72e8-9885-8e5b5182d834",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/upload-a-stance/static.glb",
+      "bytes": 6445092,
+      "sha256": "8de01e80bdb73bf97465bb41445ca9c8b52ec5ad2ff6e89db01ab8d0ac33de76",
+      "dog": "loki",
+      "pose": "a-stance",
+      "meshyUploadId": "01a27a9a591773a799bc9f97faefe1dc.glb",
+      "consumedByTask": "01a27a9a-bb44-74c6-9cdb-0eb263e64df6",
+      "date": "2026-12-15"
+    }
+  ],
+  "files": [
+    {
+      "path": "assets-source/meshy/remy/textured/retexture-01a27a2c-d329.glb",
+      "bytes": 6424708,
+      "sha256": "98dce61f1cbe7b1cd986edf5ffda081846f9cd3902f472abafaf6de352eea087",
+      "meshyTaskId": "01a27a2c-d329-7595-9ad2-678cbc6af3e9",
+      "actionId": null,
+      "kind": "textured-model",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/textured/retexture-01a27a2c-dec3.glb",
+      "bytes": 3850680,
+      "sha256": "51aae5698620d80d851cf72197362bc8ae7df2f21b3ceafaa9bf7910b8abc97b",
+      "meshyTaskId": "01a27a2c-dec3-72e8-9885-8e5b5182d834",
+      "actionId": null,
+      "kind": "textured-model",
+      "dog": "loki",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/clips/1057-cat-sniff-head-down.glb",
+      "bytes": 8620408,
+      "sha256": "48fd9c766d2046faca0160df6df0ad75fb154b620ae8dae3ccf7d800e472186e",
+      "meshyTaskId": "01a27a31-8107-71f5-9aab-d3831b48edab",
+      "actionId": 1057,
+      "kind": "clip",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/clips/1060-cat-sleep.glb",
+      "bytes": 8449488,
+      "sha256": "de2a0087b5507c187f14a1532fc46333020bcaba96cd0043b2f3d42d5dec1b1c",
+      "meshyTaskId": "01a27a31-79a4-7489-94c5-128b4f033e04",
+      "actionId": 1060,
+      "kind": "clip",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/clips/1095-petted-while-sitting.glb",
+      "bytes": 8701152,
+      "sha256": "431c85321c7e2ce339dc7878ab28981a9d969b3486c42aaf6fb578ef9add49f3",
+      "meshyTaskId": "01a27a31-204e-74d6-92ac-125f07bd8dfd",
+      "actionId": 1095,
+      "kind": "clip",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/clips/1096-eat.glb",
+      "bytes": 8566596,
+      "sha256": "5ded1bf8fb460af823b3fc05424a2f803475fd265940e0cc306fdb83ca2f6cac",
+      "meshyTaskId": "01a27a31-2379-7177-9b54-0327434c4a0d",
+      "actionId": 1096,
+      "kind": "clip",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/clips/1097-idle01.glb",
+      "bytes": 8503500,
+      "sha256": "6ed960f3ac66cc63b5b2908a6e3c2ce297e7a4b1d57f095e28489a9aea5803d1",
+      "meshyTaskId": "01a27a31-258c-76b1-9be9-dffbb746b060",
+      "actionId": 1097,
+      "kind": "clip",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/clips/1098-petted-while-standing.glb",
+      "bytes": 8701220,
+      "sha256": "ef0222e3e9220cfd87675a64ac128b27b326aabe6c8ef6230a86f11587347800",
+      "meshyTaskId": "01a27a31-27ab-7029-ba84-9b05faf4565a",
+      "actionId": 1098,
+      "kind": "clip",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/clips/1099-idle02.glb",
+      "bytes": 8683276,
+      "sha256": "6e0888b9e87b4f30e5c44fd1e06a53ac16ff8cb91e826f67c0896ac8a7de7b02",
+      "meshyTaskId": "01a27a31-2962-711d-89af-b294c019d809",
+      "actionId": 1099,
+      "kind": "clip",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/clips/1104-idle03.glb",
+      "bytes": 8427124,
+      "sha256": "4e99595ce39b47982a107bb8607628ff5733a46b0089cbc50d9c5dc1f1e3dc0b",
+      "meshyTaskId": "01a27a31-2b57-7409-8c2a-14d3312fe904",
+      "actionId": 1104,
+      "kind": "clip",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/clips/1105-idle04.glb",
+      "bytes": 8719128,
+      "sha256": "d69730a2d6f34e9ddab3783ed9f155a02c2d671f5846d7a81ffe5939426c497a",
+      "meshyTaskId": "01a27a31-2de6-72a3-b802-cf30d52d3e21",
+      "actionId": 1105,
+      "kind": "clip",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/clips/1106-run.glb",
+      "bytes": 8361996,
+      "sha256": "baf5e2610d37e245923f9f3e9f7181465858d7871c6e99cebe11833d01dbcbe4",
+      "meshyTaskId": "01a27a31-2fca-74bd-917e-24493ba09484",
+      "actionId": 1106,
+      "kind": "clip",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/clips/1107-walk.glb",
+      "bytes": 8377796,
+      "sha256": "c40e8c1c534036778566ca8588bc28593830d74ec1fabee99e25482f82cdfb68",
+      "meshyTaskId": "01a27a31-3188-77a6-9e3b-eac7263f6fc3",
+      "actionId": 1107,
+      "kind": "clip",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/clips/1108-wag-tail.glb",
+      "bytes": 8427172,
+      "sha256": "c60480a2414e2a3844c7971807c3ec5e7e8319265dd48ecc955829ba78aaf1cc",
+      "meshyTaskId": "01a27a31-741f-77b5-88f9-7c818aed0162",
+      "actionId": 1108,
+      "kind": "clip",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/clips/1115-fawn-jump.glb",
+      "bytes": 8389004,
+      "sha256": "20926ff56d8e521766e03a8cf451270957b1f0ffdbe9013f87f50bb3a51d278e",
+      "meshyTaskId": "01a27a31-7f30-743a-b299-715dc2b848a7",
+      "actionId": 1115,
+      "kind": "clip",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/clips/1147-fox-stretch.glb",
+      "bytes": 8589000,
+      "sha256": "f1c92cecc9d68e7d8f831f5273e0d574a261fa77a3b640aa485216ababe07faa",
+      "meshyTaskId": "01a27a31-77c3-71c3-92da-d3ef96aaa17b",
+      "actionId": 1147,
+      "kind": "clip",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/clips/1149-fox-sit.glb",
+      "bytes": 8431560,
+      "sha256": "6bb9364d5589675048af7584db9668e232e03d06fcf25fcc6c8c5921a18c28a0",
+      "meshyTaskId": "01a27a31-7609-711e-ab18-1d3ca827016e",
+      "actionId": 1149,
+      "kind": "clip",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/clips/1183-leopard-get-up.glb",
+      "bytes": 8977044,
+      "sha256": "1bc0da86ee8eff0c75b6a2f6f5e19e65a90532241a624cf4336d7b2c827a34e8",
+      "meshyTaskId": "01a27a31-7d80-728e-bed4-26f6e2a65714",
+      "actionId": 1183,
+      "kind": "clip",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/clips/1188-leopard-lie-down.glb",
+      "bytes": 8548432,
+      "sha256": "cbbd913afac36267ec8089e2608c72a29b4652c1ade322a15706063292e523fb",
+      "meshyTaskId": "01a27a31-7bc0-75d2-9bf2-9f6be243b9a9",
+      "actionId": 1188,
+      "kind": "clip",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/rig/rigged-character.glb",
+      "bytes": 8282412,
+      "sha256": "77082687c40ac9af321a790a9d7ef62e56fd75888dec09bfc8a11e7678eca714",
+      "meshyTaskId": "01a27a2f-8d02-72ed-8bdf-7d5833d456cb",
+      "actionId": null,
+      "kind": "rigged-character",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/rig/walking.glb",
+      "bytes": 8377796,
+      "sha256": "4762c556e16c6926f1c1c94c30a093125d692b54d567f35b23e6db4b678858bc",
+      "meshyTaskId": "01a27a2f-8d02-72ed-8bdf-7d5833d456cb",
+      "actionId": null,
+      "kind": "walking",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/remy/rig/running-fbx.zip",
+      "bytes": 12408978,
+      "sha256": "3ae4ad1df148adde5bbde8af1ee482556d5eb4f2f94a224f117b384352a6bf41",
+      "meshyTaskId": "01a27a2f-8d02-72ed-8bdf-7d5833d456cb",
+      "actionId": null,
+      "kind": "running-fbx-zip",
+      "dog": "remy",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/textured/retexture-01a27a9a-bb44.glb",
+      "bytes": 3732132,
+      "sha256": "c24d56df4d40db2bd76e97cbc44aa5a2369b9907947b5273636d0f6577b1b526",
+      "meshyTaskId": "01a27a9a-bb44-74c6-9cdb-0eb263e64df6",
+      "actionId": null,
+      "kind": "textured-model",
+      "dog": "loki",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/rig/rigged-character.glb",
+      "bytes": 4264748,
+      "sha256": "6108fafea6895a81cf7d32119e19cd97125c0a4f2836ea7fe12e0c019e38610a",
+      "meshyTaskId": "01a27a9c-164c-70a4-a98f-4347ea603a33",
+      "actionId": null,
+      "kind": "rigged-character",
+      "dog": "loki",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/rig/walking.glb",
+      "bytes": 4322660,
+      "sha256": "30d20deabc02a4710c65e23ac242528a34d24c63dfb2e3b367ffdcc0e1f5469e",
+      "meshyTaskId": "01a27a9c-164c-70a4-a98f-4347ea603a33",
+      "actionId": null,
+      "kind": "walking",
+      "dog": "loki",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/rig/running-fbx.zip",
+      "bytes": 9254247,
+      "sha256": "df94db6c24f5800f61e770c427bc80777bd168dc4c47432d6c55f8bddf3ddeb4",
+      "meshyTaskId": "01a27a9c-164c-70a4-a98f-4347ea603a33",
+      "actionId": null,
+      "kind": "running-fbx-zip",
+      "dog": "loki",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/clips/1095-petted-while-sitting.glb",
+      "bytes": 4519240,
+      "sha256": "11556633e57564847c58209adcca032c968c9259227f82e4a5912c4b19297988",
+      "meshyTaskId": "01a27a9f-80cc-7206-8259-a872220f0e98",
+      "actionId": 1095,
+      "kind": "clip",
+      "dog": "loki",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/clips/1096-eat.glb",
+      "bytes": 4437432,
+      "sha256": "365ff53a6e839c071149eeba7221b3103cdaf3696226c416a1af52098280c4a5",
+      "meshyTaskId": "01a27a9f-8371-727a-8f8b-4ca0bb3805b8",
+      "actionId": 1096,
+      "kind": "clip",
+      "dog": "loki",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/clips/1097-idle01.glb",
+      "bytes": 4399128,
+      "sha256": "e114add06872735490838133d342ca4092b3f57e7288462e31cf5e8cc8d38779",
+      "meshyTaskId": "01a27a9f-855b-72ec-a5d6-e326cebf1d0a",
+      "actionId": 1097,
+      "kind": "clip",
+      "dog": "loki",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/clips/1098-petted-while-standing.glb",
+      "bytes": 4519280,
+      "sha256": "5f9bcd8345d4d194cd4f90e3379b907c982cac17576545969a0f311eecdb69e7",
+      "meshyTaskId": "01a27a9f-86ec-7668-a793-e6931fe2620d",
+      "actionId": 1098,
+      "kind": "clip",
+      "dog": "loki",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/clips/1099-idle02.glb",
+      "bytes": 4508420,
+      "sha256": "7531e7082af6fd635b7386047f124797ff97421fb5a1abce66eaea62f599c6b6",
+      "meshyTaskId": "01a27a9f-88b5-75e0-bf30-27d5ff7fb54c",
+      "actionId": 1099,
+      "kind": "clip",
+      "dog": "loki",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/clips/1104-idle03.glb",
+      "bytes": 4352768,
+      "sha256": "c3b975b94e7154b6d1cc88246ac72edbee81611767603a253d5d4c1a9bead085",
+      "meshyTaskId": "01a27a9f-8a9b-768d-b2d8-6439eab5c166",
+      "actionId": 1104,
+      "kind": "clip",
+      "dog": "loki",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/clips/1105-idle04.glb",
+      "bytes": 4530152,
+      "sha256": "9f10be257706a9f3fc2c0e373b74eb57543e2dccbb7909e943bae650405a9b98",
+      "meshyTaskId": "01a27a9f-8c62-7192-be1e-e8ed2c3fe1d5",
+      "actionId": 1105,
+      "kind": "clip",
+      "dog": "loki",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/clips/1106-run.glb",
+      "bytes": 4313088,
+      "sha256": "4739ad2bc7adbd4f5e681bec48fcbad21fa3253ac5c9661b972934fde905950f",
+      "meshyTaskId": "01a27a9f-b27b-7356-9d97-ea15fe129c67",
+      "actionId": 1106,
+      "kind": "clip",
+      "dog": "loki",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/clips/1107-walk.glb",
+      "bytes": 4322660,
+      "sha256": "c133f13275bffadcd817f263ce991dad358e9d6960457fe685a82e308d9e2960",
+      "meshyTaskId": "01a27a9f-b463-76d6-8de3-4ae878af96f6",
+      "actionId": 1107,
+      "kind": "clip",
+      "dog": "loki",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/clips/1108-wag-tail.glb",
+      "bytes": 4352764,
+      "sha256": "7c082bb94b14a8e0fdfcf85664cba95b0f99532de772aa7db4741d723957a60b",
+      "meshyTaskId": "01a27a9f-b60e-701a-af43-9ee1e589b8fe",
+      "actionId": 1108,
+      "kind": "clip",
+      "dog": "loki",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/clips/1149-fox-sit.glb",
+      "bytes": 4355376,
+      "sha256": "c3d683dc16b1638740bf975f1bdd321ad5fc6edfbe1170ed9250511b527a9649",
+      "meshyTaskId": "01a27a9f-b7ae-70ec-822a-0a2fc36d435e",
+      "actionId": 1149,
+      "kind": "clip",
+      "dog": "loki",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/clips/1147-fox-stretch.glb",
+      "bytes": 4451084,
+      "sha256": "09b285bd6df1ad2d26511c3b456e406570bf87d266735f264d33f67a7380276c",
+      "meshyTaskId": "01a27a9f-b941-72e0-97d9-a8659ff3a3cb",
+      "actionId": 1147,
+      "kind": "clip",
+      "dog": "loki",
+      "date": "2026-12-15"
+    },
+    {
+      "path": "assets-source/meshy/loki/clips/1115-fawn-jump.glb",
+      "bytes": 4329468,
+      "sha256": "20e664ac8b1037df9749a11280164fd5a7d55859369e362a9bbf3d6d2a1e3287",
+      "meshyTaskId": "01a27a9f-bb16-7211-ba78-b890f3415a0b",
+      "actionId": 1115,
+      "kind": "clip",
+      "dog": "loki",
+      "date": "2026-12-15"
+    }
+  ]
+}

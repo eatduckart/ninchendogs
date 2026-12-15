@@ -1,0 +1,822 @@
+{
+  "schemaVersion": 1,
+  "dogs": {
+    "remy": {
+      "upload": {
+        "file": "assets-source/meshy/remy/upload/static.glb",
+        "bytes": 9769528,
+        "sha256": "2b1cb91ab00a2a156876f261f621744543e6b63a836efea153d8f24c8cabf1dc",
+        "upload_id": "01a27a2c5cbe72cb993c802300b50c19.glb",
+        "uploaded": "2026-12-15"
+      },
+      "texture": {
+        "request_id": "a45e37ea-d314-4daf-be00-2d30a2394aaf",
+        "credits": 10,
+        "ai_model": "meshy-7",
+        "texture_resolution": "2k",
+        "enable_pbr": false,
+        "texture_prompt": "A small apricot toy poodle dog standing on all four legs: soft curly apricot fur over the whole body, round dark brown eyes, black nose, natural colours.",
+        "task_id": "01a27a2c-d329-7595-9ad2-678cbc6af3e9",
+        "status": "SUCCEEDED",
+        "submitted": "2026-12-15",
+        "faces": 45904,
+        "vertices": 76955,
+        "riggable": "true",
+        "size_m": "0.2869 x 0.5000 x 0.5669",
+        "recentre_offset_gltf": "[0,-0.25,-0.006167]"
+      },
+      "rigCheck": {
+        "request_id": "07411de7-c165-415b-9bbf-dd1510cea859",
+        "credits": 1,
+        "task_id": "01a27a2e-c38c-775b-8df9-a30034e29450",
+        "status": "SUCCEEDED",
+        "riggable": "true",
+        "animatable": "true",
+        "animation_type": "quadruped",
+        "reasons": "[]"
+      },
+      "rig": {
+        "request_id": "bd943741-19cd-4e2a-8fa5-a466af711a5f",
+        "credits": 5,
+        "animation_type": "quadruped",
+        "height_meters": 0.5,
+        "task_id": "01a27a2f-8d02-72ed-8bdf-7d5833d456cb",
+        "status": "SUCCEEDED",
+        "submitted": "2026-12-15",
+        "joints": 56,
+        "running_glb": "download link failed 7 times: the Meshy service is temporarily unavailable; FBX zip saved instead"
+      },
+      "clips": {
+        "1057": {
+          "request_id": "f0567cb8-8e74-42d9-8a5c-58e32a5eccf7",
+          "credits": 3,
+          "name": "Cat-Sniff with Head Down",
+          "slug": "cat-sniff-head-down",
+          "file": "assets-source/meshy/remy/clips/1057-cat-sniff-head-down.glb",
+          "task_id": "01a27a31-8107-71f5-9aab-d3831b48edab",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1060": {
+          "request_id": "c4264953-65e5-4b68-86ec-173fdb3eee1b",
+          "credits": 3,
+          "name": "Cat-Sleep",
+          "slug": "cat-sleep",
+          "file": "assets-source/meshy/remy/clips/1060-cat-sleep.glb",
+          "task_id": "01a27a31-79a4-7489-94c5-128b4f033e04",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1095": {
+          "request_id": "97400da8-2ca1-456a-95e9-f12063f039a5",
+          "credits": 3,
+          "name": "Dog-Petted While Sitting",
+          "slug": "petted-while-sitting",
+          "file": "assets-source/meshy/remy/clips/1095-petted-while-sitting.glb",
+          "task_id": "01a27a31-204e-74d6-92ac-125f07bd8dfd",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1096": {
+          "request_id": "5fc2faaa-4467-4f40-973c-c8a08e6642cc",
+          "credits": 3,
+          "name": "Dog-Eat",
+          "slug": "eat",
+          "file": "assets-source/meshy/remy/clips/1096-eat.glb",
+          "task_id": "01a27a31-2379-7177-9b54-0327434c4a0d",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1097": {
+          "request_id": "5ff7d988-7723-468c-b656-e657c31e7411",
+          "credits": 3,
+          "name": "Dog-Idle01",
+          "slug": "idle01",
+          "file": "assets-source/meshy/remy/clips/1097-idle01.glb",
+          "task_id": "01a27a31-258c-76b1-9be9-dffbb746b060",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1098": {
+          "request_id": "6ffb6c83-346c-452a-beee-50f1de2df95b",
+          "credits": 3,
+          "name": "Dog-Petted While Standing",
+          "slug": "petted-while-standing",
+          "file": "assets-source/meshy/remy/clips/1098-petted-while-standing.glb",
+          "task_id": "01a27a31-27ab-7029-ba84-9b05faf4565a",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1099": {
+          "request_id": "6e90b120-22fb-492b-abf2-0bdbda8cbc95",
+          "credits": 3,
+          "name": "Dog-Idle02",
+          "slug": "idle02",
+          "file": "assets-source/meshy/remy/clips/1099-idle02.glb",
+          "task_id": "01a27a31-2962-711d-89af-b294c019d809",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1104": {
+          "request_id": "a1aafdd6-9fe6-4977-b59f-b27d887f70bb",
+          "credits": 3,
+          "name": "Dog-Idle03",
+          "slug": "idle03",
+          "file": "assets-source/meshy/remy/clips/1104-idle03.glb",
+          "task_id": "01a27a31-2b57-7409-8c2a-14d3312fe904",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1105": {
+          "request_id": "8c008255-0dcc-4c22-b0c5-565a062c85e9",
+          "credits": 3,
+          "name": "Dog-Idle04",
+          "slug": "idle04",
+          "file": "assets-source/meshy/remy/clips/1105-idle04.glb",
+          "task_id": "01a27a31-2de6-72a3-b802-cf30d52d3e21",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1106": {
+          "request_id": "fc99c6a9-74bf-4b00-bc9c-ed84eb1675ea",
+          "credits": 3,
+          "name": "Dog-Run",
+          "slug": "run",
+          "file": "assets-source/meshy/remy/clips/1106-run.glb",
+          "task_id": "01a27a31-2fca-74bd-917e-24493ba09484",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1107": {
+          "request_id": "3f7d0a6d-8d1b-44de-b780-576da9c97fce",
+          "credits": 3,
+          "name": "Dog-Walk",
+          "slug": "walk",
+          "file": "assets-source/meshy/remy/clips/1107-walk.glb",
+          "task_id": "01a27a31-3188-77a6-9e3b-eac7263f6fc3",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1108": {
+          "request_id": "622b01df-b300-459b-92bb-d01095d5dc50",
+          "credits": 3,
+          "name": "Dog-Wag Tail",
+          "slug": "wag-tail",
+          "file": "assets-source/meshy/remy/clips/1108-wag-tail.glb",
+          "task_id": "01a27a31-741f-77b5-88f9-7c818aed0162",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1115": {
+          "request_id": "acbb2828-23ad-44cd-b67f-5ae93d6e0c5a",
+          "credits": 3,
+          "name": "Fawn-Jump",
+          "slug": "fawn-jump",
+          "file": "assets-source/meshy/remy/clips/1115-fawn-jump.glb",
+          "task_id": "01a27a31-7f30-743a-b299-715dc2b848a7",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1147": {
+          "request_id": "a94a5d02-a61c-4c7b-b110-14835f02ab00",
+          "credits": 3,
+          "name": "Fox-Stretch",
+          "slug": "fox-stretch",
+          "file": "assets-source/meshy/remy/clips/1147-fox-stretch.glb",
+          "task_id": "01a27a31-77c3-71c3-92da-d3ef96aaa17b",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1149": {
+          "request_id": "8a93bfec-d2d7-4e8b-bd63-d84372b308ad",
+          "credits": 3,
+          "name": "Fox-Sit",
+          "slug": "fox-sit",
+          "file": "assets-source/meshy/remy/clips/1149-fox-sit.glb",
+          "task_id": "01a27a31-7609-711e-ab18-1d3ca827016e",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1183": {
+          "request_id": "ece1fddc-81ef-4c9d-b564-57492ab33a0e",
+          "credits": 3,
+          "name": "Leopard-Get Up from Lying Down",
+          "slug": "leopard-get-up",
+          "file": "assets-source/meshy/remy/clips/1183-leopard-get-up.glb",
+          "task_id": "01a27a31-7d80-728e-bed4-26f6e2a65714",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1188": {
+          "request_id": "63b4566f-eab0-4299-993e-6b5d87f9d1ee",
+          "credits": 3,
+          "name": "Leopard-Lie Down",
+          "slug": "leopard-lie-down",
+          "file": "assets-source/meshy/remy/clips/1188-leopard-lie-down.glb",
+          "task_id": "01a27a31-7bc0-75d2-9bf2-9f6be243b9a9",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        }
+      }
+    },
+    "loki": {
+      "upload": {
+        "file": "assets-source/meshy/loki/upload/static.glb",
+        "bytes": 6443160,
+        "sha256": "41ea154285e891ab7dd7027c3a10419e4eb0e42369fcf883273a484ed1de3c6a",
+        "upload_id": "01a27a2c5d2c73329f64348bcf95899a.glb",
+        "uploaded": "2026-12-15"
+      },
+      "texture": {
+        "request_id": "a37f9b2e-dd96-4998-92dc-eee214cf2e55",
+        "credits": 10,
+        "ai_model": "meshy-7",
+        "texture_resolution": "2k",
+        "enable_pbr": false,
+        "texture_prompt": "A small white Maltese dog standing on all four legs: soft fluffy white fur over the whole body, round dark eyes, black nose, natural colours.",
+        "task_id": "01a27a2c-dec3-72e8-9885-8e5b5182d834",
+        "status": "SUCCEEDED",
+        "submitted": "2026-12-15",
+        "faces": 26552,
+        "vertices": 21903,
+        "riggable": "true",
+        "size_m": "0.2294 x 0.3750 x 0.4830",
+        "recentre_offset_gltf": "[0.006928,-0.1875,0.00117]"
+      },
+      "rigCheck": {
+        "request_id": "2deb8637-62fd-47a2-aa48-767d8f209121",
+        "credits": 1,
+        "task_id": "01a27a2e-c4e9-7359-b2f9-a0bfe982ea9f",
+        "status": "SUCCEEDED",
+        "riggable": "false",
+        "animatable": "false",
+        "animation_type": "quadruped",
+        "reasons": "limbs_not_separated: The arms or legs touch the body or each other. Generate it in a T-pose or A-pose with the limbs clear of the body."
+      },
+      "rig": {
+        "request_id": "5d47e45b-ecf3-47aa-94bd-b80795a749f4",
+        "credits": 5,
+        "animation_type": "quadruped",
+        "height_meters": 0.364226,
+        "task_id": "01a27a9c-164c-70a4-a98f-4347ea603a33",
+        "status": "SUCCEEDED",
+        "height_note": "the A-stance upload's own height (his standing height is 0.375 m); keeps Meshy at the upload scale",
+        "from_texture_task": "01a27a9a-bb44-74c6-9cdb-0eb263e64df6",
+        "from_upload": "assets-source/meshy/loki/upload-a-stance/static.glb",
+        "submitted": "2026-12-15",
+        "joints": 34,
+        "delivery_scale": 0.9999995283829768,
+        "running_glb": "download link failed 3 times: the Meshy service is temporarily unavailable; FBX zip saved instead"
+      },
+      "clips": {
+        "1057": {
+          "request_id": "15865b66-6d6b-4235-8cc9-81a2e2d0f145",
+          "credits": 3,
+          "name": "Cat-Sniff with Head Down",
+          "slug": "cat-sniff-head-down",
+          "file": "assets-source/meshy/loki/clips/1057-cat-sniff-head-down.glb",
+          "task_id": null,
+          "status": "SKIPPED (not requested: the Remy result looked wrong)"
+        },
+        "1060": {
+          "request_id": "f8cd6317-e32c-4ef8-851f-d589ea5f3c19",
+          "credits": 3,
+          "name": "Cat-Sleep",
+          "slug": "cat-sleep",
+          "file": "assets-source/meshy/loki/clips/1060-cat-sleep.glb",
+          "task_id": null,
+          "status": "SKIPPED (not requested: the Remy result looked wrong)"
+        },
+        "1095": {
+          "request_id": "28918dc9-d82b-4cc0-9894-558dd8d62028",
+          "credits": 3,
+          "name": "Dog-Petted While Sitting",
+          "slug": "petted-while-sitting",
+          "file": "assets-source/meshy/loki/clips/1095-petted-while-sitting.glb",
+          "task_id": "01a27a9f-80cc-7206-8259-a872220f0e98",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1096": {
+          "request_id": "a79687ec-dfa5-4899-bfb9-14143c61edd1",
+          "credits": 3,
+          "name": "Dog-Eat",
+          "slug": "eat",
+          "file": "assets-source/meshy/loki/clips/1096-eat.glb",
+          "task_id": "01a27a9f-8371-727a-8f8b-4ca0bb3805b8",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1097": {
+          "request_id": "5098e980-ab8d-4413-af10-faf6a826a84e",
+          "credits": 3,
+          "name": "Dog-Idle01",
+          "slug": "idle01",
+          "file": "assets-source/meshy/loki/clips/1097-idle01.glb",
+          "task_id": "01a27a9f-855b-72ec-a5d6-e326cebf1d0a",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1098": {
+          "request_id": "0e9cafb4-ab4e-449d-a528-5b4f15286911",
+          "credits": 3,
+          "name": "Dog-Petted While Standing",
+          "slug": "petted-while-standing",
+          "file": "assets-source/meshy/loki/clips/1098-petted-while-standing.glb",
+          "task_id": "01a27a9f-86ec-7668-a793-e6931fe2620d",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1099": {
+          "request_id": "33dd9401-cfce-4f12-8cf4-79b8a9680cb1",
+          "credits": 3,
+          "name": "Dog-Idle02",
+          "slug": "idle02",
+          "file": "assets-source/meshy/loki/clips/1099-idle02.glb",
+          "task_id": "01a27a9f-88b5-75e0-bf30-27d5ff7fb54c",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1104": {
+          "request_id": "b702aba8-b328-4efd-ada8-33a13047c3e3",
+          "credits": 3,
+          "name": "Dog-Idle03",
+          "slug": "idle03",
+          "file": "assets-source/meshy/loki/clips/1104-idle03.glb",
+          "task_id": "01a27a9f-8a9b-768d-b2d8-6439eab5c166",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1105": {
+          "request_id": "aa1a3fa4-2bce-44e7-8532-1162cc12ca00",
+          "credits": 3,
+          "name": "Dog-Idle04",
+          "slug": "idle04",
+          "file": "assets-source/meshy/loki/clips/1105-idle04.glb",
+          "task_id": "01a27a9f-8c62-7192-be1e-e8ed2c3fe1d5",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1106": {
+          "request_id": "c1af8fbb-4a07-44d7-841f-fc4df5a1fe64",
+          "credits": 3,
+          "name": "Dog-Run",
+          "slug": "run",
+          "file": "assets-source/meshy/loki/clips/1106-run.glb",
+          "task_id": "01a27a9f-b27b-7356-9d97-ea15fe129c67",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1107": {
+          "request_id": "064e96c3-fce6-44e1-a0c3-508a91795636",
+          "credits": 3,
+          "name": "Dog-Walk",
+          "slug": "walk",
+          "file": "assets-source/meshy/loki/clips/1107-walk.glb",
+          "task_id": "01a27a9f-b463-76d6-8de3-4ae878af96f6",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1108": {
+          "request_id": "dd6f5deb-3900-444b-b615-e57d00be8d07",
+          "credits": 3,
+          "name": "Dog-Wag Tail",
+          "slug": "wag-tail",
+          "file": "assets-source/meshy/loki/clips/1108-wag-tail.glb",
+          "task_id": "01a27a9f-b60e-701a-af43-9ee1e589b8fe",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1115": {
+          "request_id": "c025dcbb-fba6-4dc8-b458-ba3e2b9a0aaa",
+          "credits": 3,
+          "name": "Fawn-Jump",
+          "slug": "fawn-jump",
+          "file": "assets-source/meshy/loki/clips/1115-fawn-jump.glb",
+          "task_id": "01a27a9f-bb16-7211-ba78-b890f3415a0b",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1147": {
+          "request_id": "5f183a7a-8230-4efd-bd60-1b65c071508b",
+          "credits": 3,
+          "name": "Fox-Stretch",
+          "slug": "fox-stretch",
+          "file": "assets-source/meshy/loki/clips/1147-fox-stretch.glb",
+          "task_id": "01a27a9f-b941-72e0-97d9-a8659ff3a3cb",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1149": {
+          "request_id": "67678bb4-e8b9-41df-858a-cbb5aae617af",
+          "credits": 3,
+          "name": "Fox-Sit",
+          "slug": "fox-sit",
+          "file": "assets-source/meshy/loki/clips/1149-fox-sit.glb",
+          "task_id": "01a27a9f-b7ae-70ec-822a-0a2fc36d435e",
+          "status": "SUCCEEDED",
+          "submitted": "2026-12-15",
+          "downloaded": "2026-12-15"
+        },
+        "1183": {
+          "request_id": "cbe2989b-db47-4d7f-9c04-9c9b48983eba",
+          "credits": 3,
+          "name": "Leopard-Get Up from Lying Down",
+          "slug": "leopard-get-up",
+          "file": "assets-source/meshy/loki/clips/1183-leopard-get-up.glb",
+          "task_id": null,
+          "status": "SKIPPED (not requested: the Remy result looked wrong)"
+        },
+        "1188": {
+          "request_id": "1bba1db6-88d3-42d1-b356-be0b1684ba87",
+          "credits": 3,
+          "name": "Leopard-Lie Down",
+          "slug": "leopard-lie-down",
+          "file": "assets-source/meshy/loki/clips/1188-leopard-lie-down.glb",
+          "task_id": null,
+          "status": "SKIPPED (not requested: the Remy result looked wrong)"
+        }
+      },
+      "posed": {
+        "a-stance": {
+          "upload": {
+            "file": "assets-source/meshy/loki/upload-a-stance/static.glb",
+            "bytes": 6445092,
+            "sha256": "8de01e80bdb73bf97465bb41445ca9c8b52ec5ad2ff6e89db01ab8d0ac33de76",
+            "upload_id": "01a27a9a591773a799bc9f97faefe1dc.glb",
+            "uploaded": "2026-12-15"
+          },
+          "texture": {
+            "request_id": "454f2dbe-3f51-4f79-be7a-fc3355b0abcb",
+            "credits": 10,
+            "ai_model": "meshy-7",
+            "texture_resolution": "2k",
+            "enable_pbr": false,
+            "texture_prompt": "A small white Maltese dog standing on all four legs: soft fluffy white fur over the whole body, round dark eyes, black nose, natural colours.",
+            "task_id": "01a27a9a-bb44-74c6-9cdb-0eb263e64df6",
+            "status": "SUCCEEDED",
+            "submitted": "2026-12-15",
+            "faces": 26552,
+            "vertices": 21903,
+            "riggable": "true",
+            "size_m": "0.2665 x 0.3642 x 0.4830",
+            "recentre_offset_gltf": "[-0.010326,-0.182113,0.00117]"
+          },
+          "rigCheck": {
+            "request_id": "225dff9d-5f87-40f6-bb55-e0ff8c1b2670",
+            "credits": 1,
+            "task_id": "01a27a9b-cdeb-70b4-be84-c44714c9c432",
+            "status": "SUCCEEDED",
+            "riggable": "true",
+            "animatable": "true",
+            "animation_type": "quadruped",
+            "reasons": "[]"
+          }
+        }
+      }
+    }
+  },
+  "files": [
+    {
+      "dog": "remy",
+      "kind": "textured-model",
+      "path": "assets-source/meshy/remy/textured/retexture-01a27a2c-d329.glb",
+      "task_id": "01a27a2c-d329-7595-9ad2-678cbc6af3e9",
+      "action_id": null,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "loki",
+      "kind": "textured-model",
+      "path": "assets-source/meshy/loki/textured/retexture-01a27a2c-dec3.glb",
+      "task_id": "01a27a2c-dec3-72e8-9885-8e5b5182d834",
+      "action_id": null,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "clip",
+      "path": "assets-source/meshy/remy/clips/1057-cat-sniff-head-down.glb",
+      "task_id": "01a27a31-8107-71f5-9aab-d3831b48edab",
+      "action_id": 1057,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "clip",
+      "path": "assets-source/meshy/remy/clips/1060-cat-sleep.glb",
+      "task_id": "01a27a31-79a4-7489-94c5-128b4f033e04",
+      "action_id": 1060,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "clip",
+      "path": "assets-source/meshy/remy/clips/1095-petted-while-sitting.glb",
+      "task_id": "01a27a31-204e-74d6-92ac-125f07bd8dfd",
+      "action_id": 1095,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "clip",
+      "path": "assets-source/meshy/remy/clips/1096-eat.glb",
+      "task_id": "01a27a31-2379-7177-9b54-0327434c4a0d",
+      "action_id": 1096,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "clip",
+      "path": "assets-source/meshy/remy/clips/1097-idle01.glb",
+      "task_id": "01a27a31-258c-76b1-9be9-dffbb746b060",
+      "action_id": 1097,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "clip",
+      "path": "assets-source/meshy/remy/clips/1098-petted-while-standing.glb",
+      "task_id": "01a27a31-27ab-7029-ba84-9b05faf4565a",
+      "action_id": 1098,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "clip",
+      "path": "assets-source/meshy/remy/clips/1099-idle02.glb",
+      "task_id": "01a27a31-2962-711d-89af-b294c019d809",
+      "action_id": 1099,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "clip",
+      "path": "assets-source/meshy/remy/clips/1104-idle03.glb",
+      "task_id": "01a27a31-2b57-7409-8c2a-14d3312fe904",
+      "action_id": 1104,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "clip",
+      "path": "assets-source/meshy/remy/clips/1105-idle04.glb",
+      "task_id": "01a27a31-2de6-72a3-b802-cf30d52d3e21",
+      "action_id": 1105,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "clip",
+      "path": "assets-source/meshy/remy/clips/1106-run.glb",
+      "task_id": "01a27a31-2fca-74bd-917e-24493ba09484",
+      "action_id": 1106,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "clip",
+      "path": "assets-source/meshy/remy/clips/1107-walk.glb",
+      "task_id": "01a27a31-3188-77a6-9e3b-eac7263f6fc3",
+      "action_id": 1107,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "clip",
+      "path": "assets-source/meshy/remy/clips/1108-wag-tail.glb",
+      "task_id": "01a27a31-741f-77b5-88f9-7c818aed0162",
+      "action_id": 1108,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "clip",
+      "path": "assets-source/meshy/remy/clips/1115-fawn-jump.glb",
+      "task_id": "01a27a31-7f30-743a-b299-715dc2b848a7",
+      "action_id": 1115,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "clip",
+      "path": "assets-source/meshy/remy/clips/1147-fox-stretch.glb",
+      "task_id": "01a27a31-77c3-71c3-92da-d3ef96aaa17b",
+      "action_id": 1147,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "clip",
+      "path": "assets-source/meshy/remy/clips/1149-fox-sit.glb",
+      "task_id": "01a27a31-7609-711e-ab18-1d3ca827016e",
+      "action_id": 1149,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "clip",
+      "path": "assets-source/meshy/remy/clips/1183-leopard-get-up.glb",
+      "task_id": "01a27a31-7d80-728e-bed4-26f6e2a65714",
+      "action_id": 1183,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "clip",
+      "path": "assets-source/meshy/remy/clips/1188-leopard-lie-down.glb",
+      "task_id": "01a27a31-7bc0-75d2-9bf2-9f6be243b9a9",
+      "action_id": 1188,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "rigged-character",
+      "path": "assets-source/meshy/remy/rig/rigged-character.glb",
+      "task_id": "01a27a2f-8d02-72ed-8bdf-7d5833d456cb",
+      "action_id": null,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "walking",
+      "path": "assets-source/meshy/remy/rig/walking.glb",
+      "task_id": "01a27a2f-8d02-72ed-8bdf-7d5833d456cb",
+      "action_id": null,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "remy",
+      "kind": "running-fbx-zip",
+      "path": "assets-source/meshy/remy/rig/running-fbx.zip",
+      "task_id": "01a27a2f-8d02-72ed-8bdf-7d5833d456cb",
+      "action_id": null,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "loki",
+      "kind": "textured-model",
+      "path": "assets-source/meshy/loki/textured/retexture-01a27a9a-bb44.glb",
+      "task_id": "01a27a9a-bb44-74c6-9cdb-0eb263e64df6",
+      "action_id": null,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "loki",
+      "kind": "rigged-character",
+      "path": "assets-source/meshy/loki/rig/rigged-character.glb",
+      "task_id": "01a27a9c-164c-70a4-a98f-4347ea603a33",
+      "action_id": null,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "loki",
+      "kind": "walking",
+      "path": "assets-source/meshy/loki/rig/walking.glb",
+      "task_id": "01a27a9c-164c-70a4-a98f-4347ea603a33",
+      "action_id": null,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "loki",
+      "kind": "running-fbx-zip",
+      "path": "assets-source/meshy/loki/rig/running-fbx.zip",
+      "task_id": "01a27a9c-164c-70a4-a98f-4347ea603a33",
+      "action_id": null,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "loki",
+      "kind": "clip",
+      "path": "assets-source/meshy/loki/clips/1095-petted-while-sitting.glb",
+      "task_id": "01a27a9f-80cc-7206-8259-a872220f0e98",
+      "action_id": 1095,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "loki",
+      "kind": "clip",
+      "path": "assets-source/meshy/loki/clips/1096-eat.glb",
+      "task_id": "01a27a9f-8371-727a-8f8b-4ca0bb3805b8",
+      "action_id": 1096,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "loki",
+      "kind": "clip",
+      "path": "assets-source/meshy/loki/clips/1097-idle01.glb",
+      "task_id": "01a27a9f-855b-72ec-a5d6-e326cebf1d0a",
+      "action_id": 1097,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "loki",
+      "kind": "clip",
+      "path": "assets-source/meshy/loki/clips/1098-petted-while-standing.glb",
+      "task_id": "01a27a9f-86ec-7668-a793-e6931fe2620d",
+      "action_id": 1098,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "loki",
+      "kind": "clip",
+      "path": "assets-source/meshy/loki/clips/1099-idle02.glb",
+      "task_id": "01a27a9f-88b5-75e0-bf30-27d5ff7fb54c",
+      "action_id": 1099,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "loki",
+      "kind": "clip",
+      "path": "assets-source/meshy/loki/clips/1104-idle03.glb",
+      "task_id": "01a27a9f-8a9b-768d-b2d8-6439eab5c166",
+      "action_id": 1104,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "loki",
+      "kind": "clip",
+      "path": "assets-source/meshy/loki/clips/1105-idle04.glb",
+      "task_id": "01a27a9f-8c62-7192-be1e-e8ed2c3fe1d5",
+      "action_id": 1105,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "loki",
+      "kind": "clip",
+      "path": "assets-source/meshy/loki/clips/1106-run.glb",
+      "task_id": "01a27a9f-b27b-7356-9d97-ea15fe129c67",
+      "action_id": 1106,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "loki",
+      "kind": "clip",
+      "path": "assets-source/meshy/loki/clips/1107-walk.glb",
+      "task_id": "01a27a9f-b463-76d6-8de3-4ae878af96f6",
+      "action_id": 1107,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "loki",
+      "kind": "clip",
+      "path": "assets-source/meshy/loki/clips/1108-wag-tail.glb",
+      "task_id": "01a27a9f-b60e-701a-af43-9ee1e589b8fe",
+      "action_id": 1108,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "loki",
+      "kind": "clip",
+      "path": "assets-source/meshy/loki/clips/1149-fox-sit.glb",
+      "task_id": "01a27a9f-b7ae-70ec-822a-0a2fc36d435e",
+      "action_id": 1149,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "loki",
+      "kind": "clip",
+      "path": "assets-source/meshy/loki/clips/1147-fox-stretch.glb",
+      "task_id": "01a27a9f-b941-72e0-97d9-a8659ff3a3cb",
+      "action_id": 1147,
+      "date": "2026-12-15"
+    },
+    {
+      "dog": "loki",
+      "kind": "clip",
+      "path": "assets-source/meshy/loki/clips/1115-fawn-jump.glb",
+      "task_id": "01a27a9f-bb16-7211-ba78-b890f3415a0b",
+      "action_id": 1115,
+      "date": "2026-12-15"
+    }
+  ]
+}

@@ -1,0 +1,281 @@
+{
+  "schemaVersion": 1,
+  "dog": "remy",
+  "date": "2026-12-15",
+  "method": "render_check.py contact sheets (8 frames, side + three-quarter, Workbench, Meshy throwaway texture) plus detail views for 1060, 1099, 1108, 1183, 1188; each screened by eye for broken or exploded mesh, limp or collapsed pose, distorted face, floating or sinking",
+  "heldBackRule": "renders of held-back clips are not in this folder; their GLBs are kept unaltered in assets-source/meshy/remy/clips/",
+  "clips": [
+    {
+      "actionId": 1095,
+      "name": "Dog-Petted While Sitting",
+      "file": "assets-source/meshy/remy/clips/1095-petted-while-sitting.glb",
+      "meshyTaskId": "01a27a31-204e-74d6-92ac-125f07bd8dfd",
+      "clip": "dog_petted_while_sitting",
+      "seconds": 6.667,
+      "lowestPointMetres": -0.0087,
+      "boundsDiagonalRatio": [
+        0.941,
+        1
+      ],
+      "status": "review",
+      "note": "sits, lifts a front paw, stands again; reads naturally",
+      "sheet": "artifacts/g5/stage1/remy-clips/1095-petted-while-sitting.png"
+    },
+    {
+      "actionId": 1096,
+      "name": "Dog-Eat",
+      "file": "assets-source/meshy/remy/clips/1096-eat.glb",
+      "meshyTaskId": "01a27a31-2379-7177-9b54-0327434c4a0d",
+      "clip": "dog_eat",
+      "seconds": 4.167,
+      "lowestPointMetres": -0.0105,
+      "boundsDiagonalRatio": [
+        0.927,
+        1
+      ],
+      "status": "review",
+      "note": "head down to a bowl and back; reads naturally",
+      "sheet": "artifacts/g5/stage1/remy-clips/1096-eat.png"
+    },
+    {
+      "actionId": 1097,
+      "name": "Dog-Idle01",
+      "file": "assets-source/meshy/remy/clips/1097-idle01.glb",
+      "meshyTaskId": "01a27a31-258c-76b1-9be9-dffbb746b060",
+      "clip": "dog_dog_over",
+      "seconds": 3,
+      "lowestPointMetres": -0.0135,
+      "boundsDiagonalRatio": [
+        0.998,
+        1.01
+      ],
+      "status": "review",
+      "note": "standing weight shift and look-around",
+      "sheet": "artifacts/g5/stage1/remy-clips/1097-idle01.png"
+    },
+    {
+      "actionId": 1098,
+      "name": "Dog-Petted While Standing",
+      "file": "assets-source/meshy/remy/clips/1098-petted-while-standing.glb",
+      "meshyTaskId": "01a27a31-27ab-7029-ba84-9b05faf4565a",
+      "clip": "dog_dog_petting",
+      "seconds": 6.667,
+      "lowestPointMetres": -0.0134,
+      "boundsDiagonalRatio": [
+        0.989,
+        1.003
+      ],
+      "status": "review",
+      "note": "standing lean into a pet; subtle",
+      "sheet": "artifacts/g5/stage1/remy-clips/1098-petted-while-standing.png"
+    },
+    {
+      "actionId": 1099,
+      "name": "Dog-Idle02",
+      "file": "assets-source/meshy/remy/clips/1099-idle02.glb",
+      "meshyTaskId": "01a27a31-2962-711d-89af-b294c019d809",
+      "clip": "dog_dog_squat",
+      "seconds": 6.333,
+      "lowestPointMetres": -0.0196,
+      "boundsDiagonalRatio": [
+        0.996,
+        1.002
+      ],
+      "status": "review",
+      "note": "Meshy sub-category dog_squat: a standing weight shift; the rear lowers slightly near the end. Owner to judge whether it reads as a toileting squat",
+      "sheet": "artifacts/g5/stage1/remy-clips/1099-idle02.png"
+    },
+    {
+      "actionId": 1104,
+      "name": "Dog-Idle03",
+      "file": "assets-source/meshy/remy/clips/1104-idle03.glb",
+      "meshyTaskId": "01a27a31-2b57-7409-8c2a-14d3312fe904",
+      "clip": "dog_idle",
+      "seconds": 1.583,
+      "lowestPointMetres": -0.0098,
+      "boundsDiagonalRatio": [
+        1,
+        1.002
+      ],
+      "status": "review",
+      "note": "quiet standing idle with breathing",
+      "sheet": "artifacts/g5/stage1/remy-clips/1104-idle03.png"
+    },
+    {
+      "actionId": 1105,
+      "name": "Dog-Idle04",
+      "file": "assets-source/meshy/remy/clips/1105-idle04.glb",
+      "meshyTaskId": "01a27a31-2de6-72a3-b802-cf30d52d3e21",
+      "clip": "dog_idle1",
+      "seconds": 7,
+      "lowestPointMetres": -0.0333,
+      "boundsDiagonalRatio": [
+        0.921,
+        1.022
+      ],
+      "status": "review",
+      "note": "paw lift, look, sniff, play-bow, back to standing",
+      "sheet": "artifacts/g5/stage1/remy-clips/1105-idle04.png"
+    },
+    {
+      "actionId": 1106,
+      "name": "Dog-Run",
+      "file": "assets-source/meshy/remy/clips/1106-run.glb",
+      "meshyTaskId": "01a27a31-2fca-74bd-917e-24493ba09484",
+      "clip": "dog_run",
+      "seconds": 0.375,
+      "lowestPointMetres": -0.0123,
+      "boundsDiagonalRatio": [
+        0.954,
+        1.058
+      ],
+      "status": "review",
+      "note": "gallop cycle; paws dip up to 1.2 cm below the floor (contact cleanup in stage 2)",
+      "sheet": "artifacts/g5/stage1/remy-clips/1106-run.png"
+    },
+    {
+      "actionId": 1107,
+      "name": "Dog-Walk",
+      "file": "assets-source/meshy/remy/clips/1107-walk.glb",
+      "meshyTaskId": "01a27a31-3188-77a6-9e3b-eac7263f6fc3",
+      "clip": "dog_walk",
+      "seconds": 0.667,
+      "lowestPointMetres": -0.0197,
+      "boundsDiagonalRatio": [
+        0.987,
+        1.037
+      ],
+      "status": "review",
+      "note": "walk cycle; identical motion to the rig walking clip; paws dip up to 2 cm below the floor",
+      "sheet": "artifacts/g5/stage1/remy-clips/1107-walk.png"
+    },
+    {
+      "actionId": 1108,
+      "name": "Dog-Wag Tail",
+      "file": "assets-source/meshy/remy/clips/1108-wag-tail.glb",
+      "meshyTaskId": "01a27a31-741f-77b5-88f9-7c818aed0162",
+      "clip": "dog_wag_tail",
+      "seconds": 1.583,
+      "lowestPointMetres": -0.0098,
+      "boundsDiagonalRatio": [
+        1,
+        1.002
+      ],
+      "status": "review",
+      "note": "sideways tail wag, subtle on the pom-pom tail (see top view)",
+      "sheet": "artifacts/g5/stage1/remy-clips/1108-wag-tail.png"
+    },
+    {
+      "actionId": 1149,
+      "name": "Fox-Sit",
+      "file": "assets-source/meshy/remy/clips/1149-fox-sit.glb",
+      "meshyTaskId": "01a27a31-7609-711e-ab18-1d3ca827016e",
+      "clip": "fox_sit",
+      "seconds": 1.333,
+      "lowestPointMetres": -0.0115,
+      "boundsDiagonalRatio": [
+        0.986,
+        1.001
+      ],
+      "status": "review",
+      "note": "held sit (loop, no transition in or out)",
+      "sheet": "artifacts/g5/stage1/remy-clips/1149-fox-sit.png"
+    },
+    {
+      "actionId": 1147,
+      "name": "Fox-Stretch",
+      "file": "assets-source/meshy/remy/clips/1147-fox-stretch.glb",
+      "meshyTaskId": "01a27a31-77c3-71c3-92da-d3ef96aaa17b",
+      "clip": "fox_stretch",
+      "seconds": 3.667,
+      "lowestPointMetres": -0.0253,
+      "boundsDiagonalRatio": [
+        0.904,
+        1
+      ],
+      "status": "review",
+      "note": "play-bow stretch and back",
+      "sheet": "artifacts/g5/stage1/remy-clips/1147-fox-stretch.png"
+    },
+    {
+      "actionId": 1060,
+      "name": "Cat-Sleep",
+      "file": "assets-source/meshy/remy/clips/1060-cat-sleep.glb",
+      "meshyTaskId": "01a27a31-79a4-7489-94c5-128b4f033e04",
+      "clip": "cat_sleep",
+      "seconds": 1.6,
+      "lowestPointMetres": 0.0611,
+      "boundsDiagonalRatio": [
+        0.997,
+        1.003
+      ],
+      "status": "held back",
+      "note": "curled sleep reads wrong: lumpy C-shaped mass with the head tucked, front legs sticking stiffly out sideways, and the whole body floating about 6 cm above the floor",
+      "sheet": null
+    },
+    {
+      "actionId": 1188,
+      "name": "Leopard-Lie Down",
+      "file": "assets-source/meshy/remy/clips/1188-leopard-lie-down.glb",
+      "meshyTaskId": "01a27a31-7bc0-75d2-9bf2-9f6be243b9a9",
+      "clip": "leopard_lying",
+      "seconds": 3.68,
+      "lowestPointMetres": 0.0581,
+      "boundsDiagonalRatio": [
+        1,
+        1.005
+      ],
+      "status": "held back",
+      "note": "lying hold: fine from the front, but from the side the chest and shoulders crumple into a lumpy mass, and the body floats about 6 cm above the floor",
+      "sheet": null
+    },
+    {
+      "actionId": 1183,
+      "name": "Leopard-Get Up from Lying Down",
+      "file": "assets-source/meshy/remy/clips/1183-leopard-get-up.glb",
+      "meshyTaskId": "01a27a31-7d80-728e-bed4-26f6e2a65714",
+      "clip": "leopard_idle1",
+      "seconds": 9.433,
+      "lowestPointMetres": -0.0404,
+      "boundsDiagonalRatio": [
+        1,
+        1.114
+      ],
+      "status": "held back",
+      "note": "lie-down and rise are fine, but in the second half the head turns about 180 degrees to look back over the shoulder (only the back of the head shows from the front), which is unnatural for a dog; the lying section sinks about 4 cm into the floor",
+      "sheet": null
+    },
+    {
+      "actionId": 1115,
+      "name": "Fawn-Jump",
+      "file": "assets-source/meshy/remy/clips/1115-fawn-jump.glb",
+      "meshyTaskId": "01a27a31-7f30-743a-b299-715dc2b848a7",
+      "clip": "fawn_run02",
+      "seconds": 0.7,
+      "lowestPointMetres": -0.0034,
+      "boundsDiagonalRatio": [
+        1,
+        1.119
+      ],
+      "status": "review",
+      "note": "energetic leap in place, lands front first",
+      "sheet": "artifacts/g5/stage1/remy-clips/1115-fawn-jump.png"
+    },
+    {
+      "actionId": 1057,
+      "name": "Cat-Sniff with Head Down",
+      "file": "assets-source/meshy/remy/clips/1057-cat-sniff-head-down.glb",
+      "meshyTaskId": "01a27a31-8107-71f5-9aab-d3831b48edab",
+      "clip": "cat_idle2",
+      "seconds": 4.133,
+      "lowestPointMetres": 0.0045,
+      "boundsDiagonalRatio": [
+        0.971,
+        1.043
+      ],
+      "status": "review",
+      "note": "nose-down sniff with front legs forward, rises, looks up, back to standing",
+      "sheet": "artifacts/g5/stage1/remy-clips/1057-cat-sniff-head-down.png"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+ "dog": "loki",
+ "motion": "petted_stand",
+ "rig": "meshy",
+ "file": "artifacts/g5/loki/petted_stand__meshy.mp4",
+ "model": "assets-source/meshy/loki/combined.glb",
+ "clips": [
+  {
+   "clip": "meshy_petted_stand",
+   "repeat": 1
+  }
+ ],
+ "seconds": 5,
+ "frames": 150,
+ "fps": 30,
+ "naturalSeconds": 6.6667,
+ "window": [
+  0,
+  5
+ ],
+ "lowestPointMm": {
+  "min": -29,
+  "max": -19.3,
+  "framesBelowMinus2mm": 150
+ },
+ "eyelids": {
+  "closureMax": 0,
+  "framesAtLeastQuarter": 0,
+  "longestQuarterClosedFrames": 0,
+  "longestHalfClosedFrames": 0,
+  "keys": {
+   "LidQuarter": 0.25,
+   "LidHalf": 0.5,
+   "LidThreeQuarter": 0.75,
+   "Blink": 1
+  }
+ },
+ "camera": {
+  "framing": "standard",
+  "lensMm": 50,
+  "azimuthDeg": 35,
+  "locationBlender": [
+   0.6952,
+   0.9818,
+   0.3589
+  ],
+  "aimBlender": [
+   0.0069,
+   -0.0012,
+   0.1875
+  ]
+ },
+ "renderSeconds": 28.9,
+ "bytes": 218220,
+ "sha256": "b8f8443638c0d610534f6976e91ae3515a1d93ee1d15817b01fb4712da471aea"
+}

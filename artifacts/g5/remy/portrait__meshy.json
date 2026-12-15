@@ -1,0 +1,35 @@
+{
+ "dog": "remy",
+ "motion": "portrait",
+ "rig": "meshy",
+ "file": "artifacts/g5/remy/portrait__meshy.png",
+ "model": "assets-source/meshy/remy/combined.glb",
+ "clip": "meshy_idle01",
+ "atSeconds": 1.5,
+ "eyeCentreBlender": [
+  -0.0221,
+  0.2143,
+  0.3617
+ ],
+ "aimBlender": [
+  -0.0221,
+  0.2143,
+  0.3867
+ ],
+ "cameraBlender": [
+  0.3368,
+  0.8361,
+  0.4876
+ ],
+ "lensMm": 85,
+ "shapeKeys": {
+  "Remy_Coat:Breath": 0,
+  "Remy_Coat:EyeRetreat": 0,
+  "Remy_Coat:Quarter": 0,
+  "Remy_Coat:Half": 0,
+  "Remy_Coat:ThreeQuarter": 0,
+  "Remy_Coat:Blink": 0
+ },
+ "bytes": 567969,
+ "sha256": "a5d2a03b7ed036f80fe9749cc31da1e2adf107585043fd81e78a33c8d4bbea31"
+}

@@ -1,0 +1,53 @@
+{
+ "dog": "loki",
+ "motion": "walk",
+ "rig": "meshy",
+ "file": "artifacts/g5/loki/walk__meshy.mp4",
+ "model": "assets-source/meshy/loki/combined.glb",
+ "clips": [
+  {
+   "clip": "meshy_walk",
+   "repeat": 6
+  }
+ ],
+ "seconds": 4,
+ "frames": 120,
+ "fps": 30,
+ "naturalSeconds": 4,
+ "window": null,
+ "lowestPointMm": {
+  "min": -11.1,
+  "max": 7.7,
+  "framesBelowMinus2mm": 54
+ },
+ "eyelids": {
+  "closureMax": 0,
+  "framesAtLeastQuarter": 0,
+  "longestQuarterClosedFrames": 0,
+  "longestHalfClosedFrames": 0,
+  "keys": {
+   "LidQuarter": 0.25,
+   "LidHalf": 0.5,
+   "LidThreeQuarter": 0.75,
+   "Blink": 1
+  }
+ },
+ "camera": {
+  "framing": "standard",
+  "lensMm": 50,
+  "azimuthDeg": 35,
+  "locationBlender": [
+   0.6952,
+   0.9818,
+   0.3589
+  ],
+  "aimBlender": [
+   0.0069,
+   -0.0012,
+   0.1875
+  ]
+ },
+ "renderSeconds": 22.8,
+ "bytes": 306318,
+ "sha256": "a788d93569663db284f9cc707a42c6733dde5d7bd988a90966a22517f3c534b3"
+}
