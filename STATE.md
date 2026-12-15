@@ -13,6 +13,30 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-15: second review round on the gate build (same branch)
+
+Branch `claude/gate-decisions` (not merged). From the second independent review.
+
+- **Held until the owner confirms (G1):** two switches, `dogs.newMoods` and
+  `captions.newHabits`, both held by default: nothing is shy or mischievous (something new reads
+  as curious, teasing play as playful) and the paws-up, lap rest, play-flee and touching-nap lines
+  stay quiet. Dev mode flips them. Proposed shy is now at most twice a session, a pointed-to spot
+  stays known all session, a floor tap that only closes a dog's card no longer reaches the dogs,
+  and a call, a tap on the dog or a stroke ends a shy look at once.
+- **Paw grumble:** at most once in five minutes, never for a dog lying down or napping; other
+  strokes on the back paws are strokes along the back.
+- **Camera (G2 still open):** `wide`, the gate's recommended fixed diorama, is provisional again;
+  follow and close stay in dev mode to compare.
+- **Home layout:** the bowls moved to the rug's left side by the sofa's front and the toy basket
+  under the window, so the places dogs take beside the player no longer sit on the bowls' or the
+  toys' places (`src/sim/places.test.ts`); dogs start toward the back of the rug. The G2 captures
+  in `artifacts/` predate this and need retaking.
+- **Hop:** a dog stopped part-way through a hop onto or off the sofa or a bed finishes it first.
+- **UI:** a tap on the wall or window puts a dog's card away; the outfit choice unfolds in place of
+  the card's lines and buttons; the Care choices wrap instead of squeezing under large text; the
+  card's mark keeps its size so the name has room; marks in a Settings list show all or none.
+- **Bundle:** packs import only the mark hash, so the receipts' notes no longer ship.
+
 ### 2026-12-15: review fixes on the gate build (same branch)
 
 Branch `claude/gate-decisions` (not merged). From the independent review of the gate build.

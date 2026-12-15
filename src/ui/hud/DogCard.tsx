@@ -4,8 +4,11 @@
  * and name, how the dog seems, what the dog would like right now in gentle words (or that the dog
  * is all set), Pet (one slow stroke, for anyone not using touch) and Call, and, when the pack has
  * outfits, a one-line "Outfit: <current>" that unfolds the choice. No meter, number or colour
- * stands for a want. It sits near the top of the home, over the wall and window, so the card stays
- * small and the dogs on the floor stay in view whichever camera frames the home.
+ * stands for a want. It sits near the top of the home, over the wall and window, and stays short:
+ * the outfit choice unfolds in place of the two lines and Pet and Call (they come back when it
+ * folds), so the card grows by a row at most and ends above the middle of a phone's screen (the
+ * smoke test holds it there), and the change shows on the dog. Under the closer cameras a dog at
+ * the very back of the room can still pass behind it.
  *
  * It is not modal: the dogs stay in full view and keep reacting, the caption line keeps
  * narrating, and a tap on another dog shows that dog instead. A tap anywhere else in the scene
@@ -14,7 +17,7 @@
  * and a new dog pack appears here with no UI change.
  */
 import { ChevronDown, X } from 'lucide-preact';
-import { useEffect, useId, useRef } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import type { DogId, OutfitChoice } from '../../dogs/types';
 import { en as s } from '../../strings/en';
 import { DogMark } from '../DogMark';
@@ -35,8 +38,12 @@ export function DogCard({ dog, onClose, onPet, onCall, onOutfit }: {
   const titleId = useId();
   const linesId = useId();
   const pet = useRef<HTMLButtonElement>(null);
-  // Focus lands on Pet whenever a dog's card opens; the card's description reads the two lines.
-  useEffect(() => pet.current?.focus(), [dog.id]);
+  const [outfitOpen, setOutfitOpen] = useState(false);
+  // Focus lands on Pet whenever a dog's card opens (folded); the card's description reads the two lines.
+  useEffect(() => {
+    setOutfitOpen(false);
+    pet.current?.focus();
+  }, [dog.id]);
 
   return (
     <section
@@ -64,11 +71,11 @@ export function DogCard({ dog, onClose, onPet, onCall, onOutfit }: {
           <X />
         </button>
       </div>
-      <div id={linesId} class="nd-dog-card-lines">
+      <div id={linesId} class="nd-dog-card-lines" hidden={outfitOpen}>
         <p data-testid="dog-card-mood">{s.dogCard.mood(dog.name, s.moods[dog.mood])}</p>
         <p data-testid="dog-card-want">{dog.want ? s.wants[dog.want](dog.name) : s.dogCard.settled(dog.name)}</p>
       </div>
-      <div class="nd-actions">
+      <div class="nd-actions" hidden={outfitOpen}>
         <button ref={pet} type="button" class="nd-button" data-testid="dog-card-pet" onClick={() => onPet(dog.id)}>
           <PET_ICON aria-hidden="true" />
           {s.dogCard.pet}
@@ -78,20 +85,28 @@ export function DogCard({ dog, onClose, onPet, onCall, onOutfit }: {
           {s.dogCard.call}
         </button>
       </div>
-      {dog.outfits.length > 0 && <OutfitChoice dog={dog} onOutfit={onOutfit} />}
+      {dog.outfits.length > 0 && <OutfitChoice dog={dog} open={outfitOpen} onOpenChange={setOutfitOpen} onOutfit={onOutfit} />}
     </section>
   );
 }
 
 /** The outfit in one line, unfolding to the choice; folded again for each dog shown. */
-function OutfitChoice({ dog, onOutfit }: {
+function OutfitChoice({ dog, open, onOpenChange, onOutfit }: {
   readonly dog: DogChip;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
   readonly onOutfit: (dog: DogId, choice: OutfitChoice) => void;
 }) {
   const options = outfitOptions(dog);
   const current = options.find((option) => option.id === dog.outfit)?.label ?? options[0]?.label ?? '';
   return (
-    <details key={dog.id} class="nd-dog-card-outfit" data-testid="dog-card-outfit">
+    <details
+      key={dog.id}
+      class="nd-dog-card-outfit"
+      data-testid="dog-card-outfit"
+      open={open}
+      onToggle={(event) => onOpenChange(event.currentTarget.open)}
+    >
       <summary>
         <span>{s.dogCard.outfitNow(current)}</span>
         <ChevronDown class="nd-dog-card-chevron" aria-hidden="true" />

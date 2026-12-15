@@ -490,31 +490,39 @@ svg { flex: none; }
 .nd-care svg { width: 1.75rem; height: 1.75rem; color: var(--primary); }
 
 /* Food or Toy: the choices take the four buttons' place, in one row of the same height with Back
-   first, so the drawer never grows over the floor in front of the player. */
+   first, so the drawer never grows over the floor in front of the player. Each choice is at least
+   a full target wide and never narrower than its longest word; with enlarged text that no longer
+   fits in one row, the choices wrap onto a second row rather than squeeze or overlap. */
 .nd-picker {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  grid-template-columns: var(--target);
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   animation: nd-rise 160ms ease-out both;
 }
 
-.nd-picker > .nd-care { padding-inline: 0.125rem; overflow-wrap: normal; hyphens: auto; }
-.nd-picker-back { padding-inline: 0; }
+.nd-picker > .nd-care {
+  flex: 1 0 var(--target);
+  /* Never narrower than the longest word in the label (min-content), nor than a target. */
+  min-width: auto;
+  padding-inline: 0.125rem;
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+.nd-picker > .nd-picker-back { flex: 0 0 var(--target); padding-inline: 0; }
 
 /* ---------- A dog's card (gate G3) ---------- */
 
-/* Not modal: it sits near the top, over the wall and window, and leaves the dogs on the floor in
-   view. The outfit choice stays folded to one line until asked for. */
+/* Not modal: it sits near the top, over the wall and window, and stays short so most of the floor
+   stays in view. The outfit choice stays folded to one line until asked for, and then takes the
+   place of the lines and actions (DogCard.tsx), so the card grows by a row at most. */
 .nd-dog-card {
   display: flex;
   flex: 0 1 auto;
   flex-direction: column;
   gap: 0.75rem;
   min-height: 0;
-  max-height: 60vh;
-  max-height: 60dvh;
+  max-height: 50vh;
+  max-height: 50dvh;
   padding: 0.75rem 0.75rem 1rem 1rem;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -526,14 +534,19 @@ svg { flex: none; }
   animation: nd-rise 240ms ease-out both;
 }
 
+/* The parts a folded-open outfit choice stands in for. */
+.nd-dog-card [hidden] { display: none; }
+
+/* With very large text the name drops below the mark rather than squeezing to one letter a line. */
 .nd-dog-card-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
 }
 
 .nd-dog-card-head .nd-title {
-  flex: 1;
+  flex: 1 1 5em;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -596,7 +609,8 @@ svg { flex: none; }
   background: var(--status-confirmed);
 }
 
-.nd-mark[data-size="large"] { width: 4rem; height: 4rem; padding: 0.25rem; }
+/* Sized in px: the plate keeps its size as text grows, so the dog's name keeps the room. */
+.nd-mark[data-size="large"] { width: 64px; height: 64px; padding: 4px; }
 .nd-mark[data-size="small"] { width: 2rem; height: 2rem; padding: 0.125rem; border-radius: var(--radius-control); }
 .nd-mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
 

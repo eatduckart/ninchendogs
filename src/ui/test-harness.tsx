@@ -36,7 +36,7 @@ export function readyHud(dogs: readonly DogChip[], extra: Partial<HudModel> = {}
 
 /** Fake actions, plus `tapDog` and `tapFloor`: taps in the scene, as the shell reports them. */
 export function fakeActions() {
-  const watchers = new Set<(dog: DogId | null) => void>();
+  const watchers = new Set<(dog: DogId | null) => boolean | void>();
   const actions = {
     serveFood: vi.fn<GameActions['serveFood']>(),
     serveWater: vi.fn<GameActions['serveWater']>(),
@@ -59,8 +59,11 @@ export function fakeActions() {
     tapDog(dog: DogId): void {
       for (const onTap of watchers) onTap(dog);
     },
-    tapFloor(): void {
-      for (const onTap of watchers) onTap(null);
+    /** A tap on the floor (or the wall); true when a watcher used it only to put something away. */
+    tapFloor(): boolean {
+      let putAway = false;
+      for (const onTap of watchers) if (onTap(null) === true) putAway = true;
+      return putAway;
     },
     watching: (): number => watchers.size,
   };
@@ -118,9 +121,13 @@ export function mountApp(options: MountOptions = {}) {
     tapDog(dog: DogId) {
       act(() => tapDog(dog));
     },
-    /** A tap on the floor or a prop in the scene. */
-    tapFloor() {
-      act(() => tapFloor());
+    /** A tap on the floor or a prop in the scene; true when it only put something away (an open card). */
+    tapFloor(): boolean {
+      let putAway = false;
+      act(() => {
+        putAway = tapFloor();
+      });
+      return putAway;
     },
     /** Moves the manual clock inside act(), so any re-render it causes is flushed. */
     advance(ms: number) {

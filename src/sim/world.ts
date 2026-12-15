@@ -16,10 +16,10 @@ import { freshMind, mindOf, type SimDog, type SimWorld } from './state';
 import { SIM_HZ, type CreateWorldOptions, type Intent, type SimContext, type ToyState, type Vec2, type World } from './types';
 import { initialWants } from './wants';
 
-/** Side by side on the rug, facing the player. */
+/** Side by side toward the back of the rug, facing the player, clear of the bowls by the sofa. */
 function startPlace(index: number, count: number, pack: DogPack, layout: HomeLayout): Vec2 {
   const rug = layout.spots.rug;
-  let p = settlePoint({ x: rug.x + (index - (count - 1) / 2) * 0.6, z: rug.z }, pack.radius, layout);
+  let p = settlePoint({ x: rug.x + (index - (count - 1) / 2) * 0.6, z: rug.z - 0.25 }, pack.radius, layout);
   // Never across a bed's rim: a dog at the end of a long row steps in toward the rug's middle.
   for (let step = 0; step < 12 && bedUnder(layout, p, pack.radius); step++) {
     p = settlePoint({ x: p.x + Math.sign(rug.x - p.x) * 0.05, z: p.z }, pack.radius, layout);
@@ -27,7 +27,10 @@ function startPlace(index: number, count: number, pack: DogPack, layout: HomeLay
   return p;
 }
 
-/** Each dog's favourite toy lies on the floor beside the basket at the start of a session. */
+/**
+ * Each dog's favourite toy lies on the floor beside the basket at the start of a session, on the
+ * side toward the room's middle (away from the sofa's hop), clear of the places by the player.
+ */
 function startToys(roster: readonly DogId[], ctx: SimContext): Partial<Record<ToyId, ToyState>> {
   const basket = ctx.layout.spots['toy-basket'];
   const toys: Partial<Record<ToyId, ToyState>> = {};
@@ -35,7 +38,7 @@ function startToys(roster: readonly DogId[], ctx: SimContext): Partial<Record<To
   for (const id of roster) {
     const toy = (ctx.packs.get(id) as DogPack).preferences.favouriteToy;
     if (toys[toy]) continue;
-    const pos = settlePoint({ x: basket.x - 0.3 - n * 0.14, z: basket.z + 0.08 }, 0.06, ctx.layout);
+    const pos = settlePoint({ x: basket.x + 0.3 + n * 0.14, z: basket.z + 0.08 }, 0.06, ctx.layout);
     toys[toy] = { pos, heldBy: null, inFlight: null };
     n += 1;
   }
@@ -147,6 +150,7 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
     const neighbours = others.map((o) => ({ pos: o.pos, radius: (ctx.packs.get(o.id) as DogPack).radius }));
     dogs[id] = stepDog(dogs[id], {
       pack: ctx.packs.get(id) as DogPack, layout: ctx.layout, now, index, count: order.length, others, neighbours, scratch,
+      newMoods: ctx.newMoods === true,
     });
   });
 

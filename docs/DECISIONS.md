@@ -55,7 +55,7 @@ Recommendations are in brackets.
 | Gate | Cards | Status | Switches |
 |---|---|---|---|
 | G1 Who they are | A one-page sheet per dog: traits to behaviours, favourite foods and toys, real tricks and habits, moods that were especially them, anything to correct or leave out [the brief plus the documented habits; Remy the picky eater, Loki the food lover, steady and determined]; a quiet "who's home today" choice (both, Remy, Loki) [in Settings, default both, no explanation shown] | **Decided 2026-12-15** (log below) | |
-| G2 Home | Framing and camera [a fixed portrait diorama, dogs filling the top 60%]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | Open: three framings built to compare (wide, close, follow; follow provisional, as the only near framing that keeps both dogs in view on a phone; close cuts the room's sides on a phone) | `home.camera` |
+| G2 Home | Framing and camera [a fixed portrait diorama, dogs filling the top 60%]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | Open: three framings built to compare (wide, close, follow; wide provisional, as the recommended fixed diorama; follow is the only near framing that keeps both dogs in view on a phone; close cuts the room's sides on a phone) | `home.camera` |
 | G3 HUD and navigation | Status [picture "want" chips per dog, full meters one tap away]; navigation [labelled bottom tabs, home as the hub; unbuilt tabs hidden]; care controls [3 to 4 large labelled buttons] | **Decided 2026-12-15** (log below) | `hud.status`, `hud.care` (both decided) |
 | G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Open | `care.boost` |
 | G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | Open | |
@@ -213,7 +213,14 @@ paraphrase a ruling about Loki.
   - Left out as asked: Remy is never shy and never barks at strangers; Loki never greets
     strangers and never looks hurt, sad or angry (the existing allowlist already holds).
   - New habit captions (paws-up greet, lap rest, play-flee, touching nap) and the dog-card
-    lines wait on the owner's read of the copy. Each habit moment is told once: the paws-up
+    lines wait on the owner's read of the copy. Until then the four habit lines are held behind
+    the G1 switch `captions.newHabits` (no line; "shown" in dev mode), and the shy and
+    mischievous reading behind `dogs.newMoods` (held: something new reads as curious and teasing
+    play as playful, and nothing makes a dog shy; "proposed" in dev mode). Proposed, a dog is shy
+    at most twice a session, a spot it was pointed to stays known all session, a floor tap that
+    only puts a dog's card away is not pointing, and a call, a tap on the dog or a stroke ends a
+    shy look at once. The paw grumble is told at most once in five minutes, never to a dog lying
+    down or napping; any other stroke on the back paws is a stroke along the back. Each habit moment is told once: the paws-up
     lean with the first greeting, lap rest as the dog settles against the player, the touching
     nap as it settles. The attention bark stops after three unanswered barks until the player
     next reaches out, so an open home never keeps calling.

@@ -6,7 +6,8 @@
  * Every binding and pose here is calm or happy, and his tail never drops below -0.3.
  */
 import type { ClipRef, DogPack, OutfitDef, OutfitRender } from '../types';
-import mark from './mark.receipt.json';
+// Only the hash is imported, so the receipt's notes stay in the repository, out of the shipped bundle.
+import { sha256 as markSha256 } from './mark.receipt.json';
 import model from './model.generated.json';
 
 const clipSeconds = new Map(model.animations.map((a) => [a.name, a.seconds]));
@@ -148,5 +149,5 @@ export const pack: DogPack = {
     { kind: 'come-along', arrivesWith: 'walks' },
   ],
   // Gate G6: the original candidate, used as drawn (see mark.receipt.json).
-  mark: { url: `/dogs/loki/mark.webp?v=${mark.sha256.slice(0, 12)}` },
+  mark: { url: `/dogs/loki/mark.webp?v=${markSha256.slice(0, 12)}` },
 };

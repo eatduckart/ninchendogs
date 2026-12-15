@@ -3,10 +3,10 @@ import type { DogPack, Habit } from '../dogs/types';
 import { perchHeightAt } from '../scenes/home/layout';
 import { distance } from './math';
 import { isFree } from './navigation';
-import { ASK_MAX, askReady } from './habits';
+import { ASK_MAX, askReady, SHY_MAX } from './habits';
 import { besidePlayer, startToy } from './plan';
 import type { Routine, SimDog } from './state';
-import { fakeContext, fakePack, runFor, type FakeProfile } from './testing';
+import { fakeContext, fakePack, randomPlay, runFor, type FakeProfile } from './testing';
 import { SIM_DT, type Intent, type SimEvent, type World } from './types';
 import { createWorld } from './world';
 
@@ -98,7 +98,7 @@ describe('attention-bark', () => {
 describe('keep-away', () => {
   /** Tosses the ball and runs until the dog is carrying it. */
   function carrying(pack: DogPack): { world: World; ctx: ReturnType<typeof fakeContext> } {
-    const ctx = fakeContext([pack]);
+    const ctx = fakeContext([pack], { newMoods: true });
     for (let seed = 1; seed <= 12; seed++) {
       let held: World | null = null;
       runFor(createWorld(ctx, { seed, roster: ['a'] }), ctx, 12, onFirstStep([{ kind: 'toss-toy', toy: 'ball', to: { x: 0.5, z: -0.6 } }]), (_, next) => {
@@ -152,10 +152,11 @@ describe('paw-grumble', () => {
     });
     expect(cues(run.events, 'a', 'huff')).toHaveLength(1);
     expect(habitEvents(run.events, 'paw-grumble')).toHaveLength(1);
-    expect(run.events.filter((e) => e.kind === 'petted')).toHaveLength(0);
-    expect(run.world.dogs.a.petting).toBeNull();
+    // The rest of that stroke finds the paw tucked away; the next stroke there is a stroke along the back.
+    expect(run.events.filter((e) => e.kind === 'petted')).toEqual([{ kind: 'petted', dog: 'a', region: 'back' }]);
     expect(run.world.dogs.a.posture).toBe('sit');
-    expect([...shown]).toEqual(['content']);
+    expect([...shown][0]).toBe('content');
+    for (const mood of shown) expect(['content', 'happy']).toContain(mood);
   });
 
   it('every other region is ordinary petting, and a dog without the habit enjoys its paws stroked', () => {
@@ -234,7 +235,7 @@ describe('begging', () => {
 describe('play invitations and play-flee', () => {
   /** b stands idle 1.4 m from a, which sets off to invite it to play. */
   function invited(target: DogPack): { world: World; ctx: ReturnType<typeof fakeContext> } {
-    const ctx = fakeContext([fakePack('a', 'picky'), target]);
+    const ctx = fakeContext([fakePack('a', 'picky'), target], { newMoods: true });
     let world = createWorld(ctx, { seed: 5, roster: ['a', 'b'] });
     world = withDog(world, 'a', (dog) => routineOf({ ...dog, pos: { x: -0.7, z: -0.2 } }, { kind: 'invite', target: 'b', stage: 'go', stageUntil: 0, until: 14 }));
     // Open floor, clear of the beds.
@@ -317,9 +318,10 @@ describe('touching-nap', () => {
 
 describe('shy and mischievous moments', () => {
   it('a shy dog watches a tapped spot from where it is, comes closer at a walk, then sniffs', () => {
-    const ctx = fakeContext([fakePack('a', 'food-lover')]);
+    const ctx = fakeContext([fakePack('a', 'food-lover')], { newMoods: true });
     const world = withDog(createWorld(ctx, { seed: 8, roster: ['a'] }), 'a', (dog) => routineOf({ ...dog, pos: { x: -0.8, z: -0.6 } }, idleForever));
-    const spot = { x: 0.8, z: 0.1 };
+    // Clear of the beds, so the spot is where the player pointed.
+    const spot = { x: 0.6, z: 0.1 };
     let trotted = false;
     let watchedStill = 0;
     const run = runFor(world, ctx, 14, onFirstStep([{ kind: 'tap-floor', at: spot }]), (prev, next) => {
@@ -336,7 +338,7 @@ describe('shy and mischievous moments', () => {
   });
 
   it('a shy dog answers a call and a tap as warmly after a long while as at once: time never makes it shy', () => {
-    const ctx = fakeContext([fakePack('a', 'food-lover')]);
+    const ctx = fakeContext([fakePack('a', 'food-lover')], { newMoods: true });
     const far = (w: World) => withDog(w, 'a', (dog) => routineOf({ ...dog, pos: { x: 0.2, z: -0.9 } }, idleForever));
     for (const wait of [0, 125, 600]) {
       const before = far(runFor(createWorld(ctx, { seed: 2, roster: ['a'] }), ctx, wait).world);
@@ -356,7 +358,7 @@ describe('shy and mischievous moments', () => {
   });
 
   it('a dog that keeps a toy for itself slips off a little way with it first', () => {
-    const ctx = fakeContext([fakePack('a', 'steady')]);
+    const ctx = fakeContext([fakePack('a', 'steady')], { newMoods: true });
     let world = createWorld(ctx, { seed: 3, roster: ['a'] });
     world = { ...world, toys: { ...world.toys, ball: { pos: { x: 0.3, z: 0 }, heldBy: null, inFlight: null } } };
     world = withDog(world, 'a', (dog) => routineOf({ ...dog, pos: { x: 0, z: 0 } }, startToy(0, 'ball', false, null)));
@@ -371,7 +373,7 @@ describe('shy and mischievous moments', () => {
   });
 
   it('a bold dog is never shy, however the day goes', () => {
-    const ctx = fakeContext([fakePack('a', 'picky'), fakePack('b', 'steady')]);
+    const ctx = fakeContext([fakePack('a', 'picky'), fakePack('b', 'steady')], { newMoods: true });
     let step = 0;
     const run = runFor(createWorld(ctx, { seed: 12, roster: ['a', 'b'] }), ctx, 200, () => {
       step += 1;
@@ -501,7 +503,7 @@ describe('shy only about something new', () => {
   const shyDog = () => fakePack('a', 'food-lover');
 
   it('a spot the player already pointed to is nothing new: the second tap there gets the ordinary look', () => {
-    const ctx = fakeContext([shyDog()]);
+    const ctx = fakeContext([shyDog()], { newMoods: true });
     const world = withDog(createWorld(ctx, { seed: 8, roster: ['a'] }), 'a', (dog) => routineOf({ ...dog, pos: { x: -0.8, z: -0.6 } }, idleForever));
     const spot = { x: 0.6, z: 0.1 };
     const first = runFor(world, ctx, 16, onFirstStep([{ kind: 'tap-floor', at: spot }]));
@@ -514,7 +516,7 @@ describe('shy only about something new', () => {
   });
 
   it('shy is only the brief look from where it is: coming closer, it is curious', () => {
-    const ctx = fakeContext([shyDog()]);
+    const ctx = fakeContext([shyDog()], { newMoods: true });
     const world = withDog(createWorld(ctx, { seed: 8, roster: ['a'] }), 'a', (dog) => routineOf({ ...dog, pos: { x: -0.8, z: -0.6 } }, idleForever));
     let shyFor = 0;
     let nearMoods = new Set<string>();
@@ -530,7 +532,7 @@ describe('shy only about something new', () => {
   });
 
   it('never shy of its own favourite toy or the toys lying out from the start; a new toy gets one brief shy look', () => {
-    const ctx = fakeContext([shyDog()]);
+    const ctx = fakeContext([shyDog()], { newMoods: true });
     const start = withDog(createWorld(ctx, { seed: 8, roster: ['a'] }), 'a', (dog) => routineOf(dog, idleForever));
     expect((start.dogs.a as SimDog).mind.seenToys).toEqual(Object.keys(start.toys));
     const own = runFor(start, ctx, 3, onFirstStep([{ kind: 'toss-toy', toy: 'ball', to: { x: 0.5, z: -0.4 } }]));
@@ -542,5 +544,165 @@ describe('shy only about something new', () => {
     expect(moodsOf(fresh.events, 'a')[0]).toBe('shy');
     const second = runFor(withDog(fresh.world, 'a', (dog) => routineOf(dog, idleForever)), ctx, 3, onFirstStep([{ kind: 'toss-toy', toy: 'rope', to: { x: -0.5, z: -0.4 } }]));
     expect(moodsOf(second.events, 'a')).not.toContain('shy');
+  });
+});
+
+describe('gate G1 holds the shy and mischievous reading until the owner confirms it', () => {
+  it('held, as the game ships, nothing is ever shy or mischievous, however the day goes', () => {
+    const ctx = fakeContext([fakePack('a', 'food-lover'), dogWith('steady', [{ kind: 'keep-away' }, { kind: 'play-flee' }], { id: 'b', name: 'Test b' })]);
+    for (const seed of [1, 2, 3]) {
+      const run = runFor(createWorld(ctx, { seed, roster: ['a', 'b'] }), ctx, 240, randomPlay(seed * 7, ['a', 'b']));
+      const moods = [...moodsOf(run.events, 'a'), ...moodsOf(run.events, 'b')];
+      expect(moods, `seed ${seed}`).not.toContain('shy');
+      expect(moods, `seed ${seed}`).not.toContain('mischievous');
+    }
+  });
+});
+
+describe('shy stays rare, and reaching out always ends it', () => {
+  const shyDog = () => fakePack('a', 'food-lover');
+  const ctx = fakeContext([shyDog()], { newMoods: true });
+  const start = () => withDog(createWorld(ctx, { seed: 8, roster: ['a'] }), 'a', (dog) => routineOf(dog, idleForever));
+
+  it(`is shy at most ${SHY_MAX} times a session, and a spot it was pointed to stays known all session`, () => {
+    // A dozen spots well apart, tapped in turn every 12 s for 20 minutes (as closing a card with a tap might).
+    const spots = Array.from({ length: 12 }, (_, i) => ({ x: -1.0 + (i % 4) * 0.65, z: -0.8 + Math.floor(i / 4) * 0.75 }));
+    let step = 0;
+    let shyStarts = 0;
+    let watches = 0;
+    runFor(start(), ctx, 1200, () => {
+      step += 1;
+      return step % 720 === 1 ? [{ kind: 'tap-floor', at: spots[Math.floor(step / 720) % spots.length]! }] : [];
+    }, (prev, next) => {
+      if (next.dogs.a.mood === 'shy' && prev.dogs.a.mood !== 'shy') shyStarts += 1;
+      const r = (next.dogs.a as SimDog).mind.routine;
+      const was = (prev.dogs.a as SimDog).mind.routine;
+      if (r.kind === 'approach' && r.stage === 'watch' && !(was.kind === 'approach' && was.stage === 'watch')) watches += 1;
+    });
+    expect(shyStarts).toBeGreaterThan(0);
+    expect(shyStarts).toBeLessThanOrEqual(SHY_MAX);
+    expect(watches).toBeLessThanOrEqual(SHY_MAX);
+  });
+
+  it('a tap on the dog, a call or a stroke ends a shy look at a new toy at once', () => {
+    const tossed = runFor(start(), ctx, 1 / 60 * 2, onFirstStep([{ kind: 'toss-toy', toy: 'rope', to: { x: 0.5, z: -0.4 } }]));
+    expect(tossed.world.dogs.a.mood).toBe('shy');
+    const reach: readonly Intent[][] = [
+      [{ kind: 'tap-dog', dog: 'a' }],
+      [{ kind: 'call', dog: 'a' }],
+      [{ kind: 'pet', dog: 'a', region: 'back', phase: 'start', strokeSpeed: 80 }],
+    ];
+    for (const intents of reach) {
+      const moods: string[] = [];
+      runFor(tossed.world, ctx, 3, onFirstStep(intents), (_, next) => moods.push(next.dogs.a.mood));
+      expect(moods, intents[0]!.kind).not.toContain('shy');
+    }
+  });
+
+  it('a tap on the dog while it watches a new spot brings it closer, curious, with no shy look after', () => {
+    const world = withDog(start(), 'a', (dog) => ({ ...dog, pos: { x: -0.8, z: -0.6 } }));
+    const watching = runFor(world, ctx, 0.5, onFirstStep([{ kind: 'tap-floor', at: { x: 0.8, z: 0.1 } }]));
+    expect(watching.world.dogs.a.mood).toBe('shy');
+    const moods: string[] = [];
+    const stages: string[] = [];
+    runFor(watching.world, ctx, 5, onFirstStep([{ kind: 'tap-dog', dog: 'a' }]), (_, next) => {
+      moods.push(next.dogs.a.mood);
+      const r = (next.dogs.a as SimDog).mind.routine;
+      stages.push(r.kind === 'approach' ? r.stage : r.kind);
+    });
+    expect(moods).not.toContain('shy');
+    expect(stages[0]).toBe('near');
+  });
+});
+
+describe('the paw grumble stays a rare moment', () => {
+  const ctx = fakeContext([dogWith('steady', [{ kind: 'paw-grumble' }])]);
+  /** A stroke on the back paws every 3 s, each a start, a few moves and an end. */
+  const pawStrokes = () => {
+    let step = 0;
+    return (): readonly Intent[] => {
+      step += 1;
+      const phase = step % 180;
+      const stroke = (p: 'start' | 'move' | 'end'): Intent[] => [{ kind: 'pet', dog: 'a', region: 'paws', phase: p, strokeSpeed: 80 }];
+      return phase === 1 ? stroke('start') : phase > 1 && phase < 60 && phase % 6 === 0 ? stroke('move') : phase === 60 ? stroke('end') : [];
+    };
+  };
+
+  it('a minute of strokes on the back paws gets one grumble; every stroke after it is answered warmly', () => {
+    const world = withDog(createWorld(ctx, { seed: 2, roster: ['a'] }), 'a', (dog) => routineOf(dog, idleForever));
+    let pettedSteps = 0;
+    const run = runFor(world, ctx, 60, pawStrokes(), (_, next) => {
+      if (next.dogs.a.petting) pettedSteps += 1;
+    });
+    expect(habitEvents(run.events, 'paw-grumble')).toHaveLength(1);
+    expect(cues(run.events, 'a', 'huff')).toHaveLength(1);
+    expect(run.events.filter((e) => e.kind === 'petted').length).toBeGreaterThanOrEqual(15);
+    expect(pettedSteps).toBeGreaterThan(60 * 15);
+  });
+
+  it('a napping dog is never woken by a grumble: a stroke on its paws is a stroke like any other', () => {
+    const world = withDog(createWorld(ctx, { seed: 2, roster: ['a'] }), 'a', (dog) => routineOf(
+      { ...dog, posture: 'nap', posturePhase: 'hold', action: 'lie' },
+      { kind: 'rest', posture: 'nap', goal: null, facing: null, hold: 120, settledAt: 0, until: 999 },
+    ));
+    const run = runFor(world, ctx, 3, onFirstStep([{ kind: 'pet', dog: 'a', region: 'paws', phase: 'start', strokeSpeed: 80 }]));
+    expect(habitEvents(run.events, 'paw-grumble')).toHaveLength(0);
+    expect(cues(run.events, 'a', 'huff')).toHaveLength(0);
+    expect(run.events).toContainEqual({ kind: 'petted', dog: 'a', region: 'back' });
+  });
+});
+
+describe('a hop onto a seat is always finished', () => {
+  const ctx = fakeContext([fakePack('a', 'steady', { preferences: { ...fakePack('x').preferences, napSpot: 'sofa' } })]);
+  const perch = ctx.layout.perches!.find((p) => p.spot === 'sofa')!;
+  const spot = ctx.layout.spots.sofa;
+  /** The dog on its way up to nap on the seat, part-way through the hop. */
+  function midHop(): World {
+    const world = withDog(createWorld(ctx, { seed: 4, roster: ['a'] }), 'a', (dog) => routineOf(dog, {
+      kind: 'rest', posture: 'nap', goal: spot, facing: spot.facing ?? null, hold: 30, settledAt: null, until: 60,
+    }));
+    let found: World | null = null;
+    runFor(world, ctx, 9, () => [], (_, next) => {
+      const h = perchHeightAt(ctx.layout, next.dogs.a.pos);
+      if (!found && h > 0.1 && h < perch.height - 0.05) found = next;
+    });
+    expect(found, 'the dog is caught part-way up').not.toBeNull();
+    return found!;
+  }
+  const midAir = (w: World): boolean => {
+    const h = perchHeightAt(ctx.layout, w.dogs.a.pos);
+    return h > 0.01 && Math.abs(h - perch.height) > 0.01;
+  };
+
+  it.each([
+    ['a stroke', (): Intent[] => [{ kind: 'pet', dog: 'a', region: 'back', phase: 'move', strokeSpeed: 80 }]],
+    ['a tap on the floor', (): Intent[] => [{ kind: 'tap-floor', at: { x: 0.6, z: 0.3 } }]],
+  ] as const)('%s part-way up never leaves the dog standing, sitting or lying in mid-air', (_, input) => {
+    let step = 0;
+    let stillInAir = 0;
+    let restingInAir = 0;
+    runFor(midHop(), ctx, 6, () => {
+      step += 1;
+      if (step === 1 && input()[0]!.kind === 'pet') return [{ kind: 'pet', dog: 'a', region: 'back', phase: 'start', strokeSpeed: 80 }];
+      return step % 6 === 0 && input()[0]!.kind === 'pet' ? input() : step === 1 ? input() : [];
+    }, (prev, next) => {
+      if (midAir(next) && distance(prev.dogs.a.pos, next.dogs.a.pos) === 0) stillInAir += 1;
+      if (midAir(next) && next.dogs.a.posture !== 'stand') restingInAir += 1;
+    });
+    // Turning on the spot to face the rest of the hop takes a moment; never longer.
+    expect(stillInAir).toBeLessThan(30);
+    expect(restingInAir).toBe(0);
+  });
+
+  it('a goal-less moment (watching the other dog) part-way up finishes the hop first', () => {
+    const world = withDog(midHop(), 'a', (dog) => routineOf(dog, { kind: 'look', at: { x: 0.5, z: 0.5 }, until: (dog.mind.routine.until ?? 0) + 100 }));
+    let inAir = 0;
+    let restingInAir = 0;
+    runFor(world, ctx, 4, () => [], (_, next) => {
+      if (midAir(next)) inAir += 1;
+      if (midAir(next) && next.dogs.a.posture !== 'stand') restingInAir += 1;
+    });
+    expect(inAir).toBeLessThan(90);
+    expect(restingInAir).toBe(0);
   });
 });

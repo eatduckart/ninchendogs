@@ -129,12 +129,14 @@ export interface Mind {
   readonly invitedAt: number;
   /** The play invitation this dog last answered, so it answers each one once. */
   readonly answered: string | null;
-  /** paw-grumble: the paw stays tucked away until then. */
-  readonly pawTuckUntil: number;
+  /** paw-grumble: when the last grumble was (-1 for never); the paw stays tucked a moment after it. */
+  readonly pawGrumbledAt: number;
   /** Toys this dog has seen this session (from the start, the ones lying out); one it has not is something new. */
   readonly seenToys: readonly ToyId[];
-  /** Floor spots the player has pointed this dog to this session (the latest few); a tap near none of them is something new. */
+  /** Floor spots the player has pointed this dog to this session; a tap near none of them is something new. */
   readonly seenSpots: readonly Vec2[];
+  /** Shy moments this session (gate G1's proposed reading); a dog is shy only the first few times. */
+  readonly shyMoments: number;
 }
 
 export interface SimDog extends DogState {
@@ -166,9 +168,10 @@ export function freshMind(routine: Routine, seenToys: readonly ToyId[] = []): Mi
     asks: 0,
     invitedAt: -1,
     answered: null,
-    pawTuckUntil: 0,
+    pawGrumbledAt: -1,
     seenToys,
     seenSpots: [],
+    shyMoments: 0,
   };
 }
 

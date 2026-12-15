@@ -5,8 +5,10 @@
  * itself, and leaves the dog content: never a fright, a scolding or a refusal.
  *
  * Shy is only ever about something new: a spot on the floor the player points to for the first
- * time, or a toy the dog has not seen this session. It never comes from the player: a call, a tap
- * or a stroke always gets the same warm answer, however long it has been.
+ * time, or a toy the dog has not seen this session, and only the first SHY_MAX times a session. It
+ * never comes from the player: a call, a tap or a stroke always gets the same warm answer, however
+ * long it has been, and ends a shy moment at once. Shy and mischievous show only while gate G1's
+ * `dogs.newMoods` switch is on (SimContext.newMoods), as they wait on the owner's confirmation.
  */
 import { activeHabit, type DogPack } from '../dogs/types';
 import type { HomeLayout } from '../scenes/home/layout';
@@ -30,16 +32,23 @@ export const SHY_BOLDNESS = 0.5;
 
 export const isShy = (pack: DogPack): boolean => pack.personality.boldness < SHY_BOLDNESS;
 
+/** A shy dog is shy of something new only this many times a session; after that, new things are simply interesting. */
+export const SHY_MAX = 2;
+
+/** Whether this dog can still have a shy moment this session. */
+export const shyReady = (dog: SimDog, pack: DogPack): boolean => isShy(pack) && dog.mind.shyMoments < SHY_MAX;
+
 /** A tapped spot this close to one the player has already pointed this dog to is nothing new. */
 const NEW_SPOT_M = 0.8;
-/** How many pointed-to spots a dog keeps in mind for the session. */
-const SPOTS_KEPT = 8;
 
 /** Whether the player pointing here is something new to this dog this session. */
 export const isNewSpot = (dog: SimDog, at: Vec2): boolean => dog.mind.seenSpots.every((p) => distance(p, at) >= NEW_SPOT_M);
 
-/** The dog's pointed-to spots with this one added (the latest few). */
-export const withSpot = (dog: SimDog, at: Vec2): readonly Vec2[] => [...dog.mind.seenSpots, at].slice(-SPOTS_KEPT);
+/**
+ * The dog's pointed-to spots with this one added. Every spot is kept for the whole session; a spot
+ * near one already kept adds nothing, so the list stays short (the room holds only a dozen or so).
+ */
+export const withSpot = (dog: SimDog, at: Vec2): readonly Vec2[] => (isNewSpot(dog, at) ? [...dog.mind.seenSpots, at] : dog.mind.seenSpots);
 
 /**
  * Something new on the floor: a shy moment watching it from here (the only shy part), then, curious,

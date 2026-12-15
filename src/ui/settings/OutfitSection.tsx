@@ -7,6 +7,7 @@ import { useComputed } from '@preact/signals';
 import type { OutfitChoice } from '../../dogs/types';
 import { en as s, outfitLabel } from '../../strings/en';
 import { useUi } from '../context';
+import { MarkGroup } from '../DogMark';
 import type { DogChip } from '../types';
 import { Choices, type ChoiceOption } from './controls';
 
@@ -29,16 +30,18 @@ export function OutfitSection() {
   return (
     <section class="nd-section">
       <h3 class="nd-subtitle">{s.outfits.title}</h3>
-      {dressed.value.map((dog) => (
-        <Choices
-          key={dog.id}
-          legend={s.outfits.forDog(dog.name)}
-          mark={dog.mark}
-          value={dog.outfit}
-          options={outfitOptions(dog)}
-          onChange={(choice) => actions.setOutfit(dog.id, choice)}
-        />
-      ))}
+      <MarkGroup>
+        {dressed.value.map((dog) => (
+          <Choices
+            key={dog.id}
+            legend={s.outfits.forDog(dog.name)}
+            mark={dog.mark}
+            value={dog.outfit}
+            options={outfitOptions(dog)}
+            onChange={(choice) => actions.setOutfit(dog.id, choice)}
+          />
+        ))}
+      </MarkGroup>
     </section>
   );
 }

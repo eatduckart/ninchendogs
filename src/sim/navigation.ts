@@ -242,6 +242,22 @@ function nearSegment(p: Vec2, a: Vec2, b: Vec2): boolean {
   return distance(p, { x: a.x + abx * t, z: a.z + abz * t }) <= HOP_LINE_M;
 }
 
+/**
+ * Part-way through a hop (neither free on the floor nor on a perch's seat, but on the straight line
+ * between a perch's entry and its spot): the nearer end of that hop, else null. A dog stopped there
+ * (a stroke, a glance at something) finishes the hop first, so it never stands, sits or lies in mid-air.
+ */
+export function hopEnd(pos: Vec2, radius: number, layout: HomeLayout): Vec2 | null {
+  if (isFree(pos, radius, layout) || perchUnder(layout, pos)) return null;
+  for (const perch of layout.perches ?? []) {
+    const entry = perchEntry(layout, perch, radius);
+    const spot = layout.spots[perch.spot];
+    if (!nearSegment(pos, entry, spot)) continue;
+    return distance(pos, entry) <= distance(pos, spot) ? entry : spot;
+  }
+  return null;
+}
+
 export interface Route {
   /** Where to head this step. */
   readonly target: Vec2;

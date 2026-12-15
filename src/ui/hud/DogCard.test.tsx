@@ -93,13 +93,16 @@ describe('a tap on a dog', () => {
   test('a tap on the floor or a prop puts the card away; the next tap on a dog opens it again', () => {
     const m = mount();
     m.tapDog('a');
-    m.tapFloor();
+    // Used up putting the card away: the shell keeps that tap from the dogs.
+    expect(m.tapFloor()).toBe(true);
     expect(card(m)).toBeNull();
     m.tapDog('b');
     expect(shown(m).dataset.dog).toBe('b');
-    // With no card open, a tap on the floor changes nothing; an open Care drawer is left to its own rules.
-    m.tapFloor();
-    m.tapFloor();
+    expect(m.tapFloor()).toBe(true);
+    // With no card open, a tap on the floor changes nothing and goes to the dogs as the player
+    // pointing somewhere; an open Care drawer is left to its own rules.
+    expect(m.tapFloor()).toBe(false);
+    expect(m.tapFloor()).toBe(false);
     expect(card(m)).toBeNull();
   });
 
@@ -193,6 +196,31 @@ describe('inside the card', () => {
     expect(options[0]?.querySelector('input')?.checked).toBe(true);
     click(options[3]?.querySelector('input') as HTMLInputElement);
     expect(m.actions.setOutfit).toHaveBeenCalledExactlyOnceWith('b', 'christmas');
+  });
+
+  test('unfolded, the outfit choice takes the place of the two lines and Pet and Call, so the card stays short', () => {
+    const outfits: OutfitDef[] = [{ id: 'everyday', labelKey: 'outfit.everyday', render: {} }];
+    const m = mount({ hud: readyHud([dogChip('a', 'Nova'), dogChip('b', 'Juniper', { outfits })]) });
+    m.tapDog('b');
+    const lines = () => shown(m).querySelector<HTMLElement>('.nd-dog-card-lines')!;
+    const actions = () => shown(m).querySelector<HTMLElement>('.nd-actions')!;
+    const fold = () => shown(m).querySelector<HTMLDetailsElement>('[data-testid="dog-card-outfit"]')!;
+    const toggle = (open: boolean) => act(() => {
+      fold().open = open;
+      fold().dispatchEvent(new Event('toggle'));
+    });
+    expect(lines().hidden).toBe(false);
+    expect(actions().hidden).toBe(false);
+    toggle(true);
+    expect(lines().hidden).toBe(true);
+    expect(actions().hidden).toBe(true);
+    toggle(false);
+    expect(lines().hidden).toBe(false);
+    expect(actions().hidden).toBe(false);
+    // Folded again for the next dog shown.
+    toggle(true);
+    m.tapDog('a');
+    expect(lines().hidden).toBe(false);
   });
 });
 

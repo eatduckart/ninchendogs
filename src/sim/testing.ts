@@ -72,8 +72,9 @@ export function fakePack(id: string, profile: FakeProfile = 'steady', overrides:
   };
 }
 
-export function fakeContext(packs: readonly DogPack[]): SimContext {
-  return { packs: new Map(packs.map((p) => [p.id, p])), layout: HOME };
+/** `newMoods` turns on gate G1's proposed shy and mischievous moments (off, as in the game until the owner confirms). */
+export function fakeContext(packs: readonly DogPack[], options: { readonly newMoods?: boolean } = {}): SimContext {
+  return { packs: new Map(packs.map((p) => [p.id, p])), layout: HOME, ...(options.newMoods ? { newMoods: true } : {}) };
 }
 
 /** Runs the sim for `seconds`, feeding intents chosen per step, and collects every event. */

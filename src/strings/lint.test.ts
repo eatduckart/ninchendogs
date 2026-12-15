@@ -21,7 +21,8 @@ function everyCaption(): string[] {
     ...HABIT_IDS.map((habit): SimEvent => ({ kind: 'habit', dog, habit })),
     { kind: 'petted', dog, region: 'paws' },
   ];
-  return events.map((event) => captionFor(event, () => SAMPLE_NAME)).filter((line): line is string => line !== null);
+  // The newer habit lines that wait on the owner's read of the copy (gate G1) are linted too.
+  return events.map((event) => captionFor(event, () => SAMPLE_NAME, { newHabitLines: true })).filter((line): line is string => line !== null);
 }
 
 describe('gentle copy', () => {

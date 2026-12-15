@@ -335,9 +335,9 @@ async function main() {
     what: 'The home at each home.camera option, after the greeting settles, mid-care (food served from the Care drawer, dogs at the bowls) and at nap time (each dog in its own nap spot).',
     provisional: CAMERA.provisional,
     notes: {
-      wide: 'Fixed: the whole room, every place a dog can be in view at every size.',
+      wide: 'Fixed: the whole room, every place a dog can be in view at every size (the option used until G2 is decided).',
       close: 'Fixed, nearer and lower. On a portrait phone it cuts the sides of the room: the sofa seat (a nap spot) sits at the left edge, so a dog curled there is partly off screen, and the beds run past the edges; on the unfolded Fold everything stays in view. For comparing only.',
-      follow: 'Moves gently to keep every dog in view, wherever it goes (the option used until G2 is decided). Holds still while the dogs move about inside the frame; under reduced motion it holds one framing that fits the whole floor.',
+      follow: 'Moves gently to keep every dog in view, wherever it goes. Holds still while the dogs move about inside the frame; under reduced motion it holds one framing that fits the whole floor.',
     },
     ...common,
     sizes: SIZES.map((size) => ({ size: sizeName(size), is: size.label })),

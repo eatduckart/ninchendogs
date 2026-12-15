@@ -150,8 +150,12 @@ what applies.
    that is not near one tapped for that dog earlier in the session: a look of 1.5 to 3
    seconds from where the dog is, then it comes closer, curious, and sniffs; (2) the first
    toss in a session of a toy the dog has not seen, never its own favourite and never the
-   toys lying out from the start: a 2-second look. Nothing else makes a dog shy: a call, a tap
-   on the dog or a stroke always gets the same warm answer, however long it has been. Shy
+   toys lying out from the start: a 2-second look. At most two shy moments a session; a spot
+   pointed to stays known for the whole session, and a tap that only puts a dog's card away is
+   not pointing. Nothing else makes a dog shy: a call, a tap on the dog or a stroke always gets
+   the same warm answer, however long it has been, and ends a shy look at once. Until the owner
+   confirms, the build holds all of this behind the G1 switch `dogs.newMoods`: nothing reads as
+   shy or mischievous (something new is curious, teasing play is playful). Shy
    looks like ears eased back a little (never pinned), head a touch low, tail level or
    higher with a small wag, and normal blinking and breathing. Mischievous is bright (ears
    up, a quick tilt, a small bounce) and shows while slipping off with a toy, in keep-away and

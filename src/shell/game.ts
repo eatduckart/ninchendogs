@@ -109,8 +109,10 @@ export function createGame(deps: GameDeps): Game {
   let musicStarted = false;
   let caption: { readonly text: string; readonly until: number } | null = null;
   let applied: { quality: Quality; reducedMotion: boolean } | null = null;
-  /** The UI's listeners for taps on a dog in the scene (each opens that dog's card). */
-  const tapWatchers = new Set<(dog: DogId | null) => void>();
+  /** Gate G1's lines for the newer habit moments (read as each home loads). */
+  let newHabitLines = false;
+  /** The UI's listeners for taps in the scene (a tap on a dog opens its card; any other puts it away). */
+  const tapWatchers = new Set<(dog: DogId | null) => boolean | void>();
 
   void deps.saves.then((session) => {
     saves = session;
@@ -144,7 +146,7 @@ export function createGame(deps: GameDeps): Game {
     if (quiet) return;
     for (const event of events) {
       if (event.kind === 'cue') audio.play(event.cue);
-      const line = captionFor(event, nameOf);
+      const line = captionFor(event, nameOf, { newHabitLines });
       if (line) caption = { text: line, until: frameTime + CAPTION_MS };
     }
   }
@@ -158,7 +160,11 @@ export function createGame(deps: GameDeps): Game {
 
   /** A fresh session for these dogs: calm, content, and each comes over to say hello. */
   function startWorld(packs: readonly DogPack[]): void {
-    ctx = { packs: new Map(packs.map((p) => [p.id, p])), layout: HOME };
+    const devMode = settings.peek().devMode;
+    // Gate G1: the shy and mischievous reading and the newer habit lines wait on the owner's
+    // confirmation; the decided or held option, or a dev-mode override.
+    newHabitLines = gateValue('captions.newHabits', devMode) === 'shown';
+    ctx = { packs: new Map(packs.map((p) => [p.id, p])), layout: HOME, newMoods: gateValue('dogs.newMoods', devMode) === 'proposed' };
     curr = createWorld(ctx, { seed: deps.seed(), roster: packs.map((p) => p.id) });
     prev = curr;
     carry = 0;
@@ -214,7 +220,7 @@ export function createGame(deps: GameDeps): Game {
       return;
     }
     saves = session;
-    loaded = { packs, view, detach: attachGestures(canvas, view, gesture) };
+    loaded = { packs, view, detach: attachGestures(canvas, view, gesture, () => tellTap(null)) };
     applied = { quality, reducedMotion };
     applySettings(settings.peek());
     paceState = FRESH_PACE;
@@ -231,12 +237,23 @@ export function createGame(deps: GameDeps): Game {
     deps.onReady(packs);
   }
 
-  /** Every gesture goes to the sim; a tap also tells the UI (a dog's card opens, or steps aside). */
+  /** Tells the UI of a tap in the scene; true when it only put something away (an open card). */
+  function tellTap(dog: DogId | null): boolean {
+    let putAway = false;
+    for (const watcher of [...tapWatchers]) if (watcher(dog) === true) putAway = true;
+    return putAway;
+  }
+
+  /**
+   * Every gesture goes to the sim; a tap also tells the UI (a dog's card opens, or steps aside). A
+   * tap on the floor that only put a card away is not the player pointing somewhere, so the dogs
+   * never hear of it.
+   */
   function gesture(intent: Intent): void {
-    intents.push(intent);
     const tapped = intent.kind === 'tap-dog' ? intent.dog : intent.kind === 'tap-floor' ? null : undefined;
-    if (tapped === undefined) return;
-    for (const watcher of [...tapWatchers]) watcher(tapped);
+    const putAway = tapped !== undefined && tellTap(tapped);
+    if (putAway && intent.kind === 'tap-floor') return;
+    intents.push(intent);
   }
 
   /** Ends button pets whose stroke is done. */

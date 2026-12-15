@@ -12,7 +12,7 @@ import { mouthPoint, toyGestureDone } from './fetch';
 import { answerInvite, askReady, startAsk } from './habits';
 import { angleDelta, distance } from './math';
 import { deriveMood } from './mood';
-import { arrived, isFree, type Neighbour } from './navigation';
+import { arrived, hopEnd, isFree, type Neighbour } from './navigation';
 import { reached, stablePosture, stuckTime, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { chooseRoutine, restPlace, spaceGoal } from './routines';
@@ -31,6 +31,8 @@ export interface BrainContext {
   readonly others: readonly SimDog[];
   readonly neighbours: readonly Neighbour[];
   readonly scratch: Scratch;
+  /** Gate G1's shy and mischievous moments (SimContext.newMoods). */
+  readonly newMoods: boolean;
 }
 
 /** Petting ends by itself this long after the last stroke, in case a pointer-up is lost. */
@@ -49,7 +51,7 @@ const GAZE_ON_S = 5;
 const MOVING_MPS = 0.02;
 
 /** Closer than this, another dog feels crowding: 0.3 m for the most tolerant, 0.75 m for the least. */
-const comfortRadius = (pack: DogPack): number => 0.3 + (1 - pack.personality.crowdTolerance) * 0.45;
+export const comfortRadius = (pack: DogPack): number => 0.3 + (1 - pack.personality.crowdTolerance) * 0.45;
 
 /** Within 90 degrees of facing straight at the back wall (heading pi is toward -z): its back is to the room. */
 export function facesBackWall(heading: number): boolean {
@@ -169,6 +171,12 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // Blocked short of a loose goal for a while: settle here rather than press on (never part-way up onto a seat).
   const goal = desire.goal;
   if (goal && reached(dog, goal) && (arrived(dog.pos, goal) || isFree(dog.pos, pack.radius, c.layout))) desire = { ...desire, goal: null };
+  // Stopped part-way through a hop onto or off a seat (a stroke, a look at something): finish the hop
+  // first, at whichever end is nearer, keeping the routine's posture and any petting for when it lands.
+  if (desire.goal === null) {
+    const end = hopEnd(dog.pos, pack.radius, c.layout);
+    if (end && !arrived(dog.pos, end)) desire = { ...desire, goal: end };
+  }
   // Never sit or lie down across a bed's rim: step just clear of it first.
   if (!petting && desire.goal === null && desire.posture !== 'stand' && stablePosture(dog) === 'stand') {
     const place = restPlace(dog.pos, desire.posture, pack.radius, c.layout);
@@ -236,7 +244,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       answered,
     },
   };
-  const mood = deriveMood(next, next.mind, now);
+  const mood = deriveMood(next, next.mind, now, c.newMoods);
   if (mood !== dog.mood) scratch.events.push({ kind: 'mood', dog: dog.id, mood });
   if (shownWant !== m.shownWant) scratch.events.push({ kind: 'want', dog: dog.id, want: shownWant });
   return mood === dog.mood ? next : { ...next, mood };

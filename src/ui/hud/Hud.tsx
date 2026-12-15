@@ -4,9 +4,10 @@
  * Nothing about any dog shows until it is asked for: the dogs show what they would like in how
  * they move, and tapping a dog opens its card. The space between lets touches through to the
  * scene, where the dogs are stroked. One panel is open at a time: a dog's card or the Care
- * drawer. A dog's card opens near the top, over the wall and window, so the dogs on the floor
- * stay in view, and a tap on the floor puts it away again. There are no tabs yet: they arrive
- * once a second place exists.
+ * drawer. A dog's card opens near the top, over the wall and window, and stays short so most of
+ * the floor stays in view; a tap anywhere else in the scene puts it away again (that tap is only
+ * for the card, so the dogs do not take it as the player pointing somewhere). There are no tabs
+ * yet: they arrive once a second place exists.
  */
 import { useComputed } from '@preact/signals';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
@@ -31,6 +32,12 @@ export function Hud({ paused }: { readonly paused: boolean }) {
   const { hud, actions } = useUi();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
+  // The panel as of the latest change, so a scene tap can say at once whether it put a card away.
+  const panelNow = useRef<Panel>(null);
+  const show = useCallback((next: Panel) => {
+    panelNow.current = next;
+    setPanel(next);
+  }, []);
   const settingsButton = useRef<HTMLButtonElement>(null);
   const pageHidden = usePageHidden(document);
   const hints = useFirstRunHints(paused || settingsOpen || pageHidden);
@@ -39,18 +46,24 @@ export function Hud({ paused }: { readonly paused: boolean }) {
   // A touch on the scene: the player has found the dogs, and the Care drawer steps aside.
   useStageTouch(document, useCallback(() => {
     done('pet');
-    setPanel((current) => (current?.kind === 'care' ? null : current));
-  }, [done]));
+    if (panelNow.current?.kind === 'care') show(null);
+  }, [done, show]));
 
   const openCard = useCallback((id: DogId, from: HTMLElement | null) => {
     done('card');
-    setPanel({ kind: 'dog', id, from });
-  }, [done]);
-  // A tap on a dog opens its card (or switches to it); a tap anywhere else in the scene puts the card away.
+    show({ kind: 'dog', id, from });
+  }, [done, show]);
+  // A tap on a dog opens its card (or switches to it); a tap anywhere else in the scene puts the
+  // card away, and is used up by that: the shell keeps it from the dogs.
   useEffect(() => actions.watchSceneTaps((dog) => {
-    if (dog !== null) openCard(dog, null);
-    else setPanel((current) => (current?.kind === 'dog' ? null : current));
-  }), [actions, openCard]);
+    if (dog !== null) {
+      openCard(dog, null);
+      return false;
+    }
+    if (panelNow.current?.kind !== 'dog') return false;
+    show(null);
+    return true;
+  }), [actions, openCard, show]);
 
   const dogs = useComputed(() => hud.value.dogs);
   const caption = useComputed(() => hud.value.caption);
@@ -58,12 +71,12 @@ export function Hud({ paused }: { readonly paused: boolean }) {
 
   // A dog who is not home this session has no card.
   useEffect(() => {
-    if (panel?.kind === 'dog' && !card) setPanel(null);
-  }, [panel, card]);
+    if (panel?.kind === 'dog' && !card) show(null);
+  }, [panel, card, show]);
 
   const closeCard = () => {
     const from = panel?.kind === 'dog' ? panel.from : null;
-    setPanel(null);
+    show(null);
     if (from?.isConnected) from.focus();
   };
 
@@ -90,7 +103,7 @@ export function Hud({ paused }: { readonly paused: boolean }) {
         open={panel?.kind === 'care'}
         onOpenChange={(open) => {
           if (open) done('care');
-          setPanel(open ? { kind: 'care' } : null);
+          show(open ? { kind: 'care' } : null);
         }}
       />
       {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} returnFocus={settingsButton} />}

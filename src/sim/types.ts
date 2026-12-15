@@ -122,6 +122,12 @@ export type SimEvent =
 export interface SimContext {
   readonly packs: ReadonlyMap<DogId, DogPack>;
   readonly layout: HomeLayout;
+  /**
+   * Gate G1 (`dogs.newMoods`): the shy and mischievous moments as proposed in the portrayal contract (4.1),
+   * which wait on the owner's confirmation. Off or absent, nothing makes a dog shy or mischievous:
+   * something new reads as curious and teasing play as playful.
+   */
+  readonly newMoods?: boolean;
 }
 
 export interface CreateWorldOptions {

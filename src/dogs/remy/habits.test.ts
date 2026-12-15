@@ -14,6 +14,8 @@ import { DOG_PACKS, packById } from '../registry';
 import { pack } from './pack';
 
 const ctx = fakeContext(DOG_PACKS);
+/** Gate G1's proposed shy and mischievous moments, as the owner will see them when the switch is flipped. */
+const proposed = fakeContext(DOG_PACKS, { newMoods: true });
 const ROSTER = DOG_PACKS.map((p) => p.id);
 const withRemy = (world: World, patch: (dog: SimDog) => SimDog): World =>
   ({ ...world, dogs: { ...world.dogs, remy: patch(world.dogs.remy as SimDog) } });
@@ -34,7 +36,7 @@ describe('Remy, as the family knows him', () => {
   it('is never shy and never barks at anyone but for attention, whatever the day brings', () => {
     for (const seed of [1, 2, 3]) {
       const barks: number[] = [];
-      const run = runFor(createWorld(ctx, { seed, roster: ROSTER }), ctx, 240, randomPlay(seed * 13, ROSTER), (_, next) => {
+      const run = runFor(createWorld(proposed, { seed, roster: ROSTER }), proposed, 240, randomPlay(seed * 13, ROSTER), (_, next) => {
         for (const e of next.events) if (e.kind === 'cue' && e.dog === 'remy' && e.cue === 'bark') barks.push(next.t);
         expect(next.dogs.remy!.mood).not.toBe('shy');
       });
@@ -55,14 +57,14 @@ describe('Remy, as the family knows him', () => {
   });
 
   it('carries his toy off when called, to be chased, then brings it back', () => {
-    let world = createWorld(ctx, { seed: 3, roster: ['remy'] });
+    let world = createWorld(proposed, { seed: 3, roster: ['remy'] });
     let carrying: World | null = null;
-    runFor(world, ctx, 15, once([{ kind: 'toss-toy', toy: 'macaron', to: { x: 0.6, z: -0.6 } }]), (_, next) => {
+    runFor(world, proposed, 15, once([{ kind: 'toss-toy', toy: 'macaron', to: { x: 0.6, z: -0.6 } }]), (_, next) => {
       if (!carrying && next.dogs.remy!.holding === 'macaron') carrying = next;
     });
     expect(carrying).not.toBeNull();
     world = carrying!;
-    const run = runFor(world, ctx, 25, once([{ kind: 'call', dog: 'remy' }]));
+    const run = runFor(world, proposed, 25, once([{ kind: 'call', dog: 'remy' }]));
     expect(run.events).toContainEqual({ kind: 'habit', dog: 'remy', habit: 'keep-away' });
     expect(moodsOf(run.events)).toContain('mischievous');
     expect(run.events).toContainEqual({ kind: 'drop', dog: 'remy', toy: 'macaron' });

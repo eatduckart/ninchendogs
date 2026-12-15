@@ -5,7 +5,8 @@
  * so they cannot drift from the file that ships. src/dogs/contract.test.ts checks it all.
  */
 import type { ClipRef, DogPack } from '../types';
-import mark from './mark.receipt.json';
+// Only the hash is imported, so the receipt's notes stay in the repository, out of the shipped bundle.
+import { sha256 as markSha256 } from './mark.receipt.json';
 import model from './model.generated.json';
 
 const clipSeconds = new Map(model.animations.map((a) => [a.name, a.seconds]));
@@ -129,5 +130,5 @@ export const pack: DogPack = {
     { kind: 'lap-rest' },
   ],
   // Gate G6: his approved identity mark from the earlier game (see mark.receipt.json).
-  mark: { url: `/dogs/remy/mark.webp?v=${mark.sha256.slice(0, 12)}` },
+  mark: { url: `/dogs/remy/mark.webp?v=${markSha256.slice(0, 12)}` },
 };

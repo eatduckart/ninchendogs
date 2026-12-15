@@ -122,6 +122,24 @@ describe("who's home today", () => {
     expect(tile(m, 'everyone').closest('label')?.querySelector('.nd-mark')).toBeNull();
   });
 
+  test('a mark that cannot be shown takes the others in the list with it, so no dog is shown without one beside a dog with one', () => {
+    const outfits: OutfitDef[] = [{ id: 'everyday', labelKey: 'outfit.everyday', render: {} }];
+    const marked = readyHud([
+      dogChip('a', 'Nova', { mark: '/dogs/a/mark.png', outfits }),
+      dogChip('b', 'Juniper', { mark: '/dogs/b/mark.png', outfits }),
+    ]);
+    const m = openSettings({ hud: marked });
+    const home = tile(m, 'a').closest('fieldset')!;
+    expect(home.querySelectorAll('.nd-mark')).toHaveLength(2);
+    expect(sheet(m).querySelectorAll('.nd-mark')).toHaveLength(4);
+    act(() => {
+      home.querySelector('img[src="/dogs/b/mark.png"]')!.dispatchEvent(new Event('error'));
+    });
+    expect(home.querySelectorAll('.nd-mark')).toHaveLength(0);
+    expect(tile(m, 'a').closest('label')?.textContent).toBe('Nova');
+    expect(tile(m, 'b').closest('label')?.textContent).toBe('Juniper');
+  });
+
   test('everyone brings every dog home again', () => {
     const m = openSettings({ hud: three, settings: { ...DEFAULT_SETTINGS, whoIsHome: ['b'] } });
     expect(tile(m, 'everyone').checked).toBe(false);

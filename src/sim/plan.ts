@@ -10,7 +10,7 @@ import type { HomeLayout } from '../scenes/home/layout';
 import type { BodyClock, Mind, Routine, SimDog } from './state';
 import type { Desire, Gait } from './body';
 import { distance, headingTo } from './math';
-import { arrived, settlePoint, standOff } from './navigation';
+import { arrived, reachablePoint, settlePoint, standOff } from './navigation';
 import type { BowlState, DogState, Posture, SimEvent, ToyState, Vec2 } from './types';
 import type { Wants } from './wants';
 
@@ -101,19 +101,24 @@ export function toward(from: Vec2, to: Vec2, metres: number): Vec2 {
   return { x: from.x + ((to.x - from.x) / d) * metres, z: from.z + ((to.z - from.z) / d) * metres };
 }
 
-/** Side-by-side places just in front of the player, one per dog in roster order. */
+/**
+ * Side-by-side places just in front of the player, one per dog in roster order, where a dog can
+ * walk. The layout keeps the bowls' and the basket's places clear of them (places.test.ts).
+ */
 export function playerSlot(env: PlanEnv): Vec2 {
   const spread = (env.index - (env.count - 1) / 2) * 0.5;
-  return settlePoint({ x: env.layout.player.x + spread, z: env.layout.player.z - 0.34 }, env.pack.radius, env.layout);
+  return reachablePoint({ x: env.layout.player.x + spread, z: env.layout.player.z - 0.34 }, env.pack.radius, env.layout);
 }
 
 /**
- * Right up against the player, one place per dog in roster order and far enough apart that two
- * dogs there never crowd each other: for a paws-up lean, a lap, or a nap pressed against them.
+ * Right up against the player, one place per dog in roster order, where a dog can walk, and far
+ * enough apart that two dogs there never crowd each other: for a paws-up lean, a lap, or a nap
+ * pressed against them. The layout keeps the bowls' and the basket's places clear of them
+ * (places.test.ts).
  */
 export function besidePlayer(layout: HomeLayout, pack: DogPack, index: number, count: number): Vec2 {
   const spread = (index - (count - 1) / 2) * 0.7;
-  return settlePoint({ x: layout.player.x + spread, z: layout.player.z - pack.radius * 1.05 }, pack.radius, layout);
+  return reachablePoint({ x: layout.player.x + spread, z: layout.player.z - pack.radius * 1.05 }, pack.radius, layout);
 }
 
 /** Long enough to cross the room twice; past this a routine gives up quietly. */

@@ -31,6 +31,8 @@ interface MarkReceipt {
   readonly source: { readonly sha256: string };
 }
 const RECEIPTS = import.meta.glob<MarkReceipt>('./*/mark.receipt.json', { eager: true, import: 'default' });
+/** Each pack's own source, to check what it takes from its receipt. */
+const PACK_SOURCES = import.meta.glob<string>('./*/pack.ts', { eager: true, query: '?raw', import: 'default' });
 /** Identity marks are 512 px square. */
 const MARK_PX = 512;
 
@@ -322,6 +324,11 @@ describe.each(PACKS)('%s pack', (_id, pack) => {
     expect(receipt!.source.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(webpInfo(bytes)).toEqual({ width: MARK_PX, height: MARK_PX, alpha: true });
     expect([receipt!.width, receipt!.height]).toEqual([MARK_PX, MARK_PX]);
+    // Only the hash is read from the receipt (a named import), so its gate notes, source paths and
+    // steps stay in the repository and never reach the shipped bundle.
+    const source = PACK_SOURCES[`./${pack.id}/pack.ts`] ?? '';
+    const imports = source.split('\n').filter((line) => line.includes('mark.receipt.json') && line.trimStart().startsWith('import'));
+    expect(imports).toEqual(["import { sha256 as markSha256 } from './mark.receipt.json';"]);
   });
 
   it('names bones and morph targets its model has', () => {

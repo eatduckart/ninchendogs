@@ -16,6 +16,8 @@ import { MOOD_IDS } from '../types';
 import { pack } from './pack';
 
 const ctx = fakeContext(DOG_PACKS);
+/** Gate G1's proposed shy and mischievous moments, as the owner will see them when the switch is flipped. */
+const proposed = fakeContext(DOG_PACKS, { newMoods: true });
 const ROSTER = DOG_PACKS.map((p) => p.id);
 const other = ROSTER.find((id) => id !== 'loki')!;
 const patch = (world: World, id: string, fn: (dog: SimDog) => SimDog): World =>
@@ -44,36 +46,45 @@ describe('Loki, as the family knows him', () => {
   });
 
   it('watches something new from a little way off, shyly, before coming over to sniff it', () => {
-    const world = patch(patch(createWorld(ctx, { seed: 5, roster: ROSTER }), 'loki', (dog) => idle(dog, -0.9, -0.7)), other, (dog) => idle(dog, 0.9, 0.3));
-    const run = runFor(world, ctx, 14, once([{ kind: 'tap-floor', at: { x: -0.1, z: -0.5 } }]));
+    const world = patch(patch(createWorld(proposed, { seed: 5, roster: ROSTER }), 'loki', (dog) => idle(dog, -0.9, -0.7)), other, (dog) => idle(dog, 0.9, 0.3));
+    const run = runFor(world, proposed, 14, once([{ kind: 'tap-floor', at: { x: -0.1, z: -0.5 } }]));
     const moods = moodsOf(run.events);
     expect(moods[0]).toBe('shy');
     expect(moods).toContain('curious');
+    // Held (the game's reading until the owner confirms it): the same moment is simply curious.
+    const held = moodsOf(runFor(world, ctx, 14, once([{ kind: 'tap-floor', at: { x: -0.1, z: -0.5 } }])).events);
+    expect(held).not.toContain('shy');
+    expect(held).toContain('curious');
   });
 
   it('answers a call and a tap as warmly after any while as at once, and is never shy of his purple chicken', () => {
     for (const wait of [0, 130, 900]) {
-      const before = patch(runFor(createWorld(ctx, { seed: 3, roster: ROSTER }), ctx, wait).world, 'loki', (dog) => idle(dog, 0.2, -0.9));
-      const called = runFor(before, ctx, 10, once([{ kind: 'call', dog: 'loki' }]));
+      const before = patch(runFor(createWorld(proposed, { seed: 3, roster: ROSTER }), proposed, wait).world, 'loki', (dog) => idle(dog, 0.2, -0.9));
+      const called = runFor(before, proposed, 10, once([{ kind: 'call', dog: 'loki' }]));
       expect(moodsOf(called.events), `after ${wait} s`).not.toContain('shy');
       expect(moodsOf(called.events).some((mood) => mood === 'excited' || mood === 'happy'), `after ${wait} s`).toBe(true);
-      const tapped = runFor(before, ctx, 3, once([{ kind: 'tap-dog', dog: 'loki' }]));
+      const tapped = runFor(before, proposed, 3, once([{ kind: 'tap-dog', dog: 'loki' }]));
       expect(moodsOf(tapped.events), `after ${wait} s`).not.toContain('shy');
     }
-    const start = patch(createWorld(ctx, { seed: 4, roster: ROSTER }), 'loki', (dog) => idle(dog, -0.4, -0.5));
-    const tossed = runFor(start, ctx, 4, once([{ kind: 'toss-toy', toy: pack.preferences.favouriteToy, to: { x: 0.4, z: -0.3 } }]));
+    const start = patch(createWorld(proposed, { seed: 4, roster: ROSTER }), 'loki', (dog) => idle(dog, -0.4, -0.5));
+    const tossed = runFor(start, proposed, 4, once([{ kind: 'toss-toy', toy: pack.preferences.favouriteToy, to: { x: 0.4, z: -0.3 } }]));
     expect(moodsOf(tossed.events)).not.toContain('shy');
   });
 
   it('skips off mischievously when invited to play, circles back, and is playful', () => {
-    let world = createWorld(ctx, { seed: 6, roster: ROSTER });
+    let world = createWorld(proposed, { seed: 6, roster: ROSTER });
     world = patch(world, 'loki', (dog) => idle(dog, 0.6, -0.3));
     world = patch(world, other, (dog) => ({ ...dog, pos: { x: -0.7, z: -0.3 }, mind: { ...dog.mind, routine: { kind: 'invite', target: 'loki', stage: 'go', stageUntil: 0, until: 14 } } }));
-    const run = runFor(world, ctx, 14);
+    const run = runFor(world, proposed, 14);
     expect(run.events).toContainEqual({ kind: 'habit', dog: 'loki', habit: 'play-flee' });
     const moods = moodsOf(run.events);
     expect(moods).toContain('mischievous');
     expect(moods.lastIndexOf('playful')).toBeGreaterThan(moods.indexOf('mischievous'));
+    // Held: the same skip is playful throughout.
+    const held = runFor(world, ctx, 14);
+    expect(held.events).toContainEqual({ kind: 'habit', dog: 'loki', habit: 'play-flee' });
+    expect(moodsOf(held.events)).not.toContain('mischievous');
+    expect(moodsOf(held.events)).toContain('playful');
   });
 
   it('comes to sit looking up whenever Care opens, until he has his food', () => {

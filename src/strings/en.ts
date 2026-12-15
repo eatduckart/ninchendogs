@@ -155,7 +155,6 @@ export const en = {
     chooseToy: 'Choose a toy',
     /** Leaves a food or toy choice for the four Care buttons again. */
     back: 'Back',
-    close: 'Close',
   },
 
   /** A small card about one dog, opened by tapping the dog (gate G3). */

@@ -4,8 +4,10 @@
  * The back wall with the arched window is at z = WALL_Z; the side walls are at x = ±ROOM_HALF_WIDTH.
  * Provisional until gate G2.
  *
- * The bowls and the toy basket sit close in, in front of the rug, so a nearer camera (gate G2's
- * close and follow framings) keeps them in view on a portrait phone. The sofa stands against the
+ * The bowls stand by the sofa's front at the rug's left side and the toy basket under the window,
+ * well inside a nearer camera's view (gate G2's close and follow framings) on a portrait phone,
+ * and clear of the places dogs take beside the player (sim/places.test.ts), so a dog resting by
+ * the player never stands where another eats, drinks or finds its toy. The sofa stands against the
  * left wall; its seat is a perch: a dog whose centre is on it rests at the seat's height. Each bed
  * is a low perch too, ringed by an obstacle, so a passing dog walks round its rim and only a dog
  * whose nap spot it is steps in, over the rim, from the room side.
@@ -126,8 +128,8 @@ const SOFA_OBSTACLES = [
 export const HOME: HomeLayout = {
   floor: { minX: -1.35, maxX: 1.35, minZ: -1.15, maxZ: 0.95 },
   spots: {
-    'food-bowl': { x: -0.55, z: 0.5, facing: -Math.PI / 2 },
-    'water-bowl': { x: -0.55, z: 0.8, facing: -Math.PI / 2 },
+    'food-bowl': { x: -0.55, z: 0.1, facing: -Math.PI / 2 },
+    'water-bowl': { x: -0.55, z: -0.2, facing: -Math.PI / 2 },
     rug: { x: 0, z: -0.05 },
     'bed-1': BED_1,
     'bed-2': BED_2,
@@ -135,14 +137,14 @@ export const HOME: HomeLayout = {
     // room, gazing at the window (the portrayal red flags, 8.4).
     sunbeam: { x: 0.45, z: -0.55, facing: Math.atan2(0 - 0.45, 0.9 - -0.55) },
     window: { x: 0, z: -1.15, facing: Math.PI },
-    'toy-basket': { x: 0.52, z: 0.66 },
+    'toy-basket': { x: -0.2, z: -1.0 },
     // On the seat, in the pocket between two cushions; a dog comes to it from the room, facing the sofa.
     sofa: { x: -0.98, z: -0.88, facing: -Math.PI / 2 },
   },
   obstacles: [
-    { x: -0.55, z: 0.5, r: 0.14 },
-    { x: -0.55, z: 0.8, r: 0.13 },
-    { x: 0.52, z: 0.66, r: 0.16 },
+    { x: -0.55, z: 0.1, r: 0.14 },
+    { x: -0.55, z: -0.2, r: 0.13 },
+    { x: -0.2, z: -1.0, r: 0.16 },
     // Centred on the sofa spot, so a dog sent there first stands just in front of the seat.
     { x: -0.98, z: -0.88, r: 0.16 },
     ...SOFA_OBSTACLES,

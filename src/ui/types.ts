@@ -61,11 +61,14 @@ export interface GameActions {
   careOpened(): void;
   /**
    * Calls `onTap` each time the player taps the scene: with the dog's id for a tap on a dog (the
-   * 'tap-dog' intent), so the UI can open that dog's card, and with null for a tap on the floor or
-   * a prop (the 'tap-floor' intent), so an open card can step aside. Strokes are not taps. Every
-   * tap still reaches the sim as before. Returns a function that stops watching.
+   * 'tap-dog' intent), so the UI can open that dog's card, and with null for a tap anywhere else (the
+   * floor or a prop, the 'tap-floor' intent, or the wall and window, which send no intent), so an
+   * open card can step aside. Strokes are not taps. `onTap` returns true when the tap only put
+   * something away (an open card): such a floor tap does not reach the dogs, as it was not the
+   * player pointing somewhere. A tap on a dog always reaches the sim. Returns a function that stops
+   * watching.
    */
-  watchSceneTaps(onTap: (dog: DogId | null) => void): () => void;
+  watchSceneTaps(onTap: (dog: DogId | null) => boolean | void): () => void;
   exportSave(): Promise<Blob>;
   importSave(file: File): Promise<void>;
   retryLoad(): void;

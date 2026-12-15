@@ -139,7 +139,84 @@ test("a tap on a dog in the scene opens that dog's card, and the dev camera swit
   // The camera switch applies at once: the dogs stand at a different size on screen.
   const tallest = (rows: Framing[]): number => Math.max(0, ...rows.map((row) => row.heightPx));
   const before = tallest(await readFraming(page));
-  await page.locator('input[name="dev-gate-home.camera"][value="wide"]').evaluate((input: HTMLInputElement) => input.click());
+  // Wide is the framing used until G2 is decided; close is nearer, so the dogs stand taller.
+  await page.locator('input[name="dev-gate-home.camera"][value="close"]').evaluate((input: HTMLInputElement) => input.click());
   await expect.poll(async () => Math.abs(tallest(await readFraming(page)) - before), { timeout: 10_000 }).toBeGreaterThan(2);
+  expect(errors).toEqual([]);
+});
+
+/** Each element's width and how wide its content wants to be, in CSS px. */
+async function widths(locator: Locator): Promise<{ width: number; content: number }[]> {
+  return locator.evaluateAll((els) => els.map((el) => ({ width: el.getBoundingClientRect().width, content: el.scrollWidth })));
+}
+
+test('with the text enlarged to double, the Care choices and a dog\'s card stay readable and full size', async ({ page, hasTouch }) => {
+  const errors = collectErrors(page);
+  await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'card', 'care', 'install-ios'])));
+  await page.goto('/');
+  await expectHome(page);
+  // As a browser's larger default text does: everything sized in rem doubles.
+  await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+
+  for (const [button, choices] of [['care-food', '[data-testid^="food-"]'], ['care-toy', '[data-testid^="toy-"]']] as const) {
+    await press(page.getByTestId('care-open'), hasTouch);
+    await press(page.getByTestId(button), hasTouch);
+    const found = await widths(page.locator(`.nd-picker ${choices}`));
+    expect(found.length).toBeGreaterThan(0);
+    for (const { width, content } of found) {
+      // Every choice at least a 44 px target, and no label running out of its button.
+      expect(width).toBeGreaterThanOrEqual(44);
+      expect(content).toBeLessThanOrEqual(Math.ceil(width) + 1);
+    }
+    await press(page.getByTestId('care-back'), hasTouch);
+    await press(page.getByTestId('care-open'), hasTouch);
+  }
+
+  const opener = page.locator('[data-testid^="dog-open-"]').first();
+  await opener.focus();
+  await page.keyboard.press('Enter');
+  const card = page.getByTestId('dog-card');
+  await expect(card).toBeVisible();
+  // The name is written across, never one letter a line.
+  const title = card.locator('.nd-title');
+  const { height, lineHeight } = await title.evaluate((el) => ({
+    height: el.getBoundingClientRect().height,
+    lineHeight: parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.3,
+  }));
+  expect(height).toBeLessThan(lineHeight * 2.5);
+  expect(errors).toEqual([]);
+});
+
+test("a dog's card, its outfit choice unfolded too, ends above the middle of the screen", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'card', 'care', 'install-ios'])));
+  await page.goto('/');
+  await expectHome(page);
+  const card = page.getByTestId('dog-card');
+  let measured = 0;
+  for (const opener of await page.locator('[data-testid^="dog-open-"]').all()) {
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(card).toBeVisible();
+    const outfit = card.getByTestId('dog-card-outfit');
+    // The card rises into place; measure once it has settled.
+    const bottom = async (): Promise<number> => {
+      await page.waitForTimeout(400);
+      return card.evaluate((el) => el.getBoundingClientRect().bottom / window.innerHeight);
+    };
+    expect(await bottom()).toBeLessThanOrEqual(0.5);
+    if ((await outfit.count()) > 0) {
+      await outfit.locator('summary').click();
+      // The choice takes the place of the two lines and Pet and Call.
+      await expect(card.getByTestId('dog-card-pet')).toBeHidden();
+      expect(await bottom()).toBeLessThanOrEqual(0.5);
+      await outfit.locator('summary').click();
+      await expect(card.getByTestId('dog-card-pet')).toBeVisible();
+      measured += 1;
+    }
+    await card.getByTestId('dog-card-close').click();
+    await expect(card).toHaveCount(0);
+  }
+  test.skip(measured === 0, 'no dog at home has outfits');
   expect(errors).toEqual([]);
 });

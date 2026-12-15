@@ -10,7 +10,17 @@ import type { DogState } from './types';
 const BORED_AT = 0.55;
 const SLEEPY_AT = 0.5;
 
-export function deriveMood(dog: Pick<DogState, 'wants' | 'attentive' | 'petting' | 'posture'>, mind: Mind, now: number): MoodId {
+/**
+ * `newMoods` is gate G1's `dogs.newMoods` (SimContext.newMoods): off, nothing reads as shy or
+ * mischievous, and those moments show with the moods approved before G1.
+ */
+export function deriveMood(dog: Pick<DogState, 'wants' | 'attentive' | 'petting' | 'posture'>, mind: Mind, now: number, newMoods = false): MoodId {
+  const mood = moodFor(dog, mind, now);
+  if (newMoods) return mood;
+  return mood === 'shy' ? 'curious' : mood === 'mischievous' ? 'playful' : mood;
+}
+
+function moodFor(dog: Pick<DogState, 'wants' | 'attentive' | 'petting' | 'posture'>, mind: Mind, now: number): MoodId {
   if (mind.moodHold && mind.moodHold.until > now) return mind.moodHold.mood;
   if (dog.petting) return mind.strokeQuality > 0.6 || dog.attentive > 0.4 ? 'happy' : 'content';
   if (dog.posture === 'nap') return 'sleepy';
