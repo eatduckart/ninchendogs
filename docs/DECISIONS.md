@@ -97,6 +97,20 @@ paraphrase a ruling about Loki.
 - Supersedes: <earlier entry, or none>
 ```
 
+### 2026-12-16: Remy's run, round 4 (G5)
+- Asked: Remy's run on the Meshy rig: a smoother tail, today's run, or another refinement.
+- Options: use the smoother tail (recommended), keep today's run, another refinement.
+- Chosen: **use the smoother tail** (approved, no feedback). It covers the run only.
+- Source: G5 review artifact "Remy's run, round 4" (slug a93793a5-d9df-454e-b9da-68ab1bec0a82),
+  decision key decisions/g5, saved 2026-12-16 8:46 am. Evidence: Codex's branch codex/run-tail
+  (artifacts/g5d/remy, screening note artifacts/g5d/SCREENING.md), checked by Claude with /watch.
+- Changes: Remy's `carried_run` on the Meshy rig keeps the smoothed tail (assets-source/meshy/remy/
+  combined-run-r4.glb); it ships when his rig is switched, which still waits for the owner's
+  approval of his other motions (round 3 notes, logged above). Nothing in the game changes now.
+  The run's contact check at 19/60 s (about 3 mm under the floor between two frames) is rechecked
+  before in-game use.
+- Supersedes: none.
+
 ### 2026-12-15: Meshy re-rig, round 3 (G5)
 - Asked: per dog, switch with the round 3 set, keep today's rig, or another round first; and
   whether to add tail bones through Loki's plume.
