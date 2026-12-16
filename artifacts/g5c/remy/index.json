@@ -1,0 +1,2066 @@
+{
+ "schemaVersion": 1,
+ "gate": "G5",
+ "round": 3,
+ "date": "2026-12-15",
+ "about": "Round 3 comparison renders for the toy poodle, drawn by the game itself (scripts/assets/capture: createDogActor, home lighting and materials, the balanced quality tier). Each row pairs today's shipped model (public/dogs/remy/model.glb) with the round-3 candidate (assets-source/meshy/remy/combined-r3.glb built with the production optimizeModel steps), same camera, same seed, framed from today's bounds. Every round-2 row is re-rendered from the round-3 file; rows for every motion changed in round 3 come in three-quarter and side views; the sit and lie rows also come from the left side. Every video was decoded back into contact sheets and checked by eye before it was listed here.",
+ "setup": {
+  "tool": "scripts/assets/capture/capture.mjs (job file kept in the author agent's scratch folder), port 5362",
+  "size": [
+   720,
+   720
+  ],
+  "fps": 30,
+  "quality": "balanced",
+  "video": "H.264 MP4 (Blender FFmpeg, CRF MEDIUM, preset GOOD, GOP 30)",
+  "cameras": {
+   "three-quarter": "35 degrees to the dog's right, 9 degrees down, 50 mm, fitted to the bounds",
+   "side": "right profile, 4 degrees down, 50 mm, whole body",
+   "portrait": "85 mm, 30 degrees right, 8 degrees up, 2.2 dog heights"
+  },
+  "floor": "the home room's oak floor and plaster wall; gait rows slide the floor back at the pack's metresPerSecond for that gait, the dog stays in place",
+  "props": "eat rows only: the home's food bowl (buildProps and setBowls), kibble, full, centred under the jaw's tip at 1 s of the eat clip",
+  "sequences": "posture rows play enter, hold, exit and the idle in one shot; a one-shot rests on its last frame through the 0.25 s blend (src/engine/clipTiming.ts cueFor)",
+  "round3Model": {
+   "bones": {
+    "root": "root",
+    "neck": "neck1",
+    "head": "head",
+    "jaw": "jaw_01",
+    "earL": "head_04",
+    "earR": "head_06",
+    "tail": [
+     "tail1",
+     "tail2",
+     "tail4"
+    ],
+    "carrySocket": "CarrySocket"
+   },
+   "blink": [
+    "Blink"
+   ],
+   "lids": [
+    "Quarter",
+    "Half",
+    "ThreeQuarter"
+   ],
+   "breath": "Breath morph",
+   "idleClip": "carried_idle",
+   "blinkClip": "carried_blink",
+   "frameFrom": "today"
+  }
+ },
+ "rows": [
+  {
+   "motion": "portrait",
+   "camera": "portrait",
+   "changedInRound3": false,
+   "lookFor": "The face, coat and eyes at rest, idle at 2 s.",
+   "today": {
+    "file": "artifacts/g5c/remy/portrait__today.png",
+    "kind": "still",
+    "clips": [
+     {
+      "clip": "idle",
+      "atSeconds": 2
+     }
+    ],
+    "window": null,
+    "seconds": null,
+    "sequenceSeconds": null,
+    "frames": 1,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "eyesClosed": false,
+     "prerollFrames": 0
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "output": {
+     "bytes": 490091,
+     "sha256": "44dbf8ab22ced1647167c689761450f77ccaf5417bc572b040a59dd29781c2b5"
+    },
+    "record": "artifacts/g5c/remy/portrait__today.json"
+   },
+   "round3": {
+    "file": "artifacts/g5c/remy/portrait__round3.png",
+    "kind": "still",
+    "clips": [
+     {
+      "clip": "carried_idle",
+      "atSeconds": 2
+     }
+    ],
+    "window": null,
+    "seconds": null,
+    "sequenceSeconds": null,
+    "frames": 1,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "eyesClosed": false,
+     "prerollFrames": 0
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "ab12cfd99449688782d6abb995d6e5159d5ac1c2216df74275037a9e75f11c76",
+     "renderedSha256": "6f932592543ef8329cc99377011ea73410eee341df72c68c39076809b12b9f9c",
+     "renderedBytes": 5819848,
+     "idleClip": "carried_idle"
+    },
+    "output": {
+     "bytes": 489559,
+     "sha256": "35cca1369a6bf86afbf9199bf8c0d94917f2e3615d580e5e7dbc4b0f812de387"
+    },
+    "record": "artifacts/g5c/remy/portrait__round3.json"
+   },
+   "note": "Still at 2 s of each idle (today idle, round 3 carried_idle, unchanged from round 2)."
+  },
+  {
+   "motion": "idle",
+   "camera": "three-quarter",
+   "changedInRound3": false,
+   "lookFor": "The standing idle: an upright, relaxed stance, breathing and blinking.",
+   "today": {
+    "file": "artifacts/g5c/remy/idle__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     4
+    ],
+    "seconds": 4,
+    "sequenceSeconds": 4,
+    "frames": 120,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      },
+      {
+       "frame": 81,
+       "seconds": 2.7
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "output": {
+     "bytes": 286125,
+     "sha256": "dd93921452f751b4849455a0c3ed804f14cb462c9c09e10b8d468cc42ef3049c"
+    },
+    "record": "artifacts/g5c/remy/idle__today.json"
+   },
+   "round3": {
+    "file": "artifacts/g5c/remy/idle__round3.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "carried_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     4
+    ],
+    "seconds": 4,
+    "sequenceSeconds": 4,
+    "frames": 120,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      },
+      {
+       "frame": 81,
+       "seconds": 2.7
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "ab12cfd99449688782d6abb995d6e5159d5ac1c2216df74275037a9e75f11c76",
+     "renderedSha256": "6f932592543ef8329cc99377011ea73410eee341df72c68c39076809b12b9f9c",
+     "renderedBytes": 5819848,
+     "idleClip": "carried_idle"
+    },
+    "output": {
+     "bytes": 307118,
+     "sha256": "44132e2e016c41807f5c02a1cc80df1bb114b7f6b81e31451197cf3c91dfacd8"
+    },
+    "record": "artifacts/g5c/remy/idle__round3.json"
+   },
+   "note": "Unchanged from round 2."
+  },
+  {
+   "motion": "walk",
+   "camera": "three-quarter",
+   "changedInRound3": false,
+   "lookFor": "A steady head and loose ear swing; planted paws that do not slide against the floor.",
+   "today": {
+    "file": "artifacts/g5c/remy/walk__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "walk",
+      "repeat": 4,
+      "seconds": 1,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     4
+    ],
+    "seconds": 4,
+    "sequenceSeconds": 4,
+    "frames": 120,
+    "transition": "blend",
+    "floorSpeedMps": 0.32,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "output": {
+     "bytes": 531228,
+     "sha256": "6b3fce164adab539bc5fcbe1e5c86cf3561f0eb1f87bb4330a2baaf236332f86"
+    },
+    "record": "artifacts/g5c/remy/walk__today.json"
+   },
+   "round3": {
+    "file": "artifacts/g5c/remy/walk__round3.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "carried_walk",
+      "repeat": 4,
+      "seconds": 1,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     4
+    ],
+    "seconds": 4,
+    "sequenceSeconds": 4,
+    "frames": 120,
+    "transition": "blend",
+    "floorSpeedMps": 0.32,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "ab12cfd99449688782d6abb995d6e5159d5ac1c2216df74275037a9e75f11c76",
+     "renderedSha256": "6f932592543ef8329cc99377011ea73410eee341df72c68c39076809b12b9f9c",
+     "renderedBytes": 5819848,
+     "idleClip": "carried_idle"
+    },
+    "output": {
+     "bytes": 529948,
+     "sha256": "3b314b8478fd656e1439b5465cd087936f045b0da44ae144b299ea9cdb9718fc"
+    },
+    "record": "artifacts/g5c/remy/walk__round3.json"
+   },
+   "note": "Unchanged from round 2 (carried_walk key for key)."
+  },
+  {
+   "motion": "walk",
+   "camera": "side",
+   "changedInRound3": false,
+   "lookFor": "Footfall order and paw contact against the sliding floor, seen in profile.",
+   "today": {
+    "file": "artifacts/g5c/remy/walk-side__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "walk",
+      "repeat": 4,
+      "seconds": 1,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     4
+    ],
+    "seconds": 4,
+    "sequenceSeconds": 4,
+    "frames": 120,
+    "transition": "blend",
+    "floorSpeedMps": 0.32,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "output": {
+     "bytes": 782867,
+     "sha256": "23a98fa95684c263d608863dd117fd0c1ecfee5ce8141c023da1dd8f7adf527d"
+    },
+    "record": "artifacts/g5c/remy/walk-side__today.json"
+   },
+   "round3": {
+    "file": "artifacts/g5c/remy/walk-side__round3.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "carried_walk",
+      "repeat": 4,
+      "seconds": 1,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     4
+    ],
+    "seconds": 4,
+    "sequenceSeconds": 4,
+    "frames": 120,
+    "transition": "blend",
+    "floorSpeedMps": 0.32,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "ab12cfd99449688782d6abb995d6e5159d5ac1c2216df74275037a9e75f11c76",
+     "renderedSha256": "6f932592543ef8329cc99377011ea73410eee341df72c68c39076809b12b9f9c",
+     "renderedBytes": 5819848,
+     "idleClip": "carried_idle"
+    },
+    "output": {
+     "bytes": 779218,
+     "sha256": "3c1d0cc333c4c1bca0dd5271ac0074e8f4ecdf5d398a7e72911d4181b6e075b4"
+    },
+    "record": "artifacts/g5c/remy/walk-side__round3.json"
+   },
+   "note": "Unchanged from round 2 (carried_walk key for key)."
+  },
+  {
+   "motion": "run",
+   "camera": "three-quarter",
+   "changedInRound3": true,
+   "lookFor": "A light, bouncy run; paws meeting the floor; the tail swing calmer than round 2.",
+   "today": {
+    "file": "artifacts/g5c/remy/run__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "run",
+      "repeat": 8,
+      "seconds": 0.433333,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.466667
+    ],
+    "seconds": 3.4667,
+    "sequenceSeconds": 3.466667,
+    "frames": 104,
+    "transition": "blend",
+    "floorSpeedMps": 1.55,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "output": {
+     "bytes": 606649,
+     "sha256": "239dd57f05c7f7e039e8b7b6895fed293864f8abf901e4a6dd2c6bd329be2f8a"
+    },
+    "record": "artifacts/g5c/remy/run__today.json"
+   },
+   "round3": {
+    "file": "artifacts/g5c/remy/run__round3.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "carried_run",
+      "repeat": 8,
+      "seconds": 0.433333,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.466667
+    ],
+    "seconds": 3.4667,
+    "sequenceSeconds": 3.466667,
+    "frames": 104,
+    "transition": "blend",
+    "floorSpeedMps": 1.55,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "ab12cfd99449688782d6abb995d6e5159d5ac1c2216df74275037a9e75f11c76",
+     "renderedSha256": "6f932592543ef8329cc99377011ea73410eee341df72c68c39076809b12b9f9c",
+     "renderedBytes": 5819848,
+     "idleClip": "carried_idle"
+    },
+    "output": {
+     "bytes": 619273,
+     "sha256": "cbfdf952bc3a3f224e712fc44dad749c177f36ccd993f6bd2b4fd6aebd9ae688"
+    },
+    "record": "artifacts/g5c/remy/run__round3.json"
+   }
+  },
+  {
+   "motion": "run",
+   "camera": "side",
+   "changedInRound3": true,
+   "lookFor": "The run in profile: paw contact and a tail that swings without snapping.",
+   "today": {
+    "file": "artifacts/g5c/remy/run-side__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "run",
+      "repeat": 8,
+      "seconds": 0.433333,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.466667
+    ],
+    "seconds": 3.4667,
+    "sequenceSeconds": 3.466667,
+    "frames": 104,
+    "transition": "blend",
+    "floorSpeedMps": 1.55,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "output": {
+     "bytes": 965911,
+     "sha256": "6da576de1f67c12e20ff5bd67cb138504a5cdac65fe9fc484901f5f2c3c24a42"
+    },
+    "record": "artifacts/g5c/remy/run-side__today.json"
+   },
+   "round3": {
+    "file": "artifacts/g5c/remy/run-side__round3.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "carried_run",
+      "repeat": 8,
+      "seconds": 0.433333,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.466667
+    ],
+    "seconds": 3.4667,
+    "sequenceSeconds": 3.466667,
+    "frames": 104,
+    "transition": "blend",
+    "floorSpeedMps": 1.55,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "ab12cfd99449688782d6abb995d6e5159d5ac1c2216df74275037a9e75f11c76",
+     "renderedSha256": "6f932592543ef8329cc99377011ea73410eee341df72c68c39076809b12b9f9c",
+     "renderedBytes": 5819848,
+     "idleClip": "carried_idle"
+    },
+    "output": {
+     "bytes": 983110,
+     "sha256": "57527208c3bffe4e2dec1de2b3b3d7d8ce6540ceda589224ba10bb48e03aa013"
+    },
+    "record": "artifacts/g5c/remy/run-side__round3.json"
+   }
+  },
+  {
+   "motion": "trot",
+   "camera": "three-quarter",
+   "changedInRound3": true,
+   "lookFor": "The trot: tail swing calmed, paws meeting the floor.",
+   "today": {
+    "file": "artifacts/g5c/remy/trot__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "trot",
+      "repeat": 6,
+      "seconds": 0.666667,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     4
+    ],
+    "seconds": 4,
+    "sequenceSeconds": 4,
+    "frames": 120,
+    "transition": "blend",
+    "floorSpeedMps": 0.65,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "output": {
+     "bytes": 589373,
+     "sha256": "d05c1a0e75933f75965df16c04533a60e97d65010277f420c4b82616538ed114"
+    },
+    "record": "artifacts/g5c/remy/trot__today.json"
+   },
+   "round3": {
+    "file": "artifacts/g5c/remy/trot__round3.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "carried_trot",
+      "repeat": 6,
+      "seconds": 0.666667,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     4
+    ],
+    "seconds": 4,
+    "sequenceSeconds": 4,
+    "frames": 120,
+    "transition": "blend",
+    "floorSpeedMps": 0.65,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "ab12cfd99449688782d6abb995d6e5159d5ac1c2216df74275037a9e75f11c76",
+     "renderedSha256": "6f932592543ef8329cc99377011ea73410eee341df72c68c39076809b12b9f9c",
+     "renderedBytes": 5819848,
+     "idleClip": "carried_idle"
+    },
+    "output": {
+     "bytes": 596883,
+     "sha256": "bc2d0c415a30725b93f3b35bfc1182abfaef23fc9958af638acd4c0f6a7153bd"
+    },
+    "record": "artifacts/g5c/remy/trot__round3.json"
+   }
+  },
+  {
+   "motion": "sit",
+   "camera": "three-quarter",
+   "changedInRound3": true,
+   "lookFor": "Sitting down, the sit, and standing up again: the rump on (not in) the floor, hocks and hind feet flat, front legs straight, chest up; all four paws planted or stepping (each hind paw takes one forward step as the hips lower, and one back as they rise), never lifting at the start or end.",
+   "today": {
+    "file": "artifacts/g5c/remy/sit__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "sit_down",
+      "repeat": 1,
+      "seconds": 0.8,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "sit",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     },
+     {
+      "clip": "rise_sit",
+      "repeat": 1,
+      "seconds": 0.5,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     6.2
+    ],
+    "seconds": 6.2,
+    "sequenceSeconds": 9.3,
+    "frames": 186,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "sit",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      },
+      {
+       "frame": 105,
+       "seconds": 3.5
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "output": {
+     "bytes": 416310,
+     "sha256": "dc02f3a43a5e359eb311d9ef0f6e28b57192666ad77278f70e85a87d4435a932"
+    },
+    "record": "artifacts/g5c/remy/sit__today.json"
+   },
+   "round3": {
+    "file": "artifacts/g5c/remy/sit__round3.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "authored_sit_down",
+      "repeat": 1,
+      "seconds": 1,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "authored_sit",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     },
+     {
+      "clip": "authored_rise_sit",
+      "repeat": 1,
+      "seconds": 0.7,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "carried_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     6.7
+    ],
+    "seconds": 9.7,
+    "sequenceSeconds": 9.7,
+    "frames": 201,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "sit",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      },
+      {
+       "frame": 191,
+       "seconds": 6.367
+      }
+     ],
+     "longestClosedFrames": 4,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "5563e46e83e92e7d074614a601b4b448f62d6aafb1f10dfd21a27c36f8e0c403",
+     "renderedSha256": "83e62acb41ee556c5549ad02323662a85517fbacbb46581f038c16167591f800",
+     "renderedBytes": 5826548,
+     "idleClip": "carried_idle"
+    },
+    "camera": "three-quarter",
+    "output": {
+     "bytes": 511733,
+     "sha256": "5d4864290100c1fbecaaab9bab9bf676fbafbdf8818b6bd1045ef143ec240a0a"
+    },
+    "record": "artifacts/g5c/remy/sit__round3.json"
+   },
+   "note": "Sequence sit_down, sit (4 s), rise_sit, then the idle. Round 3: authored_sit_down, authored_sit, authored_rise_sit. Fix pass after the round-3 review: the transitions were rebuilt so every paw stays on the floor (or takes a clean step) from both sides, and each one starts and ends exactly on the pose it joins. The sit-down now takes 1.0 s.",
+   "fixPass": true
+  },
+  {
+   "motion": "sit",
+   "camera": "side",
+   "changedInRound3": true,
+   "lookFor": "Sitting down, the sit, and standing up again: the rump on (not in) the floor, hocks and hind feet flat, front legs straight, chest up; all four paws planted or stepping (each hind paw takes one forward step as the hips lower, and one back as they rise), never lifting at the start or end.",
+   "today": {
+    "file": "artifacts/g5c/remy/sit-side__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "sit_down",
+      "repeat": 1,
+      "seconds": 0.8,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "sit",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     },
+     {
+      "clip": "rise_sit",
+      "repeat": 1,
+      "seconds": 0.5,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     6.2
+    ],
+    "seconds": 6.2,
+    "sequenceSeconds": 9.3,
+    "frames": 186,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "sit",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      },
+      {
+       "frame": 105,
+       "seconds": 3.5
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "output": {
+     "bytes": 560716,
+     "sha256": "87d00b72e0f510e20d31c82077b3846a35b8ceb70a8ae744b411bc2b709c2bd9"
+    },
+    "record": "artifacts/g5c/remy/sit-side__today.json"
+   },
+   "round3": {
+    "file": "artifacts/g5c/remy/sit-side__round3.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "authored_sit_down",
+      "repeat": 1,
+      "seconds": 1,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "authored_sit",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     },
+     {
+      "clip": "authored_rise_sit",
+      "repeat": 1,
+      "seconds": 0.7,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "carried_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     6.7
+    ],
+    "seconds": 9.7,
+    "sequenceSeconds": 9.7,
+    "frames": 201,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "sit",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      },
+      {
+       "frame": 191,
+       "seconds": 6.367
+      }
+     ],
+     "longestClosedFrames": 4,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "5563e46e83e92e7d074614a601b4b448f62d6aafb1f10dfd21a27c36f8e0c403",
+     "renderedSha256": "83e62acb41ee556c5549ad02323662a85517fbacbb46581f038c16167591f800",
+     "renderedBytes": 5826548,
+     "idleClip": "carried_idle"
+    },
+    "camera": "side",
+    "output": {
+     "bytes": 688364,
+     "sha256": "605b530988ab3e27323943882d395bde601db0b7ae9c3c8e1b5609ef809be23d"
+    },
+    "record": "artifacts/g5c/remy/sit-side__round3.json"
+   },
+   "note": "Sequence sit_down, sit (4 s), rise_sit, then the idle. Round 3: authored_sit_down, authored_sit, authored_rise_sit. Fix pass after the round-3 review: the transitions were rebuilt so every paw stays on the floor (or takes a clean step) from both sides, and each one starts and ends exactly on the pose it joins. The sit-down now takes 1.0 s.",
+   "fixPass": true
+  },
+  {
+   "motion": "sit",
+   "camera": "side (left)",
+   "changedInRound3": true,
+   "lookFor": "Sitting down, the sit, and standing up again: the rump on (not in) the floor, hocks and hind feet flat, front legs straight, chest up; all four paws planted or stepping (each hind paw takes one forward step as the hips lower, and one back as they rise), never lifting at the start or end. Seen from the left side, which the other two cameras do not show.",
+   "today": null,
+   "round3": {
+    "file": "artifacts/g5c/remy/sit-left__round3.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "authored_sit_down",
+      "repeat": 1,
+      "seconds": 1,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "authored_sit",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     },
+     {
+      "clip": "authored_rise_sit",
+      "repeat": 1,
+      "seconds": 0.7,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "carried_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     6.7
+    ],
+    "seconds": 9.7,
+    "sequenceSeconds": 9.7,
+    "frames": 201,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "sit",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      },
+      {
+       "frame": 191,
+       "seconds": 6.367
+      }
+     ],
+     "longestClosedFrames": 4,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "5563e46e83e92e7d074614a601b4b448f62d6aafb1f10dfd21a27c36f8e0c403",
+     "renderedSha256": "83e62acb41ee556c5549ad02323662a85517fbacbb46581f038c16167591f800",
+     "renderedBytes": 5826548,
+     "idleClip": "carried_idle"
+    },
+    "camera": "side (left side, azimuth -90 degrees)",
+    "output": {
+     "bytes": 682622,
+     "sha256": "796932fb08bb03d0ca6bd4559a4f3e5868c2f024f7824daf93fd8484c318fde4"
+    },
+    "record": "artifacts/g5c/remy/sit-left__round3.json"
+   },
+   "fixPass": true,
+   "note": "Added in the fix pass: the same sequence from the dog's left side, so the far hind paw can be checked too. Today's rig is not rendered from this side."
+  },
+  {
+   "motion": "lie",
+   "camera": "three-quarter",
+   "changedInRound3": true,
+   "lookFor": "Lying down and getting up: a brief sit, the front paws walking forward one at a time while the chest lowers, the hips rolling onto one side with both hind legs folding to the other, the hind paws on the floor the whole way and nothing dropping into place; then the rest, and the rise back through a brief sit to the idle.",
+   "today": {
+    "file": "artifacts/g5c/remy/lie__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "lie_down",
+      "repeat": 1,
+      "seconds": 1.2,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "rest",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     },
+     {
+      "clip": "rise",
+      "repeat": 1,
+      "seconds": 0.6,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     6.6
+    ],
+    "seconds": 6.6,
+    "sequenceSeconds": 9.8,
+    "frames": 198,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "lie",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      },
+      {
+       "frame": 117,
+       "seconds": 3.9
+      },
+      {
+       "frame": 191,
+       "seconds": 6.367
+      }
+     ],
+     "longestClosedFrames": 4,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "output": {
+     "bytes": 458667,
+     "sha256": "f1f9106c6437ac8944970b6b7fdae393e34f3f2f85b6fd5b4ddaabd4c24500b2"
+    },
+    "record": "artifacts/g5c/remy/lie__today.json"
+   },
+   "round3": {
+    "file": "artifacts/g5c/remy/lie__round3.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "authored_lie_down",
+      "repeat": 1,
+      "seconds": 1.8,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "authored_rest",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     },
+     {
+      "clip": "authored_rise",
+      "repeat": 1,
+      "seconds": 1.333333,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "carried_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     7.9
+    ],
+    "seconds": 11.133333,
+    "sequenceSeconds": 11.133333333333333,
+    "frames": 237,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "lie",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      },
+      {
+       "frame": 191,
+       "seconds": 6.367
+      },
+      {
+       "frame": 207,
+       "seconds": 6.9
+      }
+     ],
+     "longestClosedFrames": 4,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "5563e46e83e92e7d074614a601b4b448f62d6aafb1f10dfd21a27c36f8e0c403",
+     "renderedSha256": "83e62acb41ee556c5549ad02323662a85517fbacbb46581f038c16167591f800",
+     "renderedBytes": 5826548,
+     "idleClip": "carried_idle"
+    },
+    "camera": "three-quarter",
+    "output": {
+     "bytes": 609802,
+     "sha256": "6fd54ad5e36eb0be9cd3a6749ac7ca1fbb8fbe58b9f2d6d8f08965ae3b165a8d"
+    },
+    "record": "artifacts/g5c/remy/lie__round3.json"
+   },
+   "note": "Sequence lie_down, rest (4 s), rise, then the idle. Round 3: authored_lie_down, authored_rest, authored_rise. Fix pass after the round-3 review: the transitions were rebuilt so every paw stays on the floor (or takes a clean step) from both sides, and each one starts and ends exactly on the pose it joins.",
+   "fixPass": true
+  },
+  {
+   "motion": "lie",
+   "camera": "side",
+   "changedInRound3": true,
+   "lookFor": "Lying down and getting up: a brief sit, the front paws walking forward one at a time while the chest lowers, the hips rolling onto one side with both hind legs folding to the other, the hind paws on the floor the whole way and nothing dropping into place; then the rest, and the rise back through a brief sit to the idle.",
+   "today": {
+    "file": "artifacts/g5c/remy/lie-side__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "lie_down",
+      "repeat": 1,
+      "seconds": 1.2,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "rest",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     },
+     {
+      "clip": "rise",
+      "repeat": 1,
+      "seconds": 0.6,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     6.6
+    ],
+    "seconds": 6.6,
+    "sequenceSeconds": 9.8,
+    "frames": 198,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "lie",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      },
+      {
+       "frame": 117,
+       "seconds": 3.9
+      },
+      {
+       "frame": 191,
+       "seconds": 6.367
+      }
+     ],
+     "longestClosedFrames": 4,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "output": {
+     "bytes": 478892,
+     "sha256": "be84264b48b791c90cd780fcfdf25fe89ef2c0e38c77f43a8b9cf7b7d9911f9e"
+    },
+    "record": "artifacts/g5c/remy/lie-side__today.json"
+   },
+   "round3": {
+    "file": "artifacts/g5c/remy/lie-side__round3.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "authored_lie_down",
+      "repeat": 1,
+      "seconds": 1.8,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "authored_rest",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     },
+     {
+      "clip": "authored_rise",
+      "repeat": 1,
+      "seconds": 1.333333,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "carried_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     7.9
+    ],
+    "seconds": 11.133333,
+    "sequenceSeconds": 11.133333333333333,
+    "frames": 237,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "lie",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      },
+      {
+       "frame": 191,
+       "seconds": 6.367
+      },
+      {
+       "frame": 207,
+       "seconds": 6.9
+      }
+     ],
+     "longestClosedFrames": 4,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "5563e46e83e92e7d074614a601b4b448f62d6aafb1f10dfd21a27c36f8e0c403",
+     "renderedSha256": "83e62acb41ee556c5549ad02323662a85517fbacbb46581f038c16167591f800",
+     "renderedBytes": 5826548,
+     "idleClip": "carried_idle"
+    },
+    "camera": "side",
+    "output": {
+     "bytes": 662481,
+     "sha256": "4d98b0606d8f90fb574fca5dc82eb3ed769eab6b606741c3aa47deb146ceca8b"
+    },
+    "record": "artifacts/g5c/remy/lie-side__round3.json"
+   },
+   "note": "Sequence lie_down, rest (4 s), rise, then the idle. Round 3: authored_lie_down, authored_rest, authored_rise. Fix pass after the round-3 review: the transitions were rebuilt so every paw stays on the floor (or takes a clean step) from both sides, and each one starts and ends exactly on the pose it joins.",
+   "fixPass": true
+  },
+  {
+   "motion": "lie",
+   "camera": "side (left)",
+   "changedInRound3": true,
+   "lookFor": "Lying down and getting up: a brief sit, the front paws walking forward one at a time while the chest lowers, the hips rolling onto one side with both hind legs folding to the other, the hind paws on the floor the whole way and nothing dropping into place; then the rest, and the rise back through a brief sit to the idle. Seen from the left side, which the other two cameras do not show.",
+   "today": null,
+   "round3": {
+    "file": "artifacts/g5c/remy/lie-left__round3.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "authored_lie_down",
+      "repeat": 1,
+      "seconds": 1.8,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "authored_rest",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     },
+     {
+      "clip": "authored_rise",
+      "repeat": 1,
+      "seconds": 1.333333,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "carried_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     7.9
+    ],
+    "seconds": 11.133333,
+    "sequenceSeconds": 11.133333333333333,
+    "frames": 237,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "lie",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      },
+      {
+       "frame": 191,
+       "seconds": 6.367
+      },
+      {
+       "frame": 207,
+       "seconds": 6.9
+      }
+     ],
+     "longestClosedFrames": 4,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "5563e46e83e92e7d074614a601b4b448f62d6aafb1f10dfd21a27c36f8e0c403",
+     "renderedSha256": "83e62acb41ee556c5549ad02323662a85517fbacbb46581f038c16167591f800",
+     "renderedBytes": 5826548,
+     "idleClip": "carried_idle"
+    },
+    "camera": "side (left side, azimuth -90 degrees)",
+    "output": {
+     "bytes": 654248,
+     "sha256": "8977ecd5acbf6cc2a63ff55257633e419d6483cae0a2140a747ece8af623b800"
+    },
+    "record": "artifacts/g5c/remy/lie-left__round3.json"
+   },
+   "fixPass": true,
+   "note": "Added in the fix pass: the same sequence from the dog's left side, so the far hind paw can be checked too. Today's rig is not rendered from this side."
+  },
+  {
+   "motion": "greet",
+   "camera": "three-quarter",
+   "changedInRound3": true,
+   "lookFor": "Rising onto the hind legs to greet: balanced over straight hind legs, front paws held high and close under the chin with the wrists curled down.",
+   "today": {
+    "file": "artifacts/g5c/remy/greet__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "paws_up",
+      "repeat": 3,
+      "seconds": 1.2,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.6
+    ],
+    "seconds": 3.6,
+    "sequenceSeconds": 3.6,
+    "frames": 108,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "output": {
+     "bytes": 236662,
+     "sha256": "7ad15d2f15cd08c1fc7fae077fbf840536545f10d25d32c551d692d7ccf66779"
+    },
+    "record": "artifacts/g5c/remy/greet__today.json"
+   },
+   "round3": {
+    "file": "artifacts/g5c/remy/greet__round3.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "authored_paws_up",
+      "repeat": 1,
+      "seconds": 3,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3
+    ],
+    "seconds": 3,
+    "sequenceSeconds": 3,
+    "frames": 90,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "ab12cfd99449688782d6abb995d6e5159d5ac1c2216df74275037a9e75f11c76",
+     "renderedSha256": "6f932592543ef8329cc99377011ea73410eee341df72c68c39076809b12b9f9c",
+     "renderedBytes": 5819848,
+     "idleClip": "carried_idle"
+    },
+    "output": {
+     "bytes": 203460,
+     "sha256": "29542dcd2879f0063eedd8056d5eaabc158e39c94ca8e4fc8774f5207f70201e"
+    },
+    "record": "artifacts/g5c/remy/greet__round3.json"
+   },
+   "note": "Today plays paws_up three times (1.2 s each); round 3 plays authored_paws_up once (3 s). Free-standing greeting, no ledge: the paws are held in the air under the chin."
+  },
+  {
+   "motion": "greet",
+   "camera": "side",
+   "changedInRound3": true,
+   "lookFor": "In profile: elbows bending as soon as the paws leave the floor, paws up by the chin, a steady landing.",
+   "today": {
+    "file": "artifacts/g5c/remy/greet-side__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "paws_up",
+      "repeat": 3,
+      "seconds": 1.2,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.6
+    ],
+    "seconds": 3.6,
+    "sequenceSeconds": 3.6,
+    "frames": 108,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "output": {
+     "bytes": 217265,
+     "sha256": "bfa13b5e79046f0046910b7e8c904af3d2b899d647441c835799f247895735c5"
+    },
+    "record": "artifacts/g5c/remy/greet-side__today.json"
+   },
+   "round3": {
+    "file": "artifacts/g5c/remy/greet-side__round3.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "authored_paws_up",
+      "repeat": 1,
+      "seconds": 3,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3
+    ],
+    "seconds": 3,
+    "sequenceSeconds": 3,
+    "frames": 90,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "ab12cfd99449688782d6abb995d6e5159d5ac1c2216df74275037a9e75f11c76",
+     "renderedSha256": "6f932592543ef8329cc99377011ea73410eee341df72c68c39076809b12b9f9c",
+     "renderedBytes": 5819848,
+     "idleClip": "carried_idle"
+    },
+    "output": {
+     "bytes": 192756,
+     "sha256": "c0b0d02c1239c889bc4552128a84e7886168ded56b971da710b6ac575da0da89"
+    },
+    "record": "artifacts/g5c/remy/greet-side__round3.json"
+   },
+   "note": "Today plays paws_up three times (1.2 s each); round 3 plays authored_paws_up once (3 s). Free-standing greeting, no ledge: the paws are held in the air under the chin."
+  },
+  {
+   "motion": "shake_off",
+   "camera": "three-quarter",
+   "changedInRound3": true,
+   "lookFor": "A shake with the ears swinging through rather than jumping.",
+   "today": {
+    "file": "artifacts/g5c/remy/shake_off__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "idle_shake",
+      "repeat": 1,
+      "seconds": 1.2,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     2
+    ],
+    "seconds": 2,
+    "sequenceSeconds": 5.2,
+    "frames": 60,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "output": {
+     "bytes": 200580,
+     "sha256": "f4aaa198dbd1754fd7a1eb377f2520ade902bf6e77fbdb7c7c656c7f0fbdbb22"
+    },
+    "record": "artifacts/g5c/remy/shake_off__today.json"
+   },
+   "round3": {
+    "file": "artifacts/g5c/remy/shake_off__round3.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "carried_idle_shake",
+      "repeat": 1,
+      "seconds": 1.2,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "carried_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     2
+    ],
+    "seconds": 2,
+    "sequenceSeconds": 5.2,
+    "frames": 60,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "ab12cfd99449688782d6abb995d6e5159d5ac1c2216df74275037a9e75f11c76",
+     "renderedSha256": "6f932592543ef8329cc99377011ea73410eee341df72c68c39076809b12b9f9c",
+     "renderedBytes": 5819848,
+     "idleClip": "carried_idle"
+    },
+    "output": {
+     "bytes": 206278,
+     "sha256": "a7a6c894267e8159505a3c8721f629a757d8f87eda181248b78bbfbf1a22ba4f"
+    },
+    "record": "artifacts/g5c/remy/shake_off__round3.json"
+   }
+  },
+  {
+   "motion": "jump",
+   "camera": "three-quarter",
+   "changedInRound3": false,
+   "lookFor": "A light hop and soft landing.",
+   "today": {
+    "file": "artifacts/g5c/remy/jump__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "jump_takeoff",
+      "repeat": 1,
+      "seconds": 0.25,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "jump_air",
+      "repeat": 1,
+      "seconds": 0.6,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "jump_land",
+      "repeat": 1,
+      "seconds": 0.35,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "jump_takeoff",
+      "repeat": 1,
+      "seconds": 0.25,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "jump_air",
+      "repeat": 1,
+      "seconds": 0.6,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "jump_land",
+      "repeat": 1,
+      "seconds": 0.35,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "jump_takeoff",
+      "repeat": 1,
+      "seconds": 0.25,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "jump_air",
+      "repeat": 1,
+      "seconds": 0.6,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "jump_land",
+      "repeat": 1,
+      "seconds": 0.35,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.6
+    ],
+    "seconds": 3.6,
+    "sequenceSeconds": 3.6,
+    "frames": 108,
+    "transition": "cut",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 18,
+       "seconds": 0.6
+      }
+     ],
+     "longestClosedFrames": 4,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "output": {
+     "bytes": 243241,
+     "sha256": "0bed458ba0a3f331b22fe5c8ca080a20e508da6cd6508ccd78ecb73483a41a7b"
+    },
+    "record": "artifacts/g5c/remy/jump__today.json"
+   },
+   "round3": null,
+   "note": "Today only: the round-2 jump (meshy_fawn_jump) stays held back."
+  },
+  {
+   "motion": "fox_sit",
+   "camera": "three-quarter",
+   "changedInRound3": false,
+   "lookFor": "Library fox sit, unchanged: kept off the bindings (the round 3 sit covers sitting).",
+   "today": null,
+   "round3": {
+    "file": "artifacts/g5c/remy/fox_sit__round3.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "meshy_fox_sit",
+      "repeat": 3,
+      "seconds": 1.366667,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     4.1
+    ],
+    "seconds": 4.1,
+    "sequenceSeconds": 4.1,
+    "frames": 123,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "sit",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "ab12cfd99449688782d6abb995d6e5159d5ac1c2216df74275037a9e75f11c76",
+     "renderedSha256": "6f932592543ef8329cc99377011ea73410eee341df72c68c39076809b12b9f9c",
+     "renderedBytes": 5819848,
+     "idleClip": "carried_idle"
+    },
+    "output": {
+     "bytes": 326064,
+     "sha256": "57ccdaddb68d08ba2e6d33379fe4a10b50fb52e42ccffbf8fd4d7a6a1d88445f"
+    },
+    "record": "artifacts/g5c/remy/fox_sit__round3.json"
+   },
+   "note": "Round 3 only, unchanged library clip: keep it off the bindings."
+  },
+  {
+   "motion": "petted_stand",
+   "camera": "three-quarter",
+   "changedInRound3": true,
+   "lookFor": "An upright, relaxed stand with a gentle lean and head tilt into a hand; the front legs bend and straighten smoothly.",
+   "today": null,
+   "round3": {
+    "file": "artifacts/g5c/remy/petted_stand__round3.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "blended_petted_stand",
+      "repeat": 1,
+      "seconds": 6.666667,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     6.666667
+    ],
+    "seconds": 6.6667,
+    "sequenceSeconds": 6.666667,
+    "frames": 200,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      },
+      {
+       "frame": 191,
+       "seconds": 6.367
+      }
+     ],
+     "longestClosedFrames": 4,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "ab12cfd99449688782d6abb995d6e5159d5ac1c2216df74275037a9e75f11c76",
+     "renderedSha256": "6f932592543ef8329cc99377011ea73410eee341df72c68c39076809b12b9f9c",
+     "renderedBytes": 5819848,
+     "idleClip": "carried_idle"
+    },
+    "output": {
+     "bytes": 570428,
+     "sha256": "df6759bc97f980007a9a7202194b1fe04b3c7d6d6874a80a086a6a0a9ff257ff"
+    },
+    "record": "artifacts/g5c/remy/petted_stand__round3.json"
+   },
+   "note": "Round 3 only: rebuilt with a soft straight-leg limit (the full 6.67 s is in the file; 5 s shown)."
+  },
+  {
+   "motion": "wag_tail",
+   "camera": "three-quarter",
+   "changedInRound3": false,
+   "lookFor": "A loose, happy tail wag on the standing idle.",
+   "today": null,
+   "round3": {
+    "file": "artifacts/g5c/remy/wag_tail__round3.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "carried_idle_wag",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     4
+    ],
+    "seconds": 4,
+    "sequenceSeconds": 4,
+    "frames": 120,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r3.glb",
+     "sha256": "ab12cfd99449688782d6abb995d6e5159d5ac1c2216df74275037a9e75f11c76",
+     "renderedSha256": "6f932592543ef8329cc99377011ea73410eee341df72c68c39076809b12b9f9c",
+     "renderedBytes": 5819848,
+     "idleClip": "carried_idle"
+    },
+    "output": {
+     "bytes": 332751,
+     "sha256": "42f85d2007a911277856eec34cb9530fd7b2624727b5163efeaa13476b4a6d61"
+    },
+    "record": "artifacts/g5c/remy/wag_tail__round3.json"
+   },
+   "note": "Round 3 only, unchanged from round 2."
+  }
+ ],
+ "notRendered": [
+  {
+   "motion": "yawn",
+   "side": "both",
+   "reason": "Retired until the face work (gate G8): the model has no mouth interior."
+  },
+  {
+   "motion": "jump",
+   "side": "round3",
+   "reason": "meshy_fawn_jump stays held back (round 2): not offered for review."
+  },
+  {
+   "motion": "petted_sit",
+   "side": "round3",
+   "reason": "Held back since round 2 (front paws hover; bringing them down needs a forward tip that reads as a crouch)."
+  },
+  {
+   "motion": "stretch and meshy eat",
+   "side": "round3",
+   "reason": "meshy_fox_stretch and meshy_eat stay in the file unchanged but off the bindings (round-2 audit: hovering paws and a backward-bending wrist); not rendered."
+  }
+ ],
+ "round3": {
+  "glb": "assets-source/meshy/remy/combined-r3.glb",
+  "record": "assets-source/meshy/remy/round3.json"
+ },
+ "fixPass": {
+  "date": "2026-12-15",
+  "about": "After the round-3 review, the sit and lie sequences were rebuilt (assets-source/meshy/remy/fix-r3-steps.json with scripts/assets/meshy/round3_fix.py) and re-rendered from the three-quarter, right and left sides. Only the clips authored_sit_down, authored_sit, authored_rise_sit, authored_lie_down and authored_rise changed in combined-r3.glb; every other clip is key for key as before, so the other rows still show the current file.",
+  "job": "kept in the fix agent's scratch folder, port 5362",
+  "rows": [
+   "sit three-quarter",
+   "sit side",
+   "sit side (left)",
+   "lie three-quarter",
+   "lie side",
+   "lie side (left)"
+  ]
+ }
+}

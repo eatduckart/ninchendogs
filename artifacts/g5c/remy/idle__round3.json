@@ -1,0 +1,145 @@
+{
+ "schemaVersion": 1,
+ "tool": "scripts/assets/capture/capture.mjs",
+ "job": "final-job.json",
+ "shot": "idle__round3",
+ "model": {
+  "name": "round3",
+  "glb": "assets-source/meshy/remy/combined-r3.glb",
+  "sourceSha256": "ab12cfd99449688782d6abb995d6e5159d5ac1c2216df74275037a9e75f11c76",
+  "rendered": "production build of the source (optimizeModel)",
+  "renderedSha256": "6f932592543ef8329cc99377011ea73410eee341df72c68c39076809b12b9f9c",
+  "renderedBytes": 5819848,
+  "recipe": "assets-source/dogs/remy/recipe.json",
+  "pack": "remy",
+  "seed": "remy",
+  "visualYaw": 0,
+  "coatGrade": false,
+  "bones": {
+   "root": "root",
+   "neck": "neck1",
+   "head": "head",
+   "jaw": "jaw_01",
+   "earL": "head_04",
+   "earR": "head_06",
+   "tail": [
+    "tail1",
+    "tail2",
+    "tail4"
+   ],
+   "carrySocket": "CarrySocket"
+  },
+  "idleClip": "carried_idle",
+  "blink": [
+   "Blink"
+  ],
+  "blinkClip": "carried_blink",
+  "lids": [
+   "Quarter",
+   "Half",
+   "ThreeQuarter"
+  ],
+  "breath": {
+   "morph": "Breath"
+  },
+  "outfit": "none",
+  "showOnly": null,
+  "hide": null
+ },
+ "clips": [
+  {
+   "clip": "carried_idle",
+   "repeat": 1,
+   "seconds": 4,
+   "startS": 0,
+   "endS": 4,
+   "playedAs": "loop",
+   "playedAsFrom": "last in sequence"
+  }
+ ],
+ "fps": 30,
+ "size": [
+  720,
+  720
+ ],
+ "transition": "blend",
+ "floorSpeedMps": 0,
+ "posture": "stand",
+ "mood": "neutral (no mood pose)",
+ "framing": {
+  "from": "today",
+  "boundsMin": [
+   -0.14461553096771237,
+   0,
+   -0.2773047387599945
+  ],
+  "boundsMax": [
+   0.1423037946224213,
+   0.5000019642211555,
+   0.28960761427879333
+  ],
+  "eyes": [
+   -0.005761274685366297,
+   0.37910240738316664,
+   0.2307627241457994
+  ],
+  "axes": "[right, up, forward] metres in the dog frame, first idle frame"
+ },
+ "render": {
+  "engine": "the game engine: createDogActor (soft cel, outline, pose sampler, clip mixer, mood layer, vitals), home materials and lighting, createEngine options",
+  "babylon": "8.56.2",
+  "renderer": "ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "webgl": 2,
+  "browser": "chrome 158.0.8127.108",
+  "quality": "balanced"
+ },
+ "date": "2026-12-16",
+ "kind": "video",
+ "seconds": 4,
+ "sequenceFrames": 120,
+ "window": [
+  0,
+  4
+ ],
+ "frames": 120,
+ "eyes": {
+  "peakClosure": 1,
+  "blinks": [
+   {
+    "frame": 25,
+    "seconds": 0.833
+   },
+   {
+    "frame": 81,
+    "seconds": 2.7
+   }
+  ],
+  "longestClosedFrames": 3,
+  "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+ },
+ "camera": {
+  "kind": "three-quarter",
+  "azimuthDeg": 35,
+  "elevationDeg": 9,
+  "lensMm": 50,
+  "verticalFovDeg": 39.598,
+  "distanceM": 1.2997,
+  "position": [
+   0.0045,
+   0.4533,
+   1.2881
+  ],
+  "target": [
+   0.0045,
+   0.25,
+   0.0044
+  ],
+  "headingDeg": 35
+ },
+ "output": {
+  "file": "idle__round3.mp4",
+  "bytes": 307118,
+  "sha256": "44132e2e016c41807f5c02a1cc80df1bb114b7f6b81e31451197cf3c91dfacd8",
+  "codec": "H.264 MP4 via Blender FFmpeg (CRF MEDIUM, preset GOOD, keyframe every 30)"
+ }
+}

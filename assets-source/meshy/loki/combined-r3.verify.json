@@ -1,0 +1,1010 @@
+{
+ "dog": "loki",
+ "glb": "assets-source/meshy/loki/combined-r3.glb",
+ "glbSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+ "blend": "assets-source/meshy/loki/combined-r3.blend",
+ "vertexCounts": [
+  30161,
+  30161
+ ],
+ "meshes": {
+  "Loki20_Coat": {
+   "glTFMesh": "Mesh0.001 main connected surface",
+   "vertices": 30161
+  },
+  "Loki21_Lash_L": {
+   "glTFMesh": "Loki21_lashSurface_0",
+   "vertices": 105
+  },
+  "Loki21_Lash_R": {
+   "glTFMesh": "Loki21_lashSurface_1",
+   "vertices": 105
+  },
+  "Loki21_Lid_L": {
+   "glTFMesh": "Loki21_capSurface_0",
+   "vertices": 218
+  },
+  "Loki21_Lid_R": {
+   "glTFMesh": "Loki21_capSurface_1",
+   "vertices": 218
+  },
+  "Loki_NaturalCoat": {
+   "glTFMesh": "Loki_NaturalCoat",
+   "vertices": 30161
+  },
+  "Loki_StandardSweater": {
+   "glTFMesh": "Loki_StandardSweater",
+   "vertices": 57198
+  }
+ },
+ "actions": {
+  "authored_drop": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 12.0,
+     "maxMm": 0.0148,
+     "allMeshesMaxMm": 0.0148,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 24.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    24.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    24.0
+   ]
+  },
+  "authored_eat": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0115,
+     "allMeshesMaxMm": 0.0115,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 36.0,
+     "maxMm": 0.0115,
+     "allMeshesMaxMm": 0.0115,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 72.0,
+     "maxMm": 0.0115,
+     "allMeshesMaxMm": 0.0115,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    72.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    72.0
+   ]
+  },
+  "authored_eat_enter": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 6.0,
+     "maxMm": 0.0064,
+     "allMeshesMaxMm": 0.0064,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 12.0,
+     "maxMm": 0.0115,
+     "allMeshesMaxMm": 0.0115,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    12.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    12.0
+   ]
+  },
+  "authored_paws_up": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 45.0,
+     "maxMm": 0.0091,
+     "allMeshesMaxMm": 0.0091,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 90.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    90.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    90.0
+   ]
+  },
+  "authored_pickup": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 12.0,
+     "maxMm": 0.0148,
+     "allMeshesMaxMm": 0.0148,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 24.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    24.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    24.0
+   ]
+  },
+  "authored_rest": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0035,
+     "allMeshesMaxMm": 0.0081,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 60.0,
+     "maxMm": 0.0035,
+     "allMeshesMaxMm": 0.0081,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 120.0,
+     "maxMm": 0.0035,
+     "allMeshesMaxMm": 0.0081,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    120.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    120.0
+   ]
+  },
+  "authored_rise": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0035,
+     "allMeshesMaxMm": 0.0081,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 45.0,
+     "maxMm": 0.0018,
+     "allMeshesMaxMm": 0.0032,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 90.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    90.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    90.0
+   ]
+  },
+  "authored_rise_sit": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0022,
+     "allMeshesMaxMm": 0.0043,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 26.0,
+     "maxMm": 0.0008,
+     "allMeshesMaxMm": 0.0018,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 52.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    52.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    52.0
+   ]
+  },
+  "authored_settle": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 41.0,
+     "maxMm": 0.0019,
+     "allMeshesMaxMm": 0.0039,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 82.0,
+     "maxMm": 0.0035,
+     "allMeshesMaxMm": 0.0081,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    82.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    82.0
+   ]
+  },
+  "authored_sit": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0022,
+     "allMeshesMaxMm": 0.0043,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 60.0,
+     "maxMm": 0.0022,
+     "allMeshesMaxMm": 0.0043,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 120.0,
+     "maxMm": 0.0022,
+     "allMeshesMaxMm": 0.0043,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    120.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    120.0
+   ]
+  },
+  "authored_sit_down": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 30.0,
+     "maxMm": 0.0013,
+     "allMeshesMaxMm": 0.0025,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 60.0,
+     "maxMm": 0.0022,
+     "allMeshesMaxMm": 0.0043,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    60.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    60.0
+   ]
+  },
+  "authored_sniff": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 45.0,
+     "maxMm": 0.0149,
+     "allMeshesMaxMm": 0.0149,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 90.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    90.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    90.0
+   ]
+  },
+  "meshy_eat": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0025,
+     "allMeshesMaxMm": 0.0038,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 62.0,
+     "maxMm": 0.0058,
+     "allMeshesMaxMm": 0.0097,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 125.0,
+     "maxMm": 0.0025,
+     "allMeshesMaxMm": 0.0038,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    125.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    125.0
+   ]
+  },
+  "meshy_idle01": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0029,
+     "allMeshesMaxMm": 0.003,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 45.0,
+     "maxMm": 0.0044,
+     "allMeshesMaxMm": 0.0044,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 90.0,
+     "maxMm": 0.0022,
+     "allMeshesMaxMm": 0.0028,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    90.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    90.0
+   ]
+  },
+  "meshy_idle03": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0018,
+     "allMeshesMaxMm": 0.0022,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 24.0,
+     "maxMm": 0.0034,
+     "allMeshesMaxMm": 0.0034,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 48.75,
+     "maxMm": 0.0018,
+     "allMeshesMaxMm": 0.0022,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    48.75
+   ],
+   "blendFrameRange": [
+    0.0,
+    48.75
+   ]
+  },
+  "meshy_petted_stand": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0032,
+     "allMeshesMaxMm": 0.0034,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 100.0,
+     "maxMm": 0.0029,
+     "allMeshesMaxMm": 0.0037,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 200.0,
+     "maxMm": 0.0032,
+     "allMeshesMaxMm": 0.0034,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    200.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    200.0
+   ]
+  },
+  "meshy_run": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0047,
+     "allMeshesMaxMm": 0.0056,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 6.0,
+     "maxMm": 0.0023,
+     "allMeshesMaxMm": 0.0026,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 12.5,
+     "maxMm": 0.0047,
+     "allMeshesMaxMm": 0.0056,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    12.5
+   ],
+   "blendFrameRange": [
+    0.0,
+    12.5
+   ]
+  },
+  "meshy_wag_tail": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0018,
+     "allMeshesMaxMm": 0.0022,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 24.0,
+     "maxMm": 0.0034,
+     "allMeshesMaxMm": 0.0034,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 48.75,
+     "maxMm": 0.0018,
+     "allMeshesMaxMm": 0.0022,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    48.75
+   ],
+   "blendFrameRange": [
+    0.0,
+    48.75
+   ]
+  },
+  "meshy_walk": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0029,
+     "allMeshesMaxMm": 0.0043,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 10.0,
+     "maxMm": 0.0033,
+     "allMeshesMaxMm": 0.0038,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 20.0,
+     "maxMm": 0.0029,
+     "allMeshesMaxMm": 0.0043,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    20.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    20.0
+   ]
+  },
+  "retarget_attention": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 36.0,
+     "maxMm": 0.0017,
+     "allMeshesMaxMm": 0.0017,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 72.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    72.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    72.0
+   ]
+  },
+  "retarget_bark": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 12.0,
+     "maxMm": 0.0019,
+     "allMeshesMaxMm": 0.0019,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 24.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    24.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    24.0
+   ]
+  },
+  "retarget_blink": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 5.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 10.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    10.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    10.0
+   ]
+  },
+  "retarget_carry": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0053,
+     "allMeshesMaxMm": 0.0062,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 4.0,
+     "maxMm": 0.0042,
+     "allMeshesMaxMm": 0.0054,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 8.0,
+     "maxMm": 0.0053,
+     "allMeshesMaxMm": 0.0062,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    8.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    8.0
+   ]
+  },
+  "retarget_chew": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 18.0,
+     "maxMm": 0.001,
+     "allMeshesMaxMm": 0.001,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 36.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    36.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    36.0
+   ]
+  },
+  "retarget_greet": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 30.0,
+     "maxMm": 0.0025,
+     "allMeshesMaxMm": 0.0025,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 60.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    60.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    60.0
+   ]
+  },
+  "retarget_idle": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 60.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 120.0,
+     "maxMm": 0.0006,
+     "allMeshesMaxMm": 0.0006,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    120.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    120.0
+   ]
+  },
+  "retarget_sprint": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0061,
+     "allMeshesMaxMm": 0.0069,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 4.0,
+     "maxMm": 0.0007,
+     "allMeshesMaxMm": 0.001,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 9.0,
+     "maxMm": 0.0061,
+     "allMeshesMaxMm": 0.0069,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    9.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    9.0
+   ]
+  },
+  "retarget_trot": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0053,
+     "allMeshesMaxMm": 0.0062,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 4.0,
+     "maxMm": 0.0037,
+     "allMeshesMaxMm": 0.0047,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 9.0,
+     "maxMm": 0.0053,
+     "allMeshesMaxMm": 0.0062,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    9.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    9.0
+   ]
+  },
+  "retarget_walk_regular": {
+   "frames": [
+    {
+     "frame": 0.0,
+     "maxMm": 0.0039,
+     "allMeshesMaxMm": 0.0045,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    },
+    {
+     "frame": 6.0,
+     "maxMm": 0.0028,
+     "allMeshesMaxMm": 0.0036,
+     "worstMesh": "Loki20_Coat",
+     "socketMm": 0.0
+    },
+    {
+     "frame": 11.0,
+     "maxMm": 0.0039,
+     "allMeshesMaxMm": 0.0045,
+     "worstMesh": "Loki_StandardSweater",
+     "socketMm": 0.0001
+    }
+   ],
+   "glbFrameRange": [
+    0.0,
+    11.0
+   ],
+   "blendFrameRange": [
+    0.0,
+    11.0
+   ]
+  }
+ },
+ "restMaxMm": 0.0005,
+ "restMaxMmPerMesh": {
+  "Loki20_Coat": 0.0005,
+  "Loki21_Lash_L": 7e-05,
+  "Loki21_Lash_R": 5e-05,
+  "Loki21_Lid_L": 7e-05,
+  "Loki21_Lid_R": 5e-05,
+  "Loki_NaturalCoat": 0.0005,
+  "Loki_StandardSweater": 0.00011
+ },
+ "worstMm": 0.0149
+}

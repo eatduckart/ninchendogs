@@ -1,0 +1,2779 @@
+{
+ "schemaVersion": 1,
+ "gate": "G5 round 3 (Meshy re-rig), his rows",
+ "date": "2026-12-16",
+ "about": "Today's shipped model beside the round 3 candidate, each row the same camera, sequence length and blink rhythm, drawn by the game's own renderer (scripts/assets/capture). Every row of artifacts/g5b/loki/index.json is here again, rendered from the one round 3 file, plus side and three-quarter rows for each motion changed this round (eat and sniff with legs straight, the new sit set and lie set, pick-up and put-down). Every row on this page was rendered in one run with one capture tool version.",
+ "models": {
+  "today": {
+   "glb": "public/dogs/loki/model.glb",
+   "sha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+   "bytes": 2420616,
+   "prepared": false,
+   "pack": "loki",
+   "outfit": "none (natural coat)"
+  },
+  "round3": {
+   "glb": "assets-source/meshy/loki/combined-r3.glb",
+   "sha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+   "bytes": 28706712,
+   "prepared": {
+    "recipe": "assets-source/dogs/loki/recipe.json",
+    "renderedSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedBytes": 2900312
+   },
+   "pack": "loki",
+   "outfit": "none (natural coat)",
+   "bindings": "round3.json suggestedBindings (bones root, neck1, head, jaw, ear.L, ear.R, tail1 to tail4, CarrySocket; idle retarget_idle; authored blink retarget_blink)",
+   "breath": "the Breath morph on all three coat meshes, as today",
+   "framing": "frameFrom today: both sides of a row share one camera",
+   "record": "assets-source/meshy/loki/round3.json"
+  }
+ },
+ "tool": {
+  "capture": "scripts/assets/capture, the version with props (bowl and ledge); uncommitted, another agent's working copy, used as it stood",
+  "files": {
+   "scripts/assets/capture/capture.mjs": "06c62e97afc6bd68353c37fb44cc454d61e9b11e15f0c7dc027307f5e5ccce4c",
+   "scripts/assets/capture/page/capture.ts": "8b8c2d2caa0c30d8de83d4833d540006fefae0ddc7271448d3cd8ce18bf3667a",
+   "scripts/assets/capture/page/index.html": "e8eb46dfd25dc84f19a03bbedcf401e3faa0cefe096399ff0301b70756e80ffc",
+   "scripts/assets/capture/encode_mp4.py": "586d6f80fd9c0463756a9fc704c0f1a5645e3786660993547cc3f1898e81df9b",
+   "scripts/assets/capture/README.md": "68e7b57ba2768204d628106de749dc9694f994553c996a3a729b769dcfc12cf1"
+  },
+  "repoHead": "20dda4256b14d74dbdc391cdb7e148953a80b825",
+  "branch": "claude/motion-round3",
+  "working": "The capture tool changes and the round 3 files are not committed; HEAD is the commit they sit on.",
+  "babylon": "8.56.2",
+  "browser": "chrome 158.0.8127.108",
+  "gpu": "ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "quality": "balanced"
+ },
+ "setup": {
+  "renderer": "the game engine (createDogActor, soft cel, outline, home floor, wall and lighting), installed Chrome via Playwright, Babylon 8.56.2, quality balanced",
+  "size": [
+   720,
+   720
+  ],
+  "fps": 30,
+  "video": "H.264 MP4 via Blender FFmpeg (round 1's encoder settings)",
+  "props": "eat rows only: the home's food bowl (buildProps, kibble, full). Today: centre under its jaw at 0.6 s of its eat. Round 3: centre fixed at 0.255 m ahead on the midline, the nearest it stands without touching the front paws.",
+  "seed": "both models blink and breathe on the same seeded rhythm"
+ },
+ "job": {
+  "note": "The job file, as run (kept in the render agent's scratch folder; reproduced here). Sit, lie and greet sequences use the default blend: the earlier cut on sit and lie, a work-round for the older tool, is gone.",
+  "outDir": "artifacts/g5c/loki",
+  "fps": 30,
+  "size": 720,
+  "quality": "balanced",
+  "transition": "blend",
+  "models": {
+   "today": {
+    "glb": "public/dogs/loki/model.glb",
+    "pack": "loki",
+    "outfit": "none"
+   },
+   "round3": {
+    "glb": "assets-source/meshy/loki/combined-r3.glb",
+    "prepare": {
+     "recipe": "assets-source/dogs/loki/recipe.json"
+    },
+    "pack": "loki",
+    "outfit": "none",
+    "bones": {
+     "root": "root",
+     "neck": "neck1",
+     "head": "head",
+     "jaw": "jaw",
+     "earL": "ear.L",
+     "earR": "ear.R",
+     "tail": [
+      "tail1",
+      "tail4"
+     ],
+     "carrySocket": "CarrySocket"
+    },
+    "blink": [
+     "Blink"
+    ],
+    "lids": [
+     "LidQuarter",
+     "LidHalf",
+     "LidThreeQuarter"
+    ],
+    "breath": "Breath",
+    "idleClip": "retarget_idle",
+    "blinkClip": "retarget_blink",
+    "frameFrom": "today"
+   }
+  },
+  "shots": [
+   {
+    "camera": "portrait",
+    "still": {
+     "clip": "idle",
+     "atSeconds": 2
+    },
+    "name": "portrait__today",
+    "model": "today"
+   },
+   {
+    "camera": "portrait",
+    "still": {
+     "clip": "retarget_idle",
+     "atSeconds": 2
+    },
+    "name": "portrait__round3",
+    "model": "round3"
+   },
+   {
+    "clips": [
+     {
+      "clip": "idle",
+      "repeat": 1
+     }
+    ],
+    "name": "idle__today",
+    "model": "today"
+   },
+   {
+    "clips": [
+     {
+      "clip": "retarget_idle",
+      "repeat": 1
+     }
+    ],
+    "name": "idle__round3",
+    "model": "round3"
+   },
+   {
+    "clips": [
+     {
+      "clip": "walk_regular",
+      "repeat": 11
+     }
+    ],
+    "floorSpeed": "walk",
+    "name": "walk__today",
+    "model": "today"
+   },
+   {
+    "clips": [
+     {
+      "clip": "retarget_walk_regular",
+      "repeat": 11
+     }
+    ],
+    "floorSpeed": "walk",
+    "name": "walk__round3",
+    "model": "round3"
+   },
+   {
+    "camera": "side",
+    "clips": [
+     {
+      "clip": "walk_regular",
+      "repeat": 11
+     }
+    ],
+    "floorSpeed": "walk",
+    "name": "walk-side__today",
+    "model": "today"
+   },
+   {
+    "camera": "side",
+    "clips": [
+     {
+      "clip": "retarget_walk_regular",
+      "repeat": 11
+     }
+    ],
+    "floorSpeed": "walk",
+    "name": "walk-side__round3",
+    "model": "round3"
+   },
+   {
+    "clips": [
+     {
+      "clip": "sprint",
+      "repeat": 12
+     }
+    ],
+    "floorSpeed": "run",
+    "name": "run__today",
+    "model": "today"
+   },
+   {
+    "clips": [
+     {
+      "clip": "retarget_sprint",
+      "repeat": 12
+     }
+    ],
+    "floorSpeed": "run",
+    "name": "run__round3",
+    "model": "round3"
+   },
+   {
+    "clips": [
+     {
+      "clip": "eat",
+      "repeat": 2
+     }
+    ],
+    "props": [
+     {
+      "type": "bowl",
+      "atBone": "jaw",
+      "clip": "eat",
+      "atSeconds": 0.6
+     }
+    ],
+    "name": "eat__today",
+    "model": "today"
+   },
+   {
+    "clips": [
+     {
+      "clip": "authored_eat",
+      "repeat": 2
+     }
+    ],
+    "props": [
+     {
+      "type": "bowl",
+      "position": [
+       -0.017,
+       0,
+       0.255
+      ]
+     }
+    ],
+    "name": "eat__round3",
+    "model": "round3"
+   },
+   {
+    "camera": "side",
+    "clips": [
+     {
+      "clip": "eat",
+      "repeat": 2
+     }
+    ],
+    "props": [
+     {
+      "type": "bowl",
+      "atBone": "jaw",
+      "clip": "eat",
+      "atSeconds": 0.6
+     }
+    ],
+    "name": "eat-side__today",
+    "model": "today"
+   },
+   {
+    "camera": "side",
+    "clips": [
+     {
+      "clip": "authored_eat",
+      "repeat": 2
+     }
+    ],
+    "props": [
+     {
+      "type": "bowl",
+      "position": [
+       -0.017,
+       0,
+       0.255
+      ]
+     }
+    ],
+    "name": "eat-side__round3",
+    "model": "round3"
+   },
+   {
+    "clips": [
+     {
+      "clip": "sit_down"
+     },
+     {
+      "clip": "sit"
+     }
+    ],
+    "window": [
+     0,
+     5
+    ],
+    "posture": "sit",
+    "name": "sit__today",
+    "model": "today"
+   },
+   {
+    "clips": [
+     {
+      "clip": "authored_sit_down"
+     },
+     {
+      "clip": "authored_sit"
+     }
+    ],
+    "window": [
+     0,
+     5
+    ],
+    "posture": "sit",
+    "name": "sit__round3",
+    "model": "round3"
+   },
+   {
+    "camera": "side",
+    "clips": [
+     {
+      "clip": "sit_down"
+     },
+     {
+      "clip": "sit"
+     }
+    ],
+    "window": [
+     0,
+     5
+    ],
+    "posture": "sit",
+    "name": "sit-side__today",
+    "model": "today"
+   },
+   {
+    "camera": "side",
+    "clips": [
+     {
+      "clip": "authored_sit_down"
+     },
+     {
+      "clip": "authored_sit"
+     }
+    ],
+    "window": [
+     0,
+     5
+    ],
+    "posture": "sit",
+    "name": "sit-side__round3",
+    "model": "round3"
+   },
+   {
+    "clips": [
+     {
+      "clip": "sit",
+      "loop": true
+     },
+     {
+      "clip": "rise_sit"
+     },
+     {
+      "clip": "idle"
+     }
+    ],
+    "window": [
+     0.5,
+     4
+    ],
+    "posture": "sit",
+    "name": "rise-sit__today",
+    "model": "today"
+   },
+   {
+    "clips": [
+     {
+      "clip": "authored_sit",
+      "loop": true
+     },
+     {
+      "clip": "authored_rise_sit"
+     },
+     {
+      "clip": "retarget_idle"
+     }
+    ],
+    "window": [
+     0.5,
+     4
+    ],
+    "posture": "sit",
+    "name": "rise-sit__round3",
+    "model": "round3"
+   },
+   {
+    "camera": "side",
+    "clips": [
+     {
+      "clip": "sit",
+      "loop": true
+     },
+     {
+      "clip": "rise_sit"
+     },
+     {
+      "clip": "idle"
+     }
+    ],
+    "window": [
+     0.5,
+     4
+    ],
+    "posture": "sit",
+    "name": "rise-sit-side__today",
+    "model": "today"
+   },
+   {
+    "camera": "side",
+    "clips": [
+     {
+      "clip": "authored_sit",
+      "loop": true
+     },
+     {
+      "clip": "authored_rise_sit"
+     },
+     {
+      "clip": "retarget_idle"
+     }
+    ],
+    "window": [
+     0.5,
+     4
+    ],
+    "posture": "sit",
+    "name": "rise-sit-side__round3",
+    "model": "round3"
+   },
+   {
+    "clips": [
+     {
+      "clip": "settle"
+     },
+     {
+      "clip": "rest"
+     }
+    ],
+    "window": [
+     0,
+     5
+    ],
+    "posture": "lie",
+    "name": "lie__today",
+    "model": "today"
+   },
+   {
+    "clips": [
+     {
+      "clip": "authored_settle"
+     },
+     {
+      "clip": "authored_rest"
+     }
+    ],
+    "window": [
+     0,
+     5
+    ],
+    "posture": "lie",
+    "name": "lie__round3",
+    "model": "round3"
+   },
+   {
+    "camera": "side",
+    "clips": [
+     {
+      "clip": "settle"
+     },
+     {
+      "clip": "rest"
+     }
+    ],
+    "window": [
+     0,
+     5
+    ],
+    "posture": "lie",
+    "name": "lie-side__today",
+    "model": "today"
+   },
+   {
+    "camera": "side",
+    "clips": [
+     {
+      "clip": "authored_settle"
+     },
+     {
+      "clip": "authored_rest"
+     }
+    ],
+    "window": [
+     0,
+     5
+    ],
+    "posture": "lie",
+    "name": "lie-side__round3",
+    "model": "round3"
+   },
+   {
+    "clips": [
+     {
+      "clip": "rest",
+      "loop": true
+     },
+     {
+      "clip": "rise"
+     },
+     {
+      "clip": "idle"
+     }
+    ],
+    "window": [
+     0.5,
+     4.5
+    ],
+    "posture": "lie",
+    "name": "rise__today",
+    "model": "today"
+   },
+   {
+    "clips": [
+     {
+      "clip": "authored_rest",
+      "loop": true
+     },
+     {
+      "clip": "authored_rise"
+     },
+     {
+      "clip": "retarget_idle"
+     }
+    ],
+    "window": [
+     0.5,
+     4.5
+    ],
+    "posture": "lie",
+    "name": "rise__round3",
+    "model": "round3"
+   },
+   {
+    "camera": "side",
+    "clips": [
+     {
+      "clip": "rest",
+      "loop": true
+     },
+     {
+      "clip": "rise"
+     },
+     {
+      "clip": "idle"
+     }
+    ],
+    "window": [
+     0.5,
+     4.5
+    ],
+    "posture": "lie",
+    "name": "rise-side__today",
+    "model": "today"
+   },
+   {
+    "camera": "side",
+    "clips": [
+     {
+      "clip": "authored_rest",
+      "loop": true
+     },
+     {
+      "clip": "authored_rise"
+     },
+     {
+      "clip": "retarget_idle"
+     }
+    ],
+    "window": [
+     0.5,
+     4.5
+    ],
+    "posture": "lie",
+    "name": "rise-side__round3",
+    "model": "round3"
+   },
+   {
+    "clips": [
+     {
+      "clip": "sniff",
+      "repeat": 1
+     }
+    ],
+    "name": "sniff__today",
+    "model": "today"
+   },
+   {
+    "clips": [
+     {
+      "clip": "authored_sniff",
+      "repeat": 1
+     }
+    ],
+    "name": "sniff__round3",
+    "model": "round3"
+   },
+   {
+    "camera": "side",
+    "clips": [
+     {
+      "clip": "sniff",
+      "repeat": 1
+     }
+    ],
+    "name": "sniff-side__today",
+    "model": "today"
+   },
+   {
+    "camera": "side",
+    "clips": [
+     {
+      "clip": "authored_sniff",
+      "repeat": 1
+     }
+    ],
+    "name": "sniff-side__round3",
+    "model": "round3"
+   },
+   {
+    "clips": [
+     {
+      "clip": "pickup"
+     },
+     {
+      "clip": "drop"
+     },
+     {
+      "clip": "idle"
+     }
+    ],
+    "window": [
+     0,
+     2.6
+    ],
+    "name": "pickup-drop__today",
+    "model": "today"
+   },
+   {
+    "clips": [
+     {
+      "clip": "authored_pickup"
+     },
+     {
+      "clip": "authored_drop"
+     },
+     {
+      "clip": "retarget_idle"
+     }
+    ],
+    "window": [
+     0,
+     2.6
+    ],
+    "name": "pickup-drop__round3",
+    "model": "round3"
+   },
+   {
+    "camera": "side",
+    "clips": [
+     {
+      "clip": "pickup"
+     },
+     {
+      "clip": "drop"
+     },
+     {
+      "clip": "idle"
+     }
+    ],
+    "window": [
+     0,
+     2.6
+    ],
+    "name": "pickup-drop-side__today",
+    "model": "today"
+   },
+   {
+    "camera": "side",
+    "clips": [
+     {
+      "clip": "authored_pickup"
+     },
+     {
+      "clip": "authored_drop"
+     },
+     {
+      "clip": "retarget_idle"
+     }
+    ],
+    "window": [
+     0,
+     2.6
+    ],
+    "name": "pickup-drop-side__round3",
+    "model": "round3"
+   },
+   {
+    "name": "greet__today",
+    "model": "today",
+    "clips": [
+     {
+      "clip": "greet",
+      "repeat": 2
+     }
+    ],
+    "cameraOverrides": {
+     "fill": 0.55
+    }
+   },
+   {
+    "name": "greet__round3",
+    "model": "round3",
+    "clips": [
+     {
+      "clip": "authored_paws_up"
+     },
+     {
+      "clip": "retarget_idle"
+     }
+    ],
+    "window": [
+     0,
+     4
+    ],
+    "cameraOverrides": {
+     "fill": 0.55
+    }
+   },
+   {
+    "name": "greet-side__today",
+    "model": "today",
+    "camera": "side",
+    "clips": [
+     {
+      "clip": "greet",
+      "repeat": 2
+     }
+    ],
+    "cameraOverrides": {
+     "fill": 0.6
+    }
+   },
+   {
+    "name": "greet-side__round3",
+    "model": "round3",
+    "camera": "side",
+    "clips": [
+     {
+      "clip": "authored_paws_up"
+     },
+     {
+      "clip": "retarget_idle"
+     }
+    ],
+    "window": [
+     0,
+     4
+    ],
+    "cameraOverrides": {
+     "fill": 0.6
+    }
+   },
+   {
+    "name": "petted_stand__round3",
+    "model": "round3",
+    "clips": [
+     {
+      "clip": "meshy_petted_stand"
+     }
+    ],
+    "window": [
+     0,
+     5
+    ]
+   },
+   {
+    "name": "wag_tail__round3",
+    "model": "round3",
+    "clips": [
+     {
+      "clip": "meshy_wag_tail",
+      "repeat": 2
+     }
+    ]
+   },
+   {
+    "name": "idle03__round3",
+    "model": "round3",
+    "clips": [
+     {
+      "clip": "meshy_idle03",
+      "repeat": 2
+     }
+    ]
+   }
+  ]
+ },
+ "rows": [
+  {
+   "motion": "portrait",
+   "camera": "portrait",
+   "today": {
+    "file": "artifacts/g5c/loki/portrait__today.png",
+    "record": "artifacts/g5c/loki/portrait__today.json",
+    "kind": "still",
+    "model": "public/dogs/loki/model.glb",
+    "modelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelBytes": 2420616,
+    "outputSha256": "348f88f6e657727179623870a8575806e7dd93d4f296b34fe5e812c81a72e31c",
+    "outputBytes": 387397,
+    "still": {
+     "clip": "idle",
+     "atSeconds": 2,
+     "prerollFrames": 0,
+     "eyesClosed": false
+    },
+    "camera": {
+     "kind": "portrait",
+     "azimuthDeg": 30,
+     "elevationDeg": 8,
+     "lensMm": 85,
+     "distanceM": 0.825,
+     "overrides": null
+    }
+   },
+   "round3": {
+    "file": "artifacts/g5c/loki/portrait__round3.png",
+    "record": "artifacts/g5c/loki/portrait__round3.json",
+    "kind": "still",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "493f36c985d8e7a7c381983702afd86415a541e5509e57af114ce803783e890b",
+    "outputBytes": 387468,
+    "still": {
+     "clip": "retarget_idle",
+     "atSeconds": 2,
+     "prerollFrames": 0,
+     "eyesClosed": false
+    },
+    "camera": {
+     "kind": "portrait",
+     "azimuthDeg": 30,
+     "elevationDeg": 8,
+     "lensMm": 85,
+     "distanceM": 0.825,
+     "overrides": null
+    }
+   },
+   "changedThisRound": false,
+   "screening": "Idle at 2.0 s on both sides; the round 3 file carries round 2's idle unchanged, so the stills match round 2's. Eyes open and bright."
+  },
+  {
+   "motion": "idle",
+   "camera": "three-quarter",
+   "today": {
+    "file": "artifacts/g5c/loki/idle__today.mp4",
+    "record": "artifacts/g5c/loki/idle__today.json",
+    "kind": "video",
+    "model": "public/dogs/loki/model.glb",
+    "modelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelBytes": 2420616,
+    "outputSha256": "803d1df3a3d2df15443dc1ca32e892db8a994283809c1a09b118898a1bc8cd12",
+    "outputBytes": 163618,
+    "clips": [
+     {
+      "clip": "idle",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 0,
+      "endS": 4,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     0,
+     4
+    ],
+    "seconds": 4,
+    "frames": 120,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "round3": {
+    "file": "artifacts/g5c/loki/idle__round3.mp4",
+    "record": "artifacts/g5c/loki/idle__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "c58421335292031648d7a60a92b637cac25f3ba04686b9a4d8bd4cbd659de366",
+    "outputBytes": 163892,
+    "clips": [
+     {
+      "clip": "retarget_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 0,
+      "endS": 4,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     0,
+     4
+    ],
+    "seconds": 4,
+    "frames": 120,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "changedThisRound": false,
+   "screening": "Round 2's idle, unchanged in round 3: the same stance, breathing and blinks on both sides."
+  },
+  {
+   "motion": "walk",
+   "camera": "three-quarter",
+   "today": {
+    "file": "artifacts/g5c/loki/walk__today.mp4",
+    "record": "artifacts/g5c/loki/walk__today.json",
+    "kind": "video",
+    "model": "public/dogs/loki/model.glb",
+    "modelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelBytes": 2420616,
+    "outputSha256": "86d8fe0a9319baa67f497c2ce5cc6215f20cea411f311f04f4e3d1b81985f4a0",
+    "outputBytes": 494457,
+    "clips": [
+     {
+      "clip": "walk_regular",
+      "repeat": 11,
+      "seconds": 0.366667,
+      "startS": 0,
+      "endS": 4.033333,
+      "playedAs": "loop",
+      "playedAsFrom": "repeated"
+     }
+    ],
+    "window": [
+     0,
+     4.033333
+    ],
+    "seconds": 4.033333,
+    "frames": 121,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0.42,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "round3": {
+    "file": "artifacts/g5c/loki/walk__round3.mp4",
+    "record": "artifacts/g5c/loki/walk__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "08d771dcd48bef665a44f028974c94ea3ef7e9cb07934fc30d3e458769fcb320",
+    "outputBytes": 487256,
+    "clips": [
+     {
+      "clip": "retarget_walk_regular",
+      "repeat": 11,
+      "seconds": 0.366667,
+      "startS": 0,
+      "endS": 4.033333,
+      "playedAs": "loop",
+      "playedAsFrom": "repeated"
+     }
+    ],
+    "window": [
+     0,
+     4.033333
+    ],
+    "seconds": 4.033333,
+    "frames": 121,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0.42,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "changedThisRound": false,
+   "screening": "Round 2's walk (today's carried across), unchanged."
+  },
+  {
+   "motion": "walk-side",
+   "camera": "side",
+   "today": {
+    "file": "artifacts/g5c/loki/walk-side__today.mp4",
+    "record": "artifacts/g5c/loki/walk-side__today.json",
+    "kind": "video",
+    "model": "public/dogs/loki/model.glb",
+    "modelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelBytes": 2420616,
+    "outputSha256": "1bc0358fc69fedcb8dc7dcca189e1e99453eee5afbd0a894f305bfd625c97fb0",
+    "outputBytes": 554148,
+    "clips": [
+     {
+      "clip": "walk_regular",
+      "repeat": 11,
+      "seconds": 0.366667,
+      "startS": 0,
+      "endS": 4.033333,
+      "playedAs": "loop",
+      "playedAsFrom": "repeated"
+     }
+    ],
+    "window": [
+     0,
+     4.033333
+    ],
+    "seconds": 4.033333,
+    "frames": 121,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0.42,
+    "camera": {
+     "kind": "side",
+     "azimuthDeg": 90,
+     "elevationDeg": 4,
+     "lensMm": 50,
+     "distanceM": 0.9075,
+     "overrides": null
+    }
+   },
+   "round3": {
+    "file": "artifacts/g5c/loki/walk-side__round3.mp4",
+    "record": "artifacts/g5c/loki/walk-side__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "c5115ec0238bea1a864b0a1c033225b882586c4b62c82c95478decbb115a4b3f",
+    "outputBytes": 555161,
+    "clips": [
+     {
+      "clip": "retarget_walk_regular",
+      "repeat": 11,
+      "seconds": 0.366667,
+      "startS": 0,
+      "endS": 4.033333,
+      "playedAs": "loop",
+      "playedAsFrom": "repeated"
+     }
+    ],
+    "window": [
+     0,
+     4.033333
+    ],
+    "seconds": 4.033333,
+    "frames": 121,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0.42,
+    "camera": {
+     "kind": "side",
+     "azimuthDeg": 90,
+     "elevationDeg": 4,
+     "lensMm": 50,
+     "distanceM": 0.9075,
+     "overrides": null
+    }
+   },
+   "changedThisRound": false,
+   "screening": "Round 2's walk, unchanged; paws plant at the floor speed."
+  },
+  {
+   "motion": "run",
+   "camera": "three-quarter",
+   "today": {
+    "file": "artifacts/g5c/loki/run__today.mp4",
+    "record": "artifacts/g5c/loki/run__today.json",
+    "kind": "video",
+    "model": "public/dogs/loki/model.glb",
+    "modelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelBytes": 2420616,
+    "outputSha256": "124e876aed5e9fec1c4e46ec886eef120b6c3c7be8f4dec294547b8ae242cf44",
+    "outputBytes": 567153,
+    "clips": [
+     {
+      "clip": "sprint",
+      "repeat": 12,
+      "seconds": 0.3,
+      "startS": 0,
+      "endS": 3.6,
+      "playedAs": "loop",
+      "playedAsFrom": "repeated"
+     }
+    ],
+    "window": [
+     0,
+     3.6
+    ],
+    "seconds": 3.6,
+    "frames": 108,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 1.8,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "round3": {
+    "file": "artifacts/g5c/loki/run__round3.mp4",
+    "record": "artifacts/g5c/loki/run__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "f04e2e38d6eb2659e9d91242a4f00845f40bc4a348d867f75575ef8068061380",
+    "outputBytes": 563517,
+    "clips": [
+     {
+      "clip": "retarget_sprint",
+      "repeat": 12,
+      "seconds": 0.3,
+      "startS": 0,
+      "endS": 3.6,
+      "playedAs": "loop",
+      "playedAsFrom": "repeated"
+     }
+    ],
+    "window": [
+     0,
+     3.6
+    ],
+    "seconds": 3.6,
+    "frames": 108,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 1.8,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "changedThisRound": false,
+   "screening": "Round 2's sprint, unchanged."
+  },
+  {
+   "motion": "eat",
+   "camera": "three-quarter",
+   "today": {
+    "file": "artifacts/g5c/loki/eat__today.mp4",
+    "record": "artifacts/g5c/loki/eat__today.json",
+    "kind": "video",
+    "model": "public/dogs/loki/model.glb",
+    "modelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelBytes": 2420616,
+    "outputSha256": "e1370275396a1485b3f525fefa3e472d1c7aed7ab02e20fca8d8926e67f01d49",
+    "outputBytes": 202093,
+    "clips": [
+     {
+      "clip": "eat",
+      "repeat": 2,
+      "seconds": 2,
+      "startS": 0,
+      "endS": 4,
+      "playedAs": "loop",
+      "playedAsFrom": "repeated"
+     }
+    ],
+    "window": [
+     0,
+     4
+    ],
+    "seconds": 4,
+    "frames": 120,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    },
+    "props": {
+     "about": "[right, up, forward] metres in the dog frame, root at the origin; framing ignores props",
+     "items": [
+      {
+       "type": "bowl",
+       "position": [
+        0.0698,
+        0,
+        0.1966
+       ],
+       "food": "kibble",
+       "foodLeft": 1,
+       "rimHeightM": 0.085,
+       "from": {
+        "atBone": "jaw",
+        "clip": "eat",
+        "atSeconds": 0.6,
+        "point": "tip",
+        "measured": [
+         0.0698,
+         0.0559,
+         0.1966
+        ],
+        "bonePosition": [
+         0.0247,
+         0.0966,
+         0.1789
+        ],
+        "vertices": 74,
+        "bodyFrontBelowM": 0.2232
+       },
+       "pointAboveFloorM": 0.0559
+      }
+     ]
+    }
+   },
+   "round3": {
+    "file": "artifacts/g5c/loki/eat__round3.mp4",
+    "record": "artifacts/g5c/loki/eat__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "443dc9ce2fae1186fc81201928dda51832dda8b1ed4f14fd4d46147ec2ff8c83",
+    "outputBytes": 276831,
+    "clips": [
+     {
+      "clip": "authored_eat",
+      "repeat": 2,
+      "seconds": 2.4,
+      "startS": 0,
+      "endS": 4.8,
+      "playedAs": "loop",
+      "playedAsFrom": "repeated"
+     }
+    ],
+    "window": [
+     0,
+     4.8
+    ],
+    "seconds": 4.8,
+    "frames": 144,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0,
+    "props": {
+     "about": "[right, up, forward] metres in the dog frame, root at the origin; framing ignores props",
+     "items": [
+      {
+       "type": "bowl",
+       "position": [
+        -0.017,
+        0,
+        0.255
+       ],
+       "food": "kibble",
+       "foodLeft": 1,
+       "rimHeightM": 0.085
+      }
+     ]
+    },
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "changedThisRound": true,
+   "screening": "Today: the body drops into a deep crouch (elbows near 70 deg, stifles near 125). Round 3: legs stay as in the stance, the body leans a little forward and the neck stretches forward and down so the muzzle meets the bowl's near inside edge; small chewing nods. Bowls: today's under its jaw at 0.6 s (centre 0.197 m ahead); round 3's as close as it stands without touching the front paws (0.255 m ahead). In the home the bowl stands 0.357 m away (round3.json openItems)."
+  },
+  {
+   "motion": "eat-side",
+   "camera": "side",
+   "today": {
+    "file": "artifacts/g5c/loki/eat-side__today.mp4",
+    "record": "artifacts/g5c/loki/eat-side__today.json",
+    "kind": "video",
+    "model": "public/dogs/loki/model.glb",
+    "modelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelBytes": 2420616,
+    "outputSha256": "dbacac1335365577aeeccf7f0ff202e1e10272e541a9dbcc13dac1afc0a2370e",
+    "outputBytes": 189569,
+    "clips": [
+     {
+      "clip": "eat",
+      "repeat": 2,
+      "seconds": 2,
+      "startS": 0,
+      "endS": 4,
+      "playedAs": "loop",
+      "playedAsFrom": "repeated"
+     }
+    ],
+    "window": [
+     0,
+     4
+    ],
+    "seconds": 4,
+    "frames": 120,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "side",
+     "azimuthDeg": 90,
+     "elevationDeg": 4,
+     "lensMm": 50,
+     "distanceM": 0.9075,
+     "overrides": null
+    },
+    "props": {
+     "about": "[right, up, forward] metres in the dog frame, root at the origin; framing ignores props",
+     "items": [
+      {
+       "type": "bowl",
+       "position": [
+        0.0698,
+        0,
+        0.1966
+       ],
+       "food": "kibble",
+       "foodLeft": 1,
+       "rimHeightM": 0.085,
+       "from": {
+        "atBone": "jaw",
+        "clip": "eat",
+        "atSeconds": 0.6,
+        "point": "tip",
+        "measured": [
+         0.0698,
+         0.0559,
+         0.1966
+        ],
+        "bonePosition": [
+         0.0247,
+         0.0966,
+         0.1789
+        ],
+        "vertices": 74,
+        "bodyFrontBelowM": 0.2232
+       },
+       "pointAboveFloorM": 0.0559
+      }
+     ]
+    }
+   },
+   "round3": {
+    "file": "artifacts/g5c/loki/eat-side__round3.mp4",
+    "record": "artifacts/g5c/loki/eat-side__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "2d9e199ec538694fb4cb4c4fa59bff956888170078649c537e126d8116943982",
+    "outputBytes": 285554,
+    "clips": [
+     {
+      "clip": "authored_eat",
+      "repeat": 2,
+      "seconds": 2.4,
+      "startS": 0,
+      "endS": 4.8,
+      "playedAs": "loop",
+      "playedAsFrom": "repeated"
+     }
+    ],
+    "window": [
+     0,
+     4.8
+    ],
+    "seconds": 4.8,
+    "frames": 144,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0,
+    "props": {
+     "about": "[right, up, forward] metres in the dog frame, root at the origin; framing ignores props",
+     "items": [
+      {
+       "type": "bowl",
+       "position": [
+        -0.017,
+        0,
+        0.255
+       ],
+       "food": "kibble",
+       "foodLeft": 1,
+       "rimHeightM": 0.085
+      }
+     ]
+    },
+    "camera": {
+     "kind": "side",
+     "azimuthDeg": 90,
+     "elevationDeg": 4,
+     "lensMm": 50,
+     "distanceM": 0.9075,
+     "overrides": null
+    }
+   },
+   "changedThisRound": true,
+   "screening": "From the side: round 3's front and hind legs straight, topline level to slightly down toward the shoulders, neck reaching down to the bowl; today's crouch for comparison."
+  },
+  {
+   "motion": "sit",
+   "camera": "three-quarter",
+   "today": {
+    "file": "artifacts/g5c/loki/sit__today.mp4",
+    "record": "artifacts/g5c/loki/sit__today.json",
+    "kind": "video",
+    "model": "public/dogs/loki/model.glb",
+    "modelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelBytes": 2420616,
+    "outputSha256": "ef815f1585d15566379b427e4b40c9e80c9b9f5b99d480579b42ae6c14262351",
+    "outputBytes": 221623,
+    "clips": [
+     {
+      "clip": "sit_down",
+      "repeat": 1,
+      "seconds": 1.2,
+      "startS": 0,
+      "endS": 1.2,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "pack binding"
+     },
+     {
+      "clip": "sit",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 1.2,
+      "endS": 5.2,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     0,
+     5
+    ],
+    "seconds": 5.2,
+    "frames": 150,
+    "transition": "blend",
+    "posture": "sit",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "round3": {
+    "file": "artifacts/g5c/loki/sit__round3.mp4",
+    "record": "artifacts/g5c/loki/sit__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "671cb9743f03d210112a2b9c12180e5e13df91a2d0dde6e044fd9be50f5df8ef",
+    "outputBytes": 293599,
+    "clips": [
+     {
+      "clip": "authored_sit_down",
+      "repeat": 1,
+      "seconds": 2,
+      "startS": 0,
+      "endS": 2,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "followed by another clip"
+     },
+     {
+      "clip": "authored_sit",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 2,
+      "endS": 6,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     0,
+     5
+    ],
+    "seconds": 6,
+    "frames": 150,
+    "transition": "blend",
+    "posture": "sit",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "changedThisRound": true,
+   "screening": "Fix pass: the hind paws walk in under him one at a time (left, right, left, right, each lifted about 5 mm), so one hind paw is always on the floor until the rump lands; the hind paws stay flat, toes forward (no grey heel patch). Held sit as before: rump down, front legs straight. From this angle the plume sits behind the near hind leg.",
+   "changedInFixPass": true
+  },
+  {
+   "motion": "rise-sit",
+   "camera": "three-quarter",
+   "today": {
+    "file": "artifacts/g5c/loki/rise-sit__today.mp4",
+    "record": "artifacts/g5c/loki/rise-sit__today.json",
+    "kind": "video",
+    "model": "public/dogs/loki/model.glb",
+    "modelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelBytes": 2420616,
+    "outputSha256": "f5316ed847f330134e95b32db7fbf07b38080b21bf7189fd865e5bb8a9fec51b",
+    "outputBytes": 162199,
+    "clips": [
+     {
+      "clip": "sit",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 0,
+      "endS": 4,
+      "playedAs": "loop",
+      "playedAsFrom": "job"
+     },
+     {
+      "clip": "rise_sit",
+      "repeat": 1,
+      "seconds": 1,
+      "startS": 4,
+      "endS": 5,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "pack binding"
+     },
+     {
+      "clip": "idle",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 5,
+      "endS": 9,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     3.5,
+     6.5
+    ],
+    "seconds": 9,
+    "frames": 90,
+    "transition": "blend",
+    "posture": "sit",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "round3": {
+    "file": "artifacts/g5c/loki/rise-sit__round3.mp4",
+    "record": "artifacts/g5c/loki/rise-sit__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "50003349acdb91094a1def628c28d50def5e75850185156fc75299bf9923d689",
+    "outputBytes": 215059,
+    "clips": [
+     {
+      "clip": "authored_sit",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 0,
+      "endS": 4,
+      "playedAs": "loop",
+      "playedAsFrom": "job"
+     },
+     {
+      "clip": "authored_rise_sit",
+      "repeat": 1,
+      "seconds": 1.733333,
+      "startS": 4,
+      "endS": 5.733333,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "followed by another clip"
+     },
+     {
+      "clip": "retarget_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 5.733333,
+      "endS": 9.733333,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     3.5,
+     7
+    ],
+    "seconds": 9.733333,
+    "frames": 105,
+    "transition": "blend",
+    "posture": "sit",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "changedThisRound": true,
+   "screening": "Fix pass, window moved onto the rise (3.5 to 7.0 s; today 3.5 to 6.5 s): from the sit the hind legs push from planted paws first, then the hind paws step back to the stance one at a time; ends on the idle.",
+   "changedInFixPass": true
+  },
+  {
+   "motion": "lie",
+   "camera": "three-quarter",
+   "today": {
+    "file": "artifacts/g5c/loki/lie__today.mp4",
+    "record": "artifacts/g5c/loki/lie__today.json",
+    "kind": "video",
+    "model": "public/dogs/loki/model.glb",
+    "modelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelBytes": 2420616,
+    "outputSha256": "5e6f84c7580655baab20a23f7d4a8248a762ed4be83ed4ef8cf3b3b4c3b4c16a",
+    "outputBytes": 232677,
+    "clips": [
+     {
+      "clip": "settle",
+      "repeat": 1,
+      "seconds": 1.5,
+      "startS": 0,
+      "endS": 1.5,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "pack binding"
+     },
+     {
+      "clip": "rest",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 1.5,
+      "endS": 5.5,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     0,
+     5
+    ],
+    "seconds": 5.5,
+    "frames": 150,
+    "transition": "blend",
+    "posture": "lie",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "round3": {
+    "file": "artifacts/g5c/loki/lie__round3.mp4",
+    "record": "artifacts/g5c/loki/lie__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "c7dd40a5222f2fe9889194359f70bcffd9bcad1f60521762ea4b573554759a9e",
+    "outputBytes": 298318,
+    "clips": [
+     {
+      "clip": "authored_settle",
+      "repeat": 1,
+      "seconds": 2.733333,
+      "startS": 0,
+      "endS": 2.733333,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "followed by another clip"
+     },
+     {
+      "clip": "authored_rest",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 2.733333,
+      "endS": 6.733333,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     0,
+     5
+    ],
+    "seconds": 6.733333,
+    "frames": 150,
+    "transition": "blend",
+    "posture": "lie",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "changedThisRound": true,
+   "screening": "Fix pass: hind end first with one hind paw always down, the brief sit, then the front paws step forward one at a time and the chest comes down, the head last. In the rest both front paws lie flat on the floor, toes forward; the hind paws lie flat beside him.",
+   "changedInFixPass": true
+  },
+  {
+   "motion": "lie-side",
+   "camera": "side",
+   "today": {
+    "file": "artifacts/g5c/loki/lie-side__today.mp4",
+    "record": "artifacts/g5c/loki/lie-side__today.json",
+    "kind": "video",
+    "model": "public/dogs/loki/model.glb",
+    "modelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelBytes": 2420616,
+    "outputSha256": "2ef0804e66cc38b7bb6329cedb726492007b536490e1239d2e4a73160d1e7ed7",
+    "outputBytes": 228033,
+    "clips": [
+     {
+      "clip": "settle",
+      "repeat": 1,
+      "seconds": 1.5,
+      "startS": 0,
+      "endS": 1.5,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "pack binding"
+     },
+     {
+      "clip": "rest",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 1.5,
+      "endS": 5.5,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     0,
+     5
+    ],
+    "seconds": 5.5,
+    "frames": 150,
+    "transition": "blend",
+    "posture": "lie",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "side",
+     "azimuthDeg": 90,
+     "elevationDeg": 4,
+     "lensMm": 50,
+     "distanceM": 0.9075,
+     "overrides": null
+    }
+   },
+   "round3": {
+    "file": "artifacts/g5c/loki/lie-side__round3.mp4",
+    "record": "artifacts/g5c/loki/lie-side__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "6ac39c6c5f5699f3b2bf791e0ab295cbf9982c292e9622db6de9c1f423d59b00",
+    "outputBytes": 331199,
+    "clips": [
+     {
+      "clip": "authored_settle",
+      "repeat": 1,
+      "seconds": 2.733333,
+      "startS": 0,
+      "endS": 2.733333,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "followed by another clip"
+     },
+     {
+      "clip": "authored_rest",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 2.733333,
+      "endS": 6.733333,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     0,
+     5
+    ],
+    "seconds": 6.733333,
+    "frames": 150,
+    "transition": "blend",
+    "posture": "lie",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "side",
+     "azimuthDeg": 90,
+     "elevationDeg": 4,
+     "lensMm": 50,
+     "distanceM": 0.9075,
+     "overrides": null
+    }
+   },
+   "changedThisRound": true,
+   "screening": "Fix pass: as the three-quarter row, from the side: no moment with both hind paws up; front paws flat on the floor in the sphinx; no grey heel patch on the near hind paw.",
+   "changedInFixPass": true
+  },
+  {
+   "motion": "rise",
+   "camera": "three-quarter",
+   "today": {
+    "file": "artifacts/g5c/loki/rise__today.mp4",
+    "record": "artifacts/g5c/loki/rise__today.json",
+    "kind": "video",
+    "model": "public/dogs/loki/model.glb",
+    "modelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelBytes": 2420616,
+    "outputSha256": "bf0ed8022d30bfe80614766f64f23f454dea48875fba72dd9a9ffcc045ce99e6",
+    "outputBytes": 163212,
+    "clips": [
+     {
+      "clip": "rest",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 0,
+      "endS": 4,
+      "playedAs": "loop",
+      "playedAsFrom": "job"
+     },
+     {
+      "clip": "rise",
+      "repeat": 1,
+      "seconds": 1,
+      "startS": 4,
+      "endS": 5,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "pack binding"
+     },
+     {
+      "clip": "idle",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 5,
+      "endS": 9,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     3.5,
+     6.5
+    ],
+    "seconds": 9,
+    "frames": 90,
+    "transition": "blend",
+    "posture": "lie",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "round3": {
+    "file": "artifacts/g5c/loki/rise__round3.mp4",
+    "record": "artifacts/g5c/loki/rise__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "68a317aee415715e76c6e1fbe25477e6df0c06d86aac3c32ceae922f3c81cdf1",
+    "outputBytes": 259514,
+    "clips": [
+     {
+      "clip": "authored_rest",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 0,
+      "endS": 4,
+      "playedAs": "loop",
+      "playedAsFrom": "job"
+     },
+     {
+      "clip": "authored_rise",
+      "repeat": 1,
+      "seconds": 3,
+      "startS": 4,
+      "endS": 7,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "followed by another clip"
+     },
+     {
+      "clip": "retarget_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 7,
+      "endS": 11,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     3.5,
+     7.5
+    ],
+    "seconds": 11,
+    "frames": 120,
+    "transition": "blend",
+    "posture": "lie",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "changedThisRound": true,
+   "screening": "Fix pass, window moved onto the rise (round 3 3.5 to 7.5 s; today 3.5 to 6.5 s): the front paws step back under him one at a time, the brief sit, then the hind legs push from planted paws and step back one at a time.",
+   "changedInFixPass": true
+  },
+  {
+   "motion": "rise-side",
+   "camera": "side",
+   "today": {
+    "file": "artifacts/g5c/loki/rise-side__today.mp4",
+    "record": "artifacts/g5c/loki/rise-side__today.json",
+    "kind": "video",
+    "model": "public/dogs/loki/model.glb",
+    "modelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelBytes": 2420616,
+    "outputSha256": "850ce1c8dc187da84147c3c547fa8b7a3754a19797719d908acc12cf40d9bf62",
+    "outputBytes": 173463,
+    "clips": [
+     {
+      "clip": "rest",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 0,
+      "endS": 4,
+      "playedAs": "loop",
+      "playedAsFrom": "job"
+     },
+     {
+      "clip": "rise",
+      "repeat": 1,
+      "seconds": 1,
+      "startS": 4,
+      "endS": 5,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "pack binding"
+     },
+     {
+      "clip": "idle",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 5,
+      "endS": 9,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     3.5,
+     6.5
+    ],
+    "seconds": 9,
+    "frames": 90,
+    "transition": "blend",
+    "posture": "lie",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "side",
+     "azimuthDeg": 90,
+     "elevationDeg": 4,
+     "lensMm": 50,
+     "distanceM": 0.9075,
+     "overrides": null
+    }
+   },
+   "round3": {
+    "file": "artifacts/g5c/loki/rise-side__round3.mp4",
+    "record": "artifacts/g5c/loki/rise-side__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "9b4a4089407e3dc8fb757f2bb7bcb619fea470a7d20832a5ecd9ea62c1aa44cc",
+    "outputBytes": 300836,
+    "clips": [
+     {
+      "clip": "authored_rest",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 0,
+      "endS": 4,
+      "playedAs": "loop",
+      "playedAsFrom": "job"
+     },
+     {
+      "clip": "authored_rise",
+      "repeat": 1,
+      "seconds": 3,
+      "startS": 4,
+      "endS": 7,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "followed by another clip"
+     },
+     {
+      "clip": "retarget_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 7,
+      "endS": 11,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     3.5,
+     7.5
+    ],
+    "seconds": 11,
+    "frames": 120,
+    "transition": "blend",
+    "posture": "lie",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "side",
+     "azimuthDeg": 90,
+     "elevationDeg": 4,
+     "lensMm": 50,
+     "distanceM": 0.9075,
+     "overrides": null
+    }
+   },
+   "changedThisRound": true,
+   "screening": "Fix pass, window on the rise: as the three-quarter row, from the side.",
+   "changedInFixPass": true
+  },
+  {
+   "motion": "sniff",
+   "camera": "three-quarter",
+   "today": {
+    "file": "artifacts/g5c/loki/sniff__today.mp4",
+    "record": "artifacts/g5c/loki/sniff__today.json",
+    "kind": "video",
+    "model": "public/dogs/loki/model.glb",
+    "modelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelBytes": 2420616,
+    "outputSha256": "8df7575612a16cc242061afde43c4c4560806d6c88666537f2773ce93a9781cc",
+    "outputBytes": 217251,
+    "clips": [
+     {
+      "clip": "sniff",
+      "repeat": 1,
+      "seconds": 3,
+      "startS": 0,
+      "endS": 3,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     0,
+     3
+    ],
+    "seconds": 3,
+    "frames": 90,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "round3": {
+    "file": "artifacts/g5c/loki/sniff__round3.mp4",
+    "record": "artifacts/g5c/loki/sniff__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "1d07f5bd12f915717c566f233cc03a86f5efc82e3b30ad3ee90337915c9fdb7e",
+    "outputBytes": 196557,
+    "clips": [
+     {
+      "clip": "authored_sniff",
+      "repeat": 1,
+      "seconds": 3,
+      "startS": 0,
+      "endS": 3,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     0,
+     3
+    ],
+    "seconds": 3,
+    "frames": 90,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "changedThisRound": true,
+   "screening": "Fix pass: the neck reaches forward and down and the face points to the floor (not tucked); the muzzle comes to about 15 mm above the floor, a head-length ahead of the front paws; legs as straight as in the stance.",
+   "changedInFixPass": true
+  },
+  {
+   "motion": "sniff-side",
+   "camera": "side",
+   "today": {
+    "file": "artifacts/g5c/loki/sniff-side__today.mp4",
+    "record": "artifacts/g5c/loki/sniff-side__today.json",
+    "kind": "video",
+    "model": "public/dogs/loki/model.glb",
+    "modelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelBytes": 2420616,
+    "outputSha256": "78aa295bf0ba415f4272e38f30570c1756e8c21d5fd3311dce7528a099386155",
+    "outputBytes": 241714,
+    "clips": [
+     {
+      "clip": "sniff",
+      "repeat": 1,
+      "seconds": 3,
+      "startS": 0,
+      "endS": 3,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     0,
+     3
+    ],
+    "seconds": 3,
+    "frames": 90,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "side",
+     "azimuthDeg": 90,
+     "elevationDeg": 4,
+     "lensMm": 50,
+     "distanceM": 0.9075,
+     "overrides": null
+    }
+   },
+   "round3": {
+    "file": "artifacts/g5c/loki/sniff-side__round3.mp4",
+    "record": "artifacts/g5c/loki/sniff-side__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "9c34dccd89ab8bc511e7e66f0d89ee382f6330361032998ef7f24e2e6723d4c7",
+    "outputBytes": 216404,
+    "clips": [
+     {
+      "clip": "authored_sniff",
+      "repeat": 1,
+      "seconds": 3,
+      "startS": 0,
+      "endS": 3,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     0,
+     3
+    ],
+    "seconds": 3,
+    "frames": 90,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "side",
+     "azimuthDeg": 90,
+     "elevationDeg": 4,
+     "lensMm": 50,
+     "distanceM": 0.9075,
+     "overrides": null
+    }
+   },
+   "changedThisRound": true,
+   "screening": "Fix pass: from the side, legs straight, neck forward and down, nose at the floor ahead of the front paws, tail up.",
+   "changedInFixPass": true
+  },
+  {
+   "motion": "pickup-drop",
+   "camera": "three-quarter",
+   "today": {
+    "file": "artifacts/g5c/loki/pickup-drop__today.mp4",
+    "record": "artifacts/g5c/loki/pickup-drop__today.json",
+    "kind": "video",
+    "model": "public/dogs/loki/model.glb",
+    "modelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelBytes": 2420616,
+    "outputSha256": "c3a33cfa5a63072874ca19e755ea7700ad82b60c2c23c4d3cd75701bd86ca751",
+    "outputBytes": 181234,
+    "clips": [
+     {
+      "clip": "pickup",
+      "repeat": 1,
+      "seconds": 0.6,
+      "startS": 0,
+      "endS": 0.6,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "pack binding"
+     },
+     {
+      "clip": "drop",
+      "repeat": 1,
+      "seconds": 0.6,
+      "startS": 0.6,
+      "endS": 1.2,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "pack binding"
+     },
+     {
+      "clip": "idle",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 1.2,
+      "endS": 5.2,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     0,
+     2.6
+    ],
+    "seconds": 5.2,
+    "frames": 78,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "round3": {
+    "file": "artifacts/g5c/loki/pickup-drop__round3.mp4",
+    "record": "artifacts/g5c/loki/pickup-drop__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "3d966cad091c2aa367c6ed244eb99e81aec7a9cd7b8b59eb4487d95418df8658",
+    "outputBytes": 204535,
+    "clips": [
+     {
+      "clip": "authored_pickup",
+      "repeat": 1,
+      "seconds": 0.8,
+      "startS": 0,
+      "endS": 0.8,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "followed by another clip"
+     },
+     {
+      "clip": "authored_drop",
+      "repeat": 1,
+      "seconds": 0.8,
+      "startS": 0.8,
+      "endS": 1.6,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "followed by another clip"
+     },
+     {
+      "clip": "retarget_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 1.6,
+      "endS": 5.6,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     0,
+     2.6
+    ],
+    "seconds": 5.6,
+    "frames": 78,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "changedThisRound": true,
+   "screening": "Fix pass: the mouth reaches the floor (carry point about 26 mm up, toy height) with the legs straight, then back to the stand; the same down to the floor to put down. No toy is drawn: the capture tool has no toy prop.",
+   "changedInFixPass": true
+  },
+  {
+   "motion": "pickup-drop-side",
+   "camera": "side",
+   "today": {
+    "file": "artifacts/g5c/loki/pickup-drop-side__today.mp4",
+    "record": "artifacts/g5c/loki/pickup-drop-side__today.json",
+    "kind": "video",
+    "model": "public/dogs/loki/model.glb",
+    "modelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+    "renderedModelBytes": 2420616,
+    "outputSha256": "963abf515dec0eb4cb50ee316490878c51e154583ebb436d41c2358b598cc662",
+    "outputBytes": 191397,
+    "clips": [
+     {
+      "clip": "pickup",
+      "repeat": 1,
+      "seconds": 0.6,
+      "startS": 0,
+      "endS": 0.6,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "pack binding"
+     },
+     {
+      "clip": "drop",
+      "repeat": 1,
+      "seconds": 0.6,
+      "startS": 0.6,
+      "endS": 1.2,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "pack binding"
+     },
+     {
+      "clip": "idle",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 1.2,
+      "endS": 5.2,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     0,
+     2.6
+    ],
+    "seconds": 5.2,
+    "frames": 78,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "side",
+     "azimuthDeg": 90,
+     "elevationDeg": 4,
+     "lensMm": 50,
+     "distanceM": 0.9075,
+     "overrides": null
+    }
+   },
+   "round3": {
+    "file": "artifacts/g5c/loki/pickup-drop-side__round3.mp4",
+    "record": "artifacts/g5c/loki/pickup-drop-side__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "fc773e5c97c06ec5d24def2150c56cd949007c8c7b3f09289e27255ecbed1772",
+    "outputBytes": 215647,
+    "clips": [
+     {
+      "clip": "authored_pickup",
+      "repeat": 1,
+      "seconds": 0.8,
+      "startS": 0,
+      "endS": 0.8,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "followed by another clip"
+     },
+     {
+      "clip": "authored_drop",
+      "repeat": 1,
+      "seconds": 0.8,
+      "startS": 0.8,
+      "endS": 1.6,
+      "playedAs": "once (rests on its last frame)",
+      "playedAsFrom": "followed by another clip"
+     },
+     {
+      "clip": "retarget_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "startS": 1.6,
+      "endS": 5.6,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     0,
+     2.6
+    ],
+    "seconds": 5.6,
+    "frames": 78,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "side",
+     "azimuthDeg": 90,
+     "elevationDeg": 4,
+     "lensMm": 50,
+     "distanceM": 0.9075,
+     "overrides": null
+    }
+   },
+   "changedThisRound": true,
+   "screening": "Fix pass: as the three-quarter row, from the side.",
+   "changedInFixPass": true
+  },
+  {
+   "motion": "petted_stand",
+   "camera": "three-quarter",
+   "today": null,
+   "round3": {
+    "file": "artifacts/g5c/loki/petted_stand__round3.mp4",
+    "record": "artifacts/g5c/loki/petted_stand__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "0afe4855941cd84eab653f72873e81cd5412766ffa34578958e8421345fc4298",
+    "outputBytes": 390496,
+    "clips": [
+     {
+      "clip": "meshy_petted_stand",
+      "repeat": 1,
+      "seconds": 6.666667,
+      "startS": 0,
+      "endS": 6.666667,
+      "playedAs": "loop",
+      "playedAsFrom": "last in sequence"
+     }
+    ],
+    "window": [
+     0,
+     5
+    ],
+    "seconds": 6.666667,
+    "frames": 150,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "changedThisRound": false,
+   "screening": "Fix pass: both hind paws planted flat on one spot each for the whole clip (the near hind leg is no longer held bent with its paw just off the floor); the rest of the library clip as in round 2.",
+   "changedInFixPass": true
+  },
+  {
+   "motion": "wag_tail",
+   "camera": "three-quarter",
+   "today": null,
+   "round3": {
+    "file": "artifacts/g5c/loki/wag_tail__round3.mp4",
+    "record": "artifacts/g5c/loki/wag_tail__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "9a9a6d53a8a281b21a84bed7056f08c8cdd65cae77648bbf59ba69f0474905e3",
+    "outputBytes": 266141,
+    "clips": [
+     {
+      "clip": "meshy_wag_tail",
+      "repeat": 2,
+      "seconds": 1.625,
+      "startS": 0,
+      "endS": 3.25,
+      "playedAs": "loop",
+      "playedAsFrom": "repeated"
+     }
+    ],
+    "window": [
+     0,
+     3.266667
+    ],
+    "seconds": 3.25,
+    "frames": 98,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "changedThisRound": false,
+   "screening": "Round 2's library candidate, unchanged (audit: low; right hind bent at the start)."
+  },
+  {
+   "motion": "idle03",
+   "camera": "three-quarter",
+   "today": null,
+   "round3": {
+    "file": "artifacts/g5c/loki/idle03__round3.mp4",
+    "record": "artifacts/g5c/loki/idle03__round3.json",
+    "kind": "video",
+    "model": "assets-source/meshy/loki/combined-r3.glb",
+    "modelSha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba",
+    "renderedModelSha256": "8efb384108cf6c87649ea6cfd93fa2b4a70e6dcf3fe47b595fcb3a5fa141dd2f",
+    "renderedModelBytes": 2900312,
+    "outputSha256": "c539889fca1cd53fc13b8c1d425ef09c579a30d34e2d3399c568d63abe91309f",
+    "outputBytes": 255233,
+    "clips": [
+     {
+      "clip": "meshy_idle03",
+      "repeat": 2,
+      "seconds": 1.625,
+      "startS": 0,
+      "endS": 3.25,
+      "playedAs": "loop",
+      "playedAsFrom": "repeated"
+     }
+    ],
+    "window": [
+     0,
+     3.266667
+    ],
+    "seconds": 3.25,
+    "frames": 98,
+    "transition": "blend",
+    "posture": "stand",
+    "floorSpeedMps": 0,
+    "camera": {
+     "kind": "three-quarter",
+     "azimuthDeg": 35,
+     "elevationDeg": 9,
+     "lensMm": 50,
+     "distanceM": 1.0172,
+     "overrides": null
+    }
+   },
+   "changedThisRound": false,
+   "screening": "Round 2's library candidate, unchanged (audit: low)."
+  }
+ ],
+ "roundThreeOnly": [
+  "petted_stand",
+  "wag_tail",
+  "idle03"
+ ],
+ "notRendered": [
+  {
+   "clip": "meshy_fox_stretch",
+   "why": "Held back at the round-1 screening and left out of combined-r2.glb."
+  },
+  {
+   "clip": "meshy_idle02",
+   "why": "Held back at the round-1 screening and left out of combined-r2.glb."
+  },
+  {
+   "clip": "authored_eat_enter",
+   "why": "An optional lead-in the pack cannot bind yet (eat is a loop action); checked in Blender only."
+  }
+ ],
+ "stillHeld": {
+  "about": "Rows rendered but taken off this page, as in round 2; the files are in the authoring scratch folder, not here.",
+  "rows": [
+   {
+    "motion": "greet",
+    "camera": "three-quarter"
+   },
+   {
+    "motion": "greet",
+    "camera": "side"
+   },
+   {
+    "motion": "sit-side",
+    "camera": "side"
+   },
+   {
+    "motion": "rise-sit-side",
+    "camera": "side"
+   }
+  ],
+  "why": "The paws-up greeting is round 2's clip, unchanged in round 3 and still held for its tail plume (round 2 stillHeld); it is not part of this round.",
+  "fixPass": "sit-side and rise-sit-side are held after the fix pass: from the side the plume in the held sit still shows floor under it (its lowest coat about 9 to 11 mm up, from 28 mm). The tail bones cannot lower it further (see round3.json openItems); the sit-down and rise steps in those rows are the same as in the three-quarter rows shown."
+ },
+ "checks": {
+  "viewed": "Every video decoded (Blender FFmpeg) into sheets of nine evenly spaced frames, today above round 3, and viewed; the sit, rise-sit, lie and rise transitions were also viewed frame by frame in Blender side views (every 3 frames) and the poses from side, three-quarter, front and back before rendering.",
+  "redFlags": "LOKI.md section 8.2 to 8.4 and 8.9 on every row: no limp, no strain, no cowering or collapse, no flat-on-the-side rest, no under-floor clipping beyond the soft coat (lowest coat point of any new clip -3.6 mm, a forearm or hind lower-leg coat touching the floor), eyes open and blinking, breathing on in the holds.",
+  "perFrame": "assets-source/meshy/loki/round3.json checksRun and clips[].checks: bone lengths 0.0 mm, no bend-side flips, loop seams 0.0 deg, hand-overs 0.0 deg.",
+  "fixPass": "Every changed clip measured on every frame in Blender (natural coat): no frame with both hind paws or both front paws more than 3 mm off the floor while the body above them is also off the floor; every video decoded and viewed, the transitions every 2 to 3 frames from the side and three-quarter cameras, the holds and loops every 0.25 s or closer; LOKI.md section 8.2 to 8.4 and 8.9 on every row."
+ },
+ "fixPass": {
+  "date": "2026-12-16",
+  "about": "One fix pass on the rows the round 3 review held. Every round 3 row was rendered again from the fixed file in one run (same capture tool, unchanged), so every round 3 row on this page shows the same file; today's rise and rise-from-sit rows were rendered again with the window moved onto the rise. Rows the fix did not change look as before.",
+  "job": "job_fix3.json in the fix agent's scratch folder: the round 3 job with the rise windows moved (today 3.5 to 6.5 s, round 3 rise-from-sit 3.5 to 7.0 s, rise 3.5 to 7.5 s).",
+  "record": "assets-source/meshy/loki/round3.json fixPass",
+  "rowsChanged": [
+   "sit",
+   "rise-sit",
+   "lie",
+   "lie-side",
+   "rise",
+   "rise-side",
+   "sniff",
+   "sniff-side",
+   "pickup-drop",
+   "pickup-drop-side",
+   "petted_stand"
+  ]
+ }
+}

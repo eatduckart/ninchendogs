@@ -1,0 +1,3989 @@
+{
+ "schemaVersion": 1,
+ "date": "2026-12-15",
+ "gate": "G5 round 3 (owner choice after round 2: Another round first)",
+ "files": {
+  "glb": {
+   "path": "assets-source/meshy/loki/combined-r3.glb",
+   "bytes": 28706712,
+   "sha256": "b2e7694c46c7a90e7244ab8cec0d6fe9e45acdc8d7840b9309e3bfc06a39dfba"
+  },
+  "blend": "assets-source/meshy/loki/combined-r3.blend",
+  "verify": "assets-source/meshy/loki/combined-r3.verify.json",
+  "recipe": "assets-source/meshy/loki/authored-r3.json",
+  "base": "assets-source/meshy/loki/combined-r2.blend",
+  "scripts": [
+   "scripts/assets/meshy/author_round3_fix.py",
+   "scripts/assets/meshy/author_round3.py",
+   "scripts/assets/meshy/pose_solver.py",
+   "scripts/assets/meshy/verify_glb_scene.py",
+   "scripts/assets/meshy/graft-glb.mjs",
+   "scripts/assets/meshy/compare-glb.mjs"
+  ],
+  "command": "\"C:/Program Files/Blender Foundation/Blender 5.3/blender.exe\" --background --factory-startup --python scripts/assets/meshy/author_round3_fix.py -- assets-source/meshy/loki/authored-r3.json --work <scratch> --export --check-all"
+ },
+ "unchangedFromRound2": {
+  "decodeCompareFails": [],
+  "against": "assets-source/meshy/loki/combined-r2.glb (sha256 95436bd6ab3f5f25db369e1f00a4681e66d87d4840574a694c80f0171120bf08)",
+  "note": "compare-glb.mjs, round 2 file against round 3 file: positions, normals, UVs, indices, every morph target (eyelid and coat keys), materials, samplers, texture transforms, image bytes, node extras and the carry socket decode identical. The skeleton (43 bones, the grafted ear, jaw and hind-fur bones included), the rest pose and every weight come from combined-r2.blend unchanged; only actions were added and replaced."
+ },
+ "unchangedFromSource": {
+  "decodeCompareFails": [],
+  "note": "compare-glb.mjs against the approved source GLB (dogs.json source, hash checked before export)."
+ },
+ "roundTrip": {
+  "report": "assets-source/meshy/loki/combined-r3.verify.json",
+  "restMaxMm": 0.0005,
+  "worstMm": 0.0149,
+  "actionsChecked": 29
+ },
+ "method": [
+  "Every new clip is built from a few key poses: body height and pitch, pelvis tilt, spine and neck bends, tail, and where each paw stands and how its lowest segment lies. Each number is interpolated on its own (monotone cubic, so nothing overshoots a key) and the pose is solved every frame.",
+  "Rotation only: every bone keeps its rest offset from its parent, so no bone changes length; only the root translates (location keys on the root alone).",
+  "Legs are two-bone chains solved analytically with the bend direction built from the leg hinge, never from the previous frame, so a stifle, hock or elbow cannot change sides; quaternion keys are kept on one hemisphere frame to frame.",
+  "The first frame of every enter clip and the last of every exit clip is the idle clip's first frame exactly (0.0 deg); enter last = hold first and hold last = exit first exactly.",
+  "Coat corrective morphs (SitCoat3, RestCoat2 to 4, GroundCoat1, RestTransition) are zero in every new clip: contact comes from the pose, so no key squashes the coat.",
+  "Studied first: the round 3 reference notes from the owner's videos and photos (stand-to-lie order and timing, lie-to-sit, sit-to-stand, side-on sit and sphinx, sniff and eat posture), viewed on this computer only."
+ ],
+ "checksRun": {
+  "about": "author_round3.py --check-all, every action of the file, every frame (30 fps), the natural coat evaluated on every frame.",
+  "boneLength": "each bone's distance to its parent against rest; the new clips 0.0 mm",
+  "rotationStep": "largest change of any bone's local rotation between frames; jerk is the change of that between frames. Limits asked: 10 deg per frame and 6 deg per frame squared for calm clips (gaits exempt). The holds and loops are well inside; the transitions reach 12 to 15 deg per frame only on a hind or fore leg in the swing of a lifted step",
+  "bendSide": "offset of each stifle (forward of the hip-hock line), hock (behind the stifle-paw line) and elbow (behind the shoulder-paw line); a flip is a change from more than 3 mm on one side to more than 3 mm on the other. None in any new clip",
+  "contact": "lowest coat point of each region (hind and fore paws, lower and upper legs, rump, tail, trunk, head, jaw) per frame, mm above the floor",
+  "stretch": "coat edges stretched to more than 2.5 times their rest length (stand 0; a folded hind leg stretches the coat over the stifle)",
+  "seams": "loop clips: first against last frame, largest bone difference (deg)"
+ },
+ "handovers": [
+  {
+   "from": [
+    "stand",
+    "first"
+   ],
+   "to": [
+    "authored_sit_down",
+    "first"
+   ],
+   "maxBoneDeg": 0,
+   "rootMm": 0
+  },
+  {
+   "from": [
+    "authored_sit_down",
+    "last"
+   ],
+   "to": [
+    "authored_sit",
+    "first"
+   ],
+   "maxBoneDeg": 0,
+   "rootMm": 0
+  },
+  {
+   "from": [
+    "authored_sit",
+    "last"
+   ],
+   "to": [
+    "authored_rise_sit",
+    "first"
+   ],
+   "maxBoneDeg": 0,
+   "rootMm": 0
+  },
+  {
+   "from": [
+    "authored_rise_sit",
+    "last"
+   ],
+   "to": [
+    "stand",
+    "first"
+   ],
+   "maxBoneDeg": 0,
+   "rootMm": 0
+  },
+  {
+   "from": [
+    "stand",
+    "first"
+   ],
+   "to": [
+    "authored_settle",
+    "first"
+   ],
+   "maxBoneDeg": 0,
+   "rootMm": 0
+  },
+  {
+   "from": [
+    "authored_settle",
+    "last"
+   ],
+   "to": [
+    "authored_rest",
+    "first"
+   ],
+   "maxBoneDeg": 0,
+   "rootMm": 0
+  },
+  {
+   "from": [
+    "authored_rest",
+    "last"
+   ],
+   "to": [
+    "authored_rise",
+    "first"
+   ],
+   "maxBoneDeg": 0,
+   "rootMm": 0
+  },
+  {
+   "from": [
+    "authored_rise",
+    "last"
+   ],
+   "to": [
+    "stand",
+    "first"
+   ],
+   "maxBoneDeg": 0,
+   "rootMm": 0
+  },
+  {
+   "from": [
+    "stand",
+    "first"
+   ],
+   "to": [
+    "authored_eat_enter",
+    "first"
+   ],
+   "maxBoneDeg": 0,
+   "rootMm": 0
+  },
+  {
+   "from": [
+    "authored_eat_enter",
+    "last"
+   ],
+   "to": [
+    "authored_eat",
+    "first"
+   ],
+   "maxBoneDeg": 0,
+   "rootMm": 0
+  },
+  {
+   "from": [
+    "stand",
+    "first"
+   ],
+   "to": [
+    "authored_eat",
+    "first"
+   ],
+   "maxBoneDeg": 116.5,
+   "rootMm": 19.37
+  },
+  {
+   "from": [
+    "stand",
+    "first"
+   ],
+   "to": [
+    "authored_sniff",
+    "first"
+   ],
+   "maxBoneDeg": 0,
+   "rootMm": 0
+  },
+  {
+   "from": [
+    "authored_sniff",
+    "last"
+   ],
+   "to": [
+    "stand",
+    "first"
+   ],
+   "maxBoneDeg": 0,
+   "rootMm": 0
+  },
+  {
+   "from": [
+    "stand",
+    "first"
+   ],
+   "to": [
+    "authored_pickup",
+    "first"
+   ],
+   "maxBoneDeg": 0,
+   "rootMm": 0
+  },
+  {
+   "from": [
+    "authored_drop",
+    "last"
+   ],
+   "to": [
+    "stand",
+    "first"
+   ],
+   "maxBoneDeg": 0,
+   "rootMm": 0
+  }
+ ],
+ "clips": [
+  {
+   "name": "authored_sit_down",
+   "source": "authored in round 3 (scripts/assets/meshy/author_round3.py from assets-source/meshy/loki/authored-r3.json): key poses in the dog frame, solved per frame, rotation-only keys on every bone but the root; fix pass: assets-source/meshy/loki/authored-r3.json, run with author_round3_fix.py",
+   "replaces": "retarget_sit_down",
+   "auditItem": "sit enter (owner, high)",
+   "seconds": 2,
+   "kind": "once",
+   "frames": 61,
+   "legReachMax": {
+    "hindL": 0.9997,
+    "hindR": 0.9998,
+    "foreL": 0.986,
+    "foreR": 0.9803
+   },
+   "checks": {
+    "frames": 61,
+    "boneLengthWorstMm": 0,
+    "rotationStepMaxDeg": 11.53,
+    "rotationStepAt": [
+     "rearLwr.L",
+     30
+    ],
+    "jerkMaxDegPerFrame2": 8.64,
+    "lowestCoatMm": -3.23,
+    "regionLowestMm": {
+     "hindPawL": [
+      -0.5,
+      6.1
+     ],
+     "hindPawR": [
+      -0.7,
+      6.3
+     ],
+     "hindLowerL": [
+      4,
+      52.1
+     ],
+     "hindLowerR": [
+      -3.2,
+      51.2
+     ],
+     "hindUpperL": [
+      22.8,
+      108.7
+     ],
+     "hindUpperR": [
+      28,
+      108.7
+     ],
+     "forePawL": [
+      0,
+      0
+     ],
+     "forePawR": [
+      0,
+      0
+     ],
+     "foreLowerL": [
+      36.4,
+      38.5
+     ],
+     "foreLowerR": [
+      35.5,
+      38.3
+     ],
+     "foreUpperL": [
+      90.9,
+      97.7
+     ],
+     "foreUpperR": [
+      90.8,
+      97.8
+     ],
+     "rump": [
+      -2.3,
+      83.5
+     ],
+     "tail": [
+      9.6,
+      182.7
+     ],
+     "trunk": [
+      59.7,
+      73.5
+     ],
+     "head": [
+      184.7,
+      207.1
+     ],
+     "jaw": [
+      224,
+      249.4
+     ]
+    },
+    "stretchedEdgesMax": 119,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 1.3,
+      "maxMm": 46,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 11.6,
+      "maxMm": 39.1,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -0.9,
+      "maxMm": 49.5,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 10.8,
+      "maxMm": 38.8,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 11.6,
+      "maxMm": 25.9,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 13.9,
+      "maxMm": 25.8,
+      "flips": 0
+     }
+    }
+   },
+   "notes": [
+    "Fix pass after the round 3 review: the hind paws walk in under him one at a time, left, right, left, right (8, 8, 10 and 10 frames), each lifted about 5 mm at the paw joint (paw coat 6 mm at most), so one hind paw is always on the floor; the second step of each paw lands before the rump touches (frame 42, rump on the floor about frame 55). Weight goes back first, front paws stay planted and the front legs straight.",
+    "The hind paw stays flat on the floor, toes forward, through every step (it no longer turns with the metatarsus), so the sole never shows as a grey patch at the heel; the metatarsus turns down mostly late in each step.",
+    "Lasts 2.0 s (was 1.67 s)."
+   ]
+  },
+  {
+   "name": "authored_sit",
+   "source": "authored in round 3 (scripts/assets/meshy/author_round3.py from assets-source/meshy/loki/authored-r3.json): key poses in the dog frame, solved per frame, rotation-only keys on every bone but the root; fix pass: assets-source/meshy/loki/authored-r3.json, run with author_round3_fix.py",
+   "replaces": "retarget_sit",
+   "auditItem": "sit hold (owner, high) and front legs and posture (medium)",
+   "seconds": 4,
+   "kind": "loop",
+   "frames": 121,
+   "legReachMax": {
+    "hindL": 0.589,
+    "hindR": 0.5789,
+    "foreL": 0.986,
+    "foreR": 0.9803
+   },
+   "checks": {
+    "frames": 121,
+    "boneLengthWorstMm": 0,
+    "rotationStepMaxDeg": 0.31,
+    "rotationStepAt": [
+     "ear.L",
+     1
+    ],
+    "jerkMaxDegPerFrame2": 0.08,
+    "lowestCoatMm": -2.55,
+    "regionLowestMm": {
+     "hindPawL": [
+      1,
+      1
+     ],
+     "hindPawR": [
+      1.3,
+      1.3
+     ],
+     "hindLowerL": [
+      9.6,
+      9.6
+     ],
+     "hindLowerR": [
+      1.2,
+      1.2
+     ],
+     "hindUpperL": [
+      22.8,
+      22.8
+     ],
+     "hindUpperR": [
+      28,
+      28
+     ],
+     "forePawL": [
+      0,
+      0
+     ],
+     "forePawR": [
+      0,
+      0
+     ],
+     "foreLowerL": [
+      38.3,
+      38.3
+     ],
+     "foreLowerR": [
+      37.8,
+      37.8
+     ],
+     "foreUpperL": [
+      91.8,
+      91.8
+     ],
+     "foreUpperR": [
+      92,
+      92
+     ],
+     "rump": [
+      -2.6,
+      -2
+     ],
+     "tail": [
+      8.8,
+      10.9
+     ],
+     "trunk": [
+      60.2,
+      60.2
+     ],
+     "head": [
+      207.1,
+      207.1
+     ],
+     "jaw": [
+      248.3,
+      250.5
+     ]
+    },
+    "stretchedEdgesMax": 123,
+    "bendSideFlips": 0,
+    "loopSeamDeg": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 46,
+      "maxMm": 46,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 39.1,
+      "maxMm": 39.1,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": 46.5,
+      "maxMm": 46.5,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 38.6,
+      "maxMm": 38.6,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 11.6,
+      "maxMm": 11.6,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 13.9,
+      "maxMm": 13.9,
+      "flips": 0
+     }
+    }
+   },
+   "notes": [
+    "Rump coat on the floor (-2.6 to -2.0 mm, soft coat), front legs straight (elbows 156 to 160 deg), hind paws flat on the floor (paw coat 1.0 and 1.3 mm) and forward under the chest with the metatarsus nearly flat (hock fur 9 to 10 mm up; hocks 35 to 42 deg, opened from 24 to 32).",
+    "Tail: the plume is turned down and round to his right beside the rump; its lowest coat is 8.8 to 10.9 mm up through the loop (was 27 to 29 mm). It cannot go lower with the tail bones: across 500 searched tail turns (pitch, yaw, roll of both tail bones, pelvis tilt and roll) its lowest point stays about 11 mm above the seat coat, and a weight hand-over of the plume to a tail-following helper bone (tail_drape.py) did not get below 7 mm without tearing the coat at the root. See openItems."
+   ]
+  },
+  {
+   "name": "authored_rise_sit",
+   "source": "authored in round 3 (scripts/assets/meshy/author_round3.py from assets-source/meshy/loki/authored-r3.json): key poses in the dog frame, solved per frame, rotation-only keys on every bone but the root; fix pass: assets-source/meshy/loki/authored-r3.json, run with author_round3_fix.py",
+   "replaces": "retarget_rise_sit",
+   "auditItem": "sit exit (medium)",
+   "seconds": 1.7333,
+   "kind": "once",
+   "frames": 53,
+   "legReachMax": {
+    "hindL": 0.9997,
+    "hindR": 0.9998,
+    "foreL": 0.9902,
+    "foreR": 0.987
+   },
+   "checks": {
+    "frames": 53,
+    "boneLengthWorstMm": 0,
+    "rotationStepMaxDeg": 13.47,
+    "rotationStepAt": [
+     "rearLwr.R",
+     42
+    ],
+    "jerkMaxDegPerFrame2": 8.75,
+    "lowestCoatMm": -2.33,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      6.7
+     ],
+     "hindPawR": [
+      -0.7,
+      6.7
+     ],
+     "hindLowerL": [
+      8.9,
+      51.5
+     ],
+     "hindLowerR": [
+      1.2,
+      51.2
+     ],
+     "hindUpperL": [
+      22.8,
+      108.7
+     ],
+     "hindUpperR": [
+      28,
+      108.7
+     ],
+     "forePawL": [
+      0,
+      0
+     ],
+     "forePawR": [
+      0,
+      0
+     ],
+     "foreLowerL": [
+      38,
+      38.7
+     ],
+     "foreLowerR": [
+      37.8,
+      39.4
+     ],
+     "foreUpperL": [
+      91.8,
+      98.5
+     ],
+     "foreUpperR": [
+      92,
+      98.4
+     ],
+     "rump": [
+      -2.3,
+      83.5
+     ],
+     "tail": [
+      9.6,
+      182.7
+     ],
+     "trunk": [
+      60.2,
+      73.2
+     ],
+     "head": [
+      184.7,
+      207.1
+     ],
+     "jaw": [
+      224.6,
+      249.4
+     ]
+    },
+    "stretchedEdgesMax": 119,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 1.3,
+      "maxMm": 46.7,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 11.6,
+      "maxMm": 39.1,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -0.9,
+      "maxMm": 46.6,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 10.8,
+      "maxMm": 38.8,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 9.7,
+      "maxMm": 23.1,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 11.3,
+      "maxMm": 20.7,
+      "flips": 0
+     }
+    }
+   },
+   "notes": [
+    "From the sit the hind legs push first from planted paws (rump lifts, hocks leave the floor, 0.4 s), then the hind paws step back to the stance one at a time (left, right, left, right), so one hind paw is always down. Lasts 1.73 s (was 1.47 s)."
+   ]
+  },
+  {
+   "name": "authored_settle",
+   "source": "authored in round 3 (scripts/assets/meshy/author_round3.py from assets-source/meshy/loki/authored-r3.json): key poses in the dog frame, solved per frame, rotation-only keys on every bone but the root; fix pass: assets-source/meshy/loki/authored-r3.json, run with author_round3_fix.py",
+   "replaces": "retarget_settle",
+   "auditItem": "lie enter (owner, high)",
+   "seconds": 2.7333,
+   "kind": "once",
+   "frames": 83,
+   "legReachMax": {
+    "hindL": 0.9997,
+    "hindR": 0.9998,
+    "foreL": 0.9814,
+    "foreR": 0.9702
+   },
+   "checks": {
+    "frames": 83,
+    "boneLengthWorstMm": 0,
+    "rotationStepMaxDeg": 13.3,
+    "rotationStepAt": [
+     "rearLwr.L",
+     27
+    ],
+    "jerkMaxDegPerFrame2": 9.29,
+    "lowestCoatMm": -2.47,
+    "regionLowestMm": {
+     "hindPawL": [
+      -0.5,
+      6.1
+     ],
+     "hindPawR": [
+      -0.7,
+      5.3
+     ],
+     "hindLowerL": [
+      0.8,
+      51.3
+     ],
+     "hindLowerR": [
+      -2.5,
+      51.2
+     ],
+     "hindUpperL": [
+      13.9,
+      108.7
+     ],
+     "hindUpperR": [
+      21.4,
+      108.7
+     ],
+     "forePawL": [
+      -1.7,
+      10.8
+     ],
+     "forePawR": [
+      -2,
+      11
+     ],
+     "foreLowerL": [
+      -2.2,
+      38.5
+     ],
+     "foreLowerR": [
+      -1.9,
+      38.3
+     ],
+     "foreUpperL": [
+      5.8,
+      97.7
+     ],
+     "foreUpperR": [
+      16.4,
+      97.8
+     ],
+     "rump": [
+      2.9,
+      83.5
+     ],
+     "tail": [
+      30.5,
+      182.7
+     ],
+     "trunk": [
+      3.7,
+      73.2
+     ],
+     "head": [
+      105,
+      188.8
+     ],
+     "jaw": [
+      138,
+      230.2
+     ]
+    },
+    "stretchedEdgesMax": 422,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 1.3,
+      "maxMm": 49.8,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 11.6,
+      "maxMm": 39.1,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -0.9,
+      "maxMm": 48.4,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 10.8,
+      "maxMm": 38.8,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 13.3,
+      "maxMm": 35.2,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 17,
+      "maxMm": 42.4,
+      "flips": 0
+     }
+    }
+   },
+   "notes": [
+    "Hind end first with the same one-at-a-time hind steps into the brief sit (the hips stay up until the last right step has started, so the near lower leg never dips into the floor), then the front paws step forward one at a time and slide on forward flat while the chest comes down, the head last. Lasts 2.73 s (was 2.53 s)."
+   ]
+  },
+  {
+   "name": "authored_rest",
+   "source": "authored in round 3 (scripts/assets/meshy/author_round3.py from assets-source/meshy/loki/authored-r3.json): key poses in the dog frame, solved per frame, rotation-only keys on every bone but the root; fix pass: assets-source/meshy/loki/authored-r3.json, run with author_round3_fix.py",
+   "replaces": "retarget_rest",
+   "auditItem": "lie hold (owner, high) and rest tail (medium)",
+   "seconds": 4,
+   "kind": "loop",
+   "frames": 121,
+   "legReachMax": {
+    "hindL": 0.4631,
+    "hindR": 0.5148,
+    "foreL": 0.89,
+    "foreR": 0.9519
+   },
+   "checks": {
+    "frames": 121,
+    "boneLengthWorstMm": 0,
+    "rotationStepMaxDeg": 0.31,
+    "rotationStepAt": [
+     "ear.R",
+     1
+    ],
+    "jerkMaxDegPerFrame2": 0.08,
+    "lowestCoatMm": -2.21,
+    "regionLowestMm": {
+     "hindPawL": [
+      1,
+      1
+     ],
+     "hindPawR": [
+      0.3,
+      0.3
+     ],
+     "hindLowerL": [
+      0.8,
+      0.8
+     ],
+     "hindLowerR": [
+      -2.2,
+      -2.2
+     ],
+     "hindUpperL": [
+      13.9,
+      13.9
+     ],
+     "hindUpperR": [
+      21.4,
+      21.4
+     ],
+     "forePawL": [
+      0.5,
+      0.5
+     ],
+     "forePawR": [
+      -0.1,
+      -0.1
+     ],
+     "foreLowerL": [
+      -2.2,
+      -2.2
+     ],
+     "foreLowerR": [
+      1.7,
+      1.7
+     ],
+     "foreUpperL": [
+      5.8,
+      5.8
+     ],
+     "foreUpperR": [
+      17,
+      17
+     ],
+     "rump": [
+      2.9,
+      2.9
+     ],
+     "tail": [
+      34.5,
+      35.6
+     ],
+     "trunk": [
+      3.7,
+      3.7
+     ],
+     "head": [
+      105,
+      105
+     ],
+     "jaw": [
+      137.5,
+      138.6
+     ]
+    },
+    "stretchedEdgesMax": 447,
+    "bendSideFlips": 0,
+    "loopSeamDeg": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 49.8,
+      "maxMm": 49.8,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 38.6,
+      "maxMm": 38.6,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": 48.4,
+      "maxMm": 48.4,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 38.6,
+      "maxMm": 38.6,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 31.5,
+      "maxMm": 31.5,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 21.5,
+      "maxMm": 21.5,
+      "flips": 0
+     }
+    }
+   },
+   "notes": [
+    "Sphinx: chest on the floor, rump coat 2.9 mm, front paws flat on the floor with the toes forward (paw coat -0.1 and 0.5 mm, was 12 to 16 mm with the soles turned up), forearms reaching forward to them; hind legs folded beside him with the paws flat (1.0 and 0.3 mm), no grey heel patch.",
+    "Tail curled toward his left; its lowest coat about 35 mm up, as in round 3 (see openItems)."
+   ]
+  },
+  {
+   "name": "authored_rise",
+   "source": "authored in round 3 (scripts/assets/meshy/author_round3.py from assets-source/meshy/loki/authored-r3.json): key poses in the dog frame, solved per frame, rotation-only keys on every bone but the root; fix pass: assets-source/meshy/loki/authored-r3.json, run with author_round3_fix.py",
+   "replaces": "retarget_rise",
+   "auditItem": "lie exit (medium)",
+   "seconds": 3,
+   "kind": "once",
+   "frames": 91,
+   "legReachMax": {
+    "hindL": 0.9997,
+    "hindR": 0.9998,
+    "foreL": 0.9736,
+    "foreR": 0.9845
+   },
+   "checks": {
+    "frames": 91,
+    "boneLengthWorstMm": 0,
+    "rotationStepMaxDeg": 13.33,
+    "rotationStepAt": [
+     "frontLwr.R",
+     18
+    ],
+    "jerkMaxDegPerFrame2": 7.22,
+    "lowestCoatMm": -5.09,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      6.6
+     ],
+     "hindPawR": [
+      -0.7,
+      5.6
+     ],
+     "hindLowerL": [
+      0,
+      51.5
+     ],
+     "hindLowerR": [
+      -3.3,
+      51.2
+     ],
+     "hindUpperL": [
+      13.6,
+      108.7
+     ],
+     "hindUpperR": [
+      21.2,
+      108.7
+     ],
+     "forePawL": [
+      0,
+      17
+     ],
+     "forePawR": [
+      -0.1,
+      17.1
+     ],
+     "foreLowerL": [
+      -5.1,
+      38.7
+     ],
+     "foreLowerR": [
+      1.7,
+      39
+     ],
+     "foreUpperL": [
+      4.5,
+      98
+     ],
+     "foreUpperR": [
+      17,
+      98.2
+     ],
+     "rump": [
+      2.4,
+      83.5
+     ],
+     "tail": [
+      29.9,
+      182.7
+     ],
+     "trunk": [
+      2.2,
+      75
+     ],
+     "head": [
+      105,
+      191.1
+     ],
+     "jaw": [
+      138,
+      230.7
+     ]
+    },
+    "stretchedEdgesMax": 422,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 1.3,
+      "maxMm": 49.8,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 11.6,
+      "maxMm": 39.1,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -0.9,
+      "maxMm": 48.4,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 10.8,
+      "maxMm": 38.8,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 15.8,
+      "maxMm": 52.9,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 12.3,
+      "maxMm": 49.2,
+      "flips": 0
+     }
+    }
+   },
+   "notes": [
+    "Front paws step back under the shoulders one at a time (left 0.4 s, then right 0.47 s) before the chest lifts much, the brief sit, then the hind legs push from planted paws and step back one at a time (left, right, left, right). One front and one hind paw always down. Lasts 3.0 s (was 2.03 s)."
+   ]
+  },
+  {
+   "name": "authored_eat",
+   "source": "authored in round 3 (scripts/assets/meshy/author_round3.py from assets-source/meshy/loki/authored-r3.json): key poses in the dog frame, solved per frame, rotation-only keys on every bone but the root",
+   "replaces": "retarget_eat",
+   "auditItem": "eat loop (owner, high)",
+   "seconds": 2.4,
+   "kind": "loop",
+   "frames": 73,
+   "legReachMax": {
+    "hindL": 0.9986,
+    "hindR": 0.9984,
+    "foreL": 0.9514,
+    "foreR": 0.9584
+   },
+   "checks": {
+    "boneLengthWorstMm": 0,
+    "rotationStepMaxDeg": 2,
+    "rotationStepAt": [
+     "jaw",
+     7
+    ],
+    "jerkMaxDegPerFrame2": 1.07,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 3,
+      "maxMm": 10.1,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 16.6,
+      "maxMm": 19.7,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": 1.1,
+      "maxMm": 8.1,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 15.8,
+      "maxMm": 18.9,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 21.3,
+      "maxMm": 21.5,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 20,
+      "maxMm": 20.1,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": -0.48,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      0
+     ],
+     "hindPawR": [
+      -0.5,
+      -0.1
+     ],
+     "hindLowerL": [
+      45.8,
+      48.3
+     ],
+     "hindLowerR": [
+      44.8,
+      47.4
+     ],
+     "hindUpperL": [
+      84.2,
+      90.9
+     ],
+     "hindUpperR": [
+      85,
+      91.5
+     ],
+     "forePawL": [
+      0,
+      0
+     ],
+     "forePawR": [
+      0,
+      0
+     ],
+     "foreLowerL": [
+      36.7,
+      36.8
+     ],
+     "foreLowerR": [
+      37.9,
+      38
+     ],
+     "foreUpperL": [
+      92.8,
+      92.9
+     ],
+     "foreUpperR": [
+      94.6,
+      94.8
+     ],
+     "rump": [
+      69.2,
+      72.8
+     ],
+     "tail": [
+      162.9,
+      164.2
+     ],
+     "trunk": [
+      69,
+      69
+     ],
+     "head": [
+      48.1,
+      50.6
+     ],
+     "jaw": [
+      50.3,
+      53.5
+     ]
+    },
+    "stretchedEdgesMax": 187,
+    "loopSeamDeg": 0
+   },
+   "notes": [
+    "Legs as in his stance: elbows 143 to 145 deg (stand 139 to 144), stifles 165 to 169 (stand 177), hocks 131 (stand 150); the body leans about 20 mm forward over the front paws and the hips sit 14 mm lower so the front stays as tall as when standing (withers 200 mm against 201). The neck stretches forward and down and the head angles down so the muzzle meets the bowl; small chewing nods (3 deg, 0.8 s), jaw moves and a slow weight shift.",
+    "Reach: the muzzle comes down to about 60 to 70 mm, 0.15 to 0.17 m ahead of the dog origin. The renders put the bowl as close as it can stand without touching the front paws (centre 0.255 m ahead), so the muzzle is over its near inside edge. In the home the dog stops 0.357 m from the bowl centre (src/sim/navigation.ts standOff), so with straight legs the muzzle stays about 0.07 m short of the bowl there: a follow-up for the sim (see openItems), not something a clip can fix without bending the legs again."
+   ]
+  },
+  {
+   "name": "authored_eat_enter",
+   "source": "authored in round 3 (scripts/assets/meshy/author_round3.py from assets-source/meshy/loki/authored-r3.json): key poses in the dog frame, solved per frame, rotation-only keys on every bone but the root",
+   "replaces": null,
+   "auditItem": "eat hand-in (medium)",
+   "seconds": 0.4,
+   "kind": "once",
+   "frames": 13,
+   "legReachMax": {
+    "hindL": 0.9997,
+    "hindR": 0.9998,
+    "foreL": 0.951,
+    "foreR": 0.9583
+   },
+   "checks": {
+    "boneLengthWorstMm": 0,
+    "rotationStepMaxDeg": 7.93,
+    "rotationStepAt": [
+     "neck_01",
+     6
+    ],
+    "jerkMaxDegPerFrame2": 2.22,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 1.3,
+      "maxMm": 8.4,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 11.6,
+      "maxMm": 18.5,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -0.9,
+      "maxMm": 6.3,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 10.8,
+      "maxMm": 17.7,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 21.4,
+      "maxMm": 23.6,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 20.1,
+      "maxMm": 21.6,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": -0.42,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      0
+     ],
+     "hindPawR": [
+      -0.4,
+      0
+     ],
+     "hindLowerL": [
+      46.8,
+      51.5
+     ],
+     "hindLowerR": [
+      45.8,
+      51.2
+     ],
+     "hindUpperL": [
+      86.9,
+      108.7
+     ],
+     "hindUpperR": [
+      87.7,
+      108.7
+     ],
+     "forePawL": [
+      0,
+      0
+     ],
+     "forePawR": [
+      0,
+      0
+     ],
+     "foreLowerL": [
+      36.7,
+      38.7
+     ],
+     "foreLowerR": [
+      38,
+      39.1
+     ],
+     "foreUpperL": [
+      92.9,
+      97.6
+     ],
+     "foreUpperR": [
+      94.7,
+      97.6
+     ],
+     "rump": [
+      70.7,
+      83.5
+     ],
+     "tail": [
+      163.6,
+      182.7
+     ],
+     "trunk": [
+      69,
+      73.2
+     ],
+     "head": [
+      49.2,
+      184.7
+     ],
+     "jaw": [
+      51.8,
+      224.6
+     ]
+    },
+    "stretchedEdgesMax": 182
+   },
+   "notes": [
+    "Optional 0.4 s lead-in from the stand into the eat loop, so the head lowers instead of dropping inside the engine blend. The pack binds eat as a loop only, so this needs an engine or pack change to be used; without it, entering eat moves only the neck and head inside the 0.25 s blend (the legs and body barely change)."
+   ]
+  },
+  {
+   "name": "authored_sniff",
+   "source": "authored in round 3 (scripts/assets/meshy/author_round3.py from assets-source/meshy/loki/authored-r3.json): key poses in the dog frame, solved per frame, rotation-only keys on every bone but the root; fix pass: assets-source/meshy/loki/authored-r3.json, run with author_round3_fix.py",
+   "replaces": "retarget_sniff",
+   "auditItem": "sniff loop (owner, high)",
+   "seconds": 3,
+   "kind": "loop",
+   "frames": 91,
+   "legReachMax": {
+    "hindL": 0.9997,
+    "hindR": 0.9998,
+    "foreL": 0.9425,
+    "foreR": 0.9555
+   },
+   "checks": {
+    "frames": 91,
+    "boneLengthWorstMm": 0,
+    "rotationStepMaxDeg": 7.06,
+    "rotationStepAt": [
+     "neck_01",
+     10
+    ],
+    "jerkMaxDegPerFrame2": 1.44,
+    "lowestCoatMm": -0.31,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      0
+     ],
+     "hindPawR": [
+      -0.3,
+      0
+     ],
+     "hindLowerL": [
+      48.2,
+      51.5
+     ],
+     "hindLowerR": [
+      47.3,
+      51.2
+     ],
+     "hindUpperL": [
+      91.1,
+      108.7
+     ],
+     "hindUpperR": [
+      91.9,
+      108.7
+     ],
+     "forePawL": [
+      0,
+      0
+     ],
+     "forePawR": [
+      0,
+      0
+     ],
+     "foreLowerL": [
+      35.5,
+      38.7
+     ],
+     "foreLowerR": [
+      37,
+      39
+     ],
+     "foreUpperL": [
+      86.3,
+      97.6
+     ],
+     "foreUpperR": [
+      88.8,
+      97.6
+     ],
+     "rump": [
+      73.9,
+      83.5
+     ],
+     "tail": [
+      170.6,
+      182.7
+     ],
+     "trunk": [
+      61.2,
+      73.2
+     ],
+     "head": [
+      14.5,
+      184.7
+     ],
+     "jaw": [
+      16.6,
+      224.6
+     ]
+    },
+    "stretchedEdgesMax": 535,
+    "bendSideFlips": 0,
+    "loopSeamDeg": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 1.3,
+      "maxMm": 6.3,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 11.6,
+      "maxMm": 16.8,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -0.9,
+      "maxMm": 4.1,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 10.8,
+      "maxMm": 15.9,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 23.1,
+      "maxMm": 27.2,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 20.7,
+      "maxMm": 26.5,
+      "flips": 0
+     }
+    }
+   },
+   "notes": [
+    "Neck stretched forward and down with the face pointing down to the floor (not tucked back): the lowest head coat comes to 15 mm above the floor and the nose about 75 to 80 mm ahead of the front toes (was a head held about 9 to 10 cm up with the face tucked). Legs as in the stance: elbows 137 deg (stand 139 to 144), stifles 169 to 173, hocks 134 to 136 (stand 177 and 149); the chest lets down a little between the shoulder blades.",
+    "Why not lower: with the legs this straight, this model's neck reaches the floor only to about 15 mm of coat; going lower bends the hocks to about 120 deg or the elbows to about 127 deg (searched), which the owner asked to avoid for the sniff."
+   ]
+  },
+  {
+   "name": "authored_pickup",
+   "source": "authored in round 3 (scripts/assets/meshy/author_round3.py from assets-source/meshy/loki/authored-r3.json): key poses in the dog frame, solved per frame, rotation-only keys on every bone but the root; fix pass: assets-source/meshy/loki/authored-r3.json, run with author_round3_fix.py",
+   "replaces": "retarget_pickup",
+   "auditItem": "pickup hand-in (medium)",
+   "seconds": 0.8,
+   "kind": "once",
+   "frames": 25,
+   "legReachMax": {
+    "hindL": 0.9997,
+    "hindR": 0.9998,
+    "foreL": 0.9425,
+    "foreR": 0.9555
+   },
+   "checks": {
+    "frames": 25,
+    "boneLengthWorstMm": 0,
+    "rotationStepMaxDeg": 11.57,
+    "rotationStepAt": [
+     "neck_01",
+     6
+    ],
+    "jerkMaxDegPerFrame2": 6.28,
+    "lowestCoatMm": -0.3,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      0
+     ],
+     "hindPawR": [
+      -0.3,
+      0
+     ],
+     "hindLowerL": [
+      48.2,
+      51.5
+     ],
+     "hindLowerR": [
+      47.3,
+      51.2
+     ],
+     "hindUpperL": [
+      91.1,
+      108.7
+     ],
+     "hindUpperR": [
+      91.9,
+      108.7
+     ],
+     "forePawL": [
+      0,
+      0
+     ],
+     "forePawR": [
+      0,
+      0
+     ],
+     "foreLowerL": [
+      35.5,
+      38.7
+     ],
+     "foreLowerR": [
+      37,
+      39
+     ],
+     "foreUpperL": [
+      86.3,
+      97.6
+     ],
+     "foreUpperR": [
+      88.8,
+      97.6
+     ],
+     "rump": [
+      73.9,
+      83.5
+     ],
+     "tail": [
+      170.6,
+      182.7
+     ],
+     "trunk": [
+      61.2,
+      73.2
+     ],
+     "head": [
+      15,
+      184.7
+     ],
+     "jaw": [
+      15.2,
+      224.6
+     ]
+    },
+    "stretchedEdgesMax": 497,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 1.3,
+      "maxMm": 6.3,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 11.6,
+      "maxMm": 16.8,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -0.9,
+      "maxMm": 4.2,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 10.8,
+      "maxMm": 15.9,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 23.1,
+      "maxMm": 27.2,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 20.7,
+      "maxMm": 26.5,
+      "flips": 0
+     }
+    }
+   },
+   "notes": [
+    "The same reach with the jaw opening at the bottom: the jaw coat comes to 18 mm and the carry socket to 26 mm above the floor (toy height), 0.37 s in; ends on the stand with the head a little raised. Lasts 0.8 s (was 0.6 s)."
+   ]
+  },
+  {
+   "name": "authored_drop",
+   "source": "authored in round 3 (scripts/assets/meshy/author_round3.py from assets-source/meshy/loki/authored-r3.json): key poses in the dog frame, solved per frame, rotation-only keys on every bone but the root; fix pass: assets-source/meshy/loki/authored-r3.json, run with author_round3_fix.py",
+   "replaces": "retarget_drop",
+   "auditItem": "drop hand-in (medium)",
+   "seconds": 0.8,
+   "kind": "once",
+   "frames": 25,
+   "legReachMax": {
+    "hindL": 0.9997,
+    "hindR": 0.9998,
+    "foreL": 0.9425,
+    "foreR": 0.9555
+   },
+   "checks": {
+    "frames": 25,
+    "boneLengthWorstMm": 0,
+    "rotationStepMaxDeg": 11.57,
+    "rotationStepAt": [
+     "neck_01",
+     6
+    ],
+    "jerkMaxDegPerFrame2": 6.34,
+    "lowestCoatMm": -0.3,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      0
+     ],
+     "hindPawR": [
+      -0.3,
+      0
+     ],
+     "hindLowerL": [
+      48.2,
+      51.5
+     ],
+     "hindLowerR": [
+      47.3,
+      51.2
+     ],
+     "hindUpperL": [
+      91.1,
+      108.7
+     ],
+     "hindUpperR": [
+      91.9,
+      108.7
+     ],
+     "forePawL": [
+      0,
+      0
+     ],
+     "forePawR": [
+      0,
+      0
+     ],
+     "foreLowerL": [
+      35.5,
+      38.7
+     ],
+     "foreLowerR": [
+      37,
+      39
+     ],
+     "foreUpperL": [
+      86.3,
+      97.6
+     ],
+     "foreUpperR": [
+      88.8,
+      97.6
+     ],
+     "rump": [
+      73.9,
+      83.5
+     ],
+     "tail": [
+      170.6,
+      182.7
+     ],
+     "trunk": [
+      61.2,
+      73.2
+     ],
+     "head": [
+      15,
+      184.7
+     ],
+     "jaw": [
+      18.1,
+      224.6
+     ]
+    },
+    "stretchedEdgesMax": 498,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 1.3,
+      "maxMm": 6.3,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 11.6,
+      "maxMm": 16.8,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -0.9,
+      "maxMm": 4.2,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 10.8,
+      "maxMm": 15.9,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 23.1,
+      "maxMm": 27.2,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 20.7,
+      "maxMm": 26.5,
+      "flips": 0
+     }
+    }
+   },
+   "notes": [
+    "From the stand with the head a little raised, down to the floor (carry socket 26 mm up), jaw opens, back to the stand. Lasts 0.8 s (was 0.6 s)."
+   ]
+  }
+ ],
+ "keptFromRound2": {
+  "authored_paws_up": {
+   "checks": {
+    "boneLengthWorstMm": -40.424,
+    "rotationStepMaxDeg": 45.47,
+    "rotationStepAt": [
+     "frontLwr.R",
+     16
+    ],
+    "jerkMaxDegPerFrame2": 45.47,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 1.3,
+      "maxMm": 4.6,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 7.2,
+      "maxMm": 13,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -0.9,
+      "maxMm": 1.1,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 3.7,
+      "maxMm": 12.1,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 17,
+      "maxMm": 50.5,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 13.8,
+      "maxMm": 52.4,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": 0,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      0
+     ],
+     "hindPawR": [
+      0,
+      0
+     ],
+     "hindLowerL": [
+      47,
+      51.3
+     ],
+     "hindLowerR": [
+      45.8,
+      51.3
+     ],
+     "hindUpperL": [
+      99.1,
+      108.7
+     ],
+     "hindUpperR": [
+      103.9,
+      108.7
+     ],
+     "forePawL": [
+      0,
+      246.7
+     ],
+     "forePawR": [
+      0,
+      248.5
+     ],
+     "foreLowerL": [
+      36.2,
+      263
+     ],
+     "foreLowerR": [
+      35.1,
+      258
+     ],
+     "foreUpperL": [
+      94.3,
+      296.1
+     ],
+     "foreUpperR": [
+      94.2,
+      291.9
+     ],
+     "rump": [
+      73.2,
+      83.5
+     ],
+     "tail": [
+      118.2,
+      182.7
+     ],
+     "trunk": [
+      69.2,
+      210.3
+     ],
+     "head": [
+      180.7,
+      323.7
+     ],
+     "jaw": [
+      218.7,
+      457.9
+     ]
+    },
+    "stretchedEdgesMax": 802
+   }
+  },
+  "meshy_eat": {
+   "checks": {
+    "boneLengthWorstMm": 0,
+    "rotationStepMaxDeg": 58.05,
+    "rotationStepAt": [
+     "neck_03",
+     35
+    ],
+    "jerkMaxDegPerFrame2": 59.99,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 0.8,
+      "maxMm": 22.1,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 6.3,
+      "maxMm": 19.7,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": 0.8,
+      "maxMm": 26.1,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 10.5,
+      "maxMm": 26.3,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 1,
+      "maxMm": 40,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 9,
+      "maxMm": 44.1,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": 0,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      4.2
+     ],
+     "hindPawR": [
+      0,
+      3.4
+     ],
+     "hindLowerL": [
+      47.1,
+      55.7
+     ],
+     "hindLowerR": [
+      40.2,
+      48.8
+     ],
+     "hindUpperL": [
+      94.3,
+      113.9
+     ],
+     "hindUpperR": [
+      97.4,
+      111.1
+     ],
+     "forePawL": [
+      0,
+      12.4
+     ],
+     "forePawR": [
+      0,
+      13.3
+     ],
+     "foreLowerL": [
+      27.6,
+      51.6
+     ],
+     "foreLowerR": [
+      36.2,
+      53.3
+     ],
+     "foreUpperL": [
+      64.2,
+      111.4
+     ],
+     "foreUpperR": [
+      76.2,
+      113.8
+     ],
+     "rump": [
+      75,
+      94.7
+     ],
+     "tail": [
+      147.8,
+      193.2
+     ],
+     "trunk": [
+      46.5,
+      89.8
+     ],
+     "head": [
+      3.8,
+      204.2
+     ],
+     "jaw": [
+      6.8,
+      245.1
+     ]
+    },
+    "stretchedEdgesMax": 228
+   }
+  },
+  "meshy_idle01": {
+   "checks": {
+    "boneLengthWorstMm": 0,
+    "rotationStepMaxDeg": 7.98,
+    "rotationStepAt": [
+     "rearLwr.L",
+     53
+    ],
+    "jerkMaxDegPerFrame2": 7.97,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 0.8,
+      "maxMm": 23.1,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 14.6,
+      "maxMm": 27.6,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": 19.8,
+      "maxMm": 37.5,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 21.4,
+      "maxMm": 33.1,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 7.7,
+      "maxMm": 35,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 4.6,
+      "maxMm": 40,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": 0,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      1.7
+     ],
+     "hindPawR": [
+      0,
+      0
+     ],
+     "hindLowerL": [
+      30,
+      52.8
+     ],
+     "hindLowerR": [
+      24.5,
+      49.6
+     ],
+     "hindUpperL": [
+      63.7,
+      102.3
+     ],
+     "hindUpperR": [
+      76.4,
+      101.1
+     ],
+     "forePawL": [
+      0,
+      2.8
+     ],
+     "forePawR": [
+      0,
+      0
+     ],
+     "foreLowerL": [
+      28.4,
+      40.9
+     ],
+     "foreLowerR": [
+      33.3,
+      39.9
+     ],
+     "foreUpperL": [
+      72.2,
+      95.1
+     ],
+     "foreUpperR": [
+      82.6,
+      101.9
+     ],
+     "rump": [
+      53.2,
+      79.1
+     ],
+     "tail": [
+      117,
+      167.6
+     ],
+     "trunk": [
+      51.5,
+      77.8
+     ],
+     "head": [
+      160,
+      196.7
+     ],
+     "jaw": [
+      191.9,
+      247.2
+     ]
+    },
+    "stretchedEdgesMax": 346
+   }
+  },
+  "meshy_idle03": {
+   "checks": {
+    "boneLengthWorstMm": 0,
+    "rotationStepMaxDeg": 5.78,
+    "rotationStepAt": [
+     "rearLwr.L",
+     33
+    ],
+    "jerkMaxDegPerFrame2": 5.78,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 0.8,
+      "maxMm": 11.6,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 14.3,
+      "maxMm": 19.3,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": 19.1,
+      "maxMm": 25.3,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 20.3,
+      "maxMm": 25.1,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 7.6,
+      "maxMm": 24.9,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 9.8,
+      "maxMm": 29,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": 0,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      1
+     ],
+     "hindPawR": [
+      0,
+      0
+     ],
+     "hindLowerL": [
+      47.1,
+      52.5
+     ],
+     "hindLowerR": [
+      47.9,
+      49.2
+     ],
+     "hindUpperL": [
+      90.7,
+      103.3
+     ],
+     "hindUpperR": [
+      96.9,
+      102.3
+     ],
+     "forePawL": [
+      0,
+      0
+     ],
+     "forePawR": [
+      0,
+      0.8
+     ],
+     "foreLowerL": [
+      35,
+      39.2
+     ],
+     "foreLowerR": [
+      37.5,
+      39.8
+     ],
+     "foreUpperL": [
+      88.2,
+      94
+     ],
+     "foreUpperR": [
+      91.9,
+      100.6
+     ],
+     "rump": [
+      74.4,
+      80.8
+     ],
+     "tail": [
+      148.6,
+      170.3
+     ],
+     "trunk": [
+      67.5,
+      77.3
+     ],
+     "head": [
+      182.5,
+      198.2
+     ],
+     "jaw": [
+      227.9,
+      245.7
+     ]
+    },
+    "stretchedEdgesMax": 19
+   }
+  },
+  "meshy_petted_stand": {
+   "checks": {
+    "frames": 201,
+    "boneLengthWorstMm": -11.661,
+    "rotationStepMaxDeg": 26.38,
+    "rotationStepAt": [
+     "tail4",
+     116
+    ],
+    "jerkMaxDegPerFrame2": 29.51,
+    "lowestCoatMm": -0.66,
+    "regionLowestMm": {
+     "hindPawL": [
+      -0.5,
+      -0.3
+     ],
+     "hindPawR": [
+      -0.7,
+      -0.2
+     ],
+     "hindLowerL": [
+      39.6,
+      47
+     ],
+     "hindLowerR": [
+      38,
+      46.1
+     ],
+     "hindUpperL": [
+      78.4,
+      97.3
+     ],
+     "hindUpperR": [
+      86.4,
+      98.2
+     ],
+     "forePawL": [
+      0,
+      0
+     ],
+     "forePawR": [
+      0,
+      0
+     ],
+     "foreLowerL": [
+      31.4,
+      37.2
+     ],
+     "foreLowerR": [
+      35,
+      38
+     ],
+     "foreUpperL": [
+      80.2,
+      93.5
+     ],
+     "foreUpperR": [
+      91.4,
+      100
+     ],
+     "rump": [
+      67,
+      76.4
+     ],
+     "tail": [
+      135.4,
+      190.5
+     ],
+     "trunk": [
+      65.4,
+      73
+     ],
+     "head": [
+      165.7,
+      195.2
+     ],
+     "jaw": [
+      207.9,
+      241.7
+     ]
+    },
+    "stretchedEdgesMax": 150,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 15.6,
+      "maxMm": 26.8,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 18.6,
+      "maxMm": 23.1,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": 22.5,
+      "maxMm": 29.2,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 17.3,
+      "maxMm": 22.3,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 13,
+      "maxMm": 27.7,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 14.7,
+      "maxMm": 29.4,
+      "flips": 0
+     }
+    }
+   },
+   "plant": {
+    "clip": "meshy_petted_stand",
+    "legs": [
+     "hindL",
+     "hindR"
+    ],
+    "why": "G5 round 3 review: a hind paw held just off the floor, the leg bent, for the whole clip; both hind paws now stay on one spot each, flat on the floor, while the body moves above them.",
+    "frames": 201,
+    "spotsMm": {
+     "hindL": [
+      -81.8,
+      -195.5,
+      9.3
+     ],
+     "hindR": [
+      56.8,
+      -171.3,
+      9.3
+     ]
+    },
+    "pawJointTravelBefore": {
+     "hindL": {
+      "acrossMm": 13.5,
+      "sideMm": 4.3,
+      "heightMm": [
+       9.5,
+       10.1
+      ]
+     },
+     "hindR": {
+      "acrossMm": 6.9,
+      "sideMm": 3.8,
+      "heightMm": [
+       11.2,
+       11.8
+      ]
+     }
+    },
+    "pawJointTravelAfter": {
+     "hindL": {
+      "acrossMm": 0.01,
+      "sideMm": 0,
+      "heightMm": [
+       9.31,
+       9.34
+      ]
+     },
+     "hindR": {
+      "acrossMm": 0.16,
+      "sideMm": 0.05,
+      "heightMm": [
+       9.01,
+       9.33
+      ]
+     }
+    },
+    "legReachMax": {
+     "hindL": 0.9628,
+     "hindR": 0.9185
+    },
+    "bonesRekeyed": [
+     "rearFoot.L",
+     "rearFoot.R",
+     "rearHorselink.L",
+     "rearHorselink.R",
+     "rearLeg.L_05",
+     "rearLeg.R_05",
+     "rearLwr.L",
+     "rearLwr.R",
+     "rearToe.L",
+     "rearToe.R",
+     "rearUpr.L",
+     "rearUpr.R"
+    ]
+   },
+   "note": "Round 2 library clip with both hind legs re-solved every frame (author_round3_fix.py plant): each hind paw stays on one spot, flat, at the stand paw height (paw joint travel 13.5 and 6.9 mm before, 0.2 mm after; paw coat -0.7 to -0.2 mm), the near hind leg no longer held bent with its paw just off the floor. Every other key of the clip is as before."
+  },
+  "meshy_run": {
+   "checks": {
+    "boneLengthWorstMm": 0,
+    "rotationStepMaxDeg": 96.24,
+    "rotationStepAt": [
+     "rearLwr.L",
+     7
+    ],
+    "jerkMaxDegPerFrame2": 120.16,
+    "bendSideFlips": 8,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": -22.1,
+      "maxMm": 31.8,
+      "flips": 2
+     },
+     "hindL.hock": {
+      "minMm": -6.2,
+      "maxMm": 29.3,
+      "flips": 2
+     },
+     "hindR.stifle": {
+      "minMm": -9,
+      "maxMm": 30.8,
+      "flips": 2
+     },
+     "hindR.hock": {
+      "minMm": -7.1,
+      "maxMm": 25.1,
+      "flips": 2
+     },
+     "foreL.elbow": {
+      "minMm": 18.2,
+      "maxMm": 41.8,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 14.9,
+      "maxMm": 34.1,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": 0,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      110.7
+     ],
+     "hindPawR": [
+      0,
+      64.7
+     ],
+     "hindLowerL": [
+      30.2,
+      112.2
+     ],
+     "hindLowerR": [
+      35.7,
+      106.2
+     ],
+     "hindUpperL": [
+      80.8,
+      147.5
+     ],
+     "hindUpperR": [
+      92.9,
+      153.4
+     ],
+     "forePawL": [
+      0,
+      69.3
+     ],
+     "forePawR": [
+      0,
+      57.4
+     ],
+     "foreLowerL": [
+      36.5,
+      63.6
+     ],
+     "foreLowerR": [
+      40.7,
+      65.4
+     ],
+     "foreUpperL": [
+      74.9,
+      115.4
+     ],
+     "foreUpperR": [
+      82.8,
+      122.3
+     ],
+     "rump": [
+      68.6,
+      144.9
+     ],
+     "tail": [
+      116.5,
+      186.9
+     ],
+     "trunk": [
+      74.3,
+      86.1
+     ],
+     "head": [
+      135.2,
+      192.8
+     ],
+     "jaw": [
+      142.2,
+      236.1
+     ]
+    },
+    "stretchedEdgesMax": 1280
+   }
+  },
+  "meshy_wag_tail": {
+   "checks": {
+    "boneLengthWorstMm": 0,
+    "rotationStepMaxDeg": 15.59,
+    "rotationStepAt": [
+     "tail1",
+     11
+    ],
+    "jerkMaxDegPerFrame2": 14.44,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 0.8,
+      "maxMm": 11.6,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 14.3,
+      "maxMm": 19.3,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": 19.1,
+      "maxMm": 25.3,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 20.3,
+      "maxMm": 25.1,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 7.6,
+      "maxMm": 24.9,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 9.8,
+      "maxMm": 29,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": 0,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      1
+     ],
+     "hindPawR": [
+      0,
+      0
+     ],
+     "hindLowerL": [
+      47.1,
+      52.5
+     ],
+     "hindLowerR": [
+      47.9,
+      49.2
+     ],
+     "hindUpperL": [
+      90.7,
+      103.3
+     ],
+     "hindUpperR": [
+      96.9,
+      102.3
+     ],
+     "forePawL": [
+      0,
+      0
+     ],
+     "forePawR": [
+      0,
+      0.8
+     ],
+     "foreLowerL": [
+      35,
+      39.2
+     ],
+     "foreLowerR": [
+      37.5,
+      39.8
+     ],
+     "foreUpperL": [
+      88.2,
+      94
+     ],
+     "foreUpperR": [
+      91.9,
+      100.6
+     ],
+     "rump": [
+      74.4,
+      80.8
+     ],
+     "tail": [
+      148.6,
+      174.7
+     ],
+     "trunk": [
+      67.5,
+      77.3
+     ],
+     "head": [
+      182.5,
+      198.2
+     ],
+     "jaw": [
+      227.9,
+      245.7
+     ]
+    },
+    "stretchedEdgesMax": 19
+   }
+  },
+  "meshy_walk": {
+   "checks": {
+    "boneLengthWorstMm": 0,
+    "rotationStepMaxDeg": 31.75,
+    "rotationStepAt": [
+     "frontHorselink.R",
+     17
+    ],
+    "jerkMaxDegPerFrame2": 35.37,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 0.8,
+      "maxMm": 25.1,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 3.4,
+      "maxMm": 20.3,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -0.8,
+      "maxMm": 21,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 1.5,
+      "maxMm": 16.1,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 21.1,
+      "maxMm": 34,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 20.7,
+      "maxMm": 33.4,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": 0,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      12.6
+     ],
+     "hindPawR": [
+      0,
+      18.8
+     ],
+     "hindLowerL": [
+      37.4,
+      64.6
+     ],
+     "hindLowerR": [
+      40.5,
+      68.8
+     ],
+     "hindUpperL": [
+      98.9,
+      118.8
+     ],
+     "hindUpperR": [
+      102.3,
+      126.1
+     ],
+     "forePawL": [
+      0,
+      10.5
+     ],
+     "forePawR": [
+      0,
+      17.2
+     ],
+     "foreLowerL": [
+      38.4,
+      50.1
+     ],
+     "foreLowerR": [
+      31.6,
+      55.7
+     ],
+     "foreUpperL": [
+      76.3,
+      116.8
+     ],
+     "foreUpperR": [
+      79.5,
+      115.1
+     ],
+     "rump": [
+      85.4,
+      100.2
+     ],
+     "tail": [
+      125.5,
+      144.7
+     ],
+     "trunk": [
+      65.6,
+      84.2
+     ],
+     "head": [
+      161,
+      181
+     ],
+     "jaw": [
+      206.4,
+      231.1
+     ]
+    },
+    "stretchedEdgesMax": 1095
+   }
+  },
+  "retarget_attention": {
+   "checks": {
+    "boneLengthWorstMm": 2.824,
+    "rotationStepMaxDeg": 0.54,
+    "rotationStepAt": [
+     "head",
+     18
+    ],
+    "jerkMaxDegPerFrame2": 0.12,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 1.3,
+      "maxMm": 1.3,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 11.6,
+      "maxMm": 11.6,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -0.9,
+      "maxMm": -0.9,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 10.8,
+      "maxMm": 10.8,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 23.1,
+      "maxMm": 23.1,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 20.7,
+      "maxMm": 20.7,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": 0,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      0
+     ],
+     "hindPawR": [
+      0,
+      0
+     ],
+     "hindLowerL": [
+      51.3,
+      51.3
+     ],
+     "hindLowerR": [
+      51.2,
+      51.2
+     ],
+     "hindUpperL": [
+      108.7,
+      108.7
+     ],
+     "hindUpperR": [
+      108.7,
+      108.7
+     ],
+     "forePawL": [
+      0,
+      0
+     ],
+     "forePawR": [
+      0,
+      0
+     ],
+     "foreLowerL": [
+      38.5,
+      38.5
+     ],
+     "foreLowerR": [
+      38.3,
+      38.3
+     ],
+     "foreUpperL": [
+      97.6,
+      97.6
+     ],
+     "foreUpperR": [
+      97.6,
+      97.6
+     ],
+     "rump": [
+      83.5,
+      83.5
+     ],
+     "tail": [
+      182.7,
+      182.7
+     ],
+     "trunk": [
+      73.2,
+      73.2
+     ],
+     "head": [
+      184.7,
+      184.7
+     ],
+     "jaw": [
+      224.6,
+      227.2
+     ]
+    },
+    "stretchedEdgesMax": 7
+   }
+  },
+  "retarget_bark": {
+   "checks": {
+    "boneLengthWorstMm": -3.357,
+    "rotationStepMaxDeg": 6.9,
+    "rotationStepAt": [
+     "head",
+     2
+    ],
+    "jerkMaxDegPerFrame2": 5.45,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 1.3,
+      "maxMm": 2.3,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 11.6,
+      "maxMm": 13.9,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -0.9,
+      "maxMm": -0.1,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 10.8,
+      "maxMm": 13,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 23,
+      "maxMm": 23.2,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 20.7,
+      "maxMm": 20.9,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": 0,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      0
+     ],
+     "hindPawR": [
+      0,
+      0
+     ],
+     "hindLowerL": [
+      51,
+      51.6
+     ],
+     "hindLowerR": [
+      50.4,
+      51.2
+     ],
+     "hindUpperL": [
+      102.6,
+      108.7
+     ],
+     "hindUpperR": [
+      103.9,
+      108.7
+     ],
+     "forePawL": [
+      0,
+      0
+     ],
+     "forePawR": [
+      0,
+      0
+     ],
+     "foreLowerL": [
+      38.5,
+      38.8
+     ],
+     "foreLowerR": [
+      38.3,
+      39.4
+     ],
+     "foreUpperL": [
+      97.5,
+      97.7
+     ],
+     "foreUpperR": [
+      97.6,
+      98.2
+     ],
+     "rump": [
+      80.9,
+      83.5
+     ],
+     "tail": [
+      178.7,
+      182.7
+     ],
+     "trunk": [
+      70.6,
+      73.2
+     ],
+     "head": [
+      184.7,
+      192
+     ],
+     "jaw": [
+      224.6,
+      256.2
+     ]
+    },
+    "stretchedEdgesMax": 0
+   }
+  },
+  "retarget_blink": {
+   "checks": {
+    "boneLengthWorstMm": 0,
+    "rotationStepMaxDeg": 0,
+    "rotationStepAt": [
+     null,
+     null
+    ],
+    "jerkMaxDegPerFrame2": 0,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 1.3,
+      "maxMm": 1.3,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 11.6,
+      "maxMm": 11.6,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -0.9,
+      "maxMm": -0.9,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 10.8,
+      "maxMm": 10.8,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 23.1,
+      "maxMm": 23.1,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 20.7,
+      "maxMm": 20.7,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": 0,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      0
+     ],
+     "hindPawR": [
+      0,
+      0
+     ],
+     "hindLowerL": [
+      51.3,
+      51.3
+     ],
+     "hindLowerR": [
+      51.2,
+      51.2
+     ],
+     "hindUpperL": [
+      108.7,
+      108.7
+     ],
+     "hindUpperR": [
+      108.7,
+      108.7
+     ],
+     "forePawL": [
+      0,
+      0
+     ],
+     "forePawR": [
+      0,
+      0
+     ],
+     "foreLowerL": [
+      38.5,
+      38.5
+     ],
+     "foreLowerR": [
+      38.3,
+      38.3
+     ],
+     "foreUpperL": [
+      97.6,
+      97.6
+     ],
+     "foreUpperR": [
+      97.6,
+      97.6
+     ],
+     "rump": [
+      83.5,
+      83.5
+     ],
+     "tail": [
+      182.7,
+      182.7
+     ],
+     "trunk": [
+      73.2,
+      73.2
+     ],
+     "head": [
+      184.7,
+      184.7
+     ],
+     "jaw": [
+      224.6,
+      224.6
+     ]
+    },
+    "stretchedEdgesMax": 7
+   }
+  },
+  "retarget_carry": {
+   "checks": {
+    "boneLengthWorstMm": -36.388,
+    "rotationStepMaxDeg": 42.53,
+    "rotationStepAt": [
+     "rearLwr.L",
+     4
+    ],
+    "jerkMaxDegPerFrame2": 57.53,
+    "bendSideFlips": 4,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": -4.5,
+      "maxMm": 18.1,
+      "flips": 2
+     },
+     "hindL.hock": {
+      "minMm": 0.3,
+      "maxMm": 22.5,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -6.9,
+      "maxMm": 13.1,
+      "flips": 2
+     },
+     "hindR.hock": {
+      "minMm": -0.4,
+      "maxMm": 21.3,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 26.5,
+      "maxMm": 50.7,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 24.4,
+      "maxMm": 51.4,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": 0,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      27.2
+     ],
+     "hindPawR": [
+      0,
+      27.5
+     ],
+     "hindLowerL": [
+      46.4,
+      75.6
+     ],
+     "hindLowerR": [
+      45.5,
+      75.9
+     ],
+     "hindUpperL": [
+      89.4,
+      106.4
+     ],
+     "hindUpperR": [
+      92.1,
+      105.4
+     ],
+     "forePawL": [
+      0,
+      24.9
+     ],
+     "forePawR": [
+      0,
+      25.5
+     ],
+     "foreLowerL": [
+      33.7,
+      58.4
+     ],
+     "foreLowerR": [
+      32.1,
+      58.3
+     ],
+     "foreUpperL": [
+      82.3,
+      99.4
+     ],
+     "foreUpperR": [
+      82.6,
+      104.7
+     ],
+     "rump": [
+      76.6,
+      88.1
+     ],
+     "tail": [
+      169.2,
+      175.9
+     ],
+     "trunk": [
+      60.2,
+      66.4
+     ],
+     "head": [
+      171.4,
+      178
+     ],
+     "jaw": [
+      208.4,
+      213.1
+     ]
+    },
+    "stretchedEdgesMax": 63
+   }
+  },
+  "retarget_chew": {
+   "checks": {
+    "boneLengthWorstMm": 4.029,
+    "rotationStepMaxDeg": 1.03,
+    "rotationStepAt": [
+     "head",
+     6
+    ],
+    "jerkMaxDegPerFrame2": 0.54,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 1.3,
+      "maxMm": 1.3,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 11.6,
+      "maxMm": 11.6,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -0.9,
+      "maxMm": -0.9,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 10.8,
+      "maxMm": 10.8,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 23.1,
+      "maxMm": 23.1,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 20.7,
+      "maxMm": 20.7,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": 0,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      0
+     ],
+     "hindPawR": [
+      0,
+      0
+     ],
+     "hindLowerL": [
+      51.3,
+      51.3
+     ],
+     "hindLowerR": [
+      51.2,
+      51.2
+     ],
+     "hindUpperL": [
+      108.7,
+      108.7
+     ],
+     "hindUpperR": [
+      108.7,
+      108.7
+     ],
+     "forePawL": [
+      0,
+      0
+     ],
+     "forePawR": [
+      0,
+      0
+     ],
+     "foreLowerL": [
+      38.5,
+      38.5
+     ],
+     "foreLowerR": [
+      38.3,
+      38.3
+     ],
+     "foreUpperL": [
+      97.6,
+      97.6
+     ],
+     "foreUpperR": [
+      97.6,
+      97.6
+     ],
+     "rump": [
+      83.5,
+      83.5
+     ],
+     "tail": [
+      182.7,
+      182.7
+     ],
+     "trunk": [
+      73.2,
+      73.2
+     ],
+     "head": [
+      184.7,
+      184.7
+     ],
+     "jaw": [
+      218.6,
+      222
+     ]
+    },
+    "stretchedEdgesMax": 0
+   }
+  },
+  "retarget_greet": {
+   "checks": {
+    "boneLengthWorstMm": -19.075,
+    "rotationStepMaxDeg": 8.73,
+    "rotationStepAt": [
+     "frontLwr.L",
+     6
+    ],
+    "jerkMaxDegPerFrame2": 8.6,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 1.3,
+      "maxMm": 2,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 11.6,
+      "maxMm": 12.1,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -1.6,
+      "maxMm": -0.9,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 10.3,
+      "maxMm": 10.8,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 22.4,
+      "maxMm": 49.9,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 19.6,
+      "maxMm": 51.2,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": 0,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      0
+     ],
+     "hindPawR": [
+      0,
+      0
+     ],
+     "hindLowerL": [
+      51.3,
+      51.4
+     ],
+     "hindLowerR": [
+      51.1,
+      51.3
+     ],
+     "hindUpperL": [
+      105.6,
+      108.7
+     ],
+     "hindUpperR": [
+      108.2,
+      108.7
+     ],
+     "forePawL": [
+      0,
+      134.8
+     ],
+     "forePawR": [
+      0,
+      134.6
+     ],
+     "foreLowerL": [
+      38.3,
+      123.3
+     ],
+     "foreLowerR": [
+      38.1,
+      116
+     ],
+     "foreUpperL": [
+      97.6,
+      150.9
+     ],
+     "foreUpperR": [
+      97.6,
+      150.5
+     ],
+     "rump": [
+      83,
+      83.5
+     ],
+     "tail": [
+      152.1,
+      182.7
+     ],
+     "trunk": [
+      73.2,
+      130.6
+     ],
+     "head": [
+      184.7,
+      266.7
+     ],
+     "jaw": [
+      224.6,
+      301
+     ]
+    },
+    "stretchedEdgesMax": 0
+   }
+  },
+  "retarget_idle": {
+   "checks": {
+    "boneLengthWorstMm": 0.162,
+    "rotationStepMaxDeg": 0.04,
+    "rotationStepAt": [
+     "head",
+     2
+    ],
+    "jerkMaxDegPerFrame2": 0,
+    "bendSideFlips": 0,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": 1.3,
+      "maxMm": 1.3,
+      "flips": 0
+     },
+     "hindL.hock": {
+      "minMm": 11.6,
+      "maxMm": 11.6,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -0.9,
+      "maxMm": -0.9,
+      "flips": 0
+     },
+     "hindR.hock": {
+      "minMm": 10.8,
+      "maxMm": 10.8,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 23.1,
+      "maxMm": 23.1,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 20.7,
+      "maxMm": 20.7,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": 0,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      0
+     ],
+     "hindPawR": [
+      0,
+      0
+     ],
+     "hindLowerL": [
+      51.3,
+      51.3
+     ],
+     "hindLowerR": [
+      51.2,
+      51.2
+     ],
+     "hindUpperL": [
+      108.7,
+      108.7
+     ],
+     "hindUpperR": [
+      108.7,
+      108.7
+     ],
+     "forePawL": [
+      0,
+      0
+     ],
+     "forePawR": [
+      0,
+      0
+     ],
+     "foreLowerL": [
+      38.5,
+      38.5
+     ],
+     "foreLowerR": [
+      38.3,
+      38.3
+     ],
+     "foreUpperL": [
+      97.6,
+      97.6
+     ],
+     "foreUpperR": [
+      97.6,
+      97.6
+     ],
+     "rump": [
+      83.5,
+      83.5
+     ],
+     "tail": [
+      182.7,
+      182.7
+     ],
+     "trunk": [
+      73.2,
+      73.2
+     ],
+     "head": [
+      184.7,
+      184.7
+     ],
+     "jaw": [
+      224.4,
+      224.9
+     ]
+    },
+    "stretchedEdgesMax": 7
+   }
+  },
+  "retarget_sprint": {
+   "checks": {
+    "boneLengthWorstMm": -41.899,
+    "rotationStepMaxDeg": 50.6,
+    "rotationStepAt": [
+     "rearUpr.L",
+     3
+    ],
+    "jerkMaxDegPerFrame2": 55.49,
+    "bendSideFlips": 4,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": -4,
+      "maxMm": 18.8,
+      "flips": 2
+     },
+     "hindL.hock": {
+      "minMm": 3.1,
+      "maxMm": 23.9,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -6.3,
+      "maxMm": 13.7,
+      "flips": 2
+     },
+     "hindR.hock": {
+      "minMm": 2.2,
+      "maxMm": 21.4,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 17.9,
+      "maxMm": 52.9,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 25.8,
+      "maxMm": 56.4,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": 0,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      34.9
+     ],
+     "hindPawR": [
+      0,
+      32.3
+     ],
+     "hindLowerL": [
+      50,
+      84.2
+     ],
+     "hindLowerR": [
+      45.6,
+      82.3
+     ],
+     "hindUpperL": [
+      86.2,
+      112.4
+     ],
+     "hindUpperR": [
+      85.4,
+      107.5
+     ],
+     "forePawL": [
+      0,
+      30.2
+     ],
+     "forePawR": [
+      0,
+      34.5
+     ],
+     "foreLowerL": [
+      38.3,
+      67.5
+     ],
+     "foreLowerR": [
+      31,
+      61.9
+     ],
+     "foreUpperL": [
+      87.9,
+      97.6
+     ],
+     "foreUpperR": [
+      85.3,
+      99.4
+     ],
+     "rump": [
+      74,
+      92
+     ],
+     "tail": [
+      167.4,
+      178
+     ],
+     "trunk": [
+      57.2,
+      70.4
+     ],
+     "head": [
+      164.7,
+      187
+     ],
+     "jaw": [
+      204.7,
+      226.6
+     ]
+    },
+    "stretchedEdgesMax": 172
+   }
+  },
+  "retarget_trot": {
+   "checks": {
+    "boneLengthWorstMm": -37.391,
+    "rotationStepMaxDeg": 41.38,
+    "rotationStepAt": [
+     "frontLwr.L",
+     4
+    ],
+    "jerkMaxDegPerFrame2": 66.53,
+    "bendSideFlips": 4,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": -7.3,
+      "maxMm": 18.9,
+      "flips": 2
+     },
+     "hindL.hock": {
+      "minMm": 0.5,
+      "maxMm": 23,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -6.8,
+      "maxMm": 13,
+      "flips": 2
+     },
+     "hindR.hock": {
+      "minMm": -0.2,
+      "maxMm": 21.4,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 19.8,
+      "maxMm": 51,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 19.7,
+      "maxMm": 52.2,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": 0,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      31.7
+     ],
+     "hindPawR": [
+      0,
+      31.5
+     ],
+     "hindLowerL": [
+      46.1,
+      80.6
+     ],
+     "hindLowerR": [
+      48.4,
+      81.4
+     ],
+     "hindUpperL": [
+      90.9,
+      108.8
+     ],
+     "hindUpperR": [
+      93.7,
+      107.3
+     ],
+     "forePawL": [
+      0,
+      28.4
+     ],
+     "forePawR": [
+      0,
+      29.5
+     ],
+     "foreLowerL": [
+      33.6,
+      62
+     ],
+     "foreLowerR": [
+      32.3,
+      60.2
+     ],
+     "foreUpperL": [
+      83.9,
+      101.7
+     ],
+     "foreUpperR": [
+      85.4,
+      105.1
+     ],
+     "rump": [
+      77.6,
+      90.2
+     ],
+     "tail": [
+      171.4,
+      177.8
+     ],
+     "trunk": [
+      61.1,
+      69.6
+     ],
+     "head": [
+      172.1,
+      181.5
+     ],
+     "jaw": [
+      213.4,
+      219
+     ]
+    },
+    "stretchedEdgesMax": 66
+   }
+  },
+  "retarget_walk_regular": {
+   "checks": {
+    "boneLengthWorstMm": -21.24,
+    "rotationStepMaxDeg": 35.9,
+    "rotationStepAt": [
+     "rearLwr.R",
+     3
+    ],
+    "jerkMaxDegPerFrame2": 48.19,
+    "bendSideFlips": 3,
+    "bendSideMm": {
+     "hindL.stifle": {
+      "minMm": -4.6,
+      "maxMm": 13.3,
+      "flips": 2
+     },
+     "hindL.hock": {
+      "minMm": 1.7,
+      "maxMm": 18.2,
+      "flips": 0
+     },
+     "hindR.stifle": {
+      "minMm": -5.2,
+      "maxMm": 8.4,
+      "flips": 1
+     },
+     "hindR.hock": {
+      "minMm": 0.9,
+      "maxMm": 16.2,
+      "flips": 0
+     },
+     "foreL.elbow": {
+      "minMm": 24.6,
+      "maxMm": 41.5,
+      "flips": 0
+     },
+     "foreR.elbow": {
+      "minMm": 24.4,
+      "maxMm": 41.5,
+      "flips": 0
+     }
+    },
+    "lowestCoatMm": 0,
+    "regionLowestMm": {
+     "hindPawL": [
+      0,
+      14.9
+     ],
+     "hindPawR": [
+      0,
+      13.9
+     ],
+     "hindLowerL": [
+      45.4,
+      65.9
+     ],
+     "hindLowerR": [
+      45.5,
+      64.8
+     ],
+     "hindUpperL": [
+      92.1,
+      106
+     ],
+     "hindUpperR": [
+      93.2,
+      106.2
+     ],
+     "forePawL": [
+      0,
+      13.1
+     ],
+     "forePawR": [
+      0,
+      14.4
+     ],
+     "foreLowerL": [
+      33,
+      50.2
+     ],
+     "foreLowerR": [
+      31.5,
+      48.9
+     ],
+     "foreUpperL": [
+      84,
+      100.7
+     ],
+     "foreUpperR": [
+      83.3,
+      101.2
+     ],
+     "rump": [
+      79.6,
+      87.5
+     ],
+     "tail": [
+      175.7,
+      177.4
+     ],
+     "trunk": [
+      64.3,
+      70.2
+     ],
+     "head": [
+      175.4,
+      182
+     ],
+     "jaw": [
+      215.6,
+      221.5
+     ]
+    },
+    "stretchedEdgesMax": 10
+   }
+  }
+ },
+ "droppedFromRound2": [
+  {
+   "name": "retarget_sit_down",
+   "why": "replaced by its authored round 3 clip"
+  },
+  {
+   "name": "retarget_sit",
+   "why": "replaced by its authored round 3 clip"
+  },
+  {
+   "name": "retarget_rise_sit",
+   "why": "replaced by its authored round 3 clip"
+  },
+  {
+   "name": "retarget_settle",
+   "why": "replaced by its authored round 3 clip"
+  },
+  {
+   "name": "retarget_rest",
+   "why": "replaced by its authored round 3 clip"
+  },
+  {
+   "name": "retarget_rise",
+   "why": "replaced by its authored round 3 clip"
+  },
+  {
+   "name": "retarget_eat",
+   "why": "replaced by its authored round 3 clip"
+  },
+  {
+   "name": "retarget_sniff",
+   "why": "replaced by its authored round 3 clip"
+  },
+  {
+   "name": "retarget_pickup",
+   "why": "replaced by its authored round 3 clip"
+  },
+  {
+   "name": "retarget_drop",
+   "why": "replaced by its authored round 3 clip"
+  }
+ ],
+ "suggestedBindings": {
+  "note": "From the pack's action ids to clip names in combined-r3.glb; the pack is not edited. Unchanged from round 2 but for the clips named here.",
+  "idle": "retarget_idle",
+  "walk": "retarget_walk_regular",
+  "trot": "retarget_trot",
+  "run": "retarget_sprint",
+  "carry": "retarget_carry",
+  "sit": {
+   "enter": "authored_sit_down",
+   "hold": "authored_sit",
+   "exit": "authored_rise_sit"
+  },
+  "lie": {
+   "enter": "authored_settle",
+   "hold": "authored_rest",
+   "exit": "authored_rise"
+  },
+  "sniff": "authored_sniff",
+  "eat": "authored_eat",
+  "eatEnterIfSupported": "authored_eat_enter",
+  "chew": "retarget_chew",
+  "greet": "authored_paws_up (still held for its tail plume; unchanged this round)",
+  "look_around": "retarget_attention",
+  "pickup": "authored_pickup",
+  "drop": "authored_drop",
+  "bark": "retarget_bark",
+  "blink": "retarget_blink",
+  "bones": {
+   "root": "root",
+   "neck": "neck1",
+   "head": "head",
+   "jaw": "jaw",
+   "earL": "ear.L",
+   "earR": "ear.R",
+   "tail": [
+    "tail1",
+    "tail4"
+   ],
+   "carrySocket": "CarrySocket"
+  }
+ },
+ "notChanged": {
+  "walkRunIdle": "retarget_walk_regular, retarget_trot, retarget_sprint, retarget_carry and retarget_idle are round 2's, untouched (owner-approved walk). The carried gaits keep their round 2 bone-length changes (walk -21 mm, run -42 mm), which the audit rated fine for gaits.",
+  "pawsUp": "authored_paws_up is round 2's, untouched and still held for its tail plume, as the task asked; the audit's front-leg fold and head-translation notes on it stay open for its own round.",
+  "libraryClips": "meshy_* clips are round 2's; meshy_eat and meshy_run stay unbound (audit: low)."
+ },
+ "openItems": [
+  "Eating reach in the home: with straight legs the muzzle reaches about 0.15 to 0.17 m ahead of the dog origin; the sim stands him 0.357 m from the bowl centre (inner rim 0.239 m ahead). Bringing the stand-off for a bowl to about 0.26 m (or a per-dog reach) would let the muzzle meet the food in the home without bending the legs.",
+  "Hock fold: the sit is now 35 to 42 deg and the rest 33 to 35 deg (the published flexion limit is about 39 deg); the near side in the sit is still a little tighter, which the coat covers.",
+  "Tail plume on the floor: in the sit its lowest coat is now about 9 to 11 mm up (was 28), in the rest about 35 mm. The plume has only two tail bones (tail1, tail4) and much of it is skinned partly to the pelvis, so no tail turn lays it on the floor: its underside stays about 11 mm above the seat. Lying it on the floor needs a rig change: one or two more tail bones through the plume and the plume re-skinned to them (a weight change on the approved coat, shown again at a gate), or a sit-and-rest corrective shape for the plume.",
+  "Sniff and pick-up reach: with legs as straight as the stance, the head coat stops about 15 mm above the floor (nose about 75 mm ahead of the front toes). Touching the floor needs either a little bend in the hocks or elbows (owner to choose) or a longer neck in the rig.",
+  "The capture tool has no toy prop, so the pick-up rows show the reach to the floor without a toy.",
+  "authored_eat_enter needs an enter slot for eat in the pack or engine to be used."
+ ],
+ "privacy": "The owner's reference photos and videos were opened only to study poses on this computer; nothing from them is in the repository or was sent anywhere. No paid generation of any kind.",
+ "fixPass": {
+  "date": "2026-12-16",
+  "why": "G5 round 3 review held 17 rows of his: hind paws both off the floor together in the sit-down, settle, rise and rise-from-sit; the plume above the floor in the sit; front paws lifted with the soles up in the rest; a grey upright heel patch on the hind paw in the sit and rest; the sniff and pick-up head tucked with the nose 9 to 10 cm up; the petted-standing hind paw held up; and four rise rows whose window ended before the rise.",
+  "changed": [
+   "poses sit, sitLow and rest: hind paws flat (pawFollow 0); rest: front paws flat, toes forward; sit: plume turned down and round to his right",
+   "pose sniff: new reach (neck forward and down, face down, legs as in the stance); pick-up and put-down use it",
+   "clips authored_sit_down, authored_rise_sit, authored_settle, authored_rise: hind (and front) steps one paw at a time",
+   "meshy_petted_stand: hind paws planted (plant step)"
+  ],
+  "unchanged": "Every other clip, the skeleton, the rest pose, every weight and every mesh: the drape trial was not kept.",
+  "checks": "Every frame of every changed clip measured in Blender (natural coat): no frame with both hind paws (or both front paws) more than 3 mm up while the rump (or chest) is also up; paw joint travel while a paw is down at most 2 mm per frame at lift-off and landing; no bend-side flips; largest local turn 13.5 deg per frame (a stepping leg); bone lengths 0.0 mm; hand-overs 0.0 deg.",
+  "recipeBuilder": "The recipe was regenerated from round 3's by a scratch script (gen_recipe.js, kept in the fix agent's scratch folder); authored-r3.json is the record."
+ }
+}

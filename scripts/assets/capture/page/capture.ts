@@ -8,7 +8,11 @@
  * in the registry (its bones, morphs, look and moods). Each clip of a shot is bound the way the
  * game plays it: a loop, or a one-shot (as a 'once' action or a posture's enter or exit phase is
  * played), which holds its last frame while the next clip blends in instead of wrapping round.
+ *
+ * A shot may also carry props for context: the home's food bowl (built by the home's own
+ * buildProps) and a soft ledge in a bed fabric. Without props nothing about a shot changes.
  */
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
@@ -17,7 +21,9 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import '@babylonjs/core/Rendering/outlineRenderer';
 import { Scene } from '@babylonjs/core/scene';
 import { devPacks, packById } from '../../../../src/dogs/registry';
@@ -31,10 +37,12 @@ import { createEngine } from '../../../../src/engine/gameView';
 import { fetchModelBytes } from '../../../../src/engine/loadModel';
 import { QUALITY_PROFILES } from '../../../../src/engine/quality';
 import type { Quality } from '../../../../src/engine/types';
-import { WANT_IDS } from '../../../../src/game/ids';
+import { FOOD_IDS, SPOT_IDS, WANT_IDS, isFoodId, type FoodId } from '../../../../src/game/ids';
+import type { HomeLayout } from '../../../../src/scenes/home/layout';
 import { createHomeLighting, type HomeLighting } from '../../../../src/scenes/home/lighting';
 import { createHomeMaterials, type HomeMaterials } from '../../../../src/scenes/home/materials';
 import { HOME_PALETTE } from '../../../../src/scenes/home/palette';
+import { buildProps } from '../../../../src/scenes/home/props';
 import type { DogState, Posture } from '../../../../src/sim/types';
 
 type Triple = [number, number, number];
@@ -106,6 +114,37 @@ export interface ShotPlan {
   readonly camera: CameraSpec;
   readonly frame: Measure;
   readonly wallDistanceM: number;
+  /** Context props, placed in the dog frame. Absent or empty: the shot draws exactly as before. */
+  readonly props?: readonly PropPlan[];
+}
+
+/** The bed fabrics a ledge can be covered in (the home's soft materials). */
+export const LEDGE_MATERIALS = ['linen', 'chambray', 'sage', 'sageDark', 'cushion'] as const;
+export type LedgeMaterial = (typeof LEDGE_MATERIALS)[number];
+
+/**
+ * A prop as capture.mjs resolved it. bowl: the home's food bowl, its centre at `position` (the
+ * bowl's base; `up` is normally 0, on the floor). ledge: a soft block centred on the dog's
+ * midline, its near face `distanceM` in front of the dog's root, its top at `heightM`.
+ */
+export type PropPlan =
+  | { readonly type: 'bowl'; readonly position: Triple; readonly food: FoodId | null; readonly foodLeft: number }
+  | {
+    readonly type: 'ledge'; readonly heightM: number; readonly distanceM: number;
+    readonly widthM: number; readonly depthM: number; readonly material: LedgeMaterial;
+  };
+
+/** Where on a bone's part of the body a point is read: see `locate`. */
+export type LocateHow = 'tip' | 'lowest' | 'pivot';
+export interface Located {
+  /** The point, in the dog frame. */
+  readonly point: Triple;
+  /** The bone's own position, in the dog frame. */
+  readonly pivot: Triple;
+  /** Skinned vertices the point was chosen from (0 for 'pivot'). */
+  readonly vertices: number;
+  /** How far forward the dog's body reaches below the point (any visible vertex lower than it), or null. With a sweep, the most over it. */
+  readonly bodyFrontBelow: number | null;
 }
 
 export interface CameraInfo {
@@ -159,6 +198,8 @@ interface CaptureApi {
   frames(from: number, to: number, draw: boolean): { pngs: string[]; closure: number[] };
   /** One frame at an exact clip time, eyes open unless the clip itself closes them. */
   still(plan: ShotPlan, atSeconds: number): Promise<{ png: string; prerollFrames: number; eyesClosed: boolean; camera: CameraInfo }>;
+  /** A point on the dog at an exact clip time (the plan plays that one clip), for placing props. */
+  locate(plan: ShotPlan, atSeconds: number, bone: string, how: LocateHow, clearThroughSeconds?: number): Promise<Located>;
   endShot(): void;
 }
 declare global {
@@ -189,6 +230,8 @@ interface Running {
   actor: DogActor;
   next: number;
   heading: number;
+  /** The shot's props, one node each (disposed with the shot). */
+  props: TransformNode[];
 }
 let running: Running | null = null;
 
@@ -484,7 +527,7 @@ async function measure(model: ModelSetup): Promise<Measure> {
         model, slots: [], segments: [{ action: 'idle', start: 0 }], fps: 30, transition: 'blend', floorSpeed: 0,
         posture: 'stand', mood: null, camera: CAMERA_FALLBACK, frame: { min: [0, 0, 0], max: [0, 0, 0], eyes: null }, wallDistanceM: 1,
       },
-      actor, next: 0, heading: 0,
+      actor, next: 0, heading: 0, props: [],
     };
     advance(run, 0, 0, 1 / 30);
     await settle(actor);
@@ -636,8 +679,9 @@ function placeCamera(plan: ShotPlan, eyesNow: Triple | null = null): CameraInfo 
 async function startShot(plan: ShotPlan): Promise<CameraInfo> {
   endShot();
   const actor = await buildActor(plan.model, plan.slots, plan.mood);
-  running = { plan, actor, next: 0, heading: plan.camera.azimuthDeg * DEG };
+  running = { plan, actor, next: 0, heading: plan.camera.azimuthDeg * DEG, props: [] };
   const info = placeCamera(plan);
+  for (const prop of plan.props ?? []) running.props.push(prop.type === 'bowl' ? placeBowl(prop, running.heading) : placeLedge(prop, running.heading));
   await settle(running.actor);
   return info;
 }
@@ -712,8 +756,181 @@ async function still(plan: ShotPlan, atSeconds: number): Promise<{ png: string; 
 }
 
 function endShot(): void {
+  for (const node of running?.props ?? []) {
+    for (const mesh of node.getChildMeshes(false)) need().lighting.remove(mesh);
+    node.dispose(false, false);
+  }
   running?.actor.dispose();
   running = null;
 }
 
-window.capture = { setup, packInfo, measure, startShot, frames, still, endShot };
+// --- props ----------------------------------------------------------------------------------
+
+/** A prop's meshes as the room treats its furniture: shadows cast and received, never picked. */
+function asFurniture(meshes: readonly AbstractMesh[], parent: TransformNode, casts: boolean): void {
+  for (const mesh of meshes) {
+    mesh.parent = parent;
+    mesh.isPickable = false;
+    mesh.receiveShadows = true;
+    if (casts) need().lighting.add(mesh);
+  }
+}
+
+/**
+ * The home's food bowl, built by the home's own buildProps and filled by its setBowls. The food
+ * bowl's spot is put at the origin and every other spot far off; whatever the home builds at the
+ * origin is kept (the bowl, its inside and the food), the rest is let go. The bowl is turned
+ * with the dog, so the food looks the same from every camera.
+ */
+function placeBowl(prop: Extract<PropPlan, { type: 'bowl' }>, heading: number): TransformNode {
+  const { scene, materials } = need();
+  if (prop.food !== null && !isFoodId(prop.food)) throw new Error(`bowl food is one of ${FOOD_IDS.join(', ')}, or null for an empty bowl.`);
+  const AWAY = 1000;
+  const spots = Object.fromEntries(SPOT_IDS.map((id) => [id, id === 'food-bowl' ? { x: 0, z: 0 } : { x: AWAY, z: AWAY }]));
+  const layout = { spots } as unknown as HomeLayout;
+  const before = new Set(scene.meshes);
+  const built = buildProps(scene, layout, materials);
+  built.setBowls({ food: prop.food, foodLeft: prop.foodLeft, water: 0 });
+  const made = scene.meshes.filter((mesh) => !before.has(mesh));
+  const atBowl = (mesh: AbstractMesh): boolean => Math.hypot(mesh.position.x, mesh.position.z) < 0.01;
+  for (const mesh of made) if (!atBowl(mesh)) mesh.dispose(false, false);
+  const kept = made.filter(atBowl);
+  const casters = new Set<AbstractMesh>(built.casters);
+  const node = new TransformNode('capture bowl', scene);
+  node.position.copyFrom(toWorld(prop.position, heading));
+  node.rotation.y = heading;
+  // The bowl casts a shadow as the room's furniture does; the food only receives one, as at home.
+  asFurniture(kept.filter((mesh) => casters.has(mesh)), node, true);
+  asFurniture(kept.filter((mesh) => !casters.has(mesh)), node, false);
+  return node;
+}
+
+/** A soft block in a bed fabric, square to the dog, for a paws-up greeting to rest on or against. */
+function placeLedge(prop: Extract<PropPlan, { type: 'ledge' }>, heading: number): TransformNode {
+  const { scene, materials } = need();
+  if (!LEDGE_MATERIALS.includes(prop.material)) throw new Error(`ledge material is one of ${LEDGE_MATERIALS.join(', ')}.`);
+  const node = new TransformNode('capture ledge', scene);
+  node.position.copyFrom(toWorld([0, 0, prop.distanceM + prop.depthM / 2], heading));
+  node.rotation.y = heading;
+  const block = CreateBox('capture ledge block', { width: prop.widthM, height: prop.heightM, depth: prop.depthM }, scene);
+  block.position.y = prop.heightM / 2;
+  block.material = materials[prop.material];
+  asFurniture([block], node, true);
+  return node;
+}
+
+// --- locating a point on the dog ------------------------------------------------------------
+
+/** Indices of `bone` (and, when asked, every bone below it) in its skeleton, as the vertices name them. */
+function boneIndices(mesh: AbstractMesh, bone: string, below: boolean): Set<number> {
+  const out = new Set<number>();
+  const found = mesh.skeleton?.bones.find((b) => b.name === bone);
+  if (!found) return out;
+  const visit = (b: typeof found): void => {
+    out.add(b.getIndex());
+    if (below) for (const child of b.getChildren()) visit(child);
+  };
+  visit(found);
+  return out;
+}
+
+/** Every visible vertex of the dog as drawn this frame, in world space, with the weight it gives `bone`. */
+function drawnVertices(actor: DogActor, bone: string | null, below: boolean): { at: Vector3; weight: number }[] {
+  const drawn: { at: Vector3; weight: number }[] = [];
+  for (const mesh of actor.meshes) {
+    if (!mesh.isEnabled() || mesh.getTotalVertices() === 0) continue;
+    const positions = mesh.getPositionData(true, true);
+    if (!positions) continue;
+    const ids = bone && mesh.skeleton ? boneIndices(mesh, bone, below) : new Set<number>();
+    const sets = ids.size ? [
+      [mesh.getVerticesData(VertexBuffer.MatricesIndicesKind), mesh.getVerticesData(VertexBuffer.MatricesWeightsKind)],
+      [mesh.getVerticesData(VertexBuffer.MatricesIndicesExtraKind), mesh.getVerticesData(VertexBuffer.MatricesWeightsExtraKind)],
+    ] as const : [];
+    const world = mesh.getWorldMatrix();
+    for (let v = 0; v < positions.length / 3; v++) {
+      let weight = 0;
+      for (const [indices, weights] of sets) {
+        if (!indices || !weights) continue;
+        for (let k = 0; k < 4; k++) if (ids.has(indices[v * 4 + k])) weight += weights[v * 4 + k];
+      }
+      drawn.push({ at: Vector3.TransformCoordinatesFromFloatsToRef(positions[v * 3], positions[v * 3 + 1], positions[v * 3 + 2], world, new Vector3()), weight });
+    }
+  }
+  return drawn;
+}
+
+/** How far forward (dog frame) any drawn vertex lower than `y` reaches, or null when none is. */
+function frontBelow(drawn: readonly { at: Vector3 }[], y: number, heading: number): number | null {
+  let most: number | null = null;
+  for (const { at } of drawn) if (at.y < y) most = Math.max(most ?? -Infinity, toDogFrame(at, heading)[2]);
+  return most;
+}
+
+/** Plays the plan's sequence up to an exact time and poses the skeleton there. */
+function playTo(run: Running, atSeconds: number): void {
+  const whole = Math.floor(atSeconds * run.plan.fps + 1e-6);
+  for (let i = run.next; i <= whole; i++) stepTo(run, i);
+  run.next = whole + 1;
+  const rest = atSeconds - whole / run.plan.fps;
+  if (rest > 1e-6) advance(run, atSeconds, rest, rest);
+  render(); // poses the skeleton so skinned positions are current
+}
+
+/**
+ * A point on the dog at an exact clip time, in the dog frame. The clip is played from its start
+ * (as a still is) and the skinned vertices that follow `bone` (a weight of at least one half) are
+ * read: 'tip' is the one farthest from the bone's own position (for a jaw or head bone, the tip
+ * of the muzzle; only the bone itself counts, so parts on bones of their own are left out),
+ * 'lowest' the lowest one of the bone and every bone below it (for a leg bone, the underside of
+ * the paw), 'pivot' the bone's own position. Also reports how far forward the body reaches below
+ * the point, so a ledge can stand just in front of the chest: at that moment, or, with
+ * `clearThroughSeconds`, at any frame of the clip from its start to that time.
+ */
+async function locate(plan: ShotPlan, atSeconds: number, bone: string, how: LocateHow, clearThroughSeconds?: number): Promise<Located> {
+  await startShot({ ...plan, props: [] });
+  try {
+    const run = running!;
+    playTo(run, atSeconds);
+    const node = run.actor.root.getDescendants(false).find((n) => n.name === bone);
+    if (!(node instanceof TransformNode)) throw new Error(`"${bone}" is not a bone of the model.`);
+    const pivotWorld = node.getAbsolutePosition().clone();
+    const pivot = toDogFrame(pivotWorld, run.heading);
+    const drawn = drawnVertices(run.actor, bone, how === 'lowest');
+    let best: Vector3 | null = how === 'pivot' ? pivotWorld : null;
+    let vertices = 0;
+    if (how !== 'pivot') {
+      let bestScore = -Infinity;
+      for (const { at, weight } of drawn) {
+        if (weight < 0.5) continue;
+        vertices++;
+        const score = how === 'tip' ? Vector3.DistanceSquared(at, pivotWorld) : -at.y;
+        if (score > bestScore) {
+          bestScore = score;
+          best = at;
+        }
+      }
+    }
+    if (!best) {
+      const hint = how === 'lowest' ? '; try a bone higher up the leg (every bone below it counts too)' : '';
+      throw new Error(`no visible part of the model follows "${bone}" (a weight of at least one half)${hint}.`);
+    }
+    const y = best.y;
+    let front = frontBelow(drawn, y, run.heading);
+    if (clearThroughSeconds !== undefined) {
+      // The same clip again from its start, every frame, so the near face clears the whole of it.
+      await startShot({ ...plan, props: [] });
+      const sweep = running!;
+      const last = Math.floor(clearThroughSeconds * plan.fps + 1e-6);
+      for (let i = 0; i <= last; i++) {
+        playTo(sweep, i / plan.fps);
+        const here = frontBelow(drawnVertices(sweep.actor, null, false), y, sweep.heading);
+        if (here !== null) front = Math.max(front ?? -Infinity, here);
+      }
+    }
+    return { point: toDogFrame(best, run.heading), pivot, vertices, bodyFrontBelow: front };
+  } finally {
+    endShot();
+  }
+}
+
+window.capture = { setup, packInfo, measure, startShot, frames, still, locate, endShot };

@@ -269,6 +269,100 @@ function planShot(shot, model, glb, info, fps, actionIds, defaults) {
   };
 }
 
+// --- props ----------------------------------------------------------------------------------
+
+const PROP_TYPES = ['bowl', 'ledge'];
+const LOCATE_HOW = ['tip', 'lowest', 'pivot'];
+const LEDGE_DEFAULTS = { widthM: 0.5, depthM: 0.3, material: 'linen', gapM: 0.01 };
+const PROP_KEYS = {
+  bowl: ['type', 'position', 'atBone', 'clip', 'atSeconds', 'point', 'offset', 'food', 'foodLeft'],
+  ledge: ['type', 'heightM', 'distanceM', 'widthM', 'depthM', 'material', 'atBone', 'clip', 'atSeconds', 'point', 'gapM', 'clearOf'],
+};
+const isTriple = (v) => Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === 'number' && Number.isFinite(x));
+const isLength = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
+const roundTriple = (p) => p.map((x) => round(x, 4));
+
+/**
+ * The shot's props, each placed in the dog frame ([right, up, forward] metres, root at the
+ * origin). A prop given `atBone`, `clip` and `atSeconds` is placed from a point on the dog at
+ * that clip time (the clip played from its start, as a still is): the bowl's centre under the
+ * muzzle tip; the ledge's top at the paw's underside and its near face `gapM` in front of the body
+ * below that height (as a dog stands against a sofa: chest close, paws on the seat).
+ */
+async function resolveProps(shot, glb, locateAt) {
+  const say = (text) => new Error(`shot "${shot.name}": ${text}`);
+  if (shot.props === undefined) return { props: [], notes: [] };
+  if (!Array.isArray(shot.props)) throw say('"props" is a list.');
+  const props = [];
+  const notes = [];
+  for (const [index, spec] of shot.props.entries()) {
+    const where = `props[${index}]`;
+    if (!PROP_TYPES.includes(spec?.type)) throw say(`${where}: "type" is one of ${PROP_TYPES.join(', ')}.`);
+    for (const key of Object.keys(spec)) if (!PROP_KEYS[spec.type].includes(key)) throw say(`${where}: unknown ${spec.type} field "${key}".`);
+    let located = null;
+    if (spec.atBone !== undefined) {
+      if (!glb.nodes.has(spec.atBone)) throw say(`${where}: atBone "${spec.atBone}" is not a node in the file.`);
+      const seconds = glb.clips.get(spec.clip);
+      if (seconds === undefined) throw say(`${where}: give "clip" (a clip of the model) with atBone.`);
+      if (!(typeof spec.atSeconds === 'number' && spec.atSeconds >= 0 && spec.atSeconds <= seconds + 1e-6)) throw say(`${where}: "atSeconds" is a clip time from 0 to ${round(seconds, 3)}.`);
+      const how = spec.point ?? (spec.type === 'bowl' ? 'tip' : 'lowest');
+      if (!LOCATE_HOW.includes(how)) throw say(`${where}: "point" is one of ${LOCATE_HOW.join(', ')}.`);
+      const clearOf = spec.clearOf ?? 'moment';
+      if (!['moment', 'clip'].includes(clearOf)) throw say(`${where}: "clearOf" is "moment" or "clip".`);
+      const found = await locateAt(spec.clip, spec.atSeconds, spec.atBone, how, clearOf === 'clip' ? seconds : undefined);
+      located = {
+        atBone: spec.atBone, clip: spec.clip, atSeconds: spec.atSeconds, point: how, measured: roundTriple(found.point),
+        bonePosition: roundTriple(found.pivot), vertices: found.vertices,
+        bodyFrontBelowM: found.bodyFrontBelow === null ? null : round(found.bodyFrontBelow, 4),
+        ...(spec.type === 'ledge' ? { clearOf: clearOf === 'clip' ? 'the body below the ledge top through the whole clip' : 'the body below the ledge top at that moment' } : {}),
+      };
+    } else if (spec.clip !== undefined || spec.atSeconds !== undefined || spec.point !== undefined || spec.clearOf !== undefined) {
+      throw say(`${where}: "clip", "atSeconds", "point" and "clearOf" go with "atBone".`);
+    }
+
+    if (spec.type === 'bowl') {
+      if (spec.offset !== undefined && !isTriple(spec.offset)) throw say(`${where}: "offset" is [right, up, forward] in metres.`);
+      const offset = spec.offset ?? [0, 0, 0];
+      let base;
+      if (spec.position !== undefined) {
+        if (located) throw say(`${where}: give "position" or "atBone", not both.`);
+        if (!isTriple(spec.position)) throw say(`${where}: "position" is [right, up, forward] in metres, in the dog frame.`);
+        base = spec.position;
+      } else if (located) {
+        // The bowl stands on the floor, its centre under the muzzle tip.
+        base = [located.measured[0], 0, located.measured[2]];
+      } else {
+        throw say(`${where}: a bowl needs "position", or "atBone" with "clip" and "atSeconds".`);
+      }
+      const position = roundTriple(base.map((x, k) => x + offset[k]));
+      const food = spec.food === undefined ? 'kibble' : spec.food;
+      const foodLeft = spec.foodLeft ?? 1;
+      if (!(typeof foodLeft === 'number' && foodLeft >= 0 && foodLeft <= 1)) throw say(`${where}: "foodLeft" is from 0 to 1.`);
+      props.push({ type: 'bowl', position, food, foodLeft });
+      const note = { type: 'bowl', position, food, foodLeft, rimHeightM: 0.085 };
+      if (located) Object.assign(note, { from: located, pointAboveFloorM: located.measured[1] });
+      notes.push(note);
+      continue;
+    }
+
+    const gapM = spec.gapM ?? LEDGE_DEFAULTS.gapM;
+    if (typeof gapM !== 'number' || !Number.isFinite(gapM)) throw say(`${where}: "gapM" is metres.`);
+    const heightM = spec.heightM ?? (located ? located.measured[1] : undefined);
+    // Just in front of the body below the ledge's top (or of the point itself, if nothing is lower).
+    const distanceM = spec.distanceM ?? (located ? (located.bodyFrontBelowM ?? located.measured[2]) + gapM : undefined);
+    if (!isLength(heightM)) throw say(`${where}: a ledge needs "heightM" above zero (or "atBone" with "clip" and "atSeconds" to take it from a paw).`);
+    if (typeof distanceM !== 'number' || !Number.isFinite(distanceM)) throw say(`${where}: a ledge needs "distanceM" (or "atBone" with "clip" and "atSeconds").`);
+    const widthM = spec.widthM ?? LEDGE_DEFAULTS.widthM;
+    const depthM = spec.depthM ?? LEDGE_DEFAULTS.depthM;
+    if (!isLength(widthM) || !isLength(depthM)) throw say(`${where}: "widthM" and "depthM" are metres above zero.`);
+    const ledge = { type: 'ledge', heightM: round(heightM, 4), distanceM: round(distanceM, 4), widthM, depthM, material: spec.material ?? LEDGE_DEFAULTS.material };
+    props.push(ledge);
+    // Positive: the point (the paw) reaches that far over the ledge's top; negative: it stops short of the near face.
+    notes.push(located ? { ...ledge, gapM, from: located, pointOverLedgeM: round(located.measured[2] - ledge.distanceM, 4) } : ledge);
+  }
+  return { props, notes };
+}
+
 /** Blinks seen in a render: the frames where the blink shapes close the eyes at least halfway. */
 function eyeSummary(closure, fps) {
   const blinks = [];
@@ -443,6 +537,23 @@ async function main() {
       const { plan, clips, seconds } = planShot(shot, model, file.glb, packs.get(shot.model), fps, info.actionIds, defaults);
       const framing = await measureOf(shot.model);
       plan.frame = framing.measure;
+      const locateAt = async (clip, atSeconds, bone, how, clearThrough) => {
+        const probe = planShot({ name: `${shot.name} (prop placement)`, model: shot.model, camera: shot.camera, cameraOverrides: shot.cameraOverrides, posture: shot.posture, mood: shot.mood, still: { clip, atSeconds } },
+          model, file.glb, packs.get(shot.model), fps, info.actionIds, defaults).plan;
+        probe.frame = framing.measure;
+        return page.evaluate(([p, t, b, h, c]) => globalThis.capture.locate(p, t, b, h, c ?? undefined), [probe, atSeconds, bone, how, clearThrough ?? null]);
+      };
+      const placed = await resolveProps(shot, file.glb, locateAt);
+      // Only a shot with props carries them, so a shot without stays exactly as it was.
+      if (placed.props.length) {
+        plan.props = placed.props;
+        for (const note of placed.notes) {
+          const at = note.type === 'bowl'
+            ? `centre at [${note.position.join(', ')}]`
+            : `top ${note.heightM} m, near face ${note.distanceM} m ahead${note.pointOverLedgeM === undefined ? '' : `, point ${note.pointOverLedgeM} m over its near edge`}`;
+          console.log(`[capture] ${shot.name}: ${note.type} ${at}${note.from ? ` (from ${note.from.atBone} in ${note.from.clip} at ${note.from.atSeconds} s, point [${note.from.measured.join(', ')}])` : ''}`);
+        }
+      }
       const sidecar = {
         schemaVersion: 1,
         tool: 'scripts/assets/capture/capture.mjs',
@@ -488,6 +599,9 @@ async function main() {
         },
         date: new Date().toISOString().slice(0, 10),
       };
+      if (placed.notes.length) {
+        sidecar.props = { about: '[right, up, forward] metres in the dog frame, root at the origin; framing ignores props', items: placed.notes };
+      }
 
       if (shot.still) {
         const at = shot.still.atSeconds ?? 0;
