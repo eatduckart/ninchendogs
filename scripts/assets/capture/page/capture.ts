@@ -195,7 +195,7 @@ interface CaptureApi {
    * Advances frames from..to-1 in order; returns PNG data URLs when `draw`, and each frame's
    * eye closure (the largest blink-shape influence, 0 open .. 1 closed).
    */
-  frames(from: number, to: number, draw: boolean): { pngs: string[]; closure: number[] };
+  frames(from: number, to: number, draw: boolean): Promise<{ pngs: string[]; closure: number[] }>;
   /** One frame at an exact clip time, eyes open unless the clip itself closes them. */
   still(plan: ShotPlan, atSeconds: number): Promise<{ png: string; prerollFrames: number; eyesClosed: boolean; camera: CameraInfo }>;
   /** A point on the dog at an exact clip time (the plan plays that one clip), for placing props. */
@@ -695,7 +695,7 @@ function stepTo(run: Running, index: number): void {
   advance(run, t, index === 0 ? 0 : dt, cut ? Math.max(dt, BLEND_SECONDS) : dt);
 }
 
-function frames(from: number, to: number, drawn: boolean): { pngs: string[]; closure: number[] } {
+async function frames(from: number, to: number, drawn: boolean): Promise<{ pngs: string[]; closure: number[] }> {
   const run = running;
   if (!run) throw new Error('no shot started');
   if (from !== run.next) throw new Error(`frames must run in order: expected ${run.next}, asked for ${from}`);
@@ -703,6 +703,9 @@ function frames(from: number, to: number, drawn: boolean): { pngs: string[]; clo
   const closures: number[] = [];
   for (let i = from; i < to; i++) {
     stepTo(run, i);
+    // The first moving pose can activate a different set of morphs from the framing pose.
+    // Let its outline compile before recording, without advancing the actor or the clock.
+    if (i === 0) await settle(run.actor);
     closures.push(Math.round(closure(run.actor, run.plan.model.blink) * 1000) / 1000);
     if (drawn) pngs.push(draw());
   }
