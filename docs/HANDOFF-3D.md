@@ -65,6 +65,11 @@ G8 expressions (the jaw and mouth interior, tongue, a yawn that does not stretch
 - Large binaries go through Git LFS (`assets-source/**`, `gates/**` and `artifacts/**` images and mp4). Runtime assets in `public/` are plain blobs.
 - Shared types are contracts (`src/dogs/types.ts`, `src/sim/types.ts`, `src/save/types.ts`, `src/engine/types.ts`, `src/ui/types.ts`, `src/scenes/home/layout.ts`, `src/game/ids.ts`, `src/config/*`). If a pack seems to need a new field, send Claude a change request instead of editing it.
 - **Owner review gates are Claude's job**: Claude holds the artifact tools. For each gate you produce (a) renders in `artifacts/<gate>/<dog>/`, (b) an `index.json` per dog in the same shape as `artifacts/g5c/<dog>/index.json` (motion, camera, today and new file with sha256, clip sequence, a plain `lookFor` sentence), (c) an independent screening note against `docs/LOKI.md` section 8 (a second pass by a different agent where you can), and (d) a short request: what the owner is choosing between. Claude builds the page with `gates/kit/` and reads the owner's answer. Do not ask the owner for approval in chat for design or motion; a gate is the only path.
+- **The ping.** Nothing wakes Claude automatically, so when a gate package is ready you commit it, push your `codex/<topic>` branch, and print one message for the owner to paste into a Claude session, in exactly this form (fill the brackets):
+
+  > Codex finished gate <id> round <n> on branch `codex/<topic>` (commit <short sha>). Evidence: `artifacts/<gate>/<dog>/index.json` for <dogs>. Screening note: <path>. Owner is choosing between: <one line>. Please publish the gate page, check the changed rows with /watch, and tell me the link. Not verified: <one line>.
+
+  Then stop and wait; do not continue past the gate. The owner's answer reaches you only through `docs/DECISIONS.md` on `main`; if it is not there yet, ask Claude rather than guessing.
 - Report results in three classes, and say what was not verified: automated, emulated (the capture tool, a browser at phone size), real device (only the owner's phone checks count).
 
 ## 6. Known pitfalls
