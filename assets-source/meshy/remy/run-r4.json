@@ -1,0 +1,19 @@
+{
+ "plan": "assets-source/meshy/remy/round2-plan.json",
+ "scene": "assets-source/meshy/remy/combined-r3.blend",
+ "sceneSha256": "7ce9534854cadb7bacc1338789c3caff21316a02c1774998ff4ea67b5945c7fb",
+ "swing": "assets-source/meshy/remy/combined-r2.blend",
+ "swingSha256": "19b34ccd67068e7e6eaae6eedde989ab0956fd0cd745372687afeac177237b05",
+ "clip": "carried_run",
+ "chain": ["tail1", "tail2", "tail4"],
+ "scale": 0.62,
+ "sigmaFrames": 0.95,
+ "maxTipStepDeg": 12,
+ "padBones": {
+  "foreLeft": ["frontFoot.L", "frontToe.L"],
+  "foreRight": ["frontFoot.R", "frontToe.R"],
+  "hindLeft": ["rearFoot.L", "rearToe.L"],
+  "hindRight": ["rearFoot.R", "rearToe.R"]
+ },
+ "rumpBones": ["rearUpr.L", "rearUpr.R"]
+}

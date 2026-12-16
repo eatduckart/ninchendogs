@@ -1,0 +1,251 @@
+{
+ "schemaVersion": 1,
+ "gate": "G5",
+ "round": 4,
+ "date": "2026-12-16",
+ "about": "Run only. Both views compare the shipped model with the revised run on the proposed rig. The round 3 rig choices are separate.",
+ "setup": {
+  "tool": "scripts/assets/capture/capture.mjs",
+  "job": "assets-source/meshy/remy/capture-run-r4.json",
+  "size": [
+   720,
+   720
+  ],
+  "fps": 30,
+  "quality": "balanced",
+  "video": "H.264 MP4, eight strides, silent",
+  "cameras": {
+   "side": "Right profile, 4 degrees down, 50 mm, fill 0.74",
+   "three-quarter": "35 degrees to the right, 9 degrees down, 50 mm, fill 0.8"
+  },
+  "floor": "Oak at 1.55 m/s, using the run speed in the shipped pack.",
+  "round4Model": {
+   "bones": {
+    "root": "root",
+    "neck": "neck1",
+    "head": "head",
+    "jaw": "jaw_01",
+    "earL": "head_04",
+    "earR": "head_06",
+    "tail": [
+     "tail1",
+     "tail2",
+     "tail4"
+    ],
+    "carrySocket": "CarrySocket"
+   },
+   "blink": [
+    "Blink"
+   ],
+   "lids": [
+    "Quarter",
+    "Half",
+    "ThreeQuarter"
+   ],
+   "breath": "Breath morph",
+   "idleClip": "carried_idle",
+   "blinkClip": "carried_blink",
+   "frameFrom": "today"
+  }
+ },
+ "rows": [
+  {
+   "motion": "run",
+   "camera": "side",
+   "changedInRound4": true,
+   "lookFor": "Watch how the lifted tail bobs as each pair of paws touches down.",
+   "today": {
+    "file": "artifacts/g5d/remy/run-side__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "run",
+      "repeat": 8,
+      "seconds": 0.433333,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.466667
+    ],
+    "seconds": 3.4667,
+    "sequenceSeconds": 3.466667,
+    "frames": 104,
+    "transition": "blend",
+    "floorSpeedMps": 1.55,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "output": {
+     "bytes": 844417,
+     "sha256": "0610331a306869f28c449369be72adfb1ced2bd070ed1859dc8af6c322a1f377"
+    },
+    "record": "artifacts/g5d/remy/run-side__today.json"
+   },
+   "round4": {
+    "file": "artifacts/g5d/remy/run-side__round4.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "carried_run",
+      "repeat": 8,
+      "seconds": 0.433333,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.466667
+    ],
+    "seconds": 3.4667,
+    "sequenceSeconds": 3.466667,
+    "frames": 104,
+    "transition": "blend",
+    "floorSpeedMps": 1.55,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-run-r4.glb",
+     "sha256": "dff5419bec5f3b862675d97dfd99e5db2d8162c7a524e8e45cd651719038dbc0",
+     "renderedSha256": "d5191d98b1effd7d4fad7146f0588d87d5a4df075ebac8052d6be31448dc5ed5",
+     "renderedBytes": 5826548,
+     "idleClip": "carried_idle"
+    },
+    "output": {
+     "bytes": 851951,
+     "sha256": "c00e60a1d93d55f7fbdc28bfcc7de8b34238b241677256881261f57fb4240700"
+    },
+    "record": "artifacts/g5d/remy/run-side__round4.json"
+   }
+  },
+  {
+   "motion": "run",
+   "camera": "three-quarter",
+   "changedInRound4": true,
+   "lookFor": "Follow the small sideways sweep of the tail through each stride.",
+   "today": {
+    "file": "artifacts/g5d/remy/run__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "run",
+      "repeat": 8,
+      "seconds": 0.433333,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.466667
+    ],
+    "seconds": 3.4667,
+    "sequenceSeconds": 3.466667,
+    "frames": 104,
+    "transition": "blend",
+    "floorSpeedMps": 1.55,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "output": {
+     "bytes": 614868,
+     "sha256": "8b86037dbce9e9d3234a1fd1ae10b1208166cd06fc4750cfae510346c235cb68"
+    },
+    "record": "artifacts/g5d/remy/run__today.json"
+   },
+   "round4": {
+    "file": "artifacts/g5d/remy/run__round4.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "carried_run",
+      "repeat": 8,
+      "seconds": 0.433333,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.466667
+    ],
+    "seconds": 3.4667,
+    "sequenceSeconds": 3.466667,
+    "frames": 104,
+    "transition": "blend",
+    "floorSpeedMps": 1.55,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-run-r4.glb",
+     "sha256": "dff5419bec5f3b862675d97dfd99e5db2d8162c7a524e8e45cd651719038dbc0",
+     "renderedSha256": "d5191d98b1effd7d4fad7146f0588d87d5a4df075ebac8052d6be31448dc5ed5",
+     "renderedBytes": 5826548,
+     "idleClip": "carried_idle"
+    },
+    "output": {
+     "bytes": 620985,
+     "sha256": "5b41d6126e1416f46fa139d78b1da06a18b6502c1d8789fbbf73a966127a5b08"
+    },
+    "record": "artifacts/g5d/remy/run__round4.json"
+   }
+  }
+ ],
+ "notRendered": [],
+ "round4": {
+  "glb": "assets-source/meshy/remy/combined-run-r4.glb",
+  "record": "assets-source/meshy/remy/run-r4.report.json"
+ },
+ "screening": "artifacts/g5d/SCREENING.md"
+}
