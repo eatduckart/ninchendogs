@@ -1,0 +1,43 @@
+{
+  "dog": "remy",
+  "scene": "assets-source/meshy/remy/combined-run-r4.blend",
+  "sha256": "f314aa002d762d2873800d9b54f81e1ba131bf38576addb6fc44ed7c1f3e81df",
+  "armature": "Remy_Rig",
+  "coat": "Remy_Coat",
+  "socket": "CarrySocket",
+  "source": "assets-source/dogs/remy/source/remy.glb",
+  "steps": [
+    {
+      "module": "rest_pair",
+      "params": "assets-source/meshy/remy/rest-pair-r5.json"
+    },
+    {
+      "module": "greeting_balance"
+    },
+    {
+      "module": "curl_reach",
+      "params": "assets-source/meshy/remy/curl-reach-r5.json"
+    }
+  ],
+  "regions": "assets-source/meshy/remy/skin-review-r5.json",
+  "review": [
+    "authored_lie_down",
+    "authored_rest",
+    "authored_rise",
+    "authored_paws_up",
+    "carried_eat",
+    "carried_sniff",
+    "carried_pickup",
+    "carried_drop"
+  ],
+  "retime": [
+    "carried_eat",
+    "carried_sniff",
+    "carried_pickup",
+    "carried_drop"
+  ],
+  "baseline": {
+    "path": "assets-source/meshy/remy/combined-run-r4.glb",
+    "sha256": "dff5419bec5f3b862675d97dfd99e5db2d8162c7a524e8e45cd651719038dbc0"
+  }
+}

@@ -1,0 +1,286 @@
+{
+  "outDir": "scripts/assets/capture/.cache/g5e-motion/loki",
+  "fps": 30,
+  "size": 720,
+  "quality": "balanced",
+  "transition": "blend",
+  "models": {
+    "today": {
+      "glb": "public/dogs/loki/model.glb",
+      "pack": "loki",
+      "outfit": "none"
+    },
+    "round5": {
+      "glb": "assets-source/meshy/loki/combined-r5.glb",
+      "pack": "loki",
+      "outfit": "none",
+      "prepare": {
+        "recipe": "assets-source/dogs/loki/recipe.json"
+      },
+      "bones": {
+        "root": "root",
+        "neck": "neck1",
+        "head": "head",
+        "jaw": "jaw",
+        "earL": "ear.L",
+        "earR": "ear.R",
+        "tail": [
+          "tail1",
+          "tail4"
+        ],
+        "carrySocket": "CarrySocket"
+      },
+      "blink": [
+        "Blink"
+      ],
+      "lids": [
+        "LidQuarter",
+        "LidHalf",
+        "LidThreeQuarter"
+      ],
+      "breath": "Breath",
+      "idleClip": "retarget_idle",
+      "blinkClip": "retarget_blink",
+      "frameFrom": "today"
+    }
+  },
+  "shots": [
+    {
+      "name": "eat-side__today",
+      "model": "today",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "eat",
+          "repeat": 2
+        }
+      ],
+      "props": [
+        {
+          "type": "bowl",
+          "atBone": "jaw",
+          "clip": "eat",
+          "atSeconds": 0.6
+        }
+      ],
+      "cameraOverrides": {
+        "fill": 0.67
+      },
+      "window": [
+        0,
+        2.8
+      ]
+    },
+    {
+      "name": "sniff-side__today",
+      "model": "today",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "sniff"
+        }
+      ]
+    },
+    {
+      "name": "pickup-drop-side__today",
+      "model": "today",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "pickup"
+        },
+        {
+          "clip": "drop"
+        },
+        {
+          "clip": "idle"
+        }
+      ],
+      "window": [
+        0,
+        2.4
+      ]
+    },
+    {
+      "name": "sit-side__today",
+      "model": "today",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "sit_down"
+        },
+        {
+          "clip": "sit",
+          "loop": true
+        },
+        {
+          "clip": "rise_sit"
+        },
+        {
+          "clip": "idle"
+        }
+      ],
+      "window": [
+        0,
+        6.7
+      ],
+      "posture": "sit"
+    },
+    {
+      "name": "lie__today",
+      "model": "today",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "settle"
+        },
+        {
+          "clip": "rest",
+          "loop": true
+        },
+        {
+          "clip": "rise"
+        },
+        {
+          "clip": "idle"
+        }
+      ],
+      "window": [
+        1.9,
+        5.4
+      ],
+      "posture": "lie"
+    },
+    {
+      "name": "eat-side__round5",
+      "model": "round5",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "authored_eat_enter"
+        },
+        {
+          "clip": "authored_eat"
+        }
+      ],
+      "props": [
+        {
+          "type": "bowl",
+          "position": [
+            0,
+            0,
+            0.26
+          ]
+        }
+      ],
+      "cameraOverrides": {
+        "fill": 0.67
+      }
+    },
+    {
+      "name": "sniff-side__round5",
+      "model": "round5",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "authored_sniff"
+        }
+      ]
+    },
+    {
+      "name": "pickup-drop-side__round5",
+      "model": "round5",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "authored_pickup"
+        },
+        {
+          "clip": "authored_drop"
+        },
+        {
+          "clip": "retarget_idle"
+        }
+      ],
+      "window": [
+        0,
+        2.4
+      ]
+    },
+    {
+      "name": "sit-side__round5",
+      "model": "round5",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "authored_sit_down"
+        },
+        {
+          "clip": "authored_sit",
+          "loop": true
+        },
+        {
+          "clip": "authored_rise_sit"
+        },
+        {
+          "clip": "retarget_idle"
+        }
+      ],
+      "window": [
+        0,
+        8.2
+      ],
+      "posture": "sit"
+    },
+    {
+      "name": "lie-side__round5",
+      "model": "round5",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "authored_settle"
+        },
+        {
+          "clip": "authored_rest",
+          "loop": true
+        },
+        {
+          "clip": "authored_rise"
+        },
+        {
+          "clip": "retarget_idle"
+        }
+      ],
+      "window": [
+        0,
+        10.2
+      ],
+      "posture": "lie"
+    },
+    {
+      "name": "lie__round5",
+      "model": "round5",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "authored_settle"
+        },
+        {
+          "clip": "authored_rest",
+          "loop": true
+        },
+        {
+          "clip": "authored_rise"
+        },
+        {
+          "clip": "retarget_idle"
+        }
+      ],
+      "window": [
+        0,
+        10.2
+      ],
+      "posture": "lie"
+    }
+  ]
+}

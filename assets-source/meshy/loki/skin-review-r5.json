@@ -1,0 +1,18 @@
+{
+  "about": "The front paw follows the wrist joint. Some of the long tail coat follows the hips. Keep it out of the rump reading using the bind pose in armature coordinates.",
+  "regions": {
+    "foreLeft": ["frontHorselink.L"],
+    "foreRight": ["frontHorselink.R"],
+    "hindLeft": ["rearFoot.L"],
+    "hindRight": ["rearFoot.R"],
+    "rump": ["hips"],
+    "trunk": ["spine_02", "spine_03", "spine_04", "chest", "clavicle.L", "clavicle.R"],
+    "tail": ["tail1", "tail4"]
+  },
+  "tailRoot": "tail1",
+  "plume": {
+    "rearMm": 181,
+    "aboveMm": 150,
+    "tailWeight": 0.02
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "about": "The higher greeting, for the plume study only. Keep the planted stance, rise, head tilt and return. The front legs lift in an arc and one paw reaches a little farther with the tilt.",
+  "pivots": "Shoulder, elbow and wrist at bind, from the source fore.upper, fore.lower and fore.paw in the combined armature's local space. The same mapping drives the coat in round2-plan.json.",
+  "pivotsMm": {
+    "L": [[63.147, -80.360, 163.226], [63.147, -78.360, 83.226], [63.147, -101.360, 3.226]],
+    "R": [[-58.183, -78.515, 163.226], [-58.183, -76.515, 83.226], [-58.183, -99.515, 3.226]]
+  },
+  "fps": 30,
+  "lead": "R",
+  "fadeFrames": 4,
+  "columns": ["frame", "upper elevation deg", "forearm elevation deg", "paw pitch deg", "pat deg"],
+  "reach": [
+    [7, -86, -78, 0, 0],
+    [11, -82, -62, 7, 1],
+    [15, -64, -30, 25, 3],
+    [20, -39, 7, 54, 1],
+    [26, -24, 33, 82, 0],
+    [33, -28, 29, 77, 0],
+    [39, -26, 30, 79, 0],
+    [46, -25, 32, 80, 7],
+    [54, -27, 30, 77, 0],
+    [61, -25, 32, 80, 1],
+    [65, -27, 28, 77, 2],
+    [70, -41, 3, 52, 3],
+    [75, -66, -36, 23, 2],
+    [79, -82, -66, 5, 0],
+    [82, -85, -79, 0, 0]
+  ]
+}

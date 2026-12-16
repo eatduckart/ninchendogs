@@ -1,0 +1,51 @@
+{
+  "source": "assets-source/meshy/loki/authored-r3.json",
+  "about": "Re-solve the front half of the resting clips. Units and frame numbers follow the source. The neck reaches forward with the chin clear of the forelegs. One paw settles a little ahead of the other. Each finishes near its standing pitch.",
+  "rest": {
+    "spine": [-1.2, -8, 0, 0],
+    "neck": [-6, -11, -9, 27],
+    "foreL": {"paw": [-0.072, 0.196, 0.0043], "pawPitch": 4, "scapula": [9, 0, 0]},
+    "foreR": {"paw": [0.039, 0.167, 0.0046], "pawPitch": 4, "scapula": [-10, 0, 0]}
+  },
+  "pivot": {
+    "forearm": [0, 0.013, 0.003],
+    "paw": [0, -0.022, -0.0002],
+    "pitch": -6,
+    "roll": {"foreL": -20, "foreR": 20},
+    "keys": {
+      "authored_settle": [
+        [0, {"foreL": 0, "foreR": 0}],
+        [46, {"foreL": 0}],
+        [54, {"foreR": 0}],
+        [60, {"foreL": 0.81}],
+        [64, {"foreR": 0.95}],
+        [82, {"foreL": 1, "foreR": 1}]
+      ],
+      "authored_rest": [[0, {"foreL": 1, "foreR": 1}]],
+      "authored_rise": [
+        [0, {"foreL": 1, "foreR": 1}],
+        [6, {"foreL": 0.77}],
+        [9, {"foreL": 0.45}],
+        [15, {"foreL": 0, "foreR": 1}],
+        [29, {"foreR": 0}]
+      ]
+    }
+  },
+  "keys": {
+    "authored_settle": [
+      [52, {"neck": [-6, -6, -4, 5]}],
+      [60, {"foreL": {"paw": [-0.072, 0.183, 0.011], "pawPitch": 1}}],
+      [62, {"neck": [-6, -9, -7, 18], "spine": [0, -6, 0, 0], "foreL": {"scapula": [4, 0, 0]}, "foreR": {"scapula": [-9, 0, 0]}}],
+      [64, {"foreR": {"paw": [0.039, 0.165, 0.011], "pawPitch": 1}}]
+    ],
+    "authored_rest": [],
+    "authored_rise": [
+      [3, {"foreL": {"paw": [-0.072, 0.192, 0.006], "pawPitch": 3, "scapula": [8, 0, 0]}}],
+      [6, {"foreL": {"paw": [-0.0725, 0.172, 0.015], "pawPitch": 0, "scapula": [3, 0, 0]}}],
+      [8, {"spine": [2.25, -2.5, 0, 0], "foreR": {"scapula": [-6.5, 0, 0]}}],
+      [9, {"foreL": {"paw": [-0.0732, 0.142, 0.021], "pawPitch": -6}}],
+      [15, {"foreR": {"paw": [0.039, 0.167, 0.0046], "pawPitch": 4, "scapula": [-3.5, 0, 0]}, "spine": [2.5, -2, 0, 0], "neck": [-6, -9, -7, 18]}],
+      [29, {"neck": [-6, -6, -4, 5]}]
+    ]
+  }
+}

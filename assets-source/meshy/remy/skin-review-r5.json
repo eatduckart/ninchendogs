@@ -1,0 +1,13 @@
+{
+  "about": "Use the same foot, toe and rump skin as the run review. The hip coat follows the upper rear joints. Measure the body separately to distinguish the trunk from the limbs.",
+  "regions": {
+    "foreLeft": ["frontFoot.L", "frontToe.L"],
+    "foreRight": ["frontFoot.R", "frontToe.R"],
+    "hindLeft": ["rearFoot.L", "rearToe.L"],
+    "hindRight": ["rearFoot.R", "rearToe.R"],
+    "rump": ["rearUpr.L", "rearUpr.R"],
+    "trunk": ["spine2", "spine_04", "chest"],
+    "tail": ["tail1", "tail2", "tail4"]
+  },
+  "tailRoot": "tail1"
+}

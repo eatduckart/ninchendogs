@@ -1,0 +1,31 @@
+{
+  "sourceSha256": "5beda561953685a93faa42592636a617e1b5b3e28b1ed337bb81362a69982bf6",
+  "baselineSha256": "dff5419bec5f3b862675d97dfd99e5db2d8162c7a524e8e45cd651719038dbc0",
+  "candidateSha256": "582d6272d6c83a0f97893ae92b57918e03a61a5e9ee1a00e721710a53c96d586",
+  "meshes": 2,
+  "images": 1,
+  "materials": 2,
+  "morphTargets": 6,
+  "originalJoints": 56,
+  "addedJoints": [],
+  "skinTransfers": [],
+  "clips": 39,
+  "preservedChannels": 5711,
+  "addedChannels": 0,
+  "changedChannels": {
+    "authored_lie_down": 58,
+    "authored_paws_up": 12,
+    "authored_rest": 50,
+    "authored_rise": 58,
+    "carried_drop": 169,
+    "carried_eat": 168,
+    "carried_pickup": 168,
+    "carried_sniff": 168
+  },
+  "retimedSamplesAt30Hz": {
+    "carried_eat": 98,
+    "carried_sniff": 97,
+    "carried_pickup": 47,
+    "carried_drop": 47
+  }
+}

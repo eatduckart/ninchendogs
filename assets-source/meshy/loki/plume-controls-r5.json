@@ -1,0 +1,19 @@
+{
+  "coats": ["Loki20_Coat", "Loki_NaturalCoat"],
+  "pelvis": "hips",
+  "root": "tail1",
+  "parent": "tail4",
+  "joints": ["plume.arc", "plume.tip"],
+  "pointsMm": [[-24, 181, 227], [-33, 185, 161], [-33, 240, 155]],
+  "arc": {"minWeight": 0.02, "minBackMm": 130, "minHeightMm": 150},
+  "tip": {"minTail": 0.002, "backMm": [170, 200], "heightMm": [149, 154, 190, 215]},
+  "subdivisions": {
+    "meshy_eat": 4, "meshy_idle01": 2, "meshy_petted_stand": 4,
+    "meshy_run": 4, "meshy_wag_tail": 4, "meshy_walk": 2
+  },
+  "seat": {
+    "actions": {"authored_sit_down": [26, 54], "authored_sit": [], "authored_rise_sit": [27, 3]},
+    "contactMm": 0.2, "arcDropMm": 34, "tipRatio": 0.275
+  },
+  "hello": {"action": "authored_paws_up", "frames": [8, 25, 65, 82], "arcDeg": 6, "tipDeg": 86}
+}

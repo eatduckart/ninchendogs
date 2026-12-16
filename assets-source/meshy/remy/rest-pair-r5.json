@@ -1,0 +1,17 @@
+{
+  "about": "A low chest between extended forearms and a centered pelvis with both hind legs folded out. The same targets are measured outward on each side. Small independent foot pitches and pad heights compensate for each paw's skin. Distances in metres, angles in degrees, timing at 30 fps.",
+  "plan": "assets-source/meshy/remy/round2-plan.json",
+  "pose": {
+    "root": {"move": [0, -0.1, -0.204], "rot": [22, 0, 0]},
+    "bend": {
+      "spine_04": [-6, 0, 0], "head": [-8, 0, 0], "tail1": [-20, 0, 0],
+      "rearUpr.R": [35, 0, 0], "rearUpr.L": [35, 0, 0]
+    },
+    "fore": {"paw": [0, 0.07, 0.004], "meta": [48, 0, 0], "foot": -10, "pole": [0.05, -1, 0.3], "soft": 0.985},
+    "hind": {"meta": [78, 0, -3], "pole": [0.9, 1, 0.6], "soft": 0.985},
+    "hindLeft": {"paw": [0.053, 0.072, 0.0015], "foot": -12},
+    "hindRight": {"paw": [0.053, 0.072, 0.003], "foot": -6}
+  },
+  "sitFrames": {"authored_lie_down": 21, "authored_rise": 20},
+  "swing": {"fore": 0.013, "hind": 0.006, "offset": 0.11, "span": 0.66}
+}

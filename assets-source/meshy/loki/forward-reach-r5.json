@@ -1,0 +1,80 @@
+{
+  "about": "Angles in degrees, incremental from the idle stance down each chain. No root, pelvis or hind motion. The chest carries the shoulders and the long sections of neck reach forwards. The two short joints under the skull share the return to a gentle muzzle pitch. Keep the original tail tracks.",
+  "baseRecipe": "assets-source/meshy/loki/authored-r3.json",
+  "poses": {
+    "stand": {},
+    "bowl": {
+      "spine": [-2, -4, -3, -18],
+      "neck": [-35, -8, 29, 19],
+      "neckYaw": [12, 0, 0, 0],
+      "neckRoll": [-3, 0, 0, 0],
+      "jaw": -3
+    },
+    "scent": {
+      "spine": [-2, -4, -3, -26],
+      "neck": [-43, -12, 34, 25],
+      "neckYaw": [12, 0, 0, 0],
+      "neckRoll": [-3, 0, 0, 0]
+    },
+    "toy": {
+      "spine": [-2, -4, -3, -23],
+      "neck": [-41, -14, 34, 26],
+      "neckYaw": [12, 0, 0, 0],
+      "neckRoll": [-3, 0, 0, 0]
+    },
+    "carry": {
+      "neck": [0, -3, 0, 5]
+    }
+  },
+  "clips": {
+    "authored_eat_enter": {
+      "keys": [[0, {"use": "stand"}], [12, {"use": "bowl"}]]
+    },
+    "authored_eat": {
+      "keys": [[0, {"use": "bowl"}], [72, {"use": "bowl"}]],
+      "waves": [
+        {"param": "spine#3", "amp": 0.8, "seconds": 0.8},
+        {"param": "neck#0", "amp": 2, "seconds": 0.8},
+        {"param": "neck#3", "amp": -1.5, "seconds": 0.8},
+        {"param": "neckYaw#0", "amp": 2, "seconds": 2.4},
+        {"param": "jaw", "amp": 3, "seconds": 0.4}
+      ]
+    },
+    "authored_sniff": {
+      "keys": [
+        [0, {"use": "stand"}],
+        [18, {"use": "scent"}],
+        [34, {"neckYaw": [20, 0, 0, 3], "neckRoll": [-8, 0, 0, 0]}],
+        [52, {"neckYaw": [4, 0, 0, -3], "neckRoll": [2, 0, 0, 0]}],
+        [68, {"use": "scent"}],
+        [90, {"use": "stand"}]
+      ],
+      "waves": [
+        {"param": "neck#0", "amp": 1.35, "seconds": 0.3, "from": 18, "to": 68, "fade": 6},
+        {"param": "neck#3", "amp": 1.1, "seconds": 0.3, "from": 18, "to": 68, "fade": 6}
+      ]
+    },
+    "authored_pickup": {
+      "keys": [
+        [0, {"use": "stand"}],
+        [6, {"jaw": -2}],
+        [10, {"jaw": -9}],
+        [11, {"use": "toy", "jaw": -8}],
+        [13, {"use": "toy", "jaw": -2}],
+        [15, {"jaw": 0}],
+        [24, {"use": "carry"}]
+      ]
+    },
+    "authored_drop": {
+      "keys": [
+        [0, {"use": "carry"}],
+        [9, {"jaw": 0}],
+        [11, {"use": "toy", "jaw": -2}],
+        [13, {"use": "toy", "jaw": -8}],
+        [14, {"jaw": -9}],
+        [18, {"jaw": -2}],
+        [24, {"use": "stand"}]
+      ]
+    }
+  }
+}

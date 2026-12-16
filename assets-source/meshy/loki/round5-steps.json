@@ -1,0 +1,37 @@
+{
+  "dog": "loki",
+  "scene": "assets-source/meshy/loki/combined-r3.blend",
+  "sha256": "8ec700e1112f8dd2e7b1b588dc30889cdc4b50dbfdb95ff0118e82ec0b100ff3",
+  "armature": "Loki20_Rig",
+  "coat": "Loki_NaturalCoat",
+  "socket": "CarrySocket",
+  "source": "assets-source/dogs/loki/source/loki-elastic-sprint.glb",
+  "steps": [
+    {
+      "module": "low_rest",
+      "params": "assets-source/meshy/loki/low-rest-r5.json"
+    },
+    {
+      "module": "low_sit",
+      "params": "assets-source/meshy/loki/low-sit-r5.json"
+    },
+    {
+      "module": "forward_reach",
+      "params": "assets-source/meshy/loki/forward-reach-r5.json"
+    }
+  ],
+  "regions": "assets-source/meshy/loki/skin-review-r5.json",
+  "review": [
+    "authored_sit_down",
+    "authored_sit",
+    "authored_rise_sit",
+    "authored_settle",
+    "authored_rest",
+    "authored_rise",
+    "authored_eat_enter",
+    "authored_eat",
+    "authored_sniff",
+    "authored_pickup",
+    "authored_drop"
+  ]
+}
