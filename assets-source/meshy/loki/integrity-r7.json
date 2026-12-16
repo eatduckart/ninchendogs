@@ -1,0 +1,20 @@
+{
+  "sourceSha256": "0f8a95a9fa8cce24ab09bda12d01388737cf52d1d758c248081b5d8494fa97aa",
+  "baselineSha256": "a8f15a5849cfd7b393b866e2be040f3708b95456de4f98f817435de4f2c903b9",
+  "candidateSha256": "eea3e45801937a78cd71fa35883770533284186b0858cefa8d00c5133df845d5",
+  "meshes": 7,
+  "images": 4,
+  "materials": 4,
+  "morphTargets": 40,
+  "originalJoints": 43,
+  "addedJoints": [],
+  "skinTransfers": [],
+  "clips": 29,
+  "preservedChannels": 3639,
+  "addedChannels": 0,
+  "changedChannels": {
+    "authored_rise_sit": 20,
+    "authored_sit": 20,
+    "authored_sit_down": 20
+  }
+}

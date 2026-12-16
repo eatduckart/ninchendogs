@@ -1,0 +1,23 @@
+{
+  "reference": {
+    "scene": "assets-source/meshy/remy/combined-r3.blend",
+    "armature": "Remy_Rig",
+    "coat": "Remy_Coat",
+    "hip": "rearLeg.{side}_02",
+    "regions": "assets-source/meshy/remy/skin-review-r5.json"
+  },
+  "round6": {
+    "scene": "assets-source/meshy/loki/combined-r6.blend",
+    "armature": "Loki20_Rig",
+    "coat": "Loki_NaturalCoat",
+    "hip": "rearUpr.{side}",
+    "regions": "assets-source/meshy/loki/skin-review-r5.json"
+  },
+  "round7": {
+    "scene": "assets-source/meshy/loki/combined-r7.blend",
+    "armature": "Loki20_Rig",
+    "coat": "Loki_NaturalCoat",
+    "hip": "rearUpr.{side}",
+    "regions": "assets-source/meshy/loki/skin-review-r5.json"
+  }
+}

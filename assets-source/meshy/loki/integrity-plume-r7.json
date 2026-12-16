@@ -1,0 +1,45 @@
+{
+  "sourceSha256": "0f8a95a9fa8cce24ab09bda12d01388737cf52d1d758c248081b5d8494fa97aa",
+  "baselineSha256": "a8f15a5849cfd7b393b866e2be040f3708b95456de4f98f817435de4f2c903b9",
+  "candidateSha256": "5108508ae6e1c2074662d6e3a02aa512ef0ecdfdb33a09a3ca9212f0fa358631",
+  "meshes": 7,
+  "images": 4,
+  "materials": 4,
+  "morphTargets": 40,
+  "originalJoints": 43,
+  "addedJoints": [
+    "plume.arc",
+    "plume.tip",
+    "plume.crest",
+    "plume.inner"
+  ],
+  "skinTransfers": [
+    {
+      "meshIndex": 0,
+      "vertices": 5848,
+      "arc": 3031,
+      "tip": 737,
+      "maxWeightDeltaAfterFolding": 1.1920928955078125e-7,
+      "crest": 2871,
+      "inner": 738
+    },
+    {
+      "meshIndex": 5,
+      "vertices": 5925,
+      "arc": 3031,
+      "tip": 737,
+      "maxWeightDeltaAfterFolding": 1.1920928955078125e-7,
+      "crest": 2948,
+      "inner": 738
+    }
+  ],
+  "clips": 29,
+  "preservedChannels": 3623,
+  "addedChannels": 348,
+  "changedChannels": {
+    "authored_paws_up": 13,
+    "authored_rise_sit": 21,
+    "authored_sit": 21,
+    "authored_sit_down": 21
+  }
+}

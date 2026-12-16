@@ -1,0 +1,224 @@
+{
+  "reference": {
+    "scene": "assets-source/meshy/remy/combined-r3.blend",
+    "sha256": "7ce9534854cadb7bacc1338789c3caff21316a02c1774998ff4ea67b5945c7fb",
+    "frames": 121,
+    "hipJoint": "rearLeg.{side}_02",
+    "ranges": {
+      "L": {
+        "kneeDeg": [
+          22.084,
+          22.084
+        ],
+        "hockDeg": [
+          65.755,
+          65.755
+        ],
+        "shinMm": [
+          64.567,
+          64.567
+        ],
+        "hockBehindKneeMm": [
+          37.512,
+          37.512
+        ],
+        "pawAheadOfHockMm": [
+          84.961,
+          84.961
+        ],
+        "hockHeightMm": [
+          47.874,
+          47.874
+        ]
+      },
+      "R": {
+        "kneeDeg": [
+          21.084,
+          21.084
+        ],
+        "hockDeg": [
+          60.32,
+          60.32
+        ],
+        "shinMm": [
+          64.567,
+          64.567
+        ],
+        "hockBehindKneeMm": [
+          39.397,
+          39.397
+        ],
+        "pawAheadOfHockMm": [
+          85.995,
+          85.995
+        ],
+        "hockHeightMm": [
+          45.297,
+          45.297
+        ]
+      },
+      "skinMinMm": {
+        "hindLeft": [
+          3.0,
+          3.0
+        ],
+        "hindRight": [
+          3.113,
+          3.113
+        ],
+        "rump": [
+          8.189,
+          8.189
+        ]
+      }
+    }
+  },
+  "round6": {
+    "scene": "assets-source/meshy/loki/combined-r6.blend",
+    "sha256": "0febeb99fb9c3b122122242ce6492c3a89556555017a5e1eb2404f0bbd0b8f46",
+    "frames": 121,
+    "hipJoint": "rearUpr.{side}",
+    "ranges": {
+      "L": {
+        "kneeDeg": [
+          42.048,
+          42.048
+        ],
+        "hockDeg": [
+          91.041,
+          91.041
+        ],
+        "shinMm": [
+          51.646,
+          51.646
+        ],
+        "hockBehindKneeMm": [
+          3.05,
+          3.05
+        ],
+        "pawAheadOfHockMm": [
+          39.02,
+          39.02
+        ],
+        "hockHeightMm": [
+          12.566,
+          12.566
+        ]
+      },
+      "R": {
+        "kneeDeg": [
+          43.184,
+          43.184
+        ],
+        "hockDeg": [
+          87.618,
+          87.618
+        ],
+        "shinMm": [
+          50.87,
+          50.87
+        ],
+        "hockBehindKneeMm": [
+          5.661,
+          5.661
+        ],
+        "pawAheadOfHockMm": [
+          38.688,
+          38.688
+        ],
+        "hockHeightMm": [
+          11.788,
+          11.788
+        ]
+      },
+      "skinMinMm": {
+        "hindLeft": [
+          0.037,
+          0.037
+        ],
+        "hindRight": [
+          0.015,
+          0.015
+        ],
+        "rump": [
+          -1.301,
+          -1.301
+        ]
+      }
+    }
+  },
+  "round7": {
+    "scene": "assets-source/meshy/loki/combined-r7.blend",
+    "sha256": "6cc060910a4117e0a7f39805539b036655ef85103c9cfaf9abcff1708abf119d",
+    "frames": 121,
+    "hipJoint": "rearUpr.{side}",
+    "ranges": {
+      "L": {
+        "kneeDeg": [
+          26.462,
+          26.462
+        ],
+        "hockDeg": [
+          65.432,
+          65.432
+        ],
+        "shinMm": [
+          51.646,
+          51.646
+        ],
+        "hockBehindKneeMm": [
+          26.241,
+          26.241
+        ],
+        "pawAheadOfHockMm": [
+          38.964,
+          38.964
+        ],
+        "hockHeightMm": [
+          13.226,
+          13.226
+        ]
+      },
+      "R": {
+        "kneeDeg": [
+          25.346,
+          25.346
+        ],
+        "hockDeg": [
+          60.926,
+          60.926
+        ],
+        "shinMm": [
+          50.87,
+          50.87
+        ],
+        "hockBehindKneeMm": [
+          29.5,
+          29.5
+        ],
+        "pawAheadOfHockMm": [
+          38.583,
+          38.583
+        ],
+        "hockHeightMm": [
+          13.513,
+          13.513
+        ]
+      },
+      "skinMinMm": {
+        "hindLeft": [
+          0.037,
+          0.037
+        ],
+        "hindRight": [
+          0.015,
+          0.015
+        ],
+        "rump": [
+          -1.091,
+          -1.091
+        ]
+      }
+    }
+  }
+}

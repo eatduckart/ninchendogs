@@ -28,7 +28,10 @@ def transition(scn, spec, name, down):
     for side, timing in zip(("hindL", "hindR"), spec["stepsDown" if down else "stepsUp"]):
         rest = stand[side]["paw"]
         final = sit[side]["paw"]
-        middle = [(a + b) / 2 for a, b in zip(rest, final)]
+        # Use the same landing point in both directions. An earlier long step
+        # lets the hock lower behind the paw as the knee folds.
+        fraction = spec.get("firstLanding", 0.5)
+        middle = [(1 - fraction) * a + fraction * b for a, b in zip(rest, final)]
         targets = [rest, middle, final] if down else [final, middle, rest]
         for i in (0, 1):
             a, b = timing[i * 2:i * 2 + 2]

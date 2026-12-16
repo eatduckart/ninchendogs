@@ -1,0 +1,172 @@
+{
+  "round6BlendSha256": "9d2458cd5d9209a8227e2e69a6f170064da68f3cd4b5e0324b11a94ae5bf1c29",
+  "round7BlendSha256": "49f5c244409c284312b173e8e7b31ce01d9f3ff30a85227d02bfc2ba6a0eef43",
+  "patchVertexCounts": {
+    "crest": 177,
+    "middle": 117,
+    "end": 27
+  },
+  "method": [
+    "The natural coat is sampled at 60 Hz in Blender. Frame numbers use the authored 30 fps timeline.",
+    "The arc runs from crest to end in side profile. Angles are measured from downward. Spread is the range in the hold.",
+    "Back edge span counts 1 mm height slices within 10 mm of the rear extreme. Prominence compares that extreme to the mean edge 15 mm above and below.",
+    "The control repeats the solve with both spring angle limits at zero. Delay compares crossings of the control chord midpoint. Overshoot measures downward travel beyond the control.",
+    "Entry uses frames 0 to 60 seated and 0 to 37 greeting. Return starts at the end of each hold.",
+    "Rear spans follow the horizontal axis in the side view. Side spans measure lateral travel. Relative spans subtract the moving crest before measuring the range.",
+    "Drop is vertical distance down to the end. The 3D angle includes lateral displacement. The control distances compare the same skin positions at the same times."
+  ],
+  "sit": {
+    "round6": {
+      "sampleCount": 465,
+      "maximaMm": {
+        "step": 5.0815,
+        "secondDifference": 1.9722,
+        "seam": 0.0,
+        "seatedLoop": 0.0,
+        "returnToStart": 0.0
+      },
+      "peakEndStepMm": 4.1513,
+      "minimumPlumeClearanceMm": 0.1909,
+      "holdFrames": [
+        60.0,
+        180.0
+      ],
+      "hold": {
+        "endHeightMedianMm": 5.1582,
+        "endHeightSpanMm": 4.1901,
+        "crestToEndAbsoluteAngleMedianDeg": 22.1685,
+        "middleToEndAbsoluteAngleMedianDeg": 74.4932,
+        "arcSpreadDeg": 2.3676,
+        "backEdgeSpan10MmMedian": 87.0,
+        "backEdgeProminenceMedianMm": 4.0828,
+        "endRearSpanMm": 0.6865,
+        "endSideSpanMm": 1.6563,
+        "endRearSpanRelativeToCrestMm": 1.4213,
+        "endSideSpanRelativeToCrestMm": 6.4765,
+        "dropFromCrestMedianMm": 95.9904,
+        "dropFromMiddleMedianMm": 3.6339,
+        "crestToEndAngleFromDown3dMedianDeg": 22.4857
+      }
+    },
+    "round7": {
+      "sampleCount": 465,
+      "maximaMm": {
+        "step": 5.4988,
+        "secondDifference": 2.6139,
+        "seam": 0.0,
+        "seatedLoop": 0.0,
+        "returnToStart": 0.0
+      },
+      "peakEndStepMm": 5.3916,
+      "minimumPlumeClearanceMm": 0.2436,
+      "holdFrames": [
+        60.0,
+        180.0
+      ],
+      "hold": {
+        "endHeightMedianMm": 15.0408,
+        "endHeightSpanMm": 4.098,
+        "crestToEndAbsoluteAngleMedianDeg": 8.9262,
+        "middleToEndAbsoluteAngleMedianDeg": 83.7946,
+        "arcSpreadDeg": 8.023,
+        "backEdgeSpan10MmMedian": 57.0,
+        "backEdgeProminenceMedianMm": 22.1272,
+        "endRearSpanMm": 13.0517,
+        "endSideSpanMm": 10.6074,
+        "endRearSpanRelativeToCrestMm": 14.2299,
+        "endSideSpanRelativeToCrestMm": 2.7879,
+        "dropFromCrestMedianMm": 85.8745,
+        "dropFromMiddleMedianMm": 1.9399,
+        "crestToEndAngleFromDown3dMedianDeg": 8.9808
+      }
+    },
+    "followThrough": {
+      "halfTravelDelayEnterMs": 0.419,
+      "halfTravelDelayReturnMs": -3.8883,
+      "maxMiddleDistanceMm": 2.4419,
+      "maxEndDistanceMm": 6.8222,
+      "verticalOvershootOnEntryMm": 0.7011,
+      "overshootFrame": 57.0,
+      "withinOneMmOfStandFromFrame": 231.0,
+      "holdMaxRearDistanceMm": 1.2796,
+      "holdMaxEndDistanceMm": 1.2908,
+      "holdRmsEndDistanceMm": 0.6099
+    }
+  },
+  "greet": {
+    "round6": {
+      "sampleCount": 181,
+      "maximaMm": {
+        "step": 8.4857,
+        "secondDifference": 1.912,
+        "seam": 0.0,
+        "returnToStart": 0.0
+      },
+      "peakEndStepMm": 4.8024,
+      "minimumPlumeClearanceMm": 104.4997,
+      "holdFrames": [
+        26.0,
+        62.0
+      ],
+      "hold": {
+        "endHeightMedianMm": 127.7594,
+        "endHeightSpanMm": 24.4495,
+        "crestToEndAbsoluteAngleMedianDeg": 1.7485,
+        "middleToEndAbsoluteAngleMedianDeg": 11.007,
+        "arcSpreadDeg": 6.6251,
+        "backEdgeSpan10MmMedian": 100.0,
+        "backEdgeProminenceMedianMm": 6.5406,
+        "endRearSpanMm": 7.5109,
+        "endSideSpanMm": 22.029,
+        "endRearSpanRelativeToCrestMm": 13.5656,
+        "endSideSpanRelativeToCrestMm": 41.7747,
+        "dropFromCrestMedianMm": 118.566,
+        "dropFromMiddleMedianMm": 19.4672,
+        "crestToEndAngleFromDown3dMedianDeg": 29.138
+      }
+    },
+    "round7": {
+      "sampleCount": 181,
+      "maximaMm": {
+        "step": 9.229,
+        "secondDifference": 3.1154,
+        "seam": 0.0,
+        "returnToStart": 0.0
+      },
+      "peakEndStepMm": 8.9877,
+      "minimumPlumeClearanceMm": 62.6367,
+      "holdFrames": [
+        26.0,
+        62.0
+      ],
+      "hold": {
+        "endHeightMedianMm": 85.972,
+        "endHeightSpanMm": 32.3493,
+        "crestToEndAbsoluteAngleMedianDeg": 5.916,
+        "middleToEndAbsoluteAngleMedianDeg": 16.1666,
+        "arcSpreadDeg": 22.6849,
+        "backEdgeSpan10MmMedian": 82.0,
+        "backEdgeProminenceMedianMm": 4.8454,
+        "endRearSpanMm": 63.6188,
+        "endSideSpanMm": 6.7367,
+        "endRearSpanRelativeToCrestMm": 64.247,
+        "endSideSpanRelativeToCrestMm": 27.1332,
+        "dropFromCrestMedianMm": 161.7146,
+        "dropFromMiddleMedianMm": 46.5443,
+        "crestToEndAngleFromDown3dMedianDeg": 18.6709
+      }
+    },
+    "followThrough": {
+      "halfTravelDelayEnterMs": 7.1185,
+      "halfTravelDelayReturnMs": 12.942,
+      "maxMiddleDistanceMm": 19.1775,
+      "maxEndDistanceMm": 45.3213,
+      "verticalOvershootOnEntryMm": 1.3442,
+      "overshootFrame": 15.0,
+      "withinOneMmOfStandFromFrame": 87.0,
+      "holdMaxRearDistanceMm": 41.0304,
+      "holdMaxEndDistanceMm": 41.1126,
+      "holdRmsEndDistanceMm": 24.5096
+    }
+  }
+}

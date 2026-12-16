@@ -1,0 +1,25 @@
+{
+  "dog": "loki",
+  "scene": "assets-source/meshy/loki/combined-r6.blend",
+  "sha256": "0febeb99fb9c3b122122242ce6492c3a89556555017a5e1eb2404f0bbd0b8f46",
+  "armature": "Loki20_Rig",
+  "coat": "Loki_NaturalCoat",
+  "socket": "CarrySocket",
+  "source": "assets-source/dogs/loki/source/loki-elastic-sprint.glb",
+  "steps": [
+    {
+      "module": "fold_sit",
+      "params": "assets-source/meshy/loki/fold-sit-r7.json"
+    }
+  ],
+  "regions": "assets-source/meshy/loki/skin-review-r5.json",
+  "review": [
+    "authored_sit_down",
+    "authored_sit",
+    "authored_rise_sit"
+  ],
+  "baseline": {
+    "path": "assets-source/meshy/loki/combined-r6.glb",
+    "sha256": "a8f15a5849cfd7b393b866e2be040f3708b95456de4f98f817435de4f2c903b9"
+  }
+}

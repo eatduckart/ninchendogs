@@ -77,7 +77,7 @@ function rig(g, plume) {
     && view.byteLength === joints.length * 64, 'bind matrices');
   if (plume) {
     const { parent, joints: added } = plume;
-    check(added.length === (plume.crest ? 3 : 2) && same(joints.splice(-added.length), added),
+    check(added.length === (plume.inner ? 4 : plume.crest ? 3 : 2) && same(joints.splice(-added.length), added),
       'appended controls');
     check(same(tree.get(parent).children, [added[0]]), 'control parent');
     tree.get(parent).children = [];
@@ -111,7 +111,7 @@ function skinRows(g, meshIndex) {
 // Decode only the rows whose raw bytes changed. Fold the new controls
 // back onto their donors and check every other share.
 function transfers(g, meshIndex, before, after, plume, names) {
-  const { arc, tip, crest, parent, pelvis, root, joints: [first, second, third] } = plume;
+  const { arc, tip, crest, parent, pelvis, root, joints: [first, second, third, inner] } = plume;
   const { rotation: [qx, qy, qz, qw], translation: [tx, ty, tz], scale } =
     g.json.nodes.find(n => n.name === g.json.skins[0].name);
   check(!qx && !qz && !scale, 'upright armature');
@@ -120,6 +120,7 @@ function transfers(g, meshIndex, before, after, plume, names) {
     'coat skin layout');
   const stats = { meshIndex, vertices: 0, arc: 0, tip: 0, maxWeightDeltaAfterFolding: 0 };
   if (crest) stats.crest = 0;
+  if (inner) stats.inner = 0;
   function read(row, i) {
     const weights = new Map();
     for (let k = 4 * i; k < 4 * i + 4; k++) {
@@ -150,12 +151,13 @@ function transfers(g, meshIndex, before, after, plume, names) {
       next.delete(first);
       stats.arc++;
     }
-    if (next.has(second)) {
+    for (const joint of [second, inner]) {
+      if (!joint || !next.has(joint)) continue;
       check(old.has(pelvis) && distal + (old.get(root) ?? 0) > tip.minTail && back > tip.backMm[0]
         && height > tip.heightMm[0] && height < tip.heightMm.at(-1), 'lower control region');
-      next.set(pelvis, (next.get(pelvis) ?? 0) + next.get(second));
-      next.delete(second);
-      stats.tip++;
+      next.set(pelvis, (next.get(pelvis) ?? 0) + next.get(joint));
+      next.delete(joint);
+      stats[joint === second ? 'tip' : 'inner']++;
     }
     if (next.has(third)) {
       check(old.has(pelvis) && old.size <= 3 && back > crest.minBackMm && height > crest.minHeightMm,
@@ -172,7 +174,7 @@ function transfers(g, meshIndex, before, after, plume, names) {
     }
     stats.vertices++;
   }
-  check(stats.arc && stats.tip && (!crest || stats.crest), 'active controls');
+  check(stats.arc && stats.tip && (!crest || stats.crest) && (!inner || stats.inner), 'active controls');
   return stats;
 }
 
@@ -428,7 +430,7 @@ export function checkMotion(stepsFile, candidateFile) {
   const source = readGlb(steps.source);
   const base = readGlb(baseline.path);
   const candidate = readGlb(candidateFile);
-  const step = steps.steps.find(s => s.module === 'plume_controls' || s.module === 'gravity_plume');
+  const step = steps.steps.find(s => s.module === 'plume_controls' || s.module === 'gravity_plume' || s.module === 'loose_plume');
   const plume = step && json(step.params);
   const allowed = plume ? [...Object.keys(plume.seat.actions), plume.hello.action] : steps.review;
   check(Array.isArray(allowed) && allowed.length && new Set(allowed).size === allowed.length,

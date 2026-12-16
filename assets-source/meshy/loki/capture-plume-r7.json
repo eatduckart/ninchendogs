@@ -1,0 +1,211 @@
+{
+  "outDir": "scripts/assets/capture/.cache/g5g-plume4/loki",
+  "fps": 30,
+  "size": 720,
+  "quality": "balanced",
+  "transition": "blend",
+  "models": {
+    "today": {
+      "glb": "public/dogs/loki/model.glb",
+      "pack": "loki",
+      "outfit": "none"
+    },
+    "round7": {
+      "glb": "assets-source/meshy/loki/combined-plume-r7.glb",
+      "pack": "loki",
+      "outfit": "none",
+      "prepare": {
+        "recipe": "assets-source/dogs/loki/recipe.json"
+      },
+      "bones": {
+        "root": "root",
+        "neck": "neck1",
+        "head": "head",
+        "jaw": "jaw",
+        "earL": "ear.L",
+        "earR": "ear.R",
+        "tail": [
+          "tail1",
+          "tail4"
+        ],
+        "carrySocket": "CarrySocket"
+      },
+      "blink": [
+        "Blink"
+      ],
+      "lids": [
+        "LidQuarter",
+        "LidHalf",
+        "LidThreeQuarter"
+      ],
+      "breath": "Breath",
+      "idleClip": "retarget_idle",
+      "blinkClip": "retarget_blink",
+      "frameFrom": "today"
+    }
+  },
+  "shots": [
+    {
+      "name": "sit-side__today",
+      "model": "today",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "sit_down"
+        },
+        {
+          "clip": "sit",
+          "loop": true
+        },
+        {
+          "clip": "rise_sit"
+        },
+        {
+          "clip": "idle"
+        }
+      ],
+      "window": [
+        0,
+        6.7
+      ],
+      "posture": "sit"
+    },
+    {
+      "name": "sit-side__round7",
+      "model": "round7",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "authored_sit_down"
+        },
+        {
+          "clip": "authored_sit",
+          "loop": true
+        },
+        {
+          "clip": "authored_rise_sit"
+        },
+        {
+          "clip": "retarget_idle"
+        }
+      ],
+      "window": [
+        0,
+        8.2
+      ],
+      "posture": "sit"
+    },
+    {
+      "name": "sit__round7",
+      "model": "round7",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "authored_sit_down"
+        },
+        {
+          "clip": "authored_sit",
+          "loop": true
+        },
+        {
+          "clip": "authored_rise_sit"
+        },
+        {
+          "clip": "retarget_idle"
+        }
+      ],
+      "window": [
+        0,
+        8.2
+      ],
+      "posture": "sit",
+      "cameraOverrides": {
+        "fill": 0.8,
+        "azimuthDeg": 66,
+        "elevationDeg": 3
+      }
+    },
+    {
+      "name": "greet-side__today",
+      "model": "today",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "greet"
+        },
+        {
+          "clip": "idle"
+        }
+      ],
+      "window": [
+        0,
+        2.6
+      ],
+      "cameraOverrides": {
+        "fill": 0.54
+      }
+    },
+    {
+      "name": "greet-side__round7",
+      "model": "round7",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "authored_paws_up"
+        },
+        {
+          "clip": "retarget_idle"
+        }
+      ],
+      "window": [
+        0,
+        3.6
+      ],
+      "cameraOverrides": {
+        "fill": 0.54
+      }
+    },
+    {
+      "name": "greet-rear__round7",
+      "model": "round7",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "authored_paws_up"
+        },
+        {
+          "clip": "retarget_idle"
+        }
+      ],
+      "window": [
+        0,
+        3.6
+      ],
+      "cameraOverrides": {
+        "fill": 0.55,
+        "azimuthDeg": 124,
+        "elevationDeg": 7
+      }
+    },
+    {
+      "name": "greet__round7",
+      "model": "round7",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "authored_paws_up"
+        },
+        {
+          "clip": "retarget_idle"
+        }
+      ],
+      "window": [
+        0,
+        3.6
+      ],
+      "cameraOverrides": {
+        "fill": 0.54
+      }
+    }
+  ]
+}

@@ -1,0 +1,906 @@
+{
+ "schemaVersion": 1,
+ "gate": "G5 round 7 (plume only)",
+ "round": 7,
+ "date": "2026-12-16",
+ "about": "Separate plume decision only. The main movement set uses the original tail chain.",
+ "setup": {
+  "tool": "scripts/assets/capture/capture.mjs",
+  "job": "assets-source/meshy/loki/capture-plume-r7.json",
+  "size": [
+   720,
+   720
+  ],
+  "fps": 30,
+  "quality": "balanced",
+  "round7Model": {
+   "glb": "assets-source/meshy/loki/combined-plume-r7.glb",
+   "pack": "loki",
+   "outfit": "none",
+   "prepare": {
+    "recipe": "assets-source/dogs/loki/recipe.json"
+   },
+   "bones": {
+    "root": "root",
+    "neck": "neck1",
+    "head": "head",
+    "jaw": "jaw",
+    "earL": "ear.L",
+    "earR": "ear.R",
+    "tail": [
+     "tail1",
+     "tail4"
+    ],
+    "carrySocket": "CarrySocket"
+   },
+   "blink": [
+    "Blink"
+   ],
+   "lids": [
+    "LidQuarter",
+    "LidHalf",
+    "LidThreeQuarter"
+   ],
+   "breath": "Breath",
+   "idleClip": "retarget_idle",
+   "blinkClip": "retarget_blink",
+   "frameFrom": "today"
+  }
+ },
+ "rows": [
+  {
+   "motion": "sit",
+   "camera": "side",
+   "changedInRound7": true,
+   "lookFor": "Follow the end of the curl as it sweeps back, settles on the floor and follows him up.",
+   "today": {
+    "file": "artifacts/g5g-plume/loki/sit-side__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "sit_down",
+      "repeat": 1,
+      "seconds": 1.2,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "sit",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     },
+     {
+      "clip": "rise_sit",
+      "repeat": 1,
+      "seconds": 1,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     6.7
+    ],
+    "seconds": 6.7,
+    "sequenceSeconds": 10.2,
+    "frames": 201,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "sit",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 71,
+       "seconds": 2.367
+      },
+      {
+       "frame": 117,
+       "seconds": 3.9
+      }
+     ],
+     "longestClosedFrames": 4,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/loki/model.glb",
+     "sha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+     "renderedSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+     "renderedBytes": 2420616,
+     "idleClip": "idle"
+    },
+    "camera": "side",
+    "azimuthDeg": 90,
+    "output": {
+     "bytes": 368203,
+     "sha256": "9b0e23cae88033a2100ccf873f003b00a866ffc97b0c75218b810c13d01f8c7f"
+    },
+    "sha256": "9b0e23cae88033a2100ccf873f003b00a866ffc97b0c75218b810c13d01f8c7f",
+    "record": "artifacts/g5g-plume/loki/sit-side__today.json",
+    "contactCheck": {
+     "length": 201,
+     "peak": [
+      "hind.upper.L",
+      14.399,
+      169
+     ],
+     "mm": {
+      "coat": [
+       -0.5353,
+       0.5718
+      ],
+      "foreLeft": [
+       -0.5353,
+       0.5805
+      ],
+      "foreRight": [
+       -0.5349,
+       0.5718
+      ],
+      "hindLeft": [
+       -0.1399,
+       12.4595
+      ],
+      "hindRight": [
+       -0.1591,
+       12.4419
+      ],
+      "rump": [
+       -0.1881,
+       83.5251
+      ],
+      "trunk": [
+       28.0324,
+       73.2264
+      ],
+      "tail": [
+       -0.1514,
+       155.6503
+      ],
+      "rearL": [
+       -0.2151,
+       45.0676
+      ],
+      "rearR": [
+       0.11,
+       43.9991
+      ],
+      "native_foreLeft": [
+       -0.5353,
+       0.5805
+      ],
+      "native_foreRight": [
+       -0.5349,
+       0.5718
+      ],
+      "native_hindLeft": [
+       -0.1399,
+       12.4595
+      ],
+      "native_hindRight": [
+       -0.1591,
+       12.4419
+      ]
+     }
+    }
+   },
+   "round7": {
+    "file": "artifacts/g5g-plume/loki/sit-side__round7.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "authored_sit_down",
+      "repeat": 1,
+      "seconds": 2,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "authored_sit",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     },
+     {
+      "clip": "authored_rise_sit",
+      "repeat": 1,
+      "seconds": 1.733333,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "retarget_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     8.2
+    ],
+    "seconds": 8.2,
+    "sequenceSeconds": 11.733333,
+    "frames": 246,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "sit",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 71,
+       "seconds": 2.367
+      },
+      {
+       "frame": 213,
+       "seconds": 7.1
+      }
+     ],
+     "longestClosedFrames": 4,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/loki/combined-plume-r7.glb",
+     "sha256": "5108508ae6e1c2074662d6e3a02aa512ef0ecdfdb33a09a3ca9212f0fa358631",
+     "renderedSha256": "6715c7873837efca698056ed8da524011646d85174f97a2a19907b837b611037",
+     "renderedBytes": 3043504,
+     "idleClip": "retarget_idle"
+    },
+    "camera": "side",
+    "azimuthDeg": 90,
+    "output": {
+     "bytes": 578677,
+     "sha256": "be9770d05847c5e22ef06e3e1dcb45e6d9cfb1ad0e47e92b4756b0f40728ee27"
+    },
+    "sha256": "be9770d05847c5e22ef06e3e1dcb45e6d9cfb1ad0e47e92b4756b0f40728ee27",
+    "record": "artifacts/g5g-plume/loki/sit-side__round7.json",
+    "contactCheck": {
+     "length": 246,
+     "peak": [
+      "rearLwr.R",
+      11.7528,
+      6
+     ],
+     "mm": {
+      "coat": [
+       -1.2384,
+       0.0977
+      ],
+      "foreLeft": [
+       -0.196,
+       0.2158
+      ],
+      "foreRight": [
+       -0.1706,
+       0.2195
+      ],
+      "hindLeft": [
+       -0.1525,
+       4.9903
+      ],
+      "hindRight": [
+       -0.7858,
+       4.9445
+      ],
+      "rump": [
+       -1.2384,
+       83.5251
+      ],
+      "trunk": [
+       17.3558,
+       73.2264
+      ],
+      "tail": [
+       -0.0348,
+       155.6503
+      ],
+      "rearL": [
+       -0.8563,
+       39.2957
+      ],
+      "rearR": [
+       -0.557,
+       39.8132
+      ]
+     }
+    }
+   }
+  },
+  {
+   "motion": "sit",
+   "camera": "three-quarter",
+   "changedInRound7": true,
+   "lookFor": "Watch the loose coat spread beside him as he settles into the sit.",
+   "today": null,
+   "round7": {
+    "file": "artifacts/g5g-plume/loki/sit__round7.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "authored_sit_down",
+      "repeat": 1,
+      "seconds": 2,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "authored_sit",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     },
+     {
+      "clip": "authored_rise_sit",
+      "repeat": 1,
+      "seconds": 1.733333,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "retarget_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     8.2
+    ],
+    "seconds": 8.2,
+    "sequenceSeconds": 11.733333,
+    "frames": 246,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "sit",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 71,
+       "seconds": 2.367
+      },
+      {
+       "frame": 213,
+       "seconds": 7.1
+      }
+     ],
+     "longestClosedFrames": 4,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/loki/combined-plume-r7.glb",
+     "sha256": "5108508ae6e1c2074662d6e3a02aa512ef0ecdfdb33a09a3ca9212f0fa358631",
+     "renderedSha256": "6715c7873837efca698056ed8da524011646d85174f97a2a19907b837b611037",
+     "renderedBytes": 3043504,
+     "idleClip": "retarget_idle"
+    },
+    "camera": "three-quarter",
+    "azimuthDeg": 66,
+    "output": {
+     "bytes": 580737,
+     "sha256": "20da584a30ab42ab267f1a5ba5c63a5fdcb9c71a3e948d81cd0f046792b80e18"
+    },
+    "sha256": "20da584a30ab42ab267f1a5ba5c63a5fdcb9c71a3e948d81cd0f046792b80e18",
+    "record": "artifacts/g5g-plume/loki/sit__round7.json",
+    "contactCheck": {
+     "length": 246,
+     "peak": [
+      "rearLwr.R",
+      11.7528,
+      6
+     ],
+     "mm": {
+      "coat": [
+       -1.2384,
+       0.0977
+      ],
+      "foreLeft": [
+       -0.196,
+       0.2158
+      ],
+      "foreRight": [
+       -0.1706,
+       0.2195
+      ],
+      "hindLeft": [
+       -0.1525,
+       4.9903
+      ],
+      "hindRight": [
+       -0.7858,
+       4.9445
+      ],
+      "rump": [
+       -1.2384,
+       83.5251
+      ],
+      "trunk": [
+       17.3558,
+       73.2264
+      ],
+      "tail": [
+       -0.0348,
+       155.6503
+      ],
+      "rearL": [
+       -0.8563,
+       39.2957
+      ],
+      "rearR": [
+       -0.557,
+       39.8132
+      ]
+     }
+    }
+   }
+  },
+  {
+   "motion": "greet",
+   "camera": "side",
+   "changedInRound7": true,
+   "lookFor": "Watch the tip hang below the curl and swing back as he lifts his front paws.",
+   "today": {
+    "file": "artifacts/g5g-plume/loki/greet-side__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "greet",
+      "repeat": 1,
+      "seconds": 2,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     2.6
+    ],
+    "seconds": 2.6,
+    "sequenceSeconds": 6,
+    "frames": 78,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 71,
+       "seconds": 2.367
+      }
+     ],
+     "longestClosedFrames": 4,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/loki/model.glb",
+     "sha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+     "renderedSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+     "renderedBytes": 2420616,
+     "idleClip": "idle"
+    },
+    "camera": "side",
+    "azimuthDeg": 90,
+    "output": {
+     "bytes": 150324,
+     "sha256": "3461ddf261132740b5ecbed03a5bc52ab6f31c0170339249dc1620152ebc591f"
+    },
+    "sha256": "3461ddf261132740b5ecbed03a5bc52ab6f31c0170339249dc1620152ebc591f",
+    "record": "artifacts/g5g-plume/loki/greet-side__today.json",
+    "contactCheck": {
+     "length": 78,
+     "peak": [
+      "fore.lower.L",
+      8.3014,
+      7
+     ],
+     "mm": {
+      "coat": [
+       -0.7766,
+       0.496
+      ],
+      "foreLeft": [
+       0.0138,
+       135.5549
+      ],
+      "foreRight": [
+       0.0345,
+       135.4939
+      ],
+      "hindLeft": [
+       -0.7766,
+       0.6466
+      ],
+      "hindRight": [
+       -0.4115,
+       0.496
+      ],
+      "rump": [
+       82.7692,
+       83.8627
+      ],
+      "trunk": [
+       73.2264,
+       130.3443
+      ],
+      "tail": [
+       132.2545,
+       155.9963
+      ],
+      "rearL": [
+       38.3659,
+       39.7714
+      ],
+      "rearR": [
+       38.3369,
+       39.3013
+      ],
+      "native_foreLeft": [
+       0.0138,
+       135.5549
+      ],
+      "native_foreRight": [
+       0.0345,
+       135.4939
+      ],
+      "native_hindLeft": [
+       -0.7766,
+       0.6466
+      ],
+      "native_hindRight": [
+       -0.4115,
+       0.496
+      ]
+     }
+    }
+   },
+   "round7": {
+    "file": "artifacts/g5g-plume/loki/greet-side__round7.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "authored_paws_up",
+      "repeat": 1,
+      "seconds": 3,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "retarget_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.6
+    ],
+    "seconds": 3.6,
+    "sequenceSeconds": 7,
+    "frames": 108,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 71,
+       "seconds": 2.367
+      }
+     ],
+     "longestClosedFrames": 4,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/loki/combined-plume-r7.glb",
+     "sha256": "5108508ae6e1c2074662d6e3a02aa512ef0ecdfdb33a09a3ca9212f0fa358631",
+     "renderedSha256": "6715c7873837efca698056ed8da524011646d85174f97a2a19907b837b611037",
+     "renderedBytes": 3043504,
+     "idleClip": "retarget_idle"
+    },
+    "camera": "side",
+    "azimuthDeg": 90,
+    "output": {
+     "bytes": 228794,
+     "sha256": "a04e65a846010132dc15931390251db376842338d7d231719e5bb4a4b514e058"
+    },
+    "sha256": "a04e65a846010132dc15931390251db376842338d7d231719e5bb4a4b514e058",
+    "record": "artifacts/g5g-plume/loki/greet-side__round7.json",
+    "contactCheck": {
+     "length": 108,
+     "peak": [
+      "frontLwr.R",
+      10.7874,
+      7
+     ],
+     "mm": {
+      "coat": [
+       -1.72,
+       0.3427
+      ],
+      "foreLeft": [
+       -0.3419,
+       353.6241
+      ],
+      "foreRight": [
+       -0.3474,
+       349.9937
+      ],
+      "hindLeft": [
+       -1.72,
+       0.6122
+      ],
+      "hindRight": [
+       -0.1458,
+       0.4711
+      ],
+      "rump": [
+       79.1988,
+       88.4554
+      ],
+      "trunk": [
+       69.2844,
+       210.299
+      ],
+      "tail": [
+       62.7918,
+       155.6622
+      ],
+      "rearL": [
+       37.3817,
+       39.7265
+      ],
+      "rearR": [
+       38.0698,
+       39.1996
+      ]
+     }
+    }
+   }
+  },
+  {
+   "motion": "greet",
+   "camera": "rear three-quarter",
+   "changedInRound7": true,
+   "lookFor": "Follow the tip behind his legs as the swing gets smaller.",
+   "today": null,
+   "round7": {
+    "file": "artifacts/g5g-plume/loki/greet-rear__round7.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "authored_paws_up",
+      "repeat": 1,
+      "seconds": 3,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "retarget_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.6
+    ],
+    "seconds": 3.6,
+    "sequenceSeconds": 7,
+    "frames": 108,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 71,
+       "seconds": 2.367
+      }
+     ],
+     "longestClosedFrames": 4,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/loki/combined-plume-r7.glb",
+     "sha256": "5108508ae6e1c2074662d6e3a02aa512ef0ecdfdb33a09a3ca9212f0fa358631",
+     "renderedSha256": "6715c7873837efca698056ed8da524011646d85174f97a2a19907b837b611037",
+     "renderedBytes": 3043504,
+     "idleClip": "retarget_idle"
+    },
+    "camera": "three-quarter",
+    "azimuthDeg": 124,
+    "output": {
+     "bytes": 224621,
+     "sha256": "1ddf4e960e89d8ac131e6ca89f18a9996f769c301be65dc823480c95b0d8ddb5"
+    },
+    "sha256": "1ddf4e960e89d8ac131e6ca89f18a9996f769c301be65dc823480c95b0d8ddb5",
+    "record": "artifacts/g5g-plume/loki/greet-rear__round7.json",
+    "contactCheck": {
+     "length": 108,
+     "peak": [
+      "frontLwr.R",
+      10.7874,
+      7
+     ],
+     "mm": {
+      "coat": [
+       -1.72,
+       0.3427
+      ],
+      "foreLeft": [
+       -0.3419,
+       353.6241
+      ],
+      "foreRight": [
+       -0.3474,
+       349.9937
+      ],
+      "hindLeft": [
+       -1.72,
+       0.6122
+      ],
+      "hindRight": [
+       -0.1458,
+       0.4711
+      ],
+      "rump": [
+       79.1988,
+       88.4554
+      ],
+      "trunk": [
+       69.2844,
+       210.299
+      ],
+      "tail": [
+       62.7918,
+       155.6622
+      ],
+      "rearL": [
+       37.3817,
+       39.7265
+      ],
+      "rearR": [
+       38.0698,
+       39.1996
+      ]
+     }
+    }
+   }
+  },
+  {
+   "motion": "greet",
+   "camera": "three-quarter",
+   "changedInRound7": true,
+   "lookFor": "See how the curl settles as his front paws come back down.",
+   "today": null,
+   "round7": {
+    "file": "artifacts/g5g-plume/loki/greet__round7.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "authored_paws_up",
+      "repeat": 1,
+      "seconds": 3,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "retarget_idle",
+      "repeat": 1,
+      "seconds": 4,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.6
+    ],
+    "seconds": 3.6,
+    "sequenceSeconds": 7,
+    "frames": 108,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 71,
+       "seconds": 2.367
+      }
+     ],
+     "longestClosedFrames": 4,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/loki/combined-plume-r7.glb",
+     "sha256": "5108508ae6e1c2074662d6e3a02aa512ef0ecdfdb33a09a3ca9212f0fa358631",
+     "renderedSha256": "6715c7873837efca698056ed8da524011646d85174f97a2a19907b837b611037",
+     "renderedBytes": 3043504,
+     "idleClip": "retarget_idle"
+    },
+    "camera": "three-quarter",
+    "azimuthDeg": 35,
+    "output": {
+     "bytes": 233663,
+     "sha256": "15c5b4fa063cefcdb50f641b64a064ac37b7ad0b733f2d5f9a99fc854731c8ec"
+    },
+    "sha256": "15c5b4fa063cefcdb50f641b64a064ac37b7ad0b733f2d5f9a99fc854731c8ec",
+    "record": "artifacts/g5g-plume/loki/greet__round7.json",
+    "contactCheck": {
+     "length": 108,
+     "peak": [
+      "frontLwr.R",
+      10.7874,
+      7
+     ],
+     "mm": {
+      "coat": [
+       -1.72,
+       0.3427
+      ],
+      "foreLeft": [
+       -0.3419,
+       353.6241
+      ],
+      "foreRight": [
+       -0.3474,
+       349.9937
+      ],
+      "hindLeft": [
+       -1.72,
+       0.6122
+      ],
+      "hindRight": [
+       -0.1458,
+       0.4711
+      ],
+      "rump": [
+       79.1988,
+       88.4554
+      ],
+      "trunk": [
+       69.2844,
+       210.299
+      ],
+      "tail": [
+       62.7918,
+       155.6622
+      ],
+      "rearL": [
+       37.3817,
+       39.7265
+      ],
+      "rearR": [
+       38.0698,
+       39.1996
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "checks": {
+  "comparison": "assets-source/meshy/loki/plume-response-r7.json",
+  "integrity": "assets-source/meshy/loki/integrity-plume-r7.json",
+  "measurements": "assets-source/meshy/loki/review-plume-r7.json",
+  "modelSha256": "5108508ae6e1c2074662d6e3a02aa512ef0ecdfdb33a09a3ca9212f0fa358631",
+  "roundTrip": {
+   "restMaxMm": 0.0007,
+   "worstMm": 0.011,
+   "actionsChecked": 29
+  },
+  "screening": "artifacts/g5g-plume/SCREENING.md",
+  "frames": 1095
+ }
+}

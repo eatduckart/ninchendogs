@@ -1,0 +1,49 @@
+{
+  "coats": ["Loki20_Coat", "Loki_NaturalCoat"],
+  "pelvis": "hips",
+  "root": "tail1",
+  "parent": "tail4",
+  "joints": ["plume.arc", "plume.tip", "plume.crest", "plume.inner"],
+  "pointsMm": [[-24, 181, 227], [-33, 185, 161], [-33, 240, 155]],
+  "arc": {"minWeight": 0.02, "minBackMm": 130, "minHeightMm": 150},
+  "tip": {"minTail": 0.002, "backMm": [174, 191], "heightMm": [145, 154.5, 179, 195]},
+  "crest": {"minBackMm": 115, "minHeightMm": 245, "fadeBackMm": 4, "fadeHeightMm": 23, "anchorMm": [[-7, 139, 254], [-8, 146, 312]]},
+  "subdivisions": {
+    "meshy_eat": 4,
+    "meshy_idle01": 2,
+    "meshy_petted_stand": 4,
+    "meshy_run": 4,
+    "meshy_wag_tail": 4,
+    "meshy_walk": 2
+  },
+  "swingMm": [[-22, 205, 258], [-24, 217, 196], [-31, 235, 157]],
+  "spring": {
+    "arc": {"inertia": 1.06, "damping": 0.3, "limitDeg": 38},
+    "tip": {"inertia": 1.16, "damping": 0.35, "limitDeg": 45}
+  },
+  "seat": {
+    "actions": {"authored_sit_down": [4, 48], "authored_sit": [], "authored_rise_sit": [42, 3]},
+    "contactMm": 0.25,
+    "arcDropMm": 16,
+    "tipRatio": 0.91,
+    "carry": 0,
+    "backMm": 0,
+    "arc": {"biasDeg": 23, "lengthMm": 79, "lift": 0.68, "bend": 0.7, "side": 0.5, "curl": 0},
+    "tip": {"biasDeg": 26, "lengthMm": 47, "lift": 0.44, "bend": 0.24, "side": 0.6, "curl": 12}
+  },
+  "hello": {
+    "action": "authored_paws_up",
+    "frames": [4, 20, 69, 89],
+    "carry": 1,
+    "backMm": 17,
+    "arc": {"biasDeg": 11, "lengthMm": 81, "lift": 0.98, "bend": 0.82, "side": 0.66, "curl": -17, "offsetMm": [7, -5]},
+    "tip": {"biasDeg": -6, "lengthMm": 45, "lift": 0.3, "bend": 0.25, "side": 0.75, "curl": 26, "offsetMm": [-8, -8]}
+  },
+  "crestPitchDeg": {
+    "authored_sit_down": [[0, 0], [8, 5], [22, -6], [33, 5], [47, -6], [53, -11], [60, -6]],
+    "authored_sit": [[0, -6], [14, -7], [33, -10], [55, -6], [73, -1], [103, -8], [120, -6]],
+    "authored_rise_sit": [[0, -6], [9, -11], [19, 4], [30, -10], [41, 10], [48, -1.5], [52, 0]],
+    "authored_paws_up": [[0, 0], [6, -5], [15, 8], [23, -15], [31, 7], [40, -9], [49, 7], [59, -12], [67, -3], [74, 9], [82, -6], [90, 0]]
+  },
+  "inner": {"pivotMm": [-31, 214, 162], "offsetMm": [0, -10, 12], "spanMm": 34, "curl": -67, "anchorMm": [[-31, 213, 162], [-35, 189, 168]]}
+}
