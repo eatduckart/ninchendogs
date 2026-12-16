@@ -58,7 +58,7 @@ Recommendations are in brackets.
 | G2 Home | Framing and camera [a fixed portrait diorama, dogs filling the top 60%]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | Open: three framings built to compare (wide, close, follow; wide provisional, as the recommended fixed diorama; follow is the only near framing that keeps both dogs in view on a phone; close cuts the room's sides on a phone) | `home.camera` |
 | G3 HUD and navigation | Status [picture "want" chips per dog, full meters one tap away]; navigation [labelled bottom tabs, home as the hub; unbuilt tabs hidden]; care controls [3 to 4 large labelled buttons] | **Decided 2026-12-15** (log below) | `hud.status`, `hud.care` (both decided) |
 | G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Open | `care.boost` |
-| G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | Round 3 with the owner (artifact "Meshy re-rig review, round 3") | |
+| G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | Round 4 in progress (Codex) | |
 | G6 Brand and first run | Wordmark and app icon with both dogs (needs a 2D Loki mark: Krea candidates and variants); first-run flow [one tap, straight into the home]; sign-in prompt [after the first care session, with Later]; copy voice | **Decided 2026-12-15** with G6b (log below) | |
 
 ### January
@@ -96,6 +96,50 @@ paraphrase a ruling about Loki.
 - Changes: <switches set in src/config/gates.ts, files and docs updated>
 - Supersedes: <earlier entry, or none>
 ```
+
+### 2026-12-15: Meshy re-rig, round 3 (G5)
+- Asked: per dog, switch with the round 3 set, keep today's rig, or another round first; and
+  whether to add tail bones through Loki's plume.
+- Options: Remy: switch with this set (recommended), another round first, keep today's rig.
+  Loki: switch with this set (recommended), keep his current rig, another round first. Plume:
+  add tail bones and show me (recommended), leave his tail as it is.
+- Chosen: Remy "Another round first"; Loki "Another round first"; Loki's tail plume "Add tail
+  bones and show me". The plume change comes back on its own page before anything else uses it.
+- Owner's notes on Remy (verbatim): "Lying down round3 pose looks like he's floating above the
+  ground slightly, also the (from his other side) lying down pose looks like his left hind leg
+  is merging into his body, make it match the other hind leg , paws up hello round 3 pose the
+  front paws are tilted downward too much, try making his paws point more upwards so that the
+  pads on the bottom of his paws are facing up and visible to the hypothetical human he's saying
+  hello to, rest of body looks mostly fine just make him stand up a bit straighter and try to
+  make it look like he's a little wobbly to emphasize his attempts to balance on just his hind
+  legs".
+- Owner's notes on Loki (verbatim): "round 3 eating his head is angled unnaurally downward, his
+  neck should be more outstretched like today's rig but just angled more down to meet the food
+  bowl, if his front body needs to be angled downward more can bend his front legs a bit but his
+  hind legs should be relatively straight as if standing, similar feedback for sniffing
+  animation his head is bent too far unnautrally downward, make it more realistic and bend the
+  front half of the body together rather than just the head, the sit position is a little better
+  for round 3 but his rump is not touching the floor and his lower hind legs look off and
+  unnatural still, and the back half of his body needs to generally be lower to the floor for a
+  more natural looking sit. Round 3's lying down has a smoother animation but the pose itself
+  looks off, he looks like he's sitting much higher off the floor especially the front of his
+  body including the head, need to keep the distance from floor of today's rig to look like a
+  more natural, comfortable and relaxed lying down pose, there is also an unexplained indent
+  around his front leg's "wrists" near the paws where it should be more of a straighter leg
+  shape similar to his standing poses. Picking up and putting down toy animation similar to the
+  feeding animation has an unnatural bend to his neck".
+- Source: G5 review artifact (Meshy re-rig review, round 3, slug 6c502a77-cf97-41df-8e7e-8b56be6d191f),
+  decision key decisions/g5, saved 2026-12-15 8:56 pm.
+- Changes: round 4 (Codex owns the 3D work, docs/HANDOFF-3D.md): Remy's lie lowered onto the
+  floor and his far hind leg matched to the near one; Remy's paws-up with the paws turned up so
+  the pads show, a little more upright, with a small wobble. Loki's eat, sniff and pick-up as a
+  whole front-body reach (hind legs standing straight, front legs may bend a little) with the
+  neck outstretched as today's; his sit with the rump on the floor, the back half lower and the
+  lower hind legs natural; his lie as low as today's, head and chest at today's height, the
+  wrist indent removed; two or more tail bones through his plume, then his higher paws-up and
+  sit re-checked, on their own gate. Remy's eat, sniff, pick-up and run tail stay open as
+  before.
+- Supersedes: none.
 
 ### 2026-12-15: Meshy re-rig, round 2 (G5)
 - Asked: per dog, switch with the round 2 set, keep today's rig, or another round first.
