@@ -1,0 +1,939 @@
+{
+ "schemaVersion": 1,
+ "gate": "G5 round 6 (movement)",
+ "round": 6,
+ "date": "2026-12-16",
+ "about": "Only the updated movements are shown. Earlier choices stay separate.",
+ "setup": {
+  "tool": "scripts/assets/capture/capture.mjs",
+  "job": "assets-source/meshy/remy/capture-r6.json",
+  "size": [
+   720,
+   720
+  ],
+  "fps": 30,
+  "quality": "balanced",
+  "round6Model": {
+   "glb": "assets-source/meshy/remy/combined-r6.glb",
+   "pack": "remy",
+   "outfit": "none",
+   "prepare": {
+    "recipe": "assets-source/dogs/remy/recipe.json"
+   },
+   "bones": {
+    "root": "root",
+    "neck": "neck1",
+    "head": "head",
+    "jaw": "jaw_01",
+    "earL": "head_04",
+    "earR": "head_06",
+    "tail": [
+     "tail1",
+     "tail2",
+     "tail4"
+    ],
+    "carrySocket": "CarrySocket"
+   },
+   "blink": [
+    "Blink"
+   ],
+   "lids": [
+    "Quarter",
+    "Half",
+    "ThreeQuarter"
+   ],
+   "breath": "Breath",
+   "idleClip": "carried_idle",
+   "blinkClip": "carried_blink",
+   "frameFrom": "today"
+  }
+ },
+ "rows": [
+  {
+   "motion": "eat",
+   "camera": "side",
+   "changedInRound6": true,
+   "lookFor": "Follow the line from his shoulders into the crown as his muzzle dips into the bowl.",
+   "today": null,
+   "round6": {
+    "file": "artifacts/g5f/remy/eat-side__round6.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "carried_eat",
+      "repeat": 1,
+      "seconds": 3.233333,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.233333
+    ],
+    "seconds": 3.233333,
+    "sequenceSeconds": 3.233333,
+    "frames": 97,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r6.glb",
+     "sha256": "56da333cfca9cf0e80d3fba5c15067f7b2c01fdf1580e18850a32f0a1d5b033a",
+     "renderedSha256": "422250fa54bea6042c959c7b73237c677e33fa91cbb68399c15bac0c313b6220",
+     "renderedBytes": 5843676,
+     "idleClip": "carried_idle"
+    },
+    "camera": "side",
+    "azimuthDeg": 90,
+    "output": {
+     "bytes": 238085,
+     "sha256": "c2b681e1bd9fb5cf2bb2ec9c4045c89031e19c61c1c6c2dead75fe637615cb3d"
+    },
+    "sha256": "c2b681e1bd9fb5cf2bb2ec9c4045c89031e19c61c1c6c2dead75fe637615cb3d",
+    "record": "artifacts/g5f/remy/eat-side__round6.json",
+    "contactCheck": {
+     "length": 97,
+     "peak": [
+      "head_01",
+      10.1024,
+      11
+     ],
+     "mm": {
+      "coat": [
+       -0.1575,
+       0.4471
+      ],
+      "foreLeft": [
+       0.4723,
+       0.7639
+      ],
+      "foreRight": [
+       0.1591,
+       0.7672
+      ],
+      "hindLeft": [
+       1.0942,
+       1.0942
+      ],
+      "hindRight": [
+       1.025,
+       1.025
+      ],
+      "rump": [
+       249.3909,
+       249.3909
+      ],
+      "trunk": [
+       131.5657,
+       131.801
+      ],
+      "tail": [
+       304.6718,
+       304.6718
+      ],
+      "rearL": [
+       0.6703,
+       0.6703
+      ],
+      "rearR": [
+       0.653,
+       0.653
+      ]
+     }
+    }
+   }
+  },
+  {
+   "motion": "eat",
+   "camera": "three-quarter",
+   "changedInRound6": true,
+   "lookFor": "Watch the curls behind both ears as he takes a bite and looks up again.",
+   "today": null,
+   "round6": {
+    "file": "artifacts/g5f/remy/eat__round6.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "carried_eat",
+      "repeat": 1,
+      "seconds": 3.233333,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.233333
+    ],
+    "seconds": 3.233333,
+    "sequenceSeconds": 3.233333,
+    "frames": 97,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r6.glb",
+     "sha256": "56da333cfca9cf0e80d3fba5c15067f7b2c01fdf1580e18850a32f0a1d5b033a",
+     "renderedSha256": "422250fa54bea6042c959c7b73237c677e33fa91cbb68399c15bac0c313b6220",
+     "renderedBytes": 5843676,
+     "idleClip": "carried_idle"
+    },
+    "camera": "three-quarter",
+    "azimuthDeg": 49,
+    "output": {
+     "bytes": 257298,
+     "sha256": "98e3dcd4ab365cfc75cfa1f67c04d09995f7f2aa0c83f004bc4bcd45a22e77b2"
+    },
+    "sha256": "98e3dcd4ab365cfc75cfa1f67c04d09995f7f2aa0c83f004bc4bcd45a22e77b2",
+    "record": "artifacts/g5f/remy/eat__round6.json",
+    "contactCheck": {
+     "length": 97,
+     "peak": [
+      "head_01",
+      10.1024,
+      11
+     ],
+     "mm": {
+      "coat": [
+       -0.1575,
+       0.4471
+      ],
+      "foreLeft": [
+       0.4723,
+       0.7639
+      ],
+      "foreRight": [
+       0.1591,
+       0.7672
+      ],
+      "hindLeft": [
+       1.0942,
+       1.0942
+      ],
+      "hindRight": [
+       1.025,
+       1.025
+      ],
+      "rump": [
+       249.3909,
+       249.3909
+      ],
+      "trunk": [
+       131.5657,
+       131.801
+      ],
+      "tail": [
+       304.6718,
+       304.6718
+      ],
+      "rearL": [
+       0.6703,
+       0.6703
+      ],
+      "rearR": [
+       0.653,
+       0.653
+      ]
+     }
+    }
+   }
+  },
+  {
+   "motion": "sniff",
+   "camera": "side",
+   "changedInRound6": true,
+   "lookFor": "Watch his neck keep its rounded shape as he follows a scent close to the floor.",
+   "today": {
+    "file": "artifacts/g5f/remy/sniff-side__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "sniff",
+      "repeat": 1,
+      "seconds": 3,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3
+    ],
+    "seconds": 3,
+    "sequenceSeconds": 3,
+    "frames": 90,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "camera": "side",
+    "azimuthDeg": 90,
+    "output": {
+     "bytes": 287834,
+     "sha256": "6f65ba6696aafd616903d0a7e7836fb83e7df6fdded8055feb618e37771f8c0b"
+    },
+    "sha256": "6f65ba6696aafd616903d0a7e7836fb83e7df6fdded8055feb618e37771f8c0b",
+    "record": "artifacts/g5f/remy/sniff-side__today.json",
+    "contactCheck": {
+     "length": 90,
+     "peak": [
+      "tail_01",
+      2.0829,
+      16
+     ],
+     "mm": {
+      "coat": [
+       -2.0125,
+       0
+      ],
+      "foreLeft": [
+       -0.2123,
+       1.039
+      ],
+      "foreRight": [
+       0.0351,
+       1.2234
+      ],
+      "hindLeft": [
+       0.5057,
+       0.9919
+      ],
+      "hindRight": [
+       0.4381,
+       0.9175
+      ],
+      "rump": [
+       248.9232,
+       252.7521
+      ],
+      "trunk": [
+       95.6998,
+       131.393
+      ],
+      "tail": [
+       304.2394,
+       311.7924
+      ],
+      "rearL": [
+       0.0769,
+       0.584
+      ],
+      "rearR": [
+       0.0639,
+       0.5525
+      ],
+      "native_foreLeft": [
+       -1.2368,
+       0.2941
+      ],
+      "native_foreRight": [
+       -2.0125,
+       0
+      ],
+      "native_hindLeft": [
+       0.5057,
+       0.9919
+      ],
+      "native_hindRight": [
+       0.0639,
+       0.5525
+      ]
+     }
+    }
+   },
+   "round6": {
+    "file": "artifacts/g5f/remy/sniff-side__round6.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "carried_sniff",
+      "repeat": 1,
+      "seconds": 3.2,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.2
+    ],
+    "seconds": 3.2,
+    "sequenceSeconds": 3.2,
+    "frames": 96,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r6.glb",
+     "sha256": "56da333cfca9cf0e80d3fba5c15067f7b2c01fdf1580e18850a32f0a1d5b033a",
+     "renderedSha256": "422250fa54bea6042c959c7b73237c677e33fa91cbb68399c15bac0c313b6220",
+     "renderedBytes": 5843676,
+     "idleClip": "carried_idle"
+    },
+    "camera": "side",
+    "azimuthDeg": 90,
+    "output": {
+     "bytes": 270973,
+     "sha256": "473645713c2da336c28d422a7d852f732d0c0fa778d1f1f13adc9f9d64f14286"
+    },
+    "sha256": "473645713c2da336c28d422a7d852f732d0c0fa778d1f1f13adc9f9d64f14286",
+    "record": "artifacts/g5f/remy/sniff-side__round6.json",
+    "contactCheck": {
+     "length": 96,
+     "peak": [
+      "head_01",
+      9.7567,
+      13
+     ],
+     "mm": {
+      "coat": [
+       0.1179,
+       0.4929
+      ],
+      "foreLeft": [
+       0.4116,
+       0.8354
+      ],
+      "foreRight": [
+       0.438,
+       0.813
+      ],
+      "hindLeft": [
+       1.0942,
+       1.0942
+      ],
+      "hindRight": [
+       1.025,
+       1.025
+      ],
+      "rump": [
+       249.3909,
+       249.3909
+      ],
+      "trunk": [
+       131.6169,
+       131.8338
+      ],
+      "tail": [
+       304.6718,
+       304.6718
+      ],
+      "rearL": [
+       0.6703,
+       0.6703
+      ],
+      "rearR": [
+       0.653,
+       0.653
+      ]
+     }
+    }
+   }
+  },
+  {
+   "motion": "sniff",
+   "camera": "three-quarter",
+   "changedInRound6": true,
+   "lookFor": "Check the curve behind each ear as his nose sweeps across the floor.",
+   "today": null,
+   "round6": {
+    "file": "artifacts/g5f/remy/sniff__round6.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "carried_sniff",
+      "repeat": 1,
+      "seconds": 3.2,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.2
+    ],
+    "seconds": 3.2,
+    "sequenceSeconds": 3.2,
+    "frames": 96,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r6.glb",
+     "sha256": "56da333cfca9cf0e80d3fba5c15067f7b2c01fdf1580e18850a32f0a1d5b033a",
+     "renderedSha256": "422250fa54bea6042c959c7b73237c677e33fa91cbb68399c15bac0c313b6220",
+     "renderedBytes": 5843676,
+     "idleClip": "carried_idle"
+    },
+    "camera": "three-quarter",
+    "azimuthDeg": 49,
+    "output": {
+     "bytes": 271145,
+     "sha256": "baaf8effbc7253a6bb2a302da4434f2115d7fe9ef3618b9ccbd162fcc6ed89f3"
+    },
+    "sha256": "baaf8effbc7253a6bb2a302da4434f2115d7fe9ef3618b9ccbd162fcc6ed89f3",
+    "record": "artifacts/g5f/remy/sniff__round6.json",
+    "contactCheck": {
+     "length": 96,
+     "peak": [
+      "head_01",
+      9.7567,
+      13
+     ],
+     "mm": {
+      "coat": [
+       0.1179,
+       0.4929
+      ],
+      "foreLeft": [
+       0.4116,
+       0.8354
+      ],
+      "foreRight": [
+       0.438,
+       0.813
+      ],
+      "hindLeft": [
+       1.0942,
+       1.0942
+      ],
+      "hindRight": [
+       1.025,
+       1.025
+      ],
+      "rump": [
+       249.3909,
+       249.3909
+      ],
+      "trunk": [
+       131.6169,
+       131.8338
+      ],
+      "tail": [
+       304.6718,
+       304.6718
+      ],
+      "rearL": [
+       0.6703,
+       0.6703
+      ],
+      "rearR": [
+       0.653,
+       0.653
+      ]
+     }
+    }
+   }
+  },
+  {
+   "motion": "pickup-drop",
+   "camera": "side",
+   "changedInRound6": true,
+   "lookFor": "Watch the top of the neck through both reaches. This view shows the movement without a toy.",
+   "today": {
+    "file": "artifacts/g5f/remy/pickup-drop-side__today.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "pickup",
+      "repeat": 1,
+      "seconds": 0.6,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "drop",
+      "repeat": 1,
+      "seconds": 0.6,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     1.2
+    ],
+    "seconds": 1.2,
+    "sequenceSeconds": 1.2,
+    "frames": 36,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "public/dogs/remy/model.glb",
+     "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+     "renderedBytes": 4510200,
+     "idleClip": "idle"
+    },
+    "camera": "side",
+    "azimuthDeg": 90,
+    "output": {
+     "bytes": 154722,
+     "sha256": "791bd92ffedcf6b7692b8ef14e808f950f3eec5f0154663b397f587d6ef5da82"
+    },
+    "sha256": "791bd92ffedcf6b7692b8ef14e808f950f3eec5f0154663b397f587d6ef5da82",
+    "record": "artifacts/g5f/remy/pickup-drop-side__today.json",
+    "contactCheck": {
+     "length": 36,
+     "peak": [
+      "fore_lower.L",
+      13.9298,
+      17
+     ],
+     "mm": {
+      "coat": [
+       -5.7868,
+       0
+      ],
+      "foreLeft": [
+       -3.8032,
+       0.5055
+      ],
+      "foreRight": [
+       -3.5812,
+       0.6403
+      ],
+      "hindLeft": [
+       0.6944,
+       1.0525
+      ],
+      "hindRight": [
+       0.6251,
+       0.9831
+      ],
+      "rump": [
+       249.0407,
+       252.5385
+      ],
+      "trunk": [
+       95.7184,
+       131.3924
+      ],
+      "tail": [
+       304.3216,
+       311.6035
+      ],
+      "rearL": [
+       0.2704,
+       0.6294
+      ],
+      "rearR": [
+       0.2531,
+       0.6114
+      ],
+      "native_foreLeft": [
+       -5.2133,
+       0.2941
+      ],
+      "native_foreRight": [
+       -5.7868,
+       0
+      ],
+      "native_hindLeft": [
+       0.6944,
+       1.0525
+      ],
+      "native_hindRight": [
+       0.2531,
+       0.6114
+      ]
+     }
+    }
+   },
+   "round6": {
+    "file": "artifacts/g5f/remy/pickup-drop-side__round6.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "carried_pickup",
+      "repeat": 1,
+      "seconds": 1.533333,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "carried_drop",
+      "repeat": 1,
+      "seconds": 1.533333,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.066667
+    ],
+    "seconds": 3.066667,
+    "sequenceSeconds": 3.066667,
+    "frames": 92,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r6.glb",
+     "sha256": "56da333cfca9cf0e80d3fba5c15067f7b2c01fdf1580e18850a32f0a1d5b033a",
+     "renderedSha256": "422250fa54bea6042c959c7b73237c677e33fa91cbb68399c15bac0c313b6220",
+     "renderedBytes": 5843676,
+     "idleClip": "carried_idle"
+    },
+    "camera": "side",
+    "azimuthDeg": 90,
+    "output": {
+     "bytes": 271367,
+     "sha256": "d05731d0ad00d6d5c639700b70069bd4e6a81a15c1cb63c080bd06468ad17cbb"
+    },
+    "sha256": "d05731d0ad00d6d5c639700b70069bd4e6a81a15c1cb63c080bd06468ad17cbb",
+    "record": "artifacts/g5f/remy/pickup-drop-side__round6.json",
+    "contactCheck": {
+     "length": 92,
+     "peak": [
+      "head_01",
+      10.9728,
+      10
+     ],
+     "mm": {
+      "coat": [
+       0.263,
+       0.4467
+      ],
+      "foreLeft": [
+       0.5595,
+       0.7556
+      ],
+      "foreRight": [
+       0.5831,
+       0.7662
+      ],
+      "hindLeft": [
+       1.0942,
+       1.0942
+      ],
+      "hindRight": [
+       1.025,
+       1.025
+      ],
+      "rump": [
+       249.3909,
+       249.3909
+      ],
+      "trunk": [
+       131.6987,
+       131.7925
+      ],
+      "tail": [
+       304.6718,
+       304.6718
+      ],
+      "rearL": [
+       0.6703,
+       0.6703
+      ],
+      "rearR": [
+       0.653,
+       0.653
+      ]
+     }
+    }
+   }
+  },
+  {
+   "motion": "pickup-drop",
+   "camera": "three-quarter",
+   "changedInRound6": true,
+   "lookFor": "Follow his head back to standing after each reach. The toy is left out so his muzzle stays visible.",
+   "today": null,
+   "round6": {
+    "file": "artifacts/g5f/remy/pickup-drop__round6.mp4",
+    "kind": "video",
+    "clips": [
+     {
+      "clip": "carried_pickup",
+      "repeat": 1,
+      "seconds": 1.533333,
+      "playedAs": "once (rests on its last frame)"
+     },
+     {
+      "clip": "carried_drop",
+      "repeat": 1,
+      "seconds": 1.533333,
+      "playedAs": "loop"
+     }
+    ],
+    "window": [
+     0,
+     3.066667
+    ],
+    "seconds": 3.066667,
+    "sequenceSeconds": 3.066667,
+    "frames": 92,
+    "transition": "blend",
+    "floorSpeedMps": 0,
+    "posture": "stand",
+    "eyes": {
+     "peakClosure": 1,
+     "blinks": [
+      {
+       "frame": 25,
+       "seconds": 0.833
+      }
+     ],
+     "longestClosedFrames": 3,
+     "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+    },
+    "model": {
+     "glb": "assets-source/meshy/remy/combined-r6.glb",
+     "sha256": "56da333cfca9cf0e80d3fba5c15067f7b2c01fdf1580e18850a32f0a1d5b033a",
+     "renderedSha256": "422250fa54bea6042c959c7b73237c677e33fa91cbb68399c15bac0c313b6220",
+     "renderedBytes": 5843676,
+     "idleClip": "carried_idle"
+    },
+    "camera": "three-quarter",
+    "azimuthDeg": 49,
+    "output": {
+     "bytes": 279833,
+     "sha256": "69631666da34a8c8e16cef639ee9c26f35f8fd4f26d238667a0460bb14583736"
+    },
+    "sha256": "69631666da34a8c8e16cef639ee9c26f35f8fd4f26d238667a0460bb14583736",
+    "record": "artifacts/g5f/remy/pickup-drop__round6.json",
+    "contactCheck": {
+     "length": 92,
+     "peak": [
+      "head_01",
+      10.9728,
+      10
+     ],
+     "mm": {
+      "coat": [
+       0.263,
+       0.4467
+      ],
+      "foreLeft": [
+       0.5595,
+       0.7556
+      ],
+      "foreRight": [
+       0.5831,
+       0.7662
+      ],
+      "hindLeft": [
+       1.0942,
+       1.0942
+      ],
+      "hindRight": [
+       1.025,
+       1.025
+      ],
+      "rump": [
+       249.3909,
+       249.3909
+      ],
+      "trunk": [
+       131.6987,
+       131.7925
+      ],
+      "tail": [
+       304.6718,
+       304.6718
+      ],
+      "rearL": [
+       0.6703,
+       0.6703
+      ],
+      "rearR": [
+       0.653,
+       0.653
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "checks": {
+  "integrity": "assets-source/meshy/remy/integrity-r6.json",
+  "measurements": "assets-source/meshy/remy/review-r6.json",
+  "modelSha256": "56da333cfca9cf0e80d3fba5c15067f7b2c01fdf1580e18850a32f0a1d5b033a",
+  "roundTrip": {
+   "restMaxMm": 0.00015,
+   "worstMm": 0.0193,
+   "actionsChecked": 39
+  },
+  "screening": "artifacts/g5f/SCREENING.md",
+  "frames": 696
+ }
+}

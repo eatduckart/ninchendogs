@@ -8,12 +8,13 @@
 
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { isDeepStrictEqual as same, parseArgs } from 'node:util';
 import { accessor, readGlb } from './compare-glb.mjs';
 
 const json = file => JSON.parse(readFileSync(file, 'utf8'));
-const hash = file => createHash('sha256').update(readFileSync(file)).digest('hex');
+const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+const hash = file => digest(readFileSync(file));
 class Review extends Error {}
 function check(ok, detail) {
   if (!ok) throw new Review(detail);
@@ -76,12 +77,13 @@ function rig(g, plume) {
     && view.byteLength === joints.length * 64, 'bind matrices');
   if (plume) {
     const { parent, joints: added } = plume;
-    check(added.length === 2 && same(joints.splice(-2), added), 'appended controls');
+    check(added.length === (plume.crest ? 3 : 2) && same(joints.splice(-added.length), added),
+      'appended controls');
     check(same(tree.get(parent).children, [added[0]]), 'control parent');
     tree.get(parent).children = [];
     for (const [i, name] of added.entries()) {
       const node = tree.get(name);
-      check(same(node.children, added.slice(i + 1)) && node.mesh === undefined && node.skin === undefined,
+      check(same(node.children, added.slice(i + 1, i + 2)) && node.mesh === undefined && node.skin === undefined,
         'control chain');
       tree.delete(name);
     }
@@ -109,7 +111,7 @@ function skinRows(g, meshIndex) {
 // Decode only the rows whose raw bytes changed. Fold the new controls
 // back onto their donors and check every other share.
 function transfers(g, meshIndex, before, after, plume, names) {
-  const { arc, tip, parent, pelvis, root, joints: [first, second] } = plume;
+  const { arc, tip, crest, parent, pelvis, root, joints: [first, second, third] } = plume;
   const { rotation: [qx, qy, qz, qw], translation: [tx, ty, tz], scale } =
     g.json.nodes.find(n => n.name === g.json.skins[0].name);
   check(!qx && !qz && !scale, 'upright armature');
@@ -117,6 +119,7 @@ function transfers(g, meshIndex, before, after, plume, names) {
   check(same(layout(before.joints), layout(after.joints)) && same(layout(before.weights), layout(after.weights)),
     'coat skin layout');
   const stats = { meshIndex, vertices: 0, arc: 0, tip: 0, maxWeightDeltaAfterFolding: 0 };
+  if (crest) stats.crest = 0;
   function read(row, i) {
     const weights = new Map();
     for (let k = 4 * i; k < 4 * i + 4; k++) {
@@ -139,7 +142,7 @@ function transfers(g, meshIndex, before, after, plume, names) {
     const back = -1000 * (2 * qy * qw * x + (qw * qw - qy * qy) * z);
     const height = 1000 * (positions[3 * i + 1] - ty);
     const distal = old.get(parent) ?? 0;
-    check(next.has(first) || next.has(second), 'skin outside the control region');
+    check(plume.joints.some(name => next.has(name)), 'skin outside the control region');
     if (next.has(first)) {
       check(distal >= arc.minWeight && back >= arc.minBackMm && height >= arc.minHeightMm
         && !next.has(parent), 'upper control region');
@@ -154,6 +157,13 @@ function transfers(g, meshIndex, before, after, plume, names) {
       next.delete(second);
       stats.tip++;
     }
+    if (next.has(third)) {
+      check(old.has(pelvis) && old.size <= 3 && back > crest.minBackMm && height > crest.minHeightMm,
+        'crest control region');
+      next.set(pelvis, (next.get(pelvis) ?? 0) + next.get(third));
+      next.delete(third);
+      stats.crest++;
+    }
     check(next.size === old.size, 'donor count');
     for (const [id, weight] of old) {
       const delta = Math.abs(weight - next.get(id));
@@ -162,7 +172,7 @@ function transfers(g, meshIndex, before, after, plume, names) {
     }
     stats.vertices++;
   }
-  check(stats.arc && stats.tip, 'active controls');
+  check(stats.arc && stats.tip && (!crest || stats.crest), 'active controls');
   return stats;
 }
 
@@ -198,15 +208,56 @@ function channels(g, clip) {
   return tracks;
 }
 
-function checkSamples(g, track, duration) {
+// Extra controls share the union of the original key times. On fast swings
+// the recipe also samples between those keys. Only the intermediate times
+// can round differently when converting Blender frames to float32 seconds.
+function controlGrid(base, clip, plume) {
+  const steps = plume.subdivisions?.[clip.name] ?? 1;
+  check(Number.isSafeInteger(steps) && steps > 0, 'control subdivisions');
+  const inputs = new Set(clip.samplers.map(s => s.input));
+  const keys = new Set();
+  for (const input of inputs) {
+    for (const t of accessor(base, input).data) keys.add(t);
+  }
+  const times = [...keys].sort((a, b) => a - b);
+  return { times, steps };
+}
+
+function checkControlTimes(times, { times: keys, steps }) {
+  check(times.length === (keys.length - 1) * steps + 1, 'control sample count');
+  for (let i = 0; i < times.length; i++) {
+    const k = Math.floor(i / steps);
+    const offset = i % steps;
+    if (offset === 0) {
+      check(times[i] === keys[k], 'control key time');
+    } else {
+      const expected = keys[k] + (keys[k + 1] - keys[k]) * offset / steps;
+      check(Math.abs(times[i] - expected) <= 5e-7, 'control subdivision time');
+    }
+  }
+}
+
+function checkSamples(g, track, duration, grid) {
   const times = accessor(g, track.input).data;
   const samples = accessor(g, track.output);
-  check(track.sampler.interpolation === 'LINEAR' && track.sampler.input.type === 'SCALAR'
-    && track.sampler.input.componentType === 5126 && track.values.componentType === 5126
-    && times.length === samples.count && samples.comps === (track.path === 'rotation' ? 4 : 3)
+  const input = track.sampler.input;
+  check(track.sampler.interpolation === 'LINEAR' && input.type === 'SCALAR'
+    && input.componentType === 5126 && track.values.componentType === 5126
+    && times.length === samples.count && track.values.type === (track.path === 'rotation' ? 'VEC4' : 'VEC3')
     && samples.data.every(Number.isFinite), 'transform samples');
-  check(times[0] >= 0 && times.at(-1) <= duration + 1e-6 && times.every((t, i) => !i || t > times[i - 1]),
+  check(times[0] >= 0 && times.at(-1) <= duration + 1e-6 && times.every((t, i) => !i || t > times[i - 1])
+    && Math.fround(input.min[0]) === times[0] && Math.fround(input.max[0]) === times.at(-1),
     'sample times within the clip');
+  if (grid) checkControlTimes(times, grid);
+  if (track.path === 'rotation') {
+    for (let i = 0; i < samples.data.length; i += 4) {
+      check(Math.abs(Math.hypot(...samples.data.subarray(i, i + 4)) - 1) < 1e-5, 'unit rotations');
+    }
+  }
+  if (grid && track.path === 'scale') {
+    // Allow float32 matrix decomposition noise on the new controls.
+    check(samples.data.every(v => Math.abs(v - 1) <= 1e-4), 'unit control scales');
+  }
   return samples.data;
 }
 
@@ -242,7 +293,73 @@ function checkRetimed(base, candidate, old, next, count) {
   }
 }
 
-function checkClips(base, candidate, allowed, added, retimed) {
+const COMPRESSION = 'SitCoat3';
+function compressionRecipe(steps, allowed) {
+  const step = steps.steps.find(s => s.module === 'ground_sit');
+  if (!step) return;
+  const recipe = readFileSync(step.params);
+  const { compression } = JSON.parse(recipe);
+  if (!compression) return;
+  const actions = ['authored_sit_down', 'authored_sit', 'authored_rise_sit'];
+  check(same(new Set(actions), new Set(Object.keys(compression)))
+    && actions.every(name => allowed.includes(name)), 'seated compression actions');
+  return { curves: compression, sha256: digest(recipe) };
+}
+
+// Match pose_solver.sample: monotone cubic interpolation, with level ends
+// and a hold beyond the last declared key.
+function compressionSamples(keys, count) {
+  check(keys.length && keys[0][0] === 0, 'first compression key');
+  const values = keys.map(([frame, weights], i) => {
+    const value = weights[COMPRESSION];
+    check(Number.isInteger(frame) && frame < count && (!i || frame > keys[i - 1][0])
+      && same(Object.keys(weights), [COMPRESSION]) && Number.isFinite(value) && value >= 0 && value <= 1,
+      'compression key and weight');
+    return value;
+  });
+  const span = i => keys[i + 1][0] - keys[i][0];
+  const slope = i => (values[i + 1] - values[i]) / span(i);
+  const tangents = values.map((_, i) => {
+    if (!i || i === values.length - 1 || slope(i - 1) * slope(i) <= 0) return 0;
+    const a = 2 * span(i) + span(i - 1);
+    const b = span(i) + 2 * span(i - 1);
+    return (a + b) / (a / slope(i - 1) + b / slope(i));
+  });
+  let i = 0;
+  return Array.from({ length: count }, (_, frame) => {
+    while (i + 1 < keys.length && frame >= keys[i + 1][0]) i++;
+    if (i === keys.length - 1) return values[i];
+    const h = span(i);
+    const t = (frame - keys[i][0]) / h;
+    const t2 = t * t;
+    const t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * values[i] + (t3 - 2 * t2 + t) * h * tangents[i]
+      + (-2 * t3 + 3 * t2) * values[i + 1] + (t3 - t2) * h * tangents[i + 1];
+  });
+}
+
+// The original two neutral samples become one row per frame. Compare the
+// entire packed weight buffer, including every unchanged neighbouring shape.
+function checkCompression(old, next, targets, samples) {
+  const slot = targets.indexOf(COMPRESSION);
+  check(old.sampler.input.count === 2 && old.values.count === targets.length * 2
+    && old.values.bufferView.bytes.every(b => b === 0), 'neutral compression baseline');
+  const times = Buffer.alloc(samples.length * 4);
+  const weights = Buffer.alloc(samples.length * targets.length * 4);
+  for (const [i, value] of samples.entries()) {
+    times.writeFloatLE(i / 30, i * 4);
+    weights.writeFloatLE(value, (i * targets.length + slot) * 4);
+  }
+  const expand = (a, bytes) => ({ ...a, count: bytes.length / 4,
+    bufferView: { ...a.bufferView, byteLength: bytes.length, bytes } });
+  check(same(next.sampler, { ...old.sampler, input: expand(old.sampler.input, times) })
+    && same(next.values, expand(old.values, weights)), 'declared compression samples');
+}
+
+function checkClips(base, candidate, { allowed, plume, retimed, compression }) {
+  const added = plume?.joints ?? [];
+  const nodes = byName(base.json.nodes);
+  const compressionCounts = {};
   const previous = byName(base.json.animations);
   const clips = byName(candidate.json.animations);
   check(same(new Set(clips.keys()), new Set(previous.keys())), 'clip selection');
@@ -252,12 +369,20 @@ function checkClips(base, candidate, allowed, added, retimed) {
   for (const [name, clip] of previous) {
     const tracks = channels(candidate, clips.get(name));
     const duration = Math.max(...clip.samplers.map(s => base.json.accessors[s.input].max[0]));
+    const keys = compression?.curves[name];
+    const samples = keys && compressionSamples(keys, Math.round(duration * 30) + 1);
+    let compressed = 0;
     for (const [key, old] of channels(base, clip)) {
       const next = tracks.get(key);
       check(next, 'existing tracks in ' + name);
       tracks.delete(key);
       const sameTiming = same(old.sampler, next.sampler);
-      if (retimed[name]) {
+      const targets = samples && old.path === 'weights'
+        && base.json.meshes[nodes.get(old.name).mesh].extras?.targetNames;
+      if (targets && targets.includes(COMPRESSION)) {
+        checkCompression(old, next, targets, samples);
+        compressed++;
+      } else if (retimed[name]) {
         checkRetimed(base, candidate, old, next, retimed[name]);
       } else if (sameTiming && same(old.values, next.values)) {
         preserved++;
@@ -270,16 +395,23 @@ function checkClips(base, candidate, allowed, added, retimed) {
       }
       changed[name] = (changed[name] ?? 0) + 1;
     }
+    if (samples) {
+      check(compressed === 3, 'both coats and sweater compression');
+      compressionCounts[name] = samples.length;
+    }
+    const grid = plume && controlGrid(base, clip, plume);
     for (const track of tracks.values()) {
       check(added.includes(track.name) && ['rotation', 'translation', 'scale'].includes(track.path),
         'additional channels in ' + name);
-      checkSamples(candidate, track, duration);
+      checkSamples(candidate, track, duration, grid);
     }
     check(tracks.size === 3 * added.length, 'complete control tracks in ' + name);
     extra += tracks.size;
   }
   check(same(new Set(Object.keys(changed)), new Set(allowed)), 'intended clip edits');
   return { clips: clips.size, preservedChannels: preserved, addedChannels: extra, changedChannels: changed,
+    ...(compression ? { compression: { target: COMPRESSION, recipeSha256: compression.sha256,
+      meshes: 3, samplesPerMesh: compressionCounts } } : {}),
     ...(Object.keys(retimed).length ? { retimedSamplesAt30Hz: retimed } : {}) };
 }
 
@@ -287,6 +419,8 @@ export function checkMotion(stepsFile, candidateFile) {
   const steps = json(stepsFile);
   const registry = json(new URL('./dogs.json', import.meta.url));
   const baseline = steps.baseline ?? json(join(dirname(steps.scene), 'round3.json')).files.glb;
+  check(resolve(baseline.path) === resolve(steps.scene.replace(/\.blend$/, '.glb')), 'matching scene and export');
+  if (steps.baseline) check(hash(steps.scene) === steps.sha256, 'pinned scene');
   const sourceSha256 = hash(steps.source);
   const baselineSha256 = hash(baseline.path);
   check(sourceSha256 === registry.dogs[steps.dog].source.sha256 && baselineSha256 === baseline.sha256,
@@ -294,16 +428,18 @@ export function checkMotion(stepsFile, candidateFile) {
   const source = readGlb(steps.source);
   const base = readGlb(baseline.path);
   const candidate = readGlb(candidateFile);
-  const step = steps.steps.find(s => s.module === 'plume_controls');
+  const step = steps.steps.find(s => s.module === 'plume_controls' || s.module === 'gravity_plume');
   const plume = step && json(step.params);
   const allowed = plume ? [...Object.keys(plume.seat.actions), plume.hello.action] : steps.review;
-  check(Array.isArray(allowed), 'explicit animation edits');
+  check(Array.isArray(allowed) && allowed.length && new Set(allowed).size === allowed.length,
+    'explicit animation edits');
   const approved = surface(candidate);
   check(same(approved, surface(source)) && same(approved, surface(base)), 'approved surface and textures');
   check(same(rig(base), rig(candidate, plume)), 'scene, nodes and existing bind transforms');
   const skinTransfers = checkSkins(base, candidate, plume);
   const addedJoints = plume?.joints ?? [];
-  const animation = checkClips(base, candidate, allowed, addedJoints, retiming(steps, allowed));
+  const animation = checkClips(base, candidate, { allowed, plume, retimed: retiming(steps, allowed),
+    compression: compressionRecipe(steps, allowed) });
   return {
     sourceSha256, baselineSha256, candidateSha256: hash(candidateFile),
     meshes: approved.geometry.size, images: approved.images.length, materials: approved.materials.length,

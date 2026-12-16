@@ -1,0 +1,21 @@
+{
+  "sourceSha256": "5beda561953685a93faa42592636a617e1b5b3e28b1ed337bb81362a69982bf6",
+  "baselineSha256": "582d6272d6c83a0f97893ae92b57918e03a61a5e9ee1a00e721710a53c96d586",
+  "candidateSha256": "56da333cfca9cf0e80d3fba5c15067f7b2c01fdf1580e18850a32f0a1d5b033a",
+  "meshes": 2,
+  "images": 1,
+  "materials": 2,
+  "morphTargets": 6,
+  "originalJoints": 56,
+  "addedJoints": [],
+  "skinTransfers": [],
+  "clips": 39,
+  "preservedChannels": 6386,
+  "addedChannels": 0,
+  "changedChannels": {
+    "carried_drop": 44,
+    "carried_eat": 44,
+    "carried_pickup": 44,
+    "carried_sniff": 44
+  }
+}

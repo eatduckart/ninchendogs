@@ -1,0 +1,149 @@
+{
+ "schemaVersion": 1,
+ "tool": "scripts/assets/capture/capture.mjs",
+ "job": "capture-plume-r6.json",
+ "shot": "greet-side__today",
+ "model": {
+  "name": "today",
+  "glb": "public/dogs/loki/model.glb",
+  "sourceSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+  "rendered": "the file itself",
+  "renderedSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+  "renderedBytes": 2420616,
+  "recipe": null,
+  "pack": "loki",
+  "seed": "loki",
+  "visualYaw": -0.5352737379558496,
+  "coatGrade": true,
+  "bones": {
+   "root": "root",
+   "neck": "neck",
+   "head": "head",
+   "jaw": "jaw",
+   "earL": "ear.L",
+   "earR": "ear.R",
+   "tail": [
+    "tail.base",
+    "tail.tip"
+   ],
+   "carrySocket": "CarrySocket"
+  },
+  "idleClip": "idle",
+  "blink": [
+   "Blink"
+  ],
+  "blinkClip": "blink",
+  "lids": [
+   "LidQuarter",
+   "LidHalf",
+   "LidThreeQuarter"
+  ],
+  "breath": {
+   "morph": "Breath"
+  },
+  "outfit": "none",
+  "showOnly": null,
+  "hide": null
+ },
+ "clips": [
+  {
+   "clip": "greet",
+   "repeat": 1,
+   "seconds": 2,
+   "startS": 0,
+   "endS": 2,
+   "playedAs": "once (rests on its last frame)",
+   "playedAsFrom": "pack binding"
+  },
+  {
+   "clip": "idle",
+   "repeat": 1,
+   "seconds": 4,
+   "startS": 2,
+   "endS": 6,
+   "playedAs": "loop",
+   "playedAsFrom": "last in sequence"
+  }
+ ],
+ "fps": 30,
+ "size": [
+  720,
+  720
+ ],
+ "transition": "blend",
+ "floorSpeedMps": 0,
+ "posture": "stand",
+ "mood": "neutral (no mood pose)",
+ "framing": {
+  "from": "today",
+  "boundsMin": [
+   -0.1077901492999868,
+   0,
+   -0.24266507523962666
+  ],
+  "boundsMax": [
+   0.12160996959309411,
+   0.3749970577343902,
+   0.24032761676085812
+  ],
+  "eyes": [
+   0.03174555816273445,
+   0.30272562271166703,
+   0.1841195462892394
+  ],
+  "axes": "[right, up, forward] metres in the dog frame, first idle frame"
+ },
+ "render": {
+  "engine": "the game engine: createDogActor (soft cel, outline, pose sampler, clip mixer, mood layer, vitals), home materials and lighting, createEngine options",
+  "babylon": "8.56.2",
+  "renderer": "ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "webgl": 2,
+  "browser": "chrome 158.0.8127.108",
+  "quality": "balanced"
+ },
+ "date": "2026-12-16",
+ "kind": "video",
+ "seconds": 6,
+ "sequenceFrames": 180,
+ "window": [
+  0,
+  2.6
+ ],
+ "frames": 78,
+ "eyes": {
+  "peakClosure": 1,
+  "blinks": [
+   {
+    "frame": 71,
+    "seconds": 2.367
+   }
+  ],
+  "longestClosedFrames": 4,
+  "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+ },
+ "camera": {
+  "kind": "side",
+  "azimuthDeg": 90,
+  "elevationDeg": 4,
+  "lensMm": 50,
+  "verticalFovDeg": 39.598,
+  "distanceM": 1.3698,
+  "position": [
+   -0.0012,
+   0.283,
+   1.3733
+  ],
+  "target": [
+   -0.0012,
+   0.1875,
+   0.0069
+  ],
+  "headingDeg": 90
+ },
+ "output": {
+  "file": "greet-side__today.mp4",
+  "bytes": 150324,
+  "sha256": "69a3863ee62c77f6bdf2f3e028157d1dabcdaedca3ffb0e4bf29bfa2c469ed62",
+  "codec": "H.264 MP4 via Blender FFmpeg (CRF MEDIUM, preset GOOD, keyframe every 30)"
+ }
+}

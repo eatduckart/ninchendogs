@@ -1,0 +1,189 @@
+{
+  "outDir": "scripts/assets/capture/.cache/g5f-soft/remy",
+  "fps": 30,
+  "size": 720,
+  "quality": "balanced",
+  "transition": "blend",
+  "models": {
+    "today": {
+      "glb": "public/dogs/remy/model.glb",
+      "pack": "remy",
+      "outfit": "none"
+    },
+    "round6": {
+      "glb": "assets-source/meshy/remy/combined-r6.glb",
+      "pack": "remy",
+      "outfit": "none",
+      "prepare": {
+        "recipe": "assets-source/dogs/remy/recipe.json"
+      },
+      "bones": {
+        "root": "root",
+        "neck": "neck1",
+        "head": "head",
+        "jaw": "jaw_01",
+        "earL": "head_04",
+        "earR": "head_06",
+        "tail": [
+          "tail1",
+          "tail2",
+          "tail4"
+        ],
+        "carrySocket": "CarrySocket"
+      },
+      "blink": [
+        "Blink"
+      ],
+      "lids": [
+        "Quarter",
+        "Half",
+        "ThreeQuarter"
+      ],
+      "breath": "Breath",
+      "idleClip": "carried_idle",
+      "blinkClip": "carried_blink",
+      "frameFrom": "today"
+    }
+  },
+  "shots": [
+    {
+      "name": "sniff-side__today",
+      "model": "today",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "sniff"
+        }
+      ],
+      "cameraOverrides": {
+        "fill": 0.7
+      }
+    },
+    {
+      "name": "pickup-drop-side__today",
+      "model": "today",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "pickup"
+        },
+        {
+          "clip": "drop"
+        }
+      ],
+      "cameraOverrides": {
+        "fill": 0.7
+      }
+    },
+    {
+      "name": "eat-side__round6",
+      "model": "round6",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "carried_eat"
+        }
+      ],
+      "cameraOverrides": {
+        "fill": 0.63
+      },
+      "props": [
+        {
+          "type": "bowl",
+          "position": [
+            0,
+            0,
+            0.3
+          ]
+        }
+      ]
+    },
+    {
+      "name": "eat__round6",
+      "model": "round6",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "carried_eat"
+        }
+      ],
+      "cameraOverrides": {
+        "fill": 0.69,
+        "azimuthDeg": 49,
+        "elevationDeg": 14
+      },
+      "props": [
+        {
+          "type": "bowl",
+          "position": [
+            0,
+            0,
+            0.3
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sniff-side__round6",
+      "model": "round6",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "carried_sniff"
+        }
+      ],
+      "cameraOverrides": {
+        "fill": 0.7
+      }
+    },
+    {
+      "name": "sniff__round6",
+      "model": "round6",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "carried_sniff"
+        }
+      ],
+      "cameraOverrides": {
+        "fill": 0.75,
+        "azimuthDeg": 49,
+        "elevationDeg": 14
+      }
+    },
+    {
+      "name": "pickup-drop-side__round6",
+      "model": "round6",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "carried_pickup"
+        },
+        {
+          "clip": "carried_drop"
+        }
+      ],
+      "cameraOverrides": {
+        "fill": 0.7
+      }
+    },
+    {
+      "name": "pickup-drop__round6",
+      "model": "round6",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "carried_pickup"
+        },
+        {
+          "clip": "carried_drop"
+        }
+      ],
+      "cameraOverrides": {
+        "fill": 0.75,
+        "azimuthDeg": 49,
+        "elevationDeg": 14
+      }
+    }
+  ]
+}

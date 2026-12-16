@@ -1,0 +1,36 @@
+{
+  "coats": ["Loki20_Coat", "Loki_NaturalCoat"],
+  "pelvis": "hips",
+  "root": "tail1",
+  "parent": "tail4",
+  "joints": ["plume.arc", "plume.tip", "plume.crest"],
+  "pointsMm": [[-24, 181, 227], [-33, 185, 161], [-33, 240, 155]],
+  "arc": {"minWeight": 0.02, "minBackMm": 130, "minHeightMm": 150},
+  "tip": {"minTail": 0.002, "backMm": [170, 200], "heightMm": [149, 154, 190, 215]},
+  "crest": {"minBackMm": 115, "minHeightMm": 245, "fadeBackMm": 4, "fadeHeightMm": 23, "carry": 1.0, "anchorMm": [[-7, 139, 254], [-8, 146, 312]]},
+  "subdivisions": {
+    "meshy_eat": 4, "meshy_idle01": 2, "meshy_petted_stand": 4,
+    "meshy_run": 4, "meshy_wag_tail": 4, "meshy_walk": 2
+  },
+  "seat": {
+    "actions": {"authored_sit_down": [16, 55], "authored_sit": [], "authored_rise_sit": [42, 3]},
+    "contactMm": 0.2, "arcDropMm": 50, "tipRatio": 0.67,
+    "arcDeg": 9, "tipDeg": 0, "arcBackMm": 3, "tipBackMm": 21,
+    "arcSideMm": 0, "tipSideMm": 16
+  },
+  "hello": {
+    "action": "authored_paws_up", "frames": [7, 24, 62, 84],
+    "arcDeg": -5, "tipDeg": 11, "arcBackMm": 31, "tipBackMm": 10, "arcFollow": 1, "tipFollow": 1
+  },
+  "spring": {
+    "arc": {"hertz": 2.8, "damping": 0.43, "follow": 0.90, "maxLagMm": 18},
+    "tip": {"hertz": 1.94, "damping": 0.49, "follow": 0.94, "maxLagMm": 21},
+    "easeFrames": 7
+  },
+  "crestPitchDeg": {
+    "authored_sit_down": [[0, 0], [8, 4], [22, -3], [33, 4], [47, -4], [53, -9], [60, -6]],
+    "authored_sit": [[0, -6], [14, -5.5], [33, -8], [55, -6], [73, -4], [103, -7.2], [120, -6]],
+    "authored_rise_sit": [[0, -6], [9, -11], [19, 1], [30, -5], [41, 5], [48, -1.5], [52, 0]],
+    "authored_paws_up": [[0, 0], [7, -3], [15, 6], [23, -9], [31, -4], [37, 1], [45, -7], [56, 1], [64, -6], [74, 6], [82, -4], [90, 0]]
+  }
+}

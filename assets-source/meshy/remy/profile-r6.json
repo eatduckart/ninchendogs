@@ -1,0 +1,56 @@
+{
+  "reference": {
+    "scene": "assets-source/meshy/loki/combined-r5.blend",
+    "armature": "Loki20_Rig",
+    "coat": "Loki_NaturalCoat",
+    "forward": [
+      0,
+      -1,
+      0
+    ],
+    "heightMm": 375,
+    "jaw": "jaw",
+    "actions": {
+      "eat": "authored_eat",
+      "sniff": "authored_sniff",
+      "pickup": "authored_pickup",
+      "drop": "authored_drop"
+    }
+  },
+  "previous": {
+    "scene": "assets-source/meshy/remy/combined-r5.blend",
+    "armature": "Remy_Rig",
+    "coat": "Remy_Coat",
+    "forward": [
+      0,
+      -1,
+      0
+    ],
+    "heightMm": 500,
+    "jaw": "jaw_01",
+    "actions": {
+      "eat": "carried_eat",
+      "sniff": "carried_sniff",
+      "pickup": "carried_pickup",
+      "drop": "carried_drop"
+    }
+  },
+  "revised": {
+    "scene": "assets-source/meshy/remy/combined-r6.blend",
+    "armature": "Remy_Rig",
+    "coat": "Remy_Coat",
+    "forward": [
+      0,
+      -1,
+      0
+    ],
+    "heightMm": 500,
+    "jaw": "jaw_01",
+    "actions": {
+      "eat": "carried_eat",
+      "sniff": "carried_sniff",
+      "pickup": "carried_pickup",
+      "drop": "carried_drop"
+    }
+  }
+}

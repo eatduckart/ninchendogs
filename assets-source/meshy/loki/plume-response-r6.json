@@ -1,0 +1,136 @@
+{
+  "round5BlendSha256": "5705bdd29b40b27e43cfc56390912f3818e1e212c7789ba29b6f548bc9aa3237",
+  "round6BlendSha256": "9d2458cd5d9209a8227e2e69a6f170064da68f3cd4b5e0324b11a94ae5bf1c29",
+  "patchVertexCounts": {
+    "crest": 177,
+    "middle": 117,
+    "end": 27
+  },
+  "method": [
+    "The natural coat is sampled at 60 Hz in Blender. Frame numbers use the authored 30 fps timeline.",
+    "The arc runs from crest to end in side profile. Angles are measured from downward. Spread is the range in the hold.",
+    "Back edge span counts 1 mm height slices within 10 mm of the rear extreme. Prominence compares that extreme to the mean edge 15 mm above and below.",
+    "The control repeats the solve with both spring follow factors at zero. Delay compares crossings of the control chord midpoint. Overshoot measures downward travel beyond the control.",
+    "Entry uses frames 0 to 60 seated and 0 to 37 greeting. Return starts at the end of each hold."
+  ],
+  "sit": {
+    "round5": {
+      "sampleCount": 465,
+      "maximaMm": {
+        "step": 3.5433,
+        "secondDifference": 0.8538,
+        "seam": 0.0,
+        "seatedLoop": 0.0,
+        "returnToStart": 0.0
+      },
+      "peakEndStepMm": 2.7348,
+      "minimumPlumeClearanceMm": 0.1995,
+      "holdFrames": [
+        60.0,
+        180.0
+      ],
+      "hold": {
+        "endHeightMedianMm": 1.9778,
+        "endHeightSpanMm": 0.0454,
+        "crestToEndAbsoluteAngleMedianDeg": 26.042,
+        "middleToEndAbsoluteAngleMedianDeg": 66.642,
+        "arcSpreadDeg": 0.0986,
+        "backEdgeSpan10MmMedian": 65.0,
+        "backEdgeProminenceMedianMm": 3.1994
+      }
+    },
+    "round6": {
+      "sampleCount": 465,
+      "maximaMm": {
+        "step": 5.0815,
+        "secondDifference": 1.9722,
+        "seam": 0.0,
+        "seatedLoop": 0.0,
+        "returnToStart": 0.0
+      },
+      "peakEndStepMm": 4.1513,
+      "minimumPlumeClearanceMm": 0.1909,
+      "holdFrames": [
+        60.0,
+        180.0
+      ],
+      "hold": {
+        "endHeightMedianMm": 5.1582,
+        "endHeightSpanMm": 4.1901,
+        "crestToEndAbsoluteAngleMedianDeg": 22.1685,
+        "middleToEndAbsoluteAngleMedianDeg": 74.4932,
+        "arcSpreadDeg": 2.3676,
+        "backEdgeSpan10MmMedian": 87.0,
+        "backEdgeProminenceMedianMm": 4.0828
+      }
+    },
+    "followThrough": {
+      "halfTravelDelayEnterMs": 20.1012,
+      "halfTravelDelayReturnMs": 23.6204,
+      "maxMiddleDistanceMm": 7.1233,
+      "maxEndDistanceMm": 13.4716,
+      "verticalOvershootOnEntryMm": 0.0295,
+      "overshootFrame": 46.0,
+      "withinOneMmOfStandFromFrame": 231.0
+    }
+  },
+  "greet": {
+    "round5": {
+      "sampleCount": 181,
+      "maximaMm": {
+        "step": 11.3721,
+        "secondDifference": 1.8207,
+        "seam": 0.0,
+        "returnToStart": 0.0
+      },
+      "peakEndStepMm": 2.7419,
+      "minimumPlumeClearanceMm": 115.764,
+      "holdFrames": [
+        26.0,
+        62.0
+      ],
+      "hold": {
+        "endHeightMedianMm": 126.9613,
+        "endHeightSpanMm": 1.2263,
+        "crestToEndAbsoluteAngleMedianDeg": 16.2772,
+        "middleToEndAbsoluteAngleMedianDeg": 49.648,
+        "arcSpreadDeg": 1.0436,
+        "backEdgeSpan10MmMedian": 6.0,
+        "backEdgeProminenceMedianMm": 19.0334
+      }
+    },
+    "round6": {
+      "sampleCount": 181,
+      "maximaMm": {
+        "step": 8.4857,
+        "secondDifference": 1.912,
+        "seam": 0.0,
+        "returnToStart": 0.0
+      },
+      "peakEndStepMm": 4.8024,
+      "minimumPlumeClearanceMm": 104.4997,
+      "holdFrames": [
+        26.0,
+        62.0
+      ],
+      "hold": {
+        "endHeightMedianMm": 127.7594,
+        "endHeightSpanMm": 24.4495,
+        "crestToEndAbsoluteAngleMedianDeg": 1.7485,
+        "middleToEndAbsoluteAngleMedianDeg": 11.007,
+        "arcSpreadDeg": 6.6251,
+        "backEdgeSpan10MmMedian": 100.0,
+        "backEdgeProminenceMedianMm": 6.5406
+      }
+    },
+    "followThrough": {
+      "halfTravelDelayEnterMs": 81.0753,
+      "halfTravelDelayReturnMs": 66.6821,
+      "maxMiddleDistanceMm": 8.4612,
+      "maxEndDistanceMm": 19.4441,
+      "verticalOvershootOnEntryMm": 6.0627,
+      "overshootFrame": 29.0,
+      "withinOneMmOfStandFromFrame": 88.0
+    }
+  }
+}
