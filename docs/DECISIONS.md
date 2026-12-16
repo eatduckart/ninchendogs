@@ -102,9 +102,11 @@ paraphrase a ruling about Loki.
   tail plume (two tail controls) was asked separately on its own page.
 - Options: Remy and Loki: use this set (recommended), another round first, keep today's rig.
   Plume: use the two tail controls (recommended), keep the current plume, another look.
-- Chosen: Remy "Another round first"; Loki "Another round first". **The plume page has no saved
-  answer yet** (artifact "Loki's tail plume, round 5", slug 2ff7ad0e-f091-4ca2-aeeb-f79f169aa04f);
-  the plume stays undecided and Codex does not adopt it until it is logged.
+- Chosen: Remy "Another round first"; Loki "Another round first"; Loki's tail plume "Another look"
+  (artifact "Loki's tail plume, round 5", slug 2ff7ad0e-f091-4ca2-aeeb-f79f169aa04f, saved
+  2026-12-16 1:27 pm). The two tail controls are not adopted yet.
+- Owner's note on the plume (verbatim): "I want the tail plume to look more natural and affected by
+  gravity, right now it looks too stiff and rigid".
 - Owner's notes on Remy (verbatim): "round 5 whenever he bends his head down his neck unnaturally
   caves in at the top/back of his neck, loki's similar movement looks way more natural so can use
   that as a reference for what it should look like".
@@ -117,7 +119,9 @@ paraphrase a ruling about Loki.
 - Changes: round 6 (Codex): Remy's reaches (eat, sniff, pick-up) rebuilt so the top and back of his
   neck keep their shape as his head goes down, using Loki's matching reach as the reference;
   Loki's sit with the rump resting on the floor as in today's rig, with the hind legs positioned
-  naturally. Nothing else in the round 5 rows drew a note (Remy's lie and paws-up, Loki's eat,
+  naturally; Loki's plume made to hang and follow his movement under gravity, loose rather than
+  stiff (soft secondary motion that settles after he moves), in the sit and in the higher paws-up,
+  then shown again on its own page. Nothing else in the round 5 rows drew a note (Remy's lie and paws-up, Loki's eat,
   sniff, pick-up and lie), so they are unchanged unless the work disturbs them.
 - Supersedes: none.
 
