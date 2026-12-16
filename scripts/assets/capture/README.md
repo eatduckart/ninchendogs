@@ -231,17 +231,12 @@ seen, longest closed stretch), camera (preset, lens, field of view, distance, po
 bounds and eye centre, transition, floor speed, renderer (Babylon, GPU, browser, quality), props
 (only when the shot has any), and the output's size and SHA-256.
 
-The same job on the same machine gives byte-identical PNG stills and video frames (see the note on
-frame 12 below). The MP4 files themselves differ between runs by Blender's encode date, which its
-FFmpeg writes into the container to the second, so compare videos by their frames
-(`--keep-frames`), not by the MP4's SHA-256.
+Compare videos by their frames (`--keep-frames`). Blender's FFmpeg writes the encode date
+into the MP4 to the second, so two encodes of the same frames can have different hashes.
 
-Known limitation: a video's first batch of frames (frames 0 to 11) is drawn before the coat
-outline's shader for the moving pose has compiled, so those frames show the dog without its outline;
-frame 12 has it or not depending on timing, and from frame 13 on it is always there. Stills with the
-portrait camera wait for it; other stills may lack it. A shot whose props are placed from the dog
-(`atBone`) has already played its clip once while placing them, so its outline shows from the first
-frame: set such a shot beside one without props from frame 13 on.
+Video capture waits for the outline shader again after posing frame zero. This includes
+the morphs active in motion and keeps the clock still while the shader compiles. Older
+captures may start without the fine coat outline for the first 12 or 13 frames.
 
 ## Differences from the home screen
 

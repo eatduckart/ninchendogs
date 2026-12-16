@@ -1,0 +1,141 @@
+{
+ "schemaVersion": 1,
+ "tool": "scripts/assets/capture/capture.mjs",
+ "job": "capture-run-r4.json",
+ "shot": "run__today",
+ "model": {
+  "name": "today",
+  "glb": "public/dogs/remy/model.glb",
+  "sourceSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+  "rendered": "the file itself",
+  "renderedSha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
+  "renderedBytes": 4510200,
+  "recipe": null,
+  "pack": "remy",
+  "seed": "remy",
+  "visualYaw": 0,
+  "coatGrade": false,
+  "bones": {
+   "root": "root",
+   "neck": "neck",
+   "head": "head",
+   "jaw": "jaw",
+   "earL": "ear.L",
+   "earR": "ear.R",
+   "tail": [
+    "tail_01",
+    "tail_02",
+    "tail_03"
+   ],
+   "carrySocket": "CarrySocket"
+  },
+  "idleClip": "idle",
+  "blink": [
+   "Blink"
+  ],
+  "blinkClip": "blink",
+  "lids": [
+   "Quarter",
+   "Half",
+   "ThreeQuarter"
+  ],
+  "breath": {
+   "morph": "Breath"
+  },
+  "outfit": "none",
+  "showOnly": null,
+  "hide": null
+ },
+ "clips": [
+  {
+   "clip": "run",
+   "repeat": 8,
+   "seconds": 0.433333,
+   "startS": 0,
+   "endS": 3.466667,
+   "playedAs": "loop",
+   "playedAsFrom": "repeated"
+  }
+ ],
+ "fps": 30,
+ "size": [
+  720,
+  720
+ ],
+ "transition": "blend",
+ "floorSpeedMps": 1.55,
+ "posture": "stand",
+ "mood": "neutral (no mood pose)",
+ "framing": {
+  "from": "today",
+  "boundsMin": [
+   -0.14461553096771237,
+   0,
+   -0.2773047387599945
+  ],
+  "boundsMax": [
+   0.1423037946224213,
+   0.5000019642211555,
+   0.28960761427879333
+  ],
+  "eyes": [
+   -0.005761274685366297,
+   0.37910240738316664,
+   0.2307627241457994
+  ],
+  "axes": "[right, up, forward] metres in the dog frame, first idle frame"
+ },
+ "render": {
+  "engine": "the game engine: createDogActor (soft cel, outline, pose sampler, clip mixer, mood layer, vitals), home materials and lighting, createEngine options",
+  "babylon": "8.56.2",
+  "renderer": "ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "webgl": 2,
+  "browser": "chrome 158.0.8127.108",
+  "quality": "balanced"
+ },
+ "date": "2026-12-16",
+ "kind": "video",
+ "seconds": 3.466667,
+ "sequenceFrames": 104,
+ "window": [
+  0,
+  3.466667
+ ],
+ "frames": 104,
+ "eyes": {
+  "peakClosure": 1,
+  "blinks": [
+   {
+    "frame": 25,
+    "seconds": 0.833
+   }
+  ],
+  "longestClosedFrames": 3,
+  "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+ },
+ "camera": {
+  "kind": "three-quarter",
+  "azimuthDeg": 35,
+  "elevationDeg": 9,
+  "lensMm": 50,
+  "verticalFovDeg": 39.598,
+  "distanceM": 1.2997,
+  "position": [
+   0.0045,
+   0.4533,
+   1.2881
+  ],
+  "target": [
+   0.0045,
+   0.25,
+   0.0044
+  ],
+  "headingDeg": 35
+ },
+ "output": {
+  "file": "run__today.mp4",
+  "bytes": 614868,
+  "sha256": "8b86037dbce9e9d3234a1fd1ae10b1208166cd06fc4750cfae510346c235cb68",
+  "codec": "H.264 MP4 via Blender FFmpeg (CRF MEDIUM, preset GOOD, keyframe every 30)"
+ }
+}
