@@ -1,0 +1,40 @@
+{
+  "fps": 60,
+  "size": 720,
+  "quality": "balanced",
+  "transition": "blend",
+  "models": {
+    "pack": {
+      "glb": "public/dogs/remy/model.glb",
+      "pack": "remy",
+      "outfit": "none"
+    }
+  },
+  "shots": [
+    {
+      "name": "run0",
+      "model": "pack",
+      "clips": [
+        {
+          "clip": "carried_run",
+          "repeat": 6
+        }
+      ],
+      "camera": "side",
+      "floorSpeed": "run"
+    },
+    {
+      "name": "run1",
+      "model": "pack",
+      "clips": [
+        {
+          "clip": "carried_run",
+          "repeat": 6
+        }
+      ],
+      "camera": "three-quarter",
+      "floorSpeed": "run"
+    }
+  ],
+  "outDir": "scripts/assets/capture/.cache/g5g-proof-stride/remy"
+}

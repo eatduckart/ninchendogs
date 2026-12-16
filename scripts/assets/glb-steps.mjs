@@ -6,6 +6,7 @@
 import { Primitive } from '@gltf-transform/core';
 import { compactPrimitive, sparse } from '@gltf-transform/functions';
 import sharp from 'sharp';
+import { simplifyAtlas } from './patch-atlas.mjs';
 
 /**
  * The game's soft-cel shading samples base colour only, so every other texture only adds bytes.
@@ -46,7 +47,7 @@ async function foldMetalRoughness(material, texture) {
  * attribute is remapped with the same table, so skin weights and morphs stay exactly as authored.
  * Borders stay locked so openings (neckline, cuffs, hem) keep their outline.
  */
-export function simplifyMesh(simplifier, { mesh: name, maxTriangles }, onResult = () => {}) {
+export function simplifyMesh(simplifier, { mesh: name, maxTriangles, atlas }, onResult = () => {}) {
   return async function simplifyMesh(document) {
     await simplifier.ready;
     const mesh = findMesh(document, name);
@@ -55,12 +56,12 @@ export function simplifyMesh(simplifier, { mesh: name, maxTriangles }, onResult 
     for (const prim of primitives) {
       // A multi-primitive mesh shares its budget in proportion to each part's size.
       const budget = Math.floor((maxTriangles * triangleCount(prim)) / total);
-      onResult({ mesh: name, ...simplifyPrimitiveIndices(document, prim, simplifier, budget) });
+      onResult({ mesh: name, ...simplifyPrimitiveIndices(document, prim, simplifier, budget, atlas) });
     }
   };
 }
 
-function simplifyPrimitiveIndices(document, prim, simplifier, maxTriangles) {
+function simplifyPrimitiveIndices(document, prim, simplifier, maxTriangles, atlas) {
   const indices = prim.getIndices();
   if (prim.getMode() !== Primitive.Mode.TRIANGLES || !indices) {
     throw new Error('simplifyMesh: only indexed triangle meshes can be simplified.');
@@ -70,10 +71,12 @@ function simplifyPrimitiveIndices(document, prim, simplifier, maxTriangles) {
 
   const source = Uint32Array.from(indices.getArray());
   const positions = floatElements(prim.getAttribute('POSITION'));
-  const shading = shadingAttributes(prim);
+  const shading = atlas ? null : shadingAttributes(prim);
   const flags = ['LockBorder'];
   // No error ceiling: the triangle budget decides how far to go.
-  const [kept, error] = shading.stride > 0
+  const [kept, error] = atlas
+    ? simplifyAtlas(prim, simplifier, positions, source, maxTriangles, atlas)
+    : shading.stride > 0
     ? simplifier.simplifyWithAttributes(source, positions, 3, shading.values, shading.stride, shading.weights, null, maxTriangles * 3, 1, flags)
     : simplifier.simplify(source, positions, 3, maxTriangles * 3, 1, flags);
   const after = kept.length / 3;
@@ -83,7 +86,7 @@ function simplifyPrimitiveIndices(document, prim, simplifier, maxTriangles) {
 
   prim.setIndices(document.createAccessor().setType('SCALAR').setBuffer(indices.getBuffer()).setArray(kept));
   if (indices.listParents().length === 1) indices.dispose();
-  compactPrimitive(prim);
+  if (!atlas) compactPrimitive(prim);
   return { before, after, error };
 }
 

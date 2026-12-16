@@ -1,0 +1,126 @@
+{
+  "fps": 30,
+  "size": 720,
+  "quality": "balanced",
+  "transition": "blend",
+  "models": {
+    "pack": {
+      "glb": "public/dogs/remy/model.glb",
+      "pack": "remy",
+      "outfit": "none"
+    }
+  },
+  "shots": [
+    {
+      "name": "idle",
+      "model": "pack",
+      "clips": [
+        {
+          "clip": "carried_idle"
+        },
+        {
+          "clip": "carried_idle_look"
+        },
+        {
+          "clip": "carried_blink"
+        },
+        {
+          "clip": "carried_idle_shake"
+        }
+      ],
+      "camera": "three-quarter"
+    },
+    {
+      "name": "walk",
+      "model": "pack",
+      "clips": [
+        {
+          "clip": "carried_walk",
+          "repeat": 3
+        }
+      ],
+      "camera": "side",
+      "floorSpeed": "walk"
+    },
+    {
+      "name": "trot",
+      "model": "pack",
+      "clips": [
+        {
+          "clip": "carried_trot",
+          "repeat": 4
+        }
+      ],
+      "camera": "three-quarter",
+      "floorSpeed": "trot"
+    },
+    {
+      "name": "greet",
+      "model": "pack",
+      "clips": [
+        {
+          "clip": "authored_paws_up"
+        }
+      ],
+      "camera": "three-quarter",
+      "cameraOverrides": {
+        "fill": 0.55
+      }
+    },
+    {
+      "name": "play",
+      "model": "pack",
+      "clips": [
+        {
+          "clip": "carried_play_bounce",
+          "repeat": 3
+        }
+      ],
+      "camera": "three-quarter"
+    },
+    {
+      "name": "meal",
+      "model": "pack",
+      "clips": [
+        {
+          "clip": "carried_eat"
+        }
+      ],
+      "camera": "side",
+      "props": [
+        {
+          "type": "bowl",
+          "position": [
+            0,
+            0,
+            0.357
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sniff",
+      "model": "pack",
+      "clips": [
+        {
+          "clip": "carried_sniff"
+        }
+      ],
+      "camera": "three-quarter"
+    },
+    {
+      "name": "reach",
+      "model": "pack",
+      "clips": [
+        {
+          "clip": "carried_pickup"
+        },
+        {
+          "clip": "carried_drop"
+        }
+      ],
+      "camera": "side"
+    }
+  ],
+  "outDir": "scripts/assets/capture/.cache/g5g-proof-motion/remy"
+}

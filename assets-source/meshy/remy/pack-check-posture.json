@@ -1,0 +1,87 @@
+{
+  "fps": 30,
+  "size": 720,
+  "quality": "balanced",
+  "transition": "blend",
+  "models": {
+    "pack": {
+      "glb": "public/dogs/remy/model.glb",
+      "pack": "remy",
+      "outfit": "none"
+    }
+  },
+  "shots": [
+    {
+      "name": "sit",
+      "model": "pack",
+      "clips": [
+        {
+          "clip": "authored_sit_down"
+        },
+        {
+          "clip": "authored_sit"
+        },
+        {
+          "clip": "authored_rise_sit"
+        }
+      ],
+      "camera": "side",
+      "posture": "sit"
+    },
+    {
+      "name": "lie",
+      "model": "pack",
+      "clips": [
+        {
+          "clip": "authored_lie_down"
+        },
+        {
+          "clip": "authored_rest"
+        },
+        {
+          "clip": "authored_rise"
+        }
+      ],
+      "camera": "three-quarter",
+      "posture": "lie"
+    },
+    {
+      "name": "nap",
+      "model": "pack",
+      "clips": [
+        {
+          "clip": "carried_curl_down"
+        },
+        {
+          "clip": "carried_curled_sleep"
+        },
+        {
+          "clip": "carried_curl_rise"
+        }
+      ],
+      "camera": "three-quarter",
+      "posture": "nap"
+    },
+    {
+      "name": "nap-side",
+      "model": "pack",
+      "clips": [
+        {
+          "clip": "carried_curl_down"
+        },
+        {
+          "clip": "carried_curled_sleep"
+        },
+        {
+          "clip": "carried_curl_rise"
+        }
+      ],
+      "camera": "side",
+      "posture": "nap",
+      "cameraOverrides": {
+        "fill": 0.49
+      }
+    }
+  ],
+  "outDir": "scripts/assets/capture/.cache/g5g-proof-posture/remy"
+}

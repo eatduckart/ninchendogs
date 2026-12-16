@@ -33,7 +33,10 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../../..');
 const CACHE = path.join(HERE, '.cache');
 const BLENDER = process.env.BLENDER_EXE ?? 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe';
-const PIPELINE_FILES = ['optimize-glb.mjs', 'glb-steps.mjs', 'glb-summary.mjs', 'glb-io.mjs'].map((f) => path.join(ROOT, 'scripts/assets', f));
+const PIPELINE_FILES = [
+  'optimize-glb.mjs', 'glb-steps.mjs', 'glb-summary.mjs', 'glb-io.mjs',
+  'patch-atlas.mjs', 'meshy/level-grip.mjs', 'meshy/run-support.mjs', 'meshy/nap-support.mjs',
+].map((f) => path.join(ROOT, 'scripts/assets', f));
 const FRAME_BATCH = 12;
 
 /**
@@ -271,10 +274,11 @@ function planShot(shot, model, glb, info, fps, actionIds, defaults) {
 
 // --- props ----------------------------------------------------------------------------------
 
-const PROP_TYPES = ['bowl', 'ledge'];
+const PROP_TYPES = ['bowl', 'ledge', 'carry'];
 const LOCATE_HOW = ['tip', 'lowest', 'pivot'];
 const LEDGE_DEFAULTS = { widthM: 0.5, depthM: 0.3, material: 'linen', gapM: 0.01 };
 const PROP_KEYS = {
+  carry: ['type', 'toy'],
   bowl: ['type', 'position', 'atBone', 'clip', 'atSeconds', 'point', 'offset', 'food', 'foodLeft'],
   ledge: ['type', 'heightM', 'distanceM', 'widthM', 'depthM', 'material', 'atBone', 'clip', 'atSeconds', 'point', 'gapM', 'clearOf'],
 };
@@ -299,6 +303,14 @@ async function resolveProps(shot, glb, locateAt) {
     const where = `props[${index}]`;
     if (!PROP_TYPES.includes(spec?.type)) throw say(`${where}: "type" is one of ${PROP_TYPES.join(', ')}.`);
     for (const key of Object.keys(spec)) if (!PROP_KEYS[spec.type].includes(key)) throw say(`${where}: unknown ${spec.type} field "${key}".`);
+    if (spec.type === 'carry') {
+      if (typeof spec.toy !== 'string' || !spec.toy.length) throw say(where + ' needs a toy id.');
+      if (props.some(p => p.type === 'carry')) throw say('Only one toy can be held at a time.');
+      const prop = { type: 'carry', toy: spec.toy };
+      props.push(prop);
+      notes.push(prop);
+      continue;
+    }
     let located = null;
     if (spec.atBone !== undefined) {
       if (!glb.nodes.has(spec.atBone)) throw say(`${where}: atBone "${spec.atBone}" is not a node in the file.`);
@@ -418,7 +430,7 @@ async function startServer(port, models) {
     configFile: false,
     root: path.join(HERE, 'page'),
     publicDir: path.join(ROOT, 'public'),
-    cacheDir: path.join(ROOT, 'node_modules/.vite-dog-capture'),
+    cacheDir: path.join(ROOT, 'node_modules/.vite-dog-capture-' + port),
     logLevel: 'warn',
     clearScreen: false,
     server: {
@@ -505,6 +517,9 @@ async function main() {
     page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') notes.push(m.text()); });
     page.on('pageerror', (e) => notes.push(e.message));
     await page.goto(`http://127.0.0.1:${args.port}/`);
+    // A cold Vite cache may replace its dependency paths during the first load.
+    // Reload only the local capture page, before any shot is started.
+    if (!await page.evaluate(() => globalThis.capture !== undefined)) await page.reload();
     await page.waitForFunction(() => globalThis.capture !== undefined, null, { timeout: 180_000 });
     const info = await page.evaluate((o) => globalThis.capture.setup(o), { quality, size });
     const chromeVersion = browser.version();
@@ -548,7 +563,7 @@ async function main() {
       if (placed.props.length) {
         plan.props = placed.props;
         for (const note of placed.notes) {
-          const at = note.type === 'bowl'
+          const at = note.type === 'carry' ? note.toy : note.type === 'bowl'
             ? `centre at [${note.position.join(', ')}]`
             : `top ${note.heightM} m, near face ${note.distanceM} m ahead${note.pointOverLedgeM === undefined ? '' : `, point ${note.pointOverLedgeM} m over its near edge`}`;
           console.log(`[capture] ${shot.name}: ${note.type} ${at}${note.from ? ` (from ${note.from.atBone} in ${note.from.clip} at ${note.from.atSeconds} s, point [${note.from.measured.join(', ')}])` : ''}`);

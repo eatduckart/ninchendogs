@@ -1,5 +1,5 @@
 {
-  "about": "Approved dog models copied unchanged from the earlier project. Paths are relative to assets-source/dogs/ (file) and to that project's root (origin). Never edit these files: derivatives are built by scripts/assets/optimize-glb.mjs.",
+  "about": "Approved dog models copied unchanged. File paths are relative to assets-source/dogs/. Origins prefixed game/ are in the earlier project. Other origins are repository paths at the listed commit. Keep each source intact and build derivatives with scripts/assets/optimize-glb.mjs.",
   "sources": [
     {
       "file": "remy/source/remy.glb",
@@ -7,6 +7,14 @@
       "sha256": "5beda561953685a93faa42592636a617e1b5b3e28b1ed337bb81362a69982bf6",
       "origin": "game/public/models/remy.glb",
       "copied": "2026-12-15"
+    },
+    {
+      "file": "remy/source/combined-r6.glb",
+      "bytes": 22255872,
+      "sha256": "56da333cfca9cf0e80d3fba5c15067f7b2c01fdf1580e18850a32f0a1d5b033a",
+      "origin": "assets-source/meshy/remy/combined-r6.glb",
+      "commit": "168ea7c97a471894723f9f003a93845cc6496eb4",
+      "copied": "2026-12-16"
     },
     {
       "file": "loki/source/loki-26.glb",
