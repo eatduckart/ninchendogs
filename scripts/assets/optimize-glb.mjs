@@ -17,7 +17,7 @@
  */
 import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Logger } from '@gltf-transform/core';
 import { EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { dedup, prune, quantize, reorder, resample, textureCompress } from '@gltf-transform/functions';
@@ -63,15 +63,13 @@ const QUANTIZE = {
   patternTargets: /^POSITION$/,
 };
 
-async function buildDog(io, id, sources) {
-  const dir = path.join(SOURCE_DIR, id);
-  const recipe = JSON.parse(await readFile(path.join(dir, 'recipe.json'), 'utf8'));
-  const sourceBytes = await readFile(path.join(dir, recipe.source));
-  const listed = sources.find((s) => s.file === `${id}/${recipe.source}`);
-  if (!listed || listed.sha256 !== sha256(sourceBytes)) {
-    throw new Error(`${id}: ${recipe.source} does not match its entry in SOURCES.json.`);
-  }
-
+/**
+ * The production steps for one model, in memory: the recipe's triangle caps, base colour only as
+ * WebP, quantisation and meshopt. Returns the bytes buildDog writes to public/dogs/<id>/model.glb
+ * (and the manifest beside them) without writing anything, so other tools (the motion capture
+ * tool) can see a candidate model exactly as it would ship. `label` only names it in errors.
+ */
+export async function optimizeModel(io, sourceBytes, recipe, label) {
   const document = await io.readBinary(sourceBytes);
   document.setLogger(new Logger(Logger.Verbosity.WARN));
   const before = summarize(document, sourceBytes);
@@ -98,21 +96,33 @@ async function buildDog(io, id, sources) {
     .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
 
   const dropped = droppedNames(names, bindableNames(document));
-  if (dropped.length) throw new Error(`${id}: optimising removed names packs may bind to:\n  ${dropped.join('\n  ')}`);
+  if (dropped.length) throw new Error(`${label}: optimising removed names packs may bind to:\n  ${dropped.join('\n  ')}`);
 
   const bytes = await io.writeBinary(document);
   // Reading the output back proves it decodes, and the manifest describes exactly what ships.
   const written = await io.readBinary(bytes);
   const { json } = await io.binaryToJSON(bytes);
-  const manifest = modelManifest(id, bytes, json, written);
+  const manifest = modelManifest(label, bytes, json, written);
   const emptied = emptiedMorphs(reach, morphReach(written));
-  if (emptied.length) throw new Error(`${id}: these morph targets came out empty:\n  ${emptied.join('\n  ')}`);
+  if (emptied.length) throw new Error(`${label}: these morph targets came out empty:\n  ${emptied.join('\n  ')}`);
+  return { bytes, manifest, before, after: summarize(written, bytes), simplified };
+}
 
+async function buildDog(io, id, sources) {
+  const dir = path.join(SOURCE_DIR, id);
+  const recipe = JSON.parse(await readFile(path.join(dir, 'recipe.json'), 'utf8'));
+  const sourceBytes = await readFile(path.join(dir, recipe.source));
+  const listed = sources.find((s) => s.file === `${id}/${recipe.source}`);
+  if (!listed || listed.sha256 !== sha256(sourceBytes)) {
+    throw new Error(`${id}: ${recipe.source} does not match its entry in SOURCES.json.`);
+  }
+
+  const { bytes, manifest, before, after, simplified } = await optimizeModel(io, sourceBytes, recipe, id);
   await mkdir(path.join(ROOT, 'public/dogs', id), { recursive: true });
   await writeFile(path.join(ROOT, 'public/dogs', id, 'model.glb'), bytes);
   await mkdir(path.join(ROOT, 'src/dogs', id), { recursive: true });
   await writeFile(path.join(ROOT, 'src/dogs', id, 'model.generated.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-  return { id, before, after: summarize(written, bytes), simplified, extensionsUsed: manifest.extensionsUsed };
+  return { id, before, after, simplified, extensionsUsed: manifest.extensionsUsed };
 }
 
 /** Copied from the same meshoptimizer that encoded the models, so decoder and data always match. */
@@ -154,7 +164,11 @@ async function main() {
   await publishMeshoptDecoder();
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+// Run as a script; imported (for optimizeModel), it does nothing on its own.
+const invoked = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href.toLowerCase() : '';
+if (invoked === import.meta.url.toLowerCase()) {
+  main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}

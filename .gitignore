@@ -41,3 +41,6 @@ gates/**/held-back/
 gates/**/symmetry/
 gates/**/raw/
 artifacts/**/held-back/
+
+# Motion capture tool: prepared models, frame folders (scripts/assets/capture)
+scripts/assets/capture/.cache/

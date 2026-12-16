@@ -1,0 +1,354 @@
+{
+ "about": "Round 2 of the Meshy re-rig (gate G5): which clips the review file keeps and under which names, the authored motions, and the floor-contact settings. Read by scripts/assets/meshy/refine_combined.py on the scene transfer.py writes with the retarget list in round2-transfer.json.",
+ "source": "assets-source/dogs/remy/source/remy.glb",
+ "armature": "Remy_Rig",
+ "bodyMesh": "Remy_Coat",
+ "socket": "CarrySocket",
+ "rootBone": "root",
+ "forward": [
+  0,
+  1,
+  0
+ ],
+ "clips": [
+  {
+   "name": "carried_idle",
+   "from": "retarget_idle"
+  },
+  {
+   "name": "carried_walk",
+   "from": "retarget_walk"
+  },
+  {
+   "name": "carried_trot",
+   "from": "retarget_trot"
+  },
+  {
+   "name": "carried_run",
+   "from": "retarget_run"
+  },
+  {
+   "name": "carried_carry",
+   "from": "retarget_carry"
+  },
+  {
+   "name": "carried_sniff",
+   "from": "retarget_sniff"
+  },
+  {
+   "name": "carried_sit_down",
+   "from": "retarget_sit_down"
+  },
+  {
+   "name": "carried_sit",
+   "from": "retarget_sit"
+  },
+  {
+   "name": "carried_rise_sit",
+   "from": "retarget_rise_sit"
+  },
+  {
+   "name": "carried_curl_down",
+   "from": "retarget_curl_down"
+  },
+  {
+   "name": "carried_curled_sleep",
+   "from": "retarget_curled_sleep"
+  },
+  {
+   "name": "carried_curl_rise",
+   "from": "retarget_curl_rise"
+  },
+  {
+   "name": "carried_belly_up_wiggle",
+   "from": "retarget_belly_up_wiggle"
+  },
+  {
+   "name": "carried_belly_up_nap",
+   "from": "retarget_belly_up_nap"
+  },
+  {
+   "name": "carried_belly_up_rise",
+   "from": "retarget_belly_up_rise"
+  },
+  {
+   "name": "carried_eat",
+   "from": "retarget_eat"
+  },
+  {
+   "name": "carried_play_bounce",
+   "from": "retarget_play_bounce"
+  },
+  {
+   "name": "carried_idle_look",
+   "from": "retarget_idle_look"
+  },
+  {
+   "name": "carried_pickup",
+   "from": "retarget_pickup"
+  },
+  {
+   "name": "carried_drop",
+   "from": "retarget_drop"
+  },
+  {
+   "name": "carried_idle_shake",
+   "from": "retarget_idle_shake"
+  },
+  {
+   "name": "carried_blink",
+   "from": "retarget_blink"
+  },
+  {
+   "name": "meshy_idle01",
+   "from": "meshy_idle01"
+  },
+  {
+   "name": "meshy_idle02",
+   "from": "meshy_idle02"
+  },
+  {
+   "name": "meshy_idle03",
+   "from": "meshy_idle03"
+  },
+  {
+   "name": "meshy_idle04",
+   "from": "meshy_idle04"
+  },
+  {
+   "name": "meshy_petted_stand",
+   "from": "meshy_petted_stand"
+  },
+  {
+   "name": "meshy_wag_tail",
+   "from": "meshy_wag_tail"
+  },
+  {
+   "name": "meshy_fox_sit",
+   "from": "meshy_fox_sit"
+  },
+  {
+   "name": "meshy_fox_stretch",
+   "from": "meshy_fox_stretch"
+  },
+  {
+   "name": "meshy_eat",
+   "from": "meshy_eat"
+  },
+  {
+   "name": "meshy_run",
+   "from": "meshy_run"
+  },
+  {
+   "name": "meshy_fawn_jump",
+   "from": "meshy_fawn_jump"
+  }
+ ],
+ "dropped": {
+  "meshy_walk": "Owner preferred today's walk (steadier head, floppier ears); carried_walk replaces it.",
+  "meshy_cat_sniff": "Not on the round-2 keep list; carried_sniff covers sniffing.",
+  "retarget_idle_yawn": "Yawn retired until the face work (gate G8): the model has no mouth interior, so the snout stretches.",
+  "retarget_lie_down": "Replaced by authored_lie_down (owner: front paws widened and hind legs stood up).",
+  "retarget_rest": "Replaced by authored_rest.",
+  "retarget_paws_up": "Replaced by authored_paws_up (owner: unbalanced, hind legs bent backward)."
+ },
+ "loops": [
+  "carried_idle",
+  "carried_walk",
+  "carried_trot",
+  "carried_run",
+  "carried_carry",
+  "carried_sniff",
+  "carried_sit",
+  "carried_curled_sleep",
+  "carried_belly_up_nap",
+  "carried_eat",
+  "carried_play_bounce",
+  "authored_rest",
+  "meshy_idle03",
+  "meshy_idle04",
+  "meshy_petted_stand",
+  "meshy_wag_tail",
+  "meshy_fox_sit",
+  "meshy_eat",
+  "meshy_run"
+ ],
+ "authored": "assets-source/meshy/remy/authored-r2.json",
+ "authorLegs": {
+  "foreLeft": {
+   "side": -1,
+   "upper": "frontUpr.L",
+   "lower": "frontLwr.L",
+   "meta": "frontHorselink.L",
+   "foot": "frontFoot.L",
+   "toe": "frontToe.L"
+  },
+  "foreRight": {
+   "side": 1,
+   "upper": "frontUpr.R",
+   "lower": "frontLwr.R",
+   "meta": "frontHorselink.R",
+   "foot": "frontFoot.R",
+   "toe": "frontToe.R"
+  },
+  "hindLeft": {
+   "side": -1,
+   "upper": "rearLeg.L_02",
+   "lower": "rearLwr.L",
+   "meta": "rearHorselink.L",
+   "foot": "rearFoot.L",
+   "toe": "rearToe.L"
+  },
+  "hindRight": {
+   "side": 1,
+   "upper": "rearLeg.R_02",
+   "lower": "rearLwr.R",
+   "meta": "rearHorselink.R",
+   "foot": "rearFoot.R",
+   "toe": "rearToe.R"
+  }
+ },
+ "authorDefaults": {
+  "fore": {
+   "paw": [
+    0,
+    0,
+    0
+   ],
+   "meta": [
+    0,
+    0
+   ],
+   "foot": 0,
+   "pole": [
+    0.05,
+    -1,
+    0
+   ]
+  },
+  "hind": {
+   "paw": [
+    0,
+    0,
+    0
+   ],
+   "meta": [
+    0,
+    0
+   ],
+   "foot": 0,
+   "pole": [
+    0.1,
+    1,
+    0
+   ]
+  }
+ },
+ "contact": {
+  "about": "Each paw is the lowest pawBandMm of the rest coat in its quarter. A paw is meant to be on the floor on the frames where its lowest point is within contactBandMm of its own lowest in the clip and below contactMaxMm. Those frames are brought into bandMm: a smoothed root lift where two or more paws sink, then per leg the hock or wrist joint moved up or down with the paw below it kept rigid and the two bones above it re-solved in their own bend plane (authorLegs bones), baked to rotation keys; other frames take the interpolated correction.",
+  "pawBandMm": 20,
+  "contactBandMm": 6,
+  "contactMaxMm": 25,
+  "bandMm": [
+   -1,
+   3
+  ],
+  "rounds": 3,
+  "doneMm": 1,
+  "minMoveMm": 0.3,
+  "liftSigmaFrames": 2,
+  "legSigmaFrames": 1,
+  "rootLift": true,
+  "overrides": {
+   "carried_walk": {
+    "contactBandMm": 3
+   },
+   "carried_trot": {
+    "contactBandMm": 3
+   },
+   "carried_run": {
+    "contactBandMm": 3
+   },
+   "carried_carry": {
+    "contactBandMm": 3
+   },
+   "carried_play_bounce": {
+    "contactBandMm": 3
+   },
+   "meshy_run": {
+    "contactBandMm": 3
+   },
+   "meshy_fawn_jump": {
+    "contactBandMm": 3
+   },
+   "authored_paws_up": {
+    "contactBandMm": 3
+   },
+   "meshy_fox_sit": {
+    "alwaysDown": [
+     "foreLeft",
+     "foreRight"
+    ],
+    "pitchToReach": {
+     "reach": [
+      "foreLeft",
+      "foreRight"
+     ],
+     "pivot": [
+      "hindLeft",
+      "hindRight"
+     ]
+    }
+   },
+   "carried_belly_up_wiggle": {
+    "bodyFloorMm": -8
+   },
+   "carried_belly_up_nap": {
+    "paws": [],
+    "bodyFloorMm": -8
+   },
+   "carried_curled_sleep": {
+    "paws": [
+     "foreLeft",
+     "hindLeft",
+     "hindRight"
+    ]
+   },
+   "meshy_fox_stretch": {
+    "bodyFloorMm": -6
+   },
+   "carried_belly_up_rise": {
+    "bodyFloorMm": -8
+   }
+  },
+  "leaveAsIs": {
+   "carried_blink": "Eyelids only; the body holds the rest pose (paws at the rest height)."
+  },
+  "overridesWhy": {
+   "locomotion": "Walking, running and bouncing clips lift a paw only a few millimetres, so only frames within 3 mm of the paw's lowest count as planted.",
+   "meshy_fox_sit": "The front paws float about 50 mm with the front legs straight; same correction as the petted sit.",
+   "carried_belly_up_wiggle": "Rolling onto the back sank the back up to 42 mm into the floor (today's clip 44 mm); the root lifts so the coat stays within 8 mm (fur pressed on the floor).",
+   "carried_belly_up_nap": "On the back with the paws up, no paw is meant to be on the floor (one rests 19 mm above it); the back is kept within 8 mm of the floor.",
+   "carried_curled_sleep": "The front right paw rests on the curled body 20 mm up, not on the floor; the other three stay as measured.",
+   "meshy_fox_stretch": "The chest dips 26 mm into the floor in the bow; it is kept within 6 mm.",
+   "carried_belly_up_rise": "Rolling back up sank the back 20 mm into the floor; kept within 8 mm."
+  }
+ },
+ "sheet": {
+  "centre": [
+   0,
+   -0.02,
+   0.3
+  ],
+  "orthoScale": 0.95,
+  "spineChain": [
+   "spine_02",
+   "spine2",
+   "spine_04",
+   "chest"
+  ]
+ },
+ "heldBack": {
+  "meshy_petted_sit": "Held back: the front paws hover 14 to 70 mm above the floor for the whole clip with the front legs already straight (and the body lifts off the floor in the middle). Putting the paws down needs the body tipped forward about 20 degrees, which reads as a crouch (docs/LOKI.md 8.2), so it is not offered for review; carried_sit and meshy_fox_sit cover sitting."
+ }
+}

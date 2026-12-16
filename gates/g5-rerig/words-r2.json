@@ -1,0 +1,64 @@
+{
+  "cards": [
+    {
+      "id": "remy",
+      "title": "Remy",
+      "ask": "You chose to switch him before Dec 25. Round 2 keeps today's standing pose and walk (carried onto the Meshy rig, floppy ears and all), adds a new lie and a new paws-up drawn from your photos, plants every paw on the floor, and leaves out the yawn until the face work in January. Meshy's petted sit and its leaping jump are left out: bringing the sit's paws down made him look crouched, and the jump floats.",
+      "options": [
+        { "id": "switch", "label": "Switch with this set", "recommended": true, "desc": "Before Dec 25 his game model moves to the Meshy rig with these motions. Today's lie and paws-up are replaced by the new ones; the held sit, petted stand and tail wag join as extras. You see it in the game on a preview before it goes live." },
+        { "id": "another-round", "label": "Another round first", "desc": "Tell me in Feedback which rows to change. Today's rig stays in the game until you approve." },
+        { "id": "keep", "label": "Keep today's rig", "desc": "He stays as he is for Dec 25, with today's lie and paws-up. The new poses wait for January." }
+      ]
+    },
+    {
+      "id": "loki",
+      "title": "Loki",
+      "ask": "You asked for a repair and a second look. His motions are now today's, carried onto the Meshy rig: same walk, same sit and rest, same face, and his ears move as they do today. The crumpled coat and the flank crease from round 1 are gone. The \"too realistic\" look came from how round 1 was rendered, not from his model; this round is drawn by the game itself.",
+      "options": [
+        { "id": "switch", "label": "Switch with this set", "recommended": true, "desc": "He moves to the Meshy rig with these motions, the same skeleton as Remy, so new motions can be shared between them. Nothing you see in today's game changes except the additions you approve." },
+        { "id": "keep", "label": "Keep his current rig", "desc": "He stays on his own rig. New motions, including the higher paws-up, are made for his rig by hand." },
+        { "id": "another-round", "label": "Another round first", "desc": "Tell me in Feedback what to change. Nothing changes in the game until you approve." }
+      ],
+      "next": "<b>His higher paws-up is not here yet.</b> It reaches the height you asked for, nearly upright like Remy's, but in that pose the lower part of his tail plume hangs down behind his hind legs, which could read as a low tail, so it was held back. In his model the plume is part of the coat over his rump, so posing alone cannot lift it; it needs a small reshape of the coat around his tail, which you would see on its own page first. Until then he keeps today's paws-up, whichever rig you choose."
+    }
+  ],
+  "remy": {
+    "rows": {
+      "portrait/main": { "title": "Face up close", "note": "Same face, coat and eyes on both rigs." },
+      "idle/main": { "title": "Standing at rest", "note": "Today's standing pose, carried over: upright, not crouched." },
+      "walk/main": { "title": "Walk", "note": "Today's walk with its steady head and swinging ears. Planted paws should slide back evenly with the floor." },
+      "walk/side": { "title": "Walk", "note": "Watch the footfalls and the ears from the side." },
+      "lie/main": { "title": "Lying down", "note": "New, from your photos: front legs straight forward, close together and flat, hind legs folded flat beside him." },
+      "lie/side": { "title": "Lying down", "note": "The hind legs fold flat; nothing stands up." },
+      "greet/main": { "title": "Paws-up hello", "note": "New: he rises onto his hind legs and balances there, front paws up at lap height, then comes back down." },
+      "greet/side": { "title": "Paws-up hello", "note": "From the side: weight over the hind paws, knees forward, no backward bend." },
+      "sit/main": { "title": "Sit", "note": "Today's sit, carried over, with every paw on the floor." },
+      "sit/side": { "title": "Sit", "note": "From the side: the rump settles and stays down." },
+      "fox_sit/main": { "title": "Held sit (Meshy extra)", "note": "An alert sit from Meshy's library. Its paws now rest on the floor." },
+      "petted_stand/main": { "title": "Being petted, standing (Meshy extra)", "note": "Rebuilt on his normal standing height: a gentle lean and head tilt, as if a hand were on him." },
+      "wag_tail/main": { "title": "Tail wag (Meshy extra)", "note": "A quick happy wag, seen from behind so the tail shows." },
+      "run/main": { "title": "Run", "note": "Today's run, carried over." },
+      "eat/main": { "title": "Eating", "note": "Today's eat, carried over. The bowl is in the game, not in this studio." }
+    }
+  },
+  "loki": {
+    "rows": {
+      "portrait/main": { "title": "Face up close", "note": "Same face on both rigs, in the game's own look." },
+      "idle/main": { "title": "Standing at rest", "note": "Today's standing pose, carried over." },
+      "walk/main": { "title": "Walk", "note": "Today's walk, which you preferred, carried over with his ears." },
+      "walk/side": { "title": "Walk", "note": "From the side: back level, head up, tail carried over the rump." },
+      "greet/main": { "title": "Paws-up hello", "note": "New and higher: he stands nearly upright on his hind legs, like Remy's, front paws up at chest height." },
+      "greet/side": { "title": "Paws-up hello", "note": "From the side: balanced over his hind paws, tail behind him." },
+      "sit/main": { "title": "Sit", "note": "Today's sit. The long coat under his rump now settles smoothly." },
+      "sit/side": { "title": "Sit", "note": "From the side: no crumple under the rump." },
+      "lie/main": { "title": "Resting", "note": "Today's sphinx rest. His flank is smooth now." },
+      "lie/side": { "title": "Resting", "note": "From the side: low and round, chin up." },
+      "run/main": { "title": "Run", "note": "Today's run, carried over." },
+      "eat/main": { "title": "Eating", "note": "Today's eat. The bowl is in the game, not in this studio." },
+      "sniff/main": { "title": "Sniffing", "note": "Today's sniff, carried over." },
+      "petted_stand/main": { "title": "Being petted, standing (Meshy extra)", "note": "Head level with a gentle tilt, as if a hand were on him." },
+      "wag_tail/main": { "title": "Tail wag (Meshy extra)", "note": "A gentle wag; his plume moves softly." },
+      "idle03/main": { "title": "Short idle (Meshy extra)", "note": "A brief standing look around." }
+    }
+  }
+}

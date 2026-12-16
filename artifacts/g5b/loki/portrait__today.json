@@ -1,0 +1,129 @@
+{
+ "schemaVersion": 1,
+ "tool": "scripts/assets/capture/capture.mjs",
+ "job": "job.json",
+ "shot": "portrait__today",
+ "model": {
+  "name": "today",
+  "glb": "public/dogs/loki/model.glb",
+  "sourceSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+  "rendered": "the file itself",
+  "renderedSha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
+  "renderedBytes": 2420616,
+  "recipe": null,
+  "pack": "loki",
+  "seed": "loki",
+  "visualYaw": -0.5352737379558496,
+  "coatGrade": true,
+  "bones": {
+   "root": "root",
+   "neck": "neck",
+   "head": "head",
+   "jaw": "jaw",
+   "earL": "ear.L",
+   "earR": "ear.R",
+   "tail": [
+    "tail.base",
+    "tail.tip"
+   ],
+   "carrySocket": "CarrySocket"
+  },
+  "idleClip": "idle",
+  "blink": [
+   "Blink"
+  ],
+  "blinkClip": "blink",
+  "lids": [
+   "LidQuarter",
+   "LidHalf",
+   "LidThreeQuarter"
+  ],
+  "breath": {
+   "morph": "Breath"
+  },
+  "outfit": "none",
+  "showOnly": null,
+  "hide": null
+ },
+ "clips": [
+  {
+   "clip": "idle",
+   "repeat": 1,
+   "seconds": 4,
+   "startS": 0,
+   "endS": 4,
+   "playedAs": "loop",
+   "playedAsFrom": "last in sequence"
+  }
+ ],
+ "fps": 30,
+ "size": [
+  720,
+  720
+ ],
+ "transition": "blend",
+ "floorSpeedMps": 0,
+ "posture": "stand",
+ "mood": "neutral (no mood pose)",
+ "framing": {
+  "from": "today",
+  "boundsMin": [
+   -0.1077901492999868,
+   0,
+   -0.24266507523962666
+  ],
+  "boundsMax": [
+   0.12160996959309411,
+   0.3749970577343902,
+   0.24032761676085812
+  ],
+  "eyes": [
+   0.03174555816273445,
+   0.30272562271166703,
+   0.1841195462892394
+  ],
+  "axes": "[right, up, forward] metres in the dog frame, first idle frame"
+ },
+ "render": {
+  "engine": "the game engine: createDogActor (soft cel, outline, pose sampler, clip mixer, mood layer, vitals), home materials and lighting, createEngine options",
+  "babylon": "8.56.2",
+  "renderer": "ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "webgl": 2,
+  "browser": "chrome 158.0.8127.108",
+  "quality": "balanced"
+ },
+ "date": "2026-12-15",
+ "kind": "still",
+ "still": {
+  "clip": "idle",
+  "atSeconds": 2,
+  "prerollFrames": 0,
+  "eyesClosed": false
+ },
+ "seconds": 2,
+ "frames": 1,
+ "camera": {
+  "kind": "portrait",
+  "azimuthDeg": 30,
+  "elevationDeg": 8,
+  "lensMm": 85,
+  "verticalFovDeg": 23.913,
+  "distanceM": 0.825,
+  "position": [
+   0.0646,
+   0.4363,
+   0.9923
+  ],
+  "target": [
+   0.0646,
+   0.3215,
+   0.1753
+  ],
+  "headingDeg": 30
+ },
+ "output": {
+  "file": "portrait__today.png",
+  "bytes": 387397,
+  "sha256": "348f88f6e657727179623870a8575806e7dd93d4f296b34fe5e812c81a72e31c"
+ }
+}

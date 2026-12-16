@@ -13,6 +13,15 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-15: G5 round 2 rendered in-engine and with the owner
+
+- Round 1 feedback logged in docs/DECISIONS.md (Remy: switch before Dec 25; Loki: repair and look again).
+- Remy round 2 (assets-source/meshy/remy/combined-r2.glb): today's motions carried onto the Meshy rig with ears; new authored lie and paws-up from the owner's photos; paws planted; yawn retired (also unbound in the shipped pack). Meshy petted sit and fawn jump left out.
+- Loki round 2 (assets-source/meshy/loki/combined-r2.glb): today's motions carried with grafted ear and jaw bones and today's skin weights (no rump crumple, no flank crease). His higher paws-up is held back: the tail plume hangs while upright; posing and reskinning both failed cleanly (notes in round2.json); it needs a reshape of the rump-plume coat with its own review.
+- New scripts/assets/capture/: renders any dog GLB through the game engine and shading to MP4 and PNG; every review render now comes from it.
+- Review page: gates/g5-rerig/page-r2, artifact "Meshy re-rig review, round 2". Two independent pre-screens passed every row shown.
+- Evidence: automated (Blender measurements, frame differences, typecheck, lint, tests); emulated (in-engine captures viewed on a desktop). Not on a real device; not yet the owner's approval.
+
 ### 2026-12-15: second review round on the gate build (same branch)
 
 Branch `claude/gate-decisions` (not merged). From the second independent review.

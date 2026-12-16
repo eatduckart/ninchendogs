@@ -46,7 +46,8 @@ const TOUCH_SLOP_MAX_M = 0.09;
 /** A petting lean follows the hand for this long after the last touch on the dog. */
 const HAND_MEMORY_MS = 1500;
 
-function createEngine(canvas: HTMLCanvasElement): Engine {
+/** The game's WebGL2 engine with its exact options (also used by the motion capture tool). */
+export function createEngine(canvas: HTMLCanvasElement): Engine {
   let engine: Engine;
   try {
     engine = new Engine(canvas, true, {

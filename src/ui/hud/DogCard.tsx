@@ -44,6 +44,16 @@ export function DogCard({ dog, onClose, onPet, onCall, onOutfit }: {
     setOutfitOpen(false);
     pet.current?.focus();
   }, [dog.id]);
+  // Escape puts the card away wherever focus is: a touch on the scene can move focus off the card.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   return (
     <section
@@ -53,9 +63,6 @@ export function DogCard({ dog, onClose, onPet, onCall, onOutfit }: {
       aria-describedby={linesId}
       data-testid="dog-card"
       data-dog={dog.id}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') onClose();
-      }}
     >
       <div class="nd-dog-card-head">
         <DogMark src={dog.mark} size="large" />

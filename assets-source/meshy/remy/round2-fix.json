@@ -1,0 +1,124 @@
+{
+ "about": "G5 round 2, fix pass after the pre-screen (scripts/assets/meshy/finish_clips.py). Starts from the round-2 scene and changes only the clips named here: the lie set rebuilt from authored-r2.json (front paws flexed flat onto the floor, chest lowered onto it), the fox sit's hind paws laid flat and its head carried as in the carried sit, and two new clips: carried_idle_wag (the library tail wag on the carried standing idle) and blended_petted_stand (the library petted-while-standing motion of body, neck, head and tail on the standing stance). Every other clip in the file is left as it was.",
+ "plan": "assets-source/meshy/remy/round2-plan.json",
+ "scene": "assets-source/meshy/remy/combined-r2.blend",
+ "padBones": {
+  "foreLeft": [
+   "frontFoot.L",
+   "frontToe.L"
+  ],
+  "foreRight": [
+   "frontFoot.R",
+   "frontToe.R"
+  ],
+  "hindLeft": [
+   "rearFoot.L",
+   "rearToe.L"
+  ],
+  "hindRight": [
+   "rearFoot.R",
+   "rearToe.R"
+  ]
+ },
+ "loops": [
+  "carried_idle_wag",
+  "blended_petted_stand"
+ ],
+ "steps": [
+  {
+   "op": "author",
+   "clips": [
+    "authored_lie_down",
+    "authored_rest",
+    "authored_rise"
+   ]
+  },
+  {
+   "op": "contact",
+   "clips": [
+    "authored_lie_down",
+    "authored_rest",
+    "authored_rise"
+   ],
+   "sets": "pads"
+  },
+  {
+   "op": "padsFlat",
+   "clip": "meshy_fox_sit",
+   "legs": [
+    "hindLeft",
+    "hindRight"
+   ],
+   "bandMm": [
+    0.5,
+    2.5
+   ],
+   "searchDeg": [
+    -80,
+    40
+   ],
+   "sigmaFrames": 1
+  },
+  {
+   "op": "turnBones",
+   "clip": "meshy_fox_sit",
+   "bones": {
+    "neck1": [
+     5,
+     0,
+     0
+    ],
+    "head": [
+     3,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "op": "overlay",
+   "name": "carried_idle_wag",
+   "base": "carried_idle",
+   "from": "meshy_wag_tail",
+   "bones": [
+    "tail1",
+    "tail2",
+    "tail4"
+   ],
+   "cycles": 3
+  },
+  {
+   "op": "stance",
+   "name": "blended_petted_stand",
+   "base": "meshy_petted_stand",
+   "restBones": [
+    "rearUpr",
+    "rearLeg",
+    "rearLwr",
+    "rearHorselink",
+    "rearFoot",
+    "rearToe",
+    "clavicle",
+    "front",
+    "hips"
+   ],
+   "rootHeight": "rest",
+   "rootTurnScale": 0,
+   "rootMoveScale": 0.5,
+   "turnScale": {
+    "chest": 0.5,
+    "neck2": 0.45,
+    "head": 0.45
+   },
+   "settleRoot": true
+  },
+  {
+   "op": "contact",
+   "clips": [
+    "carried_idle_wag",
+    "blended_petted_stand"
+   ],
+   "sets": "band"
+  }
+ ]
+}

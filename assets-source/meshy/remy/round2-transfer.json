@@ -1,0 +1,39 @@
+{
+ "about": "How the scene refine_combined.py starts from was made (no paid calls): transfer.py run on a scratch copy of scripts/assets/meshy/dogs.json with only these values changed for this dog.",
+ "command": "\"C:/Program Files/Blender Foundation/Blender 5.3/blender.exe\" --background --factory-startup --python scripts/assets/meshy/transfer.py -- remy --config <copy of dogs.json with the overrides> --out <scratch>/run1",
+ "overrides": {
+  "dogs.remy.source.path": "assets-source/dogs/remy/source/remy.glb",
+  "dogs.remy.transfer.retarget.clips": [
+   "idle",
+   "walk",
+   "trot",
+   "run",
+   "carry",
+   "sniff",
+   "sit_down",
+   "sit",
+   "rise_sit",
+   "curl_down",
+   "curled_sleep",
+   "curl_rise",
+   "belly_up_wiggle",
+   "belly_up_nap",
+   "belly_up_rise",
+   "eat",
+   "play_bounce",
+   "idle_look",
+   "pickup",
+   "drop",
+   "idle_shake",
+   "blink"
+  ]
+ },
+ "sourceSha256": "5beda561953685a93faa42592636a617e1b5b3e28b1ed337bb81362a69982bf6",
+ "then": "\"C:/Program Files/Blender Foundation/Blender 5.3/blender.exe\" --background --factory-startup --python scripts/assets/meshy/refine_combined.py -- remy --plan assets-source/meshy/remy/round2-plan.json --blend <scratch>/run1/combined.blend --work <scratch>/final --config <same dogs.json copy> --sheets <scratch>/final/sheets --sheet-views side,quarter,front; then copy combined.glb and combined.blend to combined-r2.glb and combined-r2.blend.",
+ "run1": {
+  "meshyClips": 14,
+  "retargets": 22,
+  "restPoseCheckMm": 0.000034,
+  "decodeCompareFails": []
+ }
+}

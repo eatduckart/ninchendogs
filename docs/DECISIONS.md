@@ -58,7 +58,7 @@ Recommendations are in brackets.
 | G2 Home | Framing and camera [a fixed portrait diorama, dogs filling the top 60%]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | Open: three framings built to compare (wide, close, follow; wide provisional, as the recommended fixed diorama; follow is the only near framing that keeps both dogs in view on a phone; close cuts the room's sides on a phone) | `home.camera` |
 | G3 HUD and navigation | Status [picture "want" chips per dog, full meters one tap away]; navigation [labelled bottom tabs, home as the hub; unbuilt tabs hidden]; care controls [3 to 4 large labelled buttons] | **Decided 2026-12-15** (log below) | `hud.status`, `hud.care` (both decided) |
 | G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Open | `care.boost` |
-| G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | Open | |
+| G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | Round 3 in progress | |
 | G6 Brand and first run | Wordmark and app icon with both dogs (needs a 2D Loki mark: Krea candidates and variants); first-run flow [one tap, straight into the home]; sign-in prompt [after the first care session, with Later]; copy voice | **Decided 2026-12-15** with G6b (log below) | |
 
 ### January
@@ -96,6 +96,63 @@ paraphrase a ruling about Loki.
 - Changes: <switches set in src/config/gates.ts, files and docs updated>
 - Supersedes: <earlier entry, or none>
 ```
+
+### 2026-12-15: Meshy re-rig, round 2 (G5)
+- Asked: per dog, switch with the round 2 set, keep today's rig, or another round first.
+- Options: Remy: switch with this set (recommended), another round first, keep today's rig.
+  Loki: switch with this set (recommended), keep his current rig, another round first.
+- Chosen: Remy "Another round first"; Loki "Another round first".
+- Owner's notes on Remy: lying down "looks even more off, the legs bend unnaturally inward and
+  the rump/hind quarters area is too high for a relaxed sitting position"; paws-up hello "looks
+  better for the legs pose but the paws look unnautrally low and look like theyr'e still in the
+  stand position, the paws should be higher and closer to his face with the paws
+  curled/angled downward"; sit: "rump and hindquarters don't look low enough/close enough to
+  the ground and still look like he's in a crouched position because his rump isn't touching
+  the floor".
+- Owner's notes on Loki (verbatim): "His hindquarters look like they flip backwards
+  unnaturally when he sits and his tail doesn't look close enough to the floor in the seated
+  position In the resting position his hind legs look like theyr'e floating a little above the
+  ground, and there is a weird disjointed shift in the angle of his hind legs that looks
+  unnautral while crouching into the resting position, try using the /watch skill to audit his
+  movement here, the eating pose has an unnautral bend in both his front and hind legs, his
+  legs should be standing straighter and with his neck outstretched and angled slightly
+  downwards to meet the food bowl, his sniffing animation has a slight bend in his front and
+  hind legs that looks unnautral, should keep his legs relatively straight to keep it looking
+  natural".
+- Note: Loki's sit, rest, eat and sniff in round 2 were today's motions carried over, so these
+  notes apply to today's game as well.
+- Source: G5 review artifact (Meshy re-rig review, round 2), saved 2026-12-15.
+- Changes: round 3 authors new sit, lie and paws-up for Remy and new sit, settle and rest, eat
+  and sniff for Loki, after a frame-by-frame audit and study of the owner's videos.
+- Supersedes: none.
+
+### 2026-12-15: Meshy re-rig, round 1 (G5)
+- Asked: per dog, switch to the Meshy rig, keep today's rig, or repair and look again.
+- Options: Remy: keep today's rig for Dec 25 and switch in January (recommended), switch before
+  Dec 25, keep today's rig for good. Loki: keep his current rig (recommended), repair and look
+  again, switch with what passed.
+- Chosen: Remy "Switch before Dec 25"; Loki "Repair and look again" (feedback round).
+- Owner's notes on Remy: "standing at rest is better with today's rig, meshy's rig looks too
+  bent or he's crouching"; walk: "meshy's rig has too much head movement and the ears aren't as
+  floppy feeling as today's rig, body jiggle looks a bit more realistic than today's rig but
+  today's rig has a good baseline movement"; lying down: "both today and meshy rigs look off
+  ... front paws seem to widen when down and the hind legs are bent in an unnatural upright
+  position, check the reference images for Remy sitting poses"; paws-up hello: "today's rig and
+  meshy rig looks unbalanced and the back legs have an unnatural backward bend, it should look
+  more like remy is balancing on his front legs trying to distribute his weight on only two
+  hind legs"; yawn: "both today and meshy's yawn rigs don't look right at all, his snout just
+  seems to elongate"; petted sitting and held sit (Meshy only): front paws "floating a little
+  bit off the ground".
+- Owner's notes on Loki (verbatim): "Overall Loki's today and meshy rig look too realistic, go
+  with something closer to the cuter stylized look currently in ninchendog's production build
+  as well as in remy daycare app game's production build. Today's rig walk animation looks
+  better than the meshy rig, Paws up hello doesn't go high enough, consult remy's paws up hello
+  pose".
+- Source: G5 review artifact (Meshy re-rig review), round 1, saved 2026-12-15.
+- Changes: round 2 repairs on the Meshy rigs: today's idle and walk carried onto them, new lie
+  and paws-up poses from the owner's reference photos, paws planted on the floor, Loki's rump
+  fur and flank fixed; round 2 renders come from the game engine in its own shading, not from
+  Blender. The yawn is retired from both rigs until the face work (G8).
 
 ### 2026-12-15: Loki's mark redraw (G6b)
 - Asked: which redraw of the chosen mark (an even snout, ears less round and flatter).

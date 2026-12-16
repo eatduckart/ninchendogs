@@ -1,0 +1,3636 @@
+{
+ "about": "G5 round 2 for this dog (owner chose to switch to the Meshy rig before Dec 25): the review file combined-r2.glb and how every clip in it was made and checked. No paid generation of any kind was used for round 2.",
+ "date": "2026-12-15",
+ "files": {
+  "glb": {
+   "path": "assets-source/meshy/remy/combined-r2.glb",
+   "bytes": 21896764,
+   "sha256": "a6753f3d845bf63aa152070245510387cec92fbd5617ae6d4fd479da51576cd2"
+  },
+  "blend": {
+   "path": "assets-source/meshy/remy/combined-r2.blend",
+   "bytes": 24487756,
+   "sha256": "19b34ccd67068e7e6eaae6eedde989ab0956fd0cd745372687afeac177237b05"
+  },
+  "plan": "assets-source/meshy/remy/round2-plan.json",
+  "authored": "assets-source/meshy/remy/authored-r2.json",
+  "howBuilt": "assets-source/meshy/remy/round2-transfer.json",
+  "fixSteps": "assets-source/meshy/remy/round2-fix.json",
+  "fixSteps2": "assets-source/meshy/remy/round2-fix2.json"
+ },
+ "approvedSource": {
+  "path": "assets-source/dogs/remy/source/remy.glb",
+  "sha256": "5beda561953685a93faa42592636a617e1b5b3e28b1ed337bb81362a69982bf6"
+ },
+ "unchangedProof": {
+  "how": "graft-glb.mjs put the approved accessors, materials, textures, samplers and images back after the Blender export; compare-glb.mjs decode-compared the result with the approved source; verify_round_trip.py replayed every action of the GLB against the authoring scene.",
+  "compareFails": [],
+  "meshes": {
+   "Remy_Coat": {
+    "decodedValuesIdentical": {
+     "POSITION": true,
+     "NORMAL": true,
+     "TEXCOORD_0": true,
+     "indices": true,
+     "morphTargets": true
+    },
+    "maxDifference": {
+     "positionM": 0,
+     "uv": 0,
+     "normalDeg": 0
+    },
+    "morphTargetNames": true,
+    "vertices": 76934,
+    "triangles": 45906
+   },
+   "Remy_Tongue": {
+    "decodedValuesIdentical": {
+     "POSITION": true,
+     "NORMAL": true,
+     "TEXCOORD_0": null,
+     "indices": true,
+     "morphTargets": true
+    },
+    "maxDifference": {
+     "positionM": 0,
+     "uv": 0,
+     "normalDeg": 0
+    },
+    "morphTargetNames": true,
+    "vertices": 288,
+    "triangles": 556
+   }
+  },
+  "imagesSameBytes": true,
+  "materials": [
+   [
+    "Remy_Coat",
+    true
+   ],
+   [
+    "Remy_Tongue",
+    true
+   ]
+  ],
+  "carrySocket": {
+   "node": "CarrySocket",
+   "positionDifferenceMm": 0,
+   "axisDifferenceDeg": 0,
+   "parent": {
+    "original": "head",
+    "rerigged": "head"
+   },
+   "reriggedIsJoint": false
+  },
+  "roundTrip": {
+   "restMaxMm": 0.00015,
+   "worstMm": 0.0193,
+   "actionsChecked": 37
+  },
+  "differences": "Only the skeleton (Meshy quadruped, 56 joints, none added, removed or renamed), the skin weights onto it (round 1 transfer) and the clips."
+ },
+ "skeleton": {
+  "joints": 56,
+  "earBones": "Meshy head_03 to head_14 (two chains of four per ear) skin the ears and follow; no legacy ear bones grafted, because the carried clips keep 71 to 94 percent of today's ear swing (walk 92 percent) and the ear surface stays within 6.7 mm of today's in the walk."
+ },
+ "clips": {
+  "authored_lie_down": {
+   "name": "authored_lie_down",
+   "source": "authored (refine_combined.py from authored-r2.json; rebuilt by finish_clips.py in the fix pass)",
+   "seconds": 1.4,
+   "playback": "once",
+   "floorContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones), not the lowest band",
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 32,
+      "lowestAfterMm": [
+       -0.2,
+       5.1
+      ],
+      "lowestBeforeMm": [
+       -0.2,
+       4.8
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 32,
+      "lowestAfterMm": [
+       -0.2,
+       5.3
+      ],
+      "lowestBeforeMm": [
+       0,
+       5.1
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 41,
+      "lowestAfterMm": [
+       -1.1,
+       4.9
+      ],
+      "lowestBeforeMm": [
+       0,
+       5.9
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 43,
+      "lowestAfterMm": [
+       -1,
+       3.2
+      ],
+      "lowestBeforeMm": [
+       0.6,
+       5.9
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -4.9,
+     "after": -6
+    },
+    "contactPass": {
+     "sets": "pads",
+     "after": {
+      "foreLeft": [
+       -0.21,
+       3.43
+      ],
+      "foreRight": [
+       -0.22,
+       3.45
+      ],
+      "hindLeft": [
+       -1.09,
+       2.28
+      ],
+      "hindRight": [
+       -0.99,
+       3.19
+      ]
+     },
+     "rootLiftMaxMm": 0
+    }
+   },
+   "ears": {
+    "handling": "Ear bones keyed at their rest shape on the head (every bone is keyed, so nothing carries over from the clip before); the mood layer may lift them."
+   },
+   "authoredPawTargetShortMm": {
+    "foreLeft": 0,
+    "foreRight": 0,
+    "hindLeft": 0,
+    "hindRight": 0
+   },
+   "notes": "From the stand: the hindquarters fold first (hocks down, hind paws stay planted), then the chest lowers onto the forearms; the body settles about 10 cm back over its planted paws. Fix pass: rebuilt from the revised key poses in authored-r2.json. Settled pose: root 128 mm down (was 114) and turned 4 degrees nose up (was 6), so the sternum fur rests about 5 mm above the floor (was 20 to 33 mm) and the chest 8 to 17 mm; front paws flexed 26 degrees toes-down from the standing paw direction (was 20 degrees toes-up), so the paw tips rest on the floor instead of curling 25 mm up; forearm fur pressed 4 to 6 mm into the floor, elbows down at about 1 mm. Hind paws flat at 0.6 to 2.6 mm."
+  },
+  "authored_rest": {
+   "name": "authored_rest",
+   "source": "authored (refine_combined.py from authored-r2.json; rebuilt by finish_clips.py in the fix pass)",
+   "seconds": 4,
+   "playback": "loop",
+   "floorContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones), not the lowest band",
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 121,
+      "lowestAfterMm": [
+       1.1,
+       1.1
+      ],
+      "lowestBeforeMm": {
+       "notOnFloorLowestMm": [
+        27.6,
+        27.6
+       ]
+      }
+     },
+     "foreRight": {
+      "onFloorFrames": 121,
+      "lowestAfterMm": [
+       -0.2,
+       -0.2
+      ],
+      "lowestBeforeMm": {
+       "notOnFloorLowestMm": [
+        29.8,
+        29.8
+       ]
+      }
+     },
+     "hindLeft": {
+      "onFloorFrames": 121,
+      "lowestAfterMm": [
+       2.6,
+       2.6
+      ],
+      "lowestBeforeMm": [
+       6.4,
+       6.4
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 121,
+      "lowestAfterMm": [
+       0.6,
+       0.6
+      ],
+      "lowestBeforeMm": [
+       5.4,
+       5.4
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -4.9,
+     "after": -5.7
+    },
+    "contactPass": {
+     "sets": "pads",
+     "after": {
+      "foreLeft": [
+       1.05,
+       1.05
+      ],
+      "foreRight": [
+       -0.22,
+       -0.22
+      ],
+      "hindLeft": [
+       2.6,
+       2.6
+      ],
+      "hindRight": [
+       0.63,
+       0.63
+      ]
+     },
+     "rootLiftMaxMm": 0
+    }
+   },
+   "ears": {
+    "handling": "Ear bones keyed at their rest shape on the head (every bone is keyed, so nothing carries over from the clip before); the mood layer may lift them."
+   },
+   "authoredPawTargetShortMm": {
+    "foreLeft": 0,
+    "foreRight": 0,
+    "hindLeft": 0,
+    "hindRight": 0
+   },
+   "notes": "Sphinx down: front legs straight forward, parallel and inside the shoulder width, elbows down, chest low; hind legs folded flat beside the belly (no upright hocks); head up. Limbs still; a slight head turn mid-loop; the engine adds breathing and blinks. Fix pass: rebuilt from the revised key poses in authored-r2.json. Settled pose: root 128 mm down (was 114) and turned 4 degrees nose up (was 6), so the sternum fur rests about 5 mm above the floor (was 20 to 33 mm) and the chest 8 to 17 mm; front paws flexed 26 degrees toes-down from the standing paw direction (was 20 degrees toes-up), so the paw tips rest on the floor instead of curling 25 mm up; forearm fur pressed 4 to 6 mm into the floor, elbows down at about 1 mm. Hind paws flat at 0.6 to 2.6 mm."
+  },
+  "authored_rise": {
+   "name": "authored_rise",
+   "source": "authored (refine_combined.py from authored-r2.json; rebuilt by finish_clips.py in the fix pass)",
+   "seconds": 0.9,
+   "playback": "once",
+   "floorContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones), not the lowest band",
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 28,
+      "lowestAfterMm": [
+       0.3,
+       3.3
+      ],
+      "lowestBeforeMm": [
+       0.1,
+       5.5
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 28,
+      "lowestAfterMm": [
+       -0.2,
+       3.3
+      ],
+      "lowestBeforeMm": [
+       0.2,
+       5.9
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 28,
+      "lowestAfterMm": [
+       0.8,
+       6
+      ],
+      "lowestBeforeMm": [
+       0.8,
+       6.7
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 22,
+      "lowestAfterMm": [
+       0.6,
+       6.3
+      ],
+      "lowestBeforeMm": [
+       0.6,
+       6.4
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -4.9,
+     "after": -5.7
+    },
+    "contactPass": {
+     "sets": "pads",
+     "after": {
+      "foreLeft": [
+       0.29,
+       3.33
+      ],
+      "foreRight": [
+       -0.22,
+       3.31
+      ],
+      "hindLeft": [
+       0.77,
+       3.44
+      ],
+      "hindRight": [
+       0.59,
+       3.61
+      ]
+     },
+     "rootLiftMaxMm": 0
+    }
+   },
+   "ears": {
+    "handling": "Ear bones keyed at their rest shape on the head (every bone is keyed, so nothing carries over from the clip before); the mood layer may lift them."
+   },
+   "authoredPawTargetShortMm": {
+    "foreLeft": 0,
+    "foreRight": 0,
+    "hindLeft": 0,
+    "hindRight": 0
+   },
+   "notes": "Front first (chest and front legs up), then the hindquarters, back to the stand. Fix pass: rebuilt from the revised key poses in authored-r2.json. Settled pose: root 128 mm down (was 114) and turned 4 degrees nose up (was 6), so the sternum fur rests about 5 mm above the floor (was 20 to 33 mm) and the chest 8 to 17 mm; front paws flexed 26 degrees toes-down from the standing paw direction (was 20 degrees toes-up), so the paw tips rest on the floor instead of curling 25 mm up; forearm fur pressed 4 to 6 mm into the floor, elbows down at about 1 mm. Hind paws flat at 0.6 to 2.6 mm."
+  },
+  "authored_paws_up": {
+   "name": "authored_paws_up",
+   "source": "authored (refine_combined.py from authored-r2.json)",
+   "seconds": 3,
+   "playback": "once",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 8,
+      "lowestBeforeMm": [
+       0.29,
+       2.51
+      ],
+      "lowestAfterMm": [
+       0.29,
+       2.51
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 8,
+      "lowestBeforeMm": [
+       0,
+       2.28
+      ],
+      "lowestAfterMm": [
+       0,
+       2.28
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 91,
+      "lowestBeforeMm": [
+       0.34,
+       0.37
+      ],
+      "lowestAfterMm": [
+       0.34,
+       0.37
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 91,
+      "lowestBeforeMm": [
+       -0.07,
+       0.19
+      ],
+      "lowestAfterMm": [
+       -0.07,
+       0.19
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -0.07,
+     "after": -0.07
+    },
+    "rootLiftMaxMm": 0,
+    "settings": {
+     "contactBandMm": 3
+    }
+   },
+   "ears": {
+    "handling": "Ear bones keyed at their rest shape on the head (every bone is keyed, so nothing carries over from the clip before); the mood layer may lift them."
+   },
+   "authoredPawTargetShortMm": {
+    "foreLeft": 13.07,
+    "foreRight": 13.07,
+    "hindLeft": 0,
+    "hindRight": 0
+   },
+   "notes": "Rises onto the hind legs (spine 66 to 70 degrees from horizontal), front paws forward and drooped at about 0.32 to 0.33 m as if resting on a lap, a small side-to-side balancing sway, then back down. Hind paws stay flat and apart, stifles forward, hocks flexed, lower hind legs within 6 degrees of vertical; weight 15 to 28 mm ahead of the hind paws (resting on the lap)."
+  },
+  "carried_belly_up_nap": {
+   "name": "carried_belly_up_nap",
+   "source": "carried from today's belly_up_nap (skin fit, transfer.py/retarget.py)",
+   "seconds": 5,
+   "playback": "loop",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 0,
+      "clipLowestMm": 119.37,
+      "note": "not meant to touch the floor in this clip"
+     },
+     "foreRight": {
+      "onFloorFrames": 0,
+      "clipLowestMm": 28.79,
+      "note": "not meant to touch the floor in this clip"
+     },
+     "hindLeft": {
+      "onFloorFrames": 0,
+      "clipLowestMm": 103.38,
+      "note": "not meant to touch the floor in this clip"
+     },
+     "hindRight": {
+      "onFloorFrames": 0,
+      "clipLowestMm": 18.6,
+      "note": "not meant to touch the floor in this clip"
+     }
+    },
+    "bodyLowestMm": {
+     "before": -8.14,
+     "after": -8.14
+    },
+    "settings": {
+     "paws": [],
+     "bodyFloorMm": -8
+    }
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed."
+   },
+   "notes": "Paws up, none meant to touch the floor; the back sits 8 mm into the floor as in today's clip (fur pressed down)."
+  },
+  "carried_belly_up_rise": {
+   "name": "carried_belly_up_rise",
+   "source": "carried from today's belly_up_rise (skin fit, transfer.py/retarget.py)",
+   "seconds": 1,
+   "playback": "once",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 2,
+      "lowestBeforeMm": [
+       -17.58,
+       -16.76
+      ],
+      "lowestAfterMm": [
+       -0.57,
+       1.61
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 2,
+      "lowestBeforeMm": [
+       -18.99,
+       -18.71
+      ],
+      "lowestAfterMm": [
+       -0.31,
+       1.57
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 7,
+      "lowestBeforeMm": [
+       0.33,
+       4.38
+      ],
+      "lowestAfterMm": [
+       -1.16,
+       2.92
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 6,
+      "lowestBeforeMm": [
+       -19.62,
+       -14.3
+      ],
+      "lowestAfterMm": [
+       -1.34,
+       -0.32
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -19.62,
+     "after": -7.58
+    },
+    "rootLiftMaxMm": 16.58,
+    "settings": {
+     "bodyFloorMm": -8
+    }
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed."
+   }
+  },
+  "carried_belly_up_wiggle": {
+   "name": "carried_belly_up_wiggle",
+   "source": "carried from today's belly_up_wiggle (skin fit, transfer.py/retarget.py)",
+   "seconds": 1.6,
+   "playback": "once",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 10,
+      "lowestBeforeMm": [
+       -13.06,
+       -8.21
+      ],
+      "lowestAfterMm": [
+       -1.2,
+       -0.06
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 11,
+      "lowestBeforeMm": [
+       -12.76,
+       -8.47
+      ],
+      "lowestAfterMm": [
+       -1.59,
+       0.18
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 10,
+      "lowestBeforeMm": [
+       -18.38,
+       -15.54
+      ],
+      "lowestAfterMm": [
+       -1.21,
+       -0.89
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 13,
+      "lowestBeforeMm": [
+       -19.73,
+       -15.34
+      ],
+      "lowestAfterMm": [
+       -1.32,
+       0.33
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -41.72,
+     "after": -13.59
+    },
+    "rootLiftMaxMm": 29.2,
+    "settings": {
+     "bodyFloorMm": -8
+    }
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed."
+   },
+   "notes": "The roll onto the back sank the back 42 mm (today 44 mm); now 14 mm at the deepest frame."
+  },
+  "carried_blink": {
+   "name": "carried_blink",
+   "source": "carried from today's blink (skin fit, transfer.py/retarget.py)",
+   "seconds": 0.33333,
+   "playback": "once",
+   "floorContact": {
+    "leftAsIs": "Eyelids only; the body holds the rest pose (paws at the rest height)."
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed."
+   },
+   "notes": "Eyelids only; the body holds the rest pose."
+  },
+  "carried_carry": {
+   "name": "carried_carry",
+   "source": "carried from today's carry (skin fit, transfer.py/retarget.py)",
+   "seconds": 1,
+   "playback": "loop",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 18,
+      "lowestBeforeMm": [
+       -0.48,
+       2.19
+      ],
+      "lowestAfterMm": [
+       -0.48,
+       2.19
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 16,
+      "lowestBeforeMm": [
+       -0.89,
+       1.07
+      ],
+      "lowestAfterMm": [
+       -0.89,
+       1.07
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 17,
+      "lowestBeforeMm": [
+       0.25,
+       0.38
+      ],
+      "lowestAfterMm": [
+       0.25,
+       0.38
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 17,
+      "lowestBeforeMm": [
+       0.27,
+       0.32
+      ],
+      "lowestAfterMm": [
+       0.27,
+       0.32
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -0.89,
+     "after": -0.89
+    },
+    "rootLiftMaxMm": 0,
+    "settings": {
+     "contactBandMm": 3
+    }
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed."
+   }
+  },
+  "carried_curl_down": {
+   "name": "carried_curl_down",
+   "source": "carried from today's curl_down (skin fit, transfer.py/retarget.py)",
+   "seconds": 1.6,
+   "playback": "once",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 9,
+      "lowestBeforeMm": [
+       -19.4,
+       -18.82
+      ],
+      "lowestAfterMm": [
+       -1.67,
+       0.14
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 7,
+      "lowestBeforeMm": [
+       -16.22,
+       -10.75
+      ],
+      "lowestAfterMm": [
+       -1.26,
+       -0.73
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 4,
+      "lowestBeforeMm": [
+       -17.97,
+       -13.43
+      ],
+      "lowestAfterMm": [
+       -1.31,
+       0.76
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 2,
+      "lowestBeforeMm": [
+       -17.66,
+       -13.63
+      ],
+      "lowestAfterMm": [
+       -1.31,
+       0.73
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -19.4,
+     "after": -2.92
+    },
+    "rootLiftMaxMm": 14.72,
+    "legStraightShortByMmLastRound": {}
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed."
+   }
+  },
+  "carried_curl_rise": {
+   "name": "carried_curl_rise",
+   "source": "carried from today's curl_rise (skin fit, transfer.py/retarget.py)",
+   "seconds": 0.9,
+   "playback": "once",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 28,
+      "lowestBeforeMm": [
+       0.16,
+       5.39
+      ],
+      "lowestAfterMm": [
+       0.16,
+       3.52
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 13,
+      "lowestBeforeMm": [
+       0,
+       5.56
+      ],
+      "lowestAfterMm": [
+       0,
+       3.41
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 4,
+      "lowestBeforeMm": [
+       0.33,
+       5.18
+      ],
+      "lowestAfterMm": [
+       0.32,
+       3.65
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 16,
+      "lowestBeforeMm": [
+       0.31,
+       6
+      ],
+      "lowestAfterMm": [
+       0.3,
+       3.89
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": 0,
+     "after": -0.29
+    },
+    "rootLiftMaxMm": 0
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed."
+   }
+  },
+  "carried_curled_sleep": {
+   "name": "carried_curled_sleep",
+   "source": "carried from today's curled_sleep (skin fit, transfer.py/retarget.py)",
+   "seconds": 5,
+   "playback": "loop",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 151,
+      "lowestBeforeMm": [
+       0.11,
+       0.11
+      ],
+      "lowestAfterMm": [
+       0.11,
+       0.11
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 0,
+      "clipLowestMm": 20.18,
+      "note": "not meant to touch the floor in this clip"
+     },
+     "hindLeft": {
+      "onFloorFrames": 151,
+      "lowestBeforeMm": [
+       4.58,
+       4.58
+      ],
+      "lowestAfterMm": [
+       3,
+       3
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 151,
+      "lowestBeforeMm": [
+       1.55,
+       1.55
+      ],
+      "lowestAfterMm": [
+       1.55,
+       1.55
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": 0.11,
+     "after": 0.11
+    },
+    "rootLiftMaxMm": 0,
+    "settings": {
+     "paws": [
+      "foreLeft",
+      "hindLeft",
+      "hindRight"
+     ]
+    }
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed."
+   },
+   "notes": "The front right paw rests on the curled body, not the floor, so it is left where it is."
+  },
+  "carried_drop": {
+   "name": "carried_drop",
+   "source": "carried from today's drop (skin fit, transfer.py/retarget.py)",
+   "seconds": 0.6,
+   "playback": "once",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 19,
+      "lowestBeforeMm": [
+       -0.59,
+       0.29
+      ],
+      "lowestAfterMm": [
+       -0.59,
+       0.29
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 19,
+      "lowestBeforeMm": [
+       -1.05,
+       0
+      ],
+      "lowestAfterMm": [
+       -1.05,
+       0
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 19,
+      "lowestBeforeMm": [
+       0.33,
+       0.34
+      ],
+      "lowestAfterMm": [
+       0.33,
+       0.34
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 19,
+      "lowestBeforeMm": [
+       0.3,
+       0.31
+      ],
+      "lowestAfterMm": [
+       0.3,
+       0.31
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -1.05,
+     "after": -1.05
+    },
+    "rootLiftMaxMm": 0
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed."
+   }
+  },
+  "carried_eat": {
+   "name": "carried_eat",
+   "source": "carried from today's eat (skin fit, transfer.py/retarget.py)",
+   "seconds": 2,
+   "playback": "loop",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 61,
+      "lowestBeforeMm": [
+       -0.56,
+       -0.56
+      ],
+      "lowestAfterMm": [
+       -0.56,
+       -0.56
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 61,
+      "lowestBeforeMm": [
+       -0.96,
+       -0.96
+      ],
+      "lowestAfterMm": [
+       -0.96,
+       -0.96
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 61,
+      "lowestBeforeMm": [
+       0.34,
+       0.34
+      ],
+      "lowestAfterMm": [
+       0.34,
+       0.34
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 61,
+      "lowestBeforeMm": [
+       0.3,
+       0.3
+      ],
+      "lowestAfterMm": [
+       0.3,
+       0.3
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -0.96,
+     "after": -0.96
+    },
+    "rootLiftMaxMm": 0
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed."
+   }
+  },
+  "carried_idle": {
+   "name": "carried_idle",
+   "source": "carried from today's idle (skin fit, transfer.py/retarget.py)",
+   "seconds": 4,
+   "playback": "loop",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 121,
+      "lowestBeforeMm": [
+       0.24,
+       0.36
+      ],
+      "lowestAfterMm": [
+       0.24,
+       0.36
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 121,
+      "lowestBeforeMm": [
+       -0.08,
+       0.12
+      ],
+      "lowestAfterMm": [
+       -0.08,
+       0.12
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 121,
+      "lowestBeforeMm": [
+       0.32,
+       0.33
+      ],
+      "lowestAfterMm": [
+       0.32,
+       0.33
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 121,
+      "lowestBeforeMm": [
+       0.31,
+       0.31
+      ],
+      "lowestAfterMm": [
+       0.31,
+       0.31
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -0.08,
+     "after": -0.08
+    },
+    "rootLiftMaxMm": 0
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed.",
+    "measured": {
+     "swingKeptPercent": 94,
+     "earSurfaceFromTodayMm": {
+      "max": 1.84,
+      "p95": 0.55,
+      "mean": 0.2
+     }
+    }
+   },
+   "notes": "Today's standing idle, faithfully carried (coat within 1.85 mm of today's)."
+  },
+  "carried_idle_look": {
+   "name": "carried_idle_look",
+   "source": "carried from today's idle_look (skin fit, transfer.py/retarget.py)",
+   "seconds": 3,
+   "playback": "once",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 91,
+      "lowestBeforeMm": [
+       0.28,
+       0.31
+      ],
+      "lowestAfterMm": [
+       0.28,
+       0.31
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 91,
+      "lowestBeforeMm": [
+       0,
+       0
+      ],
+      "lowestAfterMm": [
+       0,
+       0
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 91,
+      "lowestBeforeMm": [
+       0.33,
+       0.33
+      ],
+      "lowestAfterMm": [
+       0.33,
+       0.33
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 91,
+      "lowestBeforeMm": [
+       0.31,
+       0.31
+      ],
+      "lowestAfterMm": [
+       0.31,
+       0.31
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": 0,
+     "after": 0
+    },
+    "rootLiftMaxMm": 0
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed."
+   }
+  },
+  "carried_idle_shake": {
+   "name": "carried_idle_shake",
+   "source": "carried from today's idle_shake (skin fit, transfer.py/retarget.py)",
+   "seconds": 1.2,
+   "playback": "once",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 37,
+      "lowestBeforeMm": [
+       -0.49,
+       0.29
+      ],
+      "lowestAfterMm": [
+       -0.49,
+       0.29
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 37,
+      "lowestBeforeMm": [
+       -1.05,
+       0
+      ],
+      "lowestAfterMm": [
+       -1.05,
+       0
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 37,
+      "lowestBeforeMm": [
+       0.33,
+       0.35
+      ],
+      "lowestAfterMm": [
+       0.33,
+       0.35
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 37,
+      "lowestBeforeMm": [
+       0.31,
+       0.32
+      ],
+      "lowestAfterMm": [
+       0.31,
+       0.32
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -1.05,
+     "after": -1.05
+    },
+    "rootLiftMaxMm": 0
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed.",
+    "measured": {
+     "swingKeptPercent": 93,
+     "earSurfaceFromTodayMm": {
+      "max": 20.71,
+      "p95": 8.82,
+      "mean": 3.15
+     }
+    }
+   }
+  },
+  "carried_pickup": {
+   "name": "carried_pickup",
+   "source": "carried from today's pickup (skin fit, transfer.py/retarget.py)",
+   "seconds": 0.6,
+   "playback": "once",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 19,
+      "lowestBeforeMm": [
+       -0.59,
+       0.29
+      ],
+      "lowestAfterMm": [
+       -0.59,
+       0.29
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 19,
+      "lowestBeforeMm": [
+       -1.05,
+       0
+      ],
+      "lowestAfterMm": [
+       -1.05,
+       0
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 19,
+      "lowestBeforeMm": [
+       0.33,
+       0.34
+      ],
+      "lowestAfterMm": [
+       0.33,
+       0.34
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 19,
+      "lowestBeforeMm": [
+       0.3,
+       0.31
+      ],
+      "lowestAfterMm": [
+       0.3,
+       0.31
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -1.05,
+     "after": -1.05
+    },
+    "rootLiftMaxMm": 0
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed."
+   }
+  },
+  "carried_play_bounce": {
+   "name": "carried_play_bounce",
+   "source": "carried from today's play_bounce (skin fit, transfer.py/retarget.py)",
+   "seconds": 0.8,
+   "playback": "loop",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 25,
+      "lowestBeforeMm": [
+       -0.59,
+       0.53
+      ],
+      "lowestAfterMm": [
+       -0.59,
+       0.53
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 25,
+      "lowestBeforeMm": [
+       -1.04,
+       0
+      ],
+      "lowestAfterMm": [
+       -1.04,
+       0
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 25,
+      "lowestBeforeMm": [
+       0.32,
+       0.36
+      ],
+      "lowestAfterMm": [
+       0.32,
+       0.36
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 25,
+      "lowestBeforeMm": [
+       0.29,
+       0.31
+      ],
+      "lowestAfterMm": [
+       0.29,
+       0.31
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -1.04,
+     "after": -1.04
+    },
+    "rootLiftMaxMm": 0,
+    "settings": {
+     "contactBandMm": 3
+    }
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed.",
+    "measured": {
+     "swingKeptPercent": 71,
+     "earSurfaceFromTodayMm": {
+      "max": 8.43,
+      "p95": 2.41,
+      "mean": 0.77
+     }
+    }
+   }
+  },
+  "carried_rise_sit": {
+   "name": "carried_rise_sit",
+   "source": "carried from today's rise_sit (skin fit, transfer.py/retarget.py)",
+   "seconds": 0.5,
+   "playback": "once",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 7,
+      "lowestBeforeMm": [
+       -13.06,
+       -7.2
+      ],
+      "lowestAfterMm": [
+       -1.13,
+       -0.9
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 7,
+      "lowestBeforeMm": [
+       -12.76,
+       -6.9
+      ],
+      "lowestAfterMm": [
+       -1.13,
+       -0.9
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 2,
+      "lowestBeforeMm": [
+       -17.97,
+       -16.07
+      ],
+      "lowestAfterMm": [
+       -1.4,
+       -0.31
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 2,
+      "lowestBeforeMm": [
+       -17.66,
+       -15.76
+      ],
+      "lowestAfterMm": [
+       -1.4,
+       -0.31
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -19.28,
+     "after": -3.02
+    },
+    "rootLiftMaxMm": 11.33
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed."
+   },
+   "notes": "As carried_sit_down."
+  },
+  "carried_run": {
+   "name": "carried_run",
+   "source": "carried from today's run (skin fit, transfer.py/retarget.py)",
+   "seconds": 0.43333,
+   "playback": "loop",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 4,
+      "lowestBeforeMm": [
+       -0.41,
+       0.91
+      ],
+      "lowestAfterMm": [
+       -0.41,
+       0.91
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 5,
+      "lowestBeforeMm": [
+       -0.84,
+       0.28
+      ],
+      "lowestAfterMm": [
+       -0.84,
+       0.28
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 5,
+      "lowestBeforeMm": [
+       0.22,
+       0.39
+      ],
+      "lowestAfterMm": [
+       0.22,
+       0.39
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 4,
+      "lowestBeforeMm": [
+       0.27,
+       0.31
+      ],
+      "lowestAfterMm": [
+       0.27,
+       0.31
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -0.84,
+     "after": -0.84
+    },
+    "rootLiftMaxMm": 0,
+    "settings": {
+     "contactBandMm": 3
+    }
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed.",
+    "measured": {
+     "swingKeptPercent": 72,
+     "earSurfaceFromTodayMm": {
+      "max": 10.12,
+      "p95": 3.97,
+      "mean": 1.75
+     }
+    }
+   }
+  },
+  "carried_sit": {
+   "name": "carried_sit",
+   "source": "carried from today's sit (skin fit, transfer.py/retarget.py)",
+   "seconds": 4,
+   "playback": "loop",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 121,
+      "lowestBeforeMm": [
+       -13.06,
+       -13.06
+      ],
+      "lowestAfterMm": [
+       -1.3,
+       -1.3
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 121,
+      "lowestBeforeMm": [
+       -12.76,
+       -12.76
+      ],
+      "lowestAfterMm": [
+       -1,
+       -1
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 121,
+      "lowestBeforeMm": [
+       -17.97,
+       -17.97
+      ],
+      "lowestAfterMm": [
+       -1,
+       -1
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 121,
+      "lowestBeforeMm": [
+       -17.66,
+       -17.66
+      ],
+      "lowestAfterMm": [
+       -1,
+       -1
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -19.28,
+     "after": -2.62
+    },
+    "rootLiftMaxMm": 11.76
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed."
+   },
+   "notes": "As carried_sit_down: rump within 3 mm of the floor, all four paws at -1.3 to -1.0 mm."
+  },
+  "carried_sit_down": {
+   "name": "carried_sit_down",
+   "source": "carried from today's sit_down (skin fit, transfer.py/retarget.py)",
+   "seconds": 0.8,
+   "playback": "once",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 11,
+      "lowestBeforeMm": [
+       -13.06,
+       -7.3
+      ],
+      "lowestAfterMm": [
+       -1.08,
+       -0.98
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 11,
+      "lowestBeforeMm": [
+       -12.76,
+       -7
+      ],
+      "lowestAfterMm": [
+       -1.26,
+       -1
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 4,
+      "lowestBeforeMm": [
+       -17.97,
+       -13.11
+      ],
+      "lowestAfterMm": [
+       -1.44,
+       -0.09
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 4,
+      "lowestBeforeMm": [
+       -17.66,
+       -12.8
+      ],
+      "lowestAfterMm": [
+       -1.44,
+       -0.09
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -19.28,
+     "after": -3.03
+    },
+    "rootLiftMaxMm": 11.6
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed."
+   },
+   "notes": "Root lifted up to 12 mm so the rump no longer sinks 19 mm into the floor; paws pinned onto it."
+  },
+  "carried_sniff": {
+   "name": "carried_sniff",
+   "source": "carried from today's sniff (skin fit, transfer.py/retarget.py)",
+   "seconds": 3,
+   "playback": "loop",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 91,
+      "lowestBeforeMm": [
+       -0.59,
+       0.29
+      ],
+      "lowestAfterMm": [
+       -0.59,
+       0.29
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 91,
+      "lowestBeforeMm": [
+       -1.06,
+       0
+      ],
+      "lowestAfterMm": [
+       -1.06,
+       0
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 91,
+      "lowestBeforeMm": [
+       0.32,
+       0.34
+      ],
+      "lowestAfterMm": [
+       0.32,
+       0.34
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 91,
+      "lowestBeforeMm": [
+       0.3,
+       0.31
+      ],
+      "lowestAfterMm": [
+       0.3,
+       0.31
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -1.06,
+     "after": -1.06
+    },
+    "rootLiftMaxMm": 0
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed."
+   }
+  },
+  "carried_trot": {
+   "name": "carried_trot",
+   "source": "carried from today's trot (skin fit, transfer.py/retarget.py)",
+   "seconds": 0.66667,
+   "playback": "loop",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 7,
+      "lowestBeforeMm": [
+       -0.31,
+       0.43
+      ],
+      "lowestAfterMm": [
+       -0.31,
+       0.43
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 8,
+      "lowestBeforeMm": [
+       -0.8,
+       0.26
+      ],
+      "lowestAfterMm": [
+       -0.8,
+       0.26
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 8,
+      "lowestBeforeMm": [
+       0.21,
+       0.4
+      ],
+      "lowestAfterMm": [
+       0.21,
+       0.4
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 7,
+      "lowestBeforeMm": [
+       0.26,
+       0.29
+      ],
+      "lowestAfterMm": [
+       0.26,
+       0.29
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -0.8,
+     "after": -0.8
+    },
+    "rootLiftMaxMm": 0,
+    "settings": {
+     "contactBandMm": 3
+    }
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed.",
+    "measured": {
+     "swingKeptPercent": 80,
+     "earSurfaceFromTodayMm": {
+      "max": 8.54,
+      "p95": 3.12,
+      "mean": 0.96
+     }
+    }
+   }
+  },
+  "carried_walk": {
+   "name": "carried_walk",
+   "source": "carried from today's walk (skin fit, transfer.py/retarget.py)",
+   "seconds": 1,
+   "playback": "loop",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 18,
+      "lowestBeforeMm": [
+       -0.5,
+       2.18
+      ],
+      "lowestAfterMm": [
+       -0.5,
+       2.18
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 16,
+      "lowestBeforeMm": [
+       -0.89,
+       0.98
+      ],
+      "lowestAfterMm": [
+       -0.89,
+       0.98
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 17,
+      "lowestBeforeMm": [
+       0.24,
+       0.38
+      ],
+      "lowestAfterMm": [
+       0.24,
+       0.38
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 17,
+      "lowestBeforeMm": [
+       0.27,
+       0.32
+      ],
+      "lowestAfterMm": [
+       0.27,
+       0.32
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -0.89,
+     "after": -0.89
+    },
+    "rootLiftMaxMm": 0,
+    "settings": {
+     "contactBandMm": 3
+    }
+   },
+   "ears": {
+    "handling": "Meshy's own ear chains (head_03 to head_14, four bones an ear) carry today's ear motion through the skin fit; no bones grafted, none renamed.",
+    "measured": {
+     "swingKeptPercent": 92,
+     "earSurfaceFromTodayMm": {
+      "max": 6.66,
+      "p95": 2.38,
+      "mean": 0.8
+     }
+    }
+   },
+   "notes": "Today's walk with today's steady head and ear swing; the planted paws were already within 2 mm of the floor, so the floor pass left it unchanged."
+  },
+  "meshy_eat": {
+   "name": "meshy_eat",
+   "source": "Meshy library action 1096 (Dog-Eat)",
+   "actionId": 1096,
+   "seconds": 4.16667,
+   "playback": "loop",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 56,
+      "lowestBeforeMm": [
+       -7.66,
+       -1.75
+      ],
+      "lowestAfterMm": [
+       -1.67,
+       0.63
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 48,
+      "lowestBeforeMm": [
+       -13.2,
+       -7.34
+      ],
+      "lowestAfterMm": [
+       -1.65,
+       2.34
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 55,
+      "lowestBeforeMm": [
+       -8.73,
+       -2.73
+      ],
+      "lowestAfterMm": [
+       -1.44,
+       -0.8
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 100,
+      "lowestBeforeMm": [
+       -4.48,
+       1.43
+      ],
+      "lowestAfterMm": [
+       -1.31,
+       1.1
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -13.2,
+     "after": -1.67
+    },
+    "rootLiftMaxMm": 3.72
+   },
+   "ears": {
+    "handling": "Meshy's own ear keys from the library clip."
+   }
+  },
+  "meshy_fawn_jump": {
+   "name": "meshy_fawn_jump",
+   "source": "Meshy library action 1115 (Fawn-Jump)",
+   "actionId": 1115,
+   "seconds": 0.7,
+   "playback": "once",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 1,
+      "lowestBeforeMm": [
+       -0.94,
+       -0.94
+      ],
+      "lowestAfterMm": [
+       -1.5,
+       -1.5
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 1,
+      "lowestBeforeMm": [
+       -33.07,
+       -33.07
+      ],
+      "lowestAfterMm": [
+       -1.56,
+       -1.56
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 1,
+      "lowestBeforeMm": [
+       -18.02,
+       -18.02
+      ],
+      "lowestAfterMm": [
+       -0.9,
+       -0.9
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 1,
+      "lowestBeforeMm": [
+       -30.74,
+       -30.74
+      ],
+      "lowestAfterMm": [
+       -0.9,
+       -0.9
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -33.07,
+     "after": -1.56
+    },
+    "rootLiftMaxMm": 16.86,
+    "legStraightShortByMmLastRound": {
+     "foreLeft": 16.41
+    },
+    "settings": {
+     "contactBandMm": 3
+    }
+   },
+   "ears": {
+    "handling": "Meshy's own ear keys from the library clip."
+   },
+   "notes": "Held back from review after the pre-screen: a fawn's leap (paws rise 450 to 490 mm, about one floor frame in 0.7 s, a steep nose-down landing, start and end 34 mm apart). No pack action binds a jump; not reworked and not in the suggested bindings."
+  },
+  "meshy_fox_sit": {
+   "name": "meshy_fox_sit",
+   "source": "Meshy library action 1149 (Fox-Sit)",
+   "actionId": 1149,
+   "seconds": 1.36667,
+   "playback": "loop",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 42,
+      "lowestBeforeMm": [
+       50.85,
+       54.05
+      ],
+      "lowestAfterMm": [
+       2.96,
+       3.04
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 42,
+      "lowestBeforeMm": [
+       53.05,
+       57.94
+      ],
+      "lowestAfterMm": [
+       -1.03,
+       -0.91
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 23,
+      "lowestBeforeMm": [
+       -7.68,
+       -2.18
+      ],
+      "lowestAfterMm": [
+       -1.38,
+       -0.56
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 21,
+      "lowestBeforeMm": [
+       2.15,
+       8.02
+      ],
+      "lowestAfterMm": [
+       -1.39,
+       -0.59
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -11.52,
+     "after": -4.26
+    },
+    "rootLiftMaxMm": 0,
+    "bodyTurnedNoseDownMaxDeg": 13.57,
+    "settings": {
+     "alwaysDown": [
+      "foreLeft",
+      "foreRight"
+     ],
+     "pitchToReach": {
+      "reach": [
+       "foreLeft",
+       "foreRight"
+      ],
+      "pivot": [
+       "hindLeft",
+       "hindRight"
+      ]
+     }
+    }
+   },
+   "ears": {
+    "handling": "Meshy's own ear keys from the library clip."
+   },
+   "notes": "The front paws hovered 51 to 58 mm; the body now leans forward about 14 degrees at the hips into an ordinary upright sit, so both front paws stand on the floor (owner noted the float). Fix pass: the hind paws sat 15 to 23 mm up with the pads turned toward the camera (the round-2 lowest-band figure read the hocks); each hind foot is now turned toes-down (50 to 65 degrees about the foot joint) so the paw lies on the floor at 1.3 to 1.6 mm, hocks unchanged; neck1 and head turned 5 and 3 degrees nose up. A turn at the hock was tried and set aside: it pressed the hock fur 12 mm into the floor and stood the lower leg upright.",
+   "floorContactFixPass": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones), not the lowest band",
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 42,
+      "lowestAfterMm": [
+       3,
+       3
+      ],
+      "lowestBeforeMm": [
+       3,
+       3
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 42,
+      "lowestAfterMm": [
+       -1,
+       -0.9
+      ],
+      "lowestBeforeMm": [
+       -1,
+       -0.9
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 42,
+      "lowestAfterMm": [
+       1.3,
+       1.6
+      ],
+      "lowestBeforeMm": [
+       17.2,
+       23.2
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 42,
+      "lowestAfterMm": [
+       1.3,
+       1.6
+      ],
+      "lowestBeforeMm": [
+       14.7,
+       20.6
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -4.3,
+     "after": -1
+    },
+    "hindFootTurnedToesDownDeg": {
+     "hindLeft": [
+      64.6,
+      54.4
+     ],
+     "hindRight": [
+      59.2,
+      49.8
+     ]
+    }
+   },
+   "headCarriage": {
+    "turnedNoseUpDeg": {
+     "neck1": [
+      5,
+      0,
+      0
+     ],
+     "head": [
+      3,
+      0,
+      0
+     ]
+    },
+    "why": "counters most of the 14 degree forward tip, so the head is carried level as in carried_sit"
+   }
+  },
+  "meshy_fox_stretch": {
+   "name": "meshy_fox_stretch",
+   "source": "Meshy library action 1147 (Fox-Stretch)",
+   "actionId": 1147,
+   "seconds": 3.66667,
+   "playback": "once",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 29,
+      "lowestBeforeMm": [
+       -11.88,
+       -5.89
+      ],
+      "lowestAfterMm": [
+       -1.35,
+       -0.23
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 23,
+      "lowestBeforeMm": [
+       -15.55,
+       -9.84
+      ],
+      "lowestAfterMm": [
+       -1.42,
+       -0.03
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 46,
+      "lowestBeforeMm": [
+       -24.01,
+       -18.24
+      ],
+      "lowestAfterMm": [
+       -1.33,
+       -0.33
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 44,
+      "lowestBeforeMm": [
+       -25.64,
+       -19.88
+      ],
+      "lowestAfterMm": [
+       -1.29,
+       -0.56
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -25.64,
+     "after": -8.57
+    },
+    "rootLiftMaxMm": 22.71,
+    "legStraightShortByMmLastRound": {},
+    "settings": {
+     "bodyFloorMm": -6
+    }
+   },
+   "ears": {
+    "handling": "Meshy's own ear keys from the library clip."
+   },
+   "notes": "A play-bow stretch; the chest dipped 26 mm into the floor, now 9 mm."
+  },
+  "meshy_idle01": {
+   "name": "meshy_idle01",
+   "source": "Meshy library action 1097 (Dog-Idle01)",
+   "actionId": 1097,
+   "seconds": 3,
+   "playback": "once",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 65,
+      "lowestBeforeMm": [
+       -3.3,
+       2.64
+      ],
+      "lowestAfterMm": [
+       -1.31,
+       1.67
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 57,
+      "lowestBeforeMm": [
+       -11,
+       -5.29
+      ],
+      "lowestAfterMm": [
+       -1.32,
+       0.22
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 91,
+      "lowestBeforeMm": [
+       -13.51,
+       -8.76
+      ],
+      "lowestAfterMm": [
+       -1.59,
+       -0.02
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 90,
+      "lowestBeforeMm": [
+       -8.35,
+       -2.49
+      ],
+      "lowestAfterMm": [
+       -1.59,
+       -0.02
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -13.51,
+     "after": -1.59
+    },
+    "rootLiftMaxMm": 4.94
+   },
+   "ears": {
+    "handling": "Meshy's own ear keys from the library clip."
+   },
+   "notes": "Round 1 sank the paws up to 14 mm; now within -1.6 to +1.7 mm. The owner found the Meshy stance bent or crouched; carried_idle is the suggested idle."
+  },
+  "meshy_idle02": {
+   "name": "meshy_idle02",
+   "source": "Meshy library action 1099 (Dog-Idle02)",
+   "actionId": 1099,
+   "seconds": 6.33333,
+   "playback": "once",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 25,
+      "lowestBeforeMm": [
+       -11.55,
+       -5.59
+      ],
+      "lowestAfterMm": [
+       -1.41,
+       -0.63
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 22,
+      "lowestBeforeMm": [
+       -19.59,
+       -14.15
+      ],
+      "lowestAfterMm": [
+       -1.24,
+       -0.67
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 93,
+      "lowestBeforeMm": [
+       -13.57,
+       -7.58
+      ],
+      "lowestAfterMm": [
+       -1.12,
+       -0.94
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 179,
+      "lowestBeforeMm": [
+       -6.18,
+       -0.2
+      ],
+      "lowestAfterMm": [
+       -1.03,
+       -0.49
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -19.59,
+     "after": -1.41
+    },
+    "rootLiftMaxMm": 5.16
+   },
+   "ears": {
+    "handling": "Meshy's own ear keys from the library clip."
+   },
+   "notes": "Round 1 sank the paws up to 20 mm; now within -1.4 to -0.2 mm."
+  },
+  "meshy_idle03": {
+   "name": "meshy_idle03",
+   "source": "Meshy library action 1104 (Dog-Idle03)",
+   "actionId": 1104,
+   "seconds": 1.625,
+   "playback": "loop",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 38,
+      "lowestBeforeMm": [
+       -1.09,
+       4.82
+      ],
+      "lowestAfterMm": [
+       -1.04,
+       3.1
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 34,
+      "lowestBeforeMm": [
+       -3.87,
+       2.11
+      ],
+      "lowestAfterMm": [
+       -1.17,
+       2.11
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 50,
+      "lowestBeforeMm": [
+       -9.9,
+       -6.96
+      ],
+      "lowestAfterMm": [
+       -1.18,
+       -0.86
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 50,
+      "lowestBeforeMm": [
+       -4.42,
+       -0.31
+      ],
+      "lowestAfterMm": [
+       -1.19,
+       -0.31
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -9.9,
+     "after": -1.19
+    },
+    "rootLiftMaxMm": 0.96
+   },
+   "ears": {
+    "handling": "Meshy's own ear keys from the library clip."
+   }
+  },
+  "meshy_idle04": {
+   "name": "meshy_idle04",
+   "source": "Meshy library action 1105 (Dog-Idle04)",
+   "actionId": 1105,
+   "seconds": 7,
+   "playback": "loop",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 14,
+      "lowestBeforeMm": [
+       -18.71,
+       -13.05
+      ],
+      "lowestAfterMm": [
+       -1.71,
+       0.87
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 14,
+      "lowestBeforeMm": [
+       -33.3,
+       -27.31
+      ],
+      "lowestAfterMm": [
+       -1.26,
+       0.06
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 107,
+      "lowestBeforeMm": [
+       -14.32,
+       -8.5
+      ],
+      "lowestAfterMm": [
+       -1.39,
+       -0.49
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 101,
+      "lowestBeforeMm": [
+       -14.6,
+       -8.65
+      ],
+      "lowestAfterMm": [
+       -1.18,
+       -0.89
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -33.3,
+     "after": -1.71
+    },
+    "rootLiftMaxMm": 13.06,
+    "legStraightShortByMmLastRound": {}
+   },
+   "ears": {
+    "handling": "Meshy's own ear keys from the library clip."
+   }
+  },
+  "meshy_petted_stand": {
+   "name": "meshy_petted_stand",
+   "source": "Meshy library action 1098 (Dog-Petted While Standing)",
+   "actionId": 1098,
+   "seconds": 6.66667,
+   "playback": "loop",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 159,
+      "lowestBeforeMm": [
+       -0.87,
+       5.12
+      ],
+      "lowestAfterMm": [
+       -0.87,
+       3.69
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 70,
+      "lowestBeforeMm": [
+       -12.34,
+       -6.43
+      ],
+      "lowestAfterMm": [
+       -1.51,
+       -0.16
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 201,
+      "lowestBeforeMm": [
+       -14.75,
+       -8.84
+      ],
+      "lowestAfterMm": [
+       -1.58,
+       -0.07
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 164,
+      "lowestBeforeMm": [
+       -8.63,
+       -2.72
+      ],
+      "lowestAfterMm": [
+       -1.62,
+       0.1
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -14.75,
+     "after": -1.62
+    },
+    "rootLiftMaxMm": 6.41
+   },
+   "ears": {
+    "handling": "Meshy's own ear keys from the library clip."
+   },
+   "notes": "Kept unchanged in the file; not for review: blended_petted_stand replaces it."
+  },
+  "meshy_run": {
+   "name": "meshy_run",
+   "source": "Meshy library action 1106 (Dog-Run)",
+   "actionId": 1106,
+   "seconds": 0.41667,
+   "playback": "loop",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 4,
+      "lowestBeforeMm": [
+       10.41,
+       12.88
+      ],
+      "lowestAfterMm": [
+       4.12,
+       5.71
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 1,
+      "lowestBeforeMm": [
+       -2.41,
+       -2.41
+      ],
+      "lowestAfterMm": [
+       -1,
+       -1
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 2,
+      "lowestBeforeMm": [
+       -13.85,
+       -12.41
+      ],
+      "lowestAfterMm": [
+       -1.15,
+       -0.38
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 1,
+      "lowestBeforeMm": [
+       -8.61,
+       -8.61
+      ],
+      "lowestAfterMm": [
+       -1,
+       -1
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -13.85,
+     "after": -1.15
+    },
+    "rootLiftMaxMm": 0,
+    "legStraightShortByMmLastRound": {
+     "foreLeft": 2.49
+    },
+    "settings": {
+     "contactBandMm": 3
+    }
+   },
+   "ears": {
+    "handling": "Meshy's own ear keys from the library clip."
+   },
+   "notes": "The front left paw never comes closer than 10 mm to the floor in this gallop; it is brought down to 4 to 6 mm at its lowest frames (the leg is straight there)."
+  },
+  "meshy_wag_tail": {
+   "name": "meshy_wag_tail",
+   "source": "Meshy library action 1108 (Dog-Wag Tail)",
+   "actionId": 1108,
+   "seconds": 1.625,
+   "playback": "loop",
+   "floorContact": {
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 38,
+      "lowestBeforeMm": [
+       -1.09,
+       4.82
+      ],
+      "lowestAfterMm": [
+       -1.04,
+       3.1
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 34,
+      "lowestBeforeMm": [
+       -3.87,
+       2.11
+      ],
+      "lowestAfterMm": [
+       -1.17,
+       2.11
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 50,
+      "lowestBeforeMm": [
+       -9.9,
+       -6.96
+      ],
+      "lowestAfterMm": [
+       -1.18,
+       -0.86
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 50,
+      "lowestBeforeMm": [
+       -4.42,
+       -0.31
+      ],
+      "lowestAfterMm": [
+       -1.19,
+       -0.31
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "before": -9.9,
+     "after": -1.19
+    },
+    "rootLiftMaxMm": 0.96
+   },
+   "ears": {
+    "handling": "Meshy's own ear keys from the library clip."
+   },
+   "notes": "Kept unchanged in the file; not for review: carried_idle_wag replaces it."
+  },
+  "carried_idle_wag": {
+   "name": "carried_idle_wag",
+   "source": "derived (finish_clips.py overlay): carried_idle with the tail motion of meshy_wag_tail (Meshy library action 1108) added on top",
+   "seconds": 4,
+   "playback": "loop",
+   "derived": {
+    "op": "overlay",
+    "base": "carried_idle",
+    "from": "meshy_wag_tail",
+    "bones": [
+     "tail1",
+     "tail2",
+     "tail4"
+    ],
+    "fromPlaybackRate": 1.2188,
+    "about": "the from clip's motion of these bones, as a change from its mean pose, added onto the base clip"
+   },
+   "floorContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones), not the lowest band",
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 121,
+      "lowestAfterMm": [
+       0.2,
+       0.4
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 121,
+      "lowestAfterMm": [
+       0.3,
+       0.4
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 121,
+      "lowestAfterMm": [
+       0.7,
+       0.8
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 121,
+      "lowestAfterMm": [
+       0.7,
+       0.7
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "after": -0.1
+    },
+    "contactPass": {
+     "sets": "band",
+     "after": {
+      "foreLeft": [
+       0.24,
+       0.36
+      ],
+      "foreRight": [
+       -0.08,
+       0.12
+      ],
+      "hindLeft": [
+       0.32,
+       0.33
+      ],
+      "hindRight": [
+       0.31,
+       0.31
+      ]
+     },
+     "rootLiftMaxMm": 0
+    }
+   },
+   "ears": {
+    "handling": "carried_idle's ears (today's ear swing)"
+   },
+   "notes": "Fix pass, replaces meshy_wag_tail for review: the library clip carries the bent Meshy stance the owner turned down. Only tail1, tail2 and tail4 move differently from carried_idle: the library wag as a change from its mean pose, played at 1.22x so three wags fit the 4 s idle loop seamlessly. Tail tip sweeps 38 mm left to 31 mm right of the hips (library clip 31 and 32 mm)."
+  },
+  "blended_petted_stand": {
+   "name": "blended_petted_stand",
+   "source": "derived (finish_clips.py stance): meshy_petted_stand (Meshy library action 1098) chest, neck, head and tail motion on the standing stance",
+   "seconds": 6.66667,
+   "playback": "loop",
+   "derived": {
+    "op": "stance",
+    "base": "meshy_petted_stand",
+    "restBones": [
+     "rearUpr",
+     "rearLeg",
+     "rearLwr",
+     "rearHorselink",
+     "rearFoot",
+     "rearToe",
+     "clavicle",
+     "front",
+     "hips"
+    ],
+    "rootHeight": "rest",
+    "rootTurnScale": 0,
+    "turnScale": {
+     "chest": 0.5,
+     "neck2": 0.45,
+     "head": 0.45
+    },
+    "rootMoveScale": 0.5,
+    "rootSettledMm": 6.9,
+    "about": "the base clip's body, neck, head and tail on the standing stance: legs solved to their standing paw spots, root at its rest height"
+   },
+   "floorContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones), not the lowest band",
+    "paws": {
+     "foreLeft": {
+      "onFloorFrames": 201,
+      "lowestAfterMm": [
+       0.1,
+       0.4
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 201,
+      "lowestAfterMm": [
+       0.2,
+       0.4
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 201,
+      "lowestAfterMm": [
+       0.8,
+       0.8
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 201,
+      "lowestAfterMm": [
+       0.6,
+       0.6
+      ]
+     }
+    },
+    "bodyLowestMm": {
+     "after": -0.1
+    },
+    "contactPass": {
+     "sets": "band",
+     "after": {
+      "foreLeft": [
+       0.1,
+       0.35
+      ],
+      "foreRight": [
+       -0.09,
+       0.11
+      ],
+      "hindLeft": [
+       0.33,
+       0.34
+      ],
+      "hindRight": [
+       0.16,
+       0.19
+      ]
+     },
+     "rootLiftMaxMm": 0
+    }
+   },
+   "ears": {
+    "handling": "Meshy's own ear keys from the library clip."
+   },
+   "notes": "Fix pass, replaces meshy_petted_stand for review (that clip crouched: hips 268 mm, stifles 98 degrees). Hips held at rest and the root at its rest height with half its forward and sideways lean; chest turn kept at 50 percent, neck2 and head at 45 percent (so the head tilts into a hand without dropping low); legs solved to their standing paw spots; the root settles up to 7 mm where a front leg could not otherwise reach. Hips 308 to 315 mm (carried_idle 315), stifles 132 to 150 degrees, hocks 147 to 155 degrees (carried_idle 149 and 155), elbows 140 to 162 degrees."
+  }
+ },
+ "retired": {
+  "idle_yawn": "No yawn clip in round 2: the model has no mouth interior, so the snout stretches. It returns with the face work (gate G8)."
+ },
+ "heldBack": {
+  "meshy_petted_sit": "Held back: the front paws hover 14 to 70 mm above the floor for the whole clip with the front legs already straight (and the body lifts off the floor in the middle). Putting the paws down needs the body tipped forward about 20 degrees, which reads as a crouch (docs/LOKI.md 8.2), so it is not offered for review; carried_sit and meshy_fox_sit cover sitting.",
+  "meshy_fawn_jump": "In the file but held back from review: see clips.meshy_fawn_jump.notes."
+ },
+ "notCarried": {
+  "meshy_walk": "Owner preferred today's walk (steadier head, floppier ears); carried_walk replaces it.",
+  "meshy_cat_sniff": "Not on the round-2 keep list; carried_sniff covers sniffing.",
+  "retarget_idle_yawn": "Yawn retired until the face work (gate G8): the model has no mouth interior, so the snout stretches.",
+  "retarget_lie_down": "Replaced by authored_lie_down (owner: front paws widened and hind legs stood up).",
+  "retarget_rest": "Replaced by authored_rest.",
+  "retarget_paws_up": "Replaced by authored_paws_up (owner: unbalanced, hind legs bent backward)."
+ },
+ "authoredChecks": {
+  "method": "Side view every 0.25 s (and quarter and front views) in the scratch folder; joint angles are interior angles at the joint; ahead-of-line distances are in the side plane, positive toward the front: a stifle ahead of the hip-hock line and a hock behind the stifle-paw line are the natural directions (no backward bend).",
+  "authored_paws_up": [
+   {
+    "t": 0,
+    "spineFromHorizontalDeg": -5.4,
+    "maxSpineSegmentBendDeg": 27,
+    "weightAheadOfHindPawsMm": 235.9,
+    "pawLowestMm": {
+     "foreLeft": 0.3,
+     "foreRight": 0,
+     "hindLeft": 0.3,
+     "hindRight": 0.2
+    },
+    "bodyLowestMm": 0,
+    "hind": {
+     "hindLeft": {
+      "stifleDeg": 149,
+      "hockDeg": 154.9,
+      "stifleAheadOfHipHockLineMm": 18.2,
+      "hockAheadOfStiflePawLineMm": -16,
+      "metatarsusFromVerticalDeg": 5.9
+     },
+     "hindRight": {
+      "stifleDeg": 149,
+      "hockDeg": 154.8,
+      "stifleAheadOfHipHockLineMm": 18.2,
+      "hockAheadOfStiflePawLineMm": -16.1,
+      "metatarsusFromVerticalDeg": 5.9
+     }
+    },
+    "fore": {
+     "foreLeft": {
+      "elbowDeg": 170.9,
+      "carpusDeg": 172.9,
+      "elbowAheadOfShoulderWristLineMm": -5.5
+     },
+     "foreRight": {
+      "elbowDeg": 170.9,
+      "carpusDeg": 172.9,
+      "elbowAheadOfShoulderWristLineMm": -5.5
+     }
+    }
+   },
+   {
+    "t": 0.5,
+    "spineFromHorizontalDeg": 23.6,
+    "maxSpineSegmentBendDeg": 28.6,
+    "weightAheadOfHindPawsMm": 171.3,
+    "pawLowestMm": {
+     "foreLeft": 128.4,
+     "foreRight": 128.9,
+     "hindLeft": 0.4,
+     "hindRight": 0
+    },
+    "bodyLowestMm": 0,
+    "hind": {
+     "hindLeft": {
+      "stifleDeg": 80.3,
+      "hockDeg": 128.8,
+      "stifleAheadOfHipHockLineMm": 51.8,
+      "hockAheadOfStiflePawLineMm": -31.6,
+      "metatarsusFromVerticalDeg": 5.9
+     },
+     "hindRight": {
+      "stifleDeg": 80.3,
+      "hockDeg": 128.6,
+      "stifleAheadOfHipHockLineMm": 51.8,
+      "hockAheadOfStiflePawLineMm": -31.7,
+      "metatarsusFromVerticalDeg": 5.9
+     }
+    },
+    "fore": {
+     "foreLeft": {
+      "elbowDeg": 120.5,
+      "carpusDeg": 160.1,
+      "elbowAheadOfShoulderWristLineMm": -34.2
+     },
+     "foreRight": {
+      "elbowDeg": 120.5,
+      "carpusDeg": 160.1,
+      "elbowAheadOfShoulderWristLineMm": -34.2
+     }
+    }
+   },
+   {
+    "t": 1,
+    "spineFromHorizontalDeg": 69.6,
+    "maxSpineSegmentBendDeg": 31.2,
+    "weightAheadOfHindPawsMm": 15.2,
+    "pawLowestMm": {
+     "foreLeft": 331.2,
+     "foreRight": 329.2,
+     "hindLeft": 0.4,
+     "hindRight": 0
+    },
+    "bodyLowestMm": 0,
+    "hind": {
+     "hindLeft": {
+      "stifleDeg": 90.9,
+      "hockDeg": 148.2,
+      "stifleAheadOfHipHockLineMm": 47.5,
+      "hockAheadOfStiflePawLineMm": -19.9,
+      "metatarsusFromVerticalDeg": 5.9
+     },
+     "hindRight": {
+      "stifleDeg": 88.5,
+      "hockDeg": 146.5,
+      "stifleAheadOfHipHockLineMm": 48.4,
+      "hockAheadOfStiflePawLineMm": -20.7,
+      "metatarsusFromVerticalDeg": 5.9
+     }
+    },
+    "fore": {
+     "foreLeft": {
+      "elbowDeg": 108.7,
+      "carpusDeg": 149.5,
+      "elbowAheadOfShoulderWristLineMm": -40
+     },
+     "foreRight": {
+      "elbowDeg": 108.7,
+      "carpusDeg": 149.5,
+      "elbowAheadOfShoulderWristLineMm": -40
+     }
+    }
+   },
+   {
+    "t": 1.5,
+    "spineFromHorizontalDeg": 66.4,
+    "maxSpineSegmentBendDeg": 31,
+    "weightAheadOfHindPawsMm": 28.2,
+    "pawLowestMm": {
+     "foreLeft": 322.4,
+     "foreRight": 321.1,
+     "hindLeft": 0.4,
+     "hindRight": 0
+    },
+    "bodyLowestMm": 0,
+    "hind": {
+     "hindLeft": {
+      "stifleDeg": 88.2,
+      "hockDeg": 145.5,
+      "stifleAheadOfHipHockLineMm": 48.6,
+      "hockAheadOfStiflePawLineMm": -21.6,
+      "metatarsusFromVerticalDeg": 5.9
+     },
+     "hindRight": {
+      "stifleDeg": 87.2,
+      "hockDeg": 144.6,
+      "stifleAheadOfHipHockLineMm": 49,
+      "hockAheadOfStiflePawLineMm": -21.9,
+      "metatarsusFromVerticalDeg": 5.9
+     }
+    },
+    "fore": {
+     "foreLeft": {
+      "elbowDeg": 105.8,
+      "carpusDeg": 150.9,
+      "elbowAheadOfShoulderWristLineMm": -41.3
+     },
+     "foreRight": {
+      "elbowDeg": 105.8,
+      "carpusDeg": 150.9,
+      "elbowAheadOfShoulderWristLineMm": -41.3
+     }
+    }
+   },
+   {
+    "t": 2,
+    "spineFromHorizontalDeg": 69.5,
+    "maxSpineSegmentBendDeg": 31.2,
+    "weightAheadOfHindPawsMm": 15.1,
+    "pawLowestMm": {
+     "foreLeft": 331.3,
+     "foreRight": 332.1,
+     "hindLeft": 0.4,
+     "hindRight": 0
+    },
+    "bodyLowestMm": 0,
+    "hind": {
+     "hindLeft": {
+      "stifleDeg": 88.4,
+      "hockDeg": 146.6,
+      "stifleAheadOfHipHockLineMm": 48.5,
+      "hockAheadOfStiflePawLineMm": -20.7,
+      "metatarsusFromVerticalDeg": 5.9
+     },
+     "hindRight": {
+      "stifleDeg": 91.2,
+      "hockDeg": 147.9,
+      "stifleAheadOfHipHockLineMm": 47.3,
+      "hockAheadOfStiflePawLineMm": -19.9,
+      "metatarsusFromVerticalDeg": 5.9
+     }
+    },
+    "fore": {
+     "foreLeft": {
+      "elbowDeg": 106.3,
+      "carpusDeg": 148.4,
+      "elbowAheadOfShoulderWristLineMm": -41.1
+     },
+     "foreRight": {
+      "elbowDeg": 106.3,
+      "carpusDeg": 148.4,
+      "elbowAheadOfShoulderWristLineMm": -41.1
+     }
+    }
+   },
+   {
+    "t": 2.5,
+    "spineFromHorizontalDeg": 23.3,
+    "maxSpineSegmentBendDeg": 28.7,
+    "weightAheadOfHindPawsMm": 173.2,
+    "pawLowestMm": {
+     "foreLeft": 119.6,
+     "foreRight": 119.6,
+     "hindLeft": 0.4,
+     "hindRight": 0
+    },
+    "bodyLowestMm": 0,
+    "hind": {
+     "hindLeft": {
+      "stifleDeg": 79.9,
+      "hockDeg": 129.9,
+      "stifleAheadOfHipHockLineMm": 51.9,
+      "hockAheadOfStiflePawLineMm": -31,
+      "metatarsusFromVerticalDeg": 5.9
+     },
+     "hindRight": {
+      "stifleDeg": 79.9,
+      "hockDeg": 129.7,
+      "stifleAheadOfHipHockLineMm": 51.9,
+      "hockAheadOfStiflePawLineMm": -31,
+      "metatarsusFromVerticalDeg": 5.9
+     }
+    },
+    "fore": {
+     "foreLeft": {
+      "elbowDeg": 135.1,
+      "carpusDeg": 175.7,
+      "elbowAheadOfShoulderWristLineMm": -26.5
+     },
+     "foreRight": {
+      "elbowDeg": 135.1,
+      "carpusDeg": 175.7,
+      "elbowAheadOfShoulderWristLineMm": -26.5
+     }
+    }
+   },
+   {
+    "t": 3,
+    "spineFromHorizontalDeg": -5.4,
+    "maxSpineSegmentBendDeg": 27,
+    "weightAheadOfHindPawsMm": 235.9,
+    "pawLowestMm": {
+     "foreLeft": 0.3,
+     "foreRight": 0,
+     "hindLeft": 0.3,
+     "hindRight": 0.2
+    },
+    "bodyLowestMm": 0,
+    "hind": {
+     "hindLeft": {
+      "stifleDeg": 149,
+      "hockDeg": 154.9,
+      "stifleAheadOfHipHockLineMm": 18.2,
+      "hockAheadOfStiflePawLineMm": -16,
+      "metatarsusFromVerticalDeg": 5.9
+     },
+     "hindRight": {
+      "stifleDeg": 149,
+      "hockDeg": 154.8,
+      "stifleAheadOfHipHockLineMm": 18.2,
+      "hockAheadOfStiflePawLineMm": -16.1,
+      "metatarsusFromVerticalDeg": 5.9
+     }
+    },
+    "fore": {
+     "foreLeft": {
+      "elbowDeg": 170.9,
+      "carpusDeg": 172.9,
+      "elbowAheadOfShoulderWristLineMm": -5.5
+     },
+     "foreRight": {
+      "elbowDeg": 170.9,
+      "carpusDeg": 172.9,
+      "elbowAheadOfShoulderWristLineMm": -5.5
+     }
+    }
+   }
+  ],
+  "authored_lie_down": [
+   {
+    "t": 0,
+    "spineFromHorizontalDeg": -5.4,
+    "maxSpineSegmentBendDeg": 27,
+    "weightAheadOfHindPawsMm": 235.9,
+    "pawLowestMm": {
+     "foreLeft": 0.3,
+     "foreRight": 0.3,
+     "hindLeft": 0.8,
+     "hindRight": 0.6
+    },
+    "bodyLowestMm": 0,
+    "hind": {
+     "hindLeft": {
+      "stifleDeg": 149,
+      "hockDeg": 154.9,
+      "stifleAheadOfHipHockLineMm": 18.2,
+      "hockAheadOfStiflePawLineMm": -16,
+      "metatarsusFromVerticalDeg": 5.9
+     },
+     "hindRight": {
+      "stifleDeg": 149,
+      "hockDeg": 154.8,
+      "stifleAheadOfHipHockLineMm": 18.2,
+      "hockAheadOfStiflePawLineMm": -16.1,
+      "metatarsusFromVerticalDeg": 5.9
+     }
+    },
+    "fore": {
+     "foreLeft": {
+      "elbowDeg": 170.9,
+      "carpusDeg": 172.9,
+      "elbowAheadOfShoulderWristLineMm": -5.5,
+      "metacarpusFromVerticalDeg": 7.1
+     },
+     "foreRight": {
+      "elbowDeg": 170.9,
+      "carpusDeg": 172.9,
+      "elbowAheadOfShoulderWristLineMm": -5.5,
+      "metacarpusFromVerticalDeg": 7.1
+     }
+    }
+   },
+   {
+    "t": 0.5,
+    "spineFromHorizontalDeg": 3,
+    "maxSpineSegmentBendDeg": 27,
+    "weightAheadOfHindPawsMm": 183.8,
+    "pawLowestMm": {
+     "foreLeft": 0.8,
+     "foreRight": 0.8,
+     "hindLeft": -1.1,
+     "hindRight": -0.4
+    },
+    "bodyLowestMm": -5.9,
+    "hind": {
+     "hindLeft": {
+      "stifleDeg": 98.3,
+      "hockDeg": 61,
+      "stifleAheadOfHipHockLineMm": 41.7,
+      "hockAheadOfStiflePawLineMm": -60.6,
+      "metatarsusFromVerticalDeg": 44.2
+     },
+     "hindRight": {
+      "stifleDeg": 101.1,
+      "hockDeg": 62.9,
+      "stifleAheadOfHipHockLineMm": 40.7,
+      "hockAheadOfStiflePawLineMm": -60.1,
+      "metatarsusFromVerticalDeg": 44.2
+     }
+    },
+    "fore": {
+     "foreLeft": {
+      "elbowDeg": 121.7,
+      "carpusDeg": 160.6,
+      "elbowAheadOfShoulderWristLineMm": -33.7,
+      "metacarpusFromVerticalDeg": 14.7
+     },
+     "foreRight": {
+      "elbowDeg": 121.7,
+      "carpusDeg": 160.6,
+      "elbowAheadOfShoulderWristLineMm": -33.7,
+      "metacarpusFromVerticalDeg": 14.7
+     }
+    }
+   },
+   {
+    "t": 1,
+    "spineFromHorizontalDeg": 2.2,
+    "maxSpineSegmentBendDeg": 27,
+    "weightAheadOfHindPawsMm": 151.2,
+    "pawLowestMm": {
+     "foreLeft": 9.6,
+     "foreRight": 10.8,
+     "hindLeft": 4.6,
+     "hindRight": 3
+    },
+    "bodyLowestMm": -4.6,
+    "hind": {
+     "hindLeft": {
+      "stifleDeg": 92.8,
+      "hockDeg": 35.5,
+      "stifleAheadOfHipHockLineMm": 40.7,
+      "hockAheadOfStiflePawLineMm": -57.5,
+      "metatarsusFromVerticalDeg": 81.1
+     },
+     "hindRight": {
+      "stifleDeg": 94.5,
+      "hockDeg": 36.3,
+      "stifleAheadOfHipHockLineMm": 40.2,
+      "hockAheadOfStiflePawLineMm": -57.8,
+      "metatarsusFromVerticalDeg": 81.1
+     }
+    },
+    "fore": {
+     "foreLeft": {
+      "elbowDeg": 90.3,
+      "carpusDeg": 173.6,
+      "elbowAheadOfShoulderWristLineMm": -47.9,
+      "metacarpusFromVerticalDeg": 61.6
+     },
+     "foreRight": {
+      "elbowDeg": 89.8,
+      "carpusDeg": 173.8,
+      "elbowAheadOfShoulderWristLineMm": -48.1,
+      "metacarpusFromVerticalDeg": 61.6
+     }
+    }
+   },
+   {
+    "t": 1.4,
+    "spineFromHorizontalDeg": -1.4,
+    "maxSpineSegmentBendDeg": 27,
+    "weightAheadOfHindPawsMm": 147.2,
+    "pawLowestMm": {
+     "foreLeft": 1.1,
+     "foreRight": -0.2,
+     "hindLeft": 2.6,
+     "hindRight": 0.6
+    },
+    "bodyLowestMm": -5.7,
+    "hind": {
+     "hindLeft": {
+      "stifleDeg": 66.6,
+      "hockDeg": 26.7,
+      "stifleAheadOfHipHockLineMm": 49.1,
+      "hockAheadOfStiflePawLineMm": -30.2,
+      "metatarsusFromVerticalDeg": 86.1
+     },
+     "hindRight": {
+      "stifleDeg": 66.5,
+      "hockDeg": 26.8,
+      "stifleAheadOfHipHockLineMm": 49.5,
+      "hockAheadOfStiflePawLineMm": -27.7,
+      "metatarsusFromVerticalDeg": 86.1
+     }
+    },
+    "fore": {
+     "foreLeft": {
+      "elbowDeg": 59.5,
+      "carpusDeg": 168.8,
+      "elbowAheadOfShoulderWristLineMm": -55.7,
+      "metacarpusFromVerticalDeg": 89.1
+     },
+     "foreRight": {
+      "elbowDeg": 59.5,
+      "carpusDeg": 168.8,
+      "elbowAheadOfShoulderWristLineMm": -55.7,
+      "metacarpusFromVerticalDeg": 89.1
+     }
+    }
+   }
+  ],
+  "authored_rest": [
+   {
+    "t": 0,
+    "spineFromHorizontalDeg": -1.4,
+    "maxSpineSegmentBendDeg": 27,
+    "weightAheadOfHindPawsMm": 147.2,
+    "pawLowestMm": {
+     "foreLeft": 1.1,
+     "foreRight": -0.2,
+     "hindLeft": 2.6,
+     "hindRight": 0.6
+    },
+    "bodyLowestMm": -5.7,
+    "hind": {
+     "hindLeft": {
+      "stifleDeg": 66.6,
+      "hockDeg": 26.7,
+      "stifleAheadOfHipHockLineMm": 49.1,
+      "hockAheadOfStiflePawLineMm": -30.2,
+      "metatarsusFromVerticalDeg": 86.1
+     },
+     "hindRight": {
+      "stifleDeg": 66.5,
+      "hockDeg": 26.8,
+      "stifleAheadOfHipHockLineMm": 49.5,
+      "hockAheadOfStiflePawLineMm": -27.7,
+      "metatarsusFromVerticalDeg": 86.1
+     }
+    },
+    "fore": {
+     "foreLeft": {
+      "elbowDeg": 59.5,
+      "carpusDeg": 168.8,
+      "elbowAheadOfShoulderWristLineMm": -55.7,
+      "metacarpusFromVerticalDeg": 89.1
+     },
+     "foreRight": {
+      "elbowDeg": 59.5,
+      "carpusDeg": 168.8,
+      "elbowAheadOfShoulderWristLineMm": -55.7,
+      "metacarpusFromVerticalDeg": 89.1
+     }
+    }
+   },
+   {
+    "t": 2,
+    "spineFromHorizontalDeg": -1.4,
+    "maxSpineSegmentBendDeg": 27,
+    "weightAheadOfHindPawsMm": 146.5,
+    "pawLowestMm": {
+     "foreLeft": 1.1,
+     "foreRight": -0.2,
+     "hindLeft": 2.6,
+     "hindRight": 0.6
+    },
+    "bodyLowestMm": -5.7,
+    "hind": {
+     "hindLeft": {
+      "stifleDeg": 66.6,
+      "hockDeg": 26.7,
+      "stifleAheadOfHipHockLineMm": 49.1,
+      "hockAheadOfStiflePawLineMm": -30.2,
+      "metatarsusFromVerticalDeg": 86.1
+     },
+     "hindRight": {
+      "stifleDeg": 66.5,
+      "hockDeg": 26.8,
+      "stifleAheadOfHipHockLineMm": 49.5,
+      "hockAheadOfStiflePawLineMm": -27.7,
+      "metatarsusFromVerticalDeg": 86.1
+     }
+    },
+    "fore": {
+     "foreLeft": {
+      "elbowDeg": 59.5,
+      "carpusDeg": 168.8,
+      "elbowAheadOfShoulderWristLineMm": -55.7,
+      "metacarpusFromVerticalDeg": 89.1
+     },
+     "foreRight": {
+      "elbowDeg": 59.5,
+      "carpusDeg": 168.8,
+      "elbowAheadOfShoulderWristLineMm": -55.7,
+      "metacarpusFromVerticalDeg": 89.1
+     }
+    }
+   }
+  ],
+  "authored_rise": [
+   {
+    "t": 0,
+    "spineFromHorizontalDeg": -1.4,
+    "maxSpineSegmentBendDeg": 27,
+    "weightAheadOfHindPawsMm": 147.2,
+    "pawLowestMm": {
+     "foreLeft": 1.1,
+     "foreRight": -0.2,
+     "hindLeft": 2.6,
+     "hindRight": 0.6
+    },
+    "bodyLowestMm": -5.7,
+    "hind": {
+     "hindLeft": {
+      "stifleDeg": 66.6,
+      "hockDeg": 26.7,
+      "stifleAheadOfHipHockLineMm": 49.1,
+      "hockAheadOfStiflePawLineMm": -30.2,
+      "metatarsusFromVerticalDeg": 86.1
+     },
+     "hindRight": {
+      "stifleDeg": 66.5,
+      "hockDeg": 26.8,
+      "stifleAheadOfHipHockLineMm": 49.5,
+      "hockAheadOfStiflePawLineMm": -27.7,
+      "metatarsusFromVerticalDeg": 86.1
+     }
+    },
+    "fore": {
+     "foreLeft": {
+      "elbowDeg": 59.5,
+      "carpusDeg": 168.8,
+      "elbowAheadOfShoulderWristLineMm": -55.7,
+      "metacarpusFromVerticalDeg": 89.1
+     },
+     "foreRight": {
+      "elbowDeg": 59.5,
+      "carpusDeg": 168.8,
+      "elbowAheadOfShoulderWristLineMm": -55.7,
+      "metacarpusFromVerticalDeg": 89.1
+     }
+    }
+   },
+   {
+    "t": 0.5,
+    "spineFromHorizontalDeg": 5.1,
+    "maxSpineSegmentBendDeg": 27,
+    "weightAheadOfHindPawsMm": 180.6,
+    "pawLowestMm": {
+     "foreLeft": 2.3,
+     "foreRight": 2.6,
+     "hindLeft": 3.4,
+     "hindRight": 6.8
+    },
+    "bodyLowestMm": -3.6,
+    "hind": {
+     "hindLeft": {
+      "stifleDeg": 147.3,
+      "hockDeg": 71.4,
+      "stifleAheadOfHipHockLineMm": 17,
+      "hockAheadOfStiflePawLineMm": -58.7,
+      "metatarsusFromVerticalDeg": 59.3
+     },
+     "hindRight": {
+      "stifleDeg": 148.2,
+      "hockDeg": 71.8,
+      "stifleAheadOfHipHockLineMm": 16.6,
+      "hockAheadOfStiflePawLineMm": -58.5,
+      "metatarsusFromVerticalDeg": 59.3
+     }
+    },
+    "fore": {
+     "foreLeft": {
+      "elbowDeg": 176.3,
+      "carpusDeg": 166.6,
+      "elbowAheadOfShoulderWristLineMm": -2.3,
+      "metacarpusFromVerticalDeg": 23.7
+     },
+     "foreRight": {
+      "elbowDeg": 178.6,
+      "carpusDeg": 165.7,
+      "elbowAheadOfShoulderWristLineMm": -0.8,
+      "metacarpusFromVerticalDeg": 23.7
+     }
+    }
+   },
+   {
+    "t": 0.9,
+    "spineFromHorizontalDeg": -5.4,
+    "maxSpineSegmentBendDeg": 27,
+    "weightAheadOfHindPawsMm": 235.9,
+    "pawLowestMm": {
+     "foreLeft": 0.3,
+     "foreRight": 0.3,
+     "hindLeft": 0.8,
+     "hindRight": 0.6
+    },
+    "bodyLowestMm": 0,
+    "hind": {
+     "hindLeft": {
+      "stifleDeg": 149,
+      "hockDeg": 154.9,
+      "stifleAheadOfHipHockLineMm": 18.2,
+      "hockAheadOfStiflePawLineMm": -16,
+      "metatarsusFromVerticalDeg": 5.9
+     },
+     "hindRight": {
+      "stifleDeg": 149,
+      "hockDeg": 154.8,
+      "stifleAheadOfHipHockLineMm": 18.2,
+      "hockAheadOfStiflePawLineMm": -16.1,
+      "metatarsusFromVerticalDeg": 5.9
+     }
+    },
+    "fore": {
+     "foreLeft": {
+      "elbowDeg": 170.9,
+      "carpusDeg": 172.9,
+      "elbowAheadOfShoulderWristLineMm": -5.5,
+      "metacarpusFromVerticalDeg": 7.1
+     },
+     "foreRight": {
+      "elbowDeg": 170.9,
+      "carpusDeg": 172.9,
+      "elbowAheadOfShoulderWristLineMm": -5.5,
+      "metacarpusFromVerticalDeg": 7.1
+     }
+    }
+   }
+  ]
+ },
+ "floorContactMethod": "Each paw is the lowest pawBandMm of the rest coat in its quarter. A paw is meant to be on the floor on the frames where its lowest point is within contactBandMm of its own lowest in the clip and below contactMaxMm. Those frames are brought into bandMm: a smoothed root lift where two or more paws sink, then per leg the hock or wrist joint moved up or down with the paw below it kept rigid and the two bones above it re-solved in their own bend plane (authorLegs bones), baked to rotation keys; other frames take the interpolated correction. Target: lowest point of each paw within 5 mm of the floor over its on-floor frames (band -1 to +3 mm aimed for).",
+ "suggestedBindings": {
+  "about": "From src/dogs/remy/pack.ts action ids to round-2 clip names (the pack is not edited here). Speeds stay as today for carried locomotion.",
+  "idle": "carried_idle",
+  "walk": "carried_walk",
+  "trot": "carried_trot",
+  "run": "carried_run",
+  "carry": "carried_carry",
+  "sit": {
+   "enter": "carried_sit_down",
+   "hold": "carried_sit",
+   "exit": "carried_rise_sit"
+  },
+  "lie": {
+   "enter": "authored_lie_down",
+   "hold": "authored_rest",
+   "exit": "authored_rise"
+  },
+  "nap": {
+   "enter": "carried_curl_down",
+   "hold": "carried_curled_sleep",
+   "exit": "carried_curl_rise"
+  },
+  "belly_up": {
+   "enter": "carried_belly_up_wiggle",
+   "hold": "carried_belly_up_nap",
+   "exit": "carried_belly_up_rise"
+  },
+  "sniff": "carried_sniff",
+  "eat": "carried_eat",
+  "play_bounce": "carried_play_bounce",
+  "greet": "authored_paws_up",
+  "look_around": "carried_idle_look",
+  "pickup": "carried_pickup",
+  "drop": "carried_drop",
+  "shake_off": "carried_idle_shake",
+  "yawn": null,
+  "blink": "carried_blink",
+  "optionalAfterOwnerReview": {
+   "petted": "blended_petted_stand",
+   "wag": "carried_idle_wag",
+   "stretch": "meshy_fox_stretch",
+   "eatAlternative": "meshy_eat",
+   "sitAlternative": "meshy_fox_sit"
+  },
+  "bones": {
+   "root": "root",
+   "neck": "neck1",
+   "head": "head",
+   "jaw": "jaw_01",
+   "earL": "head_04",
+   "earR": "head_06",
+   "tail": [
+    "tail1",
+    "tail2",
+    "tail4"
+   ],
+   "carrySocket": "CarrySocket"
+  }
+ },
+ "notDone": {
+  "carried_walk_sway": "Optional variant not made this round: the walk keeps today's steady head; adding sway without moving the head needs a counter-rotation pass that was not cheap enough to do well now."
+ },
+ "notVerified": "Automated (Blender numbers, decode compare, round trip) and emulated (workbench sheets and game-look captures in artifacts/g5b/remy). Not yet seen on a phone or by the owner.",
+ "fixPass": {
+  "about": "Second pass after the pre-screen held eight round-2 renders (scripts/assets/meshy/finish_clips.py with assets-source/meshy/remy/round2-fix.json). It opened the round-2 scene, changed only the clips below, then exported, grafted, decode-compared and round-tripped as refine_combined.py does. No paid generation of any kind.",
+  "sceneIn": {
+   "glbSha256": "566609559a37582c708664cb224b476b7e9ff7cdf80de4fab513e49d5932a393",
+   "blendSha256": "864c89b55db230820e15c62075c822a36cfeab2762b05fe6f38e62bbaa8e0c77",
+   "note": "the pass replaced these files in place; the steps file names the same path"
+  },
+  "changed": [
+   "authored_lie_down",
+   "authored_rest",
+   "authored_rise",
+   "meshy_fox_sit"
+  ],
+  "added": [
+   "carried_idle_wag",
+   "blended_petted_stand"
+  ],
+  "unchangedProof": {
+   "how": "every other animation in the GLB compared channel by channel with the previous combined-r2.glb: identical keys and values",
+   "otherClipsIdentical": 33
+  },
+  "decodeCompareFails": [],
+  "roundTrip": {
+   "restMaxMm": 0.00015,
+   "worstMm": 0.0193,
+   "actionsChecked": 39
+  },
+  "pawMeasure": "Paw contact in this pass is measured on the paw skin itself (vertices whose largest skin weight is on frontFoot/frontToe or rearFoot/rearToe), because the lowest-band measure reads the forearm or the hock when a leg lies on the floor.",
+  "captureNote": "The sit and lie review renders were re-captured with transition \"cut\": the capture tool binds every clip as a loop, so a blend out of a one-shot clip replayed its first frame (a pop back to the stand). The clips themselves needed no change."
+ },
+ "fixPass2": {
+  "date": "2026-12-15",
+  "about": "Second fix pass (fix-r2b) after the pre-screen held lie and lie-side: front paws curled down at the wrist with the pads facing back, and stayed under the chest at the standing spot. finish_clips.py with round2-fix2.json rebuilt only the lie set (authored_lie_down, authored_rest, authored_rise) from authored-r2.json and re-ran the paw-skin contact pass. Lie pose front legs: paw 35 mm forward of the standing spot and 15 mm in on each side, metacarpus 82 degrees as before, foot +27 degrees (was -26), the right foot 7 degrees less than the left to match their rest toe directions. The lie-down key at 0.95 s and the rise key at 0.4 s were moved part way to match. Hind set unchanged.",
+  "measured": {
+   "frontPawSpacingMm": {
+    "before": 94,
+    "after": 72,
+    "standing": 102
+   },
+   "pawForwardOfStandingMm": {
+    "before": 0,
+    "after": 35
+   },
+   "footToToeFromStraightDownDeg": {
+    "before": [
+     38,
+     44
+    ],
+    "after": [90, 90]
+   },
+   "padsLowestMm": "within 0 to 1.1 mm of the floor in authored_rest"
+  },
+  "sceneIn": {
+   "glbSha256": "a0724add5560d220a1eadc64bdb718aeba39709328d4f36b992327ced2f36c7f",
+   "blendSha256": "1ef0a878f6b9661a4d786045dc192c6d2e725cb41d990367d43eeb1314abb5c3"
+  },
+  "changed": [
+   "authored_lie_down",
+   "authored_rest",
+   "authored_rise"
+  ],
+  "unchangedProof": "every other animation compared channel by channel with the previous combined-r2.glb: identical keys and values (36 animations)",
+  "decodeCompareFails": [],
+  "roundTripWorstMm": 0.0193,
+  "note": "The rise now starts from the forward paws and brings them back under the chest by 0.4 s; it is not in the review page and was not re-screened."
+ }
+}
