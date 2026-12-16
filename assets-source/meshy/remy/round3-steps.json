@@ -1,0 +1,716 @@
+{
+ "about": "G5 round 3 for this dog: scripts/assets/meshy/round3_clips.py steps on the round-2 scene. New sit, lie and paws-up sets authored from authored-r3.json; carried clips repaired after the round-2 frame audit (flipped keys, sliding paws, seams with the idle, the coat under the floor, front legs straightened for eating and sniffing); every clip no step names is left as it was in round 2.",
+ "plan": "assets-source/meshy/remy/round2-plan.json",
+ "scene": "assets-source/meshy/remy/combined-r2.blend",
+ "authored": "assets-source/meshy/remy/authored-r3.json",
+ "padBones": {
+  "foreLeft": [
+   "frontFoot.L",
+   "frontToe.L"
+  ],
+  "foreRight": [
+   "frontFoot.R",
+   "frontToe.R"
+  ],
+  "hindLeft": [
+   "rearFoot.L",
+   "rearToe.L"
+  ],
+  "hindRight": [
+   "rearFoot.R",
+   "rearToe.R"
+  ]
+ },
+ "heelBones": {
+  "foreLeft": [
+   "frontHorselink.L"
+  ],
+  "foreRight": [
+   "frontHorselink.R"
+  ],
+  "hindLeft": [
+   "rearHorselink.L",
+   "rearLeg.L_05"
+  ],
+  "hindRight": [
+   "rearHorselink.R",
+   "rearLeg.R_05"
+  ]
+ },
+ "loops": [
+  "authored_sit",
+  "authored_rest",
+  "carried_idle_wag",
+  "blended_petted_stand"
+ ],
+ "steps": [
+  {
+   "op": "drop",
+   "clips": [
+    "carried_sit_down",
+    "carried_sit",
+    "carried_rise_sit"
+   ],
+   "why": "Replaced by the round-3 sit set (authored_sit_down, authored_sit, authored_rise_sit): the carried sit never reached the floor with the rump."
+  },
+  {
+   "op": "author",
+   "clips": [
+    "authored_sit_down",
+    "authored_sit",
+    "authored_rise_sit",
+    "authored_lie_down",
+    "authored_rest",
+    "authored_rise",
+    "authored_paws_up"
+   ]
+  },
+  {
+   "op": "seam",
+   "clip": "authored_sit_down",
+   "start": {
+    "from": "carried_idle",
+    "frame": 0,
+    "frames": 5
+   }
+  },
+  {
+   "op": "seam",
+   "clip": "authored_rise_sit",
+   "end": {
+    "to": "carried_idle",
+    "frame": 0,
+    "frames": 5
+   }
+  },
+  {
+   "op": "seam",
+   "clip": "authored_lie_down",
+   "start": {
+    "from": "carried_idle",
+    "frame": 0,
+    "frames": 5
+   }
+  },
+  {
+   "op": "seam",
+   "clip": "authored_rise",
+   "end": {
+    "to": "carried_idle",
+    "frame": 0,
+    "frames": 5
+   }
+  },
+  {
+   "op": "seam",
+   "clip": "authored_paws_up",
+   "start": {
+    "from": "carried_idle",
+    "frame": 0,
+    "frames": 5
+   },
+   "end": {
+    "to": "carried_idle",
+    "frame": 0,
+    "frames": 5
+   }
+  },
+  {
+   "op": "declick",
+   "clip": "authored_sit_down",
+   "bones": [
+    "rearLeg.L_02",
+    "rearLwr.L",
+    "rearHorselink.L",
+    "rearLeg.L_05",
+    "rearFoot.L",
+    "rearToe.L",
+    "rearLeg.R_02",
+    "rearLwr.R",
+    "rearHorselink.R",
+    "rearLeg.R_05",
+    "rearFoot.R",
+    "rearToe.R",
+    "frontUpr.L",
+    "frontLwr.L",
+    "frontHorselink.L",
+    "frontFoot.L",
+    "frontToe.L",
+    "frontUpr.R",
+    "frontLwr.R",
+    "frontHorselink.R",
+    "frontFoot.R",
+    "frontToe.R"
+   ],
+   "capDeg": 18
+  },
+  {
+   "op": "declick",
+   "clip": "authored_rise_sit",
+   "bones": [
+    "rearLeg.L_02",
+    "rearLwr.L",
+    "rearHorselink.L",
+    "rearLeg.L_05",
+    "rearFoot.L",
+    "rearToe.L",
+    "rearLeg.R_02",
+    "rearLwr.R",
+    "rearHorselink.R",
+    "rearLeg.R_05",
+    "rearFoot.R",
+    "rearToe.R",
+    "frontUpr.L",
+    "frontLwr.L",
+    "frontHorselink.L",
+    "frontFoot.L",
+    "frontToe.L",
+    "frontUpr.R",
+    "frontLwr.R",
+    "frontHorselink.R",
+    "frontFoot.R",
+    "frontToe.R"
+   ],
+   "capDeg": 18
+  },
+  {
+   "op": "declick",
+   "clip": "authored_lie_down",
+   "bones": [
+    "rearLeg.L_02",
+    "rearLwr.L",
+    "rearHorselink.L",
+    "rearLeg.L_05",
+    "rearFoot.L",
+    "rearToe.L",
+    "rearLeg.R_02",
+    "rearLwr.R",
+    "rearHorselink.R",
+    "rearLeg.R_05",
+    "rearFoot.R",
+    "rearToe.R",
+    "frontUpr.L",
+    "frontLwr.L",
+    "frontHorselink.L",
+    "frontFoot.L",
+    "frontToe.L",
+    "frontUpr.R",
+    "frontLwr.R",
+    "frontHorselink.R",
+    "frontFoot.R",
+    "frontToe.R"
+   ],
+   "capDeg": 18
+  },
+  {
+   "op": "declick",
+   "clip": "authored_rise",
+   "bones": [
+    "rearLeg.L_02",
+    "rearLwr.L",
+    "rearHorselink.L",
+    "rearLeg.L_05",
+    "rearFoot.L",
+    "rearToe.L",
+    "rearLeg.R_02",
+    "rearLwr.R",
+    "rearHorselink.R",
+    "rearLeg.R_05",
+    "rearFoot.R",
+    "rearToe.R",
+    "frontUpr.L",
+    "frontLwr.L",
+    "frontHorselink.L",
+    "frontFoot.L",
+    "frontToe.L",
+    "frontUpr.R",
+    "frontLwr.R",
+    "frontHorselink.R",
+    "frontFoot.R",
+    "frontToe.R"
+   ],
+   "capDeg": 18
+  },
+  {
+   "op": "retime",
+   "clip": "carried_curl_down",
+   "map": [
+    [
+     0,
+     0
+    ],
+    [
+     14,
+     14
+    ],
+    [
+     50,
+     30
+    ],
+    [
+     68,
+     48
+    ]
+   ]
+  },
+  {
+   "op": "bridge",
+   "clip": "carried_curl_down",
+   "from": 23,
+   "to": 41,
+   "bones": "all",
+   "exclude": [
+    "root"
+   ]
+  },
+  {
+   "op": "declick",
+   "clip": "carried_curl_down",
+   "bones": "all",
+   "exclude": [
+    "root"
+   ],
+   "capDeg": 14
+  },
+  {
+   "op": "seam",
+   "clip": "carried_curl_down",
+   "start": {
+    "from": "carried_idle",
+    "frame": 0,
+    "frames": 10,
+    "replace": true
+   },
+   "end": {
+    "to": "carried_curled_sleep",
+    "frame": 0,
+    "frames": 8
+   }
+  },
+  {
+   "op": "seam",
+   "clip": "carried_belly_up_wiggle",
+   "start": {
+    "from": "carried_idle",
+    "frame": 0,
+    "frames": 9,
+    "replace": true
+   }
+  },
+  {
+   "op": "declick",
+   "clip": "carried_belly_up_wiggle",
+   "bones": [
+    "spine_02",
+    "spine2",
+    "spine_04",
+    "chest",
+    "neck1",
+    "neck2",
+    "head",
+    "clavicle.L",
+    "clavicle.R"
+   ],
+   "capDeg": 7
+  },
+  {
+   "op": "declick",
+   "clip": "carried_belly_up_wiggle",
+   "bones": [
+    "tail1",
+    "tail2",
+    "tail4"
+   ],
+   "capDeg": 25
+  },
+  {
+   "op": "steps",
+   "clip": "carried_belly_up_wiggle",
+   "legs": [
+    "hindRight"
+   ],
+   "range": [
+    2,
+    14
+   ],
+   "contactMm": 10,
+   "slideMm": 25,
+   "stepFrames": 4,
+   "liftMm": 15,
+   "leadFrames": 3
+  },
+  {
+   "op": "contact",
+   "sets": "pads",
+   "clips": [
+    "carried_belly_up_wiggle"
+   ]
+  },
+  {
+   "op": "bodyFloor",
+   "clip": "carried_belly_up_wiggle",
+   "floorMm": 0.5,
+   "clamp": true,
+   "sigmaFrames": 0.6
+  },
+  {
+   "op": "bodyFloor",
+   "clip": "carried_belly_up_nap",
+   "floorMm": 0.5
+  },
+  {
+   "op": "declick",
+   "clip": "carried_belly_up_rise",
+   "bones": [
+    "tail1",
+    "tail2",
+    "tail4"
+   ],
+   "capDeg": 25
+  },
+  {
+   "op": "steps",
+   "clip": "carried_belly_up_rise",
+   "legs": [
+    "hindRight"
+   ],
+   "range": [
+    5,
+    16
+   ],
+   "contactMm": 10,
+   "slideMm": 25,
+   "stepFrames": 5,
+   "liftMm": 18,
+   "leadFrames": 2
+  },
+  {
+   "op": "retime",
+   "clip": "carried_belly_up_rise",
+   "map": [
+    [
+     0,
+     0
+    ],
+    [
+     30,
+     30
+    ],
+    [
+     40,
+     30
+    ]
+   ]
+  },
+  {
+   "op": "seam",
+   "clip": "carried_belly_up_rise",
+   "end": {
+    "to": "carried_idle",
+    "frame": 0,
+    "frames": 14
+   }
+  },
+  {
+   "op": "contact",
+   "sets": "pads",
+   "clips": [
+    "carried_belly_up_rise"
+   ]
+  },
+  {
+   "op": "bodyFloor",
+   "clip": "carried_belly_up_rise",
+   "floorMm": 0.5,
+   "clamp": true,
+   "sigmaFrames": 0.6
+  },
+  {
+   "op": "steps",
+   "clip": "carried_curl_rise",
+   "legs": [
+    "hindRight"
+   ],
+   "range": [
+    2,
+    26
+   ],
+   "contactMm": 8,
+   "slideMm": 30,
+   "stepFrames": 6,
+   "liftMm": 15,
+   "leadFrames": 3
+  },
+  {
+   "op": "contact",
+   "sets": "pads",
+   "clips": [
+    "carried_curl_rise"
+   ]
+  },
+  {
+   "op": "bodyFloor",
+   "clip": "carried_curl_rise",
+   "floorMm": 0.5,
+   "sigmaFrames": 0.6,
+   "clamp": true
+  },
+  {
+   "op": "copy",
+   "name": "_before_carried_eat",
+   "from": "carried_eat"
+  },
+  {
+   "op": "stance3",
+   "name": "carried_eat",
+   "base": "carried_eat",
+   "restBones": [
+    "rearUpr",
+    "rearLeg",
+    "rearLwr",
+    "rearHorselink",
+    "rearFoot",
+    "rearToe",
+    "clavicle",
+    "front",
+    "hips"
+   ],
+   "rootTurnScale": 0,
+   "rootMoveScale": 0,
+   "turnScale": {
+    "spine_02": 0,
+    "spine2": 0,
+    "spine_04": 0,
+    "chest": 0
+   },
+   "soft": 0.985,
+   "cap": 0.9965
+  },
+  {
+   "op": "standTall",
+   "clip": "carried_eat",
+   "legs": false,
+   "jawFrom": "_before_carried_eat",
+   "neck": {
+    "neck1": 0.55,
+    "neck2": 0.45
+   },
+   "head": "head",
+   "jaw": "jaw",
+   "headFollow": 0,
+   "jawRaiseMm": -5,
+   "pivotUpMm": 40
+  },
+  {
+   "op": "drop",
+   "clips": [
+    "_before_carried_eat"
+   ],
+   "why": "working copy"
+  },
+  {
+   "op": "copy",
+   "name": "_before_carried_sniff",
+   "from": "carried_sniff"
+  },
+  {
+   "op": "stance3",
+   "name": "carried_sniff",
+   "base": "carried_sniff",
+   "restBones": [
+    "rearUpr",
+    "rearLeg",
+    "rearLwr",
+    "rearHorselink",
+    "rearFoot",
+    "rearToe",
+    "clavicle",
+    "front",
+    "hips"
+   ],
+   "rootTurnScale": 0,
+   "rootMoveScale": 0,
+   "turnScale": {
+    "spine_02": 0,
+    "spine2": 0,
+    "spine_04": 0,
+    "chest": 0
+   },
+   "soft": 0.985,
+   "cap": 0.9965
+  },
+  {
+   "op": "standTall",
+   "clip": "carried_sniff",
+   "legs": false,
+   "jawFrom": "_before_carried_sniff",
+   "neck": {
+    "neck1": 0.55,
+    "neck2": 0.45
+   },
+   "head": "head",
+   "jaw": "jaw",
+   "headFollow": 0,
+   "jawRaiseMm": -5,
+   "pivotUpMm": 40
+  },
+  {
+   "op": "drop",
+   "clips": [
+    "_before_carried_sniff"
+   ],
+   "why": "working copy"
+  },
+  {
+   "op": "copy",
+   "name": "_before_carried_pickup",
+   "from": "carried_pickup"
+  },
+  {
+   "op": "stance3",
+   "name": "carried_pickup",
+   "base": "carried_pickup",
+   "restBones": [
+    "rearUpr",
+    "rearLeg",
+    "rearLwr",
+    "rearHorselink",
+    "rearFoot",
+    "rearToe",
+    "clavicle",
+    "front",
+    "hips"
+   ],
+   "rootTurnScale": 0,
+   "rootMoveScale": 0,
+   "turnScale": {
+    "spine_02": 0,
+    "spine2": 0,
+    "spine_04": 0,
+    "chest": 0
+   },
+   "soft": 0.985,
+   "cap": 0.9965
+  },
+  {
+   "op": "standTall",
+   "clip": "carried_pickup",
+   "legs": false,
+   "jawFrom": "_before_carried_pickup",
+   "neck": {
+    "neck1": 0.55,
+    "neck2": 0.45
+   },
+   "head": "head",
+   "jaw": "jaw",
+   "headFollow": 0,
+   "jawRaiseMm": -5,
+   "pivotUpMm": 40
+  },
+  {
+   "op": "drop",
+   "clips": [
+    "_before_carried_pickup"
+   ],
+   "why": "working copy"
+  },
+  {
+   "op": "stance3",
+   "name": "blended_petted_stand",
+   "base": "meshy_petted_stand",
+   "restBones": [
+    "rearUpr",
+    "rearLeg",
+    "rearLwr",
+    "rearHorselink",
+    "rearFoot",
+    "rearToe",
+    "clavicle",
+    "front",
+    "hips"
+   ],
+   "rootTurnScale": 0,
+   "rootMoveScale": 0.5,
+   "turnScale": {
+    "chest": 0.5,
+    "neck2": 0.45,
+    "head": 0.45
+   },
+   "soft": 0.985,
+   "cap": 0.9965
+  },
+  {
+   "op": "declick",
+   "clip": "blended_petted_stand",
+   "bones": [
+    "tail1",
+    "tail2",
+    "tail4",
+    "head",
+    "neck2"
+   ],
+   "capDeg": 10
+  },
+  {
+   "op": "declick",
+   "clip": "carried_idle_shake",
+   "bones": [
+    "head_03",
+    "head_05",
+    "head_07",
+    "head_08",
+    "head_09",
+    "head_10",
+    "head_11",
+    "head_12",
+    "head_13",
+    "head_14"
+   ],
+   "capDeg": 30
+  },
+  {
+   "op": "damp",
+   "clip": "carried_run",
+   "bones": {
+    "tail1": {
+     "scale": 0.5,
+     "lag": 1
+    },
+    "tail2": {
+     "scale": 0.6
+    },
+    "tail4": {
+     "scale": 0.6
+    }
+   }
+  },
+  {
+   "op": "damp",
+   "clip": "carried_trot",
+   "bones": {
+    "tail1": {
+     "scale": 0.6,
+     "lag": 1
+    }
+   }
+  },
+  {
+   "op": "contact",
+   "sets": "pads",
+   "clips": [
+    "authored_sit_down",
+    "authored_sit",
+    "authored_rise_sit",
+    "authored_lie_down",
+    "authored_rest",
+    "authored_rise",
+    "authored_paws_up",
+    "carried_curl_down",
+    "carried_eat",
+    "carried_sniff",
+    "carried_pickup",
+    "blended_petted_stand"
+   ]
+  }
+ ]
+}

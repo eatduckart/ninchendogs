@@ -1,0 +1,25 @@
+{
+ "about": "Fix pass on G5 round 3 for this dog (scripts/assets/meshy/round3_fix.py), after the round-3 review held the sit and lie transitions: the base round-3 steps run with the authored key poses from authored-r3-fix.json and without the four leg declicks on the authored transitions (they re-interpolated the legs across whole clips and lifted the paws off the floor at the start and end), then these steps keep every paw on the floor through the sit-down, the rise from the sit, the lie-down and the rise from the rest, and make each transition start and end exactly on the pose it joins.",
+ "base": "assets-source/meshy/remy/round3-steps.json",
+ "authored": "assets-source/meshy/remy/authored-r3-fix.json",
+ "dropBaseSteps": {
+  "7": "declick on authored_sit_down: replaced by re-timed hind steps and untwist (the declick lifted a hind paw 38 mm at the start and end)",
+  "8": "declick on authored_rise_sit: replaced by untwist (the declick started a hind paw 15 mm above the held sit)",
+  "9": "declick on authored_lie_down: replaced by the re-keyed knee path and untwist (the declick kept both hind paws off the floor through the clip)",
+  "10": "declick on authored_rise: replaced by the re-keyed knee path and untwist (the declick ended a front paw 10 mm above the idle)"
+ },
+ "steps": [
+  {"op": "smooth", "clip": "authored_lie_down", "bones": ["root"], "frames": [26, 36], "sigmaFrames": 2, "why": "a one-frame dip of the body where a front paw lands"},
+  {"op": "seam", "clip": "authored_lie_down", "end": {"to": "authored_rest", "frame": 0, "frames": 10}},
+  {"op": "untwist", "clip": "authored_sit_down", "bones": ["rearLeg.L_02","rearLwr.L","rearLeg.R_02","rearLwr.R"]},
+  {"op": "untwist", "clip": "authored_rise_sit", "bones": ["rearLeg.L_02","rearLwr.L","rearLeg.R_02","rearLwr.R"]},
+  {"op": "untwist", "clip": "authored_lie_down", "bones": ["rearLeg.L_02","rearLwr.L","rearLeg.R_02","rearLwr.R"]},
+  {"op": "untwist", "clip": "authored_rise", "bones": ["rearLeg.L_02","rearLwr.L","rearLeg.R_02","rearLwr.R"]},
+  {"op": "contact", "sets": "pads", "clips": ["authored_sit_down", "authored_sit", "authored_rise_sit", "authored_lie_down", "authored_rest", "authored_rise"]},
+  {"op": "seam", "clip": "authored_sit_down", "end": {"to": "authored_sit", "frame": 0, "frames": 5}},
+  {"op": "seam", "clip": "authored_rise_sit", "start": {"from": "authored_sit", "frame": 0, "frames": 5}},
+  {"op": "seam", "clip": "authored_lie_down", "end": {"to": "authored_rest", "frame": 0, "frames": 5}},
+  {"op": "seam", "clip": "authored_rise", "start": {"from": "authored_rest", "frame": 0, "frames": 5}},
+  {"op": "plant", "clip": "authored_lie_down", "legs": ["hindLeft"], "frames": [31, 53], "bandMm": [0, 3]}
+ ]
+}

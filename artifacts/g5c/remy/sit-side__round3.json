@@ -1,0 +1,172 @@
+{
+ "schemaVersion": 1,
+ "tool": "scripts/assets/capture/capture.mjs",
+ "job": "job-fix.json",
+ "shot": "sit-side__round3",
+ "model": {
+  "name": "round3",
+  "glb": "assets-source/meshy/remy/combined-r3.glb",
+  "sourceSha256": "5563e46e83e92e7d074614a601b4b448f62d6aafb1f10dfd21a27c36f8e0c403",
+  "rendered": "production build of the source (optimizeModel)",
+  "renderedSha256": "83e62acb41ee556c5549ad02323662a85517fbacbb46581f038c16167591f800",
+  "renderedBytes": 5826548,
+  "recipe": "assets-source/dogs/remy/recipe.json",
+  "pack": "remy",
+  "seed": "remy",
+  "visualYaw": 0,
+  "coatGrade": false,
+  "bones": {
+   "root": "root",
+   "neck": "neck1",
+   "head": "head",
+   "jaw": "jaw_01",
+   "earL": "head_04",
+   "earR": "head_06",
+   "tail": [
+    "tail1",
+    "tail2",
+    "tail4"
+   ],
+   "carrySocket": "CarrySocket"
+  },
+  "idleClip": "carried_idle",
+  "blink": [
+   "Blink"
+  ],
+  "blinkClip": "carried_blink",
+  "lids": [
+   "Quarter",
+   "Half",
+   "ThreeQuarter"
+  ],
+  "breath": {
+   "morph": "Breath"
+  },
+  "outfit": "none",
+  "showOnly": null,
+  "hide": null
+ },
+ "clips": [
+  {
+   "clip": "authored_sit_down",
+   "repeat": 1,
+   "seconds": 1,
+   "startS": 0,
+   "endS": 1,
+   "playedAs": "once (rests on its last frame)",
+   "playedAsFrom": "followed by another clip"
+  },
+  {
+   "clip": "authored_sit",
+   "repeat": 1,
+   "seconds": 4,
+   "startS": 1,
+   "endS": 5,
+   "playedAs": "loop",
+   "playedAsFrom": "job"
+  },
+  {
+   "clip": "authored_rise_sit",
+   "repeat": 1,
+   "seconds": 0.7,
+   "startS": 5,
+   "endS": 5.7,
+   "playedAs": "once (rests on its last frame)",
+   "playedAsFrom": "followed by another clip"
+  },
+  {
+   "clip": "carried_idle",
+   "repeat": 1,
+   "seconds": 4,
+   "startS": 5.7,
+   "endS": 9.7,
+   "playedAs": "loop",
+   "playedAsFrom": "job"
+  }
+ ],
+ "fps": 30,
+ "size": [
+  720,
+  720
+ ],
+ "transition": "blend",
+ "floorSpeedMps": 0,
+ "posture": "sit",
+ "mood": "neutral (no mood pose)",
+ "framing": {
+  "from": "today",
+  "boundsMin": [
+   -0.14461553096771237,
+   0,
+   -0.2773047387599945
+  ],
+  "boundsMax": [
+   0.1423037946224213,
+   0.5000019642211555,
+   0.28960761427879333
+  ],
+  "eyes": [
+   -0.005761274685366297,
+   0.37910240738316664,
+   0.2307627241457994
+  ],
+  "axes": "[right, up, forward] metres in the dog frame, first idle frame"
+ },
+ "render": {
+  "engine": "the game engine: createDogActor (soft cel, outline, pose sampler, clip mixer, mood layer, vitals), home materials and lighting, createEngine options",
+  "babylon": "8.56.2",
+  "renderer": "ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "webgl": 2,
+  "browser": "chrome 158.0.8127.108",
+  "quality": "balanced"
+ },
+ "date": "2026-12-16",
+ "kind": "video",
+ "seconds": 9.7,
+ "sequenceFrames": 291,
+ "window": [
+  0,
+  6.7
+ ],
+ "frames": 201,
+ "eyes": {
+  "peakClosure": 1,
+  "blinks": [
+   {
+    "frame": 25,
+    "seconds": 0.833
+   },
+   {
+    "frame": 191,
+    "seconds": 6.367
+   }
+  ],
+  "longestClosedFrames": 4,
+  "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+ },
+ "camera": {
+  "kind": "side",
+  "azimuthDeg": 90,
+  "elevationDeg": 4,
+  "lensMm": 50,
+  "verticalFovDeg": 39.598,
+  "distanceM": 1.0761,
+  "position": [
+   0.0062,
+   0.3251,
+   1.0723
+  ],
+  "target": [
+   0.0062,
+   0.25,
+   -0.0012
+  ],
+  "headingDeg": 90
+ },
+ "output": {
+  "file": "sit-side__round3.mp4",
+  "bytes": 688364,
+  "sha256": "605b530988ab3e27323943882d395bde601db0b7ae9c3c8e1b5609ef809be23d",
+  "codec": "H.264 MP4 via Blender FFmpeg (CRF MEDIUM, preset GOOD, keyframe every 30)"
+ }
+}

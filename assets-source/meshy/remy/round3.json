@@ -1,0 +1,8325 @@
+{
+ "about": "G5 round 3 for this dog (owner chose \"Another round first\" in round 2): the review file combined-r3.glb and how every clip in it was made and checked. No paid generation of any kind was used for round 3.",
+ "date": "2026-12-15",
+ "route": "Round-2 scene (combined-r2.blend) as the base; scripts/assets/meshy/round3_clips.py with the steps in round3-steps.json (authored motions from authored-r3.json through scripts/assets/meshy/motion_tools_r3.py).",
+ "files": {
+  "glb": {
+   "path": "assets-source/meshy/remy/combined-r3.glb",
+   "bytes": 22032168,
+   "sha256": "5563e46e83e92e7d074614a601b4b448f62d6aafb1f10dfd21a27c36f8e0c403"
+  },
+  "blend": {
+   "path": "assets-source/meshy/remy/combined-r3.blend",
+   "bytes": 23526555,
+   "sha256": "7ce9534854cadb7bacc1338789c3caff21316a02c1774998ff4ea67b5945c7fb"
+  },
+  "steps": "assets-source/meshy/remy/round3-steps.json",
+  "authored": "assets-source/meshy/remy/authored-r3.json",
+  "plan": "assets-source/meshy/remy/round2-plan.json (unchanged: armature, legs, contact settings)",
+  "baseScene": {
+   "path": "assets-source/meshy/remy/combined-r2.blend",
+   "sha256": "19b34ccd67068e7e6eaae6eedde989ab0956fd0cd745372687afeac177237b05"
+  },
+  "scripts": [
+   "scripts/assets/meshy/round3_clips.py",
+   "scripts/assets/meshy/motion_tools_r3.py",
+   "scripts/assets/meshy/round3_fix.py"
+  ],
+  "reviewIndex": "artifacts/g5c/remy/index.json",
+  "fixSteps": "assets-source/meshy/remy/fix-r3-steps.json",
+  "fixAuthored": "assets-source/meshy/remy/authored-r3-fix.json"
+ },
+ "howToRebuild": "blender --background --factory-startup --python scripts/assets/meshy/round3_fix.py -- remy --steps assets-source/meshy/remy/fix-r3-steps.json --work <dir> --config <copy of dogs.json whose remy source path is assets-source/dogs/remy/source/remy.glb>; then copy <dir>/combined.glb and combined.blend to combined-r3.glb and combined-r3.blend. (This runs round3-steps.json on combined-r2.blend with the fix file's authored poses and left-out steps, then the fix steps.)",
+ "approvedSource": {
+  "path": "assets-source/dogs/remy/source/remy.glb",
+  "sha256": "5beda561953685a93faa42592636a617e1b5b3e28b1ed337bb81362a69982bf6"
+ },
+ "unchangedProof": {
+  "how": "graft-glb.mjs put the approved accessors, materials, textures, samplers and images back after the Blender export; compare-glb.mjs decode-compared the result with the approved source and with combined-r2.glb; a raw byte comparison checked every mesh attribute other than the skin (positions, normals, UVs), the indices, every morph target, the morph names, the image bytes and the material, texture and sampler definitions against both; verify_round_trip.py replayed every action of the GLB against the authoring scene.",
+  "compareWithApprovedSourceFails": [],
+  "compareWithRound2Fails": [],
+  "bytesIdenticalToRound2": true,
+  "bytesIdenticalToApprovedSource": true,
+  "meshes": {
+   "Remy_Coat": {
+    "0.POSITION": true,
+    "0.NORMAL": true,
+    "0.TEXCOORD_0": true,
+    "0.indices": true,
+    "0.target0.POSITION": true,
+    "0.target0.NORMAL": true,
+    "0.target1.POSITION": true,
+    "0.target1.NORMAL": true,
+    "0.target2.POSITION": true,
+    "0.target2.NORMAL": true,
+    "0.target3.POSITION": true,
+    "0.target3.NORMAL": true,
+    "0.target4.POSITION": true,
+    "0.target4.NORMAL": true,
+    "0.target5.POSITION": true,
+    "0.target5.NORMAL": true,
+    "morphNames": true
+   },
+   "Remy_Tongue": {
+    "0.POSITION": true,
+    "0.NORMAL": true,
+    "0.indices": true,
+    "morphNames": true
+   }
+  },
+  "images": [
+   {
+    "name": "coat-albedo",
+    "bytes": 6754542,
+    "sha256_16": "76648d3285329459",
+    "same": true
+   }
+  ],
+  "roundTrip": {
+   "restMaxMm": 0.00015,
+   "worstMm": 0.02
+  },
+  "differences": "Only the clips: three round-2 clips removed, three added, eighteen changed, the rest key for key as in round 2. Skeleton (56 joints, Meshy quadruped) and skin weights as in round 2."
+ },
+ "skeleton": {
+  "joints": 56,
+  "earBones": "Meshy head_03 to head_14 (two chains of four per ear) skin the ears and follow; no legacy ear bones grafted, because the carried clips keep 71 to 94 percent of today's ear swing (walk 92 percent) and the ear surface stays within 6.7 mm of today's in the walk."
+ },
+ "clipChanges": {
+  "authored_lie_down": "changed",
+  "authored_paws_up": "changed",
+  "authored_rest": "changed",
+  "authored_rise": "changed",
+  "blended_petted_stand": "changed",
+  "carried_belly_up_nap": "changed",
+  "carried_belly_up_rise": "changed",
+  "carried_belly_up_wiggle": "changed",
+  "carried_blink": "identical",
+  "carried_carry": "identical",
+  "carried_curl_down": "changed",
+  "carried_curl_rise": "changed",
+  "carried_curled_sleep": "identical",
+  "carried_drop": "identical",
+  "carried_eat": "changed",
+  "carried_idle": "identical",
+  "carried_idle_look": "identical",
+  "carried_idle_shake": "changed",
+  "carried_idle_wag": "identical",
+  "carried_pickup": "changed",
+  "carried_play_bounce": "identical",
+  "carried_rise_sit": "removed",
+  "carried_run": "changed",
+  "carried_sit": "removed",
+  "carried_sit_down": "removed",
+  "carried_sniff": "changed",
+  "carried_trot": "changed",
+  "carried_walk": "identical",
+  "meshy_eat": "identical",
+  "meshy_fawn_jump": "identical",
+  "meshy_fox_sit": "identical",
+  "meshy_fox_stretch": "identical",
+  "meshy_idle01": "identical",
+  "meshy_idle02": "identical",
+  "meshy_idle03": "identical",
+  "meshy_idle04": "identical",
+  "meshy_petted_stand": "identical",
+  "meshy_run": "identical",
+  "meshy_wag_tail": "identical",
+  "authored_rise_sit": "new",
+  "authored_sit": "new",
+  "authored_sit_down": "new"
+ },
+ "removed": {
+  "carried_sit_down": "Replaced by authored_sit_down.",
+  "carried_sit": "Replaced by authored_sit (the carried sit never reached the floor with the rump: rump skin 111 mm up).",
+  "carried_rise_sit": "Replaced by authored_rise_sit."
+ },
+ "clips": {
+  "authored_lie_down": {
+   "name": "authored_lie_down",
+   "seconds": 1.8,
+   "playback": "once",
+   "source": "authored (motion_tools_r3.author3 from authored-r3.json, rebuilt in round 3)",
+   "steps": {
+    "authored": {
+     "from": "assets-source/meshy/remy/authored-r3.json",
+     "pawTargetShortMm": {
+      "foreLeft": 2.22,
+      "foreRight": 0.66,
+      "hindLeft": 0,
+      "hindRight": 0
+     },
+     "base": null
+    },
+    "seam": [
+     {
+      "start": {
+       "clip": "carried_idle",
+       "frame": 0,
+       "frames": 5,
+       "replace": false
+      }
+     }
+    ],
+    "declick": [
+     {
+      "capDeg": 18,
+      "windows": {
+       "rearLeg.L_02": [
+        [
+         4,
+         12
+        ],
+        [
+         36,
+         46
+        ]
+       ],
+       "rearLwr.L": [
+        [
+         4,
+         10
+        ],
+        [
+         38,
+         46
+        ]
+       ],
+       "rearHorselink.L": [
+        [
+         4,
+         9
+        ],
+        [
+         29,
+         32
+        ],
+        [
+         38,
+         47
+        ]
+       ],
+       "rearFoot.L": [
+        [
+         29,
+         32
+        ]
+       ],
+       "rearLeg.R_02": [
+        [
+         8,
+         17
+        ]
+       ],
+       "rearLwr.R": [
+        [
+         9,
+         17
+        ]
+       ],
+       "rearHorselink.R": [
+        [
+         10,
+         15
+        ]
+       ],
+       "frontUpr.L": [
+        [
+         27,
+         32
+        ]
+       ],
+       "frontLwr.L": [
+        [
+         5,
+         8
+        ],
+        [
+         27,
+         32
+        ]
+       ],
+       "frontLwr.R": [
+        [
+         6,
+         9
+        ],
+        [
+         9,
+         14
+        ],
+        [
+         31,
+         37
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "contactPass": {
+    "sets": "pads",
+    "after": {
+     "foreLeft": {
+      "contactLowestMinMm": 0.29,
+      "contactLowestMaxMm": 4.33,
+      "clipLowestMm": 0.29
+     },
+     "foreRight": {
+      "contactLowestMinMm": -1.54,
+      "contactLowestMaxMm": 2.63,
+      "clipLowestMm": -1.54
+     },
+     "hindLeft": {
+      "contactLowestMinMm": -1.18,
+      "contactLowestMaxMm": -0.22,
+      "clipLowestMm": -1.18
+     },
+     "hindRight": {
+      "contactLowestMinMm": -1.22,
+      "contactLowestMaxMm": -0.78,
+      "clipLowestMm": -1.22
+     },
+     "bodyLowestMm": -1.54
+    },
+    "rootLiftMaxMm": 0
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "before": {
+     "foreLeft": {
+      "onFloorFrames": 23,
+      "onFloorLowestMm": [
+       -0.5,
+       4.3
+      ],
+      "clipLowestMm": [
+       -0.5,
+       28
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 25,
+      "onFloorLowestMm": [
+       -0.1,
+       5.2
+      ],
+      "clipLowestMm": [
+       -0.1,
+       28.8
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 41,
+      "onFloorLowestMm": [
+       -1.1,
+       4.9
+      ],
+      "clipLowestMm": [
+       -1.1,
+       5.1
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 43,
+      "onFloorLowestMm": [
+       -1,
+       3.2
+      ],
+      "clipLowestMm": [
+       -1,
+       3.2
+      ]
+     },
+     "bodyLowestMm": -14.4
+    },
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 48,
+      "onFloorLowestMm": [
+       0.3,
+       6
+      ],
+      "clipLowestMm": [
+       0.3,
+       18.3
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 46,
+      "onFloorLowestMm": [
+       -1.5,
+       4
+      ],
+      "clipLowestMm": [
+       -1.5,
+       43.1
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 2,
+      "onFloorLowestMm": [
+       -1.2,
+       -0.2
+      ],
+      "clipLowestMm": [
+       -1.2,
+       69.1
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 2,
+      "onFloorLowestMm": [
+       -1.2,
+       -0.8
+      ],
+      "clipLowestMm": [
+       -1.2,
+       36.4
+      ]
+     },
+     "bodyLowestMm": -1.5
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 54,
+    "seconds": 1.8,
+    "maxLocalTurnDegPerFrame": [
+     30.5,
+     "rearHorselink.L",
+     10
+    ],
+    "firstFrameVsIdleDeg": [
+     66.7,
+     "rearLwr.L"
+    ],
+    "lastFrameVsIdleDeg": [
+     177.5,
+     "rearHorselink.L"
+    ],
+    "lastVsFirstDeg": [
+     163.9,
+     "rearHorselink.L"
+    ],
+    "coatLowestMm": [
+     -1.5,
+     9.3
+    ],
+    "padsMm": {
+     "padFL": [
+      0.3,
+      18.3
+     ],
+     "padFR": [
+      -1.5,
+      43.1
+     ],
+     "padHL": [
+      -1.2,
+      69.1
+     ],
+     "padHR": [
+      -1.2,
+      36.4
+     ]
+    },
+    "rumpSkinMm": [
+     5.6,
+     238.5
+    ],
+    "thighSkinMm": [
+     [
+      0.6,
+      149.3
+     ],
+     [
+      11.2,
+      145.5
+     ]
+    ],
+    "bellySkinMm": [
+     14.5,
+     131.4
+    ],
+    "forearmSkinMm": [
+     [
+      0.4,
+      15.5
+     ],
+     [
+      -0.2,
+      29.8
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      6.8,
+      66.5
+     ],
+     [
+      7.5,
+      33.9
+     ]
+    ],
+    "spinePitchDeg": [
+     -9.7,
+     31.1
+    ],
+    "elbowDeg": [
+     [
+      121,
+      179
+     ],
+     [
+      87,
+      171
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      0,
+      75
+     ],
+     [
+      0,
+      79
+     ]
+    ],
+    "carpusDeg": [
+     [
+      152,
+      180
+     ],
+     [
+      146,
+      180
+     ]
+    ],
+    "wristMm": [
+     55,
+     76
+    ],
+    "frontToeTipMm": [
+     41,
+     58
+    ],
+    "frontPawLateralMm": [
+     [
+      -53,
+      -52
+     ],
+     [
+      48,
+      52
+     ]
+    ],
+    "hipJointMm": [
+     [
+      43,
+      242
+     ],
+     [
+      56,
+      242
+     ]
+    ],
+    "stifleDeg": [
+     [
+      38,
+      82
+     ],
+     [
+      24,
+      96
+     ]
+    ],
+    "hockDeg": [
+     [
+      19,
+      151
+     ],
+     [
+      29,
+      131
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -326,
+      -159
+     ],
+     [
+      -326,
+      -176
+     ]
+    ],
+    "jawMm": [
+     257,
+     353
+    ],
+    "headMm": [
+     317,
+     419
+    ],
+    "elbowStepDegPerFrame": 22
+   },
+   "fastestVertexMmPerFrame": {
+    "round3": {
+     "maxMm": 53.5,
+     "medianMm": 8.5,
+     "frame": 10
+    },
+    "round2": {
+     "maxMm": 9,
+     "medianMm": 6,
+     "frame": 9
+    }
+   },
+   "about": "Stand to lying: a quick sit, the front paws walk forward one at a time while the elbows fold and the chest lowers, then the hips roll onto the left so both hind legs fold out to the right, head up.",
+   "notes": "Rebuilt. A quick sit, then the front paws walk forward one at a time while the elbows fold and the chest lowers, then the hips roll onto the left so both hind legs fold out to the right (the side the cameras see), head up last.",
+   "fixPass": {
+    "note": "rebuilt in the fix pass; the entries above describe round 3 before it",
+    "seconds": 1.8,
+    "untwist": [
+     {
+      "frames": [
+       0,
+       54
+      ],
+      "bones": {
+       "rearLeg.L_02": {
+        "spreadDeg": 61,
+        "largestTurnDeg": 30.5
+       },
+       "rearLeg.R_02": {
+        "spreadDeg": 44.8,
+        "largestTurnDeg": 33.6
+       },
+       "rearLwr.L": {
+        "spreadDeg": 15.2,
+        "largestTurnDeg": 23
+       },
+       "rearLwr.R": {
+        "spreadDeg": -12.2,
+        "largestTurnDeg": 27.6
+       }
+      }
+     }
+    ],
+    "seam": [
+     {
+      "start": {
+       "clip": "carried_idle",
+       "frame": 0,
+       "frames": 5,
+       "replace": false
+      }
+     },
+     {
+      "end": {
+       "clip": "authored_rest",
+       "frame": 0,
+       "frames": 10,
+       "replace": false
+      }
+     },
+     {
+      "end": {
+       "clip": "authored_rest",
+       "frame": 0,
+       "frames": 5,
+       "replace": false
+      }
+     }
+    ],
+    "plant": [
+     {
+      "legs": [
+       "hindLeft"
+      ],
+      "frames": [
+       31,
+       53
+      ],
+      "bandMm": [
+       0,
+       3
+      ],
+      "padLowestMm": {
+       "hindLeft": [
+        0,
+        3
+       ]
+      }
+     }
+    ],
+    "smooth": [
+     {
+      "bones": [
+       "root"
+      ],
+      "frames": [
+       26,
+       36
+      ],
+      "sigmaFrames": 2,
+      "why": "a one-frame dip of the body where a front paw lands"
+     }
+    ],
+    "contactPass": {
+     "foreLeft": {
+      "contactLowestMinMm": 0.16,
+      "contactLowestMaxMm": 4.38,
+      "clipLowestMm": 0.16
+     },
+     "foreRight": {
+      "contactLowestMinMm": -1.84,
+      "contactLowestMaxMm": 2.45,
+      "clipLowestMm": -1.84
+     },
+     "hindLeft": {
+      "contactLowestMinMm": -1.35,
+      "contactLowestMaxMm": 3.36,
+      "clipLowestMm": -1.35
+     },
+     "hindRight": {
+      "contactLowestMinMm": -0.27,
+      "contactLowestMaxMm": 3.43,
+      "clipLowestMm": -0.27
+     },
+     "bodyLowestMm": -9.96
+    },
+    "padsAfter": {
+     "foreLeft": {
+      "onFloorFrames": 48,
+      "onFloorLowestMm": [
+       0.2,
+       4.9
+      ],
+      "clipLowestMm": [
+       0.2,
+       14.3
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 46,
+      "onFloorLowestMm": [
+       -1.8,
+       4.1
+      ],
+      "clipLowestMm": [
+       -1.8,
+       22.3
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 50,
+      "onFloorLowestMm": [
+       -1.3,
+       4.4
+      ],
+      "clipLowestMm": [
+       -1.3,
+       14.9
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 51,
+      "onFloorLowestMm": [
+       -0.3,
+       5.2
+      ],
+      "clipLowestMm": [
+       -0.3,
+       13.9
+      ]
+     },
+     "bodyLowestMm": -9.7
+    }
+   }
+  },
+  "authored_paws_up": {
+   "name": "authored_paws_up",
+   "seconds": 3,
+   "playback": "once",
+   "source": "authored (motion_tools_r3.author3 from authored-r3.json, rebuilt in round 3)",
+   "steps": {
+    "authored": {
+     "from": "assets-source/meshy/remy/authored-r3.json",
+     "pawTargetShortMm": {
+      "foreLeft": 322.8,
+      "foreRight": 322.79,
+      "hindLeft": 0,
+      "hindRight": 0
+     },
+     "base": null
+    },
+    "seam": [
+     {
+      "start": {
+       "clip": "carried_idle",
+       "frame": 0,
+       "frames": 5,
+       "replace": false
+      },
+      "end": {
+       "clip": "carried_idle",
+       "frame": 0,
+       "frames": 5,
+       "replace": false
+      }
+     }
+    ]
+   },
+   "contactPass": {
+    "sets": "pads",
+    "after": {
+     "foreLeft": {
+      "contactLowestMinMm": -0.67,
+      "contactLowestMaxMm": 1.33,
+      "clipLowestMm": -0.67
+     },
+     "foreRight": {
+      "contactLowestMinMm": -0.45,
+      "contactLowestMaxMm": 1.36,
+      "clipLowestMm": -0.45
+     },
+     "hindLeft": {
+      "contactLowestMinMm": 0.26,
+      "contactLowestMaxMm": 0.74,
+      "clipLowestMm": 0.26
+     },
+     "hindRight": {
+      "contactLowestMinMm": 0.29,
+      "contactLowestMaxMm": 0.84,
+      "clipLowestMm": 0.29
+     },
+     "bodyLowestMm": -0.67
+    },
+    "rootLiftMaxMm": 0
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "before": {
+     "foreLeft": {
+      "onFloorFrames": 12,
+      "onFloorLowestMm": [
+       0.3,
+       4.9
+      ],
+      "clipLowestMm": [
+       0.3,
+       363.7
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 12,
+      "onFloorLowestMm": [
+       0.3,
+       5
+      ],
+      "clipLowestMm": [
+       0.3,
+       369.3
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 91,
+      "onFloorLowestMm": [
+       0.4,
+       0.8
+      ],
+      "clipLowestMm": [
+       0.4,
+       0.8
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 91,
+      "onFloorLowestMm": [
+       0.4,
+       0.6
+      ],
+      "clipLowestMm": [
+       0.4,
+       0.6
+      ]
+     },
+     "bodyLowestMm": -0.1
+    },
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 20,
+      "onFloorLowestMm": [
+       -0.7,
+       5
+      ],
+      "clipLowestMm": [
+       -0.7,
+       449.2
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 21,
+      "onFloorLowestMm": [
+       -0.5,
+       5.5
+      ],
+      "clipLowestMm": [
+       -0.5,
+       448.9
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 91,
+      "onFloorLowestMm": [
+       0.3,
+       0.7
+      ],
+      "clipLowestMm": [
+       0.3,
+       0.7
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 91,
+      "onFloorLowestMm": [
+       0.3,
+       0.8
+      ],
+      "clipLowestMm": [
+       0.3,
+       0.8
+      ]
+     },
+     "bodyLowestMm": -0.7
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 90,
+    "seconds": 3,
+    "maxLocalTurnDegPerFrame": [
+     22.5,
+     "frontLwr.R",
+     82
+    ],
+    "firstFrameVsIdleDeg": [
+     0.1,
+     "head_14"
+    ],
+    "lastFrameVsIdleDeg": [
+     0.1,
+     "head_14"
+    ],
+    "lastVsFirstDeg": [
+     0.1,
+     "head_14"
+    ],
+    "coatLowestMm": [
+     -0.7,
+     0.3
+    ],
+    "padsMm": {
+     "padFL": [
+      -0.7,
+      449.2
+     ],
+     "padFR": [
+      -0.5,
+      448.9
+     ],
+     "padHL": [
+      0.3,
+      0.7
+     ],
+     "padHR": [
+      0.3,
+      0.8
+     ]
+    },
+    "rumpSkinMm": [
+     153.3,
+     249
+    ],
+    "thighSkinMm": [
+     [
+      130.2,
+      143
+     ],
+     [
+      128.4,
+      141.8
+     ]
+    ],
+    "bellySkinMm": [
+     122.5,
+     203.1
+    ],
+    "forearmSkinMm": [
+     [
+      0.2,
+      429.1
+     ],
+     [
+      -0.2,
+      426.8
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      -0.2,
+      0.3
+     ],
+     [
+      0,
+      0.5
+     ]
+    ],
+    "spinePitchDeg": [
+     -9.7,
+     64.5
+    ],
+    "elbowDeg": [
+     [
+      100,
+      179
+     ],
+     [
+      100,
+      179
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      0,
+      90
+     ],
+     [
+      0,
+      90
+     ]
+    ],
+    "carpusDeg": [
+     [
+      110,
+      180
+     ],
+     [
+      110,
+      180
+     ]
+    ],
+    "wristMm": [
+     63,
+     538
+    ],
+    "frontToeTipMm": [
+     40,
+     484
+    ],
+    "frontPawLateralMm": [
+     [
+      -61,
+      -43
+     ],
+     [
+      41,
+      59
+     ]
+    ],
+    "hipJointMm": [
+     [
+      199,
+      242
+     ],
+     [
+      199,
+      242
+     ]
+    ],
+    "stifleDeg": [
+     [
+      76,
+      149
+     ],
+     [
+      76,
+      149
+     ]
+    ],
+    "hockDeg": [
+     [
+      129,
+      155
+     ],
+     [
+      129,
+      155
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -326,
+      -326
+     ],
+     [
+      -326,
+      -326
+     ]
+    ],
+    "jawMm": [
+     316,
+     625
+    ],
+    "headMm": [
+     389,
+     650
+    ],
+    "elbowStepDegPerFrame": 23
+   },
+   "fastestVertexMmPerFrame": {
+    "round3": {
+     "maxMm": 62,
+     "medianMm": 33.5,
+     "frame": 68
+    },
+    "round2": {
+     "maxMm": 51,
+     "medianMm": 27.7,
+     "frame": 15
+    }
+   },
+   "about": "Standing up on the hind legs to greet: round 2 body, balance and hind legs, with the front paws held high and close under the chin, elbows bent, wrists curled so the paws hang down; the front legs bend as soon as the paws leave the floor and extend steadily to land.",
+   "notes": "Revised front legs. Round 2 body, balance and hind legs (owner: the legs are right) with the front legs given by angles while in the air: the elbows bend from the frame the paws leave the floor, the hold keeps the upper arms up along the chest, forearms level and the wrists curled so the paws hang down close under the chin; the legs extend steadily to land and the elbows give a little as the paws take the weight."
+  },
+  "authored_rest": {
+   "name": "authored_rest",
+   "seconds": 4,
+   "playback": "loop",
+   "source": "authored (motion_tools_r3.author3 from authored-r3.json, rebuilt in round 3)",
+   "steps": {
+    "authored": {
+     "from": "assets-source/meshy/remy/authored-r3.json",
+     "pawTargetShortMm": {
+      "foreLeft": 0,
+      "foreRight": 0,
+      "hindLeft": 0,
+      "hindRight": 0
+     },
+     "base": null
+    }
+   },
+   "contactPass": {
+    "sets": "pads",
+    "after": {
+     "foreLeft": {
+      "contactLowestMinMm": 3,
+      "contactLowestMaxMm": 3,
+      "clipLowestMm": 3
+     },
+     "foreRight": {
+      "contactLowestMinMm": 2.39,
+      "contactLowestMaxMm": 2.39,
+      "clipLowestMm": 2.39
+     },
+     "hindLeft": {
+      "contactLowestMinMm": 3,
+      "contactLowestMaxMm": 3,
+      "clipLowestMm": 3
+     },
+     "hindRight": {
+      "contactLowestMinMm": 2.4,
+      "contactLowestMaxMm": 2.4,
+      "clipLowestMm": 2.4
+     },
+     "bodyLowestMm": -4.94
+    },
+    "rootLiftMaxMm": 0
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "before": {
+     "foreLeft": {
+      "onFloorFrames": 0,
+      "onFloorLowestMm": null,
+      "clipLowestMm": [
+       30.3,
+       30.3
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 0,
+      "onFloorLowestMm": null,
+      "clipLowestMm": [
+       31.2,
+       31.2
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 121,
+      "onFloorLowestMm": [
+       2.6,
+       2.6
+      ],
+      "clipLowestMm": [
+       2.6,
+       2.6
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 121,
+      "onFloorLowestMm": [
+       0.6,
+       0.6
+      ],
+      "clipLowestMm": [
+       0.6,
+       0.6
+      ]
+     },
+     "bodyLowestMm": -13
+    },
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 121,
+      "onFloorLowestMm": [
+       3,
+       3
+      ],
+      "clipLowestMm": [
+       3,
+       3
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 121,
+      "onFloorLowestMm": [
+       2.4,
+       2.4
+      ],
+      "clipLowestMm": [
+       2.4,
+       2.4
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 121,
+      "onFloorLowestMm": [
+       3,
+       3
+      ],
+      "clipLowestMm": [
+       3,
+       3
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 121,
+      "onFloorLowestMm": [
+       2.4,
+       2.4
+      ],
+      "clipLowestMm": [
+       2.4,
+       2.4
+      ]
+     },
+     "bodyLowestMm": -4.9
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 120,
+    "seconds": 4,
+    "maxLocalTurnDegPerFrame": [
+     0.4,
+     "head",
+     75
+    ],
+    "firstFrameVsIdleDeg": [
+     144.2,
+     "rearHorselink.L"
+    ],
+    "lastFrameVsIdleDeg": [
+     144.2,
+     "rearHorselink.L"
+    ],
+    "lastVsFirstDeg": [
+     0.1,
+     "frontHorselink.R"
+    ],
+    "coatLowestMm": [
+     -4.9,
+     -4.9
+    ],
+    "padsMm": {
+     "padFL": [
+      3,
+      3
+     ],
+     "padFR": [
+      2.4,
+      2.4
+     ],
+     "padHL": [
+      3,
+      3
+     ],
+     "padHR": [
+      2.4,
+      2.4
+     ]
+    },
+    "rumpSkinMm": [
+     23.7,
+     23.7
+    ],
+    "thighSkinMm": [
+     [
+      -4.2,
+      -4.2
+     ],
+     [
+      35,
+      35
+     ]
+    ],
+    "bellySkinMm": [
+     14.5,
+     14.5
+    ],
+    "forearmSkinMm": [
+     [
+      4.4,
+      4.4
+     ],
+     [
+      4.5,
+      4.5
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      -4.9,
+      -4.9
+     ],
+     [
+      -4.2,
+      -4.2
+     ]
+    ],
+    "spinePitchDeg": [
+     6.2,
+     6.2
+    ],
+    "elbowDeg": [
+     [
+      130,
+      130
+     ],
+     [
+      130,
+      130
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      75,
+      75
+     ],
+     [
+      79,
+      79
+     ]
+    ],
+    "carpusDeg": [
+     [
+      159,
+      159
+     ],
+     [
+      157,
+      157
+     ]
+    ],
+    "wristMm": [
+     55,
+     55
+    ],
+    "frontToeTipMm": [
+     44,
+     44
+    ],
+    "frontPawLateralMm": [
+     [
+      -53,
+      -53
+     ],
+     [
+      49,
+      49
+     ]
+    ],
+    "hipJointMm": [
+     [
+      55,
+      55
+     ],
+     [
+      103,
+      103
+     ]
+    ],
+    "stifleDeg": [
+     [
+      33,
+      33
+     ],
+     [
+      67,
+      67
+     ]
+    ],
+    "hockDeg": [
+     [
+      21,
+      21
+     ],
+     [
+      95,
+      95
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -268,
+      -268
+     ],
+     [
+      -226,
+      -226
+     ]
+    ],
+    "jawMm": [
+     250,
+     263
+    ],
+    "headMm": [
+     315,
+     319
+    ],
+    "elbowStepDegPerFrame": 0
+   },
+   "about": "The lying rest: chest and forearms on the floor with the front legs straight forward, parallel and shoulder-width apart; the hips rolled onto the left with both hind legs folded flat out to the right, the right one resting on the left; head up, looking about a little.",
+   "notes": "Rebuilt. Chest and forearms on the floor, front legs straight forward, parallel and shoulder-width apart; the hips rolled 28 degrees onto the left so the left thigh lies on the floor and the right leg rests over it, both hind legs folded out to the right, nothing bending inward; head up, looking about a little."
+  },
+  "authored_rise": {
+   "name": "authored_rise",
+   "seconds": 1.33333,
+   "playback": "once",
+   "source": "authored (motion_tools_r3.author3 from authored-r3.json, rebuilt in round 3)",
+   "steps": {
+    "authored": {
+     "from": "assets-source/meshy/remy/authored-r3.json",
+     "pawTargetShortMm": {
+      "foreLeft": 0.94,
+      "foreRight": 0.97,
+      "hindLeft": 0,
+      "hindRight": 0
+     },
+     "base": null
+    },
+    "seam": [
+     {
+      "end": {
+       "clip": "carried_idle",
+       "frame": 0,
+       "frames": 5,
+       "replace": false
+      }
+     }
+    ],
+    "declick": [
+     {
+      "capDeg": 18,
+      "windows": {
+       "rearLeg.L_02": [
+        [
+         4,
+         14
+        ],
+        [
+         23,
+         32
+        ]
+       ],
+       "rearLwr.L": [
+        [
+         5,
+         14
+        ],
+        [
+         26,
+         32
+        ]
+       ],
+       "rearHorselink.L": [
+        [
+         3,
+         16
+        ],
+        [
+         23,
+         29
+        ]
+       ],
+       "rearFoot.L": [
+        [
+         8,
+         11
+        ],
+        [
+         11,
+         14
+        ]
+       ],
+       "rearLeg.R_02": [
+        [
+         27,
+         35
+        ]
+       ],
+       "rearLwr.R": [
+        [
+         29,
+         35
+        ]
+       ],
+       "rearHorselink.R": [
+        [
+         27,
+         32
+        ]
+       ],
+       "frontUpr.L": [
+        [
+         32,
+         37
+        ]
+       ],
+       "frontLwr.L": [
+        [
+         29,
+         34
+        ],
+        [
+         33,
+         36
+        ]
+       ],
+       "frontUpr.R": [
+        [
+         10,
+         17
+        ]
+       ],
+       "frontLwr.R": [
+        [
+         11,
+         16
+        ],
+        [
+         16,
+         21
+        ],
+        [
+         34,
+         37
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "contactPass": {
+    "sets": "pads",
+    "after": {
+     "foreLeft": {
+      "contactLowestMinMm": -0.59,
+      "contactLowestMaxMm": 3.56,
+      "clipLowestMm": -0.59
+     },
+     "foreRight": {
+      "contactLowestMinMm": -1.45,
+      "contactLowestMaxMm": 0.96,
+      "clipLowestMm": -1.45
+     },
+     "hindLeft": {
+      "contactLowestMinMm": -1.48,
+      "contactLowestMaxMm": 1.19,
+      "clipLowestMm": -1.48
+     },
+     "hindRight": {
+      "contactLowestMinMm": -1.18,
+      "contactLowestMaxMm": -0.2,
+      "clipLowestMm": -1.18
+     },
+     "bodyLowestMm": -12.76
+    },
+    "rootLiftMaxMm": 0
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "before": {
+     "foreLeft": {
+      "onFloorFrames": 10,
+      "onFloorLowestMm": [
+       0.3,
+       5.6
+      ],
+      "clipLowestMm": [
+       0.3,
+       27.9
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 10,
+      "onFloorLowestMm": [
+       0.3,
+       5.8
+      ],
+      "clipLowestMm": [
+       0.3,
+       28.6
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 28,
+      "onFloorLowestMm": [
+       0.8,
+       6
+      ],
+      "clipLowestMm": [
+       0.8,
+       6
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 22,
+      "onFloorLowestMm": [
+       0.6,
+       6.3
+      ],
+      "clipLowestMm": [
+       0.6,
+       8.7
+      ]
+     },
+     "bodyLowestMm": -14.6
+    },
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 34,
+      "onFloorLowestMm": [
+       -0.6,
+       5
+      ],
+      "clipLowestMm": [
+       -0.6,
+       17.2
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 2,
+      "onFloorLowestMm": [
+       -1.5,
+       1
+      ],
+      "clipLowestMm": [
+       -1.5,
+       24.8
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 17,
+      "onFloorLowestMm": [
+       -1.5,
+       4.4
+      ],
+      "clipLowestMm": [
+       -1.5,
+       43.4
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 4,
+      "onFloorLowestMm": [
+       -1.2,
+       4.8
+      ],
+      "clipLowestMm": [
+       -1.2,
+       19.9
+      ]
+     },
+     "bodyLowestMm": -12.8
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 40,
+    "seconds": 1.333,
+    "maxLocalTurnDegPerFrame": [
+     17.8,
+     "rearLwr.L",
+     10
+    ],
+    "firstFrameVsIdleDeg": [
+     145.5,
+     "rearHorselink.L"
+    ],
+    "lastFrameVsIdleDeg": [
+     34.4,
+     "frontLwr.R"
+    ],
+    "lastVsFirstDeg": [
+     145.5,
+     "rearHorselink.L"
+    ],
+    "coatLowestMm": [
+     -12.8,
+     1.8
+    ],
+    "padsMm": {
+     "padFL": [
+      -0.6,
+      17.2
+     ],
+     "padFR": [
+      -1.5,
+      24.8
+     ],
+     "padHL": [
+      -1.5,
+      43.4
+     ],
+     "padHR": [
+      -1.2,
+      19.9
+     ]
+    },
+    "rumpSkinMm": [
+     7.7,
+     246.3
+    ],
+    "thighSkinMm": [
+     [
+      -2.6,
+      143
+     ],
+     [
+      8.2,
+      141.7
+     ]
+    ],
+    "bellySkinMm": [
+     14.5,
+     132.7
+    ],
+    "forearmSkinMm": [
+     [
+      -0.9,
+      17
+     ],
+     [
+      3.7,
+      26.3
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      -12.8,
+      16.7
+     ],
+     [
+      -5.5,
+      14.9
+     ]
+    ],
+    "spinePitchDeg": [
+     -9.7,
+     31.1
+    ],
+    "elbowDeg": [
+     [
+      84,
+      171
+     ],
+     [
+      107,
+      159
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      0,
+      75
+     ],
+     [
+      1,
+      81
+     ]
+    ],
+    "carpusDeg": [
+     [
+      143,
+      179
+     ],
+     [
+      139,
+      179
+     ]
+    ],
+    "wristMm": [
+     54,
+     77
+    ],
+    "frontToeTipMm": [
+     41,
+     57
+    ],
+    "frontPawLateralMm": [
+     [
+      -53,
+      -51
+     ],
+     [
+      49,
+      51
+     ]
+    ],
+    "hipJointMm": [
+     [
+      43,
+      242
+     ],
+     [
+      56,
+      242
+     ]
+    ],
+    "stifleDeg": [
+     [
+      21,
+      149
+     ],
+     [
+      20,
+      134
+     ]
+    ],
+    "hockDeg": [
+     [
+      20,
+      155
+     ],
+     [
+      63,
+      146
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -326,
+      -168
+     ],
+     [
+      -326,
+      -171
+     ]
+    ],
+    "jawMm": [
+     257,
+     353
+    ],
+    "headMm": [
+     317,
+     419
+    ],
+    "elbowStepDegPerFrame": 15
+   },
+   "fastestVertexMmPerFrame": {
+    "round3": {
+     "maxMm": 46.9,
+     "medianMm": 6.6,
+     "frame": 29
+    },
+    "round2": {
+     "maxMm": 12.6,
+     "medianMm": 7.4,
+     "frame": 21
+    }
+   },
+   "about": "Lying to standing: the front legs straighten first and the hips come upright into a brief sit (the rump stays down), then the rump lifts and the paws step back to the standing spots.",
+   "notes": "Rebuilt. The front legs straighten first and the hips come upright into a brief sit (the rump stays down), then the rump lifts and the paws step back to the standing spots; ends on the idle's first pose.",
+   "fixPass": {
+    "note": "rebuilt in the fix pass; the entries above describe round 3 before it",
+    "seconds": 1.33333,
+    "untwist": [
+     {
+      "frames": [
+       0,
+       40
+      ],
+      "bones": {
+       "rearLeg.L_02": {
+        "spreadDeg": -29,
+        "largestTurnDeg": 32
+       },
+       "rearLeg.R_02": {
+        "spreadDeg": -45.6,
+        "largestTurnDeg": 25.4
+       },
+       "rearLwr.L": {
+        "spreadDeg": -83.7,
+        "largestTurnDeg": 31.9
+       },
+       "rearLwr.R": {
+        "spreadDeg": 12.1,
+        "largestTurnDeg": 24.5
+       }
+      }
+     }
+    ],
+    "seam": [
+     {
+      "end": {
+       "clip": "carried_idle",
+       "frame": 0,
+       "frames": 5,
+       "replace": false
+      }
+     },
+     {
+      "start": {
+       "clip": "authored_rest",
+       "frame": 0,
+       "frames": 5,
+       "replace": false
+      }
+     }
+    ],
+    "contactPass": {
+     "foreLeft": {
+      "contactLowestMinMm": 0.18,
+      "contactLowestMaxMm": 3.2,
+      "clipLowestMm": 0.18
+     },
+     "foreRight": {
+      "contactLowestMinMm": -0.27,
+      "contactLowestMaxMm": 5.81,
+      "clipLowestMm": -0.27
+     },
+     "hindLeft": {
+      "contactLowestMinMm": -1.48,
+      "contactLowestMaxMm": 3.34,
+      "clipLowestMm": -1.48
+     },
+     "hindRight": {
+      "contactLowestMinMm": -1.02,
+      "contactLowestMaxMm": 3.4,
+      "clipLowestMm": -1.02
+     },
+     "bodyLowestMm": -4.22
+    },
+    "padsAfter": {
+     "foreLeft": {
+      "onFloorFrames": 34,
+      "onFloorLowestMm": [
+       0.2,
+       5.9
+      ],
+      "clipLowestMm": [
+       0.2,
+       14
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 35,
+      "onFloorLowestMm": [
+       -0.3,
+       3.8
+      ],
+      "clipLowestMm": [
+       -0.3,
+       12.2
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 22,
+      "onFloorLowestMm": [
+       -1.5,
+       3.8
+      ],
+      "clipLowestMm": [
+       -1.5,
+       11.4
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 38,
+      "onFloorLowestMm": [
+       -1,
+       3.4
+      ],
+      "clipLowestMm": [
+       -1,
+       11.7
+      ]
+     },
+     "bodyLowestMm": -4.9
+    }
+   }
+  },
+  "blended_petted_stand": {
+   "name": "blended_petted_stand",
+   "seconds": 6.6667,
+   "playback": "loop",
+   "source": "round-2 clip repaired in round 3 (round3_clips.py)",
+   "steps": {
+    "derived": {
+     "op": "stance3",
+     "base": "meshy_petted_stand",
+     "restBones": [
+      "rearUpr",
+      "rearLeg",
+      "rearLwr",
+      "rearHorselink",
+      "rearFoot",
+      "rearToe",
+      "clavicle",
+      "front",
+      "hips"
+     ],
+     "turnScale": {
+      "chest": 0.5,
+      "neck2": 0.45,
+      "head": 0.45
+     },
+     "rootTurnScale": 0,
+     "rootMoveScale": 0.5,
+     "rootDropMm": 0,
+     "soft": 0.985,
+     "rootSettledMm": 7.7,
+     "about": "the base clip's body, neck, head and tail on the standing stance, legs solved to their standing spots with a soft straight limit"
+    },
+    "declick": [
+     {
+      "capDeg": 10,
+      "windows": {
+       "tail1": [
+        [
+         61,
+         70
+        ],
+        [
+         78,
+         87
+        ],
+        [
+         113,
+         120
+        ]
+       ],
+       "tail4": [
+        [
+         52,
+         57
+        ],
+        [
+         77,
+         84
+        ],
+        [
+         112,
+         120
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "contactPass": {
+    "sets": "pads",
+    "after": {
+     "foreLeft": {
+      "contactLowestMinMm": 0.26,
+      "contactLowestMaxMm": 0.49,
+      "clipLowestMm": 0.26
+     },
+     "foreRight": {
+      "contactLowestMinMm": 0.28,
+      "contactLowestMaxMm": 0.46,
+      "clipLowestMm": 0.28
+     },
+     "hindLeft": {
+      "contactLowestMinMm": 0.73,
+      "contactLowestMaxMm": 0.75,
+      "clipLowestMm": 0.73
+     },
+     "hindRight": {
+      "contactLowestMinMm": 0.67,
+      "contactLowestMaxMm": 0.75,
+      "clipLowestMm": 0.67
+     },
+     "bodyLowestMm": -0.03
+    },
+    "rootLiftMaxMm": 0
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "before": {
+     "foreLeft": {
+      "onFloorFrames": 201,
+      "onFloorLowestMm": [
+       0.1,
+       0.4
+      ],
+      "clipLowestMm": [
+       0.1,
+       0.4
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 201,
+      "onFloorLowestMm": [
+       0.2,
+       0.4
+      ],
+      "clipLowestMm": [
+       0.2,
+       0.4
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 201,
+      "onFloorLowestMm": [
+       0.8,
+       0.8
+      ],
+      "clipLowestMm": [
+       0.8,
+       0.8
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 201,
+      "onFloorLowestMm": [
+       0.6,
+       0.6
+      ],
+      "clipLowestMm": [
+       0.6,
+       0.6
+      ]
+     },
+     "bodyLowestMm": -0.1
+    },
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 201,
+      "onFloorLowestMm": [
+       0.3,
+       0.5
+      ],
+      "clipLowestMm": [
+       0.3,
+       0.5
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 201,
+      "onFloorLowestMm": [
+       0.3,
+       0.5
+      ],
+      "clipLowestMm": [
+       0.3,
+       0.5
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 201,
+      "onFloorLowestMm": [
+       0.7,
+       0.7
+      ],
+      "clipLowestMm": [
+       0.7,
+       0.7
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 201,
+      "onFloorLowestMm": [
+       0.7,
+       0.8
+      ],
+      "clipLowestMm": [
+       0.7,
+       0.8
+      ]
+     },
+     "bodyLowestMm": 0
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 200,
+    "seconds": 6.667,
+    "maxLocalTurnDegPerFrame": [
+     9.1,
+     "tail4",
+     81
+    ],
+    "firstFrameVsIdleDeg": [
+     39.8,
+     "tail1"
+    ],
+    "lastFrameVsIdleDeg": [
+     39.8,
+     "tail1"
+    ],
+    "lastVsFirstDeg": [
+     0,
+     "neck2"
+    ],
+    "coatLowestMm": [
+     0,
+     0.1
+    ],
+    "padsMm": {
+     "padFL": [
+      0.3,
+      0.5
+     ],
+     "padFR": [
+      0.3,
+      0.5
+     ],
+     "padHL": [
+      0.7,
+      0.7
+     ],
+     "padHR": [
+      0.7,
+      0.8
+     ]
+    },
+    "rumpSkinMm": [
+     233.1,
+     248.7
+    ],
+    "thighSkinMm": [
+     [
+      139,
+      146.1
+     ],
+     [
+      137.6,
+      144.9
+     ]
+    ],
+    "bellySkinMm": [
+     122.2,
+     129.3
+    ],
+    "forearmSkinMm": [
+     [
+      0.4,
+      0.6
+     ],
+     [
+      0,
+      0.1
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      0.3,
+      0.3
+     ],
+     [
+      0.3,
+      0.4
+     ]
+    ],
+    "spinePitchDeg": [
+     -11.1,
+     -8.5
+    ],
+    "elbowDeg": [
+     [
+      143,
+      166
+     ],
+     [
+      140,
+      165
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      3,
+      14
+     ],
+     [
+      2,
+      16
+     ]
+    ],
+    "carpusDeg": [
+     [
+      173,
+      179
+     ],
+     [
+      171,
+      180
+     ]
+    ],
+    "wristMm": [
+     63,
+     63
+    ],
+    "frontToeTipMm": [
+     41,
+     41
+    ],
+    "frontPawLateralMm": [
+     [
+      -52,
+      -52
+     ],
+     [
+      50,
+      50
+     ]
+    ],
+    "hipJointMm": [
+     [
+      235,
+      242
+     ],
+     [
+      235,
+      242
+     ]
+    ],
+    "stifleDeg": [
+     [
+      127,
+      150
+     ],
+     [
+      127,
+      150
+     ]
+    ],
+    "hockDeg": [
+     [
+      146,
+      156
+     ],
+     [
+      146,
+      156
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -326,
+      -326
+     ],
+     [
+      -326,
+      -326
+     ]
+    ],
+    "jawMm": [
+     281,
+     325
+    ],
+    "headMm": [
+     370,
+     400
+    ],
+    "elbowStepDegPerFrame": 7
+   },
+   "fastestVertexMmPerFrame": {
+    "round3": {
+     "maxMm": 18.6,
+     "medianMm": 2.1,
+     "frame": 165
+    },
+    "round2": {
+     "maxMm": 18.6,
+     "medianMm": 2.1,
+     "frame": 165
+    }
+   },
+   "notes": "Rebuilt from meshy_petted_stand on the standing stance with a soft straight-leg limit and a front-leg extension cap (the elbow no longer snaps against the solver's straight limit); tail tip and head capped at 10 degrees a frame. The lean bends the legs a little (elbows 140 to 166)."
+  },
+  "carried_belly_up_nap": {
+   "name": "carried_belly_up_nap",
+   "seconds": 5,
+   "playback": "loop",
+   "source": "round-2 clip repaired in round 3 (round3_clips.py)",
+   "steps": {
+    "bodyFloor": {
+     "floorMm": 0.5,
+     "lowestBeforeMm": -8.1,
+     "rootLiftMaxMm": 8.6
+    }
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "before": {
+     "foreLeft": {
+      "onFloorFrames": 0,
+      "onFloorLowestMm": null,
+      "clipLowestMm": [
+       125.8,
+       125.8
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 0,
+      "onFloorLowestMm": null,
+      "clipLowestMm": [
+       33.2,
+       33.2
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 0,
+      "onFloorLowestMm": null,
+      "clipLowestMm": [
+       117.1,
+       117.1
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 151,
+      "onFloorLowestMm": [
+       18.6,
+       18.6
+      ],
+      "clipLowestMm": [
+       18.6,
+       18.6
+      ]
+     },
+     "bodyLowestMm": -8.1
+    },
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 0,
+      "onFloorLowestMm": null,
+      "clipLowestMm": [
+       134.4,
+       134.4
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 0,
+      "onFloorLowestMm": null,
+      "clipLowestMm": [
+       41.9,
+       41.9
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 0,
+      "onFloorLowestMm": null,
+      "clipLowestMm": [
+       125.7,
+       125.7
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 0,
+      "onFloorLowestMm": null,
+      "clipLowestMm": [
+       27.2,
+       27.2
+      ]
+     },
+     "bodyLowestMm": 0.5
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 150,
+    "seconds": 5,
+    "maxLocalTurnDegPerFrame": [
+     0.3,
+     "frontFoot.L",
+     29
+    ],
+    "firstFrameVsIdleDeg": [
+     177.5,
+     "tail1"
+    ],
+    "lastFrameVsIdleDeg": [
+     177.5,
+     "tail1"
+    ],
+    "lastVsFirstDeg": [
+     0.1,
+     "jaw_01"
+    ],
+    "coatLowestMm": [
+     0.5,
+     0.5
+    ],
+    "padsMm": {
+     "padFL": [
+      134.4,
+      134.4
+     ],
+     "padFR": [
+      41.9,
+      41.9
+     ],
+     "padHL": [
+      125.7,
+      125.7
+     ],
+     "padHR": [
+      27.2,
+      27.2
+     ]
+    },
+    "rumpSkinMm": [
+     9.5,
+     9.5
+    ],
+    "thighSkinMm": [
+     [
+      103.5,
+      103.5
+     ],
+     [
+      7.4,
+      7.4
+     ]
+    ],
+    "bellySkinMm": [
+     15,
+     15
+    ],
+    "forearmSkinMm": [
+     [
+      104.1,
+      104.1
+     ],
+     [
+      33.2,
+      33.2
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      105.9,
+      105.9
+     ],
+     [
+      21,
+      21
+     ]
+    ],
+    "spinePitchDeg": [
+     -11,
+     -11
+    ],
+    "elbowDeg": [
+     [
+      83,
+      84
+     ],
+     [
+      97,
+      97
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      100,
+      100
+     ],
+     [
+      92,
+      92
+     ]
+    ],
+    "carpusDeg": [
+     [
+      128,
+      134
+     ],
+     [
+      143,
+      143
+     ]
+    ],
+    "wristMm": [
+     156,
+     156
+    ],
+    "frontToeTipMm": [
+     159,
+     159
+    ],
+    "frontPawLateralMm": [
+     [
+      -107,
+      -106
+     ],
+     [
+      -126,
+      -126
+     ]
+    ],
+    "hipJointMm": [
+     [
+      162,
+      162
+     ],
+     [
+      43,
+      43
+     ]
+    ],
+    "stifleDeg": [
+     [
+      93,
+      93
+     ],
+     [
+      100,
+      100
+     ]
+    ],
+    "hockDeg": [
+     [
+      126,
+      126
+     ],
+     [
+      125,
+      125
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -321,
+      -321
+     ],
+     [
+      -279,
+      -279
+     ]
+    ],
+    "jawMm": [
+     70,
+     70
+    ],
+    "headMm": [
+     123,
+     123
+    ],
+    "elbowStepDegPerFrame": 1
+   },
+   "notes": "Repaired. Lifted 8.6 mm so the back rests on the floor instead of 8 mm into it."
+  },
+  "carried_belly_up_rise": {
+   "name": "carried_belly_up_rise",
+   "seconds": 1.3333,
+   "playback": "once",
+   "source": "round-2 clip repaired in round 3 (round3_clips.py)",
+   "steps": {
+    "declick": [
+     {
+      "capDeg": 25,
+      "windows": {
+       "tail1": [
+        [
+         6,
+         17
+        ]
+       ],
+       "tail2": [
+        [
+         6,
+         17
+        ]
+       ]
+      }
+     }
+    ],
+    "steps": [
+     {
+      "legs": {
+       "hindRight": [
+        [
+         8,
+         13
+        ]
+       ]
+      },
+      "shortMm": {
+       "hindRight": 0.6
+      },
+      "settings": {
+       "clip": "carried_belly_up_rise",
+       "legs": [
+        "hindRight"
+       ],
+       "range": [
+        5,
+        16
+       ],
+       "contactMm": 10,
+       "slideMm": 25,
+       "stepFrames": 5,
+       "liftMm": 18,
+       "leadFrames": 2
+      }
+     }
+    ],
+    "retime": {
+     "map": [
+      [
+       0,
+       0
+      ],
+      [
+       30,
+       30
+      ],
+      [
+       40,
+       30
+      ]
+     ],
+     "secondsBefore": 1
+    },
+    "seam": [
+     {
+      "end": {
+       "clip": "carried_idle",
+       "frame": 0,
+       "frames": 14,
+       "replace": false
+      }
+     }
+    ],
+    "bodyFloor": {
+     "floorMm": 0.5,
+     "lowestBeforeMm": -9.2,
+     "rootLiftMaxMm": 9.7
+    }
+   },
+   "contactPass": {
+    "sets": "pads",
+    "after": {
+     "foreLeft": {
+      "contactLowestMinMm": 0.29,
+      "contactLowestMaxMm": 3.56,
+      "clipLowestMm": 0.29
+     },
+     "foreRight": {
+      "contactLowestMinMm": 0.32,
+      "contactLowestMaxMm": 3.62,
+      "clipLowestMm": 0.32
+     },
+     "hindLeft": {
+      "contactLowestMinMm": 0.6,
+      "contactLowestMaxMm": 3.45,
+      "clipLowestMm": 0.6
+     },
+     "hindRight": {
+      "contactLowestMinMm": -1.39,
+      "contactLowestMaxMm": 3.6,
+      "clipLowestMm": -1.39
+     },
+     "bodyLowestMm": -9.24
+    },
+    "rootLiftMaxMm": 0
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "before": {
+     "foreLeft": {
+      "onFloorFrames": 8,
+      "onFloorLowestMm": [
+       14.1,
+       19.6
+      ],
+      "clipLowestMm": [
+       14.1,
+       245.1
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 7,
+      "onFloorLowestMm": [
+       15.7,
+       19.5
+      ],
+      "clipLowestMm": [
+       15.7,
+       173.7
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 7,
+      "onFloorLowestMm": [
+       0.7,
+       4.5
+      ],
+      "clipLowestMm": [
+       0.7,
+       117.8
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 6,
+      "onFloorLowestMm": [
+       -1.2,
+       4.2
+      ],
+      "clipLowestMm": [
+       -1.2,
+       36.8
+      ]
+     },
+     "bodyLowestMm": -7.6
+    },
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 9,
+      "onFloorLowestMm": [
+       0.8,
+       5.3
+      ],
+      "clipLowestMm": [
+       0.8,
+       232.5
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 9,
+      "onFloorLowestMm": [
+       0.8,
+       5.4
+      ],
+      "clipLowestMm": [
+       0.8,
+       158.2
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 17,
+      "onFloorLowestMm": [
+       0.9,
+       5.7
+      ],
+      "clipLowestMm": [
+       0.9,
+       109.5
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 17,
+      "onFloorLowestMm": [
+       0.7,
+       6.5
+      ],
+      "clipLowestMm": [
+       0.7,
+       38.1
+      ]
+     },
+     "bodyLowestMm": 0.5
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 40,
+    "seconds": 1.333,
+    "maxLocalTurnDegPerFrame": [
+     50.4,
+     "rearLwr.R",
+     8
+    ],
+    "firstFrameVsIdleDeg": [
+     177.5,
+     "tail1"
+    ],
+    "lastFrameVsIdleDeg": [
+     0.1,
+     "head_14"
+    ],
+    "lastVsFirstDeg": [
+     177.5,
+     "tail1"
+    ],
+    "coatLowestMm": [
+     0.5,
+     9.1
+    ],
+    "padsMm": {
+     "padFL": [
+      0.8,
+      232.5
+     ],
+     "padFR": [
+      0.8,
+      158.2
+     ],
+     "padHL": [
+      0.9,
+      109.5
+     ],
+     "padHR": [
+      0.7,
+      38.1
+     ]
+    },
+    "rumpSkinMm": [
+     8.9,
+     249.6
+    ],
+    "thighSkinMm": [
+     [
+      93,
+      145.5
+     ],
+     [
+      3.2,
+      149.7
+     ]
+    ],
+    "bellySkinMm": [
+     13,
+     131.9
+    ],
+    "forearmSkinMm": [
+     [
+      0.9,
+      125.1
+     ],
+     [
+      0.5,
+      46.5
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      0.5,
+      89.6
+     ],
+     [
+      0.5,
+      31.1
+     ]
+    ],
+    "spinePitchDeg": [
+     -11,
+     -2.3
+    ],
+    "elbowDeg": [
+     [
+      1,
+      171
+     ],
+     [
+      7,
+      171
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      0,
+      150
+     ],
+     [
+      0,
+      149
+     ]
+    ],
+    "carpusDeg": [
+     [
+      128,
+      179
+     ],
+     [
+      143,
+      180
+     ]
+    ],
+    "wristMm": [
+     51,
+     207
+    ],
+    "frontToeTipMm": [
+     42,
+     238
+    ],
+    "frontPawLateralMm": [
+     [
+      -106,
+      26
+     ],
+     [
+      -126,
+      115
+     ]
+    ],
+    "hipJointMm": [
+     [
+      161,
+      243
+     ],
+     [
+      41,
+      243
+     ]
+    ],
+    "stifleDeg": [
+     [
+      91,
+      149
+     ],
+     [
+      74,
+      179
+     ]
+    ],
+    "hockDeg": [
+     [
+      93,
+      155
+     ],
+     [
+      87,
+      155
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -326,
+      -214
+     ],
+     [
+      -326,
+      -217
+     ]
+    ],
+    "jawMm": [
+     70,
+     325
+    ],
+    "headMm": [
+     123,
+     396
+    ],
+    "elbowStepDegPerFrame": 17
+   },
+   "fastestVertexMmPerFrame": {
+    "round3": {
+     "maxMm": 61.4,
+     "medianMm": 20.3,
+     "frame": 8
+    },
+    "round2": {
+     "maxMm": 61.8,
+     "medianMm": 19.9,
+     "frame": 16
+    }
+   },
+   "notes": "Repaired. Tail capped at 25 degrees a frame, the hind-right paw steps instead of sliding, extended by 10 frames that ease into the idle's first pose (front legs straight, all paws planted), body on the floor."
+  },
+  "carried_belly_up_wiggle": {
+   "name": "carried_belly_up_wiggle",
+   "seconds": 1.6,
+   "playback": "once",
+   "source": "round-2 clip repaired in round 3 (round3_clips.py)",
+   "steps": {
+    "seam": [
+     {
+      "start": {
+       "clip": "carried_idle",
+       "frame": 0,
+       "frames": 9,
+       "replace": true
+      }
+     }
+    ],
+    "declick": [
+     {
+      "capDeg": 7,
+      "windows": {
+       "spine_02": [
+        [
+         37,
+         48
+        ]
+       ],
+       "chest": [
+        [
+         1,
+         20
+        ]
+       ],
+       "neck1": [
+        [
+         3,
+         18
+        ]
+       ],
+       "clavicle.L": [
+        [
+         0,
+         10
+        ],
+        [
+         1,
+         20
+        ]
+       ],
+       "clavicle.R": [
+        [
+         0,
+         10
+        ],
+        [
+         2,
+         19
+        ]
+       ]
+      }
+     },
+     {
+      "capDeg": 25,
+      "windows": {
+       "tail1": [
+        [
+         14,
+         22
+        ],
+        [
+         38,
+         48
+        ]
+       ],
+       "tail2": [
+        [
+         12,
+         21
+        ],
+        [
+         37,
+         48
+        ]
+       ]
+      }
+     }
+    ],
+    "steps": [
+     {
+      "legs": {
+       "hindRight": [
+        [
+         6,
+         10
+        ]
+       ]
+      },
+      "shortMm": {
+       "hindRight": 0
+      },
+      "settings": {
+       "clip": "carried_belly_up_wiggle",
+       "legs": [
+        "hindRight"
+       ],
+       "range": [
+        2,
+        14
+       ],
+       "contactMm": 10,
+       "slideMm": 25,
+       "stepFrames": 4,
+       "liftMm": 15,
+       "leadFrames": 3
+      }
+     }
+    ],
+    "bodyFloor": {
+     "floorMm": 0.5,
+     "lowestBeforeMm": -21.1,
+     "rootLiftMaxMm": 21.6
+    }
+   },
+   "contactPass": {
+    "sets": "pads",
+    "after": {
+     "foreLeft": {
+      "contactLowestMinMm": -1.74,
+      "contactLowestMaxMm": 0.72,
+      "clipLowestMm": -1.74
+     },
+     "foreRight": {
+      "contactLowestMinMm": -1.9,
+      "contactLowestMaxMm": 0.18,
+      "clipLowestMm": -1.9
+     },
+     "hindLeft": {
+      "contactLowestMinMm": -1.72,
+      "contactLowestMaxMm": 0.95,
+      "clipLowestMm": -1.72
+     },
+     "hindRight": {
+      "contactLowestMinMm": -1.7,
+      "contactLowestMaxMm": 0.62,
+      "clipLowestMm": -1.7
+     },
+     "bodyLowestMm": -21.12
+    },
+    "rootLiftMaxMm": 13.48
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "before": {
+     "foreLeft": {
+      "onFloorFrames": 7,
+      "onFloorLowestMm": [
+       -1.1,
+       4.4
+      ],
+      "clipLowestMm": [
+       -1.1,
+       238.9
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 7,
+      "onFloorLowestMm": [
+       -1.1,
+       4.6
+      ],
+      "clipLowestMm": [
+       -1.1,
+       204.1
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 11,
+      "onFloorLowestMm": [
+       1.3,
+       5.9
+      ],
+      "clipLowestMm": [
+       1.3,
+       251.1
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 14,
+      "onFloorLowestMm": [
+       -1.3,
+       4.5
+      ],
+      "clipLowestMm": [
+       -1.3,
+       62.2
+      ]
+     },
+     "bodyLowestMm": -13.6
+    },
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 4,
+      "onFloorLowestMm": [
+       0.9,
+       5.7
+      ],
+      "clipLowestMm": [
+       0.9,
+       260.1
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 4,
+      "onFloorLowestMm": [
+       2.1,
+       6
+      ],
+      "clipLowestMm": [
+       2.1,
+       216.9
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 4,
+      "onFloorLowestMm": [
+       3.1,
+       6
+      ],
+      "clipLowestMm": [
+       3.1,
+       259.9
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 10,
+      "onFloorLowestMm": [
+       0.5,
+       6.1
+      ],
+      "clipLowestMm": [
+       0.5,
+       71
+      ]
+     },
+     "bodyLowestMm": 0.5
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 48,
+    "seconds": 1.6,
+    "maxLocalTurnDegPerFrame": [
+     42.5,
+     "rearLwr.R",
+     11
+    ],
+    "firstFrameVsIdleDeg": [
+     10.4,
+     "frontLwr.R"
+    ],
+    "lastFrameVsIdleDeg": [
+     177.5,
+     "tail1"
+    ],
+    "lastVsFirstDeg": [
+     177.5,
+     "tail1"
+    ],
+    "coatLowestMm": [
+     0.5,
+     13.5
+    ],
+    "padsMm": {
+     "padFL": [
+      0.9,
+      260.1
+     ],
+     "padFR": [
+      2.1,
+      216.9
+     ],
+     "padHL": [
+      3.1,
+      259.9
+     ],
+     "padHR": [
+      0.5,
+      71
+     ]
+    },
+    "rumpSkinMm": [
+     9.7,
+     248.6
+    ],
+    "thighSkinMm": [
+     [
+      95.7,
+      149.7
+     ],
+     [
+      2.4,
+      141.9
+     ]
+    ],
+    "bellySkinMm": [
+     4.8,
+     130.5
+    ],
+    "forearmSkinMm": [
+     [
+      0.5,
+      186.9
+     ],
+     [
+      0.5,
+      178.6
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      2.7,
+      188.7
+     ],
+     [
+      1.1,
+      36
+     ]
+    ],
+    "spinePitchDeg": [
+     -11,
+     15.2
+    ],
+    "elbowDeg": [
+     [
+      1,
+      167
+     ],
+     [
+      1,
+      161
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      1,
+      129
+     ],
+     [
+      4,
+      123
+     ]
+    ],
+    "carpusDeg": [
+     [
+      128,
+      179
+     ],
+     [
+      142,
+      179
+     ]
+    ],
+    "wristMm": [
+     54,
+     269
+    ],
+    "frontToeTipMm": [
+     42,
+     283
+    ],
+    "frontPawLateralMm": [
+     [
+      -106,
+      205
+     ],
+     [
+      -126,
+      216
+     ]
+    ],
+    "hipJointMm": [
+     [
+      118,
+      242
+     ],
+     [
+      39,
+      242
+     ]
+    ],
+    "stifleDeg": [
+     [
+      16,
+      143
+     ],
+     [
+      66,
+      147
+     ]
+    ],
+    "hockDeg": [
+     [
+      74,
+      151
+     ],
+     [
+      65,
+      154
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -326,
+      -226
+     ],
+     [
+      -326,
+      -223
+     ]
+    ],
+    "jawMm": [
+     70,
+     325
+    ],
+    "headMm": [
+     124,
+     396
+    ],
+    "elbowStepDegPerFrame": 21
+   },
+   "fastestVertexMmPerFrame": {
+    "round3": {
+     "maxMm": 68.7,
+     "medianMm": 13.1,
+     "frame": 43
+    },
+    "round2": {
+     "maxMm": 94.9,
+     "medianMm": 51.5,
+     "frame": 20
+    }
+   },
+   "notes": "Repaired. The first 0.3 s re-keyed from the idle (it started from the sit), the roll onto the back spread over more frames (chest, neck and spine capped at 7 degrees a frame), tail capped at 25 degrees a frame, the hind-right paw steps instead of sliding, and the body follows the floor (nothing under it, a 13 mm lift in one frame of the roll is left as the clip's own hop)."
+  },
+  "carried_blink": {
+   "name": "carried_blink",
+   "seconds": 0.3333,
+   "playback": "once",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)",
+   "round2Notes": "Eyelids only; the body holds the rest pose."
+  },
+  "carried_carry": {
+   "name": "carried_carry",
+   "seconds": 1,
+   "playback": "loop",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)"
+  },
+  "carried_curl_down": {
+   "name": "carried_curl_down",
+   "seconds": 2.2667,
+   "playback": "once",
+   "source": "round-2 clip repaired in round 3 (round3_clips.py)",
+   "steps": {
+    "retime": {
+     "map": [
+      [
+       0,
+       0
+      ],
+      [
+       14,
+       14
+      ],
+      [
+       50,
+       30
+      ],
+      [
+       68,
+       48
+      ]
+     ],
+     "secondsBefore": 1.6
+    },
+    "bridge": [
+     {
+      "from": 23,
+      "to": 41,
+      "bones": 55
+     }
+    ],
+    "declick": [
+     {
+      "capDeg": 14,
+      "windows": {
+       "tail1": [
+        [
+         8,
+         15
+        ],
+        [
+         22,
+         42
+        ],
+        [
+         51,
+         64
+        ]
+       ],
+       "tail2": [
+        [
+         22,
+         42
+        ],
+        [
+         52,
+         63
+        ]
+       ],
+       "chest": [
+        [
+         12,
+         15
+        ]
+       ],
+       "clavicle.R": [
+        [
+         12,
+         15
+        ]
+       ],
+       "frontLwr.R": [
+        [
+         17,
+         23
+        ],
+        [
+         50,
+         54
+        ]
+       ],
+       "frontFoot.R": [
+        [
+         22,
+         42
+        ]
+       ],
+       "clavicle.L": [
+        [
+         11,
+         16
+        ]
+       ],
+       "frontUpr.L": [
+        [
+         39,
+         45
+        ]
+       ],
+       "frontLwr.L": [
+        [
+         11,
+         20
+        ],
+        [
+         18,
+         26
+        ],
+        [
+         37,
+         47
+        ],
+        [
+         45,
+         49
+        ]
+       ],
+       "frontFoot.L": [
+        [
+         12,
+         15
+        ],
+        [
+         22,
+         42
+        ]
+       ],
+       "rearLwr.R": [
+        [
+         3,
+         10
+        ],
+        [
+         10,
+         17
+        ],
+        [
+         20,
+         24
+        ],
+        [
+         39,
+         45
+        ],
+        [
+         44,
+         49
+        ]
+       ],
+       "rearHorselink.R": [
+        [
+         2,
+         9
+        ]
+       ],
+       "rearFoot.R": [
+        [
+         2,
+         9
+        ]
+       ],
+       "rearLwr.L": [
+        [
+         4,
+         9
+        ],
+        [
+         16,
+         24
+        ]
+       ],
+       "rearHorselink.L": [
+        [
+         2,
+         9
+        ]
+       ],
+       "rearFoot.L": [
+        [
+         1,
+         10
+        ]
+       ]
+      }
+     }
+    ],
+    "seam": [
+     {
+      "start": {
+       "clip": "carried_idle",
+       "frame": 0,
+       "frames": 10,
+       "replace": true
+      },
+      "end": {
+       "clip": "carried_curled_sleep",
+       "frame": 0,
+       "frames": 8,
+       "replace": false
+      }
+     }
+    ]
+   },
+   "contactPass": {
+    "sets": "pads",
+    "after": {
+     "foreLeft": {
+      "contactLowestMinMm": -0.17,
+      "contactLowestMaxMm": 3.18,
+      "clipLowestMm": -0.17
+     },
+     "foreRight": {
+      "contactLowestMinMm": 0.32,
+      "contactLowestMaxMm": 4.2,
+      "clipLowestMm": 0.32
+     },
+     "hindLeft": {
+      "contactLowestMinMm": 0.74,
+      "contactLowestMaxMm": 3.17,
+      "clipLowestMm": 0.74
+     },
+     "hindRight": {
+      "contactLowestMinMm": 0.67,
+      "contactLowestMaxMm": 3.21,
+      "clipLowestMm": 0.67
+     },
+     "bodyLowestMm": -6.58
+    },
+    "rootLiftMaxMm": 0
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "before": {
+     "foreLeft": {
+      "onFloorFrames": 8,
+      "onFloorLowestMm": [
+       -0.2,
+       5.5
+      ],
+      "clipLowestMm": [
+       -0.2,
+       48.5
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 8,
+      "onFloorLowestMm": [
+       -1,
+       4.7
+      ],
+      "clipLowestMm": [
+       -1,
+       54.9
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 7,
+      "onFloorLowestMm": [
+       1.6,
+       7.3
+      ],
+      "clipLowestMm": [
+       1.6,
+       44.2
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 14,
+      "onFloorLowestMm": [
+       2.7,
+       7.8
+      ],
+      "clipLowestMm": [
+       2.7,
+       41.7
+      ]
+     },
+     "bodyLowestMm": -2.9
+    },
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 13,
+      "onFloorLowestMm": [
+       -0.2,
+       5.6
+      ],
+      "clipLowestMm": [
+       -0.2,
+       82.8
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 10,
+      "onFloorLowestMm": [
+       0.3,
+       6
+      ],
+      "clipLowestMm": [
+       0.3,
+       67.4
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 20,
+      "onFloorLowestMm": [
+       0.7,
+       6.7
+      ],
+      "clipLowestMm": [
+       0.7,
+       43.8
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 24,
+      "onFloorLowestMm": [
+       0.7,
+       6.1
+      ],
+      "clipLowestMm": [
+       0.7,
+       37.3
+      ]
+     },
+     "bodyLowestMm": -6.6
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 68,
+    "seconds": 2.267,
+    "maxLocalTurnDegPerFrame": [
+     19.5,
+     "frontLwr.L",
+     15
+    ],
+    "firstFrameVsIdleDeg": [
+     0.1,
+     "frontLwr.L"
+    ],
+    "lastFrameVsIdleDeg": [
+     139.4,
+     "tail1"
+    ],
+    "lastVsFirstDeg": [
+     139.4,
+     "tail1"
+    ],
+    "coatLowestMm": [
+     -6.6,
+     15.2
+    ],
+    "padsMm": {
+     "padFL": [
+      -0.2,
+      82.8
+     ],
+     "padFR": [
+      0.3,
+      67.4
+     ],
+     "padHL": [
+      0.7,
+      43.8
+     ],
+     "padHR": [
+      0.7,
+      37.3
+     ]
+    },
+    "rumpSkinMm": [
+     21.9,
+     267
+    ],
+    "thighSkinMm": [
+     [
+      20.9,
+      162.6
+     ],
+     [
+      14,
+      169.1
+     ]
+    ],
+    "bellySkinMm": [
+     8.3,
+     151.9
+    ],
+    "forearmSkinMm": [
+     [
+      -2.8,
+      88.7
+     ],
+     [
+      -2.3,
+      75.4
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      -6.6,
+      43.7
+     ],
+     [
+      -4.4,
+      36.9
+     ]
+    ],
+    "spinePitchDeg": [
+     -137.4,
+     174
+    ],
+    "elbowDeg": [
+     [
+      56,
+      179
+     ],
+     [
+      85,
+      179
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      0,
+      64
+     ],
+     [
+      0,
+      87
+     ]
+    ],
+    "carpusDeg": [
+     [
+      132,
+      180
+     ],
+     [
+      159,
+      177
+     ]
+    ],
+    "wristMm": [
+     45,
+     156
+    ],
+    "frontToeTipMm": [
+     41,
+     129
+    ],
+    "frontPawLateralMm": [
+     [
+      -189,
+      219
+     ],
+     [
+      -196,
+      199
+     ]
+    ],
+    "hipJointMm": [
+     [
+      76,
+      261
+     ],
+     [
+      113,
+      265
+     ]
+    ],
+    "stifleDeg": [
+     [
+      9,
+      179
+     ],
+     [
+      49,
+      179
+     ]
+    ],
+    "hockDeg": [
+     [
+      62,
+      159
+     ],
+     [
+      89,
+      162
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -334,
+      -64
+     ],
+     [
+      -341,
+      5
+     ]
+    ],
+    "jawMm": [
+     123,
+     421
+    ],
+    "headMm": [
+     200,
+     481
+    ],
+    "elbowStepDegPerFrame": 21
+   },
+   "fastestVertexMmPerFrame": {
+    "round3": {
+     "maxMm": 73.9,
+     "medianMm": 21.2,
+     "frame": 15
+    },
+    "round2": {
+     "maxMm": 141.9,
+     "medianMm": 62.5,
+     "frame": 22
+    }
+   },
+   "notes": "Repaired. The tangled keys of the turn (round 2 frames 19 to 25, flipped wrists, hips and tail) replaced by an eased move between the clean frames on either side, the circle slowed (0.53 s to 1.2 s), the first 0.33 s re-keyed from the idle's first pose instead of the sit, the last 8 frames eased into curled_sleep's first frame, paws brought onto the floor."
+  },
+  "carried_curl_rise": {
+   "name": "carried_curl_rise",
+   "seconds": 0.9,
+   "playback": "once",
+   "source": "round-2 clip repaired in round 3 (round3_clips.py)",
+   "steps": {
+    "steps": [
+     {
+      "legs": {
+       "hindRight": [
+        [
+         5,
+         11
+        ],
+        [
+         12,
+         18
+        ]
+       ]
+      },
+      "shortMm": {
+       "hindRight": 0
+      },
+      "settings": {
+       "clip": "carried_curl_rise",
+       "legs": [
+        "hindRight"
+       ],
+       "range": [
+        2,
+        26
+       ],
+       "contactMm": 8,
+       "slideMm": 30,
+       "stepFrames": 6,
+       "liftMm": 15,
+       "leadFrames": 3
+      }
+     }
+    ],
+    "bodyFloor": {
+     "floorMm": 0.5,
+     "lowestBeforeMm": -2.5,
+     "rootLiftMaxMm": 3.1
+    }
+   },
+   "contactPass": {
+    "sets": "pads",
+    "after": {
+     "foreLeft": {
+      "contactLowestMinMm": 0.29,
+      "contactLowestMaxMm": 3.11,
+      "clipLowestMm": 0.29
+     },
+     "foreRight": {
+      "contactLowestMinMm": 0.32,
+      "contactLowestMaxMm": 3.73,
+      "clipLowestMm": 0.32
+     },
+     "hindLeft": {
+      "contactLowestMinMm": 0.73,
+      "contactLowestMaxMm": 3.33,
+      "clipLowestMm": 0.73
+     },
+     "hindRight": {
+      "contactLowestMinMm": 0.6,
+      "contactLowestMaxMm": 3.25,
+      "clipLowestMm": 0.6
+     },
+     "bodyLowestMm": -2.46
+    },
+    "rootLiftMaxMm": 0
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "before": {
+     "foreLeft": {
+      "onFloorFrames": 15,
+      "onFloorLowestMm": [
+       0.3,
+       5.9
+      ],
+      "clipLowestMm": [
+       0.3,
+       15
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 10,
+      "onFloorLowestMm": [
+       0.3,
+       6.2
+      ],
+      "clipLowestMm": [
+       0.3,
+       47.1
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 4,
+      "onFloorLowestMm": [
+       0.7,
+       4.1
+      ],
+      "clipLowestMm": [
+       0.7,
+       32.2
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 20,
+      "onFloorLowestMm": [
+       0.6,
+       6.4
+      ],
+      "clipLowestMm": [
+       0.6,
+       14.5
+      ]
+     },
+     "bodyLowestMm": -0.3
+    },
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 16,
+      "onFloorLowestMm": [
+       0.7,
+       6.3
+      ],
+      "clipLowestMm": [
+       0.7,
+       14.4
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 11,
+      "onFloorLowestMm": [
+       0.8,
+       6.4
+      ],
+      "clipLowestMm": [
+       0.8,
+       46.1
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 5,
+      "onFloorLowestMm": [
+       1.2,
+       6.9
+      ],
+      "clipLowestMm": [
+       1.2,
+       33.2
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 13,
+      "onFloorLowestMm": [
+       1.2,
+       6.8
+      ],
+      "clipLowestMm": [
+       1.2,
+       23.2
+      ]
+     },
+     "bodyLowestMm": 0.5
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 27,
+    "seconds": 0.9,
+    "maxLocalTurnDegPerFrame": [
+     43.4,
+     "rearLwr.R",
+     10
+    ],
+    "firstFrameVsIdleDeg": [
+     138.1,
+     "tail1"
+    ],
+    "lastFrameVsIdleDeg": [
+     2.7,
+     "head_05"
+    ],
+    "lastVsFirstDeg": [
+     138.1,
+     "tail1"
+    ],
+    "coatLowestMm": [
+     0.5,
+     0.8
+    ],
+    "padsMm": {
+     "padFL": [
+      0.7,
+      14.4
+     ],
+     "padFR": [
+      0.8,
+      46.1
+     ],
+     "padHL": [
+      1.2,
+      33.2
+     ],
+     "padHR": [
+      1.2,
+      23.2
+     ]
+    },
+    "rumpSkinMm": [
+     29.5,
+     253.2
+    ],
+    "thighSkinMm": [
+     [
+      28.4,
+      147.4
+     ],
+     [
+      21.1,
+      142.3
+     ]
+    ],
+    "bellySkinMm": [
+     13.1,
+     131.9
+    ],
+    "forearmSkinMm": [
+     [
+      0.5,
+      2.5
+     ],
+     [
+      0.5,
+      8.3
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      0.8,
+      25.3
+     ],
+     [
+      0.8,
+      24.8
+     ]
+    ],
+    "spinePitchDeg": [
+     -17.2,
+     -6.4
+    ],
+    "elbowDeg": [
+     [
+      63,
+      171
+     ],
+     [
+      90,
+      171
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      0,
+      73
+     ],
+     [
+      0,
+      85
+     ]
+    ],
+    "carpusDeg": [
+     [
+      168,
+      176
+     ],
+     [
+      161,
+      177
+     ]
+    ],
+    "wristMm": [
+     48,
+     63
+    ],
+    "frontToeTipMm": [
+     42,
+     55
+    ],
+    "frontPawLateralMm": [
+     [
+      -52,
+      -40
+     ],
+     [
+      50,
+      80
+     ]
+    ],
+    "hipJointMm": [
+     [
+      83,
+      244
+     ],
+     [
+      121,
+      243
+     ]
+    ],
+    "stifleDeg": [
+     [
+      8,
+      149
+     ],
+     [
+      21,
+      161
+     ]
+    ],
+    "hockDeg": [
+     [
+      62,
+      155
+     ],
+     [
+      68,
+      157
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -326,
+      -111
+     ],
+     [
+      -366,
+      5
+     ]
+    ],
+    "jawMm": [
+     131,
+     325
+    ],
+    "headMm": [
+     207,
+     396
+    ],
+    "elbowStepDegPerFrame": 9
+   },
+   "fastestVertexMmPerFrame": {
+    "round3": {
+     "maxMm": 76.4,
+     "medianMm": 18.3,
+     "frame": 8
+    },
+    "round2": {
+     "maxMm": 39.3,
+     "medianMm": 11.7,
+     "frame": 13
+    }
+   },
+   "notes": "Repaired. The dragged hind-right paw now steps (two lifted steps of 6 frames, held still between them), the body kept on the floor."
+  },
+  "carried_curled_sleep": {
+   "name": "carried_curled_sleep",
+   "seconds": 5,
+   "playback": "loop",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)",
+   "round2Notes": "The front right paw rests on the curled body, not the floor, so it is left where it is."
+  },
+  "carried_drop": {
+   "name": "carried_drop",
+   "seconds": 0.6,
+   "playback": "once",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)"
+  },
+  "carried_eat": {
+   "name": "carried_eat",
+   "seconds": 2,
+   "playback": "loop",
+   "source": "round-2 clip repaired in round 3 (round3_clips.py)",
+   "steps": {
+    "derived": {
+     "op": "stance3",
+     "base": "carried_eat",
+     "restBones": [
+      "rearUpr",
+      "rearLeg",
+      "rearLwr",
+      "rearHorselink",
+      "rearFoot",
+      "rearToe",
+      "clavicle",
+      "front",
+      "hips"
+     ],
+     "turnScale": {
+      "spine_02": 0,
+      "spine2": 0,
+      "spine_04": 0,
+      "chest": 0
+     },
+     "rootTurnScale": 0,
+     "rootMoveScale": 0,
+     "rootDropMm": 0,
+     "soft": 0.985,
+     "rootSettledMm": 0.6,
+     "about": "the base clip's body, neck, head and tail on the standing stance, legs solved to their standing spots with a soft straight limit"
+    },
+    "standTall": {
+     "settings": {
+      "clip": "carried_eat",
+      "legs": false,
+      "jawFrom": "_before_carried_eat",
+      "neck": {
+       "neck1": 0.55,
+       "neck2": 0.45
+      },
+      "head": "head",
+      "jaw": "jaw",
+      "headFollow": 0,
+      "jawRaiseMm": -5,
+      "pivotUpMm": 40
+     },
+     "ranges": {
+      "backDeg": [
+       -11.1,
+       -10.3
+      ],
+      "turnDeg": [
+       0,
+       0
+      ],
+      "neckDeg": [
+       110,
+       110
+      ],
+      "jawErrMm": [
+       3.1,
+       3.3
+      ],
+      "settleMm": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "contactPass": {
+    "sets": "pads",
+    "after": {
+     "foreLeft": {
+      "contactLowestMinMm": 0.43,
+      "contactLowestMaxMm": 0.43,
+      "clipLowestMm": 0.43
+     },
+     "foreRight": {
+      "contactLowestMinMm": 0.46,
+      "contactLowestMaxMm": 0.46,
+      "clipLowestMm": 0.46
+     },
+     "hindLeft": {
+      "contactLowestMinMm": 0.75,
+      "contactLowestMaxMm": 0.75,
+      "clipLowestMm": 0.75
+     },
+     "hindRight": {
+      "contactLowestMinMm": 0.67,
+      "contactLowestMaxMm": 0.67,
+      "clipLowestMm": 0.67
+     },
+     "bodyLowestMm": 0.15
+    },
+    "rootLiftMaxMm": 0
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "before": {
+     "foreLeft": {
+      "onFloorFrames": 61,
+      "onFloorLowestMm": [
+       0,
+       0
+      ],
+      "clipLowestMm": [
+       0,
+       0
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 61,
+      "onFloorLowestMm": [
+       0.1,
+       0.1
+      ],
+      "clipLowestMm": [
+       0.1,
+       0.1
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 61,
+      "onFloorLowestMm": [
+       0.8,
+       0.8
+      ],
+      "clipLowestMm": [
+       0.8,
+       0.8
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 61,
+      "onFloorLowestMm": [
+       0.7,
+       0.7
+      ],
+      "clipLowestMm": [
+       0.7,
+       0.7
+      ]
+     },
+     "bodyLowestMm": -1
+    },
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 61,
+      "onFloorLowestMm": [
+       0.4,
+       0.4
+      ],
+      "clipLowestMm": [
+       0.4,
+       0.4
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 61,
+      "onFloorLowestMm": [
+       0.5,
+       0.5
+      ],
+      "clipLowestMm": [
+       0.5,
+       0.5
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 61,
+      "onFloorLowestMm": [
+       0.7,
+       0.7
+      ],
+      "clipLowestMm": [
+       0.7,
+       0.7
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 61,
+      "onFloorLowestMm": [
+       0.7,
+       0.7
+      ],
+      "clipLowestMm": [
+       0.7,
+       0.7
+      ]
+     },
+     "bodyLowestMm": 0.1
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 60,
+    "seconds": 2,
+    "maxLocalTurnDegPerFrame": [
+     2.1,
+     "jaw_01",
+     5
+    ],
+    "firstFrameVsIdleDeg": [
+     95.1,
+     "head"
+    ],
+    "lastFrameVsIdleDeg": [
+     95.1,
+     "head"
+    ],
+    "lastVsFirstDeg": [
+     0,
+     "rearLwr.L"
+    ],
+    "coatLowestMm": [
+     0.1,
+     0.1
+    ],
+    "padsMm": {
+     "padFL": [
+      0.4,
+      0.4
+     ],
+     "padFR": [
+      0.5,
+      0.5
+     ],
+     "padHL": [
+      0.7,
+      0.7
+     ],
+     "padHR": [
+      0.7,
+      0.7
+     ]
+    },
+    "rumpSkinMm": [
+     247.3,
+     247.3
+    ],
+    "thighSkinMm": [
+     [
+      142.4,
+      142.4
+     ],
+     [
+      141.1,
+      141.1
+     ]
+    ],
+    "bellySkinMm": [
+     130,
+     130
+    ],
+    "forearmSkinMm": [
+     [
+      0.6,
+      0.6
+     ],
+     [
+      0.1,
+      0.1
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      0.3,
+      0.3
+     ],
+     [
+      0.3,
+      0.3
+     ]
+    ],
+    "spinePitchDeg": [
+     -7.7,
+     -6.8
+    ],
+    "elbowDeg": [
+     [
+      165,
+      165
+     ],
+     [
+      165,
+      165
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      2,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "carpusDeg": [
+     [
+      175,
+      175
+     ],
+     [
+      175,
+      175
+     ]
+    ],
+    "wristMm": [
+     63,
+     63
+    ],
+    "frontToeTipMm": [
+     41,
+     41
+    ],
+    "frontPawLateralMm": [
+     [
+      -52,
+      -52
+     ],
+     [
+      50,
+      50
+     ]
+    ],
+    "hipJointMm": [
+     [
+      242,
+      242
+     ],
+     [
+      242,
+      242
+     ]
+    ],
+    "stifleDeg": [
+     [
+      147,
+      147
+     ],
+     [
+      147,
+      147
+     ]
+    ],
+    "hockDeg": [
+     [
+      154,
+      154
+     ],
+     [
+      154,
+      154
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -326,
+      -326
+     ],
+     [
+      -326,
+      -326
+     ]
+    ],
+    "jawMm": [
+     94,
+     98
+    ],
+    "headMm": [
+     197,
+     200
+    ],
+    "elbowStepDegPerFrame": 0
+   },
+   "fastestVertexMmPerFrame": {
+    "round3": {
+     "maxMm": 2.1,
+     "medianMm": 0,
+     "frame": 19
+    },
+    "round2": {
+     "maxMm": 1.7,
+     "medianMm": 0,
+     "frame": 1
+    }
+   },
+   "notes": "Repaired. The body and legs stand as in the idle (front legs straight under the shoulders, elbow 165 degrees, back level as standing) and the neck alone reaches the bowl, the head keeping its own angle from the clip. Compromise: at full reach a few coat tufts over the withers stand up as the neck bends."
+  },
+  "carried_idle": {
+   "name": "carried_idle",
+   "seconds": 4,
+   "playback": "loop",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)",
+   "round2Notes": "Today's standing idle, faithfully carried (coat within 1.85 mm of today's)."
+  },
+  "carried_idle_look": {
+   "name": "carried_idle_look",
+   "seconds": 3,
+   "playback": "once",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)"
+  },
+  "carried_idle_shake": {
+   "name": "carried_idle_shake",
+   "seconds": 1.2,
+   "playback": "once",
+   "source": "round-2 clip repaired in round 3 (round3_clips.py)",
+   "steps": {
+    "declick": [
+     {
+      "capDeg": 30,
+      "windows": {
+       "head_03": [
+        [
+         2,
+         6
+        ],
+        [
+         5,
+         10
+        ],
+        [
+         9,
+         14
+        ],
+        [
+         13,
+         17
+        ],
+        [
+         16,
+         21
+        ],
+        [
+         20,
+         24
+        ],
+        [
+         24,
+         27
+        ]
+       ],
+       "head_05": [
+        [
+         1,
+         6
+        ],
+        [
+         5,
+         10
+        ],
+        [
+         9,
+         13
+        ],
+        [
+         13,
+         20
+        ],
+        [
+         20,
+         24
+        ]
+       ],
+       "head_08": [
+        [
+         2,
+         7
+        ],
+        [
+         6,
+         9
+        ],
+        [
+         9,
+         14
+        ],
+        [
+         13,
+         16
+        ],
+        [
+         16,
+         21
+        ],
+        [
+         20,
+         23
+        ]
+       ],
+       "head_10": [
+        [
+         3,
+         6
+        ],
+        [
+         10,
+         13
+        ],
+        [
+         17,
+         20
+        ]
+       ],
+       "head_12": [
+        [
+         2,
+         5
+        ],
+        [
+         5,
+         10
+        ],
+        [
+         9,
+         12
+        ],
+        [
+         12,
+         17
+        ],
+        [
+         16,
+         21
+        ],
+        [
+         20,
+         23
+        ]
+       ],
+       "head_14": [
+        [
+         6,
+         9
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "before": {
+     "foreLeft": {
+      "onFloorFrames": 37,
+      "onFloorLowestMm": [
+       -0.1,
+       0.3
+      ],
+      "clipLowestMm": [
+       -0.1,
+       0.3
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 37,
+      "onFloorLowestMm": [
+       0,
+       0.3
+      ],
+      "clipLowestMm": [
+       0,
+       0.3
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 37,
+      "onFloorLowestMm": [
+       0.6,
+       0.7
+      ],
+      "clipLowestMm": [
+       0.6,
+       0.7
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 37,
+      "onFloorLowestMm": [
+       0.6,
+       0.7
+      ],
+      "clipLowestMm": [
+       0.6,
+       0.7
+      ]
+     },
+     "bodyLowestMm": -1
+    },
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 37,
+      "onFloorLowestMm": [
+       -0.1,
+       0.3
+      ],
+      "clipLowestMm": [
+       -0.1,
+       0.3
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 37,
+      "onFloorLowestMm": [
+       0,
+       0.3
+      ],
+      "clipLowestMm": [
+       0,
+       0.3
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 37,
+      "onFloorLowestMm": [
+       0.6,
+       0.7
+      ],
+      "clipLowestMm": [
+       0.6,
+       0.7
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 37,
+      "onFloorLowestMm": [
+       0.6,
+       0.7
+      ],
+      "clipLowestMm": [
+       0.6,
+       0.7
+      ]
+     },
+     "bodyLowestMm": -1
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 36,
+    "seconds": 1.2,
+    "maxLocalTurnDegPerFrame": [
+     29.9,
+     "head_05",
+     26
+    ],
+    "firstFrameVsIdleDeg": [
+     2.7,
+     "head_05"
+    ],
+    "lastFrameVsIdleDeg": [
+     2.7,
+     "head_05"
+    ],
+    "lastVsFirstDeg": [
+     0,
+     "tail4"
+    ],
+    "coatLowestMm": [
+     -1,
+     0
+    ],
+    "padsMm": {
+     "padFL": [
+      -0.1,
+      0.3
+     ],
+     "padFR": [
+      0,
+      0.3
+     ],
+     "padHL": [
+      0.6,
+      0.7
+     ],
+     "padHR": [
+      0.6,
+      0.7
+     ]
+    },
+    "rumpSkinMm": [
+     228.5,
+     249
+    ],
+    "thighSkinMm": [
+     [
+      130.2,
+      143
+     ],
+     [
+      128.7,
+      141.8
+     ]
+    ],
+    "bellySkinMm": [
+     113.2,
+     131.4
+    ],
+    "forearmSkinMm": [
+     [
+      -0.5,
+      0.4
+     ],
+     [
+      -1,
+      0
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      0.3,
+      0.4
+     ],
+     [
+      0.3,
+      0.3
+     ]
+    ],
+    "spinePitchDeg": [
+     -10,
+     -8.5
+    ],
+    "elbowDeg": [
+     [
+      133,
+      171
+     ],
+     [
+      133,
+      171
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      0,
+      20
+     ],
+     [
+      0,
+      20
+     ]
+    ],
+    "carpusDeg": [
+     [
+      173,
+      176
+     ],
+     [
+      173,
+      178
+     ]
+    ],
+    "wristMm": [
+     60,
+     63
+    ],
+    "frontToeTipMm": [
+     40,
+     41
+    ],
+    "frontPawLateralMm": [
+     [
+      -52,
+      -52
+     ],
+     [
+      49,
+      50
+     ]
+    ],
+    "hipJointMm": [
+     [
+      228,
+      242
+     ],
+     [
+      228,
+      242
+     ]
+    ],
+    "stifleDeg": [
+     [
+      128,
+      149
+     ],
+     [
+      128,
+      149
+     ]
+    ],
+    "hockDeg": [
+     [
+      145,
+      155
+     ],
+     [
+      145,
+      155
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -326,
+      -325
+     ],
+     [
+      -326,
+      -325
+     ]
+    ],
+    "jawMm": [
+     309,
+     324
+    ],
+    "headMm": [
+     370,
+     395
+    ],
+    "elbowStepDegPerFrame": 17
+   },
+   "notes": "Repaired. Ear chains capped at 30 degrees a frame."
+  },
+  "carried_idle_wag": {
+   "name": "carried_idle_wag",
+   "seconds": 4,
+   "playback": "loop",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)",
+   "round2Notes": "Fix pass, replaces meshy_wag_tail for review: the library clip carries the bent Meshy stance the owner turned down. Only tail1, tail2 and tail4 move differently from carried_idle: the library wag as a change from its mean pose, played at 1.22x so three wags fit the 4 s idle loop seamlessly. Tail tip sweeps 38 mm left to 31 mm right of the hips (library clip 31 and 32 mm)."
+  },
+  "carried_pickup": {
+   "name": "carried_pickup",
+   "seconds": 0.6,
+   "playback": "once",
+   "source": "round-2 clip repaired in round 3 (round3_clips.py)",
+   "steps": {
+    "derived": {
+     "op": "stance3",
+     "base": "carried_pickup",
+     "restBones": [
+      "rearUpr",
+      "rearLeg",
+      "rearLwr",
+      "rearHorselink",
+      "rearFoot",
+      "rearToe",
+      "clavicle",
+      "front",
+      "hips"
+     ],
+     "turnScale": {
+      "spine_02": 0,
+      "spine2": 0,
+      "spine_04": 0,
+      "chest": 0
+     },
+     "rootTurnScale": 0,
+     "rootMoveScale": 0,
+     "rootDropMm": 0,
+     "soft": 0.985,
+     "rootSettledMm": 0.6,
+     "about": "the base clip's body, neck, head and tail on the standing stance, legs solved to their standing spots with a soft straight limit"
+    },
+    "standTall": {
+     "settings": {
+      "clip": "carried_pickup",
+      "legs": false,
+      "jawFrom": "_before_carried_pickup",
+      "neck": {
+       "neck1": 0.55,
+       "neck2": 0.45
+      },
+      "head": "head",
+      "jaw": "jaw",
+      "headFollow": 0,
+      "jawRaiseMm": -5,
+      "pivotUpMm": 40
+     },
+     "ranges": {
+      "backDeg": [
+       -11.5,
+       -9.7
+      ],
+      "turnDeg": [
+       0,
+       0
+      ],
+      "neckDeg": [
+       4.1,
+       93.3
+      ],
+      "jawErrMm": [
+       0,
+       0
+      ],
+      "settleMm": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "contactPass": {
+    "sets": "pads",
+    "after": {
+     "foreLeft": {
+      "contactLowestMinMm": 0.43,
+      "contactLowestMaxMm": 0.43,
+      "clipLowestMm": 0.43
+     },
+     "foreRight": {
+      "contactLowestMinMm": 0.46,
+      "contactLowestMaxMm": 0.46,
+      "clipLowestMm": 0.46
+     },
+     "hindLeft": {
+      "contactLowestMinMm": 0.75,
+      "contactLowestMaxMm": 0.75,
+      "clipLowestMm": 0.75
+     },
+     "hindRight": {
+      "contactLowestMinMm": 0.67,
+      "contactLowestMaxMm": 0.67,
+      "clipLowestMm": 0.67
+     },
+     "bodyLowestMm": 0.15
+    },
+    "rootLiftMaxMm": 0
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "before": {
+     "foreLeft": {
+      "onFloorFrames": 19,
+      "onFloorLowestMm": [
+       -0.1,
+       0.3
+      ],
+      "clipLowestMm": [
+       -0.1,
+       0.3
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 19,
+      "onFloorLowestMm": [
+       0,
+       0.3
+      ],
+      "clipLowestMm": [
+       0,
+       0.3
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 19,
+      "onFloorLowestMm": [
+       0.7,
+       0.8
+      ],
+      "clipLowestMm": [
+       0.7,
+       0.8
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 19,
+      "onFloorLowestMm": [
+       0.7,
+       0.7
+      ],
+      "clipLowestMm": [
+       0.7,
+       0.7
+      ]
+     },
+     "bodyLowestMm": -1.1
+    },
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 19,
+      "onFloorLowestMm": [
+       0.4,
+       0.4
+      ],
+      "clipLowestMm": [
+       0.4,
+       0.4
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 19,
+      "onFloorLowestMm": [
+       0.5,
+       0.5
+      ],
+      "clipLowestMm": [
+       0.5,
+       0.5
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 19,
+      "onFloorLowestMm": [
+       0.7,
+       0.7
+      ],
+      "clipLowestMm": [
+       0.7,
+       0.7
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 19,
+      "onFloorLowestMm": [
+       0.7,
+       0.7
+      ],
+      "clipLowestMm": [
+       0.7,
+       0.7
+      ]
+     },
+     "bodyLowestMm": 0.1
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 18,
+    "seconds": 0.6,
+    "maxLocalTurnDegPerFrame": [
+     22.9,
+     "head",
+     16
+    ],
+    "firstFrameVsIdleDeg": [
+     5.7,
+     "frontLwr.R"
+    ],
+    "lastFrameVsIdleDeg": [
+     5.7,
+     "frontLwr.R"
+    ],
+    "lastVsFirstDeg": [
+     0,
+     "rearLwr.L"
+    ],
+    "coatLowestMm": [
+     0.1,
+     0.1
+    ],
+    "padsMm": {
+     "padFL": [
+      0.4,
+      0.4
+     ],
+     "padFR": [
+      0.5,
+      0.5
+     ],
+     "padHL": [
+      0.7,
+      0.7
+     ],
+     "padHR": [
+      0.7,
+      0.7
+     ]
+    },
+    "rumpSkinMm": [
+     247.3,
+     247.3
+    ],
+    "thighSkinMm": [
+     [
+      142.4,
+      142.4
+     ],
+     [
+      141.1,
+      141.1
+     ]
+    ],
+    "bellySkinMm": [
+     130,
+     130
+    ],
+    "forearmSkinMm": [
+     [
+      0.6,
+      0.6
+     ],
+     [
+      0.1,
+      0.1
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      0.3,
+      0.3
+     ],
+     [
+      0.3,
+      0.3
+     ]
+    ],
+    "spinePitchDeg": [
+     -11.6,
+     -7.7
+    ],
+    "elbowDeg": [
+     [
+      165,
+      165
+     ],
+     [
+      165,
+      165
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      2,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "carpusDeg": [
+     [
+      175,
+      175
+     ],
+     [
+      175,
+      175
+     ]
+    ],
+    "wristMm": [
+     63,
+     63
+    ],
+    "frontToeTipMm": [
+     41,
+     41
+    ],
+    "frontPawLateralMm": [
+     [
+      -52,
+      -52
+     ],
+     [
+      50,
+      50
+     ]
+    ],
+    "hipJointMm": [
+     [
+      242,
+      242
+     ],
+     [
+      242,
+      242
+     ]
+    ],
+    "stifleDeg": [
+     [
+      147,
+      147
+     ],
+     [
+      147,
+      147
+     ]
+    ],
+    "hockDeg": [
+     [
+      154,
+      154
+     ],
+     [
+      154,
+      154
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -326,
+      -326
+     ],
+     [
+      -326,
+      -326
+     ]
+    ],
+    "jawMm": [
+     99,
+     319
+    ],
+    "headMm": [
+     208,
+     390
+    ],
+    "elbowStepDegPerFrame": 0
+   },
+   "fastestVertexMmPerFrame": {
+    "round3": {
+     "maxMm": 64.4,
+     "medianMm": 0,
+     "frame": 16
+    },
+    "round2": {
+     "maxMm": 83.3,
+     "medianMm": 6.2,
+     "frame": 15
+    }
+   },
+   "notes": "Repaired as eat: standing legs, the neck reaches down."
+  },
+  "carried_play_bounce": {
+   "name": "carried_play_bounce",
+   "seconds": 0.8,
+   "playback": "loop",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)"
+  },
+  "carried_run": {
+   "name": "carried_run",
+   "seconds": 0.4333,
+   "playback": "loop",
+   "source": "round-2 clip repaired in round 3 (round3_clips.py)",
+   "steps": {
+    "damp": [
+     {
+      "tail1": {
+       "scale": 0.5,
+       "lag": 1
+      },
+      "tail2": {
+       "scale": 0.6
+      },
+      "tail4": {
+       "scale": 0.6
+      }
+     }
+    ]
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "before": {
+     "foreLeft": {
+      "onFloorFrames": 4,
+      "onFloorLowestMm": [
+       -0.1,
+       0.9
+      ],
+      "clipLowestMm": [
+       -0.1,
+       53.3
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 5,
+      "onFloorLowestMm": [
+       -0.1,
+       0.5
+      ],
+      "clipLowestMm": [
+       -0.1,
+       52.4
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 5,
+      "onFloorLowestMm": [
+       0.2,
+       0.8
+      ],
+      "clipLowestMm": [
+       0.2,
+       62.1
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 4,
+      "onFloorLowestMm": [
+       0.5,
+       0.7
+      ],
+      "clipLowestMm": [
+       0.5,
+       61.3
+      ]
+     },
+     "bodyLowestMm": -0.8
+    },
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 4,
+      "onFloorLowestMm": [
+       -0.1,
+       0.9
+      ],
+      "clipLowestMm": [
+       -0.1,
+       53.3
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 5,
+      "onFloorLowestMm": [
+       -0.1,
+       0.5
+      ],
+      "clipLowestMm": [
+       -0.1,
+       52.4
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 5,
+      "onFloorLowestMm": [
+       0.2,
+       0.8
+      ],
+      "clipLowestMm": [
+       0.2,
+       62.1
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 4,
+      "onFloorLowestMm": [
+       0.5,
+       0.7
+      ],
+      "clipLowestMm": [
+       0.5,
+       61.3
+      ]
+     },
+     "bodyLowestMm": -0.8
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 13,
+    "seconds": 0.433,
+    "maxLocalTurnDegPerFrame": [
+     46.3,
+     "rearLwr.R",
+     10
+    ],
+    "firstFrameVsIdleDeg": [
+     89.8,
+     "clavicle.L"
+    ],
+    "lastFrameVsIdleDeg": [
+     89.8,
+     "clavicle.L"
+    ],
+    "lastVsFirstDeg": [
+     0.1,
+     "head_12"
+    ],
+    "coatLowestMm": [
+     -0.8,
+     30.3
+    ],
+    "padsMm": {
+     "padFL": [
+      -0.1,
+      53.3
+     ],
+     "padFR": [
+      -0.1,
+      52.4
+     ],
+     "padHL": [
+      0.2,
+      62.1
+     ],
+     "padHR": [
+      0.5,
+      61.3
+     ]
+    },
+    "rumpSkinMm": [
+     193.8,
+     208.2
+    ],
+    "thighSkinMm": [
+     [
+      112.2,
+      176.4
+     ],
+     [
+      110,
+      178.6
+     ]
+    ],
+    "bellySkinMm": [
+     101.8,
+     113.8
+    ],
+    "forearmSkinMm": [
+     [
+      -0.4,
+      57.5
+     ],
+     [
+      -0.8,
+      56.6
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      0.2,
+      64.7
+     ],
+     [
+      0.3,
+      63.4
+     ]
+    ],
+    "spinePitchDeg": [
+     -10.3,
+     -8.5
+    ],
+    "elbowDeg": [
+     [
+      77,
+      168
+     ],
+     [
+      80,
+      168
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      5,
+      60
+     ],
+     [
+      6,
+      59
+     ]
+    ],
+    "carpusDeg": [
+     [
+      159,
+      174
+     ],
+     [
+      157,
+      175
+     ]
+    ],
+    "wristMm": [
+     59,
+     112
+    ],
+    "frontToeTipMm": [
+     41,
+     95
+    ],
+    "frontPawLateralMm": [
+     [
+      -55,
+      -50
+     ],
+     [
+      47,
+      53
+     ]
+    ],
+    "hipJointMm": [
+     [
+      219,
+      247
+     ],
+     [
+      218,
+      247
+     ]
+    ],
+    "stifleDeg": [
+     [
+      55,
+      167
+     ],
+     [
+      56,
+      163
+     ]
+    ],
+    "hockDeg": [
+     [
+      108,
+      171
+     ],
+     [
+      108,
+      173
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -416,
+      -206
+     ],
+     [
+      -415,
+      -206
+     ]
+    ],
+    "jawMm": [
+     300,
+     307
+    ],
+    "headMm": [
+     368,
+     379
+    ],
+    "elbowStepDegPerFrame": 33
+   },
+   "notes": "Tail swing calmed (tail1 half, delayed one frame)."
+  },
+  "carried_sniff": {
+   "name": "carried_sniff",
+   "seconds": 3,
+   "playback": "loop",
+   "source": "round-2 clip repaired in round 3 (round3_clips.py)",
+   "steps": {
+    "derived": {
+     "op": "stance3",
+     "base": "carried_sniff",
+     "restBones": [
+      "rearUpr",
+      "rearLeg",
+      "rearLwr",
+      "rearHorselink",
+      "rearFoot",
+      "rearToe",
+      "clavicle",
+      "front",
+      "hips"
+     ],
+     "turnScale": {
+      "spine_02": 0,
+      "spine2": 0,
+      "spine_04": 0,
+      "chest": 0
+     },
+     "rootTurnScale": 0,
+     "rootMoveScale": 0,
+     "rootDropMm": 0,
+     "soft": 0.985,
+     "rootSettledMm": 0.6,
+     "about": "the base clip's body, neck, head and tail on the standing stance, legs solved to their standing spots with a soft straight limit"
+    },
+    "standTall": {
+     "settings": {
+      "clip": "carried_sniff",
+      "legs": false,
+      "jawFrom": "_before_carried_sniff",
+      "neck": {
+       "neck1": 0.55,
+       "neck2": 0.45
+      },
+      "head": "head",
+      "jaw": "jaw",
+      "headFollow": 0,
+      "jawRaiseMm": -5,
+      "pivotUpMm": 40
+     },
+     "ranges": {
+      "backDeg": [
+       -11.5,
+       -9.7
+      ],
+      "turnDeg": [
+       0,
+       0
+      ],
+      "neckDeg": [
+       4,
+       102.3
+      ],
+      "jawErrMm": [
+       0,
+       0
+      ],
+      "settleMm": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "contactPass": {
+    "sets": "pads",
+    "after": {
+     "foreLeft": {
+      "contactLowestMinMm": 0.43,
+      "contactLowestMaxMm": 0.43,
+      "clipLowestMm": 0.43
+     },
+     "foreRight": {
+      "contactLowestMinMm": 0.46,
+      "contactLowestMaxMm": 0.46,
+      "clipLowestMm": 0.46
+     },
+     "hindLeft": {
+      "contactLowestMinMm": 0.75,
+      "contactLowestMaxMm": 0.75,
+      "clipLowestMm": 0.75
+     },
+     "hindRight": {
+      "contactLowestMinMm": 0.67,
+      "contactLowestMaxMm": 0.67,
+      "clipLowestMm": 0.67
+     },
+     "bodyLowestMm": 0.15
+    },
+    "rootLiftMaxMm": 0
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "before": {
+     "foreLeft": {
+      "onFloorFrames": 91,
+      "onFloorLowestMm": [
+       -0.1,
+       0.3
+      ],
+      "clipLowestMm": [
+       -0.1,
+       0.3
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 91,
+      "onFloorLowestMm": [
+       0,
+       0.3
+      ],
+      "clipLowestMm": [
+       0,
+       0.3
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 91,
+      "onFloorLowestMm": [
+       0.7,
+       0.8
+      ],
+      "clipLowestMm": [
+       0.7,
+       0.8
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 91,
+      "onFloorLowestMm": [
+       0.6,
+       0.7
+      ],
+      "clipLowestMm": [
+       0.6,
+       0.7
+      ]
+     },
+     "bodyLowestMm": -1.1
+    },
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 91,
+      "onFloorLowestMm": [
+       0.4,
+       0.4
+      ],
+      "clipLowestMm": [
+       0.4,
+       0.4
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 91,
+      "onFloorLowestMm": [
+       0.5,
+       0.5
+      ],
+      "clipLowestMm": [
+       0.5,
+       0.5
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 91,
+      "onFloorLowestMm": [
+       0.7,
+       0.7
+      ],
+      "clipLowestMm": [
+       0.7,
+       0.7
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 91,
+      "onFloorLowestMm": [
+       0.7,
+       0.7
+      ],
+      "clipLowestMm": [
+       0.7,
+       0.7
+      ]
+     },
+     "bodyLowestMm": 0.1
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 90,
+    "seconds": 3,
+    "maxLocalTurnDegPerFrame": [
+     3.5,
+     "head",
+     20
+    ],
+    "firstFrameVsIdleDeg": [
+     5.7,
+     "frontLwr.R"
+    ],
+    "lastFrameVsIdleDeg": [
+     5.7,
+     "frontLwr.R"
+    ],
+    "lastVsFirstDeg": [
+     0,
+     "rearLwr.L"
+    ],
+    "coatLowestMm": [
+     0.1,
+     0.1
+    ],
+    "padsMm": {
+     "padFL": [
+      0.4,
+      0.4
+     ],
+     "padFR": [
+      0.5,
+      0.5
+     ],
+     "padHL": [
+      0.7,
+      0.7
+     ],
+     "padHR": [
+      0.7,
+      0.7
+     ]
+    },
+    "rumpSkinMm": [
+     247.3,
+     247.3
+    ],
+    "thighSkinMm": [
+     [
+      142.4,
+      142.4
+     ],
+     [
+      141.1,
+      141.1
+     ]
+    ],
+    "bellySkinMm": [
+     130,
+     130
+    ],
+    "forearmSkinMm": [
+     [
+      0.6,
+      0.6
+     ],
+     [
+      0.1,
+      0.1
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      0.3,
+      0.3
+     ],
+     [
+      0.3,
+      0.3
+     ]
+    ],
+    "spinePitchDeg": [
+     -11.6,
+     -8.4
+    ],
+    "elbowDeg": [
+     [
+      165,
+      165
+     ],
+     [
+      165,
+      165
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      2,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ],
+    "carpusDeg": [
+     [
+      175,
+      175
+     ],
+     [
+      175,
+      175
+     ]
+    ],
+    "wristMm": [
+     63,
+     63
+    ],
+    "frontToeTipMm": [
+     41,
+     41
+    ],
+    "frontPawLateralMm": [
+     [
+      -52,
+      -52
+     ],
+     [
+      50,
+      50
+     ]
+    ],
+    "hipJointMm": [
+     [
+      242,
+      242
+     ],
+     [
+      242,
+      242
+     ]
+    ],
+    "stifleDeg": [
+     [
+      147,
+      147
+     ],
+     [
+      147,
+      147
+     ]
+    ],
+    "hockDeg": [
+     [
+      154,
+      154
+     ],
+     [
+      154,
+      154
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -326,
+      -326
+     ],
+     [
+      -326,
+      -326
+     ]
+    ],
+    "jawMm": [
+     101,
+     319
+    ],
+    "headMm": [
+     198,
+     390
+    ],
+    "elbowStepDegPerFrame": 0
+   },
+   "fastestVertexMmPerFrame": {
+    "round3": {
+     "maxMm": 9.7,
+     "medianMm": 0,
+     "frame": 70
+    },
+    "round2": {
+     "maxMm": 12.6,
+     "medianMm": 0.9,
+     "frame": 68
+    }
+   },
+   "notes": "Repaired as eat: standing legs, the neck takes the nose to the floor."
+  },
+  "carried_trot": {
+   "name": "carried_trot",
+   "seconds": 0.6667,
+   "playback": "loop",
+   "source": "round-2 clip repaired in round 3 (round3_clips.py)",
+   "steps": {
+    "damp": [
+     {
+      "tail1": {
+       "scale": 0.6,
+       "lag": 1
+      }
+     }
+    ]
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "before": {
+     "foreLeft": {
+      "onFloorFrames": 7,
+      "onFloorLowestMm": [
+       0,
+       0.4
+      ],
+      "clipLowestMm": [
+       0,
+       47.2
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 8,
+      "onFloorLowestMm": [
+       -0.1,
+       0.6
+      ],
+      "clipLowestMm": [
+       -0.1,
+       46.5
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 8,
+      "onFloorLowestMm": [
+       0.2,
+       0.8
+      ],
+      "clipLowestMm": [
+       0.2,
+       55.4
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 7,
+      "onFloorLowestMm": [
+       0.5,
+       0.6
+      ],
+      "clipLowestMm": [
+       0.5,
+       54.8
+      ]
+     },
+     "bodyLowestMm": -0.8
+    },
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 7,
+      "onFloorLowestMm": [
+       0,
+       0.4
+      ],
+      "clipLowestMm": [
+       0,
+       47.2
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 8,
+      "onFloorLowestMm": [
+       -0.1,
+       0.6
+      ],
+      "clipLowestMm": [
+       -0.1,
+       46.5
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 8,
+      "onFloorLowestMm": [
+       0.2,
+       0.8
+      ],
+      "clipLowestMm": [
+       0.2,
+       55.4
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 7,
+      "onFloorLowestMm": [
+       0.5,
+       0.6
+      ],
+      "clipLowestMm": [
+       0.5,
+       54.8
+      ]
+     },
+     "bodyLowestMm": -0.8
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 20,
+    "seconds": 0.667,
+    "maxLocalTurnDegPerFrame": [
+     30.8,
+     "tail2",
+     13
+    ],
+    "firstFrameVsIdleDeg": [
+     71.8,
+     "clavicle.L"
+    ],
+    "lastFrameVsIdleDeg": [
+     71.8,
+     "clavicle.L"
+    ],
+    "lastVsFirstDeg": [
+     0.1,
+     "rearToe.L"
+    ],
+    "coatLowestMm": [
+     -0.8,
+     18.7
+    ],
+    "padsMm": {
+     "padFL": [
+      0,
+      47.2
+     ],
+     "padFR": [
+      -0.1,
+      46.5
+     ],
+     "padHL": [
+      0.2,
+      55.4
+     ],
+     "padHR": [
+      0.5,
+      54.8
+     ]
+    },
+    "rumpSkinMm": [
+     194,
+     217.5
+    ],
+    "thighSkinMm": [
+     [
+      113.5,
+      170.8
+     ],
+     [
+      112.4,
+      171.8
+     ]
+    ],
+    "bellySkinMm": [
+     98.9,
+     121.1
+    ],
+    "forearmSkinMm": [
+     [
+      -0.3,
+      51.2
+     ],
+     [
+      -0.8,
+      50.9
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      0.3,
+      58.4
+     ],
+     [
+      0.3,
+      56.9
+     ]
+    ],
+    "spinePitchDeg": [
+     -10.2,
+     -8.9
+    ],
+    "elbowDeg": [
+     [
+      84,
+      167
+     ],
+     [
+      85,
+      164
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      4,
+      55
+     ],
+     [
+      3,
+      55
+     ]
+    ],
+    "carpusDeg": [
+     [
+      164,
+      179
+     ],
+     [
+      166,
+      177
+     ]
+    ],
+    "wristMm": [
+     60,
+     106
+    ],
+    "frontToeTipMm": [
+     41,
+     89
+    ],
+    "frontPawLateralMm": [
+     [
+      -55,
+      -50
+     ],
+     [
+      47,
+      53
+     ]
+    ],
+    "hipJointMm": [
+     [
+      220,
+      238
+     ],
+     [
+      220,
+      238
+     ]
+    ],
+    "stifleDeg": [
+     [
+      64,
+      146
+     ],
+     [
+      65,
+      144
+     ]
+    ],
+    "hockDeg": [
+     [
+      119,
+      173
+     ],
+     [
+      119,
+      174
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -396,
+      -224
+     ],
+     [
+      -396,
+      -224
+     ]
+    ],
+    "jawMm": [
+     298,
+     310
+    ],
+    "headMm": [
+     367,
+     381
+    ],
+    "elbowStepDegPerFrame": 19
+   },
+   "notes": "Tail swing calmed (tail1 0.6, delayed one frame)."
+  },
+  "carried_walk": {
+   "name": "carried_walk",
+   "seconds": 1,
+   "playback": "loop",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)",
+   "round2Notes": "Today's walk with today's steady head and ear swing; the planted paws were already within 2 mm of the floor, so the floor pass left it unchanged."
+  },
+  "meshy_eat": {
+   "name": "meshy_eat",
+   "seconds": 4.1667,
+   "playback": "loop",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)"
+  },
+  "meshy_fawn_jump": {
+   "name": "meshy_fawn_jump",
+   "seconds": 0.7,
+   "playback": "once",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)",
+   "round2Notes": "Held back from review after the pre-screen: a fawn's leap (paws rise 450 to 490 mm, about one floor frame in 0.7 s, a steep nose-down landing, start and end 34 mm apart). No pack action binds a jump; not reworked and not in the suggested bindings."
+  },
+  "meshy_fox_sit": {
+   "name": "meshy_fox_sit",
+   "seconds": 1.3667,
+   "playback": "loop",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)",
+   "round2Notes": "The front paws hovered 51 to 58 mm; the body now leans forward about 14 degrees at the hips into an ordinary upright sit, so both front paws stand on the floor (owner noted the float). Fix pass: the hind paws sat 15 to 23 mm up with the pads turned toward the camera (the round-2 lowest-band figure read the hocks); each hind foot is now turned toes-down (50 to 65 degrees about the foot joint) so the paw lies on the floor at 1.3 to 1.6 mm, hocks unchanged; neck1 and head turned 5 and 3 degrees nose up. A turn at the hock was tried and set aside: it pressed the hock fur 12 mm into the floor and stood the lower leg upright."
+  },
+  "meshy_fox_stretch": {
+   "name": "meshy_fox_stretch",
+   "seconds": 3.6667,
+   "playback": "once",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)",
+   "round2Notes": "A play-bow stretch; the chest dipped 26 mm into the floor, now 9 mm."
+  },
+  "meshy_idle01": {
+   "name": "meshy_idle01",
+   "seconds": 3,
+   "playback": "once",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)",
+   "round2Notes": "Round 1 sank the paws up to 14 mm; now within -1.6 to +1.7 mm. The owner found the Meshy stance bent or crouched; carried_idle is the suggested idle."
+  },
+  "meshy_idle02": {
+   "name": "meshy_idle02",
+   "seconds": 6.3333,
+   "playback": "once",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)",
+   "round2Notes": "Round 1 sank the paws up to 20 mm; now within -1.4 to -0.2 mm."
+  },
+  "meshy_idle03": {
+   "name": "meshy_idle03",
+   "seconds": 1.625,
+   "playback": "loop",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)"
+  },
+  "meshy_idle04": {
+   "name": "meshy_idle04",
+   "seconds": 7,
+   "playback": "loop",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)"
+  },
+  "meshy_petted_stand": {
+   "name": "meshy_petted_stand",
+   "seconds": 6.6667,
+   "playback": "loop",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)",
+   "round2Notes": "Kept unchanged in the file; not for review: blended_petted_stand replaces it."
+  },
+  "meshy_run": {
+   "name": "meshy_run",
+   "seconds": 0.4167,
+   "playback": "loop",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)",
+   "round2Notes": "The front left paw never comes closer than 10 mm to the floor in this gallop; it is brought down to 4 to 6 mm at its lowest frames (the leg is straight there)."
+  },
+  "meshy_wag_tail": {
+   "name": "meshy_wag_tail",
+   "seconds": 1.625,
+   "playback": "loop",
+   "source": "unchanged from round 2 (key for key in combined-r2.glb)",
+   "round2Notes": "Kept unchanged in the file; not for review: carried_idle_wag replaces it."
+  },
+  "authored_rise_sit": {
+   "name": "authored_rise_sit",
+   "seconds": 0.7,
+   "playback": "once",
+   "source": "authored (motion_tools_r3.author3 from authored-r3.json, new in round 3)",
+   "steps": {
+    "authored": {
+     "from": "assets-source/meshy/remy/authored-r3.json",
+     "pawTargetShortMm": {
+      "foreLeft": 0.93,
+      "foreRight": 0.95,
+      "hindLeft": 0,
+      "hindRight": 0
+     },
+     "base": null
+    },
+    "seam": [
+     {
+      "end": {
+       "clip": "carried_idle",
+       "frame": 0,
+       "frames": 5,
+       "replace": false
+      }
+     }
+    ],
+    "declick": [
+     {
+      "capDeg": 18,
+      "windows": {
+       "rearLeg.L_02": [
+        [
+         3,
+         12
+        ]
+       ],
+       "rearLwr.L": [
+        [
+         6,
+         12
+        ]
+       ],
+       "rearHorselink.L": [
+        [
+         4,
+         9
+        ]
+       ],
+       "rearLeg.R_02": [
+        [
+         8,
+         16
+        ]
+       ],
+       "rearLwr.R": [
+        [
+         10,
+         15
+        ]
+       ],
+       "rearHorselink.R": [
+        [
+         7,
+         12
+        ]
+       ],
+       "frontUpr.L": [
+        [
+         13,
+         18
+        ]
+       ],
+       "frontLwr.L": [
+        [
+         10,
+         14
+        ],
+        [
+         13,
+         18
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "contactPass": {
+    "sets": "pads",
+    "after": {
+     "foreLeft": {
+      "contactLowestMinMm": 0.29,
+      "contactLowestMaxMm": 3.52,
+      "clipLowestMm": 0.29
+     },
+     "foreRight": {
+      "contactLowestMinMm": 0.31,
+      "contactLowestMaxMm": 3.78,
+      "clipLowestMm": 0.31
+     },
+     "hindLeft": {
+      "contactLowestMinMm": -1.16,
+      "contactLowestMaxMm": -0.35,
+      "clipLowestMm": -1.16
+     },
+     "hindRight": {
+      "contactLowestMinMm": -1.4,
+      "contactLowestMaxMm": 1.44,
+      "clipLowestMm": -1.4
+     },
+     "bodyLowestMm": -5.83
+    },
+    "rootLiftMaxMm": 0
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 21,
+      "onFloorLowestMm": [
+       0.3,
+       3.5
+      ],
+      "clipLowestMm": [
+       0.3,
+       7.8
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 20,
+      "onFloorLowestMm": [
+       0.3,
+       3.8
+      ],
+      "clipLowestMm": [
+       0.3,
+       6.7
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 15,
+      "onFloorLowestMm": [
+       -1.2,
+       4.2
+      ],
+      "clipLowestMm": [
+       -1.2,
+       18.8
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 15,
+      "onFloorLowestMm": [
+       -1.4,
+       3.9
+      ],
+      "clipLowestMm": [
+       -1.4,
+       31.2
+      ]
+     },
+     "bodyLowestMm": -5.8
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 21,
+    "seconds": 0.7,
+    "maxLocalTurnDegPerFrame": [
+     19.1,
+     "rearHorselink.L",
+     7
+    ],
+    "firstFrameVsIdleDeg": [
+     137.5,
+     "rearLwr.L"
+    ],
+    "lastFrameVsIdleDeg": [
+     5.5,
+     "rearLwr.L"
+    ],
+    "lastVsFirstDeg": [
+     132.6,
+     "rearLwr.L"
+    ],
+    "coatLowestMm": [
+     -5.8,
+     0.9
+    ],
+    "padsMm": {
+     "padFL": [
+      0.3,
+      7.8
+     ],
+     "padFR": [
+      0.3,
+      6.7
+     ],
+     "padHL": [
+      -1.2,
+      18.8
+     ],
+     "padHR": [
+      -1.4,
+      31.2
+     ]
+    },
+    "rumpSkinMm": [
+     8.2,
+     248.9
+    ],
+    "thighSkinMm": [
+     [
+      11.3,
+      143
+     ],
+     [
+      5.5,
+      141.8
+     ]
+    ],
+    "bellySkinMm": [
+     74.8,
+     132.6
+    ],
+    "forearmSkinMm": [
+     [
+      -1.8,
+      8.2
+     ],
+     [
+      0,
+      6.4
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      -2.3,
+      14.9
+     ],
+     [
+      -5.8,
+      24.2
+     ]
+    ],
+    "spinePitchDeg": [
+     -9.7,
+     31.2
+    ],
+    "elbowDeg": [
+     [
+      133,
+      172
+     ],
+     [
+      152,
+      179
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      0,
+      18
+     ],
+     [
+      0,
+      21
+     ]
+    ],
+    "carpusDeg": [
+     [
+      154,
+      180
+     ],
+     [
+      152,
+      180
+     ]
+    ],
+    "wristMm": [
+     61,
+     71
+    ],
+    "frontToeTipMm": [
+     41,
+     49
+    ],
+    "frontPawLateralMm": [
+     [
+      -52,
+      -51
+     ],
+     [
+      50,
+      50
+     ]
+    ],
+    "hipJointMm": [
+     [
+      56,
+      242
+     ],
+     [
+      56,
+      242
+     ]
+    ],
+    "stifleDeg": [
+     [
+      22,
+      144
+     ],
+     [
+      21,
+      149
+     ]
+    ],
+    "hockDeg": [
+     [
+      57,
+      152
+     ],
+     [
+      60,
+      155
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -326,
+      -176
+     ],
+     [
+      -326,
+      -157
+     ]
+    ],
+    "jawMm": [
+     319,
+     353
+    ],
+    "headMm": [
+     389,
+     419
+    ],
+    "elbowStepDegPerFrame": 17
+   },
+   "fastestVertexMmPerFrame": {
+    "round3": {
+     "maxMm": 47.8,
+     "medianMm": 5.7,
+     "frame": 15
+    },
+    "round2": {
+     "maxMm": 18.9,
+     "medianMm": 3.2,
+     "frame": 7
+    }
+   },
+   "about": "Sit to stand: the rump lifts with all four paws planted, then the hind paws step back and the front paws forward to the standing spots.",
+   "notes": "New. The rump lifts with all four paws planted, then the hind paws step back and the front paws forward to the standing spots; ends on the idle's first pose.",
+   "fixPass": {
+    "note": "rebuilt in the fix pass; the entries above describe round 3 before it",
+    "seconds": 0.7,
+    "untwist": [
+     {
+      "frames": [
+       0,
+       21
+      ],
+      "bones": {
+       "rearLeg.L_02": {
+        "spreadDeg": -27.5,
+        "largestTurnDeg": 29.1
+       },
+       "rearLeg.R_02": {
+        "spreadDeg": 13.3,
+        "largestTurnDeg": 25.9
+       },
+       "rearLwr.L": {
+        "spreadDeg": -24.7,
+        "largestTurnDeg": 35
+       },
+       "rearLwr.R": {
+        "spreadDeg": 20.3,
+        "largestTurnDeg": 23.9
+       }
+      }
+     }
+    ],
+    "seam": [
+     {
+      "end": {
+       "clip": "carried_idle",
+       "frame": 0,
+       "frames": 5,
+       "replace": false
+      }
+     },
+     {
+      "start": {
+       "clip": "authored_sit",
+       "frame": 0,
+       "frames": 5,
+       "replace": false
+      }
+     }
+    ],
+    "contactPass": {
+     "foreLeft": {
+      "contactLowestMinMm": 0.29,
+      "contactLowestMaxMm": 3.31,
+      "clipLowestMm": 0.29
+     },
+     "foreRight": {
+      "contactLowestMinMm": 0.31,
+      "contactLowestMaxMm": 3.78,
+      "clipLowestMm": 0.31
+     },
+     "hindLeft": {
+      "contactLowestMinMm": -1.4,
+      "contactLowestMaxMm": 1.32,
+      "clipLowestMm": -1.4
+     },
+     "hindRight": {
+      "contactLowestMinMm": -0.11,
+      "contactLowestMaxMm": 3.25,
+      "clipLowestMm": -0.11
+     },
+     "bodyLowestMm": -1.7
+    },
+    "padsAfter": {
+     "foreLeft": {
+      "onFloorFrames": 19,
+      "onFloorLowestMm": [
+       0.3,
+       3.3
+      ],
+      "clipLowestMm": [
+       0.3,
+       9.8
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 20,
+      "onFloorLowestMm": [
+       0.3,
+       3.8
+      ],
+      "clipLowestMm": [
+       0.3,
+       6.7
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 18,
+      "onFloorLowestMm": [
+       -1.4,
+       3.3
+      ],
+      "clipLowestMm": [
+       -1.4,
+       12.9
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 18,
+      "onFloorLowestMm": [
+       -0.1,
+       3.3
+      ],
+      "clipLowestMm": [
+       -0.1,
+       15.5
+      ]
+     },
+     "bodyLowestMm": -3.8
+    }
+   }
+  },
+  "authored_sit": {
+   "name": "authored_sit",
+   "seconds": 4,
+   "playback": "loop",
+   "source": "authored (motion_tools_r3.author3 from authored-r3.json, new in round 3)",
+   "steps": {
+    "authored": {
+     "from": "assets-source/meshy/remy/authored-r3.json",
+     "pawTargetShortMm": {
+      "foreLeft": 0.09,
+      "foreRight": 0.09,
+      "hindLeft": 0,
+      "hindRight": 0
+     },
+     "base": null
+    }
+   },
+   "contactPass": {
+    "sets": "pads",
+    "after": {
+     "foreLeft": {
+      "contactLowestMinMm": 0.39,
+      "contactLowestMaxMm": 0.39,
+      "clipLowestMm": 0.39
+     },
+     "foreRight": {
+      "contactLowestMinMm": 0.42,
+      "contactLowestMaxMm": 0.42,
+      "clipLowestMm": 0.42
+     },
+     "hindLeft": {
+      "contactLowestMinMm": 3,
+      "contactLowestMaxMm": 3,
+      "clipLowestMm": 3
+     },
+     "hindRight": {
+      "contactLowestMinMm": 3.11,
+      "contactLowestMaxMm": 3.11,
+      "clipLowestMm": 3.11
+     },
+     "bodyLowestMm": -3.41
+    },
+    "rootLiftMaxMm": 0
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 121,
+      "onFloorLowestMm": [
+       0.4,
+       0.4
+      ],
+      "clipLowestMm": [
+       0.4,
+       0.4
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 121,
+      "onFloorLowestMm": [
+       0.4,
+       0.4
+      ],
+      "clipLowestMm": [
+       0.4,
+       0.4
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 121,
+      "onFloorLowestMm": [
+       3,
+       3
+      ],
+      "clipLowestMm": [
+       3,
+       3
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 121,
+      "onFloorLowestMm": [
+       3.1,
+       3.1
+      ],
+      "clipLowestMm": [
+       3.1,
+       3.1
+      ]
+     },
+     "bodyLowestMm": -3.4
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 120,
+    "seconds": 4,
+    "maxLocalTurnDegPerFrame": [
+     0.4,
+     "head",
+     75
+    ],
+    "firstFrameVsIdleDeg": [
+     133.1,
+     "rearLwr.L"
+    ],
+    "lastFrameVsIdleDeg": [
+     133.1,
+     "rearLwr.L"
+    ],
+    "lastVsFirstDeg": [
+     0.1,
+     "tail1"
+    ],
+    "coatLowestMm": [
+     -3.4,
+     -3.4
+    ],
+    "padsMm": {
+     "padFL": [
+      0.4,
+      0.4
+     ],
+     "padFR": [
+      0.4,
+      0.4
+     ],
+     "padHL": [
+      3,
+      3
+     ],
+     "padHR": [
+      3.1,
+      3.1
+     ]
+    },
+    "rumpSkinMm": [
+     8.2,
+     8.2
+    ],
+    "thighSkinMm": [
+     [
+      5.8,
+      5.8
+     ],
+     [
+      5.5,
+      5.5
+     ]
+    ],
+    "bellySkinMm": [
+     75.3,
+     75.3
+    ],
+    "forearmSkinMm": [
+     [
+      0.5,
+      0.5
+     ],
+     [
+      0.1,
+      0.1
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      -3.4,
+      -3.4
+     ],
+     [
+      -1.6,
+      -1.6
+     ]
+    ],
+    "spinePitchDeg": [
+     31.2,
+     31.2
+    ],
+    "elbowDeg": [
+     [
+      165,
+      165
+     ],
+     [
+      165,
+      165
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      7,
+      7
+     ],
+     [
+      7,
+      7
+     ]
+    ],
+    "carpusDeg": [
+     [
+      180,
+      180
+     ],
+     [
+      180,
+      180
+     ]
+    ],
+    "wristMm": [
+     63,
+     63
+    ],
+    "frontToeTipMm": [
+     41,
+     41
+    ],
+    "frontPawLateralMm": [
+     [
+      -52,
+      -52
+     ],
+     [
+      50,
+      50
+     ]
+    ],
+    "hipJointMm": [
+     [
+      56,
+      56
+     ],
+     [
+      56,
+      56
+     ]
+    ],
+    "stifleDeg": [
+     [
+      22,
+      22
+     ],
+     [
+      21,
+      21
+     ]
+    ],
+    "hockDeg": [
+     [
+      61,
+      61
+     ],
+     [
+      60,
+      60
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -176,
+      -176
+     ],
+     [
+      -176,
+      -176
+     ]
+    ],
+    "jawMm": [
+     350,
+     358
+    ],
+    "headMm": [
+     418,
+     420
+    ],
+    "elbowStepDegPerFrame": 0
+   },
+   "about": "The sit: rump on the floor, hocks and hind feet flat with the hind paws forward, front legs straight, chest up, tail back along the floor; the head looks about a little.",
+   "notes": "New. The sit: rump on the floor, hocks and hind feet flat with the hind paws forward, front legs straight and vertical under the shoulders, chest up (back 31 degrees nose up), tail lying back low; the head looks about a little.",
+   "fixPass": {
+    "note": "rebuilt in the fix pass; the entries above describe round 3 before it",
+    "seconds": 4,
+    "contactPass": {
+     "foreLeft": {
+      "contactLowestMinMm": 0.39,
+      "contactLowestMaxMm": 0.39,
+      "clipLowestMm": 0.39
+     },
+     "foreRight": {
+      "contactLowestMinMm": 0.42,
+      "contactLowestMaxMm": 0.42,
+      "clipLowestMm": 0.42
+     },
+     "hindLeft": {
+      "contactLowestMinMm": 3,
+      "contactLowestMaxMm": 3,
+      "clipLowestMm": 3
+     },
+     "hindRight": {
+      "contactLowestMinMm": 3.11,
+      "contactLowestMaxMm": 3.11,
+      "clipLowestMm": 3.11
+     },
+     "bodyLowestMm": -3.79
+    },
+    "padsAfter": {
+     "foreLeft": {
+      "onFloorFrames": 121,
+      "onFloorLowestMm": [
+       0.4,
+       0.4
+      ],
+      "clipLowestMm": [
+       0.4,
+       0.4
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 121,
+      "onFloorLowestMm": [
+       0.4,
+       0.4
+      ],
+      "clipLowestMm": [
+       0.4,
+       0.4
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 121,
+      "onFloorLowestMm": [
+       3,
+       3
+      ],
+      "clipLowestMm": [
+       3,
+       3
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 121,
+      "onFloorLowestMm": [
+       3.1,
+       3.1
+      ],
+      "clipLowestMm": [
+       3.1,
+       3.1
+      ]
+     },
+     "bodyLowestMm": -3.8
+    }
+   }
+  },
+  "authored_sit_down": {
+   "name": "authored_sit_down",
+   "seconds": 1,
+   "playback": "once",
+   "source": "authored (motion_tools_r3.author3 from authored-r3.json, new in round 3)",
+   "steps": {
+    "authored": {
+     "from": "assets-source/meshy/remy/authored-r3.json",
+     "pawTargetShortMm": {
+      "foreLeft": 0.93,
+      "foreRight": 0.73,
+      "hindLeft": 0,
+      "hindRight": 0
+     },
+     "base": null
+    },
+    "seam": [
+     {
+      "start": {
+       "clip": "carried_idle",
+       "frame": 0,
+       "frames": 5,
+       "replace": false
+      }
+     }
+    ],
+    "declick": [
+     {
+      "capDeg": 18,
+      "windows": {
+       "rearLeg.L_02": [
+        [
+         6,
+         13
+        ]
+       ],
+       "rearLwr.L": [
+        [
+         6,
+         12
+        ]
+       ],
+       "rearLeg.R_02": [
+        [
+         11,
+         21
+        ]
+       ],
+       "rearLwr.R": [
+        [
+         13,
+         19
+        ]
+       ],
+       "rearHorselink.R": [
+        [
+         12,
+         19
+        ]
+       ],
+       "frontLwr.R": [
+        [
+         12,
+         17
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "contactPass": {
+    "sets": "pads",
+    "after": {
+     "foreLeft": {
+      "contactLowestMinMm": 0.29,
+      "contactLowestMaxMm": 3.78,
+      "clipLowestMm": 0.29
+     },
+     "foreRight": {
+      "contactLowestMinMm": 0.24,
+      "contactLowestMaxMm": 3.38,
+      "clipLowestMm": 0.24
+     },
+     "hindLeft": {
+      "contactLowestMinMm": -1.68,
+      "contactLowestMaxMm": 2.51,
+      "clipLowestMm": -1.68
+     },
+     "hindRight": {
+      "contactLowestMinMm": -1.98,
+      "contactLowestMaxMm": 0.19,
+      "clipLowestMm": -1.98
+     },
+     "bodyLowestMm": -2.93
+    },
+    "rootLiftMaxMm": 0
+   },
+   "pawContact": {
+    "measure": "paw skin (vertices whose largest skin weight is on the foot or toe bones); on-floor frames are those within 6 mm of the paw's own lowest and below 25 mm",
+    "after": {
+     "foreLeft": {
+      "onFloorFrames": 26,
+      "onFloorLowestMm": [
+       0.3,
+       6.2
+      ],
+      "clipLowestMm": [
+       0.3,
+       9
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 28,
+      "onFloorLowestMm": [
+       0.2,
+       5.5
+      ],
+      "clipLowestMm": [
+       0.2,
+       5.5
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 18,
+      "onFloorLowestMm": [
+       -1.7,
+       2.5
+      ],
+      "clipLowestMm": [
+       -1.7,
+       23.3
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 3,
+      "onFloorLowestMm": [
+       -2,
+       0.2
+      ],
+      "clipLowestMm": [
+       -2,
+       42.4
+      ]
+     },
+     "bodyLowestMm": -2.9
+    }
+   },
+   "checks": {
+    "measure": "per frame from the round-3 scene: skin lowest points by region (mm above the floor), joint angles (interior, degrees), largest local bone turn between frames, first and last frame against the idle's first frame",
+    "frames": 27,
+    "seconds": 0.9,
+    "maxLocalTurnDegPerFrame": [
+     38,
+     "rearHorselink.R",
+     18
+    ],
+    "firstFrameVsIdleDeg": [
+     61,
+     "rearLwr.R"
+    ],
+    "lastFrameVsIdleDeg": [
+     139.9,
+     "rearLwr.R"
+    ],
+    "lastVsFirstDeg": [
+     136,
+     "rearLwr.L"
+    ],
+    "coatLowestMm": [
+     -2.9,
+     1.1
+    ],
+    "padsMm": {
+     "padFL": [
+      0.3,
+      9
+     ],
+     "padFR": [
+      0.2,
+      5.5
+     ],
+     "padHL": [
+      -1.7,
+      23.3
+     ],
+     "padHR": [
+      -2,
+      42.4
+     ]
+    },
+    "rumpSkinMm": [
+     10.7,
+     239
+    ],
+    "thighSkinMm": [
+     [
+      9.7,
+      143
+     ],
+     [
+      8.3,
+      146.7
+     ]
+    ],
+    "bellySkinMm": [
+     71.9,
+     131.4
+    ],
+    "forearmSkinMm": [
+     [
+      0.4,
+      9.2
+     ],
+     [
+      -0.3,
+      6.8
+     ]
+    ],
+    "shinSkinMm": [
+     [
+      -2.9,
+      17.8
+     ],
+     [
+      3.4,
+      43.2
+     ]
+    ],
+    "spinePitchDeg": [
+     -9.7,
+     31.2
+    ],
+    "elbowDeg": [
+     [
+      147,
+      179
+     ],
+     [
+      131,
+      171
+     ]
+    ],
+    "forearmFromVerticalDeg": [
+     [
+      0,
+      21
+     ],
+     [
+      0,
+      12
+     ]
+    ],
+    "carpusDeg": [
+     [
+      152,
+      180
+     ],
+     [
+      161,
+      180
+     ]
+    ],
+    "wristMm": [
+     63,
+     72
+    ],
+    "frontToeTipMm": [
+     41,
+     50
+    ],
+    "frontPawLateralMm": [
+     [
+      -52,
+      -52
+     ],
+     [
+      49,
+      51
+     ]
+    ],
+    "hipJointMm": [
+     [
+      56,
+      242
+     ],
+     [
+      56,
+      242
+     ]
+    ],
+    "stifleDeg": [
+     [
+      21,
+      149
+     ],
+     [
+      17,
+      88
+     ]
+    ],
+    "hockDeg": [
+     [
+      73,
+      155
+     ],
+     [
+      26,
+      116
+     ]
+    ],
+    "hindPawForwardOfFrontMm": [
+     [
+      -326,
+      -176
+     ],
+     [
+      -326,
+      -176
+     ]
+    ],
+    "jawMm": [
+     324,
+     353
+    ],
+    "headMm": [
+     393,
+     419
+    ],
+    "elbowStepDegPerFrame": 17
+   },
+   "fastestVertexMmPerFrame": {
+    "round3": {
+     "maxMm": 46.9,
+     "medianMm": 5.3,
+     "frame": 9
+    },
+    "round2": {
+     "maxMm": 10.6,
+     "medianMm": 1.9,
+     "frame": 14
+    }
+   },
+   "about": "Stand to sit: the front paws step back under the shoulders, the hind paws step forward one at a time while the hindquarters lower, the rump and hocks reach the floor together, the chest stays up.",
+   "notes": "New. From the idle: the front paws step back under the shoulders one at a time, the hind paws step forward one at a time (lifted 14 mm) while the hindquarters lower, then the rump and hocks reach the floor together with the chest up. Every paw is planted or stepping, never dragged.",
+   "fixPass": {
+    "note": "rebuilt in the fix pass; the entries above describe round 3 before it",
+    "seconds": 1,
+    "untwist": [
+     {
+      "frames": [
+       0,
+       30
+      ],
+      "bones": {
+       "rearLeg.L_02": {
+        "spreadDeg": 16.6,
+        "largestTurnDeg": 21.8
+       },
+       "rearLeg.R_02": {
+        "spreadDeg": -13.9,
+        "largestTurnDeg": 24.8
+       },
+       "rearLwr.L": {
+        "spreadDeg": 13.1,
+        "largestTurnDeg": 15.6
+       },
+       "rearLwr.R": {
+        "spreadDeg": -20.9,
+        "largestTurnDeg": 23.3
+       }
+      }
+     }
+    ],
+    "seam": [
+     {
+      "start": {
+       "clip": "carried_idle",
+       "frame": 0,
+       "frames": 5,
+       "replace": false
+      }
+     },
+     {
+      "end": {
+       "clip": "authored_sit",
+       "frame": 0,
+       "frames": 5,
+       "replace": false
+      }
+     }
+    ],
+    "contactPass": {
+     "foreLeft": {
+      "contactLowestMinMm": 0.29,
+      "contactLowestMaxMm": 3.78,
+      "clipLowestMm": 0.29
+     },
+     "foreRight": {
+      "contactLowestMinMm": 0.15,
+      "contactLowestMaxMm": 3.21,
+      "clipLowestMm": 0.15
+     },
+     "hindLeft": {
+      "contactLowestMinMm": -1.25,
+      "contactLowestMaxMm": 3.18,
+      "clipLowestMm": -1.25
+     },
+     "hindRight": {
+      "contactLowestMinMm": -0.39,
+      "contactLowestMaxMm": 3.23,
+      "clipLowestMm": -0.39
+     },
+     "bodyLowestMm": -3.27
+    },
+    "padsAfter": {
+     "foreLeft": {
+      "onFloorFrames": 28,
+      "onFloorLowestMm": [
+       0.3,
+       3.8
+      ],
+      "clipLowestMm": [
+       0.3,
+       8.7
+      ]
+     },
+     "foreRight": {
+      "onFloorFrames": 29,
+      "onFloorLowestMm": [
+       0.1,
+       3.2
+      ],
+      "clipLowestMm": [
+       0.1,
+       7.1
+      ]
+     },
+     "hindLeft": {
+      "onFloorFrames": 26,
+      "onFloorLowestMm": [
+       -1.2,
+       3.1
+      ],
+      "clipLowestMm": [
+       -1.2,
+       15.3
+      ]
+     },
+     "hindRight": {
+      "onFloorFrames": 27,
+      "onFloorLowestMm": [
+       -0.4,
+       3.2
+      ],
+      "clipLowestMm": [
+       -0.4,
+       14.4
+      ]
+     },
+     "bodyLowestMm": -3.8
+    }
+   }
+  }
+ },
+ "auditFixes": [
+  {
+   "item": "sit crouch (owner)",
+   "clips": [
+    "authored_sit_down",
+    "authored_sit",
+    "authored_rise_sit"
+   ],
+   "done": "New sit: rump skin 8 mm and thigh skin 5 to 6 mm above the floor (the thigh rests on the folded hock), hip joints 56 mm (round 2: 140), hocks and hind feet flat with the hind paws stepped 150 mm forward of their standing spot (176 mm behind the front paws, under the chest), hock skin 2 to 3 mm pressed into the floor, front elbows 165 degrees with the forearm 7 degrees from vertical, back 31 degrees nose up (neck base over hips; the shoulders cannot rise higher with straight front legs on this model), tail lying back low."
+  },
+  {
+   "item": "lying rump high, legs bending inward (owner)",
+   "clips": [
+    "authored_lie_down",
+    "authored_rest",
+    "authored_rise"
+   ],
+   "done": "Hips rolled 28 degrees onto the left, both hind legs folded out to the right; lower hip joint 55 mm (round 2: 114), left thigh skin on the floor, back +6 degrees (chest a little higher); front paws 102 mm apart, forearms parallel and forward, forearm skin 3 to 5 mm above the floor (round 2: 14 mm into it), toe bone tips 44 mm up with the paws flat; left thigh and hock fur pressed 4 to 5 mm into the floor."
+  },
+  {
+   "item": "paws-up paws low (owner)",
+   "clips": [
+    "authored_paws_up"
+   ],
+   "done": "Hold: wrists 538 mm (round 2: 370), 87 mm under the chin at 625 mm, elbows 100 degrees, forearms level (90 degrees from vertical), carpus 110 degrees so the paws hang down with the toe tips 54 mm under the wrist; hind legs and balance as round 2."
+  },
+  {
+   "item": "paws-up lift-off and landing pops",
+   "clips": [
+    "authored_paws_up"
+   ],
+   "done": "Front legs in the air are keyed by angle: the elbow bends from the frame the paws leave (largest step about 11 degrees a frame on lift-off); the landing extends to 178 then gives about 20 degrees as the paws take the weight and straightens over 8 frames."
+  },
+  {
+   "item": "carried_curl_down flips, hover, start pose",
+   "clips": [
+    "carried_curl_down"
+   ],
+   "done": "See the clip note; largest local turn now 19.5 degrees a frame (round 2: 173), paws on the floor while circling."
+  },
+  {
+   "item": "carried_curl_down and carried_belly_up_wiggle start from the sit",
+   "clips": [
+    "carried_curl_down",
+    "carried_belly_up_wiggle"
+   ],
+   "done": "Both start exactly on the idle's first pose."
+  },
+  {
+   "item": "carried_sit_down floating paws, carried_rise_sit hop",
+   "clips": [
+    "authored_sit_down",
+    "authored_rise_sit"
+   ],
+   "done": "Replaced by the authored sit set: paws planted or stepping, starts and ends on the idle's first pose."
+  },
+  {
+   "item": "lie_down front paws lifting, rise floating",
+   "clips": [
+    "authored_lie_down",
+    "authored_rise"
+   ],
+   "done": "Front paws walk forward in steps; the rise keeps the hind paws down until they step."
+  },
+  {
+   "item": "carried_belly_up_rise crouched end, slide, tail",
+   "clips": [
+    "carried_belly_up_rise"
+   ],
+   "done": "See the clip note."
+  },
+  {
+   "item": "belly-up roll snap, sinking, tail, slide",
+   "clips": [
+    "carried_belly_up_wiggle",
+    "carried_belly_up_nap"
+   ],
+   "done": "See the clip notes."
+  },
+  {
+   "item": "carried_curl_rise drag",
+   "clips": [
+    "carried_curl_rise"
+   ],
+   "done": "Steps instead of a drag."
+  },
+  {
+   "item": "eat, sniff and pickup bent front legs",
+   "clips": [
+    "carried_eat",
+    "carried_sniff",
+    "carried_pickup"
+   ],
+   "done": "Legs as standing (elbow 165, forearm 2 degrees from vertical, back as the idle), neck reaches down."
+  },
+  {
+   "item": "blended_petted_stand elbow snaps (optional)",
+   "clips": [
+    "blended_petted_stand"
+   ],
+   "done": "Largest elbow step 7 degrees a frame (round 2: 14.6)."
+  },
+  {
+   "item": "meshy_fox_stretch, meshy_eat, meshy_fox_sit (optional)",
+   "clips": [],
+   "done": "Kept in the file unchanged and off the bindings, as the audit advised."
+  },
+  {
+   "item": "low: idle_shake ears, run and trot tail",
+   "clips": [
+    "carried_idle_shake",
+    "carried_run",
+    "carried_trot"
+   ],
+   "done": "Ears capped at 30 degrees a frame; tail swing calmed."
+  },
+  {
+   "item": "low: walk and carry chest jolt, idle_wag ease",
+   "clips": [],
+   "done": "Not done this round (today's walk, which the owner preferred, is left key for key)."
+  }
+ ],
+ "suggestedBindings": {
+  "about": "From src/dogs/remy/pack.ts action ids to round-3 clip names (the pack is not edited here).",
+  "idle": "carried_idle",
+  "walk": "carried_walk",
+  "trot": "carried_trot",
+  "run": "carried_run",
+  "carry": "carried_carry",
+  "sit": {
+   "enter": "authored_sit_down",
+   "hold": "authored_sit",
+   "exit": "authored_rise_sit"
+  },
+  "lie": {
+   "enter": "authored_lie_down",
+   "hold": "authored_rest",
+   "exit": "authored_rise"
+  },
+  "nap": {
+   "enter": "carried_curl_down",
+   "hold": "carried_curled_sleep",
+   "exit": "carried_curl_rise"
+  },
+  "belly_up": {
+   "enter": "carried_belly_up_wiggle",
+   "hold": "carried_belly_up_nap",
+   "exit": "carried_belly_up_rise"
+  },
+  "sniff": "carried_sniff",
+  "eat": "carried_eat",
+  "play_bounce": "carried_play_bounce",
+  "greet": "authored_paws_up",
+  "look_around": "carried_idle_look",
+  "pickup": "carried_pickup",
+  "drop": "carried_drop",
+  "shake_off": "carried_idle_shake",
+  "yawn": null,
+  "blink": "carried_blink",
+  "optionalAfterOwnerReview": {
+   "petted": "blended_petted_stand",
+   "wag": "carried_idle_wag"
+  },
+  "bones": {
+   "root": "root",
+   "neck": "neck1",
+   "head": "head",
+   "jaw": "jaw_01",
+   "earL": "head_04",
+   "earR": "head_06",
+   "tail": [
+    "tail1",
+    "tail2",
+    "tail4"
+   ],
+   "carrySocket": "CarrySocket"
+  },
+  "offBindings": {
+   "meshy_fox_stretch": "hovering hind paws, pops at the end",
+   "meshy_eat": "hovering front paws, wrist bending backward",
+   "meshy_fox_sit": "rump 75 mm up; the authored sit covers sitting"
+  }
+ },
+ "knownCompromises": [
+  "Eat, sniff and pickup at full reach: a few coat tufts over the withers stand up as the neck bends about 90 degrees (the coat over the withers is weighted to the chest and shoulders); the alternative, bending the front legs, is what the owner asked to avoid.",
+  "Eat: the chin reaches the bowl rim (85 mm) rather than the food heap; reaching lower makes the withers tufts stand up more.",
+  "The sit's back is about 31 degrees nose up: with straight front legs on this model the shoulders cannot go higher without curving the back.",
+  "The belly-up roll keeps its own little hop: for one frame the body is 13 mm off the floor (round 2: 33 mm).",
+  "Stepping paws move up to about 50 mm a frame at their fastest (a quick small-dog step); round 2's sit slid its paws instead."
+ ],
+ "notDone": {
+  "walk_chest_smoothing": "Low audit item, left for the owner's preferred walk.",
+  "idle_wag_ease": "Low audit item, not done."
+ },
+ "notVerified": "Automated (Blender numbers, decode and byte comparisons, round trip) and emulated (workbench side and quarter sheets every frame through each transition, and game-look captures in artifacts/g5c/remy, each decoded back into sheets and looked at). Not seen on a phone or by the owner.",
+ "fixPass": {
+  "date": "2026-12-15",
+  "why": "The round-3 review held the sit and lie transitions: the leg declicks on the authored transitions re-interpolated the legs across whole clips, so a hind paw started and ended the sit-down 38 to 40 mm off the floor, the rise from the sit started a hind paw 15 mm above the held sit, and the lie-down carried both hind paws in the air and dropped them into the rest.",
+  "before": {
+   "glbSha256": "ab12cfd99449688782d6abb995d6e5159d5ac1c2216df74275037a9e75f11c76",
+   "blendSha256": "85d8ea3bcd1f4e42dabc8292045d1e8e4d1a2a789dcb5ca870a3744531ebb2a0",
+   "copy": "kept outside the repo by the fix agent (scratch), and rebuildable from round3-steps.json"
+  },
+  "changes": [
+   "authored-r3-fix.json: the sit-down (now 1.0 s) and the lie-down's first sit step each hind paw forward one after the other while the hips are still high, so no hind joint turns more than about 30 degrees in a frame; both hind paws rest on the floor in the held sit; the hind-left knee is led up and over as the hips roll into the rest and back out in the rise (it had swung down through the floor).",
+   "Base steps 7 to 10 (the four leg declicks on the authored transitions) left out.",
+   "fix-r3-steps.json: the lie-down ends on the rest's first frame; the upper hind legs keep their direction but lose the quick spin about their own length (untwist); contact on every sit and lie clip; seams so the sit-down ends on the sit, the rise from the sit starts on it, the lie-down ends on the rest and the rise starts on it; the folding hind-left paw held on the floor through the roll."
+  ],
+  "clipsChanged": [
+   "authored_sit_down",
+   "authored_sit",
+   "authored_rise_sit",
+   "authored_lie_down",
+   "authored_rise"
+  ],
+  "everyOtherClip": "key for key as before the fix pass (compared frame by frame from both .blend files: every bone, every frame, within 0.0001)",
+  "checks": {
+   "measure": "per frame from the fixed scene: lowest paw skin above the floor (FL/FR/HL/HR, mm) on the first and last frame, largest local bone turn between frames, lowest coat point",
+   "authored_sit_down": {
+    "frames": 31,
+    "firstPadsMm": [
+     0.3,
+     0.3,
+     0.7,
+     0.7
+    ],
+    "lastPadsMm": [
+     0.4,
+     0.4,
+     3,
+     3.1
+    ],
+    "matches": "first frame = carried_idle frame 0, last = authored_sit frame 0",
+    "largestTurnDeg": 29.2
+   },
+   "authored_rise_sit": {
+    "frames": 22,
+    "firstPadsMm": [
+     0.4,
+     0.4,
+     3,
+     3.1
+    ],
+    "lastPadsMm": [
+     0.3,
+     0.3,
+     0.7,
+     0.7
+    ],
+    "matches": "first = authored_sit frame 0, last = carried_idle frame 0",
+    "largestTurnDeg": 29.1
+   },
+   "authored_lie_down": {
+    "frames": 55,
+    "firstPadsMm": [
+     0.3,
+     0.3,
+     0.7,
+     0.7
+    ],
+    "lastPadsMm": [
+     3,
+     2.4,
+     3,
+     2.4
+    ],
+    "matches": "first = carried_idle frame 0, last = authored_rest frame 0",
+    "largestTurnDeg": 34.3,
+    "largestTurnWhere": "a front leg in its forward step",
+    "hindPadsMm": "hind paws within 3 mm of the floor through the whole roll (both on the floor or stepping)",
+    "coatLowestMm": -9.7,
+    "coatNote": "the folded hind-left hock coat presses up to 10 mm into the floor for frames 45 to 49 (5 mm in the approved rest)"
+   },
+   "authored_rise": {
+    "frames": 41,
+    "firstPadsMm": [
+     3,
+     2.4,
+     3,
+     2.4
+    ],
+    "lastPadsMm": [
+     0.3,
+     0.3,
+     0.7,
+     0.7
+    ],
+    "matches": "first = authored_rest frame 0, last = carried_idle frame 0",
+    "largestTurnDeg": 29.4
+   }
+  },
+  "report": {
+   "roundTripWorstMm": 0.0193,
+   "decodeCompareFails": []
+  },
+  "reviewRows": "artifacts/g5c/remy/index.json fixPass (sit and lie from three-quarter, right and left sides)",
+  "heldBack": {
+   "eat, sniff, pickup": "Taken out of the review. Reaching the mouth to the food or the floor turns the head far down, and the coat over the withers is skinned to a head bone (head_02, the topknot) as far back as the shoulders, so it stretches into a fan. Moving those weights to the neck and chest (tried, with smoothing) spreads the stretch into separate curls of the coat that then stand out, in these clips and slightly in the walk. It needs the neck and topknot coat re-weighted piece by piece from the body surface under it (every separate curl taking the weights of the skin it sits on), then the reach lowered about 25 to 65 mm through the neck and a little through the shoulders, and every clip checked again.",
+   "nap": "Taken out of the review. Grounding the circle (body lowered to the floor, paws planted) is done in a trial, but the carried turn itself lifts both front paws 60 to 80 mm at once for about ten frames, so it reads as rearing rather than a calm turn; it needs the circle re-authored as small steps round on four paws. A trial slowing the hind step of the rise (largest turn 43 down to 29 degrees a frame) is not in the file, since the row is held.",
+   "belly_up": "Taken out of the review. The roll onto the back needs re-authoring over 15 to 20 frames with the shoulder leading and the head turning along, the wiggle's hind-leg key smoothed and the rise seam eased; not attempted in this pass."
+  }
+ }
+}

@@ -104,6 +104,93 @@ A shot:
 - `posture` (`stand`, `sit`, `lie`, `nap`, `belly_up`: slows breathing as the game does), `mood`
   (a mood id: the pack's mood pose is layered on; default none, the clip as authored),
   `transition`, `wallDistanceM`.
+- `props`: optional context for the shot, a list of the props below. A shot without `props` draws
+  exactly as it did before props existed.
+
+## Props
+
+Props give a review something to judge contact against: whether the muzzle reaches the food, whether
+raised paws rest on something. They are placed in the dog frame (`[right, up, forward]` metres; the
+dog's root stands at the origin, the floor is `up` 0), so a prop keeps its place on the dog whatever
+the camera. They cast and receive the room's shadows as its furniture does; framing ignores them,
+so a shot with props frames exactly as the same shot without. A prop stays put for the whole shot.
+
+Either give the place directly, or let the tool find it on the dog: `atBone` (a node of the model),
+`clip` and `atSeconds` (a time in that clip, played from its start as a still is) name a moment, and
+`point` says which point of that bone's part of the body is read there:
+- `tip` (the bowl's default): of the vertices that follow the bone with a weight of at least one
+  half, the one farthest from the bone's own position. On a jaw bone that is the chin, where the
+  mouth meets the food; prefer the jaw to the head, since a full coat or top-knot on the head can
+  reach farther from the head's pivot than the nose does.
+- `lowest` (the ledge's default): the lowest vertex of the bone and every bone below it. On a front
+  leg bone that is the underside of the paw. A toe bone with no vertices of its own reports so; name
+  the bone above it.
+- `pivot`: the bone's own position.
+
+### Bowl
+
+The home's food bowl and food, built by the game's own `buildProps` (`src/scenes/home/props.ts`)
+and filled by its `setBowls`, so it looks as it does at home.
+
+```json
+{ "type": "bowl", "atBone": "<jaw bone>", "clip": "<eat clip>", "atSeconds": 1.0 }
+{ "type": "bowl", "position": [0, 0, 0.42], "food": "salmon", "foodLeft": 0.5 }
+```
+
+- `position`: the bowl's centre (the base of the bowl; keep `up` at 0 for the floor), or
+- `atBone`, `clip`, `atSeconds` (and `point`): the bowl stands on the floor with its centre right
+  under that point, so the mouth is over the food at that moment. `offset` (`[right, up, forward]`,
+  metres) nudges it from there.
+- `food`: a food id (`kibble` by default, `salmon`, `chicken`, `biscuit`) or `null` for an empty
+  bowl; `foodLeft`: 0 to 1 (default 1, a full heap).
+
+The bowl's rim is 0.085 m high; the food heap tops out a little under 0.07 m.
+
+### Ledge
+
+A soft block in one of the home's bed fabrics, square to the dog and centred on its midline, for a
+paws-up greeting to rest on or against (as a small dog greets someone on a sofa: chest close to the
+front, paws on the seat).
+
+```json
+{ "type": "ledge", "heightM": 0.3, "distanceM": 0.12 }
+{ "type": "ledge", "atBone": "<front lower leg bone>", "clip": "<paws-up clip>", "atSeconds": 1.2 }
+{ "type": "ledge", "atBone": "<front lower leg bone>", "clip": "<paws-up clip>", "atSeconds": 1.2, "clearOf": "clip", "material": "sage" }
+```
+
+- `heightM`: the top, above the floor. `distanceM`: the near face, ahead of the dog's root (it may be
+  below zero: raised paws often come back over the root). Both are needed unless `atBone` is given.
+- With `atBone`, `clip`, `atSeconds` (and `point`, default `lowest`): the top is at the paw's
+  underside at that moment, and the near face `gapM` (default 0.01 m) in front of the farthest-forward
+  part of the body that is lower than the top. `clearOf`: `moment` (default; the body at that moment
+  only, so the paw lands on the top as the pose would rest there) or `clip` (the body at every frame
+  of the clip from its start, so a video of the whole greeting never shows the dog passing into the
+  ledge; the paws then reach it only if the pose really carries them forward). `heightM` or
+  `distanceM` given as well win over the measured ones.
+- `widthM` (across the dog, default 0.5), `depthM` (default 0.3), `material` (`linen` by default,
+  `chambray`, `sage`, `sageDark`, `cushion`: the beds' fabrics).
+
+From the side camera the ledge stands beside the dog in the picture and hides nothing of it; from the
+three-quarter camera it hides what of the dog is lower than its top and behind it, so judge legs from
+the side. With `clearOf` left at `moment`, frames of a video where the dog stands may show it inside
+the ledge; use a still or a window at the resting moment, or `"clearOf": "clip"` for a whole video.
+The paws-up framing comes from the standing idle, so a raised head may leave the top of the frame;
+`cameraOverrides: { "fill": 0.6 }` widens it.
+
+A shot with both:
+
+```json
+{ "name": "greet-side__r3", "model": "<model name>", "camera": "side", "cameraOverrides": { "fill": 0.6 },
+  "clips": [{ "clip": "<idle clip>" }, { "clip": "<paws-up clip>" }], "window": [3.5, 7],
+  "props": [{ "type": "ledge", "atBone": "<front lower leg bone>", "clip": "<paws-up clip>", "atSeconds": 1.2, "clearOf": "clip" }] }
+```
+
+The sidecar's `props` lists each prop as placed, and for a measured one where it came from: the
+bone, clip, time and point, the point measured (`measured`), the bone's position, how many vertices
+were read, how far forward the body reaches below the point (`bodyFrontBelowM`), and for a bowl
+`pointAboveFloorM` (compare it with the rim and the food), for a ledge `pointOverLedgeM` (how far the
+paw reaches over the near edge; below zero, it stops short of the ledge). The same lines are printed
+as the run goes. Placing a prop plays the clip once (twice for `"clearOf": "clip"`) before the shot.
 
 ## Clips in a sequence
 
@@ -141,8 +228,20 @@ Per shot `<outDir>/<shot>.mp4` or `<shot>.png`, and `<shot>.json`: the model (so
 SHA-256, rendered file SHA-256 and size, recipe, pack, bones, blink, breath, outfit), the clips with
 their seconds, start and end times and how each was played, fps, size, the window and frame count, eye closure (blinks
 seen, longest closed stretch), camera (preset, lens, field of view, distance, positions), framing
-bounds and eye centre, transition, floor speed, renderer (Babylon, GPU, browser, quality), and the
-output's size and SHA-256. The same job on the same machine gives byte-identical frames and MP4s.
+bounds and eye centre, transition, floor speed, renderer (Babylon, GPU, browser, quality), props
+(only when the shot has any), and the output's size and SHA-256.
+
+The same job on the same machine gives byte-identical PNG stills and video frames (see the note on
+frame 12 below). The MP4 files themselves differ between runs by Blender's encode date, which its
+FFmpeg writes into the container to the second, so compare videos by their frames
+(`--keep-frames`), not by the MP4's SHA-256.
+
+Known limitation: a video's first batch of frames (frames 0 to 11) is drawn before the coat
+outline's shader for the moving pose has compiled, so those frames show the dog without its outline;
+frame 12 has it or not depending on timing, and from frame 13 on it is always there. Stills with the
+portrait camera wait for it; other stills may lack it. A shot whose props are placed from the dog
+(`atBone`) has already played its clip once while placing them, so its outline shows from the first
+frame: set such a shot beside one without props from frame 13 on.
 
 ## Differences from the home screen
 
@@ -152,4 +251,5 @@ light the dog from the same side of the picture as in the game). The background:
 floor and plaster wall with its baseboard, not the furnished room; the floor texture repeats here
 (the room's painted textures clamp at their edge, so in the room the planks show over the first
 2 m only). One render pixel per CSS pixel at 720 px; a phone renders more pixels per dog.
-No look-at target (the gaze rests), no petting, no other dog.
+No look-at target (the gaze rests), no petting, no other dog. Props are the home's food bowl and a
+block in its bed fabric, placed against the dog rather than at the room's spots.

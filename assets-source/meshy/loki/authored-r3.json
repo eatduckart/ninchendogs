@@ -1,0 +1,2774 @@
+{
+ "schemaVersion": 1,
+ "about": "Round 3 (G5) key poses and clips for scripts/assets/meshy/author_round3.py. Poses are numbers in the dog's own frame (metres; degrees; pitch nose-up positive, yaw left positive, roll lowers the right side positive); every clip starts from the stand (the first frame of standClip) and is solved frame by frame with rotation-only keys on every bone but the root. Paw positions are [right, forward, up] of the paw joint (a hind leg's foot joint, a fore leg's paw joint) from the scene origin, the dog's origin in the game.",
+ "dog": "loki",
+ "base": "assets-source/meshy/loki/combined-r2.blend",
+ "previousGlb": "assets-source/meshy/loki/combined-r2.glb",
+ "socket": "CarrySocket",
+ "slotTemplate": "retarget_idle",
+ "outputs": {
+  "blend": "assets-source/meshy/loki/combined-r3.blend",
+  "glb": "assets-source/meshy/loki/combined-r3.glb",
+  "verify": "assets-source/meshy/loki/combined-r3.verify.json"
+ },
+ "drop": [
+  "retarget_sit_down",
+  "retarget_sit",
+  "retarget_rise_sit",
+  "retarget_settle",
+  "retarget_rest",
+  "retarget_rise",
+  "retarget_eat",
+  "retarget_sniff",
+  "retarget_pickup",
+  "retarget_drop"
+ ],
+ "rig": {
+  "armature": "Loki20_Rig",
+  "forwardLocal": [
+   0,
+   -1,
+   0
+  ],
+  "coat": "Loki_NaturalCoat",
+  "standClip": "retarget_idle",
+  "hipJoints": [
+   "rearUpr.L",
+   "rearUpr.R"
+  ],
+  "trunk": {
+   "root": "root",
+   "hips": "hips",
+   "spine": [
+    "spine_02",
+    "spine_03",
+    "spine_04",
+    "chest"
+   ],
+   "neck": [
+    "neck_01",
+    "neck1",
+    "neck_03",
+    "head"
+   ],
+   "earL": "ear.L",
+   "earR": "ear.R",
+   "jaw": "jaw",
+   "tail": [
+    "tail1",
+    "tail4"
+   ]
+  },
+  "legs": [
+   {
+    "name": "hindL",
+    "kind": "hind",
+    "bones": [
+     "rearUpr.L",
+     "rearLwr.L",
+     "rearHorselink.L",
+     "rearFoot.L",
+     "rearLeg.L_05",
+     "rearToe.L"
+    ]
+   },
+   {
+    "name": "hindR",
+    "kind": "hind",
+    "bones": [
+     "rearUpr.R",
+     "rearLwr.R",
+     "rearHorselink.R",
+     "rearFoot.R",
+     "rearLeg.R_05",
+     "rearToe.R"
+    ]
+   },
+   {
+    "name": "foreL",
+    "kind": "fore",
+    "bones": [
+     "clavicle.L",
+     "frontUpr.L",
+     "frontLwr.L",
+     "frontHorselink.L",
+     "frontToe.L"
+    ]
+   },
+   {
+    "name": "foreR",
+    "kind": "fore",
+    "bones": [
+     "clavicle.R",
+     "frontUpr.R",
+     "frontLwr.R",
+     "frontHorselink.R",
+     "frontToe.R"
+    ]
+   }
+  ],
+  "regions": {
+   "hindPawL": [
+    "rearFoot.L",
+    "fur.hind.hock.L"
+   ],
+   "hindPawR": [
+    "rearFoot.R",
+    "fur.hind.hock.R"
+   ],
+   "hindLowerL": [
+    "fur.hind.lower.L"
+   ],
+   "hindLowerR": [
+    "fur.hind.lower.R"
+   ],
+   "hindUpperL": [
+    "fur.hind.upper.L"
+   ],
+   "hindUpperR": [
+    "fur.hind.upper.R"
+   ],
+   "forePawL": [
+    "frontHorselink.L"
+   ],
+   "forePawR": [
+    "frontHorselink.R"
+   ],
+   "foreLowerL": [
+    "frontLwr.L"
+   ],
+   "foreLowerR": [
+    "frontLwr.R"
+   ],
+   "foreUpperL": [
+    "frontUpr.L"
+   ],
+   "foreUpperR": [
+    "frontUpr.R"
+   ],
+   "rump": [
+    "hips"
+   ],
+   "tail": [
+    "tail1",
+    "tail4"
+   ],
+   "trunk": [
+    "spine_02",
+    "spine_03",
+    "spine_04",
+    "chest",
+    "clavicle.L",
+    "clavicle.R"
+   ],
+   "head": [
+    "head",
+    "neck_01",
+    "neck1",
+    "ear.L",
+    "ear.R",
+    "jaw"
+   ],
+   "jaw": [
+    "jaw"
+   ]
+  }
+ },
+ "poses": {
+  "sit": {
+   "hip": [
+    -0.083,
+    0.0785
+   ],
+   "pitch": 19,
+   "pelvisPitch": 36,
+   "pelvisRoll": 2,
+   "spine": [
+    0,
+    0,
+    2,
+    4
+   ],
+   "neck": [
+    -8,
+    -6,
+    0,
+    -6
+   ],
+   "hindL": {
+    "paw": [
+     -0.089,
+     -0.034,
+     0.011
+    ],
+    "lowPitch": 82,
+    "pawFollow": 0,
+    "pawPitch": 4,
+    "hingeYaw": -4
+   },
+   "hindR": {
+    "paw": [
+     0.059,
+     -0.034,
+     0.011
+    ],
+    "lowPitch": 82,
+    "pawFollow": 0,
+    "pawPitch": 4,
+    "hingeYaw": 4
+   },
+   "foreL": {
+    "scapula": [
+     -19,
+     0,
+     0
+    ]
+   },
+   "foreR": {
+    "scapula": [
+     -19,
+     0,
+     0
+    ]
+   },
+   "tail": [
+    [
+     23,
+     -26,
+     10
+    ],
+    [
+     17,
+     -66,
+     -43
+    ]
+   ]
+  },
+  "sitLow": {
+   "hip": [
+    -0.108,
+    0.075
+   ],
+   "pitch": 15,
+   "pelvisPitch": 32,
+   "spine": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "neck": [
+    -6,
+    -4,
+    0,
+    -6
+   ],
+   "hindL": {
+    "paw": [
+     -0.092,
+     -0.064,
+     0.011
+    ],
+    "lowPitch": 80,
+    "pawFollow": 0,
+    "pawPitch": 4,
+    "hingeYaw": -5
+   },
+   "hindR": {
+    "paw": [
+     0.07,
+     -0.064,
+     0.01
+    ],
+    "lowPitch": 78,
+    "pawFollow": 0,
+    "pawPitch": 4,
+    "hingeYaw": 5
+   },
+   "foreL": {
+    "scapula": [
+     -15,
+     0,
+     0
+    ]
+   },
+   "foreR": {
+    "scapula": [
+     -15,
+     0,
+     0
+    ]
+   },
+   "tail": [
+    [
+     30,
+     -15,
+     0
+    ],
+    [
+     28,
+     -15,
+     0
+    ]
+   ]
+  },
+  "rest": {
+   "hip": [
+    -0.115,
+    0.0636
+   ],
+   "pitch": -1,
+   "pelvisPitch": 30,
+   "spine": [
+    1.8,
+    -6,
+    0,
+    0
+   ],
+   "neck": [
+    0,
+    0,
+    -4,
+    0
+   ],
+   "hindL": {
+    "paw": [
+     -0.093,
+     -0.065,
+     0.011
+    ],
+    "lowPitch": 80,
+    "pawFollow": 0,
+    "pawPitch": 4,
+    "hingeYaw": -5
+   },
+   "hindR": {
+    "paw": [
+     0.07100000000000001,
+     -0.065,
+     0.01
+    ],
+    "lowPitch": 78,
+    "pawFollow": 0,
+    "pawPitch": 4,
+    "hingeYaw": 5
+   },
+   "foreL": {
+    "paw": [
+     -0.072,
+     0.178,
+     0.014
+    ],
+    "pawPitch": -24,
+    "pawFollow": 0
+   },
+   "foreR": {
+    "paw": [
+     0.039,
+     0.178,
+     0.014
+    ],
+    "pawPitch": -24,
+    "pawFollow": 0
+   },
+   "tail": [
+    [
+     35,
+     -35,
+     0
+    ],
+    [
+     30,
+     -30,
+     0
+    ]
+   ]
+  },
+  "eat": {
+   "hip": [
+    -0.115,
+    0.139
+   ],
+   "pitch": 3.5,
+   "spine": [
+    0,
+    0,
+    0,
+    -6
+   ],
+   "neck": [
+    -64,
+    -40,
+    -10,
+    62
+   ],
+   "jaw": -4,
+   "foreL": {
+    "scapula": [
+     10,
+     0,
+     0
+    ]
+   },
+   "foreR": {
+    "scapula": [
+     10,
+     0,
+     0
+    ]
+   }
+  },
+  "sniff": {
+   "hip": [
+    -0.1158,
+    0.1406
+   ],
+   "pitch": 0.03,
+   "spine": [
+    0,
+    0,
+    0,
+    -8.13
+   ],
+   "neck": [
+    -85.1,
+    -15.24,
+    -21.46,
+    83.95
+   ],
+   "foreL": {
+    "scapula": [
+     29.41,
+     0,
+     0
+    ]
+   },
+   "foreR": {
+    "scapula": [
+     29.41,
+     0,
+     0
+    ]
+   }
+  },
+  "stand": {}
+ },
+ "clips": {
+  "authored_sit_down": {
+   "kind": "once",
+   "frames": 60,
+   "keys": [
+    [
+     0,
+     {
+      "hindL": {
+       "pawFollow": 0
+      },
+      "hindR": {
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     6,
+     {
+      "hindL": {
+       "paw": [
+        -0.0849,
+        -0.1832,
+        0.0093
+       ],
+       "lowPitch": 0,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     8,
+     {
+      "hindL": {
+       "paw": [
+        -0.085068,
+        -0.177984,
+        0.012799999999999999
+       ]
+      }
+     }
+    ],
+    [
+     10,
+     {
+      "hindL": {
+       "paw": [
+        -0.08595,
+        -0.1506,
+        0.0143
+       ],
+       "lowPitch": 7.199999999999999,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     12,
+     {
+      "hindL": {
+       "paw": [
+        -0.08683199999999999,
+        -0.12321599999999999,
+        0.012799999999999999
+       ]
+      }
+     }
+    ],
+    [
+     14,
+     {
+      "hindL": {
+       "paw": [
+        -0.087,
+        -0.118,
+        0.0093
+       ],
+       "lowPitch": 24,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     14,
+     {
+      "hindR": {
+       "paw": [
+        0.0548,
+        -0.1832,
+        0.0093
+       ],
+       "lowPitch": 0,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     16,
+     {
+      "hindR": {
+       "paw": [
+        0.054976000000000004,
+        -0.177984,
+        0.012799999999999999
+       ]
+      }
+     }
+    ],
+    [
+     18,
+     {
+      "hindR": {
+       "paw": [
+        0.055900000000000005,
+        -0.1506,
+        0.0143
+       ],
+       "lowPitch": 7.199999999999999,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     20,
+     {
+      "hindR": {
+       "paw": [
+        0.056824,
+        -0.12321599999999999,
+        0.012799999999999999
+       ]
+      }
+     }
+    ],
+    [
+     22,
+     {
+      "hindR": {
+       "paw": [
+        0.057,
+        -0.118,
+        0.0093
+       ],
+       "lowPitch": 24,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     22,
+     {
+      "hindL": {
+       "paw": [
+        -0.087,
+        -0.118,
+        0.0093
+       ],
+       "lowPitch": 24,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     24,
+     {
+      "hindL": {
+       "paw": [
+        -0.08715999999999999,
+        -0.11127999999999999,
+        0.013989999999999999
+       ]
+      }
+     }
+    ],
+    [
+     27,
+     {
+      "hindL": {
+       "paw": [
+        -0.088,
+        -0.076,
+        0.016
+       ],
+       "lowPitch": 41.4,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     30,
+     {
+      "hindL": {
+       "paw": [
+        -0.08884,
+        -0.04071999999999999,
+        0.014499999999999999
+       ]
+      }
+     }
+    ],
+    [
+     32,
+     {
+      "hindL": {
+       "paw": [
+        -0.089,
+        -0.034,
+        0.011
+       ],
+       "lowPitch": 82,
+       "pawFollow": 0,
+       "pawPitch": 4
+      }
+     }
+    ],
+    [
+     32,
+     {
+      "hindR": {
+       "paw": [
+        0.057,
+        -0.118,
+        0.0093
+       ],
+       "lowPitch": 24,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     34,
+     {
+      "hindR": {
+       "paw": [
+        0.05716,
+        -0.11127999999999999,
+        0.013989999999999999
+       ]
+      }
+     }
+    ],
+    [
+     37,
+     {
+      "hindR": {
+       "paw": [
+        0.057999999999999996,
+        -0.076,
+        0.016
+       ],
+       "lowPitch": 41.4,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     40,
+     {
+      "hindR": {
+       "paw": [
+        0.058839999999999996,
+        -0.04071999999999999,
+        0.014499999999999999
+       ]
+      }
+     }
+    ],
+    [
+     42,
+     {
+      "hindR": {
+       "paw": [
+        0.059,
+        -0.034,
+        0.011
+       ],
+       "lowPitch": 82,
+       "pawFollow": 0,
+       "pawPitch": 4
+      }
+     }
+    ],
+    [
+     8,
+     {
+      "hip": [
+       -0.139,
+       0.146
+      ],
+      "pitch": 1,
+      "pelvisPitch": 4,
+      "neck": [
+       0,
+       -3,
+       0,
+       0
+      ],
+      "foreL": {
+       "scapula": [
+        -1,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -1,
+        0,
+        0
+       ]
+      }
+     }
+    ],
+    [
+     22,
+     {
+      "hip": [
+       -0.126,
+       0.121
+      ],
+      "pitch": 5,
+      "pelvisPitch": 15,
+      "neck": [
+       -2,
+       -5,
+       0,
+       -2
+      ],
+      "foreL": {
+       "scapula": [
+        -7,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -7,
+        0,
+        0
+       ]
+      },
+      "tail": [
+       [
+        8,
+        -6,
+        2
+       ],
+       [
+        8,
+        -14,
+        -8
+       ]
+      ]
+     }
+    ],
+    [
+     32,
+     {
+      "hip": [
+       -0.111,
+       0.106
+      ],
+      "pitch": 8,
+      "pelvisPitch": 21,
+      "foreL": {
+       "scapula": [
+        -10,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -10,
+        0,
+        0
+       ]
+      }
+     }
+    ],
+    [
+     41,
+     {
+      "hip": [
+       -0.098,
+       0.09
+      ],
+      "pitch": 12,
+      "pelvisPitch": 28,
+      "foreL": {
+       "scapula": [
+        -14,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -14,
+        0,
+        0
+       ]
+      }
+     }
+    ],
+    [
+     50,
+     {
+      "hip": [
+       -0.086,
+       0.0805
+      ],
+      "pitch": 18,
+      "pelvisPitch": 34,
+      "foreL": {
+       "scapula": [
+        -18,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -18,
+        0,
+        0
+       ]
+      }
+     }
+    ],
+    [
+     60,
+     {
+      "use": "sit"
+     }
+    ]
+   ]
+  },
+  "authored_sit": {
+   "frames": 120,
+   "kind": "loop",
+   "keys": [
+    [
+     0,
+     {
+      "use": "sit"
+     }
+    ],
+    [
+     120,
+     {
+      "use": "sit"
+     }
+    ]
+   ],
+   "waves": [
+    {
+     "param": "tail#0#1",
+     "amp": 4,
+     "seconds": 4
+    },
+    {
+     "param": "tail#1#1",
+     "amp": 3,
+     "seconds": 4,
+     "phase": 0
+    },
+    {
+     "param": "neckYaw#3",
+     "amp": 3,
+     "seconds": 4,
+     "phase": 0.5
+    },
+    {
+     "param": "neck#3",
+     "amp": 1.5,
+     "seconds": 2,
+     "phase": 0.5
+    },
+    {
+     "param": "earL#0",
+     "amp": 3,
+     "seconds": 2
+    },
+    {
+     "param": "earR#0",
+     "amp": 3,
+     "seconds": 2,
+     "phase": 0.5
+    }
+   ]
+  },
+  "authored_rise_sit": {
+   "kind": "once",
+   "frames": 52,
+   "keys": [
+    [
+     0,
+     {
+      "use": "sit"
+     }
+    ],
+    [
+     12,
+     {
+      "hip": [
+       -0.094,
+       0.097
+      ],
+      "pitch": 13,
+      "pelvisPitch": 26,
+      "foreL": {
+       "scapula": [
+        -14,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -14,
+        0,
+        0
+       ]
+      },
+      "hindL": {
+       "paw": [
+        -0.089,
+        -0.034,
+        0.011
+       ],
+       "lowPitch": 58,
+       "pawFollow": 0,
+       "pawPitch": 0
+      },
+      "hindR": {
+       "paw": [
+        0.059,
+        -0.034,
+        0.011
+       ],
+       "lowPitch": 58,
+       "pawFollow": 0,
+       "pawPitch": 0
+      }
+     }
+    ],
+    [
+     12,
+     {
+      "hindL": {
+       "paw": [
+        -0.089,
+        -0.034,
+        0.011
+       ],
+       "lowPitch": 58,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     14,
+     {
+      "hindL": {
+       "paw": [
+        -0.08884,
+        -0.040240000000000005,
+        0.014499999999999999
+       ]
+      }
+     }
+    ],
+    [
+     16,
+     {
+      "hindL": {
+       "paw": [
+        -0.088,
+        -0.07300000000000001,
+        0.016
+       ],
+       "lowPitch": 48.4,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     18,
+     {
+      "hindL": {
+       "paw": [
+        -0.08715999999999999,
+        -0.10576,
+        0.013989999999999999
+       ]
+      }
+     }
+    ],
+    [
+     20,
+     {
+      "hindL": {
+       "paw": [
+        -0.087,
+        -0.112,
+        0.0093
+       ],
+       "lowPitch": 26,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     20,
+     {
+      "hindR": {
+       "paw": [
+        0.059,
+        -0.034,
+        0.011
+       ],
+       "lowPitch": 58,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     22,
+     {
+      "hindR": {
+       "paw": [
+        0.058839999999999996,
+        -0.040240000000000005,
+        0.014499999999999999
+       ]
+      }
+     }
+    ],
+    [
+     24,
+     {
+      "hindR": {
+       "paw": [
+        0.057999999999999996,
+        -0.07300000000000001,
+        0.016
+       ],
+       "lowPitch": 48.4,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     26,
+     {
+      "hindR": {
+       "paw": [
+        0.05716,
+        -0.10576,
+        0.013989999999999999
+       ]
+      }
+     }
+    ],
+    [
+     28,
+     {
+      "hindR": {
+       "paw": [
+        0.057,
+        -0.112,
+        0.0093
+       ],
+       "lowPitch": 26,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     28,
+     {
+      "hindL": {
+       "paw": [
+        -0.087,
+        -0.112,
+        0.0093
+       ],
+       "lowPitch": 26,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     30,
+     {
+      "hindL": {
+       "paw": [
+        -0.08683199999999999,
+        -0.117696,
+        0.012799999999999999
+       ]
+      }
+     }
+    ],
+    [
+     32,
+     {
+      "hindL": {
+       "paw": [
+        -0.08595,
+        -0.1476,
+        0.0143
+       ],
+       "lowPitch": 18.2,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     34,
+     {
+      "hindL": {
+       "paw": [
+        -0.085068,
+        -0.177504,
+        0.012799999999999999
+       ]
+      }
+     }
+    ],
+    [
+     36,
+     {
+      "hindL": {
+       "paw": [
+        -0.0849,
+        -0.1832,
+        0.0093
+       ],
+       "lowPitch": 0,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     36,
+     {
+      "hindR": {
+       "paw": [
+        0.057,
+        -0.112,
+        0.0093
+       ],
+       "lowPitch": 26,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     38,
+     {
+      "hindR": {
+       "paw": [
+        0.056824,
+        -0.117696,
+        0.012799999999999999
+       ]
+      }
+     }
+    ],
+    [
+     40,
+     {
+      "hindR": {
+       "paw": [
+        0.055900000000000005,
+        -0.1476,
+        0.0143
+       ],
+       "lowPitch": 18.2,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     42,
+     {
+      "hindR": {
+       "paw": [
+        0.054976000000000004,
+        -0.177504,
+        0.012799999999999999
+       ]
+      }
+     }
+    ],
+    [
+     44,
+     {
+      "hindR": {
+       "paw": [
+        0.0548,
+        -0.1832,
+        0.0093
+       ],
+       "lowPitch": 0,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     24,
+     {
+      "hip": [
+       -0.112,
+       0.118
+      ],
+      "pitch": 7,
+      "pelvisPitch": 16,
+      "foreL": {
+       "scapula": [
+        -8,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -8,
+        0,
+        0
+       ]
+      }
+     }
+    ],
+    [
+     36,
+     {
+      "hip": [
+       -0.13,
+       0.141
+      ],
+      "pitch": 2,
+      "pelvisPitch": 5,
+      "foreL": {
+       "scapula": [
+        -2,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -2,
+        0,
+        0
+       ]
+      }
+     }
+    ],
+    [
+     52,
+     {
+      "use": "stand"
+     }
+    ]
+   ]
+  },
+  "authored_settle": {
+   "kind": "once",
+   "frames": 82,
+   "keys": [
+    [
+     0,
+     {
+      "hindL": {
+       "pawFollow": 0
+      },
+      "hindR": {
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     4,
+     {
+      "hindL": {
+       "paw": [
+        -0.0849,
+        -0.1832,
+        0.0093
+       ],
+       "lowPitch": 0,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     6,
+     {
+      "hindL": {
+       "paw": [
+        -0.08530800000000001,
+        -0.178464,
+        0.012799999999999999
+       ]
+      }
+     }
+    ],
+    [
+     8,
+     {
+      "hindL": {
+       "paw": [
+        -0.08745,
+        -0.15360000000000001,
+        0.0143
+       ],
+       "lowPitch": 7.199999999999999,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     10,
+     {
+      "hindL": {
+       "paw": [
+        -0.08959199999999999,
+        -0.128736,
+        0.012799999999999999
+       ]
+      }
+     }
+    ],
+    [
+     12,
+     {
+      "hindL": {
+       "paw": [
+        -0.09,
+        -0.124,
+        0.0093
+       ],
+       "lowPitch": 24,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     12,
+     {
+      "hindR": {
+       "paw": [
+        0.0548,
+        -0.1832,
+        0.0093
+       ],
+       "lowPitch": 0,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     14,
+     {
+      "hindR": {
+       "paw": [
+        0.055216,
+        -0.178464,
+        0.012799999999999999
+       ]
+      }
+     }
+    ],
+    [
+     16,
+     {
+      "hindR": {
+       "paw": [
+        0.0574,
+        -0.15360000000000001,
+        0.0143
+       ],
+       "lowPitch": 7.199999999999999,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     18,
+     {
+      "hindR": {
+       "paw": [
+        0.059584,
+        -0.128736,
+        0.012799999999999999
+       ]
+      }
+     }
+    ],
+    [
+     20,
+     {
+      "hindR": {
+       "paw": [
+        0.06,
+        -0.124,
+        0.0093
+       ],
+       "lowPitch": 24,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     20,
+     {
+      "hindL": {
+       "paw": [
+        -0.09,
+        -0.124,
+        0.0093
+       ],
+       "lowPitch": 24,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     22,
+     {
+      "hindL": {
+       "paw": [
+        -0.09015999999999999,
+        -0.1192,
+        0.013989999999999999
+       ]
+      }
+     }
+    ],
+    [
+     24,
+     {
+      "hindL": {
+       "paw": [
+        -0.091,
+        -0.094,
+        0.016
+       ],
+       "lowPitch": 40.8,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     26,
+     {
+      "hindL": {
+       "paw": [
+        -0.09184,
+        -0.0688,
+        0.014499999999999999
+       ]
+      }
+     }
+    ],
+    [
+     28,
+     {
+      "hindL": {
+       "paw": [
+        -0.092,
+        -0.064,
+        0.011
+       ],
+       "lowPitch": 80,
+       "pawFollow": 0,
+       "pawPitch": 4
+      }
+     }
+    ],
+    [
+     28,
+     {
+      "hindR": {
+       "paw": [
+        0.06,
+        -0.124,
+        0.0093
+       ],
+       "lowPitch": 24,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     30,
+     {
+      "hindR": {
+       "paw": [
+        0.0608,
+        -0.1192,
+        0.01329
+       ]
+      }
+     }
+    ],
+    [
+     32,
+     {
+      "hindR": {
+       "paw": [
+        0.065,
+        -0.094,
+        0.015
+       ],
+       "lowPitch": 40.2,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     34,
+     {
+      "hindR": {
+       "paw": [
+        0.06920000000000001,
+        -0.0688,
+        0.0135
+       ]
+      }
+     }
+    ],
+    [
+     36,
+     {
+      "hindR": {
+       "paw": [
+        0.07,
+        -0.064,
+        0.01
+       ],
+       "lowPitch": 78,
+       "pawFollow": 0,
+       "pawPitch": 4
+      }
+     }
+    ],
+    [
+     7,
+     {
+      "hip": [
+       -0.14,
+       0.14
+      ],
+      "pitch": 2,
+      "pelvisPitch": 6,
+      "foreL": {
+       "scapula": [
+        -2,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -2,
+        0,
+        0
+       ]
+      }
+     }
+    ],
+    [
+     20,
+     {
+      "hip": [
+       -0.126,
+       0.114
+      ],
+      "pitch": 4,
+      "pelvisPitch": 18,
+      "foreL": {
+       "scapula": [
+        -9,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -9,
+        0,
+        0
+       ]
+      },
+      "tail": [
+       [
+        14,
+        -6,
+        0
+       ],
+       [
+        12,
+        -6,
+        0
+       ]
+      ]
+     }
+    ],
+    [
+     28,
+     {
+      "hip": [
+       -0.121,
+       0.108
+      ],
+      "pitch": 6,
+      "pelvisPitch": 25,
+      "foreL": {
+       "scapula": [
+        -14,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -14,
+        0,
+        0
+       ]
+      }
+     }
+    ],
+    [
+     33,
+     {
+      "hip": [
+       -0.116,
+       0.096
+      ],
+      "pitch": 9,
+      "pelvisPitch": 28,
+      "foreL": {
+       "scapula": [
+        -14.5,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -14.5,
+        0,
+        0
+       ]
+      }
+     }
+    ],
+    [
+     38,
+     {
+      "use": "sitLow"
+     }
+    ],
+    [
+     38,
+     {
+      "foreL": {
+       "paw": [
+        -0.0744,
+        0.0901,
+        0.0038
+       ],
+       "pawFollow": 0,
+       "pawPitch": 0
+      }
+     }
+    ],
+    [
+     42,
+     {
+      "foreL": {
+       "paw": [
+        -0.07344999999999999,
+        0.11305000000000001,
+        0.016
+       ],
+       "pawFollow": 0,
+       "pawPitch": -4
+      }
+     }
+    ],
+    [
+     46,
+     {
+      "foreL": {
+       "paw": [
+        -0.0725,
+        0.136,
+        0.006
+       ],
+       "pawFollow": 0,
+       "pawPitch": -8
+      }
+     }
+    ],
+    [
+     46,
+     {
+      "foreR": {
+       "paw": [
+        0.0406,
+        0.0826,
+        0.0038
+       ],
+       "pawFollow": 0,
+       "pawPitch": 0
+      }
+     }
+    ],
+    [
+     50,
+     {
+      "foreR": {
+       "paw": [
+        0.04005,
+        0.1078,
+        0.016
+       ],
+       "pawFollow": 0,
+       "pawPitch": -4
+      }
+     }
+    ],
+    [
+     54,
+     {
+      "foreR": {
+       "paw": [
+        0.0395,
+        0.133,
+        0.006
+       ],
+       "pawFollow": 0,
+       "pawPitch": -8
+      }
+     }
+    ],
+    [
+     42,
+     {
+      "pitch": 14,
+      "hip": [
+       -0.109,
+       0.0745
+      ]
+     }
+    ],
+    [
+     52,
+     {
+      "pitch": 8,
+      "hip": [
+       -0.111,
+       0.071
+      ],
+      "pelvisPitch": 31,
+      "spine": [
+       1,
+       -3,
+       0.5,
+       1
+      ],
+      "foreL": {
+       "scapula": [
+        -8,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -8,
+        0,
+        0
+       ]
+      }
+     }
+    ],
+    [
+     62,
+     {
+      "pitch": 1,
+      "hip": [
+       -0.114,
+       0.066
+      ],
+      "spine": [
+       1.6,
+       -5.5,
+       0,
+       0
+      ],
+      "foreL": {
+       "scapula": [
+        -1,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -1,
+        0,
+        0
+       ]
+      }
+     }
+    ],
+    [
+     82,
+     {
+      "use": "rest"
+     }
+    ]
+   ]
+  },
+  "authored_rest": {
+   "frames": 120,
+   "kind": "loop",
+   "keys": [
+    [
+     0,
+     {
+      "use": "rest"
+     }
+    ],
+    [
+     120,
+     {
+      "use": "rest"
+     }
+    ]
+   ],
+   "waves": [
+    {
+     "param": "tail#0#1",
+     "amp": 3,
+     "seconds": 4
+    },
+    {
+     "param": "neckYaw#3",
+     "amp": 3,
+     "seconds": 4,
+     "phase": 0.5
+    },
+    {
+     "param": "neck#3",
+     "amp": 1.2,
+     "seconds": 2,
+     "phase": 0.5
+    },
+    {
+     "param": "earR#0",
+     "amp": 3,
+     "seconds": 2
+    }
+   ]
+  },
+  "authored_rise": {
+   "kind": "once",
+   "frames": 90,
+   "keys": [
+    [
+     0,
+     {
+      "use": "rest"
+     }
+    ],
+    [
+     3,
+     {
+      "foreL": {
+       "paw": [
+        -0.072,
+        0.178,
+        0.014
+       ],
+       "pawFollow": 0,
+       "pawPitch": -24
+      }
+     }
+    ],
+    [
+     9,
+     {
+      "foreL": {
+       "paw": [
+        -0.07319999999999999,
+        0.13405,
+        0.023
+       ],
+       "pawFollow": 0,
+       "pawPitch": -6
+      }
+     }
+    ],
+    [
+     15,
+     {
+      "foreL": {
+       "paw": [
+        -0.0744,
+        0.0901,
+        0.0038
+       ],
+       "pawFollow": 0,
+       "pawPitch": 0
+      }
+     }
+    ],
+    [
+     15,
+     {
+      "foreR": {
+       "paw": [
+        0.039,
+        0.178,
+        0.014
+       ],
+       "pawFollow": 0,
+       "pawPitch": -24
+      }
+     }
+    ],
+    [
+     22,
+     {
+      "foreR": {
+       "paw": [
+        0.0398,
+        0.1303,
+        0.023
+       ],
+       "pawFollow": 0,
+       "pawPitch": -6
+      }
+     }
+    ],
+    [
+     29,
+     {
+      "foreR": {
+       "paw": [
+        0.0406,
+        0.0826,
+        0.0038
+       ],
+       "pawFollow": 0,
+       "pawPitch": 0
+      }
+     }
+    ],
+    [
+     15,
+     {
+      "pitch": 0.5,
+      "hip": [
+       -0.1145,
+       0.064
+      ],
+      "spine": [
+       1.6,
+       -5.2,
+       0.1,
+       0.1
+      ],
+      "foreL": {
+       "scapula": [
+        -2,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -2,
+        0,
+        0
+       ]
+      }
+     }
+    ],
+    [
+     29,
+     {
+      "pitch": 8,
+      "hip": [
+       -0.111,
+       0.07
+      ],
+      "spine": [
+       1,
+       -3,
+       0.5,
+       1
+      ],
+      "foreL": {
+       "scapula": [
+        -7,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -7,
+        0,
+        0
+       ]
+      }
+     }
+    ],
+    [
+     38,
+     {
+      "use": "sitLow"
+     }
+    ],
+    [
+     48,
+     {
+      "hip": [
+       -0.116,
+       0.095
+      ],
+      "pitch": 9,
+      "pelvisPitch": 22,
+      "foreL": {
+       "scapula": [
+        -9,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -9,
+        0,
+        0
+       ]
+      },
+      "hindL": {
+       "paw": [
+        -0.092,
+        -0.064,
+        0.011
+       ],
+       "lowPitch": 60,
+       "pawFollow": 0,
+       "pawPitch": 0
+      },
+      "hindR": {
+       "paw": [
+        0.07,
+        -0.064,
+        0.01
+       ],
+       "lowPitch": 60,
+       "pawFollow": 0,
+       "pawPitch": 0
+      }
+     }
+    ],
+    [
+     48,
+     {
+      "hindL": {
+       "paw": [
+        -0.092,
+        -0.064,
+        0.011
+       ],
+       "lowPitch": 60,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     50,
+     {
+      "hindL": {
+       "paw": [
+        -0.09176,
+        -0.06888,
+        0.014499999999999999
+       ]
+      }
+     }
+    ],
+    [
+     52.5,
+     {
+      "hindL": {
+       "paw": [
+        -0.0905,
+        -0.0945,
+        0.016
+       ],
+       "lowPitch": 49.8,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     55,
+     {
+      "hindL": {
+       "paw": [
+        -0.08924,
+        -0.12012,
+        0.013989999999999999
+       ]
+      }
+     }
+    ],
+    [
+     57,
+     {
+      "hindL": {
+       "paw": [
+        -0.089,
+        -0.125,
+        0.0093
+       ],
+       "lowPitch": 26,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     57,
+     {
+      "hindR": {
+       "paw": [
+        0.07,
+        -0.064,
+        0.01
+       ],
+       "lowPitch": 60,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     59,
+     {
+      "hindR": {
+       "paw": [
+        0.06912,
+        -0.06888,
+        0.0135
+       ]
+      }
+     }
+    ],
+    [
+     61.5,
+     {
+      "hindR": {
+       "paw": [
+        0.0645,
+        -0.0945,
+        0.015
+       ],
+       "lowPitch": 49.8,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     64,
+     {
+      "hindR": {
+       "paw": [
+        0.059879999999999996,
+        -0.12012,
+        0.01329
+       ]
+      }
+     }
+    ],
+    [
+     66,
+     {
+      "hindR": {
+       "paw": [
+        0.059,
+        -0.125,
+        0.0093
+       ],
+       "lowPitch": 26,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     66,
+     {
+      "hindL": {
+       "paw": [
+        -0.089,
+        -0.125,
+        0.0093
+       ],
+       "lowPitch": 26,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     68,
+     {
+      "hindL": {
+       "paw": [
+        -0.088672,
+        -0.129656,
+        0.012799999999999999
+       ]
+      }
+     }
+    ],
+    [
+     70,
+     {
+      "hindL": {
+       "paw": [
+        -0.08695,
+        -0.15410000000000001,
+        0.0143
+       ],
+       "lowPitch": 18.2,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     72,
+     {
+      "hindL": {
+       "paw": [
+        -0.085228,
+        -0.178544,
+        0.012799999999999999
+       ]
+      }
+     }
+    ],
+    [
+     74,
+     {
+      "hindL": {
+       "paw": [
+        -0.0849,
+        -0.1832,
+        0.0093
+       ],
+       "lowPitch": 0,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     74,
+     {
+      "hindR": {
+       "paw": [
+        0.059,
+        -0.125,
+        0.0093
+       ],
+       "lowPitch": 26,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     76,
+     {
+      "hindR": {
+       "paw": [
+        0.058663999999999994,
+        -0.129656,
+        0.012799999999999999
+       ]
+      }
+     }
+    ],
+    [
+     78,
+     {
+      "hindR": {
+       "paw": [
+        0.0569,
+        -0.15410000000000001,
+        0.0143
+       ],
+       "lowPitch": 18.2,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     80,
+     {
+      "hindR": {
+       "paw": [
+        0.055136000000000004,
+        -0.178544,
+        0.012799999999999999
+       ]
+      }
+     }
+    ],
+    [
+     82,
+     {
+      "hindR": {
+       "paw": [
+        0.0548,
+        -0.1832,
+        0.0093
+       ],
+       "lowPitch": 0,
+       "pawFollow": 0
+      }
+     }
+    ],
+    [
+     61,
+     {
+      "hip": [
+       -0.124,
+       0.12
+      ],
+      "pitch": 5,
+      "pelvisPitch": 13,
+      "foreL": {
+       "scapula": [
+        -5,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -5,
+        0,
+        0
+       ]
+      }
+     }
+    ],
+    [
+     74,
+     {
+      "hip": [
+       -0.134,
+       0.144
+      ],
+      "pitch": 2,
+      "pelvisPitch": 5,
+      "foreL": {
+       "scapula": [
+        -2,
+        0,
+        0
+       ]
+      },
+      "foreR": {
+       "scapula": [
+        -2,
+        0,
+        0
+       ]
+      }
+     }
+    ],
+    [
+     90,
+     {
+      "use": "stand"
+     }
+    ]
+   ]
+  },
+  "authored_eat": {
+   "frames": 72,
+   "kind": "loop",
+   "keys": [
+    [
+     0,
+     {
+      "use": "eat"
+     }
+    ],
+    [
+     72,
+     {
+      "use": "eat"
+     }
+    ]
+   ],
+   "waves": [
+    {
+     "param": "neck#1",
+     "amp": 3,
+     "seconds": 0.8
+    },
+    {
+     "param": "neck#3",
+     "amp": 2.5,
+     "seconds": 0.8,
+     "phase": 0.5
+    },
+    {
+     "param": "jaw",
+     "amp": 4,
+     "seconds": 0.4
+    },
+    {
+     "param": "pelvisRoll",
+     "amp": 1.2,
+     "seconds": 2.4
+    },
+    {
+     "param": "tail#0#1",
+     "amp": 4,
+     "seconds": 1.2
+    }
+   ]
+  },
+  "authored_eat_enter": {
+   "frames": 12,
+   "kind": "once",
+   "keys": [
+    [
+     0,
+     {}
+    ],
+    [
+     12,
+     {
+      "use": "eat"
+     }
+    ]
+   ]
+  },
+  "authored_sniff": {
+   "frames": 90,
+   "kind": "loop",
+   "keys": [
+    [
+     0,
+     {}
+    ],
+    [
+     18,
+     {
+      "use": "sniff"
+     }
+    ],
+    [
+     34,
+     {
+      "neckYaw": [
+       7,
+       3,
+       0,
+       0
+      ]
+     }
+    ],
+    [
+     52,
+     {
+      "neckYaw": [
+       -7,
+       -3,
+       0,
+       0
+      ]
+     }
+    ],
+    [
+     66,
+     {
+      "neckYaw": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    [
+     68,
+     {
+      "use": "sniff"
+     }
+    ],
+    [
+     90,
+     {
+      "use": "stand"
+     }
+    ]
+   ],
+   "waves": [
+    {
+     "param": "neck#3",
+     "amp": 1.5,
+     "seconds": 0.2,
+     "from": 18,
+     "to": 68,
+     "fade": 6
+    },
+    {
+     "param": "tail#0#1",
+     "amp": 5,
+     "seconds": 1.5
+    }
+   ]
+  },
+  "authored_pickup": {
+   "kind": "once",
+   "frames": 24,
+   "keys": [
+    [
+     0,
+     {}
+    ],
+    [
+     11,
+     {
+      "use": "sniff",
+      "jaw": -12
+     }
+    ],
+    [
+     13,
+     {
+      "jaw": 0
+     }
+    ],
+    [
+     24,
+     {
+      "use": "stand",
+      "neck": [
+       0,
+       -3,
+       0,
+       5
+      ]
+     }
+    ]
+   ]
+  },
+  "authored_drop": {
+   "kind": "once",
+   "frames": 24,
+   "keys": [
+    [
+     0,
+     {
+      "neck": [
+       0,
+       -3,
+       0,
+       5
+      ]
+     }
+    ],
+    [
+     11,
+     {
+      "use": "sniff"
+     }
+    ],
+    [
+     12,
+     {
+      "jaw": 0
+     }
+    ],
+    [
+     14,
+     {
+      "jaw": -12
+     }
+    ],
+    [
+     24,
+     {
+      "use": "stand"
+     }
+    ]
+   ]
+  }
+ },
+ "handovers": [
+  [
+   "stand",
+   "first",
+   "authored_sit_down",
+   "first"
+  ],
+  [
+   "authored_sit_down",
+   "last",
+   "authored_sit",
+   "first"
+  ],
+  [
+   "authored_sit",
+   "last",
+   "authored_rise_sit",
+   "first"
+  ],
+  [
+   "authored_rise_sit",
+   "last",
+   "stand",
+   "first"
+  ],
+  [
+   "stand",
+   "first",
+   "authored_settle",
+   "first"
+  ],
+  [
+   "authored_settle",
+   "last",
+   "authored_rest",
+   "first"
+  ],
+  [
+   "authored_rest",
+   "last",
+   "authored_rise",
+   "first"
+  ],
+  [
+   "authored_rise",
+   "last",
+   "stand",
+   "first"
+  ],
+  [
+   "stand",
+   "first",
+   "authored_eat_enter",
+   "first"
+  ],
+  [
+   "authored_eat_enter",
+   "last",
+   "authored_eat",
+   "first"
+  ],
+  [
+   "stand",
+   "first",
+   "authored_eat",
+   "first"
+  ],
+  [
+   "stand",
+   "first",
+   "authored_sniff",
+   "first"
+  ],
+  [
+   "authored_sniff",
+   "last",
+   "stand",
+   "first"
+  ],
+  [
+   "stand",
+   "first",
+   "authored_pickup",
+   "first"
+  ],
+  [
+   "authored_drop",
+   "last",
+   "stand",
+   "first"
+  ]
+ ],
+ "plant": [
+  {
+   "clip": "meshy_petted_stand",
+   "legs": [
+    "hindL",
+    "hindR"
+   ],
+   "why": "G5 round 3 review: a hind paw held just off the floor, the leg bent, for the whole clip; both hind paws now stay on one spot each, flat on the floor, while the body moves above them."
+  }
+ ]
+}
