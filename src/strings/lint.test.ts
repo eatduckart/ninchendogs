@@ -41,15 +41,20 @@ describe('gentle copy', () => {
     expect(problems).toEqual([]);
   });
 
-  test('every want and mood has warm words, read about the dog in the third person', () => {
+  test('the focus-only Pet and Call buttons name the dog they are for, and nothing else', () => {
+    expect(en.dogKeys.pet(SAMPLE_NAME)).toBe(`Pet ${SAMPLE_NAME}`);
+    expect(en.dogKeys.call(SAMPLE_NAME)).toBe(`Call ${SAMPLE_NAME}`);
+  });
+
+  test('every want and mood has warm words for the screen-reader description, read about the dog in the third person', () => {
     const aboutTheDog = new RegExp(`^${SAMPLE_NAME} [a-z][^.]*\\.$`);
     for (const want of WANT_IDS) expect(en.wants[want](SAMPLE_NAME)).toMatch(aboutTheDog);
     for (const mood of MOOD_IDS) {
       expect(en.moods[mood]).toMatch(/^[a-z]/);
-      expect(en.dogCard.mood(SAMPLE_NAME, en.moods[mood])).toMatch(aboutTheDog);
-      expect(lintText(en.dogCard.mood(SAMPLE_NAME, en.moods[mood]))).toEqual([]);
+      expect(en.dogKeys.seems(SAMPLE_NAME, en.moods[mood])).toMatch(aboutTheDog);
+      expect(lintText(en.dogKeys.seems(SAMPLE_NAME, en.moods[mood]))).toEqual([]);
     }
-    expect(en.dogCard.settled(SAMPLE_NAME)).toMatch(aboutTheDog);
+    expect(en.dogKeys.settled(SAMPLE_NAME)).toMatch(aboutTheDog);
   });
 
   test('wants stay the mildest wishes, never needs', () => {

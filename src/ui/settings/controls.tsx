@@ -1,5 +1,5 @@
 /**
- * The few form controls Settings and a dog's card need, all native inputs underneath (so
+ * The few form controls Settings needs, all native inputs underneath (so
  * keyboards, screen readers and switch access behave as expected) drawn as 44px tiles and
  * switches.
  */

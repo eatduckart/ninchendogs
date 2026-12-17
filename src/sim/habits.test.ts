@@ -565,7 +565,7 @@ describe('shy stays rare, and reaching out always ends it', () => {
   const start = () => withDog(createWorld(ctx, { seed: 8, roster: ['a'] }), 'a', (dog) => routineOf(dog, idleForever));
 
   it(`is shy at most ${SHY_MAX} times a session, and a spot it was pointed to stays known all session`, () => {
-    // A dozen spots well apart, tapped in turn every 12 s for 20 minutes (as closing a card with a tap might).
+    // A dozen spots well apart, tapped in turn every 12 s for 20 minutes (as a player tapping about the room might).
     const spots = Array.from({ length: 12 }, (_, i) => ({ x: -1.0 + (i % 4) * 0.65, z: -0.8 + Math.floor(i / 4) * 0.75 }));
     let step = 0;
     let shyStarts = 0;
