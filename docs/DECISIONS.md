@@ -58,7 +58,7 @@ Recommendations are in brackets.
 | G2 Home | Framing and camera [a fixed portrait diorama, dogs filling the top 60%]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | Open: three framings built to compare (wide, close, follow; wide provisional, as the recommended fixed diorama; follow is the only near framing that keeps both dogs in view on a phone; close cuts the room's sides on a phone) | `home.camera` |
 | G3 HUD and navigation | Status [picture "want" chips per dog, full meters one tap away]; navigation [labelled bottom tabs, home as the hub; unbuilt tabs hidden]; care controls [3 to 4 large labelled buttons] | **Decided 2026-12-15** (log below) | `hud.status`, `hud.care` (both decided) |
 | G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Open | `care.boost` |
-| G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | Approved for both dogs (Remy in round 6; Loki's set and plume in round 7); pack preparation in progress (Codex), no pack switched yet | |
+| G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | Decided 2026-12-17: both dogs approved in motion (Remy round 6, Loki round 7) and in the game; both packs go live with PR 18 | |
 | G6 Brand and first run | Wordmark and app icon with both dogs (needs a 2D Loki mark: Krea candidates and variants); first-run flow [one tap, straight into the home]; sign-in prompt [after the first care session, with Later]; copy voice | **Decided 2026-12-15** with G6b (log below) | |
 
 ### January
@@ -96,6 +96,27 @@ paraphrase a ruling about Loki.
 - Changes: <switches set in src/config/gates.ts, files and docs updated>
 - Supersedes: <earlier entry, or none>
 ```
+
+### 2026-12-17: Both dogs in the game (G5)
+- Asked: are Loki's and Remy's new packs ready for the live site as they play in the game, and
+  do the two dogs share the room well. Loki's card showed his mealtime (head in the bowl, then
+  backing straight out) and his sit in an excited mood with the softened plume. Remy's card
+  showed the four motions not reviewed before (curled-up nap, play bounce, look around, carry
+  walk), noted that his nap was adjusted after round 6 and that one back paw sits a few
+  millimetres into the floor in his approved sit. The third card showed a busy minute with a
+  toy, a meal and another toy, the two dogs side by side without touching.
+- Options: Loki: ready for the live site (recommended), another round first, keep today's rig
+  for now. Remy: the same three. Together: they share the room well (recommended), another look.
+- Chosen: Loki "Ready for the live site"; Remy "Ready for the live site"; together "They share
+  the room well" (saved 2026-12-17 8:47 am). No feedback notes.
+- Source: G5 review artifact "Both dogs in the game" (slug bdcf4725-de08-494b-978e-118648047671),
+  decision key decisions/g5. Evidence: clips recorded from the built game at phone size on PR 18
+  (the integration of #14 and #17 with the shared pieces and the body-shaped footprints) and
+  checked by Claude with /watch; the PR 18 preview for the owner's phone.
+- Changes: G5 is decided. PR 18 is merged, which switches both dogs to their Meshy packs on the
+  live site (it also carries #14, #17 and Codex's refreshed grip reports, #19). Not yet checked
+  on a real device: Remy rising from his curl, and everything in docs/DEVICE-CHECKLIST.md.
+- Supersedes: none (closes the G5 rounds above).
 
 ### 2026-12-16: Meshy re-rig, round 7 (G5)
 - Asked: use Loki's round 7 movement set (the rebuilt sit, with his round 5 eating, sniffing,
