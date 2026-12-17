@@ -1,0 +1,646 @@
+{
+  "sourceSha256": "56da333cfca9cf0e80d3fba5c15067f7b2c01fdf1580e18850a32f0a1d5b033a",
+  "modelSha256": "fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160",
+  "clip": "carried_run",
+  "supportRecipeSha256": "d0ce2220d75fd1cafca93e680d0d36021c0661216812047f8904dfa637bfeff0",
+  "durationSeconds": 0.4333333373069763,
+  "speedMps": 1.55,
+  "method": [
+    "Babylon NullEngine, content mood and a side view. Distances are millimetres above the floor.",
+    "Minima use the full skinned coat and the dominant foot, toe and upper rear joint patches from the approved run.",
+    "One tick is 1/12000 s. Sample every ten ticks, plus every tick within 80 ticks of 19/60 s.",
+    "Use a 0.21 mm floor clearance target on each leg at 240 Hz to allow for interpolation.",
+    "Playback frames are at 60 Hz. The control uses the same phone recipe without the lower leg offsets."
+  ],
+  "focusFrame": 19,
+  "approvedTailRotations": [
+    "tail1",
+    "tail2",
+    "tail4"
+  ],
+  "adjustedTracks": [
+    "frontLwr.L/translation",
+    "frontLwr.R/translation",
+    "rearLwr.L/translation",
+    "rearLwr.R/translation"
+  ],
+  "maxAdjustmentMm": 4.0657,
+  "control": {
+    "vertices": {
+      "coat": 39671,
+      "foreLeft": 304,
+      "foreRight": 276,
+      "hindLeft": 345,
+      "hindRight": 381,
+      "rump": 1433
+    },
+    "samples": 665,
+    "lowest": {
+      "coat": {
+        "mm": -3.85679,
+        "tick": 3803
+      },
+      "foreLeft": {
+        "mm": -1.01606,
+        "tick": 3774
+      },
+      "foreRight": {
+        "mm": -1.85087,
+        "tick": 200
+      },
+      "hindLeft": {
+        "mm": -2.36189,
+        "tick": 1010
+      },
+      "hindRight": {
+        "mm": -3.29582,
+        "tick": 3801
+      },
+      "rump": {
+        "mm": 193.78519,
+        "tick": 1200
+      }
+    },
+    "playback": [
+      {
+        "frame": 0,
+        "coat": -0.76697,
+        "foreLeft": 45.05119,
+        "foreRight": -0.12886,
+        "hindLeft": 0.66132,
+        "hindRight": 52.53751,
+        "rump": 201.20426,
+        "peakLocalDeg": 0
+      },
+      {
+        "frame": 1,
+        "coat": -2.55322,
+        "foreLeft": 46.72482,
+        "foreRight": -1.85087,
+        "hindLeft": -1.59616,
+        "hindRight": 54.45234,
+        "rump": 205.21712,
+        "peakLocalDeg": 19.58705
+      },
+      {
+        "frame": 2,
+        "coat": -0.85556,
+        "foreLeft": 51.2058,
+        "foreRight": 0.10929,
+        "hindLeft": 0.79252,
+        "hindRight": 60.02108,
+        "rump": 208.94224,
+        "peakLocalDeg": 19.58705
+      },
+      {
+        "frame": 3,
+        "coat": -1.09627,
+        "foreLeft": 52.693,
+        "foreRight": 0.82809,
+        "hindLeft": -0.93129,
+        "hindRight": 58.38024,
+        "rump": 208.95188,
+        "peakLocalDeg": 16.38258
+      },
+      {
+        "frame": 4,
+        "coat": -0.61025,
+        "foreLeft": 53.19565,
+        "foreRight": -0.01753,
+        "hindLeft": 0.39205,
+        "hindRight": 61.3005,
+        "rump": 200.47689,
+        "peakLocalDeg": 16.38258
+      },
+      {
+        "frame": 5,
+        "coat": -2.3612,
+        "foreLeft": 52.41345,
+        "foreRight": -0.0587,
+        "hindLeft": -2.3612,
+        "hindRight": 56.8051,
+        "rump": 197.15428,
+        "peakLocalDeg": 17.01622
+      },
+      {
+        "frame": 6,
+        "coat": 0.21421,
+        "foreLeft": 49.62527,
+        "foreRight": 0.52469,
+        "hindLeft": 0.21421,
+        "hindRight": 56.36137,
+        "rump": 193.78519,
+        "peakLocalDeg": 17.01622
+      },
+      {
+        "frame": 7,
+        "coat": 2.85776,
+        "foreLeft": 45.46027,
+        "foreRight": 4.59452,
+        "hindLeft": 2.85776,
+        "hindRight": 49.92991,
+        "rump": 194.76685,
+        "peakLocalDeg": 17.61619
+      },
+      {
+        "frame": 8,
+        "coat": 9.77966,
+        "foreLeft": 41.58037,
+        "foreRight": 10.25144,
+        "hindLeft": 9.94247,
+        "hindRight": 46.30724,
+        "rump": 195.56674,
+        "peakLocalDeg": 17.61619
+      },
+      {
+        "frame": 9,
+        "coat": 19.97781,
+        "foreLeft": 34.72195,
+        "foreRight": 19.97781,
+        "hindLeft": 20.34167,
+        "hindRight": 39.15988,
+        "rump": 199.11409,
+        "peakLocalDeg": 14.87684
+      },
+      {
+        "frame": 10,
+        "coat": 30.33785,
+        "foreLeft": 30.33785,
+        "foreRight": 30.84293,
+        "hindLeft": 33.14969,
+        "hindRight": 33.23387,
+        "rump": 202.72994,
+        "peakLocalDeg": 14.87685
+      },
+      {
+        "frame": 11,
+        "coat": 18.71451,
+        "foreLeft": 18.71451,
+        "foreRight": 35.12089,
+        "hindLeft": 38.7574,
+        "hindRight": 21.77901,
+        "rump": 200.08662,
+        "peakLocalDeg": 16.70535
+      },
+      {
+        "frame": 12,
+        "coat": 9.36128,
+        "foreLeft": 9.42446,
+        "foreRight": 41.11962,
+        "hindLeft": 46.64537,
+        "hindRight": 10.73011,
+        "rump": 197.50801,
+        "peakLocalDeg": 16.70535
+      },
+      {
+        "frame": 13,
+        "coat": 4.0708,
+        "foreLeft": 4.1377,
+        "foreRight": 44.01838,
+        "hindLeft": 50.74471,
+        "hindRight": 4.39805,
+        "rump": 199.09714,
+        "peakLocalDeg": 15.58697
+      },
+      {
+        "frame": 14,
+        "coat": -0.43298,
+        "foreLeft": -0.12708,
+        "foreRight": 48.88508,
+        "hindLeft": 57.36973,
+        "hindRight": 0.5788,
+        "rump": 200.65397,
+        "peakLocalDeg": 15.58697
+      },
+      {
+        "frame": 15,
+        "coat": -1.61619,
+        "foreLeft": -0.06756,
+        "foreRight": 50.64723,
+        "hindLeft": 57.40408,
+        "hindRight": -1.31962,
+        "rump": 205.85016,
+        "peakLocalDeg": 17.82982
+      },
+      {
+        "frame": 16,
+        "coat": -0.39565,
+        "foreLeft": -0.0916,
+        "foreRight": 52.39385,
+        "hindLeft": 62.08834,
+        "hindRight": 0.52749,
+        "rump": 208.2334,
+        "peakLocalDeg": 17.82982
+      },
+      {
+        "frame": 17,
+        "coat": -1.83976,
+        "foreLeft": 0.52062,
+        "foreRight": 52.97159,
+        "hindLeft": 59.05248,
+        "hindRight": -1.46013,
+        "rump": 205.78072,
+        "peakLocalDeg": 15.30187
+      },
+      {
+        "frame": 18,
+        "coat": 0.12174,
+        "foreLeft": 0.12174,
+        "foreRight": 50.94528,
+        "hindLeft": 60.09895,
+        "hindRight": 0.58255,
+        "rump": 198.52436,
+        "peakLocalDeg": 15.30188
+      },
+      {
+        "frame": 19,
+        "coat": -3.85572,
+        "foreLeft": -0.98965,
+        "foreRight": 48.73302,
+        "hindLeft": 54.53668,
+        "hindRight": -3.29575,
+        "rump": 197.70259,
+        "peakLocalDeg": 23.1455
+      },
+      {
+        "frame": 20,
+        "coat": 0.30755,
+        "foreLeft": 0.9403,
+        "foreRight": 44.87524,
+        "hindLeft": 52.29307,
+        "hindRight": 0.72245,
+        "rump": 196.20676,
+        "peakLocalDeg": 23.14551
+      },
+      {
+        "frame": 21,
+        "coat": 12.4867,
+        "foreLeft": 12.4867,
+        "foreRight": 38.82517,
+        "hindLeft": 45.2761,
+        "hindRight": 13.01442,
+        "rump": 199.49848,
+        "peakLocalDeg": 12.13239
+      },
+      {
+        "frame": 22,
+        "coat": 24.69673,
+        "foreLeft": 24.69673,
+        "foreRight": 35.40932,
+        "hindLeft": 40.27001,
+        "hindRight": 26.20496,
+        "rump": 202.81172,
+        "peakLocalDeg": 12.13239
+      },
+      {
+        "frame": 23,
+        "coat": 29.111,
+        "foreLeft": 29.88139,
+        "foreRight": 29.111,
+        "hindLeft": 33.14678,
+        "hindRight": 32.60881,
+        "rump": 203.07624,
+        "peakLocalDeg": 12.94738
+      },
+      {
+        "frame": 24,
+        "coat": 24.14164,
+        "foreLeft": 35.80925,
+        "foreRight": 24.14164,
+        "hindLeft": 26.49424,
+        "hindRight": 40.41898,
+        "rump": 203.35871,
+        "peakLocalDeg": 12.94738
+      },
+      {
+        "frame": 25,
+        "coat": 11.48152,
+        "foreLeft": 39.36318,
+        "foreRight": 11.48152,
+        "hindLeft": 13.32396,
+        "hindRight": 45.25864,
+        "rump": 202.24787,
+        "peakLocalDeg": 17.20814
+      },
+      {
+        "frame": 26,
+        "coat": -0.76697,
+        "foreLeft": 45.05116,
+        "foreRight": -0.12887,
+        "hindLeft": 0.66132,
+        "hindRight": 52.53751,
+        "rump": 201.20426,
+        "peakLocalDeg": 17.20815
+      }
+    ]
+  },
+  "supported": {
+    "vertices": {
+      "coat": 39671,
+      "foreLeft": 304,
+      "foreRight": 276,
+      "hindLeft": 345,
+      "hindRight": 381,
+      "rump": 1433
+    },
+    "samples": 665,
+    "lowest": {
+      "coat": {
+        "mm": 0.05452,
+        "tick": 3070
+      },
+      "foreLeft": {
+        "mm": 0.11406,
+        "tick": 3850
+      },
+      "foreRight": {
+        "mm": 0.32921,
+        "tick": 960
+      },
+      "hindLeft": {
+        "mm": 0.12697,
+        "tick": 720
+      },
+      "hindRight": {
+        "mm": 0.39109,
+        "tick": 2950
+      },
+      "rump": {
+        "mm": 193.78519,
+        "tick": 1200
+      }
+    },
+    "playback": [
+      {
+        "frame": 0,
+        "coat": 0.2098,
+        "foreLeft": 45.05119,
+        "foreRight": 0.84791,
+        "hindLeft": 0.66132,
+        "hindRight": 52.53751,
+        "rump": 201.20426,
+        "peakLocalDeg": 0
+      },
+      {
+        "frame": 1,
+        "coat": 0.2014,
+        "foreLeft": 46.72482,
+        "foreRight": 0.91219,
+        "hindLeft": 0.62959,
+        "hindRight": 54.45234,
+        "rump": 205.21712,
+        "peakLocalDeg": 19.58705
+      },
+      {
+        "frame": 2,
+        "coat": 0.20983,
+        "foreLeft": 51.2058,
+        "foreRight": 1.17469,
+        "hindLeft": 0.79252,
+        "hindRight": 60.02108,
+        "rump": 208.94224,
+        "peakLocalDeg": 19.58705
+      },
+      {
+        "frame": 3,
+        "coat": 0.1069,
+        "foreLeft": 52.693,
+        "foreRight": 1.45912,
+        "hindLeft": 0.27188,
+        "hindRight": 58.38024,
+        "rump": 208.95188,
+        "peakLocalDeg": 16.38258
+      },
+      {
+        "frame": 4,
+        "coat": 0.20998,
+        "foreLeft": 53.19565,
+        "foreRight": 0.80272,
+        "hindLeft": 0.39205,
+        "hindRight": 61.3005,
+        "rump": 200.47689,
+        "peakLocalDeg": 16.38258
+      },
+      {
+        "frame": 5,
+        "coat": 0.09733,
+        "foreLeft": 52.41345,
+        "foreRight": 0.34076,
+        "hindLeft": 0.20134,
+        "hindRight": 56.8051,
+        "rump": 197.15428,
+        "peakLocalDeg": 17.01622
+      },
+      {
+        "frame": 6,
+        "coat": 0.21421,
+        "foreLeft": 49.62527,
+        "foreRight": 0.52469,
+        "hindLeft": 0.21421,
+        "hindRight": 56.36137,
+        "rump": 193.78519,
+        "peakLocalDeg": 17.01622
+      },
+      {
+        "frame": 7,
+        "coat": 2.85776,
+        "foreLeft": 45.46027,
+        "foreRight": 4.59452,
+        "hindLeft": 2.85776,
+        "hindRight": 49.92991,
+        "rump": 194.76685,
+        "peakLocalDeg": 17.61619
+      },
+      {
+        "frame": 8,
+        "coat": 9.77966,
+        "foreLeft": 41.58037,
+        "foreRight": 10.25144,
+        "hindLeft": 9.94247,
+        "hindRight": 46.30724,
+        "rump": 195.56674,
+        "peakLocalDeg": 17.61619
+      },
+      {
+        "frame": 9,
+        "coat": 19.97781,
+        "foreLeft": 34.72195,
+        "foreRight": 19.97781,
+        "hindLeft": 20.34167,
+        "hindRight": 39.15988,
+        "rump": 199.11409,
+        "peakLocalDeg": 14.87684
+      },
+      {
+        "frame": 10,
+        "coat": 30.33785,
+        "foreLeft": 30.33785,
+        "foreRight": 30.84293,
+        "hindLeft": 33.14969,
+        "hindRight": 33.23387,
+        "rump": 202.72994,
+        "peakLocalDeg": 14.87685
+      },
+      {
+        "frame": 11,
+        "coat": 18.71451,
+        "foreLeft": 18.71451,
+        "foreRight": 35.12089,
+        "hindLeft": 38.7574,
+        "hindRight": 21.77901,
+        "rump": 200.08662,
+        "peakLocalDeg": 16.70535
+      },
+      {
+        "frame": 12,
+        "coat": 9.36128,
+        "foreLeft": 9.42446,
+        "foreRight": 41.11962,
+        "hindLeft": 46.64537,
+        "hindRight": 10.73011,
+        "rump": 197.50801,
+        "peakLocalDeg": 16.70535
+      },
+      {
+        "frame": 13,
+        "coat": 4.17132,
+        "foreLeft": 4.45013,
+        "foreRight": 44.01838,
+        "hindLeft": 50.74471,
+        "hindRight": 4.39805,
+        "rump": 199.09714,
+        "peakLocalDeg": 15.58697
+      },
+      {
+        "frame": 14,
+        "coat": 0.20178,
+        "foreLeft": 0.5077,
+        "foreRight": 48.88508,
+        "hindLeft": 57.36973,
+        "hindRight": 0.5788,
+        "rump": 200.65397,
+        "peakLocalDeg": 15.58697
+      },
+      {
+        "frame": 15,
+        "coat": 0.08295,
+        "foreLeft": 0.5337,
+        "foreRight": 50.64723,
+        "hindLeft": 57.40408,
+        "hindRight": 0.50653,
+        "rump": 205.85016,
+        "peakLocalDeg": 17.82982
+      },
+      {
+        "frame": 16,
+        "coat": 0.20165,
+        "foreLeft": 0.50571,
+        "foreRight": 52.39385,
+        "hindLeft": 62.08834,
+        "hindRight": 0.52749,
+        "rump": 208.2334,
+        "peakLocalDeg": 17.82982
+      },
+      {
+        "frame": 17,
+        "coat": 0.21,
+        "foreLeft": 0.62162,
+        "foreRight": 52.97159,
+        "hindLeft": 59.05248,
+        "hindRight": 0.58965,
+        "rump": 205.78072,
+        "peakLocalDeg": 15.30187
+      },
+      {
+        "frame": 18,
+        "coat": 0.21002,
+        "foreLeft": 0.21002,
+        "foreRight": 50.94528,
+        "hindLeft": 60.09895,
+        "hindRight": 0.58255,
+        "rump": 198.52436,
+        "peakLocalDeg": 15.30188
+      },
+      {
+        "frame": 19,
+        "coat": 0.20999,
+        "foreLeft": 0.21002,
+        "foreRight": 48.73302,
+        "hindLeft": 54.53668,
+        "hindRight": 0.76995,
+        "rump": 197.70259,
+        "peakLocalDeg": 23.1455
+      },
+      {
+        "frame": 20,
+        "coat": 0.30755,
+        "foreLeft": 0.9403,
+        "foreRight": 44.87524,
+        "hindLeft": 52.29307,
+        "hindRight": 0.72245,
+        "rump": 196.20676,
+        "peakLocalDeg": 23.14551
+      },
+      {
+        "frame": 21,
+        "coat": 12.4867,
+        "foreLeft": 12.4867,
+        "foreRight": 38.82517,
+        "hindLeft": 45.2761,
+        "hindRight": 13.01442,
+        "rump": 199.49848,
+        "peakLocalDeg": 12.13239
+      },
+      {
+        "frame": 22,
+        "coat": 24.69673,
+        "foreLeft": 24.69673,
+        "foreRight": 35.40932,
+        "hindLeft": 40.27001,
+        "hindRight": 26.20496,
+        "rump": 202.81172,
+        "peakLocalDeg": 12.13239
+      },
+      {
+        "frame": 23,
+        "coat": 29.111,
+        "foreLeft": 29.88139,
+        "foreRight": 29.111,
+        "hindLeft": 33.14678,
+        "hindRight": 32.60881,
+        "rump": 203.07624,
+        "peakLocalDeg": 12.94738
+      },
+      {
+        "frame": 24,
+        "coat": 24.14164,
+        "foreLeft": 35.80925,
+        "foreRight": 24.14164,
+        "hindLeft": 26.49424,
+        "hindRight": 40.41898,
+        "rump": 203.35871,
+        "peakLocalDeg": 12.94738
+      },
+      {
+        "frame": 25,
+        "coat": 11.96971,
+        "foreLeft": 39.36318,
+        "foreRight": 11.96971,
+        "hindLeft": 13.32396,
+        "hindRight": 45.25864,
+        "rump": 202.24787,
+        "peakLocalDeg": 17.20814
+      },
+      {
+        "frame": 26,
+        "coat": 0.2098,
+        "foreLeft": 45.05116,
+        "foreRight": 0.84788,
+        "hindLeft": 0.66132,
+        "hindRight": 52.53751,
+        "rump": 201.20426,
+        "peakLocalDeg": 17.20815
+      }
+    ]
+  }
+}

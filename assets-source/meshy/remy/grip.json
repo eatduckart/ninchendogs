@@ -1,0 +1,169 @@
+{
+  "modelSha256": "fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160",
+  "method": [
+    "Babylon NullEngine at sim frequency, regular motion and no camera gaze.",
+    "Clips face +Z in content mood. Every home toy follows the grip through both gestures and two carry cycles.",
+    "Handoffs use separate single-dog tosses with sim poses and moods. Distances are from grip to resting toy centre.",
+    "At the cue, pickup uses the landed toy and drop uses the projected mouth point. Transfer uses the actual placement.",
+    "lowestIfAttachedMm measures the lowest toy vertex during the low pose with the sim mood even when the toy is on the floor.",
+    "Negative values mean the toy would extend through the floor. Account for head tilt when easing a handoff onto the floor."
+  ],
+  "hz": 60,
+  "holdSeconds": [
+    0.6667,
+    0.8667
+  ],
+  "cueSeconds": 0.7667,
+  "clips": {
+    "pickup": {
+      "samples": 93,
+      "atCue": {
+        "centreMm": [
+          0,
+          37.2539,
+          238.8737
+        ],
+        "pitchDeg": 8,
+        "planarOffsetFromMouthPointMm": 3.1263
+      },
+      "centreHeightMm": [
+        37.1547,
+        313.0468
+      ],
+      "nearestCoatVertexMm": [
+        3.2126,
+        3.4714
+      ],
+      "lowestAttachedVertexMm": {
+        "ball": 0.0884,
+        "purple-chicken": 0.9993,
+        "rope": 13.3336,
+        "macaron": 3.3197
+      }
+    },
+    "carry": {
+      "samples": 121,
+      "centreHeightMm": [
+        288.0455,
+        312.9538
+      ],
+      "nearestCoatVertexMm": [
+        1.9316,
+        3.7964
+      ],
+      "lowestAttachedVertexMm": {
+        "ball": 250.8788,
+        "purple-chicken": 250.9981,
+        "rope": 262.495,
+        "macaron": 254.9688
+      }
+    },
+    "drop": {
+      "samples": 93,
+      "atCue": {
+        "centreMm": [
+          0,
+          37.2539,
+          238.8737
+        ],
+        "pitchDeg": 8,
+        "planarOffsetFromMouthPointMm": 3.1263
+      },
+      "centreHeightMm": [
+        37.1547,
+        313.0467
+      ],
+      "nearestCoatVertexMm": [
+        2.5395,
+        3.7964
+      ],
+      "lowestAttachedVertexMm": {
+        "ball": 0.0884,
+        "purple-chicken": 0.9993,
+        "rope": 13.3336,
+        "macaron": 3.3197
+      }
+    }
+  },
+  "handoff": {
+    "seed": 3,
+    "to": {
+      "x": 0.6,
+      "z": -0.6
+    },
+    "toys": {
+      "ball": {
+        "pickup": {
+          "lowestIfAttachedMm": 0.0184,
+          "moodAtCue": "playful",
+          "cueDistanceMm": 69.6538,
+          "transferSeconds": 1.5333,
+          "transferDistanceMm": 281.8661,
+          "transferredInHold": false
+        },
+        "drop": {
+          "lowestIfAttachedMm": 0.1116,
+          "moodAtCue": "playful",
+          "cueDistanceMm": 4.9356,
+          "transferSeconds": 1.5333,
+          "transferDistanceMm": 278.6579,
+          "transferredInHold": false
+        }
+      },
+      "purple-chicken": {
+        "pickup": {
+          "lowestIfAttachedMm": -0.5309,
+          "moodAtCue": "playful",
+          "cueDistanceMm": 69.621,
+          "transferSeconds": 1.5333,
+          "transferDistanceMm": 280.3867,
+          "transferredInHold": false
+        },
+        "drop": {
+          "lowestIfAttachedMm": -0.3977,
+          "moodAtCue": "playful",
+          "cueDistanceMm": 4.4037,
+          "transferSeconds": 1.5333,
+          "transferDistanceMm": 277.1612,
+          "transferredInHold": false
+        }
+      },
+      "rope": {
+        "pickup": {
+          "lowestIfAttachedMm": 9.8793,
+          "moodAtCue": "playful",
+          "cueDistanceMm": 70.8707,
+          "transferSeconds": 1.5333,
+          "transferDistanceMm": 292.7218,
+          "transferredInHold": false
+        },
+        "drop": {
+          "lowestIfAttachedMm": 10.0695,
+          "moodAtCue": "playful",
+          "cueDistanceMm": 14.0815,
+          "transferSeconds": 1.5333,
+          "transferDistanceMm": 289.6342,
+          "transferredInHold": false
+        }
+      },
+      "macaron": {
+        "pickup": {
+          "lowestIfAttachedMm": 3.306,
+          "moodAtCue": "playful",
+          "cueDistanceMm": 69.7477,
+          "transferSeconds": 1.5333,
+          "transferDistanceMm": 283.8391,
+          "transferredInHold": false
+        },
+        "drop": {
+          "lowestIfAttachedMm": 3.4114,
+          "moodAtCue": "playful",
+          "cueDistanceMm": 6.1631,
+          "transferSeconds": 1.5333,
+          "transferDistanceMm": 280.6534,
+          "transferredInHold": false
+        }
+      }
+    }
+  }
+}

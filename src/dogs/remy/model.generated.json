@@ -1,8 +1,8 @@
 {
-  "url": "/dogs/remy/model.glb?v=930162c4d91a",
-  "sha256": "930162c4d91a6fb1f96f061f5ab720d2b978f5c2c98812b93d6d4e29e3df474c",
-  "bytes": 4510200,
-  "triangles": 46462,
+  "url": "/dogs/remy/model.glb?v=fa5817e7d785",
+  "sha256": "fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160",
+  "bytes": 2968852,
+  "triangles": 24983,
   "extensionsUsed": [
     "EXT_meshopt_compression",
     "EXT_texture_webp",
@@ -10,184 +10,96 @@
   ],
   "animations": [
     {
-      "name": "idle",
-      "seconds": 4
+      "name": "authored_lie_down",
+      "seconds": 1.8
     },
     {
-      "name": "walk",
-      "seconds": 1
-    },
-    {
-      "name": "trot",
-      "seconds": 0.666667
-    },
-    {
-      "name": "run",
-      "seconds": 0.433333
-    },
-    {
-      "name": "carry",
-      "seconds": 1
-    },
-    {
-      "name": "sniff",
+      "name": "authored_paws_up",
       "seconds": 3
     },
     {
-      "name": "sit_down",
-      "seconds": 0.8
-    },
-    {
-      "name": "sit",
+      "name": "authored_rest",
       "seconds": 4
     },
     {
-      "name": "rise_sit",
-      "seconds": 0.5
+      "name": "authored_rise",
+      "seconds": 1.333333
     },
     {
-      "name": "lie_down",
-      "seconds": 1.2
-    },
-    {
-      "name": "rest",
-      "seconds": 4
-    },
-    {
-      "name": "rise",
-      "seconds": 0.6
-    },
-    {
-      "name": "belly_up_wiggle",
-      "seconds": 1.6
-    },
-    {
-      "name": "belly_up_nap",
-      "seconds": 5
-    },
-    {
-      "name": "belly_up_rise",
-      "seconds": 1
-    },
-    {
-      "name": "curl_down",
-      "seconds": 1.6
-    },
-    {
-      "name": "curled_sleep",
-      "seconds": 5
-    },
-    {
-      "name": "curl_rise",
-      "seconds": 0.9
-    },
-    {
-      "name": "lap_settle",
-      "seconds": 1
-    },
-    {
-      "name": "lap_nap",
-      "seconds": 5
-    },
-    {
-      "name": "lap_rise",
+      "name": "authored_rise_sit",
       "seconds": 0.7
     },
     {
-      "name": "side_settle",
-      "seconds": 1.4
+      "name": "authored_sit",
+      "seconds": 4
     },
     {
-      "name": "side_sleep",
-      "seconds": 5
-    },
-    {
-      "name": "side_rise",
+      "name": "authored_sit_down",
       "seconds": 1
     },
     {
-      "name": "paws_up",
-      "seconds": 1.2
+      "name": "carried_blink",
+      "seconds": 0.333333
     },
     {
-      "name": "play_bounce",
-      "seconds": 0.8
+      "name": "carried_carry",
+      "seconds": 1
     },
     {
-      "name": "jump_takeoff",
-      "seconds": 0.25
+      "name": "carried_curl_down",
+      "seconds": 2.266667
     },
     {
-      "name": "jump_air",
-      "seconds": 0.6
-    },
-    {
-      "name": "jump_land",
-      "seconds": 0.35
-    },
-    {
-      "name": "lip_lick",
-      "seconds": 0.4
-    },
-    {
-      "name": "lick_person",
+      "name": "carried_curl_rise",
       "seconds": 0.9
     },
     {
-      "name": "eat",
-      "seconds": 2
+      "name": "carried_curled_sleep",
+      "seconds": 5
     },
     {
-      "name": "pickup",
-      "seconds": 0.6
+      "name": "carried_drop",
+      "seconds": 1.533333
     },
     {
-      "name": "drop",
-      "seconds": 0.6
+      "name": "carried_eat",
+      "seconds": 3.233333
     },
     {
-      "name": "idle_look",
+      "name": "carried_idle",
+      "seconds": 4
+    },
+    {
+      "name": "carried_idle_look",
       "seconds": 3
     },
     {
-      "name": "idle_shake",
+      "name": "carried_idle_shake",
       "seconds": 1.2
     },
     {
-      "name": "idle_yawn",
-      "seconds": 2.4
+      "name": "carried_pickup",
+      "seconds": 1.533333
     },
     {
-      "name": "idle_ear",
-      "seconds": 1.5
+      "name": "carried_play_bounce",
+      "seconds": 0.8
     },
     {
-      "name": "blink",
-      "seconds": 0.333333
+      "name": "carried_run",
+      "seconds": 0.433333
     },
     {
-      "name": "sprint_a",
-      "seconds": 0.333333
+      "name": "carried_sniff",
+      "seconds": 3.2
     },
     {
-      "name": "sprint_b",
-      "seconds": 0.333333
+      "name": "carried_trot",
+      "seconds": 0.666667
     },
     {
-      "name": "sprint_c",
-      "seconds": 0.366667
-    },
-    {
-      "name": "sprint_d",
-      "seconds": 0.333333
-    },
-    {
-      "name": "sprint_e",
-      "seconds": 0.6
-    },
-    {
-      "name": "sprint_f",
-      "seconds": 0.3
+      "name": "carried_walk",
+      "seconds": 1
     }
   ],
   "morphTargets": [
@@ -199,38 +111,62 @@
     "Blink"
   ],
   "nodes": [
-    "hind_paw.L",
-    "hind_hock.L",
-    "hind_lower.L",
-    "hind_upper.L",
-    "hind_paw.R",
-    "hind_hock.R",
-    "hind_lower.R",
-    "hind_upper.R",
-    "fore_paw.L",
-    "fore_lower.L",
-    "fore_upper.L",
-    "fore_paw.R",
-    "fore_lower.R",
-    "fore_upper.R",
-    "CarrySocket",
-    "ear_tip.L",
-    "ear.L",
-    "ear_tip.R",
-    "ear.R",
-    "tongue_03",
-    "tongue_02",
-    "tongue",
+    "rearToe.L",
+    "rearFoot.L",
+    "rearLeg.L_05",
+    "rearHorselink.L",
+    "rearLwr.L",
+    "rearLeg.L_02",
+    "rearUpr.L",
+    "rearToe.R",
+    "rearFoot.R",
+    "rearLeg.R_05",
+    "rearHorselink.R",
+    "rearLwr.R",
+    "rearLeg.R_02",
+    "rearUpr.R",
+    "frontToe.L",
+    "frontFoot.L",
+    "frontHorselink.L",
+    "frontLeg.L_04",
+    "frontLwr.L",
+    "frontUpr.L",
+    "clavicle.L",
+    "frontToe.R",
+    "frontFoot.R",
+    "frontHorselink.R",
+    "frontLeg.R_04",
+    "frontLwr.R",
+    "frontUpr.R",
+    "clavicle.R",
+    "head_01",
+    "head_02",
+    "head_07",
+    "head_08",
+    "head_09",
+    "head_10",
+    "head_03",
+    "head_04",
+    "head_11",
+    "head_12",
+    "head_13",
+    "head_14",
+    "head_05",
+    "head_06",
     "jaw",
+    "jaw_01",
+    "CarrySocket",
     "head",
-    "neck",
+    "neck2",
+    "neck1",
     "chest",
+    "spine_04",
+    "spine2",
     "spine_02",
-    "spine_01",
-    "tail_03",
-    "tail_02",
-    "tail_01",
-    "body",
+    "tail4",
+    "tail2",
+    "tail1",
+    "hips",
     "root",
     "Remy_Coat",
     "Remy_Tongue",

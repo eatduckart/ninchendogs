@@ -1,0 +1,97 @@
+{
+  "modelSha256": "fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160",
+  "priorSha256": "e4070a3282af5dcfa5225dced43a6c4924102212eb979796e4e9698d61c57cc5",
+  "priorEntryMm": [-6.67379, 16.36844],
+  "breathKeys": [0.5, 7],
+  "method": [
+    "Babylon NullEngine, prepared pack with meshopt decoder. Sample all 39671 skinned coat vertices after the pose, mood, breathing and blinking layers.",
+    "Frame numbers use 30 Hz with zero at the start of the turn. Start standing for 0.5 s. Enter on frame 0, hold on 68, loop at 218, rise on 368, return to standing on 395 and sample through 410.",
+    "Ranges show the lowest skinned point in mm above the floor. Negative values include coat below the surface. Join windows include the crossfade.",
+    "The turn comparison covers frames 5 through 64 at 120 Hz. First steps cover frames 9 through 18 and later steps cover frames 42 through 53.",
+    "Two passes per sample rate, one content and one sleepy. Ground distances and peak local turns agree across moods. Hold ranges cover frames 76 up to the rise.",
+    "Torso travel measures skinned displacement at the minimum and maximum breath weights. Peak local turn measures degrees per sample."
+  ],
+  "samples": 5104,
+  "breathLoops": {
+    "content60": {
+      "liveBreath": [0.5, 6.99996],
+      "torsoTravelMm": 4.2318,
+      "loopJoinPeakDeg": 0.65468,
+      "rangeByLoop": [
+        [0.5, 6.99996],
+        [0.5, 6.99992]
+      ]
+    },
+    "content120": {
+      "liveBreath": [0.50002, 7],
+      "torsoTravelMm": 4.23183,
+      "loopJoinPeakDeg": 0.33958,
+      "rangeByLoop": [
+        [0.50003, 7],
+        [0.50002, 6.99998]
+      ]
+    },
+    "sleepy60": {
+      "liveBreath": [0.5, 6.99994],
+      "torsoTravelMm": 4.23179,
+      "loopJoinPeakDeg": 0.08295,
+      "rangeByLoop": [
+        [0.5, 5.95164],
+        [0.50002, 6.99994]
+      ]
+    },
+    "sleepy120": {
+      "liveBreath": [0.5, 7],
+      "torsoTravelMm": 4.23183,
+      "loopJoinPeakDeg": 0.04148,
+      "rangeByLoop": [
+        [0.50002, 5.98495],
+        [0.5, 7]
+      ]
+    }
+  },
+  "results": [
+    {
+      "hz": 60,
+      "samplesPerPass": 851,
+      "turnMm": [-0.61842, 0.98036],
+      "firstStepsMm": [-0.55534, 0.8923],
+      "laterStepsMm": [-0.61842, 0.98036],
+      "joinsMm": {
+        "standingToTurn": [-1.40788, 0.37904],
+        "turnToHold": [-2.55747, 0.08965],
+        "loop": [0.08965, 0.08965],
+        "holdToRise": [0.08965, 1.43253],
+        "riseToStanding": [-0.77838, 0.49664]
+      },
+      "settledHoldMm": [0.08965, 0.08965],
+      "riseMm": [0.14403, 1.43253],
+      "torsoJoint": "spine2",
+      "closedLidWeight": [1, 1],
+      "maxLocalTurnDeg": 21.72201,
+      "peakJoint": "rearLwr.R",
+      "peakFrame": 378
+    },
+    {
+      "hz": 120,
+      "samplesPerPass": 1701,
+      "turnMm": [-0.64165, 0.99591],
+      "firstStepsMm": [-0.55534, 0.8923],
+      "laterStepsMm": [-0.61842, 0.99591],
+      "joinsMm": {
+        "standingToTurn": [-1.42957, 0.37904],
+        "turnToHold": [-2.6995, 0.08965],
+        "loop": [0.08965, 0.08965],
+        "holdToRise": [0.08965, 1.49119],
+        "riseToStanding": [-0.77838, 0.49861]
+      },
+      "settledHoldMm": [0.08965, 0.08965],
+      "riseMm": [0.11575, 1.49119],
+      "torsoJoint": "spine2",
+      "closedLidWeight": [1, 1],
+      "maxLocalTurnDeg": 10.861,
+      "peakJoint": "rearLwr.R",
+      "peakFrame": 378
+    }
+  ]
+}
