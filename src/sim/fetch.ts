@@ -96,6 +96,12 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
         set({ ...r, stage: 'drop' });
         return still('stand', 'idle', 'player', 'player');
       }
+      if (stuckTime(dog, slot) > GIVE_UP_S) {
+        // Held up on the way back for a while: it sets the toy down where it is and moves on.
+        d.body = queueGesture(d.body, 'drop');
+        set({ ...r, stage: 'drop', toPlayer: false });
+        return still('stand');
+      }
       return travel(slot, 'walk', 'player', 'stand', distance(dog.pos, slot) < 1 ? 'player' : null);
     }
     case 'play': {

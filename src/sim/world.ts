@@ -7,6 +7,7 @@ import { resolveAction, type DogId, type DogPack } from '../dogs/types';
 import type { ToyId } from '../game/ids';
 import { bedUnder, type HomeLayout } from '../scenes/home/layout';
 import { stepDog } from './brain';
+import { footprint } from './footprint';
 import { applyIntent, movementStimuli, noticeStimuli, type IntentEnv } from './intents';
 import { distance } from './math';
 import { settlePoint } from './navigation';
@@ -147,7 +148,11 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
   order.forEach((id, index) => {
     const others: SimDog[] = [];
     for (const o of order) if (o !== id) others.push(dogs[o]);
-    const neighbours = others.map((o) => ({ pos: o.pos, radius: (ctx.packs.get(o.id) as DogPack).radius }));
+    // Each other dog as it stands this step: its circle, and its long body facing its heading.
+    const neighbours = others.map((o) => {
+      const pack = ctx.packs.get(o.id) as DogPack;
+      return { pos: o.pos, radius: pack.radius, heading: o.heading, footprint: footprint(pack, o.holding !== null) };
+    });
     dogs[id] = stepDog(dogs[id], {
       pack: ctx.packs.get(id) as DogPack, layout: ctx.layout, now, index, count: order.length, others, neighbours, scratch,
       newMoods: ctx.newMoods === true,

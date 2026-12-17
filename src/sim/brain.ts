@@ -12,11 +12,11 @@ import { mouthPoint, toyContact } from './fetch';
 import { answerInvite, askReady, startAsk } from './habits';
 import { angleDelta, distance } from './math';
 import { deriveMood } from './mood';
-import { arrived, hopEnd, isFree, propExit, type Neighbour } from './navigation';
-import { reached, stablePosture, stuckTime, type Draft, type PlanEnv, type Scratch } from './plan';
+import { ALIGN_M, arrived, hopEnd, isFree, propExit, type Neighbour } from './navigation';
+import { finish, GIVE_UP_S, reached, stablePosture, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { chooseRoutine, restPlace, spaceGoal } from './routines';
-import type { SimDog } from './state';
+import type { Mind, SimDog } from './state';
 import { SIM_DT, type Vec2 } from './types';
 import { easeWant, noticeableWant, riseWants } from './wants';
 
@@ -49,6 +49,26 @@ const GAZE_CYCLE_S = 18;
 const GAZE_ON_S = 5;
 /** Faster than this counts as moving, for "the other dog started moving". */
 const MOVING_MPS = 0.02;
+/**
+ * Short of its goal and never further than this from where it was held up, a dog is still held up
+ * however it steps (to and fro, or round in a small loop), so the routine's give-up still comes.
+ */
+const HOLD_M = 0.05;
+/** Past this, any hold short of a goal ends the routine: a little after a routine's own give-up (GIVE_UP_S), which comes first. */
+const HELD_S = GIVE_UP_S + 1;
+/** The same goal, for counting a hold (as in stuckTime). */
+const SAME_GOAL_M = 0.05;
+
+/**
+ * This step's hold short of `goal`: standing still, or stepping about within HOLD_M of where the hold
+ * began, adds the step to it; getting anywhere starts it again from here.
+ */
+function holdShortOf(prev: Mind['stuck'], goal: Vec2, pos: Vec2, speed: number): NonNullable<Mind['stuck']> {
+  const same = prev && distance(prev.goal, goal) < SAME_GOAL_M ? prev : null;
+  const near = same !== null && distance(pos, same.from) < HOLD_M;
+  const from = near ? same.from : pos;
+  return speed < MOVING_MPS || near ? { goal, from, seconds: (same?.seconds ?? 0) + SIM_DT } : { goal, from, seconds: 0 };
+}
 
 /** Closer than this, another dog feels crowding: 0.3 m for the most tolerant, 0.75 m for the least. */
 export const comfortRadius = (pack: DogPack): number => 0.3 + (1 - pack.personality.crowdTolerance) * 0.45;
@@ -138,6 +158,17 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     crowdedFor = 0;
   }
 
+  // A turn on the spot held for a while by another dog's body (it stands waiting for room), or a
+  // hold short of a goal that the routine's own give-up has not ended (and that is not close enough
+  // to settle for): the routine ends quietly and the next one is chosen, so nobody waits for ever.
+  let turnHeldFor = m.turnHeldFor, heldShort = m.stuck;
+  const longHold = heldShort !== null && heldShort.seconds > HELD_S && !reached(dog, heldShort.goal);
+  if (turnHeldFor > GIVE_UP_S || longHold) {
+    if (d.routine.kind !== 'idle') finish(d, now);
+    turnHeldFor = 0;
+    heldShort = null;
+  }
+
   let { askedAt, asks, invitedAt } = m;
   if (now >= d.routine.until) {
     if (askReady(dog, pack, d.wants, now)) {
@@ -171,6 +202,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // Blocked short of a loose goal for a while: settle here rather than press on (never part-way up onto a seat).
   // A final pose (a meal at the bowl) is never loose: the body keeps it exact.
   const goal = desire.goal;
+  const aligned = desire.align === true;
   if (goal && !desire.align && reached(dog, goal) && (arrived(dog.pos, goal) || isFree(dog.pos, pack.radius, c.layout))) {
     desire = { ...desire, goal: null };
   }
@@ -244,7 +276,9 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       body: d.body,
       greeted: d.greeted,
       crowdedFor,
-      stuck: goal && !arrived(res.pos, goal) && res.speed < MOVING_MPS ? { goal, seconds: stuckTime(dog, goal) + SIM_DT } : null,
+      // Short of a final pose means further than the body's own exactness allows, not just the loose arrival.
+      stuck: goal && (aligned ? distance(res.pos, goal) > ALIGN_M : !arrived(res.pos, goal)) ? holdShortOf(heldShort, goal, res.pos, res.speed) : null,
+      turnHeldFor: res.held ? turnHeldFor + SIM_DT : 0,
       glance,
       moodHold: d.moodHold && d.moodHold.until > now ? d.moodHold : null,
       ateServing: d.ateServing,

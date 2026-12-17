@@ -5,6 +5,7 @@
  * as the sofa) is reached only by a straight hop from the point just in front of its spot.
  */
 import type { HomeLayout, Perch } from '../scenes/home/layout';
+import { clearance, contact, FOOTPRINT_GAP_M, type Footprint } from './footprint';
 import { angleDelta, clamp, distance, headingTo, turnToward } from './math';
 import type { Vec2 } from './types';
 
@@ -37,6 +38,52 @@ export const arrived = (pos: Vec2, goal: Vec2): boolean => distance(pos, goal) <
 export interface Neighbour {
   readonly pos: Vec2;
   readonly radius: number;
+  /** Which way it faces, for its footprint. */
+  readonly heading: number;
+  /** Its long body on the floor (footprint.ts), which every other dog keeps clear of. */
+  readonly footprint: Footprint;
+}
+
+/** Where a body stands and which way it faces. */
+export interface Pose {
+  readonly pos: Vec2;
+  readonly heading: number;
+}
+
+/** How far beyond the footprint gap a dog starts easing away from another dog's body. */
+const BODY_AVOID_M = 0.25;
+/**
+ * Choosing a way round another body: the weight of the side of it the dog already stands on, the
+ * goal's weight when the lean is even, and a wall's.
+ */
+const SIDE_LEAN = 0.5;
+const SIDE_TIE = 1e-3;
+const WALL_SIDE = 4;
+/** Rounding allowance for "no closer": a slide along another body is never held up by it. */
+const CLOSER_EPS_M = 1e-9;
+
+/**
+ * Whether going from `from` to `to` keeps this dog's footprint clear of every neighbour's: a pose
+ * at least the footprint gap away is always fine, and closer than that it may only move apart or
+ * slide along, never in. Without a footprint of its own (circle-only callers) nothing is checked.
+ */
+export function footprintsAllow(from: Pose, to: Pose, self: Footprint | undefined, neighbours: readonly Neighbour[]): boolean {
+  if (!self) return true;
+  for (const n of neighbours) {
+    const after = clearance({ pos: to.pos, heading: to.heading, footprint: self }, n);
+    if (after >= FOOTPRINT_GAP_M) continue;
+    if (after < clearance({ pos: from.pos, heading: from.heading, footprint: self }, n) - CLOSER_EPS_M) return false;
+  }
+  return true;
+}
+
+/**
+ * The first of `options` the footprints allow (footprintsAllow), else `from`: standing still is
+ * always allowed, so a dog held up by another's body simply waits a step.
+ */
+export function clearPose(from: Pose, options: readonly Pose[], self: Footprint | undefined, neighbours: readonly Neighbour[]): Pose {
+  if (!self || neighbours.length === 0) return options[0] ?? from;
+  return options.find((to) => footprintsAllow(from, to, self, neighbours)) ?? from;
 }
 
 const onFloor = (p: Vec2, layout: HomeLayout): boolean =>
@@ -142,7 +189,10 @@ export interface SteerResult {
   readonly arrived: boolean;
 }
 
-/** One fixed step of travel toward `goal`. */
+/**
+ * One fixed step of travel toward `goal`. With the dog's own `footprint`, it also eases away from
+ * and round other dogs' long bodies, and never steps or turns its muzzle (or anything else) into one.
+ */
 export function steer(
   pos: Vec2,
   heading: number,
@@ -152,6 +202,7 @@ export function steer(
   neighbours: readonly Neighbour[],
   layout: HomeLayout,
   dt: number,
+  footprint?: Footprint,
 ): SteerResult {
   const gx = goal.x - pos.x, gz = goal.z - pos.z, dist = Math.hypot(gx, gz);
   if (dist <= ARRIVE_M) return { pos, heading, speed: 0, arrived: true };
@@ -179,6 +230,36 @@ export function steer(
     dx += (nx / d) * w;
     dz += (nz / d) * w;
   }
+  if (footprint) {
+    const ux = gx / dist, uz = gz / dist;
+    // Its own body is laid along the way to the goal here, not along its heading, so the way round
+    // does not swing with every small turn (that would rock the heading to and fro). The checks
+    // below use the real heading.
+    const along = Math.atan2(ux, uz);
+    for (const n of neighbours) {
+      // Still heading into the nearest part of another body (a rump ahead, a head alongside): less
+      // and less of the way in as it nears, turned instead round it. Only the part of the way that
+      // heads in is taken, never more, so it is never pushed back the way it came: it slows and goes
+      // round, or stops and waits.
+      const c = contact({ pos, heading: along, footprint }, n);
+      if (c.clearance > FOOTPRINT_GAP_M + BODY_AVOID_M) continue;
+      const into = -(c.nx * dx + c.nz * dz);
+      if (into <= 0) continue;
+      const share = Math.min(1, (FOOTPRINT_GAP_M + BODY_AVOID_M - c.clearance) / BODY_AVOID_M) * into;
+      // Round on the side it already leans to: its way so far (which already rounds any prop), then
+      // the side of the other dog it already stands on. Neither depends on its heading, so a small
+      // turn never swaps the side (that rocked the heading to and fro), and going round only moves
+      // it further onto the side it chose. The goal only breaks a tie, and never the side toward a wall.
+      const ox = pos.x - n.pos.x, oz = pos.z - n.pos.z, o = Math.hypot(ox, oz) || 1;
+      let tx = -c.nz, tz = c.nx;
+      const side = (sx: number, sz: number): number =>
+        sx * dx + sz * dz + ((sx * ox + sz * oz) / o) * SIDE_LEAN + (sx * ux + sz * uz) * SIDE_TIE -
+        (onFloor({ x: pos.x + sx * 0.25, z: pos.z + sz * 0.25 }, layout) ? 0 : WALL_SIDE);
+      if (side(-tx, -tz) > side(tx, tz)) { tx = -tx; tz = -tz; }
+      dx += (c.nx + tx) * share;
+      dz += (c.nz + tz) * share;
+    }
+  }
   const len = Math.hypot(dx, dz);
   if (len < 1e-6) return { pos, heading, speed: 0, arrived: false };
   dx /= len;
@@ -197,8 +278,11 @@ export function steer(
     const d = distance(next, n.pos);
     if (d < keep && d < distance(pos, n.pos)) next = pos;
   }
-  const moved = distance(pos, next);
-  return { pos: next, heading: nextHeading, speed: moved / dt, arrived: arrived(next, goal) };
+  // Nor its muzzle into one: step and turn, else step only, else turn only, else wait a step.
+  const from = { pos, heading };
+  const to = clearPose(from, [{ pos: next, heading: nextHeading }, { pos: next, heading }, { pos, heading: nextHeading }], footprint, neighbours);
+  const moved = distance(pos, to.pos);
+  return { pos: to.pos, heading: to.heading, speed: moved / dt, arrived: arrived(to.pos, goal) };
 }
 
 /**
@@ -368,6 +452,37 @@ export function hop(
   neighbours: readonly Neighbour[],
   dt: number,
   ease = false,
+  footprint?: Footprint,
+): SteerResult {
+  return hopStep(pos, heading, target, speed, radius, neighbours, dt, ease, footprint, ease);
+}
+
+/**
+ * Whether the old spacing of navigation circles holds a short move from `pos` to `next`: never closer
+ * inside two radii. With `bodiesOnly` and the dog's own footprint, only the footprints decide (see
+ * clearPose): a glide into a meal pose or a step back out of one is short and exact, and the circles,
+ * wider than the bodies they stand for, would hold it a few centimetres short of the bowl with the
+ * bodies still well apart.
+ */
+function circlesHold(pos: Vec2, next: Vec2, radius: number, neighbours: readonly Neighbour[], footprint: Footprint | undefined, bodiesOnly: boolean): boolean {
+  if (bodiesOnly && footprint) return false;
+  return neighbours.some((n) => {
+    const d = distance(next, n.pos);
+    return d < radius + n.radius && d < distance(pos, n.pos);
+  });
+}
+
+function hopStep(
+  pos: Vec2,
+  heading: number,
+  target: Vec2,
+  speed: number,
+  radius: number,
+  neighbours: readonly Neighbour[],
+  dt: number,
+  ease: boolean,
+  footprint: Footprint | undefined,
+  bodiesOnly: boolean,
 ): SteerResult {
   const dist = distance(pos, target);
   if (dist <= 1e-6) return { pos: target, heading, speed: 0, arrived: true };
@@ -381,11 +496,10 @@ export function hop(
   let next = ease && travel >= dist
     ? target
     : { x: pos.x + ((target.x - pos.x) / dist) * travel, z: pos.z + ((target.z - pos.z) / dist) * travel };
-  for (const n of neighbours) {
-    const d = distance(next, n.pos);
-    if (d < radius + n.radius && d < distance(pos, n.pos)) next = pos;
-  }
-  return { pos: next, heading: nextHeading, speed: distance(pos, next) / dt, arrived: arrived(next, target) };
+  if (circlesHold(pos, next, radius, neighbours, footprint, bodiesOnly)) next = pos;
+  const from = { pos, heading };
+  const to = clearPose(from, [{ pos: next, heading: nextHeading }, { pos: next, heading }, { pos, heading: nextHeading }], footprint, neighbours);
+  return { pos: to.pos, heading: to.heading, speed: distance(pos, to.pos) / dt, arrived: arrived(to.pos, target) };
 }
 
 /**
@@ -402,19 +516,21 @@ export function backOut(
   radius: number,
   neighbours: readonly Neighbour[],
   dt: number,
+  footprint?: Footprint,
 ): SteerResult {
   const dist = distance(pos, target);
   if (dist <= 1e-6) return { pos: target, heading, speed: 0, arrived: true };
-  if (Math.abs(angleDelta(heading, headingTo(pos, target))) <= Math.PI / 2) return hop(pos, heading, target, speed, radius, neighbours, dt);
+  if (Math.abs(angleDelta(heading, headingTo(pos, target))) <= Math.PI / 2) {
+    return hopStep(pos, heading, target, speed, radius, neighbours, dt, false, footprint, true);
+  }
   const pace = Math.min(speed * BACK_FACTOR, Math.max(GLIDE_MIN_MPS, dist * GLIDE_RATE));
   const travel = Math.min(dist, pace * dt);
   let next = travel >= dist
     ? target
     : { x: pos.x + ((target.x - pos.x) / dist) * travel, z: pos.z + ((target.z - pos.z) / dist) * travel };
-  for (const n of neighbours) {
-    const d = distance(next, n.pos);
-    if (d < radius + n.radius && d < distance(pos, n.pos)) next = pos;
-  }
+  if (circlesHold(pos, next, radius, neighbours, footprint, true)) next = pos;
+  // Its hind end never backs into another dog's body: it waits until that dog moves on.
+  next = clearPose({ pos, heading }, [{ pos: next, heading }], footprint, neighbours).pos;
   return { pos: next, heading, speed: distance(pos, next) / dt, arrived: arrived(next, target) };
 }
 
