@@ -1,6 +1,6 @@
 /**
  * Run after assets:dogs from the repository root
- * node scripts/assets/meshy/check-grip.mjs <id> [--out <report.json>]
+ * node scripts/assets/meshy/check-grip.mjs <id> [--seed <number>] [--out <report.json>]
  *
  * Check the model on its own, then measure when the sim hands over each toy.
  * A sound grip during a clip cannot by itself ensure a smooth handoff.
@@ -24,7 +24,7 @@ const { HOME } = await load('scenes/home/layout');
 const { createWorld, stepWorld } = await load('sim/world');
 const { SIM_DT, SIM_HZ } = await load('sim/types');
 const { mouthPoint } = await load('sim/fetch');
-const { positionals: [id], values } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' } } });
+const { positionals: [id], values } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, seed: { type: 'string' } } });
 const pack = packById(id);
 assert(pack, 'Provide a pack id.');
 const { grip } = JSON.parse(readFileSync('assets-source/dogs/' + id + '/recipe.json', 'utf8'));
@@ -32,13 +32,15 @@ assert.equal(grip.socket, pack.bones.carrySocket);
 assert.deepEqual(grip.clips, ['pickup', 'drop'].map((a) => pack.actions[a].clip.clip));
 const cue = (grip.hold[0] + grip.hold[1]) / (2 * grip.fps);
 const ctx = { packs: new Map([[id, pack]]), layout: HOME };
-const seed = 3;
+const seed = Number(values.seed ?? 3);
+assert(Number.isSafeInteger(seed), 'Use an integer seed.');
 const to = { x: 0.6, z: -0.6 };
 const start = () => createWorld(ctx, { seed, roster: [id] });
 const round = (v) => +v.toFixed(4);
 const mm = (v) => round(v * 1000);
 const pose = { x: 0, z: 0, heading: 0, speed: 0 };
 const nominal = mouthPoint(pose, pose.heading, pack);
+const wardrobeDate = new Date(2026, 0, 1);
 const frame = { simDt: SIM_DT, wallDt: SIM_DT, reducedMotion: false, hand: null, lookTarget: null };
 
 function minimum(mesh, distance) {
@@ -60,16 +62,33 @@ function clearance(actor, toy) {
   return Math.min(...toy.meshes.map((mesh) => minimum(mesh, (p) => p.y)));
 }
 
+// Outfits with the same meshes only swap the knit palette. Measure each
+// distinct coat beneath the garment and the natural coat on the same pose.
+function coatChoices(actor) {
+  const choices = new Map();
+  for (const outfit of pack.outfits.length ? pack.outfits : [{ id: 'none' }]) {
+    actor.wear(outfit.id, wardrobeDate);
+    const visible = actor.meshes.filter((m) => m.isEnabled(false) && m.skeleton && !outfit.render?.garments?.includes(m.name));
+    const coat = visible.reduce((a, b) => a.getTotalVertices() > b.getTotalVertices() ? a : b);
+    if (outfit.render?.show?.length) assert(outfit.render.show.includes(coat.name), 'Check the visible coat.');
+    if (!choices.has(coat)) choices.set(coat, []);
+    choices.get(coat).push(outfit.id);
+  }
+  return [...choices].map(([coat, outfits]) => ({ coat, outfits }));
+}
+
 function measure(actor, toys) {
-  const coat = actor.meshes.reduce((a, b) => a.getTotalVertices() > b.getTotalVertices() ? a : b);
+  const coats = coatChoices(actor);
   const initial = start().dogs[id];
   const results = {};
   let time = 0;
-  for (const action of ['pickup', 'carry', 'drop']) {
+  for (const action of ['pickup', 'carry', 'chew', 'drop']) {
+    if (action === 'chew' && !pack.actions.chew) continue;
+    const loop = pack.actions[action].kind === 'loop';
     const { clip, metresPerSecond: speed = 0 } = pack.actions[action];
-    const count = Math.round(clip.seconds * SIM_HZ) * (action === 'carry' ? 2 : 1);
+    const count = Math.round(clip.seconds * SIM_HZ) * (loop ? 2 : 1);
     const state = { ...initial, pos: pose, speed, action, actionStartedAt: time, mood: 'content' };
-    const nearest = [];
+    const nearest = coats.map(() => []);
     const height = [];
     const floor = Object.fromEntries([...toys.keys()].map((name) => [name, Infinity]));
     let atCue;
@@ -79,10 +98,14 @@ function measure(actor, toys) {
       const centre = g.getTranslation();
       height.push(centre.y);
       for (const n of actor.root.getDescendants(false)) n.computeWorldMatrix(true);
-      coat.skeleton.prepare(true);
-      nearest.push(Math.sqrt(minimum(coat, (p) => Vector3.DistanceSquared(p, centre))));
+      coats.forEach(({ coat, outfits }, i) => {
+        actor.wear(outfits[0], wardrobeDate);
+        assert(coat.isEnabled(), 'Check the outfit choice.');
+        coat.skeleton.prepare(true);
+        nearest[i].push(Math.sqrt(minimum(coat, (p) => Vector3.DistanceSquared(p, centre))));
+      });
       for (const [name, toy] of toys) floor[name] = Math.min(floor[name], clearance(actor, toy));
-      if (action !== 'carry' && tick === Math.round(cue * SIM_HZ)) {
+      if (!loop && tick === Math.round(cue * SIM_HZ)) {
         const axis = Vector3.TransformNormal(new Vector3(0, 0, 1), g).normalize();
         atCue = {
           centreMm: centre.asArray().map(mm),
@@ -91,13 +114,18 @@ function measure(actor, toys) {
         };
       }
     }
-    assert(Math.max(...nearest) < 0.01, 'Check contact with the narrowest grip.');
+    assert(Math.max(...nearest.flat()) < 0.01, 'Check contact with the narrowest grip.');
     assert(Object.values(floor).every((v) => v >= 0), 'Review toy clearance.');
     if (atCue) assert(atCue.planarOffsetFromMouthPointMm < 5 && Math.abs(atCue.pitchDeg) < 10, 'Review grip at contact.');
     results[action] = {
       samples: count + 1, atCue,
       centreHeightMm: [mm(Math.min(...height)), mm(Math.max(...height))],
-      nearestCoatVertexMm: [mm(Math.min(...nearest)), mm(Math.max(...nearest))],
+      nearestCoatVertexMm: [mm(Math.min(...nearest.flat())), mm(Math.max(...nearest.flat()))],
+      ...(coats.length === 1 ? {} : {
+        coats: coats.map(({ outfits }, i) => ({
+          outfits, nearestCoatVertexMm: [mm(Math.min(...nearest[i])), mm(Math.max(...nearest[i]))],
+        })),
+      }),
       lowestAttachedVertexMm: Object.fromEntries(Object.entries(floor).map(([name, v]) => [name, mm(v)])),
     };
     time += (count + 1) / SIM_HZ;
@@ -165,6 +193,7 @@ async function check(scene) {
       method: [
         'Babylon NullEngine at sim frequency, regular motion and no camera gaze.',
         'Clips face +Z in content mood. Every home toy follows the grip through both gestures and two carry cycles.',
+        ...(pack.actions.chew ? ['Two chew cycles use the same grip. Distinct coats are measured separately with their outfits.'] : []),
         'Handoffs use separate single-dog tosses with sim poses and moods. Distances are from grip to resting toy centre.',
         'At the cue, pickup uses the landed toy and drop uses the projected mouth point. Transfer uses the actual placement.',
         'lowestIfAttachedMm measures the lowest toy vertex during the low pose with the sim mood even when the toy is on the floor.',
@@ -184,6 +213,7 @@ try {
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
   const data = await check(scene);
+
   const transfers = Object.values(data.handoff.toys).flatMap((row) => [row.pickup, row.drop]);
   if (!transfers.every((event) => event.transferredInHold)) {
     console.warn('The sim hands off a toy outside the low pose. Review timing before in-game use.');

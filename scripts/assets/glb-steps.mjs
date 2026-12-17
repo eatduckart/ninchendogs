@@ -7,6 +7,7 @@ import { Primitive } from '@gltf-transform/core';
 import { compactPrimitive, sparse } from '@gltf-transform/functions';
 import sharp from 'sharp';
 import { simplifyAtlas } from './patch-atlas.mjs';
+import { fitCoat } from './meshy/coat-fit.mjs';
 
 /**
  * The game's soft-cel shading samples base colour only, so every other texture only adds bytes.
@@ -42,12 +43,11 @@ async function foldMetalRoughness(material, texture) {
 }
 
 /**
- * Lowers one mesh to at most `maxTriangles` by simplifying its index buffer only: no vertex is
- * moved or blended. The vertices are then compacted, and every attribute and every morph-target
- * attribute is remapped with the same table, so skin weights and morphs stay exactly as authored.
- * Borders stay locked so openings (neckline, cuffs, hem) keep their outline.
+ * Keep the original bind positions, locking openings and any protected regions.
+ * Compact all streams together so surviving morphs and skin rows stay aligned.
+ * An optional fitting pass adjusts only the named coat's skin under a garment.
  */
-export function simplifyMesh(simplifier, { mesh: name, maxTriangles, atlas }, onResult = () => {}) {
+export function simplifyMesh(simplifier, { mesh: name, maxTriangles, atlas, protect, skinWeight, fit }, onResult = () => {}) {
   return async function simplifyMesh(document) {
     await simplifier.ready;
     const mesh = findMesh(document, name);
@@ -56,12 +56,13 @@ export function simplifyMesh(simplifier, { mesh: name, maxTriangles, atlas }, on
     for (const prim of primitives) {
       // A multi-primitive mesh shares its budget in proportion to each part's size.
       const budget = Math.floor((maxTriangles * triangleCount(prim)) / total);
-      onResult({ mesh: name, ...simplifyPrimitiveIndices(document, prim, simplifier, budget, atlas) });
+      onResult({ mesh: name, ...simplifyPrimitiveIndices(document, prim, simplifier, budget, atlas, protect, skinWeight) });
     }
+    if (fit) fitCoat(document, mesh, fit);
   };
 }
 
-function simplifyPrimitiveIndices(document, prim, simplifier, maxTriangles, atlas) {
+function simplifyPrimitiveIndices(document, prim, simplifier, maxTriangles, atlas, protect, skinWeight) {
   const indices = prim.getIndices();
   if (prim.getMode() !== Primitive.Mode.TRIANGLES || !indices) {
     throw new Error('simplifyMesh: only indexed triangle meshes can be simplified.');
@@ -71,14 +72,15 @@ function simplifyPrimitiveIndices(document, prim, simplifier, maxTriangles, atla
 
   const source = Uint32Array.from(indices.getArray());
   const positions = floatElements(prim.getAttribute('POSITION'));
-  const shading = atlas ? null : shadingAttributes(prim);
+  const shading = atlas ? null : shadingAttributes(prim, skinWeight);
+  const locks = protect ? protectedVertices(positions, protect) : null;
   const flags = ['LockBorder'];
   // No error ceiling: the triangle budget decides how far to go.
   const [kept, error] = atlas
     ? simplifyAtlas(prim, simplifier, positions, source, maxTriangles, atlas)
     : shading.stride > 0
-    ? simplifier.simplifyWithAttributes(source, positions, 3, shading.values, shading.stride, shading.weights, null, maxTriangles * 3, 1, flags)
-    : simplifier.simplify(source, positions, 3, maxTriangles * 3, 1, flags);
+      ? simplifier.simplifyWithAttributes(source, positions, 3, shading.values, shading.stride, shading.weights, locks, maxTriangles * 3, 1, flags)
+      : simplifier.simplify(source, positions, 3, maxTriangles * 3, 1, flags);
   const after = kept.length / 3;
   if (after > maxTriangles) {
     throw new Error(`simplifyMesh: stopped at ${after} triangles, over the ${maxTriangles} budget (locked borders limit it).`);
@@ -90,13 +92,37 @@ function simplifyPrimitiveIndices(document, prim, simplifier, maxTriangles, atla
   return { before, after, error };
 }
 
+/** Bind-space regions that retain the original points, including their skin and morph rows. */
+function protectedVertices(positions, boxes) {
+  return Uint8Array.from({ length: positions.length / 3 }, (_, i) => {
+    const y = positions[i * 3 + 1];
+    const z = positions[i * 3 + 2];
+    return Number(boxes.some(({ minY = -Infinity, maxY = Infinity, minZ = -Infinity, maxZ = Infinity }) =>
+      y >= minY && y <= maxY && z >= minZ && z <= maxZ));
+  });
+}
+
+/** Compare skin weights by joint, not by the slot a vertex happens to use for it. */
+function jointColumns(prim) {
+  const joints = prim.getAttribute('JOINTS_0').getArray();
+  const weights = floatElements(prim.getAttribute('WEIGHTS_0'));
+  const columns = new Map();
+  for (let i = 0; i < joints.length; i++) {
+    if (weights[i] && !columns.has(joints[i])) columns.set(joints[i], columns.size);
+  }
+  return { joints, weights, columns };
+}
+
 /** Normals and UVs guide the simplifier, so shading and texture stripes stay where they were. */
-function shadingAttributes(prim) {
-  const parts = [['NORMAL', 0.5], ['TEXCOORD_0', 1]]
+function shadingAttributes(prim, skinWeight) {
+  const skin = skinWeight ? jointColumns(prim) : null;
+  const scale = skin ? 0.2 : 1;
+  const parts = [['NORMAL', scale * 0.5], ['TEXCOORD_0', scale]]
     .map(([semantic, weight]) => ({ accessor: prim.getAttribute(semantic), weight }))
     .filter((part) => part.accessor);
   const count = prim.getAttribute('POSITION').getCount();
-  const stride = parts.reduce((sum, part) => sum + part.accessor.getElementSize(), 0);
+  const stride = parts.reduce((sum, part) => sum + part.accessor.getElementSize(), skin?.columns.size ?? 0);
+  if (stride > 32) throw new Error('Joint and shading attributes exceed the simplifier limit.');
   const values = new Float32Array(count * stride);
   const weights = [];
   let offset = 0;
@@ -108,6 +134,14 @@ function shadingAttributes(prim) {
     }
     for (let c = 0; c < size; c++) weights.push(weight);
     offset += size;
+  }
+  if (skin) {
+    for (const column of skin.columns.values()) weights[offset + column] = skinWeight;
+    for (let i = 0; i < skin.weights.length; i++) {
+      if (!skin.weights[i]) continue;
+      const column = skin.columns.get(skin.joints[i]);
+      values[Math.floor(i / 4) * stride + offset + column] += skin.weights[i];
+    }
   }
   return { values, stride, weights };
 }

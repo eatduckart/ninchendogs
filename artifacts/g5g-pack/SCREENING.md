@@ -1,6 +1,6 @@
 # G5 round 7 · Remy’s pack preparation
 
-**Draft for integration review.** The owner chose the round 6 set. This is a phone build of that set. Hold for the two shared changes below, green CI and a phone preview. The motion gate for the other pack remains separate.
+**Draft for integration review.** The owner chose the round 6 set. This is a phone build of that set. Hold for the two shared changes below, green CI and a phone preview. Both motion sets have now passed G5. Each pack has a separate draft.
 
 ## Model and actions
 
@@ -27,9 +27,15 @@ The phone build is 2,968,852 bytes and 24,983 triangles, down from 4,510,200 byt
 
 **Emulated.** The asset viewer loaded all three packs. The [private capture record](measurements.json) covers all 23 clips in 18 shots and 2,420 frames. Local `/watch` used every frame, with independent section 8 review, joint deltas and skinned contact checks. The two stride angles run at 60 Hz. The other shots run at 30 Hz. The largest 30 Hz step was 43.44° on the quick return from the curl, continuous at 60 Hz. The neck stays rounded through the reaches and the paws support the turns. The wider nap view keeps his face in frame. Breathing is subtle in the small view.
 
-Chrome Dog lab covered 25 action choices, 13 moods, the paused and reduced-motion poses, and awake blinks. Phone layouts included 344 × 882, 884 × 1104 and 390 × 844. Checked the retry and paired load, legacy save import and export, outfit choices and seasonal months. Remy has no wearable outfit. The other pack still uses its current rig and wardrobe. Two existing dev displays count mutually exclusive coats together and repeat the plain choice. The optional follow camera can overlap a caption in the narrow view. The default camera stayed clear.
+Chrome Dog lab covered 25 action choices, 13 moods, the paused and reduced-motion poses, and awake blinks. Phone layouts included 344 × 882, 884 × 1104 and 390 × 844. Checked the retry and paired load, legacy save import and export, outfit choices and seasonal months. Remy has no wearable outfit. This branch keeps the other pack on its current rig and wardrobe. Two existing dev displays count mutually exclusive coats together and repeat the plain choice. The optional follow camera can overlap a caption in the narrow view. The default camera stayed clear.
 
 **Real device.** Fold6 and iPhone checks, the hosted preview, toy handoff acceptance and in-game approval are still open.
+
+## Recheck after the round 7 decision
+
+Rebuilt against main at `a7d88b8` using the common pack tools. The GLB, manifest, grip report and run report reproduced byte for byte. The model hash still starts with `fa5817e7`, so the original motion review covers the delivered frames. Both drafts carry the same shared asset tooling and work independently.
+
+The independent actor check sampled the 665 stride times in each of 13 moods. The floor clearance at 19/60 s was 0.210 mm during active motion. All 8,645 samples stayed above the floor. All 32 gameplay transfers sampled were late. The held toy stayed on the socket while carrying. Head tilt can require up to 3.5 mm of extra floor clearance in other moods. Keep the handoff and matcher requests open. Pack checks and the three-pack viewer passed again. The same two shared assertions still need the matcher update.
 
 ## Reproduce locally
 

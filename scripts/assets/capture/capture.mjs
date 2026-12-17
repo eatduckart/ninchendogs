@@ -35,7 +35,7 @@ const CACHE = path.join(HERE, '.cache');
 const BLENDER = process.env.BLENDER_EXE ?? 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe';
 const PIPELINE_FILES = [
   'optimize-glb.mjs', 'glb-steps.mjs', 'glb-summary.mjs', 'glb-io.mjs',
-  'patch-atlas.mjs', 'meshy/level-grip.mjs', 'meshy/run-support.mjs', 'meshy/nap-support.mjs',
+  'patch-atlas.mjs', 'meshy/level-grip.mjs', 'meshy/run-support.mjs', 'meshy/nap-support.mjs', 'meshy/coat-fit.mjs',
 ].map((f) => path.join(ROOT, 'scripts/assets', f));
 const FRAME_BATCH = 12;
 
