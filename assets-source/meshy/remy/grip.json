@@ -4,6 +4,7 @@
     "Babylon NullEngine at sim frequency, regular motion and no camera gaze.",
     "Clips face +Z in content mood. Every home toy follows the grip through both gestures and two carry cycles.",
     "Handoffs use separate single-dog tosses with sim poses and moods. Distances are from grip to resting toy centre.",
+    "The cue is each clip's contactSeconds from the pack, where the sim hands the toy over.",
     "At the cue, pickup uses the landed toy and drop uses the projected mouth point. Transfer uses the actual placement.",
     "lowestIfAttachedMm measures the lowest toy vertex during the low pose with the sim mood even when the toy is on the floor.",
     "Negative values mean the toy would extend through the floor. Account for head tilt when easing a handoff onto the floor."
@@ -13,7 +14,10 @@
     0.6667,
     0.8667
   ],
-  "cueSeconds": 0.7667,
+  "cueSeconds": {
+    "pickup": 0.7667,
+    "drop": 0.7667
+  },
   "clips": {
     "pickup": {
       "samples": 93,
@@ -24,7 +28,7 @@
           238.8737
         ],
         "pitchDeg": 8,
-        "planarOffsetFromMouthPointMm": 3.1263
+        "planarOffsetFromMouthPointMm": 0.1263
       },
       "centreHeightMm": [
         37.1547,
@@ -67,7 +71,7 @@
           238.8737
         ],
         "pitchDeg": 8,
-        "planarOffsetFromMouthPointMm": 3.1263
+        "planarOffsetFromMouthPointMm": 0.1263
       },
       "centreHeightMm": [
         37.1547,
@@ -94,74 +98,74 @@
     "toys": {
       "ball": {
         "pickup": {
-          "lowestIfAttachedMm": 0.0184,
-          "moodAtCue": "playful",
-          "cueDistanceMm": 69.6538,
-          "transferSeconds": 1.5333,
-          "transferDistanceMm": 281.8661,
-          "transferredInHold": false
+          "lowestIfAttachedMm": 0.1341,
+          "moodAtCue": "proud",
+          "cueDistanceMm": 4.0911,
+          "transferSeconds": 0.7667,
+          "transferDistanceMm": 4.0911,
+          "transferredInHold": true
         },
         "drop": {
-          "lowestIfAttachedMm": 0.1116,
-          "moodAtCue": "playful",
-          "cueDistanceMm": 4.9356,
-          "transferSeconds": 1.5333,
-          "transferDistanceMm": 278.6579,
-          "transferredInHold": false
+          "lowestIfAttachedMm": 0.2829,
+          "moodAtCue": "proud",
+          "cueDistanceMm": 4.107,
+          "transferSeconds": 0.7667,
+          "transferDistanceMm": 4.107,
+          "transferredInHold": true
         }
       },
       "purple-chicken": {
         "pickup": {
-          "lowestIfAttachedMm": -0.5309,
-          "moodAtCue": "playful",
-          "cueDistanceMm": 69.621,
-          "transferSeconds": 1.5333,
-          "transferDistanceMm": 280.3867,
-          "transferredInHold": false
+          "lowestIfAttachedMm": -0.4151,
+          "moodAtCue": "proud",
+          "cueDistanceMm": 3.4025,
+          "transferSeconds": 0.7667,
+          "transferDistanceMm": 3.4025,
+          "transferredInHold": true
         },
         "drop": {
-          "lowestIfAttachedMm": -0.3977,
-          "moodAtCue": "playful",
-          "cueDistanceMm": 4.4037,
-          "transferSeconds": 1.5333,
-          "transferDistanceMm": 277.1612,
-          "transferredInHold": false
+          "lowestIfAttachedMm": -0.2025,
+          "moodAtCue": "proud",
+          "cueDistanceMm": 3.362,
+          "transferSeconds": 0.7667,
+          "transferDistanceMm": 3.362,
+          "transferredInHold": true
         }
       },
       "rope": {
         "pickup": {
-          "lowestIfAttachedMm": 9.8793,
-          "moodAtCue": "playful",
-          "cueDistanceMm": 70.8707,
-          "transferSeconds": 1.5333,
-          "transferDistanceMm": 292.7218,
-          "transferredInHold": false
+          "lowestIfAttachedMm": 9.995,
+          "moodAtCue": "proud",
+          "cueDistanceMm": 13.8593,
+          "transferSeconds": 0.7667,
+          "transferDistanceMm": 13.8593,
+          "transferredInHold": true
         },
         "drop": {
-          "lowestIfAttachedMm": 10.0695,
-          "moodAtCue": "playful",
-          "cueDistanceMm": 14.0815,
-          "transferSeconds": 1.5333,
-          "transferDistanceMm": 289.6342,
-          "transferredInHold": false
+          "lowestIfAttachedMm": 10.2988,
+          "moodAtCue": "proud",
+          "cueDistanceMm": 13.9703,
+          "transferSeconds": 0.7667,
+          "transferDistanceMm": 13.9703,
+          "transferredInHold": true
         }
       },
       "macaron": {
         "pickup": {
-          "lowestIfAttachedMm": 3.306,
-          "moodAtCue": "playful",
-          "cueDistanceMm": 69.7477,
-          "transferSeconds": 1.5333,
-          "transferDistanceMm": 283.8391,
-          "transferredInHold": false
+          "lowestIfAttachedMm": 3.4217,
+          "moodAtCue": "proud",
+          "cueDistanceMm": 5.5333,
+          "transferSeconds": 0.7667,
+          "transferDistanceMm": 5.5333,
+          "transferredInHold": true
         },
         "drop": {
-          "lowestIfAttachedMm": 3.4114,
-          "moodAtCue": "playful",
-          "cueDistanceMm": 6.1631,
-          "transferSeconds": 1.5333,
-          "transferDistanceMm": 280.6534,
-          "transferredInHold": false
+          "lowestIfAttachedMm": 3.5899,
+          "moodAtCue": "proud",
+          "cueDistanceMm": 5.5934,
+          "transferSeconds": 0.7667,
+          "transferDistanceMm": 5.5934,
+          "transferredInHold": true
         }
       }
     }
