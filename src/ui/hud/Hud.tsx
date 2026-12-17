@@ -1,6 +1,7 @@
 /**
  * The home's overlay (gate G3, the owner's picks). On screen: the wordmark and Settings at the
- * top, a first-run hint now and then, the caption line, and one Care button at the bottom.
+ * top, a first-run hint now and then (or, once per device, the sign-in card), the caption line,
+ * and one Care button at the bottom.
  * Nothing about any dog shows until it is asked for: the dogs show what they would like in how
  * they move, and tapping a dog opens its card. The space between lets touches through to the
  * scene, where the dogs are stroked. One panel is open at a time: a dog's card or the Care
@@ -14,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { DogId } from '../../dogs/types';
 import { useUi } from '../context';
 import { HintSlot, useFirstRunHints } from '../hints/FirstRunHints';
+import { DeleteStepCard, SignInCard, useDeleteCard, useSignInOffer } from '../hints/SignInCard';
 import { usePageHidden, useStageTouch } from '../hooks';
 import { SettingsSheet } from '../settings/SettingsSheet';
 import { CaptionLine } from './CaptionLine';
@@ -29,7 +31,7 @@ type Panel =
   | null;
 
 export function Hud({ paused }: { readonly paused: boolean }) {
-  const { hud, actions } = useUi();
+  const { hud, actions, account } = useUi();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
   // The panel as of the latest change, so a scene tap can say at once whether it put a card away.
@@ -40,7 +42,10 @@ export function Hud({ paused }: { readonly paused: boolean }) {
   }, []);
   const settingsButton = useRef<HTMLButtonElement>(null);
   const pageHidden = usePageHidden(document);
-  const hints = useFirstRunHints(paused || settingsOpen || pageHidden);
+  // An account card (the sign-in offer, or a deletion waiting on the player) holds the hint slot;
+  // the first-run hints wait meanwhile.
+  const [accountCardUp, setAccountCardUp] = useState(false);
+  const hints = useFirstRunHints(paused || settingsOpen || pageHidden || accountCardUp);
   const { done } = hints;
 
   // A touch on the scene: the player has found the dogs, and the Care drawer steps aside.
@@ -68,6 +73,13 @@ export function Hud({ paused }: { readonly paused: boolean }) {
   const dogs = useComputed(() => hud.value.dogs);
   const caption = useComputed(() => hud.value.caption);
   const card = panel?.kind === 'dog' ? dogs.value.find((dog) => dog.id === panel.id) ?? null : null;
+
+  // The sign-in card waits for a calm home: no hint, no dog card or Care drawer, Settings closed,
+  // the page visible and the phone upright.
+  const offer = useSignInOffer(!paused && !settingsOpen && !pageHidden && panel === null && hints.current === null);
+  const deleteStep = useDeleteCard(account.view.value, settingsOpen);
+  const cardUp = offer.showing || deleteStep;
+  useEffect(() => setAccountCardUp(cardUp), [cardUp]);
 
   // A dog who is not home this session has no card.
   useEffect(() => {
@@ -97,7 +109,13 @@ export function Hud({ paused }: { readonly paused: boolean }) {
         />
       )}
       <div class="nd-hud-fill" />
-      <HintSlot current={hints.current} onDone={done} />
+      {deleteStep ? (
+        <div class="nd-hint-slot"><DeleteStepCard returnFocus={settingsButton} /></div>
+      ) : offer.showing ? (
+        <div class="nd-hint-slot"><SignInCard onLater={offer.dismiss} returnFocus={settingsButton} /></div>
+      ) : (
+        <HintSlot current={hints.current} onDone={done} />
+      )}
       <CaptionLine text={caption.value} />
       <Care
         open={panel?.kind === 'care'}

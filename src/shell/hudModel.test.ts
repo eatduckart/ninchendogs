@@ -48,6 +48,15 @@ describe('patchHud', () => {
     expect(patchHud(next, { caption: null }).caption).toBeNull();
   });
 
+  it('carries the care moments count, and keeps the same model while it is unchanged', () => {
+    expect(BOOTING_HUD.careMoments).toBe(0);
+    expect(patchHud(ready, { careMoments: 0 })).toBe(ready);
+    const two = patchHud(ready, { careMoments: 2 });
+    expect(two.careMoments).toBe(2);
+    expect(two.dogs).toBe(ready.dogs);
+    expect(patchHud(two, { caption: 'A line.' }).careMoments).toBe(2);
+  });
+
   it('takes a new roster only when a name or mark changes', () => {
     const roster = [{ id: 'dog-a', name: 'Test dog-a', mark: null }];
     const withRoster = patchHud(ready, { roster });

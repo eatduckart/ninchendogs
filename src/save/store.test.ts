@@ -354,3 +354,49 @@ describe('connection changes', () => {
     upgraded.close();
   });
 });
+
+describe('keepAside', () => {
+  const odd = { schema: 1, rev: 3, pantry: { 'a-food-from-later': 2 } };
+
+  it('keeps a dated copy once, never overwrites, and leaves the slot and last-good alone', async () => {
+    const store = await openSaveStore('main', options());
+    store.update(feed());
+    await store.flush();
+    const db = await testDb();
+    const slotBefore: unknown = await db.get(STORE_NAME, 'main');
+    const lastGoodBefore: unknown = await db.get(STORE_NAME, lastGoodKey('main'));
+
+    expect(await store.keepAside('cloud-unreadable', odd)).toBe(true);
+    clockMs = 2_000;
+    expect(await store.keepAside('cloud-unreadable', { ...odd })).toBe(true);
+    const kept = (await db.getAllKeys(STORE_NAME)).filter((key) => key.startsWith('main:cloud-unreadable:'));
+    expect(kept).toEqual(['main:cloud-unreadable:1970-01-01T00:00:01.000Z']);
+    expect(await db.get(STORE_NAME, kept[0])).toEqual(odd);
+
+    expect(await store.keepAside('cloud-unreadable', { ...odd, rev: 4 })).toBe(true);
+    const both = (await db.getAllKeys(STORE_NAME)).filter((key) => key.startsWith('main:cloud-unreadable:'));
+    expect(both).toHaveLength(2);
+    expect(await db.get(STORE_NAME, kept[0])).toEqual(odd);
+    expect(await db.get(STORE_NAME, 'main')).toEqual(slotBefore);
+    expect(await db.get(STORE_NAME, lastGoodKey('main'))).toEqual(lastGoodBefore);
+    expect(mealsOf(store.current())).toBe(1);
+    db.close();
+  });
+
+  it('stores plain data, so class instances become plain fields', async () => {
+    const store = await openSaveStore('main', options());
+    class Stamp {
+      constructor(readonly seconds: number) {}
+    }
+    expect(await store.keepAside('cloud-unreadable', { at: new Stamp(5) })).toBe(true);
+    const db = await testDb();
+    const [key] = (await db.getAllKeys(STORE_NAME)).filter((k) => k.startsWith('main:cloud-unreadable:'));
+    expect(Object.getPrototypeOf(((await db.get(STORE_NAME, key)) as { at: object }).at)).toBe(Object.prototype);
+    db.close();
+  });
+
+  it('keeps nothing in memory-only mode', async () => {
+    const store = openMemoryStore(emptySave('device-a', 'build-1', 0), options());
+    expect(await store.keepAside('cloud-unreadable', odd)).toBe(false);
+  });
+});

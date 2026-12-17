@@ -26,6 +26,9 @@ export function createOnceStore(storage: Pick<Storage, 'getItem' | 'setItem'> | 
     add(id) {
       if (seen.has(id)) return;
       seen.add(id);
+      // Joined with what is stored now: two stores over one key (the first-run hints and the
+      // sign-in card) never write each other's ids away.
+      for (const stored of readIds(storage, key)) seen.add(stored);
       try {
         storage?.setItem(key, JSON.stringify([...seen]));
       } catch {

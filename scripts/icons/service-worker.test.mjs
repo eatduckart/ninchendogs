@@ -76,6 +76,8 @@ describe('service worker config', () => {
   it('leaves other sites, Firebase URLs and look-alike paths to the network', () => {
     expect(routeFor('/dogs/pack/model.glb', false)).toBeUndefined();
     expect(routeFor('/__/firebase/init.json')).toBeUndefined();
+    expect(routeFor('/__/auth/iframe')).toBeUndefined();
+    expect(routeFor('/__/auth/handler')).toBeUndefined();
     expect(routeFor('/hotdogs/menu.png')).toBeUndefined();
     expect(routeFor('/manifest.webmanifest')).toBeUndefined();
   });

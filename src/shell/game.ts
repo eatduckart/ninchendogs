@@ -74,6 +74,8 @@ export interface Game {
   /** Pauses play while the home cannot be seen or used (a phone held sideways): no steps, no drawing. */
   setPaused(paused: boolean): void;
   resize(): void;
+  /** Progress arrived from elsewhere (an imported copy, the online copy): outfits are reapplied and the HUD redrawn. */
+  progressArrived(): void;
 }
 
 interface Loaded {
@@ -108,6 +110,8 @@ export function createGame(deps: GameDeps): Game {
   const petEnds = new Map<DogId, number>();
   let musicStarted = false;
   let caption: { readonly text: string; readonly until: number } | null = null;
+  /** Care moments finished this visit (never saved); the HUD carries it for first-run cards. */
+  let careMoments = 0;
   let applied: { quality: Quality; reducedMotion: boolean } | null = null;
   /** Gate G1's lines for the newer habit moments (read as each home loads). */
   let newHabitLines = false;
@@ -133,7 +137,7 @@ export function createGame(deps: GameDeps): Game {
     lastHud = now;
     const text = caption && now < caption.until ? caption.text : null;
     if (!text) caption = null;
-    setHud({ dogs: chipsFor(curr, ctx.packs, outfitOf), caption: text });
+    setHud({ dogs: chipsFor(curr, ctx.packs, outfitOf), caption: text, careMoments });
   }
 
   /** Every step's events: progress for the save, sounds, and a caption for moments worth one. */
@@ -144,6 +148,7 @@ export function createGame(deps: GameDeps): Game {
       saves.active().update((s) => applyEvents(s, care, now));
     }
     if (quiet) return;
+    careMoments += care.length;
     for (const event of events) {
       if (event.kind === 'cue') audio.play(event.cue, event.dog !== null);
       const line = captionFor(event, nameOf, { newHabitLines });
@@ -352,6 +357,13 @@ export function createGame(deps: GameDeps): Game {
     return { x, z };
   }
 
+  /** Progress joined in from elsewhere: dress each dog as the save now says, and redraw the HUD. */
+  function progressArrived(): void {
+    const now = new Date();
+    for (const pack of loaded?.packs ?? []) loaded?.view.setOutfit(pack.id, outfitOf(pack), now);
+    refreshHud(frameTime);
+  }
+
   const actions: GameActions = {
     serveFood(food: FoodId = FOOD_IDS[0]) {
       intents.push({ kind: 'serve-food', food });
@@ -393,9 +405,7 @@ export function createGame(deps: GameDeps): Game {
     async importSave(file) {
       const session = await deps.saves;
       if (file.size > 2_000_000 || !(await session.importText(await file.text()))) throw new Error('This file is not a save copy.');
-      const now = new Date();
-      for (const pack of loaded?.packs ?? []) loaded?.view.setOutfit(pack.id, outfitOf(pack), now);
-      refreshHud(frameTime);
+      progressArrived();
     },
     retryLoad() {
       void load(packsAtHome());
@@ -472,5 +482,6 @@ export function createGame(deps: GameDeps): Game {
     resize() {
       loaded?.view.resize();
     },
+    progressArrived,
   };
 }

@@ -24,6 +24,19 @@ function collectErrors(page: Page): string[] {
   return errors;
 }
 
+/** Google and Firebase hosts: a guest's visit on a local copy must never contact any of them. */
+const GOOGLE_HOSTS = /(^|\.)(googleapis\.com|firebaseapp\.com|accounts\.google\.com|apis\.google\.com|gstatic\.com)$/;
+
+/** Every request the page makes to Google or Firebase, so a test can insist there is none. */
+function collectGoogleRequests(page: Page): string[] {
+  const hosts: string[] = [];
+  page.on('request', (request) => {
+    const { hostname } = new URL(request.url());
+    if (GOOGLE_HOSTS.test(hostname)) hosts.push(hostname);
+  });
+  return hosts;
+}
+
 /** Waits until loading settles, then insists it settled on the home rather than the retry screen. */
 async function expectHome(page: Page): Promise<void> {
   const app = page.locator('#app');
@@ -39,6 +52,7 @@ async function press(target: Locator, hasTouch: boolean): Promise<void> {
 
 test('boots to the home, serves food and shows the version in settings', async ({ page, hasTouch }) => {
   const errors = collectErrors(page);
+  const google = collectGoogleRequests(page);
   await page.goto('/');
   await expectHome(page);
   await expect(page.locator('canvas#stage')).toBeVisible();
@@ -63,6 +77,8 @@ test('boots to the home, serves food and shows the version in settings', async (
   await expect(page.getByTestId('version-label')).toBeHidden();
 
   expect(errors).toEqual([]);
+  // A guest never loads Firebase: sign-in is not set up on a local copy, and nothing contacts Google.
+  expect(google).toEqual([]);
 });
 
 test("opens a dog's card from the keyboard and puts it away again", async ({ page }) => {

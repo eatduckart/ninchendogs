@@ -1,5 +1,6 @@
 /**
- * The save this session writes: which slot, the sandbox, a JSON view and a raw export.
+ * The save this session writes: which slot, the sandbox, a JSON view and a raw export, and
+ * sign-in and cloud sync (CloudSection).
  * The export is a debugging copy, deliberately not the importable "save a copy" format,
  * so a sandbox save can never be imported into the real one by mistake.
  */
@@ -9,8 +10,9 @@ import { readSandbox } from '../cheats';
 import { copyText, downloadText, fileStamp } from '../files';
 import { note } from '../log';
 import { sandboxInUse } from '../state';
-import type { DevHooks } from '../types';
+import type { AccountDevHooks, DevHooks } from '../types';
 import { attempt, messageOf, Note, Rows, Section, Status } from '../ui';
+import { CloudSection } from './CloudSection';
 
 function pretty(json: string): string {
   try {
@@ -20,7 +22,7 @@ function pretty(json: string): string {
   }
 }
 
-export function SaveTab({ hooks }: { readonly hooks: DevHooks }) {
+export function SaveTab({ hooks, account }: { readonly hooks: DevHooks; readonly account: AccountDevHooks }) {
   const [json, setJson] = useState(() => attempt(() => hooks.saveJson()));
   const [status, setStatus] = useState('');
 
@@ -91,6 +93,7 @@ export function SaveTab({ hooks }: { readonly hooks: DevHooks }) {
         <Note>Cheats move this session to the sandbox save first, so they never reach the real save.</Note>
         <Note>The export here is a raw debugging copy, not the importable copy that Settings makes.</Note>
       </Section>
+      <CloudSection account={account} />
       <Section title="JSON">
         {json.ok ? (
           <pre class="dev-pre" tabIndex={0} aria-label="Save as JSON">

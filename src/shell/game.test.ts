@@ -171,6 +171,37 @@ describe('the running game', () => {
     expect(bond(h.session, 'real')).toBeGreaterThan(0);
   });
 
+  it('counts care moments for the HUD as they happen this visit', async () => {
+    const h = await harness();
+    expect(h.hud.value.careMoments).toBe(0);
+    h.game.actions.serveFood('salmon');
+    for (let i = 0; i < 24 && h.hud.value.careMoments === 0; i++) h.play(5);
+    expect(h.hud.value.careMoments).toBeGreaterThan(0);
+  });
+
+  it('never counts care moments from a dev skip ahead', async () => {
+    const h = await harness();
+    h.game.actions.serveFood('salmon');
+    h.play(0.05);
+    h.game.dev.skipSeconds(40);
+    expect(bond(h.session, 'active')).toBeGreaterThan(0);
+    expect(h.hud.value.careMoments).toBe(0);
+  });
+
+  it('dresses each dog again and redraws the HUD when progress arrives from elsewhere', async () => {
+    const h = await harness();
+    const setOutfit = vi.mocked(created[0].view.setOutfit);
+    setOutfit.mockClear();
+    h.session.real.update((s) => ({
+      ...s,
+      dogs: { ...s.dogs, 'dog-a': { bond: 1, meals: 0, drinks: 0, pets: 0, plays: 0, outfit: 'none', outfitChosenAt: 5 } },
+    }));
+    h.game.progressArrived();
+    expect(setOutfit).toHaveBeenCalledWith('dog-a', 'none', expect.any(Date));
+    expect(setOutfit).toHaveBeenCalledWith('dog-b', expect.any(String), expect.any(Date));
+    expect(h.hud.value.dogs.find((d) => d.id === 'dog-a')?.outfit).toBe('none');
+  });
+
   it('shows the calm retry when loading fails, and Try again loads the home on a fresh canvas', async () => {
     failNext = true;
     const h = await harness();

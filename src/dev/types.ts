@@ -9,10 +9,15 @@
  * even if one side forgets.
  */
 import type { Signal } from '@preact/signals';
+import type { SignInFlow, SignInHost } from '../config/firebase';
 import type { Settings } from '../config/settings';
 import type { DogId, DogPack } from '../dogs/types';
 import type { GameView } from '../engine/types';
+import type { CloudSlot, SyncReport } from '../save/sync';
 import type { DogState, World } from '../sim/types';
+import type { AccountStatus, SyncState } from '../ui/types';
+
+export type { SyncReason, SyncReport } from '../save/sync';
 
 export interface DevHooks {
   /** The latest sim state. */
@@ -36,9 +41,37 @@ export interface DevHooks {
   resetSandbox(): void;
 }
 
+/** Sign-in and sync as the dev Save tab shows them. Nothing here is a full id, a name or an email. */
+export interface AccountDevInfo {
+  readonly status: AccountStatus;
+  /** Masked: the first character of the display name (S•••), or a•••@example.com. */
+  readonly label: string | null;
+  /** The first 6 characters + '…', never the whole id. */
+  readonly uid: string | null;
+  /** e.g. ['google.com'] */
+  readonly providers: readonly string[];
+  readonly host: SignInHost;
+  readonly authDomain: string;
+  readonly flow: SignInFlow;
+  readonly forcedFlow: SignInFlow | null;
+  readonly emulators: boolean;
+  readonly cloudSlot: CloudSlot;
+  readonly sync: SyncState;
+  readonly last: SyncReport | null;
+}
+
+export interface AccountDevHooks {
+  info(): AccountDevInfo;
+  /** Runs a sync now (when signed in). */
+  syncNow(): void;
+  /** Per device, honoured only in dev mode (src/dev/flags.ts). Null is automatic. */
+  setForcedFlow(flow: SignInFlow | null): void;
+}
+
 export interface DevToolsDeps {
   readonly hooks: DevHooks;
   readonly settings: Signal<Settings>;
   /** The version label shown in Settings. */
   readonly version: string;
+  readonly account: AccountDevHooks;
 }

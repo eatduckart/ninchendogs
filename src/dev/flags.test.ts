@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { devTestPackRequested, setDevTestPackRequested } from './flags';
+import { devSignInFlow, devTestPackRequested, setDevSignInFlow, setDevTestPackRequested } from './flags';
 
 function memory(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
   const map = new Map<string, string>();
@@ -44,5 +44,30 @@ describe('dev test pack flag', () => {
     };
     expect(setDevTestPackRequested(true, unavailable)).toBe(false);
     expect(devTestPackRequested(true, unavailable)).toBe(false);
+  });
+});
+
+describe('dev sign-in flow', () => {
+  it('round trips popup, redirect and automatic', () => {
+    const storage = memory();
+    expect(devSignInFlow(true, storage)).toBeNull();
+    expect(setDevSignInFlow('redirect', storage)).toBe(true);
+    expect(devSignInFlow(true, storage)).toBe('redirect');
+    setDevSignInFlow('popup', storage);
+    expect(devSignInFlow(true, storage)).toBe('popup');
+    setDevSignInFlow(null, storage);
+    expect(devSignInFlow(true, storage)).toBeNull();
+  });
+
+  it('is ignored unless dev mode is on', () => {
+    const storage = memory();
+    setDevSignInFlow('redirect', storage);
+    expect(devSignInFlow(false, storage)).toBeNull();
+  });
+
+  it('reads anything else as automatic', () => {
+    const storage = memory();
+    storage.setItem('ninchendogs.dev.signInFlow.v1', 'sideways');
+    expect(devSignInFlow(true, storage)).toBeNull();
   });
 });
