@@ -38,6 +38,14 @@
       "copied": "2026-12-15"
     },
     {
+      "file": "loki/source/combined-plume-r7.glb",
+      "bytes": 29287908,
+      "sha256": "5108508ae6e1c2074662d6e3a02aa512ef0ecdfdb33a09a3ca9212f0fa358631",
+      "origin": "assets-source/meshy/loki/combined-plume-r7.glb",
+      "commit": "98c039aaa9d677310680aa0be0f61cbdf1b801a7",
+      "copied": "2026-12-16"
+    },
+    {
       "file": "test-pip/source/pip.glb",
       "bytes": 5772084,
       "sha256": "c727e865e835cf2100a3f7afc0c02dd9e94a29a77be550c0c9307e1adb8dcb0b",

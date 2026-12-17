@@ -1,0 +1,225 @@
+{
+  "sourceSha256": "5108508ae6e1c2074662d6e3a02aa512ef0ecdfdb33a09a3ca9212f0fa358631",
+  "modelSha256": "7bb1e1d3d6b3a97542301a2a212ebc3666504aebaae1cefa75137acdbef74c97",
+  "reviewModelSha256": "6715c7873837efca698056ed8da524011646d85174f97a2a19907b837b611037",
+  "method": [
+    "Automated geometry screening in Babylon NullEngine. Replay the six pack-check jobs with neutral mood, blending, breathing and blinking. The control is the optimized round 7 plume model.",
+    "Matched all video hashes, model hashes, frame counts, rates, clip order, outfit, blink onset frames and longest closures against the capture records.",
+    "Follow both skinned coats and the sweater at each frame. Transfer dominant paw and rump regions from the bind mesh by nearest vertex, separating plume from rump. Negative heights are below the floor.",
+    "At 3 s in the side sit, measure the chest line in side projection and joint angles in 3D. Paired angles are left, right. Paw order is front left, front right, hind left, hind right.",
+    "Seat heights cover the hold after its first 0.25 s. At 3 s count 1 mm grid cells under 3 mm above the floor. Rear includes thighs and underside, excluding feet and plume. Width is the largest occupied row.",
+    "Peak steps list joint, degrees and zero-based destination frame. Coat ranges are lowest vertex heights. The ball represents the shared carry and chew sequence.",
+    "Triangle intersection lengths include hidden seams. They describe geometry only. Visual and device checks are separate."
+  ],
+  "coverage": {
+    "shots": 29,
+    "frames": 3974,
+    "clips": 20,
+    "byHz": {
+      "30": 3166,
+      "60": 808
+    },
+    "outfits": ["christmas", "everyday", "halloween", "none", "winter"]
+  },
+  "maxDifferenceFromReview": {
+    "jointPositionMm": 0.0009,
+    "jointStepDeg": 0.0001,
+    "naturalLowMm": 0.6296,
+    "fittedLowMm": 0.6959
+  },
+  "sit": {
+    "review": {
+      "chestHeightMm": 150.272,
+      "chestAheadOfHipsMm": 150.384,
+      "hipsToChestDegAboveHorizontal": 38.065,
+      "elbowDeg": [122.631, 119.331],
+      "kneeDeg": [26.462, 25.346],
+      "hockDeg": [65.433, 60.926]
+    },
+    "pack": {
+      "chestHeightMm": 150.272,
+      "chestAheadOfHipsMm": 150.384,
+      "hipsToChestDegAboveHorizontal": 38.065,
+      "elbowDeg": [122.631, 119.331],
+      "kneeDeg": [26.462, 25.346],
+      "hockDeg": [65.433, 60.927]
+    },
+    "natural": {
+      "review": {
+        "pawsMm": [0.014, 0.035, 0.036, 0.015],
+        "rumpMm": -1.238,
+        "plumeMm": [-0.035, 0.723],
+        "rearAreaMm2": 5231,
+        "rearWidthMm": 121,
+        "plumeAreaMm2": 1385
+      },
+      "pack": {
+        "pawsMm": [0.014, 0.035, 0.036, 0.015],
+        "rumpMm": -1.238,
+        "plumeMm": [-0.035, 0.723],
+        "rearAreaMm2": 5074,
+        "rearWidthMm": 121,
+        "plumeAreaMm2": 1385
+      }
+    },
+    "fitted": {
+      "review": {
+        "pawsMm": [0.014, 0.035, 0.036, 0.015],
+        "rumpMm": -1.238,
+        "plumeMm": [-0.035, 0.723],
+        "rearAreaMm2": 4105,
+        "rearWidthMm": 121,
+        "plumeAreaMm2": 1385
+      },
+      "pack": {
+        "pawsMm": [0.014, 0.035, 0.036, 0.015],
+        "rumpMm": -1.238,
+        "plumeMm": [-0.035, 0.723],
+        "rearAreaMm2": 4018,
+        "rearWidthMm": 121,
+        "plumeAreaMm2": 1385
+      }
+    }
+  },
+  "playback": {
+    "sit": {
+      "hz": 30,
+      "peakStep": ["rearLwr.R", 11.753, 6],
+      "naturalMm": [-1.238, 0.098],
+      "fittedMm": [-1.238, 0.098],
+      "sweaterLowMm": 0.296
+    },
+    "greet": {
+      "hz": 30,
+      "peakStep": ["frontLwr.R", 10.787, 7],
+      "naturalMm": [-1.72, 0.343],
+      "fittedMm": [-1.72, 0.343],
+      "sweaterLowMm": 105.661
+    },
+    "lie": {
+      "hz": 30,
+      "peakStep": ["frontLwr.L", 18.412, 209],
+      "naturalMm": [-4.199, 0.138],
+      "fittedMm": [-3.972, 0.138],
+      "sweaterLowMm": 21.515
+    },
+    "meal": {
+      "hz": 30,
+      "peakStep": ["neck_01", 5.306, 73],
+      "naturalMm": [-1.764, 0],
+      "fittedMm": [-1.764, 0],
+      "sweaterLowMm": 87.451
+    },
+    "sniff": {
+      "hz": 30,
+      "peakStep": ["neck_01", 3.698, 10],
+      "naturalMm": [-0.079, 0],
+      "fittedMm": [-0.079, 0],
+      "sweaterLowMm": 86.39
+    },
+    "reach": {
+      "hz": 30,
+      "peakStep": ["neck_01", 8.551, 31],
+      "naturalMm": [-0.483, 0],
+      "fittedMm": [-0.483, 0],
+      "sweaterLowMm": 86.81
+    },
+    "alert": {
+      "hz": 30,
+      "peakStep": ["head", 2.575, 205],
+      "naturalMm": [-0.531, 0],
+      "fittedMm": [-0.531, 0],
+      "sweaterLowMm": 106.317
+    },
+    "walk": {
+      "hz": 60,
+      "peakStep": ["rearLwr.R", 17.95, 5],
+      "naturalMm": [-0.533, 0.031],
+      "fittedMm": [-0.533, 0.031],
+      "sweaterLowMm": 100.682
+    },
+    "trot": {
+      "hz": 60,
+      "peakStep": ["frontLwr.L", 20.692, 7],
+      "naturalMm": [-1.541, 8.379],
+      "fittedMm": [-1.541, 8.379],
+      "sweaterLowMm": 97.42
+    },
+    "run": {
+      "hz": 60,
+      "peakStep": ["rearUpr.L", 25.299, 5],
+      "naturalMm": [-4.514, 11.857],
+      "fittedMm": [-4.514, 11.857],
+      "sweaterLowMm": 91.198
+    },
+    "carry": {
+      "hz": 60,
+      "peakStep": ["rearLwr.L", 21.262, 7],
+      "naturalMm": [-2.034, 7.67],
+      "fittedMm": [-2.034, 7.67],
+      "sweaterLowMm": 96.395
+    },
+    "toy-ball": {
+      "hz": 30,
+      "peakStep": ["rearLwr.L", 42.525, 4],
+      "naturalMm": [-3.066, 7.67],
+      "fittedMm": [-3.066, 7.67],
+      "sweaterLowMm": 96.42
+    }
+  },
+  "sweater": {
+    "order": ["review", "pack"],
+    "peakIntersectionMm": {
+      "sit": [2620, 2739],
+      "greet": [1654, 1606],
+      "lie": [2814, 2444],
+      "meal": [1770, 1517],
+      "run": [2456, 2335]
+    },
+    "greetPlumeMm": [298, 295]
+  },
+  "bowlShot": {
+    "distanceMm": 260,
+    "frames": 90,
+    "order": ["natural", "fitted", "sweater"],
+    "shellFrames": [0, 0, 0],
+    "fullFoodFrames": [33, 33, 0]
+  },
+  "gameChecks": {
+    "method": [
+      "Use the pack and actor at 60 Hz. Measure both coats in each seated mood. The lower gain is an isolated test of scaling only the added tail height and wag.",
+      "Serve the favourite in a single-dog seed 3 simulation. Count the natural coat touching bowl or diminishing food each eat frame. Aligned trials place the actor 260 mm from centre facing the bowl. The no-aim checks ease out the gaze offset while eating.",
+      "The alternative settings are experiments. The game still needs to account for seated tail motion, final approach distance and meal gaze."
+    ],
+    "seated": {
+      "moods": 13,
+      "lowestMood": "excited",
+      "framesPerMood": 90,
+      "plumeMinimumMm": -14.184,
+      "plumeMinimumAtFivePercentGainMm": -0.775
+    },
+    "serving": {
+      "frames": 422,
+      "current": {
+        "distanceMm": 404.107,
+        "shellFrames": 22,
+        "foodFrames": 0
+      },
+      "withoutAim": {
+        "distanceMm": 404.107,
+        "shellFrames": 0,
+        "foodFrames": 0
+      },
+      "aligned": {
+        "distanceMm": 260,
+        "shellFrames": 0,
+        "foodFrames": 0
+      },
+      "alignedWithoutAim": {
+        "distanceMm": 260,
+        "shellFrames": 0,
+        "foodFrames": 14
+      }
+    }
+  }
+}

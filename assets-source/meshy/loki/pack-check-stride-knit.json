@@ -1,0 +1,70 @@
+{
+  "fps": 60,
+  "size": 720,
+  "quality": "balanced",
+  "transition": "blend",
+  "models": {
+    "knit": {
+      "glb": "public/dogs/loki/model.glb",
+      "pack": "loki",
+      "outfit": "everyday"
+    }
+  },
+  "shots": [
+    {
+      "name": "knit-walk",
+      "model": "knit",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "retarget_walk_regular",
+          "repeat": 5
+        }
+      ],
+      "floorSpeed": "walk"
+    },
+    {
+      "name": "knit-trot",
+      "model": "knit",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "retarget_trot",
+          "repeat": 5
+        }
+      ],
+      "floorSpeed": "trot"
+    },
+    {
+      "name": "knit-run",
+      "model": "knit",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "retarget_sprint",
+          "repeat": 6
+        }
+      ],
+      "floorSpeed": "run"
+    },
+    {
+      "name": "knit-carry",
+      "model": "knit",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "retarget_carry",
+          "repeat": 6
+        }
+      ],
+      "floorSpeed": "carry",
+      "props": [
+        {
+          "type": "carry",
+          "toy": "purple-chicken"
+        }
+      ]
+    }
+  ],
+  "outDir": "scripts/assets/capture/.cache/phone-stride-knit/loki"
+}

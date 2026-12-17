@@ -1,6 +1,121 @@
 {
-  "source": "source/loki-elastic-sprint.glb",
+  "source": "source/combined-plume-r7.glb",
+  "clips": [
+    "retarget_idle",
+    "retarget_walk_regular",
+    "retarget_trot",
+    "retarget_sprint",
+    "retarget_carry",
+    "authored_sit_down",
+    "authored_sit",
+    "authored_rise_sit",
+    "authored_settle",
+    "authored_rest",
+    "authored_rise",
+    "authored_sniff",
+    "authored_eat",
+    "retarget_chew",
+    "authored_paws_up",
+    "retarget_attention",
+    "authored_pickup",
+    "authored_drop",
+    "retarget_bark",
+    "retarget_blink"
+  ],
+  "grip": {
+    "socket": "CarrySocket",
+    "clips": [
+      "authored_pickup",
+      "authored_drop"
+    ],
+    "fps": 30,
+    "frames": 24,
+    "hold": [
+      11,
+      13
+    ],
+    "pitchDeg": 17,
+    "rollDeg": -4,
+    "offsetMm": [
+      3.5,
+      0,
+      0.85
+    ]
+  },
   "simplify": [
-    { "mesh": "Loki_StandardSweater", "maxTriangles": 20000 }
+    {
+      "mesh": "Loki_NaturalCoat",
+      "maxTriangles": 23740,
+      "protect": [
+        {
+          "maxY": 0.025
+        },
+        {
+          "minY": 0.195,
+          "maxZ": -0.05
+        },
+        {
+          "minY": 0.135,
+          "minZ": 0.07
+        }
+      ]
+    },
+    {
+      "mesh": "Loki20_Coat",
+      "maxTriangles": 18740,
+      "protect": [
+        {
+          "maxY": 0.025
+        },
+        {
+          "minY": 0.195,
+          "maxZ": -0.155
+        },
+        {
+          "minY": 0.135,
+          "minZ": 0.07
+        }
+      ],
+      "fit": {
+        "yaw": -0.5352737379558496,
+        "regions": [
+          {
+            "follow": "neck_03",
+            "centre": [
+              -17,
+              273,
+              52
+            ],
+            "radii": [
+              54,
+              14,
+              20
+            ],
+            "amount": 0.75,
+            "feather": 0.55
+          },
+          {
+            "follow": "neck1",
+            "centre": [
+              -70,
+              210,
+              116
+            ],
+            "radii": [
+              23,
+              24,
+              20
+            ],
+            "amount": 0.3,
+            "feather": 0.65
+          }
+        ]
+      }
+    },
+    {
+      "mesh": "Loki_StandardSweater",
+      "maxTriangles": 5000,
+      "skinWeight": 0.8
+    }
   ]
 }

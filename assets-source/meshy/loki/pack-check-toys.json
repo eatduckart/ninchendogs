@@ -1,0 +1,115 @@
+{
+  "fps": 30,
+  "size": 720,
+  "quality": "balanced",
+  "transition": "blend",
+  "models": {
+    "halloween": {
+      "glb": "public/dogs/loki/model.glb",
+      "pack": "loki",
+      "outfit": "halloween"
+    },
+    "winter": {
+      "glb": "public/dogs/loki/model.glb",
+      "pack": "loki",
+      "outfit": "winter"
+    },
+    "christmas": {
+      "glb": "public/dogs/loki/model.glb",
+      "pack": "loki",
+      "outfit": "christmas"
+    },
+    "none": {
+      "glb": "public/dogs/loki/model.glb",
+      "pack": "loki",
+      "outfit": "none"
+    }
+  },
+  "shots": [
+    {
+      "name": "toy-ball",
+      "model": "halloween",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "retarget_carry",
+          "repeat": 4
+        },
+        {
+          "clip": "retarget_chew",
+          "repeat": 2
+        }
+      ],
+      "props": [
+        {
+          "type": "carry",
+          "toy": "ball"
+        }
+      ]
+    },
+    {
+      "name": "toy-rope",
+      "model": "winter",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "retarget_carry",
+          "repeat": 4
+        },
+        {
+          "clip": "retarget_chew",
+          "repeat": 2
+        }
+      ],
+      "props": [
+        {
+          "type": "carry",
+          "toy": "rope"
+        }
+      ]
+    },
+    {
+      "name": "toy-purple-chicken",
+      "model": "christmas",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "retarget_carry",
+          "repeat": 4
+        },
+        {
+          "clip": "retarget_chew",
+          "repeat": 2
+        }
+      ],
+      "props": [
+        {
+          "type": "carry",
+          "toy": "purple-chicken"
+        }
+      ]
+    },
+    {
+      "name": "toy-macaron",
+      "model": "none",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "retarget_carry",
+          "repeat": 4
+        },
+        {
+          "clip": "retarget_chew",
+          "repeat": 2
+        }
+      ],
+      "props": [
+        {
+          "type": "carry",
+          "toy": "macaron"
+        }
+      ]
+    }
+  ],
+  "outDir": "scripts/assets/capture/.cache/phone-toys/loki"
+}

@@ -1,0 +1,179 @@
+{
+  "fps": 30,
+  "size": 720,
+  "quality": "balanced",
+  "transition": "blend",
+  "models": {
+    "knit": {
+      "glb": "public/dogs/loki/model.glb",
+      "pack": "loki",
+      "outfit": "everyday"
+    }
+  },
+  "shots": [
+    {
+      "name": "knit-sit",
+      "model": "knit",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "authored_sit_down"
+        },
+        {
+          "clip": "authored_sit"
+        },
+        {
+          "clip": "authored_rise_sit"
+        },
+        {
+          "clip": "retarget_idle"
+        }
+      ],
+      "posture": "sit",
+      "window": [
+        0,
+        8.2
+      ]
+    },
+    {
+      "name": "knit-greet",
+      "model": "knit",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "authored_paws_up"
+        },
+        {
+          "clip": "retarget_idle"
+        }
+      ],
+      "window": [
+        0,
+        3.6
+      ],
+      "cameraOverrides": {
+        "fill": 0.54
+      }
+    },
+    {
+      "name": "knit-lie",
+      "model": "knit",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "authored_settle"
+        },
+        {
+          "clip": "authored_rest"
+        },
+        {
+          "clip": "authored_rise"
+        },
+        {
+          "clip": "retarget_idle"
+        }
+      ],
+      "posture": "lie",
+      "window": [
+        0,
+        10.3
+      ],
+      "cameraOverrides": {
+        "fill": 0.7
+      }
+    },
+    {
+      "name": "knit-meal",
+      "model": "knit",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "authored_eat"
+        },
+        {
+          "clip": "retarget_idle"
+        }
+      ],
+      "window": [
+        0,
+        3
+      ],
+      "props": [
+        {
+          "type": "bowl",
+          "position": [
+            0,
+            0,
+            0.26
+          ]
+        }
+      ],
+      "cameraOverrides": {
+        "fill": 0.67
+      }
+    },
+    {
+      "name": "knit-sniff",
+      "model": "knit",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "authored_sniff"
+        },
+        {
+          "clip": "retarget_idle"
+        }
+      ],
+      "window": [
+        0,
+        3.6
+      ],
+      "cameraOverrides": {
+        "fill": 0.71
+      }
+    },
+    {
+      "name": "knit-reach",
+      "model": "knit",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "authored_pickup"
+        },
+        {
+          "clip": "authored_drop"
+        },
+        {
+          "clip": "retarget_idle"
+        }
+      ],
+      "window": [
+        0,
+        2.2
+      ],
+      "cameraOverrides": {
+        "fill": 0.72
+      }
+    },
+    {
+      "name": "knit-alert",
+      "model": "knit",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "retarget_idle"
+        },
+        {
+          "clip": "retarget_attention"
+        },
+        {
+          "clip": "retarget_blink"
+        },
+        {
+          "clip": "retarget_bark"
+        }
+      ]
+    }
+  ],
+  "outDir": "scripts/assets/capture/.cache/phone-knit/loki"
+}

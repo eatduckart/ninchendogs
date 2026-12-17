@@ -1,8 +1,8 @@
 {
-  "url": "/dogs/loki/model.glb?v=3895ac2477c7",
-  "sha256": "3895ac2477c7727a7d12f50d54b3c12f047f262d5fc2a7a5cba7715a331c8dc0",
-  "bytes": 2420616,
-  "triangles": 74393,
+  "url": "/dogs/loki/model.glb?v=7bb1e1d3d6b3",
+  "sha256": "7bb1e1d3d6b3a97542301a2a212ebc3666504aebaae1cefa75137acdbef74c97",
+  "bytes": 2271364,
+  "triangles": 48733,
   "extensionsUsed": [
     "EXT_meshopt_compression",
     "EXT_texture_webp",
@@ -11,92 +11,84 @@
   ],
   "animations": [
     {
-      "name": "idle",
-      "seconds": 4
-    },
-    {
-      "name": "blink",
-      "seconds": 0.333333
-    },
-    {
-      "name": "attention",
-      "seconds": 2.4
-    },
-    {
-      "name": "walk",
-      "seconds": 0.866667
-    },
-    {
-      "name": "walk_regular",
-      "seconds": 0.366667
-    },
-    {
-      "name": "trot",
-      "seconds": 0.3
-    },
-    {
-      "name": "sit_down",
-      "seconds": 1.2
-    },
-    {
-      "name": "sit",
-      "seconds": 4
-    },
-    {
-      "name": "rise_sit",
-      "seconds": 1
-    },
-    {
-      "name": "settle",
-      "seconds": 1.5
-    },
-    {
-      "name": "rest",
-      "seconds": 4
-    },
-    {
-      "name": "rise",
-      "seconds": 1
-    },
-    {
-      "name": "sniff",
-      "seconds": 3
-    },
-    {
-      "name": "greet",
-      "seconds": 2
-    },
-    {
-      "name": "pickup",
-      "seconds": 0.6
-    },
-    {
-      "name": "drop",
-      "seconds": 0.6
-    },
-    {
-      "name": "chew",
-      "seconds": 1.2
-    },
-    {
-      "name": "eat",
-      "seconds": 2
-    },
-    {
-      "name": "bark",
+      "name": "authored_drop",
       "seconds": 0.8
     },
     {
-      "name": "carry",
+      "name": "authored_eat",
+      "seconds": 2.4
+    },
+    {
+      "name": "authored_paws_up",
+      "seconds": 3
+    },
+    {
+      "name": "authored_pickup",
+      "seconds": 0.8
+    },
+    {
+      "name": "authored_rest",
+      "seconds": 4
+    },
+    {
+      "name": "authored_rise",
+      "seconds": 3
+    },
+    {
+      "name": "authored_rise_sit",
+      "seconds": 1.733333
+    },
+    {
+      "name": "authored_settle",
+      "seconds": 2.733333
+    },
+    {
+      "name": "authored_sit",
+      "seconds": 4
+    },
+    {
+      "name": "authored_sit_down",
+      "seconds": 2
+    },
+    {
+      "name": "authored_sniff",
+      "seconds": 3
+    },
+    {
+      "name": "retarget_attention",
+      "seconds": 2.4
+    },
+    {
+      "name": "retarget_bark",
+      "seconds": 0.8
+    },
+    {
+      "name": "retarget_blink",
+      "seconds": 0.333333
+    },
+    {
+      "name": "retarget_carry",
       "seconds": 0.266667
     },
     {
-      "name": "run",
-      "seconds": 0.25
+      "name": "retarget_chew",
+      "seconds": 1.2
     },
     {
-      "name": "sprint",
+      "name": "retarget_idle",
+      "seconds": 4
+    },
+    {
+      "name": "retarget_sprint",
       "seconds": 0.3
+    },
+    {
+      "name": "retarget_trot",
+      "seconds": 0.3
+    },
+    {
+      "name": "retarget_walk_regular",
+      "seconds": 0.366667
     }
   ],
   "morphTargets": [
@@ -114,45 +106,61 @@
     "Blink"
   ],
   "nodes": [
-    "fore.paw.L",
-    "fore.lower.L",
-    "fore.upper.L",
-    "fore.paw.R",
-    "fore.lower.R",
-    "fore.upper.R",
-    "CarrySocket",
+    "fur.hind.upper.L",
+    "fur.hind.lower.L",
+    "fur.hind.hock.L",
+    "rearToe.L",
+    "rearLeg.L_05",
+    "rearFoot.L",
+    "rearHorselink.L",
+    "rearLwr.L",
+    "rearUpr.L",
+    "fur.hind.upper.R",
+    "fur.hind.lower.R",
+    "fur.hind.hock.R",
+    "rearToe.R",
+    "rearLeg.R_05",
+    "rearFoot.R",
+    "rearHorselink.R",
+    "rearLwr.R",
+    "rearUpr.R",
+    "frontToe.L",
+    "frontHorselink.L",
+    "frontLwr.L",
+    "frontUpr.L",
+    "clavicle.L",
+    "frontToe.R",
+    "frontHorselink.R",
+    "frontLwr.R",
+    "frontUpr.R",
+    "clavicle.R",
     "ear.L",
     "ear.R",
     "jaw",
-    "LookTarget",
+    "CarrySocket",
     "head",
-    "neck",
+    "neck_03",
+    "neck1",
+    "neck_01",
     "chest",
-    "hind.paw.L",
-    "hind.hock.L",
-    "hind.lower.L",
-    "hind.upper.L",
-    "hind.paw.R",
-    "hind.hock.R",
-    "hind.lower.R",
-    "hind.upper.R",
-    "tail.tip",
-    "tail.base",
-    "body",
+    "spine_04",
+    "spine_03",
+    "spine_02",
+    "plume.inner",
+    "plume.crest",
+    "plume.tip",
+    "plume.arc",
+    "tail4",
+    "tail1",
+    "hips",
     "root",
     "Loki20_Coat",
     "Loki21_Lash_L",
     "Loki21_Lash_R",
     "Loki21_Lid_L",
     "Loki21_Lid_R",
-    "Loki20_Rig",
-    "fur.hind.upper.L",
-    "fur.hind.upper.R",
-    "fur.hind.lower.L",
-    "fur.hind.lower.R",
-    "fur.hind.hock.L",
-    "fur.hind.hock.R",
+    "Loki_NaturalCoat",
     "Loki_StandardSweater",
-    "Loki_NaturalCoat"
+    "Loki20_Rig"
   ]
 }
