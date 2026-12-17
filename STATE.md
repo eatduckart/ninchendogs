@@ -13,6 +13,24 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-16: meal pose at the bowls (branch claude/pack-integration)
+
+- New optional pack field `meal` (`reachM`, `clipAimsHead`): a dog with it walks to the ordinary stand-off, glides straight in (eased) to its meal point inside the bowl's circle, turns square to the bowl centre and only then starts its eat loop; while the eat clip plays the sim sends no gaze target, so the look layer eases out (a player's tap glance still lifts the head). It applies to both bowls; the drink falls back to the eat clip. Leaving the pose (a call, the bowl emptying, the walk from the water pose to the food pose, or settling after a stroke) it backs straight out, keeping its heading, and turns only once clear, so its hind end never swings over the bowl. Loki sets 0.26 m and true. Packs without it are unchanged (default trace test).
+- Evidence: automated (meal, navigation, world, places and default-trace tests in src/sim, including no-pop, hind-end-clear-of-the-bowl and stroke-mid-meal cases; contract meal-fit bounds; the engine test that his mouth lowers inside the bowl rim from the pose with the gaze eased out). Not verified: no /watch audit of the glide in, the eat and the back-out; no emulated or phone check; the slow back-out plays the walk clip at a low rate and needs a look for foot slide.
+- Next: /watch a single-dog serve and a two-dog serve in the game at phone size, then the owner's motion and in-game gates.
+
+### 2026-12-16: toys change hands at contact (branch claude/pack-integration)
+
+- New optional pack fields `ActionBinding.contactSeconds` (once bindings) and `DogPack.gripReachM`. Remy hands toys over at 23/30 s with a 0.239 m grip reach, Loki at 12/30 s with 0.232 m. The toy changes hands at the contact cue and the clip plays on to its end; before contact the body eases a little (speed-capped) so the grip meets the toy, and a pickup with a cue starts within 0.1 rad of square (0.3 without). On screen a short handoff blend (toyHandoff.ts) eases the toy between its rest and the grip, a set-down toy keeps the heading it was carried at, and a held or easing toy is kept above where its dog stands (or the real surface under it), never the hop curve across a perch band. check-grip.mjs now takes each clip's cue from the pack.
+- Evidence: automated (fetch, world, default-trace and navigation tests in src/sim; toyHandoff tests; the engine contact test that the grip meets the floor ahead of the dog at the cue; contract bounds on cues and grip reach). Not verified: check-grip.mjs was not re-run, so assets-source/meshy/{remy,loki}/grip.json are stale (one `cueSeconds`, `transferredInHold` false); no /watch audit; no emulated or phone check.
+- Next: re-run check-grip for both packs, then /watch the pickups and drops, then the owner's motion and in-game gates.
+
+### 2026-12-16: seated tail softening (branch claude/pack-integration)
+
+- New optional pack field `seatedTailGain` (0 to 1, absent = 1): while the sit action plays, the mood layer's added tail height and wag ease (3 per second) to that share; the authored tail, ears, head, breathing and blinking are untouched. Loki sets 0.05. Packs without it are unchanged.
+- Evidence: automated (pure mood-layer tests; per-pack engine tests for seated breathing and blinking and for the tail staying within 2 mm of the floor in all 13 seated moods: Loki's plume lowest -0.60 mm at 0.05, -12.99 mm at 1). Not emulated or on a device; his seated wag is now very small and needs the in-game phone gate, with petting while seated still to measure.
+- Next: Dog lab sit in all 13 moods on both coats (normal and reduced motion), re-measure petting while seated, then the in-game phone gate.
+
 ### 2026-12-15: G5 round 2 rendered in-engine and with the owner
 
 - Round 1 feedback logged in docs/DECISIONS.md (Remy: switch before Dec 25; Loki: repair and look again).

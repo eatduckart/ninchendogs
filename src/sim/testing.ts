@@ -72,6 +72,14 @@ export function fakePack(id: string, profile: FakeProfile = 'steady', overrides:
   };
 }
 
+/**
+ * A fake pack with a meal fit: it eats (and, through the eat clip, drinks) from a pose inside the
+ * bowl's circle, and its eat clip aims the head itself. Sizes like a real pack that uses one.
+ */
+export function mealFitPack(id: string, profile: FakeProfile = 'steady', overrides: Partial<DogPack> = {}): DogPack {
+  return fakePack(id, profile, { radius: 0.207, walkSpeed: 0.28, meal: { reachM: 0.26, clipAimsHead: true }, ...overrides });
+}
+
 /** `newMoods` turns on gate G1's proposed shy and mischievous moments (off, as in the game until the owner confirms). */
 export function fakeContext(packs: readonly DogPack[], options: { readonly newMoods?: boolean } = {}): SimContext {
   return { packs: new Map(packs.map((p) => [p.id, p])), layout: HOME, ...(options.newMoods ? { newMoods: true } : {}) };

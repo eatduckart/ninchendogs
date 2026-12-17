@@ -5,9 +5,9 @@
  * Durations come from the pack's ClipRef seconds, so every dog keeps its own timing.
  */
 import { resolveAction, type ActionId, type DogPack } from '../dogs/types';
-import type { HomeLayout } from '../scenes/home/layout';
-import { angleDelta, distance, headingTo, turnToward } from './math';
-import { arrived, hop, perchRoute, steer, type Neighbour } from './navigation';
+import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
+import { angleDelta, clamp, distance, forwardOf, headingTo, turnToward } from './math';
+import { ALIGN_M, ALIGN_RAD, alignRoute, arrived, backOut, hop, isFree, perchRoute, propExit, settlePoint, steer, type Neighbour } from './navigation';
 import type { BodyClock } from './state';
 import { SIM_DT, type DogState, type Posture, type Vec2 } from './types';
 
@@ -23,6 +23,16 @@ export interface Desire {
   /** The loop to show while standing still. */
   readonly loop: ActionId;
   readonly lookAt: Vec2 | 'player' | null;
+  /**
+   * A floor point the running one-shot reaches for (a toy to pick up). Until the one-shot's contact
+   * the body eases a little, so the grip meets it there. Only for one-shots with a contact cue.
+   */
+  readonly reach?: Vec2 | null;
+  /**
+   * The goal is a final pose (a meal at the bowl): reach it exactly, gliding the last of the way
+   * (straight in when it lies inside a prop's circle), and show the loop only once facing exactly.
+   */
+  readonly align?: boolean;
 }
 
 /** Trotting is a little under twice the pack's ordinary stroll. */
@@ -39,6 +49,22 @@ const GESTURE_SECONDS: Partial<Record<ActionId, number>> = {
 
 const sane = (seconds: number, fallback: number): number =>
   Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, 8) : fallback;
+
+/** How far ahead of the dog's centre its carry grip sits at a pickup's or drop's contact. */
+export const gripReach = (pack: DogPack): number => pack.gripReachM ?? pack.radius * 1.1;
+
+/**
+ * The pack's own contact cue for a one-shot, in seconds from its start and within its length, or
+ * null when it has none (then contact is the one-shot's end, as it always was). A gesture shown
+ * through a fallback loop has none.
+ */
+export function contactCue(pack: DogPack, gesture: ActionId): number | null {
+  const binding = pack.actions[resolveAction(pack, gesture)];
+  if (binding?.kind !== 'once') return null;
+  const cue = binding.contactSeconds;
+  if (cue === undefined || !Number.isFinite(cue) || cue <= 0) return null;
+  return clamp(cue, SIM_DT, gestureSeconds(pack, gesture));
+}
 
 function gestureSeconds(pack: DogPack, gesture: ActionId): number {
   const binding = pack.actions[resolveAction(pack, gesture)];
@@ -64,8 +90,13 @@ export interface BodyFrame {
 }
 
 export interface BodyResult extends BodyFrame {
-  /** The one-shot that finished during this step, if any (pickups and drops land here). */
+  /** The one-shot that finished during this step, if any. */
   readonly finished: ActionId | null;
+  /**
+   * The one-shot that made contact during this step (pickups and drops hand toys over here): at its
+   * contact cue, or on the step it finishes when it has none.
+   */
+  readonly contact: ActionId | null;
   /** Standing still at the goal, or settled in the wanted posture. */
   readonly settled: boolean;
 }
@@ -95,25 +126,75 @@ export function faceHeading(face: Desire['face'], pos: Vec2, player: Vec2): numb
   return headingTo(pos, face === 'player' ? player : face);
 }
 
+const smoothstep = (u: number): number => u * u * (3 - 2 * u);
+
+/** Further than this from the aligned pose is a real miss: only the heading eases, and the mouth's reach decides. */
+const REACH_EASE_MAX_M = 0.12;
+
+/**
+ * One step of the small ease while a one-shot with a contact cue reaches for a floor point: the
+ * heading and position move this step's share of a smoothstep toward the pose whose grip meets the
+ * point at contact. Never faster than a stroll or a still turn, never into a prop, a seat's edge or
+ * another dog.
+ */
+function easeToward(f: BodyFrame, reach: Vec2, contactAt: number, w: BodyWorld): Pick<BodyFrame, 'pos' | 'heading'> {
+  const { pack, now } = w;
+  const span = contactAt - f.actionStartedAt;
+  if (span <= 1e-9) return f;
+  const u1 = clamp((now - f.actionStartedAt) / span, 0, 1);
+  const u0 = clamp((now - SIM_DT - f.actionStartedAt) / span, 0, 1);
+  const left = 1 - smoothstep(u0);
+  const share = left <= 1e-9 ? 1 : clamp((smoothstep(u1) - smoothstep(u0)) / left, 0, 1);
+  const wantH = headingTo(f.pos, reach);
+  const turn = angleDelta(f.heading, wantH);
+  const heading = turnToward(f.heading, wantH, Math.min(Math.abs(turn) * share, STILL_TURN_RATE * SIM_DT));
+  const ahead = forwardOf(wantH), reachM = gripReach(pack);
+  const wantPos = { x: reach.x - ahead.x * reachM, z: reach.z - ahead.z * reachM };
+  const gap = distance(f.pos, wantPos);
+  if (gap <= 1e-9 || gap > REACH_EASE_MAX_M) return { pos: f.pos, heading };
+  const stepM = Math.min(gap * share, pack.walkSpeed * SIM_DT);
+  // Slide round a prop the dog already stands against rather than stopping at it.
+  const stepped = { x: f.pos.x + ((wantPos.x - f.pos.x) / gap) * stepM, z: f.pos.z + ((wantPos.z - f.pos.z) / gap) * stepM };
+  const pos = settlePoint(stepped, pack.radius, w.layout);
+  const clear = distance(pos, f.pos) <= pack.walkSpeed * SIM_DT + 1e-9 && isFree(pos, pack.radius, w.layout) &&
+    Math.abs(perchHeightAt(w.layout, pos) - perchHeightAt(w.layout, f.pos)) < 1e-6 &&
+    w.neighbours.every((n) => { const d = distance(pos, n.pos); return d >= pack.radius + n.radius || d >= distance(f.pos, n.pos); });
+  return { pos: clear ? pos : f.pos, heading };
+}
+
 export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyResult {
   const { pack, now } = w;
   let f = frame;
   let finished: ActionId | null = null;
+  let contact: ActionId | null = null;
 
-  // 1. Whatever is timed keeps playing until it is done.
-  if (f.body.until > now) return { ...f, speed: 0, finished, settled: false };
+  // 1. Whatever is timed keeps playing until it is done. A one-shot with its own contact cue eases
+  //    toward what it reaches for until then, and makes contact on the step the cue arrives.
+  if (f.body.until > now) {
+    const gesture = f.body.gesture;
+    if (gesture !== null && f.body.contactAt > 0 && contactCue(pack, gesture) !== null) {
+      if (desire.reach) f = { ...f, ...easeToward(f, desire.reach, f.body.contactAt, w) };
+      if (now + 1e-9 >= f.body.contactAt) {
+        contact = gesture;
+        f = { ...f, body: { ...f.body, contactAt: 0 } };
+      }
+    }
+    return { ...f, speed: 0, finished, contact, settled: false };
+  }
 
-  // 2. Close the phase or one-shot that just ended.
+  // 2. Close the phase or one-shot that just ended. A one-shot still waiting for contact makes it now.
   if (f.posturePhase === 'enter') f = show(f, f.action, now, 'hold', { body: { ...f.body, until: 0 } });
   else if (f.posturePhase === 'exit') f = show(f, resolveAction(pack, 'idle'), now, null, { posture: 'stand', body: { ...f.body, until: 0 } });
   else if (f.body.gesture !== null) {
     finished = f.body.gesture;
-    f = { ...f, body: { ...f.body, until: 0, gesture: null } };
+    if (f.body.contactAt > 0) contact = f.body.gesture;
+    f = { ...f, body: { ...f.body, until: 0, contactAt: 0, gesture: null } };
   }
 
   const exit = (): BodyResult => ({
     ...show(f, f.action, now, 'exit', { body: { ...f.body, until: now + phaseSeconds(pack, f.posture, 'exit') } }),
     finished,
+    contact,
     settled: false,
   });
 
@@ -122,10 +203,13 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
   if (next !== undefined) {
     if (f.posture !== 'stand') return exit();
     const action = resolveAction(pack, next);
+    const length = gestureSeconds(pack, next);
+    const contactAt = now + (contactCue(pack, next) ?? length);
     return {
-      ...show(f, action, now, null, { body: { until: now + gestureSeconds(pack, next), gesture: next, queue: rest } }),
+      ...show(f, action, now, null, { body: { until: now + length, contactAt, gesture: next, queue: rest } }),
       actionStartedAt: now,
       finished,
+      contact,
       settled: false,
     };
   }
@@ -134,22 +218,35 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
   if (f.posture !== 'stand') {
     const mustMove = desire.goal !== null && goalDist > SETTLED_SLACK_M;
     if (mustMove || desire.posture !== f.posture) return exit();
-    return { ...f, speed: 0, finished, settled: f.posturePhase === 'hold' };
+    return { ...f, speed: 0, finished, contact, settled: f.posturePhase === 'hold' };
   }
 
-  // 4. Standing: travel, then face, then settle into the wanted posture or loop.
-  if (desire.goal && !arrived(f.pos, desire.goal)) {
+  // 4. Standing: travel, then face, then settle into the wanted posture or loop. A pack with a meal
+  //    pose may stand inside a bowl's circle, so it steps straight back out before going anywhere.
+  const align = desire.align === true;
+  const exitProps = pack.meal !== undefined;
+  const there = (goal: Vec2): boolean =>
+    align ? distance(f.pos, goal) <= ALIGN_M : arrived(f.pos, goal) && !(exitProps && propExit(f.pos, pack.radius, w.layout));
+  if (desire.goal && !there(desire.goal)) {
     const speed = desire.gait === 'trot' ? pack.walkSpeed * TROT_FACTOR : pack.walkSpeed;
     // Onto or off a raised seat only by a straight hop from just in front of it (see perchRoute).
-    const route = perchRoute(f.pos, desire.goal, pack.radius, w.layout);
-    const s = route.hop
-      ? hop(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, w.neighbours, SIM_DT)
+    const route = align
+      ? alignRoute(f.pos, desire.goal, pack.radius, w.layout)
+      : perchRoute(f.pos, desire.goal, pack.radius, w.layout, exitProps);
+    const glide = align && route.target === desire.goal;
+    // Out of a prop's circle it backs straight out, keeping its heading, and turns only once clear.
+    const s = route.exit
+      ? backOut(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, w.neighbours, SIM_DT)
+      : route.hop
+      ? hop(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, w.neighbours, SIM_DT, glide)
       : steer(f.pos, f.heading, route.target, speed, pack.radius, w.neighbours, w.layout, SIM_DT);
     const gaitAction: ActionId = w.holding ? 'carry' : desire.gait;
     const moving = show(f, resolveAction(pack, gaitAction), now, null);
-    return { ...moving, pos: s.pos, heading: s.heading, speed: s.speed, finished, settled: false };
+    return { ...moving, pos: s.pos, heading: s.heading, speed: s.speed, finished, contact, settled: false };
   }
 
+  // A final pose ends exactly on its point (at most a millimetre away, too small to see).
+  if (align && desire.goal && (f.pos.x !== desire.goal.x || f.pos.z !== desire.goal.z)) f = { ...f, pos: desire.goal };
   const target = faceHeading(desire.face, f.pos, w.layout.player);
   const facing = target === null || Math.abs(angleDelta(f.heading, target)) < FACE_TOLERANCE;
   const heading = target === null ? f.heading : turnToward(f.heading, target, STILL_TURN_RATE * SIM_DT);
@@ -162,11 +259,14 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
       }),
       actionStartedAt: now,
       finished,
+      contact,
       settled: false,
     };
   }
-  const still = show(f, resolveAction(pack, desire.posture === 'stand' ? desire.loop : 'idle'), now, null, { heading });
-  return { ...still, finished, settled: desire.posture === 'stand' && facing };
+  // A final pose turns until it faces exactly before its loop starts, so the loop blends in still.
+  const squared = !align || target === null || Math.abs(angleDelta(heading, target)) <= ALIGN_RAD;
+  const still = show(f, resolveAction(pack, desire.posture === 'stand' && squared ? desire.loop : 'idle'), now, null, { heading });
+  return { ...still, finished, contact, settled: desire.posture === 'stand' && facing && squared };
 }
 
 /** Adds a one-shot to the queue unless the same one is already waiting or playing. */

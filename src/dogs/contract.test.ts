@@ -13,6 +13,9 @@ import { MeshoptDecoder } from 'meshoptimizer';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { WANT_IDS } from '../game/ids';
 import { isDogKey, isOutfitChoice } from '../save/schema';
+import { HOME } from '../scenes/home/layout';
+import { PROP_SHAPES } from '../scenes/home/props';
+import { MOUTH_REACH } from '../sim/fetch';
 import { WANT_CAP } from '../sim/types';
 import { en } from '../strings/en';
 import { DOG_PACKS, devPacks } from './registry';
@@ -33,6 +36,10 @@ interface MarkReceipt {
 const RECEIPTS = import.meta.glob<MarkReceipt>('./*/mark.receipt.json', { eager: true, import: 'default' });
 /** Each pack's own source, to check what it takes from its receipt. */
 const PACK_SOURCES = import.meta.glob<string>('./*/pack.ts', { eager: true, query: '?raw', import: 'default' });
+/** Each model's build recipe; its grip section records the low hold of the pickup and drop clips. */
+const RECIPES = import.meta.glob<{ readonly grip?: { readonly fps: number; readonly hold: readonly [number, number] } }>(
+  '../../assets-source/dogs/*/recipe.json', { eager: true, import: 'default' },
+);
 /** Identity marks are 512 px square. */
 const MARK_PX = 512;
 
@@ -417,6 +424,62 @@ describe.each(PACKS)('%s pack', (_id, pack) => {
       expect(rate).toBeGreaterThanOrEqual(0);
       expect(rate).toBeLessThanOrEqual(WANT_CAP / 5);
     }
+  });
+
+  it('keeps any seated tail gain between 0 and 1', () => {
+    if (pack.seatedTailGain === undefined) return;
+    expect(Number.isFinite(pack.seatedTailGain)).toBe(true);
+    expect(pack.seatedTailGain).toBeGreaterThanOrEqual(0);
+    expect(pack.seatedTailGain).toBeLessThanOrEqual(1);
+  });
+
+  it('meets its bowls inside the bowl circle but clear of the rim, when it has a meal fit', () => {
+    if (pack.meal === undefined) return;
+    const { reachM, clipAimsHead } = pack.meal;
+    expect(Number.isFinite(reachM)).toBe(true);
+    for (const bowl of ['food-bowl', 'water-bowl'] as const) {
+      const spot = HOME.spots[bowl];
+      const prop = HOME.obstacles.find((o) => Math.hypot(o.x - spot.x, o.z - spot.z) < 0.05)!;
+      // The dog's origin stays well clear of the bowl's picking radius. Paw clearance itself is measured
+      // from the model, in the evidence the pack's own `meal` comment cites, not here ...
+      expect(reachM, bowl).toBeGreaterThan(PROP_SHAPES[bowl].radius + 0.05);
+      // ... and the pose lies inside the bowl's navigation circle (the same inside test propExit uses),
+      // so it is reached by the straight glide in from the ordinary stand-off.
+      expect(reachM, bowl).toBeLessThan(prop.r + pack.radius - 1e-3);
+    }
+    // Easing the gaze out is only honest for a clip of its own that lowers the head to the bowl.
+    if (clipAimsHead) expect(pack.actions.eat, 'eat bound directly, not through a fallback').toBeDefined();
+  });
+
+  it('times every contact inside its clip and keeps its grip reach sensible', () => {
+    const problems: string[] = [];
+    for (const [action, binding] of bindingsOf(pack)) {
+      if (binding.kind !== 'once' || binding.contactSeconds === undefined) continue;
+      const cue = binding.contactSeconds;
+      if (!Number.isFinite(cue) || cue <= 0 || cue > binding.clip.seconds + DURATION_TOLERANCE_S) {
+        problems.push(`${action}: contact at ${cue} s, outside its ${binding.clip.seconds} s clip`);
+      }
+    }
+    if (pack.gripReachM !== undefined) {
+      const reach = pack.gripReachM;
+      // More than half its body ahead, and within the sim's mouth reach.
+      if (!Number.isFinite(reach) || reach <= pack.radius * 0.5 || reach > Math.min(pack.radius * 2, MOUTH_REACH)) {
+        problems.push(`grip reach ${reach} m is outside ${pack.radius * 0.5} to ${Math.min(pack.radius * 2, MOUTH_REACH)} m`);
+      }
+    }
+    // Where the model's recipe records its low hold, each toy contact falls inside it.
+    const grip = RECIPES[`../../assets-source/dogs/${pack.id}/recipe.json`]?.grip;
+    if (grip) {
+      for (const action of ['pickup', 'drop'] as const) {
+        const binding = pack.actions[action];
+        if (binding?.kind !== 'once' || binding.contactSeconds === undefined) continue;
+        const frame = binding.contactSeconds * grip.fps;
+        if (frame < grip.hold[0] - 1e-6 || frame > grip.hold[1] + 1e-6) {
+          problems.push(`${action}: contact at frame ${frame.toFixed(2)}, outside the low hold ${grip.hold[0]} to ${grip.hold[1]}`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
   });
 
   it('fits the phone budget, or a recorded allowance that only ever shrinks', () => {

@@ -1,18 +1,28 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MOOD_IDS, type DogPack } from '../dogs/types';
+import { MOOD_IDS, resolveAction, type DogPack } from '../dogs/types';
 import { WANT_IDS } from '../game/ids';
 import { perchHeightAt } from '../scenes/home/layout';
+import { contactCue } from './body';
 import { SHY_BOLDNESS } from './habits';
 import { distance } from './math';
+import { mealPoint, propExit, standOff } from './navigation';
 import type { SimDog } from './state';
 import { fakeContext, fakePack, randomPlay, runFor } from './testing';
-import { SIM_DT, WANT_CAP } from './types';
+import { SIM_DT, WANT_CAP, type SimContext, type Vec2 } from './types';
 import { NOTICE_AT, noticeableWant } from './wants';
 import { createWorld, stepWorld } from './world';
 
-/** Three profiles carrying every habit the brain reads; the steady one naps on the sofa seat. */
+/**
+ * Three profiles carrying every habit the brain reads; the steady one naps on the sofa seat. The
+ * picky one's pickup and drop make contact part-way through their clips; the others at the end.
+ */
 const packs = (): DogPack[] => [
   fakePack('a', 'picky', {
+    actions: {
+      ...fakePack('a').actions,
+      pickup: { kind: 'once', clip: { clip: 'pickup', seconds: 0.5 }, contactSeconds: 0.25, tags: ['play'] },
+      drop: { kind: 'once', clip: { clip: 'drop', seconds: 0.45 }, contactSeconds: 0.2, tags: ['play'] },
+    },
     sounds: { greet: 'huff', bark: 'bark', grumble: 'huff' },
     habits: [{ kind: 'attention-bark', gesture: 'look_around' }, { kind: 'keep-away' }, { kind: 'paw-grumble' }, { kind: 'paws-up-greet' }, { kind: 'lap-rest' }],
   }),
@@ -20,6 +30,23 @@ const packs = (): DogPack[] => [
   fakePack('c', 'steady', { preferences: { ...fakePack('c').preferences, napSpot: 'sofa' } }),
 ];
 const ROSTER = ['a', 'b', 'c'];
+/** The same three, with the food lover meeting its bowls in a meal pose. */
+const withMealFit = (): DogPack[] =>
+  packs().map((p) => (p.id === 'b' ? { ...p, radius: 0.207, walkSpeed: 0.28, meal: { reachM: 0.26, clipAimsHead: true } } : p));
+const ROSTERS = [['three ordinary packs', packs], ['one pack with a meal fit', withMealFit]] as const;
+
+/** Inside a prop's circle only on a perch, a hop, or (with a meal fit) the straight glide to or from its meal pose at a bowl. */
+function insideOnlyWhereAllowed(pos: Vec2, pack: DogPack, layout: SimContext['layout']): boolean {
+  if (propExit(pos, pack.radius, layout) === null) return true;
+  if (!pack.meal) return false;
+  return (['food-bowl', 'water-bowl'] as const).some((id) => {
+    const spot = layout.spots[id];
+    const a = standOff(layout, spot, pack.radius, spot), b = mealPoint(layout, spot, pack.meal!.reachM, spot);
+    const abx = b.x - a.x, abz = b.z - a.z, len2 = abx * abx + abz * abz;
+    const t = Math.min(1, Math.max(0, ((pos.x - a.x) * abx + (pos.z - a.z) * abz) / len2));
+    return distance(pos, { x: a.x + abx * t, z: a.z + abz * t }) <= 0.08;
+  });
+}
 
 const randomIntents = (seed: number) => randomPlay(seed, ROSTER);
 
@@ -64,8 +91,8 @@ describe('createWorld', () => {
 });
 
 describe('stepWorld', () => {
-  it('is deterministic: the same seed and intents give the same world', () => {
-    const ctx = fakeContext(packs());
+  it.each(ROSTERS)('is deterministic with %s: the same seed and intents give the same world', (_, roster) => {
+    const ctx = fakeContext(roster());
     const run = (seed: number) => runFor(createWorld(ctx, { seed, roster: ROSTER }), ctx, 60, randomIntents(77)).world;
     const first = run(5);
     expect(run(5)).toEqual(first);
@@ -85,13 +112,13 @@ describe('stepWorld', () => {
     expect(w0.bowls.food).toBeNull();
   });
 
-  it('keeps every dog inside the gentle rules through minutes of random play', () => {
+  it.each(ROSTERS)('keeps every dog inside the gentle rules through minutes of random play, with %s', (_, roster) => {
     const problems = new Set<string>();
     const check = (ok: boolean, what: string): void => {
       if (!ok) problems.add(what);
     };
     for (let seed = 1; seed <= 6; seed++) {
-      const ctx = fakeContext(packs());
+      const ctx = fakeContext(roster());
       const { floor } = ctx.layout;
       const sounds = new Map<string, number>();
       runFor(createWorld(ctx, { seed, roster: ROSTER }), ctx, 150, randomIntents(seed * 31), (prev, next) => {
@@ -116,6 +143,9 @@ describe('stepWorld', () => {
           check([b.pos.x, b.pos.z, b.heading, b.speed, b.actionStartedAt].every(Number.isFinite), 'finite numbers');
           check(b.pos.x >= floor.minX && b.pos.x <= floor.maxX && b.pos.z >= floor.minZ && b.pos.z <= floor.maxZ, 'on the floor');
           check(pack.actions[b.action] !== undefined, `action ${b.action} bound`);
+          check(insideOnlyWhereAllowed(b.pos, pack, ctx.layout), 'inside a prop only on a perch, a hop or a meal glide');
+          // Never sits or lies down with its front in a bowl.
+          check(b.posture === 'stand' || propExit(b.pos, pack.radius, ctx.layout) === null, 'rests only outside a prop');
           // Posture chains: leaving a posture always plays its exit; entering always plays its enter.
           if (a.posture !== 'stand' && b.posture !== a.posture) {
             check(a.posturePhase === 'exit', 'posture left through its exit');
@@ -126,6 +156,12 @@ describe('stepWorld', () => {
           // A running one-shot or phase is never cut.
           if (a.mind.body.until > next.t) check(b.action === a.action && b.posturePhase === a.posturePhase, 'one-shot not cut');
           if (b.holding !== null) check(next.toys[b.holding]?.heldBy === id, 'held toy follows its dog');
+          // Toys change hands only at a pickup's or drop's contact: mid-clip with a cue, else as it ends.
+          const handed = a.holding === null && b.holding !== null ? 'pickup' : a.holding !== null && b.holding === null ? 'drop' : null;
+          if (handed !== null) {
+            check(a.mind.body.gesture === handed, `${handed} hands over during its gesture`);
+            if (contactCue(pack, handed) !== null) check(b.action === resolveAction(pack, handed), `${handed} clip plays on after contact`);
+          }
         }
         for (const e of next.events) if (e.kind === 'mood') check((MOOD_IDS as readonly string[]).includes(e.mood), 'mood event');
       });

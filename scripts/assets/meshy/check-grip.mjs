@@ -30,7 +30,13 @@ assert(pack, 'Provide a pack id.');
 const { grip } = JSON.parse(readFileSync('assets-source/dogs/' + id + '/recipe.json', 'utf8'));
 assert.equal(grip.socket, pack.bones.carrySocket);
 assert.deepEqual(grip.clips, ['pickup', 'drop'].map((a) => pack.actions[a].clip.clip));
-const cue = (grip.hold[0] + grip.hold[1]) / (2 * grip.fps);
+// The contact cue comes from the pack (the moment the sim hands the toy over) and must sit in the low hold.
+const cueOf = Object.fromEntries(['pickup', 'drop'].map((a) => [a, pack.actions[a].contactSeconds]));
+for (const [action, seconds] of Object.entries(cueOf)) {
+  assert(Number.isFinite(seconds) && seconds > 0, 'Give the pack a contactSeconds for ' + action + '.');
+  const at = seconds * grip.fps;
+  assert(at >= grip.hold[0] - 1e-6 && at <= grip.hold[1] + 1e-6, 'Keep the ' + action + ' contact inside the low hold.');
+}
 const ctx = { packs: new Map([[id, pack]]), layout: HOME };
 const seed = Number(values.seed ?? 3);
 assert(Number.isSafeInteger(seed), 'Use an integer seed.');
@@ -105,7 +111,7 @@ function measure(actor, toys) {
         nearest[i].push(Math.sqrt(minimum(coat, (p) => Vector3.DistanceSquared(p, centre))));
       });
       for (const [name, toy] of toys) floor[name] = Math.min(floor[name], clearance(actor, toy));
-      if (!loop && tick === Math.round(cue * SIM_HZ)) {
+      if (!loop && tick === Math.round(cueOf[action] * SIM_HZ)) {
         const axis = Vector3.TransformNormal(new Vector3(0, 0, 1), g).normalize();
         atCue = {
           centreMm: centre.asArray().map(mm),
@@ -148,7 +154,7 @@ function handoff(actor, toy, model) {
     const { action, actionStartedAt } = transferred ? prev.dogs[id] : state;
     if (action !== 'pickup' && action !== 'drop') continue;
     const elapsed = world.t - actionStartedAt;
-    const isCue = Math.abs(elapsed - cue) < SIM_DT / 2;
+    const isCue = Math.abs(elapsed - cueOf[action]) < SIM_DT / 2;
     const withinHold = grip.hold[0] <= elapsed * grip.fps + 1e-6 && elapsed * grip.fps <= grip.hold[1] + 1e-6;
     if (!withinHold && !transferred) continue;
     const p = freshPosition(actor.grip);
@@ -195,11 +201,13 @@ async function check(scene) {
         'Clips face +Z in content mood. Every home toy follows the grip through both gestures and two carry cycles.',
         ...(pack.actions.chew ? ['Two chew cycles use the same grip. Distinct coats are measured separately with their outfits.'] : []),
         'Handoffs use separate single-dog tosses with sim poses and moods. Distances are from grip to resting toy centre.',
+        'The cue is each clip\'s contactSeconds from the pack, where the sim hands the toy over.',
         'At the cue, pickup uses the landed toy and drop uses the projected mouth point. Transfer uses the actual placement.',
         'lowestIfAttachedMm measures the lowest toy vertex during the low pose with the sim mood even when the toy is on the floor.',
         'Negative values mean the toy would extend through the floor. Account for head tilt when easing a handoff onto the floor.',
       ],
-      hz: SIM_HZ, holdSeconds: grip.hold.map((i) => round(i / grip.fps)), cueSeconds: round(cue),
+      hz: SIM_HZ, holdSeconds: grip.hold.map((i) => round(i / grip.fps)),
+      cueSeconds: Object.fromEntries(Object.entries(cueOf).map(([action, seconds]) => [action, round(seconds)])),
       clips: measure(actor, toys),
       handoff: { seed, to, toys: Object.fromEntries([...toys].map(([k, t]) => [k, handoff(actor, k, t)])) },
     };

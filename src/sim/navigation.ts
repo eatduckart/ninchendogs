@@ -17,6 +17,20 @@ const AVOID_MARGIN = 0.3;
 /** Extra gap two dogs keep between their navigation circles. */
 const DOG_GAP = 0.08;
 
+/**
+ * A final pose (a meal at the bowl) is reached exactly: within this distance the body sets the dog
+ * on the point itself, a move too small to see, and it starts its loop only once it faces within
+ * ALIGN_RAD.
+ */
+export const ALIGN_M = 0.001;
+export const ALIGN_RAD = 0.01;
+/** The last of a glide into a final pose eases out: never slower than this (m/s), ... */
+const GLIDE_MIN_MPS = 0.04;
+/** ... and otherwise this many times the distance left, per second. */
+const GLIDE_RATE = 4;
+/** Backing straight out of a prop's circle runs at no more than this share of the pack's stroll. */
+const BACK_FACTOR = 0.5;
+
 /** The one arrival test, shared by planners and the body so they never disagree. */
 export const arrived = (pos: Vec2, goal: Vec2): boolean => distance(pos, goal) <= ARRIVE_M;
 
@@ -86,6 +100,38 @@ export function standOff(layout: HomeLayout, spot: Vec2 & { readonly facing?: nu
   const reach = (prop ? prop.r : 0) + radius + 0.01;
   const facing = spot.facing ?? headingTo(from, spot);
   return settlePoint({ x: spot.x - Math.sin(facing) * reach, z: spot.z - Math.cos(facing) * reach }, radius, layout);
+}
+
+/**
+ * The final meal pose at a bowl: `reachM` back from the spot along the side its `facing` says a dog
+ * comes from (or the side nearest `from` when it has none). This lies inside the bowl's circle on
+ * purpose, so it is kept on the floor but never settled out of the prop.
+ */
+export function mealPoint(layout: HomeLayout, spot: Vec2 & { readonly facing?: number }, reachM: number, from: Vec2): Vec2 {
+  const facing = spot.facing ?? headingTo(from, spot);
+  return toFloor({ x: spot.x - Math.sin(facing) * reachM, z: spot.z - Math.cos(facing) * reachM }, layout);
+}
+
+/** On a perch's seat or on the straight line of a hop onto one. */
+function onPerchOrHop(pos: Vec2, radius: number, layout: HomeLayout): boolean {
+  if (perchUnder(layout, pos)) return true;
+  return (layout.perches ?? []).some((perch) => nearSegment(pos, perchEntry(layout, perch, radius), layout.spots[perch.spot]));
+}
+
+/**
+ * Inside a prop's circle (as a dog in a meal pose is) and not on a perch or a hop: the point just
+ * outside that circle, straight back out along the line from the prop's centre, else null. A dog
+ * there backs straight out before anything else (backOut), so steering never has to push it out in
+ * one step and it never turns round inside the circle.
+ * For a dog at a bowl's meal point this is the bowl's ordinary stand-off point.
+ */
+export function propExit(pos: Vec2, radius: number, layout: HomeLayout): Vec2 | null {
+  const inside = layout.obstacles.find((o) => distance(pos, o) < o.r + radius - 1e-3);
+  if (!inside || onPerchOrHop(pos, radius, layout)) return null;
+  const d = distance(pos, inside);
+  const nx = d > 1e-6 ? (pos.x - inside.x) / d : -Math.sign(inside.x) || 1, nz = d > 1e-6 ? (pos.z - inside.z) / d : 0;
+  const reach = inside.r + radius + 0.01;
+  return settlePoint({ x: inside.x + nx * reach, z: inside.z + nz * reach }, radius, layout);
 }
 
 export interface SteerResult {
@@ -233,7 +279,7 @@ export function perchEntry(layout: HomeLayout, perch: Perch, radius: number): Ve
   return standOff(layout, spot, radius, spot);
 }
 
-/** How far from the straight line between a perch's entry and its spot still counts as on the hop. */
+/** How far from the straight line between a perch's entry and its spot (or a glide's) still counts as on it. */
 const HOP_LINE_M = 0.08;
 
 function nearSegment(p: Vec2, a: Vec2, b: Vec2): boolean {
@@ -263,6 +309,8 @@ export interface Route {
   readonly target: Vec2;
   /** A straight hop onto or off a perch, past the props that keep everyone else off it. */
   readonly hop: boolean;
+  /** Straight back out of a prop's circle (see backOut): the dog keeps its heading until it is clear. */
+  readonly exit?: boolean;
 }
 
 /**
@@ -270,9 +318,9 @@ export interface Route {
  * perch's entry (or on up, when that perch is where it is going); a goal on a perch is reached by
  * walking to its entry and hopping from there. Everything else is ordinary steering.
  */
-export function perchRoute(pos: Vec2, goal: Vec2, radius: number, layout: HomeLayout): Route {
+export function perchRoute(pos: Vec2, goal: Vec2, radius: number, layout: HomeLayout, exitProps = false): Route {
   const perches = layout.perches ?? [];
-  if (perches.length === 0) return { target: goal, hop: false };
+  if (perches.length === 0 && !exitProps) return { target: goal, hop: false };
   const goalPerch = perchUnder(layout, goal);
   if (!isFree(pos, radius, layout)) {
     for (const perch of perches) {
@@ -280,6 +328,9 @@ export function perchRoute(pos: Vec2, goal: Vec2, radius: number, layout: HomeLa
       if (!nearSegment(pos, entry, layout.spots[perch.spot])) continue;
       return perch === goalPerch ? { target: goal, hop: true } : { target: entry, hop: true };
     }
+    // Inside a prop's circle (a dog that has been in a meal pose): straight back out first.
+    const out = exitProps ? propExit(pos, radius, layout) : null;
+    if (out) return { target: out, hop: true, exit: true };
   }
   if (goalPerch) {
     const entry = perchEntry(layout, goalPerch, radius);
@@ -291,24 +342,80 @@ export function perchRoute(pos: Vec2, goal: Vec2, radius: number, layout: HomeLa
 }
 
 /**
+ * The next leg toward a final pose (`goal`, reached exactly). A goal inside a prop's circle (a meal
+ * pose at a bowl) is reached by walking as usual to the point just outside that circle and gliding
+ * straight in from there; a dog already on that line glides on. Any other goal is walked to as usual
+ * and the last few centimetres glide.
+ */
+export function alignRoute(pos: Vec2, goal: Vec2, radius: number, layout: HomeLayout): Route {
+  const entry = propExit(goal, radius, layout) ?? goal;
+  if (arrived(pos, entry) || nearSegment(pos, entry, goal)) return { target: goal, hop: true };
+  return perchRoute(pos, entry, radius, layout, true);
+}
+
+/**
  * One fixed step of a straight move (a hop, or the last clear stretch to a perch's entry): turn to
  * face it first, never into another dog's body, and all the way to the end, so a hop never stops
- * part-way inside the props round a seat.
+ * part-way inside the props round a seat. With `ease` (a glide into a final pose) it slows over the
+ * last few centimetres and lands on the target exactly.
  */
-export function hop(pos: Vec2, heading: number, target: Vec2, speed: number, radius: number, neighbours: readonly Neighbour[], dt: number): SteerResult {
+export function hop(
+  pos: Vec2,
+  heading: number,
+  target: Vec2,
+  speed: number,
+  radius: number,
+  neighbours: readonly Neighbour[],
+  dt: number,
+  ease = false,
+): SteerResult {
   const dist = distance(pos, target);
   if (dist <= 1e-6) return { pos: target, heading, speed: 0, arrived: true };
   const want = headingTo(pos, target);
   const error = Math.abs(angleDelta(heading, want));
   const nextHeading = turnToward(heading, want, TURN_RATE * dt);
-  const pace = error > 1 ? 0 : speed * (1 - error * 0.35);
+  let pace = error > 1 ? 0 : speed * (1 - error * 0.35);
+  if (ease && pace > 0) pace = Math.min(pace, Math.max(GLIDE_MIN_MPS, dist * GLIDE_RATE));
   const travel = Math.min(dist, pace * dt);
-  let next = { x: pos.x + ((target.x - pos.x) / dist) * travel, z: pos.z + ((target.z - pos.z) / dist) * travel };
+  // A glide lands on its target exactly: its pace never drops below GLIDE_MIN_MPS, so it gets there.
+  let next = ease && travel >= dist
+    ? target
+    : { x: pos.x + ((target.x - pos.x) / dist) * travel, z: pos.z + ((target.z - pos.z) / dist) * travel };
   for (const n of neighbours) {
     const d = distance(next, n.pos);
     if (d < radius + n.radius && d < distance(pos, n.pos)) next = pos;
   }
   return { pos: next, heading: nextHeading, speed: distance(pos, next) / dt, arrived: arrived(next, target) };
+}
+
+/**
+ * One fixed step straight back out of a prop's circle (a dog leaving its meal pose at a bowl). A dog
+ * facing into the prop keeps its heading and backs out at an unhurried, eased pace, so it never turns
+ * round inside the circle and its hind end never swings over the prop; it turns only once clear. A
+ * dog already facing out walks out as in a hop.
+ */
+export function backOut(
+  pos: Vec2,
+  heading: number,
+  target: Vec2,
+  speed: number,
+  radius: number,
+  neighbours: readonly Neighbour[],
+  dt: number,
+): SteerResult {
+  const dist = distance(pos, target);
+  if (dist <= 1e-6) return { pos: target, heading, speed: 0, arrived: true };
+  if (Math.abs(angleDelta(heading, headingTo(pos, target))) <= Math.PI / 2) return hop(pos, heading, target, speed, radius, neighbours, dt);
+  const pace = Math.min(speed * BACK_FACTOR, Math.max(GLIDE_MIN_MPS, dist * GLIDE_RATE));
+  const travel = Math.min(dist, pace * dt);
+  let next = travel >= dist
+    ? target
+    : { x: pos.x + ((target.x - pos.x) / dist) * travel, z: pos.z + ((target.z - pos.z) / dist) * travel };
+  for (const n of neighbours) {
+    const d = distance(next, n.pos);
+    if (d < radius + n.radius && d < distance(pos, n.pos)) next = pos;
+  }
+  return { pos: next, heading, speed: distance(pos, next) / dt, arrived: arrived(next, target) };
 }
 
 /** A body of this radius can walk straight from a to b without touching a prop. */

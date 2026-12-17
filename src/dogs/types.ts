@@ -63,9 +63,34 @@ export interface ClipRef {
   readonly seconds: number;
 }
 
+/**
+ * How a dog meets a bowl for its meal (and its drink): the final pose is measured from its eat clip,
+ * so the muzzle lands over the food rather than the rim.
+ */
+export interface MealFit {
+  /**
+   * Distance from the bowl centre to the dog's origin in the final eating (and drinking) pose, in
+   * metres. Measured from the eat clip's muzzle reach; it lies inside the bowl's navigation circle,
+   * so the dog reaches it by a short straight glide in from just outside.
+   */
+  readonly reachM: number;
+  /** The eat clip aims the head itself: while it plays, the gaze layer eases out, and eases back in afterwards. */
+  readonly clipAimsHead: boolean;
+}
+
 export type ActionBinding =
   | { readonly kind: 'loop'; readonly clip: ClipRef; readonly metresPerSecond?: number; readonly tags: readonly ContentTag[] }
-  | { readonly kind: 'once'; readonly clip: ClipRef; readonly tags: readonly ContentTag[] }
+  | {
+      readonly kind: 'once';
+      readonly clip: ClipRef;
+      /**
+       * When the authored motion makes contact (a pickup's mouth closing on a toy, a drop's
+       * release), in seconds from the clip's start. The sim hands the toy over then and the clip
+       * plays on to its end. Default: the clip's end.
+       */
+      readonly contactSeconds?: number;
+      readonly tags: readonly ContentTag[];
+    }
   | {
       readonly kind: 'posture';
       readonly enter: ClipRef;
@@ -326,6 +351,25 @@ export interface DogPack {
   readonly walkSpeed: number;
   /** Navigation radius in metres. */
   readonly radius: number;
+  /**
+   * How far ahead of the dog's centre, on the floor plane in metres, its carry grip sits at the
+   * contact moment of its pickup and drop (measured from the model, as
+   * scripts/assets/meshy/check-grip.mjs does). The sim stands this far from a toy to pick it up and
+   * sets a dropped toy down there. Absent = radius x 1.1. A pack field rather than a shared
+   * constant, because shared code holds no per-dog numbers.
+   */
+  readonly gripReachM?: number;
+  /**
+   * Share of the mood layer's added tail height and wag kept while the dog sits, 0..1. The
+   * authored tail in the clips is never scaled; breathing, blinking, ears and head are untouched.
+   * Absent = 1 (the standing amounts).
+   */
+  readonly seatedTailGain?: number;
+  /**
+   * How this dog meets a bowl. When absent, it stands just outside the bowl's circle
+   * (navigation.standOff) and keeps looking at the bowl while it eats.
+   */
+  readonly meal?: MealFit;
   /** Habits this dog shows, each at most once (see HABIT_IDS). None when absent. */
   readonly habits?: readonly Habit[];
   /** Every dog players meet has one (the pack contract checks it); a dev-only test dog may not. */

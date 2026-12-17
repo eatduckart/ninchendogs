@@ -80,8 +80,9 @@ export const pack: DogPack = {
     // The paws-up greeting.
     greet: { kind: 'once', clip: clip('authored_paws_up'), tags: ['social', 'active'] },
     look_around: { kind: 'once', clip: clip('retarget_attention'), tags: ['calm'] },
-    pickup: { kind: 'once', clip: clip('authored_pickup'), tags: ['play'] },
-    drop: { kind: 'once', clip: clip('authored_drop'), tags: ['play'] },
+    // Contact in the low hold, frames 11 to 13 at 30 fps (assets-source/dogs/loki/recipe.json grip.hold).
+    pickup: { kind: 'once', clip: clip('authored_pickup'), contactSeconds: 12 / 30, tags: ['play'] },
+    drop: { kind: 'once', clip: clip('authored_drop'), contactSeconds: 12 / 30, tags: ['play'] },
     bark: { kind: 'once', clip: clip('retarget_bark'), tags: ['vocal'] },
     blink: { kind: 'once', clip: clip('retarget_blink'), tags: ['calm', 'eyes-closed'] },
   },
@@ -131,6 +132,17 @@ export const pack: DogPack = {
   sounds: { greet: 'snuffle', snuffle: 'snuffle', bark: 'bark', happy: 'huff' },
   walkSpeed: 0.28,
   radius: 0.207,
+  // His carry grip at contact sits this far ahead of his centre (scripts/assets/meshy/check-grip.mjs).
+  gripReachM: 0.232,
+  // His plume rests on the floor in the approved sit; the standing tail lift and wag are softened
+  // while he sits (artifacts/g5g-loki-pack/measurements.json, gameChecks.seated). Breathing and
+  // blinking carry on.
+  seatedTailGain: 0.05,
+  // His meal pose: the straight-legged eat reaches 0.15 to 0.17 m ahead, and 0.255 m was the
+  // closest stand that keeps his front paws clear of the bowl (assets-source/meshy/loki/round3.json;
+  // artifacts/g5g-loki-pack/SCREENING.md item 3; bowlShot and serving.alignedWithoutAim in
+  // artifacts/g5g-loki-pack/measurements.json). The clip lowers his head itself, so the gaze eases out.
+  meal: { reachM: 0.26, clipAimsHead: true },
   // Gate G1, his habits: he begs for human food, skips off when the other dog bounces at him to
   // play, and naps touching someone familiar. Barking at strangers and coming along on trips wait
   // for walks. Left out on purpose: greeting strangers.

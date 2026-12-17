@@ -88,6 +88,8 @@ export type Routine =
 export interface BodyClock {
   /** Sim time the running phase or one-shot ends; 0 when nothing timed is running. */
   readonly until: number;
+  /** Sim time the running one-shot makes contact (a pickup closing on a toy, a drop letting go); 0 when none is pending. */
+  readonly contactAt: number;
   /** The logical one-shot being shown (before pack resolution), so completions are known. */
   readonly gesture: ActionId | null;
   /** One-shots waiting their turn, oldest first. */
@@ -150,7 +152,7 @@ export interface SimWorld extends World {
 export function freshMind(routine: Routine, seenToys: readonly ToyId[] = []): Mind {
   return {
     routine,
-    body: { until: 0, gesture: null, queue: [] },
+    body: { until: 0, contactAt: 0, gesture: null, queue: [] },
     greeted: false,
     crowdedFor: 0,
     stuck: null,

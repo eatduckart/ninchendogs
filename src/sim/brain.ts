@@ -5,14 +5,14 @@
  * through the pack's personality, preferences, habits, want rates and clip timings: no dog id is
  * ever consulted.
  */
-import type { DogPack } from '../dogs/types';
+import { resolveAction, type DogPack } from '../dogs/types';
 import type { HomeLayout } from '../scenes/home/layout';
 import { faceHeading, queueGesture, stepBody, type Desire } from './body';
-import { mouthPoint, toyGestureDone } from './fetch';
+import { mouthPoint, toyContact } from './fetch';
 import { answerInvite, askReady, startAsk } from './habits';
 import { angleDelta, distance } from './math';
 import { deriveMood } from './mood';
-import { arrived, hopEnd, isFree, type Neighbour } from './navigation';
+import { arrived, hopEnd, isFree, propExit, type Neighbour } from './navigation';
 import { reached, stablePosture, stuckTime, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { chooseRoutine, restPlace, spaceGoal } from './routines';
@@ -169,13 +169,22 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   else if (desire.lookAt === null && desire.goal === null) desire = { ...desire, lookAt: idleGaze(dog, c) };
 
   // Blocked short of a loose goal for a while: settle here rather than press on (never part-way up onto a seat).
+  // A final pose (a meal at the bowl) is never loose: the body keeps it exact.
   const goal = desire.goal;
-  if (goal && reached(dog, goal) && (arrived(dog.pos, goal) || isFree(dog.pos, pack.radius, c.layout))) desire = { ...desire, goal: null };
+  if (goal && !desire.align && reached(dog, goal) && (arrived(dog.pos, goal) || isFree(dog.pos, pack.radius, c.layout))) {
+    desire = { ...desire, goal: null };
+  }
   // Stopped part-way through a hop onto or off a seat (a stroke, a look at something): finish the hop
   // first, at whichever end is nearer, keeping the routine's posture and any petting for when it lands.
   if (desire.goal === null) {
     const end = hopEnd(dog.pos, pack.radius, c.layout);
     if (end && !arrived(dog.pos, end)) desire = { ...desire, goal: end };
+  }
+  // Still inside a bowl's circle after a meal pose, with nowhere to go: step straight back out first,
+  // so it never sits or lies down with its front in the bowl. Being stroked there is fine where it stands.
+  if (pack.meal && !petting && desire.goal === null && !desire.align) {
+    const out = propExit(dog.pos, pack.radius, c.layout);
+    if (out) desire = { ...desire, goal: out };
   }
   // Never sit or lie down across a bed's rim: step just clear of it first.
   if (!petting && desire.goal === null && desire.posture !== 'stand' && stablePosture(dog) === 'stand') {
@@ -200,14 +209,18 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   };
   const res = stepBody(frame, desire, { pack, layout: c.layout, neighbours: c.neighbours, holding: d.holding !== null, now });
   d.body = res.body;
-  if (res.finished === 'pickup' || res.finished === 'drop') toyGestureDone(env, d, res.finished, res.pos, res.heading);
+  // Toys change hands at the one-shot's contact; the clip itself plays on to its end.
+  if (res.contact === 'pickup' || res.contact === 'drop') toyContact(env, d, res.contact, res.pos, res.heading);
   if (d.holding !== null) {
     const toy = scratch.toys[d.holding];
     if (toy) scratch.toys[d.holding] = { ...toy, heldBy: dog.id, inFlight: null, pos: mouthPoint(res.pos, res.heading, pack) };
   }
 
-  // Authored gestures and naps keep their own head motion; the gaze layer stays out of them.
-  const lookAt = res.body.gesture !== null || res.posture === 'nap' ? null : desire.lookAt;
+  // Authored gestures and naps keep their own head motion; the gaze layer stays out of them, and out
+  // of an eat clip that aims the head itself at the bowl (a player's glance still lifts it).
+  const clipAims = pack.meal?.clipAimsHead === true && glance === null && desire.lookAt !== 'player' &&
+    res.action === resolveAction(pack, 'eat') && (d.routine.kind === 'food' || d.routine.kind === 'water');
+  const lookAt = res.body.gesture !== null || res.posture === 'nap' || clipAims ? null : desire.lookAt;
   const shownWant = noticeableWant({ wants: d.wants });
   const next: SimDog = {
     id: dog.id,

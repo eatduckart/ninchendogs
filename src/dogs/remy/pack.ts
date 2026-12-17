@@ -52,8 +52,9 @@ export const pack: DogPack = {
     play_bounce: { kind: 'loop', clip: clip('carried_play_bounce'), tags: ['play', 'active'] },
     greet: { kind: 'once', clip: clip('authored_paws_up'), tags: ['social', 'active'] },
     look_around: { kind: 'once', clip: clip('carried_idle_look'), tags: ['calm'] },
-    pickup: { kind: 'once', clip: clip('carried_pickup'), tags: ['play'] },
-    drop: { kind: 'once', clip: clip('carried_drop'), tags: ['play'] },
+    // Contact at the middle of the low hold, frames 20 to 26 at 30 fps (assets-source/dogs/remy/recipe.json grip.hold).
+    pickup: { kind: 'once', clip: clip('carried_pickup'), contactSeconds: 23 / 30, tags: ['play'] },
+    drop: { kind: 'once', clip: clip('carried_drop'), contactSeconds: 23 / 30, tags: ['play'] },
     shake_off: { kind: 'once', clip: clip('carried_idle_shake'), tags: ['active'] },
     // yawn stays unbound until the face work (gate G8): opening this model's mouth only stretches
     // the snout, as the owner saw at G5. It falls back to idle.
@@ -106,6 +107,8 @@ export const pack: DogPack = {
   sounds: { greet: 'huff', snuffle: 'snuffle', happy: 'huff', bark: 'bark', grumble: 'huff' },
   walkSpeed: 0.32,
   radius: 0.22,
+  // His carry grip at contact sits this far ahead of his centre (scripts/assets/meshy/check-grip.mjs).
+  gripReachM: 0.239,
   // Gate G1, his habits: he barks for attention, likes being chased with a toy in his mouth, grumbles
   // when his back paws are touched, stands up and leans on people to say hello, and likes a lap.
   habits: [
