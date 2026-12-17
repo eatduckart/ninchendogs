@@ -12,8 +12,8 @@ import type { PetRegion } from '../sim/types';
 import type { QualitySetting, ReducedMotionSetting } from '../config/settings';
 
 /**
- * What a dog would like right now, as a line in its card: always the mildest "ready for",
- * never a need.
+ * What a dog would like right now, read by screen readers only, as the description of the dog's
+ * focus-only Pet button: always the mildest "ready for", never a need. Nothing on screen shows it.
  */
 const wants = {
   snack: (name: string) => `${name} is ready for a snack.`,
@@ -24,7 +24,7 @@ const wants = {
   tidy: (name: string) => `${name} could use a tidy.`,
 } as const satisfies Record<WantId, (name: string) => string>;
 
-/** A word or two for each mood, for the line "<name> seems <mood>." in a dog's card. */
+/** A word or two for each mood, for the screen-reader line "<name> seems <mood>." (dogKeys.seems). */
 const moods = {
   happy: 'happy',
   excited: 'excited',
@@ -139,8 +139,26 @@ export const en = {
 
   hud: {
     openSettings: 'Settings',
-    /** The buttons that open each dog's card without touch; they show only while focused. */
+    /** The focus-only Pet and Call buttons for each dog, for players not using touch. */
     dogs: 'Dogs at home',
+  },
+
+  /**
+   * Focus-only buttons for keyboard, switch and screen-reader players (touch players stroke and
+   * tap the dogs themselves). They show only while focused.
+   */
+  dogKeys: {
+    /** One slow stroke along the dog's back. */
+    pet: (name: string) => `Pet ${name}`,
+    /** Calls this one dog over (Care's Call calls every dog at home). */
+    call: (name: string) => `Call ${name}`,
+    /**
+     * Read by screen readers only, as the Pet button's description: how the dog seems, then what
+     * it would like (a line from wants) or this line when nothing in particular. Never on screen,
+     * so sighted players read both from how the dog moves.
+     */
+    seems: (name: string, mood: string) => `${name} seems ${mood}.`,
+    settled: (name: string) => `${name} is all set for now.`,
   },
 
   care: {
@@ -159,23 +177,6 @@ export const en = {
     back: 'Back',
   },
 
-  /** A small card about one dog, opened by tapping the dog (gate G3). */
-  dogCard: {
-    /** The focus-only button that opens a dog's card for keyboard and switch users. */
-    open: (name: string) => `About ${name}`,
-    close: 'Close',
-    mood: (name: string, mood: string) => `${name} seems ${mood}.`,
-    /** When a dog would like nothing in particular. */
-    settled: (name: string) => `${name} is all set for now.`,
-    /** One slow stroke along the back, for players not using touch. */
-    pet: 'Pet',
-    /** Calls this dog over (Care's Call calls every dog at home). */
-    call: 'Call',
-    outfit: 'Outfit',
-    /** The folded outfit line on a dog's card: what the dog wears now. */
-    outfitNow: (outfit: string) => `Outfit: ${outfit}`,
-  },
-
   wants,
   moods,
   foods,
@@ -184,7 +185,8 @@ export const en = {
   toyNouns,
 
   outfits: {
-    title: 'Outfits',
+    /** The Settings section where each dog's outfit is chosen (gate G3). */
+    title: 'Wardrobe',
     labels: outfitLabels,
     /** For an outfit whose label key has no entry above. */
     unnamed: 'Another outfit',
@@ -251,7 +253,6 @@ export const en = {
   /** First-run cards, one at a time, in this order, each once per device. */
   hints: {
     pet: 'Stroke a dog slowly to pet them.',
-    card: 'Tap a dog to see how they are.',
     care: 'Open Care for food, water, a toy or to call them.',
   },
 

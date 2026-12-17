@@ -321,7 +321,7 @@ export function activeHabit<K extends Exclude<HabitId, LaterHabitId>>(pack: DogP
 }
 
 /**
- * A dog's identity mark: a flat, transparent 512 px portrait (WebP) for cards and lists. It is
+ * A dog's identity mark: a flat, transparent 512 px portrait (WebP) for lists in Settings. It is
  * always decorative (gate G6): the dog's name is written beside it wherever it shows, so it has no
  * alt text of its own.
  */

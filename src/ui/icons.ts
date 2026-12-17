@@ -6,13 +6,13 @@
 import type { LucideIcon } from 'lucide-preact';
 import { Droplet, Hand, HandHeart, HandHelping, Soup, Volleyball } from 'lucide-preact';
 
-/** Beside the Pet button in a dog's card. */
+/** Beside the focus-only Pet button for each dog. */
 export const PET_ICON: LucideIcon = HandHeart;
 
 /** Beside the one Care button at the bottom of the home. */
 export const CARE_OPEN_ICON: LucideIcon = HandHelping;
 
-/** Inside the Care drawer; Call also sits beside "Call over" in a dog's card. */
+/** Inside the Care drawer; Call also sits beside the focus-only Call button for each dog. */
 export const CARE_ICONS = {
   food: Soup,
   water: Droplet,

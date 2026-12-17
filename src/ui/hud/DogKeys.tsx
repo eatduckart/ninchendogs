@@ -1,16 +1,29 @@
 /**
- * One button per dog at home that opens the dog's card, for keyboard, switch and screen-reader
- * users (touch players tap the dog itself). The home shows nothing on screen (gate G3), so the
- * row stays visually hidden until one of its buttons has focus, then shows near the top. Drawn
- * from the HudModel alone, so a new dog pack appears here with no UI change.
+ * Pet and Call for each dog at home, for keyboard, switch and screen-reader players (touch
+ * players stroke and tap the dogs themselves). The home shows nothing about the dogs (gate G3),
+ * so the row stays visually hidden until one of its buttons has focus, then shows near the top
+ * at full target size. Each button names its dog. Nothing on screen says how a dog seems or what
+ * it would like, as sighted players see that in how the dogs move; for players who cannot see the
+ * scene, each Pet button carries it as a description that only screen readers read. Drawn from the
+ * HudModel alone, so a new dog pack appears here with no UI change.
  */
 import type { DogId } from '../../dogs/types';
 import { en as s } from '../../strings/en';
+import { CARE_ICONS, PET_ICON } from '../icons';
 import type { DogChip } from '../types';
 
-export function DogKeys({ dogs, onOpen }: {
+/** How the dog seems and what it would like, in words, for the screen-reader description. */
+export function aboutLine(dog: DogChip): string {
+  const want = dog.want ? s.wants[dog.want](dog.name) : s.dogKeys.settled(dog.name);
+  return `${s.dogKeys.seems(dog.name, s.moods[dog.mood])} ${want}`;
+}
+
+const CallIcon = CARE_ICONS.call;
+
+export function DogKeys({ dogs, onPet, onCall }: {
   readonly dogs: readonly DogChip[];
-  readonly onOpen: (dog: DogId, from: HTMLElement) => void;
+  readonly onPet: (dog: DogId) => void;
+  readonly onCall: (dog: DogId) => void;
 }) {
   if (dogs.length === 0) return null;
   return (
@@ -21,11 +34,26 @@ export function DogKeys({ dogs, onOpen }: {
             type="button"
             class="nd-button"
             data-variant="outline"
-            data-testid={`dog-open-${dog.id}`}
-            onClick={(event) => onOpen(dog.id, event.currentTarget)}
+            data-testid={`dog-pet-${dog.id}`}
+            aria-describedby={`dog-about-${dog.id}`}
+            onClick={() => onPet(dog.id)}
           >
-            {s.dogCard.open(dog.name)}
+            <PET_ICON aria-hidden="true" />
+            {s.dogKeys.pet(dog.name)}
           </button>
+          <button
+            type="button"
+            class="nd-button"
+            data-variant="outline"
+            data-testid={`dog-call-${dog.id}`}
+            onClick={() => onCall(dog.id)}
+          >
+            <CallIcon aria-hidden="true" />
+            {s.dogKeys.call(dog.name)}
+          </button>
+          <span id={`dog-about-${dog.id}`} class="nd-sr-only" data-testid={`dog-about-${dog.id}`}>
+            {aboutLine(dog)}
+          </span>
         </li>
       ))}
     </ul>
