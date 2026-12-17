@@ -7,6 +7,8 @@
  *   tap anything else    -> no intent; the step is marked `emptyTap` (the wall or window: an open card steps aside)
  *   press and drag a dog -> pet start, pet move (with stroke speed in CSS px/s), pet end
  *   press and hold a dog -> pet start too: a still hand is a pet
+ *   a hand resting still -> a gentle pet move (stroke speed 0) about once a second, so the sim's
+ *                           petting timeout never ends a stroke while the player is still touching
  * One pointer at a time; a second finger is ignored, never treated as a new gesture.
  */
 import type { DogId } from '../dogs/types';
@@ -24,6 +26,11 @@ export const GESTURE = {
   speedWindowMs: 120,
   /** At most one pet move per this many ms (the sim reads intents at 60 Hz). */
   moveIntervalMs: 16,
+  /**
+   * A hand resting still on a dog sends a gentle pet move this often (well inside the sim's
+   * 2.5 s petting timeout), carrying stroke speed 0: a still hand is the gentlest stroke.
+   */
+  stillPetMs: 1000,
 } as const;
 
 export interface PointerSample {
@@ -101,6 +108,16 @@ export function pointerMove(state: GestureState, pointer: number, sample: Pointe
     state: { ...state, samples, region, lastMoveAt: sample.t },
     intents: [pet(state.dog, region, 'move', strokeSpeed(samples, sample.t))],
   };
+}
+
+/**
+ * A timer tick while the pointer is down. A stroke that has had no pet move for `stillPetMs`
+ * (the hand is resting still) sends a gentle keep-alive move with stroke speed 0, so the petting
+ * goes on for as long as the player keeps touching. Anything other than petting is unchanged.
+ */
+export function pointerStill(state: GestureState, now: number): GestureStep {
+  if (state.kind !== 'petting' || now - state.lastMoveAt < GESTURE.stillPetMs) return stay(state);
+  return { state: { ...state, lastMoveAt: now }, intents: [pet(state.dog, state.region, 'move', 0)] };
 }
 
 /** The hold timer fired: a press still resting on a dog becomes a pet. */

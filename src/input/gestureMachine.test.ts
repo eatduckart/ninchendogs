@@ -8,6 +8,7 @@ import {
   pointerDown,
   pointerHeld,
   pointerMove,
+  pointerStill,
   pointerUp,
   strokeSpeed,
   type GestureState,
@@ -116,6 +117,47 @@ describe('gestures', () => {
     ]);
     expect(intents).toEqual([{ kind: 'pet', dog: 'a', region: 'back', phase: 'start', strokeSpeed: 0 }]);
     expect(state.kind).toBe('petting');
+  });
+
+  it('keeps petting alive with a still hand: a gentle move at speed 0 about once a second, then a clean end on release', () => {
+    const { intents, state } = play([
+      (s) => pointerDown(s, 1, at(0, 0, 0), head),
+      (s) => pointerHeld(s, GESTURE.holdMs),
+      (s) => pointerStill(s, GESTURE.holdMs + 250),
+      (s) => pointerStill(s, GESTURE.holdMs + GESTURE.stillPetMs),
+      (s) => pointerStill(s, GESTURE.holdMs + GESTURE.stillPetMs + 500),
+      (s) => pointerStill(s, GESTURE.holdMs + 2 * GESTURE.stillPetMs),
+      (s) => pointerUp(s, 1, at(0, 0, GESTURE.holdMs + 2 * GESTURE.stillPetMs + 100)),
+    ]);
+    expect(intents).toEqual([
+      { kind: 'pet', dog: 'a', region: 'head', phase: 'start', strokeSpeed: 0 },
+      { kind: 'pet', dog: 'a', region: 'head', phase: 'move', strokeSpeed: 0 },
+      { kind: 'pet', dog: 'a', region: 'head', phase: 'move', strokeSpeed: 0 },
+      { kind: 'pet', dog: 'a', region: 'head', phase: 'end', strokeSpeed: 0 },
+    ]);
+    expect(state).toBe(IDLE);
+  });
+
+  it('keeps a stroke alive when the hand comes to rest after moving, on the region it rests on', () => {
+    const { intents } = play([
+      (s) => pointerDown(s, 1, at(0, 0, 0), head),
+      (s) => pointerMove(s, 1, at(30, 0, 30), head),
+      (s) => pointerMove(s, 1, at(60, 0, 60), back),
+      (s) => pointerStill(s, 60 + GESTURE.stillPetMs - 1),
+      (s) => pointerStill(s, 60 + GESTURE.stillPetMs),
+    ]);
+    expect(intents.map((i) => (i.kind === 'pet' ? `${i.phase}:${i.region}:${i.strokeSpeed}` : i.kind)))
+      .toEqual(['start:head:0', 'move:back:1000', 'move:back:0']);
+  });
+
+  it('a still tick changes nothing before petting starts or after it ends', () => {
+    const pressed = pointerDown(IDLE, 1, at(0, 0, 0), head).state;
+    expect(pointerStill(pressed, 5000)).toEqual({ state: pressed, intents: [] });
+    expect(pointerStill(IDLE, 5000)).toEqual({ state: IDLE, intents: [] });
+    const petting = pointerHeld(pressed, GESTURE.holdMs).state;
+    const ended = pointerCancel(petting);
+    expect(ended.intents).toEqual([{ kind: 'pet', dog: 'a', region: 'head', phase: 'end', strokeSpeed: 0 }]);
+    expect(pointerStill(ended.state, 9000).intents).toEqual([]);
   });
 
   it('does not tap after a long press elsewhere, nor after a drag that started off the dogs', () => {

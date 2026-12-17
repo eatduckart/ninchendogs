@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BANNED_TAGS, CONTENT_TAGS, type SoundCueId } from '../dogs/types';
 import type { SoundCue } from '../sim/types';
-import { CUE_SYNTHS, synthesizeCue } from './cues';
+import { CUE_SYNTHS, cueBus, synthesizeCue } from './cues';
 
 /** Every SoundCue in the sim contract: `satisfies` fails the typecheck when one is added. */
 const EVERY_CUE = { snuffle: true, bark: true, squeak: true, huff: true, bowl: true, water: true, pat: true } satisfies Record<SoundCue, true>;
@@ -67,6 +67,22 @@ describe('cue synths', () => {
         expect(BANNED_TAGS).not.toContain(tag);
       }
     }
+  });
+
+  it('plays the dogs\' own sounds on their bus and everything else with the effects', () => {
+    const dogSounds = CUES.filter((cue) => CUE_SYNTHS[cue].bus === 'dogSounds').sort();
+    expect(dogSounds).toEqual(['bark', 'huff', 'snuffle']);
+    for (const cue of CUES) expect(['effects', 'dogSounds']).toContain(CUE_SYNTHS[cue].bus);
+  });
+
+  it('plays any sound a pack may give a dog with the dogs when a dog makes it', () => {
+    const voiced = Object.keys(PACK_CUES) as SoundCueId[];
+    expect(CUES.filter((cue) => CUE_SYNTHS[cue].voiced).sort()).toEqual(voiced.sort());
+    for (const cue of voiced) expect(cueBus(cue, true)).toBe('dogSounds');
+    // The thrown toy's squeak and the player's pat stay with the effects.
+    expect(cueBus('squeak', false)).toBe('effects');
+    expect(cueBus('pat', true)).toBe('effects');
+    expect(cueBus('bowl', false)).toBe('effects');
   });
 
   it('waits at least its own length before the same cue sounds again', () => {

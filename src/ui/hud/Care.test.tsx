@@ -1,0 +1,74 @@
+// @vitest-environment happy-dom
+import { act } from 'preact/test-utils';
+import { afterEach, describe, expect, test } from 'vitest';
+import { TOY_IDS } from '../../game/ids';
+import { en } from '../../strings/en';
+import { lintText } from '../../strings/lint';
+import { byTestId, click, dogChip, mountApp, readyHud } from '../test-harness';
+import { toyOptions } from './Care';
+
+type Mounted = ReturnType<typeof mountApp>;
+let app: Mounted | null = null;
+
+afterEach(() => {
+  app?.unmount();
+  app = null;
+});
+
+function openToyPicker(hud = readyHud([dogChip('a', 'Nova', { holding: 'ball' }), dogChip('b', 'Juniper')])): Mounted {
+  app = mountApp({ hud });
+  click(byTestId(app.host, 'care-open'));
+  click(byTestId(app.host, 'care-toy'));
+  return app;
+}
+
+describe('toy choices', () => {
+  test('a toy a dog is holding shows as with that dog; the rest are offered as usual', () => {
+    const options = toyOptions([dogChip('a', 'Nova', { holding: 'rope' }), dogChip('b', 'Juniper')]);
+    expect(options.map((o) => o.id)).toEqual([...TOY_IDS]);
+    expect(options.find((o) => o.id === 'rope')?.unavailable).toBe(en.care.toyWith('Nova'));
+    expect(options.filter((o) => o.id !== 'rope').every((o) => o.unavailable === undefined)).toBe(true);
+  });
+
+  test('with nothing held, every toy is offered', () => {
+    expect(toyOptions([dogChip('a', 'Nova'), dogChip('b', 'Juniper', { holding: null })]).every((o) => o.unavailable === undefined)).toBe(true);
+  });
+
+  test('the reason reads gently', () => {
+    expect(lintText(en.care.toyWith('Nova'))).toEqual([]);
+  });
+});
+
+describe('the Toy picker', () => {
+  test('marks a held toy unavailable, in words under its name, and keeps it in place', () => {
+    const m = openToyPicker();
+    const ball = byTestId(m.host, 'toy-ball');
+    expect(ball.getAttribute('aria-disabled')).toBe('true');
+    expect(ball.textContent).toContain(en.toys.ball);
+    expect(ball.querySelector('.nd-picker-note')?.textContent).toBe(en.care.toyWith('Nova'));
+    expect(byTestId(m.host, 'toy-rope').hasAttribute('aria-disabled')).toBe(false);
+    // Still the first choice, so focus lands on it as usual.
+    expect(document.activeElement).toBe(ball);
+  });
+
+  test('choosing a held toy tosses nothing and leaves the picker open', () => {
+    const m = openToyPicker();
+    click(byTestId(m.host, 'toy-ball'));
+    expect(m.actions.tossToy).not.toHaveBeenCalled();
+    expect(m.host.querySelector('#nd-toy-picker')).not.toBeNull();
+    click(byTestId(m.host, 'toy-rope'));
+    expect(m.actions.tossToy).toHaveBeenCalledExactlyOnceWith('rope');
+  });
+
+  test('a toy set down while the picker is open can be tossed again', () => {
+    const m = openToyPicker();
+    act(() => {
+      m.hud.value = readyHud([dogChip('a', 'Nova'), dogChip('b', 'Juniper')]);
+    });
+    const ball = byTestId(m.host, 'toy-ball');
+    expect(ball.hasAttribute('aria-disabled')).toBe(false);
+    expect(ball.textContent).toBe(en.toys.ball);
+    click(ball);
+    expect(m.actions.tossToy).toHaveBeenCalledExactlyOnceWith('ball');
+  });
+});

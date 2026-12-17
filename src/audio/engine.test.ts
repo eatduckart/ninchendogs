@@ -137,14 +137,17 @@ function setup(settings: Settings = DEFAULT_SETTINGS) {
     },
   } satisfies AudioPlatform & Record<string, unknown>;
   const audio = createAudioEngine(settings, platform);
-  /** Bus nodes, found by how they are wired rather than by creation order. */
+  /**
+   * Bus nodes, found by how they are wired; only the two cue buses, which are wired alike, are
+   * told apart by creation order (effects first, then the dogs' sounds).
+   */
   const buses = () => {
     const master = ctx.gains.find((node) => node.output === ctx.destination);
     const fade = ctx.mediaSource.output as FakeNode;
     const music = fade.output as FakeNode;
-    const effects = ctx.gains.find((node) => node.output === master && node !== music);
-    if (!master || !effects) throw new Error('The audio graph is not wired as expected');
-    return { master, music, effects, fade };
+    const [effects, dogSounds, ...others] = ctx.gains.filter((node) => node.output === master && node !== music);
+    if (!master || !effects || !dogSounds || others.length > 0) throw new Error('The audio graph is not wired as expected');
+    return { master, music, effects, dogSounds, fade };
   };
   return { audio, ctx, element, platform, notes, buses };
 }
@@ -223,10 +226,31 @@ describe('levels', () => {
     expect(buses().master.gain.target).toBe(0.25);
     expect(buses().music.gain.target).toBe(0.5);
     expect(buses().effects.gain.target).toBe(0.6);
+    expect(buses().dogSounds.gain.target).toBe(0.6);
     audio.applySettings({ ...DEFAULT_SETTINGS, volume: 1, sound: false });
+    expect(buses().master.gain.target).toBe(1);
+    expect(buses().effects.gain.target).toBe(0);
+    expect(buses().dogSounds.gain.target).toBe(0.6);
+    audio.applySettings({ ...DEFAULT_SETTINGS, volume: 1, dogSounds: false });
+    expect(buses().effects.gain.target).toBe(0.6);
+    expect(buses().dogSounds.gain.target).toBe(0);
+    audio.applySettings({ ...DEFAULT_SETTINGS, volume: 0 });
     expect(buses().master.gain.target).toBe(0);
     audio.applySettings({ ...DEFAULT_SETTINGS, volume: 1 });
     expect(buses().master.gain.target).toBe(1);
+  });
+
+  it('keeps the music playing when sound effects and dog sounds are off', () => {
+    const { audio, element, buses } = setup();
+    audio.startMusic(at(8));
+    audio.unlock();
+    audio.applySettings({ ...DEFAULT_SETTINGS, sound: false, dogSounds: false });
+    vi.advanceTimersByTime(1000);
+    expect(element.paused).toBe(false);
+    expect(element.plays).toEqual([MORNING]);
+    expect(buses().master.gain.target).toBeGreaterThan(0);
+    expect(buses().music.gain.target).toBe(0.5);
+    expect(buses().fade.gain.target).toBe(1);
   });
 
   it('fades music in from silence', () => {
@@ -294,17 +318,45 @@ describe('dayparts', () => {
 });
 
 describe('cues', () => {
-  it('plays one voice per cue on the effects bus and drops repeats inside the gap', () => {
+  it('plays one voice per cue on its own bus and drops repeats inside the gap', () => {
     const { audio, ctx, buses } = setup();
     audio.unlock();
     audio.play('bark');
     audio.play('bark');
     expect(ctx.sources).toHaveLength(1);
     expect(ctx.sources[0].started).toBe(true);
-    expect(ctx.sources[0].output).toBe(buses().effects);
+    expect(ctx.sources[0].output).toBe(buses().dogSounds);
+    audio.play('bowl');
+    expect(ctx.sources[1].output).toBe(buses().effects);
     vi.advanceTimersByTime(3000);
     audio.play('bark');
+    expect(ctx.sources).toHaveLength(3);
+  });
+
+  it('each switch quiets only its own cues', () => {
+    const { audio, ctx, buses } = setup({ ...DEFAULT_SETTINGS, sound: false });
+    audio.unlock();
+    audio.play('bowl');
+    audio.play('huff');
+    expect(ctx.sources).toHaveLength(1);
+    expect(ctx.sources[0].output).toBe(buses().dogSounds);
+    audio.applySettings({ ...DEFAULT_SETTINGS, dogSounds: false });
+    audio.play('snuffle');
+    audio.play('pat');
     expect(ctx.sources).toHaveLength(2);
+    expect(ctx.sources[1].output).toBe(buses().effects);
+  });
+
+  it('quiets a squeak a dog makes with the dog sounds, and keeps the toy\'s squeak with the effects', () => {
+    const { audio, ctx, buses } = setup({ ...DEFAULT_SETTINGS, dogSounds: false });
+    audio.unlock();
+    audio.play('squeak', true);
+    expect(ctx.sources).toEqual([]);
+    audio.play('squeak');
+    expect(ctx.sources).toHaveLength(1);
+    expect(ctx.sources[0].output).toBe(buses().effects);
+    audio.play('pat', true);
+    expect(ctx.sources[1].output).toBe(buses().effects);
   });
 
   it('never sounds more than three cues at once', () => {
@@ -317,7 +369,7 @@ describe('cues', () => {
     expect(ctx.sources).toHaveLength(4);
   });
 
-  it('drops cues rather than queueing them while hidden or with sound off', () => {
+  it('drops cues rather than queueing them while hidden or with their switch off', () => {
     const { audio, ctx } = setup();
     audio.unlock();
     audio.suspend();

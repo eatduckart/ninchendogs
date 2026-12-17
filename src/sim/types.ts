@@ -128,6 +128,12 @@ export interface SimContext {
    * something new reads as curious and teasing play as playful.
    */
   readonly newMoods?: boolean;
+  /**
+   * Gate G4 (`care.boost`): whether good care also gives the visible "attentive" boost (a dog that
+   * reads happier for a while). Absent or true is the recommended option; false is "nothing extra":
+   * care still eases wants and is still reported, but `attentive` stays at 0.
+   */
+  readonly careBoost?: boolean;
 }
 
 export interface CreateWorldOptions {

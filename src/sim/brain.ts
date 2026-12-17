@@ -33,6 +33,8 @@ export interface BrainContext {
   readonly scratch: Scratch;
   /** Gate G1's shy and mischievous moments (SimContext.newMoods). */
   readonly newMoods: boolean;
+  /** Gate G4's visible care boost (SimContext.careBoost); off, `attentive` stays at 0. */
+  readonly careBoost: boolean;
 }
 
 /** Petting ends by itself this long after the last stroke, in case a pointer-up is lost. */
@@ -265,7 +267,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     posture: res.posture,
     mood: dog.mood,
     wants: d.wants,
-    attentive: d.attentive,
+    // Gate G4 "nothing extra": care still eases wants (above), but leaves no boost behind.
+    attentive: c.careBoost ? d.attentive : 0,
     lookAt,
     holding: d.holding,
     petting,

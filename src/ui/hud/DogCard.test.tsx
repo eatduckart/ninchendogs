@@ -277,3 +277,68 @@ describe('the card and the rest of the home', () => {
     expect(card(m)).toBeNull();
   });
 });
+
+describe('Escape with the settings sheet open over a card', () => {
+  /**
+   * Escape as a browser treats it: the keydown runs first, and only if nothing cancelled it does
+   * the topmost open <dialog> get its close request (a `cancel` event). happy-dom does not send
+   * that request itself, so this plays the browser's part. Returns whether the keydown was let through.
+   */
+  const pressEscape = (el: Element): boolean => {
+    let through = false;
+    act(() => {
+      const key = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      el.dispatchEvent(key);
+      through = !key.defaultPrevented;
+      const dialogs = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
+      const top = dialogs[dialogs.length - 1];
+      if (through && top) top.dispatchEvent(new Event('cancel', { cancelable: true }));
+    });
+    return through;
+  };
+  const settings = (m: Mounted) => m.host.querySelector<HTMLDialogElement>('dialog.nd-sheet');
+
+  test('Escape reaches the settings sheet and closes it, leaving the card in place', () => {
+    const m = mount();
+    m.tapDog('a');
+    click(byTestId(m.host, 'open-settings'));
+    const sheet = settings(m);
+    expect(sheet?.open).toBe(true);
+    const inside = sheet?.querySelector('button') as HTMLButtonElement;
+    act(() => inside.focus());
+    expect(pressEscape(inside)).toBe(true);
+    expect(settings(m)).toBeNull();
+    expect(shown(m).dataset.dog).toBe('a');
+    // With the sheet gone, the card is on top, and the next Escape puts it away.
+    expect(pressEscape(document.activeElement ?? document.body)).toBe(true);
+    expect(card(m)).toBeNull();
+  });
+
+  test('with focus outside the sheet, Escape still goes to the sheet and not to the card', () => {
+    const m = mount();
+    m.tapDog('a');
+    click(byTestId(m.host, 'open-settings'));
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(pressEscape(document.body)).toBe(true);
+    expect(settings(m)).toBeNull();
+    expect(shown(m).dataset.dog).toBe('a');
+  });
+
+  test('while the rotate note covers the home, Escape leaves the card in place', () => {
+    const m = mount();
+    m.tapDog('a');
+    act(() => m.media.set(true));
+    expect((byTestId(m.host, 'rotate-overlay') as HTMLDialogElement).open).toBe(true);
+    expect(pressEscape(document.body)).toBe(true);
+    expect(byTestId(m.host, 'rotate-overlay')).not.toBeNull();
+    act(() => m.media.set(false));
+    expect(shown(m).dataset.dog).toBe('a');
+  });
+
+  test('Escape on the card is let through for the rest of the page', () => {
+    const m = mount();
+    m.tapDog('a');
+    expect(pressEscape(byTestId(shown(m), 'dog-card-pet'))).toBe(true);
+    expect(card(m)).toBeNull();
+  });
+});

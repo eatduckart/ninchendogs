@@ -8,8 +8,11 @@ export type QualitySetting = 'auto' | 'low' | 'balanced' | 'high';
 export type ReducedMotionSetting = 'system' | 'on' | 'off';
 
 export interface Settings {
+  /** Sound effects: the bowl, water, toy and pat cues. Music and dog sounds keep their own switches. */
   readonly sound: boolean;
   readonly music: boolean;
+  /** The dogs' own synthetic sounds (barks, huffs, snuffles), separate from music and effects. */
+  readonly dogSounds: boolean;
   /** 0..1 master volume. */
   readonly volume: number;
   readonly reducedMotion: ReducedMotionSetting;
@@ -24,6 +27,7 @@ export const SETTINGS_KEY = 'ninchendogs.settings.v1';
 export const DEFAULT_SETTINGS: Settings = {
   sound: true,
   music: true,
+  dogSounds: true,
   volume: 0.8,
   reducedMotion: 'system',
   quality: 'auto',
@@ -42,9 +46,13 @@ export function parseSettings(raw: unknown): Settings {
     : Array.isArray(s.whoIsHome) && s.whoIsHome.length > 0 && s.whoIsHome.every((v) => typeof v === 'string')
       ? (s.whoIsHome as string[])
       : DEFAULT_SETTINGS.whoIsHome;
+  // Settings stored before the sound switches were split have no `dogSounds`. Their `sound` switch
+  // quieted everything, music and the dogs included, so a game the player made quiet stays quiet.
+  const earlierQuiet = typeof s.dogSounds !== 'boolean' && s.sound === false;
   return {
     sound: typeof s.sound === 'boolean' ? s.sound : DEFAULT_SETTINGS.sound,
-    music: typeof s.music === 'boolean' ? s.music : DEFAULT_SETTINGS.music,
+    music: earlierQuiet ? false : typeof s.music === 'boolean' ? s.music : DEFAULT_SETTINGS.music,
+    dogSounds: typeof s.dogSounds === 'boolean' ? s.dogSounds : typeof s.sound === 'boolean' ? s.sound : DEFAULT_SETTINGS.dogSounds,
     volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : DEFAULT_SETTINGS.volume,
     reducedMotion: MOTIONS.includes(s.reducedMotion as ReducedMotionSetting) ? (s.reducedMotion as ReducedMotionSetting) : DEFAULT_SETTINGS.reducedMotion,
     quality: QUALITIES.includes(s.quality as QualitySetting) ? (s.quality as QualitySetting) : DEFAULT_SETTINGS.quality,

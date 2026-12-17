@@ -13,6 +13,44 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-17: care fixes and honest dev switches (branch claude/care-fixes)
+
+- **G4 switch works:** `care.boost` is read when a session starts and passed to the sim as
+  `SimContext.careBoost`; "Nothing extra" keeps `attentive` at 0 while care still eases wants.
+- **Still hand keeps petting:** a finger resting on a dog sends a gentle zero-speed pet move
+  about once a second; release, cancel, blur, hide, rotate, fold, a lost pointer capture or a
+  release over the HUD end the stroke.
+- **Held toys:** the Toy picker shows a toy a dog is holding as "With <name>", unavailable,
+  in words and a dashed outline (the sim already ignored the toss; now tested).
+- **Escape:** with Settings open over a dog's card, Escape closes Settings and leaves the card.
+- **Sound:** "Sound effects" quiets effects only; music keeps its own switch; a new "Dog
+  sounds" switch (LOKI 5.10). Older saved settings with sound off stay silent.
+- **Docs:** state, gate table and owner list refreshed; the checklist and `artifacts/g2` now
+  name `wide` as the provisional camera, matching `src/config/gates.ts`.
+- **Checks:** automated: `npm run check` (950 tests, 106 pack tests) and the build pass.
+  Not checked: emulated or on a device (pointer capture order on iOS and Android especially).
+
+### 2026-12-17: both dogs live on their new packs
+
+- **Packs merged:** PR 17 brought in Loki's approved pack (Remy's came in with PR 14), and PR 18
+  (`claude/pack-integration`) put both packs in the game with the shared pieces from the
+  2026-12-16 entries below: body-shaped footprints that keep the dogs a gentle distance apart,
+  the meal pose at the bowls (glide in, eat, back straight out), toys changing hands at the
+  clip's contact cue, and the softened seated tail. Both phone models are inside the 3 MB
+  budget (`PHONE_BUDGET`: Remy 2.83 MB, Loki 2.17 MB).
+- **Grip reports:** PR 19 brought in the refreshed `assets-source/meshy/{remy,loki}/grip.json`,
+  re-run at each pack's contact cue, so the earlier note that they were stale is settled.
+- **G5 decided:** PR 20 logged the owner's in-game choices (both dogs "Ready for the live
+  site", and "They share the room well"; `docs/DECISIONS.md`, 2026-12-17). The merge to `main`
+  deployed both packs to ninchendogs.com.
+- **Checks:** automated: CI `verify` green on each PR (typecheck, lint, Vitest, rules tests,
+  build, Playwright smoke). Emulated: the live site checked in a desktop browser at phone size.
+  Real device: not yet.
+- **Not checked:** anything on the Fold6 or the iPhone, including Remy rising from his curl and
+  the rest of `docs/DEVICE-CHECKLIST.md`; the wider paths the dogs now take round each other,
+  seen at length on a phone.
+- **Next:** the Dec 25 slices under Next actions, starting with the care fixes.
+
 ### 2026-12-16: dogs keep their long bodies apart (branch claude/pack-integration)
 
 - Dogs used to keep apart only as circles round their centres, so in a frame-by-frame audit one dog carrying a toy pushed its muzzle and the toy into another's rump and sweater for about a second. Each dog now also has an oriented footprint (`src/sim/footprint.ts`): a capsule along its heading from its rump (one navigation radius behind the centre) to its nose (grip reach + 3 cm, or + 5 cm while carrying a toy), half a radius wide each side, all from existing pack data (no pack edits, no contract change). Steering eases round another dog's body (never pushed back the way it came), and every move or turn (walking, hops and the meal glide, backing out of a bowl, the reach before a pickup's contact, turning on the spot) keeps 3 cm of floor between footprints, or, already closer, never closes in: moving apart or sliding along is always allowed, so a dog held up waits, slides or goes round. The way round another body no longer depends on the heading (it swapped with every small turn, so a dog could trot on the spot with its heading rocking for a whole routine), and the glide into a meal pose and the step back out of one are kept apart by the footprints alone (the circles, wider than the bodies, held a dog a few centimetres short of the bowl); elsewhere the circle checks are unchanged. Holds now always end: a dog short of its goal counts as held up while it stays within 5 cm of where the hold began (stepping to and fro included), a meal pose counts as reached only when exact, a turn on the spot held by another body for GIVE_UP_S ends the routine (the body reports it as `held`), a carry back to the player held for GIVE_UP_S sets the toy down where it is, and any other hold past GIVE_UP_S + 1 s that is not close enough to settle for ends the routine; the next routine is then chosen as usual (it may be the same one again).
@@ -179,52 +217,65 @@ Branch `claude/gate-decisions` (not merged). Decisions logged in `docs/DECISIONS
 
 ## Gates
 
-G1, G3 and G6 are decided; G2, G4 and G5 are open (cards and recommendations in `docs/DECISIONS.md`).
+G1, G3, G5 and G6 are decided; G2 and G4 are open (cards and recommendations in
+`docs/DECISIONS.md`). A new gate for the close-up view and time of day is still to be numbered
+and published.
 
 | Gate | Topic | State |
 |---|---|---|
 | G1 | Who they are | **Decided 2026-12-15**; built |
-| G2 | Home | Open; `home.camera` offers wide, close and follow (provisional); captures in `artifacts/g2/` |
+| G2 | Home | Open; `home.camera` offers wide (provisional), close and follow; captures in `artifacts/g2/`; the artifact is still to be published |
 | G3 | HUD and navigation | **Decided 2026-12-15**; built; `hud.status` and `hud.care` decided |
 | G4 | Care loop | Open; switch `care.boost` |
-| G5 | Meshy re-rig | Open; proof stage 1 under way (D21: current rigs until a Meshy rig is approved, cut-off about Dec 20) |
+| G5 | Meshy re-rig | **Decided 2026-12-17**; both dogs live on their Meshy packs (PRs 17 and 18) |
 | G6 | Brand and first run | **Decided 2026-12-15** with G6b (Loki's mark: the original krea-3); built |
 
 ## Waiting on the owner
 
-Run `bash scripts/setup/owner-setup.sh` (a guided wizard). The CI secret comes first:
-previews and phone testing wait on it.
+Done: the CI secret `FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS` is set and PR previews work;
+ninchendogs.com (the custom domain) and ninchendogs.web.app are live; Firestore exists and
+rules deploy from `main`.
 
-1. Firebase console: enable Google sign-in; create Firestore (Standard edition, Native mode,
-   `us-central1`, which is permanent, D30); Hosting: add `ninchendogs.com` with a `www`
-   redirect and set the DNS records at Squarespace.
-2. Google Cloud console: add `https://ninchendogs.com/__/auth/handler` to the OAuth client.
-3. `npx firebase-tools login`, then create the CI service account and the GitHub secret
-   `FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS`, with Firebase Rules Admin and Cloud Datastore Index
-   Admin for rules and index deploys.
-4. Only if the Meshy MCP route cannot rig an uploaded model: approve the Meshy CLI browser
-   sign-in.
-5. Any time: add hand-picked reference images and video to `references/remy/`,
+1. Confirm in the Firebase console, before Google sign-in and cloud sync ship:
+   - Authentication: the Google sign-in provider is enabled.
+   - Authentication settings, authorized domains: `ninchendogs.com`, `www.ninchendogs.com`,
+     `ninchendogs.web.app` and `ninchendogs.firebaseapp.com`; the preview channel hosts
+     (`ninchendogs--<channel>.web.app`) are added by each preview deploy once the next item
+     is in place.
+   - Google Cloud IAM: the CI service account has Firebase Authentication Admin, so sign-in
+     works on preview links.
+2. Answer the review gates as they are published; test on the Fold6 and an iPhone with
+   `docs/DEVICE-CHECKLIST.md` (the device run is planned for about Dec 22).
+3. Any time: add hand-picked reference images and video to `references/remy/`,
    `references/loki/` and `references/together/`.
-6. Answer the review gates as they are published; test on the Fold6 and an iPhone with
-   `docs/DEVICE-CHECKLIST.md`.
-7. Only if a push touching `.github/workflows` is rejected:
+4. Only if a push touching `.github/workflows` is rejected:
    `gh auth refresh -h github.com -s workflow`.
-8. January: Blaze plan with a budget alert, the Phone provider, and the SMS region allow list.
+5. January: Blaze plan with a budget alert, the Phone provider, and the SMS region allow list.
 
 ## Next actions
 
-1. Integrate the M0 modules into one shell (boot, both dogs on screen, dev mode), open PR #1,
-   get `verify` green, check the preview, merge.
-2. Publish G1 (who they are) and G3 (HUD and navigation) as fresh artifacts.
-3. Continue the Meshy proof for both dogs (ledger first) toward G5.
-4. Put both optimised dogs in the provisional home on a preview link and take the first
-   phone performance reading from the dev overlay; then publish G2.
-5. Dec 16 to 18: the home scene, the `DogBrain` with both personalities, petting, the care
-   tray, feeding and watering, wants and status chips, the device save.
+The Dec 25 slices, in order:
+
+1. Care fixes.
+2. The account contract.
+3. Publish G2 (home framing) as a fresh artifact.
+4. Google sign-in and cloud sync.
+5. The close-up contract and view.
+6. The G4 gate (care loop).
+7. Account settings, the sign-in card, account deletion and the privacy page.
+8. Time of day.
+9. A new gate for the close-up view and time of day.
+10. Sound and install polish.
+11. Release checks.
+12. About Dec 22: the owner's device run with `docs/DEVICE-CHECKLIST.md`.
+13. Dec 23 to 24: settle the open gates and a release pass.
 
 ## Approvals on record
 
+- **2026-12-17:** gate G5 decided: both dogs ready for the live site in the game, and they
+  share the room well (`docs/DECISIONS.md`, decision log); both packs live with PRs 17 and 18.
+- **2026-12-16:** G5 motion approved for both dogs (Remy round 6, Loki round 7;
+  `docs/DECISIONS.md`, decision log).
 - **2026-12-15:** gates G1, G3, G6 and G6b decided (`docs/DECISIONS.md`, decision log).
 - **2026-12-15:** the plan approved, with decisions D1 to D31 (`docs/DECISIONS.md`).
 - **2026-09-28 (earlier project):** the owner's portrayal rule for Loki, carried over

@@ -23,6 +23,11 @@ export interface DogChip {
   readonly attentive: number;
   readonly outfit: OutfitChoice;
   readonly outfits: readonly OutfitDef[];
+  /**
+   * The toy in this dog's mouth right now (carried, or in a game of its own), or null. The Toy
+   * choice shows that toy as with this dog instead of offering to toss it. Absent reads as null.
+   */
+  readonly holding?: ToyId | null;
 }
 
 /** A dog the game knows, home today or not. */

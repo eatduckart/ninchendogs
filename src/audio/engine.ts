@@ -3,13 +3,14 @@
  * phone rules are tested without a browser:
  * - no AudioContext and no download before the first trusted gesture (iOS);
  * - every level is Web Audio gain (iOS ignores element volume);
- * - cues are never queued: before the first gesture, while hidden or with sound off they are
- *   simply not played, so a return never brings a burst of old sounds;
+ * - cues are never queued: before the first gesture, while hidden or with their own switch off
+ *   they are simply not played, so a return never brings a burst of old sounds;
+ * - each Sound switch quiets only its own bus: effects, music or the dogs' sounds;
  * - hidden pages go quiet at once and pick up again when shown.
  */
 import type { Settings } from '../config/settings';
 import type { SoundCue } from '../sim/types';
-import { CUE_SYNTHS, synthesizeCue } from './cues';
+import { CUE_SYNTHS, cueBus, synthesizeCue } from './cues';
 import { daypartAt, musicUrl } from './daypart';
 import { mixFor } from './mix';
 import { createMusicDeck, type MusicDeck } from './music';
@@ -19,8 +20,11 @@ export interface GameAudio {
   /** Call from every trusted gesture (click, pointerup, touchend, keydown); cheap once running. */
   unlock(): void;
   applySettings(settings: Settings): void;
-  /** One short, quiet cue. Ignored until the first gesture, while suspended or with sound off. */
-  play(cue: SoundCue): void;
+  /**
+   * One short, quiet cue. Ignored until the first gesture, while suspended or with its bus off.
+   * `fromDog` marks a dog's own sound (a cue event with a dog), so the Dog sounds switch quiets it.
+   */
+  play(cue: SoundCue, fromDog?: boolean): void;
   /** Plays the daypart track for `now` (device local time) and follows the day as it turns. */
   startMusic(now: Date): void;
   stopMusic(): void;
@@ -45,6 +49,7 @@ interface Graph {
   readonly master: GainNode;
   readonly music: GainNode;
   readonly effects: GainNode;
+  readonly dogSounds: GainNode;
   readonly deck: MusicDeck;
 }
 
@@ -78,10 +83,12 @@ export function createAudioEngine(initial: Settings, platform: AudioPlatform): G
     const master = ctx.createGain();
     const music = ctx.createGain();
     const effects = ctx.createGain();
+    const dogSounds = ctx.createGain();
     music.connect(master);
     effects.connect(master);
+    dogSounds.connect(master);
     master.connect(ctx.destination);
-    const built: Graph = { ctx, master, music, effects, deck: createMusicDeck(platform.createMusicElement(), ctx, music, platform.warn) };
+    const built: Graph = { ctx, master, music, effects, dogSounds, deck: createMusicDeck(platform.createMusicElement(), ctx, music, platform.warn) };
     applyMix(built, 0);
     return built;
   }
@@ -92,6 +99,7 @@ export function createAudioEngine(initial: Settings, platform: AudioPlatform): G
     glide(g.master.gain, mix.master, now, seconds);
     glide(g.music.gain, mix.music, now, seconds);
     glide(g.effects.gain, mix.effects, now, seconds);
+    glide(g.dogSounds.gain, mix.dogSounds, now, seconds);
   }
 
   function wake(g: Graph): void {
@@ -101,7 +109,7 @@ export function createAudioEngine(initial: Settings, platform: AudioPlatform): G
   }
 
   function syncMusic(): void {
-    const audible = musicOn && !hidden && settings.sound && settings.music && graph !== null;
+    const audible = musicOn && !hidden && settings.music && graph !== null;
     if (audible && daypartTimer === null) daypartTimer = setInterval(syncMusic, DAYPART_CHECK_MS);
     if (!audible && daypartTimer !== null) {
       clearInterval(daypartTimer);
@@ -126,9 +134,12 @@ export function createAudioEngine(initial: Settings, platform: AudioPlatform): G
     return buffer;
   }
 
-  function playCue(cue: SoundCue): void {
+  function playCue(cue: SoundCue, fromDog = false): void {
     const g = graph;
-    if (!g || hidden || mixFor(settings).master === 0 || !Object.hasOwn(CUE_SYNTHS, cue)) return;
+    if (!g || hidden || !Object.hasOwn(CUE_SYNTHS, cue)) return;
+    const bus = cueBus(cue, fromDog);
+    const mix = mixFor(settings);
+    if (mix.master === 0 || mix[bus] === 0) return;
     const now = Date.now();
     if (g.ctx.state !== 'running' && now - wokeAt > WAKE_GRACE_MS) return;
     // A clock set backwards gives a negative gap; let that cue through rather than hold it.
@@ -136,7 +147,7 @@ export function createAudioEngine(initial: Settings, platform: AudioPlatform): G
     if ((since >= 0 && since < CUE_SYNTHS[cue].minGapMs) || voices.size >= MAX_VOICES) return;
     const source = g.ctx.createBufferSource();
     source.buffer = bufferFor(g.ctx, cue);
-    source.connect(g.effects);
+    source.connect(g[bus]);
     source.onended = () => {
       voices.delete(source);
       source.disconnect();

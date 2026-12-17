@@ -34,13 +34,15 @@ export function chipsFor(
       attentive: quantise(dog.attentive),
       outfit: outfitOf(pack),
       outfits: pack.outfits,
+      holding: dog.holding,
     }];
   });
 }
 
 function sameChip(a: DogChip, b: DogChip): boolean {
   return a.id === b.id && a.name === b.name && a.mark === b.mark && a.mood === b.mood && a.want === b.want
-    && a.attentive === b.attentive && a.outfit === b.outfit && a.outfits === b.outfits;
+    && a.attentive === b.attentive && a.outfit === b.outfit && a.outfits === b.outfits
+    && (a.holding ?? null) === (b.holding ?? null);
 }
 
 export function sameChips(a: readonly DogChip[], b: readonly DogChip[]): boolean {

@@ -509,6 +509,19 @@ svg { flex: none; }
   hyphens: manual;
 }
 .nd-picker > .nd-picker-back { flex: 0 0 var(--target); padding-inline: 0; }
+/* A choice that can't be picked right now (a toy a dog is holding): it keeps its place, reads
+   quieter, and says why in words, so the state never rests on colour alone. */
+.nd-picker > .nd-care[aria-disabled="true"] {
+  cursor: default;
+  color: var(--muted-foreground);
+  border-style: dashed;
+}
+.nd-picker > .nd-care[aria-disabled="true"]:hover { background: var(--card); }
+.nd-picker-note {
+  display: block;
+  font-size: var(--type-status-helper-size);
+  line-height: 1.2;
+}
 
 /* ---------- A dog's card (gate G3) ---------- */
 
