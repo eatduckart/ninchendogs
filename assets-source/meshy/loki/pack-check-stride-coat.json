@@ -1,0 +1,70 @@
+{
+  "fps": 60,
+  "size": 720,
+  "quality": "balanced",
+  "transition": "blend",
+  "models": {
+    "coat": {
+      "glb": "public/dogs/loki/model.glb",
+      "pack": "loki",
+      "outfit": "none"
+    }
+  },
+  "shots": [
+    {
+      "name": "coat-walk",
+      "model": "coat",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "retarget_walk_regular",
+          "repeat": 5
+        }
+      ],
+      "floorSpeed": "walk"
+    },
+    {
+      "name": "coat-trot",
+      "model": "coat",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "retarget_trot",
+          "repeat": 5
+        }
+      ],
+      "floorSpeed": "trot"
+    },
+    {
+      "name": "coat-run",
+      "model": "coat",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "retarget_sprint",
+          "repeat": 6
+        }
+      ],
+      "floorSpeed": "run"
+    },
+    {
+      "name": "coat-carry",
+      "model": "coat",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "retarget_carry",
+          "repeat": 6
+        }
+      ],
+      "floorSpeed": "carry",
+      "props": [
+        {
+          "type": "carry",
+          "toy": "purple-chicken"
+        }
+      ]
+    }
+  ],
+  "outDir": "scripts/assets/capture/.cache/phone-stride-coat/loki"
+}

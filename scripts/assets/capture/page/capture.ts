@@ -37,7 +37,9 @@ import { createEngine } from '../../../../src/engine/gameView';
 import { fetchModelBytes } from '../../../../src/engine/loadModel';
 import { QUALITY_PROFILES } from '../../../../src/engine/quality';
 import type { Quality } from '../../../../src/engine/types';
-import { FOOD_IDS, SPOT_IDS, WANT_IDS, isFoodId, type FoodId } from '../../../../src/game/ids';
+import { followNode } from '../../../../src/engine/nodes';
+import { buildToys } from '../../../../src/scenes/home/toys';
+import { isToyId, FOOD_IDS, SPOT_IDS, WANT_IDS, isFoodId, type FoodId } from '../../../../src/game/ids';
 import type { HomeLayout } from '../../../../src/scenes/home/layout';
 import { createHomeLighting, type HomeLighting } from '../../../../src/scenes/home/lighting';
 import { createHomeMaterials, type HomeMaterials } from '../../../../src/scenes/home/materials';
@@ -128,6 +130,7 @@ export type LedgeMaterial = (typeof LEDGE_MATERIALS)[number];
  * midline, its near face `distanceM` in front of the dog's root, its top at `heightM`.
  */
 export type PropPlan =
+  | { readonly type: 'carry'; readonly toy: string }
   | { readonly type: 'bowl'; readonly position: Triple; readonly food: FoodId | null; readonly foodLeft: number }
   | {
     readonly type: 'ledge'; readonly heightM: number; readonly distanceM: number;
@@ -232,6 +235,7 @@ interface Running {
   heading: number;
   /** The shot's props, one node each (disposed with the shot). */
   props: TransformNode[];
+  carried?: TransformNode;
 }
 let running: Running | null = null;
 
@@ -460,6 +464,7 @@ function advance(run: Running, t: number, simDt: number, wallDt: number): void {
     lookTarget: null,
     hand: null,
   });
+  if (run.carried && actor.grip) followNode(run.carried, actor.grip);
   // The dog stays in place; the floor slides back under it at the travel speed.
   const planks = need().materials.floor.diffuseTexture;
   if (planks instanceof Texture) {
@@ -681,7 +686,25 @@ async function startShot(plan: ShotPlan): Promise<CameraInfo> {
   const actor = await buildActor(plan.model, plan.slots, plan.mood);
   running = { plan, actor, next: 0, heading: plan.camera.azimuthDeg * DEG, props: [] };
   const info = placeCamera(plan);
-  for (const prop of plan.props ?? []) running.props.push(prop.type === 'bowl' ? placeBowl(prop, running.heading) : placeLedge(prop, running.heading));
+  for (const prop of plan.props ?? []) {
+    if (prop.type === 'carry') {
+      if (!actor.grip || !isToyId(prop.toy)) throw new Error('A carried toy requires a grip and a toy from the basket.');
+      const { scene, materials } = need();
+      const toys = buildToys(scene, materials);
+      for (const [id, toy] of toys) {
+        if (id !== prop.toy) {
+          toy.root.dispose(false, false);
+          continue;
+        }
+        running.carried = toy.root;
+        running.props.push(toy.root);
+        asFurniture(toy.meshes, toy.root, true);
+        followNode(toy.root, actor.grip);
+      }
+    } else {
+      running.props.push(prop.type === 'bowl' ? placeBowl(prop, running.heading) : placeLedge(prop, running.heading));
+    }
+  }
   await settle(running.actor);
   return info;
 }

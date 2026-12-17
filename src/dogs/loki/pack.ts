@@ -48,49 +48,42 @@ export const pack: DogPack = {
     // The stored mesh stands about 30 degrees off-axis; this turns his body to face -Z.
     visualYaw: -0.5352737379558496,
     heightM: 0.375,
-    rig: 'custom',
+    rig: 'meshy-quadruped-v1',
     // Part of his approved look in the earlier game.
     coatGrade: true,
-    // Within the byte budget; above the triangle budget while the sweater is worn. The contract
-    // test holds it here and asks to lower it.
-    budgetAllowance: {
-      bytes: 3 * 1024 * 1024,
-      triangles: 47_900,
-      reason: 'The sweater adds about 20k triangles while worn. Slimming it or loading it on demand, with the Meshy re-rig (G5), brings it under the phone budget.',
-    },
   },
   bones: {
     root: 'root',
-    neck: 'neck',
+    neck: 'neck1',
     head: 'head',
     jaw: 'jaw',
     earL: 'ear.L',
     earR: 'ear.R',
-    tail: ['tail.base', 'tail.tip'],
+    tail: ['tail1', 'tail4'],
     carrySocket: 'CarrySocket',
   },
   morphs: { blink: ['Blink'], breath: 'Breath', lids: ['LidQuarter', 'LidHalf', 'LidThreeQuarter'] },
   // Unbound on purpose (fallbacks apply): nap, belly_up, drink, petted, play_bounce, wag,
   // shake_off, yawn, stretch.
   actions: {
-    idle: { kind: 'loop', clip: clip('idle'), tags: ['calm'] },
-    walk: { kind: 'loop', clip: clip('walk_regular'), metresPerSecond: 0.42, tags: ['calm'] },
-    trot: { kind: 'loop', clip: clip('trot'), metresPerSecond: 1, tags: ['active'] },
-    run: { kind: 'loop', clip: clip('sprint'), metresPerSecond: 1.8, tags: ['active'] },
-    carry: { kind: 'loop', clip: clip('carry'), metresPerSecond: 1.2, tags: ['play', 'active'] },
-    sit: { kind: 'posture', enter: clip('sit_down'), hold: clip('sit'), exit: clip('rise_sit'), tags: ['calm'] },
-    lie: { kind: 'posture', enter: clip('settle'), hold: clip('rest'), exit: clip('rise'), tags: ['calm', 'rest'] },
-    sniff: { kind: 'loop', clip: clip('sniff'), tags: ['calm'] },
-    eat: { kind: 'loop', clip: clip('eat'), tags: ['food'] },
+    idle: { kind: 'loop', clip: clip('retarget_idle'), tags: ['calm'] },
+    walk: { kind: 'loop', clip: clip('retarget_walk_regular'), metresPerSecond: 0.42, tags: ['calm'] },
+    trot: { kind: 'loop', clip: clip('retarget_trot'), metresPerSecond: 1, tags: ['active'] },
+    run: { kind: 'loop', clip: clip('retarget_sprint'), metresPerSecond: 1.8, tags: ['active'] },
+    carry: { kind: 'loop', clip: clip('retarget_carry'), metresPerSecond: 1.2, tags: ['play', 'active'] },
+    sit: { kind: 'posture', enter: clip('authored_sit_down'), hold: clip('authored_sit'), exit: clip('authored_rise_sit'), tags: ['calm'] },
+    lie: { kind: 'posture', enter: clip('authored_settle'), hold: clip('authored_rest'), exit: clip('authored_rise'), tags: ['calm', 'rest'] },
+    sniff: { kind: 'loop', clip: clip('authored_sniff'), tags: ['calm'] },
+    eat: { kind: 'loop', clip: clip('authored_eat'), tags: ['food'] },
     // Authored for chewing a held toy.
-    chew: { kind: 'loop', clip: clip('chew'), tags: ['calm', 'play'] },
+    chew: { kind: 'loop', clip: clip('retarget_chew'), tags: ['calm', 'play'] },
     // The paws-up greeting.
-    greet: { kind: 'once', clip: clip('greet'), tags: ['social', 'active'] },
-    look_around: { kind: 'once', clip: clip('attention'), tags: ['calm'] },
-    pickup: { kind: 'once', clip: clip('pickup'), tags: ['play'] },
-    drop: { kind: 'once', clip: clip('drop'), tags: ['play'] },
-    bark: { kind: 'once', clip: clip('bark'), tags: ['vocal'] },
-    blink: { kind: 'once', clip: clip('blink'), tags: ['calm', 'eyes-closed'] },
+    greet: { kind: 'once', clip: clip('authored_paws_up'), tags: ['social', 'active'] },
+    look_around: { kind: 'once', clip: clip('retarget_attention'), tags: ['calm'] },
+    pickup: { kind: 'once', clip: clip('authored_pickup'), tags: ['play'] },
+    drop: { kind: 'once', clip: clip('authored_drop'), tags: ['play'] },
+    bark: { kind: 'once', clip: clip('retarget_bark'), tags: ['vocal'] },
+    blink: { kind: 'once', clip: clip('retarget_blink'), tags: ['calm', 'eyes-closed'] },
   },
   // Steady and quietly attentive: smaller wags, long looks, a relaxed tail.
   moods: {

@@ -23,6 +23,9 @@ import { EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { dedup, prune, quantize, reorder, resample, textureCompress } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
+import { applyRunSupport } from './meshy/run-support.mjs';
+import { levelGrip } from './meshy/level-grip.mjs';
+import { shapeBreath, levelTurn } from './meshy/nap-support.mjs';
 import { createIO, sha256 } from './glb-io.mjs';
 import {
   bindableNames, dropMorphNormalNoise, dropUnsampledTextures, droppedNames, morphReach, simplifyMesh, sparseFloatsOnly,
@@ -32,6 +35,33 @@ import { modelManifest, summarize } from './glb-summary.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SOURCE_DIR = path.join(ROOT, 'assets-source/dogs');
+
+/** Keep only reviewed clips. Omit tracks that supply the bind transform at
+ * every key: the engine sampler already supplies it when a track is absent. */
+function selectClips(document, clips) {
+  const selected = new Set(clips);
+  if (!selected.size || selected.size !== clips.length) throw new Error('Check the clip selection.');
+  for (const animation of document.getRoot().listAnimations()) {
+    if (!selected.delete(animation.getName())) {
+      for (const channel of animation.listChannels()) channel.dispose();
+      for (const sampler of animation.listSamplers()) sampler.dispose();
+      animation.dispose();
+      continue;
+    }
+    for (const channel of animation.listChannels()) {
+      const sampler = channel.getSampler();
+      const path = channel.getTargetPath();
+      const node = channel.getTargetNode();
+      if (path === 'weights' || sampler.getInterpolation() !== 'LINEAR') continue;
+      const bind = path === 'rotation' ? node.getRotation() : path === 'scale' ? node.getScale() : node.getTranslation();
+      if (sampler.getOutput().getArray().every((v, i) => Math.abs(v - bind[i % bind.length]) < 1e-6)) {
+        channel.dispose();
+        if (!animation.listChannels().some((c) => c.getSampler() === sampler)) sampler.dispose();
+      }
+    }
+  }
+  if (selected.size) throw new Error('Check the reviewed clip names in the recipe.');
+}
 
 /** Base colour only (everything else was dropped), at most 2048 px, high-quality WebP. */
 const TEXTURES = {
@@ -73,6 +103,11 @@ export async function optimizeModel(io, sourceBytes, recipe, label) {
   const document = await io.readBinary(sourceBytes);
   document.setLogger(new Logger(Logger.Verbosity.WARN));
   const before = summarize(document, sourceBytes);
+  if (recipe.runSupport) applyRunSupport(document, recipe.runSupport);
+  if (recipe.grip) levelGrip(document, recipe.grip);
+  if (recipe.napBreath) shapeBreath(document, recipe.napBreath);
+  if (recipe.turnSupport) levelTurn(document, recipe.turnSupport);
+  if (recipe.clips) selectClips(document, recipe.clips);
   const names = bindableNames(document);
   const reach = morphReach(document);
   const simplified = [];
@@ -83,10 +118,10 @@ export async function optimizeModel(io, sourceBytes, recipe, label) {
     dropMorphNormalNoise(),
     prune({ keepLeaves: true }),
     dedup({ keepUniqueNames: true }),
-    textureCompress(TEXTURES),
+    textureCompress({ ...TEXTURES, quality: recipe.textureQuality ?? TEXTURES.quality }),
     resample(),
     reorder({ encoder: MeshoptEncoder, target: 'size' }),
-    quantize(QUANTIZE),
+    quantize({ ...QUANTIZE, quantizeNormal: recipe.normalBits ?? QUANTIZE.quantizeNormal }),
     sparseFloatsOnly(),
     stripExtras(),
   );

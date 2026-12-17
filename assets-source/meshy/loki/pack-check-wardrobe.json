@@ -1,0 +1,102 @@
+{
+  "fps": 30,
+  "size": 720,
+  "quality": "balanced",
+  "transition": "blend",
+  "models": {
+    "winter": {
+      "glb": "public/dogs/loki/model.glb",
+      "pack": "loki",
+      "outfit": "winter"
+    },
+    "christmas": {
+      "glb": "public/dogs/loki/model.glb",
+      "pack": "loki",
+      "outfit": "christmas"
+    },
+    "halloween": {
+      "glb": "public/dogs/loki/model.glb",
+      "pack": "loki",
+      "outfit": "halloween"
+    }
+  },
+  "shots": [
+    {
+      "name": "winter-greet",
+      "model": "winter",
+      "camera": "three-quarter",
+      "clips": [
+        {
+          "clip": "authored_paws_up"
+        },
+        {
+          "clip": "retarget_idle"
+        }
+      ],
+      "window": [
+        0,
+        3.6
+      ],
+      "cameraOverrides": {
+        "fill": 0.55,
+        "azimuthDeg": 124,
+        "elevationDeg": 4
+      }
+    },
+    {
+      "name": "christmas-sit",
+      "model": "christmas",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "authored_sit_down"
+        },
+        {
+          "clip": "authored_sit"
+        },
+        {
+          "clip": "authored_rise_sit"
+        },
+        {
+          "clip": "retarget_idle"
+        }
+      ],
+      "posture": "sit",
+      "window": [
+        0,
+        8.2
+      ]
+    },
+    {
+      "name": "halloween-meal",
+      "model": "halloween",
+      "camera": "side",
+      "clips": [
+        {
+          "clip": "authored_eat"
+        },
+        {
+          "clip": "retarget_idle"
+        }
+      ],
+      "window": [
+        0,
+        3
+      ],
+      "props": [
+        {
+          "type": "bowl",
+          "position": [
+            0,
+            0,
+            0.26
+          ]
+        }
+      ],
+      "cameraOverrides": {
+        "fill": 0.67
+      }
+    }
+  ],
+  "outDir": "scripts/assets/capture/.cache/phone-wardrobe/loki"
+}
