@@ -41,7 +41,7 @@ const frame = (dog: DogState, elevation = 0): ActorFrame => ({
 });
 
 /** Paw bones as the rigs so far name them; the engine never reads these names, the test only checks against them. */
-const PAW_NAME = /^hind[._]paw[._][LR]$/;
+const PAW_NAME = /^(?:hind[._]paw|rearToe)[._][LR]$/;
 
 describe.each(devPacks().map((pack) => [pack.id, pack] as const))('the %s pack', (_id, pack) => {
   let engine: NullEngine | null = null;
