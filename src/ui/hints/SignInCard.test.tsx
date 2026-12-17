@@ -71,13 +71,9 @@ describe('when the sign-in card shows', () => {
     expect(card(m)?.contains(document.activeElement)).toBe(false);
   });
 
-  test('waits for a dog card, the Care drawer and Settings to close', () => {
+  test('waits for the Care drawer and Settings to close', () => {
     const m = mount();
     care(m, 2);
-    m.tapDog('a');
-    m.advance(SIGN_IN_CALM_MS * 3);
-    expect(card(m)).toBeNull();
-    click(byTestId(m.host, 'dog-card-close'));
     click(byTestId(m.host, 'care-open'));
     m.advance(SIGN_IN_CALM_MS * 3);
     expect(card(m)).toBeNull();
@@ -115,7 +111,7 @@ describe('when the sign-in card shows', () => {
     click(byTestId(m.host, 'sign-in-card-later'));
     expect(card(m)).toBeNull();
     m.advance(HINT_GAP_MS - SIGN_IN_CALM_MS);
-    expect(hint(m)).toBe(en.hints.card);
+    expect(hint(m)).toBe(en.hints.care);
   });
 
   test('never shows to a signed-in player, a device restoring its session or a local copy', () => {

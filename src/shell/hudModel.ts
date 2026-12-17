@@ -15,7 +15,10 @@ export const BOOTING_HUD: HudModel = { phase: 'booting', progress: 0, dogs: [], 
 
 const quantise = (value: number): number => Math.round(value / ATTENTIVE_STEP) * ATTENTIVE_STEP;
 
-/** One chip per dog at home, in roster order: what a dog's card reads (the home screen shows none of it, G3). */
+/**
+ * One chip per dog at home, in roster order. The home screen shows none of it (G3); the mood and
+ * want reach only the screen-reader description of each dog's focus-only Pet button.
+ */
 export function chipsFor(
   world: World,
   packs: ReadonlyMap<DogId, DogPack>,

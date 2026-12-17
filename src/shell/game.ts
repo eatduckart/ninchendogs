@@ -115,8 +115,6 @@ export function createGame(deps: GameDeps): Game {
   let applied: { quality: Quality; reducedMotion: boolean } | null = null;
   /** Gate G1's lines for the newer habit moments (read as each home loads). */
   let newHabitLines = false;
-  /** The UI's listeners for taps in the scene (a tap on a dog opens its card; any other puts it away). */
-  const tapWatchers = new Set<(dog: DogId | null) => boolean | void>();
 
   void deps.saves.then((session) => {
     saves = session;
@@ -231,7 +229,7 @@ export function createGame(deps: GameDeps): Game {
       return;
     }
     saves = session;
-    loaded = { packs, view, detach: attachGestures(canvas, view, gesture, () => tellTap(null)) };
+    loaded = { packs, view, detach: attachGestures(canvas, view, gesture) };
     applied = { quality, reducedMotion };
     applySettings(settings.peek());
     paceState = FRESH_PACE;
@@ -248,22 +246,11 @@ export function createGame(deps: GameDeps): Game {
     deps.onReady(packs);
   }
 
-  /** Tells the UI of a tap in the scene; true when it only put something away (an open card). */
-  function tellTap(dog: DogId | null): boolean {
-    let putAway = false;
-    for (const watcher of [...tapWatchers]) if (watcher(dog) === true) putAway = true;
-    return putAway;
-  }
-
   /**
-   * Every gesture goes to the sim; a tap also tells the UI (a dog's card opens, or steps aside). A
-   * tap on the floor that only put a card away is not the player pointing somewhere, so the dogs
-   * never hear of it.
+   * Every gesture goes to the sim, and nothing else: a tap on a dog is the dog noticing the player,
+   * and a tap on the floor or a prop is the player pointing somewhere. The UI opens nothing (G3).
    */
   function gesture(intent: Intent): void {
-    const tapped = intent.kind === 'tap-dog' ? intent.dog : intent.kind === 'tap-floor' ? null : undefined;
-    const putAway = tapped !== undefined && tellTap(tapped);
-    if (putAway && intent.kind === 'tap-floor') return;
     intents.push(intent);
   }
 
@@ -392,12 +379,6 @@ export function createGame(deps: GameDeps): Game {
     setWhoIsHome,
     careOpened() {
       intents.push({ kind: 'care-open' });
-    },
-    watchSceneTaps(onTap) {
-      tapWatchers.add(onTap);
-      return () => {
-        tapWatchers.delete(onTap);
-      };
     },
     async exportSave() {
       return (await deps.saves).real.exportBlob();

@@ -7,9 +7,9 @@ import { AboutSection } from './AboutSection';
 import { AccountSection } from './AccountSection';
 import { Choices, Switch } from './controls';
 import { HomeSection } from './HomeSection';
-import { OutfitSection } from './OutfitSection';
 import { ProgressSection } from './ProgressSection';
 import { updateSetting } from './update';
+import { WardrobeSection } from './WardrobeSection';
 
 const MOTIONS: readonly ReducedMotionSetting[] = ['system', 'on', 'off'];
 const QUALITIES: readonly QualitySetting[] = ['auto', 'low', 'balanced', 'high'];
@@ -23,7 +23,7 @@ export function SettingsSheet({ onClose, returnFocus }: {
       <SoundSection />
       <DisplaySection />
       <HomeSection />
-      <OutfitSection />
+      <WardrobeSection />
       <ProgressSection />
       <AccountSection />
       <AboutSection />

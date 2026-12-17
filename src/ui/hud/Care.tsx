@@ -9,7 +9,7 @@
  *
  * The drawer is not modal: the scene stays in full view. Opening it moves focus to its first
  * button; Escape, a second tap on Care, or a touch on the scene puts it away. Whether it is open
- * belongs to the home (Hud), which keeps only one panel open at a time.
+ * belongs to the home (Hud).
  */
 import { ChevronUp } from 'lucide-preact';
 import type { RefObject } from 'preact';

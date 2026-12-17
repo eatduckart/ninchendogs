@@ -109,13 +109,13 @@ export function StateTab({ hooks }: { readonly hooks: DevHooks }) {
       </Section>
       {w.order.map((id) => {
         const dog = w.dogs[id];
-        return dog ? <DogCard key={id} dog={dog} name={names.get(id) ?? id} cheat={cheat} latest={latest} hooks={hooks} /> : null;
+        return dog ? <DogPanel key={id} dog={dog} name={names.get(id) ?? id} cheat={cheat} latest={latest} hooks={hooks} /> : null;
       })}
     </>
   );
 }
 
-function DogCard({
+function DogPanel({
   dog,
   name,
   cheat,
