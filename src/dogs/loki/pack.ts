@@ -48,49 +48,43 @@ export const pack: DogPack = {
     // The stored mesh stands about 30 degrees off-axis; this turns his body to face -Z.
     visualYaw: -0.5352737379558496,
     heightM: 0.375,
-    rig: 'custom',
+    rig: 'meshy-quadruped-v1',
     // Part of his approved look in the earlier game.
     coatGrade: true,
-    // Within the byte budget; above the triangle budget while the sweater is worn. The contract
-    // test holds it here and asks to lower it.
-    budgetAllowance: {
-      bytes: 3 * 1024 * 1024,
-      triangles: 47_900,
-      reason: 'The sweater adds about 20k triangles while worn. Slimming it or loading it on demand, with the Meshy re-rig (G5), brings it under the phone budget.',
-    },
   },
   bones: {
     root: 'root',
-    neck: 'neck',
+    neck: 'neck1',
     head: 'head',
     jaw: 'jaw',
     earL: 'ear.L',
     earR: 'ear.R',
-    tail: ['tail.base', 'tail.tip'],
+    tail: ['tail1', 'tail4'],
     carrySocket: 'CarrySocket',
   },
   morphs: { blink: ['Blink'], breath: 'Breath', lids: ['LidQuarter', 'LidHalf', 'LidThreeQuarter'] },
   // Unbound on purpose (fallbacks apply): nap, belly_up, drink, petted, play_bounce, wag,
   // shake_off, yawn, stretch.
   actions: {
-    idle: { kind: 'loop', clip: clip('idle'), tags: ['calm'] },
-    walk: { kind: 'loop', clip: clip('walk_regular'), metresPerSecond: 0.42, tags: ['calm'] },
-    trot: { kind: 'loop', clip: clip('trot'), metresPerSecond: 1, tags: ['active'] },
-    run: { kind: 'loop', clip: clip('sprint'), metresPerSecond: 1.8, tags: ['active'] },
-    carry: { kind: 'loop', clip: clip('carry'), metresPerSecond: 1.2, tags: ['play', 'active'] },
-    sit: { kind: 'posture', enter: clip('sit_down'), hold: clip('sit'), exit: clip('rise_sit'), tags: ['calm'] },
-    lie: { kind: 'posture', enter: clip('settle'), hold: clip('rest'), exit: clip('rise'), tags: ['calm', 'rest'] },
-    sniff: { kind: 'loop', clip: clip('sniff'), tags: ['calm'] },
-    eat: { kind: 'loop', clip: clip('eat'), tags: ['food'] },
+    idle: { kind: 'loop', clip: clip('retarget_idle'), tags: ['calm'] },
+    walk: { kind: 'loop', clip: clip('retarget_walk_regular'), metresPerSecond: 0.42, tags: ['calm'] },
+    trot: { kind: 'loop', clip: clip('retarget_trot'), metresPerSecond: 1, tags: ['active'] },
+    run: { kind: 'loop', clip: clip('retarget_sprint'), metresPerSecond: 1.8, tags: ['active'] },
+    carry: { kind: 'loop', clip: clip('retarget_carry'), metresPerSecond: 1.2, tags: ['play', 'active'] },
+    sit: { kind: 'posture', enter: clip('authored_sit_down'), hold: clip('authored_sit'), exit: clip('authored_rise_sit'), tags: ['calm'] },
+    lie: { kind: 'posture', enter: clip('authored_settle'), hold: clip('authored_rest'), exit: clip('authored_rise'), tags: ['calm', 'rest'] },
+    sniff: { kind: 'loop', clip: clip('authored_sniff'), tags: ['calm'] },
+    eat: { kind: 'loop', clip: clip('authored_eat'), tags: ['food'] },
     // Authored for chewing a held toy.
-    chew: { kind: 'loop', clip: clip('chew'), tags: ['calm', 'play'] },
+    chew: { kind: 'loop', clip: clip('retarget_chew'), tags: ['calm', 'play'] },
     // The paws-up greeting.
-    greet: { kind: 'once', clip: clip('greet'), tags: ['social', 'active'] },
-    look_around: { kind: 'once', clip: clip('attention'), tags: ['calm'] },
-    pickup: { kind: 'once', clip: clip('pickup'), tags: ['play'] },
-    drop: { kind: 'once', clip: clip('drop'), tags: ['play'] },
-    bark: { kind: 'once', clip: clip('bark'), tags: ['vocal'] },
-    blink: { kind: 'once', clip: clip('blink'), tags: ['calm', 'eyes-closed'] },
+    greet: { kind: 'once', clip: clip('authored_paws_up'), tags: ['social', 'active'] },
+    look_around: { kind: 'once', clip: clip('retarget_attention'), tags: ['calm'] },
+    // Contact in the low hold, frames 11 to 13 at 30 fps (assets-source/dogs/loki/recipe.json grip.hold).
+    pickup: { kind: 'once', clip: clip('authored_pickup'), contactSeconds: 12 / 30, tags: ['play'] },
+    drop: { kind: 'once', clip: clip('authored_drop'), contactSeconds: 12 / 30, tags: ['play'] },
+    bark: { kind: 'once', clip: clip('retarget_bark'), tags: ['vocal'] },
+    blink: { kind: 'once', clip: clip('retarget_blink'), tags: ['calm', 'eyes-closed'] },
   },
   // Steady and quietly attentive: smaller wags, long looks, a relaxed tail.
   moods: {
@@ -138,6 +132,17 @@ export const pack: DogPack = {
   sounds: { greet: 'snuffle', snuffle: 'snuffle', bark: 'bark', happy: 'huff' },
   walkSpeed: 0.28,
   radius: 0.207,
+  // His carry grip at contact sits this far ahead of his centre (scripts/assets/meshy/check-grip.mjs).
+  gripReachM: 0.232,
+  // His plume rests on the floor in the approved sit; the standing tail lift and wag are softened
+  // while he sits (artifacts/g5g-loki-pack/measurements.json, gameChecks.seated). Breathing and
+  // blinking carry on.
+  seatedTailGain: 0.05,
+  // His meal pose: the straight-legged eat reaches 0.15 to 0.17 m ahead, and 0.255 m was the
+  // closest stand that keeps his front paws clear of the bowl (assets-source/meshy/loki/round3.json;
+  // artifacts/g5g-loki-pack/SCREENING.md item 3; bowlShot and serving.alignedWithoutAim in
+  // artifacts/g5g-loki-pack/measurements.json). The clip lowers his head itself, so the gaze eases out.
+  meal: { reachM: 0.26, clipAimsHead: true },
   // Gate G1, his habits: he begs for human food, skips off when the other dog bounces at him to
   // play, and naps touching someone familiar. Barking at strangers and coming along on trips wait
   // for walks. Left out on purpose: greeting strangers.

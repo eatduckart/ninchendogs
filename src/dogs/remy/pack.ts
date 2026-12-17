@@ -23,54 +23,42 @@ export const pack: DogPack = {
     triangles: model.triangles,
     visualYaw: 0,
     heightM: 0.5,
-    rig: 'custom',
-    // Above the phone budget for now; the contract test holds it here and asks to lower it.
-    budgetAllowance: {
-      bytes: 4_520_000,
-      triangles: 46_500,
-      reason: 'The approved model as built today. The Meshy re-rig (G5) and the texture refinement (G17) bring it under the phone budget.',
-    },
+    rig: 'meshy-quadruped-v1',
   },
   bones: {
     root: 'root',
-    neck: 'neck',
+    neck: 'neck1',
     head: 'head',
-    jaw: 'jaw',
-    earL: 'ear.L',
-    earR: 'ear.R',
-    tail: ['tail_01', 'tail_02', 'tail_03'],
+    jaw: 'jaw_01',
+    earL: 'head_04',
+    earR: 'head_06',
+    tail: ['tail1', 'tail2', 'tail4'],
     carrySocket: 'CarrySocket',
   },
   morphs: { blink: ['Blink'], breath: 'Breath', lids: ['Quarter', 'Half', 'ThreeQuarter'] },
   // Unbound on purpose (fallbacks apply): drink, chew, petted, bark, wag, stretch.
   actions: {
-    idle: { kind: 'loop', clip: clip('idle'), tags: ['calm'] },
-    walk: { kind: 'loop', clip: clip('walk'), metresPerSecond: 0.32, tags: ['calm'] },
-    trot: { kind: 'loop', clip: clip('trot'), metresPerSecond: 0.65, tags: ['active'] },
-    run: { kind: 'loop', clip: clip('run'), metresPerSecond: 1.55, tags: ['active'] },
-    carry: { kind: 'loop', clip: clip('carry'), metresPerSecond: 0.32, tags: ['play', 'calm'] },
-    sit: { kind: 'posture', enter: clip('sit_down'), hold: clip('sit'), exit: clip('rise_sit'), tags: ['calm'] },
-    lie: { kind: 'posture', enter: clip('lie_down'), hold: clip('rest'), exit: clip('rise'), tags: ['calm', 'rest'] },
-    // Both holds keep the eyes shut for the whole clip (measured from their lid keys).
-    nap: { kind: 'posture', enter: clip('curl_down'), hold: clip('curled_sleep'), exit: clip('curl_rise'), tags: ['rest', 'eyes-closed'] },
-    belly_up: {
-      kind: 'posture',
-      enter: clip('belly_up_wiggle'),
-      hold: clip('belly_up_nap'),
-      exit: clip('belly_up_rise'),
-      tags: ['play', 'rest', 'eyes-closed'],
-    },
-    sniff: { kind: 'loop', clip: clip('sniff'), tags: ['calm'] },
-    eat: { kind: 'loop', clip: clip('eat'), tags: ['food'] },
-    play_bounce: { kind: 'loop', clip: clip('play_bounce'), tags: ['play', 'active'] },
-    greet: { kind: 'once', clip: clip('paws_up'), tags: ['social', 'active'] },
-    look_around: { kind: 'once', clip: clip('idle_look'), tags: ['calm'] },
-    pickup: { kind: 'once', clip: clip('pickup'), tags: ['play'] },
-    drop: { kind: 'once', clip: clip('drop'), tags: ['play'] },
-    shake_off: { kind: 'once', clip: clip('idle_shake'), tags: ['active'] },
+    idle: { kind: 'loop', clip: clip('carried_idle'), tags: ['calm'] },
+    walk: { kind: 'loop', clip: clip('carried_walk'), metresPerSecond: 0.32, tags: ['calm'] },
+    trot: { kind: 'loop', clip: clip('carried_trot'), metresPerSecond: 0.65, tags: ['active'] },
+    run: { kind: 'loop', clip: clip('carried_run'), metresPerSecond: 1.55, tags: ['active'] },
+    carry: { kind: 'loop', clip: clip('carried_carry'), metresPerSecond: 0.32, tags: ['play', 'calm'] },
+    sit: { kind: 'posture', enter: clip('authored_sit_down'), hold: clip('authored_sit'), exit: clip('authored_rise_sit'), tags: ['calm'] },
+    lie: { kind: 'posture', enter: clip('authored_lie_down'), hold: clip('authored_rest'), exit: clip('authored_rise'), tags: ['calm', 'rest'] },
+    // The curl keeps the eyes closed. The side pose stays out and belly_up uses the lie fallback.
+    nap: { kind: 'posture', enter: clip('carried_curl_down'), hold: clip('carried_curled_sleep'), exit: clip('carried_curl_rise'), tags: ['rest', 'eyes-closed'] },
+    sniff: { kind: 'loop', clip: clip('carried_sniff'), tags: ['calm'] },
+    eat: { kind: 'loop', clip: clip('carried_eat'), tags: ['food'] },
+    play_bounce: { kind: 'loop', clip: clip('carried_play_bounce'), tags: ['play', 'active'] },
+    greet: { kind: 'once', clip: clip('authored_paws_up'), tags: ['social', 'active'] },
+    look_around: { kind: 'once', clip: clip('carried_idle_look'), tags: ['calm'] },
+    // Contact at the middle of the low hold, frames 20 to 26 at 30 fps (assets-source/dogs/remy/recipe.json grip.hold).
+    pickup: { kind: 'once', clip: clip('carried_pickup'), contactSeconds: 23 / 30, tags: ['play'] },
+    drop: { kind: 'once', clip: clip('carried_drop'), contactSeconds: 23 / 30, tags: ['play'] },
+    shake_off: { kind: 'once', clip: clip('carried_idle_shake'), tags: ['active'] },
     // yawn stays unbound until the face work (gate G8): opening this model's mouth only stretches
     // the snout, as the owner saw at G5. It falls back to idle.
-    blink: { kind: 'once', clip: clip('blink'), tags: ['calm', 'eyes-closed'] },
+    blink: { kind: 'once', clip: clip('carried_blink'), tags: ['calm', 'eyes-closed'] },
   },
   // Bold and bouncy: big wags and a high tail, ears up for anything new.
   moods: {
@@ -119,6 +107,8 @@ export const pack: DogPack = {
   sounds: { greet: 'huff', snuffle: 'snuffle', happy: 'huff', bark: 'bark', grumble: 'huff' },
   walkSpeed: 0.32,
   radius: 0.22,
+  // His carry grip at contact sits this far ahead of his centre (scripts/assets/meshy/check-grip.mjs).
+  gripReachM: 0.239,
   // Gate G1, his habits: he barks for attention, likes being chased with a toy in his mouth, grumbles
   // when his back paws are touched, stands up and leans on people to say hello, and likes a lap.
   habits: [

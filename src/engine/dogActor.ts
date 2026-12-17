@@ -33,7 +33,7 @@ import { asGameViewError, GameViewError } from './errors';
 import { yawForHeading, type DogPose } from './interpolate';
 import { loadModelContainer } from './loadModel';
 import { createLook, LOOK_LIMITS, measureFaceForward, type Look } from './look';
-import { createMoodRig, dampChannels, MOOD_RANGE, moodChannels, NEUTRAL_MOOD, withLean, type Lean, type MoodChannels } from './moodLayer';
+import { createMoodRig, dampChannels, easeSeat, MOOD_RANGE, moodChannels, NEUTRAL_MOOD, seatedTail, withLean, type Lean, type MoodChannels } from './moodLayer';
 import { freshPosition, freshWorldMatrix } from './nodes';
 import { classifyPetRegion, hitDogParts, type Ray, type Vec3 } from './pickGeometry';
 import { createPoseSampler } from './poseSampler';
@@ -332,6 +332,7 @@ function build(
   let breathPhase = (seed % 1000) / 1000;
   let blink: BlinkState = startBlink(seed);
   let wagPhase = 0;
+  let seat = 0;
   let bouncePhase = (seed % 997) / 997;
   let placed = false;
   let posture: DogState['posture'] = 'stand';
@@ -431,13 +432,18 @@ function build(
       mood = placed ? dampChannels(mood, target, frame.wallDt) : target;
       updateLean(state, frame.hand, frame.wallDt);
       const channels = withLean(mood, leanState);
+      // While sitting, a pack may soften the added tail height and wag (seatedTailGain); the authored
+      // tail and every sign of life carry on. The action, not the sim posture, so Dog lab previews match.
+      const seatedNow = timing.action === 'sit';
+      seat = placed ? easeSeat(seat, seatedNow, frame.wallDt) : seatedNow ? 1 : 0;
+      const tailChannels = seatedTail(channels, seat, pack.seatedTailGain);
       wagPhase = (wagPhase + frame.wallDt * 2 * Math.PI * MOOD_RANGE.wagHz * (frame.reducedMotion ? 0.6 : 1)) % (2 * Math.PI * 1000);
       lean.rotation.z = -leanState.side * LEAN_ROLL * leanState.amount * (frame.reducedMotion ? 0.5 : 1);
       // A springy mood bobs the standing body a little; it settles while the dog sits or rests.
       bouncePhase = (bouncePhase + frame.wallDt * MOOD_RANGE.bounceHz) % 1;
       const bob = posture === 'stand' ? channels.bounce * MOOD_RANGE.bounce * pack.model.heightM : 0;
       lean.position.y = bob * Math.abs(Math.sin(bouncePhase * Math.PI)) * (frame.reducedMotion ? 0.4 : 1);
-      moodRig.apply(channels, wagPhase, frame.reducedMotion);
+      moodRig.apply(tailChannels, wagPhase, frame.reducedMotion);
       look.apply(frame.lookTarget, frame.wallDt, { reducedMotion: frame.reducedMotion, snap: !placed });
       writeVitals(channels, frame.wallDt, pose.speed);
       placed = true;

@@ -1,0 +1,209 @@
+{
+  "modelSha256": "7bb1e1d3d6b3a97542301a2a212ebc3666504aebaae1cefa75137acdbef74c97",
+  "frames": 3974,
+  "shots": [
+    {
+      "name": "coat-sit",
+      "outfit": "none",
+      "frames": 246,
+      "fps": 30,
+      "sha256": "78f7cc44dfa0b832101fad9e08194df589a0bad06831805d4c7b642180327f33"
+    },
+    {
+      "name": "coat-greet",
+      "outfit": "none",
+      "frames": 108,
+      "fps": 30,
+      "sha256": "7a40ba859dc361c111dae0b3b6770f63536c293234c5ddc3e4db96efe14baddd"
+    },
+    {
+      "name": "coat-lie",
+      "outfit": "none",
+      "frames": 309,
+      "fps": 30,
+      "sha256": "357f8a0ec9060c13eb2e435f28a399c9368c0a452be965948b4a930fc2465990"
+    },
+    {
+      "name": "coat-meal",
+      "outfit": "none",
+      "frames": 90,
+      "fps": 30,
+      "sha256": "37a2aeda9916ccca071a8c28b9975001158d8bec0095c812bc293d35bb38ade5"
+    },
+    {
+      "name": "coat-sniff",
+      "outfit": "none",
+      "frames": 108,
+      "fps": 30,
+      "sha256": "340f44e20b1855bf40b94fa07b7c0bd17a8200f1e0c41e17d3b8eff4113dfb78"
+    },
+    {
+      "name": "coat-reach",
+      "outfit": "none",
+      "frames": 66,
+      "fps": 30,
+      "sha256": "21878bb52f1b8312cebaaa86ab602d0f1e7fdc501db405ed92a58fb640451e9e"
+    },
+    {
+      "name": "coat-alert",
+      "outfit": "none",
+      "frames": 226,
+      "fps": 30,
+      "sha256": "e1bbde5a3a792b0a0314618a01da7ad338014626d6ba15bb6ffe642f8f53ce9d"
+    },
+    {
+      "name": "knit-sit",
+      "outfit": "everyday",
+      "frames": 246,
+      "fps": 30,
+      "sha256": "0641c8187aac0ec7a9e9d0868c6e0f3aaab1de4647ba5b5894c772265aba25f1"
+    },
+    {
+      "name": "knit-greet",
+      "outfit": "everyday",
+      "frames": 108,
+      "fps": 30,
+      "sha256": "44c53df65653aaba83f7a18f5caf747adae1546f8ea87ca1a0d31f5f4019053d"
+    },
+    {
+      "name": "knit-lie",
+      "outfit": "everyday",
+      "frames": 309,
+      "fps": 30,
+      "sha256": "b31b735bb19a70ae92860c095deb02256156e0943fc61559764e4c3f13630137"
+    },
+    {
+      "name": "knit-meal",
+      "outfit": "everyday",
+      "frames": 90,
+      "fps": 30,
+      "sha256": "a6a331cc7633571f970e0ca2d7c39f853ec6e21612bf29679c44c1198944473d"
+    },
+    {
+      "name": "knit-sniff",
+      "outfit": "everyday",
+      "frames": 108,
+      "fps": 30,
+      "sha256": "f9e9721c420d224bea1ea6ef0dc185f4f82d9bd29346fe0adec1819c76936fae"
+    },
+    {
+      "name": "knit-reach",
+      "outfit": "everyday",
+      "frames": 66,
+      "fps": 30,
+      "sha256": "eecd46515b944db5ea6da843fc8d2a8985b62b385ab03cdaa859c859bc75cf12"
+    },
+    {
+      "name": "knit-alert",
+      "outfit": "everyday",
+      "frames": 226,
+      "fps": 30,
+      "sha256": "7b395ec0b126778ffb588d10a1f46a3bdcb1f5bee8de32c4508dc4f976bb7200"
+    },
+    {
+      "name": "toy-ball",
+      "outfit": "halloween",
+      "frames": 104,
+      "fps": 30,
+      "sha256": "7bcc77db7afc8dde4802ae9356fd46e518456dec7d1445956befa5b51f59ddcf"
+    },
+    {
+      "name": "toy-rope",
+      "outfit": "winter",
+      "frames": 104,
+      "fps": 30,
+      "sha256": "c1e87aec4c2db4b7225c087aa471cc7d73bfee31b276fede0f34ddbffc10a76f"
+    },
+    {
+      "name": "toy-purple-chicken",
+      "outfit": "christmas",
+      "frames": 104,
+      "fps": 30,
+      "sha256": "41acb5362fa99fe7933cf05926a939395f1f8d7cf15ceb66bd0c522560a05241"
+    },
+    {
+      "name": "toy-macaron",
+      "outfit": "none",
+      "frames": 104,
+      "fps": 30,
+      "sha256": "cb233b2aed0e081ff49bbe1b28a09959a2e12f237ce06dead18f31b2bc0cf522"
+    },
+    {
+      "name": "coat-walk",
+      "outfit": "none",
+      "frames": 110,
+      "fps": 60,
+      "sha256": "318884cbccca57c08133d606bdac21b9ab7ea41bdd620e7202afc19399367e2c"
+    },
+    {
+      "name": "coat-trot",
+      "outfit": "none",
+      "frames": 90,
+      "fps": 60,
+      "sha256": "fa97fe4c31bbfd9dea973b644fa75218cf24208c26f2a4c657c2174ac5e6816e"
+    },
+    {
+      "name": "coat-run",
+      "outfit": "none",
+      "frames": 108,
+      "fps": 60,
+      "sha256": "199e7caca2dd7bb5d2944721a750a74e51976f4484de05bea9dd753eb5edae49"
+    },
+    {
+      "name": "coat-carry",
+      "outfit": "none",
+      "frames": 96,
+      "fps": 60,
+      "sha256": "7aaadd1ea81577c19af8cf244b49354078f602b385ba6e8bdcdd9d0f9a02bcf3"
+    },
+    {
+      "name": "knit-walk",
+      "outfit": "everyday",
+      "frames": 110,
+      "fps": 60,
+      "sha256": "167508be1cfeaf79f61a1c04568e59b5027f39dbd2512859365c47fede40cffa"
+    },
+    {
+      "name": "knit-trot",
+      "outfit": "everyday",
+      "frames": 90,
+      "fps": 60,
+      "sha256": "306478906ff09c9283ea8810a50f03f3d07aa4e9b07314d21684cd610cb6b637"
+    },
+    {
+      "name": "knit-run",
+      "outfit": "everyday",
+      "frames": 108,
+      "fps": 60,
+      "sha256": "6c6f4a80a6692d64d440f37c3aaaa8f611a5bd82b8468a466d3579f9e3787a5e"
+    },
+    {
+      "name": "knit-carry",
+      "outfit": "everyday",
+      "frames": 96,
+      "fps": 60,
+      "sha256": "9bf184f16d54e6154be59d4dffba59c38f2b2c6046364fe36bfcc71cc5adeac5"
+    },
+    {
+      "name": "winter-greet",
+      "outfit": "winter",
+      "frames": 108,
+      "fps": 30,
+      "sha256": "25271a4c867863f0c1ae5b3a50ed993165bf526cdbae9ac7aaa990d1e0146ffb"
+    },
+    {
+      "name": "christmas-sit",
+      "outfit": "christmas",
+      "frames": 246,
+      "fps": 30,
+      "sha256": "e363580b63e700ff7de2bd6fe68de95d349c1924913595afbaf449417dcab921"
+    },
+    {
+      "name": "halloween-meal",
+      "outfit": "halloween",
+      "frames": 90,
+      "fps": 30,
+      "sha256": "c450591c62d72caaba474edc8bd8fc4247775ca4a138531b5a5c170be817f067"
+    }
+  ]
+}

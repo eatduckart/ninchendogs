@@ -1,0 +1,88 @@
+{
+  "fps": 30,
+  "size": 720,
+  "quality": "balanced",
+  "transition": "blend",
+  "models": {
+    "pack": {
+      "glb": "public/dogs/remy/model.glb",
+      "pack": "remy",
+      "outfit": "none"
+    }
+  },
+  "shots": [
+    {
+      "name": "carry-ball",
+      "model": "pack",
+      "clips": [
+        {
+          "clip": "carried_carry",
+          "repeat": 3
+        }
+      ],
+      "camera": "side",
+      "floorSpeed": "carry",
+      "props": [
+        {
+          "type": "carry",
+          "toy": "ball"
+        }
+      ]
+    },
+    {
+      "name": "carry-rope",
+      "model": "pack",
+      "clips": [
+        {
+          "clip": "carried_carry",
+          "repeat": 3
+        }
+      ],
+      "camera": "three-quarter",
+      "floorSpeed": "carry",
+      "props": [
+        {
+          "type": "carry",
+          "toy": "rope"
+        }
+      ]
+    },
+    {
+      "name": "carry-purple-chicken",
+      "model": "pack",
+      "clips": [
+        {
+          "clip": "carried_carry",
+          "repeat": 3
+        }
+      ],
+      "camera": "side",
+      "floorSpeed": "carry",
+      "props": [
+        {
+          "type": "carry",
+          "toy": "purple-chicken"
+        }
+      ]
+    },
+    {
+      "name": "carry-macaron",
+      "model": "pack",
+      "clips": [
+        {
+          "clip": "carried_carry",
+          "repeat": 3
+        }
+      ],
+      "camera": "three-quarter",
+      "floorSpeed": "carry",
+      "props": [
+        {
+          "type": "carry",
+          "toy": "macaron"
+        }
+      ]
+    }
+  ],
+  "outDir": "scripts/assets/capture/.cache/g5g-proof-toys/remy"
+}

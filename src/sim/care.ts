@@ -7,8 +7,11 @@
 import { activeHabit, resolveAction } from '../dogs/types';
 import type { Desire } from './body';
 import { ahead, distance, headingTo } from './math';
-import { bowlPlaces, emit, finish, GIVE_UP_S, near, playerSlot, still, stablePosture, stuckTime, travel, type BowlPlaces, type Draft, type PlanEnv } from './plan';
-import { arrived, clearLine, isFree, settlePoint } from './navigation';
+import {
+  atBowl, atBowlStill, bowlPlaces, emit, finish, GIVE_UP_S, near, playerSlot, still, stablePosture, stuckTime, travel, type BowlPlaces, type Draft,
+  type PlanEnv,
+} from './plan';
+import { clearLine, isFree, settlePoint } from './navigation';
 import { randomRange } from './rng';
 import type { Routine } from './state';
 import { SIM_DT, type Vec2 } from './types';
@@ -51,6 +54,8 @@ export function planFood(env: PlanEnv, d: Draft, r: FoodRoutine): Desire {
   // A dog with the begging habit waits its turn looking up at the player rather than at the bowl.
   const lookTo = activeHabit(pack, 'begging') ? 'player' : place.spot;
   const waitTurn = (): Desire => travel(place.wait, 'walk', lookTo, 'sit', lookTo);
+  // A pack whose eat clip aims the head itself eats without the gaze layer on top.
+  const eatLook = pack.meal?.clipAimsHead ? null : place.spot;
 
   if (r.stage === 'hopeful') {
     if (now >= r.stageUntil) finish(d, now);
@@ -71,18 +76,18 @@ export function planFood(env: PlanEnv, d: Draft, r: FoodRoutine): Desire {
         d.routine = { ...r, stage: 'wait' };
         return waitTurn();
       }
-      if (arrived(dog.pos, place.at)) {
+      if (atBowl(dog, place)) {
         if (accepts) {
           d.routine = { ...r, stage: 'eat' };
-          return still('stand', 'eat', place.face, place.spot);
+          return atBowlStill(place, 'eat', eatLook);
         }
         d.routine = { ...r, stage: 'sniff', stageUntil: now + 1.6 };
         emit(env, { kind: 'cue', dog: dog.id, cue: 'snuffle' });
-        return still('stand', 'sniff', place.face, place.spot);
+        return atBowlStill(place, 'sniff', place.spot);
       }
       if (stuckTime(dog, place.at) > GIVE_UP_S) finish(d, now);
       const eager = food === pack.preferences.favouriteFood || pack.personality.foodDrive > 0.6;
-      return travel(place.at, eager ? 'trot' : 'walk', place.face, 'stand', near(dog.pos, place.at, 1) ? place.spot : null);
+      return travel(place.at, eager ? 'trot' : 'walk', place.face, 'stand', near(dog.pos, place.at, 1) ? place.spot : null, 'idle', place.align);
     }
     case 'wait':
       if (!someoneElseEating) d.routine = { ...r, stage: 'go' };
@@ -94,7 +99,7 @@ export function planFood(env: PlanEnv, d: Draft, r: FoodRoutine): Desire {
         d.moodHold = { mood: 'puzzled', until: now + 3 };
         d.routine = { ...r, stage: 'hopeful', hope: hopefulPoint(env, place), stageUntil: now + 8 + pack.personality.sociability * 6 };
       }
-      return still('stand', 'sniff', place.face, place.spot);
+      return atBowlStill(place, 'sniff', place.spot);
     case 'eat': {
       if (someoneElseEating) {
         d.routine = { ...r, stage: 'wait' };
@@ -117,7 +122,7 @@ export function planFood(env: PlanEnv, d: Draft, r: FoodRoutine): Desire {
           finish(d, now);
         }
       }
-      return travel(place.at, 'walk', place.face, 'stand', place.spot, 'eat');
+      return travel(place.at, 'walk', place.face, 'stand', eatLook, 'eat', place.align);
     }
   }
 }
@@ -126,6 +131,8 @@ export function planWater(env: PlanEnv, d: Draft, r: WaterRoutine): Desire {
   const { scratch, now, pack, dog } = env;
   const place = bowlPlaces(env, 'water-bowl');
   const someoneElseDrinking = scratch.drinker !== null && scratch.drinker !== dog.id;
+  // A drink shown through the eat clip that aims the head itself is drunk without the gaze layer too.
+  const drinkLook = pack.meal?.clipAimsHead && resolveAction(pack, 'drink') === resolveAction(pack, 'eat') ? null : place.spot;
   if (scratch.bowls.water <= 0.05) {
     if (scratch.drinker === dog.id) scratch.drinker = null;
     finish(d, now);
@@ -140,14 +147,14 @@ export function planWater(env: PlanEnv, d: Draft, r: WaterRoutine): Desire {
       }
       // Heading for the bowl again counts as a claim on it (see the world's claimant).
       if (r.stage === 'wait') d.routine = { ...r, stage: 'go' };
-      if (arrived(dog.pos, place.at)) {
+      if (atBowl(dog, place)) {
         const [seconds, rng] = randomRange(d.rng, 2.5, 4);
         d.rng = rng;
         d.routine = { ...r, stage: 'drink', stageUntil: now + seconds };
-        return still('stand', 'drink', place.face, place.spot);
+        return atBowlStill(place, 'drink', drinkLook);
       }
       if (stuckTime(dog, place.at) > GIVE_UP_S) finish(d, now);
-      return travel(place.at, 'walk', place.face, 'stand');
+      return travel(place.at, 'walk', place.face, 'stand', null, 'idle', place.align);
     }
     case 'drink': {
       scratch.drinker = dog.id;
@@ -166,7 +173,7 @@ export function planWater(env: PlanEnv, d: Draft, r: WaterRoutine): Desire {
         scratch.drinker = null;
         finish(d, now);
       }
-      return travel(place.at, 'walk', place.face, 'stand', place.spot, 'drink');
+      return travel(place.at, 'walk', place.face, 'stand', drinkLook, 'drink', place.align);
     }
   }
 }

@@ -10,7 +10,7 @@ import type { DogPack } from '../dogs/types';
 import { HOME } from '../scenes/home/layout';
 import { comfortRadius } from './brain';
 import { distance } from './math';
-import { reachablePoint, standOff } from './navigation';
+import { mealPoint, reachablePoint, standOff } from './navigation';
 import { besidePlayer, playerSlot, type PlanEnv } from './plan';
 import { fakeContext } from './testing';
 import type { Vec2 } from './types';
@@ -56,11 +56,15 @@ describe('the places beside the player', () => {
     const places = placesFor(roster);
     for (const eater of roster) {
       for (const bowl of ['food-bowl', 'water-bowl'] as const) {
-        const stand = standOff(HOME, HOME.spots[bowl], eater.radius, HOME.player);
-        for (const place of places) {
-          if (place.pack === eater) continue;
-          expect(distance(stand, place.at), `${eater.id} at the ${bowl}, ${place.pack.id} ${place.kind}`)
-            .toBeGreaterThanOrEqual(eater.radius + place.pack.radius + GAP);
+        // A pack with a meal fit eats from its meal pose, gliding in from the ordinary stand-off.
+        const approach = standOff(HOME, HOME.spots[bowl], eater.radius, HOME.player);
+        const stands = eater.meal ? [approach, mealPoint(HOME, HOME.spots[bowl], eater.meal.reachM, HOME.player)] : [approach];
+        for (const stand of stands) {
+          for (const place of places) {
+            if (place.pack === eater) continue;
+            expect(distance(stand, place.at), `${eater.id} at the ${bowl}, ${place.pack.id} ${place.kind}`)
+              .toBeGreaterThanOrEqual(eater.radius + place.pack.radius + GAP);
+          }
         }
       }
     }

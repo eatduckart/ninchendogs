@@ -9,6 +9,7 @@ import { CreateLathe } from '@babylonjs/core/Meshes/Builders/latheBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -16,13 +17,18 @@ import type { Scene } from '@babylonjs/core/scene';
 import { createSoftCelMaterial } from '../../engine/softCel';
 import type { ToyId } from '../../game/ids';
 import type { HomeMaterials } from './materials';
+import { pickSupport } from './toyHandoff';
 
 export interface Toy {
   readonly root: TransformNode;
   /** Height of the origin above the floor when the toy rests. */
   readonly restHeight: number;
   readonly meshes: readonly Mesh[];
+  /** A few points of its surface, in its own space, sampled once so its lowest point is cheap to find (toyHandoff). */
+  readonly support: readonly Vector3[];
 }
+
+type Built = Omit<Toy, 'support'>;
 
 /**
  * Bakes a toy's parts (built around the origin) into one mesh per material under its root, so a
@@ -43,7 +49,7 @@ function finish(root: TransformNode, parts: Mesh[]): Mesh[] {
   });
 }
 
-function ball(scene: Scene, m: HomeMaterials): Toy {
+function ball(scene: Scene, m: HomeMaterials): Built {
   const root = new TransformNode('toy ball', scene);
   const felt = CreateSphere('ball', { diameter: 0.07, segments: 16 }, scene);
   felt.material = m.ball;
@@ -60,7 +66,7 @@ function ball(scene: Scene, m: HomeMaterials): Toy {
  * The purple rubber chicken, about 21 cm long: orange open beak, red comb and wattle, yellow
  * and teal dots. Origin is the narrow neck grip; +X points toward the feet, -X toward the head.
  */
-function chicken(scene: Scene): Toy {
+function chicken(scene: Scene): Built {
   const root = new TransformNode('toy purple chicken', scene);
   const material = (name: string, hex: string): StandardMaterial => createSoftCelMaterial(scene, `chicken ${name}`, hex, 0.22);
   const purple = material('purple rubber', '#754A81');
@@ -100,7 +106,7 @@ function chicken(scene: Scene): Toy {
 }
 
 /** Two strands twisted together between two knots; origin at the middle. */
-function rope(scene: Scene, m: HomeMaterials): Toy {
+function rope(scene: Scene, m: HomeMaterials): Built {
   const root = new TransformNode('toy rope', scene);
   const strands = [m.ropeCream, m.ropeBlue].map((surface, strand) => {
     const path: Vector3[] = [];
@@ -131,7 +137,7 @@ export const MACARON_COLOURS = { shell: '#E6BCC5', piping: '#D7A6B1', filling: '
  * soft piped seam at each rim and a cream filling between. Held flat in the mouth like a biscuit;
  * origin at its middle.
  */
-function macaron(scene: Scene): Toy {
+function macaron(scene: Scene): Built {
   const root = new TransformNode('toy macaron', scene);
   const plush = (name: string, hex: string): StandardMaterial => createSoftCelMaterial(scene, `macaron ${name}`, hex, 0.16);
   const shell = plush('shell', MACARON_COLOURS.shell);
@@ -160,11 +166,23 @@ function macaron(scene: Scene): Toy {
   return { root, restHeight: 0.033, meshes: finish(root, [...shells, ...seams, middle]) };
 }
 
+/** Samples a just-built toy's surface (its root still at the origin, unturned) into support points. */
+function withSupport(toy: Built): Toy {
+  toy.root.computeWorldMatrix(true);
+  const points: Vector3[] = [];
+  for (const mesh of toy.meshes) {
+    const world = mesh.computeWorldMatrix(true);
+    const coords = mesh.getVerticesData(VertexBuffer.PositionKind) ?? [];
+    for (let i = 0; i + 2 < coords.length; i += 3) points.push(Vector3.TransformCoordinatesFromFloatsToRef(coords[i], coords[i + 1], coords[i + 2], world, new Vector3()));
+  }
+  return { ...toy, support: pickSupport(points) };
+}
+
 export function buildToys(scene: Scene, m: HomeMaterials): ReadonlyMap<ToyId, Toy> {
   return new Map<ToyId, Toy>([
-    ['ball', ball(scene, m)],
-    ['purple-chicken', chicken(scene)],
-    ['rope', rope(scene, m)],
-    ['macaron', macaron(scene)],
+    ['ball', withSupport(ball(scene, m))],
+    ['purple-chicken', withSupport(chicken(scene))],
+    ['rope', withSupport(rope(scene, m))],
+    ['macaron', withSupport(macaron(scene))],
   ]);
 }

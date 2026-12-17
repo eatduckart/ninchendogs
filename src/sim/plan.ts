@@ -9,8 +9,8 @@ import type { SpotId, ToyId } from '../game/ids';
 import type { HomeLayout } from '../scenes/home/layout';
 import type { BodyClock, Mind, Routine, SimDog } from './state';
 import type { Desire, Gait } from './body';
-import { distance, headingTo } from './math';
-import { arrived, reachablePoint, settlePoint, standOff } from './navigation';
+import { angleDelta, distance, headingTo } from './math';
+import { ALIGN_M, ALIGN_RAD, arrived, mealPoint, reachablePoint, settlePoint, standOff } from './navigation';
 import type { BowlState, DogState, Posture, SimEvent, ToyState, Vec2 } from './types';
 import type { Wants } from './wants';
 
@@ -56,6 +56,7 @@ export interface PlanEnv {
 export const still = (posture: Posture, loop: ActionId = 'idle', face: Desire['face'] = null, lookAt: Desire['lookAt'] = null): Desire =>
   ({ posture, goal: null, gait: 'walk', face, loop, lookAt });
 
+/** With `align`, the goal is a final pose reached exactly (see Desire.align). */
 export const travel = (
   goal: Vec2,
   gait: Gait,
@@ -63,7 +64,8 @@ export const travel = (
   posture: Posture = 'stand',
   lookAt: Desire['lookAt'] = null,
   loop: ActionId = 'idle',
-): Desire => ({ posture, goal, gait, face, loop, lookAt });
+  align = false,
+): Desire => (align ? { posture, goal, gait, face, loop, lookAt, align } : { posture, goal, gait, face, loop, lookAt });
 
 /** Past this, a dog blocked short of a loose goal (a place to sit, a spot to walk to) settles where it is. */
 const STUCK_S = 1.5;
@@ -134,8 +136,12 @@ export const startLook = (now: number, at: Vec2 | 'player', seconds: number): Ro
 
 export interface BowlPlaces {
   readonly spot: Vec2;
-  /** Where the dog stands to reach the bowl. */
+  /** Where the dog stands to reach the bowl: its meal pose when the pack has one, else `approach`. */
   readonly at: Vec2;
+  /** Just outside the bowl's circle, where a dog walks to before gliding in to a meal pose. */
+  readonly approach: Vec2;
+  /** `at` is a meal pose, reached exactly and squarely (the pack has a meal fit). */
+  readonly align: boolean;
   /** Where a dog waits its turn, a body length back toward the room. */
   readonly wait: Vec2;
   readonly face: number;
@@ -154,10 +160,26 @@ const BODY_REACH = 1.5;
 export function bowlPlaces(env: PlanEnv, id: Extract<SpotId, 'food-bowl' | 'water-bowl'>): BowlPlaces {
   const { layout, pack, dog } = env;
   const spot = layout.spots[id];
-  const at = standOff(layout, spot, pack.radius, dog.pos);
+  const approach = standOff(layout, spot, pack.radius, dog.pos);
+  const at = pack.meal ? mealPoint(layout, spot, pack.meal.reachM, dog.pos) : approach;
   const centre = { x: (layout.floor.minX + layout.floor.maxX) / 2, z: (layout.floor.minZ + layout.floor.maxZ) / 2 };
   const widest = Math.max(pack.radius, ...env.others.map((other) => env.radiusOf(other.id)));
   const clearance = WAIT_GAP_M + BODY_REACH * (pack.radius + widest);
   const wait = settlePoint(toward(at, centre, clearance), pack.radius, layout);
-  return { spot, at, wait, face: headingTo(at, spot), clearance };
+  return { spot, at, approach, align: pack.meal !== undefined, wait, face: headingTo(at, spot), clearance };
 }
+
+/** At the bowl's stand point: exactly there and square to the bowl for a meal pose, else arrived. */
+export const atBowl = (dog: Vec2Heading, place: BowlPlaces): boolean =>
+  place.align
+    ? distance(dog.pos, place.at) <= ALIGN_M && Math.abs(angleDelta(dog.heading, place.face)) <= ALIGN_RAD
+    : arrived(dog.pos, place.at);
+
+interface Vec2Heading { readonly pos: Vec2; readonly heading: number }
+
+/**
+ * Standing at the bowl showing `loop`: for a meal pose the stand point stays the goal, so the body
+ * keeps the pose exact; otherwise the dog simply stands where it is, as it always has.
+ */
+export const atBowlStill = (place: BowlPlaces, loop: ActionId, lookAt: Desire['lookAt']): Desire =>
+  place.align ? travel(place.at, 'walk', place.face, 'stand', lookAt, loop, true) : still('stand', loop, place.face, lookAt);

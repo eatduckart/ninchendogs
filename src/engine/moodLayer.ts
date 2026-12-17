@@ -1,7 +1,8 @@
 /**
  * Mood made visible: a pack's MoodPose (ears, head, tail, lids) layered over whatever clip
  * plays, plus a small lean into a petting hand. The same amplitudes apply to every dog; a rig
- * that lacks a bone simply shows less. Pure channel maths first, then the bone rig.
+ * that lacks a bone simply shows less. While a dog sits, a pack may soften the added tail height
+ * and wag. Pure channel maths first, then the bone rig.
  *
  * Axes are measured once, in the bind pose, as the dog's own lateral / up / forward directions
  * expressed in each bone's local frame, so the layer needs no per-rig tables. Offsets are applied
@@ -55,6 +56,25 @@ export function dampChannels(current: MoodChannels, target: MoodChannels, dt: nu
   const out = {} as Record<keyof MoodChannels, number>;
   for (const key of Object.keys(target) as (keyof MoodChannels)[]) out[key] = current[key] + (target[key] - current[key]) * k;
   return out;
+}
+
+/** How quickly the seated tail softening settles, per second (a little slower than the mood ease). */
+export const SEATED_TAIL_RATE = 3;
+
+/** Eases a 0..1 seat weight toward 1 while the dog sits and 0 once it stands; frame-rate independent. */
+export function easeSeat(current: number, seated: boolean, dt: number, rate = SEATED_TAIL_RATE): number {
+  return current + ((seated ? 1 : 0) - current) * (1 - Math.exp(-rate * Math.max(0, dt)));
+}
+
+/**
+ * Softens the added tail height and wag by a pack's seated gain as the seat weight rises. Every
+ * other channel passes through as is. An absent or non-finite gain keeps the standing amounts.
+ */
+export function seatedTail(c: MoodChannels, seat: number, gain: number | undefined): MoodChannels {
+  const g = gain === undefined || !Number.isFinite(gain) ? 1 : clamp(gain, 0, 1);
+  const s = clamp(seat, 0, 1);
+  const k = 1 - s * (1 - g);
+  return k === 1 ? c : { ...c, tailHeight: c.tailHeight * k, tailWag: c.tailWag * k };
 }
 
 /** How a dog settles into a petting hand, per region: softer lids, relaxed ears, a lean. */

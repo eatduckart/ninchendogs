@@ -5,7 +5,7 @@
  * toy ends on the floor, reachable, whatever interrupts the game.
  */
 import type { DogPack } from '../dogs/types';
-import { queueGesture, type Desire } from './body';
+import { contactCue, gripReach, queueGesture, type Desire } from './body';
 import { ahead, angleDelta, distance, headingTo } from './math';
 import { arrived, settlePoint } from './navigation';
 import { slipPoint } from './habits';
@@ -23,9 +23,16 @@ const FETCH_BOOST = 0.12;
 /** A toy's resting radius on the floor. */
 const TOY_RADIUS = 0.06;
 /** How close the mouth must be for a pickup to take hold. */
-const MOUTH_REACH = 0.35;
+export const MOUTH_REACH = 0.35;
+/**
+ * How square to a toy a dog turns before its pickup starts. A pickup with a contact cue eases the
+ * last of the way itself, so it starts closer to square; one without keeps the looser tolerance.
+ */
+const REACH_FACE_TOLERANCE = 0.1;
+const FACE_TOLERANCE = 0.3;
 
-export const mouthPoint = (pos: Vec2, heading: number, pack: DogPack): Vec2 => ahead(pos, heading, pack.radius * 1.1);
+/** Where the carry grip meets the floor, for a dog at `pos` facing `heading`. */
+export const mouthPoint = (pos: Vec2, heading: number, pack: DogPack): Vec2 => ahead(pos, heading, gripReach(pack));
 
 export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
   const { scratch, now, pack, dog, layout } = env;
@@ -50,19 +57,20 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
         set({ ...r, detour: null, stageUntil: 0 });
       }
       const target = toy.inFlight ? toy.inFlight.to : toy.pos;
-      const standAt = settlePoint(toward(target, dog.pos, pack.radius * 1.1), pack.radius, layout);
+      const standAt = settlePoint(toward(target, dog.pos, gripReach(pack)), pack.radius, layout);
       if (!toy.inFlight && arrived(dog.pos, standAt)) {
         // Turn to the toy first so the authored pickup actually meets it.
-        if (Math.abs(angleDelta(dog.heading, headingTo(dog.pos, target))) > 0.3) return still('stand', 'idle', target, target);
+        const tolerance = contactCue(pack, 'pickup') === null ? FACE_TOLERANCE : REACH_FACE_TOLERANCE;
+        if (Math.abs(angleDelta(dog.heading, headingTo(dog.pos, target))) > tolerance) return still('stand', 'idle', target, target);
         d.body = queueGesture(d.body, 'pickup');
         set({ ...r, stage: 'pickup' });
-        return still('stand', 'idle', target, target);
+        return { ...still('stand', 'idle', target, target), reach: target };
       }
       if (stuckTime(dog, standAt) > GIVE_UP_S) finish(d, now);
       return travel(standAt, 'trot', target, 'stand', target);
     }
     case 'pickup':
-      return still('stand', 'idle', toy.pos, toy.pos);
+      return { ...still('stand', 'idle', toy.pos, toy.pos), reach: toy.pos };
     case 'slip': {
       const goal = r.points[0];
       if (!goal || reached(dog, goal) || stuckTime(dog, goal) > GIVE_UP_S) {
@@ -88,6 +96,12 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
         set({ ...r, stage: 'drop' });
         return still('stand', 'idle', 'player', 'player');
       }
+      if (stuckTime(dog, slot) > GIVE_UP_S) {
+        // Held up on the way back for a while: it sets the toy down where it is and moves on.
+        d.body = queueGesture(d.body, 'drop');
+        set({ ...r, stage: 'drop', toPlayer: false });
+        return still('stand');
+      }
       return travel(slot, 'walk', 'player', 'stand', distance(dog.pos, slot) < 1 ? 'player' : null);
     }
     case 'play': {
@@ -107,8 +121,11 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
   }
 }
 
-/** Applies a finished pickup or drop gesture. `pos`/`heading` are the dog's after this step. */
-export function toyGestureDone(env: PlanEnv, d: Draft, gesture: 'pickup' | 'drop', pos: Vec2, heading: number): void {
+/**
+ * Applies a pickup's or drop's contact: the toy changes hands here, and the clip plays on to its
+ * end. `pos`/`heading` are the dog's after this step.
+ */
+export function toyContact(env: PlanEnv, d: Draft, gesture: 'pickup' | 'drop', pos: Vec2, heading: number): void {
   const { scratch, now, pack, dog, layout } = env;
   const r = d.routine;
   const mouth = mouthPoint(pos, heading, pack);

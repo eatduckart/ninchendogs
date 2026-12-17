@@ -12,9 +12,9 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import type { DogId } from '../../dogs/types';
-import { TOY_IDS } from '../../game/ids';
+import { TOY_IDS, type ToyId } from '../../game/ids';
 import { lerp, lerpVec2, safeAlpha } from '../../engine/interpolate';
-import { followNode } from '../../engine/nodes';
+import { freshWorldMatrix } from '../../engine/nodes';
 import { pointAt, rayBox, rayCylinder, rayPlaneY, type Ray } from '../../engine/pickGeometry';
 import type { CameraMode, Quality } from '../../engine/types';
 import type { ToyState, Vec2, World } from '../../sim/types';
@@ -26,6 +26,7 @@ import { HOME_PALETTE } from './palette';
 import { buildProps, PROP_SHAPES } from './props';
 import { buildRoom, ROOM } from './room';
 import { placeSofa, type Sofa } from './sofa';
+import { blendPose, floorLift, handoffShare, toyGround, yawOf, type ToyPose } from './toyHandoff';
 import { buildToys } from './toys';
 
 export type HomeProp = keyof typeof PROP_SHAPES | 'sofa';
@@ -126,7 +127,14 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   for (const toy of toys.values()) for (const mesh of toy.meshes) lighting.add(mesh);
 
   const toyYaw = new Map(TOY_IDS.map((id, i) => [id, 0.6 + i * 1.9]));
-  const spin = new Quaternion();
+  /**
+   * What each toy was last shown doing: who held it, and the handoff easing it between its resting
+   * place and a grip (from the pose it was shown at when it changed hands), with the dog it passed to
+   * or from.
+   */
+  const shownToys = new Map<ToyId, { heldBy: DogId | null; handoff: { readonly from: ToyPose; readonly startedAt: number; readonly by: DogId | null } | null }>();
+  const target = { pos: new Vector3(), rot: new Quaternion() };
+  const blended = { pos: new Vector3(), rot: new Quaternion() };
   const director = createCameraDirector(cameraMode);
   let aspect = 0.5;
   let fittedAspect: number | null = null;
@@ -175,20 +183,44 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
         const now = curr.toys[id];
         toy.root.setEnabled(!!now);
         if (!now) continue;
-        const grip = now.heldBy ? frame.gripOf(now.heldBy) : null;
-        if (grip) {
-          followNode(toy.root, grip);
-          continue;
+        const rot = (toy.root.rotationQuaternion ??= Quaternion.Identity());
+        const heldBy = now.heldBy ?? null;
+        let shown = shownToys.get(id);
+        if (!shown) shownToys.set(id, (shown = { heldBy, handoff: null }));
+        if (shown.heldBy !== heldBy) {
+          // It changed hands: ease from where it was just shown. Set down, it keeps the heading it was carried at.
+          if (shown.heldBy !== null && heldBy === null) toyYaw.set(id, yawOf(rot));
+          shown.handoff = { from: { pos: toy.root.position.clone(), rot: rot.clone() }, startedAt: simTime, by: heldBy ?? shown.heldBy };
+          shown.heldBy = heldBy;
         }
-        const before = prev.toys[id];
-        const flight = flightPoint(now.inFlight, simTime);
-        const at = flight ?? (before && !before.heldBy && !before.inFlight ? lerpVec2(before.pos, now.pos, alpha) : now.pos);
-        const ground = now.inFlight && flight
-          ? lerp(groundAt(now.inFlight.from), groundAt(now.inFlight.to), flight.progress)
-          : groundAt(at);
-        toy.root.position.set(at.x, toy.restHeight + ground + (flight?.lift ?? 0), at.z);
-        Quaternion.RotationYawPitchRollToRef(toyYaw.get(id) ?? 0, 0, flight ? flight.progress * Math.PI * 2 : 0, spin);
-        (toy.root.rotationQuaternion ??= Quaternion.Identity()).copyFrom(spin);
+        const grip = heldBy ? frame.gripOf(heldBy) : null;
+        if (grip) {
+          freshWorldMatrix(grip).decompose(undefined, target.rot, target.pos);
+        } else {
+          const before = prev.toys[id];
+          const flight = flightPoint(now.inFlight, simTime);
+          const at = flight ?? (before && !before.heldBy && !before.inFlight ? lerpVec2(before.pos, now.pos, alpha) : now.pos);
+          const ground = now.inFlight && flight
+            ? lerp(groundAt(now.inFlight.from), groundAt(now.inFlight.to), flight.progress)
+            : groundAt(at);
+          target.pos.set(at.x, toy.restHeight + ground + (flight?.lift ?? 0), at.z);
+          Quaternion.RotationYawPitchRollToRef(toyYaw.get(id) ?? 0, 0, flight ? flight.progress * Math.PI * 2 : 0, target.rot);
+        }
+        const share = shown.handoff ? handoffShare(simTime - shown.handoff.startedAt) : 1;
+        if (shown.handoff && share >= 1) shown.handoff = null;
+        if (shown.handoff) blendPose(shown.handoff.from, target, share, blended);
+        const pose = shown.handoff ? blended : target;
+        toy.root.position.copyFrom(pose.pos);
+        rot.copyFrom(pose.rot);
+        // Held or easing, its lowest point stays just above where the dog with it stands, or else
+        // the floor or seat beneath it.
+        if (grip || shown.handoff) {
+          const p = toy.root.position;
+          const holder = heldBy ?? shown.handoff?.by ?? null;
+          const was = holder ? prev.dogs[holder]?.pos : undefined, is = holder ? curr.dogs[holder]?.pos : undefined;
+          const holderAt = is ? (was ? lerpVec2(was, is, alpha) : is) : null;
+          p.y += floorLift(toy.support, rot, p.y, toyGround(layout, { x: p.x, z: p.z }, holderAt));
+        }
         toy.root.scaling.setAll(1);
       }
       lighting.update();

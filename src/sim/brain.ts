@@ -5,18 +5,18 @@
  * through the pack's personality, preferences, habits, want rates and clip timings: no dog id is
  * ever consulted.
  */
-import type { DogPack } from '../dogs/types';
+import { resolveAction, type DogPack } from '../dogs/types';
 import type { HomeLayout } from '../scenes/home/layout';
 import { faceHeading, queueGesture, stepBody, type Desire } from './body';
-import { mouthPoint, toyGestureDone } from './fetch';
+import { mouthPoint, toyContact } from './fetch';
 import { answerInvite, askReady, startAsk } from './habits';
 import { angleDelta, distance } from './math';
 import { deriveMood } from './mood';
-import { arrived, hopEnd, isFree, type Neighbour } from './navigation';
-import { reached, stablePosture, stuckTime, type Draft, type PlanEnv, type Scratch } from './plan';
+import { ALIGN_M, arrived, hopEnd, isFree, propExit, type Neighbour } from './navigation';
+import { finish, GIVE_UP_S, reached, stablePosture, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { chooseRoutine, restPlace, spaceGoal } from './routines';
-import type { SimDog } from './state';
+import type { Mind, SimDog } from './state';
 import { SIM_DT, type Vec2 } from './types';
 import { easeWant, noticeableWant, riseWants } from './wants';
 
@@ -49,6 +49,26 @@ const GAZE_CYCLE_S = 18;
 const GAZE_ON_S = 5;
 /** Faster than this counts as moving, for "the other dog started moving". */
 const MOVING_MPS = 0.02;
+/**
+ * Short of its goal and never further than this from where it was held up, a dog is still held up
+ * however it steps (to and fro, or round in a small loop), so the routine's give-up still comes.
+ */
+const HOLD_M = 0.05;
+/** Past this, any hold short of a goal ends the routine: a little after a routine's own give-up (GIVE_UP_S), which comes first. */
+const HELD_S = GIVE_UP_S + 1;
+/** The same goal, for counting a hold (as in stuckTime). */
+const SAME_GOAL_M = 0.05;
+
+/**
+ * This step's hold short of `goal`: standing still, or stepping about within HOLD_M of where the hold
+ * began, adds the step to it; getting anywhere starts it again from here.
+ */
+function holdShortOf(prev: Mind['stuck'], goal: Vec2, pos: Vec2, speed: number): NonNullable<Mind['stuck']> {
+  const same = prev && distance(prev.goal, goal) < SAME_GOAL_M ? prev : null;
+  const near = same !== null && distance(pos, same.from) < HOLD_M;
+  const from = near ? same.from : pos;
+  return speed < MOVING_MPS || near ? { goal, from, seconds: (same?.seconds ?? 0) + SIM_DT } : { goal, from, seconds: 0 };
+}
 
 /** Closer than this, another dog feels crowding: 0.3 m for the most tolerant, 0.75 m for the least. */
 export const comfortRadius = (pack: DogPack): number => 0.3 + (1 - pack.personality.crowdTolerance) * 0.45;
@@ -138,6 +158,17 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     crowdedFor = 0;
   }
 
+  // A turn on the spot held for a while by another dog's body (it stands waiting for room), or a
+  // hold short of a goal that the routine's own give-up has not ended (and that is not close enough
+  // to settle for): the routine ends quietly and the next one is chosen, so nobody waits for ever.
+  let turnHeldFor = m.turnHeldFor, heldShort = m.stuck;
+  const longHold = heldShort !== null && heldShort.seconds > HELD_S && !reached(dog, heldShort.goal);
+  if (turnHeldFor > GIVE_UP_S || longHold) {
+    if (d.routine.kind !== 'idle') finish(d, now);
+    turnHeldFor = 0;
+    heldShort = null;
+  }
+
   let { askedAt, asks, invitedAt } = m;
   if (now >= d.routine.until) {
     if (askReady(dog, pack, d.wants, now)) {
@@ -169,13 +200,23 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   else if (desire.lookAt === null && desire.goal === null) desire = { ...desire, lookAt: idleGaze(dog, c) };
 
   // Blocked short of a loose goal for a while: settle here rather than press on (never part-way up onto a seat).
+  // A final pose (a meal at the bowl) is never loose: the body keeps it exact.
   const goal = desire.goal;
-  if (goal && reached(dog, goal) && (arrived(dog.pos, goal) || isFree(dog.pos, pack.radius, c.layout))) desire = { ...desire, goal: null };
+  const aligned = desire.align === true;
+  if (goal && !desire.align && reached(dog, goal) && (arrived(dog.pos, goal) || isFree(dog.pos, pack.radius, c.layout))) {
+    desire = { ...desire, goal: null };
+  }
   // Stopped part-way through a hop onto or off a seat (a stroke, a look at something): finish the hop
   // first, at whichever end is nearer, keeping the routine's posture and any petting for when it lands.
   if (desire.goal === null) {
     const end = hopEnd(dog.pos, pack.radius, c.layout);
     if (end && !arrived(dog.pos, end)) desire = { ...desire, goal: end };
+  }
+  // Still inside a bowl's circle after a meal pose, with nowhere to go: step straight back out first,
+  // so it never sits or lies down with its front in the bowl. Being stroked there is fine where it stands.
+  if (pack.meal && !petting && desire.goal === null && !desire.align) {
+    const out = propExit(dog.pos, pack.radius, c.layout);
+    if (out) desire = { ...desire, goal: out };
   }
   // Never sit or lie down across a bed's rim: step just clear of it first.
   if (!petting && desire.goal === null && desire.posture !== 'stand' && stablePosture(dog) === 'stand') {
@@ -200,14 +241,18 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   };
   const res = stepBody(frame, desire, { pack, layout: c.layout, neighbours: c.neighbours, holding: d.holding !== null, now });
   d.body = res.body;
-  if (res.finished === 'pickup' || res.finished === 'drop') toyGestureDone(env, d, res.finished, res.pos, res.heading);
+  // Toys change hands at the one-shot's contact; the clip itself plays on to its end.
+  if (res.contact === 'pickup' || res.contact === 'drop') toyContact(env, d, res.contact, res.pos, res.heading);
   if (d.holding !== null) {
     const toy = scratch.toys[d.holding];
     if (toy) scratch.toys[d.holding] = { ...toy, heldBy: dog.id, inFlight: null, pos: mouthPoint(res.pos, res.heading, pack) };
   }
 
-  // Authored gestures and naps keep their own head motion; the gaze layer stays out of them.
-  const lookAt = res.body.gesture !== null || res.posture === 'nap' ? null : desire.lookAt;
+  // Authored gestures and naps keep their own head motion; the gaze layer stays out of them, and out
+  // of an eat clip that aims the head itself at the bowl (a player's glance still lifts it).
+  const clipAims = pack.meal?.clipAimsHead === true && glance === null && desire.lookAt !== 'player' &&
+    res.action === resolveAction(pack, 'eat') && (d.routine.kind === 'food' || d.routine.kind === 'water');
+  const lookAt = res.body.gesture !== null || res.posture === 'nap' || clipAims ? null : desire.lookAt;
   const shownWant = noticeableWant({ wants: d.wants });
   const next: SimDog = {
     id: dog.id,
@@ -231,7 +276,9 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       body: d.body,
       greeted: d.greeted,
       crowdedFor,
-      stuck: goal && !arrived(res.pos, goal) && res.speed < MOVING_MPS ? { goal, seconds: stuckTime(dog, goal) + SIM_DT } : null,
+      // Short of a final pose means further than the body's own exactness allows, not just the loose arrival.
+      stuck: goal && (aligned ? distance(res.pos, goal) > ALIGN_M : !arrived(res.pos, goal)) ? holdShortOf(heldShort, goal, res.pos, res.speed) : null,
+      turnHeldFor: res.held ? turnHeldFor + SIM_DT : 0,
       glance,
       moodHold: d.moodHold && d.moodHold.until > now ? d.moodHold : null,
       ateServing: d.ateServing,

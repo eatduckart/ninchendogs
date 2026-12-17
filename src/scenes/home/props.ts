@@ -25,8 +25,8 @@ export const PROP_SHAPES = {
   'toy-basket': { radius: 0.18, height: 0.22 },
 } as const;
 
-/** The bowl's inside, where water and food sit. */
-const BOWL_INSIDE = { floorY: 0.024, rimY: 0.07, floorR: 0.098, rimR: 0.118 } as const;
+/** The bowl's inside, where water and food sit (metres; radii from the bowl's centre). */
+export const BOWL_INSIDE = { floorY: 0.024, rimY: 0.07, floorR: 0.098, rimR: 0.118 } as const;
 
 const v = (x: number, y: number): Vector3 => new Vector3(x, y, 0);
 

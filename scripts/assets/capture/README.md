@@ -113,7 +113,7 @@ Props give a review something to judge contact against: whether the muzzle reach
 raised paws rest on something. They are placed in the dog frame (`[right, up, forward]` metres; the
 dog's root stands at the origin, the floor is `up` 0), so a prop keeps its place on the dog whatever
 the camera. They cast and receive the room's shadows as its furniture does; framing ignores them,
-so a shot with props frames exactly as the same shot without. A prop stays put for the whole shot.
+so a shot with props frames exactly as the same shot without. The bowl and ledge stay in place throughout the shot.
 
 Either give the place directly, or let the tool find it on the dog: `atBone` (a node of the model),
 `clip` and `atSeconds` (a time in that clip, played from its start as a still is) name a moment, and
@@ -248,3 +248,10 @@ floor and plaster wall with its baseboard, not the furnished room; the floor tex
 2 m only). One render pixel per CSS pixel at 720 px; a phone renders more pixels per dog.
 No look-at target (the gaze rests), no petting, no other dog. Props are the home's food bowl and a
 block in its bed fabric, placed against the dog rather than at the room's spots.
+
+### Carrying a toy
+
+Give a carry shot one prop such as `{"type":"carry","toy":"macaron"}`. The
+actor needs a grip. Capture uses the same toy and attachment transform as
+the room, following the grip throughout the shot. Check pickup and release
+timing separately in the game, where the simulation decides who holds a toy.

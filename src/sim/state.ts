@@ -88,6 +88,8 @@ export type Routine =
 export interface BodyClock {
   /** Sim time the running phase or one-shot ends; 0 when nothing timed is running. */
   readonly until: number;
+  /** Sim time the running one-shot makes contact (a pickup closing on a toy, a drop letting go); 0 when none is pending. */
+  readonly contactAt: number;
   /** The logical one-shot being shown (before pack resolution), so completions are known. */
   readonly gesture: ActionId | null;
   /** One-shots waiting their turn, oldest first. */
@@ -101,8 +103,13 @@ export interface Mind {
   readonly greeted: boolean;
   /** Seconds another dog has stayed inside this dog's comfort radius. */
   readonly crowdedFor: number;
-  /** Time spent short of one goal without getting closer (someone is in the way). */
-  readonly stuck: { readonly goal: Vec2; readonly seconds: number } | null;
+  /**
+   * Time spent short of one goal without getting anywhere (someone is in the way): standing still,
+   * or stepping to and fro within a few centimetres of `from`, where this hold began.
+   */
+  readonly stuck: { readonly goal: Vec2; readonly seconds: number; readonly from: Vec2 } | null;
+  /** Seconds a turn on the spot has been held without a break, because it would swing into another dog's body. */
+  readonly turnHeldFor: number;
   /** Last pet input (start or move), so a lost pointer-up still ends petting. */
   readonly petInputAt: number;
   /** 0..1 how pleasant the current strokes are (slow strokes are best). */
@@ -150,10 +157,11 @@ export interface SimWorld extends World {
 export function freshMind(routine: Routine, seenToys: readonly ToyId[] = []): Mind {
   return {
     routine,
-    body: { until: 0, gesture: null, queue: [] },
+    body: { until: 0, contactAt: 0, gesture: null, queue: [] },
     greeted: false,
     crowdedFor: 0,
     stuck: null,
+    turnHeldFor: 0,
     petInputAt: 0,
     strokeQuality: 0.5,
     glance: null,

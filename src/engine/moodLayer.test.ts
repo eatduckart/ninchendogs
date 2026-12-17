@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MOOD_IDS, type MoodPose } from '../dogs/types';
-import { dampChannels, moodChannels, NEUTRAL_MOOD, NO_LEAN, TAIL_FLOOR, withLean } from './moodLayer';
+import { dampChannels, easeSeat, moodChannels, NEUTRAL_MOOD, NO_LEAN, SEATED_TAIL_RATE, seatedTail, TAIL_FLOOR, withLean } from './moodLayer';
 
 describe('mood channels', () => {
   it('never lets a tail tuck, whatever a pack asks for', () => {
@@ -44,5 +44,73 @@ describe('mood channels', () => {
     expect(paws.tailHeight).toBe(base.tailHeight);
     expect(paws.headPitch).toBe(base.headPitch);
     expect(paws.earLift).toBeGreaterThan(-0.3);
+  });
+});
+
+describe('seated tail', () => {
+  const lively = moodChannels({ earLift: 0.6, headTilt: 0.2, headPitch: -0.1, tailHeight: 0.5, tailWag: 0.8, lidClose: 0.1, blinkRate: 1.2, breathRate: 1.3, bounce: 0.4 });
+  const others = ['earLift', 'headTilt', 'headPitch', 'lidClose', 'blinkRate', 'breathRate', 'bounce'] as const;
+
+  it('leaves a pack with no seated gain, or a gain of 1, exactly as it was', () => {
+    for (const seat of [0, 0.5, 1]) {
+      expect(seatedTail(lively, seat, undefined)).toEqual(lively);
+      expect(seatedTail(lively, seat, 1)).toEqual(lively);
+    }
+  });
+
+  it('softens only the added tail height and wag while seated; signs of life and expression carry on', () => {
+    const seated = seatedTail(lively, 1, 0.05);
+    expect(seated.tailHeight).toBeCloseTo(lively.tailHeight * 0.05, 12);
+    expect(seated.tailWag).toBeCloseTo(lively.tailWag * 0.05, 12);
+    for (const key of others) expect(seated[key]).toBe(lively[key]);
+  });
+
+  it('blends linearly with the seat weight, so there is no step', () => {
+    const half = seatedTail(lively, 0.5, 0.05);
+    expect(half.tailHeight).toBeCloseTo(lively.tailHeight * 0.525, 12);
+    expect(half.tailWag).toBeCloseTo(lively.tailWag * 0.525, 12);
+    expect(seatedTail(lively, 0, 0.05)).toEqual(lively);
+  });
+
+  it('treats an unreadable gain as the standing amounts and holds an out-of-range one in 0..1', () => {
+    expect(seatedTail(lively, 1, Number.NaN)).toEqual(lively);
+    expect(seatedTail(lively, 1, Number.POSITIVE_INFINITY)).toEqual(lively);
+    expect(seatedTail(lively, 1, 3)).toEqual(lively);
+    const zero = seatedTail(lively, 1, -2);
+    expect(zero.tailHeight).toBe(0);
+    expect(zero.tailWag).toBe(0);
+    expect(seatedTail(lively, 4, 0.05).tailWag).toBeCloseTo(lively.tailWag * 0.05, 12);
+  });
+
+  it('keeps a low tail above the never-tucked floor as it softens', () => {
+    const low = moodChannels({ tailHeight: -0.5 });
+    for (const seat of [0, 0.25, 0.5, 1]) {
+      const out = seatedTail(low, seat, 0.05).tailHeight;
+      expect(out).toBeGreaterThanOrEqual(TAIL_FLOOR);
+      expect(out).toBeLessThanOrEqual(0);
+    }
+  });
+
+  it('settles into the sit and back out within a second, independent of frame rate', () => {
+    let fast = 0;
+    let slow = 0;
+    for (let i = 0; i < 60; i++) fast = easeSeat(fast, true, 1 / 60);
+    for (let i = 0; i < 30; i++) slow = easeSeat(slow, true, 1 / 30);
+    expect(fast).toBeCloseTo(slow, 9);
+    expect(fast).toBeGreaterThanOrEqual(0.95);
+    let up = fast;
+    for (let i = 0; i < 60; i++) up = easeSeat(up, false, 1 / 60);
+    expect(up).toBeLessThanOrEqual(0.05);
+  });
+
+  it('eases rather than pops: no single frame moves more than a small step', () => {
+    const limit = 1 - Math.exp(-SEATED_TAIL_RATE / 60);
+    let seat = 0;
+    for (let i = 0; i < 120; i++) {
+      const next = easeSeat(seat, i < 60, 1 / 60);
+      expect(Math.abs(next - seat)).toBeLessThanOrEqual(limit + 1e-12);
+      seat = next;
+    }
+    expect(easeSeat(0.4, true, -1)).toBe(0.4);
   });
 });
