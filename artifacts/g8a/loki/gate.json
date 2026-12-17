@@ -1,0 +1,70 @@
+{
+  "fps": 60,
+  "size": 960,
+  "quality": "balanced",
+  "transition": "blend",
+  "models": {
+    "natural": {
+      "glb": "public/dogs/loki/model.glb",
+      "pack": "loki",
+      "outfit": "none"
+    },
+    "knit": {
+      "glb": "public/dogs/loki/model.glb",
+      "pack": "loki",
+      "outfit": "everyday"
+    }
+  },
+  "shots": [
+    {
+      "name": "soft-blink",
+      "model": "natural",
+      "camera": "portrait",
+      "cameraOverrides": {
+        "azimuthDeg": 15,
+        "elevationDeg": 4,
+        "distanceHeights": 1.92,
+        "aimAboveEyesHeights": 0.043
+      },
+      "clips": [
+        {
+          "clip": "retarget_idle",
+          "loop": true
+        }
+      ],
+      "window": [
+        1.1,
+        3.85
+      ]
+    },
+    {
+      "name": "soft-blink-knit",
+      "model": "knit",
+      "camera": "portrait",
+      "cameraOverrides": {
+        "azimuthDeg": 36,
+        "elevationDeg": 13,
+        "distanceHeights": 2.12,
+        "aimAboveEyesHeights": 0.045
+      },
+      "clips": [
+        {
+          "clip": "retarget_carry",
+          "repeat": 14
+        }
+      ],
+      "floorSpeed": "carry",
+      "props": [
+        {
+          "type": "carry",
+          "toy": "purple-chicken"
+        }
+      ],
+      "window": [
+        1.05,
+        3.6
+      ]
+    }
+  ],
+  "outDir": "scripts/assets/capture/.cache/lids-g8final"
+}

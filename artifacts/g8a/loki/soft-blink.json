@@ -1,0 +1,144 @@
+{
+ "schemaVersion": 1,
+ "tool": "scripts/assets/capture/capture.mjs",
+ "job": "gate.json",
+ "shot": "soft-blink",
+ "model": {
+  "name": "natural",
+  "glb": "public/dogs/loki/model.glb",
+  "sourceSha256": "b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559",
+  "rendered": "the file itself",
+  "renderedSha256": "b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559",
+  "renderedBytes": 2257592,
+  "recipe": null,
+  "pack": "loki",
+  "seed": "loki",
+  "visualYaw": -0.5352737379558496,
+  "coatGrade": true,
+  "bones": {
+   "root": "root",
+   "neck": "neck1",
+   "head": "head",
+   "jaw": "jaw",
+   "earL": "ear.L",
+   "earR": "ear.R",
+   "tail": [
+    "tail1",
+    "tail4"
+   ],
+   "carrySocket": "CarrySocket"
+  },
+  "idleClip": "retarget_idle",
+  "blink": [
+   "Blink"
+  ],
+  "blinkClip": "retarget_blink",
+  "lids": [
+   "LidQuarter",
+   "LidHalf",
+   "LidThreeQuarter"
+  ],
+  "breath": {
+   "morph": "Breath"
+  },
+  "outfit": "none",
+  "showOnly": null,
+  "hide": null
+ },
+ "clips": [
+  {
+   "clip": "retarget_idle",
+   "repeat": 1,
+   "seconds": 4,
+   "startS": 0,
+   "endS": 4,
+   "playedAs": "loop",
+   "playedAsFrom": "job"
+  }
+ ],
+ "fps": 60,
+ "size": [
+  960,
+  960
+ ],
+ "transition": "blend",
+ "floorSpeedMps": 0,
+ "posture": "stand",
+ "mood": "neutral (no mood pose)",
+ "framing": {
+  "from": "natural",
+  "boundsMin": [
+   -0.10779016094662577,
+   0,
+   -0.24266516610108058
+  ],
+  "boundsMax": [
+   0.12160820632039673,
+   0.37499722465872765,
+   0.24032760212164367
+  ],
+  "eyes": [
+   0.0320674170249631,
+   0.2912746474925262,
+   0.187194270923248
+  ],
+  "axes": "[right, up, forward] metres in the dog frame, first idle frame"
+ },
+ "render": {
+  "engine": "the game engine: createDogActor (soft cel, outline, pose sampler, clip mixer, mood layer, vitals), home materials and lighting, createEngine options",
+  "babylon": "8.56.2",
+  "renderer": "ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "webgl": 2,
+  "browser": "chrome 159.0.8154.59",
+  "quality": "balanced"
+ },
+ "date": "2026-12-17",
+ "kind": "video",
+ "seconds": 4,
+ "sequenceFrames": 240,
+ "window": [
+  1.1,
+  3.85
+ ],
+ "frames": 165,
+ "eyes": {
+  "peakClosure": 1,
+  "blinks": [
+   {
+    "frame": 77,
+    "seconds": 1.283
+   },
+   {
+    "frame": 98,
+    "seconds": 1.633
+   }
+  ],
+  "longestClosedFrames": 7,
+  "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+ },
+ "camera": {
+  "kind": "portrait",
+  "azimuthDeg": 15,
+  "elevationDeg": 4,
+  "lensMm": 85,
+  "verticalFovDeg": 23.913,
+  "distanceM": 0.72,
+  "position": [
+   0.0175,
+   0.3576,
+   0.9074
+  ],
+  "target": [
+   0.0175,
+   0.3074,
+   0.1891
+  ],
+  "headingDeg": 15
+ },
+ "output": {
+  "file": "soft-blink.mp4",
+  "bytes": 306241,
+  "sha256": "35622ba5d72da04e5d40fc5e52e192d37681c6e57f6d1cac42ea3245ec7eba4b",
+  "codec": "H.264 MP4 via Blender FFmpeg (CRF MEDIUM, preset GOOD, keyframe every 30)"
+ }
+}

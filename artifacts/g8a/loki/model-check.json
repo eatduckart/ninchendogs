@@ -1,0 +1,78 @@
+{
+  "evidence": "Automated GLB comparison only",
+  "before": {
+    "sha256": "7bb1e1d3d6b3a97542301a2a212ebc3666504aebaae1cefa75137acdbef74c97",
+    "bytes": 2271364,
+    "triangles": 48733,
+    "accessors": 1235
+  },
+  "after": {
+    "sha256": "b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559",
+    "bytes": 2257592,
+    "triangles": 48677,
+    "accessors": 1247
+  },
+  "method": "Decoded meshopt accessors, unpacked strides and sparse values, then compared component bytes and metadata. The shared SHA-256 covers sorted JSON with accessor and image hashes, resolved texture references and the editable geometry and materials excluded.",
+  "sharedDecodedSha256": "b116b3ef48740efae49b4b671a5c1e14008a29d9f737bac9616fceff885a6d11",
+  "sharedSectionsSha256": {
+    "animations": "fe68e26ffe4a2878297732d2d38bdd577cb08baf3c9a551a5e40f164e9aaac1a",
+    "scene": "dc1b6aad16711a4210a4d4cf2c5205f1e540ca23a8d4cd5363d58080172260b2",
+    "skins": "72aa4fedfeb2b77cc206c5d24282c895cbb5a1a8d9012c35532abc381fed91a6",
+    "meshes": "c1fd632bf02ecd67a26e9e329591e96d4dae7c19a9fd79412af794bce83cf66b",
+    "materials": "a5a01fca738952a7cd67895e327b37990d6e9efc025ff3e38a0b8e55508bc2b7",
+    "images": "9966b53f874bca260e7dbd666a1594a99ccb2bccf8cfa09b43a22fcf5ce6eab8"
+  },
+  "unchanged": {
+    "animations": {
+      "clips": 20,
+      "channels": 938,
+      "keysSummedOverChannels": 16523,
+      "exact": "Clip names, timing, target bindings, interpolation and all key values"
+    },
+    "rig": {
+      "nodes": 56,
+      "skins": 1,
+      "joints": 47,
+      "exact": "Hierarchy, transforms, joint order and inverse bind matrices"
+    },
+    "geometry": {
+      "meshes": [
+        "Both coats",
+        "Sweater"
+      ],
+      "exact": "Indices, positions, normals, UVs, joint indices, weights and every morph target including names and defaults"
+    },
+    "appearance": {
+      "images": 2,
+      "samplers": 2,
+      "textures": 2,
+      "exact": "Both WebP images, coat and sweater materials, texture assignments, transforms and sampler settings"
+    },
+    "blink": {
+      "targetOrder": [
+        "LidQuarter",
+        "LidHalf",
+        "LidThreeQuarter",
+        "Blink"
+      ],
+      "defaultWeights": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "attachment": "All four surfaces remain weighted entirely to the head joint"
+    },
+    "unreferencedAccessors": {
+      "retained": 6,
+      "introduced": 0
+    }
+  },
+  "changes": {
+    "lashes": "Each lash retains 105 vertices and moves from 196 to 160 triangles.",
+    "lids": "Each lid moves from 218 to 276 vertices and from 432 to 440 triangles. Joint and weight arrays resize with the lids.",
+    "surfaces": "Positions, normals, indices, vertex colours, morph positions and normals, and material colours changed. The lids add UVs and reuse the coat image, sampler and transform.",
+    "sharedCoatImageSha256": "33829038d3f48835eb129ab6ba879dbf36807d2b6709b88c278526886f905764"
+  },
+  "outsideChanges": 0
+}

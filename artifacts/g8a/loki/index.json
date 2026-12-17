@@ -1,0 +1,288 @@
+{
+  "schemaVersion": 1,
+  "gate": "G8 round 1 (likeness) · a softer blink",
+  "date": "2026-12-17",
+  "about": "Two close portraits of the same eyelid fit, in the game’s cel shading. Play at natural speed. Only the revised blink is shown under the screening rule in LOKI.md section 10.",
+  "choice": [
+    "Use the softer blink",
+    "Another look"
+  ],
+  "models": {
+    "today": {
+      "glb": "public/dogs/loki/model.glb",
+      "sha256": "7bb1e1d3d6b3a97542301a2a212ebc3666504aebaae1cefa75137acdbef74c97",
+      "bytes": 2271364,
+      "revision": "e07ff8ea9cab02d63f00a4b1e7e40f71d4e6710b",
+      "pack": "loki",
+      "prepared": false
+    },
+    "new": {
+      "glb": "public/dogs/loki/model.glb",
+      "sha256": "b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559",
+      "bytes": 2257592,
+      "prepared": false,
+      "pack": "loki",
+      "record": "artifacts/g8a/loki/model-check.json"
+    }
+  },
+  "tool": {
+    "capture": "scripts/assets/capture/capture.mjs",
+    "repoHead": "e07ff8ea9cab02d63f00a4b1e7e40f71d4e6710b",
+    "branch": "codex/soft-lids",
+    "files": {
+      "scripts/assets/capture/capture.mjs": "1fd2cd5931efc95d289ab42339db26c8e5276f6c14e1abd4888fd31cb01f92fd",
+      "scripts/assets/capture/page/capture.ts": "4e9c0e10a7ac59e246eceb2e92473ddd6b2d813d20c0656700f8d830583b4420",
+      "scripts/assets/capture/encode_mp4.py": "586d6f80fd9c0463756a9fc704c0f1a5645e3786660993547cc3f1898e81df9b",
+      "src/engine/dogActor.ts": "f7063a73b8aabf0e3e4135f58f75e6ce3cf80bef52d7331320292c3f455027fe"
+    },
+    "engine": "the game engine: createDogActor (soft cel, outline, pose sampler, clip mixer, mood layer, vitals), home materials and lighting, createEngine options",
+    "babylon": "8.56.2",
+    "renderer": "ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "webgl": 2,
+    "browser": "chrome 159.0.8154.59",
+    "quality": "balanced"
+  },
+  "setup": {
+    "size": [
+      960,
+      960
+    ],
+    "fps": 60,
+    "video": "H.264 MP4 via Blender FFmpeg (CRF MEDIUM, preset GOOD, keyframe every 30)",
+    "seed": "loki"
+  },
+  "job": {
+    "fps": 60,
+    "size": 960,
+    "quality": "balanced",
+    "transition": "blend",
+    "models": {
+      "natural": {
+        "glb": "public/dogs/loki/model.glb",
+        "pack": "loki",
+        "outfit": "none"
+      },
+      "knit": {
+        "glb": "public/dogs/loki/model.glb",
+        "pack": "loki",
+        "outfit": "everyday"
+      }
+    },
+    "shots": [
+      {
+        "name": "soft-blink",
+        "model": "natural",
+        "camera": "portrait",
+        "cameraOverrides": {
+          "azimuthDeg": 15,
+          "elevationDeg": 4,
+          "distanceHeights": 1.92,
+          "aimAboveEyesHeights": 0.043
+        },
+        "clips": [
+          {
+            "clip": "retarget_idle",
+            "loop": true
+          }
+        ],
+        "window": [
+          1.1,
+          3.85
+        ]
+      },
+      {
+        "name": "soft-blink-knit",
+        "model": "knit",
+        "camera": "portrait",
+        "cameraOverrides": {
+          "azimuthDeg": 36,
+          "elevationDeg": 13,
+          "distanceHeights": 2.12,
+          "aimAboveEyesHeights": 0.045
+        },
+        "clips": [
+          {
+            "clip": "retarget_carry",
+            "repeat": 14
+          }
+        ],
+        "floorSpeed": "carry",
+        "props": [
+          {
+            "type": "carry",
+            "toy": "purple-chicken"
+          }
+        ],
+        "window": [
+          1.05,
+          3.6
+        ]
+      }
+    ],
+    "outDir": "scripts/assets/capture/.cache/lids-g8final"
+  },
+  "rows": [
+    {
+      "motion": "soft-blink",
+      "camera": "portrait",
+      "today": null,
+      "new": {
+        "file": "artifacts/g8a/loki/soft-blink.mp4",
+        "record": "artifacts/g8a/loki/soft-blink.json",
+        "kind": "video",
+        "model": "public/dogs/loki/model.glb",
+        "modelSha256": "b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559",
+        "renderedModelSha256": "b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559",
+        "renderedModelBytes": 2257592,
+        "outputSha256": "35622ba5d72da04e5d40fc5e52e192d37681c6e57f6d1cac42ea3245ec7eba4b",
+        "outputBytes": 306241,
+        "outfit": "none",
+        "clips": [
+          {
+            "clip": "retarget_idle",
+            "repeat": 1,
+            "seconds": 4,
+            "startS": 0,
+            "endS": 4,
+            "playedAs": "loop",
+            "playedAsFrom": "job"
+          }
+        ],
+        "window": [
+          1.1,
+          3.85
+        ],
+        "seconds": 2.75,
+        "frames": 165,
+        "fps": 60,
+        "transition": "blend",
+        "posture": "stand",
+        "floorSpeedMps": 0,
+        "camera": {
+          "kind": "portrait",
+          "azimuthDeg": 15,
+          "elevationDeg": 4,
+          "lensMm": 85,
+          "verticalFovDeg": 23.913,
+          "distanceM": 0.72,
+          "position": [
+            0.0175,
+            0.3576,
+            0.9074
+          ],
+          "target": [
+            0.0175,
+            0.3074,
+            0.1891
+          ],
+          "headingDeg": 15
+        },
+        "eyes": {
+          "peakClosure": 1,
+          "blinks": [
+            {
+              "frame": 77,
+              "seconds": 1.283
+            },
+            {
+              "frame": 98,
+              "seconds": 1.633
+            }
+          ],
+          "longestClosedFrames": 7,
+          "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+        }
+      },
+      "changedThisRound": true,
+      "lookFor": "Watch both blinks. The closed lids should blend into his coat, with a soft brown curve where they meet.",
+      "screening": "Both lids stay connected to the brow. The light returns to both eyes as he opens them."
+    },
+    {
+      "motion": "soft-blink-knit",
+      "camera": "portrait",
+      "today": null,
+      "new": {
+        "file": "artifacts/g8a/loki/soft-blink-knit.mp4",
+        "record": "artifacts/g8a/loki/soft-blink-knit.json",
+        "kind": "video",
+        "model": "public/dogs/loki/model.glb",
+        "modelSha256": "b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559",
+        "renderedModelSha256": "b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559",
+        "renderedModelBytes": 2257592,
+        "outputSha256": "5c380a1a1e9a14282e11a836ad46bec9917ded4682f9ee385056d07798e28183",
+        "outputBytes": 844228,
+        "outfit": "everyday",
+        "clips": [
+          {
+            "clip": "retarget_carry",
+            "repeat": 14,
+            "seconds": 0.266667,
+            "startS": 0,
+            "endS": 3.733334,
+            "playedAs": "loop",
+            "playedAsFrom": "repeated"
+          }
+        ],
+        "window": [
+          1.05,
+          3.6
+        ],
+        "seconds": 2.55,
+        "frames": 153,
+        "fps": 60,
+        "transition": "blend",
+        "posture": "stand",
+        "floorSpeedMps": 1.2,
+        "camera": {
+          "kind": "portrait",
+          "azimuthDeg": 36,
+          "elevationDeg": 13,
+          "lensMm": 85,
+          "verticalFovDeg": 23.913,
+          "distanceM": 0.795,
+          "position": [
+            0.0841,
+            0.487,
+            0.9449
+          ],
+          "target": [
+            0.0841,
+            0.3081,
+            0.1703
+          ],
+          "headingDeg": 36
+        },
+        "eyes": {
+          "peakClosure": 1,
+          "blinks": [
+            {
+              "frame": 80,
+              "seconds": 1.333
+            }
+          ],
+          "longestClosedFrames": 7,
+          "about": "blink-shape influence per frame (0 open, 1 closed), frames counted from the window start"
+        },
+        "props": [
+          {
+            "type": "carry",
+            "toy": "purple-chicken"
+          }
+        ]
+      },
+      "changedThisRound": true,
+      "lookFor": "As he carries his chicken, watch the curve of the nearer eyelid and how both eyes open together.",
+      "screening": "A quick, even blink. Both eyes open clearly and the toy stays settled."
+    }
+  ],
+  "checks": {
+    "screening": "artifacts/g8a/SCREENING.md",
+    "decodedModel": "artifacts/g8a/loki/model-check.json",
+    "watch": {
+      "engine": "local",
+      "frames": 318,
+      "fps": 60
+    },
+    "release": "Await the likeness decision, review the shared blink overlap and check the phone preview."
+  }
+}
