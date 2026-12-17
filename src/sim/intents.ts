@@ -8,11 +8,13 @@
 import { isFoodId, isToyId, type ToyId } from '../game/ids';
 import { activeHabit, type DogId, type DogPack } from '../dogs/types';
 import { begReady, isNewSpot, keepAwayReady, shyReady, startApproach, startBeg, startKeepAway, withSpot } from './habits';
+import { footprint } from './footprint';
 import { clamp, distance, forwardOf, headingTo, isFiniteVec } from './math';
 import { reachablePoint, settlePoint } from './navigation';
 import { stablePosture, startFood, startLook, startPlayer, startToy, startWater, toward, type Scratch } from './plan';
 import { nextRandom } from './rng';
 import type { Mind, Routine, SimDog } from './state';
+import { tossPath } from './tossPath';
 import type { Intent, SimContext, Vec2 } from './types';
 
 export interface Stimulus {
@@ -232,9 +234,17 @@ function tossToy(e: IntentEnv, toy: ToyId, requested: Vec2): void {
   if (!isToyId(toy) || !isFiniteVec(requested)) return;
   // A toy a dog is holding stays with that dog; the toss simply does not happen.
   if (scratch.toys[toy]?.heldBy) return;
-  const from = ctx.layout.player;
-  // Toys land where a dog can stand, so every toss can end in a pick-up.
-  const to = reachablePoint(requested, largestRadius(e), ctx.layout);
+  // Toys land where a dog can stand, so every toss can end in a pick-up, and the toy's whole way
+  // there keeps clear of every dog's body (tossPath.ts): never across a dog, nor out of sight behind one.
+  const bodies = e.order.map((id) => {
+    const dog = e.dogs[id];
+    return { pos: dog.pos, heading: dog.heading, footprint: footprint(packOf(e, id), dog.holding !== null) };
+  });
+  const path = tossPath(requested, largestRadius(e), ctx.layout, bodies);
+  // Dogs crowding the whole front of the room, so no line from it into the room is clear: the toss
+  // does not happen, as with a toy a dog is holding, and the next one is worked out afresh.
+  if (!path) return;
+  const { from, to } = path;
   scratch.toys[toy] = { pos: from, heldBy: null, inFlight: { from, to, startedAt: now, duration: 0.4 + distance(from, to) * 0.3 } };
   scratch.events.push({ kind: 'cue', dog: null, cue: 'squeak' });
   e.stimuli.push({ kind: 'toy', at: to, source: null, toy });

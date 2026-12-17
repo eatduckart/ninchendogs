@@ -21,6 +21,11 @@ import { createWorld } from './world';
  * a meal pose) began to end the routine in time, and steering stopped swapping its way round a body
  * with every small turn. A dog alone has no neighbour to keep clear of, so the single-dog runs are
  * unchanged and still match the values recorded before the meal fit.
+ *
+ * The two random-play runs were recorded again on purpose (2026-12-17) when a toss learned to keep
+ * clear of every dog (tossPath.ts): several of their tosses used to fly straight across a dog, and
+ * now take a clear way to clear floor instead, while dogs keep clear of a toy in the air. With the tosses
+ * left out, both runs give exactly the same steps as before the change, so nothing else moved.
  */
 
 /** A small, stable 53-bit string hash (cyrb53), enough to tell two traces apart. */
@@ -108,8 +113,8 @@ const RECORDED: Record<string, string> = {
   'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 1dnmmndsmr9',
   'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 2cjj5ts7ov6',
   'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: kvk55jqpy',
-  'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: pbtl4puizu',
-  'three dogs in random play, seed 2': '3600 steps, 1 meals, 0 drinks: bx9iiu7giv',
+  'three dogs in random play, seed 5': '3600 steps, 2 meals, 0 drinks: 1v5zoolkntt',
+  'three dogs in random play, seed 2': '3600 steps, 1 meals, 0 drinks: cjjmbu9mrf',
 };
 
 describe('packs without a meal fit behave exactly as before', () => {

@@ -13,6 +13,7 @@ import { distance } from './math';
 import { settlePoint } from './navigation';
 import type { Scratch } from './plan';
 import { streamSeed } from './rng';
+import { flightBodies } from './tossPath';
 import { freshMind, mindOf, type SimDog, type SimWorld } from './state';
 import { SIM_HZ, type CreateWorldOptions, type Intent, type SimContext, type ToyState, type Vec2, type World } from './types';
 import { initialWants } from './wants';
@@ -145,14 +146,19 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
   flyToys(scratch, now);
   noticeStimuli(e);
 
+  // A toy in the air is a body on the floor too (tossPath.ts), so no dog steps, turns or reaches into its way.
+  const flights = flightBodies(scratch.toys);
   order.forEach((id, index) => {
     const others: SimDog[] = [];
     for (const o of order) if (o !== id) others.push(dogs[o]);
     // Each other dog as it stands this step: its circle, and its long body facing its heading.
-    const neighbours = others.map((o) => {
-      const pack = ctx.packs.get(o.id) as DogPack;
-      return { pos: o.pos, radius: pack.radius, heading: o.heading, footprint: footprint(pack, o.holding !== null) };
-    });
+    const neighbours = [
+      ...others.map((o) => {
+        const pack = ctx.packs.get(o.id) as DogPack;
+        return { pos: o.pos, radius: pack.radius, heading: o.heading, footprint: footprint(pack, o.holding !== null) };
+      }),
+      ...flights,
+    ];
     dogs[id] = stepDog(dogs[id], {
       pack: ctx.packs.get(id) as DogPack, layout: ctx.layout, now, index, count: order.length, others, neighbours, scratch,
       newMoods: ctx.newMoods === true,
