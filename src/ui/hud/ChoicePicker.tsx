@@ -5,6 +5,12 @@ import { en as s } from '../../strings/en';
 export interface PickerOption<T extends string> {
   readonly id: T;
   readonly label: string;
+  /**
+   * A short, visible reason this choice cannot be picked just now (a toy a dog is holding, say).
+   * The choice still shows and keeps its place and focus, marked unavailable, with the reason in
+   * words under its label; picking it does nothing.
+   */
+  readonly unavailable?: string;
 }
 
 /**
@@ -50,9 +56,19 @@ export function ChoicePicker<T extends string>({ id, testIdPrefix, title, option
           class="nd-care"
           data-choice={option.id}
           data-testid={`${testIdPrefix}-${option.id}`}
-          onClick={() => onPick(option.id)}
+          aria-disabled={option.unavailable === undefined ? undefined : 'true'}
+          onClick={() => {
+            if (option.unavailable === undefined) onPick(option.id);
+          }}
         >
-          {option.label}
+          {option.unavailable === undefined ? option.label : (
+            <>
+              <span>{option.label}</span>
+              {/* A space so the label and the reason read as two words to a screen reader. */}
+              {' '}
+              <span class="nd-picker-note">{option.unavailable}</span>
+            </>
+          )}
         </button>
       ))}
     </div>

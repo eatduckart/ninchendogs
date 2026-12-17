@@ -354,6 +354,21 @@ describe('the running game', () => {
     expect(contexts().at(-1)?.newMoods).toBe(true);
   });
 
+  it('gives the attentive boost by default and drops it only for a dev-mode G4 override', async () => {
+    const contexts = (): SimContext[] => vi.mocked(sim.stepWorld).mock.calls.map(([, , ctx]) => ctx);
+    const h = await harness();
+    h.play(0.1);
+    expect(contexts().at(-1)?.careBoost).toBe(true);
+    setGateOverride('care.boost', 'none');
+    // Overrides apply only in dev mode.
+    const plain = await harness();
+    plain.play(0.1);
+    expect(contexts().at(-1)?.careBoost).toBe(true);
+    const dev = await harness({ devMode: true });
+    dev.play(0.1);
+    expect(contexts().at(-1)?.careBoost).toBe(false);
+  });
+
   it('frames the home with the camera gate: the recommended option, or a dev-mode override', async () => {
     await harness();
     expect(created[0].camera).toBe('wide');

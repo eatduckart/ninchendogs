@@ -156,6 +156,7 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
     dogs[id] = stepDog(dogs[id], {
       pack: ctx.packs.get(id) as DogPack, layout: ctx.layout, now, index, count: order.length, others, neighbours, scratch,
       newMoods: ctx.newMoods === true,
+      careBoost: ctx.careBoost !== false,
     });
   });
 

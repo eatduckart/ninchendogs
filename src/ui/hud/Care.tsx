@@ -3,8 +3,9 @@
  * small drawer with Food, Water, Toy and Call. Food and Toy show their choices in place of those
  * four, in one row with Back, so the drawer is never taller than one row and a dog that comes to
  * sit hopefully in front of the player stays in view; a picky eater can be offered something
- * better. Water serves at once; Call calls every dog at home. Each choice closes the drawer
- * again, so the dogs have the screen.
+ * better, and a toy a dog has in its mouth shows as with that dog rather than being tossed.
+ * Water serves at once; Call calls every dog at home. Each choice closes the drawer again, so the
+ * dogs have the screen.
  *
  * The drawer is not modal: the scene stays in full view. Opening it moves focus to its first
  * button; Escape, a second tap on Care, or a touch on the scene puts it away. Whether it is open
@@ -13,11 +14,12 @@
 import { ChevronUp } from 'lucide-preact';
 import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { FOOD_IDS, TOY_IDS } from '../../game/ids';
+import { FOOD_IDS, TOY_IDS, type ToyId } from '../../game/ids';
 import { en as s } from '../../strings/en';
 import { useUi } from '../context';
 import { CARE_ICONS, CARE_OPEN_ICON } from '../icons';
-import { ChoicePicker } from './ChoicePicker';
+import type { DogChip } from '../types';
+import { ChoicePicker, type PickerOption } from './ChoicePicker';
 
 export type CareChoice = keyof typeof CARE_ICONS;
 type Picker = 'food' | 'toy';
@@ -94,7 +96,7 @@ export function Care({ open, onOpenChange }: {
               id={TOY_PICKER}
               testIdPrefix="toy"
               title={s.care.chooseToy}
-              options={TOY_IDS.map((toy) => ({ id: toy, label: s.toys[toy] }))}
+              options={toyOptions(hud.value.dogs)}
               onPick={(toy) => {
                 actions.tossToy(toy);
                 finish();
@@ -140,6 +142,17 @@ export function Care({ open, onOpenChange }: {
       </button>
     </div>
   );
+}
+
+/**
+ * Every toy, by name. A toy a dog is holding (carrying it back, or in a game of its own) stays
+ * with that dog: it shows as with them, and choosing it does nothing.
+ */
+export function toyOptions(dogs: readonly DogChip[]): PickerOption<ToyId>[] {
+  return TOY_IDS.map((toy) => {
+    const holder = dogs.find((dog) => dog.holding === toy);
+    return holder ? { id: toy, label: s.toys[toy], unavailable: s.care.toyWith(holder.name) } : { id: toy, label: s.toys[toy] };
+  });
 }
 
 function CareChoiceButton({ choice, label, onClick, buttonRef }: {

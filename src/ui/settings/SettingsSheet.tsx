@@ -31,12 +31,13 @@ export function SettingsSheet({ onClose, returnFocus }: {
 
 function SoundSection() {
   const { settings } = useUi();
-  const { sound, music, volume } = settings.value;
+  const { sound, dogSounds, music, volume } = settings.value;
   const percent = Math.round(volume * 100);
   return (
     <section class="nd-section">
       <h3 class="nd-subtitle">{s.settings.sound.title}</h3>
       <Switch label={s.settings.sound.effects} checked={sound} onChange={(on) => updateSetting(settings, 'sound', on)} />
+      <Switch label={s.settings.sound.dogSounds} checked={dogSounds} onChange={(on) => updateSetting(settings, 'dogSounds', on)} />
       <Switch label={s.settings.sound.music} checked={music} onChange={(on) => updateSetting(settings, 'music', on)} />
       <label class="nd-range">
         <span>{s.settings.sound.volume}</span>

@@ -159,14 +159,16 @@ describe("who's home today", () => {
 });
 
 describe('the other settings', () => {
-  test('sound and music switches write the settings signal', () => {
+  test('sound effects, dog sounds and music each have a switch that writes only its own setting', () => {
     const m = openSettings();
-    const effects = Array.from(sheet(m).querySelectorAll<HTMLInputElement>('input[role="switch"]'));
-    expect(effects).toHaveLength(2);
-    click(effects[0] as HTMLInputElement);
-    expect(m.settings.value.sound).toBe(false);
-    click(effects[1] as HTMLInputElement);
-    expect(m.settings.value.music).toBe(false);
+    const switches = Array.from(sheet(m).querySelectorAll<HTMLInputElement>('input[role="switch"]'));
+    expect(switches).toHaveLength(3);
+    click(switches[0] as HTMLInputElement);
+    expect(m.settings.value).toMatchObject({ sound: false, dogSounds: true, music: true });
+    click(switches[1] as HTMLInputElement);
+    expect(m.settings.value).toMatchObject({ sound: false, dogSounds: false, music: true });
+    click(switches[2] as HTMLInputElement);
+    expect(m.settings.value).toMatchObject({ sound: false, dogSounds: false, music: false });
   });
 
   test('volume moves in steps and is spoken as a percentage', () => {

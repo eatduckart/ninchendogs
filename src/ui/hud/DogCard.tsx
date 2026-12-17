@@ -13,6 +13,7 @@
  * It is not modal: the dogs stay in full view and keep reacting, the caption line keeps
  * narrating, and a tap on another dog shows that dog instead. A tap anywhere else in the scene
  * (the floor, a bowl), Escape or the close button puts it away; a stroke on a dog leaves it open.
+ * While the settings sheet is open over it, Escape closes the sheet and leaves the card.
  * Everything comes from the dog's DogChip, so the card follows the HudModel as it changes
  * and a new dog pack appears here with no UI change.
  */
@@ -45,10 +46,14 @@ export function DogCard({ dog, onClose, onPet, onCall, onOutfit }: {
     pet.current?.focus();
   }, [dog.id]);
   // Escape puts the card away wherever focus is: a touch on the scene can move focus off the card.
+  // Escape goes to the topmost thing only. While a modal <dialog> is open over the card (the
+  // settings sheet, the rotate note), the browser sends that dialog its close request, so the
+  // card stays as it is. The key is never cancelled here: a cancelled Escape keydown also
+  // cancels a dialog's close request, which would leave the sheet open.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
-      event.preventDefault();
+      if (modalOpen(document)) return;
       onClose();
     };
     document.addEventListener('keydown', onKey);
@@ -95,6 +100,14 @@ export function DogCard({ dog, onClose, onPet, onCall, onOutfit }: {
       {dog.outfits.length > 0 && <OutfitChoice dog={dog} open={outfitOpen} onOpenChange={setOutfitOpen} onOutfit={onOutfit} />}
     </section>
   );
+}
+
+/**
+ * Whether a modal <dialog> is open. Every <dialog> in the app is shown with showModal() (see
+ * useModal); the card itself is a plain section, so it never counts.
+ */
+function modalOpen(doc: Document): boolean {
+  return doc.querySelector('dialog[open]') !== null;
 }
 
 /** The outfit in one line, unfolding to the choice; folded again for each dog shown. */

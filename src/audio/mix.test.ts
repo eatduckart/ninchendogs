@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../config/settings';
-import { EFFECTS_LEVEL, MUSIC_LEVEL, mixFor } from './mix';
+import { DOG_SOUNDS_LEVEL, EFFECTS_LEVEL, MUSIC_LEVEL, mixFor } from './mix';
 
-const on = { sound: true, music: true } as const;
+const on = { sound: true, music: true, dogSounds: true } as const;
 
 describe('mixFor', () => {
   it('keeps the music quiet by default', () => {
@@ -10,19 +10,36 @@ describe('mixFor', () => {
     expect(MUSIC_LEVEL).toBe(0.5);
     expect(mix.music).toBe(MUSIC_LEVEL);
     expect(mix.effects).toBe(EFFECTS_LEVEL);
+    expect(mix.dogSounds).toBe(DOG_SOUNDS_LEVEL);
     expect(mix.master).toBeCloseTo(0.64, 10);
     expect(mix.master * mix.music).toBeLessThan(0.35);
   });
 
-  it('turns everything down when sound is off', () => {
+  it('keeps the dogs at the level they had beside the effects', () => {
+    expect(DOG_SOUNDS_LEVEL).toBe(EFFECTS_LEVEL);
+  });
+
+  it('turns only the effects down when sound effects are off, and the music plays on', () => {
     const mix = mixFor({ ...DEFAULT_SETTINGS, sound: false });
-    expect(mix.master).toBe(0);
+    expect(mix.effects).toBe(0);
+    expect(mix.master).toBeGreaterThan(0);
+    expect(mix.music).toBe(MUSIC_LEVEL);
+    expect(mix.dogSounds).toBe(DOG_SOUNDS_LEVEL);
   });
 
   it('turns only the music down when music is off', () => {
     const mix = mixFor({ ...DEFAULT_SETTINGS, music: false });
     expect(mix.music).toBe(0);
     expect(mix.master).toBeGreaterThan(0);
+    expect(mix.effects).toBe(EFFECTS_LEVEL);
+    expect(mix.dogSounds).toBe(DOG_SOUNDS_LEVEL);
+  });
+
+  it('turns only the dog sounds down when dog sounds are off', () => {
+    const mix = mixFor({ ...DEFAULT_SETTINGS, dogSounds: false });
+    expect(mix.dogSounds).toBe(0);
+    expect(mix.master).toBeGreaterThan(0);
+    expect(mix.music).toBe(MUSIC_LEVEL);
     expect(mix.effects).toBe(EFFECTS_LEVEL);
   });
 
@@ -40,7 +57,7 @@ describe('mixFor', () => {
     expect(mixFor({ ...on, volume: Number.NaN }).master).toBe(0);
     for (const volume of [0, 0.3, 1]) {
       const mix = mixFor({ ...on, volume });
-      expect(Math.max(mix.master, mix.music, mix.effects)).toBeLessThanOrEqual(1);
+      expect(Math.max(mix.master, mix.music, mix.effects, mix.dogSounds)).toBeLessThanOrEqual(1);
     }
   });
 });

@@ -153,6 +153,8 @@ export const en = {
     call: 'Call',
     chooseFood: 'Choose a food',
     chooseToy: 'Choose a toy',
+    /** Under a toy a dog has in its mouth: it stays with that dog, so it cannot be tossed just now. */
+    toyWith: (name: string) => `With ${name}`,
     /** Leaves a food or toy choice for the four Care buttons again. */
     back: 'Back',
   },
@@ -195,6 +197,7 @@ export const en = {
     sound: {
       title: 'Sound',
       effects: 'Sound effects',
+      dogSounds: 'Dog sounds',
       music: 'Music',
       volume: 'Volume',
       volumeValue: (pct: number) => `${pct}%`,

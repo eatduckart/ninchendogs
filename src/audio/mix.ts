@@ -10,23 +10,29 @@ import type { Settings } from '../config/settings';
 export const MUSIC_LEVEL = 0.5;
 /** Effects bus gain before the player's volume. */
 export const EFFECTS_LEVEL = 0.6;
+/** Dog-sounds bus gain before the player's volume: the level those cues had on the effects bus. */
+export const DOG_SOUNDS_LEVEL = EFFECTS_LEVEL;
 
 export interface Mix {
   readonly master: number;
   readonly music: number;
   readonly effects: number;
+  /** The dogs' own synthetic sounds. */
+  readonly dogSounds: number;
 }
 
 /**
- * `sound` silences everything, `music` only the music. The volume slider is squared (an audio
- * taper) so equal steps on the slider sound like equal steps, and it is clamped to 0..1 so a
- * stray value can never make anything loud.
+ * Each switch quiets only its own bus: `sound` the effects, `music` the music and `dogSounds`
+ * the dogs. The volume slider sets the master: it is squared (an audio taper) so equal steps on
+ * the slider sound like equal steps, and it is clamped to 0..1 so a stray value can never make
+ * anything loud.
  */
-export function mixFor(settings: Pick<Settings, 'sound' | 'music' | 'volume'>): Mix {
+export function mixFor(settings: Pick<Settings, 'sound' | 'music' | 'dogSounds' | 'volume'>): Mix {
   const volume = Number.isFinite(settings.volume) ? Math.min(1, Math.max(0, settings.volume)) : 0;
   return {
-    master: settings.sound ? volume * volume : 0,
+    master: volume * volume,
     music: settings.music ? MUSIC_LEVEL : 0,
-    effects: EFFECTS_LEVEL,
+    effects: settings.sound ? EFFECTS_LEVEL : 0,
+    dogSounds: settings.dogSounds ? DOG_SOUNDS_LEVEL : 0,
   };
 }

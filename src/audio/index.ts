@@ -7,7 +7,7 @@
  *   const audio = createAudio(settings);   // nothing starts or downloads yet
  *   bindAudioLifecycle(audio);              // trusted gestures unlock; hidden pages go quiet
  *   audio.startMusic(new Date());           // once the home is on screen
- *   for (const e of world.events) if (e.kind === 'cue') audio.play(e.cue);
+ *   for (const e of world.events) if (e.kind === 'cue') audio.play(e.cue, e.dog !== null);
  *   audio.applySettings(next);              // whenever settings change
  */
 import type { Settings } from '../config/settings';

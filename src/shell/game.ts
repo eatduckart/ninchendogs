@@ -145,7 +145,7 @@ export function createGame(deps: GameDeps): Game {
     }
     if (quiet) return;
     for (const event of events) {
-      if (event.kind === 'cue') audio.play(event.cue);
+      if (event.kind === 'cue') audio.play(event.cue, event.dog !== null);
       const line = captionFor(event, nameOf, { newHabitLines });
       if (line) caption = { text: line, until: frameTime + CAPTION_MS };
     }
@@ -164,7 +164,13 @@ export function createGame(deps: GameDeps): Game {
     // Gate G1: the shy and mischievous reading and the newer habit lines wait on the owner's
     // confirmation; the decided or held option, or a dev-mode override.
     newHabitLines = gateValue('captions.newHabits', devMode) === 'shown';
-    ctx = { packs: new Map(packs.map((p) => [p.id, p])), layout: HOME, newMoods: gateValue('dogs.newMoods', devMode) === 'proposed' };
+    // Gate G4: whether care also leaves the visible attentive boost ("none" keeps care, adds nothing extra).
+    ctx = {
+      packs: new Map(packs.map((p) => [p.id, p])),
+      layout: HOME,
+      newMoods: gateValue('dogs.newMoods', devMode) === 'proposed',
+      careBoost: gateValue('care.boost', devMode) !== 'none',
+    };
     curr = createWorld(ctx, { seed: deps.seed(), roster: packs.map((p) => p.id) });
     prev = curr;
     carry = 0;

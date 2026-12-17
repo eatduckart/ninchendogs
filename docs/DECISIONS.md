@@ -36,7 +36,7 @@ a fresh artifact; until a gate is decided its recommended option is built behind
 | D22 | Meshy rigs only; approved meshes, textures, painted eyes and sweaters untouched. Texture refinement is a separate January gate on copies |
 | D23 | Missing motion: other library clips, then retarget the best existing clips, then author the rest in Blender on the shared skeleton. Never death or cower actions |
 | D24 | No spending caps; existing balances only; every spend logged in a ledger; never buy credits |
-| D25 | Dec 25 scope = **Care core** (home scene, both dogs, pet, feed and water, status chips, Loki's wardrobe, hints, settings, dev mode, guest save with Google sync, installable and offline) |
+| D25 | Dec 25 scope = **Care core** (home scene, both dogs, pet, feed and water, status chips, Loki's wardrobe, hints, settings, dev mode, guest save with Google sync, installable and offline). *Note: G3 (2026-12-15) replaced the status chips: nothing on screen, the dogs show what they would like, and a tap opens each dog's card (log below).* |
 | D26 | The earlier project's Codex cross-review and non-Fable model rules do not apply; CI plus an independent review agent per PR |
 | D27 | Protect `main`: PRs only, green CI required (after the bootstrap commit) |
 | D28 | Gates are small and grouped: one fresh artifact per topic, up to three related cards |

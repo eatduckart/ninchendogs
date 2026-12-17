@@ -1,7 +1,9 @@
 /**
  * Pointer input on the game canvas, turned into sim intents by gestureMachine.ts. One pointer at
- * a time; touch, pen and mouse behave the same. A stroke survives URL-bar resizes and ends gently
- * on rotation, fold, a hidden page or a cancelled pointer.
+ * a time; touch, pen and mouse behave the same. A hand resting still on a dog keeps the petting going
+ * (a gentle tick while the stroke lasts). A stroke survives URL-bar resizes and ends gently on
+ * release (on the canvas or anywhere else), a lost pointer capture, rotation, fold, a hidden page, a
+ * lost focus or a cancelled pointer.
  */
 import type { GameView } from '../engine/types';
 import type { Intent } from '../sim/types';
@@ -12,6 +14,7 @@ import {
   pointerDown,
   pointerHeld,
   pointerMove,
+  pointerStill,
   pointerUp,
   type GestureState,
   type GestureStep,
@@ -33,15 +36,24 @@ export function attachGestures(
 
   let state: GestureState = IDLE;
   let hold: ReturnType<typeof setTimeout> | null = null;
+  /** Ticks only while a stroke lasts, so a still hand keeps the petting alive. */
+  let still: ReturnType<typeof setInterval> | null = null;
   let viewport = readViewport(window);
 
   const clearHold = (): void => {
     if (hold !== null) clearTimeout(hold);
     hold = null;
   };
+  const clearStill = (): void => {
+    if (still !== null) clearInterval(still);
+    still = null;
+  };
   const apply = (step: GestureStep): void => {
     state = step.state;
     if (state.kind !== 'pressed') clearHold();
+    if (state.kind !== 'petting') clearStill();
+    // A quarter of the interval keeps the longest quiet gap near 1.25 s, inside the sim's timeout.
+    else if (still === null) still = setInterval(() => apply(pointerStill(state, performance.now())), GESTURE.stillPetMs / 4);
     for (const intent of step.intents) onIntent(intent);
     if (step.emptyTap) onEmptyTap();
   };
@@ -69,6 +81,13 @@ export function attachGestures(
     apply(pointerUp(state, event.pointerId, sample(event)));
   };
   const onCancel = (event: PointerEvent): void => apply(pointerCancel(state, event.pointerId));
+  /**
+   * A release the canvas never hears (capture lost or never taken, and the finger lifted over the
+   * HUD) still ends the stroke gently, so the resting-hand ticks never outlast the touch.
+   */
+  const onReleaseElsewhere = (event: PointerEvent): void => {
+    if (event.target !== canvas) onCancel(event);
+  };
   const endAll = (): void => apply(pointerCancel(state));
   const onHidden = (): void => {
     if (document.visibilityState === 'hidden') endAll();
@@ -84,7 +103,10 @@ export function attachGestures(
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onCancel);
+  canvas.addEventListener('lostpointercapture', onCancel);
   canvas.addEventListener('contextmenu', noMenu);
+  window.addEventListener('pointerup', onReleaseElsewhere);
+  window.addEventListener('pointercancel', onReleaseElsewhere);
   document.addEventListener('visibilitychange', onHidden);
   window.addEventListener('blur', endAll);
   window.addEventListener('resize', onResize);
@@ -97,7 +119,10 @@ export function attachGestures(
     canvas.removeEventListener('pointermove', onMove);
     canvas.removeEventListener('pointerup', onUp);
     canvas.removeEventListener('pointercancel', onCancel);
+    canvas.removeEventListener('lostpointercapture', onCancel);
     canvas.removeEventListener('contextmenu', noMenu);
+    window.removeEventListener('pointerup', onReleaseElsewhere);
+    window.removeEventListener('pointercancel', onReleaseElsewhere);
     document.removeEventListener('visibilitychange', onHidden);
     window.removeEventListener('blur', endAll);
     window.removeEventListener('resize', onResize);

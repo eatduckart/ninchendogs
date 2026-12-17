@@ -10,24 +10,44 @@
 import type { ContentTag } from '../dogs/types';
 import type { SoundCue } from '../sim/types';
 
+export type CueBus = 'effects' | 'dogSounds';
+
 export interface CueSynth {
   readonly seconds: number;
   /** The same cue never starts again sooner than this: one sound per event, dog cues stay occasional. */
   readonly minGapMs: number;
   /** Honest description for the review checklist; the test rejects banned tags. */
   readonly tags: readonly ContentTag[];
+  /**
+   * The bus it plays on, so each Sound setting quiets only its own kind: 'dogSounds' for a dog's
+   * own voice and breath, 'effects' for the home around them (bowls, water, toys, a pat).
+   */
+  readonly bus: CueBus;
+  /**
+   * A pack may give it as a dog's own sound (a `SoundCueId`). Heard from a dog, such a cue plays
+   * on the dogs' bus whatever its usual bus is, so the Dog sounds switch always quiets it.
+   */
+  readonly voiced: boolean;
   readonly render: (out: Float32Array, sampleRate: number, seconds: number) => void;
 }
 
 export const CUE_SYNTHS: Readonly<Record<SoundCue, CueSynth>> = {
-  bark: { seconds: 0.32, minGapMs: 3000, tags: ['vocal', 'social'], render: renderBark },
-  snuffle: { seconds: 0.28, minGapMs: 1000, tags: ['calm'], render: renderSnuffle },
-  squeak: { seconds: 0.21, minGapMs: 350, tags: ['play'], render: renderSqueak },
-  huff: { seconds: 0.26, minGapMs: 1500, tags: ['calm'], render: renderHuff },
-  bowl: { seconds: 0.45, minGapMs: 600, tags: ['food'], render: renderBowl },
-  water: { seconds: 0.62, minGapMs: 900, tags: ['food'], render: renderWater },
-  pat: { seconds: 0.16, minGapMs: 450, tags: ['social', 'calm'], render: renderPat },
+  bark: { seconds: 0.32, minGapMs: 3000, tags: ['vocal', 'social'], bus: 'dogSounds', voiced: true, render: renderBark },
+  snuffle: { seconds: 0.28, minGapMs: 1000, tags: ['calm'], bus: 'dogSounds', voiced: true, render: renderSnuffle },
+  // The thrown toy's squeak plays with the effects; a pack that gives it as a dog's sound plays it with the dogs.
+  squeak: { seconds: 0.21, minGapMs: 350, tags: ['play'], bus: 'effects', voiced: true, render: renderSqueak },
+  huff: { seconds: 0.26, minGapMs: 1500, tags: ['calm'], bus: 'dogSounds', voiced: true, render: renderHuff },
+  bowl: { seconds: 0.45, minGapMs: 600, tags: ['food'], bus: 'effects', voiced: false, render: renderBowl },
+  water: { seconds: 0.62, minGapMs: 900, tags: ['food'], bus: 'effects', voiced: false, render: renderWater },
+  // A pat is the player's hand, so it stays with the effects even though it is heard from a dog.
+  pat: { seconds: 0.16, minGapMs: 450, tags: ['social', 'calm'], bus: 'effects', voiced: false, render: renderPat },
 };
+
+/** The bus a cue plays on: a dog's own sound (`fromDog`, a cue a pack may voice) goes with the dogs. */
+export function cueBus(cue: SoundCue, fromDog: boolean): CueBus {
+  const synth = CUE_SYNTHS[cue];
+  return fromDog && synth.voiced ? 'dogSounds' : synth.bus;
+}
 
 export function synthesizeCue(cue: SoundCue, sampleRate: number): Float32Array<ArrayBuffer> {
   const synth = CUE_SYNTHS[cue];
