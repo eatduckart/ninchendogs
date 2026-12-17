@@ -58,7 +58,7 @@ Recommendations are in brackets.
 | G2 Home | Framing and camera [a fixed portrait diorama, dogs filling the top 60%]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | Open: three framings built to compare (wide, close, follow; wide provisional, as the recommended fixed diorama; follow is the only near framing that keeps both dogs in view on a phone; close cuts the room's sides on a phone) | `home.camera` |
 | G3 HUD and navigation | Status [picture "want" chips per dog, full meters one tap away]; navigation [labelled bottom tabs, home as the hub; unbuilt tabs hidden]; care controls [3 to 4 large labelled buttons] | **Decided 2026-12-15** (log below) | `hud.status`, `hud.care` (both decided) |
 | G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Open | `care.boost` |
-| G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | Round 7 in progress (Codex): Remy's set approved in round 6; Loki's sit hind legs and plume go again | |
+| G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | Approved for both dogs (Remy in round 6; Loki's set and plume in round 7); pack preparation in progress (Codex), no pack switched yet | |
 | G6 Brand and first run | Wordmark and app icon with both dogs (needs a 2D Loki mark: Krea candidates and variants); first-run flow [one tap, straight into the home]; sign-in prompt [after the first care session, with Later]; copy voice | **Decided 2026-12-15** with G6b (log below) | |
 
 ### January
@@ -96,6 +96,30 @@ paraphrase a ruling about Loki.
 - Changes: <switches set in src/config/gates.ts, files and docs updated>
 - Supersedes: <earlier entry, or none>
 ```
+
+### 2026-12-16: Meshy re-rig, round 7 (G5)
+- Asked: use Loki's round 7 movement set (the rebuilt sit, with his round 5 eating, sniffing,
+  picking up and lying down), another round first, or keep today's rig. His looser tail plume
+  and higher paws-up were asked separately on their own page.
+- Options: Loki: use this set (recommended), another round first, keep today's rig. Plume: use
+  this plume (recommended), another look, leave the plume as it is.
+- Chosen: Loki "Use this set"; Loki's tail plume "Use this plume" (plume saved 2026-12-16
+  8:21 pm, sit saved 8:22 pm). No feedback notes.
+- Source: G5 review artifacts "Loki's sit, round 7" (slug 996d922d-cf6c-486a-9952-174fb22c8a3f)
+  and "Loki's tail plume, round 7" (slug 530bff04-eee5-4f02-af4d-f4a91d7aad7b), decision key
+  decisions/g5 on each. Evidence: Codex's branch codex/g5-round-seven (commit 98c039a,
+  artifacts/g5g and artifacts/g5g-plume), checked by Claude with /watch, with Remy's approved
+  round 3 sit shown beside Loki's for comparison. The page noted that Loki's chest and front legs
+  keep today's lower, relaxed lean, so from the side he sits lower and longer than Remy; the
+  owner approved the sit as shown.
+- Changes: Loki's movement set (the round 7 sit, his round 5 eating, sniffing, picking up and
+  lying down, and the earlier approved rows) and the round 7 plume with the higher paws-up are
+  approved to go into pack preparation alongside Remy's set. No pack has switched. Both packs
+  still need phone-budget clip selection, the checks in the game with toys and outfits, and a
+  phone preview before anything goes live; Remy's run still needs its floor-contact recheck
+  around 19/60 s. When Loki's rig switches, the game side moves his bowl stand-off closer
+  (Claude). G5 motion is approved for both dogs; the in-game gate follows.
+- Supersedes: none.
 
 ### 2026-12-16: Meshy re-rig, round 6 (G5)
 - Asked: per dog, use the round 6 movement set, another round first, or keep today's rig. Loki's
