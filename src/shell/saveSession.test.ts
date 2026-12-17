@@ -61,4 +61,22 @@ describe('the session save', () => {
     expect(meals(session.active().current())).toBe(2);
     expect(await session.importText('not a copy')).toBe(false);
   });
+
+  it('joins a save from elsewhere into the real save and the sandbox, and writes nothing when it adds nothing', async () => {
+    const session = createSaveSession(await openSaveStore('main', { ...writer, writeDelayMs: 5 }), writer);
+    session.active().update(feed);
+    await session.real.flush();
+    const before = session.real.current();
+    expect(session.mergeIn(before)).toBe(false);
+    expect(session.real.current()).toBe(before);
+    expect(session.real.status.value).toBe('saved');
+
+    session.enterSandbox();
+    session.active().update(feed);
+    const elsewhere = feed(feed(feed(before)));
+    expect(session.mergeIn(elsewhere)).toBe(true);
+    expect(meals(session.real.current())).toBe(4);
+    expect(meals(session.active().current())).toBe(4);
+    expect(session.mergeIn(elsewhere)).toBe(false);
+  });
 });

@@ -12,7 +12,7 @@ import { App } from './App';
 import type { MediaQueryLike, UiEnv } from './env';
 import type { PwaApi } from './pwa';
 import { FakeClock, MemoryStorage } from './test-fakes';
-import type { DogChip, GameActions, HudModel } from './types';
+import type { AccountApi, AccountView, DogChip, GameActions, HudModel } from './types';
 
 /** A media query a test can flip; listeners hear a change event like the real thing. */
 export class FakeMediaQuery extends EventTarget {
@@ -30,7 +30,7 @@ export function dogChip(id: string, name: string, extra: Partial<DogChip> = {}):
 }
 
 export function readyHud(dogs: readonly DogChip[], extra: Partial<HudModel> = {}): HudModel {
-  return { phase: 'ready', progress: 1, dogs, roster: dogs.map(({ id, name, mark }) => ({ id, name, mark })), caption: null, ...extra };
+  return { phase: 'ready', progress: 1, dogs, roster: dogs.map(({ id, name, mark }) => ({ id, name, mark })), caption: null, careMoments: 0, ...extra };
 }
 
 /** Fake actions, each a spy. */
@@ -62,12 +62,42 @@ export function fakePwa(platform: { readonly ios?: boolean; readonly standalone?
   } satisfies PwaApi;
 }
 
+/** A signed-out account with every action a spy; `view` is a signal the test can set. */
+export function fakeAccount(view: Partial<AccountView> = {}) {
+  const state = signal<AccountView>({
+    status: 'signed-out',
+    unavailable: null,
+    returning: false,
+    slow: false,
+    label: null,
+    sync: 'off',
+    busy: false,
+    deleteStep: null,
+    notice: null,
+    ...view,
+  });
+  return {
+    view: state,
+    prepare: vi.fn<AccountApi['prepare']>(),
+    signIn: vi.fn<AccountApi['signIn']>(),
+    cancelSignIn: vi.fn<AccountApi['cancelSignIn']>(),
+    signOut: vi.fn<AccountApi['signOut']>(async () => {}),
+    deleteCloudSave: vi.fn<AccountApi['deleteCloudSave']>(async () => {}),
+    deleteAccount: vi.fn<AccountApi['deleteAccount']>(async () => {}),
+    confirmWithGoogle: vi.fn<AccountApi['confirmWithGoogle']>(),
+    keepAccount: vi.fn<AccountApi['keepAccount']>(),
+    copyLink: vi.fn<AccountApi['copyLink']>(async () => true),
+    clearNotice: vi.fn<AccountApi['clearNotice']>(),
+  } satisfies AccountApi;
+}
+
 export interface MountOptions {
   readonly hud?: HudModel;
   readonly settings?: Settings;
   readonly storage?: MemoryStorage;
   readonly sideways?: boolean;
   readonly ios?: boolean;
+  readonly account?: Partial<AccountView>;
 }
 
 export function mountApp(options: MountOptions = {}) {
@@ -91,14 +121,15 @@ export function mountApp(options: MountOptions = {}) {
   const { actions } = fakeActions();
   const pwa = fakePwa({ ios: options.ios });
   const devModeChanged = vi.fn<(on: boolean) => void>();
+  const account = fakeAccount(options.account);
   act(() => {
     render(
-      <App host={host} hud={hud} settings={settings} actions={actions} version="1.2.3 · test" devModeChanged={devModeChanged} pwa={pwa} env={env} />,
+      <App host={host} hud={hud} settings={settings} actions={actions} version="1.2.3 · test" devModeChanged={devModeChanged} account={account} pwa={pwa} env={env} />,
       host,
     );
   });
   return {
-    host, hud, settings, actions, pwa, env, clock, storage, media, saveFile, devModeChanged,
+    host, hud, settings, actions, pwa, env, clock, storage, media, saveFile, devModeChanged, account,
     /** Moves the manual clock inside act(), so any re-render it causes is flushed. */
     advance(ms: number) {
       act(() => clock.advanceBy(ms));

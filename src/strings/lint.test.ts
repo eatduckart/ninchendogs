@@ -113,3 +113,28 @@ describe('the rules themselves', () => {
     expect(lintText('Tap Share, then Add to Home Screen on your iPhone.')).toEqual([]);
   });
 });
+
+describe('the privacy note', () => {
+  test('says sign-in is Google only and optional, what syncs, and how to delete, and no longer promises it later', () => {
+    const text = en.settings.about.privacy.join(' ');
+    expect(text).toContain('Google');
+    expect(text).toMatch(/optional/);
+    expect(text).toMatch(/Only game progress syncs/);
+    expect(text).toMatch(/Voice never leaves this device/);
+    expect(text).toMatch(/analytics/);
+    expect(text).toMatch(/delete the online copy or the account/);
+    expect(text).toContain(en.account.title);
+    expect(text).not.toMatch(/arrives soon/);
+  });
+
+  test('every deletion confirmation says the progress on this device stays', () => {
+    for (const body of [en.account.confirmCloud.body, en.account.confirmAccount.body, en.account.reauth.body, en.account.finishDelete.body]) {
+      expect(body).toContain('progress on this device stays');
+    }
+  });
+
+  test('the player-facing account copy says online copy, never cloud', () => {
+    expect(collectStrings(en.account).filter(({ text }) => /cloud/i.test(text))).toEqual([]);
+    expect(collectStrings(en.settings.about).filter(({ text }) => /cloud/i.test(text))).toEqual([]);
+  });
+});

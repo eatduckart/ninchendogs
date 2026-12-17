@@ -13,6 +13,27 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-17: Google sign-in and sync (branch claude/google-sync)
+
+- **Sign-in:** Google only, from Settings ("Sign-in and sync") and a one-time card after two care
+  moments, with Later remembered. Popup in tabs and previews, redirect in the installed app on
+  our own host; "still waiting" after about a minute with Try again and Cancel; messaging-app
+  browsers get a "use Safari or Chrome" note with Copy the link. Firebase is a lazy chunk
+  (`src/account/firebase.ts` is its only importer); a guest never loads it.
+- **Sync:** `src/save/sync.ts` joins the online copy and the device save with the additive merge
+  and writes a higher `rev` in one transaction, only when progress differs. A newer or unreadable
+  online copy is never overwritten (sync holds; an unreadable one is kept aside on the device).
+  Pulled progress refreshes outfits and the HUD. Only the real save syncs (main, or preview on
+  preview hosts; never the sandbox).
+- **Deletion and privacy:** "Delete the online copy" and "Delete account" (Google confirms first
+  when it needs a recent sign-in); the device save always stays. About and privacy rewritten.
+- **Guards:** `scripts/build/check-dist.mjs` fails the build if the entry chunk holds Firebase, is
+  not precached or grows past budget (now 1,724,981 bytes).
+- **Checks:** automated: `npm run check` (1,175 tests, 106 pack tests), the build, the rules tests
+  in the emulator (87), the e2e smoke in installed Chrome (18 of 18); three independent reviews
+  (14 findings, all fixed). Not checked: a real Google sign-in anywhere (on hold, above), any
+  device, installed-iPhone sign-in.
+
 ### 2026-12-17: tapping a dog opens nothing (branch claude/no-dog-card)
 
 - **Owner's request:** "remove the dog menus that open when a dog is tapped, it breaks
@@ -260,14 +281,9 @@ Done: the CI secret `FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS` is set and PR preview
 ninchendogs.com (the custom domain) and ninchendogs.web.app are live; Firestore exists and
 rules deploy from `main`.
 
-1. Confirm in the Firebase console, before Google sign-in and cloud sync ship:
-   - Authentication: the Google sign-in provider is enabled.
-   - Authentication settings, authorized domains: `ninchendogs.com`, `www.ninchendogs.com`,
-     `ninchendogs.web.app` and `ninchendogs.firebaseapp.com`; the preview channel hosts
-     (`ninchendogs--<channel>.web.app`) are added by each preview deploy once the next item
-     is in place.
-   - Google Cloud IAM: the CI service account has Firebase Authentication Admin, so sign-in
-     works on preview links.
+1. Firebase (2026-12-17): the Google sign-in provider is enabled and the CI service account has
+   Firebase Authentication Admin. The owner is still checking the CI service account's other
+   roles: until they say so, sign-in is not tried on PR previews or on the live site.
 2. Answer the review gates as they are published (G3 now also asks where outfits live: a
    Wardrobe section in Settings is built); test on the Fold6 and an iPhone with
    `docs/DEVICE-CHECKLIST.md` (the device run is planned for about Dec 22).

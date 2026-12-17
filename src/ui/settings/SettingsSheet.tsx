@@ -4,6 +4,7 @@ import { en as s } from '../../strings/en';
 import { useUi } from '../context';
 import { BottomSheet } from '../sheet/BottomSheet';
 import { AboutSection } from './AboutSection';
+import { AccountSection } from './AccountSection';
 import { Choices, Switch } from './controls';
 import { HomeSection } from './HomeSection';
 import { ProgressSection } from './ProgressSection';
@@ -24,6 +25,7 @@ export function SettingsSheet({ onClose, returnFocus }: {
       <HomeSection />
       <WardrobeSection />
       <ProgressSection />
+      <AccountSection />
       <AboutSection />
     </BottomSheet>
   );

@@ -23,6 +23,20 @@ export default defineConfig([
     },
   },
   {
+    // Firebase is a lazy chunk: the entry chunk must stay under the service worker's 2 MiB
+    // precache limit (scripts/build/check-dist.mjs checks the built bundle too).
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/account/firebase.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          regex: '^@?firebase(/|$)',
+          message: 'Firebase loads only through src/account/firebase.ts (a lazy chunk, reached by a dynamic import).',
+        }],
+      }],
+    },
+  },
+  {
     files: ['scripts/**/*.{js,mjs}', '*.config.{js,ts}', 'e2e/**', 'tests/**'],
     languageOptions: { globals: { ...globals.node } },
   },

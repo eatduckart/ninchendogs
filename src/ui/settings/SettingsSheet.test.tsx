@@ -265,8 +265,18 @@ describe('the other settings', () => {
 
   test('about and privacy are there in plain words', () => {
     const m = openSettings();
-    expect(sheet(m).textContent).toContain(en.settings.about.privacy);
+    const paragraphs = Array.from(sheet(m).querySelectorAll('p')).map((p) => p.textContent);
+    for (const line of en.settings.about.privacy) expect(paragraphs).toContain(line);
     expect(sheet(m).textContent).toContain(en.settings.about.body);
+    expect(sheet(m).textContent).not.toMatch(/arrives soon/);
+  });
+
+  test('sign-in and sync sits between your progress and about', () => {
+    const m = openSettings();
+    const titles = Array.from(sheet(m).querySelectorAll('h3')).map((h) => h.textContent);
+    const at = (title: string) => titles.indexOf(title);
+    expect(at(en.account.title)).toBe(at(en.settings.progress.title) + 1);
+    expect(at(en.settings.about.title)).toBe(at(en.account.title) + 1);
   });
 });
 

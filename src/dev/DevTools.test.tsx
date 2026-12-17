@@ -11,7 +11,7 @@ import { allWants } from './cheats';
 import { closeDevTools, openDevTools } from './index';
 import { activeTab, sandboxInUse, TAB_IDS, timeScale } from './state';
 import type { GameView } from '../engine/types';
-import type { DevHooks } from './types';
+import type { AccountDevHooks, AccountDevInfo, DevHooks } from './types';
 
 vi.mock('../pwa', async () => {
   const { signal: makeSignal } = await import('@preact/signals');
@@ -69,6 +69,35 @@ const testDog: DogState = {
   rng: 1,
 };
 
+/** Sign-in as the panel sees it: already masked, signed in to the preview slot. */
+function fakeAccountDev(info: Partial<AccountDevInfo> = {}) {
+  const calls: string[] = [];
+  let forcedFlow: AccountDevInfo['forcedFlow'] = null;
+  const account: AccountDevHooks = {
+    info: () => ({
+      status: 'signed-in',
+      label: 'a•••@example.com',
+      uid: 'abc123…',
+      providers: ['google.com'],
+      host: 'preview',
+      authDomain: 'auth.example.test',
+      flow: forcedFlow ?? 'popup',
+      forcedFlow,
+      emulators: false,
+      cloudSlot: 'preview',
+      sync: 'synced',
+      last: { at: 0, result: 'pushed', code: null, cloudRev: 4, deviceRev: 7, reason: 'sign-in' },
+      ...info,
+    }),
+    syncNow: () => calls.push('sync now'),
+    setForcedFlow: (flow) => {
+      forcedFlow = flow;
+      calls.push(`flow ${flow ?? 'automatic'}`);
+    },
+  };
+  return { account, calls };
+}
+
 function fakeHooks() {
   const calls: string[] = [];
   let sandbox = false;
@@ -100,7 +129,8 @@ function fakeHooks() {
     saveJson: () => '{"schema":1,"rev":3}',
     resetSandbox: () => calls.push('reset sandbox'),
   };
-  return { hooks, calls };
+  const dev = fakeAccountDev();
+  return { hooks, calls, account: dev.account, accountCalls: dev.calls };
 }
 
 const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
@@ -114,7 +144,7 @@ function button(text: string): HTMLButtonElement {
 async function openPanel(settings = signal<Settings>({ ...DEFAULT_SETTINGS, devMode: true }), view: DevHooks['view'] = () => null) {
   const fake = fakeHooks();
   fake.hooks.view = view;
-  await act(() => openDevTools({ hooks: fake.hooks, settings, version: '0.1.0 · test' }));
+  await act(() => openDevTools({ hooks: fake.hooks, settings, version: '0.1.0 · test', account: fake.account }));
   await act(() => byTestId('dev-toggle')?.click());
   return { ...fake, settings };
 }
@@ -139,15 +169,15 @@ describe('dev tools', () => {
   it('stays away while dev mode is off', async () => {
     const { hooks } = fakeHooks();
     const settings = signal<Settings>({ ...DEFAULT_SETTINGS, devMode: false });
-    await act(() => openDevTools({ hooks, settings, version: 'test' }));
+    await act(() => openDevTools({ hooks, settings, version: 'test', account: fakeAccountDev().account }));
     expect(document.getElementById('dev-tools')).toBeNull();
   });
 
   it('shows a Dev button that opens and closes the panel', async () => {
     const fake = fakeHooks();
     const settings = signal<Settings>({ ...DEFAULT_SETTINGS, devMode: true });
-    await act(() => openDevTools({ hooks: fake.hooks, settings, version: 'test' }));
-    await act(() => openDevTools({ hooks: fake.hooks, settings, version: 'test' }));
+    await act(() => openDevTools({ hooks: fake.hooks, settings, version: 'test', account: fake.account }));
+    await act(() => openDevTools({ hooks: fake.hooks, settings, version: 'test', account: fake.account }));
     expect(document.querySelectorAll('#dev-tools')).toHaveLength(1);
 
     const toggle = byTestId('dev-toggle')!;
@@ -250,5 +280,23 @@ describe('dev tools', () => {
       settings.value = { ...settings.value, devMode: false };
     });
     expect(document.getElementById('dev-tools')).toBeNull();
+  });
+
+  it('shows sign-in and sync on the Save tab, with Sync now and the flow choice', async () => {
+    const fake = await openPanel();
+    await showTab('save');
+    const text = document.getElementById('dev-tabpanel')?.textContent ?? '';
+    for (const shown of ['Cloud', 'signed-in', 'a•••@example.com', 'abc123…', 'google.com', 'preview', 'auth.example.test', 'synced', 'pushed', 'sign-in', '4 / 7']) {
+      expect(text).toContain(shown);
+    }
+    expect(text).toContain('the sandbox never leaves this device');
+    await act(() => byTestId('dev-sync-now')?.click());
+    expect(fake.accountCalls).toEqual(['sync now']);
+    await act(() => button('Redirect').click());
+    expect(fake.accountCalls).toContain('flow redirect');
+    expect(button('Redirect').getAttribute('aria-pressed')).toBe('true');
+    expect(document.getElementById('dev-tabpanel')?.textContent).toContain('redirect (forced)');
+    await act(() => button('Automatic').click());
+    expect(fake.accountCalls).toContain('flow automatic');
   });
 });

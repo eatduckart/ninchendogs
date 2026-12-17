@@ -229,6 +229,24 @@ Rules:
   the focus-only buttons `dog-pet-<id>` and `dog-call-<id>`, and the Pet button's
   screen-reader description `dog-about-<id>`; settings `open-settings`, its
   Wardrobe section `settings-wardrobe`; version label `version-label`.
+  Sign-in and sync in Settings: the section `account-section` (with `data-status`), and inside it
+  `account-sign-in`, `account-preparing`, `account-waiting`, `account-cancel`,
+  `account-try-again`, `account-who`, `account-sync` (with `data-sync`), `account-sign-out`,
+  `account-delete-cloud`, `account-delete-account`, the question `account-confirm-panel` (with
+  `data-confirm`) with `account-confirm` and `account-keep`, a waiting deletion
+  `account-delete-step` (with `data-step`) with `account-reauth`, `account-finish-delete` and
+  `account-keep-account`, the line `account-notice`, and `account-in-app`, `account-copy-link`,
+  `account-copy-result`, `account-local`. On the home: the one-time card `sign-in-card` (with
+  `data-status`) with `sign-in-card-sign-in`, `sign-in-card-later`, `sign-in-card-notice`,
+  `sign-in-card-waiting`, `sign-in-card-cancel`, `sign-in-card-try-again`,
+  `sign-in-card-in-app`, `sign-in-card-copy-link`; and the deletion card `account-step-card`
+  with `account-card-reauth`, `account-card-finish-delete` and `account-card-keep-account`.
+- **Sign-in and sync** (D10, D11, G6): Google only, optional, and never in the way. The card
+  shows once per device after the first care session (two care moments in a visit) and 3 s of
+  calm, with Sign in and Later; Settings always offers sign-in. Player-facing copy says "online
+  copy", never "cloud"; no dog mark or cloud picture sits near it; the delete buttons are outline
+  buttons with words, not the destructive colour, and every question says the progress on this
+  device stays. Outcomes are read out by the app's one live region.
 - **Loading and retry:** a calm "getting things ready" view over dimmed artwork with a
   progress line; on failure a gentle retry. Never one dog alone, never a dog's name next to a
   failure word.

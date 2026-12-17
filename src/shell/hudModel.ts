@@ -11,7 +11,7 @@ import type { DogChip, HudModel } from '../ui/types';
 /** Attentive is shown as a mark past a threshold; finer steps than this are invisible. */
 const ATTENTIVE_STEP = 0.05;
 
-export const BOOTING_HUD: HudModel = { phase: 'booting', progress: 0, dogs: [], roster: [], caption: null };
+export const BOOTING_HUD: HudModel = { phase: 'booting', progress: 0, dogs: [], roster: [], caption: null, careMoments: 0 };
 
 const quantise = (value: number): number => Math.round(value / ATTENTIVE_STEP) * ATTENTIVE_STEP;
 
@@ -62,9 +62,10 @@ export function patchHud(hud: HudModel, patch: Partial<HudModel>): HudModel {
     caption: patch.caption === undefined ? hud.caption : patch.caption,
     dogs,
     roster,
+    careMoments: patch.careMoments ?? hud.careMoments,
   };
   const same = next.phase === hud.phase && next.progress === hud.progress && next.caption === hud.caption
-    && next.dogs === hud.dogs && next.roster === hud.roster;
+    && next.dogs === hud.dogs && next.roster === hud.roster && next.careMoments === hud.careMoments;
   return same ? hud : next;
 }
 

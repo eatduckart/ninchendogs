@@ -51,4 +51,9 @@ describe('firebase.json', () => {
   it('asks search engines not to index anything: every page, model, sound and icon', () => {
     expect(valuesOf('X-Robots-Tag')).toEqual({ '**': 'noindex, nofollow' });
   });
+
+  it('never isolates the page from the sign-in popup (no Cross-Origin-Opener-Policy: same-origin)', () => {
+    const coop = Object.values(valuesOf('Cross-Origin-Opener-Policy'));
+    expect(coop.filter((value) => value.trim() === 'same-origin')).toEqual([]);
+  });
 });

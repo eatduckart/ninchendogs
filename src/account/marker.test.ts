@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { MemoryStorage } from '../ui/test-fakes';
+import { MARKER_KEY, readMarker, REDIRECT_TTL_MS, writeMarker } from './marker';
+
+describe('the sign-in marker', () => {
+  it('reads as signed out with nothing pending when absent or damaged', () => {
+    const storage = new MemoryStorage();
+    expect(readMarker(storage, 0)).toEqual({ signedIn: false, redirect: null });
+    storage.setItem(MARKER_KEY, '{not json');
+    expect(readMarker(storage, 0)).toEqual({ signedIn: false, redirect: null });
+    expect(readMarker(null, 0)).toEqual({ signedIn: false, redirect: null });
+  });
+
+  it('round trips, and removes itself when it says nothing', () => {
+    const storage = new MemoryStorage();
+    writeMarker(storage, { signedIn: true, redirect: { at: 10, intent: 'delete-account' } });
+    expect(readMarker(storage, 20)).toEqual({ signedIn: true, redirect: { at: 10, intent: 'delete-account' } });
+    writeMarker(storage, { signedIn: false, redirect: null });
+    expect(storage.getItem(MARKER_KEY)).toBeNull();
+  });
+
+  it('holds no name, email or id', () => {
+    const storage = new MemoryStorage();
+    writeMarker(storage, { signedIn: true, redirect: { at: 10, intent: 'sign-in' } });
+    expect(Object.keys(JSON.parse(storage.getItem(MARKER_KEY) ?? '{}') as object).sort()).toEqual(['redirect', 'signedIn']);
+  });
+
+  it('forgets a redirect after ten minutes, or one from the future, or of an unknown kind', () => {
+    const storage = new MemoryStorage();
+    writeMarker(storage, { signedIn: false, redirect: { at: 1_000, intent: 'sign-in' } });
+    expect(readMarker(storage, 1_000 + REDIRECT_TTL_MS - 1).redirect).not.toBeNull();
+    expect(readMarker(storage, 1_000 + REDIRECT_TTL_MS).redirect).toBeNull();
+    expect(readMarker(storage, 999).redirect).toBeNull();
+    storage.setItem(MARKER_KEY, JSON.stringify({ signedIn: true, redirect: { at: 1_000, intent: 'something-else' } }));
+    expect(readMarker(storage, 1_000)).toEqual({ signedIn: true, redirect: null });
+  });
+
+  it('reports when storage refused', () => {
+    const refusing = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('storage is switched off');
+      },
+      removeItem: () => undefined,
+    };
+    expect(writeMarker(refusing, { signedIn: true, redirect: null })).toBe(false);
+    expect(writeMarker(null, { signedIn: true, redirect: null })).toBe(false);
+  });
+});

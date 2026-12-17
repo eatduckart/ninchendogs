@@ -256,6 +256,12 @@ svg { flex: none; }
 
 .nd-button[data-variant="quiet"]:hover:not(:disabled) { background: var(--muted); }
 .nd-button:disabled { opacity: 0.55; }
+
+/* Busy or waiting: still focusable (DESIGN 11), drawn like disabled; a line nearby says why. */
+.nd-button[aria-disabled="true"] { opacity: 0.55; cursor: default; }
+.nd-button[aria-disabled="true"]:hover { background: var(--primary); }
+.nd-button[data-variant="outline"][aria-disabled="true"]:hover { background: var(--card); }
+.nd-button[data-variant="quiet"][aria-disabled="true"]:hover { background: transparent; }
 .nd-button svg { width: 1.25rem; height: 1.25rem; }
 
 .nd-icon-button {
@@ -677,6 +683,20 @@ svg { flex: none; }
 
 .nd-actions > .nd-button { flex: 1 1 10rem; }
 
+/* A question in place of the account buttons (Delete the online copy?), outlined as a group. */
+.nd-account-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+}
+
+.nd-card .nd-actions { justify-content: flex-end; }
+.nd-card .nd-account-confirm { padding: 0; border: 0; }
+
 /* A switch: the knob's position carries the state; the fill only repeats it. */
 .nd-switch {
   position: relative;
@@ -901,7 +921,7 @@ svg { flex: none; }
 /* ---------- Forced colours ---------- */
 
 @media (forced-colors: active) {
-  :is(.nd-care, .nd-care-open, .nd-care-drawer, .nd-card, .nd-picker, .nd-hint, .nd-update, .nd-choice, .nd-icon-button, .nd-caption > span) {
+  :is(.nd-care, .nd-care-open, .nd-care-drawer, .nd-card, .nd-picker, .nd-hint, .nd-update, .nd-choice, .nd-icon-button, .nd-caption > span, .nd-account-confirm) {
     border: 1px solid CanvasText;
   }
 

@@ -30,7 +30,7 @@ const TAB_LABELS: Readonly<Record<TabId, string>> = {
   layout: 'Layout',
 };
 
-function renderTab(tab: TabId, { hooks, settings, version }: DevToolsDeps): JSX.Element {
+function renderTab(tab: TabId, { hooks, settings, version, account }: DevToolsDeps): JSX.Element {
   switch (tab) {
     case 'build':
       return <BuildTab version={version} />;
@@ -43,7 +43,7 @@ function renderTab(tab: TabId, { hooks, settings, version }: DevToolsDeps): JSX.
     case 'gates':
       return <GatesTab hooks={hooks} />;
     case 'save':
-      return <SaveTab hooks={hooks} />;
+      return <SaveTab hooks={hooks} account={account} />;
     case 'log':
       return <LogTab version={version} />;
     case 'layout':

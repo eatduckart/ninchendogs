@@ -6,7 +6,7 @@
  */
 import type { DogId } from '../dogs/types';
 import { FOOD_IDS, type FoodId } from '../game/ids';
-import { bump, clock, dogEntry, labelOr, parseSave } from './schema';
+import { bump, canonicalJson, clock, dogEntry, labelOr, parseSave } from './schema';
 import { SAVE_SCHEMA, type DogProgress, type SaveV1 } from './types';
 
 export function mergeSaves(a: SaveV1, b: SaveV1): SaveV1 {
@@ -39,6 +39,18 @@ export function joinChange(save: SaveV1, change: (s: SaveV1) => SaveV1): SaveV1 
     return null;
   }
 }
+
+/**
+ * True when two saves hold the same progress: the same dogs, pantry, seen, createdAt and
+ * householdId. rev, updatedAt, device and build are bookkeeping and are ignored. Sync compares
+ * with this, so two devices never bounce rev bumps back and forth.
+ */
+export function sameProgress(a: SaveV1, b: SaveV1): boolean {
+  return canonicalJson(progressOf(a)) === canonicalJson(progressOf(b));
+}
+
+/** The save with its bookkeeping set to fixed values, so only progress is left to compare. */
+const progressOf = (save: SaveV1): SaveV1 => ({ ...save, rev: 0, updatedAt: 0, device: '', build: '' });
 
 /** Every write stamps the joined save: one revision higher, by this device and build, never earlier than before. */
 export function stampSave(save: SaveV1, writer: { readonly device: string; readonly build: string }, now: number): SaveV1 {
