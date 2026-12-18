@@ -37,8 +37,8 @@ contests, the shop and interiors follow in January.
   80.5%, wide 91.1% / 94.3%; picked up follow 77.4% / 79.1%, wide 81.6% / 81.8%; a gait on the spot
   longest 11.2 s / 0.85 s (runs over 1 s 37 / 0); soft toys sliding in along the floor 2646 / 840
   (follow), 492 / 71 (wide). Meal-and-toss probe (30 seeds): treading longest 15.0 s / 0.5 s; meals let
-  be as a dog gave way 17 / 3. Seated spells turned away: 0 / 0. Heads as drawn in the recordings: one
-  overlap of 5 mm for 0.13 s (it was 3.1 cm for 0.1 s).
+  be as a dog gave way 17 / 9 (6 of the 9 are a dog sent after a toss, 3 are not). Seated spells turned away: 0 / 0. Heads as drawn in the recordings: one
+  overlap of 5 mm for 0.13 s (it was 3.1 cm).
 - **Tests:** new `src/sim/tread.test.ts` (gait on the spot with meals and tosses, meals kept while
   giving way, the give-way distance bound, the room-wait reset, the set-down turn, pruned pickups);
   new cases in `seated.test`, `restingToys.test`, `tossPath.test`, `tossFromWhereItLies.test`
@@ -49,7 +49,7 @@ contests, the shop and interiors follow in January.
   0.2 ms bound unchanged); the calm-fetch chase share threshold went from 95% to 92% (94% over 16 seeds,
   98.6% at 5c5a014: the soft-toy lobs).
 - **Checks:** automated: `npm run check`, `npm run build` and the e2e smoke in installed Chrome
-  (counts in the commit). Emulated: all seven runs recorded again on the final build with the round's
+  (Vitest 126 files and 1463 tests, pack checks 9 files and 237 tests, e2e 18 of 18). Emulated: all seven runs recorded again on the final build with the round's
   seeds; zoomed grids, telemetry scans and every /watch frame read (local engine). Real device: none.
 - **Not verified, and left open:** the follow framing still declines about 1 toss in 5 (a wider camera
   for tosses needs a contract change); toys still hop from where they lie and the ball still rolls back to
