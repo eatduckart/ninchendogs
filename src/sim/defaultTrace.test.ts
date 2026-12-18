@@ -105,6 +105,21 @@ import { createWorld } from './world';
  * its goal be within about a second (brain.ts giveWay), and a dog about to put its head down waits for room
  * for it (body.ts waitForRoom). Steps and drinks are unchanged; 'three dogs in random play' now eats 2 meals
  * for seed 5 (3 before) and 2 for seed 2 (none before), the dogs being elsewhere by the time food is served.
+ *
+ * Recorded again on purpose (2026-12-18, the seated-pose audit): five runs changed, and 'a food lover at the
+ * bowl', 'a picky dog passes' and 'fresh water for a dog not yet thirsty' give exactly the values recorded
+ * before (compared step by step against the tree before this change). A dog that sits now faces out toward
+ * the viewer, turned no more than 45 degrees from it (brain.ts seatedHeading), so a dog waiting its turn at a
+ * bowl, watching another dog or sitting where it is turns to a heading nearer the camera before it sits:
+ * 'two food lovers take turns' first parts at 1.40 s (the second dog turns a little further before it sits
+ * to wait for the bowl), 'two thirsty dogs take turns' at 1.68 s and 'three dogs in random play, seed 5' at
+ * 1.32 s (each is already turned near enough, so it sits a little sooner), 'three dogs in random play, seed 2' at 51.53 s (a sit where
+ * it stands, now facing 52 rather than 75 degrees round). 'a thirsty dog drinks' first parts at 10.83 s,
+ * where a watch now ends after its few seconds (it had a travel allowance of 20 s it never used,
+ * routines.ts). A dog also never sits or lies down right against a bowl or the basket (routines.ts
+ * restPlace), and sleepy shows only lying down or napping (mood.ts). Steps and drinks are unchanged; 'three
+ * dogs in random play, seed 5' now counts 7 meals (2 before): one dog is at the bowl eating while the random
+ * play serves food again and again, and every fresh serving it starts on counts.
  */
 
 /** A small, stable 53-bit string hash (cyrb53), enough to tell two traces apart. */
@@ -188,12 +203,12 @@ const RUNS: Record<string, () => string> = {
 const RECORDED: Record<string, string> = {
   'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: 107grrb0aun',
   'a picky dog passes, seed 7': '840 steps, 0 meals, 0 drinks: i42m9obpjy',
-  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: 1oc7dk90bcc',
+  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: 1ym0q22jedk',
   'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 1vd76nu6vti',
-  'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: ky2xt6laf0',
-  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 1ua2k6dguc',
-  'three dogs in random play, seed 5': '3600 steps, 2 meals, 0 drinks: 9gvgfw1sal',
-  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 86m5kzei4b',
+  'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 8yk9bud50a',
+  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: gn9c5pb47u',
+  'three dogs in random play, seed 5': '3600 steps, 7 meals, 0 drinks: 1k2s780y2tx',
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: alo74j88s8',
 };
 
 describe('packs without a meal fit behave exactly as before', () => {

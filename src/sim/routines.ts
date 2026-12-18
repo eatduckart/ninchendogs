@@ -5,15 +5,16 @@
  */
 import type { DogPack } from '../dogs/types';
 import { TOY_IDS, type SpotId, type ToyId } from '../game/ids';
-import { BED_REACH, bedUnder, type HomeLayout } from '../scenes/home/layout';
+import { BED_REACH, bedUnder, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { viewerFrom } from './body';
 import { inviteTarget, napsTouching } from './habits';
-import { distance, forwardOf, headingTo } from './math';
+import { angleDelta, distance, forwardOf, headingTo } from './math';
 import { reachablePoint, settlePoint } from './navigation';
 import { besidePlayer, startFood, startLook, startPlayer, startToy, startWater, TRAVEL_S } from './plan';
 import { nextRandom, pickWeighted, randomRange } from './rng';
 import type { Routine, SimDog } from './state';
 import type { BowlState, Posture, ToyState, Vec2 } from './types';
+import { SLEEPY_AT } from './mood';
 import { NOTICE_AT } from './wants';
 
 export interface RoutineEnv {
@@ -71,16 +72,45 @@ const SIT_REACH_M = 0.12;
 /** Close enough to a bed's middle to be resting in the bed. */
 export const IN_BED_M = 0.15;
 
+/** The small props on the floor (the bowls, the basket): a hind end would sweep right over them. */
+const SMALL_PROP_M = 0.2;
+/**
+ * How far past a small prop's circle a dog that sits or lies down keeps its body, so that when it gets up
+ * and turns, its hind end (a radius behind its middle) never swings over the prop as drawn.
+ */
+export const PROP_REST_GAP_M = 0.04;
+
+/** Just clear of the small prop a dog at `pos` would sit or lie down right against, or null when there is none. */
+function clearOfSmallProps(pos: Vec2, radius: number, layout: HomeLayout): Vec2 | null {
+  const near = (p: Vec2, slack: number) => layout.obstacles.find((o) => o.r <= SMALL_PROP_M && distance(p, o) < o.r + radius + PROP_REST_GAP_M + slack);
+  // (On the sofa's seat or hopping onto it, its own spot's circle is not something it is up against.)
+  const prop = perchHeightAt(layout, pos) > 0 ? undefined : near(pos, 0);
+  if (!prop) return null;
+  // Straight out from the prop, else a little further round it either way (toward the room's middle first).
+  const away = distance(pos, prop) > 1e-3 ? headingTo(prop, pos) : headingTo(prop, { x: 0, z: 0 });
+  const side = angleDelta(away, headingTo(prop, { x: 0, z: 0 })) >= 0 ? 1 : -1;
+  for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
+    const dir = forwardOf(away + (side * turn * Math.PI) / 4);
+    // Far enough that arriving anywhere near it (navigation arrived, 5 cm) is still clear.
+    const reach = prop.r + radius + PROP_REST_GAP_M + 0.06;
+    const goal = reachablePoint({ x: prop.x + dir.x * reach, z: prop.z + dir.z * reach }, radius, layout);
+    if (!near(goal, 0.05) && perchHeightAt(layout, goal) === 0) return goal;
+  }
+  return null;
+}
+
 /**
  * Where a dog about to sit or lie down where it stands should settle instead: null when right here
- * is fine (clear of every bed, or already in the middle of one), else just clear of the bed it
- * would lie across. A bed is only a resting place for a dog whose nap spot it is, since a dog
- * longer than the bed would hang over its rim.
+ * is fine (clear of every bed, or already in the middle of one, and clear of the bowls and the basket),
+ * else just clear of the bed it would lie across, or of the small prop it is right against. A bed is
+ * only a resting place for a dog whose nap spot it is, since a dog longer than the bed would hang over
+ * its rim.
  */
 export function restPlace(pos: Vec2, posture: Posture, radius: number, layout: HomeLayout): Vec2 | null {
   const reach = posture === 'sit' ? SIT_REACH_M : radius;
   const bed = bedUnder(layout, pos, reach);
-  if (!bed || distance(pos, bed) < IN_BED_M) return null;
+  if (!bed) return clearOfSmallProps(pos, radius, layout);
+  if (distance(pos, bed) < IN_BED_M) return null;
   const clear = BED_REACH + reach + 0.05;
   // Away from the bed's middle, or toward the room's middle when a wall is in the way.
   const middle = { x: 0, z: 0 };
@@ -109,13 +139,15 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
   const { pack, layout, now } = env;
   const p = pack.personality, w = dog.wants, prefs = pack.preferences;
   const linger = lingerOf(pack);
+  // Tired (it would read sleepy lying down, mood.ts): it lies down or naps somewhere comfortable rather than sitting up.
+  const tired = w.rest >= SLEEPY_AT;
   const toy = freeToy(dog.pos, env.toys, env.others);
   const playmate = inviteTarget(dog, pack, env.others, now);
   const weights: Record<Choice, number> = {
     wander: 0.9 + p.energy,
     sniff: 0.5 + p.boldness * 0.6,
     look: 0.5 + (1 - p.boldness) * 0.4,
-    sit: 0.6 * linger,
+    sit: tired ? 0 : 0.6 * linger,
     lie: 0.4 * linger + w.rest,
     nap: w.rest >= NOTICE_AT ? 3 + w.rest * 4 : 0,
     sunbeam: prefs.sunbeamLover ? 1.4 + w.rest : 0,
@@ -154,8 +186,13 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
       const facing = draw(0, 1) < p.sociability ? headingTo(dog.pos, viewerFrom(layout.player)) : null;
       return { routine: rest('sit', null, draw(5, 12) * linger, facing), rng };
     }
-    case 'lie':
-      return { routine: rest('lie', null, draw(8, 16) * linger), rng };
+    case 'lie': {
+      if (!tired) return { routine: rest('lie', null, draw(8, 16) * linger), rng };
+      // Tired: on the rug, a little to one side or the other, facing out into the room toward the player.
+      const rug = spotOf(layout, 'rug');
+      const goal = settlePoint({ x: rug.x + draw(-0.35, 0.35), z: rug.z + draw(-0.15, 0.15) }, pack.radius, layout);
+      return { routine: rest('lie', goal, draw(8, 16) * linger, headingTo(goal, viewerFrom(layout.player))), rng };
+    }
     case 'nap': {
       // touching-nap: just petted, a sleepy dog naps pressed up against the player, facing them.
       if (napsTouching(dog, pack, now)) return { routine: rest('nap', besidePlayer(layout, pack, env.index, env.count), draw(20, 40), 0, true), rng };
@@ -184,7 +221,8 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
       break;
     case 'watch': {
       const other = env.others.length > 0 && draw(0, 1) < 0.6 ? env.others[Math.floor(draw(0, env.others.length))] : undefined;
-      return { routine: { kind: 'watch', target: other?.id ?? null, until: now + TRAVEL_S + draw(6, 12) * linger }, rng };
+      // Watching is done from where it is, so it has no travel time: a few seconds and it moves on.
+      return { routine: { kind: 'watch', target: other?.id ?? null, until: now + draw(6, 12) * linger }, rng };
     }
     default:
       break;

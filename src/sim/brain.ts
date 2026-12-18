@@ -160,6 +160,24 @@ export function roomward(heading: number, pos: Vec2): number {
   return angleDelta(0, Math.PI + side * ROOMWARD_RAD);
 }
 
+/**
+ * How far from facing the viewer (the camera, out beyond the player's place) a sitting dog's body ever
+ * turns. A dog sits up to be seen: in profile or further round, from the high camera its face shows side-on
+ * under the brow and its back to the viewer, and a long sit like that facing the window reads as waiting
+ * at it (the portrayal checklist, 8.2 to 8.4). Within this, a turn of the head (plan WATCH_YAW_RAD) still
+ * lets it watch something well off to one side. With the body's own turning slack (about 11 degrees) a
+ * seated dog is always within about 56 degrees of the camera.
+ */
+export const SEATED_VIEW_RAD = (45 * Math.PI) / 180;
+
+/** The heading a dog sits at when it would like `heading`: turned no further than SEATED_VIEW_RAD from facing the viewer. */
+export function seatedHeading(heading: number, pos: Vec2, layout: HomeLayout): number {
+  const toViewer = headingTo(pos, viewerPoint(layout));
+  const off = angleDelta(toViewer, heading);
+  if (Math.abs(off) <= SEATED_VIEW_RAD) return heading;
+  return angleDelta(0, toViewer + Math.sign(off) * SEATED_VIEW_RAD);
+}
+
 function nearestOther(dog: SimDog, others: readonly SimDog[]): SimDog | null {
   let best: SimDog | null = null;
   for (const o of others) if (!best || distance(o.pos, dog.pos) < distance(best.pos, dog.pos)) best = o;
@@ -548,14 +566,17 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     if (place) desire = { ...desire, goal: place };
   }
   // A dog sitting or lying down always faces the room: never with its back to it, facing the window
-  // wall (the portrayal red flags, 8.2 turning away and 8.4 waiting at a window). With nowhere in
-  // particular to face, the heading is chosen once as it settles and kept in its rest routine; a
-  // dog settling to watch something behind it turns its body roomward and only looks round.
+  // wall (the portrayal red flags, 8.2 turning away and 8.4 waiting at a window); a sitting one faces out
+  // toward the viewer as well (seatedHeading). With nowhere in particular to face, the heading is chosen
+  // once as it settles and kept in its rest routine; a dog settling to watch something behind it turns its
+  // body roomward and only looks round.
   const settling = !petting && desire.posture !== 'stand' && stablePosture(dog) === 'stand' &&
     (desire.goal === null || arrived(dog.pos, desire.goal));
   if (settling) {
     const wanted = faceHeading(desire.face, dog.pos, c.layout.player);
-    const heading = roomward(wanted ?? dog.heading, dog.pos);
+    const roomHeading = roomward(wanted ?? dog.heading, dog.pos);
+    // Sitting up, it also faces out toward the viewer (SEATED_VIEW_RAD); lying down, facing the room is enough.
+    const heading = desire.posture === 'sit' ? seatedHeading(roomHeading, dog.pos, c.layout) : roomHeading;
     if (wanted === null && d.routine.kind === 'rest' && d.routine.facing === null) d.routine = { ...d.routine, facing: heading };
     if (wanted === null || heading !== wanted) desire = { ...desire, face: heading };
   }

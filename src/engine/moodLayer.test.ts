@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MOOD_IDS, type MoodPose } from '../dogs/types';
-import { dampChannels, easeSeat, moodChannels, NEUTRAL_MOOD, NO_LEAN, SEATED_TAIL_RATE, seatedTail, TAIL_FLOOR, withLean } from './moodLayer';
+import { dampChannels, easeSeat, LID_OPEN_RATE, moodChannels, NEUTRAL_MOOD, NO_LEAN, SEATED_TAIL_RATE, seatedTail, TAIL_FLOOR, withLean } from './moodLayer';
 
 describe('mood channels', () => {
   it('never lets a tail tuck, whatever a pack asks for', () => {
@@ -25,6 +25,25 @@ describe('mood channels', () => {
     expect(once.earLift).toBeGreaterThan(0.3);
     expect(once.earLift).toBeLessThan(0.7);
     expect(twice.earLift).toBeCloseTo(once.earLift, 9);
+  });
+
+  it('lifts lowered lids within a moment, quicker than they lower, and independent of frame rate', () => {
+    const sleepy = moodChannels({ lidClose: 0.5, earLift: -0.25 });
+    const awake = moodChannels({ earLift: 0.4 });
+    // Getting up from a sleepy rest at 60 frames a second: the lids are all but open 0.4 s on.
+    let eased = sleepy;
+    for (let i = 0; i < 24; i++) eased = dampChannels(eased, awake, 1 / 60);
+    expect(eased.lidClose).toBeLessThanOrEqual(0.05);
+    // The other channels keep their ordinary pace.
+    expect(eased.earLift).toBeLessThan(0.4 - 0.1);
+    // Lids lower at the ordinary pace, and lift the same at 30 or 60 frames a second.
+    const lowering = dampChannels(awake, sleepy, 0.4);
+    expect(lowering.lidClose).toBeGreaterThan(0.3);
+    expect(lowering.lidClose).toBeLessThan(0.5);
+    let at30 = sleepy;
+    for (let i = 0; i < 12; i++) at30 = dampChannels(at30, awake, 1 / 30);
+    expect(at30.lidClose).toBeCloseTo(eased.lidClose, 9);
+    expect(LID_OPEN_RATE).toBeGreaterThan(4);
   });
 
   it('settles into a petting hand: softer lids and a tilt toward the hand', () => {
