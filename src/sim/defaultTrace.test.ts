@@ -19,13 +19,31 @@ import { createWorld } from './world';
  * bodies room and walk round them differently; three of them again the same day, when a hold beside
  * another dog (a turn on the spot it cannot make yet, stepping to and fro in one place, a glide into
  * a meal pose) began to end the routine in time, and steering stopped swapping its way round a body
- * with every small turn. A dog alone has no neighbour to keep clear of, so the single-dog runs are
- * unchanged and still match the values recorded before the meal fit.
+ * with every small turn. A dog alone had no neighbour to keep clear of then, so the single-dog runs
+ * were unchanged and matched the values recorded before the meal fit.
  *
  * The two random-play runs were recorded again on purpose (2026-12-17) when a toss learned to keep
  * clear of every dog (tossPath.ts): several of their tosses used to fly straight across a dog, and
  * now take a clear way to clear floor instead, while dogs keep clear of a toy in the air. With the tosses
  * left out, both runs give exactly the same steps as before the change, so nothing else moved.
+ *
+ * Recorded again on purpose (2026-12-17, the toss audit): four runs changed, for two reasons and no
+ * others. (1) A toy lying on the floor is now a small body every dog but the one fetching it walks
+ * round (tossPath restingToyBodies), and the favourite toys lie by the basket from the start, so a
+ * dog whose way passes them steps round them: 'a food lover at the bowl', 'two food lovers take
+ * turns' and 'three dogs in random play, seed 2'. With that one change switched off, those three give
+ * exactly the values recorded before, and the other runs never pass close to a toy. (2) A toss now
+ * leaves the player's hand on a three-dimensional arc and a dog watches the toy itself (glance at the
+ * toy, a turn to face it, a curious moment): both random-play runs. With their tosses left out (and
+ * the toys lying still, as in (1)), both give exactly the same steps as before this change.
+ *
+ * Recorded again on purpose (2026-12-17, the review of the toss audit): only the two random-play
+ * runs changed, both through their tosses: a toss is judged in the player's own view; a toy lying in
+ * view hops from where it lies or rolls back to the hand first; a dog keeps out of the player's line
+ * of sight to a tossed toy until a little after it lands; a dog held up beside a toy noses it aside
+ * rather than stepping over it, and one already over a toy may only step off it; and a dog that
+ * turned round to watch a toss turns back to the player. The six runs without tosses give exactly
+ * the values recorded before.
  */
 
 /** A small, stable 53-bit string hash (cyrb53), enough to tell two traces apart. */
@@ -105,16 +123,16 @@ const RUNS: Record<string, () => string> = {
   'three dogs in random play, seed 2': () => trace(trio(), 2, 60, randomPlay(62, ['a', 'b', 'c'])),
 };
 
-/** Recorded before the meal fit (the multi-dog runs again with the footprints); a pack without one must reproduce these exactly. */
+/** Recorded before the meal fit (again with the footprints, the clear tosses and the toss audit, as above); a pack without one must reproduce these exactly. */
 const RECORDED: Record<string, string> = {
-  'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: gh7eq2hgbd',
+  'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: 149egptch4',
   'a picky dog passes, seed 7': '840 steps, 0 meals, 0 drinks: loa4a79okf',
-  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: 27k7gqj3x5b',
+  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: 24l8igzr8qp',
   'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 1dnmmndsmr9',
   'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 2cjj5ts7ov6',
   'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: kvk55jqpy',
-  'three dogs in random play, seed 5': '3600 steps, 2 meals, 0 drinks: 1v5zoolkntt',
-  'three dogs in random play, seed 2': '3600 steps, 1 meals, 0 drinks: cjjmbu9mrf',
+  'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 3k4c8rzxml',
+  'three dogs in random play, seed 2': '3600 steps, 0 meals, 0 drinks: 1g26zu1z2rw',
 };
 
 describe('packs without a meal fit behave exactly as before', () => {

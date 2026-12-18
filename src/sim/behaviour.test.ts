@@ -199,7 +199,7 @@ describe('focus and curiosity', () => {
       let noticed = false;
       runFor(createWorld(ctx, { seed, roster: ['a'] }), ctx, 8, onFirstStep([{ kind: 'tap-floor', at: spot }]), (_, next) => {
         const dog = next.dogs.a;
-        const looking = typeof dog.lookAt === 'object' && dog.lookAt !== null && distance(dog.lookAt, spot) < 0.05;
+        const looking = typeof dog.lookAt === 'object' && dog.lookAt !== null && 'x' in dog.lookAt && distance(dog.lookAt, spot) < 0.05;
         if (looking || distance(dog.pos, spot) < 0.45) noticed = true;
       });
       expect(noticed).toBe(true);

@@ -360,7 +360,9 @@ export function createGame(deps: GameDeps): Game {
       intents.push({ kind: 'serve-water' });
     },
     tossToy(toy: ToyId = DEFAULT_TOY) {
-      intents.push({ kind: 'toss-toy', toy, to: tossTarget() });
+      // Judged in the player's own view: the toy comes up from the bottom of this screen and lands in plain view on it.
+      const camera = loaded && hud.peek().phase === 'ready' ? loaded.view.tossCamera() : undefined;
+      intents.push({ kind: 'toss-toy', toy, to: tossTarget(), ...(camera ? { camera } : {}) });
     },
     call(dog) {
       intents.push({ kind: 'call', dog });

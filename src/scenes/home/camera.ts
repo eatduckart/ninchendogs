@@ -495,6 +495,8 @@ export interface CameraDirector {
   step(frame: CameraFrame): CameraFit;
   /** Where the camera is between close and wide now. */
   readonly framing: Framing;
+  /** The framing it is easing toward (null before the first frame). */
+  readonly goal: Framing | null;
 }
 
 /**
@@ -532,6 +534,9 @@ export function createCameraDirector(initial: CameraMode, options: FollowOptions
     },
     get framing() {
       return { zoom: zoom.value, pan: pan.value };
+    },
+    get goal() {
+      return goal;
     },
     setMode(next) {
       if (next === mode) return;

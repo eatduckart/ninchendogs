@@ -5,7 +5,7 @@
  */
 import type { ActionId, DogId, MoodId } from '../dogs/types';
 import type { ToyId, WantId } from '../game/ids';
-import type { DogState, Vec2, World } from './types';
+import type { DogState, LookTarget, Vec2, World } from './types';
 
 export type RestPosture = 'sit' | 'lie' | 'nap';
 
@@ -14,7 +14,8 @@ export type Routine =
   | { readonly kind: 'idle'; readonly until: number }
   | { readonly kind: 'wander'; readonly goal: Vec2; readonly then: 'sniff' | 'look'; readonly until: number }
   | { readonly kind: 'sniff'; readonly until: number }
-  | { readonly kind: 'look'; readonly at: Vec2 | 'player'; readonly until: number }
+  /** `then` 'player': turned to watch a toss land; it turns back to the player afterwards. */
+  | { readonly kind: 'look'; readonly at: Vec2 | 'player'; readonly until: number; readonly then?: 'player' }
   | {
       readonly kind: 'rest';
       readonly posture: RestPosture;
@@ -115,7 +116,7 @@ export interface Mind {
   /** 0..1 how pleasant the current strokes are (slow strokes are best). */
   readonly strokeQuality: number;
   /** A short glance (a tap, a stimulus) that overrides the routine's gaze. */
-  readonly glance: { readonly at: Vec2 | 'player'; readonly until: number } | null;
+  readonly glance: { readonly at: LookTarget; readonly until: number } | null;
   /** A short-lived mood after a moment (greeting, a proud drop, a polite snub). */
   readonly moodHold: { readonly mood: MoodId; readonly until: number } | null;
   /** A small happy wiggle after a tap, while standing still. */

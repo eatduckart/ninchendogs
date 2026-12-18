@@ -11,6 +11,7 @@ import { arrived, settlePoint } from './navigation';
 import { slipPoint } from './habits';
 import { emit, finish, GIVE_UP_S, playerSlot, reached, still, stablePosture, stuckTime, toward, travel, type Draft, type PlanEnv } from './plan';
 import { randomRange } from './rng';
+import { restsAt } from './tossArc';
 import type { Routine } from './state';
 import { SIM_DT, type Vec2 } from './types';
 import { easeWant } from './wants';
@@ -56,7 +57,7 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
         if (now < r.stageUntil) return still('stand', 'sniff');
         set({ ...r, detour: null, stageUntil: 0 });
       }
-      const target = toy.inFlight ? toy.inFlight.to : toy.pos;
+      const target = restsAt(toy);
       const standAt = settlePoint(toward(target, dog.pos, gripReach(pack)), pack.radius, layout);
       if (!toy.inFlight && arrived(dog.pos, standAt)) {
         // Turn to the toy first so the authored pickup actually meets it.

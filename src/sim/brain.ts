@@ -13,11 +13,11 @@ import { answerInvite, askReady, startAsk } from './habits';
 import { angleDelta, distance } from './math';
 import { deriveMood } from './mood';
 import { ALIGN_M, arrived, hopEnd, isFree, propExit, type Neighbour } from './navigation';
-import { finish, GIVE_UP_S, reached, stablePosture, type Draft, type PlanEnv, type Scratch } from './plan';
+import { finish, GIVE_UP_S, reached, stablePosture, startLook, TURN_BACK_S, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { chooseRoutine, restPlace, spaceGoal } from './routines';
 import type { Mind, SimDog } from './state';
-import { SIM_DT, type Vec2 } from './types';
+import { SIM_DT, type LookTarget, type Vec2 } from './types';
 import { easeWant, noticeableWant, riseWants } from './wants';
 
 export interface BrainContext {
@@ -122,6 +122,19 @@ function idleGaze(dog: SimDog, c: BrainContext): Vec2 | 'player' | null {
   return other && distance(other.pos, dog.pos) < 2.2 ? other.pos : 'player';
 }
 
+/**
+ * What a glance looks at this step: the player or a point as it is, and a toy wherever it is (in the
+ * air, the engine follows it along its arc) only while it lies where the dog can watch it with a turn
+ * of its head (plan WATCH_YAW_RAD). Off to one side or behind, the glance waits (a standing dog at
+ * ease is already turning to face it, intents.ts noticeStimuli), so the head is never held at the
+ * edge of its turn, half away from what it watches.
+ */
+function watched(at: LookTarget, dog: SimDog, scratch: Scratch): LookTarget | null {
+  if (at === 'player' || !('toy' in at)) return at;
+  const toy = scratch.toys[at.toy];
+  return toy && withinWatch(dog, toy.pos) ? at : null;
+}
+
 export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   const { pack, now, scratch } = c;
   const m = dog.mind;
@@ -173,7 +186,11 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
 
   let { askedAt, asks, invitedAt } = m;
   if (now >= d.routine.until) {
-    if (askReady(dog, pack, d.wants, now)) {
+    if (d.routine.kind === 'look' && d.routine.then === 'player') {
+      // Having turned to watch a toss land, it turns back to the player before anything else: a toss
+      // never ends with its back to the player.
+      d.routine = startLook(now, 'player', TURN_BACK_S);
+    } else if (askReady(dog, pack, d.wants, now)) {
       // attention-bark: one soft bark and a hopeful wait, never more than once a minute.
       d.routine = startAsk(now);
       askedAt = now;
@@ -198,7 +215,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     desire = { ...desire, loop: 'wag' };
   }
   const glance = m.glance && m.glance.until > now ? m.glance : null;
-  if (glance) desire = { ...desire, lookAt: glance.at };
+  const glancing = glance ? watched(glance.at, dog, scratch) : null;
+  if (glancing) desire = { ...desire, lookAt: glancing };
   else if (desire.lookAt === null && desire.goal === null) desire = { ...desire, lookAt: idleGaze(dog, c) };
 
   // Blocked short of a loose goal for a while: settle here rather than press on (never part-way up onto a seat).
@@ -252,7 +270,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
 
   // Authored gestures and naps keep their own head motion; the gaze layer stays out of them, and out
   // of an eat clip that aims the head itself at the bowl (a player's glance still lifts it).
-  const clipAims = pack.meal?.clipAimsHead === true && glance === null && desire.lookAt !== 'player' &&
+  const clipAims = pack.meal?.clipAimsHead === true && glancing === null && desire.lookAt !== 'player' &&
     res.action === resolveAction(pack, 'eat') && (d.routine.kind === 'food' || d.routine.kind === 'water');
   const lookAt = res.body.gesture !== null || res.posture === 'nap' || clipAims ? null : desire.lookAt;
   const shownWant = noticeableWant({ wants: d.wants });

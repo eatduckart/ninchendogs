@@ -20,11 +20,11 @@ import type { FramingSubject } from '../scenes/home/camera';
 import { HOME, perchHeightAt } from '../scenes/home/layout';
 import { createHomeScene } from '../scenes/home/homeScene';
 import { SOFA_MODEL } from '../scenes/home/sofa';
-import type { DogState } from '../sim/types';
 import { createDogActor, type ActorHit, type DogActor } from './dogActor';
+import { EYE_SHARE, lookTargetFor } from './gazeTarget';
 import { dogWins } from './pickGeometry';
 import { asGameViewError, GameViewError } from './errors';
-import { interpolateDog, lerp, safeAlpha, type DogPose } from './interpolate';
+import { interpolateDog, lerp, safeAlpha } from './interpolate';
 import { fetchModelBytes } from './loadModel';
 import { hardwareScalingLevel, QUALITY_PROFILES } from './quality';
 import { createStatsProbe } from './stats';
@@ -91,13 +91,6 @@ function whenReady(scene: Scene, signal: AbortSignal): Promise<void> {
   });
 }
 
-/** Where a dog looks this frame: the player (the camera), a point on the floor, or where it is going. */
-function lookTargetFor(state: DogState, pose: DogPose, camera: Vector3): Vector3 | null {
-  if (state.lookAt === 'player') return camera.clone();
-  if (state.lookAt) return new Vector3(state.lookAt.x, 0.2, state.lookAt.z);
-  if (pose.speed <= 0.05) return null;
-  return new Vector3(pose.x + Math.sin(pose.heading) * 1.5, 0.25, pose.z + Math.cos(pose.heading) * 1.5);
-}
 
 export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly DogPack[], options: GameViewOptions): Promise<GameView> => {
   const controller = new AbortController();
@@ -282,7 +275,8 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
           const hand = hands.get(actor.id);
           actor.update({
             pose, state, simTime, simDt, wallDt, reducedMotion, elevation,
-            lookTarget: lookTargetFor(state, pose, home.camera.position),
+            // Its eyes are where its head was last drawn (standing, sitting or lying), else a standing dog's.
+            lookTarget: lookTargetFor(state, pose, home.camera.position, curr.toys, simTime, actor.eyeHeight ?? elevation + EYE_SHARE * (heightOf.get(actor.id) ?? 0.5)),
             hand: state.petting && hand && now - hand.at < HAND_MEMORY_MS ? hand.point : null,
           });
         }
@@ -331,6 +325,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
       setCamera(mode) {
         home.setCameraMode(mode);
       },
+      tossCamera: () => home.tossCamera(),
       resize: rescale,
       stats: () => probe.read(),
       debug: {

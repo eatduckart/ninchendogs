@@ -7,15 +7,17 @@
  */
 import { isFoodId, isToyId, type ToyId } from '../game/ids';
 import { activeHabit, type DogId, type DogPack } from '../dogs/types';
+import { perchHeightAt } from '../scenes/home/layout';
 import { begReady, isNewSpot, keepAwayReady, shyReady, startApproach, startBeg, startKeepAway, withSpot } from './habits';
-import { footprint } from './footprint';
 import { clamp, distance, forwardOf, headingTo, isFiniteVec } from './math';
 import { reachablePoint, settlePoint } from './navigation';
-import { stablePosture, startFood, startLook, startPlayer, startToy, startWater, toward, type Scratch } from './plan';
+import { stablePosture, startFood, startLook, startPlayer, startToy, startWater, toward, withinWatch, type Scratch } from './plan';
 import { nextRandom } from './rng';
 import type { Mind, Routine, SimDog } from './state';
-import { tossPath } from './tossPath';
-import type { Intent, SimContext, Vec2 } from './types';
+import { flightSeconds, rollSeconds } from './tossArc';
+import { rearsUp, tossBody, tossPath } from './tossPath';
+import { SIGHT_AFTER_S } from './toyBodies';
+import type { Intent, LookTarget, SimContext, TossCamera, Vec2 } from './types';
 
 export interface Stimulus {
   readonly kind: 'toy' | 'call' | 'move';
@@ -193,7 +195,7 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
       return;
     }
     case 'toss-toy':
-      tossToy(e, intent.toy, intent.to);
+      tossToy(e, intent.toy, intent.to, intent.camera ?? null);
       return;
     case 'tap-floor':
       tapFloor(e, intent.at);
@@ -229,23 +231,32 @@ function pawGrumble(e: IntentEnv, dog: SimDog): void {
   });
 }
 
-function tossToy(e: IntentEnv, toy: ToyId, requested: Vec2): void {
+function tossToy(e: IntentEnv, toy: ToyId, requested: Vec2, camera: TossCamera | null): void {
   const { now, scratch, ctx } = e;
   if (!isToyId(toy) || !isFiniteVec(requested)) return;
-  // A toy a dog is holding stays with that dog; the toss simply does not happen.
-  if (scratch.toys[toy]?.heldBy) return;
-  // Toys land where a dog can stand, so every toss can end in a pick-up, and the toy's whole way
-  // there keeps clear of every dog's body (tossPath.ts): never across a dog, nor out of sight behind one.
-  const bodies = e.order.map((id) => {
-    const dog = e.dogs[id];
-    return { pos: dog.pos, heading: dog.heading, footprint: footprint(packOf(e, id), dog.holding !== null) };
-  });
-  const path = tossPath(requested, largestRadius(e), ctx.layout, bodies);
-  // Dogs crowding the whole front of the room, so no line from it into the room is clear: the toss
-  // does not happen, as with a toy a dog is holding, and the next one is worked out afresh.
+  // A toy a dog is holding stays with that dog, and one in the air finishes its flight: the toss
+  // simply does not happen.
+  if (scratch.toys[toy]?.heldBy || scratch.toys[toy]?.inFlight) return;
+  // Toys leave the player's hand (or, lying where the player can see them, the spot they lie on) and
+  // land where a dog can stand, so every toss can end in a pick-up, and the toy's whole way there
+  // keeps clear of every dog (tossPath.ts): over a dog only well above it, never through one, and
+  // never landing out of sight behind one, all as the player's own view shows it.
+  const bodies = e.order.map((id) => ({ ...tossBody(packOf(e, id), e.dogs[id], ctx.layout, rearsUp(e.dogs[id])), watches: turnsToWatch(e.dogs[id]) }));
+  const lying = scratch.toys[toy]?.pos ?? null;
+  const path = tossPath(requested, largestRadius(e), ctx.layout, bodies, { camera, lying });
+  // Dogs crowding the whole room (or right beside the lying toy), so no arc is clear: the toss does
+  // not happen, as with a toy a dog is holding, and the next one is worked out afresh.
   if (!path) return;
-  const { from, to } = path;
-  scratch.toys[toy] = { pos: from, heldBy: null, inFlight: { from, to, startedAt: now, duration: 0.4 + distance(from, to) * 0.3 } };
+  const { from, to, height, arc, eye, back } = path;
+  const duration = flightSeconds(distance(from, to));
+  // A toy lying in view right beside a dog first rolls along the floor back to the player's hand, straight away from that dog.
+  const roll = back ? { from: back.from, to: back.to, startedAt: now, duration: rollSeconds(distance(back.from, back.to)), height: perchHeightAt(ctx.layout, back.from), arc: 0 } : null;
+  const toss = { from, to, startedAt: now + (roll?.duration ?? 0), duration, height, arc };
+  // Until a little after it lands, every dog but the one fetching it keeps out of the player's line of sight to it.
+  const sight = { eye, until: toss.startedAt + duration + SIGHT_AFTER_S };
+  scratch.toys[toy] = roll
+    ? { pos: roll.from, heldBy: null, inFlight: roll, then: toss, sight }
+    : { pos: from, heldBy: null, inFlight: toss, then: null, sight };
   scratch.events.push({ kind: 'cue', dog: null, cue: 'squeak' });
   e.stimuli.push({ kind: 'toy', at: to, source: null, toy });
 
@@ -269,7 +280,8 @@ function tossToy(e: IntentEnv, toy: ToyId, requested: Vec2): void {
     const detour = w < (1 - p.focus) * 0.5
       ? settlePoint({ x: mid.x + sideways.x * 0.4, z: mid.z + sideways.z * 0.4 }, packOf(e, dog.id).radius, ctx.layout)
       : null;
-    update(e, dog.id, { rng: r3 }, { routine: startToy(now, toy, v < 0.4 + p.sociability * 0.6, detour), glance: { at: to, until: now + 1 }, ...attended(now) });
+    // It watches the toy fly (where it can see it without turning away) as it sets off after it.
+    update(e, dog.id, { rng: r3 }, { routine: startToy(now, toy, v < 0.4 + p.sociability * 0.6, detour), glance: { at: { toy }, until: now + duration }, ...attended(now) });
     return;
   }
 }
@@ -303,10 +315,33 @@ function tapFloor(e: IntentEnv, requested: Vec2): void {
   update(e, nearest.id, { rng }, { routine, glance: { at, until: now + 1.5 }, seenSpots });
 }
 
-/** Gives each dog a chance to be distracted by each stimulus, in roster order. */
+/** A dog watching a thrown toy keeps watching it this long after it lands. */
+const WATCH_AFTER_S = 0.6;
+
+/** Routines a standing dog is at ease in, and may turn round from to watch a thrown toy. */
+export const turnsToWatch = (dog: SimDog): boolean => {
+  const k = dog.mind.routine.kind;
+  return stablePosture(dog) === 'stand' && dog.holding === null && (k === 'idle' || k === 'sniff' || k === 'wander' || k === 'look');
+};
+
+/**
+ * Gives each dog a chance to be distracted by each stimulus, in roster order. A dog that is not
+ * distracted still glances at it. A thrown toy is watched with interest (curious): the dog follows
+ * the toy itself through the air with its eyes and head (LookTarget toy, drawn along the toy's arc),
+ * but only while it is where the dog can see it with a turn of its head (WATCH_YAW_RAD, brain.ts). A
+ * standing dog at ease whose way the toy is going is off to one side or behind it turns its body to
+ * face where the toy lands (a look), and turns back to the player once it has landed; a dog sitting
+ * or lying down simply does not watch a toy behind it. Nothing makes a dog look half away from a
+ * toss. (With gate G1's proposed shy look switched on, a toy new to the dog gets its brief shy look
+ * in place of the curious watch.)
+ */
 export function noticeStimuli(e: IntentEnv): void {
   const { now } = e;
   for (const s of e.stimuli) {
+    const thrown = s.kind === 'toy' && s.toy !== null ? s.toy : null;
+    const flight = thrown ? e.scratch.toys[thrown]?.then ?? e.scratch.toys[thrown]?.inFlight ?? null : null;
+    const lookAt: LookTarget = thrown ? { toy: thrown } : s.at;
+    const watchUntil = flight ? flight.startedAt + flight.duration + WATCH_AFTER_S : now + 1.2;
     for (const id of e.order) {
       if (s.source === id) continue;
       // A toy this dog has not seen this session is something new; a shy dog is shy of it for a moment.
@@ -327,11 +362,22 @@ export function noticeStimuli(e: IntentEnv): void {
       if (r.kind === 'player' && r.called) chance *= 0.3;
       if (napping) chance *= 0.2;
       if (dog.holding !== null || r.kind === 'dodge') chance = 0;
-      // Gate G1, proposed: a brief shy look at a new toy (only the first few shy moments a session).
+      // A thrown toy: turn to face where it lands when that is off to one side or behind (and turn
+      // back to the player once it has landed), and watch it with interest.
+      const sees = thrown !== null && !napping && withinWatch(dog, s.at);
+      const turns = thrown !== null && !napping && !sees && turnsToWatch(dog);
+      const running = dog.mind.moodHold !== null && dog.mind.moodHold.until > now;
+      const interest = (sees || turns) && !running ? { moodHold: { mood: 'curious' as const, until: watchUntil } } : {};
+      const turn = turns ? { routine: startLook(now, s.at, watchUntil - now, 'player') } : {};
+      // Gate G1, proposed (held as the game ships): a brief shy look at a new toy, only the first few
+      // shy moments a session. Where the switch is on, it takes the place of the curious watch for
+      // those two seconds; how that reads waits on the owner's G1 confirmation.
       const shyLook = e.ctx.newMoods === true && newToy && !napping && shyReady(dog, pack)
         ? { moodHold: { mood: 'shy' as const, until: now + 2 }, shyMoments: dog.mind.shyMoments + 1 }
         : {};
-      const glance = !napping && s.kind !== 'move' ? { glance: { at: s.at, until: now + 1.2 }, ...shyLook } : {};
+      const glance = !napping && s.kind !== 'move'
+        ? { glance: { at: lookAt, until: watchUntil }, ...turn, ...interest, ...shyLook }
+        : {};
       if (chance <= 0) {
         if (r.kind !== 'food' || r.stage !== 'eat') update(e, id, {}, glance);
         continue;
@@ -347,8 +393,8 @@ export function noticeStimuli(e: IntentEnv): void {
           ? startPlayer(now, false)
           : s.kind === 'move' && s.source
             ? { kind: 'watch' as const, target: s.source, until: now + 2.5 }
-            : startLook(now, s.at, 2);
-      update(e, id, { rng }, { routine, glance: { at: s.at, until: now + 2 } });
+            : startLook(now, s.at, 2, thrown ? 'player' : undefined);
+      update(e, id, { rng }, { routine, glance: { at: lookAt, until: Math.max(now + 2, thrown ? watchUntil : 0) } });
     }
   }
 }

@@ -47,6 +47,7 @@ vi.mock('../engine/gameView', () => ({
       setQuality: vi.fn(),
       setReducedMotion: vi.fn(),
       setOutfit: vi.fn(),
+      tossCamera: () => ({ aspect: 0.5, zoom: 1, pan: 0, goal: null }),
       resize: vi.fn(),
       stats: vi.fn(),
       debug: { play: vi.fn(), mood: vi.fn(), resume: vi.fn() },
@@ -288,6 +289,15 @@ describe('the running game', () => {
       { id: 'dog-b', name: 'Test dog-b', mark: null },
     ]);
     expect(h.hud.value.dogs.map((d) => d.mark)).toEqual([MARK.url, null]);
+  });
+
+  it('sends each toss with the player\'s view, so it comes up from the bottom of this very screen', async () => {
+    const h = await harness();
+    h.play(0.1);
+    h.game.actions.tossToy('rope');
+    h.play(0.1);
+    const toss = sentIntents().find((intent) => intent.kind === 'toss-toy');
+    expect(toss).toMatchObject({ kind: 'toss-toy', toy: 'rope', camera: { aspect: 0.5, zoom: 1, pan: 0, goal: null } });
   });
 
   it('tells the sim each time Care opens, so a dog who loves food can come over hopefully', async () => {

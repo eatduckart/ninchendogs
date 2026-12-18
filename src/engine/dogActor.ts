@@ -37,7 +37,9 @@ import { createMoodRig, dampChannels, easeSeat, MOOD_RANGE, moodChannels, NEUTRA
 import { freshPosition, freshWorldMatrix } from './nodes';
 import { classifyPetRegion, hitDogParts, type Ray, type Vec3 } from './pickGeometry';
 import { createPoseSampler } from './poseSampler';
-import { BREATH_HZ, blinkClosure, blinkProgress, breathValue, lidWeights, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState } from './vitals';
+import {
+  BREATH_HZ, blinkClosure, blinkProgress, breathValue, lidWeights, LOOK_SETTLE_S, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState,
+} from './vitals';
 import { createWardrobe, garmentNames, resolveOutfit } from './wardrobe';
 
 /** Where the dog's meshes register to cast the sun's shadow (and leave it on disposal). */
@@ -76,6 +78,11 @@ export interface DogActor {
   /** A carried toy follows this node (in the mouth), when the rig has a carry socket. */
   readonly grip: TransformNode | null;
   readonly meshes: readonly AbstractMesh[];
+  /**
+   * How high the dog's head is above the floor as last drawn (its head bone, in the clip's pose
+   * before the gaze turns it): where its eyes look from, standing, sitting or lying. Null until placed.
+   */
+  readonly eyeHeight: number | null;
   update(frame: ActorFrame): void;
   /** Not home this session (or not yet placed): nothing is drawn. */
   hide(): void;
@@ -153,6 +160,8 @@ const DEFAULT_BREATH = { base: 0, depth: 0.18 } as const;
 const CHEST_SWELL = 0.014;
 /** A body lean of this many radians at full petting, toward the hand. */
 const LEAN_ROLL = 0.05;
+/** The gaze has turned to something new when its aim swings this far round in one frame (or it finds a target). */
+const GAZE_TURN_RAD = (20 * Math.PI) / 180;
 /** A back paw's pick sphere, as a share of the dog's height. */
 const PAW_RADIUS = 0.1;
 
@@ -331,6 +340,10 @@ function build(
   let leanState: Lean = { amount: 0, side: 0, region: null };
   let breathPhase = (seed % 1000) / 1000;
   let blink: BlinkState = startBlink(seed);
+  /** Where the gaze was last aimed (a direction on the floor plane from the dog), and how long since it turned to something new. */
+  let gazeYaw: number | null = null;
+  let eyeHeight: number | null = null;
+  let sinceGazeTurn = Infinity;
   let wagPhase = 0;
   let seat = 0;
   let bouncePhase = (seed % 997) / 997;
@@ -351,6 +364,17 @@ function build(
       posturePhase: binding.kind === 'posture' ? (debugPlay.elapsed < enter ? 'enter' : 'hold') : null,
       time: debugPlay.elapsed,
     };
+  };
+
+  /**
+   * Notes when the gaze turns to something new (a new target, or one GAZE_TURN_RAD or more round from
+   * the last), so a blink waits for the turn to settle (vitals stepBlink).
+   */
+  const noteGaze = (target: Vector3 | null, pose: ActorFrame['pose'], wallDt: number): void => {
+    const yaw = target ? Math.atan2(target.x - pose.x, target.z - pose.z) : null;
+    const turned = yaw !== null && (gazeYaw === null || Math.abs(Math.atan2(Math.sin(yaw - gazeYaw), Math.cos(yaw - gazeYaw))) >= GAZE_TURN_RAD);
+    sinceGazeTurn = turned ? 0 : sinceGazeTurn + Math.max(0, wallDt);
+    gazeYaw = yaw;
   };
 
   const writeVitals = (channels: MoodChannels, wallDt: number, speed: number): void => {
@@ -374,7 +398,7 @@ function build(
     // A clip that already blinks on its own needs fewer extra blinks.
     const dominant = mix.sources.reduce((a, b) => (b.weight > a.weight ? b : a), mix.sources[0]);
     const rate = channels.blinkRate * (dominant && blinksOnItsOwn.has(dominant.clip) ? 0.6 : 1);
-    blink = stepBlink(blink, wallDt, rate, blinkSeconds);
+    blink = stepBlink(blink, wallDt, rate, blinkSeconds, sinceGazeTurn < LOOK_SETTLE_S);
     const raise = (name: string, value: number): void => {
       for (const target of byName.get(name) ?? []) if (value > target.influence) target.influence = value;
     };
@@ -410,6 +434,9 @@ function build(
     root,
     grip,
     meshes,
+    get eyeHeight() {
+      return placed ? eyeHeight : null;
+    },
     update(frame) {
       if (disposed) return;
       const { pose, state } = frame;
@@ -444,13 +471,16 @@ function build(
       const bob = posture === 'stand' ? channels.bounce * MOOD_RANGE.bounce * pack.model.heightM : 0;
       lean.position.y = bob * Math.abs(Math.sin(bouncePhase * Math.PI)) * (frame.reducedMotion ? 0.4 : 1);
       moodRig.apply(tailChannels, wagPhase, frame.reducedMotion);
+      eyeHeight = freshPosition(head).y;
       look.apply(frame.lookTarget, frame.wallDt, { reducedMotion: frame.reducedMotion, snap: !placed });
+      noteGaze(frame.lookTarget, pose, frame.wallDt);
       writeVitals(channels, frame.wallDt, pose.speed);
       placed = true;
     },
     hide() {
       root.setEnabled(false);
       placed = false;
+      eyeHeight = null;
     },
     hit(ray, inflate) {
       if (disposed || !root.isEnabled()) return null;

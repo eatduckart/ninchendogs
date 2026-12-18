@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blinkClosure, blinkProgress, breathValue, lidWeights, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState } from './vitals';
+import { blinkClosure, blinkProgress, breathValue, lidWeights, LOOK_SETTLE_S, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState } from './vitals';
 
 describe('breathing', () => {
   it('rises and falls smoothly between 0 and 1 and never stops', () => {
@@ -56,6 +56,43 @@ describe('blinking', () => {
     expect(blinkClosure(0)).toBe(0);
     expect(blinkClosure(0.4)).toBe(1);
     expect(blinkClosure(1)).toBe(0);
+  });
+});
+
+describe('blinking while the gaze turns', () => {
+  const duration = 0.3;
+  const due: BlinkState = { wait: 0.01, at: -1, double: false, seed: 7, held: 0 };
+
+  it('waits for a turn of the head to something new to settle before it blinks, never longer than LOOK_SETTLE_S', () => {
+    let state = due;
+    let waited = 0;
+    while (blinkProgress(state, duration) === null && waited < 2) {
+      state = stepBlink(state, 1 / 60, 1, duration, true);
+      waited += 1 / 60;
+    }
+    expect(waited).toBeGreaterThan(LOOK_SETTLE_S - 2 / 60);
+    expect(waited).toBeLessThanOrEqual(LOOK_SETTLE_S + 2 / 60);
+  });
+
+  it('blinks as soon as the turn is over', () => {
+    let state = stepBlink(due, 1 / 60, 1, duration, true);
+    expect(blinkProgress(state, duration)).toBeNull();
+    state = stepBlink(state, 1 / 60, 1, duration, false);
+    expect(blinkProgress(state, duration)).not.toBeNull();
+  });
+
+  it('finishes a blink already under way, and keeps blinking every few seconds however often the gaze turns', () => {
+    const blinking: BlinkState = { wait: 0, at: 0.05, double: false, seed: 7, held: 0 };
+    expect(stepBlink(blinking, 1 / 60, 1, duration, true).at).toBeCloseTo(0.05 + 1 / 60);
+    let state: BlinkState = startBlink(seedFrom('a dog'));
+    let blinks = 0, was = false;
+    for (let t = 0; t < 120; t += 1 / 60) {
+      state = stepBlink(state, 1 / 60, 1, duration, true);
+      const now = blinkProgress(state, duration) !== null;
+      if (now && !was) blinks++;
+      was = now;
+    }
+    expect(blinks).toBeGreaterThan(20);
   });
 });
 

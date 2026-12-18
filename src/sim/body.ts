@@ -12,7 +12,7 @@ import {
   ALIGN_M, ALIGN_RAD, alignRoute, arrived, backOut, clearPose, hop, isFree, perchRoute, propExit, settlePoint, steer, type Neighbour,
 } from './navigation';
 import type { BodyClock } from './state';
-import { SIM_DT, type DogState, type Posture, type Vec2 } from './types';
+import { SIM_DT, type DogState, type LookTarget, type Posture, type Vec2 } from './types';
 
 export type Gait = 'walk' | 'trot';
 
@@ -25,7 +25,7 @@ export interface Desire {
   readonly face: number | Vec2 | 'player' | null;
   /** The loop to show while standing still. */
   readonly loop: ActionId;
-  readonly lookAt: Vec2 | 'player' | null;
+  readonly lookAt: LookTarget | null;
   /**
    * A floor point the running one-shot reaches for (a toy to pick up). Until the one-shot's contact
    * the body eases a little, so the grip meets it there. Only for one-shots with a contact cue.

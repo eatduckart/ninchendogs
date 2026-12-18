@@ -13,11 +13,12 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import type { DogId } from '../../dogs/types';
 import { TOY_IDS, type ToyId } from '../../game/ids';
-import { lerp, lerpVec2, safeAlpha } from '../../engine/interpolate';
+import { lerpVec2, safeAlpha } from '../../engine/interpolate';
 import { freshWorldMatrix } from '../../engine/nodes';
 import { pointAt, rayBox, rayCylinder, rayPlaneY, type Ray } from '../../engine/pickGeometry';
 import type { CameraMode, Quality } from '../../engine/types';
-import type { ToyState, Vec2, World } from '../../sim/types';
+import { flightPoint } from '../../sim/tossArc';
+import type { TossCamera, Vec2, World } from '../../sim/types';
 import { createCameraDirector, shapeChanged, type CameraFit, type FramingSubject } from './camera';
 import { perchHeightAt, type HomeLayout } from './layout';
 import { createHomeLighting, type HomeLighting } from './lighting';
@@ -68,6 +69,8 @@ export interface HomeScene {
   setCameraMode(mode: CameraMode): void;
   /** Moves the camera for this frame. Call before the dogs are posed, so they look at where it is. */
   frameCamera(subjects: readonly FramingSubject[], dt: number, reducedMotion: boolean): void;
+  /** How the player sees the room now, for a toss (sim TossCamera): the screen's shape and the framing. */
+  tossCamera(): TossCamera;
   /** Stands the sofa in the room from its model's bytes (part of getting ready). */
   furnish(sofaBytes: ArrayBufferView, signal: AbortSignal): Promise<void>;
   update(frame: HomeFrame): void;
@@ -91,19 +94,6 @@ function mergeByMaterial(meshes: readonly Mesh[], role: string, receive: boolean
     merged.push(mesh);
   }
   return merged;
-}
-
-/** A thrown toy arcs from where it left to where it lands, higher for longer throws. */
-function flightPoint(flight: ToyState['inFlight'], simTime: number): { x: number; z: number; lift: number; progress: number } | null {
-  if (!flight) return null;
-  const progress = flight.duration > 0 ? Math.min(1, Math.max(0, (simTime - flight.startedAt) / flight.duration)) : 1;
-  const span = Math.hypot(flight.to.x - flight.from.x, flight.to.z - flight.from.z);
-  return {
-    x: lerp(flight.from.x, flight.to.x, progress),
-    z: lerp(flight.from.z, flight.to.z, progress),
-    lift: 4 * (0.22 + 0.12 * span) * progress * (1 - progress),
-    progress,
-  };
 }
 
 export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality, cameraMode: CameraMode = 'wide'): HomeScene {
@@ -170,6 +160,15 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       reducedMotion = reduced;
       step(dt, reduced);
     },
+    tossCamera() {
+      const { zoom, pan } = director.framing;
+      const goal = director.goal;
+      // It may move by itself while it follows the dogs (never under reduced motion), or while it is
+      // still easing to a framing it was just given.
+      const easing = goal !== null && (Math.abs(goal.zoom - zoom) > 1e-3 || Math.abs(goal.pan - pan) > 1e-3);
+      const moves = (director.mode === 'follow' && !reducedMotion) || easing;
+      return { aspect, zoom, pan, goal: moves ? { ...(goal ?? { zoom, pan }) } : null };
+    },
     async furnish(sofaBytes, signal) {
       sofa = await placeSofa(scene, sofaBytes, signal, lighting);
     },
@@ -198,13 +197,15 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
           freshWorldMatrix(grip).decompose(undefined, target.rot, target.pos);
         } else {
           const before = prev.toys[id];
-          const flight = flightPoint(now.inFlight, simTime);
+          // In the air it follows the one arc the sim checked (tossArc.ts), its lift measured from where
+          // it will rest; on the step it lands, the end of that same arc (it reaches the spot at the
+          // moment it lands, never a step early). A toy tossed from where it lies starts on its spot.
+          const inAir = now.inFlight ?? (before?.inFlight && !before.heldBy ? before.inFlight : null);
+          const flight = inAir ? flightPoint(inAir, simTime) : null;
           const at = flight ?? (before && !before.heldBy && !before.inFlight ? lerpVec2(before.pos, now.pos, alpha) : now.pos);
-          const ground = now.inFlight && flight
-            ? lerp(groundAt(now.inFlight.from), groundAt(now.inFlight.to), flight.progress)
-            : groundAt(at);
+          const ground = groundAt(inAir ? inAir.to : at);
           target.pos.set(at.x, toy.restHeight + ground + (flight?.lift ?? 0), at.z);
-          Quaternion.RotationYawPitchRollToRef(toyYaw.get(id) ?? 0, 0, flight ? flight.progress * Math.PI * 2 : 0, target.rot);
+          Quaternion.RotationYawPitchRollToRef(toyYaw.get(id) ?? 0, 0, flight?.spin ?? 0, target.rot);
         }
         const share = shown.handoff ? handoffShare(simTime - shown.handoff.startedAt) : 1;
         if (shown.handoff && share >= 1) shown.handoff = null;

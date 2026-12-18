@@ -132,7 +132,23 @@ export const startPlayer = (now: number, called: boolean): Routine =>
   ({ kind: 'player', stage: 'go', called, stageUntil: 0, until: now + TRAVEL_S + 12 });
 export const startToy = (now: number, toy: ToyId, toPlayer: boolean, detour: Vec2 | null): Routine =>
   ({ kind: 'toy', toy, stage: 'chase', toPlayer, detour, points: [], leg: 0, teased: false, stageUntil: 0, until: now + TRAVEL_S + 25 });
-export const startLook = (now: number, at: Vec2 | 'player', seconds: number): Routine => ({ kind: 'look', at, until: now + seconds });
+/** A look at `at` for `seconds`; with `then` 'player', it turns back to look at the player afterwards (TURN_BACK_S). */
+export const startLook = (now: number, at: Vec2 | 'player', seconds: number, then?: 'player'): Routine =>
+  ({ kind: 'look', at, until: now + seconds, ...(then ? { then } : {}) });
+/** How long a dog that turned to watch a toss looks back at the player afterwards. */
+export const TURN_BACK_S = 2;
+
+/**
+ * A dog watches something with a turn of its head only while it lies within this of the way its
+ * body faces: well inside the look-at's own 60 degrees (engine/look.ts), so watching never holds the
+ * head at the edge of its turn, half away from what it watches. Beyond it a dog turns its body first,
+ * or does not watch.
+ */
+export const WATCH_YAW_RAD = (50 * Math.PI) / 180;
+
+/** Whether `at` lies where this dog can watch it with a turn of its head (WATCH_YAW_RAD). */
+export const withinWatch = (dog: Pick<DogState, 'pos' | 'heading'>, at: Vec2): boolean =>
+  distance(dog.pos, at) < 0.05 || Math.abs(angleDelta(dog.heading, headingTo(dog.pos, at))) <= WATCH_YAW_RAD;
 
 export interface BowlPlaces {
   readonly spot: Vec2;

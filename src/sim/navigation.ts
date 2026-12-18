@@ -5,7 +5,7 @@
  * as the sofa) is reached only by a straight hop from the point just in front of its spot.
  */
 import type { HomeLayout, Perch } from '../scenes/home/layout';
-import { clearance, contact, FOOTPRINT_GAP_M, type Footprint } from './footprint';
+import { clearance, closestPair, contact, FOOTPRINT_GAP_M, spine, type Footprint } from './footprint';
 import { angleDelta, clamp, distance, headingTo, turnToward } from './math';
 import type { Vec2 } from './types';
 
@@ -65,7 +65,7 @@ const CLOSER_EPS_M = 1e-9;
 /**
  * Whether going from `from` to `to` keeps this dog's footprint clear of every neighbour's: a pose
  * at least the footprint gap away is always fine, and closer than that it may only move apart or
- * slide along, never in. Without a footprint of its own (circle-only callers) nothing is checked.
+ * slide along, never in; already over one, it may only move its middle away from it. Without a footprint of its own (circle-only callers) nothing is checked.
  */
 export function footprintsAllow(from: Pose, to: Pose, self: Footprint | undefined, neighbours: readonly Neighbour[]): boolean {
   if (!self) return true;
@@ -73,8 +73,18 @@ export function footprintsAllow(from: Pose, to: Pose, self: Footprint | undefine
     const after = clearance({ pos: to.pos, heading: to.heading, footprint: self }, n);
     if (after >= FOOTPRINT_GAP_M) continue;
     if (after < clearance({ pos: from.pos, heading: from.heading, footprint: self }, n) - CLOSER_EPS_M) return false;
+    // Already over it (a toy it has just set down at its chin): its middle comes no nearer either, so
+    // it steps back or turns away, never on over it (two bodies already crossing keep the same
+    // clearance however far one slides along the other).
+    if (after < 0 && middleGap(to.pos, n) < middleGap(from.pos, n) - CLOSER_EPS_M) return false;
   }
   return true;
+}
+
+/** How far a point is from the core of a neighbour's body (its footprint's spine). */
+function middleGap(p: Vec2, n: Neighbour): number {
+  const [a, b] = spine(n.pos, n.heading, n.footprint);
+  return closestPair(p, p, a, b).distance;
 }
 
 /**

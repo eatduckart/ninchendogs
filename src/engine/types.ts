@@ -7,7 +7,7 @@
  * and never shows a broken, T-posed or partly loaded dog.
  */
 import type { ActionId, DogId, DogPack, MoodId, OutfitChoice } from '../dogs/types';
-import type { PetRegion, Vec2, World } from '../sim/types';
+import type { PetRegion, TossCamera, Vec2, World } from '../sim/types';
 
 export type Quality = 'low' | 'balanced' | 'high';
 
@@ -83,6 +83,8 @@ export interface GameView {
   setOutfit(dog: DogId, choice: OutfitChoice, now: Date): void;
   /** Changes the home's framing; the camera eases over to it. */
   setCamera(mode: CameraMode): void;
+  /** How the player sees the room now: sent with a toss, so it is judged in this very view (sim TossCamera). */
+  tossCamera(): TossCamera;
   /** Called on resize, fold and rotation. */
   resize(): void;
   stats(): ViewStats;
