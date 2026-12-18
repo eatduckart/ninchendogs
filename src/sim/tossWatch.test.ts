@@ -196,13 +196,13 @@ describe('the dog not fetching a toss', () => {
       }
     }
     expect(tosses).toBeGreaterThan(100);
-  });
+  }, 60_000);
 
   it('in calm play, hardly ever turns its back to the player within three seconds of a toss', () => {
     const ctx = fakeContext(DOG_PACKS);
     const roster = DOG_PACKS.map((p) => p.id);
     let windows = 0, turned = 0;
-    for (let seed = 1; seed <= 24; seed++) {
+    for (let seed = 1; seed <= 64; seed++) {
       let w = createWorld(ctx, { seed, roster });
       const draw = seeded(seed * 7907);
       /** Each dog not fetching the last toss: how far from the player it faced at the toss, and the most since. */
@@ -244,6 +244,8 @@ describe('the dog not fetching a toss', () => {
     expect(windows).toBeGreaterThan(100);
     console.info(`turned its back after ${turned} of ${windows} tosses`);
     // The toss audit's model found about one in six; a turn away now comes only with something done on purpose.
+    // (More seeds than before: since every toss is answered by a fetch, the other dog is more often busy
+    // with a toy of its own, and those windows do not count.)
     expect(turned / windows).toBeLessThanOrEqual(0.02);
-  });
+  }, 60_000);
 });

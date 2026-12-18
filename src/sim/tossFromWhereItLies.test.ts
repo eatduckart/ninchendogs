@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest';
+import { DOG_PACKS } from '../dogs/registry';
+import type { DogPack } from '../dogs/types';
+import { TOY_IDS, type ToyId } from '../game/ids';
+import { blendFit, fitCloseCamera, fitHomeCamera } from '../scenes/home/camera';
+import { HOME } from '../scenes/home/layout';
+import { distance } from './math';
+import { nextRandom } from './rng';
+import type { SimDog } from './state';
+import { fakeContext } from './testing';
+import {
+  coveredByDog, hiddenBehindDog, lyingToys, pickupRoom, tossBody, tossLaunches, tossPath, tossView, TOY_SIZE_M, VIEW_ASPECT, type TossBody,
+} from './tossPath';
+import type { Intent, TossCamera, Vec2, World } from './types';
+import { createWorld, stepWorld } from './world';
+
+/**
+ * Round 3's recorded tosses: a third of the taps in the follow framing, and one in six in the wide one,
+ * were declined ("No clear spot") with open floor in view; a toy lying in plain view by the basket
+ * vanished and came up from the player's hand; a toy set down by a bed's rim could never be tossed
+ * again. A toss of a toy lying where any of it shows goes from where it lies (a hop, a roll back to
+ * the hand, or a short roll aside and a hop), and every toss lands where a dog can stand to pick it up.
+ */
+
+const wide: TossCamera = { aspect: VIEW_ASPECT, zoom: 1, pan: 0, goal: null };
+const wideFit = blendFit(fitCloseCamera(VIEW_ASPECT, HOME), fitHomeCamera(VIEW_ASPECT, HOME), 1, 0);
+const packOf = (id: string): DogPack => DOG_PACKS.find((p) => p.id === id) as DogPack;
+const radius = Math.max(...DOG_PACKS.map((p) => p.radius));
+
+/** Both dogs placed (standing at ease, idle) and the toys as given. */
+function room(placed: Record<string, { readonly pos: Vec2; readonly heading: number }>, toys: World['toys']): { world: World; ctx: ReturnType<typeof fakeContext> } {
+  const ctx = fakeContext(DOG_PACKS);
+  const w = createWorld(ctx, { seed: 2, roster: DOG_PACKS.map((p) => p.id) });
+  const dogs: Record<string, SimDog> = {};
+  for (const id of w.order) {
+    const d = w.dogs[id] as SimDog;
+    const p = placed[id] ?? { pos: d.pos, heading: d.heading };
+    dogs[id] = { ...d, pos: p.pos, heading: p.heading, mind: { ...d.mind, routine: { kind: 'idle', until: 100 } } };
+  }
+  return { ctx, world: { ...w, dogs, toys } };
+}
+
+const bodiesOf = (w: World): TossBody[] => w.order.map((id) => tossBody(packOf(id), w.dogs[id] as SimDog, HOME));
+
+describe('a toy lying where the player can see any of it', () => {
+  it('goes from where it lies when tossed, never vanishing from there to come up from the hand', () => {
+    // A toy just behind a standing dog, partly hidden by it: the line of sight to its middle passes the
+    // dog, but some of it shows. Round 3: the purple chicken lying in view by the basket vanished.
+    const [first] = DOG_PACKS as unknown as [DogPack];
+    let checked = 0;
+    for (const dx of [-0.32, -0.26, 0.26, 0.32]) {
+      for (const dz of [-0.2, -0.26, -0.32]) {
+        const dogAt: Vec2 = { x: 0, z: -0.1 }, toyAt: Vec2 = { x: dx, z: -0.1 + dz };
+        const { world, ctx } = room({ [first.id]: { pos: dogAt, heading: Math.PI / 2 }, [DOG_PACKS[1]!.id]: { pos: { x: 0.9, z: 0.6 }, heading: 0 } },
+          { ball: { pos: toyAt, heldBy: null, inFlight: null } });
+        const bodies = bodiesOf(world);
+        if (!hiddenBehindDog(toyAt, wideFit, VIEW_ASPECT, bodies) || coveredByDog(toyAt, wideFit, VIEW_ASPECT, bodies, TOY_SIZE_M.ball)) continue;
+        checked++;
+        const next = stepWorld(world, [{ kind: 'toss-toy', toy: 'ball', to: { x: -0.6, z: -0.4 }, camera: wide }], ctx);
+        const f = next.toys.ball?.inFlight;
+        if (!f) {
+          // (Or it waits its turn: never gone from where it lay meanwhile.)
+          expect(next.toys.ball?.pos, `${dx}, ${dz}`).toEqual(toyAt);
+          continue;
+        }
+        expect(f.from, `${dx}, ${dz}`).toEqual(toyAt);
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it('lying by a bed\'s rim, it can still be tossed: it only ever moves away from the furniture', () => {
+    // Round 3's model: a toy set down 6 cm from the second bed's rim had no clear way at all, even in an
+    // empty room, so every tap of it was declined.
+    const ball: Vec2 = { x: 1.0 - 0.36 - TOY_SIZE_M.ball - 0.01, z: 0.15 };
+    const { world } = room({ [DOG_PACKS[0]!.id]: { pos: { x: -0.8, z: -0.6 }, heading: 0 }, [DOG_PACKS[1]!.id]: { pos: { x: -0.4, z: -0.7 }, heading: 0 } },
+      { ball: { pos: ball, heldBy: null, inFlight: null } });
+    const path = tossPath({ x: 0, z: -0.3 }, radius, HOME, bodiesOf(world), { camera: wide, lying: ball, toy: 'ball', toys: [] });
+    expect(path).not.toBeNull();
+    expect(path!.from).toEqual(path!.back ? path!.back.to : ball);
+  });
+
+  it('neither a hop from where it lies nor a roll back to the hand clear, it rolls a short way aside and hops from there', () => {
+    // A dog stands by the toy between it and the player's hand: no hop from where it lies is clear of it on
+    // screen, and no roll back to the hand either. Such a tap used to be declined.
+    const toyAt: Vec2 = { x: 0.45600244998931894, z: 0.22405529022216797 };
+    const { world } = room({
+      [DOG_PACKS[0]!.id]: { pos: { x: 0.647537922859192, z: 0.4267003297805786 }, heading: 4.98566737651825 },
+      [DOG_PACKS[1]!.id]: { pos: { x: -0.6155798435211182, z: 0.21182019114494322 }, heading: 1.4680255222320557 },
+    }, { rope: { pos: toyAt, heldBy: null, inFlight: null } });
+    const bodies = bodiesOf(world);
+    const view = tossView(HOME, bodies, wide);
+    const path = tossPath({ x: 0, z: -0.3 }, radius, HOME, bodies, { camera: wide, lying: toyAt, toy: 'rope', toys: [] });
+    expect(path).not.toBeNull();
+    // Not from the hand below the view: a short roll aside from where it lay, then a hop from there.
+    const hands = tossLaunches(HOME, view);
+    expect(path!.back?.from).toEqual(toyAt);
+    expect(hands.some((h) => distance(h.from, path!.from) < 1e-9)).toBe(false);
+    expect(distance(path!.back!.from, path!.back!.to)).toBeLessThanOrEqual(0.52);
+  });
+});
+
+describe('every toss lands where a dog can stand to pick it up', () => {
+  it('in busy play, clear of the furniture, the room\'s edge and every other toy lying out', () => {
+    // Round 3: a ball landed between two other toys at the floor's front edge; no side of it was clear
+    // to stand at, and the dog sent after it stood and gave up.
+    const ctx = fakeContext(DOG_PACKS);
+    const roster = DOG_PACKS.map((p) => p.id);
+    let landed = 0;
+    for (let seed = 1; seed <= 4; seed++) {
+      let w = createWorld(ctx, { seed, roster });
+      let s = seed * 4093;
+      const draw = (): number => {
+        const [u, n] = nextRandom(s);
+        s = n;
+        return u;
+      };
+      for (let step = 0; step < 60 * 60; step++) {
+        const intents: Intent[] = draw() < 0.012
+          ? [{ kind: 'toss-toy', toy: TOY_IDS[Math.floor(draw() * TOY_IDS.length)] as ToyId, to: { x: draw() * 2.2 - 1.1, z: draw() * 1.6 - 1.1 }, camera: wide }]
+          : [];
+        const next = stepWorld(w, intents, ctx);
+        for (const toy of TOY_IDS) {
+          const t = next.toys[toy];
+          const leg = t?.then ?? t?.inFlight;
+          if (!t?.sight || !leg || t.sight === w.toys[toy]?.sight) continue;
+          // A toss just planned (not a nudge; after any roll back to the hand first): where it will land,
+          // against the toys lying out as it was planned.
+          landed++;
+          expect(pickupRoom(leg.to, radius, HOME, lyingToys(w.toys, toy)), `seed ${seed}, t ${next.t.toFixed(2)}, ${toy}`).toBe(true);
+        }
+        w = next;
+      }
+    }
+    expect(landed).toBeGreaterThan(60);
+  }, 60_000);
+});

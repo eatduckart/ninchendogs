@@ -38,9 +38,9 @@ import { perchHeightAt, ROOM_HALF_WIDTH, SOFA, type HomeLayout } from '../scenes
 import type { ToyId } from '../game/ids';
 import type { DogPack } from '../dogs/types';
 import { arcFloorPoint, arcLift, flightShare, lowSpans, restsAt, type ArcShape } from './tossArc';
-import { closestPair, footprint, FOOTPRINT_GAP_M, spine, type Placed } from './footprint';
+import { clearance, closestPair, footprint, FOOTPRINT_GAP_M, MUZZLE_M, pawsOf, spine, type Placed } from './footprint';
 import { angleDelta, clamp, distance, headingTo } from './math';
-import { reachablePoint, type Neighbour } from './navigation';
+import { reachablePoint, settlePoint, type Neighbour } from './navigation';
 import { WATCH_YAW_RAD } from './plan';
 import type { SimDog } from './state';
 import type { TossCamera, ToyState, Vec2 } from './types';
@@ -507,7 +507,11 @@ export interface TossPath {
   readonly arc: number;
   /** The camera the toss was judged from: the player's eye, kept clear of dogs until the toy has landed (toyBodies sightBodies). */
   readonly eye: Vec3;
-  /** A toy lying in view with a dog right beside it first rolls along the floor from `from` back to the player's hand at `to`. */
+  /**
+   * A toy lying in view with a dog right beside it first rolls along the floor from `from` back to the
+   * player's hand at `to`; or, neither that nor a hop from where it lies clear, a short way along the
+   * floor to `to`, where it hops from (rollAside).
+   */
   readonly back: { readonly from: Vec2; readonly to: Vec2; readonly arc: number } | null;
   /** No toss through the air was clear: the toy rolls in along the floor from just below the view (height and arc 0). */
   readonly roll?: boolean;
@@ -641,15 +645,23 @@ function propGap(a: Vec2, b: Vec2, p: PropVolume): number {
   return least;
 }
 
+/** Free floor a toy reaching `reach` lying at `at` has from every piece of furniture, past PROP_CLEAR_M (negative when it is closer). */
+export function propRoom(at: Vec2, reach: number, layout: HomeLayout): number {
+  return Math.min(Infinity, ...propVolumes(layout).map((p) => propGap(at, at, p) - reach - PROP_CLEAR_M));
+}
+
 /**
  * Whether a toy reaching `reach` along `arc` (landing on floor `base` high) keeps PROP_CLEAR_M from
  * every piece of furniture wherever it is low enough to meet it: it never passes into a bowl, the
- * basket, a bed's rim or the sofa, nor scrapes over one.
+ * basket, a bed's rim or the sofa, nor scrapes over one. From a spot it starts nearer one than that (a
+ * toy set down or nosed aside by a bed's rim), it only moves away from it, so no toy lying out is ever
+ * left where it cannot be tossed.
  */
 export function clearOfProps(arc: ArcShape, base: number, reach: number, props: readonly PropVolume[]): boolean {
   for (const p of props) {
+    const start = propGap(arc.from, arc.from, p);
     for (const [u0, u1] of lowSpans(arc, p.height + reach + PROP_CLEAR_M - base)) {
-      if (propGap(arcFloorPoint(arc, u0), arcFloorPoint(arc, u1), p) < reach + PROP_CLEAR_M) return false;
+      if (propGap(arcFloorPoint(arc, u0), arcFloorPoint(arc, u1), p) < Math.min(reach + PROP_CLEAR_M, start) - 1e-9) return false;
     }
   }
   return true;
@@ -745,6 +757,18 @@ function toyDisc(fit: CameraFit, aspect: number, at: Vec3, reach: number): { rea
 }
 
 /**
+ * Whether a toy lying at `spot` (on a floor `ground` high, reaching `reach` from its middle) is wholly
+ * hidden from the camera of `fit` by a dog standing nearer the camera: its disc on screen lies wholly
+ * inside that dog's outline (dogOutline, which covers all of the dog as drawn). A toy any of which shows
+ * is in view: tossed, it goes from where it lies (or rolls from there), never vanishing from that spot.
+ */
+export function coveredByDog(spot: Vec2, fit: CameraFit, aspect: number, bodies: readonly TossBody[], reach: number, ground = 0): boolean {
+  const disc = toyDisc(fit, aspect, { x: spot.x, y: toyMiddle(ground), z: spot.z }, reach);
+  return bodies.some((b) => projectToScreen(fit, aspect, { x: b.pos.x, y: b.ground + b.height / 2, z: b.pos.z }).depth < disc.depth &&
+    discGap(dogOutline(fit, aspect, b), disc.c, disc.r) <= -2 * disc.r);
+}
+
+/**
  * Whether a point is seen against the room's floor from `eye`: the line of sight through it meets the
  * floor inside the room, never the back wall, the window or a side wall behind it.
  */
@@ -834,6 +858,31 @@ function overTheFloor(arc: ArcShape, base: number, scene: TossScene): boolean {
   const peak = arc.arc > 1e-9 ? clamp((4 * arc.arc - arc.height) / (8 * arc.arc), 0, 1) : 0;
   const at = arcFloorPoint(arc, peak);
   return !againstFloor(scene.view.fit.position, { x: at.x, y: base + arcLift(arc, peak) + scene.reach, z: at.z }, scene.layout);
+}
+
+/** The ways round a spot a dog may stand to pick up a toy lying there, checked by pickupRoom (radians). */
+const PICKUP_SIDES = Array.from({ length: 12 }, (_, i) => (i * Math.PI) / 6);
+/** A stand point the room's edge or a prop would move further than this is not one a mouth meets the toy from. */
+export const STAND_SHIFT_M = 0.02;
+
+/**
+ * Whether a dog of `radius` can stand to pick up a toy lying at `spot`: on some side of it, its
+ * grip reach away (about 1.1 radii, as footprint gripReach has it without a pack's own), on floor that
+ * neither a prop nor the room's edge moves it off, with its paws and body (footprint pawsOf, as a dog in a
+ * game with a toy walks round the others) clear of every other toy lying out (`toys`). A toss lands only where this holds, so every toss can end in a
+ * pick-up (fetch.ts pickupStand finds that side).
+ */
+export function pickupRoom(spot: Vec2, radius: number, layout: HomeLayout, toys: readonly LyingToy[]): boolean {
+  const reach = radius * 1.1;
+  const paws = pawsOf({ front: Math.max(0, reach + MUZZLE_M - radius * 0.5), rear: radius * 0.5, halfWidth: radius * 0.5 });
+  const floor = perchHeightAt(layout, spot);
+  return PICKUP_SIDES.some((side) => {
+    const want = { x: spot.x + Math.sin(side) * reach, z: spot.z + Math.cos(side) * reach };
+    const at = settlePoint(want, radius, layout);
+    if (distance(at, want) > STAND_SHIFT_M || Math.abs(perchHeightAt(layout, at) - floor) > 1e-6) return false;
+    const self = { pos: at, heading: headingTo(at, spot), footprint: paws };
+    return toys.every((t) => clearance(self, { pos: t.pos, heading: 0, footprint: { front: 0, rear: 0, halfWidth: t.reach } }) >= FOOTPRINT_GAP_M);
+  });
 }
 
 /** The lowest arc from `from` to `to` that fits (tossFits), or null when none does. */
@@ -939,9 +988,9 @@ export function tossPath(requested: Vec2, radius: number, layout: HomeLayout, bo
   const { view } = scene;
   const launches = tossLaunches(layout, view);
   const lyingAt = options.lying ?? null;
-  // Lying where the player can see it: on screen, and hidden behind no dog (one hidden is tossed from the hand, unseen).
+  // Lying where the player can see it: on screen, and not wholly hidden behind a dog (one wholly hidden is tossed from the hand, unseen).
   const ground = lyingAt ? perchHeightAt(layout, lyingAt) : 0;
-  const lying = lyingAt && onScreen(lyingAt, view, ground) && !hiddenBehindDog(lyingAt, view.fit, view.aspect, bodies, ground) ? lyingAt : null;
+  const lying = lyingAt && onScreen(lyingAt, view, ground) && !coveredByDog(lyingAt, view.fit, view.aspect, bodies, scene.reach, ground) ? lyingAt : null;
   const plain = (t: TossPath | null): boolean => t !== null && inPlainView(t.to, view, bodies, perchHeightAt(layout, t.to));
   if (lying) {
     // A hop from where it lies, unless only a roll back to the hand reaches floor in plain view.
@@ -953,9 +1002,43 @@ export function tossPath(requested: Vec2, radius: number, layout: HomeLayout, bo
     const onFloor = fromHand ? [] : tossLaunches(layout, view, true).filter((hand) => rollBackFits(lying, hand.from, scene));
     const next = fromHand ?? (onFloor.length ? floorRoll(requested, radius, scene, onFloor) : null);
     const rolled = next ? { ...next, back: { from: lying, to: next.from, arc: rollBack(lying, next.from, scene) ?? 0 } } : null;
-    return plain(rolled) ? rolled : hop ?? rolled;
+    if (plain(rolled)) return rolled;
+    // Neither: it rolls a little way along the floor from where it lies, out from the dogs and the walls
+    // round it, and hops from there (so a toy in view never just vanishes, nor stays put).
+    return rollAside(requested, radius, scene, lying, plain) ?? hop ?? rolled;
   }
   return chooseToss(requested, radius, scene, launches, true) ?? floorRoll(requested, radius, scene);
+}
+
+/** How far a toy lying in view may first roll along the floor before it hops from there (rollAside), nearest first. */
+const ASIDE_ROLLS_M = [0.25, 0.45] as const;
+/** The ways it may roll, as headings from where it lies (toward the player first, then round). */
+const ASIDE_HEADINGS = [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2, (3 * Math.PI) / 4, (-3 * Math.PI) / 4, Math.PI] as const;
+
+/**
+ * The last way a toss of a toy lying in view (at `lying`, on the floor) can go when neither a hop from
+ * where it lies nor a roll back to the hand is clear (a dog right by it, or the back wall behind it that a
+ * rising toy would be seen against): a short roll along the floor (ASIDE_ROLLS_M, nearest first, toward
+ * the player first) to a spot from which a hop lands in plain view, the roll as clear as a roll back to the
+ * hand (rollBack: never nearer a dog it lies beside, clear of the furniture and every other toy, seen moving
+ * only off any dog), then the hop. Null when none is clear.
+ */
+function rollAside(requested: Vec2, radius: number, scene: TossScene, lying: Vec2, plain: (t: TossPath | null) => boolean): TossPath | null {
+  const { layout } = scene;
+  if (perchHeightAt(layout, lying) !== 0) return null;
+  for (const step of ASIDE_ROLLS_M) {
+    for (const heading of ASIDE_HEADINGS) {
+      const want = { x: lying.x + Math.sin(heading) * step, z: lying.z + Math.cos(heading) * step };
+      const at = settlePoint(want, TOY_REACH_M, layout);
+      if (distance(at, want) > STAND_SHIFT_M || perchHeightAt(layout, at) !== 0 || pathClearance(at, at, scene.bodies) < PATH_CLEAR_M) continue;
+      const shape = { from: lying, to: at, height: 0, arc: 0 };
+      if (!rollsClear(lying, at, scene.bodies) || !clearOfProps(shape, 0, scene.reach, scene.props) || !clearOfToys(shape, 0, scene.reach, scene.toys) ||
+        !seenClear(shape, 0, scene, true)) continue;
+      const hop = chooseToss(requested, radius, scene, [{ from: at, height: 0 }], false);
+      if (hop && plain(hop)) return { ...hop, back: { from: lying, to: at, arc: 0 } };
+    }
+  }
+  return null;
 }
 
 /** A slide of the hand along the bottom edge costs this much (in metres of landing) per step from the middle. */
@@ -982,7 +1065,9 @@ function chooseToss(requested: Vec2, radius: number, scene: TossScene, starts: r
   const asked = reachablePoint(requested, radius, layout);
   const landsClear = (spot: Vec2): boolean => pathClearance(spot, spot, bodies) >= PATH_CLEAR_M &&
     scene.toys.every((t) => distance(spot, t.pos) >= scene.reach + t.reach + TOY_GAP_M);
-  if (landsClear(asked) && inPlainView(asked, view, bodies, groundOf(asked)) && clearInSlack(asked, view, bodies, groundOf(asked)) && turnsAway(asked) === 0) {
+  // (Whether a dog can stand to pick it up there is the dearest check, so it comes last, for the spots tried.)
+  const pickable = (spot: Vec2): boolean => pickupRoom(spot, radius, layout, scene.toys);
+  if (landsClear(asked) && inPlainView(asked, view, bodies, groundOf(asked)) && clearInSlack(asked, view, bodies, groundOf(asked)) && turnsAway(asked) === 0 && pickable(asked)) {
     const first = firstClear(asked);
     if (first && first.index === 0) return toss(first.start, asked, first.arc);
   }
@@ -1005,6 +1090,7 @@ function chooseToss(requested: Vec2, radius: number, scene: TossScene, starts: r
   let best: TossPath | null = null, bestScore = Infinity;
   for (const { spot, standing } of candidates) {
     if (standing >= bestScore) break;
+    if (!pickable(spot)) continue;
     const first = firstClear(spot);
     if (!first) continue;
     const score = standing + (first.arc - (arcOptions(distance(first.start.from, spot))[0] ?? first.arc)) * ARC_COST + first.index * ASIDE_LAUNCH_COST;
@@ -1054,7 +1140,7 @@ function floorRoll(requested: Vec2, radius: number, scene: TossScene, starts: re
   const asked = reachablePoint(requested, radius, layout);
   const spots = rollSpots(layout, radius)
     .filter((spot) => perchHeightAt(layout, spot) === 0 && pathClearance(spot, spot, bodies) >= PATH_CLEAR_M && inPlainView(spot, view, bodies) &&
-      scene.toys.every((t) => distance(spot, t.pos) >= scene.reach + t.reach + TOY_GAP_M))
+      scene.toys.every((t) => distance(spot, t.pos) >= scene.reach + t.reach + TOY_GAP_M) && pickupRoom(spot, radius, layout, scene.toys))
     .sort((a, b) => distance(a, asked) - distance(b, asked));
   for (const to of spots) {
     for (const start of starts) {

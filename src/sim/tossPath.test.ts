@@ -15,7 +15,7 @@ import {
   arcOptions, clearArc, flightBodies, FLIGHT_HALF_WIDTH_M, flightShows, hiddenBehindDog, HAND_HEIGHT_M, inFrame, inPlainView, landingSpots, MAX_ARC_M, MIN_TOSS_M,
   overLevel, PATH_CLEAR_M, pathClearance, rearsUp, REAR_SHARE, SIGHT_HEADROOM_M, STAND_SHARE, OVER_CLEAR_M, TOY_REACH_M, tossBody, tossLaunch, tossPath,
   HOP_NEAR_M, onScreen, rollBackFits, rollsClear, seenClear, tossFits, tossLaunches, tossScene, tossView, toyMiddle, turnsAwayFor, VIEW_ASPECT,
-  lyingToys, type TossBody, type TossOptions,
+  coveredByDog, lyingToys, pickupRoom, type TossBody, type TossOptions,
 } from './tossPath';
 import { SIGHT_AFTER_S, sightBodies } from './toyBodies';
 import type { Intent, TossCamera, ToyFlight, ToyState, Vec2, World } from './types';
@@ -113,8 +113,9 @@ function expectClearOf(f: Pick<ToyFlight, 'from' | 'to' | 'height' | 'arc'>, bod
 }
 
 /** Where a toss of a toy lying at `lying` (or none) may start in `view`: from where it lies when the player can see it there (on screen, behind no dog), else the hand (any launch along the bottom edge). */
-function startsOf(view: ReturnType<typeof tossView>, bodies: readonly TossBody[], lying: Vec2 | null): Array<{ readonly from: Vec2; readonly height: number; readonly fromHand: boolean }> {
-  if (lying && onScreen(lying, view, perchHeightAt(HOME, lying)) && !hiddenBehindDog(lying, view.fit, view.aspect, bodies, perchHeightAt(HOME, lying))) {
+function startsOf(view: ReturnType<typeof tossView>, bodies: readonly TossBody[], lying: Vec2 | null, reach = TOY_REACH_M): Array<{ readonly from: Vec2; readonly height: number; readonly fromHand: boolean }> {
+  // Any of it in view (not wholly hidden behind a dog), it goes from where it lies.
+  if (lying && onScreen(lying, view, perchHeightAt(HOME, lying)) && !coveredByDog(lying, view.fit, view.aspect, bodies, reach, perchHeightAt(HOME, lying))) {
     return [{ from: lying, height: perchHeightAt(HOME, lying), fromHand: false }];
   }
   return tossLaunches(HOME, view).map((hand) => ({ ...hand, fromHand: true }));
@@ -124,7 +125,7 @@ function startsOf(view: ReturnType<typeof tossView>, bodies: readonly TossBody[]
 function clearSpotExists(requested: Vec2, radius: number, bodies: readonly TossBody[], wanted: { readonly plain?: boolean } = {}, lying: Vec2 | null = null, options: TossOptions = {}): boolean {
   const scene = tossScene(HOME, bodies, { ...options, lying });
   const view = scene.view;
-  const first = startsOf(view, bodies, lying);
+  const first = startsOf(view, bodies, lying, scene.reach);
   const hands = tossLaunches(HOME, view).map((hand) => ({ ...hand, fromHand: true }));
   // From where it lies (in view), or from the hand once it has rolled back there clear of every dog.
   const starts = first[0]?.fromHand === false ? [...first, ...hands.filter((h) => rollBackFits(first[0]!.from, h.from, scene))] : first;
@@ -135,8 +136,9 @@ function clearSpotExists(requested: Vec2, radius: number, bodies: readonly TossB
       if (p.z <= HOME.player.z - MIN_TOSS_M + 1e-9) spots.push(p);
     }
   }
-  // Every landing on clear floor (PATH_CLEAR_M from every dog), as a toss promises.
+  // Every landing on clear floor (PATH_CLEAR_M from every dog) where a dog can stand to pick it up, as a toss promises.
   return starts.some((start) => spots.some((to) => (!wanted.plain || inPlainView(to, view, bodies)) && pathClearance(to, to, bodies) >= PATH_CLEAR_M &&
+    pickupRoom(to, radius, HOME, scene.toys) &&
     arcOptions(distance(start.from, to)).some((arc) => {
       const base = perchHeightAt(HOME, to);
       return tossFits({ from: start.from, to, height: start.height - base, arc }, base, scene, start.fromHand);
@@ -165,9 +167,15 @@ function expectFairToss(path: Shape | null, requested: Vec2, radius: number, bod
     expect(back.from).toEqual(lying);
     expect(rollsClear(back.from, back.to, bodies)).toBe(true);
   }
+  // Or, neither a hop from where it lies nor a roll back to the hand clear, rolled a short way aside along
+  // the floor first and hopped from there (tossPath rollAside).
+  const hands = tossLaunches(HOME, view);
+  const aside = back !== null && !rolledIn && !hands.some((hand) => hand.from.x === back.to.x && hand.from.z === back.to.z);
+  if (aside && back) expect(distance(back.from, back.to)).toBeLessThanOrEqual(0.5 + 0.02);
   const starts = rolledIn
     ? tossLaunches(HOME, view, true).map((hand) => ({ ...hand, fromHand: true }))
-    : back ? tossLaunches(HOME, view).map((hand) => ({ ...hand, fromHand: true })) : startsOf(view, bodies, lying);
+    : aside && back ? [{ from: back.to, height: perchHeightAt(HOME, back.to), fromHand: false }]
+      : back ? hands.map((hand) => ({ ...hand, fromHand: true })) : startsOf(view, bodies, lying, scene.reach);
   const start = starts.find((s) => s.from.x === path.from.x && s.from.z === path.from.z);
   expect(start, 'leaves from a hand below the view, or from where it lies in view').toBeTruthy();
   if (!start) return;
@@ -517,13 +525,15 @@ describe('where a toss lands', () => {
  * comes to nothing unsaid. Each that goes at once is clear of every dog, and one that waits had no
  * clear way at all just then.
  */
-describe.each([['the two dogs at home', DOG_PACKS, 0.2], ['three dogs at home', devPacks(), 0.3]] as const)('%s', (_name, packs, noRoomShare) => {
+// (Three dogs crowd the floor more: since a toy any of which shows never vanishes from where it lies, and
+// every toss is answered by a fetch, more of their tosses wait or are said to have no room just then.)
+describe.each([['the two dogs at home', DOG_PACKS, 0.2], ['three dogs at home', devPacks(), 0.35]] as const)('%s', (_name, packs, noRoomShare) => {
   const radius = widest(packs);
 
   it('every toss in busy play goes, waits its turn, or is said to have no room, never nothing; each that goes is clear of every dog', () => {
     const ctx = fakeContext(packs);
     const roster = packs.map((p) => p.id);
-    let asked = 0, launched = 0, waitedThenWent = 0, rolled = 0, noRoom = 0, queued = 0;
+    let asked = 0, launched = 0, waitedThenWent = 0, rolled = 0, noRoom = 0, queued = 0, picked = 0;
     for (let seed = 1; seed <= 4; seed++) {
       let w = createWorld(ctx, { seed, roster });
       const draw = seeded(seed * 7919);
@@ -579,6 +589,8 @@ describe.each([['the two dogs at home', DOG_PACKS, 0.2], ['three dogs at home', 
           const went = !!t?.inFlight && t.inFlight.startedAt === next.t && !!t.sight;
           if (said) noRoom++;
           if (went) waitedThenWent++;
+          // (A dog after it already picked it up meanwhile: it is with that dog now, captioned as it happens.)
+          else if (!said && t?.heldBy) picked++;
           if (said || went || t?.heldBy) waiting.delete(toy);
           else {
             expect(t?.asked, `seed ${seed}, t ${next.t.toFixed(2)}, ${toy}`).toBeTruthy();
@@ -589,9 +601,9 @@ describe.each([['the two dogs at home', DOG_PACKS, 0.2], ['three dogs at home', 
         w = next;
       }
     }
-    console.info(`${_name}: ${asked} tosses asked for; ${launched} went at once (${rolled} rolled back to the hand first), ${queued} as the toy came to rest, ${waitedThenWent} after waiting for room, ${noRoom} said to have no room`);
+    console.info(`${_name}: ${asked} tosses asked for; ${launched} went at once (${rolled} rolled back to the hand first), ${queued} as the toy came to rest, ${waitedThenWent} after waiting for room, ${picked} picked up by a dog meanwhile, ${noRoom} said to have no room`);
     expect(asked).toBeGreaterThan(80);
-    expect(launched + waitedThenWent + queued).toBeGreaterThan(asked * (1 - noRoomShare));
+    expect(launched + waitedThenWent + queued + picked).toBeGreaterThan(asked * (1 - noRoomShare));
     expect(noRoom / asked).toBeLessThan(noRoomShare);
     // Toys lying at a dog's feet (brought back to the player) roll back to the hand first, now and then.
     expect(rolled).toBeGreaterThan(0);

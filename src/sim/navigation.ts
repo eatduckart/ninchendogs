@@ -5,7 +5,7 @@
  * as the sofa) is reached only by a straight hop from the point just in front of its spot.
  */
 import type { HomeLayout, Perch } from '../scenes/home/layout';
-import { clearance, closestPair, contact, FOOTPRINT_GAP_M, spine, withHeadRoom, type Footprint } from './footprint';
+import { clearance, closestPair, contact, FOOTPRINT_GAP_M, pawsOf, spine, withHeadRoom, type Footprint } from './footprint';
 import { angleDelta, clamp, distance, headingTo, turnToward } from './math';
 import type { Vec2 } from './types';
 
@@ -47,10 +47,14 @@ export interface Neighbour {
    * head keeps footprint.ts HEAD_ROOM_M more room from it (its footprint already carries its own).
    */
   readonly dog?: boolean;
+  /** A toy lying on the floor (toyBodies restingToyBodies): a way round (wayRound) goes round it too. */
+  readonly toy?: boolean;
+  /** Only this dog's paws and body keep clear of it (footprint.ts pawsOf): a toy lying out, for a dog in a game with a toy of its own. */
+  readonly paws?: boolean;
 }
 
-/** This dog's footprint as it keeps clear of `n`: its head given room from another dog's body. */
-const selfFor = (self: Footprint, n: Neighbour): Footprint => (n.dog ? withHeadRoom(self) : self);
+/** This dog's footprint as it keeps clear of `n`: its head given room from another dog's body, and only its paws and body where `n` asks for that (Neighbour.paws). */
+const selfFor = (self: Footprint, n: Neighbour): Footprint => (n.dog ? withHeadRoom(self) : n.paws ? pawsOf(self) : self);
 
 /** Where a body stands and which way it faces. */
 export interface Pose {
@@ -606,4 +610,95 @@ export function clearLine(a: Vec2, b: Vec2, radius: number, layout: HomeLayout):
     const t = len2 > 0 ? clamp(((o.x - a.x) * abx + (o.z - a.z) * abz) / len2, 0, 1) : 0;
     return distance(o, { x: a.x + abx * t, z: a.z + abz * t }) >= o.r + radius - 1e-3;
   });
+}
+
+/** The way-round grid's cell (metres). */
+const ROUND_CELL_M = 0.08;
+/** Room a way round keeps from another dog's body, past the footprint gap (its turns and sway). */
+const ROUND_DOG_ROOM_M = 0;
+/** Grid cells this near where the dog stands count as clear for its way round (it is already there). */
+const ROUND_HERE_M = 0.12;
+
+/**
+ * Whether a dog of `radius` (its body `halfWidth` across each side) at `p` is clear, for a way round, of
+ * the room's edge and the props, and of every other dog's body and every toy lying out among
+ * `neighbours` (dogs given ROUND_DOG_ROOM_M more room; the short-lived bodies of a toy in the air or in
+ * the player's sight are left to steering).
+ */
+function roundClear(p: Vec2, radius: number, halfWidth: number, layout: HomeLayout, neighbours: readonly Neighbour[]): boolean {
+  if (!isFree(p, radius, layout)) return false;
+  for (const n of neighbours) {
+    if (!n.dog && !n.toy) continue;
+    const [a, b] = spine(n.pos, n.heading, n.footprint);
+    const room = n.footprint.halfWidth + halfWidth + FOOTPRINT_GAP_M + (n.dog ? ROUND_DOG_ROOM_M : 0);
+    if (closestPair(p, p, a, b).distance < room) return false;
+  }
+  return true;
+}
+
+/** Whether the straight way from `a` to `b` stays clear (roundClear) all along, checked every half cell. */
+function roundLine(a: Vec2, b: Vec2, radius: number, halfWidth: number, layout: HomeLayout, neighbours: readonly Neighbour[]): boolean {
+  const span = distance(a, b), steps = Math.max(1, Math.ceil(span / (ROUND_CELL_M / 2)));
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    if (!roundClear({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }, radius, halfWidth, layout, neighbours)) return false;
+  }
+  return true;
+}
+
+/**
+ * Where a dog of `radius` (its body `halfWidth` each side) at `pos` heads next to get to `goal` when
+ * the straight way is not clear (another dog's body, a toy lying out or the furniture across it): the
+ * furthest point it can walk straight to along the shortest way round on a ROUND_CELL_M grid of floor
+ * clear of all of them (roundClear). The goal itself when the straight way is clear, when the goal
+ * cannot be reached at all, or when it stands where nothing is clear (steering eases it out first).
+ * Local steering alone can hold a dog pressed against a body lying across its way; this always finds
+ * the way round when there is one.
+ */
+export function wayRound(pos: Vec2, goal: Vec2, radius: number, halfWidth: number, layout: HomeLayout, neighbours: readonly Neighbour[]): Vec2 {
+  if (roundLine(pos, goal, radius, halfWidth, layout, neighbours)) return goal;
+  const { minX, maxX, minZ, maxZ } = layout.floor;
+  const cols = Math.floor((maxX - minX) / ROUND_CELL_M) + 1, rows = Math.floor((maxZ - minZ) / ROUND_CELL_M) + 1;
+  const cellOf = (p: Vec2): number =>
+    clamp(Math.round((p.z - minZ) / ROUND_CELL_M), 0, rows - 1) * cols + clamp(Math.round((p.x - minX) / ROUND_CELL_M), 0, cols - 1);
+  const at = (i: number): Vec2 => ({ x: minX + (i % cols) * ROUND_CELL_M, z: minZ + Math.floor(i / cols) * ROUND_CELL_M });
+  const free = new Int8Array(cols * rows).fill(-1);
+  // (Right round where it stands counts as clear: it is already there, pressed against whatever holds it.)
+  const clearCell = (i: number): boolean => {
+    if (free[i] === -1) free[i] = distance(at(i), pos) <= ROUND_HERE_M || roundClear(at(i), radius, halfWidth, layout, neighbours) ? 1 : 0;
+    return free[i] === 1;
+  };
+  const start = cellOf(pos), end = cellOf(goal);
+  // Breadth first over the clear cells (8-connected, a diagonal only past two clear sides), from the goal.
+  const from = new Int32Array(cols * rows).fill(-2);
+  from[end] = -1;
+  const queue = [end];
+  let found = false;
+  for (let q = 0; q < queue.length && !found; q++) {
+    const i = queue[q] as number, cx = i % cols, cz = Math.floor(i / cols);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+      const nx = cx + dx, nz = cz + dz, n = nz * cols + nx;
+      if (nx < 0 || nx >= cols || nz < 0 || nz >= rows || from[n] !== -2) continue;
+      if (dx !== 0 && dz !== 0 && (!clearCell(cz * cols + nx) || !clearCell(nz * cols + cx))) continue;
+      if (n === start) {
+        from[n] = i;
+        found = true;
+        break;
+      }
+      if (!clearCell(n)) continue;
+      from[n] = i;
+      queue.push(n);
+    }
+  }
+  if (!found) return goal;
+  // Along the way from here toward the goal: the furthest point still in a straight, clear line.
+  let i = from[start] as number;
+  let best: Vec2 | null = null;
+  while (i >= 0) {
+    const p = i === end ? goal : at(i);
+    if (roundLine(pos, p, radius, halfWidth, layout, neighbours)) best = p;
+    else if (best) break;
+    i = from[i] as number;
+  }
+  return best ?? at(from[start] as number);
 }

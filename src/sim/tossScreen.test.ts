@@ -10,7 +10,7 @@ import { nextRandom } from './rng';
 import type { SimDog } from './state';
 import { fakeContext } from './testing';
 import { arcFloorPoint, arcLift, flightShare } from './tossArc';
-import { EAR_M, hiddenBehindDog, REAR_SHARE, rearsUp, STAND_SHARE, tossBody, tossView, TOY_SIZE_M, VIEW_ASPECT, type TossBody } from './tossPath';
+import { coveredByDog, EAR_M, hiddenBehindDog, REAR_SHARE, rearsUp, STAND_SHARE, tossBody, tossView, TOY_SIZE_M, VIEW_ASPECT, type TossBody } from './tossPath';
 import { FETCH_SIGHT_U } from './toyBodies';
 import type { Intent, TossCamera, ToyFlight, Vec2, World } from './types';
 import { createWorld, stepWorld } from './world';
@@ -280,8 +280,9 @@ for (const mode of ['wide', 'follow'] as const) {
         if (from !== 'lying' || !lay) continue;
         const first = flights[0] as ToyFlight;
         const bodies: TossBody[] = before.order.map((id) => tossBody(packOf(id), before.dogs[id] as SimDog, HOME, rearsUp(before.dogs[id] as SimDog)));
-        // Hidden behind a dog, it goes from the hand instead (unseen where it lay).
-        expect(hiddenBehindDog(lay, fit, VIEW_ASPECT, bodies, perchHeightAt(HOME, lay)), `${toy} at ${before.t.toFixed(2)}`).toBe(false);
+        // Wholly hidden behind a dog, it goes from the hand instead (unseen where it lay). Any of it in view,
+        // it moves from where it lies (the round 3 audit saw a toy lying in plain view by the basket vanish).
+        expect(coveredByDog(lay, fit, VIEW_ASPECT, bodies, TOY_SIZE_M[toy], perchHeightAt(HOME, lay)), `${toy} at ${before.t.toFixed(2)}`).toBe(false);
         const outlines = before.order.map((id) => outline(fit, VIEW_ASPECT, packOf(id), before.dogs[id] as SimDog));
         if (flights.length === 1) {
           // A hop from where it lies: from a spot clear of every dog on screen.
@@ -328,6 +329,7 @@ describe('a toy lying where a dog hides it', () => {
     const behind: Vec2 = { x: 0.02, z: -0.42 };
     const bodies = w.order.map((id) => tossBody(packOf(id), w.dogs[id] as SimDog, HOME));
     expect(hiddenBehindDog(behind, fit, VIEW_ASPECT, bodies)).toBe(true);
+    expect(coveredByDog(behind, fit, VIEW_ASPECT, bodies, TOY_SIZE_M.ball)).toBe(true);
     w = { ...w, toys: { ball: { pos: behind, heldBy: null, inFlight: null } } };
     const next = stepWorld(w, [{ kind: 'toss-toy', toy: 'ball', to: { x: -0.6, z: -0.5 }, camera }], ctx);
     const f = next.toys.ball?.then ?? next.toys.ball?.inFlight;

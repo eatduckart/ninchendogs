@@ -183,6 +183,18 @@ describe('the running game', () => {
     expect(h.hud.value.caption).toBe(`${PACKS[1].name} sets the rope toy down.`);
   });
 
+  it('lets a line give way as the player tosses a toy: it never tells of a moment no longer on screen', async () => {
+    // The round 3 toss audit: "hoping for a taste" stayed up while that dog chased a toy and while toys flew.
+    const h = await harness();
+    h.play(0.5);
+    const real = vi.mocked(sim.stepWorld).getMockImplementation() as typeof sim.stepWorld;
+    vi.mocked(sim.stepWorld).mockImplementationOnce((w, intents, ctx) => ({ ...real(w, intents, ctx), events: [{ kind: 'habit', dog: 'dog-b', habit: 'begging' }] }));
+    h.play(0.2);
+    expect(h.hud.value.caption).toBe(`${PACKS[1].name} is hoping for a taste.`);
+    h.game.actions.tossToy('ball');
+    expect(h.hud.value.caption).toBeNull();
+  });
+
   it('counts care in the save as it happens', async () => {
     const h = await harness();
     h.game.actions.serveFood('salmon');

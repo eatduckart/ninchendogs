@@ -37,10 +37,30 @@ export interface Desire {
    * (straight in when it lies inside a prop's circle), and show the loop only once facing exactly.
    */
   readonly align?: boolean;
+  /**
+   * The goal must be reached, never given up for somewhere near it (a dog going to pick up a toy must
+   * stand where its mouth meets it): a hold short of it never counts as arrived (plan reached), the dog
+   * presses on, going round what is in the way. With 'waiting' it is not yet held up on its way either
+   * (the toy it is after is still in the air, and it keeps out of the player's view of it meanwhile).
+   */
+  readonly firm?: true | 'waiting';
+  /**
+   * Where to head first on the way to the goal: the way round what holds a dog up (navigation wayRound,
+   * brain.ts). Absent, it heads straight for the goal.
+   */
+  readonly via?: Vec2;
 }
 
-/** Held up this long without moving at all, a dog stands (its idle) rather than showing its walk or trot on the spot. */
+/** Held up this long all but still (slower than CREEP_MPS), a dog stands (its idle) rather than showing its walk or trot on the spot. */
 const HELD_STAND_S = 0.5;
+const CREEP_MPS = 0.02;
+/**
+ * Held up this long on the spot (BodyWorld.heldHere: stepping to and fro, or rocking its turn one way and
+ * back, never more than a few centimetres from where the hold began), a dog shows its idle while it
+ * still tries for a way on: never a walk or trot treading on the spot. Longer than a turn right round
+ * (which may also get it no nearer), so a dog turning to go back the way it came still shows its gait.
+ */
+const TREAD_S = 0.8;
 /** Trotting is a little under twice the pack's ordinary stroll. */
 const TROT_FACTOR = 1.9;
 /** A dog already sitting or lying this close to its goal stays put rather than standing up. */
@@ -120,8 +140,13 @@ export interface BodyWorld {
   readonly holding: boolean;
   /** Time at the end of this step. */
   readonly now: number;
-  /** Seconds it has been held up short of its goal so far (Mind.stuck); absent reads as none. */
+  /** Seconds it has been held up short of its goal so far, or kept on one spot on its way (Mind.stuck, Mind.onSpot); absent reads as none. */
   readonly heldFor?: number;
+  /**
+   * Seconds of that hold it has also stayed within a few centimetres of one spot (stepping to and fro,
+   * or turning one way and back, on the spot: Mind.onSpot); absent reads as none.
+   */
+  readonly heldHere?: number;
 }
 
 const show = (f: BodyFrame, action: ActionId, now: number, phase: DogState['posturePhase'], extra: Partial<BodyFrame> = {}): BodyFrame => ({
@@ -267,9 +292,14 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
       ? backOut(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, w.neighbours, SIM_DT, self)
       : route.hop
       ? hop(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, w.neighbours, SIM_DT, glide, self)
-      : steer(f.pos, f.heading, route.target, speed, pack.radius, w.neighbours, w.layout, SIM_DT, self);
-    // Held up and not moving at all for a while: it stands, rather than walking or trotting on the spot.
-    const standing = s.speed < 1e-9 && s.heading === f.heading && (w.heldFor ?? 0) >= HELD_STAND_S;
+      // (A firm goal held up a moment: on by the way round what holds it, Desire.via.)
+      : steer(f.pos, f.heading, desire.via && route.target === desire.goal ? desire.via : route.target, speed, pack.radius, w.neighbours, w.layout, SIM_DT, self);
+    // Held up and all but still for a while: it stands, rather than walking or trotting on the spot.
+    // (Waiting for a toy still in the air to come down, it stands at once.)
+    // Held up on the spot a while longer (stepping to and fro within a few centimetres; its routine finds
+    // another way, or gives up in time), it shows its idle too, never a walk or trot treading on the spot.
+    const standing = (s.speed < CREEP_MPS && (desire.firm === 'waiting' || (w.heldFor ?? 0) >= HELD_STAND_S)) ||
+      (!align && !route.hop && !route.exit && (w.heldHere ?? 0) >= TREAD_S);
     const gaitAction: ActionId = standing ? 'idle' : w.holding ? 'carry' : desire.gait;
     const moving = show(f, resolveAction(pack, gaitAction), now, null);
     return { ...moving, pos: s.pos, heading: s.heading, speed: s.speed, finished, contact, settled: false, held: false };

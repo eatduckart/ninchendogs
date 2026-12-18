@@ -312,31 +312,59 @@ export function launchToss(e: IntentEnv, toy: ToyId, requested: Vec2, camera: To
     update(e, chaser, {}, { glance: { at: { toy }, until: toss.startedAt + duration }, ...attended(now) });
     return true;
   }
-  // The keenest free dog gets the first chance to fetch; each draw uses that dog's own stream.
-  const candidates = e.order
-    .map((id) => e.dogs[id])
-    .filter((dog) => !engaged(dog) && !absorbedInMeal(dog, packOf(e, dog.id)) && packOf(e, dog.id).personality.playfulness >= 0.35)
-    .map((dog) => ({ dog, score: packOf(e, dog.id).personality.playfulness + dog.wants.play * 0.5 - distance(dog.pos, to) * 0.1 }))
-    .sort((a, b) => b.score - a.score);
-  for (const { dog } of candidates) {
+  // The keenest free dog gets the first chance to fetch; each draw uses that dog's own stream. A dog in a
+  // game with a toy of its own (after one, or carrying one back) finishes it first: it is never sent off
+  // after another toy half way, which would leave its own lying unfetched.
+  const playful = (dog: SimDog): boolean => packOf(e, dog.id).personality.playfulness >= 0.35;
+  const keenness = (dog: SimDog): number => packOf(e, dog.id).personality.playfulness + dog.wants.play * 0.5 - distance(dog.pos, to) * 0.1;
+  const byKeenness = (dogs: readonly SimDog[]): SimDog[] =>
+    dogs.map((dog) => ({ dog, score: keenness(dog) })).sort((a, b) => b.score - a.score).map(({ dog }) => dog);
+  const candidates = byKeenness(e.order.map((id) => e.dogs[id])
+    .filter((dog) => playful(dog) && !engaged(dog) && dog.mind.routine.kind !== 'toy' && !absorbedInMeal(dog, packOf(e, dog.id))));
+  let goer: SimDog | null = null;
+  for (const dog of candidates) {
     const p = packOf(e, dog.id).personality;
     const [u, r1] = nextRandom(dog.rng);
-    if (u >= 0.35 + p.playfulness * 0.65) {
-      update(e, dog.id, { rng: r1 });
-      continue;
+    update(e, dog.id, { rng: r1 });
+    if (u < 0.35 + p.playfulness * 0.65) {
+      goer = e.dogs[dog.id];
+      break;
     }
-    const [v, r2] = nextRandom(r1);
-    const [w, r3] = nextRandom(r2);
-    const sideways = forwardOf(headingTo(dog.pos, to) + Math.PI / 2);
-    const mid = toward(dog.pos, to, distance(dog.pos, to) / 2);
-    const detour = w < (1 - p.focus) * 0.5
-      ? settlePoint({ x: mid.x + sideways.x * 0.4, z: mid.z + sideways.z * 0.4 }, packOf(e, dog.id).radius, ctx.layout)
-      : null;
-    // It watches the toy fly (where it can see it without turning away) as it sets off after it.
-    update(e, dog.id, { rng: r3 }, { routine: startToy(now, toy, v < 0.4 + p.sociability * 0.6, detour), glance: { at: { toy }, until: now + duration }, ...attended(now) });
+  }
+  // None of them keen at once: the keenest goes all the same, so a toss is always answered by a fetch;
+  // unless (gate G1, proposed) the toy is new to it and it is shy of it for a moment: it goes after it
+  // once its shy look is over (Mind.nextToy).
+  const first = candidates[0];
+  if (!goer && first && shyOfNew(e, first, toy)) {
+    update(e, first.id, {}, { nextToy: toy, ...attended(now) });
     return true;
   }
+  goer ??= first ? e.dogs[first.id] : null;
+  if (goer) {
+    const p = packOf(e, goer.id).personality;
+    const [v, r2] = nextRandom(goer.rng);
+    const [w, r3] = nextRandom(r2);
+    const sideways = forwardOf(headingTo(goer.pos, to) + Math.PI / 2);
+    const mid = toward(goer.pos, to, distance(goer.pos, to) / 2);
+    const detour = w < (1 - p.focus) * 0.5
+      ? settlePoint({ x: mid.x + sideways.x * 0.4, z: mid.z + sideways.z * 0.4 }, packOf(e, goer.id).radius, ctx.layout)
+      : null;
+    // It watches the toy fly (where it can see it without turning away) as it sets off after it.
+    update(e, goer.id, { rng: r3 }, { routine: startToy(now, toy, v < 0.4 + p.sociability * 0.6, detour), glance: { at: { toy }, until: now + duration }, nextToy: null, ...attended(now) });
+    return true;
+  }
+  // Every dog that would fetch it busy with a toy of its own: the keenest of them goes after this one next,
+  // as soon as its own game is over (Mind.nextToy, brain.ts).
+  const busy = byKeenness(e.order.map((id) => e.dogs[id]).filter((dog) => playful(dog) && dog.petting === null && (dog.holding !== null || dog.mind.routine.kind === 'toy')));
+  const later = busy[0];
+  if (later) update(e, later.id, {}, { nextToy: toy, ...attended(now) });
   return true;
+}
+
+/** Gate G1, proposed: whether `dog` would be shy of `toy` for a moment, as something new (noticeStimuli's shy look). */
+function shyOfNew(e: IntentEnv, dog: SimDog, toy: ToyId): boolean {
+  const pack = packOf(e, dog.id);
+  return e.ctx.newMoods === true && shyReady(dog, pack) && !dog.mind.seenToys.includes(toy) && toy !== pack.preferences.favouriteToy;
 }
 
 function tapFloor(e: IntentEnv, requested: Vec2): void {
@@ -443,9 +471,11 @@ export function noticeStimuli(e: IntentEnv): void {
       }
       const dog = e.dogs[id];
       const r = dog.mind.routine;
-      // The dog going after this toy follows it its own way (fetch.ts). (One that was reaching for it as the
-      // player tossed it is not fetching it now: it watches the toss like any other.)
-      if (dog.petting || (r.kind === 'toy' && r.toy === s.toy && r.stage === 'chase')) continue;
+      // The dog going after this toy follows it its own way (fetch.ts), and one going after a toy of its own
+      // keeps its mind on that one: nothing it notices sends it off elsewhere half way (its toy would be left
+      // lying unfetched). (One that was reaching for this toy as the player tossed it is not fetching it
+      // now: it watches the toss like any other.)
+      if (dog.petting || (r.kind === 'toy' && (r.stage === 'chase' || (r.stage === 'pickup' && r.toy !== thrown)))) continue;
       // Watching a toss: the fetcher setting off is only glanced at, never turned to watch.
       if (s.kind === 'move' && dog.mind.tossWatch && dog.mind.tossWatch.until > now) continue;
       const pack = packOf(e, id);

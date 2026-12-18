@@ -135,10 +135,11 @@ function watchToys(packs: readonly DogPack[], seeds: number, seconds: number, pl
             }
             for (const p of props) {
               if (lift >= p.height + reach) continue;
-              const gap = p.kind === 'round'
-                ? distance(at, p.at) - p.r
-                : Math.hypot(Math.max(p.minX - at.x, 0, at.x - p.maxX), Math.max(p.minZ - at.z, 0, at.z - p.maxZ));
-              expect(gap, `${where}: ${id} into ${p.kind === 'round' ? 'a bowl, bed or the basket' : 'the sofa'}, ${i}/${SAMPLES}`).toBeGreaterThanOrEqual(reach - 1e-6);
+              const gapAt = (q: { readonly x: number; readonly z: number }): number => p.kind === 'round'
+                ? distance(q, p.at) - p.r
+                : Math.hypot(Math.max(p.minX - q.x, 0, q.x - p.maxX), Math.max(p.minZ - q.z, 0, q.z - p.maxZ));
+              // (From a spot it starts nearer the furniture than that, it only ever moves away: tossPath clearOfProps.)
+              expect(gapAt(at), `${where}: ${id} into ${p.kind === 'round' ? 'a bowl, bed or the basket' : 'the sofa'}, ${i}/${SAMPLES}`).toBeGreaterThanOrEqual(Math.min(reach, gapAt(f.from)) - 1e-6);
             }
           }
         }

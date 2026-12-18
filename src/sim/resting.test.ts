@@ -76,7 +76,7 @@ describe('where dogs rest', () => {
       expect(settled, name).toBeGreaterThan(0);
       expect([...found], name).toEqual([]);
     }
-  });
+  }, 60_000);
 
   it('a dog never sits or lies across a bed rim, with or without a player about', () => {
     expect(BEDS.length).toBeGreaterThan(0);

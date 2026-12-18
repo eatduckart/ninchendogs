@@ -363,6 +363,13 @@ export function createGame(deps: GameDeps): Game {
       intents.push({ kind: 'serve-water' });
     },
     tossToy(toy: ToyId = DEFAULT_TOY) {
+      // A new moment begins: the line about the last one (a dog hoping for a taste as Care opened, a toy set
+      // down, no clear spot for the toy tossed before) gives way at once, so the line never tells of
+      // something no longer on screen while this toy flies and a dog goes after it.
+      if (caption) {
+        caption = null;
+        refreshHud(frameTime);
+      }
       // Judged in the player's own view: the toy comes up from the bottom of this screen and lands in plain view on it.
       const camera = loaded && hud.peek().phase === 'ready' ? loaded.view.tossCamera() : undefined;
       intents.push({ kind: 'toss-toy', toy, to: tossTarget(), ...(camera ? { camera } : {}) });

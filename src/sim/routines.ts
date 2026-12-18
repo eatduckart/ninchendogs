@@ -38,13 +38,14 @@ const lingerOf = (pack: DogPack): number => 1.4 - pack.personality.energy;
 const foodReady = (bowls: BowlState): boolean => bowls.food !== null && bowls.foodLeft > 0;
 const waterReady = (bowls: BowlState): boolean => bowls.water > 0.05;
 
-/** The nearest toy lying free on the floor, if any. */
-function freeToy(pos: Vec2, toys: RoutineEnv['toys']): ToyId | null {
+/** The nearest toy lying free on the floor that no other dog is already after, if any (two dogs at one toy meet nose to nose). */
+function freeToy(pos: Vec2, toys: RoutineEnv['toys'], others: RoutineEnv['others']): ToyId | null {
   let best: ToyId | null = null;
   let bestD = Infinity;
   for (const id of TOY_IDS) {
     const toy = toys[id];
     if (!toy || toy.heldBy !== null || toy.inFlight) continue;
+    if (others.some((o) => o.mind.routine.kind === 'toy' && o.mind.routine.toy === id)) continue;
     const d = distance(pos, toy.pos);
     if (d < bestD) { best = id; bestD = d; }
   }
@@ -108,7 +109,7 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
   const { pack, layout, now } = env;
   const p = pack.personality, w = dog.wants, prefs = pack.preferences;
   const linger = lingerOf(pack);
-  const toy = freeToy(dog.pos, env.toys);
+  const toy = freeToy(dog.pos, env.toys, env.others);
   const playmate = inviteTarget(dog, pack, env.others, now);
   const weights: Record<Choice, number> = {
     wander: 0.9 + p.energy,

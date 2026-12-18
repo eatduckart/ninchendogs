@@ -57,13 +57,21 @@ const NUDGE_TURNS_DEG = [NUDGE_TURN_MAX_DEG, 30, 0] as const;
 type Own = ToyId | readonly (ToyId | null)[] | null;
 const isOwn = (key: ToyId, own: Own): boolean => (Array.isArray(own) ? own.includes(key) : key === own);
 
-/** Each toy lying on the floor (not held, not in the air) as a small body, except the dog's own (`own`: the one it is fetching, or nosing aside). */
-export function restingToyBodies(toys: Readonly<Partial<Record<ToyId, ToyState>>>, own: Own): Neighbour[] {
+/**
+ * Each toy lying on the floor (not held, not in the air) as a small body, except the dog's own (`own`:
+ * the one it is fetching, or nosing aside). For a dog in a game with a toy (`playing`), each is only as
+ * wide round as the toy itself (tossPath TOY_SIZE_M) and only its paws and body walk round it, its head
+ * passing over it (navigation Neighbour.paws): so a dog going after a toss is never held up, turning or
+ * treading on the spot, by the toys lying near it.
+ */
+export function restingToyBodies(toys: Readonly<Partial<Record<ToyId, ToyState>>>, own: Own, playing = false): Neighbour[] {
   const out: Neighbour[] = [];
   for (const key of Object.keys(toys).sort() as ToyId[]) {
     const toy = toys[key];
     if (!toy || toy.heldBy !== null || toy.inFlight || isOwn(key, own)) continue;
-    out.push({ pos: toy.pos, radius: 0, heading: 0, footprint: RESTING_TOY });
+    out.push(playing
+      ? { pos: toy.pos, radius: 0, heading: 0, footprint: { front: 0, rear: 0, halfWidth: TOY_SIZE_M[key] }, toy: true, paws: true }
+      : { pos: toy.pos, radius: 0, heading: 0, footprint: RESTING_TOY, toy: true });
   }
   return out;
 }
@@ -194,7 +202,7 @@ export function sightBodies(
  */
 export const FETCH_SIGHT_U = 0.8;
 /** Points along a whole flight whose lines of sight are kept clear (fewer along what is left of it). */
-const FLIGHT_SIGHT_SAMPLES = 24;
+const FLIGHT_SIGHT_SAMPLES = 32;
 /** The longest piece of floor one body covers along a line of sight (each as wide as the toy looks at its far end). */
 const SIGHT_PIECE_M = 0.5;
 

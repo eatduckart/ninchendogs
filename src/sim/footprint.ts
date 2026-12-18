@@ -58,6 +58,14 @@ export function footprint(pack: DogPack, holding: boolean): Footprint {
   return { front: Math.max(0, nose - halfWidth), rear: Math.max(0, pack.radius - halfWidth), halfWidth };
 }
 
+/**
+ * Only a dog's paws and body, its head left out: the capsule reaches no further ahead of its centre
+ * than its rump reaches behind (the forelegs stand under the chest about as far forward as the hind
+ * legs stand back). A dog in a game with a toy walks round the other toys lying out with this
+ * (navigation Neighbour.paws): its head, up off the floor, passes over them as it turns or reaches past.
+ */
+export const pawsOf = (fp: Footprint): Footprint => ({ ...fp, front: Math.min(fp.front, fp.rear) });
+
 /** The footprint's core segment for a dog at `pos` facing `heading`: [rear end, front end]. */
 export function spine(pos: Vec2, heading: number, fp: Footprint): readonly [Vec2, Vec2] {
   const fx = Math.sin(heading), fz = Math.cos(heading);

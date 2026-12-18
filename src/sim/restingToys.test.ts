@@ -74,7 +74,7 @@ describe('a toy lying on the floor', () => {
 
   it('counts for every dog but the one fetching it, the one a dog has just set down at its chin included', () => {
     const toys = { ball: { pos: { x: 0, z: 0 }, heldBy: null, inFlight: null }, rope: { pos: { x: 1, z: 0 }, heldBy: 'a', inFlight: null } };
-    expect(restingToyBodies(toys, null)).toEqual([{ pos: { x: 0, z: 0 }, radius: 0, heading: 0, footprint: RESTING_TOY }]);
+    expect(restingToyBodies(toys, null)).toEqual([{ pos: { x: 0, z: 0 }, radius: 0, heading: 0, footprint: RESTING_TOY, toy: true }]);
     expect(restingToyBodies(toys, 'ball')).toHaveLength(0);
     // A dog touching it (it has just set it down at its chin) may step back or turn away, never further over it.
     const pack = fakePack('a');
@@ -131,7 +131,11 @@ describe('a toy lying on the floor', () => {
             // Stepping up to it to nose it aside: its nose comes to the toy (never its body over it, below).
             const nosing = (d: SimDog): boolean => d.mind.nudge?.toy === toy && d.mind.nudge.stage !== 'done';
             const key = `${pack.id} ${toy}`;
-            if (fetching(a) || fetching(b)) {
+            // (A dog in a game with a toy of its own walks round the others with its paws and body only, so as its
+            // game ends it may stand with its head or chest over one: like a dog that went after a toy, from
+            // then on it only ever steps off it, never further on.)
+            const playing = (d: SimDog): boolean => d.mind.routine.kind === 'toy';
+            if (fetching(a) || fetching(b) || playing(a) || playing(b)) {
               wentAfter.add(key);
               continue;
             }

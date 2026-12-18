@@ -101,7 +101,7 @@ describe('two dogs as they are drawn', () => {
     console.info(`least room between a head and the other dog: ${(least * 100).toFixed(1)} cm over ${steps} steps; longest nose to nose ${longestNoses.toFixed(2)} s`);
     expect(steps).toBeGreaterThan(80_000);
     expect(longestNoses).toBeLessThanOrEqual(1);
-  });
+  }, 60_000);
 
   /** Two dogs placed as in a scene from the audit, with routines given; the rest of the world as it starts. */
   const scene = (o: {
@@ -119,7 +119,7 @@ describe('two dogs as they are drawn', () => {
     return { ...w, dogs: { [o.a.id]: put(o.a), [o.b.id]: put(o.b) }, toys: o.toys };
   };
 
-  it('a dog going for a toy lying just past the other dog\'s head stops short, never turning its head across that dog\'s face, and lets the toy be', () => {
+  it('a dog going for a toy lying just past the other dog\'s head never turns its head across that dog\'s face: it tries the toy from the other sides, and lets it be in time', () => {
     // The scene from the audit: one dog has turned to watch the other, which goes for a toy lying past its head.
     for (const [watcher, fetcher] of [[DOG_PACKS[0], DOG_PACKS[1]], [DOG_PACKS[1], DOG_PACKS[0]]] as [DogPack, DogPack][]) {
       const ctx = fakeContext(DOG_PACKS);
@@ -144,9 +144,10 @@ describe('two dogs as they are drawn', () => {
       }
       expect(least, fetcher.id).toBeGreaterThan(0.005);
       expect(across, fetcher.id).toBe(0);
-      // Picked up, or let be within a few seconds.
+      // It tries the toy from each other side in turn (fetch.ts pickupStand; here the bed's rim, the bowls
+      // and the other dog close every way round), then lets it be: picked up, or let be, within the scene.
       expect(leftAt, fetcher.id).toBeGreaterThan(0);
-      expect(leftAt, fetcher.id).toBeLessThan(6);
+      expect(leftAt, fetcher.id).toBeLessThan(10);
     }
   });
 

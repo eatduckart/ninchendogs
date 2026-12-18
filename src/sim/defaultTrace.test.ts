@@ -81,6 +81,17 @@ import { createWorld } from './world';
  * This branch already faced the viewer whenever a dog faces the player (body.ts faceHeading), so joining
  * the two (2026-12-18) changes no step here: every run gives exactly this branch's values, checked step by
  * step against the branch before the join.
+ *
+ * Recorded again on purpose (2026-12-18, tosses, toys and fetch after round 3's recordings): three runs
+ * changed, and the other five give exactly the values recorded before (compared step by step against the
+ * tree before this change). 'two food lovers take turns' first parts at 15.68 s and 'three dogs in random
+ * play, seed 5' at 2.47 s, only in which clip shows: a dog held up and all but still on its way (slower
+ * than 2 cm/s for half a second, or stepping to and fro within a few centimetres) now shows its idle,
+ * never a walk or trot on the spot (body.ts). 'three dogs in random play, seed 2' first parts at 0.80 s,
+ * as a dog sets off after the ball: it now heads for the side of the toy it can stand at to pick it up
+ * (fetch.ts pickupStand), never settles short of it, and goes round what is in its way. Steps and drinks
+ * are unchanged; 'three dogs in random play, seed 5' now eats 3 meals (4 before), the dogs being elsewhere
+ * by the time food is served.
  */
 
 /** A small, stable 53-bit string hash (cyrb53), enough to tell two traces apart. */
@@ -164,12 +175,12 @@ const RUNS: Record<string, () => string> = {
 const RECORDED: Record<string, string> = {
   'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: 107grrb0aun',
   'a picky dog passes, seed 7': '840 steps, 0 meals, 0 drinks: i42m9obpjy',
-  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: 1at3cib5rbp',
+  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: x5zfm34q2j',
   'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 1vd76nu6vti',
   'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: ky2xt6laf0',
   'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 26addmrwrgg',
-  'three dogs in random play, seed 5': '3600 steps, 4 meals, 0 drinks: 1lxkpamgaem',
-  'three dogs in random play, seed 2': '3600 steps, 0 meals, 0 drinks: 2dlwz4a869k',
+  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 1crs7x9gse',
+  'three dogs in random play, seed 2': '3600 steps, 0 meals, 0 drinks: qrflgnlxsd',
 };
 
 describe('packs without a meal fit behave exactly as before', () => {

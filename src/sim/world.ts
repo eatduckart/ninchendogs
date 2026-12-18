@@ -254,7 +254,7 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
     const neighbours = [
       ...otherBodies,
       ...flightBodies(scratch.toys, now, overLevel(top), ctx.layout),
-      ...restingToyBodies(scratch.toys, [fetching, nosing]),
+      ...restingToyBodies(scratch.toys, [fetching, nosing], fetching !== null),
       ...sightBodies(scratch.toys, now, top, fetching, ctx.layout),
       ...flightSightBodies(scratch.toys, now, top, fetching, ctx.layout),
     ];

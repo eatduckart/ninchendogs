@@ -51,6 +51,13 @@ export type Routine =
       readonly leg: number;
       /** Keep-away happens at most once per toy game. */
       readonly teased: boolean;
+      /**
+       * Chasing: sides of the toy (headings from the toy to where the dog would stand) it was held up on
+       * its way to; it comes to the toy from another side instead (fetch.ts pickupStand). Absent reads as none.
+       */
+      readonly blocked?: readonly number[];
+      /** Chasing: the side of the toy it is coming to (a heading from the toy), kept while it stays clear. Absent reads as none. */
+      readonly side?: number;
       readonly stageUntil: number;
       readonly until: number;
     }
@@ -178,6 +185,23 @@ export interface Mind {
    * (the toy is still a body it walks round). Absent reads as none.
    */
   readonly setDown?: { readonly toy: ToyId; readonly at: Vec2; readonly until: number } | null;
+  /**
+   * A toy the player tossed while this dog was busy with a toy of its own (after one, or carrying one
+   * back) and no other dog went for it: it goes after this one next, as soon as its own game is over,
+   * if the toy is still lying out and no other dog is after it (brain.ts). Absent reads as none.
+   */
+  readonly nextToy?: ToyId | null;
+  /**
+   * On its way somewhere and still within a few centimetres of `at` for `seconds` (stepping to and fro,
+   * or turning one way and back, on the spot): the body stands still past a moment (body.ts TREAD_S),
+   * never treading on the spot. Absent reads as none.
+   */
+  readonly onSpot?: { readonly at: Vec2; readonly seconds: number } | null;
+  /**
+   * The way round to a firm goal it was held up short of (navigation wayRound): where to head first
+   * (`at`) on the way to `goal`, worked out afresh once `until` has passed. Absent reads as none.
+   */
+  readonly via?: { readonly goal: Vec2; readonly at: Vec2; readonly until: number } | null;
 }
 
 export interface SimDog extends DogState {

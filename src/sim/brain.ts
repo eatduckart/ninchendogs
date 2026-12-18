@@ -13,14 +13,16 @@ import { answerInvite, askReady, startAsk } from './habits';
 import { closestPair, footprint, gripReach, HEAD_ROOM_M } from './footprint';
 import { ahead, angleDelta, distance, headingTo } from './math';
 import { deriveMood } from './mood';
-import { ALIGN_M, arrived, hopEnd, isFree, propExit, type Neighbour } from './navigation';
-import { finish, GIVE_UP_S, reached, stablePosture, startLook, still, toward, travel, TURN_BACK_S, viewerPoint, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
+import { ALIGN_M, arrived, hopEnd, isFree, propExit, wayRound, type Neighbour } from './navigation';
+import { finish, GIVE_UP_S, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, viewerPoint, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { chooseRoutine, restPlace, spaceGoal } from './routines';
 import type { Mind, Routine, SimDog } from './state';
 import { floorMotion, lyingToys, TOY_SIZE_M } from './tossPath';
 import { noseMeets, nudgeFlight, nudgeNoseGap } from './toyBodies';
+import { nextRandom } from './rng';
 import { SIM_DT, type LookTarget, type Vec2 } from './types';
+import type { ToyId } from '../game/ids';
 import { easeWant, noticeableWant, riseWants } from './wants';
 
 export interface BrainContext {
@@ -65,6 +67,11 @@ const HOLD_M = 0.05;
 const HELD_S = GIVE_UP_S + 1;
 /** The same goal, for counting a hold (as in stuckTime). */
 const SAME_GOAL_M = 0.05;
+
+/** Held up this long on its way to a firm goal (Desire.firm), a dog takes the way round what holds it (navigation wayRound)... */
+const ROUND_AFTER_HELD_S = 0.25;
+/** ...worked out afresh this often while it lasts. */
+const ROUND_EVERY_S = 0.25;
 
 /** Moving about, a dog has got somewhere once it is HOLD_M from where it was held up and this much nearer its goal than it was then. */
 const PROGRESS_M = 0.05;
@@ -181,6 +188,24 @@ function heldForToss(desire: Desire, dog: SimDog, routine: Routine, c: BrainCont
     face: routine.kind === 'watch' || away ? null : desire.face,
     loop: desire.loop === 'sniff' ? 'idle' : desire.loop,
   };
+}
+
+/** Whether `toy` is still one this dog can go after next: lying out or on its way down, and no other dog holding it or after it. */
+function tossedFor(toy: ToyId, dog: SimDog, c: BrainContext): boolean {
+  const t = c.scratch.toys[toy];
+  if (!t || (t.heldBy !== null && t.heldBy !== dog.id)) return false;
+  return !c.others.some((o) => o.mind.routine.kind === 'toy' && o.mind.routine.toy === toy);
+}
+
+/**
+ * Whether a dog held up short of the goal it would like (`desire`) settles where it is instead: close and
+ * blocked long enough (plan reached) on free floor, for a loose goal only. A final pose (a meal at the
+ * bowl, Desire.align) is never loose, and nor is a firm one (where a dog stands to pick up a toy,
+ * Desire.firm): it presses on and goes round (round 3 found a chase that settled short and gave up).
+ */
+export function settlesShort(desire: Desire, dog: SimDog, pack: DogPack, layout: HomeLayout): boolean {
+  const goal = desire.goal;
+  return goal !== null && !desire.align && !desire.firm && reached(dog, goal) && (arrived(dog.pos, goal) || isFree(dog.pos, pack.radius, layout));
 }
 
 /** Heads closer than this (middle to middle): a dog never turns its head across the other's face. */
@@ -335,9 +360,20 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     heldShort = null;
   }
 
+  let glance = m.glance && m.glance.until > now ? m.glance : null;
   let { askedAt, asks, invitedAt } = m;
+  // A toy the player tossed while it was busy with its own (Mind.nextToy): still lying out (or on its way
+  // down) and no other dog after it, it goes after that one as soon as its own game is over.
+  let nextToy = m.nextToy ?? null;
+  if (nextToy !== null && !tossedFor(nextToy, dog, c)) nextToy = null;
   if (now >= d.routine.until) {
-    if (d.routine.kind === 'look' && d.routine.then === 'player') {
+    if (nextToy !== null && d.holding === null && !petting) {
+      const [v, rng] = nextRandom(d.rng);
+      d.rng = rng;
+      d.routine = startToy(now, nextToy, v < 0.4 + pack.personality.sociability * 0.6, null);
+      glance = { at: { toy: nextToy }, until: now + 1 };
+      nextToy = null;
+    } else if (d.routine.kind === 'look' && d.routine.then === 'player') {
       // Having turned to watch a toss land, it turns back to the player before anything else: a toss
       // never ends with its back to the player.
       d.routine = startLook(now, 'player', TURN_BACK_S);
@@ -368,7 +404,6 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   } else if (m.wagUntil > now && desire.goal === null && desire.posture === 'stand' && desire.loop === 'idle') {
     desire = { ...desire, loop: 'wag' };
   }
-  let glance = m.glance && m.glance.until > now ? m.glance : null;
   // Watching a toss. One busy with something of its own at the toss (tossWatch.after) carries on with
   // that as it was (its meal, its drink, its own toy), and watches only once that is over.
   const watching = tossWatch !== null && !petting && (tossWatch.after !== true || heldInToss(d.routine)) ? tossWatch : null;
@@ -387,11 +422,19 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   else if (desire.lookAt === null && desire.goal === null) desire = { ...desire, lookAt: idleGaze(dog, c) };
 
   // Blocked short of a loose goal for a while: settle here rather than press on (never part-way up onto a seat).
-  // A final pose (a meal at the bowl) is never loose: the body keeps it exact.
+  // A final pose (a meal at the bowl) is never loose: the body keeps it exact; nor is a firm one (where a
+  // dog stands to pick up a toy): it presses on and goes round.
   const goal = desire.goal;
   const aligned = desire.align === true;
-  if (goal && !desire.align && reached(dog, goal) && (arrived(dog.pos, goal) || isFree(dog.pos, pack.radius, c.layout))) {
-    desire = { ...desire, goal: null };
+  const firm = desire.firm;
+  if (settlesShort(desire, dog, pack, c.layout)) desire = { ...desire, goal: null };
+  // Held up a moment on its way to a firm goal: it heads round what holds it (navigation wayRound), the
+  // way worked out afresh every ROUND_EVERY_S while it lasts.
+  let via: Mind['via'] = null;
+  if (goal && firm && desire.goal && Math.max(heldShort?.seconds ?? 0, m.onSpot?.seconds ?? 0) >= ROUND_AFTER_HELD_S) {
+    const was = m.via && m.via.until > now && distance(m.via.goal, goal) < SAME_GOAL_M ? m.via : null;
+    via = was ?? { goal, at: wayRound(dog.pos, goal, pack.radius, footprint(pack, d.holding !== null).halfWidth, c.layout, c.neighbours), until: now + ROUND_EVERY_S };
+    desire = { ...desire, via: via.at };
   }
   // Stopped part-way through a hop onto or off a seat (a stroke, a look at something): finish the hop
   // first, at whichever end is nearer, keeping the routine's posture and any petting for when it lands.
@@ -426,7 +469,9 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     pos: dog.pos, heading: dog.heading, speed: dog.speed, action: dog.action, actionStartedAt: dog.actionStartedAt,
     posturePhase: dog.posturePhase, posture: dog.posture, body: d.body,
   };
-  const res = stepBody(frame, desire, { pack, layout: c.layout, neighbours: c.neighbours, holding: d.holding !== null, now, heldFor: heldShort?.seconds ?? 0 });
+  const res = stepBody(frame, desire, { pack, layout: c.layout, neighbours: c.neighbours, holding: d.holding !== null, now, heldFor: Math.max(heldShort?.seconds ?? 0, m.onSpot?.seconds ?? 0),
+    // (Waiting for a toy still in the air, any time on one spot counts: it is not yet held up on its way.)
+    heldHere: firm === 'waiting' ? m.onSpot?.seconds ?? 0 : Math.min(m.onSpot?.seconds ?? 0, heldShort?.seconds ?? 0) });
   d.body = res.body;
   // Toys change hands at the one-shot's contact; the clip itself plays on to its end. A reach down to
   // nose a toy aside pushes it on as its nose meets it, then (rarely) a fetch's own pickup waiting on
@@ -487,14 +532,21 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       greeted: d.greeted,
       crowdedFor,
       // Short of a final pose means further than the body's own exactness allows, not just the loose arrival.
-      // (While a one-shot plays, or it steps up to a toy to nose it aside, it is not held up on its way: the hold waits.)
-      stuck: goal && (aligned ? distance(res.pos, goal) > ALIGN_M : !arrived(res.pos, goal))
+      // (While a one-shot plays, or it steps up to a toy to nose it aside, it is not held up on its way: the hold waits;
+      // nor while the toy it is going to pick up is still in the air: it has not yet set off in earnest.)
+      stuck: goal && firm !== 'waiting' && (aligned ? distance(res.pos, goal) > ALIGN_M : !arrived(res.pos, goal))
         ? res.body.gesture !== null || (nudge && nudge.stage !== 'done') ? heldShort : holdShortOf(heldShort, goal, res.pos, res.speed)
         : null,
       turnHeldFor: res.held ? turnHeldFor + SIM_DT : 0,
       glance,
       tossWatch,
       setDown,
+      nextToy,
+      via,
+      // On its way somewhere, how long it has stayed within HOLD_M of one spot (body.ts stands it still past a moment).
+      onSpot: goal && !aligned && !arrived(res.pos, goal)
+        ? m.onSpot && distance(res.pos, m.onSpot.at) < HOLD_M ? { at: m.onSpot.at, seconds: m.onSpot.seconds + SIM_DT } : { at: res.pos, seconds: 0 }
+        : null,
       nudge: nudge && nudge.until > now ? nudge : null,
       moodHold: d.moodHold && d.moodHold.until > now ? d.moodHold : null,
       ateServing: d.ateServing,
