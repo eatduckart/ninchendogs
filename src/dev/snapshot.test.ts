@@ -46,6 +46,7 @@ const probe: ViewProbe = {
     gaze: { target: { x: 0.3, y: 0.1, z: 0.8 }, yaw: 0.2, pitch: -0.05, lift: 0, aimHeading: 0.4, sinceTurn: 0.6, face: { x: 0, y: 0, z: 1 }, headAt: { x: 0.1, y: 0.3, z: 0.2 } },
     morphs: { blink: 0 },
     blink: null,
+    eyesOpen: { seconds: 1.2, most: 6.6, unsettled: false },
     mood: { lidClose: 0 },
     eyeBones: [],
     grip: null,

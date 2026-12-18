@@ -41,7 +41,7 @@ import { freshPosition, freshWorldMatrix } from './nodes';
 import { classifyPetRegion, hitDogParts, type Ray, type Vec3 } from './pickGeometry';
 import { createPoseSampler } from './poseSampler';
 import { companionsOf, eyeLayout, shownEyes, stepPose } from './eyelids';
-import { BREATH_HZ, blinkClosure, blinkProgress, breathValue, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState } from './vitals';
+import { BREATH_HZ, blinkClosure, blinkProgress, breathValue, openMaxSeconds, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState } from './vitals';
 import type { DogProbe } from './types';
 import { createWardrobe, garmentNames, resolveOutfit } from './wardrobe';
 
@@ -181,6 +181,16 @@ const EYE_CONTACT_EASE_HZ = 4;
 const GAZE_TURN_RAD = (20 * Math.PI) / 180;
 /** The head counts as turning (a blink that falls due waits) while the face swings faster than this (radians a second). */
 export const HEAD_TURN_RAD_S = 0.8;
+
+/**
+ * Whether a blink that falls due waits (vitals stepBlink): while the face as drawn swings faster than
+ * HEAD_TURN_RAD_S, on the frame the gaze turns to something new, and, where the floor under the face
+ * holds (`floorHolds`: clips that carry the head up, or lying while looking), while the face points below
+ * level (FACE_LEVEL_MIN_RAD). Clips that lower the head on purpose (eating, sniffing) wait only on a turn.
+ */
+export function headUnsettled(speed: number, gazeTurned: boolean, pitch: number, floorHolds: boolean): boolean {
+  return speed > HEAD_TURN_RAD_S || gazeTurned || (floorHolds && pitch < FACE_LEVEL_MIN_RAD);
+}
 /** A back paw's pick sphere, as a share of the dog's height. */
 const PAW_RADIUS = 0.1;
 
@@ -387,8 +397,10 @@ function build(
   let sinceGazeTurn = Infinity;
   /** How high the head bone stands in the clip's pose (before the gaze), as last drawn. */
   let eyeHeight: number | null = null;
-  /** How fast the face as drawn swung last frame (radians a second): a blink waits while it turns (vitals stepBlink). */
-  let headSpeed = 0;
+  /** Whether the head has not settled this frame (headUnsettled): a blink that falls due waits (vitals stepBlink). */
+  let unsettled = false;
+  /** The blink rate last drawn at (dev probe only). */
+  let blinkRate = 1;
   /** Dev probe only: what the last frame drew (written once per frame, never read by drawing). */
   let shownLast: { action: ActionId; phase: DogState['posturePhase']; target: Vector3 | null; channels: MoodChannels } | null = null;
   let eyeBones: TransformNode[] | null = null;
@@ -441,7 +453,8 @@ function build(
     // A clip that already blinks on its own needs fewer extra blinks.
     const dominant = mix.sources.reduce((a, b) => (b.weight > a.weight ? b : a), mix.sources[0]);
     const rate = channels.blinkRate * (dominant && blinksOnItsOwn.has(dominant.clip) ? 0.6 : 1);
-    blink = stepBlink(blink, wallDt, rate, blinkSeconds, headSpeed > HEAD_TURN_RAD_S);
+    blinkRate = rate;
+    blink = stepBlink(blink, wallDt, rate, blinkSeconds, unsettled);
     // Three whole eye poses can ask at once: the clip's own (as the sampler just wrote it), the
     // expression's and the ambient blink's. The most closed one shows as it is, so two closures
     // never add up. The expression lowers the lids only, keeping the clip's other eye shapes; the
@@ -514,7 +527,7 @@ function build(
 
   /**
    * Notes when the gaze turns to something new (a new target, or one GAZE_TURN_RAD or more round from
-   * the last), for the dev probe.
+   * the last): a blink that falls due then waits (headUnsettled), and the dev probe reads it.
    */
   const noteGaze = (target: Vector3 | null, pose: ActorFrame['pose'], wallDt: number): void => {
     const yaw = target ? Math.atan2(target.x - pose.x, target.z - pose.z) : null;
@@ -581,10 +594,12 @@ function build(
       // How fast the face as drawn swings (its gaze and its clip together), so a blink waits for it to settle.
       const faceBefore = lastFace;
       aimFace(frame, timing.action);
-      headSpeed = faceBefore && lastFace && frame.wallDt > 1e-6
+      const headSpeed = faceBefore && lastFace && frame.wallDt > 1e-6
         ? Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(lastFace, faceBefore)))) / frame.wallDt
         : 0;
       noteGaze(frame.lookTarget, pose, frame.wallDt);
+      const pitch = lastFace ? Math.asin(Math.max(-1, Math.min(1, lastFace.y))) : 0;
+      unsettled = placed && headUnsettled(headSpeed, sinceGazeTurn === 0, pitch, floorWeight > 0.5);
       writeVitals(channels, frame.wallDt, pose.speed);
       shownLast = { action: bindingFor(bindings, timing.action).action, phase: timing.posturePhase, target: frame.lookTarget, channels };
       placed = true;
@@ -669,6 +684,7 @@ function build(
           },
           morphs,
           blink: blinkProgress(blink, blinkSeconds),
+          eyesOpen: { seconds: blink.open ?? 0, most: openMaxSeconds(blinkRate), unsettled },
           mood: { ...shownLast.channels },
           eyeBones: eyeBones.map((node) => {
             const q = node.rotationQuaternion ?? Quaternion.FromEulerVector(node.rotation);

@@ -32,21 +32,32 @@ export interface BlinkState {
   readonly double: boolean;
   /** Deterministic stream, so each dog keeps its own rhythm and two dogs never blink in step. */
   readonly seed: number;
-  /** Seconds a blink that is due has waited for the gaze to settle (see stepBlink). */
+  /** Seconds a blink that is due has waited for the head to settle (see stepBlink). */
   readonly held: number;
   /** The wait under way is the short one before the second blink of a double (absent reads as no). */
   readonly follow?: boolean;
+  /** Seconds the eyes have been open since the last blink ended (absent reads as none). */
+  readonly open?: number;
 }
 
 /**
- * The longest a blink that is due waits while the dog's head is turning (to look at something new, or
- * moving with its clip), so a blink never lands on a deliberate turn or dip of the head (eyes closing on
- * a head going down reads as heavy-lidded). Short enough that the rhythm of blinking carries on: the
- * longest the eyes stay open is the longest interval plus this.
+ * The longest a blink that is due waits while the dog's head has not settled (it is turning to look at
+ * something new, moving with its clip, or its face is below level), so a blink never lands on a turn or
+ * a dip of the head (eyes closing on a head going down reads as heavy-lidded). Reached with the head
+ * still unsettled, that blink is let go and a fresh wait drawn (stepBlink), never fired at the bottom of
+ * a dip. Short enough that the rhythm of blinking carries on (openMaxSeconds).
  */
 export const LOOK_SETTLE_S = 1;
 
 const INTERVAL = { min: 2.2, max: 5.6 } as const;
+
+/**
+ * The longest the eyes stay open between blinks at `rate`: the longest interval plus LOOK_SETTLE_S
+ * (6.6 s at the ordinary rate). However long the head stays unsettled, a blink comes by then: signs of
+ * life never stop (guardrail 3).
+ */
+export const openMaxSeconds = (rate: number): number => INTERVAL.max / Math.max(0.2, rate) + LOOK_SETTLE_S;
+
 const DOUBLE_GAP = 0.18;
 const DOUBLE_CHANCE = 0.15;
 
@@ -68,36 +79,50 @@ export function seedFrom(text: string): number {
 
 export function startBlink(seed: number): BlinkState {
   const [r, next] = random(seed >>> 0);
-  return { wait: 0.6 + r * 2, at: -1, double: false, seed: next, held: 0 };
+  return { wait: 0.6 + r * 2, at: -1, double: false, seed: next, held: 0, open: 0 };
 }
 
 /**
- * Advances blinking by real seconds. `rate` above 1 blinks more often, below 1 less;
- * `duration` is how long one blink takes (the pack's authored blink, when it has one). While
- * `turning` (the head is turning or dipping, dogActor), a blink that falls due waits until the head
- * has settled, but never longer than LOOK_SETTLE_S; a blink already under way finishes as usual; and
- * the quick second blink of a double is let go when a turn starts (a fresh interval is drawn), so the
- * eyes never close on a head on its way somewhere.
+ * Advances blinking by real seconds. `rate` above 1 blinks more often, below 1 less; `duration` is how
+ * long one blink takes (the pack's authored blink, when it has one; its shape and pace are its own).
+ *
+ * While `unsettled` (the dog actor: the head is turning, the gaze has just turned to something new, or
+ * the face is below level), a blink that falls due waits; it comes as soon as the head has settled,
+ * after at most LOOK_SETTLE_S. Reached with the head still unsettled, that blink is let go and a fresh
+ * wait drawn, leaving room for another full wait before openMaxSeconds; at openMaxSeconds the eyes blink
+ * whatever the head is doing. The quick second blink of a double is let go when the head becomes
+ * unsettled (a fresh interval is drawn). A blink already under way finishes as usual.
  */
-export function stepBlink(state: BlinkState, dt: number, rate: number, duration: number, turning = false): BlinkState {
+export function stepBlink(state: BlinkState, dt: number, rate: number, duration: number, unsettled = false): BlinkState {
   const step = Math.max(0, dt);
-  const interval = (r: number): number => (INTERVAL.min + r * (INTERVAL.max - INTERVAL.min)) / Math.max(0.2, rate);
+  const r = Math.max(0.2, rate);
+  const interval = (u: number): number => (INTERVAL.min + u * (INTERVAL.max - INTERVAL.min)) / r;
   if (state.at >= 0) {
     const at = state.at + step;
     if (at < duration) return { ...state, at };
     const [r1, s1] = random(state.seed);
     const [r2, s2] = random(s1);
     const wait = state.double ? DOUBLE_GAP : interval(r1);
-    return { wait, at: -1, double: !state.double && r2 < DOUBLE_CHANCE, seed: s2, held: 0, follow: state.double };
+    return { wait, at: -1, double: !state.double && r2 < DOUBLE_CHANCE, seed: s2, held: 0, follow: state.double, open: 0 };
   }
+  const open = (state.open ?? 0) + step;
+  const limit = openMaxSeconds(rate);
   const wait = state.wait - step;
   if (wait > 0) {
-    if (!turning || !state.follow) return { ...state, wait };
-    const [r, seed] = random(state.seed);
-    return { ...state, wait: interval(r), seed, follow: false };
+    if (!unsettled || !state.follow) return { ...state, wait, open };
+    const [u, seed] = random(state.seed);
+    return { ...state, wait: Math.min(interval(u), Math.max(0, limit - LOOK_SETTLE_S - open)), seed, follow: false, double: false, open };
   }
-  if (turning && state.held < LOOK_SETTLE_S) return { ...state, wait: 0, held: state.held + step };
-  return { ...state, wait: 0, at: Math.min(-wait, duration * 0.5), follow: false };
+  const fire = (): BlinkState => ({ ...state, wait: 0, at: Math.min(-wait, duration * 0.5), follow: false, held: 0, open });
+  // Settled, or the eyes have been open as long as they ever stay: blink now.
+  if (!unsettled || open >= limit) return fire();
+  // Not yet settled: wait for it, up to LOOK_SETTLE_S (and never past the longest open gap).
+  const held = state.held + step;
+  if (held < LOOK_SETTLE_S && open < limit) return { ...state, wait: 0, held, open };
+  // Still unsettled at the end of the wait: let this blink go, and draw a fresh wait that leaves room
+  // for another full wait before the longest open gap.
+  const [u, seed] = random(state.seed);
+  return { wait: Math.min(interval(u), Math.max(0, limit - LOOK_SETTLE_S - open)), at: -1, double: false, seed, held: 0, follow: false, open };
 }
 
 /** 0..1 through the current blink, or null between blinks. */

@@ -41,7 +41,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Scene } from '@babylonjs/core/scene';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createDogActor, type DogActor } from '../engine/dogActor';
+import { createDogActor, HEAD_TURN_RAD_S, type DogActor } from '../engine/dogActor';
 import { FACE_UP_ACTIONS } from '../engine/faceLevel';
 import { lookTargetFor } from '../engine/gameView';
 import { measureFaceForward } from '../engine/look';
@@ -121,6 +121,11 @@ interface Sample {
   /** The face's bearing across the floor against the bearing to what it looks at (null: nothing). */
   readonly offAim: number | null;
   readonly headUp: boolean;
+  /** The face as drawn (a unit vector, world), and whether a blink is under way (the actor's dev probe). */
+  readonly face: Vector3;
+  readonly blinking: boolean;
+  /** How long the eyes had been open, and the longest they ever stay open (vitals openMaxSeconds). */
+  readonly eyesOpen: { readonly seconds: number; readonly most: number } | null;
 }
 
 interface Rig {
@@ -163,7 +168,12 @@ function play(rig: Rig, pack: DogPack, camera: CameraFit, frames: readonly Frame
     const across = Math.abs(wrap(Math.atan2(eye.x - head.x, eye.z - head.z) - facing));
     const offAim = lookTarget ? Math.abs(wrap(Math.atan2(lookTarget.x - head.x, lookTarget.z - head.z) - facing)) : null;
     const atPlayer = !!lookTarget && Vector3.DistanceSquared(lookTarget, eye) < 1e-8;
-    return { t, state, target: lookTarget, atPlayer, pitch, below: cameraUp - pitch, cameraUp, across, offAim, headUp: FACE_UP_ACTIONS.has(state.action) };
+    const probe = rig.actor.debug.probe();
+    const blinking = (probe?.blink ?? null) !== null;
+    return {
+      t, state, target: lookTarget, atPlayer, pitch, below: cameraUp - pitch, cameraUp, across, offAim, headUp: FACE_UP_ACTIONS.has(state.action),
+      face: face.clone(), blinking, eyesOpen: probe?.eyesOpen ?? null,
+    };
   });
 }
 
@@ -396,6 +406,36 @@ describe.each(DOG_PACKS.map((p) => [p.id, p] as const))('the %s pack, its face a
         expect(lookingBack, 'frames looking back at the player on its way').toBe(0);
       });
     }
+
+    it(`rising from a beg after a toss: no blink starts while the head turns or its face is below level (${framing})`, () => {
+      // The toss audit (2026-12-18): a blink held over from a turn of the gaze landed at the bottom of a
+      // head drop, eyes closing on a head going down (vitals stepBlink, dogActor headUnsettled). Only once
+      // the eyes have been open as long as they ever stay (vitals openMaxSeconds) does a blink come
+      // whatever the head is doing: signs of life first.
+      let starts = 0, onTurn = 0, low = 0, forced = 0;
+      for (const to of Object.values(LANDINGS)) {
+        const session = tossFromBeg(pack, begging, to);
+        if (!session) continue;
+        const samples = play(rig, pack, camera, framesOf(session.steps, pack));
+        for (let i = Math.max(1, session.tossAt - 30); i < samples.length; i++) {
+          const s = samples[i]!, prev = samples[i - 1]!;
+          if (!s.blinking || prev.blinking || !s.headUp || !prev.headUp) continue;
+          starts++;
+          // How long the eyes had been open when this blink began.
+          const open = s.eyesOpen;
+          if (open && open.seconds >= open.most - 2 * DT) {
+            forced++;
+            continue;
+          }
+          const speed = Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(s.face, prev.face)))) / DT;
+          if (speed > HEAD_TURN_RAD_S * 1.5) onTurn++;
+          if (prev.pitch < LEVEL_MIN - SLACK) low++;
+        }
+      }
+      console.info(`rising after a toss (${framing}): ${starts} blinks begun in head-up clips (${forced} at the longest the eyes stay open), ${onTurn} on a turning head, ${low} below level`);
+      expect(onTurn, 'blinks begun while the head turns').toBe(0);
+      expect(low, 'blinks begun with the face below level').toBe(0);
+    });
 
     it(`watching a toy in the air: follows it up, with an open look (${framing})`, () => {
       const session = tossFromBeg(pack, begging, { x: -0.3, z: -0.9 }) ?? tossFromBeg(pack, begging, { x: 0.9, z: -0.8 });

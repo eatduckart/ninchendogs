@@ -92,6 +92,12 @@ export interface DogProbe {
   readonly morphs: Readonly<Record<string, number>>;
   /** 0..1 through a procedural blink, or null between blinks. */
   readonly blink: number | null;
+  /**
+   * How long the eyes have been open since the last blink, and the longest they ever stay open at the
+   * blink rate drawn (seconds, vitals openMaxSeconds); whether the head is unsettled, so a blink that
+   * falls due waits (dogActor headUnsettled).
+   */
+  readonly eyesOpen: { readonly seconds: number; readonly most: number; readonly unsettled: boolean };
   /** The mood layer's lid closure (0 open) and the other mood channels as drawn. */
   readonly mood: Readonly<Record<string, number>>;
   /** Any bone named for an eye, with its local rotation (a quaternion). */
