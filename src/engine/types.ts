@@ -27,7 +27,7 @@ export function cameraModeFrom(option: string): CameraMode {
 export type PickResult =
   /**
    * A dog: head, chin, back, belly or its back paws. A tap on any of them becomes a tap-dog intent
-   * (the shell opens that dog's card); a stroke becomes petting in that region.
+   * (the dog notices the player); a stroke becomes petting in that region.
    */
   | { readonly kind: 'dog'; readonly dog: DogId; readonly region: PetRegion; readonly at: Vec2 }
   | { readonly kind: 'floor'; readonly at: Vec2 }

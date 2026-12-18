@@ -5,6 +5,6 @@
  */
 export { applyUpdate, registerServiceWorker, setBeforeUpdate, updateReady } from './update';
 export { installAvailable, promptInstall } from './install';
-export { isIos, isStandalone } from './platform';
+export { isInAppBrowser, isIos, isStandalone } from './platform';
 export { keepForOffline } from './offline';
 export { clearCaches, requestPersistentStorage, serviceWorkerInfo } from './storage';

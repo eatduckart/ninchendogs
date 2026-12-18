@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FOOD_IDS } from '../game/ids';
 import { COUNTER_KEYS, randomSave, seeded } from './fixtures';
-import { joinChange, mergeSaves, stampSave } from './merge';
+import { joinChange, mergeSaves, sameProgress, stampSave } from './merge';
 import { canonicalJson, dogEntry, emptySave, parseSave } from './schema';
 import type { SaveV1 } from './types';
 
@@ -126,5 +126,27 @@ describe('stampSave', () => {
     const stamped = stampSave(save, { device: 'device-b', build: 'build-2' }, 100);
     expect([stamped.rev, stamped.updatedAt, stamped.device, stamped.build]).toEqual([8, 500, 'device-b', 'build-2']);
     expect(stampSave(save, { device: 'device-b', build: 'build-2' }, 900).updatedAt).toBe(900);
+  });
+});
+
+describe('sameProgress', () => {
+  const base = emptySave('device-a', 'build-1', 10);
+  const fed: SaveV1 = { ...base, dogs: { 'dog-a': { bond: 1, meals: 1, drinks: 0, pets: 0, plays: 0, outfit: 'seasonal', outfitChosenAt: 0 } } };
+
+  it('ignores rev, updatedAt, device and build', () => {
+    expect(sameProgress(fed, { ...fed, rev: 9, updatedAt: 99, device: 'device-b', build: 'build-2' })).toBe(true);
+    expect(sameProgress(fed, stampSave(fed, { device: 'device-b', build: 'build-2' }, 500))).toBe(true);
+  });
+
+  it('sees each of dogs, pantry, seen, createdAt and householdId', () => {
+    expect(sameProgress(fed, base)).toBe(false);
+    expect(sameProgress(fed, { ...fed, pantry: { [FOOD_IDS[0]]: 1 } })).toBe(false);
+    expect(sameProgress(fed, { ...fed, seen: ['first-meal'] })).toBe(false);
+    expect(sameProgress(fed, { ...fed, createdAt: 9 })).toBe(false);
+    expect(sameProgress(fed, { ...fed, householdId: 'home-1' })).toBe(false);
+  });
+
+  it('reads seen as the set it is', () => {
+    expect(sameProgress({ ...fed, seen: ['a1', 'b2'] }, { ...fed, seen: ['b2', 'a1'] })).toBe(true);
   });
 });

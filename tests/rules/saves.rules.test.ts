@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import type { RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, runTransaction, setDoc, updateDoc } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FOOD_IDS } from '../../src/game/ids';
 import { LABEL_MAX, MAX_DOGS, MAX_SEEN, parseSave } from '../../src/save/schema';
@@ -186,6 +186,76 @@ describe('cloud saves', () => {
       await assertFails(getDoc(doc(db, path)));
       await assertFails(setDoc(doc(db, path), validSave()));
     }
+  });
+
+  describe('deleting the online copy', () => {
+    it('lets the owner delete both slots, even one that was never written', async () => {
+      await seed(savePath(OWNER), validSave());
+      await seed(savePath(OWNER, 'preview'), validSave());
+      const db = signedIn(OWNER);
+      await assertSucceeds(deleteDoc(doc(db, savePath(OWNER, 'preview'))));
+      await assertSucceeds(deleteDoc(doc(db, savePath(OWNER))));
+      await assertSucceeds(deleteDoc(doc(db, savePath(OWNER, 'preview'))));
+      await assertSucceeds(deleteDoc(doc(db, savePath(OWNER))));
+    });
+
+    it('lets any device start the save again from rev 0 after a delete', async () => {
+      await seed(savePath(OWNER), validSave({ rev: 40 }));
+      const ref = doc(signedIn(OWNER), savePath(OWNER));
+      await assertSucceeds(deleteDoc(ref));
+      await assertSucceeds(setDoc(ref, validSave({ rev: 0 })));
+      await assertSucceeds(setDoc(ref, validSave({ rev: 1 })));
+    });
+
+    it('refuses deleting the sandbox or any other slot name', async () => {
+      const db = signedIn(OWNER);
+      for (const slot of ['sandbox', 'backup', 'Main']) {
+        await assertFails(deleteDoc(doc(db, savePath(OWNER, slot))));
+      }
+    });
+
+    it("never lets another player delete someone else's preview slot", async () => {
+      await seed(savePath(OWNER, 'preview'), validSave());
+      await assertFails(deleteDoc(doc(signedIn(OTHER), savePath(OWNER, 'preview'))));
+      await assertFails(deleteDoc(doc(visitor(), savePath(OWNER, 'preview'))));
+    });
+  });
+
+  describe('the sync transaction (read, join, write a higher rev)', () => {
+    it('commits a write that raises rev, as src/save/sync.ts does', async () => {
+      await seed(savePath(OWNER), validSave({ rev: 7 }));
+      const db = signedIn(OWNER);
+      const ref = doc(db, savePath(OWNER));
+      await assertSucceeds(runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref);
+        const stored = snap.data() as Data;
+        tx.set(ref, validSave({ rev: (stored.rev as number) + 1, seen: ['first-care', 'first-walk'] }));
+      }));
+      const after = await getDoc(ref);
+      expect(after.data()?.rev).toBe(8);
+    });
+
+    it('creates the online copy in a transaction when there is none', async () => {
+      const db = signedIn(OWNER);
+      const ref = doc(db, savePath(OWNER, 'preview'));
+      await assertSucceeds(runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref);
+        expect(snap.exists()).toBe(false);
+        tx.set(ref, validSave({ rev: 1 }));
+      }));
+    });
+
+    it('refuses a transaction that keeps or lowers rev', async () => {
+      await seed(savePath(OWNER), validSave({ rev: 7 }));
+      const db = signedIn(OWNER);
+      const ref = doc(db, savePath(OWNER));
+      for (const rev of [7, 6]) {
+        await assertFails(runTransaction(db, async (tx) => {
+          await tx.get(ref);
+          tx.set(ref, validSave({ rev }));
+        }));
+      }
+    });
   });
 
   describe('refuses a badly shaped save', () => {

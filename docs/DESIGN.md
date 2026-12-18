@@ -49,9 +49,9 @@ in `docs/RESEARCH.md`, section 6 (design system) and section 7 (UI references).
 | Source rule | Here |
 |---|---|
 | Motion is experimental and never decorates | UI chrome stays calm on the four motion tokens (section 6); the dogs and game feedback get a named "game feel" layer; reduced motion turns UI animation off but the dogs keep breathing and blinking |
-| One flat page surface | Plus a small, named over-scene layer for controls that float on the 3D view (since G3: Settings, the Care button and drawer, the dog card), each pair contrast-measured against the scene |
+| One flat page surface | Plus a small, named over-scene layer for controls that float on the 3D view (since G3: Settings, the Care button and drawer, the focus-only Pet and Call buttons), each pair contrast-measured against the scene |
 | Warning and danger anatomy for problems | Reserved for real problems (a save that could not be written, offline, the microphone blocked). Never used for a dog's wants, never beside a dog's portrait |
-| Remy's mark is the only identity | Two dogs need matching marks and avatars (G6). A white dog on cream paper has almost no separation, so Loki's avatar and card need a deliberately cooler or muted ground |
+| Remy's mark is the only identity | Two dogs need matching marks and avatars (G6). A white dog on cream paper has almost no separation, so Loki's avatar and mark need a deliberately cooler or muted ground |
 | Boutique-hospitality voice | Kept warm and plain, third person, present tense, as invitations; the final copy voice is part of G6 |
 
 **Lifted because the brief requires them:** inventory, commerce, and more than one dog.
@@ -184,14 +184,17 @@ Mixed case only. No all-caps, no letter-spaced capitals, no handwriting face.
   dog and belong to the old site: do not reuse them.
 - Artwork is never recoloured, inverted, clipped or filtered for a theme.
 
-## 9. HUD and navigation (decided at G3, 2026-12-15)
+## 9. HUD and navigation (decided at G3, 2026-12-15; changed 2026-12-17)
 
 The owner's own picks (`docs/DECISIONS.md`); switches `hud.status` and `hud.care` in
-`src/config/gates.ts` are decided.
+`src/config/gates.ts` are decided. On 2026-12-17 the owner removed the dog's card ("it breaks
+immersion"): a tap on a dog opens nothing, and outfits moved to Settings; where outfits live is
+an open item the owner confirms at the next G3 review artifact (no switch: one option so far).
 
 | Question | Decided |
 |---|---|
-| How wants show | **Nothing on screen.** No chips, name pills or Pet buttons on the home: the dogs show what they would like through how they behave, with an occasional soft caption. Tapping a dog opens a small card about that dog |
+| How wants show | **Nothing on screen.** No chips, name pills or Pet buttons on the home: the dogs show what they would like through how they behave, with an occasional soft caption. Tapping a dog opens nothing; the dog notices the player in the world (since 2026-12-17) |
+| Where outfits live | **In Settings, a Wardrobe section** (open, waiting on the owner's confirmation): each dog at home with outfits, its mark and name, and the choice "Follow the seasons", "No outfit" and its own outfits |
 | Care controls | **One Care button** at the bottom that opens a small drawer: Food, Water, Toy and Call. Food and Toy show their choices in place of those four, in one row with Back, so the drawer is never taller than one row; each choice closes the drawer |
 | Navigation | **Labelled bottom tabs, only once other places exist.** None exist yet, so there is no tab bar |
 
@@ -201,20 +204,19 @@ caption line and the Care button. Nothing else.
 Rules:
 
 - **Wants, not needs.** Named warmly ("ready for a snack"), never red, never draining,
-  never a countdown, never "last fed" or days-since stamps. The worst a card can say is the
-  mildest "ready for"; with nothing wanted it says the dog is all set.
-- **The dog card** is not modal and opens near the top, over the wall and window, so the
-  dogs on the floor stay in view under every camera; they keep reacting, the caption keeps
-  narrating, and a tap on another dog switches the card. It shows the dog's mark on the same
-  cool mineral plate for every dog, the name in text, how the dog seems and what the dog
-  would like in words (never a meter, number or colour), Pet and Call, and, when the dog has
-  outfits, one line "Outfit: <current>" that unfolds the choice. A tap on the floor or a
-  prop, Escape or the close button puts it away; a stroke on a dog leaves it open.
+  never a countdown, never "last fed" or days-since stamps. Nothing on the home names a want
+  or a mood: the dogs show both in how they move.
+- **Nothing opens over the scene** when a dog is tapped (2026-12-17): no card, menu or
+  bubble. The tap reaches the dog, who notices; a tap on the floor or a prop invites the dogs
+  over, as it always did.
 - **The Care drawer** never grows past one row, so the floor in front of the player, where a
   dog comes to sit hopefully when Care opens, stays in view: Food and Toy swap the four buttons
   for their choices (Back first, the same height), and Back or Escape brings the four back.
-- **Keyboard and switch users** reach each dog's card through focus-only "About <name>"
-  buttons that appear near the top while focused; closing a card returns focus there.
+- **Keyboard, switch and screen-reader players** have focus-only "Pet <name>" (one slow
+  stroke) and "Call <name>" buttons for each dog, visually hidden until one has focus, then
+  shown near the top at full 44 px size. Nothing on screen reads a mood or want; each Pet
+  button carries "<name> seems <mood>." and the want line (or "is all set for now") as a
+  description only screen readers read, so a player who cannot see the scene is not left out.
 - **Over-scene controls** (Care, Settings, the focus-only buttons) use the two-tone focus
   ring (paper plus ink), since they sit straight on the 3D view.
 - **Captions** are short third-person lines from `src/strings`, also sent to a polite live
@@ -224,9 +226,27 @@ Rules:
   HudModel phase); the Care button `care-open`; inside the open drawer `care-food`,
   `care-water`, `care-toy`, `care-call`, and in their place the choices `food-<id>` and
   `toy-<id>` with `care-back`;
-  the focus-only card buttons `dog-open-<id>`; the card `dog-card` (with `data-dog`), and
-  inside it `dog-card-mood`, `dog-card-want`, `dog-card-pet`, `dog-card-call`,
-  `dog-card-close`, `dog-card-outfit` (the folded outfit choice); settings `open-settings`; version label `version-label`.
+  the focus-only buttons `dog-pet-<id>` and `dog-call-<id>`, and the Pet button's
+  screen-reader description `dog-about-<id>`; settings `open-settings`, its
+  Wardrobe section `settings-wardrobe`; version label `version-label`.
+  Sign-in and sync in Settings: the section `account-section` (with `data-status`), and inside it
+  `account-sign-in`, `account-preparing`, `account-waiting`, `account-cancel`,
+  `account-try-again`, `account-who`, `account-sync` (with `data-sync`), `account-sign-out`,
+  `account-delete-cloud`, `account-delete-account`, the question `account-confirm-panel` (with
+  `data-confirm`) with `account-confirm` and `account-keep`, a waiting deletion
+  `account-delete-step` (with `data-step`) with `account-reauth`, `account-finish-delete` and
+  `account-keep-account`, the line `account-notice`, and `account-in-app`, `account-copy-link`,
+  `account-copy-result`, `account-local`. On the home: the one-time card `sign-in-card` (with
+  `data-status`) with `sign-in-card-sign-in`, `sign-in-card-later`, `sign-in-card-notice`,
+  `sign-in-card-waiting`, `sign-in-card-cancel`, `sign-in-card-try-again`,
+  `sign-in-card-in-app`, `sign-in-card-copy-link`; and the deletion card `account-step-card`
+  with `account-card-reauth`, `account-card-finish-delete` and `account-card-keep-account`.
+- **Sign-in and sync** (D10, D11, G6): Google only, optional, and never in the way. The card
+  shows once per device after the first care session (two care moments in a visit) and 3 s of
+  calm, with Sign in and Later; Settings always offers sign-in. Player-facing copy says "online
+  copy", never "cloud"; no dog mark or cloud picture sits near it; the delete buttons are outline
+  buttons with words, not the destructive colour, and every question says the progress on this
+  device stays. Outcomes are read out by the app's one live region.
 - **Loading and retry:** a calm "getting things ready" view over dimmed artwork with a
   progress line; on failure a gentle retry. Never one dog alone, never a dog's name next to a
   failure word.

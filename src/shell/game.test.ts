@@ -26,8 +26,6 @@ const created: {
 }[] = [];
 /** The gesture layer's sink for the latest view: what a tap or stroke on the scene sends. */
 let gestureSink: ((intent: Intent) => void) | null = null;
-/** The gesture layer's sink for a tap on nothing the dogs care about (the wall, the window). */
-let emptyTapSink: (() => void) | null = null;
 let failNext = false;
 /** When set, the next view waits for this before it is ready. */
 let holdNext: Promise<void> | null = null;
@@ -58,9 +56,8 @@ vi.mock('../engine/gameView', () => ({
   }),
 }));
 vi.mock('../input/gestures', () => ({
-  attachGestures: vi.fn((_canvas: unknown, _view: unknown, sink: (intent: Intent) => void, onEmptyTap?: () => void) => {
+  attachGestures: vi.fn((_canvas: unknown, _view: unknown, sink: (intent: Intent) => void) => {
     gestureSink = sink;
-    emptyTapSink = onEmptyTap ?? null;
     return () => undefined;
   }),
 }));
@@ -132,7 +129,6 @@ const bond = (s: SaveSession, which: 'real' | 'active'): number =>
 beforeEach(() => {
   created.length = 0;
   gestureSink = null;
-  emptyTapSink = null;
   vi.mocked(sim.stepWorld).mockClear();
   localStorage.clear();
   failNext = false;
@@ -170,6 +166,37 @@ describe('the running game', () => {
     h.game.actions.serveFood('salmon');
     for (let i = 0; i < 24 && bond(h.session, 'real') === 0; i++) h.play(5);
     expect(bond(h.session, 'real')).toBeGreaterThan(0);
+  });
+
+  it('counts care moments for the HUD as they happen this visit', async () => {
+    const h = await harness();
+    expect(h.hud.value.careMoments).toBe(0);
+    h.game.actions.serveFood('salmon');
+    for (let i = 0; i < 24 && h.hud.value.careMoments === 0; i++) h.play(5);
+    expect(h.hud.value.careMoments).toBeGreaterThan(0);
+  });
+
+  it('never counts care moments from a dev skip ahead', async () => {
+    const h = await harness();
+    h.game.actions.serveFood('salmon');
+    h.play(0.05);
+    h.game.dev.skipSeconds(40);
+    expect(bond(h.session, 'active')).toBeGreaterThan(0);
+    expect(h.hud.value.careMoments).toBe(0);
+  });
+
+  it('dresses each dog again and redraws the HUD when progress arrives from elsewhere', async () => {
+    const h = await harness();
+    const setOutfit = vi.mocked(created[0].view.setOutfit);
+    setOutfit.mockClear();
+    h.session.real.update((s) => ({
+      ...s,
+      dogs: { ...s.dogs, 'dog-a': { bond: 1, meals: 0, drinks: 0, pets: 0, plays: 0, outfit: 'none', outfitChosenAt: 5 } },
+    }));
+    h.game.progressArrived();
+    expect(setOutfit).toHaveBeenCalledWith('dog-a', 'none', expect.any(Date));
+    expect(setOutfit).toHaveBeenCalledWith('dog-b', expect.any(String), expect.any(Date));
+    expect(h.hud.value.dogs.find((d) => d.id === 'dog-a')?.outfit).toBe('none');
   });
 
   it('shows the calm retry when loading fails, and Try again loads the home on a fresh canvas', async () => {
@@ -310,42 +337,20 @@ describe('the running game', () => {
     expect(sentIntents().filter((intent) => intent.kind === 'care-open')).toHaveLength(2);
   });
 
-  it('tells the UI of each tap in the scene (a dog, or null for the floor) and still sends it to the sim', async () => {
+  it('sends every tap and stroke in the scene straight to the dogs, in order, with nothing held back', async () => {
     const h = await harness();
-    const taps: (string | null)[] = [];
-    const stop = h.game.actions.watchSceneTaps((dog) => {
-      taps.push(dog);
-    });
+    gestureSink?.({ kind: 'tap-floor', at: { x: 0.1, z: 0.1 } });
     gestureSink?.({ kind: 'tap-dog', dog: 'dog-b' });
-    gestureSink?.({ kind: 'tap-floor', at: { x: 0, z: 0 } });
+    gestureSink?.({ kind: 'tap-floor', at: { x: 0.2, z: 0.2 } });
     gestureSink?.({ kind: 'pet', dog: 'dog-a', region: 'head', phase: 'start', strokeSpeed: 80 });
     h.play(0.1);
-    expect(taps).toEqual(['dog-b', null]);
-    expect(sentIntents()).toContainEqual({ kind: 'tap-dog', dog: 'dog-b' });
-    expect(sentIntents()).toContainEqual({ kind: 'tap-floor', at: { x: 0, z: 0 } });
-    // A tap on the wall or window sends nothing to the dogs, but an open card hears of it.
-    emptyTapSink?.();
-    expect(taps).toEqual(['dog-b', null, null]);
-    stop();
-    gestureSink?.({ kind: 'tap-dog', dog: 'dog-a' });
-    expect(taps).toEqual(['dog-b', null, null]);
-  });
-
-  it('keeps a floor tap that only put a card away from the dogs; a tap on a dog always reaches them', async () => {
-    const h = await harness();
-    let cardOpen = true;
-    h.game.actions.watchSceneTaps((dog) => {
-      if (dog !== null) return false;
-      const putAway = cardOpen;
-      cardOpen = false;
-      return putAway;
-    });
-    gestureSink?.({ kind: 'tap-floor', at: { x: 0.1, z: 0.1 } });
-    gestureSink?.({ kind: 'tap-floor', at: { x: 0.2, z: 0.2 } });
-    gestureSink?.({ kind: 'tap-dog', dog: 'dog-a' });
-    h.play(0.1);
-    const taps = sentIntents().filter((intent) => intent.kind === 'tap-floor' || intent.kind === 'tap-dog');
-    expect(taps).toEqual([{ kind: 'tap-floor', at: { x: 0.2, z: 0.2 } }, { kind: 'tap-dog', dog: 'dog-a' }]);
+    const sent = sentIntents().filter((intent) => ['tap-floor', 'tap-dog', 'pet'].includes(intent.kind));
+    expect(sent).toEqual([
+      { kind: 'tap-floor', at: { x: 0.1, z: 0.1 } },
+      { kind: 'tap-dog', dog: 'dog-b' },
+      { kind: 'tap-floor', at: { x: 0.2, z: 0.2 } },
+      { kind: 'pet', dog: 'dog-a', region: 'head', phase: 'start', strokeSpeed: 80 },
+    ]);
   });
 
   it('holds the G1 shy and mischievous reading and the newer habit lines until the owner confirms them', async () => {

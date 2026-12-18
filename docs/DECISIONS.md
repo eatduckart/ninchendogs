@@ -36,7 +36,7 @@ a fresh artifact; until a gate is decided its recommended option is built behind
 | D22 | Meshy rigs only; approved meshes, textures, painted eyes and sweaters untouched. Texture refinement is a separate January gate on copies |
 | D23 | Missing motion: other library clips, then retarget the best existing clips, then author the rest in Blender on the shared skeleton. Never death or cower actions |
 | D24 | No spending caps; existing balances only; every spend logged in a ledger; never buy credits |
-| D25 | Dec 25 scope = **Care core** (home scene, both dogs, pet, feed and water, status chips, Loki's wardrobe, hints, settings, dev mode, guest save with Google sync, installable and offline). *Note: G3 (2026-12-15) replaced the status chips: nothing on screen, the dogs show what they would like, and a tap opens each dog's card (log below).* |
+| D25 | Dec 25 scope = **Care core** (home scene, both dogs, pet, feed and water, status chips, Loki's wardrobe, hints, settings, dev mode, guest save with Google sync, installable and offline). *Note: G3 (2026-12-15) replaced the status chips: nothing on screen, the dogs show what they would like, and a tap opens each dog's card (log below). Since 2026-12-17 a tap opens nothing and the wardrobe is a Settings section (log below).* |
 | D26 | The earlier project's Codex cross-review and non-Fable model rules do not apply; CI plus an independent review agent per PR |
 | D27 | Protect `main`: PRs only, green CI required (after the bootstrap commit) |
 | D28 | Gates are small and grouped: one fresh artifact per topic, up to three related cards |
@@ -56,7 +56,7 @@ Recommendations are in brackets.
 |---|---|---|---|
 | G1 Who they are | A one-page sheet per dog: traits to behaviours, favourite foods and toys, real tricks and habits, moods that were especially them, anything to correct or leave out [the brief plus the documented habits; Remy the picky eater, Loki the food lover, steady and determined]; a quiet "who's home today" choice (both, Remy, Loki) [in Settings, default both, no explanation shown] | **Decided 2026-12-15** (log below) | |
 | G2 Home | Framing and camera [a fixed portrait diorama, dogs filling the top 60%]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | Open: three framings built to compare (wide, close, follow; wide provisional, as the recommended fixed diorama; follow is the only near framing that keeps both dogs in view on a phone; close cuts the room's sides on a phone) | `home.camera` |
-| G3 HUD and navigation | Status [picture "want" chips per dog, full meters one tap away]; navigation [labelled bottom tabs, home as the hub; unbuilt tabs hidden]; care controls [3 to 4 large labelled buttons] | **Decided 2026-12-15** (log below) | `hud.status`, `hud.care` (both decided) |
+| G3 HUD and navigation | Status [picture "want" chips per dog, full meters one tap away]; navigation [labelled bottom tabs, home as the hub; unbuilt tabs hidden]; care controls [3 to 4 large labelled buttons] | **Decided 2026-12-15** (log below); **changed 2026-12-17**: tapping a dog opens nothing (the card is removed) and outfits move to a Wardrobe section in Settings; where outfits live is still open, for the owner to confirm at the next G3 review artifact (no switch: one option so far) (log below) | `hud.status`, `hud.care` (both decided) |
 | G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Open | `care.boost` |
 | G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | Decided 2026-12-17: both dogs approved in motion (Remy round 6, Loki round 7) and in the game; both packs go live with PR 18 | |
 | G6 Brand and first run | Wordmark and app icon with both dogs (needs a 2D Loki mark: Krea candidates and variants); first-run flow [one tap, straight into the home]; sign-in prompt [after the first care session, with Later]; copy voice | **Decided 2026-12-15** with G6b (log below) | |
@@ -96,6 +96,37 @@ paraphrase a ruling about Loki.
 - Changes: <switches set in src/config/gates.ts, files and docs updated>
 - Supersedes: <earlier entry, or none>
 ```
+
+### 2026-12-17: Tapping a dog opens nothing (G3 change)
+- Asked: not asked at a gate; the owner's own request in chat on 2026-12-17, after playing the
+  build with the G3 card in place.
+- Options: none shown. The owner's words: "remove the dog menus that open when a dog is
+  tapped, it breaks immersion".
+- Chosen: no menu or card opens when a dog is tapped. Where outfits live now is built in
+  Settings (a Wardrobe section) and waits on the owner's confirmation at the next G3 review
+  artifact.
+- Source: the owner's chat message, 2026-12-17.
+- Changes: the dog's card is removed (`src/ui/hud/DogCard.tsx` and its tests and styles, the
+  `dogCard` strings, and `GameActions.watchSceneTaps`). A tap on a dog still reaches the sim as
+  `tap-dog`, so the dog notices the player in the world; every floor tap now reaches the dogs too (none is held back
+  to put a card away), and the input layer's empty-tap signal is gone. Keyboard, switch and
+  screen-reader players get focus-only "Pet <name>" and "Call <name>" buttons for each dog
+  (`src/ui/hud/DogKeys.tsx`), hidden until focused. Nothing on screen reads a mood or want; the
+  card's warm lines ("<name> seems content.", "<name> is ready for a snack.") stay as a
+  description only screen readers read on each Pet button, so a player who cannot see the
+  scene still learns what a sighted player reads from how the dog moves (`DogChip.mood` and
+  `DogChip.want` stay for this alone). The trade-off: that description is heard only when a
+  Pet button has focus; nothing is announced unprompted when a want rises, so the game never
+  reaches out. Outfits move to a Wardrobe section in Settings
+  (`src/ui/settings/WardrobeSection.tsx`, replacing the Outfits section). Where outfits live
+  is an open G3 item with no switch, as there is only one option to show; the owner confirms
+  it, or names another place, at the next G3 review artifact. The seasonal default (D20) is
+  unchanged and a manual choice still wins. The first-run hint "Tap a dog to see how they
+  are." is removed; the pet and Care hints stay. `docs/DESIGN.md` section 9, `docs/DEVICE-CHECKLIST.md`, the e2e smoke test and
+  `scripts/gates/capture-home.mjs` (a Settings Wardrobe shot in place of the card shots) are
+  updated.
+- Supersedes: the card parts of "2026-12-15: HUD and navigation (G3)" (tapping a dog opens a
+  small card; the focus-only "About <name>" buttons). The rest of that entry stands.
 
 ### 2026-12-17: Both dogs in the game (G5)
 - Asked: are Loki's and Remy's new packs ready for the live site as they play in the game, and

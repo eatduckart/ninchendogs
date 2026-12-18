@@ -203,6 +203,14 @@ describe('the other settings', () => {
     expect(m.settings.value.quality).toBe('high');
   });
 
+  test('a Wardrobe section holds the outfits, with no switch in front of it', () => {
+    const outfits: OutfitDef[] = [{ id: 'everyday', labelKey: 'outfit.everyday', render: {} }];
+    const m = openSettings({ hud: readyHud([dogChip('b', 'Juniper', { outfits })]) });
+    const section = byTestId(sheet(m), 'settings-wardrobe');
+    expect(section.querySelector('h3')?.textContent).toBe(en.outfits.title);
+    expect(en.outfits.title).toBe('Wardrobe');
+  });
+
   test('outfits appear only for dogs whose pack has them', () => {
     const outfits: OutfitDef[] = [
       { id: 'everyday', labelKey: 'outfit.everyday', render: {} },
@@ -227,8 +235,21 @@ describe('the other settings', () => {
     expect(legend?.querySelector('.nd-mark img')?.getAttribute('src')).toBe('/dogs/b/mark.png');
   });
 
-  test('no outfit section when no pack has outfits', () => {
+  test('a manual outfit choice shows as chosen, and Follow the seasons is offered to go back', () => {
+    const outfits: OutfitDef[] = [
+      { id: 'everyday', labelKey: 'outfit.everyday', render: {} },
+      { id: 'christmas', labelKey: 'outfit.christmas', months: [12], render: {} },
+    ];
+    const m = openSettings({ hud: readyHud([dogChip('b', 'Juniper', { outfits, outfit: 'everyday' })]) });
+    const tiles = Array.from(byTestId(sheet(m), 'settings-wardrobe').querySelectorAll('label'));
+    expect(tiles.filter((l) => l.querySelector('input')?.checked).map((l) => l.textContent)).toEqual(['Everyday']);
+    click(tiles.find((l) => l.textContent === 'Follow the seasons')?.querySelector('input') as HTMLInputElement);
+    expect(m.actions.setOutfit).toHaveBeenCalledExactlyOnceWith('b', 'seasonal');
+  });
+
+  test('no Wardrobe section when no pack has outfits', () => {
     const m = openSettings();
+    expect(sheet(m).querySelector('[data-testid="settings-wardrobe"]')).toBeNull();
     expect(sheet(m).textContent).not.toContain(en.outfits.title);
   });
 
@@ -244,8 +265,18 @@ describe('the other settings', () => {
 
   test('about and privacy are there in plain words', () => {
     const m = openSettings();
-    expect(sheet(m).textContent).toContain(en.settings.about.privacy);
+    const paragraphs = Array.from(sheet(m).querySelectorAll('p')).map((p) => p.textContent);
+    for (const line of en.settings.about.privacy) expect(paragraphs).toContain(line);
     expect(sheet(m).textContent).toContain(en.settings.about.body);
+    expect(sheet(m).textContent).not.toMatch(/arrives soon/);
+  });
+
+  test('sign-in and sync sits between your progress and about', () => {
+    const m = openSettings();
+    const titles = Array.from(sheet(m).querySelectorAll('h3')).map((h) => h.textContent);
+    const at = (title: string) => titles.indexOf(title);
+    expect(at(en.account.title)).toBe(at(en.settings.progress.title) + 1);
+    expect(at(en.settings.about.title)).toBe(at(en.account.title) + 1);
   });
 });
 

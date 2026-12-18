@@ -10,11 +10,11 @@ export const INSTALL_CARD = 'install-ios';
 export type HintId = keyof typeof s.hints | typeof INSTALL_CARD;
 
 /**
- * The first-run cards in the order they appear: stroke a dog to pet them, tap a dog for their
- * card, open Care for the rest. The install card comes last, only on iPhone Safari.
+ * The first-run cards in the order they appear: stroke a dog to pet them, then open Care for the
+ * rest. The install card comes last, only on iPhone Safari.
  */
 export function firstRunCards(pwa: Pick<PwaApi, 'isIos' | 'isStandalone'>): HintId[] {
-  const cards: HintId[] = ['pet', 'card', 'care'];
+  const cards: HintId[] = ['pet', 'care'];
   if (pwa.isIos() && !pwa.isStandalone()) cards.push(INSTALL_CARD);
   return cards;
 }

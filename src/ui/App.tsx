@@ -1,9 +1,11 @@
 /**
  * The UI root. It mirrors the HudModel phase onto the host element (#app[data-phase]) for CSS
- * and tests, shows the loading, retry or home view, and owns the one polite live region.
+ * and tests, shows the loading, retry or home view, and owns the one polite live region (captions,
+ * and sign-in and sync outcomes).
  */
 import { useComputed, useSignalEffect } from '@preact/signals';
 import { useRef, useState } from 'preact/hooks';
+import { createAccountAnnouncer } from './accountAnnounce';
 import { UiContext, type Ui } from './context';
 import type { UiDeps } from './deps';
 import type { UiEnv } from './env';
@@ -24,7 +26,7 @@ export interface AppProps extends UiDeps {
 }
 
 export function App(props: AppProps) {
-  const { host, hud, settings, env } = props;
+  const { host, hud, settings, env, account } = props;
   const live = useRef<HTMLDivElement>(null);
   const [announce] = useState(() =>
     createLiveAnnouncer({
@@ -52,6 +54,9 @@ export function App(props: AppProps) {
     const text = caption.value;
     if (text) announce(text);
   });
+  // Sign-in and sync outcomes are read out here, wherever the player is.
+  const [announceAccount] = useState(() => createAccountAnnouncer(announce));
+  useSignalEffect(() => announceAccount(account.view.value));
   const sideways = useMediaQuery(PHONE_LANDSCAPE_QUERY, env.matchMedia);
 
   return (

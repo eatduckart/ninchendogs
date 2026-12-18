@@ -41,15 +41,20 @@ describe('gentle copy', () => {
     expect(problems).toEqual([]);
   });
 
-  test('every want and mood has warm words, read about the dog in the third person', () => {
+  test('the focus-only Pet and Call buttons name the dog they are for, and nothing else', () => {
+    expect(en.dogKeys.pet(SAMPLE_NAME)).toBe(`Pet ${SAMPLE_NAME}`);
+    expect(en.dogKeys.call(SAMPLE_NAME)).toBe(`Call ${SAMPLE_NAME}`);
+  });
+
+  test('every want and mood has warm words for the screen-reader description, read about the dog in the third person', () => {
     const aboutTheDog = new RegExp(`^${SAMPLE_NAME} [a-z][^.]*\\.$`);
     for (const want of WANT_IDS) expect(en.wants[want](SAMPLE_NAME)).toMatch(aboutTheDog);
     for (const mood of MOOD_IDS) {
       expect(en.moods[mood]).toMatch(/^[a-z]/);
-      expect(en.dogCard.mood(SAMPLE_NAME, en.moods[mood])).toMatch(aboutTheDog);
-      expect(lintText(en.dogCard.mood(SAMPLE_NAME, en.moods[mood]))).toEqual([]);
+      expect(en.dogKeys.seems(SAMPLE_NAME, en.moods[mood])).toMatch(aboutTheDog);
+      expect(lintText(en.dogKeys.seems(SAMPLE_NAME, en.moods[mood]))).toEqual([]);
     }
-    expect(en.dogCard.settled(SAMPLE_NAME)).toMatch(aboutTheDog);
+    expect(en.dogKeys.settled(SAMPLE_NAME)).toMatch(aboutTheDog);
   });
 
   test('wants stay the mildest wishes, never needs', () => {
@@ -106,5 +111,30 @@ describe('the rules themselves', () => {
     expect(lintText('Hello there!').map((p) => p.rule)).toContain('exclamation');
     expect(lintText('A ball \u{1F3BE}').map((p) => p.rule)).toContain('emoji');
     expect(lintText('Tap Share, then Add to Home Screen on your iPhone.')).toEqual([]);
+  });
+});
+
+describe('the privacy note', () => {
+  test('says sign-in is Google only and optional, what syncs, and how to delete, and no longer promises it later', () => {
+    const text = en.settings.about.privacy.join(' ');
+    expect(text).toContain('Google');
+    expect(text).toMatch(/optional/);
+    expect(text).toMatch(/Only game progress syncs/);
+    expect(text).toMatch(/Voice never leaves this device/);
+    expect(text).toMatch(/analytics/);
+    expect(text).toMatch(/delete the online copy or the account/);
+    expect(text).toContain(en.account.title);
+    expect(text).not.toMatch(/arrives soon/);
+  });
+
+  test('every deletion confirmation says the progress on this device stays', () => {
+    for (const body of [en.account.confirmCloud.body, en.account.confirmAccount.body, en.account.reauth.body, en.account.finishDelete.body]) {
+      expect(body).toContain('progress on this device stays');
+    }
+  });
+
+  test('the player-facing account copy says online copy, never cloud', () => {
+    expect(collectStrings(en.account).filter(({ text }) => /cloud/i.test(text))).toEqual([]);
+    expect(collectStrings(en.settings.about).filter(({ text }) => /cloud/i.test(text))).toEqual([]);
   });
 });

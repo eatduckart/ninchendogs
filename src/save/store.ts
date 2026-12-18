@@ -4,12 +4,12 @@
  * Nothing here throws to callers: when IndexedDB is missing or refuses, play goes on with the
  * progress held in memory and status 'unavailable'.
  *
- * Cloud sync (a later PR) sits beside the device write: a CloudSync pulls
- * users/{uid}/saves/<slot>, joins it with mergeSaves, pushes the result stamped with rev + 1,
- * and hands the join back through update(). The sandbox slot never syncs.
+ * Cloud sync (src/save/sync.ts) sits beside the device write: it reads users/{uid}/saves/<slot>,
+ * joins it with mergeSaves, writes the result stamped with a higher rev, and hands the join
+ * back through update() (SaveSession.mergeIn). The sandbox slot never syncs.
  */
 import { signal, type ReadonlySignal } from '@preact/signals';
-import { commitSave, connectSaveDb, type CommitResult, type SaveChange, type SaveDb } from './db';
+import { commitSave, connectSaveDb, keepAsideOnce, type CommitResult, type SaveChange, type SaveDb } from './db';
 import { exportText, parseExportText } from './exportFile';
 import { joinChange, mergeSaves } from './merge';
 import { canonicalJson, emptySave } from './schema';
@@ -33,6 +33,13 @@ export interface SaveStore {
   exportBlob(): Blob;
   /** Merges a copy made by exportBlob() into this save, never replacing it. False when the text is not such a copy. */
   importText(text: string): Promise<boolean>;
+  /**
+   * Keeps a copy of something this build cannot read (an online copy it cannot parse) on this
+   * device, under `<slot>:<label>:<ISO time>`, and never overwrites anything. An identical copy
+   * already kept under the same label is not kept twice. False when nothing could be kept
+   * (memory-only mode, or IndexedDB refused). Never rejects.
+   */
+  keepAside(label: string, raw: unknown): Promise<boolean>;
   readonly status: ReadonlySignal<SaveStatus>;
 }
 
@@ -242,6 +249,17 @@ function createSession(slot: SaveSlot, opts: SaveStoreOptions, seed?: SaveV1) {
       if (!copy || !change((s) => mergeSaves(s, copy))) return false;
       await flush();
       return true;
+    },
+    async keepAside(label, raw) {
+      if (mode !== 'ready' || !db) return false;
+      try {
+        const kept = await keepAsideOnce(db, `${slot}:${label}:`, raw, opts.now());
+        if (kept) console.warn(`save: kept a copy this version cannot read aside under ${slot}:${label}`);
+        return kept;
+      } catch (error) {
+        console.warn('save: could not keep a copy aside on this device', error);
+        return false;
+      }
     },
     status,
   };

@@ -1,0 +1,397 @@
+// @vitest-environment happy-dom
+import { act } from 'preact/test-utils';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { en } from '../../strings/en';
+import { byTestId, click, mountApp, settle } from '../test-harness';
+import type { AccountView, SyncState } from '../types';
+
+type Mounted = ReturnType<typeof mountApp>;
+let app: Mounted | null = null;
+
+/** An IntersectionObserver the test moves: `show()` brings every observed element into view. */
+class FakeObserver {
+  static all: FakeObserver[] = [];
+  readonly observed: Element[] = [];
+  disconnected = false;
+  constructor(private readonly callback: IntersectionObserverCallback) {
+    FakeObserver.all.push(this);
+  }
+  observe(el: Element) {
+    this.observed.push(el);
+  }
+  disconnect() {
+    this.disconnected = true;
+  }
+  static show() {
+    for (const o of FakeObserver.all) {
+      if (o.disconnected) continue;
+      act(() => o.callback(o.observed.map((target) => ({ target, isIntersecting: true }) as unknown as IntersectionObserverEntry), o as unknown as IntersectionObserver));
+    }
+  }
+}
+
+beforeEach(() => {
+  FakeObserver.all = [];
+  vi.stubGlobal('IntersectionObserver', FakeObserver);
+});
+
+afterEach(() => {
+  app?.unmount();
+  app = null;
+  vi.unstubAllGlobals();
+});
+
+function openSettings(account: Partial<AccountView> = {}): Mounted {
+  app = mountApp({ account });
+  click(byTestId(app.host, 'open-settings'));
+  return app;
+}
+
+function section(m: Mounted): HTMLElement {
+  return byTestId(m.host, 'account-section');
+}
+
+function setView(m: Mounted, next: Partial<AccountView>) {
+  act(() => {
+    m.account.view.value = { ...m.account.view.value, ...next };
+  });
+}
+
+function query(m: Mounted, id: string): HTMLElement | null {
+  return m.host.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+}
+
+function press(el: HTMLElement, key: string): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  act(() => {
+    el.dispatchEvent(event);
+  });
+  return event;
+}
+
+function liveRegion(m: Mounted): string {
+  return m.host.querySelector('.nd-sr-only[role="status"]')?.textContent ?? '';
+}
+
+const signedIn: Partial<AccountView> = { status: 'signed-in', label: 'Avery', sync: 'synced' };
+
+describe('signed out', () => {
+  test('offers Google sign-in with a line about what it does, and signs in straight from the tap', () => {
+    const m = openSettings();
+    expect(section(m).textContent).toContain(en.account.title);
+    expect(section(m).textContent).toContain(en.account.intro);
+    const signIn = byTestId(m.host, 'account-sign-in');
+    expect(signIn.textContent).toBe(en.account.signIn);
+    expect(signIn.getAttribute('aria-disabled')).toBeNull();
+    act(() => signIn.click());
+    // Called inside the click itself, before anything is awaited: Google's window may only open there.
+    expect(m.account.signIn).toHaveBeenCalledOnce();
+  });
+
+  test('gets sign-in ready once the section comes into view, not before', () => {
+    const m = openSettings();
+    expect(m.account.prepare).not.toHaveBeenCalled();
+    expect(FakeObserver.all).toHaveLength(1);
+    expect(FakeObserver.all[0]?.observed).toEqual([section(m)]);
+    FakeObserver.show();
+    expect(m.account.prepare).toHaveBeenCalledOnce();
+    expect(FakeObserver.all[0]?.disconnected).toBe(true);
+  });
+
+  test('when sign-in could not get ready, it does not try again by itself while Settings stays open', () => {
+    const m = openSettings();
+    FakeObserver.show();
+    expect(m.account.prepare).toHaveBeenCalledOnce();
+    // The fake account moves as the real one does: preparing, then back to signed out with a notice.
+    setView(m, { status: 'preparing' });
+    setView(m, { status: 'signed-out', notice: 'offline' });
+    FakeObserver.show();
+    expect(m.account.prepare).toHaveBeenCalledOnce();
+    expect(byTestId(m.host, 'account-notice').textContent).toBe(en.account.notices.offline);
+  });
+
+  test('without an IntersectionObserver it gets ready when the section opens', () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    const m = openSettings();
+    expect(m.account.prepare).toHaveBeenCalledOnce();
+  });
+
+  test('never gets ready on a local copy, in a messaging app, or when already signed in', () => {
+    for (const view of [
+      { status: 'unavailable', unavailable: 'local' },
+      { status: 'unavailable', unavailable: 'in-app' },
+      signedIn,
+    ] as const) {
+      vi.stubGlobal('IntersectionObserver', undefined);
+      const m = openSettings(view);
+      FakeObserver.show();
+      expect(m.account.prepare).not.toHaveBeenCalled();
+      m.unmount();
+      app = null;
+    }
+  });
+
+  test('while getting ready, Sign in stays focusable but waits, and says why', () => {
+    const m = openSettings({ status: 'preparing' });
+    const signIn = byTestId(m.host, 'account-sign-in');
+    expect(signIn.getAttribute('aria-disabled')).toBe('true');
+    expect((signIn as HTMLButtonElement).disabled).toBe(false);
+    signIn.focus();
+    expect(document.activeElement).toBe(signIn);
+    click(signIn);
+    expect(m.account.signIn).not.toHaveBeenCalled();
+    expect(byTestId(m.host, 'account-preparing').textContent).toBe(en.account.preparing);
+  });
+
+  test('a sign-in that did not finish says so, and closing Settings clears the line', () => {
+    const m = openSettings({ notice: 'not-finished' });
+    expect(byTestId(m.host, 'account-notice').textContent).toBe(en.account.notices['not-finished']);
+    expect(byTestId(m.host, 'account-sign-in')).toBeTruthy();
+    click(m.host.querySelector(`[aria-label="${en.settings.close}"]`) as HTMLElement);
+    expect(m.account.clearNotice).toHaveBeenCalled();
+  });
+});
+
+describe('signing in', () => {
+  test('a calm waiting line and the app’s own Cancel; focus moves from Sign in to Cancel', () => {
+    const m = openSettings();
+    const signIn = byTestId(m.host, 'account-sign-in');
+    signIn.focus();
+    click(signIn);
+    setView(m, { status: 'signing-in' });
+    expect(byTestId(m.host, 'account-waiting').textContent).toBe(en.account.waiting);
+    expect(query(m, 'account-try-again')).toBeNull();
+    const cancel = byTestId(m.host, 'account-cancel');
+    expect(document.activeElement).toBe(cancel);
+    click(cancel);
+    expect(m.account.cancelSignIn).toHaveBeenCalledOnce();
+    setView(m, { status: 'signed-out', notice: null });
+    expect(document.activeElement).toBe(byTestId(m.host, 'account-sign-in'));
+  });
+
+  test('after about a minute it says it is still waiting and offers Try again, which opens a new window in the same tap', () => {
+    const m = openSettings({ status: 'signing-in', slow: true });
+    expect(byTestId(m.host, 'account-waiting').textContent).toBe(en.account.slow);
+    click(byTestId(m.host, 'account-try-again'));
+    expect(m.account.cancelSignIn).toHaveBeenCalledOnce();
+    expect(m.account.signIn).toHaveBeenCalledOnce();
+    expect(m.account.cancelSignIn.mock.invocationCallOrder[0]).toBeLessThan(m.account.signIn.mock.invocationCallOrder[0] ?? 0);
+    expect(byTestId(m.host, 'account-cancel')).toBeTruthy();
+  });
+
+  test('coming back from Google’s page says it is finishing', () => {
+    const m = openSettings({ status: 'signing-in', returning: true });
+    expect(byTestId(m.host, 'account-waiting').textContent).toBe(en.account.returning);
+  });
+
+  test('the still-waiting line is read out once, and the result of the sign-in too', async () => {
+    const m = openSettings({ status: 'signing-in' });
+    await settle(() => setView(m, { slow: true }));
+    expect(liveRegion(m)).toBe(en.account.slow);
+    await settle(() => setView(m, { ...signedIn, slow: false, notice: 'signed-in' }));
+    expect(liveRegion(m)).toBe(en.account.notices['signed-in']);
+  });
+});
+
+describe('signed in', () => {
+  test('shows who is signed in, a calm sync line, and Sign out', () => {
+    const m = openSettings(signedIn);
+    expect(byTestId(m.host, 'account-who').textContent).toBe(en.account.signedInAs('Avery'));
+    const sync = byTestId(m.host, 'account-sync');
+    expect(sync.dataset.sync).toBe('synced');
+    expect(sync.textContent).toBe(en.account.sync.synced);
+    click(byTestId(m.host, 'account-sign-out'));
+    expect(m.account.signOut).toHaveBeenCalledOnce();
+  });
+
+  test('without a name or email it simply says signed in', () => {
+    const m = openSettings({ ...signedIn, label: null });
+    expect(byTestId(m.host, 'account-who').textContent).toBe(en.account.signedIn);
+  });
+
+  test('every sync state is said in words, never by colour alone', () => {
+    const m = openSettings(signedIn);
+    for (const state of ['off', 'syncing', 'synced', 'waiting', 'held'] as const satisfies readonly SyncState[]) {
+      setView(m, { sync: state });
+      expect(byTestId(m.host, 'account-sync').textContent).toBe(en.account.sync[state]);
+    }
+  });
+
+  test('a change in how sync stands is read out; routine syncing and the first success are not', async () => {
+    const m = openSettings({ ...signedIn, sync: 'off' });
+    await settle(() => setView(m, { sync: 'syncing' }));
+    await settle(() => setView(m, { sync: 'synced' }));
+    expect(liveRegion(m)).toBe('');
+    await settle(() => setView(m, { sync: 'syncing' }));
+    await settle(() => setView(m, { sync: 'synced' }));
+    expect(liveRegion(m)).toBe('');
+    await settle(() => setView(m, { sync: 'waiting' }));
+    expect(liveRegion(m)).toBe(en.account.sync.waiting);
+    await settle(() => setView(m, { sync: 'synced' }));
+    expect(liveRegion(m)).toBe(en.account.sync.synced);
+  });
+
+  test('while busy the section says so and every button waits, still focusable', () => {
+    const m = openSettings({ ...signedIn, busy: true });
+    expect(section(m).getAttribute('aria-busy')).toBe('true');
+    expect(byTestId(m.host, 'account-busy').textContent).toBe(en.account.busy);
+    for (const id of ['account-sign-out', 'account-delete-cloud', 'account-delete-account']) {
+      const button = byTestId(m.host, id) as HTMLButtonElement;
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      expect(button.disabled).toBe(false);
+      click(button);
+    }
+    expect(m.account.signOut).not.toHaveBeenCalled();
+    expect(query(m, 'account-confirm-panel')).toBeNull();
+  });
+
+  test('every account button is a 44 px button with a visible label', () => {
+    const m = openSettings(signedIn);
+    for (const button of section(m).querySelectorAll('button')) {
+      expect(button.classList.contains('nd-button')).toBe(true);
+      expect(button.textContent?.trim()).not.toBe('');
+    }
+  });
+
+  test('the section shows no dog mark and never says cloud', () => {
+    const m = openSettings(signedIn);
+    expect(section(m).querySelector('.nd-mark')).toBeNull();
+    expect(section(m).textContent).not.toMatch(/cloud/i);
+  });
+});
+
+describe('deleting', () => {
+  test('Delete the online copy asks first, saying the progress on this device stays; Keep hands focus back', () => {
+    const m = openSettings(signedIn);
+    click(byTestId(m.host, 'account-delete-cloud'));
+    const panel = byTestId(m.host, 'account-confirm-panel');
+    expect(panel.dataset.confirm).toBe('cloud');
+    expect(panel.textContent).toContain(en.account.confirmCloud.title);
+    expect(panel.textContent).toContain('progress on this device stays');
+    expect(document.activeElement?.textContent).toBe(en.account.confirmCloud.title);
+    expect(query(m, 'account-sign-out')).toBeNull();
+    click(byTestId(m.host, 'account-keep'));
+    expect(query(m, 'account-confirm-panel')).toBeNull();
+    expect(document.activeElement).toBe(byTestId(m.host, 'account-delete-cloud'));
+    expect(m.account.deleteCloudSave).not.toHaveBeenCalled();
+  });
+
+  test('confirming deletes the online copy; focus stays in the section as it signs out', () => {
+    const m = openSettings(signedIn);
+    click(byTestId(m.host, 'account-delete-cloud'));
+    click(byTestId(m.host, 'account-confirm'));
+    expect(m.account.deleteCloudSave).toHaveBeenCalledOnce();
+    expect(query(m, 'account-confirm-panel')).toBeNull();
+    expect(document.activeElement).toBe(byTestId(m.host, 'account-delete-cloud'));
+    setView(m, { busy: true });
+    setView(m, { status: 'signed-out', label: null, sync: 'off', busy: false, notice: 'cloud-deleted' });
+    expect(document.activeElement).toBe(byTestId(m.host, 'account-sign-in'));
+    expect(byTestId(m.host, 'account-notice').textContent).toBe(en.account.notices['cloud-deleted']);
+  });
+
+  test('Escape closes the question only, never the Settings sheet', () => {
+    const m = openSettings(signedIn);
+    click(byTestId(m.host, 'account-delete-account'));
+    const event = press(byTestId(m.host, 'account-confirm'), 'Escape');
+    expect(event.defaultPrevented).toBe(true);
+    expect(query(m, 'account-confirm-panel')).toBeNull();
+    expect(m.host.querySelector('dialog.nd-sheet')).not.toBeNull();
+    expect(document.activeElement).toBe(byTestId(m.host, 'account-delete-account'));
+    expect(m.account.deleteAccount).not.toHaveBeenCalled();
+  });
+
+  test('Delete account asks first in its own words, then deletes', () => {
+    const m = openSettings(signedIn);
+    click(byTestId(m.host, 'account-delete-account'));
+    const panel = byTestId(m.host, 'account-confirm-panel');
+    expect(panel.textContent).toContain(en.account.confirmAccount.title);
+    expect(panel.textContent).toContain(en.account.confirmAccount.body);
+    click(byTestId(m.host, 'account-confirm'));
+    expect(m.account.deleteAccount).toHaveBeenCalledOnce();
+    expect(m.account.deleteCloudSave).not.toHaveBeenCalled();
+  });
+
+  test('when Google asks for a fresh sign-in: Confirm with Google, or Keep account (Escape too)', () => {
+    const m = openSettings(signedIn);
+    click(byTestId(m.host, 'account-delete-account'));
+    click(byTestId(m.host, 'account-confirm'));
+    setView(m, { deleteStep: 'confirm-with-google' });
+    const step = byTestId(m.host, 'account-delete-step');
+    expect(step.textContent).toContain(en.account.reauth.body);
+    expect(document.activeElement?.textContent).toBe(en.account.confirmAccount.title);
+    act(() => byTestId(m.host, 'account-reauth').click());
+    expect(m.account.confirmWithGoogle).toHaveBeenCalledOnce();
+    click(byTestId(m.host, 'account-keep-account'));
+    expect(m.account.keepAccount).toHaveBeenCalledTimes(1);
+    press(byTestId(m.host, 'account-reauth'), 'Escape');
+    expect(m.account.keepAccount).toHaveBeenCalledTimes(2);
+    expect(m.host.querySelector('dialog.nd-sheet')).not.toBeNull();
+  });
+
+  test('while a deletion waits, the sync line says syncing is paused', () => {
+    const m = openSettings({ ...signedIn, sync: 'off', deleteStep: 'confirm-with-google' });
+    const sync = byTestId(m.host, 'account-sync');
+    expect(sync.textContent).toBe(en.account.syncPaused);
+    expect(sync.dataset.sync).toBe('paused');
+  });
+
+  test('while Google’s window is open, Keep account and Escape both wait, and a line says why', () => {
+    const m = openSettings({ ...signedIn, deleteStep: 'confirm-with-google', busy: true });
+    expect(byTestId(m.host, 'account-busy').textContent).toBe(en.account.busy);
+    const keep = byTestId(m.host, 'account-keep-account');
+    expect(keep.getAttribute('aria-disabled')).toBe('true');
+    click(keep);
+    const event = press(byTestId(m.host, 'account-reauth'), 'Escape');
+    expect(m.account.keepAccount).not.toHaveBeenCalled();
+    // Escape is still kept from the Settings sheet.
+    expect(event.defaultPrevented).toBe(true);
+    expect(m.host.querySelector('dialog.nd-sheet')).not.toBeNull();
+  });
+
+  test('the question about deleting the account mentions other signed-in devices', () => {
+    const m = openSettings(signedIn);
+    click(byTestId(m.host, 'account-delete-account'));
+    expect(byTestId(m.host, 'account-confirm-panel').textContent).toContain('other devices');
+  });
+
+  test('back from Google’s confirmation, one more tap deletes the account', () => {
+    const m = openSettings({ ...signedIn, deleteStep: 'finish' });
+    const step = byTestId(m.host, 'account-delete-step');
+    expect(step.textContent).toContain(en.account.finishDelete.title);
+    expect(step.textContent).toContain(en.account.finishDelete.body);
+    click(byTestId(m.host, 'account-finish-delete'));
+    expect(m.account.deleteAccount).toHaveBeenCalledOnce();
+  });
+
+  test('the outcome is shown and read out', async () => {
+    const m = openSettings(signedIn);
+    await settle(() => setView(m, { status: 'signed-out', label: null, sync: 'off', notice: 'account-deleted' }));
+    expect(byTestId(m.host, 'account-notice').textContent).toBe(en.account.notices['account-deleted']);
+    expect(liveRegion(m)).toBe(en.account.notices['account-deleted']);
+  });
+});
+
+describe('where sign-in cannot start', () => {
+  test('in a messaging app it suggests Safari or Chrome and copies the link', async () => {
+    const m = openSettings({ status: 'unavailable', unavailable: 'in-app' });
+    expect(byTestId(m.host, 'account-in-app').textContent).toBe(en.account.inApp);
+    expect(query(m, 'account-sign-in')).toBeNull();
+    await settle(() => byTestId(m.host, 'account-copy-link').click());
+    expect(m.account.copyLink).toHaveBeenCalledOnce();
+    expect(byTestId(m.host, 'account-copy-result').textContent).toBe(en.account.linkCopied);
+    expect(liveRegion(m)).toBe(en.account.linkCopied);
+  });
+
+  test('when copying is not allowed, the address is shown instead', async () => {
+    const m = openSettings({ status: 'unavailable', unavailable: 'in-app' });
+    m.account.copyLink.mockResolvedValueOnce(false);
+    await settle(() => byTestId(m.host, 'account-copy-link').click());
+    expect(byTestId(m.host, 'account-copy-result').textContent).toBe(en.account.linkNotCopied(location.origin));
+  });
+
+  test('a local copy of the game says sign-in is not set up, with no button', () => {
+    const m = openSettings({ status: 'unavailable', unavailable: 'local' });
+    expect(byTestId(m.host, 'account-local').textContent).toBe(en.account.local);
+    expect(section(m).querySelectorAll('button')).toHaveLength(0);
+  });
+});
