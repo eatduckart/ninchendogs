@@ -12,8 +12,7 @@ import { App } from './App';
 import type { MediaQueryLike, UiEnv } from './env';
 import type { PwaApi } from './pwa';
 import { FakeClock, MemoryStorage } from './test-fakes';
-import type { DogId } from '../dogs/types';
-import type { DogChip, GameActions, HudModel } from './types';
+import type { AccountApi, AccountView, DogChip, GameActions, HudModel } from './types';
 
 /** A media query a test can flip; listeners hear a change event like the real thing. */
 export class FakeMediaQuery extends EventTarget {
@@ -31,12 +30,11 @@ export function dogChip(id: string, name: string, extra: Partial<DogChip> = {}):
 }
 
 export function readyHud(dogs: readonly DogChip[], extra: Partial<HudModel> = {}): HudModel {
-  return { phase: 'ready', progress: 1, dogs, roster: dogs.map(({ id, name, mark }) => ({ id, name, mark })), caption: null, ...extra };
+  return { phase: 'ready', progress: 1, dogs, roster: dogs.map(({ id, name, mark }) => ({ id, name, mark })), caption: null, careMoments: 0, ...extra };
 }
 
-/** Fake actions, plus `tapDog` and `tapFloor`: taps in the scene, as the shell reports them. */
+/** Fake actions, each a spy. */
 export function fakeActions() {
-  const watchers = new Set<(dog: DogId | null) => boolean | void>();
   const actions = {
     serveFood: vi.fn<GameActions['serveFood']>(),
     serveWater: vi.fn<GameActions['serveWater']>(),
@@ -46,27 +44,11 @@ export function fakeActions() {
     setOutfit: vi.fn<GameActions['setOutfit']>(),
     setWhoIsHome: vi.fn<GameActions['setWhoIsHome']>(),
     careOpened: vi.fn<GameActions['careOpened']>(),
-    watchSceneTaps: vi.fn<GameActions['watchSceneTaps']>((onTap) => {
-      watchers.add(onTap);
-      return () => watchers.delete(onTap);
-    }),
     exportSave: vi.fn<GameActions['exportSave']>(async () => new Blob(['{}'], { type: 'application/json' })),
     importSave: vi.fn<GameActions['importSave']>(async () => {}),
     retryLoad: vi.fn<GameActions['retryLoad']>(),
   } satisfies GameActions;
-  return {
-    actions,
-    tapDog(dog: DogId): void {
-      for (const onTap of watchers) onTap(dog);
-    },
-    /** A tap on the floor (or the wall); true when a watcher used it only to put something away. */
-    tapFloor(): boolean {
-      let putAway = false;
-      for (const onTap of watchers) if (onTap(null) === true) putAway = true;
-      return putAway;
-    },
-    watching: (): number => watchers.size,
-  };
+  return { actions };
 }
 
 export function fakePwa(platform: { readonly ios?: boolean; readonly standalone?: boolean } = {}) {
@@ -80,12 +62,42 @@ export function fakePwa(platform: { readonly ios?: boolean; readonly standalone?
   } satisfies PwaApi;
 }
 
+/** A signed-out account with every action a spy; `view` is a signal the test can set. */
+export function fakeAccount(view: Partial<AccountView> = {}) {
+  const state = signal<AccountView>({
+    status: 'signed-out',
+    unavailable: null,
+    returning: false,
+    slow: false,
+    label: null,
+    sync: 'off',
+    busy: false,
+    deleteStep: null,
+    notice: null,
+    ...view,
+  });
+  return {
+    view: state,
+    prepare: vi.fn<AccountApi['prepare']>(),
+    signIn: vi.fn<AccountApi['signIn']>(),
+    cancelSignIn: vi.fn<AccountApi['cancelSignIn']>(),
+    signOut: vi.fn<AccountApi['signOut']>(async () => {}),
+    deleteCloudSave: vi.fn<AccountApi['deleteCloudSave']>(async () => {}),
+    deleteAccount: vi.fn<AccountApi['deleteAccount']>(async () => {}),
+    confirmWithGoogle: vi.fn<AccountApi['confirmWithGoogle']>(),
+    keepAccount: vi.fn<AccountApi['keepAccount']>(),
+    copyLink: vi.fn<AccountApi['copyLink']>(async () => true),
+    clearNotice: vi.fn<AccountApi['clearNotice']>(),
+  } satisfies AccountApi;
+}
+
 export interface MountOptions {
   readonly hud?: HudModel;
   readonly settings?: Settings;
   readonly storage?: MemoryStorage;
   readonly sideways?: boolean;
   readonly ios?: boolean;
+  readonly account?: Partial<AccountView>;
 }
 
 export function mountApp(options: MountOptions = {}) {
@@ -106,29 +118,18 @@ export function mountApp(options: MountOptions = {}) {
   };
   const hud: Signal<HudModel> = signal(options.hud ?? readyHud([dogChip('a', 'Nova'), dogChip('b', 'Juniper')]));
   const settings = signal<Settings>(options.settings ?? DEFAULT_SETTINGS);
-  const { actions, tapDog, tapFloor, watching } = fakeActions();
+  const { actions } = fakeActions();
   const pwa = fakePwa({ ios: options.ios });
   const devModeChanged = vi.fn<(on: boolean) => void>();
+  const account = fakeAccount(options.account);
   act(() => {
     render(
-      <App host={host} hud={hud} settings={settings} actions={actions} version="1.2.3 · test" devModeChanged={devModeChanged} pwa={pwa} env={env} />,
+      <App host={host} hud={hud} settings={settings} actions={actions} version="1.2.3 · test" devModeChanged={devModeChanged} account={account} pwa={pwa} env={env} />,
       host,
     );
   });
   return {
-    host, hud, settings, actions, pwa, env, clock, storage, media, saveFile, devModeChanged, watching,
-    /** A tap on a dog in the scene, inside act() so the card it opens is drawn. */
-    tapDog(dog: DogId) {
-      act(() => tapDog(dog));
-    },
-    /** A tap on the floor or a prop in the scene; true when it only put something away (an open card). */
-    tapFloor(): boolean {
-      let putAway = false;
-      act(() => {
-        putAway = tapFloor();
-      });
-      return putAway;
-    },
+    host, hud, settings, actions, pwa, env, clock, storage, media, saveFile, devModeChanged, account,
     /** Moves the manual clock inside act(), so any re-render it causes is flushed. */
     advance(ms: number) {
       act(() => clock.advanceBy(ms));

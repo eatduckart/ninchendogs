@@ -12,9 +12,10 @@
  * are marked as seen and the Dev button is hidden, so only the home shows. Each shot records how tall
  * each dog stands on screen in CSS px, read from the dev Gates tab's framing line (the pack's
  * standing height at the dog's spot, projected by the live camera).
- * At 390x844 it also takes each dog's card (opened by a real tap on the dog where it can) and, for
- * a dog with outfits, the outfit choice unfolded; then the open Care drawer and its food choice, a
- * few seconds after each opens so a dog that comes over hopefully is in the shot, for G3.
+ * At 390x844 it also takes, for G3, the home a moment after a real tap on each dog (a tap opens
+ * nothing; the dog notices), the Wardrobe section in Settings (where outfits live, open at G3), and the
+ * open Care drawer and its food choice, a few seconds after each opens so a dog that comes over
+ * hopefully is in the shot.
  *
  * Usage, with the build served on a free port in 5320 to 5399:
  *   npm run build
@@ -28,7 +29,7 @@
  * dogs are found through the page's shared selectors and the framing line, by their ids.
  */
 /* global document -- the page functions below run in the browser */
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -66,7 +67,7 @@ const NOTES = {
 /** Local storage keys the game reads (src/config/gates.ts, src/ui/storage.ts). */
 const GATES_KEY = 'ninchendogs.gates.v1';
 const HINTS_KEY = 'ninchendogs.hints.v1';
-const SEEN_HINTS = ['pet', 'card', 'care', 'install-ios'];
+const SEEN_HINTS = ['pet', 'care', 'install-ios'];
 
 const LOAD_TIMEOUT = 180_000;
 /** The framing line is measured once a second. */
@@ -200,46 +201,31 @@ async function captureG3(context) {
   const settle = await waitUntilSettled(page);
   const dogs = await readFraming(page);
   const size = '390x844';
-  const card = page.getByTestId('dog-card');
   for (const { dog } of dogs) {
-    // A real tap on the dog: the gesture layer, then the shell, opens its card. A tap that lands
-    // on the other dog (they overlap on screen) or on nothing falls back to the dog's own button.
+    // A real tap on the dog where it stands: the gesture layer sends it to the dogs, and nothing
+    // opens over the scene. The shot is a moment later, as the dog notices.
     const now = (await readFraming(page)).find((row) => row.dog === dog);
-    let openedBy = null;
-    if (now) {
-      const { x, y } = centre(now.box);
-      await page.touchscreen.tap(x, y);
-      const shown = await card.waitFor({ timeout: 4000 }).then(() => card.getAttribute('data-dog'), () => null);
-      if (shown === dog) openedBy = 'tap on the dog';
-      else if (shown) await page.keyboard.press('Escape');
-    }
-    if (!openedBy) {
-      await page.getByTestId(`dog-open-${dog}`).focus();
-      await page.keyboard.press('Enter');
-      await card.waitFor({ timeout: 5000 });
-      openedBy = 'keyboard';
-    }
-    await sleep(600);
-    const name = `dog-card-${dog}-${size}.png`;
-    shots.push({ file: `g3/${name}`, moment: 'dog card open', dog, openedBy, framing: await shoot(page, join(OUT, 'g3', name)), settle });
-    const box = await card.boundingBox();
-    if (box) {
-      const pad = 16;
-      const clip = { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: Math.min(390, box.width + 2 * pad), height: box.height + 2 * pad };
-      const closeup = `dog-card-${dog}-closeup-${size}.png`;
-      await page.screenshot({ path: join(OUT, 'g3', closeup), clip });
-      shots.push({ file: `g3/${closeup}`, moment: 'dog card, close up', dog });
-    }
-    const fold = card.getByTestId('dog-card-outfit');
-    if (await fold.count()) {
-      await fold.locator('summary').tap();
-      await sleep(400);
-      const outfits = `dog-card-${dog}-outfits-${size}.png`;
-      shots.push({ file: `g3/${outfits}`, moment: 'dog card, outfit choice unfolded', dog, framing: await shoot(page, join(OUT, 'g3', outfits)) });
-    }
-    await page.keyboard.press('Escape');
-    await card.waitFor({ state: 'detached', timeout: 5000 });
+    if (!now) continue;
+    const { x, y } = centre(now.box);
+    await page.touchscreen.tap(x, y);
+    await sleep(900);
+    const panels = await page.locator('#app [role="dialog"], #app dialog[open]').count();
+    const name = `tap-${dog}-${size}.png`;
+    shots.push({ file: `g3/${name}`, moment: 'a moment after a tap on the dog (nothing opens)', dog, panelsOpen: panels, framing: await shoot(page, join(OUT, 'g3', name)), settle });
   }
+
+  // Outfits live in Settings now (an open G3 item): the Wardrobe section, scrolled into view.
+  await page.getByTestId('open-settings').tap();
+  await page.locator('dialog.nd-sheet').waitFor({ timeout: 5000 });
+  const wardrobe = page.getByTestId('settings-wardrobe');
+  if (await wardrobe.waitFor({ timeout: 3000 }).then(() => true, () => false)) {
+    await wardrobe.scrollIntoViewIfNeeded();
+    await sleep(500);
+    const name = `settings-wardrobe-${size}.png`;
+    shots.push({ file: `g3/${name}`, moment: 'Settings, the Wardrobe section', framing: await shoot(page, join(OUT, 'g3', name)) });
+  }
+  await page.keyboard.press('Escape');
+  await page.locator('dialog.nd-sheet').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
 
   // A dog fond of food comes to sit hopefully in front of the player when Care opens: give it time to arrive.
   await page.getByTestId('care-open').tap();
@@ -357,12 +343,23 @@ async function main() {
     shots,
     ...(earlier ? { earlier } : {}),
   }, null, 2)}\n`);
+  // Shots already in g3/ that this run did not retake (the dog's card from the 2026-12-15 round,
+  // removed since): kept as the record of that round, and listed so no file sits there unindexed.
+  const retaken = new Set(g3.map((shot) => shot.file));
+  const earlierG3 = (await readdir(join(OUT, 'g3')))
+    .filter((name) => name.endsWith('.png') && !retaken.has(`g3/${name}`))
+    .sort()
+    .map((name) => `g3/${name}`);
   await writeFile(join(OUT, 'g3', 'INDEX.json'), `${JSON.stringify({
     gate: 'G3',
-    what: 'A dog card opened by a tap on the dog, and the Care drawer with its food picker, on a 390x844 phone.',
+    what: 'The home a moment after a tap on each dog (nothing opens), the Wardrobe section in Settings, and the Care drawer with its food picker, on a 390x844 phone.',
     camera: G3_OPTION,
     ...common,
     shots: g3,
+    earlier: {
+      note: 'Kept from earlier captures and not retaken by this run (such as the dog\'s card from the 2026-12-15 G3 round, removed on 2026-12-17); the INDEX.json in git history describes how each was taken.',
+      files: earlierG3,
+    },
   }, null, 2)}\n`);
 }
 

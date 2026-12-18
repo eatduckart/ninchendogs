@@ -7,7 +7,7 @@ device), what was not checked, and the next action. Earlier entries stay as hist
 ## Goal
 
 A Care-core build playable on the owner's phone by **2026-12-25** (D3, D25): the home scene
-with both dogs, petting, feeding and watering, each dog's card (G3), Loki's wardrobe, hints, settings,
+with both dogs, petting, feeding and watering, nothing opened over the dogs (G3), Loki's wardrobe in Settings, hints, settings,
 dev mode, a guest save with Google sync, installable and offline. Voice tricks, walks,
 contests, the shop and interiors follow in January.
 
@@ -79,6 +79,51 @@ contests, the shop and interiors follow in January.
   circle, not its model: a nose, tail or carried toy past that circle is not checked.
 - **Next:** show the owner the tuned Follow (the G2 follow-up) before it goes live, then the
   Dec 25 slices under Next actions.
+
+### 2026-12-17: Google sign-in and sync (branch claude/google-sync)
+
+- **Sign-in:** Google only, from Settings ("Sign-in and sync") and a one-time card after two care
+  moments, with Later remembered. Popup in tabs and previews, redirect in the installed app on
+  our own host; "still waiting" after about a minute with Try again and Cancel; messaging-app
+  browsers get a "use Safari or Chrome" note with Copy the link. Firebase is a lazy chunk
+  (`src/account/firebase.ts` is its only importer); a guest never loads it.
+- **Sync:** `src/save/sync.ts` joins the online copy and the device save with the additive merge
+  and writes a higher `rev` in one transaction, only when progress differs. A newer or unreadable
+  online copy is never overwritten (sync holds; an unreadable one is kept aside on the device).
+  Pulled progress refreshes outfits and the HUD. Only the real save syncs (main, or preview on
+  preview hosts; never the sandbox).
+- **Deletion and privacy:** "Delete the online copy" and "Delete account" (Google confirms first
+  when it needs a recent sign-in); the device save always stays. About and privacy rewritten.
+- **Guards:** `scripts/build/check-dist.mjs` fails the build if the entry chunk holds Firebase, is
+  not precached or grows past budget (now 1,724,981 bytes).
+- **Checks:** automated: `npm run check` (1,175 tests, 106 pack tests), the build, the rules tests
+  in the emulator (87), the e2e smoke in installed Chrome (18 of 18); three independent reviews
+  (14 findings, all fixed). Not checked: a real Google sign-in anywhere (on hold, above), any
+  device, installed-iPhone sign-in.
+
+### 2026-12-17: tapping a dog opens nothing (branch claude/no-dog-card)
+
+- **Owner's request:** "remove the dog menus that open when a dog is tapped, it breaks
+  immersion". Logged in `docs/DECISIONS.md` as a G3 change.
+- **Card removed:** `DogCard.tsx`, its tests and styles, the card's strings and
+  `GameActions.watchSceneTaps`. A tap on a
+  dog still reaches the sim (`tap-dog`: the dog notices); every floor tap now reaches the dogs,
+  and the input layer's empty-tap signal is gone.
+- **Keyboard access:** focus-only "Pet <name>" and "Call <name>" buttons per dog (`DogKeys.tsx`),
+  hidden until focused, 44 px. Nothing on screen reads a mood or want; each Pet button carries
+  the card's warm lines ("<name> seems content. <name> is ready for a snack.") as a
+  description only screen readers read (`dog-about-<id>`, from `DogChip.mood`/`want`), so
+  players who cannot see the scene are not left out (review finding; trade-off in DECISIONS).
+- **Outfits:** a Wardrobe section in Settings (`WardrobeSection.tsx`, replacing the Outfits
+  section); where outfits live is an open G3 item with no switch (one option so far; a new
+  test holds every open switch to at least two options). D20's seasonal default unchanged. The "Tap a dog" first-run hint is removed.
+- **Checks:** automated: `npm run check` (938 tests, 106 pack tests), `npm run build`, and
+  `npm run e2e` (18 passed, run in installed Chrome via `NINCHENDOGS_E2E_CHANNEL=chrome`; the
+  keyboard test now also reads the Pet description and hears the petted line in the live region).
+  Not checked: emulated preview walk-through, the G3 capture script (updated, not run), or a
+  real device (`docs/DEVICE-CHECKLIST.md`, Touch).
+- **Next:** the owner confirms "Where outfits live" (or names another place) at the next G3
+  review artifact; then log it in `docs/DECISIONS.md`.
 
 ### 2026-12-17: care fixes and honest dev switches (branch claude/care-fixes)
 
@@ -292,7 +337,7 @@ and published.
 |---|---|---|
 | G1 | Who they are | **Decided 2026-12-15**; built |
 | G2 | Home | **Decided 2026-12-17** (Follow, keep the room, an unseen hand); `home.camera` decided `follow`, Wide and Close removed; earlier captures in `artifacts/g2/` |
-| G3 | HUD and navigation | **Decided 2026-12-15**; built; `hud.status` and `hud.care` decided |
+| G3 | HUD and navigation | **Decided 2026-12-15**; built; `hud.status` and `hud.care` decided. Changed 2026-12-17: a tap on a dog opens nothing; where outfits live (a Wardrobe in Settings, built) is open, no switch |
 | G4 | Care loop | Open; switch `care.boost` |
 | G5 | Meshy re-rig | **Decided 2026-12-17**; both dogs live on their Meshy packs (PRs 17 and 18) |
 | G6 | Brand and first run | **Decided 2026-12-15** with G6b (Loki's mark: the original krea-3); built |
@@ -303,15 +348,11 @@ Done: the CI secret `FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS` is set and PR preview
 ninchendogs.com (the custom domain) and ninchendogs.web.app are live; Firestore exists and
 rules deploy from `main`.
 
-1. Confirm in the Firebase console, before Google sign-in and cloud sync ship:
-   - Authentication: the Google sign-in provider is enabled.
-   - Authentication settings, authorized domains: `ninchendogs.com`, `www.ninchendogs.com`,
-     `ninchendogs.web.app` and `ninchendogs.firebaseapp.com`; the preview channel hosts
-     (`ninchendogs--<channel>.web.app`) are added by each preview deploy once the next item
-     is in place.
-   - Google Cloud IAM: the CI service account has Firebase Authentication Admin, so sign-in
-     works on preview links.
-2. Answer the review gates as they are published; test on the Fold6 and an iPhone with
+1. Firebase (2026-12-17): the Google sign-in provider is enabled and the CI service account has
+   Firebase Authentication Admin. The owner is still checking the CI service account's other
+   roles: until they say so, sign-in is not tried on PR previews or on the live site.
+2. Answer the review gates as they are published (G3 now also asks where outfits live: a
+   Wardrobe section in Settings is built); test on the Fold6 and an iPhone with
    `docs/DEVICE-CHECKLIST.md` (the device run is planned for about Dec 22).
 3. Any time: add hand-picked reference images and video to `references/remy/`,
    `references/loki/` and `references/together/`.
@@ -327,16 +368,18 @@ The Dec 25 slices, in order:
 2. The account contract.
 3. Follow tuned to sit the dogs lower and larger (the G2 follow-up, on `claude/g2-decided`):
    show it to the owner before it goes live.
-4. Google sign-in and cloud sync.
-5. The close-up contract and view.
-6. The G4 gate (care loop).
-7. Account settings, the sign-in card, account deletion and the privacy page.
-8. Time of day.
-9. A new gate for the close-up view and time of day.
-10. Sound and install polish.
-11. Release checks.
-12. About Dec 22: the owner's device run with `docs/DEVICE-CHECKLIST.md`.
-13. Dec 23 to 24: settle the open gates and a release pass.
+4. Publish a G3 follow-up as a fresh artifact: where outfits live (the Wardrobe in Settings,
+   captured by `scripts/gates/capture-home.mjs`).
+5. Google sign-in and cloud sync.
+6. The close-up contract and view.
+7. The G4 gate (care loop).
+8. Account settings, the sign-in card, account deletion and the privacy page.
+9. Time of day.
+10. A new gate for the close-up view and time of day.
+11. Sound and install polish.
+12. Release checks.
+13. About Dec 22: the owner's device run with `docs/DEVICE-CHECKLIST.md`.
+14. Dec 23 to 24: settle the open gates and a release pass.
 
 ## Approvals on record
 

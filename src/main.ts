@@ -1,9 +1,13 @@
 /**
  * Boot: the logger first, then settings, the UI, the service worker, the save, sound and the
  * game. Nothing here waits at the top level, and nothing names a dog: the roster comes from
- * src/dogs/registry.ts and every system reads packs.
+ * src/dogs/registry.ts and every system reads packs. Sign-in and cloud sync (src/account) start
+ * only after the home is on screen, and Firebase loads only as its own chunk, when sign-in is
+ * offered, tapped or this device was signed in before.
  */
 import { computed, effect, signal } from '@preact/signals';
+import { createAccount } from './account/account';
+import { relayPageVisibility } from './account/pageVisibility';
 import { bindAudioLifecycle, createAudio } from './audio';
 import { DAYPARTS, musicUrl } from './audio/daypart';
 import { BUILD, VERSION_LABEL } from './config/build';
@@ -12,9 +16,9 @@ import { devTestPackRequested } from './dev/flags';
 import { installLogger } from './dev/log';
 import { DOG_PACKS, devPacks } from './dogs/registry';
 import { MESHOPT_DECODER_URL } from './engine/loaders';
-import { keepForOffline, registerServiceWorker, requestPersistentStorage, setBeforeUpdate } from './pwa';
+import { isStandalone, keepForOffline, registerServiceWorker, requestPersistentStorage, setBeforeUpdate } from './pwa';
 import { deviceId } from './save/device';
-import { saveSlotFor } from './save/slot';
+import { cloudSlotFor } from './save/slot';
 import { openSaveStore } from './save/store';
 import { SOFA_MODEL } from './scenes/home/sofa';
 import { createGame } from './shell/game';
@@ -47,6 +51,25 @@ function freshStageCanvas(): HTMLCanvasElement {
   return fresh;
 }
 
+type SafeStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+/** Web storage, or null where the browser refuses it (private modes, storage switched off). */
+function safeStore(get: () => Storage): SafeStore | null {
+  try {
+    return get();
+  } catch {
+    return null;
+  }
+}
+
+function copyToClipboard(text: string): Promise<boolean> {
+  try {
+    return navigator.clipboard ? navigator.clipboard.writeText(text).then(() => true, () => false) : Promise.resolve(false);
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+
 function randomSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0];
 }
@@ -61,7 +84,9 @@ async function boot(): Promise<void> {
   registerServiceWorker();
 
   const writer = { device: deviceId(), build: BUILD.sha, now: Date.now };
-  const saves = openSaveStore(saveSlotFor(location.hostname, false), writer).then((store) => createSaveSession(store, writer));
+  // The device slot and the cloud slot are the same: a preview never touches the real save.
+  const slot = cloudSlotFor(location.hostname);
+  const saves = openSaveStore(slot, writer).then((store) => createSaveSession(store, writer));
   const device = browserDeviceHints();
   // Dev mode can add the dev-only test dog, to prove a new pack loads with no other change.
   const packs = () => (devTestPackRequested(settings.peek().devMode) ? devPacks() : DOG_PACKS);
@@ -79,15 +104,41 @@ async function boot(): Promise<void> {
     // Every dog in the roster (model and mark), not only those at home, the furniture and every
     // daypart's music stay playable offline from the very first visit, so choosing who's home
     // offline never waits on a download.
-    onReady: () => void keepForOffline([
-      ...packs().flatMap((pack) => (pack.mark ? [pack.model.url, pack.mark.url] : [pack.model.url])),
-      SOFA_MODEL.url,
-      MESHOPT_DECODER_URL,
-      ...DAYPARTS.map((daypart) => musicUrl(daypart)),
-    ]),
+    onReady: () => {
+      void keepForOffline([
+        ...packs().flatMap((pack) => (pack.mark ? [pack.model.url, pack.mark.url] : [pack.model.url])),
+        SOFA_MODEL.url,
+        MESHOPT_DECODER_URL,
+        ...DAYPARTS.map((daypart) => musicUrl(daypart)),
+      ]);
+      // A device that was signed in restores its session (or finishes a return from Google's
+      // page) now, in the background; a guest loads nothing.
+      account.resume();
+    },
+  });
+  // Sign-in and cloud sync. Creating it does no I/O; the game's onReady resumes a session.
+  const account = createAccount({
+    hostname: location.hostname,
+    origin: location.origin,
+    search: location.search,
+    devBuild: import.meta.env.DEV,
+    emulatorEnv: import.meta.env.VITE_NINCHENDOGS_EMULATORS === '1',
+    devMode: () => settings.peek().devMode,
+    standalone: isStandalone,
+    userAgent: navigator.userAgent,
+    local: safeStore(() => localStorage),
+    session: safeStore(() => sessionStorage),
+    saves,
+    writer,
+    slot,
+    load: (options) => import('./account/firebase').then((m) => m.createFirebaseClient(options)),
+    onPulled: () => game.progressArrived(),
+    setTimeout: (run, ms) => window.setTimeout(run, ms),
+    clearTimeout: (handle) => window.clearTimeout(handle),
+    clipboard: copyToClipboard,
   });
 
-  mountUi(document.getElementById('app') ?? document.body, { hud, settings, actions: game.actions, version: VERSION_LABEL });
+  mountUi(document.getElementById('app') ?? document.body, { hud, settings, actions: game.actions, version: VERSION_LABEL, account: account.api });
 
   // Settings: kept on this device and applied live.
   effect(() => {
@@ -102,7 +153,7 @@ async function boot(): Promise<void> {
   const devMode = computed(() => settings.value.devMode);
   effect(() => {
     if (!devMode.value) return;
-    void import('./dev').then(({ openDevTools }) => openDevTools({ hooks: game.dev, settings, version: VERSION_LABEL }));
+    void import('./dev').then(({ openDevTools }) => openDevTools({ hooks: game.dev, settings, version: VERSION_LABEL, account: account.dev }));
   });
 
   // A phone held sideways shows the rotate-back note over everything: play pauses meanwhile, so
@@ -129,9 +180,9 @@ async function boot(): Promise<void> {
     const flush = (): void => void session.real.flush();
     // Refresh into a new version only once the save is written.
     setBeforeUpdate(() => session.real.flush());
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') flush();
-    });
+    // Hidden: write the device save first, then sync what changed (best effort; the page may be
+    // frozen mid-way, and the next visit catches up). Visible: pull what other devices added.
+    relayPageVisibility(document, () => session.real.flush(), (hidden) => account.pageVisibility(hidden));
     addEventListener('pagehide', flush);
     // Once something has really been written, ask the browser to keep it (it decides quietly).
     let wrote = false;
@@ -144,6 +195,8 @@ async function boot(): Promise<void> {
       }
     });
   });
+
+  addEventListener('online', () => account.online());
 
   game.start();
 }

@@ -66,8 +66,10 @@ a separate sandbox save) or a fresh browser profile. Never reset real progress.
 ## Touch
 
 - [ ] Stroking a dog to pet it feels responsive; slow strokes feel best.
-- [ ] Tapping a dog opens that dog's card; tapping the other dog switches it; tapping the
-      floor puts it away. Tapping a dog curled on the sofa opens its card too.
+- [ ] Tapping a dog opens nothing over the scene: the dog notices and brightens, a dog
+      curled on the sofa too. Tapping the floor or a bowl invites the dogs over.
+- [ ] Settings, Wardrobe: each dog's outfit choice changes what that dog wears at once, and
+      "Follow the seasons" goes back to the seasonal default.
 - [ ] A long press never selects text or opens a menu; a double tap never zooms.
 - [ ] Every button is easy to hit with a thumb.
 - [ ] A stroke that starts near the screen edge does not go back a page.

@@ -22,12 +22,10 @@ import {
 } from './gestureMachine';
 import { isFoldOrRotate, readViewport } from './viewport';
 
-/** `onEmptyTap` hears a tap on nothing the dogs care about (the wall, the window), which sends no intent. */
 export function attachGestures(
   canvas: HTMLCanvasElement,
   view: Pick<GameView, 'pick'>,
   onIntent: (intent: Intent) => void,
-  onEmptyTap: () => void = () => {},
 ): () => void {
   canvas.style.touchAction = 'none';
   canvas.style.setProperty('user-select', 'none');
@@ -55,7 +53,6 @@ export function attachGestures(
     // A quarter of the interval keeps the longest quiet gap near 1.25 s, inside the sim's timeout.
     else if (still === null) still = setInterval(() => apply(pointerStill(state, performance.now())), GESTURE.stillPetMs / 4);
     for (const intent of step.intents) onIntent(intent);
-    if (step.emptyTap) onEmptyTap();
   };
   const sample = (event: PointerEvent): PointerSample => ({ x: event.clientX, y: event.clientY, t: event.timeStamp });
 

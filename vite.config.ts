@@ -37,5 +37,7 @@ export default defineConfig({
   define: { __BUILD__: JSON.stringify(build) },
   server: { port: 5310, strictPort: true, host: true, fs: { deny: NEVER_SERVED } },
   preview: { port: 5311, strictPort: true, host: true },
-  build: { target: 'es2022', sourcemap: true, chunkSizeWarningLimit: 3000 },
+  // The manifest (dist/.vite/manifest.json, never deployed or precached) lets the post-build
+  // guard find the entry chunk and prove Firebase stays out of it.
+  build: { target: 'es2022', sourcemap: true, chunkSizeWarningLimit: 3000, manifest: true },
 });

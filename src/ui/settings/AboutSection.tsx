@@ -27,7 +27,7 @@ export function AboutSection() {
       <h3 class="nd-subtitle">{s.settings.about.title}</h3>
       <p>{s.settings.about.body}</p>
       <h4 class="nd-minor">{s.settings.about.privacyTitle}</h4>
-      <p>{s.settings.about.privacy}</p>
+      {s.settings.about.privacy.map((line) => <p key={line}>{line}</p>)}
       {pwa.installAvailable.value && (
         <button type="button" class="nd-button" data-variant="outline" data-testid="install" onClick={() => void pwa.promptInstall()}>
           <SquarePlus />

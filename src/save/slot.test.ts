@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { saveSlotFor } from './slot';
+import { CLOUD_SLOTS, cloudSlotFor, saveSlotFor } from './slot';
 
 describe('saveSlotFor', () => {
   it('uses the main slot on the live site and locally', () => {
@@ -17,5 +17,18 @@ describe('saveSlotFor', () => {
   it('puts a sandbox session in the sandbox slot on any host', () => {
     expect(saveSlotFor('ninchendogs.com', true)).toBe('sandbox');
     expect(saveSlotFor('ninchendogs--pr12-branch-abc123.web.app', true)).toBe('sandbox');
+  });
+});
+
+describe('cloudSlotFor', () => {
+  it('syncs previews to their own slot and everything else to main', () => {
+    expect(cloudSlotFor('ninchendogs.com')).toBe('main');
+    expect(cloudSlotFor('localhost')).toBe('main');
+    expect(cloudSlotFor('ninchendogs--pr12-branch-abc123.web.app')).toBe('preview');
+  });
+
+  it('never names the sandbox as a cloud slot', () => {
+    expect(CLOUD_SLOTS).toEqual(['main', 'preview']);
+    expect(CLOUD_SLOTS as readonly string[]).not.toContain('sandbox');
   });
 });

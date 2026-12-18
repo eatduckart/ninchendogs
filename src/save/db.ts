@@ -124,3 +124,36 @@ async function setAside(store: SavesStore, key: string, raw: unknown, now: numbe
   }
   throw new Error('save: found no free key to keep an unreadable copy aside');
 }
+
+/**
+ * Keeps a copy of something this build cannot read (an online copy it cannot parse) under
+ * `<prefix><ISO time>`, in its own transaction, and never overwrites anything. A copy identical
+ * to one already kept under `prefix` is not kept twice. The value is stored as plain JSON data
+ * (class instances such as timestamps become plain fields). Resolves to true when a copy is kept
+ * now or was kept before; rejects only when IndexedDB does.
+ */
+export async function keepAsideOnce(db: SaveDb, prefix: string, raw: unknown, now: number): Promise<boolean> {
+  const text = JSON.stringify(raw);
+  if (text === undefined) return false;
+  const plain: unknown = JSON.parse(text);
+  const tx = db.transaction(STORE_NAME, 'readwrite');
+  const range = IDBKeyRange.bound(prefix, `${prefix}\uffff`);
+  for (const key of await tx.store.getAllKeys(range)) {
+    if (JSON.stringify(await tx.store.get(key)) === text) {
+      await tx.done;
+      return true;
+    }
+  }
+  const dated = `${prefix}${isoTime(now)}`;
+  for (let n = 1; n <= 100; n++) {
+    const key = n === 1 ? dated : `${dated}:${n}`;
+    if ((await tx.store.count(key)) === 0) {
+      await tx.store.put(plain, key);
+      await tx.done;
+      return true;
+    }
+  }
+  tx.abort();
+  tx.done.catch(() => undefined);
+  return false;
+}

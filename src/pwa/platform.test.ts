@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isIos, isStandalone } from './platform';
+import { isInAppBrowser, isIos, isStandalone } from './platform';
 
 const UA = {
   iphoneSafari:
@@ -86,5 +86,43 @@ describe('isStandalone', () => {
     vi.stubGlobal('navigator', undefined);
     vi.stubGlobal('matchMedia', undefined);
     expect(isStandalone()).toBe(false);
+  });
+});
+
+describe('isInAppBrowser', () => {
+  const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+  const ANDROID_WV = 'Mozilla/5.0 (Linux; Android 15; SM-F956B Build/AP3A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36';
+
+  it.each([
+    ['Facebook on iPhone', `${IOS} [FBAN/FBIOS;FBAV/493.0.0.38.105;FBBV/1;FBDV/iPhone16,2;FBMD/iPhone;FBSN/iOS;FBSV/18.2;FBSS/3;FBCR/;FBID/phone;FBLC/en_US;FBOP/80]`],
+    ['Messenger on Android', `${ANDROID_WV} [FB_IAB/Orca-Android;FBAV/480.0.0.40.109;]`],
+    ['Instagram on iPhone', `${IOS} Instagram 361.0.0.35.82 (iPhone16,2; iOS 18_2; en_US; en; scale=3.00; 1179x2556; 675800000)`],
+    ['Instagram on Android', `${ANDROID_WV} Instagram 361.0.0.46.88 Android (35/15; 450dpi; 1080x2340; samsung; SM-F956B; q6q; qcom; en_US; 675800001)`],
+    ['LINE', `${IOS} Safari Line/14.20.0`],
+    ['WeChat', `${IOS} MicroMessenger/8.0.54(0x18003630) NetType/WIFI Language/en`],
+    ['Snapchat', `${IOS} Snapchat/13.20.0.38 (like Safari/8618.1.15.10.15, panda)`],
+    ['TikTok', `${IOS} musical_ly_37.5.0 JsSdk/2.0 NetType/WIFI Channel/App Store ByteLocale/en Region/US`],
+    ['TikTok on Android', `${ANDROID_WV} trill_370504 JsSdk/1.0 BytedanceWebview/d8a21c6`],
+    ['an Android web view', ANDROID_WV],
+    ['an iOS web view', IOS],
+  ])('is true in %s', (_name, ua) => {
+    expect(isInAppBrowser(ua, false)).toBe(true);
+  });
+
+  it.each([
+    ['Safari on iPhone', UA.iphoneSafari],
+    ['Chrome on iPhone', UA.iphoneChrome],
+    ['Firefox on iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/133.0 Mobile/15E148 Safari/605.1.15'],
+    ['Edge on iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 EdgiOS/131.2903.68 Mobile/15E148 Safari/605.1.15'],
+    ['Safari on iPad and Mac', UA.desktopSafari],
+    ['Chrome on Android', UA.androidFold],
+    ['Samsung Internet', 'Mozilla/5.0 (Linux; Android 15; SM-F956B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36'],
+    ['Chrome on Windows', UA.windowsChrome],
+  ])('is false in %s', (_name, ua) => {
+    expect(isInAppBrowser(ua, false)).toBe(false);
+  });
+
+  it('is false in the installed iPhone app, which also has no Safari token', () => {
+    expect(isInAppBrowser(IOS, true)).toBe(false);
   });
 });

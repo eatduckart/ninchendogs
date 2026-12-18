@@ -10,10 +10,11 @@ import type { HabitId, LaterHabitId, MoodId } from '../dogs/types';
 import type { FoodId, ToyId, WantId } from '../game/ids';
 import type { PetRegion } from '../sim/types';
 import type { QualitySetting, ReducedMotionSetting } from '../config/settings';
+import type { AccountNotice, SyncState } from '../ui/types';
 
 /**
- * What a dog would like right now, as a line in its card: always the mildest "ready for",
- * never a need.
+ * What a dog would like right now, read by screen readers only, as the description of the dog's
+ * focus-only Pet button: always the mildest "ready for", never a need. Nothing on screen shows it.
  */
 const wants = {
   snack: (name: string) => `${name} is ready for a snack.`,
@@ -24,7 +25,7 @@ const wants = {
   tidy: (name: string) => `${name} could use a tidy.`,
 } as const satisfies Record<WantId, (name: string) => string>;
 
-/** A word or two for each mood, for the line "<name> seems <mood>." in a dog's card. */
+/** A word or two for each mood, for the screen-reader line "<name> seems <mood>." (dogKeys.seems). */
 const moods = {
   happy: 'happy',
   excited: 'excited',
@@ -139,8 +140,26 @@ export const en = {
 
   hud: {
     openSettings: 'Settings',
-    /** The buttons that open each dog's card without touch; they show only while focused. */
+    /** The focus-only Pet and Call buttons for each dog, for players not using touch. */
     dogs: 'Dogs at home',
+  },
+
+  /**
+   * Focus-only buttons for keyboard, switch and screen-reader players (touch players stroke and
+   * tap the dogs themselves). They show only while focused.
+   */
+  dogKeys: {
+    /** One slow stroke along the dog's back. */
+    pet: (name: string) => `Pet ${name}`,
+    /** Calls this one dog over (Care's Call calls every dog at home). */
+    call: (name: string) => `Call ${name}`,
+    /**
+     * Read by screen readers only, as the Pet button's description: how the dog seems, then what
+     * it would like (a line from wants) or this line when nothing in particular. Never on screen,
+     * so sighted players read both from how the dog moves.
+     */
+    seems: (name: string, mood: string) => `${name} seems ${mood}.`,
+    settled: (name: string) => `${name} is all set for now.`,
   },
 
   care: {
@@ -159,23 +178,6 @@ export const en = {
     back: 'Back',
   },
 
-  /** A small card about one dog, opened by tapping the dog (gate G3). */
-  dogCard: {
-    /** The focus-only button that opens a dog's card for keyboard and switch users. */
-    open: (name: string) => `About ${name}`,
-    close: 'Close',
-    mood: (name: string, mood: string) => `${name} seems ${mood}.`,
-    /** When a dog would like nothing in particular. */
-    settled: (name: string) => `${name} is all set for now.`,
-    /** One slow stroke along the back, for players not using touch. */
-    pet: 'Pet',
-    /** Calls this dog over (Care's Call calls every dog at home). */
-    call: 'Call',
-    outfit: 'Outfit',
-    /** The folded outfit line on a dog's card: what the dog wears now. */
-    outfitNow: (outfit: string) => `Outfit: ${outfit}`,
-  },
-
   wants,
   moods,
   foods,
@@ -184,7 +186,8 @@ export const en = {
   toyNouns,
 
   outfits: {
-    title: 'Outfits',
+    /** The Settings section where each dog's outfit is chosen (gate G3). */
+    title: 'Wardrobe',
     labels: outfitLabels,
     /** For an outfit whose label key has no entry above. */
     unnamed: 'Another outfit',
@@ -238,8 +241,98 @@ export const en = {
       title: 'About',
       body: 'ninchendogs is a small, gentle dog-care game for family and friends.',
       privacyTitle: 'Privacy',
-      privacy: 'Progress is saved on this device. Signing in to sync between devices arrives soon. No ads, no tracking.',
+      /** Short paragraphs, in this order: where progress lives, what syncs, what sign-in shares, how to delete. */
+      privacy: [
+        'Progress is saved on this device. Signing in with Google is optional: it keeps a copy of game progress online, so it stays in step across devices.',
+        'Only game progress syncs. Voice never leaves this device, and there are no ads, analytics or tracking.',
+        'Sign-in uses the name and email address on the Google account only to show who is signed in.',
+        'To delete the online copy or the account, open Settings, then Sign-in and sync. The progress on this device stays.',
+      ],
       version: (version: string) => `Version ${version}`,
+    },
+  },
+
+  /**
+   * Google sign-in and sync (D10, D11, G6). Player-facing copy says "online copy", never
+   * "cloud". No line names a dog, and the account UI shows no dog mark.
+   */
+  account: {
+    title: 'Sign-in and sync',
+    intro: 'Sign in with Google to keep progress in step across your devices. Progress is always saved on this device too.',
+    signIn: 'Sign in with Google',
+    preparing: 'Getting sign-in ready.',
+    waiting: 'Waiting for Google to finish signing in.',
+    returning: 'Finishing sign-in.',
+    /** About a minute in with no answer (the installed iPhone app's window may never report back). */
+    slow: 'Still waiting for Google. If no sign-in window opened, try again.',
+    tryAgain: 'Try again',
+    cancel: 'Cancel',
+    /** In a messaging app's built-in browser, where Google does not allow sign-in. */
+    inApp: 'Sign-in works in Safari or Chrome. Open ninchendogs there to sign in. Progress here stays on this device.',
+    local: 'Sign-in is not set up on this copy of the game.',
+    copyLink: 'Copy the link',
+    linkCopied: 'The link is copied. Paste it into Safari or Chrome.',
+    linkNotCopied: (address: string) => `Copying was not allowed. The address is ${address}.`,
+    signedInAs: (name: string) => `Signed in as ${name}.`,
+    signedIn: 'Signed in with Google.',
+    sync: {
+      off: 'Getting ready to sync.',
+      syncing: 'Syncing progress.',
+      synced: 'Progress is synced.',
+      waiting: 'Progress is saved on this device and syncs when there is a connection.',
+      held: 'Progress is saved on this device. Syncing picks up again after the next update.',
+    } satisfies Record<SyncState, string>,
+    /** While sync waits on the player's choice about deleting the account. */
+    syncPaused: 'Syncing is paused until you choose.',
+    /** While signing out or a deletion runs, and every account button waits. */
+    busy: 'Working on it. One moment.',
+    /** Puts away the home card that says how an account deletion ended. */
+    done: 'Done',
+    signOut: 'Sign out',
+    deleteCloud: 'Delete the online copy',
+    deleteAccount: 'Delete account',
+    confirmCloud: {
+      title: 'Delete the online copy?',
+      body: 'This deletes the progress kept online for this account and signs out here. The progress on this device stays. Other devices that are still signed in may sync their progress back.',
+      confirm: 'Delete the online copy',
+      keep: 'Keep it',
+    },
+    confirmAccount: {
+      title: 'Delete your account?',
+      body: 'This deletes the online copy and your ninchendogs sign-in. The progress on this device stays, and play goes on without an account. Sign out on other devices first, so they do not sync their progress back.',
+      confirm: 'Delete account',
+      keep: 'Keep account',
+    },
+    /** Google asks for a fresh sign-in before an account can be deleted. */
+    reauth: {
+      body: 'The online copy is deleted. Google asks you to confirm it is you before the account is deleted too. The progress on this device stays, and Keep account syncs it online again.',
+      confirm: 'Confirm with Google',
+    },
+    /** Back from that confirmation on Google's page: one more tap deletes. */
+    finishDelete: {
+      title: 'Finish deleting your account?',
+      body: 'Google has confirmed it is you. The progress on this device stays.',
+    },
+    notices: {
+      'not-finished': 'Sign-in was not finished. Nothing here has changed.',
+      'tap-again': 'The sign-in window did not open. Tap Sign in again.',
+      offline: 'Sign-in needs a connection. Try again when you are online.',
+      'signed-in': 'Signed in. Progress now syncs across your devices.',
+      'signed-out': 'Signed out. Progress stays on this device.',
+      'cloud-deleted': 'The online copy is deleted and you are signed out here. Progress stays on this device.',
+      'account-deleted': 'Your account is deleted. Progress stays on this device.',
+      'not-deleted': 'Nothing was deleted just now. Try again when you are online.',
+      'not-confirmed': 'Google did not confirm it is you, so the account is still here. The online copy is already deleted.',
+      'delete-offline': 'Deleting the account needs a connection, so the account is still here. The online copy is already deleted; try again from Settings when you are online.',
+      'partly-deleted': 'The online copy is deleted and you are signed out here. The account itself is still there; sign in and try again.',
+    } satisfies Record<AccountNotice, string>,
+    /** The one-time card after the first care session (G6). */
+    offer: {
+      title: 'Play on more than one device?',
+      body: 'Sign in with Google to keep progress in step. The game works just the same without it.',
+      inApp: 'To sign in, open ninchendogs in Safari or Chrome.',
+      signIn: 'Sign in',
+      later: 'Later',
     },
   },
 
@@ -251,7 +344,6 @@ export const en = {
   /** First-run cards, one at a time, in this order, each once per device. */
   hints: {
     pet: 'Stroke a dog slowly to pet them.',
-    card: 'Tap a dog to see how they are.',
     care: 'Open Care for food, water, a toy or to call them.',
   },
 

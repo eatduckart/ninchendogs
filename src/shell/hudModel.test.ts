@@ -15,7 +15,7 @@ describe('HUD chips', () => {
   it('lists the dogs at home in roster order, from their packs', () => {
     const chips = chipsFor(world, ctx.packs, (pack) => pack.defaultOutfit);
     expect(chips.map((c) => [c.id, c.name])).toEqual([['dog-b', 'Test dog-b'], ['dog-a', 'Test dog-a']]);
-    expect(chips.every((c) => c.want === null && c.mood === 'content' && c.outfit === 'none')).toBe(true);
+    expect(chips.every((c) => c.want === null && c.mood === 'content' && c.outfit === 'none' && c.holding === null)).toBe(true);
   });
 
   it("carries the pack's identity mark, or null when the pack has none", () => {
@@ -24,7 +24,7 @@ describe('HUD chips', () => {
     expect(chips.map((c) => [c.id, c.mark])).toEqual([['dog-b', null], ['dog-a', '/dogs/dog-a/mark.webp?v=1']]);
   });
 
-  it('names a want only once it is noticeable', () => {
+  it('names a want only once it is noticeable (for the screen-reader description alone)', () => {
     const ready = withDog(world, 'dog-a', { wants: { ...world.dogs['dog-a'].wants, snack: 0.6 } });
     expect(chipsFor(ready, ctx.packs, () => 'none').find((c) => c.id === 'dog-a')?.want).toBe('snack');
   });
@@ -48,6 +48,15 @@ describe('patchHud', () => {
     expect(patchHud(next, { caption: null }).caption).toBeNull();
   });
 
+  it('carries the care moments count, and keeps the same model while it is unchanged', () => {
+    expect(BOOTING_HUD.careMoments).toBe(0);
+    expect(patchHud(ready, { careMoments: 0 })).toBe(ready);
+    const two = patchHud(ready, { careMoments: 2 });
+    expect(two.careMoments).toBe(2);
+    expect(two.dogs).toBe(ready.dogs);
+    expect(patchHud(two, { caption: 'A line.' }).careMoments).toBe(2);
+  });
+
   it('takes a new roster only when a name or mark changes', () => {
     const roster = [{ id: 'dog-a', name: 'Test dog-a', mark: null }];
     const withRoster = patchHud(ready, { roster });
@@ -56,10 +65,18 @@ describe('patchHud', () => {
     expect(marked.roster[0].mark).toBe('/dogs/dog-a/mark.webp?v=1');
   });
 
-  it('takes new chips when a mood changes', () => {
+  it('takes new chips when a mood or a want changes, so the screen-reader description stays current', () => {
     const happy = withDog(world, 'dog-b', { mood: 'happy' });
-    const next = patchHud(ready, { dogs: chipsFor(happy, ctx.packs, () => 'none') });
+    const moved = patchHud(ready, { dogs: chipsFor(happy, ctx.packs, () => 'none') });
+    expect(moved.dogs).not.toBe(ready.dogs);
+    expect(moved.dogs[0].mood).toBe('happy');
+    const wanting = withDog(world, 'dog-b', { wants: { ...world.dogs['dog-b'].wants, snack: 0.6 } });
+    expect(patchHud(ready, { dogs: chipsFor(wanting, ctx.packs, () => 'none') }).dogs[0].want).toBe('snack');
+  });
+
+  it('takes new chips when an outfit changes', () => {
+    const next = patchHud(ready, { dogs: chipsFor(world, ctx.packs, () => 'seasonal') });
     expect(next.dogs).not.toBe(ready.dogs);
-    expect(next.dogs[0].mood).toBe('happy');
+    expect(next.dogs[0].outfit).toBe('seasonal');
   });
 });

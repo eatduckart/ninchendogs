@@ -26,8 +26,8 @@ export function MarkGroup({ children }: { readonly children: ComponentChildren }
 
 export function DogMark({ src, size }: {
   readonly src: string | null;
-  /** 'large' in a dog's card, 'small' beside a name in Settings. */
-  readonly size: 'large' | 'small';
+  /** 'small' beside a name in Settings. */
+  readonly size: 'small';
 }) {
   const [unavailable, setUnavailable] = useState<string | null>(null);
   const group = useContext(MarkGroupContext);

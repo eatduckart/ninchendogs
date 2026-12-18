@@ -52,7 +52,8 @@ export const GATE_SWITCHES: readonly GateSwitch[] = [
   },
   {
     // Decided 2026-12-15 (the owner's pick): nothing on screen; the dogs show what they would
-    // like through how they behave, with an occasional soft caption, and a tap opens a dog's card.
+    // like through how they behave, with an occasional soft caption. Changed 2026-12-17 at the
+    // owner's word: a tap on a dog opens nothing either; the dog notices the player in the world.
     gate: 'G3', key: 'hud.status', label: 'How wants show',
     options: [{ id: 'none', label: 'Nothing on screen; the dogs show it' }],
     provisional: 'none',

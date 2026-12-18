@@ -5,6 +5,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { FOOD_IDS, TOY_IDS } from '../src/game/ids';
+import { en } from '../src/strings/en';
 
 /** First load downloads every dog's model, and CI renders WebGL in software. */
 const LOAD_TIMEOUT = 150_000;
@@ -24,6 +25,19 @@ function collectErrors(page: Page): string[] {
   return errors;
 }
 
+/** Google and Firebase hosts: a guest's visit on a local copy must never contact any of them. */
+const GOOGLE_HOSTS = /(^|\.)(googleapis\.com|firebaseapp\.com|accounts\.google\.com|apis\.google\.com|gstatic\.com)$/;
+
+/** Every request the page makes to Google or Firebase, so a test can insist there is none. */
+function collectGoogleRequests(page: Page): string[] {
+  const hosts: string[] = [];
+  page.on('request', (request) => {
+    const { hostname } = new URL(request.url());
+    if (GOOGLE_HOSTS.test(hostname)) hosts.push(hostname);
+  });
+  return hosts;
+}
+
 /** Waits until loading settles, then insists it settled on the home rather than the retry screen. */
 async function expectHome(page: Page): Promise<void> {
   const app = page.locator('#app');
@@ -39,6 +53,7 @@ async function press(target: Locator, hasTouch: boolean): Promise<void> {
 
 test('boots to the home, serves food and shows the version in settings', async ({ page, hasTouch }) => {
   const errors = collectErrors(page);
+  const google = collectGoogleRequests(page);
   await page.goto('/');
   await expectHome(page);
   await expect(page.locator('canvas#stage')).toBeVisible();
@@ -63,23 +78,61 @@ test('boots to the home, serves food and shows the version in settings', async (
   await expect(page.getByTestId('version-label')).toBeHidden();
 
   expect(errors).toEqual([]);
+  // A guest never loads Firebase: sign-in is not set up on a local copy, and nothing contacts Google.
+  expect(google).toEqual([]);
 });
 
-test("opens a dog's card from the keyboard and puts it away again", async ({ page }) => {
+/** Anything that would sit over the scene as a panel about a dog. */
+const PANEL = '#app [role="dialog"], #app dialog[open]';
+
+/** An element's on-screen size in CSS px. */
+async function size(target: Locator): Promise<{ width: number; height: number }> {
+  return target.evaluate((el) => {
+    const { width, height } = el.getBoundingClientRect();
+    return { width, height };
+  });
+}
+
+test('pets and calls a dog from the keyboard through focus-only buttons, and nothing opens', async ({ page }) => {
   const errors = collectErrors(page);
+  await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios'])));
   await page.goto('/');
   await expectHome(page);
-  const opener = page.locator('[data-testid^="dog-open-"]').first();
-  await opener.focus();
+  const row = page.locator('.nd-dog-keys');
+  const pet = page.locator('[data-testid^="dog-pet-"]').first();
+  const call = page.locator('[data-testid^="dog-call-"]').first();
+  // Hidden until focused: the home shows nothing about the dogs.
+  expect((await size(row)).width).toBeLessThanOrEqual(1);
+  await pet.focus();
+  expect((await size(row)).width).toBeGreaterThan(44);
+  for (const target of [pet, call]) {
+    const { width, height } = await size(target);
+    expect(width).toBeGreaterThanOrEqual(44);
+    expect(height).toBeGreaterThanOrEqual(44);
+  }
+  // For screen readers only: Pet carries how the dog seems and what it would like, never on screen.
+  const name = ((await pet.textContent()) ?? '').trim().slice(en.dogKeys.pet('').length);
+  expect(name.length).toBeGreaterThan(0);
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  await expect(pet).toHaveAccessibleDescription(new RegExp(`^${escaped} seems [^.]+\\. ${escaped} [^.]+\\.$`));
+  expect((await size(page.locator('[data-testid^="dog-about-"]').first())).width).toBeLessThanOrEqual(1);
+  // Every line the polite live region is given, from here on.
+  await page.locator('.nd-sr-only[role="status"]').evaluate((region) => {
+    const heard: string[] = [];
+    (window as unknown as { heard: string[] }).heard = heard;
+    new MutationObserver(() => heard.push(region.textContent ?? '')).observe(region, { childList: true, characterData: true, subtree: true });
+  });
   await page.keyboard.press('Enter');
-  const card = page.getByTestId('dog-card');
-  await expect(card).toBeVisible();
-  await expect(card.getByTestId('dog-card-mood')).not.toBeEmpty();
-  await expect(card.getByTestId('dog-card-want')).not.toBeEmpty();
-  await expect(card.getByTestId('dog-card-pet')).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(card).toHaveCount(0);
-  await expect(opener).toBeFocused();
+  await expect(pet).toBeFocused();
+  // The pet reaches the dog, and its line reaches screen readers.
+  await expect.poll(() => page.evaluate(() => (window as unknown as { heard: string[] }).heard.join(' | ')))
+    .toContain(en.captions.petted.back(name));
+  await call.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator(PANEL)).toHaveCount(0);
+  await expect(page.locator('#app')).toHaveAttribute('data-phase', 'ready');
+  await call.evaluate((el) => (el as HTMLElement).blur());
+  expect((await size(row)).width).toBeLessThanOrEqual(1);
   expect(errors).toEqual([]);
 });
 
@@ -100,10 +153,10 @@ async function readFraming(page: Page): Promise<Framing[]> {
   return raw ? (JSON.parse(raw) as Framing[]) : [];
 }
 
-test("a tap on a dog in the scene opens that dog's card, and the camera keeps every dog in view", async ({ page, hasTouch }) => {
+test("a tap on a dog in the scene opens nothing over it, and the camera keeps every dog in view", async ({ page, hasTouch }) => {
   const errors = collectErrors(page);
   // First-run hints already seen, so only the home shows (the storage key the UI reads).
-  await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'card', 'care', 'install-ios'])));
+  await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios'])));
   await page.goto('/?dev=1');
   await expectHome(page);
   await press(page.getByTestId('dev-toggle'), hasTouch);
@@ -115,26 +168,23 @@ test("a tap on a dog in the scene opens that dog's card, and the camera keeps ev
 
   const stage = await page.locator('canvas#stage').boundingBox();
   expect(stage).not.toBeNull();
-  const card = page.getByTestId('dog-card');
-  // The dogs move about, so a tap may land beside one: try a few times, as a player would.
-  let opened: string | null = null;
-  for (let attempt = 0; attempt < 8 && !opened; attempt++) {
-    await page.waitForTimeout(1200);
-    const dogs = await readFraming(page);
-    const target = dogs[attempt % Math.max(1, dogs.length)];
-    if (!target) continue;
+  const hud = page.locator('.nd-hud');
+  const parts = await hud.evaluate((el) => el.childElementCount);
+  // A tap on each dog where it stands: the dog notices (the sim hears it, as the unit tests show),
+  // and the home stays as it was, with nothing opened over the scene.
+  let tapped = 0;
+  for (const target of await readFraming(page)) {
     const x = stage!.x + (target.box.left + target.box.right) / 2;
     const y = stage!.y + (target.box.top * 0.4 + target.box.bottom * 0.6);
     if (hasTouch) await page.touchscreen.tap(x, y);
     else await page.mouse.click(x, y);
-    const shown = await card.waitFor({ timeout: 2500 }).then(() => card.getAttribute('data-dog'), () => null);
-    if (shown === target.dog) opened = shown;
-    else if (shown) await page.keyboard.press('Escape');
+    tapped += 1;
+    await page.waitForTimeout(800);
+    await expect(page.locator(PANEL)).toHaveCount(0);
+    expect(await hud.evaluate((el) => el.childElementCount)).toBe(parts);
   }
-  expect(opened, 'a tap on a dog opens that dog\'s card').not.toBeNull();
-  await expect(card.getByTestId('dog-card-mood')).not.toBeEmpty();
-  await page.keyboard.press('Escape');
-  await expect(card).toHaveCount(0);
+  expect(tapped, 'the framing line lists the dogs at home').toBeGreaterThan(0);
+  await expect(page.locator('#app')).toHaveAttribute('data-phase', 'ready');
 
   // The follow camera keeps every dog at home on screen: each one's middle is on the stage.
   const dogs = await readFraming(page);
@@ -155,9 +205,9 @@ async function widths(locator: Locator): Promise<{ width: number; content: numbe
   return locator.evaluateAll((els) => els.map((el) => ({ width: el.getBoundingClientRect().width, content: el.scrollWidth })));
 }
 
-test('with the text enlarged to double, the Care choices and a dog\'s card stay readable and full size', async ({ page, hasTouch }) => {
+test('with the text enlarged to double, the Care choices and the focus-only Pet and Call stay readable and full size', async ({ page, hasTouch }) => {
   const errors = collectErrors(page);
-  await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'card', 'care', 'install-ios'])));
+  await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios'])));
   await page.goto('/');
   await expectHome(page);
   // As a browser's larger default text does: everything sized in rem doubles.
@@ -177,51 +227,43 @@ test('with the text enlarged to double, the Care choices and a dog\'s card stay 
     await press(page.getByTestId('care-open'), hasTouch);
   }
 
-  const opener = page.locator('[data-testid^="dog-open-"]').first();
-  await opener.focus();
-  await page.keyboard.press('Enter');
-  const card = page.getByTestId('dog-card');
-  await expect(card).toBeVisible();
-  // The name is written across, never one letter a line.
-  const title = card.locator('.nd-title');
-  const { height, lineHeight } = await title.evaluate((el) => ({
-    height: el.getBoundingClientRect().height,
-    lineHeight: parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.3,
-  }));
-  expect(height).toBeLessThan(lineHeight * 2.5);
+  await page.locator('[data-testid^="dog-pet-"]').first().focus();
+  const keys = await widths(page.locator('.nd-dog-keys button'));
+  expect(keys.length).toBeGreaterThan(0);
+  for (const { width, content } of keys) {
+    expect(width).toBeGreaterThanOrEqual(44);
+    expect(content).toBeLessThanOrEqual(Math.ceil(width) + 1);
+  }
   expect(errors).toEqual([]);
 });
 
-test("a dog's card, its outfit choice unfolded too, ends above the middle of the screen", async ({ page }) => {
+test("each dressed dog's outfit is chosen in the Wardrobe in Settings", async ({ page, hasTouch }) => {
   const errors = collectErrors(page);
-  await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'card', 'care', 'install-ios'])));
+  await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios'])));
   await page.goto('/');
   await expectHome(page);
-  const card = page.getByTestId('dog-card');
-  let measured = 0;
-  for (const opener of await page.locator('[data-testid^="dog-open-"]').all()) {
-    await opener.focus();
-    await page.keyboard.press('Enter');
-    await expect(card).toBeVisible();
-    const outfit = card.getByTestId('dog-card-outfit');
-    // The card rises into place; measure once it has settled.
-    const bottom = async (): Promise<number> => {
-      await page.waitForTimeout(400);
-      return card.evaluate((el) => el.getBoundingClientRect().bottom / window.innerHeight);
-    };
-    expect(await bottom()).toBeLessThanOrEqual(0.5);
-    if ((await outfit.count()) > 0) {
-      await outfit.locator('summary').click();
-      // The choice takes the place of the two lines and Pet and Call.
-      await expect(card.getByTestId('dog-card-pet')).toBeHidden();
-      expect(await bottom()).toBeLessThanOrEqual(0.5);
-      await outfit.locator('summary').click();
-      await expect(card.getByTestId('dog-card-pet')).toBeVisible();
-      measured += 1;
-    }
-    await card.getByTestId('dog-card-close').click();
-    await expect(card).toHaveCount(0);
+  await press(page.getByTestId('open-settings'), hasTouch);
+  await expect(page.getByTestId('version-label')).toBeVisible();
+  const wardrobe = page.getByTestId('settings-wardrobe');
+  test.skip((await wardrobe.count()) === 0, 'no dog at home has outfits');
+  await expect(wardrobe.locator('h3')).toHaveText('Wardrobe');
+  const groups = wardrobe.locator('fieldset');
+  expect(await groups.count()).toBeGreaterThan(0);
+  for (const group of await groups.all()) {
+    await expect(group.locator('legend')).not.toBeEmpty();
+    const tiles = group.locator('label.nd-choice');
+    // Follow the seasons, No outfit, then the dog's own outfits.
+    expect(await tiles.count()).toBeGreaterThanOrEqual(3);
+    const last = tiles.last();
+    await press(last, hasTouch);
+    await expect(last.locator('input')).toBeChecked();
+    await press(tiles.first(), hasTouch);
+    await expect(tiles.first().locator('input')).toBeChecked();
+    const { height } = await size(tiles.first());
+    expect(height).toBeGreaterThanOrEqual(44);
   }
-  test.skip(measured === 0, 'no dog at home has outfits');
+  await page.keyboard.press('Escape');
+  await expect(wardrobe).toBeHidden();
+  await expect(page.locator('#app')).toHaveAttribute('data-phase', 'ready');
   expect(errors).toEqual([]);
 });
