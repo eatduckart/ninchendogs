@@ -12,7 +12,7 @@
  */
 import { activeHabit, type DogPack } from '../dogs/types';
 import type { HomeLayout } from '../scenes/home/layout';
-import { queueGesture, type Desire } from './body';
+import { queueGesture, viewerPoint, type Desire } from './body';
 import { ahead, angleDelta, distance, headingTo } from './math';
 import { reachablePoint, settlePoint } from './navigation';
 import {
@@ -108,7 +108,7 @@ export const startAsk = (now: number): Routine => ({ kind: 'ask', stage: 'face',
 export function planAsk(env: PlanEnv, d: Draft, r: Of<'ask'>): Desire {
   const { dog, pack, now, layout } = env;
   if (r.stage === 'face') {
-    const facing = stablePosture(dog) === 'stand' && Math.abs(angleDelta(dog.heading, headingTo(dog.pos, layout.player))) < 0.25;
+    const facing = stablePosture(dog) === 'stand' && Math.abs(angleDelta(dog.heading, headingTo(dog.pos, viewerPoint(layout.player)))) < 0.25;
     if (facing || now >= r.stageUntil) {
       const habit = activeHabit(pack, 'attention-bark');
       const cue = pack.sounds.bark;

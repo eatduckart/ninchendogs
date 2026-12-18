@@ -1,5 +1,6 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
-import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Scene } from '@babylonjs/core/scene';
 import { afterEach, describe, expect, it } from 'vitest';
 import { flightPoint } from '../../sim/tossArc';
@@ -131,5 +132,115 @@ describe('the player\'s view, as a toss is sent with it', () => {
     // Under reduced motion it holds one framing: nothing to ease to.
     follow.frameCamera(subjects, 1 / 60, true);
     expect(follow.tossCamera().goal).toBeNull();
+  });
+});
+
+describe('a toy\'s shadow and its way along the floor', () => {
+  let engine: NullEngine | null = null;
+  afterEach(() => {
+    engine?.dispose();
+    engine = null;
+  });
+
+  const build = (): { scene: Scene; home: HomeScene } => {
+    silentCanvas();
+    engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    return { scene, home: createHomeScene(scene, HOME, 'high', 'wide') };
+  };
+
+  const at = (t: number, toy: string, state: ToyState): World => ({
+    t, tick: Math.round(t * 60), dogs: {}, order: [], bowls: { food: null, foodLeft: 0, water: 1 }, toys: { [toy]: state }, events: [],
+  });
+
+  it('casts no shadow of its own into the sun\'s shadow map: a soft disc on the floor right under it shows where it is, fainter the higher it flies', () => {
+    const { scene, home } = build();
+    // The toss audit: high in a toss, a toy's sun shadow slid across empty floor far from it.
+    const toyMeshes = new Set(scene.meshes.filter((m) => /^toy /.test(m.name) || m.parent?.name.startsWith('toy ')));
+    expect(toyMeshes.size).toBeGreaterThan(0);
+    const casters = scene.lights.flatMap((light) => {
+      const shadows = (light as unknown as { getShadowGenerator?: () => { getShadowMap: () => { renderList: unknown[] | null } | null } | null }).getShadowGenerator?.();
+      return shadows?.getShadowMap()?.renderList ?? [];
+    });
+    expect(casters.length).toBeGreaterThan(0);
+    for (const mesh of casters) expect(toyMeshes.has(mesh as never), (mesh as { name: string }).name).toBe(false);
+    // In the air: the disc stays under the toy, fainter at the top of its arc than near the floor.
+    const flight: ToyFlight = { from: { x: 0, z: 2.7 }, to: { x: -0.2, z: -0.6 }, startedAt: 1, duration: 1.2, height: 0.6, arc: 0.6 };
+    const disc = scene.getMeshByName('soft shadow under toy ball');
+    const ball = scene.getTransformNodeByName('toy ball') as TransformNode;
+    expect(disc).toBeTruthy();
+    let low = Infinity, high = -Infinity;
+    for (let t = 1; t <= 2.3; t += 1 / 60) {
+      const state: ToyState = { pos: { x: 0, z: 0 }, heldBy: null, inFlight: flight };
+      home.update({ prev: at(t - 1 / 60, 'ball', state), curr: at(t, 'ball', state), alpha: 1, simTime: t, gripOf: () => null });
+      expect(disc!.isEnabled()).toBe(true);
+      expect(disc!.position.x).toBeCloseTo(ball.position.x, 6);
+      expect(disc!.position.z).toBeCloseTo(ball.position.z, 6);
+      const lift = flightPoint(flight, t).lift;
+      if (lift > 0.8) low = Math.min(low, disc!.visibility);
+      if (lift < 0.1) high = Math.max(high, disc!.visibility);
+    }
+    expect(low).toBeLessThan(high);
+  });
+
+  it('keeps its shadow while a dog takes it up from the floor, fading it with the handoff; and leaves none behind when it is not in the room', () => {
+    // The review of the toss fixes: the disc vanished the moment a dog gripped the toy, with the toy
+    // still easing up from the floor, and a toy no longer in the room would have left its disc behind.
+    const { scene, home } = build();
+    const disc = scene.getMeshByName('soft shadow under toy ball');
+    expect(disc).toBeTruthy();
+    const grip = new TransformNode('grip of dog-a', scene);
+    grip.position.set(0.1, 0.25, 0.2);
+    const lying: ToyState = { pos: { x: 0.1, z: 0.4 }, heldBy: null, inFlight: null };
+    const held: ToyState = { ...lying, heldBy: 'dog-a' };
+    const frame = (t: number, prev: ToyState, curr: ToyState): void =>
+      home.update({ prev: at(t - 1 / 60, 'ball', prev), curr: at(t, 'ball', curr), alpha: 1, simTime: t, gripOf: () => grip });
+    frame(1, lying, lying);
+    const full = disc!.visibility;
+    expect(disc!.isEnabled()).toBe(true);
+    // Gripped: the toy is still down where it lay as the handoff begins, its shadow under it...
+    frame(1 + 1 / 60, lying, held);
+    expect(disc!.isEnabled()).toBe(true);
+    expect(disc!.visibility).toBeGreaterThan(full * 0.5);
+    // ...fading as it comes up to the mouth, and none of its own once it is there.
+    let last = disc!.visibility;
+    for (let t = 1 + 2 / 60; t < 1.3; t += 1 / 60) {
+      frame(t, held, held);
+      if (disc!.isEnabled()) expect(disc!.visibility).toBeLessThanOrEqual(last + 1e-9);
+      last = disc!.isEnabled() ? disc!.visibility : 0;
+    }
+    expect(disc!.isEnabled()).toBe(false);
+    // A toy no longer in the room: no disc left lying where it was.
+    frame(2, lying, lying);
+    expect(disc!.isEnabled()).toBe(true);
+    home.update({ prev: at(2, 'ball', lying), curr: { ...at(2 + 1 / 60, 'ball', lying), toys: {} }, alpha: 1, simTime: 2 + 1 / 60, gripOf: () => grip });
+    expect(disc!.isEnabled()).toBe(false);
+  });
+
+  it('slides or rolls along the floor when nosed aside or rolled back, never turning over end on end', () => {
+    const { scene, home } = build();
+    for (const [toy, motion] of [['rope', 'slide'], ['ball', 'roll']] as const) {
+      const flight: ToyFlight = { from: { x: 0.2, z: -0.3 }, to: { x: 0.55, z: -0.4 }, startedAt: 1, duration: 0.45, height: 0, arc: 0, motion };
+      const node = scene.getTransformNodeByName(`toy ${toy}`) as TransformNode;
+      let rest: Quaternion | null = null;
+      for (let t = 1 - 1 / 60; t <= 1.6; t += 1 / 60) {
+        const state: ToyState = t < 1.45 ? { pos: flight.from, heldBy: null, inFlight: flight } : { pos: flight.to, heldBy: null, inFlight: null };
+        home.update({ prev: at(t - 1 / 60, toy, state), curr: at(t, toy, state), alpha: 1, simTime: t, gripOf: () => null });
+        const q = (node.rotationQuaternion as Quaternion).clone();
+        rest ??= q;
+        // The toy's own up stays up (a slide), or turns only about the level axis across its way (a roll): never end over end along it.
+        const up = new Vector3(0, 1, 0).applyRotationQuaternion(q);
+        if (motion === 'slide') expect(up.y, `${toy} at ${t.toFixed(2)}`).toBeGreaterThan(0.999);
+        else {
+          const across = new Vector3(0.1, 0, 0.35).normalize();
+          expect(Math.abs(Vector3.Dot(up, across)), `${toy} at ${t.toFixed(2)}`).toBeLessThan(1e-6);
+        }
+        expect(Math.abs(flightPoint(flight, t).spin)).toBe(0);
+      }
+      // It comes to rest just as it lies: no turn left over when it stops.
+      const end = (node.rotationQuaternion as Quaternion).clone();
+      expect(Math.abs(Quaternion.Dot(end, rest!))).toBeGreaterThan(0.999);
+    }
   });
 });

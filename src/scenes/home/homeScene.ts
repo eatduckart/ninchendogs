@@ -8,6 +8,7 @@ import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import type { Material } from '@babylonjs/core/Materials/material';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
@@ -18,7 +19,7 @@ import { freshWorldMatrix } from '../../engine/nodes';
 import { pointAt, rayBox, rayCylinder, rayPlaneY, type Ray } from '../../engine/pickGeometry';
 import type { CameraMode, Quality } from '../../engine/types';
 import { flightPoint } from '../../sim/tossArc';
-import type { TossCamera, Vec2, World } from '../../sim/types';
+import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
 import { createCameraDirector, shapeChanged, type CameraFit, type FramingSubject } from './camera';
 import { perchHeightAt, type HomeLayout } from './layout';
 import { createHomeLighting, type HomeLighting } from './lighting';
@@ -67,16 +68,52 @@ export interface HomeScene {
   fit(aspect: number): void;
   /** Changes the framing (gate G2); the camera eases over to it. */
   setCameraMode(mode: CameraMode): void;
-  /** Moves the camera for this frame. Call before the dogs are posed, so they look at where it is. */
-  frameCamera(subjects: readonly FramingSubject[], dt: number, reducedMotion: boolean): void;
+  /**
+   * Moves the camera for this frame. Call before the dogs are posed, so they look at where it is. With
+   * `hold` (a toss in the air, or waiting to go) it holds the framing the toss was judged in.
+   */
+  frameCamera(subjects: readonly FramingSubject[], dt: number, reducedMotion: boolean, hold?: boolean): void;
   /** How the player sees the room now, for a toss (sim TossCamera): the screen's shape and the framing. */
   tossCamera(): TossCamera;
   /** Stands the sofa in the room from its model's bytes (part of getting ready). */
   furnish(sofaBytes: ArrayBufferView, signal: AbortSignal): Promise<void>;
   update(frame: HomeFrame): void;
+  /** Dev tools only: each toy in the room where it was last drawn. */
+  toyPoses(): Partial<Record<ToyId, { readonly x: number; readonly y: number; readonly z: number }>>;
   /** Bowls, basket, sofa or floor under a ray (dogs are tested by their actors). */
   pick(ray: Ray): HomePick | null;
   setQuality(quality: Quality): void;
+}
+
+/** A toy's soft shadow disc, at rest: this wide each side of its middle. */
+export const TOY_SHADOW_R = 0.07;
+/** It is fullest on the floor, and fades out by this height. */
+const TOY_SHADOW_FADE_M = 1.4;
+
+/**
+ * How a toy's shadow disc shows when the toy is `lift` metres up: wider (half as wide again at a metre)
+ * and fainter the higher it is, never quite gone while it flies, so its height reads at a glance.
+ */
+export function toyShadowAt(lift: number): { readonly scale: number; readonly opacity: number } {
+  const h = Math.max(0, lift);
+  return { scale: 1 + 0.5 * h, opacity: Math.max(0.15, 0.85 * (1 - h / TOY_SHADOW_FADE_M)) };
+}
+
+const rollAxis = new Vector3();
+const rollTurn = new Quaternion();
+
+/**
+ * A ball rolling along the floor (ToyFlight.motion 'roll'): turned about the level axis across its way
+ * by the distance it has rolled over its radius, rounded to whole turns over the roll, so it comes to
+ * rest exactly as it lies (no jump as it stops). Applied on top of its resting turn in `rot`.
+ */
+export function rollToRef(f: ToyFlight, progress: number, radius: number, rot: Quaternion): void {
+  const dx = f.to.x - f.from.x, dz = f.to.z - f.from.z, span = Math.hypot(dx, dz);
+  if (span < 1e-6 || radius <= 0) return;
+  const turns = Math.max(1, Math.round(span / (2 * Math.PI * radius)));
+  rollAxis.set(dz / span, 0, -dx / span);
+  Quaternion.RotationAxisToRef(rollAxis, turns * 2 * Math.PI * progress, rollTurn);
+  rollTurn.multiplyToRef(rot, rot);
 }
 
 /** Fewer draw calls: one mesh per material, world matrices frozen (nothing here moves). */
@@ -114,7 +151,15 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     decal.isPickable = false;
     decal.freezeWorldMatrix();
   }
-  for (const toy of toys.values()) for (const mesh of toy.meshes) lighting.add(mesh);
+  // A toy never casts into the sun's shadow map (high in a toss, its shadow would land far from it on the
+  // floor, a shadow with nothing over it): a soft disc on the floor right under it shows where it is.
+  const toyShadows = new Map([...toys.keys()].map((id) => {
+    const disc = CreateGround(`soft shadow under toy ${id}`, { width: 2 * TOY_SHADOW_R, height: 2 * TOY_SHADOW_R }, scene);
+    disc.material = materials.blob;
+    disc.isPickable = false;
+    disc.setEnabled(false);
+    return [id, disc] as const;
+  }));
 
   const toyYaw = new Map(TOY_IDS.map((id, i) => [id, 0.6 + i * 1.9]));
   /**
@@ -137,8 +182,8 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     camera.position.set(fit.position.x, fit.position.y, fit.position.z);
     camera.setTarget(new Vector3(fit.target.x, fit.target.y, fit.target.z));
   };
-  const step = (dt: number, reducedMotion: boolean): void => {
-    apply(director.step({ aspect, layout, subjects, dt, reducedMotion }));
+  const step = (dt: number, reducedMotion: boolean, hold = false): void => {
+    apply(director.step({ aspect, layout, subjects, dt, reducedMotion, hold }));
   };
   /** Toys rest on whatever is under them: the floor, or the sofa's seat. */
   const groundAt = (at: Vec2): number => perchHeightAt(layout, at);
@@ -155,10 +200,10 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     setCameraMode(mode) {
       director.setMode(mode);
     },
-    frameCamera(next, dt, reduced) {
+    frameCamera(next, dt, reduced, hold = false) {
       subjects = next;
       reducedMotion = reduced;
-      step(dt, reduced);
+      step(dt, reduced, hold);
     },
     tossCamera() {
       const { zoom, pan } = director.framing;
@@ -181,7 +226,11 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
         if (!toy) continue;
         const now = curr.toys[id];
         toy.root.setEnabled(!!now);
-        if (!now) continue;
+        // A toy not in the room has no shadow left behind either.
+        if (!now) {
+          toyShadows.get(id)?.setEnabled(false);
+          continue;
+        }
         const rot = (toy.root.rotationQuaternion ??= Quaternion.Identity());
         const heldBy = now.heldBy ?? null;
         let shown = shownToys.get(id);
@@ -206,6 +255,8 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
           const ground = groundAt(inAir ? inAir.to : at);
           target.pos.set(at.x, toy.restHeight + ground + (flight?.lift ?? 0), at.z);
           Quaternion.RotationYawPitchRollToRef(toyYaw.get(id) ?? 0, 0, flight?.spin ?? 0, target.rot);
+          // Along the floor the ball rolls (whole turns, so it comes to rest just as it lies); the others slide.
+          if (inAir && flight && inAir.motion === 'roll') rollToRef(inAir, flight.progress, toy.restHeight, target.rot);
         }
         const share = shown.handoff ? handoffShare(simTime - shown.handoff.startedAt) : 1;
         if (shown.handoff && share >= 1) shown.handoff = null;
@@ -223,8 +274,30 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
           p.y += floorLift(toy.support, rot, p.y, toyGround(layout, { x: p.x, z: p.z }, holderAt));
         }
         toy.root.scaling.setAll(1);
+        // Its shadow: a soft disc on the floor (or seat) right under it, wider and fainter the higher it is.
+        // In a dog's mouth it has none of its own (the dog's shadow is there); as a dog takes it up from the
+        // floor, the disc fades out with the handoff rather than vanishing while the toy is still down.
+        const disc = toyShadows.get(id);
+        if (disc) {
+          const p = toy.root.position;
+          const ground = groundAt({ x: p.x, z: p.z });
+          const lift = Math.max(0, p.y - toy.restHeight - ground);
+          const { scale, opacity } = toyShadowAt(lift);
+          const kept = grip ? (shown.handoff ? 1 - share : 0) : 1;
+          disc.setEnabled(kept > 1e-3);
+          disc.position.set(p.x, ground + 0.004, p.z);
+          disc.scaling.set(scale, 1, scale);
+          disc.visibility = opacity * kept;
+        }
       }
       lighting.update();
+    },
+    toyPoses() {
+      const poses: Partial<Record<ToyId, { x: number; y: number; z: number }>> = {};
+      for (const [id, toy] of toys) {
+        if (toy.root.isEnabled()) poses[id] = { x: toy.root.position.x, y: toy.root.position.y, z: toy.root.position.z };
+      }
+      return poses;
     },
     pick(ray) {
       let best: HomePick | null = null;

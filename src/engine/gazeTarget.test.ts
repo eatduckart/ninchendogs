@@ -2,7 +2,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { describe, expect, it } from 'vitest';
 import { flightPoint } from '../sim/tossArc';
 import type { DogState, ToyFlight, World } from '../sim/types';
-import { gazePoint, LOOK_DOWN_MAX_RAD, lookTargetFor, TOY_MIDDLE_M } from './gazeTarget';
+import { gazePoint, LOOK_DOWN_FAR_M, LOOK_DOWN_FAR_RAD, LOOK_DOWN_MAX_RAD, lookTargetFor, TOY_MIDDLE_M } from './gazeTarget';
 import type { DogPose } from './interpolate';
 
 const dog = (lookAt: DogState['lookAt']): DogState => ({
@@ -39,6 +39,16 @@ describe('where a dog looks', () => {
     expect(downward(lookTargetFor(dog({ toy: 'ball' }), pose, camera, resting, 0, EYE)!)).toBeLessThanOrEqual(LOOK_DOWN_MAX_RAD + 1e-9);
     // Far away the floor itself is within that glance, and is looked at where it is.
     expect(gazePoint(0, 0.2, 9, pose, EYE).y).toBe(0.2);
+  });
+
+  it('looks across the room near level: a spot or a toy lying further off never lowers its head more than a couple of degrees', () => {
+    // The toss audit: a dog trotting to where a toy landed, its gaze 7 degrees down at the spot, read nose-down and heavy-lidded from above.
+    for (const at of [{ x: 0, z: -LOOK_DOWN_FAR_M - 0.01 }, { x: 0.6, z: -0.9 }, { x: -1.2, z: 0.4 }]) {
+      expect(downward(lookTargetFor(dog(at), pose, camera, {}, 0, EYE)!)).toBeLessThanOrEqual(LOOK_DOWN_FAR_RAD + 1e-9);
+      const lying: World['toys'] = { ball: { pos: at, heldBy: null, inFlight: null } };
+      expect(downward(lookTargetFor(dog({ toy: 'ball' }), pose, camera, lying, 0, EYE)!)).toBeLessThanOrEqual(LOOK_DOWN_FAR_RAD + 1e-9);
+    }
+    expect(LOOK_DOWN_FAR_RAD).toBeLessThanOrEqual((2 * Math.PI) / 180 + 1e-9);
   });
 
   it('looks at the player through the camera, and at nothing for a toy that is not there', () => {

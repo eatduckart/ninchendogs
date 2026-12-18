@@ -24,7 +24,7 @@ export interface LookProfile {
 }
 
 const DEG = Math.PI / 180;
-/** The reviewed limits from the source game's gaze proof, now shared by every dog. */
+/** The reviewed limits from the source game's gaze proof, now shared by every dog (looking up at the player, a little further up: dogActor EYE_CONTACT_UP_RAD). */
 export const LOOK_LIMITS = {
   maxYawRadians: 60 * DEG,
   maxPitchUpRadians: 12 * DEG,
@@ -70,10 +70,30 @@ export interface LookOptions {
   readonly reducedMotion: boolean;
   /** Jump straight to the aim (a dog that has just appeared). */
   readonly snap: boolean;
+  /**
+   * The lowest the face may point (radians above level; negative is below), or null for no floor: the
+   * head is raised as needed (within the upward limit) so the face as drawn never points lower, whatever
+   * the clip or the aim would do. The dog actor sets it while the face is toward the camera.
+   */
+  readonly minPitch?: number | null;
+  /**
+   * How firmly the floor holds, 0..1 (absent: 1): the head is raised to the floor by this share of the
+   * way, every frame, however fast its clip dips it (the dog actor eases it in and out, so the floor
+   * never snaps on or off).
+   */
+  readonly floorWeight?: number;
+  /**
+   * The most the face may point up from neutral this frame, in place of the profile's own limit (absent:
+   * the profile's): the dog actor widens it a little while the dog looks at the player, so a dog sitting
+   * at the player's feet can look up at them (dogActor EYE_CONTACT_UP_RAD), easing it in and out.
+   */
+  readonly maxPitchUp?: number;
 }
 
 export interface Look {
   apply(target: Vector3 | null, deltaSeconds: number, options: LookOptions): void;
+  /** Dev tools only: the offset applied on top of the clip, where the face points and where the head is. */
+  readout(): { readonly yaw: number; readonly pitch: number; readonly face: Vector3; readonly headAt: Vector3 };
 }
 
 export function createLook(parts: {
@@ -115,6 +135,7 @@ export function createLook(parts: {
   }
 
   return {
+    readout: () => ({ yaw, pitch, face: faceWorld(), headAt: freshWorldMatrix(head).getTranslation() }),
     apply(target, deltaSeconds, options) {
       const dt = Number.isFinite(deltaSeconds) ? clamp(deltaSeconds, 0, 0.1) : 0;
       const up = Vector3.TransformNormal(Vector3.Up(), freshWorldMatrix(root)).normalize();
@@ -141,7 +162,11 @@ export function createLook(parts: {
         aimPitch = pitchOf(desired) - neutralPitch;
       }
       const desiredYaw = hasTarget ? clamp(aimYaw, -profile.maxYawRadians, profile.maxYawRadians) - baseYaw : 0;
-      const desiredPitch = hasTarget ? clamp(aimPitch, -profile.maxPitchDownRadians, profile.maxPitchUpRadians) - basePitch : 0;
+      const upLimit = Number.isFinite(options.maxPitchUp) ? (options.maxPitchUp as number) : profile.maxPitchUpRadians;
+      // A floor under the face (minPitch): never lower than it, raised within the upward limit.
+      const floor = options.minPitch === undefined || options.minPitch === null ? null : Math.min(upLimit, options.minPitch - neutralPitch);
+      const aimedPitch = hasTarget ? clamp(aimPitch, -profile.maxPitchDownRadians, upLimit) - basePitch : 0;
+      const desiredPitch = floor === null ? aimedPitch : Math.max(aimedPitch, floor - basePitch);
       if (options.snap) {
         yaw = desiredYaw;
         pitch = desiredPitch;
@@ -155,10 +180,13 @@ export function createLook(parts: {
         // Limits constrain aiming, never an authored pose: without a target the offset is free to return to zero.
         if (hasTarget) {
           yaw = clamp(yaw, -profile.maxYawRadians - baseYaw, profile.maxYawRadians - baseYaw);
-          pitch = clamp(pitch, -profile.maxPitchDownRadians - basePitch, profile.maxPitchUpRadians - basePitch);
+          pitch = clamp(pitch, -profile.maxPitchDownRadians - basePitch, upLimit - basePitch);
+        } else if (floor !== null) {
+          pitch = Math.min(pitch, upLimit - basePitch);
         }
       }
-      if (Math.abs(yaw) + Math.abs(pitch) < 1e-10) return;
+      // Nothing to add to the clip's pose: done, unless a floor under the face still has to hold the head up.
+      if (Math.abs(yaw) + Math.abs(pitch) < 1e-10 && floor === null) return;
       turn(neck, yaw * profile.neckYawShare, pitch * profile.neckPitchShare, up);
       // The neck moved the head's origin. Aim toward a damped virtual point from that new origin;
       // simply splitting angles would miss close faces.
@@ -169,7 +197,10 @@ export function createLook(parts: {
       const correctedYaw = yawBetween(horizontal(neutral), horizontal(corrected));
       const correctedPitch = pitchOf(corrected) - neutralPitch;
       const boundedYaw = hasTarget ? clamp(correctedYaw, -profile.maxYawRadians, profile.maxYawRadians) : correctedYaw;
-      const boundedPitch = hasTarget ? clamp(correctedPitch, -profile.maxPitchDownRadians, profile.maxPitchUpRadians) : correctedPitch;
+      const aimedHead = hasTarget ? clamp(correctedPitch, -profile.maxPitchDownRadians, upLimit) : correctedPitch;
+      // The floor holds the head itself, however fast the clip dips it (the smoothed aim above lags a quick dip).
+      const weight = clamp(options.floorWeight ?? 1, 0, 1);
+      const boundedPitch = floor === null || aimedHead >= floor ? aimedHead : aimedHead + (floor - aimedHead) * weight;
       const afterNeck = faceWorld();
       turn(head, boundedYaw - yawBetween(horizontal(neutral), horizontal(afterNeck)), boundedPitch - (pitchOf(afterNeck) - neutralPitch), up);
     },

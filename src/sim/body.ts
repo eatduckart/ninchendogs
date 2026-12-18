@@ -6,7 +6,7 @@
  */
 import { resolveAction, type ActionId, type DogPack } from '../dogs/types';
 import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
-import { footprint, gripReach } from './footprint';
+import { clearance, footprint, FOOTPRINT_GAP_M, gripReach, SNIFF_REACH_M, withHeadRoom } from './footprint';
 import { angleDelta, clamp, distance, forwardOf, headingTo, turnToward } from './math';
 import {
   ALIGN_M, ALIGN_RAD, alignRoute, arrived, backOut, clearPose, hop, isFree, perchRoute, propExit, settlePoint, steer, type Neighbour,
@@ -38,6 +38,8 @@ export interface Desire {
   readonly align?: boolean;
 }
 
+/** Held up this long without moving at all, a dog stands (its idle) rather than showing its walk or trot on the spot. */
+const HELD_STAND_S = 0.5;
 /** Trotting is a little under twice the pack's ordinary stroll. */
 const TROT_FACTOR = 1.9;
 /** A dog already sitting or lying this close to its goal stays put rather than standing up. */
@@ -69,7 +71,8 @@ export function contactCue(pack: DogPack, gesture: ActionId): number | null {
   return clamp(cue, SIM_DT, gestureSeconds(pack, gesture));
 }
 
-function gestureSeconds(pack: DogPack, gesture: ActionId): number {
+/** How long a one-shot plays for this pack (its clip, or the fallback length). */
+export function gestureSeconds(pack: DogPack, gesture: ActionId): number {
   const binding = pack.actions[resolveAction(pack, gesture)];
   const fallback = GESTURE_SECONDS[gesture] ?? 1;
   return Math.max(SIM_DT, binding?.kind === 'once' ? sane(binding.clip.seconds, fallback) : fallback);
@@ -116,6 +119,8 @@ export interface BodyWorld {
   readonly holding: boolean;
   /** Time at the end of this step. */
   readonly now: number;
+  /** Seconds it has been held up short of its goal so far (Mind.stuck); absent reads as none. */
+  readonly heldFor?: number;
 }
 
 const show = (f: BodyFrame, action: ActionId, now: number, phase: DogState['posturePhase'], extra: Partial<BodyFrame> = {}): BodyFrame => ({
@@ -127,11 +132,23 @@ const show = (f: BodyFrame, action: ActionId, now: number, phase: DogState['post
   ...extra,
 });
 
-/** The heading a Desire's face asks for from `pos`, or null when it asks for none. */
+/**
+ * How far behind the player's place the camera stands on the floor, near enough: every framing of
+ * the home camera stands toward +z, square to the back wall, between about 3 m (close) and 7 m (wide)
+ * behind it (scenes/home/camera.ts; plan.test.ts holds it there). A dog facing the player faces this
+ * point, so a dog sitting right in front of the player faces out of the screen, not across it at the
+ * player's feet (the head then never twists to the edge of its turn to look at the player).
+ */
+export const VIEWER_BEHIND_M = 3;
+
+/** The point a dog faces when it faces the player: out toward the camera, behind the player's place. */
+export const viewerPoint = (player: Vec2): Vec2 => ({ x: player.x, z: player.z + VIEWER_BEHIND_M });
+
+/** The heading a Desire's face asks for from `pos`, or null when it asks for none ('player' faces the viewer, viewerPoint). */
 export function faceHeading(face: Desire['face'], pos: Vec2, player: Vec2): number | null {
   if (face === null) return null;
   if (typeof face === 'number') return face;
-  return headingTo(pos, face === 'player' ? player : face);
+  return headingTo(pos, face === 'player' ? viewerPoint(player) : face);
 }
 
 const smoothstep = (u: number): number => u * u * (3 - 2 * u);
@@ -167,7 +184,7 @@ function easeToward(f: BodyFrame, reach: Vec2, contactAt: number, w: BodyWorld):
   const pos = settlePoint(stepped, pack.radius, w.layout);
   const clear = distance(pos, f.pos) <= pack.walkSpeed * SIM_DT + 1e-9 && isFree(pos, pack.radius, w.layout) &&
     Math.abs(perchHeightAt(w.layout, pos) - perchHeightAt(w.layout, f.pos)) < 1e-6 &&
-    w.neighbours.every((n) => { const d = distance(pos, n.pos); return d >= pack.radius + n.radius || d >= distance(f.pos, n.pos); });
+    w.neighbours.every((n) => { const d = distance(pos, n.pos); return n.radius <= 0 || d >= pack.radius + n.radius || d >= distance(f.pos, n.pos); });
   const to = clear ? pos : f.pos;
   return clearPose(from, [{ pos: to, heading }, { pos: to, heading: f.heading }, { pos: f.pos, heading }], self, w.neighbours);
 }
@@ -254,7 +271,9 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
       : route.hop
       ? hop(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, w.neighbours, SIM_DT, glide, self)
       : steer(f.pos, f.heading, route.target, speed, pack.radius, w.neighbours, w.layout, SIM_DT, self);
-    const gaitAction: ActionId = w.holding ? 'carry' : desire.gait;
+    // Held up and not moving at all for a while: it stands, rather than walking or trotting on the spot.
+    const standing = s.speed < 1e-9 && s.heading === f.heading && (w.heldFor ?? 0) >= HELD_STAND_S;
+    const gaitAction: ActionId = standing ? 'idle' : w.holding ? 'carry' : desire.gait;
     const moving = show(f, resolveAction(pack, gaitAction), now, null);
     return { ...moving, pos: s.pos, heading: s.heading, speed: s.speed, finished, contact, settled: false, held: false };
   }
@@ -284,8 +303,21 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
   }
   // A final pose turns until it faces exactly before its loop starts, so the loop blends in still.
   const squared = !align || target === null || Math.abs(angleDelta(heading, target)) <= ALIGN_RAD;
-  const still = show(f, resolveAction(pack, desire.posture === 'stand' && squared ? desire.loop : 'idle'), now, null, { heading });
+  // A sniff puts the nose down well ahead: not with another dog's head or body that close (it stands, head up, instead).
+  const loop = desire.loop === 'sniff' && !sniffClear({ pos: f.pos, heading }, f.action === resolveAction(pack, 'sniff'), w) ? 'idle' : desire.loop;
+  const still = show(f, resolveAction(pack, desire.posture === 'stand' && squared ? loop : 'idle'), now, null, { heading });
   return { ...still, finished, contact, settled: desire.posture === 'stand' && facing && squared, held: heading !== turned };
+}
+
+/**
+ * Whether a dog standing at `at` has room to sniff: its head, reaching SNIFF_REACH_M further than
+ * standing, keeps the footprint gap from every other dog's body and head. One already sniffing goes on
+ * (the others keep clear of a sniffing head, world.ts), so it never flickers between the two.
+ */
+function sniffClear(at: { readonly pos: Vec2; readonly heading: number }, sniffing: boolean, w: BodyWorld): boolean {
+  if (sniffing) return true;
+  const head = withHeadRoom(footprint(w.pack, w.holding), SNIFF_REACH_M);
+  return w.neighbours.every((n) => !n.dog || clearance({ pos: at.pos, heading: at.heading, footprint: head }, n) >= FOOTPRINT_GAP_M);
 }
 
 /** Adds a one-shot to the queue unless the same one is already waiting or playing. */

@@ -10,7 +10,7 @@ import type { HomeLayout } from '../scenes/home/layout';
 import type { BodyClock, Mind, Routine, SimDog } from './state';
 import type { Desire, Gait } from './body';
 import { angleDelta, distance, headingTo } from './math';
-import { ALIGN_M, ALIGN_RAD, arrived, mealPoint, reachablePoint, settlePoint, standOff } from './navigation';
+import { ALIGN_M, ALIGN_RAD, arrived, mealPoint, reachablePoint, settlePoint, standOff, type Neighbour } from './navigation';
 import type { BowlState, DogState, Posture, SimEvent, ToyState, Vec2 } from './types';
 import type { Wants } from './wants';
 
@@ -50,6 +50,8 @@ export interface PlanEnv {
   readonly others: readonly SimDog[];
   /** Another dog's navigation radius, from its pack. */
   readonly radiusOf: (id: DogId) => number;
+  /** The other dogs' bodies as this dog keeps clear of them (heads given room, footprint.ts withHeadRoom); none when absent. */
+  readonly bodies?: readonly Neighbour[];
   readonly scratch: Scratch;
 }
 

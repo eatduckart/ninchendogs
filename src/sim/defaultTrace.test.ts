@@ -44,6 +44,36 @@ import { createWorld } from './world';
  * rather than stepping over it, and one already over a toy may only step off it; and a dog that
  * turned round to watch a toss turns back to the player. The six runs without tosses give exactly
  * the values recorded before.
+ *
+ * Recorded again on purpose (2026-12-17, the fixes from the review of the recorded tosses): all eight
+ * runs changed. The single-dog runs first part where a dog turns to face the player: it now faces the
+ * camera (the player stands at the front of the room, the camera behind and above), so a dog sitting
+ * or looking at the player is seen face on rather than turned a little aside ('a picky dog passes'
+ * at 5.8 s, 'fresh water for a dog not yet thirsty' at 5.7 s); and 'a food lover at the bowl' first
+ * parts at 10.5 s walking past the favourite toys, which now lie far enough apart from the start never
+ * to lie into each other, and a toy lying out now only pushes a dog heading toward it. The runs with
+ * two or three dogs also give each dog's head room round the other dogs (footprint.ts withHeadRoom),
+ * let a dog turn round the long way past another's head, and stand rather than walk on the spot when
+ * held up; the random-play runs change through their tosses as well: a dog not fetching watches the
+ * toss (Mind.tossWatch), a toss is judged against the dogs' outlines on screen, the furniture and the
+ * other toys, waits for room or is said to have no room, rolls or slides along the floor without
+ * turning over, and a toy is set down clear of the muzzle. Steps, meals and drinks are unchanged, but
+ * for 'three dogs in random play, seed 2', where one meal is now eaten (none was before; the dogs are
+ * in different places by the time food is served).
+ *
+ * Recorded again on purpose (2026-12-18, the fixes from the review of those fixes): four runs changed,
+ * and the four single-dog runs give exactly the values recorded before. 'two food lovers take turns'
+ * and 'two thirsty dogs take turns' differ only in where a dog looks (every step is the same apart from
+ * the gaze, compared step by step against the tree before this change): a dog getting up from sitting
+ * or lying with somewhere to go now looks where it is going, or straight ahead, where its gaze was left
+ * empty and its head to its rising clip (first at 14.87 s and 3.50 s). Both random-play runs first part
+ * at their first toss (9.28 s and 9.03 s): a dog busy with something of its own at a toss now watches
+ * from where it is if that is over before the toy is down (Mind.tossWatch after), and every dog keeps out
+ * of the floor where it would be seen under, behind or in front of a toy still in the air (toyBodies
+ * flightSightBodies), the dog fetching it until it is nearly down (seed 5 also noses a toy aside later
+ * in the run, now stepping up to it and meeting it with its nose, Mind.nudge). Steps and drinks are
+ * unchanged; 'three dogs in random play' now eats 4 meals for seed 5 (5 before) and none for
+ * seed 2 (1 before), the dogs being elsewhere by the time food is served.
  */
 
 /** A small, stable 53-bit string hash (cyrb53), enough to tell two traces apart. */
@@ -123,16 +153,16 @@ const RUNS: Record<string, () => string> = {
   'three dogs in random play, seed 2': () => trace(trio(), 2, 60, randomPlay(62, ['a', 'b', 'c'])),
 };
 
-/** Recorded before the meal fit (again with the footprints, the clear tosses and the toss audit, as above); a pack without one must reproduce these exactly. */
+/** Recorded before the meal fit (again with the footprints, the clear tosses, the toss audit and its review, as above); a pack without one must reproduce these exactly. */
 const RECORDED: Record<string, string> = {
-  'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: 149egptch4',
-  'a picky dog passes, seed 7': '840 steps, 0 meals, 0 drinks: loa4a79okf',
-  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: 24l8igzr8qp',
-  'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 1dnmmndsmr9',
-  'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 2cjj5ts7ov6',
-  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: kvk55jqpy',
-  'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 3k4c8rzxml',
-  'three dogs in random play, seed 2': '3600 steps, 0 meals, 0 drinks: 1g26zu1z2rw',
+  'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: 107grrb0aun',
+  'a picky dog passes, seed 7': '840 steps, 0 meals, 0 drinks: i42m9obpjy',
+  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: 1at3cib5rbp',
+  'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 1vd76nu6vti',
+  'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: ky2xt6laf0',
+  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 26addmrwrgg',
+  'three dogs in random play, seed 5': '3600 steps, 4 meals, 0 drinks: 1lxkpamgaem',
+  'three dogs in random play, seed 2': '3600 steps, 0 meals, 0 drinks: 2dlwz4a869k',
 };
 
 describe('packs without a meal fit behave exactly as before', () => {

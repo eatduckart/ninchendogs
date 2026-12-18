@@ -106,9 +106,10 @@ export interface Mind {
   readonly crowdedFor: number;
   /**
    * Time spent short of one goal without getting anywhere (someone is in the way): standing still,
-   * or stepping to and fro within a few centimetres of `from`, where this hold began.
+   * stepping to and fro within a few centimetres of `from`, where this hold began, or moving about
+   * without coming any nearer the goal than `best`, the nearest it has been since.
    */
-  readonly stuck: { readonly goal: Vec2; readonly seconds: number; readonly from: Vec2 } | null;
+  readonly stuck: { readonly goal: Vec2; readonly seconds: number; readonly from: Vec2; readonly best?: number } | null;
   /** Seconds a turn on the spot has been held without a break, because it would swing into another dog's body. */
   readonly turnHeldFor: number;
   /** Last pet input (start or move), so a lost pointer-up still ends petting. */
@@ -145,6 +146,38 @@ export interface Mind {
   readonly seenSpots: readonly Vec2[];
   /** Shy moments this session (gate G1's proposed reading); a dog is shy only the first few times. */
   readonly shyMoments: number;
+  /**
+   * Watching a toss it is not fetching (intents noticeStimuli): until `until` (a little after the toy
+   * lands and it has turned back to the player) it stays where it is, facing the room, its head on the
+   * toy while it can see it with a turn of its head and on the player otherwise (brain watchToss).
+   * With `after`, it was busy with something of its own at the toss (its own toy, a meal, a drink, a
+   * call): that goes on as it was, and only if it ends before `until` does it watch from there rather
+   * than set off on something new. Absent reads as none.
+   */
+  readonly tossWatch?: { readonly toy: ToyId; readonly until: number; readonly after?: boolean } | null;
+  /**
+   * Nosing a toy aside that lies in its way (world.ts starts it, brain.ts carries it out): it steps up
+   * to the toy lying at `at` until its grip is just short of it ('approach'), then lowers its nose to it
+   * with its pickup reach-down ('push'), and the toy moves on from its nose at the clip's contact
+   * (toyBodies nudgeFlight). `way` is the way it was trying to go; `kind` and `routineUntil` the routine
+   * it began in (a new routine lets the approach be); `until` when an approach held up gives way. After
+   * that ('done'), it leaves that toy be until `until`. Absent reads as none.
+   */
+  readonly nudge?: {
+    readonly toy: ToyId;
+    readonly stage: 'approach' | 'push' | 'done';
+    readonly at: Vec2;
+    readonly way: number;
+    readonly kind: Routine['kind'];
+    readonly routineUntil: number;
+    readonly until: number;
+  } | null;
+  /**
+   * A toy it has just set down: it never noses that toy aside until it has stepped about a body length
+   * from `at` or `until` has passed (world.ts), so it never pushes away what it has just let go of
+   * (the toy is still a body it walks round). Absent reads as none.
+   */
+  readonly setDown?: { readonly toy: ToyId; readonly at: Vec2; readonly until: number } | null;
 }
 
 export interface SimDog extends DogState {
@@ -181,6 +214,9 @@ export function freshMind(routine: Routine, seenToys: readonly ToyId[] = []): Mi
     seenToys,
     seenSpots: [],
     shyMoments: 0,
+    tossWatch: null,
+    setDown: null,
+    nudge: null,
   };
 }
 

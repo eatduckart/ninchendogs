@@ -34,14 +34,17 @@ export interface BlinkState {
   readonly seed: number;
   /** Seconds a blink that is due has waited for the gaze to settle (see stepBlink). */
   readonly held: number;
+  /** The wait under way is the short one before the second blink of a double (absent reads as no). */
+  readonly follow?: boolean;
 }
 
 /**
- * The longest a blink that is due waits while the dog's gaze turns to something new, so a blink
- * never lands on a deliberate turn of the head (it would read as closing its eyes on purpose). Short
- * enough that the rhythm of blinking carries on.
+ * The longest a blink that is due waits while the dog's head is turning (to look at something new, or
+ * moving with its clip), so a blink never lands on a deliberate turn or dip of the head (eyes closing on
+ * a head going down reads as heavy-lidded). Short enough that the rhythm of blinking carries on: the
+ * longest the eyes stay open is the longest interval plus this.
  */
-export const LOOK_SETTLE_S = 0.4;
+export const LOOK_SETTLE_S = 1;
 
 const INTERVAL = { min: 2.2, max: 5.6 } as const;
 const DOUBLE_GAP = 0.18;
@@ -71,23 +74,30 @@ export function startBlink(seed: number): BlinkState {
 /**
  * Advances blinking by real seconds. `rate` above 1 blinks more often, below 1 less;
  * `duration` is how long one blink takes (the pack's authored blink, when it has one). While
- * `turning` (the gaze is turning to something new), a blink that falls due waits until the turn is
- * over, but never longer than LOOK_SETTLE_S; a blink already under way finishes as usual.
+ * `turning` (the head is turning or dipping, dogActor), a blink that falls due waits until the head
+ * has settled, but never longer than LOOK_SETTLE_S; a blink already under way finishes as usual; and
+ * the quick second blink of a double is let go when a turn starts (a fresh interval is drawn), so the
+ * eyes never close on a head on its way somewhere.
  */
 export function stepBlink(state: BlinkState, dt: number, rate: number, duration: number, turning = false): BlinkState {
   const step = Math.max(0, dt);
+  const interval = (r: number): number => (INTERVAL.min + r * (INTERVAL.max - INTERVAL.min)) / Math.max(0.2, rate);
   if (state.at >= 0) {
     const at = state.at + step;
     if (at < duration) return { ...state, at };
     const [r1, s1] = random(state.seed);
     const [r2, s2] = random(s1);
-    const wait = state.double ? DOUBLE_GAP : (INTERVAL.min + r1 * (INTERVAL.max - INTERVAL.min)) / Math.max(0.2, rate);
-    return { wait, at: -1, double: !state.double && r2 < DOUBLE_CHANCE, seed: s2, held: 0 };
+    const wait = state.double ? DOUBLE_GAP : interval(r1);
+    return { wait, at: -1, double: !state.double && r2 < DOUBLE_CHANCE, seed: s2, held: 0, follow: state.double };
   }
   const wait = state.wait - step;
-  if (wait > 0) return { ...state, wait };
+  if (wait > 0) {
+    if (!turning || !state.follow) return { ...state, wait };
+    const [r, seed] = random(state.seed);
+    return { ...state, wait: interval(r), seed, follow: false };
+  }
   if (turning && state.held < LOOK_SETTLE_S) return { ...state, wait: 0, held: state.held + step };
-  return { ...state, wait: 0, at: Math.min(-wait, duration * 0.5) };
+  return { ...state, wait: 0, at: Math.min(-wait, duration * 0.5), follow: false };
 }
 
 /** 0..1 through the current blink, or null between blinks. */

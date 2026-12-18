@@ -5,7 +5,7 @@
  * as the sofa) is reached only by a straight hop from the point just in front of its spot.
  */
 import type { HomeLayout, Perch } from '../scenes/home/layout';
-import { clearance, closestPair, contact, FOOTPRINT_GAP_M, spine, type Footprint } from './footprint';
+import { clearance, closestPair, contact, FOOTPRINT_GAP_M, spine, withHeadRoom, type Footprint } from './footprint';
 import { angleDelta, clamp, distance, headingTo, turnToward } from './math';
 import type { Vec2 } from './types';
 
@@ -42,7 +42,15 @@ export interface Neighbour {
   readonly heading: number;
   /** Its long body on the floor (footprint.ts), which every other dog keeps clear of. */
   readonly footprint: Footprint;
+  /**
+   * Another dog (not a toy lying, flying or in the player's sight, which have radius 0): this dog's own
+   * head keeps footprint.ts HEAD_ROOM_M more room from it (its footprint already carries its own).
+   */
+  readonly dog?: boolean;
 }
+
+/** This dog's footprint as it keeps clear of `n`: its head given room from another dog's body. */
+const selfFor = (self: Footprint, n: Neighbour): Footprint => (n.dog ? withHeadRoom(self) : self);
 
 /** Where a body stands and which way it faces. */
 export interface Pose {
@@ -70,9 +78,10 @@ const CLOSER_EPS_M = 1e-9;
 export function footprintsAllow(from: Pose, to: Pose, self: Footprint | undefined, neighbours: readonly Neighbour[]): boolean {
   if (!self) return true;
   for (const n of neighbours) {
-    const after = clearance({ pos: to.pos, heading: to.heading, footprint: self }, n);
+    const mine = selfFor(self, n);
+    const after = clearance({ pos: to.pos, heading: to.heading, footprint: mine }, n);
     if (after >= FOOTPRINT_GAP_M) continue;
-    if (after < clearance({ pos: from.pos, heading: from.heading, footprint: self }, n) - CLOSER_EPS_M) return false;
+    if (after < clearance({ pos: from.pos, heading: from.heading, footprint: mine }, n) - CLOSER_EPS_M) return false;
     // Already over it (a toy it has just set down at its chin): its middle comes no nearer either, so
     // it steps back or turns away, never on over it (two bodies already crossing keep the same
     // clearance however far one slides along the other).
@@ -85,6 +94,45 @@ export function footprintsAllow(from: Pose, to: Pose, self: Footprint | undefine
 function middleGap(p: Vec2, n: Neighbour): number {
   const [a, b] = spine(n.pos, n.heading, n.footprint);
   return closestPair(p, p, a, b).distance;
+}
+
+/** Turns this large or larger (radians) on the spot are checked the whole way round before they start (turnRound). */
+const ROUND_RAD = 1.4;
+/** The step a turn is checked in, all the way round. */
+const SWEEP_STEP_RAD = 0.15;
+
+/**
+ * Whether turning on the spot at `pos` from `from` to `to`, the way `dir` goes (+1 anticlockwise
+ * seen from above, -1 clockwise; the long way round when that is not the short way), keeps this
+ * dog's footprint clear of every neighbour all the way, step by step as footprintsAllow allows.
+ */
+function sweepClear(pos: Vec2, from: number, to: number, dir: number, self: Footprint, neighbours: readonly Neighbour[]): boolean {
+  let span = angleDelta(from, to);
+  if (Math.sign(span) !== dir) span += dir * 2 * Math.PI;
+  const steps = Math.max(1, Math.ceil(Math.abs(span) / SWEEP_STEP_RAD));
+  let prev: Pose = { pos, heading: from };
+  for (let i = 1; i <= steps; i++) {
+    const next: Pose = { pos, heading: from + (span * i) / steps };
+    if (!footprintsAllow(prev, next, self, neighbours)) return false;
+    prev = next;
+  }
+  return true;
+}
+
+/**
+ * One step of a turn toward `want`, at most `maxStep`: the short way, as ever, except for a large
+ * turn whose short way would swing this dog's head into another body while the long way round is
+ * clear all the way (a dog turning round beside another dog turns its back to it rather than
+ * swinging its head across it). Decided afresh each step from where it stands, so it never rocks:
+ * a turn already going the long way finds the short way still blocked.
+ */
+export function turnRound(pos: Vec2, heading: number, want: number, maxStep: number, self: Footprint | undefined, neighbours: readonly Neighbour[]): number {
+  const delta = angleDelta(heading, want);
+  const short = turnToward(heading, want, maxStep);
+  if (!self || neighbours.length === 0 || Math.abs(delta) < ROUND_RAD) return short;
+  const dir = Math.sign(delta) || 1;
+  if (sweepClear(pos, heading, want, dir, self, neighbours) || !sweepClear(pos, heading, want, -dir, self, neighbours)) return short;
+  return angleDelta(0, heading - dir * maxStep);
 }
 
 /**
@@ -236,7 +284,12 @@ export function steer(
   for (const n of neighbours) {
     const nx = pos.x - n.pos.x, nz = pos.z - n.pos.z, d = Math.hypot(nx, nz), keep = radius + n.radius + DOG_GAP;
     if (d < 1e-6 || d > keep + 0.25) continue;
-    const w = ((keep + 0.25 - d) / 0.25) * 0.9;
+    // Another dog's circle eases it away whichever side it is on; a toy's body (radius 0, lying, flying
+    // or in the player's sight) only steers a dog heading toward it, so toys lying beside it never push
+    // it about (that could hold it against another dog it was going round).
+    const toward = n.radius > 0 ? 1 : -(nx * dx + nz * dz) / d;
+    if (toward <= 0) continue;
+    const w = ((keep + 0.25 - d) / 0.25) * 0.9 * toward;
     dx += (nx / d) * w;
     dz += (nz / d) * w;
   }
@@ -251,7 +304,7 @@ export function steer(
       // and less of the way in as it nears, turned instead round it. Only the part of the way that
       // heads in is taken, never more, so it is never pushed back the way it came: it slows and goes
       // round, or stops and waits.
-      const c = contact({ pos, heading: along, footprint }, n);
+      const c = contact({ pos, heading: along, footprint: selfFor(footprint, n) }, n);
       if (c.clearance > FOOTPRINT_GAP_M + BODY_AVOID_M) continue;
       const into = -(c.nx * dx + c.nz * dz);
       if (into <= 0) continue;
@@ -277,13 +330,15 @@ export function steer(
 
   const want = Math.atan2(dx, dz);
   const error = Math.abs(angleDelta(heading, want));
-  const nextHeading = turnToward(heading, want, TURN_RATE * dt);
+  // Turning round: the short way when its head swings clear of every body, else the long way round when that is clear.
+  const nextHeading = turnRound(pos, heading, want, TURN_RATE * dt, footprint, neighbours);
   // A dog facing away from where it wants to go mostly turns first instead of sliding sideways.
   const pace = speed * (error > 1.4 ? 0.25 : 1 - error * 0.35);
   const travel = Math.min(dist, pace * dt);
   let next = settlePoint({ x: pos.x + dx * travel, z: pos.z + dz * travel }, radius, layout);
   // Never step into another dog's body; sliding along it is fine, closing in is not.
   for (const n of neighbours) {
+    if (n.radius <= 0) continue;
     const keep = radius + n.radius;
     const d = distance(next, n.pos);
     if (d < keep && d < distance(pos, n.pos)) next = pos;
@@ -478,7 +533,7 @@ function circlesHold(pos: Vec2, next: Vec2, radius: number, neighbours: readonly
   if (bodiesOnly && footprint) return false;
   return neighbours.some((n) => {
     const d = distance(next, n.pos);
-    return d < radius + n.radius && d < distance(pos, n.pos);
+    return n.radius > 0 && d < radius + n.radius && d < distance(pos, n.pos);
   });
 }
 

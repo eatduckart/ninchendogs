@@ -87,6 +87,13 @@ export interface ToyState {
    * (tossPath.ts sightBodies). Absent reads as none.
    */
   readonly sight?: { readonly eye: Vec3; readonly until: number } | null;
+  /**
+   * A toss the player asked for that waits its turn, judged in the player's view as it was then: the toy
+   * was still on its way somewhere (in the air, rolling back to the hand, being nosed aside), and goes as
+   * it comes to rest; or no way was clear just then (dogs right round it), and it is tried again at
+   * `tryAt` and after, until `until` (then the 'no-room' event says so). Absent reads as none.
+   */
+  readonly asked?: { readonly to: Vec2; readonly camera: TossCamera | null; readonly tryAt: number; readonly until: number | null } | null;
 }
 
 export interface Vec3 {
@@ -121,6 +128,12 @@ export interface ToyFlight {
   readonly duration: number;
   readonly height: number;
   readonly arc: number;
+  /**
+   * How the toy moves on its way: 'toss' (absent reads as this) turns over once high in the air; along
+   * the floor (nosed aside, rolled back to the hand, rolled in) a round toy 'roll's and a long one
+   * 'slide's, never tumbling end over end.
+   */
+  readonly motion?: 'toss' | 'roll' | 'slide';
 }
 
 export interface World {
@@ -169,7 +182,9 @@ export type SimEvent =
   | { readonly kind: 'pickup' | 'drop'; readonly dog: DogId; readonly toy: ToyId }
   | { readonly kind: 'care'; readonly dog: DogId; readonly what: 'meal' | 'drink' | 'pet' | 'play' }
   /** A dog begins one of its pack's habits (once per moment, for an occasional caption). */
-  | { readonly kind: 'habit'; readonly dog: DogId; readonly habit: HabitId };
+  | { readonly kind: 'habit'; readonly dog: DogId; readonly habit: HabitId }
+  /** A toss the player asked for found no clear way at all just now (the dogs fill the room): said, never silently dropped. */
+  | { readonly kind: 'no-room'; readonly toy: ToyId };
 
 export interface SimContext {
   readonly packs: ReadonlyMap<DogId, DogPack>;

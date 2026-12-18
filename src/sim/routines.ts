@@ -6,6 +6,7 @@
 import type { DogPack } from '../dogs/types';
 import { TOY_IDS, type SpotId, type ToyId } from '../game/ids';
 import { BED_REACH, bedUnder, type HomeLayout } from '../scenes/home/layout';
+import { viewerPoint } from './body';
 import { inviteTarget, napsTouching } from './habits';
 import { distance, forwardOf, headingTo } from './math';
 import { reachablePoint, settlePoint } from './navigation';
@@ -149,7 +150,7 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
       return { routine: startLook(now, toPlayer ? 'player' : point, draw(2, 4)), rng };
     }
     case 'sit': {
-      const facing = draw(0, 1) < p.sociability ? headingTo(dog.pos, layout.player) : null;
+      const facing = draw(0, 1) < p.sociability ? headingTo(dog.pos, viewerPoint(layout.player)) : null;
       return { routine: rest('sit', null, draw(5, 12) * linger, facing), rng };
     }
     case 'lie':
@@ -162,7 +163,7 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
       // Once there it curls up facing the room (the spot's own facing is the way it steps in).
       const onSeat = layout.perches?.some((perch) => perch.spot === prefs.napSpot) ?? false;
       const goal = onSeat ? spot : settlePoint(spot, pack.radius, layout);
-      return { routine: rest('nap', goal, draw(20, 40), onSeat ? headingTo(spot, layout.player) : spot.facing ?? null), rng };
+      return { routine: rest('nap', goal, draw(20, 40), onSeat ? headingTo(spot, viewerPoint(layout.player)) : spot.facing ?? null), rng };
     }
     case 'sunbeam': {
       const spot = layout.spots.sunbeam;

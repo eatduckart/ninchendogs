@@ -270,11 +270,15 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         // The camera moves first, so every dog looks at where it is this frame.
         const subjects: FramingSubject[] = placed.map(({ actor, pose, elevation }) =>
           ({ x: pose.x, z: pose.z, y: elevation, height: heightOf.get(actor.id) ?? 0.5 }));
-        home.frameCamera(subjects, wallDt, reducedMotion);
+        // A toss is judged in the view as it was thrown (sim/tossPath): the camera holds while one is in the air or waits to go.
+        const tossing = Object.values(curr.toys).some((toy) => !!toy && (!!toy.asked || (!!toy.sight && (!!toy.inFlight || !!toy.then))));
+        home.frameCamera(subjects, wallDt, reducedMotion, tossing);
         for (const { actor, state, pose, elevation } of placed) {
           const hand = hands.get(actor.id);
           actor.update({
             pose, state, simTime, simDt, wallDt, reducedMotion, elevation,
+            // A face turned toward the player is never drawn nose-down (dogActor FACE_FLOOR_RAD).
+            camera: home.camera.position,
             // Its eyes are where its head was last drawn (standing, sitting or lying), else a standing dog's.
             lookTarget: lookTargetFor(state, pose, home.camera.position, curr.toys, simTime, actor.eyeHeight ?? elevation + EYE_SHARE * (heightOf.get(actor.id) ?? 0.5)),
             hand: state.petting && hand && now - hand.at < HAND_MEMORY_MS ? hand.point : null,
@@ -333,6 +337,11 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         mood: (dog, mood) => byId.get(dog)?.debug.mood(mood),
         resume: (dog) => byId.get(dog)?.debug.resume(),
         framing: () => (disposed ? [] : framing()),
+        probe: () => ({
+          simTime: lastSim,
+          dogs: disposed ? [] : actors.flatMap((actor) => actor.debug.probe() ?? []),
+          toys: disposed ? {} : home.toyPoses(),
+        }),
       },
       dispose() {
         if (disposed) return;

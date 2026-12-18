@@ -24,6 +24,20 @@ export const CARRY_M = 0.05;
  */
 export const FOOTPRINT_GAP_M = 0.03;
 
+/**
+ * Between two dogs, each one's head keeps this much more room ahead of its footprint's nose than the
+ * footprints alone keep (body to body stays FOOTPRINT_GAP_M). The head as drawn reaches past the
+ * footprint's nose by about 3 cm standing, walking or trotting (6 cm at the most, mid-stride), more as it
+ * sets a toy down or sniffs (SNIFF_REACH_M), and it is wider there than the muzzle the footprint ends in:
+ * so two noses keep FOOTPRINT_GAP_M + 2 HEAD_ROOM_M apart, and a nose FOOTPRINT_GAP_M + HEAD_ROOM_M from
+ * another dog's body, and heads never meet as drawn (keepApart.test.ts measures the drawn reach).
+ */
+export const HEAD_ROOM_M = 0.06;
+/** How much further a sniffing head reaches than a standing one (its nose down at the floor ahead). */
+export const SNIFF_REACH_M = 0.05;
+/** A dog's footprint as another dog keeps clear of it: its head given HEAD_ROOM_M more room, and `extra` (a sniff) on top. */
+export const withHeadRoom = (fp: Footprint, extra = 0): Footprint => ({ ...fp, front: fp.front + HEAD_ROOM_M + extra });
+
 export interface Footprint {
   /** Where the capsule's core segment ends ahead of the centre, along the heading (m). */
   readonly front: number;

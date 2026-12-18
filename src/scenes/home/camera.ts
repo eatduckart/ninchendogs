@@ -484,6 +484,12 @@ export interface CameraFrame {
   /** Real seconds since the last frame. */
   readonly dt: number;
   readonly reducedMotion: boolean;
+  /**
+   * Hold the framing where it is (a toy the player tossed is in the air, or waits to be tossed): the
+   * toss was judged in this view (sim/tossPath), so the camera neither eases nor re-aims until it is
+   * down. A new screen shape still cuts to its framing.
+   */
+  readonly hold?: boolean;
 }
 
 export interface CameraDirector {
@@ -555,6 +561,17 @@ export function createCameraDirector(initial: CameraMode, options: FollowOptions
       if (wasReduced === true && !reduced) goal = null;
       wasReduced = reduced;
       const points = frame.subjects.flatMap(subjectPoints);
+      if (frame.hold && !snapNext && !reduced && goal) {
+        // Held for a toss: exactly where it is, still.
+        zoom = { value: zoom.value, velocity: 0 };
+        pan = { value: pan.value, velocity: 0 };
+        closerFor = 0;
+        offCentreFor = 0;
+        const held = blendFit(close, wide, zoom.value);
+        const heldLimit = panLimit(held, a, frame.layout);
+        if (Math.abs(pan.value) > heldLimit) pan = { value: clamp(pan.value, -heldLimit, heldLimit), velocity: 0 };
+        return shift(held, pan.value);
+      }
       if (mode !== 'follow') {
         goal = fixedGoal(mode);
       } else if (reduced) {

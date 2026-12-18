@@ -74,6 +74,27 @@ describe('blinking while the gaze turns', () => {
     expect(waited).toBeLessThanOrEqual(LOOK_SETTLE_S + 2 / 60);
   });
 
+  it('waits through a head still swinging or dipping, up to a second, so the eyes never close on a head going down', () => {
+    // The toss audit: a blink held a fixed 0.4 s after the gaze turned fired at the bottom of a head drop.
+    let state = due;
+    for (let t = 0; t < 0.7; t += 1 / 60) {
+      state = stepBlink(state, 1 / 60, 1, duration, true);
+      expect(blinkProgress(state, duration), `at ${t.toFixed(2)} s`).toBeNull();
+    }
+    expect(LOOK_SETTLE_S).toBeGreaterThanOrEqual(0.9);
+    expect(LOOK_SETTLE_S).toBeLessThanOrEqual(1);
+  });
+
+  it('lets the quick second blink of a double go when the head starts turning', () => {
+    const between: BlinkState = { wait: 0.1, at: -1, double: false, seed: 7, held: 0, follow: true };
+    const turned = stepBlink(between, 1 / 60, 1, duration, true);
+    // A fresh interval instead: never two blinks in a row on a head on its way somewhere.
+    expect(turned.wait).toBeGreaterThan(2);
+    expect(turned.follow).toBe(false);
+    // Without a turn, the second blink comes as ever.
+    expect(stepBlink(between, 1 / 60, 1, duration, false).wait).toBeCloseTo(0.1 - 1 / 60);
+  });
+
   it('blinks as soon as the turn is over', () => {
     let state = stepBlink(due, 1 / 60, 1, duration, true);
     expect(blinkProgress(state, duration)).toBeNull();

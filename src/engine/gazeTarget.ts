@@ -11,19 +11,31 @@ import type { DogPose } from './interpolate';
 /** A dog's eyes stand at about this share of its standing height. */
 export const EYE_SHARE = 0.85;
 /**
- * The most a dog lowers its gaze to look at something on or near the floor: about 7 degrees below
- * level, so watching a toy or a spot never reads as the head dropping (the portrayal red flags, 8.2
- * head held low). A toy in the air higher than that is looked at where it is.
+ * The most a dog lowers its gaze to look at something on or near the floor right in front of it: about
+ * 7 degrees below level, so watching a toy or a spot never reads as the head dropping (the portrayal
+ * red flags, 8.2 head held low). A toy in the air higher than that is looked at where it is.
  */
 export const LOOK_DOWN_MAX_RAD = (7 * Math.PI) / 180;
 const LOOK_DOWN_MAX = Math.tan(LOOK_DOWN_MAX_RAD);
+/**
+ * Further off (beyond LOOK_DOWN_FAR_M), about 2 degrees: a dog watching a spot or a toy across the
+ * room, or trotting to one, carries its head up, near level. A nose-down head seen from the high
+ * camera reads as heavy-lidded and low (the toss audit: the head dropping as a dog set off after a toss).
+ */
+export const LOOK_DOWN_FAR_RAD = (2 * Math.PI) / 180;
+const LOOK_DOWN_FAR = Math.tan(LOOK_DOWN_FAR_RAD);
+/** Between these distances the most a gaze lowers eases from LOOK_DOWN_MAX_RAD to LOOK_DOWN_FAR_RAD. */
+export const LOOK_DOWN_NEAR_M = 0.3;
+export const LOOK_DOWN_FAR_M = 0.6;
 /** The middle of a toy, above where it rests (the toys stand 5 to 7 cm tall). */
 export const TOY_MIDDLE_M = 0.03;
 
-/** A point for the gaze at (x, y, z), raised so the gaze never drops more than LOOK_DOWN_MAX below level. */
+/** A point for the gaze at (x, y, z), raised so the gaze never drops more than LOOK_DOWN_MAX below level, nor LOOK_DOWN_FAR beyond LOOK_DOWN_FAR_M. */
 export function gazePoint(x: number, y: number, z: number, pose: DogPose, eye: number): Vector3 {
   const reach = Math.hypot(x - pose.x, z - pose.z);
-  return new Vector3(x, Math.max(y, eye - LOOK_DOWN_MAX * reach), z);
+  const u = Math.min(1, Math.max(0, (reach - LOOK_DOWN_NEAR_M) / (LOOK_DOWN_FAR_M - LOOK_DOWN_NEAR_M)));
+  const slope = LOOK_DOWN_MAX + (LOOK_DOWN_FAR - LOOK_DOWN_MAX) * u * u * (3 - 2 * u);
+  return new Vector3(x, Math.max(y, eye - slope * reach), z);
 }
 
 /**

@@ -107,6 +107,8 @@ const captions = {
   } satisfies Record<Exclude<PetRegion, 'paws'>, (name: string) => string>,
   pickup: (name: string, toy: string) => `${name} picks up the ${toy}.`,
   drop: (name: string, toy: string) => `${name} sets the ${toy} down.`,
+  /** A toss with no clear way anywhere just now (the dogs fill the room): told, so a toss never comes to nothing unsaid. */
+  noRoom: (toy: string) => `No clear spot for the ${toy} just now.`,
   /**
    * Each dog's own ways (gate G1), told warmly and briefly. A dog who would rather keep those
    * back paws out of it is never told off for it; a dog hoping for a taste is never refused in

@@ -30,9 +30,17 @@ export const rollSeconds = (span: number): number => 0.2 + Math.max(0, span) / 3
 /** Where a toy will come to rest: where its toss lands (after any roll back to the hand first), or where it lies. */
 export const restsAt = (toy: Pick<ToyState, 'pos' | 'inFlight' | 'then'>): Vec2 => toy.then?.to ?? toy.inFlight?.to ?? toy.pos;
 
-/** The share of the flight flown at sim time `t`, 0..1. */
-export const flightShare = (f: Pick<ToyFlight, 'startedAt' | 'duration'>, t: number): number =>
-  f.duration > 0 ? clamp((t - f.startedAt) / f.duration, 0, 1) : 1;
+/** Whether a flight goes along the floor (nosed aside, rolled back or in): it eases to a stop and never turns over. */
+export const alongFloor = (f: Pick<ToyFlight, 'motion'>): boolean => f.motion === 'roll' || f.motion === 'slide';
+
+/**
+ * The share of the flight flown at sim time `t`, 0..1: even through the air, and easing out to a stop
+ * along the floor (alongFloor). The sim and the engine both read it, so the toy is drawn where the sim has it.
+ */
+export const flightShare = (f: Pick<ToyFlight, 'startedAt' | 'duration' | 'motion'>, t: number): number => {
+  const u = f.duration > 0 ? clamp((t - f.startedAt) / f.duration, 0, 1) : 1;
+  return alongFloor(f) ? 1 - (1 - u) * (1 - u) : u;
+};
 
 /** Height above where the toy will rest, `u` of the way through the flight. */
 export const arcLift = (f: Pick<ToyFlight, 'height' | 'arc'>, u: number): number =>
@@ -53,7 +61,7 @@ export interface FlightPoint {
   readonly z: number;
   /** Height above where the toy will rest (m). */
   readonly lift: number;
-  /** Turn about its long axis (radians). */
+  /** Turn about its long axis (radians): once over high in a toss, never along the floor. */
   readonly spin: number;
   /** Share of the flight flown, 0..1. */
   readonly progress: number;
@@ -63,7 +71,7 @@ export interface FlightPoint {
 export function flightPoint(f: ToyFlight, t: number): FlightPoint {
   const u = flightShare(f, t);
   const at = arcFloorPoint(f, u);
-  return { x: at.x, z: at.z, lift: arcLift(f, u), spin: arcSpin(u), progress: u };
+  return { x: at.x, z: at.z, lift: arcLift(f, u), spin: alongFloor(f) ? 0 : arcSpin(u), progress: u };
 }
 
 /**

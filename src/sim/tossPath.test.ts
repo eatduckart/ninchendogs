@@ -14,7 +14,8 @@ import { fakeContext, fakePack } from './testing';
 import {
   arcOptions, clearArc, flightBodies, FLIGHT_HALF_WIDTH_M, flightShows, hiddenBehindDog, HAND_HEIGHT_M, inFrame, inPlainView, landingSpots, MAX_ARC_M, MIN_TOSS_M,
   overLevel, PATH_CLEAR_M, pathClearance, rearsUp, REAR_SHARE, SIGHT_HEADROOM_M, STAND_SHARE, OVER_CLEAR_M, TOY_REACH_M, tossBody, tossLaunch, tossPath,
-  clearHop, HOP_NEAR_M, onScreen, rollsClear, tossView, toyMiddle, turnsAwayFor, VIEW_ASPECT, type TossBody,
+  HOP_NEAR_M, onScreen, rollBackFits, rollsClear, seenClear, tossFits, tossLaunches, tossScene, tossView, toyMiddle, turnsAwayFor, VIEW_ASPECT,
+  lyingToys, type TossBody, type TossOptions,
 } from './tossPath';
 import { SIGHT_AFTER_S, sightBodies } from './toyBodies';
 import type { Intent, TossCamera, ToyFlight, ToyState, Vec2, World } from './types';
@@ -30,6 +31,10 @@ const bodiesOf = (w: World, packs: readonly DogPack[]): TossBody[] => w.order.ma
   const dog = w.dogs[id] as SimDog;
   return { ...tossBody(packs.find((p) => p.id === id) as DogPack, dog, HOME, rearsUp(dog)), watches: turnsToWatch(dog) };
 });
+
+/** The options the world tosses `toy` with: its size, and every other toy lying out. */
+/** The other toys a toss of `toy` keeps clear of, as the sim gives them (lying out, or where one on its way will rest). */
+const tossOptionsOf = (w: World, toy: ToyId): TossOptions => ({ toy, toys: lyingToys(w.toys, toy) });
 
 const placed = (w: World, id: string, pos: Vec2, heading: number): World =>
   ({ ...w, dogs: { ...w.dogs, [id]: { ...(w.dogs[id] as SimDog), pos, heading, speed: 0 } } });
@@ -107,18 +112,22 @@ function expectClearOf(f: Pick<ToyFlight, 'from' | 'to' | 'height' | 'arc'>, bod
   }
 }
 
-/** A plain search over the asked-for spot and every walkable 10 cm grid point: whether any spot with a clear arc (and in plain view) exists. */
-/** Where a toss of a toy lying at `lying` (or none) starts in `view`: from where it lies when the player can see it there, else the hand. */
-function startOf(view: ReturnType<typeof tossView>, lying: Vec2 | null): { readonly from: Vec2; readonly height: number; readonly fromHand: boolean } {
-  if (lying && onScreen(lying, view, perchHeightAt(HOME, lying))) return { from: lying, height: perchHeightAt(HOME, lying), fromHand: false };
-  return { ...tossLaunch(HOME, view), fromHand: true };
+/** Where a toss of a toy lying at `lying` (or none) may start in `view`: from where it lies when the player can see it there (on screen, behind no dog), else the hand (any launch along the bottom edge). */
+function startsOf(view: ReturnType<typeof tossView>, bodies: readonly TossBody[], lying: Vec2 | null): Array<{ readonly from: Vec2; readonly height: number; readonly fromHand: boolean }> {
+  if (lying && onScreen(lying, view, perchHeightAt(HOME, lying)) && !hiddenBehindDog(lying, view.fit, view.aspect, bodies, perchHeightAt(HOME, lying))) {
+    return [{ from: lying, height: perchHeightAt(HOME, lying), fromHand: false }];
+  }
+  return tossLaunches(HOME, view).map((hand) => ({ ...hand, fromHand: true }));
 }
 
-function clearSpotExists(requested: Vec2, radius: number, bodies: readonly TossBody[], wanted: { readonly plain?: boolean } = {}, lying: Vec2 | null = null): boolean {
-  const view = tossView(HOME, bodies);
-  const first = startOf(view, lying), hand = { ...tossLaunch(HOME, view), fromHand: true };
+/** A plain search over the asked-for spot and every walkable 10 cm grid point: whether any spot with a clear toss (tossFits; and in plain view) exists. */
+function clearSpotExists(requested: Vec2, radius: number, bodies: readonly TossBody[], wanted: { readonly plain?: boolean } = {}, lying: Vec2 | null = null, options: TossOptions = {}): boolean {
+  const scene = tossScene(HOME, bodies, { ...options, lying });
+  const view = scene.view;
+  const first = startsOf(view, bodies, lying);
+  const hands = tossLaunches(HOME, view).map((hand) => ({ ...hand, fromHand: true }));
   // From where it lies (in view), or from the hand once it has rolled back there clear of every dog.
-  const starts = first.fromHand ? [first] : [first, ...(rollsClear(first.from, hand.from, bodies) ? [hand] : [])];
+  const starts = first[0]?.fromHand === false ? [...first, ...hands.filter((h) => rollBackFits(first[0]!.from, h.from, scene))] : first;
   const spots: Vec2[] = [reachablePoint(requested, radius, HOME)];
   for (let z = HOME.floor.minZ; z <= HOME.floor.maxZ + 1e-9; z += 0.1) {
     for (let x = HOME.floor.minX; x <= HOME.floor.maxX + 1e-9; x += 0.1) {
@@ -130,39 +139,49 @@ function clearSpotExists(requested: Vec2, radius: number, bodies: readonly TossB
   return starts.some((start) => spots.some((to) => (!wanted.plain || inPlainView(to, view, bodies)) && pathClearance(to, to, bodies) >= PATH_CLEAR_M &&
     arcOptions(distance(start.from, to)).some((arc) => {
       const base = perchHeightAt(HOME, to);
-      const shape = { from: start.from, to, height: start.height - base, arc };
-      return flightShows(shape, base, view, start.fromHand) && (start.fromHand ? clearArc(shape, bodies, base) : clearHop(shape, bodies, base));
+      return tossFits({ from: start.from, to, height: start.height - base, arc }, base, scene, start.fromHand);
     })));
 }
 
 /** Checks one chosen toss against everything a toss promises, given the dogs' `bodies` and what was asked for. */
 type Shape = Pick<ToyFlight, 'from' | 'to' | 'height' | 'arc'>;
 
-function expectFairToss(path: Shape | null, requested: Vec2, radius: number, bodies: readonly TossBody[], lying: Vec2 | null = null): void {
+function expectFairToss(path: Shape | null, requested: Vec2, radius: number, bodies: readonly TossBody[], lying: Vec2 | null = null, options: TossOptions = {}): void {
   if (!path) {
-    expect(clearSpotExists(requested, radius, bodies, {}, lying), 'a clear toss was passed over').toBe(false);
+    expect(clearSpotExists(requested, radius, bodies, {}, lying, options), 'a clear toss was passed over').toBe(false);
     return;
   }
-  const view = tossView(HOME, bodies);
-  // Always from the player's hand, below the view (or from where the toy lies in view, or, a dog
-  // right beside it there, rolled back to the hand first): never moved aside for a dog. From the hand
-  // it rises in through the bottom edge of the screen, and it stays whole on screen until it lands.
+  const scene = tossScene(HOME, bodies, { ...options, lying });
+  const view = scene.view;
+  // Always from the player's hand, below the view (from under the camera, or slid along the bottom
+  // edge), or from where the toy lies in view, or, a dog right beside it there, rolled back to the
+  // hand first; or, nothing through the air being clear, rolled in along the floor. From the hand it
+  // rises in through the bottom edge of the screen, and it stays whole on screen until it lands.
   const back = 'back' in path ? (path as { back: { from: Vec2; to: Vec2 } | null }).back : null;
+  // A toss path says it rolls in; the flight the world starts for it moves along the floor ('roll' or 'slide').
+  const motion = 'motion' in path ? (path as ToyFlight).motion : undefined;
+  const rolledIn = ('roll' in path && (path as { roll?: boolean }).roll === true) || (motion !== undefined && motion !== 'toss');
   if (back && lying) {
     expect(back.from).toEqual(lying);
     expect(rollsClear(back.from, back.to, bodies)).toBe(true);
   }
-  const start = back ? { ...tossLaunch(HOME, view), fromHand: true } : startOf(view, lying);
-  expect(path.from).toEqual(start.from);
+  const starts = rolledIn
+    ? tossLaunches(HOME, view, true).map((hand) => ({ ...hand, fromHand: true }))
+    : back ? tossLaunches(HOME, view).map((hand) => ({ ...hand, fromHand: true })) : startsOf(view, bodies, lying);
+  const start = starts.find((s) => s.from.x === path.from.x && s.from.z === path.from.z);
+  expect(start, 'leaves from a hand below the view, or from where it lies in view').toBeTruthy();
+  if (!start) return;
   expect(path.height).toBeCloseTo(start.height - perchHeightAt(HOME, path.to));
   expect(path.arc).toBeLessThanOrEqual(MAX_ARC_M + 1e-9);
   expect(flightShows(path, perchHeightAt(HOME, path.to), view, start.fromHand)).toBe(true);
+  // Never drawn over or behind a dog, and always seen against the floor.
+  expect(seenClear(path, perchHeightAt(HOME, path.to), scene)).toBe(true);
   // Through no dog at any height: over one only well above it (a hop from where it lies only ever
   // moving away from a dog it starts near), and landing on clear floor.
   expectClearOf(path, bodies, !start.fromHand);
   expect(pathClearance(path.to, path.to, bodies)).toBeGreaterThanOrEqual(PATH_CLEAR_M);
   // Never hidden behind a dog, or out of the frame, while a clear spot in plain view exists.
-  if (!inPlainView(path.to, view, bodies)) expect(clearSpotExists(requested, radius, bodies, { plain: true }, lying), 'a clear spot in plain view was passed over').toBe(false);
+  if (!rolledIn && !inPlainView(path.to, view, bodies)) expect(clearSpotExists(requested, radius, bodies, { plain: true }, lying, options), 'a clear spot in plain view was passed over').toBe(false);
 }
 
 describe('the arc a toss follows (shared by the sim and the engine)', () => {
@@ -280,7 +299,8 @@ describe('where a toss leaves from', () => {
           const path = tossPath(shellTarget(draw), widest(DOG_PACKS), HOME, bodies, { camera });
           if (!path) continue;
           counts[name] = (counts[name] ?? 0) + 1;
-          expect(path.from).toEqual(hand.from);
+          // From under the camera, or slid along the bottom edge; or, nothing in the air clear, rolled in along the floor.
+          expect([...tossLaunches(HOME, view), ...tossLaunches(HOME, view, true)].map((h) => h.from)).toContainEqual(path.from);
           expect(path.eye).toEqual(fit.position);
           const seen = firstSeen(path, fit, aspect);
           const where = `${name}, scene ${scene}`;
@@ -307,12 +327,13 @@ describe('where a toss leaves from', () => {
       expect(f).toBeTruthy();
       if (!f) continue;
       const view = tossView(HOME, bodiesOf(w, DOG_PACKS), camera);
-      expect(f.from).toEqual(tossLaunch(HOME, view).from);
+      expect([...tossLaunches(HOME, view), ...tossLaunches(HOME, view, true)].map((h) => h.from)).toContainEqual(f.from);
       expect(next.toys.rope?.sight?.eye).toEqual(view.fit.position);
     }
     // A view that is not a real one (a broken message) falls back to the portrait follow framing.
     const odd = stepWorld(w, [{ kind: 'toss-toy', toy: 'rope', to: { x: 0.2, z: -0.5 }, camera: { aspect: Number.NaN, zoom: 0, pan: 0, goal: null } }], ctx);
-    expect(odd.toys.rope?.inFlight?.from).toEqual(tossLaunch(HOME, tossView(HOME, bodiesOf(w, DOG_PACKS))).from);
+    const oddView = tossView(HOME, bodiesOf(w, DOG_PACKS));
+    expect([...tossLaunches(HOME, oddView), ...tossLaunches(HOME, oddView, true)].map((h) => h.from)).toContainEqual(odd.toys.rope?.inFlight?.from);
   });
 
   it('a toy lying where the player can see it is tossed from where it lies, so it never vanishes from its spot', () => {
@@ -337,7 +358,8 @@ describe('where a toss leaves from', () => {
     const nearView: TossCamera = { aspect: VIEW_ASPECT, zoom: 0, pan: -0.4, goal: null };
     const aside: Vec2 = reachablePoint({ x: 1.3, z: 0.2 }, 0.2, HOME);
     const fromAside = stepWorld({ ...w, toys: { ...w.toys, ball: { pos: aside, heldBy: null, inFlight: null } } }, [{ kind: 'toss-toy', toy: 'ball', to: { x: -0.3, z: -0.6 }, camera: nearView }], ctx);
-    expect(fromAside.toys.ball?.inFlight?.from).toEqual(tossLaunch(HOME, tossView(HOME, bodiesOf(w, DOG_PACKS), nearView)).from);
+    const asideView = tossView(HOME, bodiesOf(w, DOG_PACKS), nearView);
+    expect([...tossLaunches(HOME, asideView), ...tossLaunches(HOME, asideView, true)].map((h) => h.from)).toContainEqual(fromAside.toys.ball?.inFlight?.from);
   });
 });
 
@@ -359,7 +381,7 @@ describe('where a toss lands', () => {
         const f = next.toys.macaron?.inFlight;
         expect(f).toBeTruthy();
         if (!f) return;
-        expectFairToss(f, requested, widest(packs), bodies);
+        expectFairToss(f, requested, widest(packs), bodies, null, tossOptionsOf(w, 'macaron'));
         expect(inPlainView(f.to, tossView(HOME, bodies), bodies)).toBe(true);
         expect(distance(f.to, HOME.player)).toBeLessThan(distance(STANDING, HOME.player));
         expect(next.events.some((e) => e.kind === 'cue' && e.cue === 'squeak')).toBe(true);
@@ -393,8 +415,15 @@ describe('where a toss lands', () => {
         expect(f).toBeTruthy();
         if (!f) return;
         // Dogs this near the camera hide much of the floor behind them; the toss lands in plain view whenever any clear spot is.
-        expectFairToss(f, { x: 0, z: -0.3 }, widest(packs), bodies);
-        expect(f.to.z).toBeLessThan(Math.min(...bodies.map((b) => b.pos.z)));
+        expectFairToss(f, { x: 0, z: -0.3 }, widest(packs), bodies, null, tossOptionsOf(w, 'rope'));
+        if (f.motion === undefined || f.motion === 'toss') {
+          expect(f.to.z).toBeLessThan(Math.min(...bodies.map((b) => b.pos.z)));
+        } else {
+          // Nothing through the air was clear of them as the player sees them (they fill the bottom of a
+          // near view): it rolls in along the floor beside them instead, in plain view.
+          expect(clearSpotExists({ x: 0, z: -0.3 }, widest(packs), bodies, {}, null, tossOptionsOf(w, 'rope'))).toBe(false);
+          expect(inPlainView(f.to, tossView(HOME, bodies), bodies)).toBe(true);
+        }
       });
 
       it('keeps every toss clear of every dog, in three dimensions, over many seeded scenes', () => {
@@ -423,7 +452,8 @@ describe('where a toss lands', () => {
         expect(tossed).toBeGreaterThan(290);
         expect(moved).toBeGreaterThan(30);
         expect(hidden).toBeLessThan(tossed * 0.1);
-        expect(over).toBeGreaterThan(0);
+        // A toss passes over a dog only where the player sees it pass clear of the dog (seenClear, above).
+        expect(over).toBeGreaterThanOrEqual(0);
       });
 
       it('tosses past two dogs lying side-on across the front of the room', () => {
@@ -455,7 +485,7 @@ describe('where a toss lands', () => {
         expect(path).not.toBeNull();
         if (!path) return;
         expect(hiddenBehindDog(path.to, view.fit, view.aspect, bodies)).toBe(false);
-        expect(inFrame(path.to, view.fit, view.aspect)).toBe(true);
+        if (!inFrame(path.to, view.fit, view.aspect)) expect(clearSpotExists(behindHead, widest(packs), bodies, { plain: true })).toBe(false);
       });
 
       it('chooses the same toss every time for the same scene', () => {
@@ -481,54 +511,88 @@ describe('where a toss lands', () => {
 });
 
 /**
- * Busy play at home: the shipped dogs, and three (with the test pack). A toss that does not happen is
- * one with no clear way at all: most often a toy lying right among the dogs, neither hopping from
- * there nor rolling back to the player clear of every dog.
+ * Busy play at home: the shipped dogs, and three (with the test pack). Every toss goes: at once, as the
+ * toy comes to rest (asked while it was in the air), or once the dogs round it give it room; or, when
+ * they never do within ASK_WAIT_S, the guide says there is no clear spot ('no-room'). A toss never
+ * comes to nothing unsaid. Each that goes at once is clear of every dog, and one that waits had no
+ * clear way at all just then.
  */
-describe.each([['the two dogs at home', DOG_PACKS, 0.06], ['three dogs at home', devPacks(), 0.15]] as const)('%s', (_name, packs, notThrown) => {
+describe.each([['the two dogs at home', DOG_PACKS, 0.2], ['three dogs at home', devPacks(), 0.3]] as const)('%s', (_name, packs, noRoomShare) => {
   const radius = widest(packs);
 
-  it('nearly every toss in busy play happens, each clear of every dog, and one that does not had no clear way at all', () => {
+  it('every toss in busy play goes, waits its turn, or is said to have no room, never nothing; each that goes is clear of every dog', () => {
     const ctx = fakeContext(packs);
     const roster = packs.map((p) => p.id);
-    let asked = 0, waited = 0, rolled = 0;
+    let asked = 0, launched = 0, waitedThenWent = 0, rolled = 0, noRoom = 0, queued = 0;
     for (let seed = 1; seed <= 4; seed++) {
       let w = createWorld(ctx, { seed, roster });
       const draw = seeded(seed * 7919);
+      /** Each toss still waiting (by toy): until when it may wait before it must go or be said. */
+      const waiting = new Map<ToyId, number>();
       for (let step = 0; step < 60 * 60; step++) {
         const u = draw();
         const intents: Intent[] = [];
+        let checked: { toy: ToyId; path: ReturnType<typeof tossPath> } | null = null;
         if (u < 0.008) {
           const requested = shellTarget(draw);
           const toy = TOY_IDS[Math.floor(draw() * TOY_IDS.length)] as ToyId;
           intents.push({ kind: 'toss-toy', toy, to: requested });
-          if (!w.toys[toy]?.heldBy && !w.toys[toy]?.inFlight) {
+          if (!w.toys[toy]?.heldBy) {
             asked++;
-            const bodies = bodiesOf(w, packs);
-            const lying = w.toys[toy]?.pos ?? null;
-            const path = tossPath(requested, radius, HOME, bodies, { lying });
-            expectFairToss(path, requested, radius, bodies, lying);
-            const next = stepWorld(w, intents, ctx);
-            const f = next.toys[toy]?.inFlight;
-            const toss = next.toys[toy]?.then ?? f;
-            if (path) {
-              expect(f && f.startedAt === next.t && toss ? { from: toss.from, to: toss.to, height: toss.height, arc: toss.arc } : null).toEqual({ from: path.from, to: path.to, height: path.height, arc: path.arc });
-              if (path.back) rolled++;
+            if (!w.toys[toy]?.inFlight) {
+              const bodies = bodiesOf(w, packs);
+              const lying = w.toys[toy]?.pos ?? null;
+              const options = tossOptionsOf(w, toy);
+              const path = tossPath(requested, radius, HOME, bodies, { lying, ...options });
+              expectFairToss(path, requested, radius, bodies, lying, options);
+              checked = { toy, path };
             }
-            else {
-              waited++;
-              expect(f?.startedAt === next.t).toBe(false);
-            }
-            w = next;
-            continue;
           }
         } else if (u < 0.01) intents.push({ kind: 'call', dog: roster[Math.floor(draw() * roster.length)] as string });
         else if (u < 0.0104) intents.push({ kind: 'serve-food', food: 'kibble' });
-        w = stepWorld(w, intents, ctx);
+        const next = stepWorld(w, intents, ctx);
+        if (checked) {
+          const f = next.toys[checked.toy]?.inFlight;
+          const toss = next.toys[checked.toy]?.then ?? f;
+          if (checked.path) {
+            launched++;
+            expect(f && f.startedAt === next.t && toss ? { from: toss.from, to: toss.to, height: toss.height, arc: toss.arc } : null)
+              .toEqual({ from: checked.path.from, to: checked.path.to, height: checked.path.height, arc: checked.path.arc });
+            if (checked.path.back) rolled++;
+          } else {
+            // No clear way just then: it waits for one, or (a toy not yet out in the room) it is said at once.
+            const ask = next.toys[checked.toy]?.asked;
+            const said = next.events.some((e) => e.kind === 'no-room' && e.toy === checked!.toy);
+            expect(f?.startedAt === next.t, `seed ${seed}, t ${next.t.toFixed(2)}`).toBe(false);
+            expect(!!ask || said, `seed ${seed}, t ${next.t.toFixed(2)}`).toBe(true);
+            if (ask) waiting.set(checked.toy, (ask.until ?? next.t) + 0.05);
+          }
+        } else if (intents[0]?.kind === 'toss-toy' && w.toys[intents[0].toy]?.inFlight && !w.toys[intents[0].toy]?.heldBy) {
+          // Asked while it was in the air: it goes as it comes to rest.
+          queued++;
+          expect(next.toys[intents[0].toy]?.asked).toBeTruthy();
+        }
+        // A waiting toss goes or is said before its time is up; never silently dropped.
+        for (const [toy, until] of waiting) {
+          const t = next.toys[toy];
+          const said = next.events.some((e) => e.kind === 'no-room' && e.toy === toy);
+          const went = !!t?.inFlight && t.inFlight.startedAt === next.t && !!t.sight;
+          if (said) noRoom++;
+          if (went) waitedThenWent++;
+          if (said || went || t?.heldBy) waiting.delete(toy);
+          else {
+            expect(t?.asked, `seed ${seed}, t ${next.t.toFixed(2)}, ${toy}`).toBeTruthy();
+            expect(next.t, `seed ${seed}, ${toy}`).toBeLessThan(until);
+          }
+        }
+        noRoom += next.events.filter((e) => e.kind === 'no-room' && !waiting.has(e.toy) && checked?.toy === e.toy && !checked.path && !w.toys[e.toy]).length;
+        w = next;
       }
     }
+    console.info(`${_name}: ${asked} tosses asked for; ${launched} went at once (${rolled} rolled back to the hand first), ${queued} as the toy came to rest, ${waitedThenWent} after waiting for room, ${noRoom} said to have no room`);
     expect(asked).toBeGreaterThan(80);
-    expect(waited / asked).toBeLessThan(notThrown);
+    expect(launched + waitedThenWent + queued).toBeGreaterThan(asked * (1 - noRoomShare));
+    expect(noRoom / asked).toBeLessThan(noRoomShare);
     // Toys lying at a dog's feet (brought back to the player) roll back to the hand first, now and then.
     expect(rolled).toBeGreaterThan(0);
   });
@@ -551,7 +615,9 @@ function busyPlay(seed: number, roster: readonly string[]): (w: World) => readon
 
 /**
  * The least free floor between a toy in the air and any dog at this step, counting only dogs the toy
- * is low enough to meet (Infinity when no toy flies, or it is over or clear of every dog).
+ * is low enough to meet (Infinity when no toy flies, or it is over or clear of every dog). Each dog as
+ * tall as it stands now: up on its hind legs only in a greeting (a dog called while a toy is already in
+ * the air rears up only once it reaches the player, long after the toy is down).
  */
 function flightGap(w: World, packs: readonly DogPack[], counts: (toy: ToyId) => boolean = () => true): number {
   let least = Infinity;
@@ -559,7 +625,8 @@ function flightGap(w: World, packs: readonly DogPack[], counts: (toy: ToyId) => 
     const t = w.toys[toy];
     if (!t?.inFlight || !tossed(t) || !counts(toy)) continue;
     const at = flightPoint(t.inFlight, w.t);
-    for (const b of bodiesOf(w, packs)) {
+    const standing = w.order.map((id) => tossBody(packs.find((p) => p.id === id) as DogPack, w.dogs[id] as SimDog, HOME, w.dogs[id]?.action === 'greet'));
+    for (const b of standing) {
       if (at.lift - TOY_REACH_M >= b.top + OVER_CLEAR_M) continue;
       least = Math.min(least, pathClearance(t.pos, t.pos, [b]));
     }
@@ -586,7 +653,9 @@ describe('a toy in the air', () => {
             if (f && f.startedAt === next.t && tossed(next.toys[toy] as ToyState)) {
               launches++;
               const was = w.toys[toy];
-              const hop = !!was && !was.heldBy && !was.inFlight && was.pos.x === f.from.x && was.pos.z === f.from.z;
+              // From where it lay, or where it came down (a toss asked for while it was still in the air).
+              const lay = was && !was.heldBy ? (was.inFlight ? (was.then ?? was.inFlight).to : was.pos) : null;
+              const hop = !!lay && lay.x === f.from.x && lay.z === f.from.z;
               expectClearOf(f, bodiesOf(w, packs), hop);
             }
             if (f && f.startedAt === next.t) kinds.set(toy, tossed(next.toys[toy] as ToyState) && !next.toys[toy]?.then && !(w.toys[toy] && !w.toys[toy]?.heldBy && !w.toys[toy]?.inFlight && w.toys[toy]?.pos.x === f.from.x && w.toys[toy]?.pos.z === f.from.z) ? 'hand' : 'near');

@@ -135,7 +135,9 @@ describe('stepWorld', () => {
           const pack = ctx.packs.get(id) as DogPack;
           check(pack.personality.boldness < SHY_BOLDNESS || b.mood !== 'shy', 'only a reserved dog is shy');
           // No jumps: never faster than a trot, onto and off the sofa seat included.
-          check(distance(a.pos, b.pos) <= pack.walkSpeed * 1.9 * SIM_DT + 1e-9, 'moves no faster than a trot');
+          // settlePoint sets a centre a micrometre clear of a prop's rim, so a step that slides round one can
+          // come out up to a micrometre longer than the trot allows (as keepApart.test.ts allows).
+          check(distance(a.pos, b.pos) <= pack.walkSpeed * 1.9 * SIM_DT + 1e-6, 'moves no faster than a trot');
           check(pack.preferences.napSpot === 'sofa' || perchHeightAt(ctx.layout, b.pos) === 0, 'only its nap goer is on the seat');
           check((MOOD_IDS as readonly string[]).includes(b.mood), `mood ${b.mood}`);
           for (const w of WANT_IDS) check(b.wants[w] >= 0 && b.wants[w] <= WANT_CAP, `want ${w} in range`);

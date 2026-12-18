@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
-import type { DogPack } from '../dogs/types';
+import { resolveAction, type DogPack } from '../dogs/types';
 import { TOY_IDS, type ToyId } from '../game/ids';
 import { HOME } from '../scenes/home/layout';
 import { clearance, footprint, FOOTPRINT_GAP_M, type Placed } from './footprint';
-import { distance } from './math';
+import { mouthPoint } from './fetch';
+import { angleDelta, distance, headingTo } from './math';
 import { nextRandom } from './rng';
 import type { SimDog } from './state';
 import { fakeContext, fakePack } from './testing';
 import { footprintsAllow } from './navigation';
 import { PATH_CLEAR_M, pathClearance, TOY_REACH_M } from './tossPath';
-import { besideToy, NUDGE_S, nudgeFlight, RESTING_TOY, restingToyBodies } from './toyBodies';
+import { besideToy, NUDGE_AHEAD_RAD, NUDGE_MEET_M, NUDGE_S, nudgeFlight, nudgeNoseGap, RESTING_TOY, restingToyBodies } from './toyBodies';
 import type { Intent, Vec2, World } from './types';
 import { createWorld, stepWorld } from './world';
 
@@ -127,6 +128,8 @@ describe('a toy lying on the floor', () => {
           for (const pack of packs) {
             const a = w.dogs[pack.id] as SimDog, b = next.dogs[pack.id] as SimDog;
             const fetching = (d: SimDog): boolean => d.mind.routine.kind === 'toy' && d.mind.routine.toy === toy;
+            // Stepping up to it to nose it aside: its nose comes to the toy (never its body over it, below).
+            const nosing = (d: SimDog): boolean => d.mind.nudge?.toy === toy && d.mind.nudge.stage !== 'done';
             const key = `${pack.id} ${toy}`;
             if (fetching(a) || fetching(b)) {
               wentAfter.add(key);
@@ -136,7 +139,7 @@ describe('a toy lying on the floor', () => {
             if (is.depth === 0) wentAfter.delete(key);
             const where = `seed ${seed}, t ${next.t.toFixed(2)}, ${toy}`;
             // Never further onto it than it already was (a dog walks round a toy, never over it)...
-            expect(is.depth, where).toBeLessThanOrEqual(was.depth + 0.005);
+            if (!nosing(a) && !nosing(b)) expect(is.depth, where).toBeLessThanOrEqual(was.depth + 0.005);
             // ...and, unless it went after this toy itself, never with it under its belly or hind legs.
             if (is.depth > 0.02 && !wentAfter.has(key)) expect(is.underBody, where).toBe(false);
           }
@@ -158,10 +161,23 @@ describe('a toy lying on the floor', () => {
       w = { ...w, toys: { ...w.toys, ball: { pos: ball, heldBy: null, inFlight: null } } };
       const d = w.dogs[pack.id] as SimDog;
       w = { ...w, dogs: { [pack.id]: { ...d, wants: { ...d.wants, snack: 0.9 } } } };
-      let ate = false, deepest = 0, moved = false;
+      let ate = false, deepest = 0, moved = false, pushed = 0;
       for (let step = 0; step < 60 * 30; step++) {
+        const was = w.toys.ball;
         w = stepWorld(w, step === 0 ? [{ kind: 'serve-food', food: pack.preferences.favouriteFood }] : [], ctx);
         if (w.events.some((e) => e.kind === 'eat' && e.dog === pack.id)) ate = true;
+        // The moment it moves: the dog's own nose meets it (the review of the toss fixes found the toy
+        // rolling off 17 to 34 cm from the mouth, the nose coming down to empty floor), as it reaches down.
+        const f = w.toys.ball?.inFlight;
+        if (f && was && !was.inFlight && !w.toys.ball?.sight) {
+          pushed++;
+          const dog = w.dogs[pack.id] as SimDog;
+          const mouth = mouthPoint(dog.pos, dog.heading, pack);
+          expect(f.startedAt, pack.id).toBeCloseTo(w.t, 9);
+          expect(dog.action, pack.id).toBe(resolveAction(pack, 'pickup'));
+          expect(distance(mouth, was.pos), pack.id).toBeLessThanOrEqual(nudgeNoseGap('ball') + NUDGE_MEET_M);
+          expect(Math.abs(angleDelta(dog.heading, headingTo(mouth, was.pos))), pack.id).toBeLessThanOrEqual(NUDGE_AHEAD_RAD);
+        }
         const toy = w.toys.ball;
         if (!toy || toy.heldBy || toy.inFlight) continue;
         if (distance(toy.pos, ball) > 0.1) moved = true;
@@ -173,6 +189,8 @@ describe('a toy lying on the floor', () => {
       expect(ate, pack.id).toBe(true);
       expect(deepest, pack.id).toBeLessThanOrEqual(0.02);
       expect(moved || deepest === 0, pack.id).toBe(true);
+      // (In this scene the toy lies right in its way: it is nosed aside, once.)
+      expect(pushed, pack.id).toBe(1);
     }
   });
 });

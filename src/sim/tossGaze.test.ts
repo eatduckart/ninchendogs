@@ -52,6 +52,9 @@ describe('a dog watching a toss', () => {
           const dog = w.dogs[id] as SimDog;
           // A toy passing right over it (well above) has no way round to look: plan withinWatch counts it as seen.
           if (distance(dog.pos, toy.pos) < 0.05) continue;
+          // The dog fetching it follows it wherever it flies, its body already turning toward it (tossGaze below).
+          const r = (next.dogs[id] as SimDog).mind.routine;
+          if (r.kind === 'toy' && r.toy === at.toy) continue;
           watching++;
           // Judged from where it stood as it chose to look (the toy has moved on by one step since).
           expect(Math.abs(angleDelta(dog.heading, headingTo(dog.pos, toy.pos))), `seed ${seed}, t ${next.t.toFixed(2)}`).toBeLessThanOrEqual(WATCH_YAW_RAD + 0.1);

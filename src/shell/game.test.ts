@@ -10,7 +10,7 @@ import { emptySave } from '../save/schema';
 import { openMemoryStore } from '../save/store';
 import * as sim from '../sim';
 import { fakePack } from '../sim/testing';
-import type { Intent, SimContext } from '../sim/types';
+import type { Intent, SimContext, World } from '../sim/types';
 import type { HudModel } from '../ui/types';
 import { createGame, type Game } from './game';
 import { BOOTING_HUD } from './hudModel';
@@ -159,6 +159,28 @@ describe('the running game', () => {
     }
     expect(created[0].view.render).toHaveBeenCalled();
     expect([...captions].some((line) => /comes over to say hello/.test(line))).toBe(true);
+  });
+
+  it('lets the line for a toss with no clear spot be read: a passing moment never covers it at once', async () => {
+    // The review of the toss fixes: only the last line of a step was kept, so another moment in the same
+    // step (or the next) could cover "no clear spot" before anyone could read it.
+    const h = await harness();
+    h.play(0.5);
+    const real = vi.mocked(sim.stepWorld).getMockImplementation() as typeof sim.stepWorld;
+    const withEvents = (events: World['events']): void => {
+      vi.mocked(sim.stepWorld).mockImplementationOnce((w, intents, ctx) => ({ ...real(w, intents, ctx), events }));
+    };
+    withEvents([{ kind: 'no-room', toy: 'ball' }, { kind: 'pickup', dog: 'dog-a', toy: 'rope' }]);
+    h.play(0.2);
+    expect(h.hud.value.caption).toBe('No clear spot for the ball just now.');
+    withEvents([{ kind: 'drop', dog: 'dog-b', toy: 'rope' }]);
+    h.play(1);
+    expect(h.hud.value.caption).toBe('No clear spot for the ball just now.');
+    // A little later, the next moment's line shows as ever.
+    h.play(2);
+    withEvents([{ kind: 'drop', dog: 'dog-b', toy: 'rope' }]);
+    h.play(0.2);
+    expect(h.hud.value.caption).toBe(`${PACKS[1].name} sets the rope toy down.`);
   });
 
   it('counts care in the save as it happens', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { devSignInFlow, devTestPackRequested, setDevSignInFlow, setDevTestPackRequested } from './flags';
+import { devSeed, devSignInFlow, devTestPackRequested, sessionRandomness, setDevSignInFlow, setDevTestPackRequested } from './flags';
 
 function memory(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
   const map = new Map<string, string>();
@@ -69,5 +69,39 @@ describe('dev sign-in flow', () => {
     const storage = memory();
     storage.setItem('ninchendogs.dev.signInFlow.v1', 'sideways');
     expect(devSignInFlow(true, storage)).toBeNull();
+  });
+});
+
+describe('dev seed', () => {
+  it('reads a whole-number seed from the address only in dev mode', () => {
+    expect(devSeed(true, '?dev=1&seed=42')).toBe(42);
+    expect(devSeed(true, '?seed=4294967295')).toBe(4294967295);
+    expect(devSeed(false, '?dev=1&seed=42')).toBeNull();
+    for (const bad of ['', '?seed=', '?seed=-1', '?seed=1.5', '?seed=abc', '?seed=4294967296', '?seed=99999999999']) {
+      expect(devSeed(true, bad)).toBeNull();
+    }
+  });
+
+  it('leaves the session fresh without dev mode or a seed', () => {
+    const fresh = { seed: () => 7, random: () => 0.25 };
+    for (const [devMode, search] of [[false, '?seed=42'], [true, '?dev=1']] as const) {
+      const r = sessionRandomness(devMode, search, fresh);
+      expect(r.fixed).toBeNull();
+      expect(r.seed).toBe(fresh.seed);
+      expect(r.random).toBe(fresh.random);
+    }
+  });
+
+  it('replays the same sim seed and toss draws for the same seed', () => {
+    const fresh = { seed: () => 7, random: () => 0.25 };
+    const a = sessionRandomness(true, '?seed=42', fresh);
+    const b = sessionRandomness(true, '?seed=42', fresh);
+    const c = sessionRandomness(true, '?seed=43', fresh);
+    expect(a.seed()).toBe(42);
+    const draws = (r: typeof a) => Array.from({ length: 5 }, () => r.random());
+    const first = draws(a);
+    expect(first).toEqual(draws(b));
+    expect(first).not.toEqual(draws(c));
+    for (const v of first) expect(v >= 0 && v < 1).toBe(true);
   });
 });

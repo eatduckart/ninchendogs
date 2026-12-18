@@ -7,7 +7,8 @@
  * and never shows a broken, T-posed or partly loaded dog.
  */
 import type { ActionId, DogId, DogPack, MoodId, OutfitChoice } from '../dogs/types';
-import type { PetRegion, TossCamera, Vec2, World } from '../sim/types';
+import type { ToyId } from '../game/ids';
+import type { PetRegion, TossCamera, Vec2, Vec3, World } from '../sim/types';
 
 export type Quality = 'low' | 'balanced' | 'high';
 
@@ -55,6 +56,57 @@ export interface DogFraming {
   readonly box: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 }
 
+/**
+ * What one dog was last drawn doing, read back for motion audits (dev tools only; read-only).
+ * Angles are radians; points are world metres (y up).
+ */
+export interface DogProbe {
+  readonly dog: DogId;
+  /** The action drawn (after the pack's fallbacks) and its posture phase; a Dog lab preview shows here too. */
+  readonly shown: { readonly action: ActionId; readonly phase: 'enter' | 'hold' | 'exit' | null; readonly labPreview: ActionId | null; readonly labMood: MoodId | null };
+  /** The clips in the mix, with their weights (they sum to one) and seconds into each. */
+  readonly clips: readonly { readonly clip: string; readonly time: number; readonly weight: number; readonly loop: boolean; readonly rate: number }[];
+  /** The clip the mix is fading toward. */
+  readonly mixTarget: string | null;
+  /** Where the root stands (y is the perch height) and its yaw. */
+  readonly root: Vec3 & { readonly yaw: number };
+  /** The head bone's height in the clip pose, before the gaze turns it. */
+  readonly eyeHeight: number | null;
+  readonly gaze: {
+    /** The point the gaze was given this frame, or null (relaxed). */
+    readonly target: Vec3 | null;
+    /** The gaze offset applied on top of the clip (neck and head together). */
+    readonly yaw: number;
+    readonly pitch: number;
+    /** World heading from the dog to the target on the floor plane (atan2(dx, dz)), or null. */
+    readonly aimHeading: number | null;
+    /** Real seconds since the gaze last turned to something new (null: it has not yet). */
+    readonly sinceTurn: number | null;
+    /** Where the face points now (a unit vector), and the head bone's position. */
+    readonly face: Vec3;
+    readonly headAt: Vec3;
+  };
+  /** Influence of every eye, lid, blink and breath shape the model has, by name. */
+  readonly morphs: Readonly<Record<string, number>>;
+  /** 0..1 through a procedural blink, or null between blinks. */
+  readonly blink: number | null;
+  /** The mood layer's lid closure (0 open) and the other mood channels as drawn. */
+  readonly mood: Readonly<Record<string, number>>;
+  /** Any bone named for an eye, with its local rotation (a quaternion). */
+  readonly eyeBones: readonly { readonly name: string; readonly rotation: { readonly x: number; readonly y: number; readonly z: number; readonly w: number } }[];
+  /** Where a carried toy sits (the carry socket's grip), when the rig has one. */
+  readonly grip: Vec3 | null;
+}
+
+/** The whole view as last drawn (dev tools only). */
+export interface ViewProbe {
+  /** The interpolated sim seconds of the last frame drawn, or null before the first. */
+  readonly simTime: number | null;
+  readonly dogs: readonly DogProbe[];
+  /** Each toy in the room where it was last drawn. */
+  readonly toys: Readonly<Partial<Record<ToyId, Vec3>>>;
+}
+
 export interface GameViewOptions {
   readonly quality: Quality;
   readonly reducedMotion: boolean;
@@ -96,6 +148,8 @@ export interface GameView {
     resume(dog: DogId): void;
     /** Each dog at home on screen now (the G2 framing readout and gate captures). */
     framing(): readonly DogFraming[];
+    /** What every dog and toy was last drawn doing (motion audits). Reads only; changes nothing. */
+    probe(): ViewProbe;
   };
   dispose(): void;
 }

@@ -38,8 +38,9 @@ import { freshPosition, freshWorldMatrix } from './nodes';
 import { classifyPetRegion, hitDogParts, type Ray, type Vec3 } from './pickGeometry';
 import { createPoseSampler } from './poseSampler';
 import {
-  BREATH_HZ, blinkClosure, blinkProgress, breathValue, lidWeights, LOOK_SETTLE_S, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState,
+  BREATH_HZ, blinkClosure, blinkProgress, breathValue, lidWeights, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState,
 } from './vitals';
+import type { DogProbe } from './types';
 import { createWardrobe, garmentNames, resolveOutfit } from './wardrobe';
 
 /** Where the dog's meshes register to cast the sun's shadow (and leave it on disposal). */
@@ -64,6 +65,12 @@ export interface ActorFrame {
   readonly hand: Vector3 | null;
   /** Height of what the dog stands on (a perch such as the sofa's seat); 0 or absent on the floor. */
   readonly elevation?: number;
+  /**
+   * Where the player's eye (the camera) is. While the dog's face is turned toward it, in a clip that
+   * carries the head up (FACE_UP_ACTIONS), the face is never drawn pointing lower than FACE_FLOOR_RAD:
+   * a nose-down head seen from above reads as heavy-lidded and low. Absent: no floor.
+   */
+  readonly camera?: Vector3 | null;
 }
 
 export interface ActorHit {
@@ -95,6 +102,8 @@ export interface DogActor {
     play(action: ActionId): void;
     mood(mood: MoodId): void;
     resume(): void;
+    /** What this dog was last drawn doing (motion audits); reads only. Null until placed. */
+    probe(): DogProbe | null;
   };
   dispose(): void;
 }
@@ -162,6 +171,36 @@ const CHEST_SWELL = 0.014;
 const LEAN_ROLL = 0.05;
 /** The gaze has turned to something new when its aim swings this far round in one frame (or it finds a target). */
 const GAZE_TURN_RAD = (20 * Math.PI) / 180;
+/**
+ * The lowest a face turned toward the camera is drawn (radians above level): about level, so a dog
+ * facing the player never hangs its head or looks up from under its brow (the toss audit), whatever
+ * its clip or its gaze would do. Within the look's own upward limit.
+ */
+export const FACE_FLOOR_RAD = (-2 * Math.PI) / 180;
+/** A face this close to facing the camera (across the floor) counts as turned toward it; beyond FACE_AWAY_RAD, as turned away. */
+export const FACE_TOWARD_RAD = (70 * Math.PI) / 180;
+export const FACE_AWAY_RAD = (95 * Math.PI) / 180;
+/** How quickly the floor under the face eases in and out (per second). */
+const FLOOR_EASE_HZ = 10;
+/**
+ * Clips that carry the head up, where the floor under the face applies: standing, moving, sitting and
+ * the quick head-up one-shots. Never the ones that lower the head on purpose (sniffing, eating,
+ * drinking, chewing, a pickup or a drop, lying down, a stretch or a shake).
+ */
+export const FACE_UP_ACTIONS: ReadonlySet<ActionId> = new Set(['idle', 'walk', 'trot', 'run', 'carry', 'sit', 'wag', 'bark', 'look_around', 'greet']);
+/** The head counts as turning (a blink that falls due waits) while the face swings faster than this. */
+export const HEAD_TURN_RAD_S = 0.8;
+/**
+ * How far up from neutral a dog's face may turn while it looks at the player (the camera), in place of
+ * the look's ordinary 12 degrees (look.ts LOOK_LIMITS): the home camera stands high (about 25 to 43
+ * degrees above a dog at the player's feet), and a face held at 12 degrees points well below the
+ * viewer, so a dog looking up at the player reads as looking down past them, its eyes downcast (the
+ * review of the toss fixes). Looking up at the player is how a dog says "I see you"; every other gaze
+ * keeps the ordinary limit.
+ */
+export const EYE_CONTACT_UP_RAD = (24 * Math.PI) / 180;
+/** How quickly that wider reach up eases in and out as the gaze comes to the player or leaves (per second). */
+const EYE_CONTACT_EASE_HZ = 4;
 /** A back paw's pick sphere, as a share of the dog's height. */
 const PAW_RADIUS = 0.1;
 
@@ -344,6 +383,13 @@ function build(
   let gazeYaw: number | null = null;
   let eyeHeight: number | null = null;
   let sinceGazeTurn = Infinity;
+  /** How fast the face as drawn swung last frame (radians a second), and where it pointed. */
+  let headSpeed = 0;
+  /** How firmly the floor under the face holds now (eased toward FACE_UP and toward-camera, 0..1). */
+  let floorWeight = 0;
+  /** How far the wider reach up for looking at the player has eased in (0..1, EYE_CONTACT_UP_RAD). */
+  let eyeContact = 0;
+  let lastFace: Vector3 | null = null;
   let wagPhase = 0;
   let seat = 0;
   let bouncePhase = (seed % 997) / 997;
@@ -352,6 +398,9 @@ function build(
   let debugPlay: { action: ActionId; elapsed: number } | null = null;
   let debugMood: MoodId | null = null;
   let disposed = false;
+  /** Dev probe only: what the last frame drew (written once per frame, never read by drawing). */
+  let drawn: { action: ActionId; phase: DogState['posturePhase']; target: Vector3 | null; channels: MoodChannels } | null = null;
+  let eyeBones: TransformNode[] | null = null;
   const toLocal = new Matrix();
 
   const timingFor = (state: DogState, simTime: number): { action: ActionId; actionStartedAt: number; posturePhase: DogState['posturePhase']; time: number } => {
@@ -377,6 +426,28 @@ function build(
     gazeYaw = yaw;
   };
 
+  /**
+   * How much the face (as the clip has posed it this frame) is turned toward the camera at `camera`,
+   * across the floor: 1 within FACE_TOWARD_RAD, easing to 0 by FACE_AWAY_RAD.
+   */
+  const towardCamera = (camera: Vector3 | null): number => {
+    if (!camera) return 0;
+    const { face, headAt } = look.readout();
+    const fx = face.x, fz = face.z, cx = camera.x - headAt.x, cz = camera.z - headAt.z;
+    const f = Math.hypot(fx, fz), c = Math.hypot(cx, cz);
+    if (f < 1e-6 || c < 1e-6) return 0;
+    const angle = Math.acos(Math.max(-1, Math.min(1, (fx * cx + fz * cz) / (f * c))));
+    const u = Math.min(1, Math.max(0, (FACE_AWAY_RAD - angle) / (FACE_AWAY_RAD - FACE_TOWARD_RAD)));
+    return u * u * (3 - 2 * u);
+  };
+
+  /** Notes how fast the face as drawn is swinging (its gaze, its clip), so a blink waits for it to settle (vitals stepBlink). */
+  const noteHead = (wallDt: number): void => {
+    const face = look.readout().face;
+    headSpeed = lastFace && wallDt > 1e-6 ? Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(face, lastFace)))) / wallDt : 0;
+    lastFace = face;
+  };
+
   const writeVitals = (channels: MoodChannels, wallDt: number, speed: number): void => {
     const postureHz = posture === 'nap' || posture === 'belly_up' ? 0.65 : posture === 'lie' ? 0.8 : 1;
     const paceHz = speed > 0.6 ? 1.5 : 1;
@@ -398,7 +469,7 @@ function build(
     // A clip that already blinks on its own needs fewer extra blinks.
     const dominant = mix.sources.reduce((a, b) => (b.weight > a.weight ? b : a), mix.sources[0]);
     const rate = channels.blinkRate * (dominant && blinksOnItsOwn.has(dominant.clip) ? 0.6 : 1);
-    blink = stepBlink(blink, wallDt, rate, blinkSeconds, sinceGazeTurn < LOOK_SETTLE_S);
+    blink = stepBlink(blink, wallDt, rate, blinkSeconds, headSpeed > HEAD_TURN_RAD_S);
     const raise = (name: string, value: number): void => {
       for (const target of byName.get(name) ?? []) if (value > target.influence) target.influence = value;
     };
@@ -472,15 +543,31 @@ function build(
       lean.position.y = bob * Math.abs(Math.sin(bouncePhase * Math.PI)) * (frame.reducedMotion ? 0.4 : 1);
       moodRig.apply(tailChannels, wagPhase, frame.reducedMotion);
       eyeHeight = freshPosition(head).y;
-      look.apply(frame.lookTarget, frame.wallDt, { reducedMotion: frame.reducedMotion, snap: !placed });
+      const shownAction = bindingFor(bindings, timing.action).action;
+      // The floor under a face turned toward the camera, eased in and out (never snapping on or off).
+      const floorWanted = FACE_UP_ACTIONS.has(shownAction) ? towardCamera(frame.camera ?? null) : 0;
+      floorWeight = placed ? floorWeight + (floorWanted - floorWeight) * (1 - Math.exp(-FLOOR_EASE_HZ * frame.wallDt)) : floorWanted;
+      // Looking at the player (its gaze on the camera itself): it may look up at them a little further.
+      const atPlayer = frame.lookTarget !== null && frame.camera != null && Vector3.DistanceSquared(frame.lookTarget, frame.camera) < 1e-8 ? 1 : 0;
+      eyeContact = placed ? eyeContact + (atPlayer - eyeContact) * (1 - Math.exp(-EYE_CONTACT_EASE_HZ * frame.wallDt)) : atPlayer;
+      look.apply(frame.lookTarget, frame.wallDt, {
+        reducedMotion: frame.reducedMotion,
+        snap: !placed,
+        minPitch: floorWeight > 1e-3 ? FACE_FLOOR_RAD : null,
+        floorWeight,
+        maxPitchUp: LOOK_LIMITS.maxPitchUpRadians + (EYE_CONTACT_UP_RAD - LOOK_LIMITS.maxPitchUpRadians) * eyeContact,
+      });
       noteGaze(frame.lookTarget, pose, frame.wallDt);
+      noteHead(frame.wallDt);
       writeVitals(channels, frame.wallDt, pose.speed);
+      drawn = { action: shownAction, phase: timing.posturePhase, target: frame.lookTarget, channels };
       placed = true;
     },
     hide() {
       root.setEnabled(false);
       placed = false;
       eyeHeight = null;
+      lastFace = null;
     },
     hit(ray, inflate) {
       if (disposed || !root.isEnabled()) return null;
@@ -524,6 +611,41 @@ function build(
       resume() {
         debugPlay = null;
         debugMood = null;
+      },
+      probe() {
+        if (disposed || !placed || !drawn) return null;
+        const v3 = (v: Vector3): { x: number; y: number; z: number } => ({ x: v.x, y: v.y, z: v.z });
+        const gaze = look.readout();
+        const morphs: Record<string, number> = {};
+        for (const [name, targets] of byName) {
+          if (closureMorphs.includes(name) || name === breathMorph || /eye|lid|blink|brow/i.test(name)) morphs[name] = targets[0].influence;
+        }
+        eyeBones ??= container.transformNodes.filter((node) => /eye/i.test(node.name));
+        return {
+          dog: pack.id,
+          shown: { action: drawn.action, phase: drawn.phase, labPreview: debugPlay?.action ?? null, labMood: debugMood },
+          clips: mix.sources.map(({ clip, time, weight, loop, rate }) => ({ clip, time, weight, loop, rate })),
+          mixTarget: mix.target,
+          root: { x: root.position.x, y: root.position.y, z: root.position.z, yaw: root.rotation.y },
+          eyeHeight,
+          gaze: {
+            target: drawn.target ? v3(drawn.target) : null,
+            yaw: gaze.yaw,
+            pitch: gaze.pitch,
+            aimHeading: gazeYaw,
+            sinceTurn: Number.isFinite(sinceGazeTurn) ? sinceGazeTurn : null,
+            face: v3(gaze.face),
+            headAt: v3(gaze.headAt),
+          },
+          morphs,
+          blink: blinkProgress(blink, blinkSeconds),
+          mood: { ...drawn.channels },
+          eyeBones: eyeBones.map((node) => {
+            const q = node.rotationQuaternion ?? Quaternion.FromEulerVector(node.rotation);
+            return { name: node.name, rotation: { x: q.x, y: q.y, z: q.z, w: q.w } };
+          }),
+          grip: grip ? v3(freshPosition(grip)) : null,
+        };
       },
     },
     dispose() {
