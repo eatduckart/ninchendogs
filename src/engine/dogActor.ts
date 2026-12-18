@@ -3,9 +3,11 @@
  * particular dog is decided here. Adding a dog means adding a pack; this file does not change.
  *
  * Every frame, in this order: place the root, sample the clip mix, add the mood (ears, head,
- * tail), the petting lean and the gaze, then breathing and blinking. Breathing and blinking run
- * on real time and never stop: a pack must name a blink shape its model has, and a model with
- * no breath shape breathes through the bone its neck hangs from (the chest on every rig so far).
+ * tail), the petting lean and the gaze, then breathing and blinking (the eyelids show one whole
+ * pose at a time: the clip's, the expression's or the blink's, see eyelids.ts). Breathing and
+ * blinking run on real time and never stop: a pack must name a blink shape its model has, and a
+ * model with no breath shape breathes through the bone its neck hangs from (the chest on every
+ * rig so far).
  */
 import type { Animation } from '@babylonjs/core/Animations/animation';
 import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
@@ -37,7 +39,8 @@ import { createMoodRig, dampChannels, easeSeat, MOOD_RANGE, moodChannels, NEUTRA
 import { freshPosition, freshWorldMatrix } from './nodes';
 import { classifyPetRegion, hitDogParts, type Ray, type Vec3 } from './pickGeometry';
 import { createPoseSampler } from './poseSampler';
-import { BREATH_HZ, blinkClosure, blinkProgress, breathValue, lidWeights, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState } from './vitals';
+import { companionsOf, eyeLayout, shownEyes, stepPose } from './eyelids';
+import { BREATH_HZ, blinkClosure, blinkProgress, breathValue, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState } from './vitals';
 import { createWardrobe, garmentNames, resolveOutfit } from './wardrobe';
 
 /** Where the dog's meshes register to cast the sun's shadow (and leave it on disposal). */
@@ -251,7 +254,6 @@ function build(
   // Lid closure in steps, mildest first: each graded lid key, then every blink key together (one
   // per eye on some rigs), so both eyes always close as one.
   const lidSteps = [...(morphs.lids ?? []).filter((name) => byName.has(name)).map((name) => [name]), ...(blinkKeys.length ? [blinkKeys] : [])];
-  const closureKeys = lidSteps.flat();
   if (!blinkKeys.length) {
     throw new GameViewError('invalid-asset', `Assets for ${pack.id} are not ready: the pack names no blink shape this model has.`, { dog: pack.id });
   }
@@ -270,7 +272,18 @@ function build(
   const blinkCurves = blinkGroup ? morphTracks(blinkGroup, byName).filter((track) => track.targets[0].name !== morphs.breath) : [];
   const blinkFps = blinkGroup?.targetedAnimations[0]?.animation.framePerSecond ?? 60;
   const blinkSeconds = blinkGroup ? Math.max(0.1, (blinkGroup.to - blinkGroup.from) / blinkFps) : 0.17;
-  const closureMorphs = [...new Set([...closureKeys, ...blinkCurves.map((track) => track.targets[0].name)])];
+  // The eyes as whole poses (see eyelids.ts): the lid steps, then every shape the authored blink
+  // moves along with them (an eye surface that settles back under the lid, on some models).
+  const lidNames = new Set(lidSteps.flat());
+  const blinkTracks = new Map(blinkCurves.map((track) => [track.targets[0].name, track.animation]));
+  const companions = [...blinkTracks].filter(([name, animation]) => {
+    if (lidNames.has(name)) return false;
+    const values = animation.getKeys().map((k) => Number(k.value)).filter(Number.isFinite);
+    return values.length > 0 && Math.max(...values) - Math.min(...values) > 1e-3;
+  }).map(([name]) => name);
+  const eyes = eyeLayout(lidSteps, companions);
+  const eyeTargets = eyes.names.map((name) => byName.get(name) ?? []);
+  const authoredEyes = (frame: number): number[] => eyes.names.map((name) => Number(blinkTracks.get(name)?.evaluate(frame) ?? 0));
 
   // Measure the rig before any clip writes to it: the bind pose is the reference for every axis.
   const moodRig = createMoodRig(root, { earL, earR, neck, head, tail });
@@ -295,7 +308,7 @@ function build(
     morphTargets,
     procedural: new Set(breathMorph ? [breathMorph] : []),
     ownedNodes: [earL, earR, neck, head, ...tail].filter((n): n is TransformNode => !!n),
-    ownedMorphs: closureMorphs,
+    ownedMorphs: eyes.names,
     ownedScales: chest ? [chest, ...chestChildren] : [],
   });
 
@@ -375,22 +388,24 @@ function build(
     const dominant = mix.sources.reduce((a, b) => (b.weight > a.weight ? b : a), mix.sources[0]);
     const rate = channels.blinkRate * (dominant && blinksOnItsOwn.has(dominant.clip) ? 0.6 : 1);
     blink = stepBlink(blink, wallDt, rate, blinkSeconds);
-    const raise = (name: string, value: number): void => {
-      for (const target of byName.get(name) ?? []) if (value > target.influence) target.influence = value;
-    };
-    const raiseSteps = (closure: number): void => {
-      const weights = lidWeights(closure, lidSteps.length);
-      lidSteps.forEach((names, i) => names.forEach((name) => raise(name, weights[i])));
-    };
-    raiseSteps(channels.lidClose);
+    // Three whole eye poses can ask at once: the clip's own (as the sampler just wrote it), the
+    // expression's and the ambient blink's. The most closed one shows as it is, so two closures
+    // never add up. The expression lowers the lids only, keeping the clip's other eye shapes; the
+    // authored blink brings its own.
+    const clipEyes = eyeTargets.map((targets) => targets[0]?.influence ?? 0);
+    const clipCompanions = companionsOf(eyes, clipEyes);
+    const expression = channels.lidClose > 0 ? stepPose(eyes, channels.lidClose, clipCompanions) : null;
     const progress = blinkProgress(blink, blinkSeconds);
-    if (progress === null) return;
-    if (blinkCurves.length && blinkGroup) {
-      const frame = blinkGroup.from + progress * blinkSeconds * blinkFps;
-      for (const track of blinkCurves) raise(track.targets[0].name, Number(track.animation.evaluate(frame)));
-    } else {
-      raiseSteps(blinkClosure(progress));
-    }
+    const blinking = progress === null
+      ? null
+      : blinkCurves.length && blinkGroup
+        ? authoredEyes(blinkGroup.from + progress * blinkSeconds * blinkFps)
+        : stepPose(eyes, blinkClosure(progress), clipCompanions);
+    const shown = shownEyes(eyes, clipEyes, expression, blinking);
+    if (!shown) return;
+    eyeTargets.forEach((targets, i) => {
+      for (const target of targets) target.influence = shown[i];
+    });
   };
 
   const updateLean = (state: DogState, hand: Vector3 | null, dt: number): void => {

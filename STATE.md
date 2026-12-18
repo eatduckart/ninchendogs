@@ -13,6 +13,34 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-17: G8 decided; one whole eyelid pose per frame (branch claude/g8-blink)
+
+- **G8 round 1:** the owner chose "Use the softer blink" (saved 2026-12-17 10:56 pm), logged in
+  `docs/DECISIONS.md`. Loki's new lids are Codex's PR 24 (`codex/soft-lids`), which waits on this.
+- **Shared blink fix** (Codex's request in `artifacts/g8a/SCREENING.md`): `writeVitals` took the
+  largest value of each lid shape across the clip, the expression and the ambient blink, so a
+  half lid and a closed lid could show together (lid steps adding up to 2, or 3 with an idle
+  clip's own blink) and push the lid forward in side close-ups. New `src/engine/eyelids.ts`: each
+  source makes one whole pose (the lid steps plus the shapes the authored blink moves with them,
+  such as an eye retreat) and the most closed one shows as it is; on a tie the clip's own pose
+  stands, then the expression's. The authored blink keeps its timing and brings its own eye
+  retreat. An expression lowers the lids only and leaves the other eye shapes as the clip has
+  them, so a resting sleepy or petted eye looks just as before. No contract or pack field changed.
+- **Review round:** a first draft also moved the eye retreat with sleepy and petted lids; the
+  visual check showed that changed his resting close-up (the eye sat further back and looked
+  duller), so it was taken out (an owner gate if it is ever wanted). New tests: the clip's own
+  blink shows in full, the authored blink replays frame by frame at its own pace, a blink never
+  opens sleepy or petted lids first, the tie order, the held eye shapes, and standing scenes (the
+  test dog's rest clip keeps its eyes shut). Each catches the matching deliberate code change.
+- **Checks:** automated: `npm run check` (1,190 tests, 124 pack tests), the build, the e2e smoke
+  in installed Chrome (18 of 18); the eyelid and pack tests also pass on PR 24's model. Emulated:
+  game renders at 70 and 86 degrees either side with PR 24 merged locally (both dogs petted,
+  sleepy and with overlapping blinks; Loki sleepy with a chin stroke), audited frame by frame with
+  local `/watch`: the lid no longer pushes forward and his resting eye matches the earlier build;
+  Remy's renders match the first draft's and the two G8 portraits the approved ones, frame for
+  frame. Not checked: CI, the rules tests (no rules change), a phone preview, any real device.
+- **Next:** merge this, then PR 24, then a look on a phone preview (`docs/DEVICE-CHECKLIST.md`).
+
 ### 2026-12-17: Google sign-in and sync (branch claude/google-sync)
 
 - **Sign-in:** Google only, from Settings ("Sign-in and sync") and a one-time card after two care
