@@ -52,6 +52,8 @@ describe.each(['wide', 'follow'] as const)('a toss the player asks for (%s frami
       const draw = seeded(seed * 6007);
       /** Each toss not yet answered: the toy, and when it was asked for. */
       const open = new Map<ToyId, number>();
+      /** When each toss still waiting, asked while its toy was in the air, saw that toy come to rest. */
+      const landed = new Map<ToyId, number>();
       for (let step = 0; step < 60 * 75; step++) {
         const intents: Intent[] = [];
         const u = draw();
@@ -61,6 +63,7 @@ describe.each(['wide', 'follow'] as const)('a toss the player asks for (%s frami
           if (!w.toys[toy]?.heldBy && !open.has(toy)) {
             asked++;
             open.set(toy, w.t);
+            landed.delete(toy);
             intents.push({ kind: 'toss-toy', toy, to: { x: draw() * 2.4 - 1.2, z: draw() * 1.8 - 1.2 }, camera: cameraFor(mode, w) });
           }
         } else if (u < 0.013) intents.push({ kind: 'call', dog: roster[Math.floor(draw() * roster.length)] as string });
@@ -82,7 +85,10 @@ describe.each(['wide', 'follow'] as const)('a toss the player asks for (%s frami
             open.delete(toy);
           } else {
             // Still waiting: never longer than the rest of its flight (when it was in the air) and the wait for room.
-            const landing = w.toys[toy]?.inFlight ? (w.toys[toy]?.then ?? w.toys[toy]?.inFlight)!.startedAt + (w.toys[toy]?.then ?? w.toys[toy]?.inFlight)!.duration : since;
+            // (Asked while it was in the air, its wait starts as it comes to rest, after that flight is over too.)
+            const flight = w.toys[toy]?.inFlight ? (w.toys[toy]?.then ?? w.toys[toy]?.inFlight)! : null;
+            if (flight) landed.set(toy, Math.max(landed.get(toy) ?? since, flight.startedAt + flight.duration));
+            const landing = landed.get(toy) ?? since;
             expect(next.t - Math.max(since, landing), `seed ${seed}, ${toy} asked at ${since.toFixed(2)}`).toBeLessThan(WAIT_S + SLACK_S);
           }
         }

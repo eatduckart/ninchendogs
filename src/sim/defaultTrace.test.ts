@@ -52,7 +52,7 @@ import { createWorld } from './world';
  * at 5.8 s, 'fresh water for a dog not yet thirsty' at 5.7 s); and 'a food lover at the bowl' first
  * parts at 10.5 s walking past the favourite toys, which now lie far enough apart from the start never
  * to lie into each other, and a toy lying out now only pushes a dog heading toward it. The runs with
- * two or three dogs also give each dog's head room round the other dogs (footprint.ts withHeadRoom),
+ * two or three dogs also give each dog's head room round the other dogs (footprint.ts headSpace),
  * let a dog turn round the long way past another's head, and stand rather than walk on the spot when
  * held up; the random-play runs change through their tosses as well: a dog not fetching watches the
  * toss (Mind.tossWatch), a toss is judged against the dogs' outlines on screen, the furniture and the
@@ -92,6 +92,19 @@ import { createWorld } from './world';
  * (fetch.ts pickupStand), never settles short of it, and goes round what is in its way. Steps and drinks
  * are unchanged; 'three dogs in random play, seed 5' now eats 3 meals (4 before), the dogs being elsewhere
  * by the time food is served.
+ *
+ * Recorded again on purpose (2026-12-18, spacing between dogs): the four runs with two or three dogs
+ * changed, and the four single-dog runs give exactly the values recorded before (compared step by step
+ * against the tree before this change). Each dog now keeps its head as drawn clear of the other dogs
+ * (footprint.ts headSpace: a second capsule from its middle out to where its head reaches, as wide as the
+ * head with its ears; for these test packs, which have no DogPack.head, the head reaches 6 cm past the nose
+ * and three quarters of the radius to either side), so steering eases dogs apart a little differently from
+ * the first steps: 'two food lovers take turns' and 'two thirsty dogs take turns' first part at 0.02 s (the
+ * second dog's speed as the two set off side by side), both random-play runs at 0.80 s (the first dog's
+ * trot past the others). Held up right against another dog, a dog now goes round, steps calmly back, or lets
+ * its goal be within about a second (brain.ts giveWay), and a dog about to put its head down waits for room
+ * for it (body.ts waitForRoom). Steps and drinks are unchanged; 'three dogs in random play' now eats 2 meals
+ * for seed 5 (3 before) and 2 for seed 2 (none before), the dogs being elsewhere by the time food is served.
  */
 
 /** A small, stable 53-bit string hash (cyrb53), enough to tell two traces apart. */
@@ -175,12 +188,12 @@ const RUNS: Record<string, () => string> = {
 const RECORDED: Record<string, string> = {
   'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: 107grrb0aun',
   'a picky dog passes, seed 7': '840 steps, 0 meals, 0 drinks: i42m9obpjy',
-  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: x5zfm34q2j',
+  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: 1oc7dk90bcc',
   'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 1vd76nu6vti',
   'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: ky2xt6laf0',
-  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 26addmrwrgg',
-  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 1crs7x9gse',
-  'three dogs in random play, seed 2': '3600 steps, 0 meals, 0 drinks: qrflgnlxsd',
+  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 1ua2k6dguc',
+  'three dogs in random play, seed 5': '3600 steps, 2 meals, 0 drinks: 9gvgfw1sal',
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 86m5kzei4b',
 };
 
 describe('packs without a meal fit behave exactly as before', () => {

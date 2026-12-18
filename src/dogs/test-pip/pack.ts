@@ -94,6 +94,8 @@ export const pack: DogPack = {
   sounds: { snuffle: 'snuffle' },
   walkSpeed: 0.35,
   radius: 0.22,
+  // Its head as drawn at its furthest in any clip (src/dogs/engine.test.ts measures it).
+  head: { reachM: 0.31, lowReachM: 0.385, halfWidthM: 0.145 },
   // No habits and no identity mark: it is a stand-in for proving the pack contract.
   habits: [],
 };

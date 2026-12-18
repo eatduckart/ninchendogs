@@ -102,6 +102,11 @@ export interface BodyClock {
   readonly gesture: ActionId | null;
   /** One-shots waiting their turn, oldest first. */
   readonly queue: readonly ActionId[];
+  /**
+   * Seconds the next head-down one-shot (a toy set down, a pickup) has waited for room for its head, with
+   * another dog's head or body just ahead (body.ts ROOM_WAIT_S). Absent reads as none.
+   */
+  readonly roomWait?: number;
 }
 
 export interface Mind {
@@ -202,6 +207,18 @@ export interface Mind {
    * (`at`) on the way to `goal`, worked out afresh once `until` has passed. Absent reads as none.
    */
   readonly via?: { readonly goal: Vec2; readonly at: Vec2; readonly until: number } | null;
+  /**
+   * Seconds it has been held up (short of its goal, or in a turn on the spot) right up against another
+   * dog, heads included (brain.ts PRESS_M). Absent reads as none.
+   */
+  readonly pressedFor?: number;
+  /**
+   * Giving way to another dog it was pressed up against (brain.ts): a short, calm step to `to`, made
+   * without turning, from `since` until `until`. Until `keep`, the goal it was pressing toward (`goal`)
+   * counts as reached where it is (plan reached), and a turn it was waiting to make (`turn`) is let be.
+   * Absent reads as none.
+   */
+  readonly giveWay?: { readonly goal: Vec2 | null; readonly to: Vec2; readonly since: number; readonly until: number; readonly keep: number; readonly turn: boolean } | null;
 }
 
 export interface SimDog extends DogState {

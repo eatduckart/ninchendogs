@@ -6,8 +6,9 @@
  * time (the clip's, the expression's or the blink's, the authored blink at its own pace), the tail
  * stays clear of the floor in every seated mood, blinking goes on while its gaze follows toss after
  * toss, it stands no taller than a toss counts it (sim/tossPath STAND_SHARE, REAR_SHARE in a
- * greeting), every outfit dresses, the dog can be petted, and a pack with a meal fit lowers its mouth
- * over the food from its meal pose. This is
+ * greeting), every outfit dresses, the dog can be petted, a pack with a meal fit lowers its mouth
+ * over the food from its meal pose, and its head as drawn stays inside the room two dogs keep for it
+ * (DogPack.head, sim/footprint headSpace) in every clip, mood and look. This is
  * the automated proof that a new pack loads with no engine change; `npm run check:packs` runs it
  * with the pack contract.
  *
@@ -30,6 +31,7 @@ import { lookTargetFor, TOY_MIDDLE_M } from '../engine/gazeTarget';
 import { freshPosition } from '../engine/nodes';
 import { BOWL_INSIDE } from '../scenes/home/props';
 import { gripReach } from '../sim/body';
+import { FOOTPRINT_GAP_M, HEAD_DOWN, headReach, headSpace, pointClearance } from '../sim/footprint';
 import { flightPoint } from '../sim/tossArc';
 import { REAR_SHARE, STAND_SHARE } from '../sim/tossPath';
 import type { DogState, ToyFlight } from '../sim/types';
@@ -94,6 +96,37 @@ function lowestTailPoint(scene: Scene, dog: DogActor, pack: DogPack): number {
     }
   }
   return lowest;
+}
+
+/**
+ * Every drawn point of the head on the floor plane (x, z), skinned: each vertex that follows the head
+ * bone or a bone beneath it (the jaw, the ears) most. Every `stride`th vertex, which is plenty for a
+ * hull: neighbouring vertices lie millimetres apart.
+ */
+function headPoints(scene: Scene, dog: DogActor, pack: DogPack, stride = 3): { x: number; z: number }[] {
+  const head = scene.getTransformNodeByName(pack.bones.head);
+  if (!head) return [];
+  const points: { x: number; z: number }[] = [];
+  for (const mesh of dog.meshes) {
+    if (!mesh.isEnabled(false) || !mesh.isVisible || !mesh.skeleton) continue;
+    mesh.skeleton.prepare(true);
+    const inHead = mesh.skeleton.bones.map((bone) => {
+      const node = bone.getTransformNode();
+      return !!node && (node === head || node.isDescendantOf(head));
+    });
+    const indices = mesh.getVerticesData('matricesIndices') ?? [];
+    const weights = mesh.getVerticesData('matricesWeights') ?? [];
+    const world = mesh.computeWorldMatrix(true).m;
+    const positions = mesh.getPositionData(true, true) ?? [];
+    for (let v = 0; v < positions.length / 3; v += stride) {
+      let most = 0;
+      for (let j = 1; j < 4; j++) if (weights[4 * v + j] > weights[4 * v + most]) most = j;
+      if (!inHead[indices[4 * v + most]]) continue;
+      const px = positions[3 * v], py = positions[3 * v + 1], pz = positions[3 * v + 2];
+      points.push({ x: px * world[0] + py * world[4] + pz * world[8] + world[12], z: px * world[2] + py * world[6] + pz * world[10] + world[14] });
+    }
+  }
+  return points;
 }
 
 const shadows = { add: () => undefined, remove: () => undefined };
@@ -635,4 +668,53 @@ describe.each(PACKS)('the %s pack in the engine', (_id, pack) => {
       expect(at.y, `${action} grip height`).toBeLessThan(0.06);
     }
   }, 60_000);
+
+  it('keeps its head as drawn inside the room two dogs keep for it (DogPack.head, sim/footprint headSpace), in every clip, mood and look', async () => {
+    // Two dogs keep FOOTPRINT_GAP_M between their head spaces, so a drawn head never more than half of
+    // that outside its own never meets the other dog's head or body. A rearing greeting is left out: it
+    // lifts the head above the other dogs' heads (sim/tossPath REAR_SHARE). So is the turn round a dog
+    // makes as it curls up for a nap and back out of it (the curl's enter and exit turn the whole body
+    // round, head and all): not yet kept clear of the other dogs.
+    const { scene, dog } = await build();
+    const slack = FOOTPRINT_GAP_M / 2;
+    const head = headReach(pack);
+    // Looks: none, far to its right and low, and up at the player's eye ahead.
+    const looks = [null, new Vector3(3, 0.3, 0.6), new Vector3(0, 1.5, 3.9)];
+    const combos: [DogState['mood'], Vector3 | null][] = [
+      ['excited', looks[0]!], ['excited', looks[1]!], ['excited', looks[2]!], ['content', looks[0]!], ['curious', looks[1]!],
+      ['playful', looks[2]!], ['sleepy', looks[0]!], ['proud', looks[1]!],
+    ];
+    const problems: string[] = [];
+    const furthest = { up: -Infinity, low: -Infinity, side: 0 };
+    for (const action of Object.keys(pack.actions) as ActionId[]) {
+      if (action === 'greet') continue;
+      const binding = pack.actions[action]!;
+      const low = HEAD_DOWN.has(action);
+      // (Standing at the middle of the floor facing +z, as the engine draws it here.)
+      const placed = { pos: { x: 0, z: 0 }, heading: 0, footprint: headSpace(pack, action === 'carry', low) };
+      const phases = binding.kind !== 'posture' ? ([null] as const) : action === 'nap' ? (['hold'] as const) : (['enter', 'hold', 'exit'] as const);
+      for (const phase of phases) {
+        for (const [mood, look] of combos) {
+          const posture = binding.kind === 'posture' ? (action as DogState['posture']) : 'stand';
+          const playing = state(pack.id, { action, actionStartedAt: 0, posture, posturePhase: phase, mood, lookAt: look ? 'player' : null });
+          let worst = 0;
+          for (let i = 0; i < 60; i++) {
+            dog.update(frame(playing, i * 0.05, 0.05, 0.05, false, look));
+            if (i % 4 !== 3) continue;
+            for (const p of headPoints(scene, dog, pack)) {
+              worst = Math.max(worst, pointClearance(p, placed));
+              furthest[low ? 'low' : 'up'] = Math.max(furthest[low ? 'low' : 'up'], p.z);
+              furthest.side = Math.max(furthest.side, Math.abs(p.x));
+            }
+          }
+          if (worst > slack) problems.push(`${action}${phase ? ` ${phase}` : ''}, ${mood}, look ${look ? `${look.x},${look.z}` : 'none'}: ${((worst - slack) * 100).toFixed(1)} cm outside`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+    // And no looser than it needs to be: the room asked for is within a few centimetres of the head as drawn.
+    expect(head.reachM - furthest.up, 'reach').toBeLessThan(0.03);
+    expect(head.lowReachM - furthest.low, 'low reach').toBeLessThan(0.03);
+    expect(head.halfWidthM - furthest.side, 'half width').toBeLessThan(0.02);
+  }, 240_000);
 });

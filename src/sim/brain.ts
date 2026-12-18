@@ -6,14 +6,14 @@
  * ever consulted.
  */
 import { resolveAction, type DogPack } from '../dogs/types';
-import type { HomeLayout } from '../scenes/home/layout';
+import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { faceHeading, gestureSeconds, queueGesture, stepBody, type Desire } from './body';
 import { mouthPoint, REACH_FACE_TOLERANCE, toyContact } from './fetch';
 import { answerInvite, askReady, startAsk } from './habits';
-import { closestPair, footprint, gripReach, HEAD_ROOM_M } from './footprint';
-import { ahead, angleDelta, distance, headingTo } from './math';
+import { clearance, closestPair, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headReach, headSpace } from './footprint';
+import { ahead, angleDelta, distance, forwardOf, headingTo } from './math';
 import { deriveMood } from './mood';
-import { ALIGN_M, arrived, hopEnd, isFree, propExit, wayRound, type Neighbour } from './navigation';
+import { ALIGN_M, arrived, hopEnd, isFree, propExit, settlePoint, wayRound, type Neighbour } from './navigation';
 import { finish, GIVE_UP_S, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, viewerPoint, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { chooseRoutine, restPlace, spaceGoal } from './routines';
@@ -72,6 +72,46 @@ const SAME_GOAL_M = 0.05;
 const ROUND_AFTER_HELD_S = 0.25;
 /** ...worked out afresh this often while it lasts. */
 const ROUND_EVERY_S = 0.25;
+
+/**
+ * Held up (short of its goal, on one spot on its way, or in a turn on the spot) with its head space this
+ * close to another dog's (footprint.ts headSpace: heads as drawn), a dog is pressed up against it...
+ */
+const PRESS_M = FOOTPRINT_GAP_M + 0.03;
+/** ...and after this long so, on its way somewhere, it takes the way round the other dog (navigation wayRound)... */
+const PRESS_ROUND_S = 0.25;
+/**
+ * ...and after this long still pressed up against it, it gives way (Mind.giveWay): a short, calm step
+ * back (or on, with the other dog behind it), made without turning, and it lets be where it was going
+ * (here will do, plan reached) or the turn it was waiting to make. Never held there long, its nose to the other dog.
+ */
+const PRESS_S = 0.5;
+/** Another dog pressed up against this one this long while this one stands about (nowhere to be): it steps aside for it. */
+const MAKE_ROOM_S = 0.25;
+/** How far it steps to give way, and the longest the step takes. */
+const GIVE_STEP_M = 0.1;
+const GIVE_STEP_S = 1;
+/** How long, after giving way, the goal or turn it let be stays let be. */
+const GIVE_KEEP_S = 3;
+
+/**
+ * Where a dog pressed up against another (brain PRESS_M) steps to give way: GIVE_STEP_M straight back
+ * when the other dog is ahead of it, straight on when the other is behind, whichever leaves the more
+ * room when it is alongside; null when neither step leaves any more room (it stays where it is).
+ */
+function giveWayStep(dog: SimDog, self: Neighbour['footprint'], c: BrainContext): Vec2 | null {
+  const f = forwardOf(dog.heading);
+  let best: Vec2 | null = null, room = -Infinity;
+  const roomAt = (p: Vec2): number => Math.min(...c.neighbours.filter((n) => n.dog).map((n) => clearance({ pos: p, heading: dog.heading, footprint: self }, n)));
+  const now = roomAt(dog.pos);
+  for (const sign of [-1, 1]) {
+    const to = settlePoint({ x: dog.pos.x + sign * f.x * GIVE_STEP_M, z: dog.pos.z + sign * f.z * GIVE_STEP_M }, c.pack.radius, c.layout);
+    if (distance(to, dog.pos) < GIVE_STEP_M * 0.5) continue;
+    const r = roomAt(to);
+    if (r > room) { room = r; best = to; }
+  }
+  return best && room >= now + 0.01 ? best : null;
+}
 
 /** Moving about, a dog has got somewhere once it is HOLD_M from where it was held up and this much nearer its goal than it was then. */
 const PROGRESS_M = 0.05;
@@ -225,8 +265,8 @@ function acrossAHead(at: LookTarget, pos: Vec2, heading: number, pack: DogPack, 
   const head = ahead(pos, heading, gripReach(pack) * 0.7);
   for (const n of c.neighbours) {
     if (!n.dog) continue;
-    // Its head's middle: a little behind the nose its footprint (with its head room) reaches.
-    const other = ahead(n.pos, n.heading, n.footprint.front + n.footprint.halfWidth - HEAD_ROOM_M - 0.06);
+    // Its head's middle: its head space's front end (footprint.ts headSpace), a head's half width behind its furthest reach.
+    const other = ahead(n.pos, n.heading, n.footprint.front);
     if (distance(head, other) >= NEAR_HEAD_M) continue;
     if (closestPair(head, target, other, other).distance < HEAD_CLEAR_M) return true;
   }
@@ -421,6 +461,60 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   if (watching && (glancing === null || (typeof glancing === 'object' && 'toy' in glancing))) desire = { ...desire, lookAt: tossLook(watching, dog, scratch) };
   else if (desire.lookAt === null && desire.goal === null) desire = { ...desire, lookAt: idleGaze(dog, c) };
 
+  // Pressed up against another dog (held up with its head space right against the other's): it goes round
+  // (below), and if that does not free it, gives way within a moment: a calm step back, and it lets its goal
+  // or its turn be (Mind.giveWay). Being stroked, it only lets its turn be (it stays with the hand). Never
+  // while it sits or lies, mid one-shot or on a seat or a hop onto one.
+  const selfSpace = headSpace(pack, d.holding !== null, HEAD_DOWN.has(dog.action));
+  const dogs = c.neighbours.filter((n) => n.dog === true);
+  const closest = dogs.length === 0 ? Infinity : Math.min(...dogs.map((n) => clearance({ pos: dog.pos, heading: dog.heading, footprint: selfSpace }, n)));
+  const holdingUp = (heldShort?.seconds ?? 0) > 0 || turnHeldFor > 0 || (m.onSpot?.seconds ?? 0) >= PRESS_ROUND_S;
+  const onFloor = perchHeightAt(c.layout, dog.pos) === 0 && hopEnd(dog.pos, pack.radius, c.layout) === null;
+  const free = dog.posture === 'stand' && d.body.gesture === null && desire.firm !== 'waiting' && onFloor;
+  const pressed = free && holdingUp && closest < PRESS_M;
+  let pressedFor = pressed ? (m.pressedFor ?? 0) + SIM_DT : 0;
+  let giveWay = m.giveWay && m.giveWay.keep > now ? m.giveWay : null;
+  // (A step that gets nowhere, with something behind it too, ends at once: it lets its goal or turn be where it is.)
+  if (giveWay && giveWay.until > now && now - giveWay.since >= PRESS_ROUND_S && dog.speed < MOVING_MPS) giveWay = { ...giveWay, until: now };
+  // Pressed up against the other dog again soon after giving way, on its way somewhere new: it gives way
+  // again at once (and a turn it let be stays let be meanwhile, below).
+  const sameGoal = giveWay !== null && giveWay.goal !== null && desire.goal !== null && distance(giveWay.goal, desire.goal) < SAME_GOAL_M;
+  const newGoal = giveWay !== null && desire.goal !== null && !desire.firm && !sameGoal;
+  // Standing about (nowhere to be, nothing to turn to) with another dog pressed up against it a moment: it
+  // steps calmly aside for it (straight back or on, whichever leaves more room), so the other is never held there.
+  const makeRoom = !pressed && free && !petting && desire.goal === null && (!giveWay || giveWay.until <= now) &&
+    c.others.some((o) => (o.mind.pressedFor ?? 0) >= MAKE_ROOM_S && dogs.some((n) => distance(n.pos, o.pos) < 1e-9 && clearance({ pos: dog.pos, heading: dog.heading, footprint: selfSpace }, n) < PRESS_M));
+  if (makeRoom) {
+    const to = giveWayStep(dog, selfSpace, c);
+    if (to) giveWay = { goal: null, to, since: now, until: now + GIVE_STEP_S, keep: now + GIVE_STEP_S, turn: false };
+  }
+  // Still pressing on toward the goal it gave way on (a routine that keeps going there, not here-will-do), or,
+  // two dogs each after a toy pressed up against each other, the later of them in the roster: it lets that
+  // routine be for now and does something else (a meal stays in the bowl for later; the toy lies where it is).
+  const bothFetching = desire.firm === true && c.others.some((o) => c.index > c.others.indexOf(o) && (o.mind.pressedFor ?? 0) > 0 && o.mind.routine.kind === 'toy');
+  if (pressed && giveWay && giveWay.until <= now && giveWay.since < now && (sameGoal || bothFetching)) {
+    finish(d, now);
+    desire = { ...desire, goal: null, face: null, posture: stablePosture(dog) };
+    pressedFor = 0;
+  } else if ((pressedFor >= PRESS_S || (pressed && newGoal)) && (!giveWay || giveWay.until <= now)) {
+    const to = petting ? null : giveWayStep(dog, selfSpace, c);
+    giveWay = {
+      goal: petting ? null : desire.goal, to: to ?? dog.pos, since: now, until: to ? now + GIVE_STEP_S : now, keep: now + GIVE_KEEP_S,
+      turn: turnHeldFor > 0 || giveWay?.turn === true,
+    };
+    pressedFor = 0;
+  }
+  if (giveWay) {
+    if (!petting && giveWay.until > now && !arrived(dog.pos, giveWay.to)) {
+      desire = { posture: 'stand', goal: giveWay.to, gait: 'walk', face: null, loop: 'idle', lookAt: desire.lookAt, back: true };
+    } else if ((giveWay.turn || turnHeldFor > 0) && desire.goal === null) {
+      // (Its goal now counts as reached where it is, plan reached: the routine moves on from it.) A turn it
+      // was waiting to make is let be: standing, it stays standing as it is; about to sit or lie down (which
+      // it never does without turning to face the room), it lets that be too and does something else.
+      if (desire.posture !== 'stand' && stablePosture(dog) === 'stand') finish(d, now);
+      desire = { ...desire, face: null, posture: stablePosture(dog) };
+    }
+  }
   // Blocked short of a loose goal for a while: settle here rather than press on (never part-way up onto a seat).
   // A final pose (a meal at the bowl) is never loose: the body keeps it exact; nor is a firm one (where a
   // dog stands to pick up a toy): it presses on and goes round.
@@ -431,9 +525,9 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // Held up a moment on its way to a firm goal: it heads round what holds it (navigation wayRound), the
   // way worked out afresh every ROUND_EVERY_S while it lasts.
   let via: Mind['via'] = null;
-  if (goal && firm && desire.goal && Math.max(heldShort?.seconds ?? 0, m.onSpot?.seconds ?? 0) >= ROUND_AFTER_HELD_S) {
+  if (goal && desire.goal && !desire.back && (firm ? Math.max(heldShort?.seconds ?? 0, m.onSpot?.seconds ?? 0) >= ROUND_AFTER_HELD_S : pressedFor >= PRESS_ROUND_S)) {
     const was = m.via && m.via.until > now && distance(m.via.goal, goal) < SAME_GOAL_M ? m.via : null;
-    via = was ?? { goal, at: wayRound(dog.pos, goal, pack.radius, footprint(pack, d.holding !== null).halfWidth, c.layout, c.neighbours), until: now + ROUND_EVERY_S };
+    via = was ?? { goal, at: wayRound(dog.pos, goal, pack.radius, footprint(pack, d.holding !== null).halfWidth, c.layout, c.neighbours, Math.max(footprint(pack, d.holding !== null).halfWidth, headReach(pack).halfWidthM)), until: now + ROUND_EVERY_S };
     desire = { ...desire, via: via.at };
   }
   // Stopped part-way through a hop onto or off a seat (a stroke, a look at something): finish the hop
@@ -534,7 +628,9 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       // Short of a final pose means further than the body's own exactness allows, not just the loose arrival.
       // (While a one-shot plays, or it steps up to a toy to nose it aside, it is not held up on its way: the hold waits;
       // nor while the toy it is going to pick up is still in the air: it has not yet set off in earnest.)
-      stuck: goal && firm !== 'waiting' && (aligned ? distance(res.pos, goal) > ALIGN_M : !arrived(res.pos, goal))
+      // (Stepping aside to give way, Mind.giveWay, neither adds to a hold nor ends it: back on its way, the
+      // routine's own give-up still comes in time.)
+      stuck: desire.back ? heldShort : goal && firm !== 'waiting' && (aligned ? distance(res.pos, goal) > ALIGN_M : !arrived(res.pos, goal))
         ? res.body.gesture !== null || (nudge && nudge.stage !== 'done') ? heldShort : holdShortOf(heldShort, goal, res.pos, res.speed)
         : null,
       turnHeldFor: res.held ? turnHeldFor + SIM_DT : 0,
@@ -543,6 +639,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       setDown,
       nextToy,
       via,
+      pressedFor,
+      giveWay,
       // On its way somewhere, how long it has stayed within HOLD_M of one spot (body.ts stands it still past a moment).
       onSpot: goal && !aligned && !arrived(res.pos, goal)
         ? m.onSpot && distance(res.pos, m.onSpot.at) < HOLD_M ? { at: m.onSpot.at, seconds: m.onSpot.seconds + SIM_DT } : { at: res.pos, seconds: 0 }

@@ -2,53 +2,35 @@ import { describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import type { DogPack } from '../dogs/types';
 import { TOY_IDS, type ToyId } from '../game/ids';
-import { closestPair, footprint, gripReach, noseTip, spine } from './footprint';
+import { clearance, FOOTPRINT_GAP_M, HEAD_DOWN, headReach, headSpace, type Placed } from './footprint';
 import { distance, forwardOf, headingTo } from './math';
 import { nextRandom } from './rng';
 import type { Routine, SimDog } from './state';
 import { fakeContext, randomPlay } from './testing';
-import type { Intent, LookTarget, Vec2, World } from './types';
+import { SIM_DT, type Intent, type LookTarget, type Vec2, type World } from './types';
 import { createWorld, stepWorld } from './world';
 
 /**
- * Two dogs never pass into each other as they are drawn. The footprints (footprint.ts) end at the
- * nose, but the head as drawn reaches past that (measured on the shipped models in the toss audit's
- * frames: about 3 cm standing, walking or trotting, up to 6 cm mid-stride; about 5 cm setting a toy
- * down, picking one up or looking round; up to 10 cm sniffing) and is wider than the muzzle there.
- * Here each dog's head is that: a capsule HEAD_R round, from behind the carry grip out to the nose as
- * drawn, and it must keep clear of the other dog's head and body.
+ * Two dogs never pass into each other as they are drawn. Each dog's head as drawn, ears and coat
+ * included, is measured from its shipped model in every clip, mood and look (DogPack.head; engine.test.ts
+ * holds every drawn head within FOOTPRINT_GAP_M / 2 of its head space, footprint.ts headSpace: its body
+ * widened to its head and reaching as far as its head does, up or down as it is shown). So two head spaces
+ * FOOTPRINT_GAP_M apart keep the drawn heads apart, and a head from the other dog's body.
  */
-const HEAD_R = 0.05;
-/** How far the drawn nose reaches past the footprint's nose, by what the dog is showing. */
-const REACH: Readonly<Record<string, number>> = { sniff: 0.1, drop: 0.05, pickup: 0.05, look_around: 0.05, eat: 0.05, drink: 0.05, chew: 0.05 };
-const DEFAULT_REACH = 0.06;
+const space = (dog: SimDog, pack: DogPack): Placed =>
+  ({ pos: dog.pos, heading: dog.heading, footprint: headSpace(pack, dog.holding !== null, HEAD_DOWN.has(dog.action)) });
 
-interface Capsule { readonly a: Vec2; readonly b: Vec2; readonly r: number }
+/** The free room between the two dogs as drawn, heads included (each drawn head may reach FOOTPRINT_GAP_M / 2 past its space). */
+const headGap = (x: SimDog, px: DogPack, y: SimDog, py: DogPack): number => clearance(space(x, px), space(y, py)) - FOOTPRINT_GAP_M;
 
-/** The dog's head as drawn: from just behind its carry grip to its nose, HEAD_R round. */
-function headOf(dog: SimDog, pack: DogPack): Capsule {
-  const f = forwardOf(dog.heading);
-  const nose = noseTip(dog.pos, dog.heading, footprint(pack, dog.holding !== null));
-  const reach = REACH[dog.action] ?? DEFAULT_REACH;
-  const tip = { x: nose.x + f.x * (reach - HEAD_R), z: nose.z + f.z * (reach - HEAD_R) };
-  const back = gripReach(pack) - 0.08;
-  return { a: { x: dog.pos.x + f.x * back, z: dog.pos.z + f.z * back }, b: tip, r: HEAD_R };
-}
+/** Where its head reaches furthest ahead, up. */
+const noseOf = (dog: SimDog, pack: DogPack): Vec2 => {
+  const f = forwardOf(dog.heading), reach = headReach(pack).reachM;
+  return { x: dog.pos.x + f.x * reach, z: dog.pos.z + f.z * reach };
+};
 
-/** Its body: the footprint capsule. */
-function bodyOf(dog: SimDog, pack: DogPack): Capsule {
-  const fp = footprint(pack, dog.holding !== null);
-  const [a, b] = spine(dog.pos, dog.heading, fp);
-  return { a, b, r: fp.halfWidth };
-}
-
-const gap = (p: Capsule, q: Capsule): number => closestPair(p.a, p.b, q.a, q.b).distance - p.r - q.r;
-
-/** The least free room between one dog's head and the other dog's head or body. */
-function headGap(x: SimDog, px: DogPack, y: SimDog, py: DogPack): number {
-  const hx = headOf(x, px), hy = headOf(y, py);
-  return Math.min(gap(hx, hy), gap(hx, bodyOf(y, py)), gap(hy, bodyOf(x, px)));
-}
+/** Held up this close to another dog (head spaces): a dog pressing up against it. */
+const PRESS_M = FOOTPRINT_GAP_M + 0.03;
 
 const seeded = (seed: number): (() => number) => {
   let s = seed >>> 0 || 1;
@@ -73,35 +55,46 @@ function tossPlay(seed: number, roster: readonly string[]): (w: World) => readon
 
 const packOf = (id: string): DogPack => DOG_PACKS.find((p) => p.id === id) as DogPack;
 
+/**
+ * Whether a standing dog's hold grew this step: held up short of its goal (Mind.stuck), or a turn on the
+ * spot held (Mind.turnHeldFor). (A dog sitting down, lying down or getting up is not pressing on.)
+ */
+const holdGrew = (before: SimDog, after: SimDog): boolean =>
+  after.posture === 'stand' && after.posturePhase === null &&
+  ((after.mind.stuck?.seconds ?? 0) > (before.mind.stuck?.seconds ?? 0) || after.mind.turnHeldFor > before.mind.turnHeldFor);
+
 describe('two dogs as they are drawn', () => {
-  it('never put a head into the other dog, in busy toss play and in random play, and never stand nose to nose for long', () => {
+  it('never put a head into the other dog, in busy toss play and in random play, and never stay pressed up against each other for more than a moment', () => {
     const roster = DOG_PACKS.map((p) => p.id);
     const ctx = fakeContext(DOG_PACKS);
-    let least = Infinity, steps = 0, longestNoses = 0;
+    let least = Infinity, steps = 0, longestPress = 0, where = '';
+    const problems: string[] = [];
     for (const [mode, play] of [['toss', tossPlay], ['random', randomPlay]] as const) {
-      for (let seed = 1; seed <= 8; seed++) {
+      for (let seed = 1; seed <= 12; seed++) {
         let w = createWorld(ctx, { seed, roster });
         const intents = play(seed * 131, roster);
-        let noses = 0;
+        let pressed = 0;
         for (let step = 0; step < 60 * 90; step++) {
+          const before = w;
           w = stepWorld(w, intents(w), ctx);
           const [x, y] = roster.map((id) => w.dogs[id] as SimDog) as [SimDog, SimDog];
           const g = headGap(x, packOf(x.id), y, packOf(y.id));
           steps++;
           if (g < least) least = g;
-          expect(g, `${mode}, seed ${seed}, t ${w.t.toFixed(2)}`).toBeGreaterThan(0.005);
-          // Noses (the footprints' tips) within 12 cm of each other: a meeting at most, never a stand-off.
-          const nx = noseTip(x.pos, x.heading, footprint(packOf(x.id), x.holding !== null));
-          const ny = noseTip(y.pos, y.heading, footprint(packOf(y.id), y.holding !== null));
-          noses = distance(nx, ny) < 0.12 ? noses + 1 : 0;
-          longestNoses = Math.max(longestNoses, noses / 60);
+          if (g < -0.001 && problems.length < 8) problems.push(`${mode}, seed ${seed}, t ${w.t.toFixed(2)}: ${x.action} and ${y.action}, ${(g * 100).toFixed(1)} cm`);
+          // Held up (short of its goal, or in a turn) with the other dog right there: pressing up against it.
+          const holding = roster.some((id) => holdGrew(before.dogs[id] as SimDog, w.dogs[id] as SimDog));
+          pressed = holding && g + FOOTPRINT_GAP_M < PRESS_M ? pressed + 1 : 0;
+          if (pressed * SIM_DT > longestPress) { longestPress = pressed * SIM_DT; where = `${mode}, seed ${seed}, t ${w.t.toFixed(2)}`; }
         }
       }
     }
-    console.info(`least room between a head and the other dog: ${(least * 100).toFixed(1)} cm over ${steps} steps; longest nose to nose ${longestNoses.toFixed(2)} s`);
-    expect(steps).toBeGreaterThan(80_000);
-    expect(longestNoses).toBeLessThanOrEqual(1);
-  }, 60_000);
+    console.info(`least room between the two dogs as drawn: ${(least * 100).toFixed(1)} cm over ${steps} steps; longest pressed up against the other ${longestPress.toFixed(2)} s (${where})`);
+    expect(steps).toBeGreaterThan(120_000);
+    expect(problems).toEqual([]);
+    // Held up right against the other dog, it goes round or steps calmly back within about a second (brain.ts PRESS_S).
+    expect(longestPress, where).toBeLessThanOrEqual(1.2);
+  }, 120_000);
 
   /** Two dogs placed as in a scene from the audit, with routines given; the rest of the world as it starts. */
   const scene = (o: {
@@ -135,14 +128,14 @@ describe('two dogs as they are drawn', () => {
         least = Math.min(least, headGap(a, watcher, b, fetcher));
         // Its head never aims at the toy through the other dog's face (looking at the toy past the other's head while close).
         const look: LookTarget | null = b.lookAt;
-        if (look !== null && typeof look === 'object' && 'toy' in look && distance(headOf(a, watcher).b, headOf(b, fetcher).b) < 0.35) {
+        if (look !== null && typeof look === 'object' && 'toy' in look && distance(noseOf(a, watcher), noseOf(b, fetcher)) < 0.35) {
           const toy = w.toys[look.toy];
           if (toy && Math.abs(headingTo(b.pos, toy.pos) - headingTo(b.pos, a.pos)) < 0.3) across++;
         }
         const r = b.mind.routine;
         if (leftAt < 0 && (r.kind !== 'toy' || r.stage !== 'chase')) leftAt = w.t;
       }
-      expect(least, fetcher.id).toBeGreaterThan(0.005);
+      expect(least, fetcher.id).toBeGreaterThanOrEqual(-0.001);
       expect(across, fetcher.id).toBe(0);
       // It tries the toy from each other side in turn (fetch.ts pickupStand; here the bed's rim, the bowls
       // and the other dog close every way round), then lets it be: picked up, or let be, within the scene.
@@ -167,7 +160,7 @@ describe('two dogs as they are drawn', () => {
         const a = w.dogs[carrier.id] as SimDog, b = w.dogs[other.id] as SimDog;
         least = Math.min(least, headGap(a, carrier, b, other));
       }
-      expect(least, carrier.id).toBeGreaterThan(0.005);
+      expect(least, carrier.id).toBeGreaterThanOrEqual(-0.001);
       // The ball is set down somewhere (on the way, or at the player's feet), never inside either dog.
       expect(w.toys.ball?.heldBy ?? null).toBeNull();
     }

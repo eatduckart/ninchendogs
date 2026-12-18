@@ -6,10 +6,10 @@
  */
 import { resolveAction, type ActionId, type DogPack } from '../dogs/types';
 import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
-import { clearance, footprint, FOOTPRINT_GAP_M, gripReach, SNIFF_REACH_M, withHeadRoom } from './footprint';
+import { clearance, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headSpace, withHead } from './footprint';
 import { angleDelta, clamp, distance, forwardOf, headingTo, turnToward } from './math';
 import {
-  ALIGN_M, ALIGN_RAD, alignRoute, arrived, backOut, clearPose, hop, isFree, perchRoute, propExit, settlePoint, steer, type Neighbour,
+  ALIGN_M, ALIGN_RAD, alignRoute, arrived, backOut, clearPose, hop, isFree, perchRoute, propExit, settlePoint, steer, stepStraight, type Neighbour,
 } from './navigation';
 import { VIEWER_BEYOND_M } from './plan';
 import type { BodyClock } from './state';
@@ -49,6 +49,11 @@ export interface Desire {
    * brain.ts). Absent, it heads straight for the goal.
    */
   readonly via?: Vec2;
+  /**
+   * The goal is a short, calm step made without turning: giving way to another dog it is pressed up
+   * against (brain.ts giveWay), straight back or straight on (navigation stepStraight).
+   */
+  readonly back?: true;
 }
 
 /** Held up this long all but still (slower than CREEP_MPS), a dog stands (its idle) rather than showing its walk or trot on the spot. */
@@ -198,7 +203,7 @@ function easeToward(f: BodyFrame, reach: Vec2, contactAt: number, w: BodyWorld):
   const ahead = forwardOf(wantH), reachM = gripReach(pack);
   const wantPos = { x: reach.x - ahead.x * reachM, z: reach.z - ahead.z * reachM };
   const gap = distance(f.pos, wantPos);
-  const from = { pos: f.pos, heading: f.heading }, self = footprint(pack, w.holding);
+  const from = { pos: f.pos, heading: f.heading }, self = withHead(pack, w.holding, true);
   if (gap <= 1e-9 || gap > REACH_EASE_MAX_M) return clearPose(from, [{ pos: f.pos, heading }], self, w.neighbours);
   const stepM = Math.min(gap * share, pack.walkSpeed * SIM_DT);
   // Slide round a prop the dog already stands against rather than stopping at it.
@@ -253,10 +258,14 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
   if (next !== undefined) {
     if (f.posture !== 'stand') return exit();
     const action = resolveAction(pack, next);
+    // A head-down one-shot (setting a toy down, picking one up) with another dog's head or body just
+    // ahead waits a moment for room for its head; setting a toy down, it steps calmly straight back meanwhile.
+    const waiting = HEAD_DOWN.has(action) ? waitForRoom(f, next, w) : null;
+    if (waiting) return { ...waiting, finished, contact };
     const length = gestureSeconds(pack, next);
     const contactAt = now + (contactCue(pack, next) ?? length);
     return {
-      ...show(f, action, now, null, { body: { until: now + length, contactAt, gesture: next, queue: rest } }),
+      ...show(f, action, now, null, { body: { until: now + length, contactAt, gesture: next, queue: rest, roomWait: 0 } }),
       actionStartedAt: now,
       finished,
       contact,
@@ -286,9 +295,12 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
       : perchRoute(f.pos, desire.goal, pack.radius, w.layout, exitProps);
     const glide = align && route.target === desire.goal;
     // Every move keeps this dog's long body (footprint.ts) clear of the others'.
-    const self = footprint(pack, w.holding);
+    const self = withHead(pack, w.holding);
     // Out of a prop's circle it backs straight out, keeping its heading, and turns only once clear.
-    const s = route.exit
+    // Giving way to another dog, it steps calmly straight back (or on) without turning.
+    const s = desire.back
+      ? stepStraight(f.pos, f.heading, desire.goal, pack.walkSpeed, pack.radius, w.neighbours, w.layout, SIM_DT, self)
+      : route.exit
       ? backOut(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, w.neighbours, SIM_DT, self)
       : route.hop
       ? hop(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, w.neighbours, SIM_DT, glide, self)
@@ -313,7 +325,7 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
   const turned = target === null ? f.heading : turnToward(f.heading, target, STILL_TURN_RATE * SIM_DT);
   const heading = turned === f.heading
     ? turned
-    : clearPose({ pos: f.pos, heading: f.heading }, [{ pos: f.pos, heading: turned }], footprint(pack, w.holding), w.neighbours).heading;
+    : clearPose({ pos: f.pos, heading: f.heading }, [{ pos: f.pos, heading: turned }], withHead(pack, w.holding, HEAD_DOWN.has(f.action)), w.neighbours).heading;
   if (desire.posture !== 'stand' && facing) {
     return {
       ...show(f, resolveAction(pack, desire.posture), now, 'enter', {
@@ -330,21 +342,65 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
   }
   // A final pose turns until it faces exactly before its loop starts, so the loop blends in still.
   const squared = !align || target === null || Math.abs(angleDelta(heading, target)) <= ALIGN_RAD;
-  // A sniff puts the nose down well ahead: not with another dog's head or body that close (it stands, head up, instead).
-  const loop = desire.loop === 'sniff' && !sniffClear({ pos: f.pos, heading }, f.action === resolveAction(pack, 'sniff'), w) ? 'idle' : desire.loop;
+  // A loop with the head down (a sniff, a play bow, eating) puts the nose down well ahead: not with another
+  // dog's head or body that close (it stands, head up, instead).
+  const shown = resolveAction(pack, desire.loop);
+  const loop = HEAD_DOWN.has(shown) && !lowClear({ pos: f.pos, heading }, f.action === shown, w) ? 'idle' : desire.loop;
   const still = show(f, resolveAction(pack, desire.posture === 'stand' && squared ? loop : 'idle'), now, null, { heading });
   return { ...still, finished, contact, settled: desire.posture === 'stand' && facing && squared, held: heading !== turned };
 }
 
 /**
- * Whether a dog standing at `at` has room to sniff: its head, reaching SNIFF_REACH_M further than
- * standing, keeps the footprint gap from every other dog's body and head. One already sniffing goes on
- * (the others keep clear of a sniffing head, world.ts), so it never flickers between the two.
+ * Whether a dog standing at `at` has room to put its head down (a sniff, a play bow, a pickup): its head
+ * down (footprint.ts headSpace), reaching further than standing, keeps the footprint gap from every other
+ * dog's body and head. One already showing it goes on (the others keep clear of a lowered head, world.ts),
+ * so it never flickers between the two.
  */
-function sniffClear(at: { readonly pos: Vec2; readonly heading: number }, sniffing: boolean, w: BodyWorld): boolean {
-  if (sniffing) return true;
-  const head = withHeadRoom(footprint(w.pack, w.holding), SNIFF_REACH_M);
+function lowClear(at: { readonly pos: Vec2; readonly heading: number }, already: boolean, w: BodyWorld): boolean {
+  if (already) return true;
+  const head = headSpace(w.pack, w.holding, true);
   return w.neighbours.every((n) => !n.dog || clearance({ pos: at.pos, heading: at.heading, footprint: head }, n) >= FOOTPRINT_GAP_M);
+}
+
+/** The longest a head-down one-shot waits for room for its head (BodyClock.roomWait); then it plays where it is. */
+const ROOM_WAIT_S = 1;
+/** How far a dog setting a toy down steps back, at the most, to make room for its head. */
+const ROOM_STEP_M = 0.1;
+
+/**
+ * A head-down one-shot about to start with no room for its head (lowClear): this step of its wait, or
+ * null to start it now (room, or it has waited ROOM_WAIT_S). Setting a toy down, the dog steps calmly
+ * straight back meanwhile (the toy goes down wherever its mouth is then); picking one up, it stands still,
+ * its mouth kept over the toy, while the other dog moves on.
+ */
+function waitForRoom(f: BodyFrame, gesture: ActionId, w: BodyWorld): BodyResult | null {
+  const waited = f.body.roomWait ?? 0;
+  if (waited >= ROOM_WAIT_S || lowClear({ pos: f.pos, heading: f.heading }, false, w)) return null;
+  const { pack, now } = w;
+  let pos = f.pos, speed = 0, heading = f.heading;
+  if (gesture !== 'pickup' && isFree(f.pos, pack.radius, w.layout)) {
+    const self = withHead(pack, w.holding);
+    const ahead = forwardOf(f.heading);
+    const back = { x: f.pos.x - ahead.x * ROOM_STEP_M, z: f.pos.z - ahead.z * ROOM_STEP_M };
+    const s = stepStraight(f.pos, f.heading, back, pack.walkSpeed, pack.radius, w.neighbours, w.layout, SIM_DT, self);
+    pos = s.pos;
+    speed = s.speed;
+    // With no room behind it either, it turns a little away from the other dog instead, on the spot.
+    const other = speed < CREEP_MPS ? nearestDog(f.pos, w.neighbours) : null;
+    if (other) {
+      const away = -(Math.sign(angleDelta(f.heading, headingTo(f.pos, other.pos))) || 1);
+      heading = clearPose({ pos, heading: f.heading }, [{ pos, heading: angleDelta(0, f.heading + away * STILL_TURN_RATE * SIM_DT) }], self, w.neighbours).heading;
+    }
+  }
+  const action = resolveAction(pack, speed >= CREEP_MPS ? (w.holding ? 'carry' : 'walk') : 'idle');
+  return { ...show(f, action, now, null, { body: { ...f.body, roomWait: waited + SIM_DT } }), pos, heading, speed, finished: null, contact: null, settled: false, held: false };
+}
+
+/** The nearest other dog among the neighbours, or null. */
+function nearestDog(pos: Vec2, neighbours: readonly Neighbour[]): Neighbour | null {
+  let best: Neighbour | null = null;
+  for (const n of neighbours) if (n.dog && (!best || distance(pos, n.pos) < distance(pos, best.pos))) best = n;
+  return best;
 }
 
 /** Adds a one-shot to the queue unless the same one is already waiting or playing. */

@@ -330,6 +330,21 @@ export interface DogMark {
   readonly url: string;
 }
 
+/**
+ * The head as drawn, seen from above with the dog facing straight ahead (metres, from its centre on
+ * the floor plane), the most it reaches in any clip it plays standing, sitting or lying, in any mood,
+ * looking any way. Left out: a rearing greeting (it lifts the head above the other dogs' heads), and the
+ * turn round a dog makes curling up for a nap and back out of it (the whole body turns there).
+ */
+export interface HeadReach {
+  /** How far ahead of the centre the head reaches with it up: standing, walking, trotting, carrying, looking round, resting. */
+  readonly reachM: number;
+  /** The same with the head down and forward (sim/footprint.ts HEAD_DOWN): sniffing, picking up or setting down a toy, eating, drinking, a play bow. */
+  readonly lowReachM: number;
+  /** How far to either side of its middle line the head reaches at its widest, ears included. */
+  readonly halfWidthM: number;
+}
+
 export interface DogPack {
   readonly id: DogId;
   readonly name: string;
@@ -359,6 +374,12 @@ export interface DogPack {
    * constant, because shared code holds no per-dog numbers.
    */
   readonly gripReachM?: number;
+  /**
+   * How far the head as drawn reaches on the floor plane, ears and coat included (measured from the
+   * shipped model in every clip; src/dogs/engine.test.ts checks it). Two dogs keep their heads apart
+   * with it (sim/footprint.ts headSpace). Absent = derived from the grip reach and the radius.
+   */
+  readonly head?: HeadReach;
   /**
    * Share of the mood layer's added tail height and wag kept while the dog sits, 0..1. The
    * authored tail in the clips is never scaled; breathing, blinking, ears and head are untouched.

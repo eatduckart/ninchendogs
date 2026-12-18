@@ -8,7 +8,7 @@ import type { DogPack } from '../dogs/types';
 import { perchHeightAt, ROOM_HALF_WIDTH, type HomeLayout } from '../scenes/home/layout';
 import { contactCue, gripReach, queueGesture, type Desire } from './body';
 import type { ToyId } from '../game/ids';
-import { clearance, footprint, FOOTPRINT_GAP_M, MUZZLE_M, pawsOf, withHeadRoom } from './footprint';
+import { clearance, footprint, FOOTPRINT_GAP_M, headSpace, MUZZLE_M, pawsOf } from './footprint';
 import { lyingToys, STAND_SHIFT_M, TOY_GAP_M, TOY_SIZE_M } from './tossPath';
 import { ahead, angleDelta, distance, headingTo } from './math';
 import { arrived, settlePoint } from './navigation';
@@ -86,7 +86,8 @@ export function pickupStand(env: PlanEnv, target: Vec2, toy: ToyId, blocked: rea
   const lying = lyingToys(env.scratch.toys, toy);
   const reach = gripReach(pack);
   const from = distance(dog.pos, target) > 1e-6 ? headingTo(target, dog.pos) : dog.heading + Math.PI;
-  const mine = withHeadRoom(footprint(pack, false));
+  // (Its head down to the toy there, kept clear of the other dogs.)
+  const mine = headSpace(pack, false, true);
   const floor = perchHeightAt(layout, target);
   // The side it is already coming to, while that stays clear, then the nearest sides first; a side clear of
   // the other toys too before one with a toy by it (which it noses aside on its way, world.ts startNudge).

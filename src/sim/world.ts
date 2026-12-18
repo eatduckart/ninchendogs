@@ -7,7 +7,7 @@ import { resolveAction, type DogId, type DogPack } from '../dogs/types';
 import type { ToyId } from '../game/ids';
 import { bedUnder, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { stepDog } from './brain';
-import { clearance, footprint, FOOTPRINT_GAP_M, gripReach, SNIFF_REACH_M, withHeadRoom, type Placed } from './footprint';
+import { clearance, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headSpace, type Placed } from './footprint';
 import { applyIntent, launchToss, movementStimuli, noticeStimuli, waitForRoom, type IntentEnv } from './intents';
 import { distance, headingTo } from './math';
 import { isFree, settlePoint, type Neighbour } from './navigation';
@@ -168,7 +168,7 @@ function startNudge(scratch: Scratch, dog: SimDog, pack: DogPack, self: Placed, 
     const standAt = toward(toy.pos, dog.pos, gripReach(pack) + nudgeNoseGap(key));
     const there: Placed = { pos: standAt, heading: headingTo(standAt, toy.pos), footprint: self.footprint };
     if (!isFree(standAt, pack.radius, layout) || Math.abs(perchHeightAt(layout, standAt) - ground) > 1e-6) continue;
-    if (others.some((n) => clearance({ ...there, footprint: withHeadRoom(self.footprint) }, n) < FOOTPRINT_GAP_M)) continue;
+    if (others.some((n) => clearance({ ...there, footprint: headSpace(pack, false, true) }, n) < FOOTPRINT_GAP_M)) continue;
     // And from there, floor clear for the toy to roll to off its way.
     if (!nudgeFlight(toy.pos, there, way, others, radius, layout, now, floorMotion(key), lyingToys(scratch.toys, key), TOY_SIZE_M[key])) continue;
     return { toy: key, stage: 'approach', at: toy.pos, way, kind: dog.mind.routine.kind, routineUntil: dog.mind.routine.until, until: now + NUDGE_APPROACH_S };
@@ -210,7 +210,8 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
   // a toy a dog has picked up meanwhile stays with that dog.
   for (const key of Object.keys(scratch.toys).sort() as ToyId[]) {
     const toy = scratch.toys[key];
-    if (!toy?.asked || toy.inFlight || now + 1e-9 < toy.asked.tryAt) continue;
+    // (Tried again every ASK_RETRY_S, and always once more as its wait runs out, so it is never left a step past it.)
+    if (!toy?.asked || toy.inFlight || now + 1e-9 < Math.min(toy.asked.tryAt, toy.asked.until ?? Infinity)) continue;
     if (toy.heldBy !== null) {
       scratch.toys[key] = { ...toy, asked: null };
       continue;
@@ -230,12 +231,12 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
     const r = self.mind.routine;
     const fetching = r.kind === 'toy' ? r.toy : null;
     const placedSelf: Placed = { pos: self.pos, heading: self.heading, footprint: footprint(pack, self.holding !== null) };
-    // Each other dog as it stands this step: its circle, and its long body facing its heading, its head
-    // given room (footprint.ts HEAD_ROOM_M, and more while it sniffs) so two heads never meet as drawn.
+    // Each other dog as it stands this step: its circle, and its long body facing its heading with its head
+    // as drawn, up or down as it shows it (footprint.ts headSpace), so two heads never meet as drawn; down
+    // too while it waits for room to put its head down (body.ts waitForRoom): the room it needs is kept clear.
     const otherBodies = others.map((o) => {
       const p = ctx.packs.get(o.id) as DogPack;
-      const sniffing = o.action === resolveAction(p, 'sniff') && o.action !== resolveAction(p, 'idle');
-      return { pos: o.pos, radius: p.radius, heading: o.heading, footprint: withHeadRoom(footprint(p, o.holding !== null), sniffing ? SNIFF_REACH_M : 0), dog: true };
+      return { pos: o.pos, radius: p.radius, heading: o.heading, footprint: headSpace(p, o.holding !== null, HEAD_DOWN.has(o.action) || (o.mind.body.roomWait ?? 0) > 0), dog: true };
     });
     // Held up beside a toy: it sets out to nose the toy aside (brain.ts) and goes on afresh (its hold is over).
     const nudge = Math.max(self.mind.stuck?.seconds ?? 0, self.mind.turnHeldFor) >= TOY_NUDGE_S

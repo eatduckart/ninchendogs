@@ -6,7 +6,7 @@ import { HOME } from '../scenes/home/layout';
 import { stepBody } from './body';
 import { settlesShort } from './brain';
 import { planRoutine } from './plans';
-import { clearance, footprint, gripReach, withHeadRoom } from './footprint';
+import { clearance, gripReach, headSpace } from './footprint';
 import { distance } from './math';
 import { nextRandom } from './rng';
 import { chooseRoutine } from './routines';
@@ -194,7 +194,7 @@ describe('a toy set down', () => {
     expect(rope?.heldBy ?? null).toBeNull();
     const o = w.dogs[otherPack.id] as SimDog;
     const lies = { pos: rope!.pos, heading: 0, footprint: { front: 0, rear: 0, halfWidth: 0.12 } };
-    expect(clearance(lies, { pos: o.pos, heading: o.heading, footprint: withHeadRoom(footprint(otherPack, false)) })).toBeGreaterThanOrEqual(0);
+    expect(clearance(lies, { pos: o.pos, heading: o.heading, footprint: headSpace(otherPack, false, false) })).toBeGreaterThanOrEqual(0);
   });
 });
 

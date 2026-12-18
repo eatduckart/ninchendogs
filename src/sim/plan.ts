@@ -50,7 +50,7 @@ export interface PlanEnv {
   readonly others: readonly SimDog[];
   /** Another dog's navigation radius, from its pack. */
   readonly radiusOf: (id: DogId) => number;
-  /** The other dogs' bodies as this dog keeps clear of them (heads given room, footprint.ts withHeadRoom); none when absent. */
+  /** The other dogs' bodies as this dog keeps clear of them (with their heads as drawn, footprint.ts headSpace); none when absent. */
   readonly bodies?: readonly Neighbour[];
   readonly scratch: Scratch;
 }
@@ -80,9 +80,15 @@ export const stuckTime = (dog: SimDog, goal: Vec2): number => {
   return s && distance(s.goal, goal) < 0.05 ? s.seconds : 0;
 };
 
-/** Arrived, or close and blocked by another dog long enough that here will do. */
+/** Arrived, or close and blocked by another dog long enough that here will do, or it gave way to another dog on its way (gaveWayAt). */
 export const reached = (dog: SimDog, goal: Vec2): boolean =>
-  arrived(dog.pos, goal) || (stuckTime(dog, goal) > STUCK_S && distance(dog.pos, goal) < 0.6);
+  arrived(dog.pos, goal) || (stuckTime(dog, goal) > STUCK_S && distance(dog.pos, goal) < 0.6) || gaveWayAt(dog, goal);
+
+/** It gave way to another dog it was pressed up against on its way to `goal` (Mind.giveWay): here will do. */
+export const gaveWayAt = (dog: SimDog, goal: Vec2): boolean => {
+  const g = dog.mind.giveWay?.goal;
+  return !!g && distance(g, goal) < 0.05;
+};
 
 export const near = (a: Vec2, b: Vec2, metres: number): boolean => distance(a, b) < metres;
 
