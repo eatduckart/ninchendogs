@@ -2,10 +2,10 @@
  * The home diorama's floor plan, shared by the simulation (where dogs go) and the engine
  * (where props are drawn). Metres; floor at y = 0; x right; z toward the camera.
  * The back wall with the arched window is at z = WALL_Z; the side walls are at x = ±ROOM_HALF_WIDTH.
- * Provisional until gate G2.
+ * Kept as it is at gate G2 (decided 2026-12-17).
  *
  * The bowls stand by the sofa's front at the rug's left side and the toy basket under the window,
- * well inside a nearer camera's view (gate G2's close and follow framings) on a portrait phone,
+ * well inside the follow camera's view at its nearest on a portrait phone,
  * and clear of the places dogs take beside the player (sim/places.test.ts), so a dog resting by
  * the player never stands where another eats, drinks or finds its toy. The sofa stands against the
  * left wall; its seat is a perch: a dog whose centre is on it rests at the seat's height. Each bed

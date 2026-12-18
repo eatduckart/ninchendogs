@@ -13,6 +13,73 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-17: G2 decided, the home camera is Follow (branch claude/g2-decided)
+
+- **Decision applied:** the owner chose Follow, keep this room, and an unseen hand
+  (`docs/DECISIONS.md`, 2026-12-17). `home.camera` now offers only `follow` and is decided.
+- **Wide and Close removed:** the `CameraMode` contract is gone (`src/engine/types.ts`:
+  `CAMERA_MODES`, `cameraModeFrom`, `GameViewOptions.camera`, `GameView.setCamera`), with
+  every implementer and caller (`gameView.ts`, `homeScene.ts`, `game.ts`, the dev Gates
+  tab). The camera director always follows; the two framings it moves between stay as internal
+  ends, renamed `fitNearFraming` and `fitFarFraming`. Reduced motion still holds one still
+  framing of the whole floor. The Gates tab keeps its framing line (how tall each dog stands
+  on screen), which captures read.
+- **Follow tuned (the G2 follow-up, to be shown to the owner before it goes live):** the dogs sit
+  larger and lower, no dog goes past a screen edge, and the camera moves at a bounded pace
+  (`src/scenes/home/camera.ts`).
+  - Framings: the near framing comes closer (the window's arch at the top, its crown just cut, a
+    10 degree tilt); the far framing uses a wider lens and keeps a whole dog's body beyond the
+    walkable edge. In between, the distance changes by an even ratio.
+  - Lower: the camera rises (at most 0.5 m) until the lowest dog sits just above the Care button
+    (`lowLine` 0.84). It comes down as a dog walks to the front and rises again only after the
+    dogs settle.
+  - Calm: one safe rectangle (sides 0.03/0.97, top 0.06, bottom 0.86); each dog's pace is
+    averaged and looked ahead 0.8 s; the slide (metres), the rise and the zoom each have a top
+    speed (1.2, 0.6 and 2.5 m/s), the dogs grow or shrink on screen by at most 45 percent a
+    second widening and 15 coming nearer, and speed is gathered and shed gently (`easeToward`).
+    The old `hurry` catch-up and the 0.08 sides are gone. A dog trotting toward the edge raises
+    the bounds for widening, sliding and coming down, smoothly and only so far (1.1 per second,
+    2, 1.2 and 3 m/s).
+  - Each dog's framing box now reaches at least its navigation radius (the game passes
+    `pack.radius`, `src/engine/gameView.ts`).
+  - Measured (24 seeded 150 s sessions per screen; origin/main first, then final): on 390x844
+    no dog past an edge (52.5 s before); mean standing height 93.6/66.8 px to 107.9/76.0 px;
+    settled at hello 100 to 129 px and on the rug 107 to 128 px (0.5 m dog), feet at 0.78 to
+    0.79 of the height (0.68 to 0.79 before); mean feet line 0.747 to 0.756; peak speed 6.1 to
+    2.9 m/s; largest frame-to-frame speed change 0.56 to 0.22 m/s. Unfolded Fold: 154 to 195 px,
+    peak 2.3 to 1.7 m/s. Toys tossed to a front corner every 4 s (three screens) and two dogs
+    trotting apart at once to opposite corners (six screen shapes): no dog past an edge (the
+    first tuning was up to 82 px past). The full before-and-after tables go in the PR body.
+  - The price: the camera moves more often than on origin/main (0.57 of the time on a phone
+    against 0.47; 6.5 moves a minute against 5.4; on the Fold 0.41 against 0.22) because the
+    view is nearer. The smallest dog at the far framing is about a tenth smaller (39 against
+    44 px). Reduced motion holds one framing that sits lower (the rug at 0.63 of the height,
+    was 0.53) with the dogs a little smaller (40 against 44 px on a phone).
+- **Captures and docs:** `scripts/gates/capture-home.mjs` captures only the decided framing
+  (follow, with no gate override set) and the G3 shots; a new run keeps the earlier Wide and
+  Close shots listed under `earlier` in `artifacts/g2/INDEX.json`, beside their files.
+  `artifacts/g2/INDEX.json` records the decision; the device checklist's camera line and
+  `docs/DESIGN.md`'s home line describe Follow; the G2 row in `docs/DECISIONS.md` marks
+  its bracket as the first recommendation.
+- **Tests:** the mode comparisons are gone. `framing.test.ts` runs the real dogs on four screens
+  (phone, unfolded Fold, small phone, a tall cover screen) through quiet, sleepy, play and
+  front-corner runs: no dog past an edge, feet above the Care button, under 3.6 m/s, and the
+  velocity changing by under 0.25 m/s a frame in any direction; under reduced motion the camera
+  never moves. `camera.test.ts` adds two dogs trotting apart to the front corners (every frame on
+  screen, the slide staying near the middle) on six screens, the calm and hurried bounds as
+  numbers, the rise and its wait, and a finite camera that never leaves its near and far
+  framings at any frame time. The smoke test checks that every dog at home is on screen.
+- **Checks:** automated: `npm run check` passes (typecheck, lint, `npm test` 965 of 965,
+  `npm run check:packs` 106), `npm run build` passes, and the Playwright smoke passes on the
+  built bundle in installed Chrome (`NINCHENDOGS_E2E_CHANNEL=chrome`, 18 of 18). Firestore
+  rules tests not run (nothing they cover changed).
+- **Not checked:** emulated or on a device: how the nearer view, the rise, the slower glides
+  and the brisker catch-up after a trotting dog look and feel on a phone, and the slide showing
+  up to 0.3 m more side wall than the far framing. The framing box is each dog's navigation
+  circle, not its model: a nose, tail or carried toy past that circle is not checked.
+- **Next:** show the owner the tuned Follow (the G2 follow-up) before it goes live, then the
+  Dec 25 slices under Next actions.
+
 ### 2026-12-17: care fixes and honest dev switches (branch claude/care-fixes)
 
 - **G4 switch works:** `care.boost` is read when a session starts and passed to the sim as
@@ -217,14 +284,14 @@ Branch `claude/gate-decisions` (not merged). Decisions logged in `docs/DECISIONS
 
 ## Gates
 
-G1, G3, G5 and G6 are decided; G2 and G4 are open (cards and recommendations in
+G1, G2, G3, G5 and G6 are decided; G4 is open (cards and recommendations in
 `docs/DECISIONS.md`). A new gate for the close-up view and time of day is still to be numbered
 and published.
 
 | Gate | Topic | State |
 |---|---|---|
 | G1 | Who they are | **Decided 2026-12-15**; built |
-| G2 | Home | Open; `home.camera` offers wide (provisional), close and follow; captures in `artifacts/g2/`; the artifact is still to be published |
+| G2 | Home | **Decided 2026-12-17** (Follow, keep the room, an unseen hand); `home.camera` decided `follow`, Wide and Close removed; earlier captures in `artifacts/g2/` |
 | G3 | HUD and navigation | **Decided 2026-12-15**; built; `hud.status` and `hud.care` decided |
 | G4 | Care loop | Open; switch `care.boost` |
 | G5 | Meshy re-rig | **Decided 2026-12-17**; both dogs live on their Meshy packs (PRs 17 and 18) |
@@ -258,7 +325,8 @@ The Dec 25 slices, in order:
 
 1. Care fixes.
 2. The account contract.
-3. Publish G2 (home framing) as a fresh artifact.
+3. Follow tuned to sit the dogs lower and larger (the G2 follow-up, on `claude/g2-decided`):
+   show it to the owner before it goes live.
 4. Google sign-in and cloud sync.
 5. The close-up contract and view.
 6. The G4 gate (care loop).

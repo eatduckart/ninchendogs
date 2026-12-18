@@ -58,7 +58,6 @@ vi.mock('../scenes/home/homeScene', () => ({
     lighting: { add: () => undefined, remove: () => undefined, addBlob: () => undefined },
     camera: { position: { clone: () => ({}) }, fov: 1 },
     fit: () => undefined,
-    setCameraMode: () => undefined,
     frameCamera: () => undefined,
     furnish: async () => undefined,
     update: () => undefined,

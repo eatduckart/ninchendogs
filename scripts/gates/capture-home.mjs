@@ -2,14 +2,16 @@
  * Captures the home for gate G2 (how the home is framed) and the G3 controls, from the production
  * build in installed Chrome with a throwaway profile.
  *
- * For every option of the `home.camera` gate switch and every screen size: one shot once the dogs
- * have come over, said hello and settled, one mid-care (food served, the dogs at the bowls), and one
- * at nap time (each dog made ready for a rest from dev mode's State tab, then settled in its own nap
- * spot: the sofa's seat, the sunbeam). Each shot records whether any dog's body ran off the screen.
- * Dev mode's per-device gate override picks the framing, as it would on the owner's phone; the
- * first-run hints are marked as seen and the Dev button is hidden, so only the home shows. Each
- * shot records how tall each dog stands on screen in CSS px, read from the dev Gates tab's
- * framing line (the pack's standing height at the dog's spot, projected by the live camera).
+ * For the framing the `home.camera` gate switch has decided (follow, since 2026-12-17; each option
+ * while the gate is open) and every screen size: one shot once the dogs have come over, said hello
+ * and settled, one mid-care (food served, the dogs at the bowls), and one at nap time (each dog
+ * made ready for a rest from dev mode's State tab, then settled in its own nap spot: the sofa's
+ * seat, the sunbeam). Each shot records whether any dog's body ran off the screen. While the gate
+ * is open, dev mode's per-device gate override picks each framing, as it would on the owner's
+ * phone; once it is decided the game has one framing and no override is set. The first-run hints
+ * are marked as seen and the Dev button is hidden, so only the home shows. Each shot records how tall
+ * each dog stands on screen in CSS px, read from the dev Gates tab's framing line (the pack's
+ * standing height at the dog's spot, projected by the live camera).
  * At 390x844 it also takes each dog's card (opened by a real tap on the dog where it can) and, for
  * a dog with outfits, the outfit choice unfolded; then the open Care drawer and its food choice, a
  * few seconds after each opens so a dog that comes over hopefully is in the shot, for G3.
@@ -20,11 +22,13 @@
  *   node scripts/gates/capture-home.mjs --base http://127.0.0.1:5360 --out artifacts
  *
  * Writes <out>/g2/<option>-<size>-<moment>.png, <out>/g2/INDEX.json, <out>/g3/*.png and
- * <out>/g3/INDEX.json. Nothing here names a dog: dogs are found through the page's shared
- * selectors and the framing line, by their ids.
+ * <out>/g3/INDEX.json. A new run overwrites the decided framing's shots and rewrites g2/INDEX.json;
+ * the shots of framings the game no longer has (wide and close, from the comparison before G2 was
+ * decided) stay on disk and stay listed, under `earlier` in the index. Nothing here names a dog:
+ * dogs are found through the page's shared selectors and the framing line, by their ids.
  */
 /* global document -- the page functions below run in the browser */
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -51,8 +55,13 @@ const SIZES = [
 ];
 const CAMERA = GATE_SWITCHES.find((sw) => sw.key === 'home.camera');
 if (!CAMERA) throw new Error('The home.camera gate switch is not in src/config/gates.ts.');
-const OPTIONS = CAMERA.options.map((option) => option.id);
+/** The framings to capture: the decided one alone once G2 is decided, else every option. */
+const OPTIONS = CAMERA.decided ? [CAMERA.decided] : CAMERA.options.map((option) => option.id);
 const G3_OPTION = CAMERA.decided ?? CAMERA.provisional;
+/** What each framing does, for the index (only the ones still offered are written). */
+const NOTES = {
+  follow: 'Moves gently to keep every dog in view, wherever it goes. Holds still while the dogs move about inside the frame; under reduced motion it holds one framing that fits the whole floor.',
+};
 
 /** Local storage keys the game reads (src/config/gates.ts, src/ui/storage.ts). */
 const GATES_KEY = 'ninchendogs.gates.v1';
@@ -101,13 +110,13 @@ async function waitUntilSettled(page) {
   return { settled: false, waitedMs: Date.now() - started };
 }
 
-/** Opens a fresh page in dev mode with the camera option chosen, and waits for the home. */
+/** Opens a fresh page in dev mode (the camera option chosen while G2 is open) and waits for the home. */
 async function openHome(context, option) {
   const page = await context.newPage();
   await page.addInitScript(({ gatesKey, hintsKey, camera, hints }) => {
-    localStorage.setItem(gatesKey, JSON.stringify({ 'home.camera': camera }));
+    localStorage.setItem(gatesKey, JSON.stringify(camera ? { 'home.camera': camera } : {}));
     localStorage.setItem(hintsKey, JSON.stringify(hints));
-  }, { gatesKey: GATES_KEY, hintsKey: HINTS_KEY, camera: option, hints: SEEN_HINTS });
+  }, { gatesKey: GATES_KEY, hintsKey: HINTS_KEY, camera: CAMERA.decided ? null : option, hints: SEEN_HINTS });
   await page.goto(`${BASE}/?dev=1`);
   const app = page.locator('#app');
   await app.waitFor({ state: 'attached' });
@@ -325,26 +334,28 @@ async function main() {
     renderer,
     deviceScaleFactor: SCALE,
     setup: [
-      'Dev mode on (?dev=1); the home.camera gate override set per shot, as on the owner\'s phone.',
+      CAMERA.decided
+        ? `Dev mode on (?dev=1) for the framing line; the home.camera gate is decided (${CAMERA.decided}), the only framing the game has.`
+        : 'Dev mode on (?dev=1); the home.camera gate override set per shot, as on the owner\'s phone.',
       'First-run hints marked as seen, and the Dev button and panel hidden, so only the home shows.',
       'Quality setting left on auto.',
     ],
   };
-  await writeFile(join(OUT, 'g2', 'INDEX.json'), `${JSON.stringify({
+  const g2Index = join(OUT, 'g2', 'INDEX.json');
+  const earlier = earlierComparison(await readFile(g2Index, 'utf8').then(JSON.parse).catch(() => null));
+  await writeFile(g2Index, `${JSON.stringify({
     gate: 'G2',
-    what: 'The home at each home.camera option, after the greeting settles, mid-care (food served from the Care drawer, dogs at the bowls) and at nap time (each dog in its own nap spot).',
+    what: `The home at ${CAMERA.decided ? 'the decided home.camera option' : 'each home.camera option'}, after the greeting settles, mid-care (food served from the Care drawer, dogs at the bowls) and at nap time (each dog in its own nap spot).`,
     provisional: CAMERA.provisional,
-    notes: {
-      wide: 'Fixed: the whole room, every place a dog can be in view at every size (the option used until G2 is decided).',
-      close: 'Fixed, nearer and lower. On a portrait phone it cuts the sides of the room: the sofa seat (a nap spot) sits at the left edge, so a dog curled there is partly off screen, and the beds run past the edges; on the unfolded Fold everything stays in view. For comparing only.',
-      follow: 'Moves gently to keep every dog in view, wherever it goes. Holds still while the dogs move about inside the frame; under reduced motion it holds one framing that fits the whole floor.',
-    },
+    ...(CAMERA.decided ? { decided: CAMERA.decided } : {}),
+    notes: Object.fromEntries(OPTIONS.filter((option) => NOTES[option]).map((option) => [option, NOTES[option]])),
     ...common,
     sizes: SIZES.map((size) => ({ size: sizeName(size), is: size.label })),
     measure: 'heightPx: the dog\'s standing height (its pack\'s heightM) at its spot, projected by the live camera, in CSS px. box: the posed body\'s projected bounding box in CSS px from the top left. dogOffScreen: any box past a screen edge. Read from the dev Gates tab within a second of each shot. meanHeightPx averages the settled and care shots.',
     food: FOOD,
     meanHeightPx: summary,
     shots,
+    ...(earlier ? { earlier } : {}),
   }, null, 2)}\n`);
   await writeFile(join(OUT, 'g3', 'INDEX.json'), `${JSON.stringify({
     gate: 'G3',
@@ -353,6 +364,29 @@ async function main() {
     ...common,
     shots: g3,
   }, null, 2)}\n`);
+}
+
+/**
+ * From the index a run is about to replace: the shots of framings the game no longer offers, with
+ * their notes and heights, so files this run does not overwrite stay listed. An index that already
+ * carries them passes them on unchanged.
+ */
+function earlierComparison(previous) {
+  if (!previous) return undefined;
+  if (previous.earlier) return previous.earlier;
+  const shots = (previous.shots ?? []).filter((shot) => !OPTIONS.includes(shot.option));
+  if (shots.length === 0) return undefined;
+  const kept = new Set(shots.map((shot) => shot.option));
+  const only = (byOption) => Object.fromEntries(Object.entries(byOption ?? {}).filter(([option]) => kept.has(option)));
+  return {
+    note: 'Captured while G2 was open, to compare the framings; the game no longer has these.',
+    ...(previous.decidedNote ? { decidedNote: previous.decidedNote } : {}),
+    captured: previous.captured,
+    notes: only(previous.notes),
+    meanHeightPx: Object.fromEntries(Object.entries(previous.meanHeightPx ?? {}).map(([size, byOption]) => [size, only(byOption)])),
+    heldBack: (previous.heldBack ?? []).filter((line) => [...kept].some((option) => line.startsWith(option))),
+    shots,
+  };
 }
 
 await main();

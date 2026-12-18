@@ -216,28 +216,9 @@ describe('dev tools', () => {
     expect(document.getElementById('dev-tabpanel')?.textContent).toContain('reload to apply');
   });
 
-  it('changes the home camera at once while the home is on screen', async () => {
-    const setCamera = vi.fn();
-    await openPanel(undefined, () => ({ setCamera, debug: { framing: () => [] } }) as unknown as GameView);
-    await showTab('gates');
-    const sw = GATE_SWITCHES.find((g) => g.key === 'home.camera')!;
-    // A radio that is already checked sends no change, so only real changes reach the view.
-    let current = gateValue(sw.key, true);
-    const changes: string[] = [];
-    for (const option of sw.options) {
-      const radio = document.querySelector<HTMLInputElement>(`input[name="dev-gate-${sw.key}"][value="${option.id}"]`)!;
-      await act(() => radio.click());
-      expect(gateValue(sw.key, true)).toBe(option.id);
-      if (option.id !== current) changes.push(option.id);
-      current = option.id;
-    }
-    expect(setCamera.mock.calls.map(([mode]) => mode as string)).toEqual(changes);
-    expect(document.getElementById('dev-tabpanel')?.textContent).toContain('applied now');
-  });
-
   it('reads how tall each dog stands on screen beside the camera switch', async () => {
     const framing = [{ dog: 'test-dog', heightPx: 118.4, box: { left: 100, top: 300, right: 220, bottom: 420 } }];
-    await openPanel(undefined, () => ({ setCamera: vi.fn(), debug: { framing: () => framing } }) as unknown as GameView);
+    await openPanel(undefined, () => ({ debug: { framing: () => framing } }) as unknown as GameView);
     await showTab('gates');
     const line = byTestId('dev-dog-framing');
     expect(line?.textContent).toBe('On screen now: Test dog about 118 px tall.');

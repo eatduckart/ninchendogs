@@ -18,7 +18,7 @@ import type { DevHooks } from '../dev/types';
 import { rosterFor } from '../dogs/registry';
 import type { DogId, DogPack, OutfitChoice } from '../dogs/types';
 import { createGameView } from '../engine/gameView';
-import { cameraModeFrom, type GameView, type Quality } from '../engine/types';
+import type { GameView, Quality } from '../engine/types';
 import { FOOD_IDS, type FoodId, type ToyId } from '../game/ids';
 import { attachGestures } from '../input/gestures';
 import { applyEvents, chooseOutfit, outfitChoice } from '../save/apply';
@@ -196,14 +196,11 @@ export function createGame(deps: GameDeps): Game {
     // while the home loads is applied once it is ready.
     const quality = deps.quality();
     const reducedMotion = prefersReducedMotion(settings.peek().reducedMotion);
-    // The home's framing (gate G2): the decided or recommended option, or a dev-mode override.
-    const camera = cameraModeFrom(gateValue('home.camera', settings.peek().devMode));
     let view: GameView;
     try {
       view = await createGameView(canvas, packs, {
         quality,
         reducedMotion,
-        camera,
         onProgress: (fraction) => {
           if (token === generation) setHud({ progress: Math.round(fraction * 100) / 100 });
         },

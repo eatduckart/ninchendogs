@@ -14,7 +14,6 @@ import { Engine } from '@babylonjs/core/Engines/engine';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Viewport } from '@babylonjs/core/Maths/math.viewport';
 import { Scene } from '@babylonjs/core/scene';
-import { gateValue } from '../config/gates';
 import type { DogId, DogPack } from '../dogs/types';
 import type { FramingSubject } from '../scenes/home/camera';
 import { HOME, perchHeightAt } from '../scenes/home/layout';
@@ -29,7 +28,6 @@ import { fetchModelBytes } from './loadModel';
 import { hardwareScalingLevel, QUALITY_PROFILES } from './quality';
 import { createStatsProbe } from './stats';
 import {
-  cameraModeFrom,
   type CreateGameView,
   type DogFraming,
   type GameView,
@@ -124,7 +122,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     scene.useRightHandedSystem = true;
     // Input is ours (src/input/gestures.ts); Babylon need not pick on every pointer move.
     scene.detachControl();
-    const home = createHomeScene(scene, HOME, quality, options.camera ?? cameraModeFrom(gateValue('home.camera', false)));
+    const home = createHomeScene(scene, HOME, quality);
     engine.resize();
     home.fit(engine.getRenderWidth() / Math.max(1, engine.getRenderHeight()));
 
@@ -186,6 +184,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     }
     const byId = new Map(actors.map((a) => [a.id, a]));
     const heightOf = new Map(packs.map((p) => [p.id, p.model.heightM]));
+    const radiusOf = new Map(packs.map((p) => [p.id, p.radius]));
     for (const pack of packs) {
       const actor = byId.get(pack.id);
       if (actor) home.lighting.addBlob(actor.root, 0.62 * pack.model.heightM);
@@ -276,7 +275,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         });
         // The camera moves first, so every dog looks at where it is this frame.
         const subjects: FramingSubject[] = placed.map(({ actor, pose, elevation }) =>
-          ({ x: pose.x, z: pose.z, y: elevation, height: heightOf.get(actor.id) ?? 0.5 }));
+          ({ x: pose.x, z: pose.z, y: elevation, height: heightOf.get(actor.id) ?? 0.5, radius: radiusOf.get(actor.id) }));
         home.frameCamera(subjects, wallDt, reducedMotion);
         for (const { actor, state, pose, elevation } of placed) {
           const hand = hands.get(actor.id);
@@ -327,9 +326,6 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
       },
       setOutfit(dog, choice, now) {
         byId.get(dog)?.wear(choice, now);
-      },
-      setCamera(mode) {
-        home.setCameraMode(mode);
       },
       resize: rescale,
       stats: () => probe.read(),

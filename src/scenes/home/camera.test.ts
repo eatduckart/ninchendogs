@@ -2,26 +2,28 @@ import { describe, expect, it } from 'vitest';
 import {
   blendFit,
   createCameraDirector,
-  fitCloseCamera,
-  fitHomeCamera,
+  fitNearFraming,
+  fitFarFraming,
   followFraming,
+  framingFit,
   FOLLOW,
-  HOME_FIT,
+  FAR_FIT,
   panLimit,
   pitchForAspect,
   roomFraming,
   roomSubjects,
   shapeChanged,
   projectToScreen,
-  smoothDamp,
+  easeToward,
+  wallReach,
   type CameraFit,
   type FramingSubject,
 } from './camera';
-import { HOME, ROOM_HALF_WIDTH, WINDOW_TOP_Y } from './layout';
+import { HOME, WINDOW, WINDOW_TOP_Y } from './layout';
 
 /** Portrait phone, Fold cover screen, unfolded Fold, tablet portrait, desktop. */
 const ASPECTS = [390 / 844, 0.42, 0.89, 0.75, 1440 / 900, 16 / 9];
-/** The screens gate G2 is compared on: a 390 x 844 phone, the unfolded Fold and a desktop window. */
+/** A 390 x 844 phone, the unfolded Fold and a desktop window. */
 const SCREENS = [[390, 844], [884, 1104], [1440, 900]] as const;
 const frontCorners = [
   { x: HOME.floor.minX, y: 0, z: HOME.floor.maxZ },
@@ -32,9 +34,9 @@ const dogPx = (fit: CameraFit, aspect: number, screenHeight: number, x: number, 
   (projectToScreen(fit, aspect, { x, y: 0, z }).y - projectToScreen(fit, aspect, { x, y: height, z }).y) * screenHeight;
 const rug = HOME.spots.rug;
 
-describe('home camera fit', () => {
+describe('the far framing (the whole floor)', () => {
   it.each(ASPECTS)('keeps the whole walkable floor on screen at aspect %f', (aspect) => {
-    const fit = fitHomeCamera(aspect, HOME);
+    const fit = fitFarFraming(aspect, HOME);
     for (const corner of [...frontCorners, { x: HOME.floor.minX, y: 0, z: HOME.floor.minZ }, { x: HOME.floor.maxX, y: 0, z: HOME.floor.minZ }]) {
       const p = projectToScreen(fit, aspect, corner);
       expect(p.depth).toBeGreaterThan(0);
@@ -43,25 +45,30 @@ describe('home camera fit', () => {
     }
   });
 
-  it.each(ASPECTS)('leaves the bottom quarter for the care tray and the top clear at aspect %f', (aspect) => {
-    const fit = fitHomeCamera(aspect, HOME);
-    for (const corner of frontCorners) expect(projectToScreen(fit, aspect, corner).y).toBeLessThan(0.75);
-    const backHead = { x: 0, y: HOME_FIT.dogHeight, z: HOME.floor.minZ };
-    expect(projectToScreen(fit, aspect, backHead).y).toBeGreaterThanOrEqual(HOME_FIT.topClear - 1e-9);
+  it.each(ASPECTS)('keeps the floor above the Care button and the top clear at aspect %f', (aspect) => {
+    const fit = fitFarFraming(aspect, HOME);
+    for (const corner of frontCorners) expect(projectToScreen(fit, aspect, corner).y).toBeLessThan(FOLLOW.safe.bottom - 0.1);
+    const backHead = { x: 0, y: FAR_FIT.dogHeight, z: HOME.floor.minZ };
+    expect(projectToScreen(fit, aspect, backHead).y).toBeGreaterThanOrEqual(FAR_FIT.topClear - 1e-9);
   });
 
-  it('fills the width on portrait phones, with the dogs in the upper middle', () => {
+  it('fills the width on portrait phones, with the dogs low, just above the Care button, and the window above them', () => {
     const aspect = 390 / 844;
-    const fit = fitHomeCamera(aspect, HOME);
+    const fit = fitFarFraming(aspect, HOME);
     const left = projectToScreen(fit, aspect, frontCorners[0]);
-    expect(left.x).toBeLessThan(0.1);
+    expect(left.x).toBeLessThan(0.15);
+    // A dog's body at the very corner still has screen beside it.
+    expect(projectToScreen(fit, aspect, { ...frontCorners[0], x: HOME.floor.minX - 0.22 }).x).toBeGreaterThan(0);
     const middle = projectToScreen(fit, aspect, { x: 0, y: 0.3, z: (HOME.floor.minZ + HOME.floor.maxZ) / 2 });
-    expect(middle.y).toBeGreaterThan(0.35);
-    expect(middle.y).toBeLessThan(0.65);
+    expect(middle.y).toBeGreaterThan(0.5);
+    expect(middle.y).toBeLessThan(0.7);
+    const arch = projectToScreen(fit, aspect, { x: 0, y: WINDOW_TOP_Y, z: HOME.wallZ });
+    expect(arch.y).toBeGreaterThan(0.1);
+    expect(arch.y).toBeLessThan(middle.y - 0.25);
   });
 
   it('stands toward +Z and looks slightly down, steeper on tall screens', () => {
-    const fit = fitHomeCamera(0.46, HOME);
+    const fit = fitFarFraming(0.46, HOME);
     expect(fit.position.z).toBeGreaterThan(HOME.floor.maxZ);
     expect(fit.position.y).toBeGreaterThan(1);
     expect(fit.target.y).toBeLessThan(fit.position.y);
@@ -69,57 +76,66 @@ describe('home camera fit', () => {
   });
 
   it('copes with a zero-height canvas without producing nonsense', () => {
-    const fit = fitHomeCamera(Number.POSITIVE_INFINITY, HOME);
+    const fit = fitFarFraming(Number.POSITIVE_INFINITY, HOME);
     expect(Number.isFinite(fit.position.y)).toBe(true);
-    expect(Number.isFinite(fitCloseCamera(Number.NaN, HOME).position.y)).toBe(true);
+    expect(Number.isFinite(fitNearFraming(Number.NaN, HOME).position.y)).toBe(true);
   });
 });
 
-describe('the close framing', () => {
-  it('shows each dog about two and a half times taller on a 390 x 844 phone, the arch still in view', () => {
+describe('the near framing (follow at its nearest)', () => {
+  it('shows each dog about three times taller on a 390 x 844 phone, the window still reading at the top', () => {
     const aspect = 390 / 844;
-    const wide = fitHomeCamera(aspect, HOME);
-    const close = fitCloseCamera(aspect, HOME);
+    const far = fitFarFraming(aspect, HOME);
+    const near = fitNearFraming(aspect, HOME);
     for (const height of [0.5, 0.375]) {
-      const ratio = dogPx(close, aspect, 844, rug.x, rug.z, height) / dogPx(wide, aspect, 844, rug.x, rug.z, height);
-      expect(ratio).toBeGreaterThan(2.2);
-      expect(ratio).toBeLessThan(2.8);
+      const ratio = dogPx(near, aspect, 844, rug.x, rug.z, height) / dogPx(far, aspect, 844, rug.x, rug.z, height);
+      expect(ratio).toBeGreaterThan(2.7);
+      expect(ratio).toBeLessThan(3.4);
+      // About a quarter larger than the near framing before G2's follow-up (107 and 81 px on the rug).
+      expect(dogPx(near, aspect, 844, rug.x, rug.z, height)).toBeGreaterThan(1.24 * 107 * (height / 0.5));
     }
-    const arch = projectToScreen(close, aspect, { x: 0, y: WINDOW_TOP_Y, z: HOME.wallZ });
-    expect(arch.y).toBeGreaterThan(0);
-    expect(arch.y).toBeLessThan(0.12);
+    // The arch's crown is just cut by the top edge; where the arch springs from its sides is well in view.
+    const arch = projectToScreen(near, aspect, { x: 0, y: WINDOW_TOP_Y, z: HOME.wallZ });
+    expect(arch.y).toBeLessThan(0);
+    expect(arch.y).toBeGreaterThan(-0.1);
+    const spring = projectToScreen(near, aspect, { x: 0, y: WINDOW.spring, z: HOME.wallZ });
+    expect(spring.y).toBeGreaterThan(0.15);
+    expect(spring.y).toBeLessThan(0.35);
   });
 
-  it.each(SCREENS)('comes nearer and lower than wide and keeps the front of the floor above the Care button on %i x %i', (w, h) => {
+  it.each(SCREENS)('comes nearer and lower than the far framing and keeps the front of the floor above the Care button on %i x %i', (w, h) => {
     const aspect = w / h;
-    const wide = fitHomeCamera(aspect, HOME);
-    const close = fitCloseCamera(aspect, HOME);
-    expect(close.position.y).toBeLessThan(wide.position.y);
-    expect(Math.hypot(close.position.y, close.position.z - rug.z)).toBeLessThan(Math.hypot(wide.position.y, wide.position.z - rug.z));
-    expect(dogPx(close, aspect, h, rug.x, rug.z, 0.5)).toBeGreaterThan(1.2 * dogPx(wide, aspect, h, rug.x, rug.z, 0.5));
-    expect(projectToScreen(close, aspect, { x: 0, y: 0, z: HOME.floor.maxZ }).y).toBeLessThanOrEqual(0.8 + 1e-6);
+    const far = fitFarFraming(aspect, HOME);
+    const near = fitNearFraming(aspect, HOME);
+    expect(near.position.y).toBeLessThan(far.position.y);
+    expect(Math.hypot(near.position.y, near.position.z - rug.z)).toBeLessThan(Math.hypot(far.position.y, far.position.z - rug.z));
+    expect(dogPx(near, aspect, h, rug.x, rug.z, 0.5)).toBeGreaterThan(1.2 * dogPx(far, aspect, h, rug.x, rug.z, 0.5));
+    expect(projectToScreen(near, aspect, { x: 0, y: 0, z: HOME.floor.maxZ }).y).toBeLessThanOrEqual(0.8 + 1e-6);
   });
 
-  it.each(SCREENS)('frames the rug, the bowls and the basket across the screen on %i x %i', (w, h) => {
+  it.each(SCREENS)('frames the middle of the rug, and the bowls and the basket within a slide, on %i x %i', (w, h) => {
     const aspect = w / h;
-    const close = fitCloseCamera(aspect, HOME);
-    const edges = [
-      { x: rug.x - 0.85, z: rug.z }, { x: rug.x + 0.85, z: rug.z },
-      ...(['food-bowl', 'water-bowl', 'toy-basket'] as const).map((id) => HOME.spots[id]),
-    ];
-    for (const edge of edges) {
-      const p = projectToScreen(close, aspect, { x: edge.x, y: 0, z: edge.z });
-      expect(p.x).toBeGreaterThanOrEqual(0);
-      expect(p.x).toBeLessThanOrEqual(1);
-      expect(p.y).toBeLessThan(0.85);
+    const near = fitNearFraming(aspect, HOME);
+    const far = fitFarFraming(aspect, HOME);
+    const onScreen = (fit: CameraFit, x: number, z: number): boolean => {
+      const p = projectToScreen(fit, aspect, { x, y: 0, z });
+      return p.x >= 0 && p.x <= 1 && p.y < 0.85;
+    };
+    for (const x of [rug.x - 0.5, rug.x, rug.x + 0.5]) expect(onScreen(near, x, rug.z)).toBe(true);
+    const limit = panLimit(near, aspect, HOME, wallReach(far, aspect, HOME));
+    for (const id of ['food-bowl', 'water-bowl', 'toy-basket'] as const) {
+      const spot = HOME.spots[id];
+      const slid = blendFit(near, far, 0, Math.max(-limit, Math.min(limit, spot.x)));
+      expect(onScreen(slid, spot.x, spot.z), id).toBe(true);
     }
   });
 
-  it('keeps the arch on screen on the unfolded Fold, and on a desktop lets it rise only a little past the top', () => {
-    const fold = fitCloseCamera(884 / 1104, HOME);
-    expect(projectToScreen(fold, 884 / 1104, { x: 0, y: WINDOW_TOP_Y, z: HOME.wallZ }).y).toBeGreaterThan(0);
-    const desk = fitCloseCamera(1440 / 900, HOME);
-    expect(projectToScreen(desk, 1440 / 900, { x: 0, y: WINDOW_TOP_Y, z: HOME.wallZ }).y).toBeGreaterThan(-0.25);
+  it('keeps where the arch springs in view on the unfolded Fold and on a desktop, the crown only a little past the top', () => {
+    for (const aspect of [884 / 1104, 1440 / 900]) {
+      const near = fitNearFraming(aspect, HOME);
+      expect(projectToScreen(near, aspect, { x: 0, y: WINDOW.spring, z: HOME.wallZ }).y).toBeGreaterThan(0);
+      expect(projectToScreen(near, aspect, { x: 0, y: WINDOW_TOP_Y, z: HOME.wallZ }).y).toBeGreaterThan(-0.3);
+    }
   });
 });
 
@@ -132,54 +148,93 @@ const allInside = (fit: CameraFit, aspect: number, subjects: readonly FramingSub
   }));
 
 describe('the follow framing', () => {
-  it('comes all the way to the close framing when the dogs are together on the rug', () => {
-    const framing = followFraming(fitCloseCamera(phone, HOME), fitHomeCamera(phone, HOME), phone, HOME, [dog(-0.15, -0.1), dog(0.2, 0, 0.375)]);
+  it('comes all the way to the near framing when the dogs are together on the rug', () => {
+    const framing = followFraming(fitNearFraming(phone, HOME), fitFarFraming(phone, HOME), phone, HOME, [dog(-0.15, -0.1), dog(0.2, 0, 0.375)]);
     expect(framing.zoom).toBe(0);
   });
 
   it('slides toward a dog curled on the sofa and keeps the other in view', () => {
-    const close = fitCloseCamera(phone, HOME);
-    const wide = fitHomeCamera(phone, HOME);
+    const near = fitNearFraming(phone, HOME);
+    const far = fitFarFraming(phone, HOME);
     const seat = HOME.spots.sofa;
     const subjects = [dog(seat.x, seat.z, 0.5, 0.35), dog(0.45, -0.55, 0.375)];
-    const framing = followFraming(close, wide, phone, HOME, subjects);
+    const framing = followFraming(near, far, phone, HOME, subjects);
     expect(framing.pan).toBeLessThan(0);
     expect(framing.zoom).toBeLessThan(0.5);
-    const fit = blendFit(close, wide, framing.zoom, framing.pan);
+    const fit = framingFit(near, far, framing);
     expect(allInside(fit, phone, subjects)).toBe(true);
   });
 
   it.each([[-1.3, 0.9, 1.3, -1.1], [1.3, 0.9, -1.3, 0.9], [0, -1.15, 0, 0.95]])(
     'keeps dogs at (%f, %f) and (%f, %f), far apart, both on screen',
     (ax, az, bx, bz) => {
-      const close = fitCloseCamera(phone, HOME);
-      const wide = fitHomeCamera(phone, HOME);
+      const near = fitNearFraming(phone, HOME);
+      const far = fitFarFraming(phone, HOME);
       const subjects = [dog(ax, az), dog(bx, bz, 0.375)];
-      const framing = followFraming(close, wide, phone, HOME, subjects);
-      expect(allInside(blendFit(close, wide, framing.zoom, framing.pan), phone, subjects)).toBe(true);
+      const framing = followFraming(near, far, phone, HOME, subjects);
+      expect(allInside(framingFit(near, far, framing), phone, subjects)).toBe(true);
     },
   );
 
-  it.each(SCREENS)('never slides the frame past the room corners on %i x %i', (w, h) => {
+  it.each(SCREENS)('never slides to show more of a side wall than the far framing does, and a glimpse more, on %i x %i', (w, h) => {
     const aspect = w / h;
-    const close = fitCloseCamera(aspect, HOME);
-    const wide = fitHomeCamera(aspect, HOME);
-    for (const x of [-1.35, 1.35]) {
-      const framing = followFraming(close, wide, aspect, HOME, [dog(x, -1.1, 0.375)]);
-      const fit = blendFit(close, wide, framing.zoom, framing.pan);
+    const near = fitNearFraming(aspect, HOME);
+    const far = fitFarFraming(aspect, HOME);
+    const halfSeen = (fit: CameraFit): number => {
       const corner = projectToScreen(fit, aspect, { x: fit.position.x, y: 0, z: HOME.wallZ });
-      const halfSeen = corner.depth * Math.tan(fit.fov / 2) * aspect;
-      expect(Math.abs(framing.pan)).toBeLessThanOrEqual(panLimit(blendFit(close, wide, framing.zoom), aspect, HOME) + 1e-9);
-      if (halfSeen < ROOM_HALF_WIDTH) expect(Math.abs(fit.position.x) + halfSeen).toBeLessThanOrEqual(ROOM_HALF_WIDTH + 1e-6);
+      return corner.depth * Math.tan(fit.fov / 2) * aspect;
+    };
+    const reach = wallReach(far, aspect, HOME);
+    expect(reach).toBeLessThanOrEqual(halfSeen(far) + 0.3 + 1e-9);
+    for (const x of [-1.35, 1.35]) {
+      for (const z of [-1.1, 0.9]) {
+        const framing = followFraming(near, far, aspect, HOME, [dog(x, z, 0.375)]);
+        // The slide's reach is measured before the camera rises; risen, it sees a few centimetres more.
+        const slid = blendFit(near, far, framing.zoom, framing.pan);
+        const risen = framingFit(near, far, framing);
+        expect(Math.abs(framing.pan)).toBeLessThanOrEqual(panLimit(blendFit(near, far, framing.zoom), aspect, HOME, reach) + 1e-9);
+        expect(Math.abs(slid.position.x) + halfSeen(slid)).toBeLessThanOrEqual(Math.max(reach, halfSeen(slid)) + 1e-6);
+        expect(Math.abs(risen.position.x) + halfSeen(risen)).toBeLessThanOrEqual(Math.max(reach, halfSeen(slid)) + 0.1);
+      }
     }
   });
 
-  it('is the close framing at zoom 0 and the wide one at zoom 1', () => {
-    const close = fitCloseCamera(phone, HOME);
-    const wide = fitHomeCamera(phone, HOME);
-    expect(blendFit(close, wide, 0).position).toEqual(close.position);
-    expect(blendFit(close, wide, 1).position.y).toBeCloseTo(wide.position.y, 9);
-    expect(blendFit(close, wide, 1).pitch).toBeCloseTo(wide.pitch, 9);
+  it('is the near framing at zoom 0 and the far one at zoom 1', () => {
+    const near = fitNearFraming(phone, HOME);
+    const far = fitFarFraming(phone, HOME);
+    expect(blendFit(near, far, 0).position).toEqual(near.position);
+    expect(blendFit(near, far, 1).position.y).toBeCloseTo(far.position.y, 9);
+    expect(blendFit(near, far, 1).pitch).toBeCloseTo(far.pitch, 9);
+  });
+
+  it.each(SCREENS)('sets the dogs low, just above the Care button, with the window above them, on %i x %i', (w, h) => {
+    const aspect = w / h;
+    const near = fitNearFraming(aspect, HOME);
+    const far = fitFarFraming(aspect, HOME);
+    for (const subjects of [[dog(-0.15, -0.1), dog(0.2, 0, 0.375)], [dog(-0.25, 0.56), dog(0.25, 0.56, 0.375)]]) {
+      const framing = followFraming(near, far, aspect, HOME, subjects);
+      expect(framing.lift).toBeGreaterThan(0);
+      const fit = framingFit(near, far, framing);
+      expect(allInside(fit, aspect, subjects)).toBe(true);
+      for (const s of subjects) {
+        // Feet in the lowest quarter above the Care button: little bare floor below the dogs.
+        const feet = projectToScreen(fit, aspect, { x: s.x, y: 0, z: s.z }).y;
+        expect(feet).toBeGreaterThan(0.74);
+        expect(feet).toBeLessThan(FOLLOW.safe.bottom);
+      }
+      // The window's arch is in view above them.
+      expect(projectToScreen(fit, aspect, { x: 0, y: WINDOW.spring, z: HOME.wallZ }).y).toBeGreaterThan(0);
+    }
+  });
+
+  it('never rises past what keeps a dog at the front of the floor above the Care button', () => {
+    const near = fitNearFraming(phone, HOME);
+    const far = fitFarFraming(phone, HOME);
+    const front = [dog(-0.3, HOME.floor.maxZ), dog(0.3, HOME.floor.maxZ, 0.375)];
+    const framing = followFraming(near, far, phone, HOME, front);
+    expect(allInside(framingFit(near, far, framing), phone, front)).toBe(true);
+    const rug = followFraming(near, far, phone, HOME, [dog(-0.15, -0.1), dog(0.2, 0, 0.375)]);
+    expect(framing.lift).toBeLessThan(rug.lift);
   });
 });
 
@@ -195,24 +250,44 @@ describe('resizing', () => {
 });
 
 describe('easing', () => {
-  it('settles on the goal without overshooting, with no jump in speed', () => {
+  const limits = { maxSpeed: 0.5, maxAccel: 1, settleTime: 0.8 };
+  const dt = 1 / 60;
+
+  it('settles on the goal without overshooting, never past its top speed, gathering and shedding speed gently', () => {
     let state = { value: 0, velocity: 0 };
-    let lastVelocity = 0;
     let largestKick = 0;
-    for (let i = 0; i < 600; i++) {
-      state = smoothDamp(state.value, 1, state.velocity, 1.1, 1 / 60);
-      expect(state.value).toBeLessThanOrEqual(1);
-      largestKick = Math.max(largestKick, Math.abs(state.velocity - lastVelocity));
-      lastVelocity = state.velocity;
+    let fastest = 0;
+    let arrivedAt = -1;
+    for (let i = 0; i < 60 * 10; i++) {
+      const next = easeToward(state.value, 1, state.velocity, limits, dt);
+      expect(next.value).toBeLessThanOrEqual(1);
+      largestKick = Math.max(largestKick, Math.abs(next.velocity - state.velocity));
+      fastest = Math.max(fastest, Math.abs(next.velocity));
+      state = next;
+      if (arrivedAt < 0 && state.value === 1 && state.velocity === 0) arrivedAt = i;
     }
-    expect(state.value).toBeCloseTo(1, 3);
-    // From rest to a goal 1 away over about a second: the speed changes by a few hundredths per frame at most.
-    expect(largestKick).toBeLessThan(0.06);
+    expect(fastest).toBeLessThanOrEqual(limits.maxSpeed + 1e-12);
+    // The speed changes by at most the acceleration limit each frame: no jolt.
+    expect(largestKick).toBeLessThanOrEqual(limits.maxAccel * dt + 1e-12);
+    // And it arrives: still, exactly on the goal, not creeping forever.
+    expect(arrivedAt).toBeGreaterThan(0);
+  });
+
+  it('turns back smoothly when the goal moves behind it', () => {
+    let state = { value: 0, velocity: 0.5 };
+    let largestKick = 0;
+    for (let i = 0; i < 60 * 10; i++) {
+      const next = easeToward(state.value, -0.5, state.velocity, limits, dt);
+      largestKick = Math.max(largestKick, Math.abs(next.velocity - state.velocity));
+      state = next;
+    }
+    expect(largestKick).toBeLessThanOrEqual(limits.maxAccel * dt + 1e-12);
+    expect(state.value).toBeCloseTo(-0.5, 3);
   });
 
   it('stays put when there is nowhere to go or no time has passed', () => {
-    expect(smoothDamp(0.4, 0.4, 0, 1, 1 / 60)).toEqual({ value: 0.4, velocity: 0 });
-    expect(smoothDamp(0.1, 0.9, 0.2, 1, 0)).toEqual({ value: 0.1, velocity: 0.2 });
+    expect(easeToward(0.4, 0.4, 0, limits, dt)).toEqual({ value: 0.4, velocity: 0 });
+    expect(easeToward(0.1, 0.9, 0.2, limits, 0)).toEqual({ value: 0.1, velocity: 0.2 });
   });
 });
 
@@ -220,30 +295,156 @@ describe('the camera director', () => {
   const frame = (subjects: readonly FramingSubject[], dt = 1 / 60, reducedMotion = false) =>
     ({ aspect: phone, layout: HOME, subjects, dt, reducedMotion });
 
-  it('shows each fixed framing exactly once it settles', () => {
-    const director = createCameraDirector('close');
-    expect(director.step(frame([])).position).toEqual(fitCloseCamera(phone, HOME).position);
-    director.setMode('wide');
-    for (let i = 0; i < 60 * 12; i++) director.step(frame([]));
-    expect(director.step(frame([])).position.y).toBeCloseTo(fitHomeCamera(phone, HOME).position.y, 2);
+  it('cuts straight to the dogs on the first frame they are placed, wherever they are', () => {
+    const director = createCameraDirector();
+    director.step(frame([]));
+    const apart = [dog(-1.3, 0.9), dog(1.3, -1.1, 0.375)];
+    const fit = director.step(frame(apart));
+    expect(director.framing).toEqual(followFraming(fitNearFraming(phone, HOME), fitFarFraming(phone, HOME), phone, HOME, apart));
+    expect(allInside(fit, phone, apart)).toBe(true);
   });
 
-  it('eases from one framing to another without a jump between frames', () => {
-    const director = createCameraDirector('wide');
-    let last = director.step(frame([]));
-    director.setMode('close');
-    let largest = 0;
-    for (let i = 0; i < 60 * 10; i++) {
-      const next = director.step(frame([]));
-      largest = Math.max(largest, Math.hypot(next.position.y - last.position.y, next.position.z - last.position.z));
-      last = next;
+  /** The camera's fastest speed and the largest change of its velocity from one frame to the next, m/s. */
+  const pace = () => {
+    let last: CameraFit | null = null;
+    let velocity: { x: number; y: number; z: number } | null = null;
+    const seen = { fastest: 0, jolt: 0 };
+    return {
+      seen,
+      add(fit: CameraFit, dt = 1 / 60) {
+        if (last) {
+          const v = { x: (fit.position.x - last.position.x) / dt, y: (fit.position.y - last.position.y) / dt, z: (fit.position.z - last.position.z) / dt };
+          seen.fastest = Math.max(seen.fastest, Math.hypot(v.x, v.y, v.z));
+          if (velocity) seen.jolt = Math.max(seen.jolt, Math.hypot(v.x - velocity.x, v.y - velocity.y, v.z - velocity.z));
+          velocity = v;
+        }
+        last = fit;
+      },
+    };
+  };
+  /** A dog's whole body (its navigation circle at its feet and head) on screen. */
+  const bodyOnScreen = (fit: CameraFit, aspect: number, s: FramingSubject & { radius: number }): boolean =>
+    [s.y, s.y + s.height].every((y) => [[-1, 0], [1, 0], [0, -1], [0, 1]].every(([dx, dz]) => {
+      const p = projectToScreen(fit, aspect, { x: s.x + dx! * s.radius, y, z: s.z + dz! * s.radius });
+      return p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1;
+    }));
+  const { minX, maxX, maxZ } = HOME.floor;
+
+  it.each([[390, 844], [360, 780], [412, 915], [412, 1011], [884, 1104], [1280, 800]] as const)(
+    'keeps both dogs whole on screen, every frame, when they trot apart to the front corners at once on %i x %i',
+    (w, h) => {
+      const aspect = w / h;
+      for (const [fromZ, toZ] of [[0.56, maxZ], [0.56, 0.75], [-0.05, maxZ], [-0.05, 0.6]] as const) {
+        const director = createCameraDirector();
+        // From their hello places (or the rug) straight out to the corners at a trot, 0.61 m/s.
+        const at = (k: number) => [
+          { x: -0.25 + (minX + 0.25) * k, z: fromZ + (toZ - fromZ) * k, y: 0, height: 0.5, radius: 0.22 },
+          { x: 0.25 + (maxX - 0.25) * k, z: fromZ + (toZ - fromZ) * k, y: 0, height: 0.375, radius: 0.207 },
+        ];
+        for (let i = 0; i < 600; i++) director.step({ aspect, layout: HOME, subjects: at(0), dt: 1 / 60, reducedMotion: false });
+        const frames = Math.ceil((Math.hypot(maxX - 0.25, toZ - fromZ) / 0.61) * 60);
+        const seen = pace();
+        let pan = 0;
+        for (let i = 1; i <= frames + 240; i++) {
+          const dogs = at(Math.min(1, i / frames));
+          const fit = director.step({ aspect, layout: HOME, subjects: dogs, dt: 1 / 60, reducedMotion: false });
+          seen.add(fit);
+          pan = Math.max(pan, Math.abs(director.framing.pan));
+          for (const s of dogs) expect(bodyOnScreen(fit, aspect, s), `${w}x${h} from z ${fromZ}, frame ${i}`).toBe(true);
+        }
+        // Catching up briskly but without a whip, and the slide stays near the middle (the dogs
+        // part evenly), never swinging to one side while the view widens.
+        expect(seen.seen.fastest).toBeLessThan(3.6);
+        expect(seen.seen.jolt).toBeLessThan(0.25);
+        expect(pan).toBeLessThan(0.15);
+      }
+    },
+  );
+
+  it('eases out to keep both dogs in view when they appear far apart at once, without a jump between frames', () => {
+    const director = createCameraDirector();
+    const together = [dog(-0.15, -0.1), dog(0.2, 0, 0.375)];
+    const apart = [dog(-1.3, 0.9), dog(1.3, -1.1, 0.375)];
+    const seen = pace();
+    seen.add(director.step(frame(together)));
+    let last: CameraFit | null = null;
+    for (let i = 0; i < 60 * 10; i++) seen.add((last = director.step(frame(apart))));
+    expect(seen.seen.fastest).toBeLessThan(3.6);
+    expect(seen.seen.jolt).toBeLessThan(0.25);
+    expect(director.framing.zoom).toBeGreaterThan(0.3);
+    expect(allInside(last!, phone, apart)).toBe(true);
+  });
+
+  it.each([['calm', false], ['hurried', true]] as const)('keeps to its %s bounds: slide, rise, and how fast the dogs grow or shrink on screen', (_, hurried) => {
+    // With the hurry switched off (its bounds set to the calm ones), every move keeps the calm pace.
+    const calm = { ...FOLLOW, hurryScaleRate: FOLLOW.maxScaleRate, hurryPanSpeed: FOLLOW.maxPanSpeed, hurryZoomSpeed: FOLLOW.maxZoomSpeed, hurryAccel: FOLLOW.maxAccel, hurryLiftSpeed: FOLLOW.maxLiftSpeed, hurrySettle: FOLLOW.settleTime };
+    const most = { slide: 0, rise: 0, widen: 0, nearer: 0 };
+    for (const aspect of [phone, 884 / 1104]) {
+      const director = createCameraDirector(hurried ? FOLLOW : calm);
+      const near = fitNearFraming(aspect, HOME);
+      const far = fitFarFraming(aspect, HOME);
+      const scaleAt = (zoom: number): number => {
+        const fit = blendFit(near, far, zoom);
+        return projectToScreen(fit, aspect, { x: rug.x, y: 0, z: rug.z }).y - projectToScreen(fit, aspect, { x: rug.x, y: 0.5, z: rug.z }).y;
+      };
+      // The dogs turn up somewhere new every few seconds: together on the rug, at opposite corners,
+      // by the sofa, at the front, on the rug again.
+      const places: FramingSubject[][] = [
+        [dog(-0.15, -0.1), dog(0.2, 0, 0.375)],
+        [dog(-1.3, 0.9), dog(1.3, -1.1, 0.375)],
+        [dog(-1.2, -0.8), dog(-0.9, -0.5, 0.375)],
+        [dog(-0.15, -0.1), dog(0.2, 0, 0.375)],
+        [dog(1.2, 0.9), dog(0.9, 0.8, 0.375)],
+        [dog(-0.15, -0.6), dog(0.2, -0.5, 0.375)],
+      ];
+      director.step({ aspect, layout: HOME, subjects: places[0]!, dt: 1 / 60, reducedMotion: false });
+      let before = director.framing;
+      for (const subjects of places) {
+        for (let i = 0; i < 60 * 10; i++) {
+          director.step({ aspect, layout: HOME, subjects, dt: 1 / 60, reducedMotion: false });
+          const now = director.framing;
+          most.slide = Math.max(most.slide, Math.abs(now.pan - before.pan) * 60);
+          most.rise = Math.max(most.rise, Math.abs(now.lift - before.lift) * 60);
+          const rate = Math.log(scaleAt(now.zoom) / scaleAt(before.zoom)) * 60;
+          most.widen = Math.max(most.widen, -rate);
+          most.nearer = Math.max(most.nearer, rate);
+          before = now;
+        }
+      }
     }
-    expect(largest).toBeLessThan(0.12);
-    expect(last.position.y).toBeCloseTo(fitCloseCamera(phone, HOME).position.y, 2);
+    // Calm: sliding under 1.2 m/s, rising or coming down under 0.6 m/s, the dogs shrinking by under
+    // 45 percent a second as the view widens. Hurried: up to 2 m/s, 1.2 m/s and 110 percent. Either
+    // way the dogs grow by under 15 percent a second as the view comes nearer.
+    const bounds = hurried ? { slide: 2, rise: 1.2, widen: 1.1 } : { slide: 1.2, rise: 0.6, widen: 0.45 };
+    expect(most.slide).toBeLessThanOrEqual(bounds.slide + 1e-6);
+    expect(most.rise).toBeLessThanOrEqual(bounds.rise + 1e-6);
+    expect(most.widen).toBeLessThanOrEqual(bounds.widen * 1.05);
+    expect(most.nearer).toBeLessThanOrEqual(0.15 * 1.05);
+    // And the moves are big enough to reach those bounds.
+    expect(most.widen).toBeGreaterThan(0.6 * bounds.widen);
+    expect(most.slide).toBeGreaterThan(0.6 * bounds.slide);
+    expect(most.rise).toBeGreaterThan(0.6 * bounds.rise);
+  });
+
+  it('stays finite and between its near and far framings, whatever its bounds and frame times', () => {
+    const variants = [FOLLOW, { ...FOLLOW, hurryAccel: 5, hurryZoomSpeed: 3, hurryWithin: 0.2 }, { ...FOLLOW, maxAccel: 1, hurryAccel: 2 }];
+    for (const options of variants) {
+      for (const dt of [1 / 120, 1 / 60, 1 / 30, 0.1]) {
+        const director = createCameraDirector(options);
+        const at = (k: number) => [dog(-0.25 + (minX + 0.25) * k, 0.56 + (maxZ - 0.56) * k), dog(0.25 + (maxX - 0.25) * k, 0.56 + (maxZ - 0.56) * k, 0.375)];
+        for (let t = 0; t < 10; t += dt) director.step(frame(at(0), dt));
+        for (let t = 0; t < 8; t += dt) {
+          const fit = director.step(frame(at(Math.min(1, t / 1.9)), dt));
+          expect(Number.isFinite(fit.position.x + fit.position.y + fit.position.z)).toBe(true);
+          expect(director.framing.zoom).toBeGreaterThanOrEqual(0);
+          expect(director.framing.zoom).toBeLessThanOrEqual(1);
+        }
+      }
+    }
   });
 
   it('follows: frames the dogs at once on the first frame with dogs, then holds still while they stay in view', () => {
-    const director = createCameraDirector('follow');
+    const director = createCameraDirector();
     director.step(frame([]));
     const first = director.step(frame([dog(-0.2, -0.1), dog(0.25, 0.05, 0.375)]));
     expect(director.framing.zoom).toBe(0);
@@ -253,7 +454,7 @@ describe('the camera director', () => {
   });
 
   it('follows a dog walking to the sofa gently, keeping it in view, and settles beside it', () => {
-    const director = createCameraDirector('follow');
+    const director = createCameraDirector();
     const seat = HOME.spots.sofa;
     const other = dog(0.45, -0.55, 0.375);
     director.step(frame([dog(0, 0), other]));
@@ -272,14 +473,14 @@ describe('the camera director', () => {
     }
     for (let i = 0; i < 60 * 6; i++) director.step(frame([dog(seat.x, seat.z, 0.5, 0.35), other]));
     expect(director.framing.pan).toBeLessThan(-0.1);
-    // Never faster than about a metre (or a whole close-to-wide zoom) a second.
-    expect(fastest).toBeLessThan(1);
+    // Never faster than half a metre (or half a near-to-far zoom) a second.
+    expect(fastest).toBeLessThan(0.5);
   });
 
-  it('holds still while dogs set well apart shuffle about, even when the framing is between close and wide', () => {
+  it('holds still while dogs set well apart shuffle about, even when the framing is between near and far', () => {
     for (const aspect of [phone, 884 / 1104]) {
       const at = (jitter: number): FramingSubject[] => [dog(-0.5 + jitter, -0.6), dog(0.45 - jitter, 0.3 + jitter, 0.375)];
-      const director = createCameraDirector('follow');
+      const director = createCameraDirector();
       const step = (subjects: readonly FramingSubject[]) => director.step({ aspect, layout: HOME, subjects, dt: 1 / 60, reducedMotion: false });
       step(at(0));
       for (let i = 0; i < 60 * 8; i++) step(at(0));
@@ -296,8 +497,29 @@ describe('the camera director', () => {
     }
   });
 
+  it('comes down as the dogs walk to the front, and rises again to set them low only once they have settled', () => {
+    const director = createCameraDirector();
+    const pair = (z: number) => [dog(-0.25, z), dog(0.25, z, 0.375)];
+    director.step(frame(pair(-0.3)));
+    for (let i = 0; i < 60 * 6; i++) director.step(frame(pair(-0.3)));
+    const back = director.framing.lift;
+    // A stroll to the front: the camera comes down so their feet stay above the Care button.
+    for (let i = 1; i <= 240; i++) {
+      const fit = director.step(frame(pair(-0.3 + (1.2 * i) / 240)));
+      expect(allInside(fit, phone, pair(-0.3 + (1.2 * i) / 240))).toBe(true);
+    }
+    for (let i = 0; i < 60 * 6; i++) director.step(frame(pair(0.9)));
+    const front = director.framing.lift;
+    expect(front).toBeLessThan(back - 0.1);
+    // Back to the rug: while they walk, the camera does not rise; a few seconds after they settle, it does.
+    for (let i = 1; i <= 240; i++) director.step(frame(pair(0.9 - (1.2 * i) / 240)));
+    expect(director.framing.lift).toBeLessThan(front + 0.02);
+    for (let i = 0; i < 60 * 10; i++) director.step(frame(pair(-0.3)));
+    expect(director.framing.lift).toBeGreaterThan(front + 0.1);
+  });
+
   it('re-aims, with room to spare, once a dog walks well out toward the edge', () => {
-    const director = createCameraDirector('follow');
+    const director = createCameraDirector();
     director.step(frame([dog(-0.15, -0.1), dog(0.2, 0, 0.375)]));
     expect(director.framing.zoom).toBe(0);
     let fit = director.step(frame([dog(-0.15, -0.1), dog(0.2, 0, 0.375)]));
@@ -306,11 +528,11 @@ describe('the camera director', () => {
     expect(allInside(fit, phone, [dog(-0.15, -0.1), dog(0.55, -0.4, 0.375)])).toBe(true);
   });
 
-  it('under reduced motion never moves by itself: follow holds one framing for the whole floor, and a new framing is a cut', () => {
-    const director = createCameraDirector('follow');
+  it('under reduced motion never moves by itself: it holds one framing for the whole floor, and a new screen shape is a cut', () => {
+    const director = createCameraDirector();
     const calm = (subjects: readonly FramingSubject[]) => director.step(frame(subjects, 1 / 60, true));
     const first = calm([dog(-0.15, -0.1), dog(0.2, 0, 0.375)]);
-    const room = roomFraming(fitCloseCamera(phone, HOME), fitHomeCamera(phone, HOME), phone, HOME);
+    const room = roomFraming(fitNearFraming(phone, HOME), fitFarFraming(phone, HOME), phone, HOME);
     expect(director.framing).toEqual(room);
     for (let i = 0; i < 600; i++) {
       const t = i / 600;
@@ -318,19 +540,17 @@ describe('the camera director', () => {
       expect(fit.position).toEqual(first.position);
     }
     // Every place a dog can be stays in view of that one framing.
-    expect(allInside(blendFit(fitCloseCamera(phone, HOME), fitHomeCamera(phone, HOME), room.zoom, room.pan), phone,
+    expect(allInside(blendFit(fitNearFraming(phone, HOME), fitFarFraming(phone, HOME), room.zoom, room.pan), phone,
       roomSubjects(HOME).map((s) => ({ ...s, height: 0.5 })))).toBe(true);
-    // A change of framing cuts straight to it.
-    director.setMode('close');
-    calm([]);
-    expect(director.framing).toEqual({ zoom: 0, pan: 0 });
-    director.setMode('wide');
-    calm([]);
-    expect(director.framing).toEqual({ zoom: 1, pan: 0 });
+    // A new screen shape (the Fold opened) cuts straight to that shape's whole-floor framing.
+    const fold = 884 / 1104;
+    director.snap();
+    director.step({ aspect: fold, layout: HOME, subjects: [dog(-0.15, -0.1)], dt: 1 / 60, reducedMotion: true });
+    expect(director.framing).toEqual(roomFraming(fitNearFraming(fold, HOME), fitFarFraming(fold, HOME), fold, HOME));
   });
 
-  it('leaving reduced motion, follow eases in from the whole-floor framing toward the dogs', () => {
-    const director = createCameraDirector('follow');
+  it('leaving reduced motion, it eases in from the whole-floor framing toward the dogs', () => {
+    const director = createCameraDirector();
     const dogs = [dog(-0.15, -0.1), dog(0.2, 0, 0.375)];
     director.step(frame(dogs, 1 / 60, true));
     const room = director.framing.zoom;

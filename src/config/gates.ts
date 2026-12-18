@@ -43,17 +43,12 @@ export const GATE_SWITCHES: readonly GateSwitch[] = [
     provisional: 'held',
   },
   {
-    // Open: three framings built side by side so the owner can compare them on a phone. Wide, the
-    // gate's recommended fixed diorama, is the one used until G2 is decided; follow moves gently
-    // to keep every dog in view at a nearer framing; close is fixed, so on a portrait phone it cuts
-    // the room's sides (the sofa's seat, the beds, a dog walking by the walls) and is there to compare.
+    // Decided 2026-12-17 (the owner's pick): Follow, which gently keeps every dog in view and,
+    // with reduced motion on, holds one still framing of the whole floor. Wide and Close are gone.
     gate: 'G2', key: 'home.camera', label: 'Home camera',
-    options: [
-      { id: 'wide', label: 'Wide: the whole room, fixed' },
-      { id: 'close', label: 'Close: nearer and lower, fixed; on a phone the sides of the room are cut' },
-      { id: 'follow', label: 'Follow: gently keeps every dog in view' },
-    ],
-    provisional: 'wide',
+    options: [{ id: 'follow', label: 'Follow: gently keeps every dog in view' }],
+    provisional: 'follow',
+    decided: 'follow',
   },
   {
     // Decided 2026-12-15 (the owner's pick): nothing on screen; the dogs show what they would

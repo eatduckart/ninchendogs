@@ -1,8 +1,9 @@
 /**
- * The home diorama, provisional for gate G2: a portrait-first view into a sunny room modelled on
- * the cover art. Builds the room, furniture, bowls, toys, the sofa, camera and lights; frames the
- * room as gate G2's camera switch says (wide, close or follow); draws what the sim says is in the
- * bowls and where the toys are; answers what is under a ray. Every position comes from the layout.
+ * The home diorama (gate G2, decided: this room, framed by the follow camera): a portrait-first
+ * view into a sunny room modelled on the cover art. Builds the room, furniture, bowls, toys, the
+ * sofa, camera and lights; frames the room so every dog stays in view; draws what the sim says is
+ * in the bowls and where the toys are; answers what is under a ray. Every position comes from the
+ * layout.
  */
 import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import type { Material } from '@babylonjs/core/Materials/material';
@@ -16,7 +17,7 @@ import { TOY_IDS, type ToyId } from '../../game/ids';
 import { lerp, lerpVec2, safeAlpha } from '../../engine/interpolate';
 import { freshWorldMatrix } from '../../engine/nodes';
 import { pointAt, rayBox, rayCylinder, rayPlaneY, type Ray } from '../../engine/pickGeometry';
-import type { CameraMode, Quality } from '../../engine/types';
+import type { Quality } from '../../engine/types';
 import type { ToyState, Vec2, World } from '../../sim/types';
 import { createCameraDirector, shapeChanged, type CameraFit, type FramingSubject } from './camera';
 import { perchHeightAt, type HomeLayout } from './layout';
@@ -64,8 +65,6 @@ export interface HomeScene {
    * the shape really changed (rotation, fold), else smoothly.
    */
   fit(aspect: number): void;
-  /** Changes the framing (gate G2); the camera eases over to it. */
-  setCameraMode(mode: CameraMode): void;
   /** Moves the camera for this frame. Call before the dogs are posed, so they look at where it is. */
   frameCamera(subjects: readonly FramingSubject[], dt: number, reducedMotion: boolean): void;
   /** Stands the sofa in the room from its model's bytes (part of getting ready). */
@@ -106,7 +105,7 @@ function flightPoint(flight: ToyState['inFlight'], simTime: number): { x: number
   };
 }
 
-export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality, cameraMode: CameraMode = 'wide'): HomeScene {
+export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality): HomeScene {
   scene.clearColor = Color4.FromHexString(`${HOME_PALETTE.clear}FF`);
   const camera = new TargetCamera('home camera', new Vector3(0, 4, 8), scene);
   camera.minZ = 0.1;
@@ -135,7 +134,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   const shownToys = new Map<ToyId, { heldBy: DogId | null; handoff: { readonly from: ToyPose; readonly startedAt: number; readonly by: DogId | null } | null }>();
   const target = { pos: new Vector3(), rot: new Quaternion() };
   const blended = { pos: new Vector3(), rot: new Quaternion() };
-  const director = createCameraDirector(cameraMode);
+  const director = createCameraDirector();
   let aspect = 0.5;
   let fittedAspect: number | null = null;
   let reducedMotion = false;
@@ -161,9 +160,6 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       fittedAspect = next;
       aspect = next;
       step(0, reducedMotion);
-    },
-    setCameraMode(mode) {
-      director.setMode(mode);
     },
     frameCamera(next, dt, reduced) {
       subjects = next;

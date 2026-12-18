@@ -55,7 +55,7 @@ Recommendations are in brackets.
 | Gate | Cards | Status | Switches |
 |---|---|---|---|
 | G1 Who they are | A one-page sheet per dog: traits to behaviours, favourite foods and toys, real tricks and habits, moods that were especially them, anything to correct or leave out [the brief plus the documented habits; Remy the picky eater, Loki the food lover, steady and determined]; a quiet "who's home today" choice (both, Remy, Loki) [in Settings, default both, no explanation shown] | **Decided 2026-12-15** (log below) | |
-| G2 Home | Framing and camera [a fixed portrait diorama, dogs filling the top 60%]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | Open: three framings built to compare (wide, close, follow; wide provisional, as the recommended fixed diorama; follow is the only near framing that keeps both dogs in view on a phone; close cuts the room's sides on a phone) | `home.camera` |
+| G2 Home | Framing and camera [first recommended: a fixed portrait diorama, dogs filling the top 60%; the review page recommended Follow, which was chosen]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | **Decided 2026-12-17** (log below): Follow, keep this room, an unseen hand | `home.camera` |
 | G3 HUD and navigation | Status [picture "want" chips per dog, full meters one tap away]; navigation [labelled bottom tabs, home as the hub; unbuilt tabs hidden]; care controls [3 to 4 large labelled buttons] | **Decided 2026-12-15** (log below) | `hud.status`, `hud.care` (both decided) |
 | G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Open | `care.boost` |
 | G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | Decided 2026-12-17: both dogs approved in motion (Remy round 6, Loki round 7) and in the game; both packs go live with PR 18 | |
@@ -96,6 +96,24 @@ paraphrase a ruling about Loki.
 - Changes: <switches set in src/config/gates.ts, files and docs updated>
 - Supersedes: <earlier entry, or none>
 ```
+
+### 2026-12-17: How the home is framed (G2)
+- Asked: how close the everyday home view sits to the dogs (Wide, Follow or Close); whether to
+  keep the room built on the cover art's layout; and how the player appears on screen. The
+  close-up view for petting and faces, and morning, midday and evening light, were left to a
+  separate gate.
+- Options: framing: Follow (recommended), Wide, Close. Room: keep this room (recommended),
+  another pass. Player: an unseen hand (recommended), a soft mark under the finger.
+- Chosen: Follow; keep this room; an unseen hand (saved 2026-12-17 5:44 pm). No feedback notes.
+- Source: G2 review artifact "How the home is framed" (slug c9c4330d-3d52-4588-bb0b-9f5b0fcde7e1),
+  decision key decisions/g2. Evidence: the same busy stretch recorded from the game at phone size
+  in each framing (trimmed after a frame-by-frame pre-screen), rest-time stills on a phone and
+  settled stills on the unfolded Fold. Measured standing heights on a 390x844 phone: Wide about
+  33 and 45 px, Follow about 96 and 138 px, Close about 71 and 126 px.
+- Changes: `home.camera` decided `follow`; Wide and Close are removed. The page promised
+  one follow-up, shown to the owner before it goes live: in every framing the bottom third of a
+  phone screen was mostly bare floor, so Follow is tuned to sit the dogs lower and larger.
+- Supersedes: none.
 
 ### 2026-12-17: Both dogs in the game (G5)
 - Asked: are Loki's and Remy's new packs ready for the live site as they play in the game, and

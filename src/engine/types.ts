@@ -11,19 +11,6 @@ import type { PetRegion, Vec2, World } from '../sim/types';
 
 export type Quality = 'low' | 'balanced' | 'high';
 
-/**
- * How the home is framed (gate G2, switch `home.camera`): wide is the whole room as a fixed
- * diorama; close a fixed camera nearer and lower; follow eases between the two to keep every dog
- * at home in view.
- */
-export const CAMERA_MODES = ['wide', 'close', 'follow'] as const;
-export type CameraMode = (typeof CAMERA_MODES)[number];
-
-/** A gate switch option as a camera mode; anything else (an older option id) is the wide view. */
-export function cameraModeFrom(option: string): CameraMode {
-  return (CAMERA_MODES as readonly string[]).includes(option) ? (option as CameraMode) : 'wide';
-}
-
 export type PickResult =
   /**
    * A dog: head, chin, back, belly or its back paws. A tap on any of them becomes a tap-dog intent
@@ -62,11 +49,6 @@ export interface GameViewOptions {
   readonly onProgress?: (fraction: number) => void;
   /** The GPU context was lost: drawing has paused; the shell shows its calm retry. */
   readonly onContextLost?: () => void;
-  /**
-   * The home's framing. Default: the `home.camera` gate's decided or recommended option (no dev
-   * override; the shell passes gateValue('home.camera', devMode) to honour one).
-   */
-  readonly camera?: CameraMode;
   /** Milliseconds before getting ready counts as failed. Default 30 s. */
   readonly timeoutMs?: number;
   /** Cancels loading (the shell moved on); everything created is disposed. */
@@ -81,8 +63,6 @@ export interface GameView {
   setQuality(quality: Quality): void;
   setReducedMotion(reduced: boolean): void;
   setOutfit(dog: DogId, choice: OutfitChoice, now: Date): void;
-  /** Changes the home's framing; the camera eases over to it. */
-  setCamera(mode: CameraMode): void;
   /** Called on resize, fold and rotation. */
   resize(): void;
   stats(): ViewStats;
@@ -92,7 +72,7 @@ export interface GameView {
     mood(dog: DogId, mood: MoodId): void;
     /** The dog carries on with its usual behaviour (ends any lab preview). */
     resume(dog: DogId): void;
-    /** Each dog at home on screen now (the G2 framing readout and gate captures). */
+    /** Each dog at home on screen now (the dev framing line and gate captures). */
     framing(): readonly DogFraming[];
   };
   dispose(): void;

@@ -21,7 +21,6 @@ const created: {
   canvas: HTMLCanvasElement;
   packs: readonly DogPack[];
   quality: string;
-  camera?: string;
   contextLost?: () => void;
 }[] = [];
 /** The gesture layer's sink for the latest view: what a tap or stroke on the scene sends. */
@@ -33,7 +32,7 @@ let failNext = false;
 let holdNext: Promise<void> | null = null;
 
 vi.mock('../engine/gameView', () => ({
-  createGameView: vi.fn(async (canvas: HTMLCanvasElement, packs: readonly DogPack[], options: { quality: string; camera?: string; onContextLost?: () => void }) => {
+  createGameView: vi.fn(async (canvas: HTMLCanvasElement, packs: readonly DogPack[], options: { quality: string; onContextLost?: () => void }) => {
     const hold = holdNext;
     holdNext = null;
     if (hold) await hold;
@@ -52,7 +51,7 @@ vi.mock('../engine/gameView', () => ({
       debug: { play: vi.fn(), mood: vi.fn(), resume: vi.fn() },
       dispose: vi.fn(),
     } as unknown as GameView;
-    created.push({ view, canvas, packs, quality: options.quality, camera: options.camera, contextLost: options.onContextLost });
+    created.push({ view, canvas, packs, quality: options.quality, contextLost: options.onContextLost });
     return view;
   }),
 }));
@@ -367,16 +366,6 @@ describe('the running game', () => {
     const dev = await harness({ devMode: true });
     dev.play(0.1);
     expect(contexts().at(-1)?.careBoost).toBe(false);
-  });
-
-  it('frames the home with the camera gate: the recommended option, or a dev-mode override', async () => {
-    await harness();
-    expect(created[0].camera).toBe('wide');
-    setGateOverride('home.camera', 'close');
-    await harness();
-    expect(created[1].camera).toBe('wide');
-    await harness({ devMode: true });
-    expect(created[2].camera).toBe('close');
   });
 
   it('records an outfit choice and shows it at once', async () => {
