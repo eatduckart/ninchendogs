@@ -6,6 +6,7 @@
  *   tap the floor        -> tap-floor (bowls and the basket count as the floor where they stand)
  *   tap anything else    -> no intent (the wall, the window)
  *   press and drag a dog -> pet start, pet move (with stroke speed in CSS px/s), pet end
+ *   drag onto a dog      -> the same: a hand that began beside a dog and slides onto it strokes it
  *   press and hold a dog -> pet start too: a still hand is a pet
  *   a hand resting still -> a gentle pet move (stroke speed 0) about once a second, so the sim's
  *                           petting timeout never ends a stroke while the player is still touching
@@ -51,7 +52,7 @@ export type GestureState =
       readonly samples: readonly PointerSample[];
       readonly lastMoveAt: number;
     }
-  /** Pressed somewhere that is not a dog and moved away: nothing more until release. */
+  /** Pressed somewhere that is not a dog and moved away: nothing more until release, unless it slides onto a dog. */
   | { readonly kind: 'ignored'; readonly pointer: number };
 
 export const IDLE: GestureState = { kind: 'idle' };
@@ -94,9 +95,14 @@ export function pointerDown(state: GestureState, pointer: number, sample: Pointe
 export function pointerMove(state: GestureState, pointer: number, sample: PointerSample, target: PickResult): GestureStep {
   if (state.kind === 'pressed' && state.pointer === pointer) {
     if (Math.hypot(sample.x - state.start.x, sample.y - state.start.y) <= GESTURE.slopPx) return stay(state);
-    if (state.target.kind !== 'dog') return stay({ kind: 'ignored', pointer });
-    return startPetting(pointer, state.target.dog, state.target.region, [state.start, sample]);
+    if (state.target.kind === 'dog') return startPetting(pointer, state.target.dog, state.target.region, [state.start, sample]);
+    // Pressed just beside a dog and stroking onto it (it moved a little under the hand): that is a stroke too.
+    if (target.kind === 'dog') return startPetting(pointer, target.dog, target.region, [state.start, sample]);
+    return stay({ kind: 'ignored', pointer });
   }
+  // A hand that began off the dogs and slides onto one strokes it: a dog under a stroking hand always
+  // answers it (the calm audit, 2026-12-18, saw a stroke over a dog that missed its first touch go unanswered).
+  if (state.kind === 'ignored' && state.pointer === pointer && target.kind === 'dog') return startPetting(pointer, target.dog, target.region, [sample]);
   if (state.kind !== 'petting' || state.pointer !== pointer) return stay(state);
   const samples = [...state.samples.filter((s) => sample.t - s.t <= GESTURE.speedWindowMs), sample];
   // Sliding off the dog keeps the stroke going; sliding onto the other dog does not switch dogs.

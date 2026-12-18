@@ -183,13 +183,21 @@ const GAZE_TURN_RAD = (20 * Math.PI) / 180;
 export const HEAD_TURN_RAD_S = 0.8;
 
 /**
- * Whether a blink that falls due waits (vitals stepBlink): while the face as drawn swings faster than
- * HEAD_TURN_RAD_S, on the frame the gaze turns to something new, and, where the floor under the face
- * holds (`floorHolds`: clips that carry the head up, or lying while looking), while the face points below
- * level (FACE_LEVEL_MIN_RAD). Clips that lower the head on purpose (eating, sniffing) wait only on a turn.
+ * Below this (radians, under level) a face in a clip that carries the head up is in a dip: a blink waits.
+ * A few degrees under the face floor (FACE_LEVEL_MIN_RAD), so the small bob of a trot never holds blinking
+ * back (the review of the blink hold found a dog trotting after a toy blinking only at the longest gap).
+ */
+export const BLINK_DIP_RAD = FACE_LEVEL_MIN_RAD - (5 * Math.PI) / 180;
+
+/**
+ * Whether a blink that falls due waits (vitals stepBlink): while the face as drawn turns on the body
+ * faster than HEAD_TURN_RAD_S (`speed`, the body's own turn taken out), on the frame the gaze turns to
+ * something new, and, where the floor under the face holds (`floorHolds`: clips that carry the head up,
+ * or lying while looking), while the face dips below BLINK_DIP_RAD. Clips that lower the head on purpose
+ * (eating, sniffing) wait only on a turn.
  */
 export function headUnsettled(speed: number, gazeTurned: boolean, pitch: number, floorHolds: boolean): boolean {
-  return speed > HEAD_TURN_RAD_S || gazeTurned || (floorHolds && pitch < FACE_LEVEL_MIN_RAD);
+  return speed > HEAD_TURN_RAD_S || gazeTurned || (floorHolds && pitch < BLINK_DIP_RAD);
 }
 /** A back paw's pick sphere, as a share of the dog's height. */
 const PAW_RADIUS = 0.1;
@@ -410,6 +418,8 @@ function build(
   let reachUp: number = LOOK_LIMITS.maxPitchUpRadians;
   /** The face as last drawn (world): where the floor reads which way it is turned. */
   let lastFace: Vector3 | null = null;
+  /** The body's yaw when the face was last drawn (lastFace), so a blink waits only on the head turning on the body. */
+  let lastYaw: number | null = null;
   /** The floor under the face now (radians above level): it comes down no faster than FACE_LOWER_RAD_S. */
   let floorLevel = FACE_LEVEL_MIN_RAD;
   /** The face's drawn level: its pitch at its highest lately, coming down no faster than FACE_LOWER_RAD_S. */
@@ -592,8 +602,13 @@ function build(
       moodRig.apply(tailChannels, wagPhase, frame.reducedMotion);
       eyeHeight = freshPosition(head).y;
       // How fast the face as drawn swings (its gaze and its clip together), so a blink waits for it to settle.
-      const faceBefore = lastFace;
+      // (Measured on the body: the face as drawn last frame is turned with the body's own turn since, so a dog
+      // trotting round a curve, its head steady on its shoulders, still blinks as ever; only the head turning
+      // on its neck, or its clip swinging it, holds a blink back.)
+      const yawBefore = lastYaw;
+      const faceBefore = lastFace && yawBefore !== null ? Vector3.TransformNormal(lastFace, Matrix.RotationY(root.rotation.y - yawBefore)) : lastFace;
       aimFace(frame, timing.action);
+      lastYaw = root.rotation.y;
       const headSpeed = faceBefore && lastFace && frame.wallDt > 1e-6
         ? Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(lastFace, faceBefore)))) / frame.wallDt
         : 0;
@@ -608,6 +623,7 @@ function build(
       root.setEnabled(false);
       placed = false;
       lastFace = null;
+      lastYaw = null;
       eyeHeight = null;
     },
     hit(ray, inflate) {

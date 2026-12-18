@@ -142,8 +142,13 @@ describe('a toy lying on the floor', () => {
             const was = over(pack, a, before.pos), is = over(pack, b, after.pos);
             if (is.depth === 0) wentAfter.delete(key);
             const where = `seed ${seed}, t ${next.t.toFixed(2)}, ${toy}`;
-            // Never further onto it than it already was (a dog walks round a toy, never over it)...
-            if (!nosing(a) && !nosing(b)) expect(is.depth, where).toBeLessThanOrEqual(was.depth + 0.005);
+            // Never further onto it than it already was (a dog walks round a toy, never over it)... unless,
+            // held up a while with it right by it or under it, it steps past, off or over it (body.ts
+            // TOY_UNDER_ESCAPE_S) rather than standing there for good.
+            const escaping = Math.max(a.mind.stuck?.seconds ?? 0, a.mind.onSpot?.seconds ?? 0) >= 1.5;
+            // (From then on, as with a toy it went after, it only steps off it.)
+            if (escaping && is.depth > 0) wentAfter.add(key);
+            if (!nosing(a) && !nosing(b) && !escaping) expect(is.depth, where).toBeLessThanOrEqual(was.depth + 0.005);
             // ...and, unless it went after this toy itself, never with it under its belly or hind legs.
             if (is.depth > 0.02 && !wentAfter.has(key)) expect(is.underBody, where).toBe(false);
           }
@@ -226,5 +231,27 @@ describe('a dog noses a toy aside', () => {
     if (f) expect(pathClearance(f.from, f.to, [blocker])).toBeGreaterThanOrEqual(PATH_CLEAR_M);
     const crowd: Placed[] = [-0.6, -0.3, 0.3, 0.6].flatMap((x) => [-0.9, -0.5, 0.2].map((z) => ({ pos: { x, z: toy.z + z }, heading: 0, footprint: footprint(pack, false) })));
     expect(nudgeFlight(toy, self, Math.PI, crowd, 0.2, HOME, 5)).toBeNull();
+  });
+});
+
+describe('a toy already under a dog', () => {
+  it('never holds it there: called, a dog standing with a toy under its hind end is on its way within two seconds', () => {
+    // The review of the toss fixes (2026-12-18): every way out took the dog's middle nearer a toy already
+    // under it, so it stood there for good, through one routine after another.
+    const pack = fakePack('a', 'food-lover');
+    const ctx = fakeContext([pack]);
+    const w0 = createWorld(ctx, { seed: 2, roster: ['a'] });
+    const dog = w0.dogs.a as SimDog;
+    let w: World = {
+      ...w0,
+      toys: { ball: { pos: { x: 0.24, z: -0.79 }, heldBy: null, inFlight: null } },
+      dogs: { a: { ...dog, pos: { x: 0.15, z: -0.9 }, heading: -1.24, speed: 0, action: 'idle', posture: 'stand', posturePhase: null, mind: { ...dog.mind, routine: { kind: 'idle', until: 9999 } } } },
+    };
+    let left = Infinity;
+    for (let step = 0; step < 60 * 4; step++) {
+      w = stepWorld(w, step === 0 ? [{ kind: 'call', dog: 'a' }] : [], ctx);
+      if (left === Infinity && distance((w.dogs.a as SimDog).pos, { x: 0.15, z: -0.9 }) > 0.2) left = w.t - w0.t;
+    }
+    expect(left, 'seconds until it is 20 cm on its way').toBeLessThanOrEqual(2.2);
   });
 });

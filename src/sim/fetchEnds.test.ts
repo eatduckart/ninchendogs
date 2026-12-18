@@ -247,7 +247,9 @@ describe('calm fetch, toss after toss', () => {
     }
     console.info(`calm fetch: ${judged} tosses that went; ${chased} chased, ${picked} picked up before tossed again; longest trot on the spot ${longestTread.toFixed(2)} s`);
     expect(judged).toBeGreaterThan(80);
-    expect(chased / judged).toBeGreaterThan(0.95);
+    // (93 to 94 in every hundred since the soft toys came in by a low lob rather than sliding along the floor,
+    // 2026-12-18: the rest wait for a dog still busy with a toy of its own; 97 to 99 before. Over 16 seeds, 94.)
+    expect(chased / judged).toBeGreaterThan(0.92);
     expect(picked / judged).toBeGreaterThan(0.7);
     expect(longestTread).toBeLessThanOrEqual(0.55);
   }, 60_000);

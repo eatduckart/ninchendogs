@@ -59,6 +59,8 @@ export interface Desire {
 /** Held up this long all but still (slower than CREEP_MPS), a dog stands (its idle) rather than showing its walk or trot on the spot. */
 const HELD_STAND_S = 0.5;
 const CREEP_MPS = 0.02;
+/** Held up this long on its way somewhere, a toy lying out right by it or under it no longer holds it (it steps past, off or over it). */
+const TOY_UNDER_ESCAPE_S = 1.5;
 /**
  * Held up this long on the spot (BodyWorld.heldHere: stepping to and fro, or rocking its turn one way and
  * back, never more than a few centimetres from where the hold began), a dog shows its idle while it
@@ -66,6 +68,34 @@ const CREEP_MPS = 0.02;
  * (which may also get it no nearer), so a dog turning to go back the way it came still shows its gait.
  */
 const TREAD_S = 0.8;
+/** No further than this from anywhere it has been over the last TREAD_S (BodyClock.trail), a dog is treading there, not getting anywhere. */
+const TREAD_M = 0.05;
+/** Turned this far round from where it began on that spot, it is setting off somewhere, not treading. */
+const TREAD_TURN_RAD = 1;
+/** Where it has been is sampled this often (BodyClock.trail), enough samples to cover TREAD_S. */
+const TRAIL_STEP_S = 0.2;
+const TRAIL_SAMPLES = Math.round(TREAD_S / TRAIL_STEP_S);
+
+/** The trail (BodyClock.trail) after this step of travel: a sample every TRAIL_STEP_S, the last TRAIL_SAMPLES + 1 kept; afresh after a break in travel. */
+function stepTrail(was: BodyClock['trail'], pos: Vec2, heading: number, now: number): NonNullable<BodyClock['trail']> {
+  if (!was || now - was.at > TRAIL_STEP_S + SIM_DT * 1.5) return { at: now, points: [{ pos, heading }] };
+  if (now - was.at < TRAIL_STEP_S - 1e-6) return was;
+  return { at: now, points: [...was.points, { pos, heading }].slice(-(TRAIL_SAMPLES + 1)) };
+}
+
+/** Smoothing for BodyClock.drift: each step's velocity counts this much (a time constant of about a fifth of a second). */
+const DRIFT_SHARE = 0.08;
+/** Netting this speed or more (BodyClock.drift), a dog is getting somewhere: it shows its gait. */
+const DRIFT_MOVING_MPS = 0.06;
+
+/** The smoothed velocity (BodyClock.drift) after this step of travel; afresh after a break in travel. */
+function stepDrift(was: BodyClock['drift'], vx: number, vz: number, now: number): NonNullable<BodyClock['drift']> {
+  if (!was || Math.abs(was.at - (now - SIM_DT)) > 1e-6) return { at: now, vx: vx * DRIFT_SHARE, vz: vz * DRIFT_SHARE };
+  return { at: now, vx: was.vx + (vx - was.vx) * DRIFT_SHARE, vz: was.vz + (vz - was.vz) * DRIFT_SHARE };
+}
+
+/** The last of the way into a final pose glides slowly on purpose: there, only the brain's hold stands it still. */
+const GLIDE_SPAN_M = 0.15;
 /** Trotting is a little under twice the pack's ordinary stroll. */
 const TROT_FACTOR = 1.9;
 /** A dog already sitting or lying this close to its goal stays put rather than standing up. */
@@ -255,6 +285,8 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
 
   // 3. Queued gestures come first; they are authored standing, so a seated dog rises first.
   const [next, ...rest] = f.body.queue;
+  // A wait for room counts only for the one-shot it began for, without a break: never passed on to the next one.
+  if ((f.body.roomWait ?? 0) > 0 && (next === undefined || f.body.roomWaitFor !== next)) f = { ...f, body: { ...f.body, roomWait: 0, roomWaitFor: undefined } };
   if (next !== undefined) {
     if (f.posture !== 'stand') return exit();
     const action = resolveAction(pack, next);
@@ -296,24 +328,44 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
     const glide = align && route.target === desire.goal;
     // Every move keeps this dog's long body (footprint.ts) clear of the others'.
     const self = withHead(pack, w.holding);
+    // Held up a while by a toy lying out right by it, or already under it (its hind end or its chin over it):
+    // that toy no longer holds it, so it steps or turns past it, or off it, rather than standing there for good
+    // (the review of the toss fixes found a dog backing out from its bowl held by a toy under it for 15 s, and
+    // one 3 cm from a ball it could neither turn from nor walk past, through one routine after another).
+    const neighbours = (w.heldFor ?? 0) >= TOY_UNDER_ESCAPE_S
+      ? w.neighbours.filter((n) => !n.toy || clearance({ pos: f.pos, heading: f.heading, footprint: self }, n) >= 2 * FOOTPRINT_GAP_M)
+      : w.neighbours;
     // Out of a prop's circle it backs straight out, keeping its heading, and turns only once clear.
     // Giving way to another dog, it steps calmly straight back (or on) without turning.
     const s = desire.back
-      ? stepStraight(f.pos, f.heading, desire.goal, pack.walkSpeed, pack.radius, w.neighbours, w.layout, SIM_DT, self)
+      ? stepStraight(f.pos, f.heading, desire.goal, pack.walkSpeed, pack.radius, neighbours, w.layout, SIM_DT, self)
       : route.exit
-      ? backOut(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, w.neighbours, SIM_DT, self)
+      ? backOut(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, neighbours, SIM_DT, self)
       : route.hop
-      ? hop(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, w.neighbours, SIM_DT, glide, self)
+      ? hop(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, neighbours, SIM_DT, glide, self)
       // (A firm goal held up a moment: on by the way round what holds it, Desire.via.)
-      : steer(f.pos, f.heading, desire.via && route.target === desire.goal ? desire.via : route.target, speed, pack.radius, w.neighbours, w.layout, SIM_DT, self);
+      : steer(f.pos, f.heading, desire.via && route.target === desire.goal ? desire.via : route.target, speed, pack.radius, neighbours, w.layout, SIM_DT, self);
     // Held up and all but still for a while: it stands, rather than walking or trotting on the spot.
     // (Waiting for a toy still in the air to come down, it stands at once.)
     // Held up on the spot a while longer (stepping to and fro within a few centimetres; its routine finds
     // another way, or gives up in time), it shows its idle too, never a walk or trot treading on the spot.
-    const standing = (s.speed < CREEP_MPS && (desire.firm === 'waiting' || (w.heldFor ?? 0) >= HELD_STAND_S)) ||
-      (!align && !route.hop && !route.exit && (w.heldHere ?? 0) >= TREAD_S);
+    // (Counted here too, whatever the goal, so a hold the brain does not see still stands it still.)
+    const was = f.body.slow && Math.abs(f.body.slow.at - (now - SIM_DT)) < 1e-6 ? f.body.slow.seconds : 0;
+    const slow = s.speed < CREEP_MPS ? { at: now, seconds: was + SIM_DT } : undefined;
+    // (And where it has been over the last TREAD_S, whatever its goal: to and fro, rocking its turn, or creeping.)
+    const trail = stepTrail(f.body.trail, s.pos, s.heading, now);
+    const treading = trail.points.length > TRAIL_SAMPLES && trail.points.every((p) => distance(p.pos, s.pos) < TREAD_M) &&
+      Math.abs(angleDelta((trail.points[0] as { heading: number }).heading, s.heading)) < TREAD_TURN_RAD;
+    // (Really getting somewhere, it shows its gait whatever else holds: never its idle sliding along.)
+    const drift = stepDrift(f.body.drift, (s.pos.x - f.pos.x) / SIM_DT, (s.pos.z - f.pos.z) / SIM_DT, now);
+    const getting = Math.hypot(drift.vx, drift.vz) >= DRIFT_MOVING_MPS;
+    const still = s.speed < CREEP_MPS && (desire.firm === 'waiting' || Math.max(w.heldFor ?? 0, slow?.seconds ?? 0) >= HELD_STAND_S);
+    const held = !align && !route.hop && !route.exit && (w.heldHere ?? 0) >= TREAD_S;
+    // (Not on a hop onto or off a seat; backing out of a bowl, yes.)
+    const tread = (!route.hop || route.exit === true) && (!align || distance(f.pos, desire.goal) > GLIDE_SPAN_M) && treading;
+    const standing = still || (!getting && (held || tread));
     const gaitAction: ActionId = standing ? 'idle' : w.holding ? 'carry' : desire.gait;
-    const moving = show(f, resolveAction(pack, gaitAction), now, null);
+    const moving = show(f, resolveAction(pack, gaitAction), now, null, { body: { ...f.body, slow, trail, drift } });
     return { ...moving, pos: s.pos, heading: s.heading, speed: s.speed, finished, contact, settled: false, held: false };
   }
 
@@ -363,7 +415,12 @@ function lowClear(at: { readonly pos: Vec2; readonly heading: number }, already:
 }
 
 /** The longest a head-down one-shot waits for room for its head (BodyClock.roomWait); then it plays where it is. */
-const ROOM_WAIT_S = 1;
+const ROOM_WAIT_S = 2;
+/**
+ * A pickup waits longer (ROOM_WAIT_S for a drop): standing over its toy it has nothing else to do, and the
+ * other dog, pressed up against it or standing about, gives way or makes room within a second or so (brain.ts).
+ */
+const PICKUP_ROOM_WAIT_S = 2.5;
 /** How far a dog setting a toy down steps back, at the most, to make room for its head. */
 const ROOM_STEP_M = 0.1;
 
@@ -374,8 +431,8 @@ const ROOM_STEP_M = 0.1;
  * its mouth kept over the toy, while the other dog moves on.
  */
 function waitForRoom(f: BodyFrame, gesture: ActionId, w: BodyWorld): BodyResult | null {
-  const waited = f.body.roomWait ?? 0;
-  if (waited >= ROOM_WAIT_S || lowClear({ pos: f.pos, heading: f.heading }, false, w)) return null;
+  const waited = f.body.roomWaitFor === gesture ? f.body.roomWait ?? 0 : 0;
+  if (waited >= (gesture === 'pickup' ? PICKUP_ROOM_WAIT_S : ROOM_WAIT_S) || lowClear({ pos: f.pos, heading: f.heading }, false, w)) return null;
   const { pack, now } = w;
   let pos = f.pos, speed = 0, heading = f.heading;
   if (gesture !== 'pickup' && isFree(f.pos, pack.radius, w.layout)) {
@@ -393,7 +450,7 @@ function waitForRoom(f: BodyFrame, gesture: ActionId, w: BodyWorld): BodyResult 
     }
   }
   const action = resolveAction(pack, speed >= CREEP_MPS ? (w.holding ? 'carry' : 'walk') : 'idle');
-  return { ...show(f, action, now, null, { body: { ...f.body, roomWait: waited + SIM_DT } }), pos, heading, speed, finished: null, contact: null, settled: false, held: false };
+  return { ...show(f, action, now, null, { body: { ...f.body, roomWait: waited + SIM_DT, roomWaitFor: gesture } }), pos, heading, speed, finished: null, contact: null, settled: false, held: false };
 }
 
 /** The nearest other dog among the neighbours, or null. */

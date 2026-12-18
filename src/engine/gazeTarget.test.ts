@@ -28,14 +28,18 @@ describe('where a dog looks', () => {
       expect(target).not.toBeNull();
       expect(target!.x).toBeCloseTo(p.x);
       expect(target!.z).toBeCloseTo(p.z);
-      expect(target!.y).toBeCloseTo(TOY_MIDDLE_M + p.lift);
+      expect(target!.y).toBeCloseTo(Math.max(TOY_MIDDLE_M + p.lift, Math.min(0.2, EYE)));
     }
   });
 
-  it('looks at a toy lying on the floor where it lies, and at a spot on the floor a little above it', () => {
+  it('looks at a toy lying on the floor as at a spot on the floor a little above it, never above its own eyes', () => {
     const resting: World['toys'] = { ball: { pos: { x: 0.2, z: 0.3 }, heldBy: null, inFlight: null } };
     const atToy = lookTargetFor(dog({ toy: 'ball' }), pose, camera, resting, 0, EYE)!;
-    expect([atToy.x, atToy.y, atToy.z]).toEqual([0.2, TOY_MIDDLE_M, 0.3]);
+    expect([atToy.x, atToy.y, atToy.z]).toEqual([0.2, Math.min(0.2, EYE), 0.3]);
+    // Lying low, its eyes a hand off the floor: level with its eyes, never up over the toy.
+    expect(lookTargetFor(dog({ toy: 'ball' }), pose, camera, resting, 0, 0.1)!.y).toBeCloseTo(0.1);
+    // Never below the toy's own middle.
+    expect(lookTargetFor(dog({ toy: 'ball' }), pose, camera, resting, 0, 0.01)!.y).toBeCloseTo(TOY_MIDDLE_M);
     const atSpot = lookTargetFor(dog({ x: -1, z: -1 }), pose, camera, {}, 0, EYE)!;
     expect([atSpot.x, atSpot.y, atSpot.z]).toEqual([-1, 0.2, -1]);
   });

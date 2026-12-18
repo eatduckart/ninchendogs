@@ -16,7 +16,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
-import type { DogPack } from '../dogs/types';
+import { resolveAction, type DogPack } from '../dogs/types';
 import { fitCloseCamera, fitHomeCamera } from '../scenes/home/camera';
 import { HOME } from '../scenes/home/layout';
 import { facesBackWall, SEATED_VIEW_RAD, seatedHeading } from './brain';
@@ -227,4 +227,63 @@ describe('sitting or lying down beside a bowl or the basket', () => {
     }
     expect(tried).toBeGreaterThan(20);
   });
+});
+
+describe('a dog sitting at rest', () => {
+  it('looks at something: the player when it has nothing else to look at, never left to its clip head', () => {
+    // The calm audit (2026-12-18): sitting at rest with no look of its own (between its glances), a dog was left
+    // to its clip's head, lowered and turned aside with its eyes cast down, which read as downcast (8.2, 8.3).
+    let seated = 0, unlooked = 0;
+    for (const { ctx, roster } of homes()) {
+      for (let seed = 1; seed <= 6; seed++) {
+        calmSession(ctx, roster, seed, 90, false, (w) => {
+          for (const id of roster) {
+            const d = w.dogs[id] as SimDog;
+            if (d.posture !== 'sit' || d.posturePhase !== 'hold') continue;
+            seated++;
+            if (d.lookAt === null) unlooked++;
+          }
+        });
+      }
+    }
+    console.info(`seated at rest: ${unlooked} of ${seated} steps with nothing looked at`);
+    expect(seated).toBeGreaterThan(5000);
+    // (Only where a look would turn its head across the other dog's face close by: then straight ahead.)
+    expect(unlooked / seated).toBeLessThan(0.02);
+  }, 60_000);
+});
+
+describe('a dog standing about', () => {
+  it('never stays long with its back to the viewer, idle, sniffing or at play', () => {
+    // The toss audit (2026-12-18): a dog stood 4 to 5 s at the toy basket under the window with its back to
+    // the room, at play with a toy or sniffing, which reads as turning away or waiting at the window (8.2, 8.4).
+    let longest = 0, where = '', standing = 0;
+    for (const { name, ctx, roster } of homes()) {
+      for (let seed = 1; seed <= 8; seed++) {
+        const spell: Record<string, number> = {};
+        calmSession(ctx, roster, seed, 120, false, (w) => {
+          for (const id of roster) {
+            const d = w.dogs[id] as SimDog;
+            const pack = ctx.packs.get(id)!;
+            const shown = (['idle', 'sniff', 'wag', 'play_bounce'] as const).some((loop) => d.action === resolveAction(pack, loop));
+            const away = Math.abs(angleDelta(headingTo(d.pos, viewerPoint(HOME)), d.heading)) > 110 * DEG;
+            // (Not a turn held up by the other dog's body, which waits for room, nor a dog at a toy it is after,
+            // which faces it to pick it up: those are other matters.)
+            const still = d.posture === 'stand' && d.posturePhase === null && d.speed < 0.02 && shown && d.mind.body.gesture === null &&
+              d.mind.turnHeldFor === 0 && d.mind.routine.kind !== 'toy';
+            if (still) standing++;
+            spell[id] = still && away ? (spell[id] ?? 0) + 1 / SIM_HZ : 0;
+            if ((spell[id] ?? 0) > longest) {
+              longest = spell[id] ?? 0;
+              where = `${name}, seed ${seed}, ${id}, t ${w.t.toFixed(2)}, ${d.mind.routine.kind}`;
+            }
+          }
+        });
+      }
+    }
+    console.info(`standing about with its back to the viewer: at most ${longest.toFixed(2)} s (${where}); ${standing} steps standing about`);
+    expect(standing).toBeGreaterThan(5000);
+    // (A moment to settle, BACK_TURN_S, the turn itself, and at most a held step or two before it: 6.8 s before the fix.)
+    expect(longest, where).toBeLessThanOrEqual(3.5);
+  }, 120_000);
 });

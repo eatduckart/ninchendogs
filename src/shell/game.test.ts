@@ -214,9 +214,11 @@ describe('the running game', () => {
     const h = await harness();
     h.game.actions.serveFood('salmon');
     h.play(0.05);
-    // (Fifty seconds, one chunk of the skip: long enough that a dog has eaten by then in this seeded session,
-    // about 43 s in since the dogs began keeping their heads clear of each other; 36 s before.)
-    h.game.dev.skipSeconds(50);
+    // (Four minutes, in several chunks of the skip: long enough that a dog has eaten by then in this seeded
+    // session, whenever in it the meal comes.)
+    const from = h.game.dev.world().t;
+    h.game.dev.skipSeconds(240);
+    await vi.waitFor(() => expect(h.game.dev.world().t).toBeGreaterThanOrEqual(from + 239.9), { timeout: 20_000 });
     expect(bond(h.session, 'active')).toBeGreaterThan(0);
     expect(h.hud.value.careMoments).toBe(0);
   });

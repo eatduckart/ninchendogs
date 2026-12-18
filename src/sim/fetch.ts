@@ -35,6 +35,8 @@ const SET_DOWN_REACH_M = 0.05;
  * front edge of the floor and another toy, the widest turns find room).
  */
 const SET_DOWN_TRIES: readonly (readonly [number, number])[] = [[0, 0], [0, 0.4], [0, -0.4], [0.08, 0], [0.08, 0.6], [0.08, -0.6], [0.16, 0], [0, 0.65], [0, -0.65]];
+/** Turned to within this of the heading it sets a toy down at (setDownHeading), it sets it down (radians). */
+const SET_DOWN_FACE_RAD = 0.1;
 /** Each metre a set-down toy would reach under another dog counts as this many metres less room. */
 const UNDER_DOG_WEIGHT = 10;
 /** A spot for a toy that the floor's edge would move further than this (a wall, a bowl, a bed's rim right there) is not used. */
@@ -160,8 +162,10 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
         // No side of the toy clear just now (another dog right at it, the furniture or other toys round it):
         // it never presses in, nor circles. It waits where it is, watching the toy, and if nothing has
         // cleared after TAKEN_WAIT_S it lets the toy be and does something else.
-        if (r.stageUntil === 0) set({ ...r, stageUntil: now + TAKEN_WAIT_S });
-        else if (!flying && now >= r.stageUntil) finish(d, now);
+        // (Its wait starts only once the toy is down: while it flies, it only gets ready.)
+        if (flying) { if (r.stageUntil !== 0) set({ ...r, stageUntil: 0 }); }
+        else if (r.stageUntil === 0) set({ ...r, stageUntil: now + TAKEN_WAIT_S });
+        else if (now >= r.stageUntil) finish(d, now);
         return still('stand', 'idle', target, look);
       }
       if (r.stageUntil !== 0) set({ ...r, stageUntil: 0 });
@@ -206,9 +210,12 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
     case 'carry': {
       const slot = playerSlot(env);
       if (reached(dog, slot)) {
+        // Turned a little, if it must, so there is room ahead of its muzzle to set the toy down (setDownHeading).
+        const toward = dog.holding !== null && stablePosture(dog) === 'stand' ? setDownHeading(dog.pos, dog.heading, pack, dog.holding, env) : dog.heading;
+        if (Math.abs(angleDelta(dog.heading, toward)) > SET_DOWN_FACE_RAD) return still('stand', 'idle', toward, 'player');
         d.body = queueGesture(d.body, 'drop');
         set({ ...r, stage: 'drop' });
-        return still('stand', 'idle', 'player', 'player');
+        return still('stand', 'idle', toward === dog.heading ? 'player' : toward, 'player');
       }
       if (stuckTime(dog, slot) > GIVE_UP_S) {
         // Held up on the way back for a while: it sets the toy down where it is and moves on.
@@ -228,6 +235,7 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
         d.body = queueGesture(d.body, 'drop');
         set({ ...r, stage: 'drop' });
       }
+      // (Its back to the viewer a while, it turns to be side-on at least: brain.ts BACK_TURN_S.)
       return still('stand', 'play_bounce');
     }
     case 'drop':
@@ -242,6 +250,24 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
  * Facing a wall or the furniture too closely for any of that, straight down from its mouth.
  */
 function setDownSpot(pos: Vec2, heading: number, pack: DogPack, toy: ToyId, env: PlanEnv): Vec2 {
+  return setDownSearch(pos, heading, pack, toy, env).at;
+}
+
+/** The turns, either way, a dog that has brought a toy back tries before it sets it down, to find room ahead of its muzzle (radians). */
+const SET_DOWN_TURNS = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05] as const;
+
+/**
+ * The heading a dog at `pos` turns to before it sets `toy` down: its own when there is room ahead of its
+ * muzzle (setDownSpot finds a spot clear of every other toy and every dog), else the nearest turn either
+ * way that has it; its own when none does. Toys brought back to the player's feet crowd there: it never
+ * sets one into another (the busy-play check found one set 1.5 mm into another, at the front edge).
+ */
+export function setDownHeading(pos: Vec2, heading: number, pack: DogPack, toy: ToyId, env: PlanEnv): number {
+  for (const turn of SET_DOWN_TURNS) if (setDownSearch(pos, heading + turn, pack, toy, env).clear) return angleDelta(0, heading + turn);
+  return heading;
+}
+
+function setDownSearch(pos: Vec2, heading: number, pack: DogPack, toy: ToyId, env: PlanEnv): { readonly at: Vec2; readonly clear: boolean } {
   const front = gripReach(pack) + MUZZLE_M + FOOTPRINT_GAP_M + Math.min(TOY_SIZE_M[toy], SET_DOWN_REACH_M);
   const lying = lyingToys(env.scratch.toys, toy);
   const self = { pos, heading, footprint: footprint(pack, false) };
@@ -265,14 +291,14 @@ function setDownSpot(pos: Vec2, heading: number, pack: DogPack, toy: ToyId, env:
     if ((at.x - pos.x) * Math.sin(heading) + (at.z - pos.z) * Math.cos(heading) <= self.footprint.front + self.footprint.halfWidth) continue;
     // (Room counted to a metre at most, so a spot under another dog never wins on room alone.)
     const under = underDog(at), r = Math.min(1, room(at)) - under;
-    if (r >= 0 && under === 0) return at;
+    if (r >= 0 && under === 0) return { at, clear: true };
     // (Crowded all round, or another dog right there: the try with the most room, still ahead of its muzzle.)
     if (r > most) [best, most] = [at, r];
   }
   // Facing a wall or the furniture too closely for any of that, or another toy lying in every way ahead
   // with more room below its mouth (the front edge of the floor and a toy beside it): straight down from its mouth.
   const below = belowMouth(mouthPoint(pos, heading, pack), env.layout);
-  return best === null || Math.min(1, room(below)) - underDog(below) > most ? below : best;
+  return { at: best === null || Math.min(1, room(below)) - underDog(below) > most ? below : best, clear: false };
 }
 
 /**

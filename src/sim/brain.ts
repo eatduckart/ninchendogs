@@ -178,6 +178,15 @@ export function seatedHeading(heading: number, pos: Vec2, layout: HomeLayout): n
   return angleDelta(0, toViewer + Math.sign(off) * SEATED_VIEW_RAD);
 }
 
+/** Standing about this long in one of these loops with its back to the viewer (further round than BACK_TO_VIEWER_RAD), a dog turns to be side-on (SIDE_ON_RAD). */
+const BACK_TURN_S = 1.5;
+const BACK_TURN_LOOPS: ReadonlySet<Desire['loop']> = new Set<Desire['loop']>(['idle', 'wag', 'play_bounce', 'sniff']);
+const BACK_TO_VIEWER_RAD = (110 * Math.PI) / 180;
+const SIDE_ON_RAD = (80 * Math.PI) / 180;
+
+/** Whether `other` (at `at` among the others) comes before this dog in the roster (the others keep roster order, this dog left out). */
+const rosterBefore = (_other: SimDog, at: number, c: BrainContext): boolean => at < c.index;
+
 function nearestOther(dog: SimDog, others: readonly SimDog[]): SimDog | null {
   let best: SimDog | null = null;
   for (const o of others) if (!best || distance(o.pos, dog.pos) < distance(best.pos, dog.pos)) best = o;
@@ -194,6 +203,10 @@ function crowdExempt(d: Draft, petting: boolean): boolean {
 
 function idleGaze(dog: SimDog, c: BrainContext): Vec2 | 'player' | null {
   if (stablePosture(dog) === 'nap') return null;
+  // Sitting up with nothing in particular to look at, it looks at the player (a sitting dog faces out toward
+  // the viewer, seatedHeading): left to its clip's head between glances, a long sit at rest read as downcast,
+  // head low and turned aside, eyes cast down (the calm audit, 2026-12-18; the portrayal checklist, 8.2).
+  if (dog.posture === 'sit' && dog.posturePhase === 'hold') return 'player';
   if ((c.now + c.index * 7.3) % GAZE_CYCLE_S > GAZE_ON_S) return null;
   if (c.pack.personality.sociability >= 0.5) return 'player';
   const other = nearestOther(dog, c.others);
@@ -498,10 +511,11 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // again at once (and a turn it let be stays let be meanwhile, below).
   const sameGoal = giveWay !== null && giveWay.goal !== null && desire.goal !== null && distance(giveWay.goal, desire.goal) < SAME_GOAL_M;
   const newGoal = giveWay !== null && desire.goal !== null && !desire.firm && !sameGoal;
-  // Standing about (nowhere to be, nothing to turn to) with another dog pressed up against it a moment: it
+  // Standing about (nowhere to be, nothing to turn to) with another dog pressed up against it a moment, or
+  // waiting for room to put its head down to a toy (body.ts waitForRoom; its head counts as down): it
   // steps calmly aside for it (straight back or on, whichever leaves more room), so the other is never held there.
   const makeRoom = !pressed && free && !petting && desire.goal === null && (!giveWay || giveWay.until <= now) &&
-    c.others.some((o) => (o.mind.pressedFor ?? 0) >= MAKE_ROOM_S && dogs.some((n) => distance(n.pos, o.pos) < 1e-9 && clearance({ pos: dog.pos, heading: dog.heading, footprint: selfSpace }, n) < PRESS_M));
+    c.others.some((o) => ((o.mind.pressedFor ?? 0) >= MAKE_ROOM_S || (o.mind.body.roomWait ?? 0) >= MAKE_ROOM_S) && dogs.some((n) => distance(n.pos, o.pos) < 1e-9 && clearance({ pos: dog.pos, heading: dog.heading, footprint: selfSpace }, n) < PRESS_M));
   if (makeRoom) {
     const to = giveWayStep(dog, selfSpace, c);
     if (to) giveWay = { goal: null, to, since: now, until: now + GIVE_STEP_S, keep: now + GIVE_STEP_S, turn: false };
@@ -509,10 +523,20 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // Still pressing on toward the goal it gave way on (a routine that keeps going there, not here-will-do), or,
   // two dogs each after a toy pressed up against each other, the later of them in the roster: it lets that
   // routine be for now and does something else (a meal stays in the bowl for later; the toy lies where it is).
-  const bothFetching = desire.firm === true && c.others.some((o) => c.index > c.others.indexOf(o) && (o.mind.pressedFor ?? 0) > 0 && o.mind.routine.kind === 'toy');
-  if (pressed && giveWay && giveWay.until <= now && giveWay.since < now && (sameGoal || bothFetching)) {
+  // (The other fetcher counts only when it is the one pressed up against this dog, and comes before it in the roster.)
+  const bothFetching = desire.firm === true && c.others.some((o, i) => o.mind.routine.kind === 'toy' && (o.mind.pressedFor ?? 0) > 0 &&
+    rosterBefore(o, i, c) && dogs.some((n) => distance(n.pos, o.pos) < 1e-9 && clearance({ pos: dog.pos, heading: dog.heading, footprint: selfSpace }, n) < PRESS_M));
+  // A meal or a drink is never let be for this: it stands where it is, patient, until the other dog moves on
+  // (the other makes room for it, below), and tries again once the step back is over. Turning from the bowl
+  // reads as refusing food (the portrayal checklist 8.2) and two dogs giving up a meal at once as tension over it (8.12).
+  const atCare = d.routine.kind === 'food' || d.routine.kind === 'water';
+  if (pressed && giveWay && giveWay.until <= now && giveWay.since < now && atCare && sameGoal) {
+    desire = { ...desire, goal: null, posture: stablePosture(dog) };
+  } else if (pressed && giveWay && giveWay.until <= now && giveWay.since < now && (sameGoal || bothFetching)) {
     finish(d, now);
-    desire = { ...desire, goal: null, face: null, posture: stablePosture(dog) };
+    // (No longer after a toy, it watches one only where a turn of its head shows it: watched.)
+    const look = desire.lookAt;
+    desire = { ...desire, goal: null, face: null, posture: stablePosture(dog), lookAt: look !== null && look !== 'player' && 'toy' in look ? watched(look, dog, scratch, d.routine) : look };
     pressedFor = 0;
   } else if ((pressedFor >= PRESS_S || (pressed && newGoal)) && (!giveWay || giveWay.until <= now)) {
     const to = petting ? null : giveWayStep(dog, selfSpace, c);
@@ -565,6 +589,24 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     const place = restPlace(dog.pos, desire.posture, pack.radius, c.layout);
     if (place) desire = { ...desire, goal: place };
   }
+  // Standing about a while with nothing in particular to face (its idle, a wag, a game on the spot, a sniff): never
+  // left with its back to the viewer, which reads as turning away or waiting at the window (the portrayal
+  // checklist 8.2 and 8.4). It turns calmly until it is no more than side-on.
+  if (!petting && desire.goal === null && desire.posture === 'stand' && desire.face === null && stablePosture(dog) === 'stand' &&
+    BACK_TURN_LOOPS.has(desire.loop) && dog.action === resolveAction(pack, desire.loop) && now - dog.actionStartedAt >= BACK_TURN_S) {
+    const toViewer = headingTo(dog.pos, viewerPoint(c.layout));
+    const off = angleDelta(toViewer, dog.heading);
+    if (Math.abs(off) > BACK_TO_VIEWER_RAD) desire = { ...desire, face: angleDelta(0, toViewer + Math.sign(off) * SIDE_ON_RAD) };
+  }
+  // Standing to watch something, or to look at it, behind it: it turns no further than side-on to the viewer
+  // and watches with a turn of its head, never its back to the room for long (the same checklist).
+  if (!petting && desire.goal === null && desire.posture === 'stand' && desire.face !== null && stablePosture(dog) === 'stand' &&
+    (d.routine.kind === 'watch' || d.routine.kind === 'look')) {
+    const toViewer = headingTo(dog.pos, viewerPoint(c.layout));
+    const wanted = faceHeading(desire.face, dog.pos, c.layout.player);
+    const off = wanted === null ? 0 : angleDelta(toViewer, wanted);
+    if (Math.abs(off) > BACK_TO_VIEWER_RAD) desire = { ...desire, face: angleDelta(0, toViewer + Math.sign(off) * SIDE_ON_RAD) };
+  }
   // A dog sitting or lying down always faces the room: never with its back to it, facing the window
   // wall (the portrayal red flags, 8.2 turning away and 8.4 waiting at a window); a sitting one faces out
   // toward the viewer as well (seatedHeading). With nowhere in particular to face, the heading is chosen
@@ -580,6 +622,20 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     if (wanted === null && d.routine.kind === 'rest' && d.routine.facing === null) d.routine = { ...d.routine, facing: heading };
     if (wanted === null || heading !== wanted) desire = { ...desire, face: heading };
   }
+  // A reach down to pick a toy up waits in the queue only while something still wants it (its fetch at the
+  // pickup, or a nudge's push), and a set-down only while it carries a toy: a dog called away meanwhile
+  // never puts its head down at nothing later (the toss audit saw a pickup at nothing; the heads check
+  // found one played long after, into the other dog's face).
+  const wantsPickup = (d.routine.kind === 'toy' && d.routine.stage === 'pickup') || nudge?.stage === 'push';
+  if ((!wantsPickup && d.body.queue.includes('pickup')) || (d.holding === null && d.body.queue.includes('drop'))) {
+    d.body = { ...d.body, queue: d.body.queue.filter((g) => (g !== 'pickup' || wantsPickup) && (g !== 'drop' || d.holding !== null)) };
+  }
+  // What a hold is counted against (Mind.stuck, Mind.onSpot): the routine's goal, or, with none, the one
+  // added above (finishing a hop, backing out of a bowl, stepping clear of a rim), so a dog held up on
+  // one of those still shows its idle and its routine's give-up still comes (the review found a back-out
+  // from the bowl held by a toy, showing its walk on the spot for 15 s).
+  const heldGoal = goal ?? desire.goal;
+  const heldAligned = goal ? aligned : desire.align === true;
   const frame = {
     pos: dog.pos, heading: dog.heading, speed: dog.speed, action: dog.action, actionStartedAt: dog.actionStartedAt,
     posturePhase: dog.posturePhase, posture: dog.posture, body: d.body,
@@ -651,8 +707,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       // nor while the toy it is going to pick up is still in the air: it has not yet set off in earnest.)
       // (Stepping aside to give way, Mind.giveWay, neither adds to a hold nor ends it: back on its way, the
       // routine's own give-up still comes in time.)
-      stuck: desire.back ? heldShort : goal && firm !== 'waiting' && (aligned ? distance(res.pos, goal) > ALIGN_M : !arrived(res.pos, goal))
-        ? res.body.gesture !== null || (nudge && nudge.stage !== 'done') ? heldShort : holdShortOf(heldShort, goal, res.pos, res.speed)
+      stuck: desire.back ? heldShort : heldGoal && firm !== 'waiting' && (heldAligned ? distance(res.pos, heldGoal) > ALIGN_M : !arrived(res.pos, heldGoal))
+        ? res.body.gesture !== null || (nudge && nudge.stage !== 'done') ? heldShort : holdShortOf(heldShort, heldGoal, res.pos, res.speed)
         : null,
       turnHeldFor: res.held ? turnHeldFor + SIM_DT : 0,
       glance,
@@ -663,7 +719,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       pressedFor,
       giveWay,
       // On its way somewhere, how long it has stayed within HOLD_M of one spot (body.ts stands it still past a moment).
-      onSpot: goal && !aligned && !arrived(res.pos, goal)
+      onSpot: heldGoal && !heldAligned && !arrived(res.pos, heldGoal)
         ? m.onSpot && distance(res.pos, m.onSpot.at) < HOLD_M ? { at: m.onSpot.at, seconds: m.onSpot.seconds + SIM_DT } : { at: res.pos, seconds: 0 }
         : null,
       nudge: nudge && nudge.until > now ? nudge : null,

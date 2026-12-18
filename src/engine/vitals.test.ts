@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blinkClosure, blinkProgress, breathValue, lidWeights, LOOK_SETTLE_S, openMaxSeconds, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState } from './vitals';
+import { blinkClosure, blinkProgress, breathValue, lidWeights, LOOK_SETTLE_S, OPEN_MOST_S, openMaxSeconds, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState } from './vitals';
 
 describe('breathing', () => {
   it('rises and falls smoothly between 0 and 1 and never stops', () => {
@@ -46,6 +46,20 @@ describe('blinking', () => {
 
   it('blinks less when the mood slows it and more when it quickens it', () => {
     expect(run(120, 0.5).blinks).toBeLessThan(run(120, 2).blinks);
+  });
+
+  it('never keeps the eyes open longer than OPEN_MOST_S, however slow the rate (the toss audit saw 14.2 s)', () => {
+    expect(OPEN_MOST_S).toBeLessThanOrEqual(8);
+    for (const rate of [0.2, 0.36, 0.6]) {
+      let state: BlinkState = startBlink(seedFrom('a slow blinker'));
+      let open = 0, longest = 0;
+      for (let t = 0; t < 240; t += 1 / 60) {
+        state = stepBlink(state, 1 / 60, rate, 0.3);
+        open = blinkProgress(state, 0.3) === null ? open + 1 / 60 : 0;
+        longest = Math.max(longest, open);
+      }
+      expect(longest, `rate ${rate}`).toBeLessThanOrEqual(8 + 2 / 60);
+    }
   });
 
   it('gives each dog its own rhythm', () => {

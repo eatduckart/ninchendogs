@@ -13,6 +13,53 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-18: toss round 4 settled (branch claude/toss-path, local commits, not pushed)
+
+- **What this round is:** main merged in (faces kept up, G8 round 2), then tosses and fetch, spacing
+  between dogs, seated poses and a blink hold, each reviewed independently and recorded against main
+  with the same seeds; this step fixes what the review and the recorded audits found.
+- **Fixes (sim):** a hold is counted against whatever goal a dog has, and the body itself stands a dog
+  still (its idle) when it really gets nowhere for 0.8 s (to and fro, rocking, creeping), while a dog
+  really getting somewhere always shows its gait (no idle sliding along); giving way never makes a dog
+  let its meal or drink be; giving way counts as arriving only within 0.6 m of the goal; a wait for room
+  to put the head down never carries over to the next one-shot, a pickup waits up to 2.5 s for room and
+  a dog standing about makes room for it; a queued pickup or set-down nobody wants any more is dropped;
+  a dog turns a little before setting a toy down where another lies ahead; a toy already under or
+  pinning a dog stops holding it after 1.5 s; a seated dog with nothing else to look at looks at the
+  player; a dog standing about (idle, sniff, play) or watching turns no further than side-on to the
+  viewer; soft toys come in or go back in a low lob rather than sliding along the floor; the taken-toy
+  wait starts when the toy lands; a later toss goes to the busy dog not already waiting for one.
+- **Fixes (engine, input):** a toy lying out is looked at like a spot on the floor, never above the eyes
+  (no bowed head toward the camera); a seated dog with no target looks at the camera; the blink hold
+  measures the head turning on its body, and a dip only below 8 degrees under level; the eyes never stay
+  open longer than 8 s whatever the rate; a stroke that starts beside a dog and slides onto it pets it.
+- **Numbers (200 seeds x 180 s each framing, before 5c5a014 / after):** tosses accepted follow 79.5% /
+  80.5%, wide 91.1% / 94.3%; picked up follow 77.4% / 79.1%, wide 81.6% / 81.8%; a gait on the spot
+  longest 11.2 s / 0.85 s (runs over 1 s 37 / 0); soft toys sliding in along the floor 2646 / 840
+  (follow), 492 / 71 (wide). Meal-and-toss probe (30 seeds): treading longest 15.0 s / 0.5 s; meals let
+  be as a dog gave way 17 / 3. Seated spells turned away: 0 / 0. Heads as drawn in the recordings: one
+  overlap of 5 mm for 0.13 s (it was 3.1 cm for 0.1 s).
+- **Tests:** new `src/sim/tread.test.ts` (gait on the spot with meals and tosses, meals kept while
+  giving way, the give-way distance bound, the room-wait reset, the set-down turn, pruned pickups);
+  new cases in `seated.test`, `restingToys.test`, `tossPath.test`, `tossFromWhereItLies.test`
+  (pickup room judged by an independent check), `vitals.test`, `blinkHold.test` (fixed thresholds),
+  `gazeTarget.test`, `gestureMachine.test` and `face.test` (main's cases unchanged in intent).
+  Each new check fails with its fix reverted (targeted mutation runs). Five trace fingerprints recorded
+  again with a dated note. The step-time benchmark now takes the best of three 1000-step stretches (the
+  0.2 ms bound unchanged); the calm-fetch chase share threshold went from 95% to 92% (94% over 16 seeds,
+  98.6% at 5c5a014: the soft-toy lobs).
+- **Checks:** automated: `npm run check`, `npm run build` and the e2e smoke in installed Chrome
+  (counts in the commit). Emulated: all seven runs recorded again on the final build with the round's
+  seeds; zoomed grids, telemetry scans and every /watch frame read (local engine). Real device: none.
+- **Not verified, and left open:** the follow framing still declines about 1 toss in 5 (a wider camera
+  for tosses needs a contract change); toys still hop from where they lie and the ball still rolls back to
+  the hand; the poodle's tail is not in his footprint, so the white Maltese can pass right behind it; a
+  dog can still stand up to 4.4 s at the basket with its back to the room while it waits for a toy and
+  sniffs (both builds); a held turn blocked by the other dog can stand longer; the backward give-way step
+  and room-wait step are not motion-checked; flights from the hand stay slow (1.3 s); the follow camera
+  can hide the white Maltese behind the poodle at her bed. **Waits on the owner's motion review** of the
+  five clips in the round's owner folder (before and after, muted).
+
 ### 2026-12-18: faces kept up where the eyes can be seen (branch claude/level-gaze)
 
 - **Why:** frame audits found faces drawn 7 to 16 degrees below level while a dog looked at the

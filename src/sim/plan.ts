@@ -84,10 +84,13 @@ export const stuckTime = (dog: SimDog, goal: Vec2): number => {
 export const reached = (dog: SimDog, goal: Vec2): boolean =>
   arrived(dog.pos, goal) || (stuckTime(dog, goal) > STUCK_S && distance(dog.pos, goal) < 0.6) || gaveWayAt(dog, goal);
 
-/** It gave way to another dog it was pressed up against on its way to `goal` (Mind.giveWay): here will do. */
+/** Giving way counts as having got there (gaveWayAt) only this close to the goal: further off, it goes on once the step back is over. */
+export const GAVE_WAY_NEAR_M = 0.6;
+
+/** It gave way to another dog it was pressed up against close to `goal` on its way there (Mind.giveWay): here will do. */
 export const gaveWayAt = (dog: SimDog, goal: Vec2): boolean => {
   const g = dog.mind.giveWay?.goal;
-  return !!g && distance(g, goal) < 0.05;
+  return !!g && distance(g, goal) < 0.05 && distance(dog.pos, goal) < GAVE_WAY_NEAR_M;
 };
 
 export const near = (a: Vec2, b: Vec2, metres: number): boolean => distance(a, b) < metres;
@@ -116,9 +119,19 @@ export function toward(from: Vec2, to: Vec2, metres: number): Vec2 {
  * walk. The layout keeps the bowls' and the basket's places clear of them (places.test.ts).
  */
 export function playerSlot(env: PlanEnv): Vec2 {
+  let byKey = SLOTS.get(env.layout);
+  if (!byKey) SLOTS.set(env.layout, (byKey = new Map()));
+  const key = `${env.pack.radius}|${env.index}|${env.count}`;
+  const known = byKey.get(key);
+  if (known) return known;
   const spread = (env.index - (env.count - 1) / 2) * 0.5;
-  return reachablePoint({ x: env.layout.player.x + spread, z: env.layout.player.z - 0.34 }, env.pack.radius, env.layout);
+  const slot = reachablePoint({ x: env.layout.player.x + spread, z: env.layout.player.z - 0.34 }, env.pack.radius, env.layout);
+  byKey.set(key, slot);
+  return slot;
 }
+
+/** Each layout's places at the player's feet, worked out once (they depend only on the layout, the radius and the roster place). */
+const SLOTS = new WeakMap<HomeLayout, Map<string, Vec2>>();
 
 /**
  * How far beyond the player's place the viewer (the camera) stands, near enough: every framing of the

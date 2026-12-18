@@ -5,7 +5,7 @@
  * as the sofa) is reached only by a straight hop from the point just in front of its spot.
  */
 import type { HomeLayout, Perch } from '../scenes/home/layout';
-import { clearance, closestPair, contact, FOOTPRINT_GAP_M, pawsOf, pointClearance, spine, type Footprint } from './footprint';
+import { clearance, closestPair, contact, FOOTPRINT_GAP_M, footprintReach, pawsOf, pointClearance, spine, surelyApart, type Footprint } from './footprint';
 import { angleDelta, clamp, distance, headingTo, turnToward } from './math';
 import type { Vec2 } from './types';
 
@@ -83,9 +83,11 @@ export function footprintsAllow(from: Pose, to: Pose, self: Footprint | undefine
   if (!self) return true;
   for (const n of neighbours) {
     const mine = selfFor(self, n);
+    if (surelyApart({ pos: to.pos, heading: to.heading, footprint: mine }, n, FOOTPRINT_GAP_M)) continue;
     const after = clearance({ pos: to.pos, heading: to.heading, footprint: mine }, n);
     if (after >= FOOTPRINT_GAP_M) continue;
-    if (after < clearance({ pos: from.pos, heading: from.heading, footprint: mine }, n) - CLOSER_EPS_M) return false;
+    const before = clearance({ pos: from.pos, heading: from.heading, footprint: mine }, n);
+    if (after < before - CLOSER_EPS_M) return false;
     // Already over it (a toy it has just set down at its chin): its middle comes no nearer either, so
     // it steps back or turns away, never on over it (two bodies already crossing keep the same
     // clearance however far one slides along the other).
@@ -134,6 +136,9 @@ export function turnRound(pos: Vec2, heading: number, want: number, maxStep: num
   const delta = angleDelta(heading, want);
   const short = turnToward(heading, want, maxStep);
   if (!self || neighbours.length === 0 || Math.abs(delta) < ROUND_RAD) return short;
+  // (Nothing within reach of a turn right round, its head included: the short way, unchecked.)
+  const reach = footprintReach(self.headed ?? self) + FOOTPRINT_GAP_M;
+  if (neighbours.every((n) => distance(pos, n.pos) > reach + footprintReach(n.footprint))) return short;
   const dir = Math.sign(delta) || 1;
   if (sweepClear(pos, heading, want, dir, self, neighbours) || !sweepClear(pos, heading, want, -dir, self, neighbours)) return short;
   return angleDelta(0, heading - dir * maxStep);
@@ -308,7 +313,9 @@ export function steer(
       // and less of the way in as it nears, turned instead round it. Only the part of the way that
       // heads in is taken, never more, so it is never pushed back the way it came: it slows and goes
       // round, or stops and waits.
-      const c = contact({ pos, heading: along, footprint: selfFor(footprint, n) }, n);
+      const placed = { pos, heading: along, footprint: selfFor(footprint, n) };
+      if (surelyApart(placed, n, FOOTPRINT_GAP_M + BODY_AVOID_M)) continue;
+      const c = contact(placed, n);
       if (c.clearance > FOOTPRINT_GAP_M + BODY_AVOID_M) continue;
       const into = -(c.nx * dx + c.nz * dz);
       if (into <= 0) continue;

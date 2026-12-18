@@ -107,6 +107,26 @@ export interface BodyClock {
    * another dog's head or body just ahead (body.ts ROOM_WAIT_S). Absent reads as none.
    */
   readonly roomWait?: number;
+  /** The head-down one-shot that roomWait counts for: a wait never carries over to another one-shot. */
+  readonly roomWaitFor?: ActionId;
+  /**
+   * On its way somewhere, how long it has been all but still without a break (body.ts CREEP_MPS), and the
+   * step that was last counted: whatever its goal, it shows its idle past a moment, never a gait on the spot.
+   */
+  readonly slow?: { readonly at: number; readonly seconds: number };
+  /**
+   * On its way somewhere, where it has been over the last moment (body.ts TREAD_S), sampled every
+   * TRAIL_STEP_S (oldest first), with its heading then, and when the last was taken: whatever its goal, a
+   * dog that has got no further than a few centimetres in that time, nor turned well round, shows its idle,
+   * never a gait treading on the spot.
+   */
+  readonly trail?: { readonly at: number; readonly points: readonly { readonly pos: Vec2; readonly heading: number }[] };
+  /**
+   * On its way somewhere, its velocity smoothed over a moment (m/s, x and z), and the step last counted: a
+   * dog really getting somewhere (body.ts DRIFT_MOVING_MPS) always shows its gait, never its idle sliding
+   * along; one rocking to and fro nets next to nothing.
+   */
+  readonly drift?: { readonly at: number; readonly vx: number; readonly vz: number };
 }
 
 export interface Mind {

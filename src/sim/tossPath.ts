@@ -730,6 +730,21 @@ export function dogOutline(fit: CameraFit, aspect: number, b: TossBody): Outline
 }
 
 /** Free room on screen between a disc (centre `c`, radius `r`) and an outline: negative when they overlap. */
+/** Each outline's bounding box, worked out once per outline. */
+const OUTLINE_BOXES = new WeakMap<Outline, { readonly minX: number; readonly maxX: number; readonly minY: number; readonly maxY: number }>();
+function boxOf(o: Outline): { readonly minX: number; readonly maxX: number; readonly minY: number; readonly maxY: number } {
+  let box = OUTLINE_BOXES.get(o);
+  if (!box) {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const p of o) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); }
+    OUTLINE_BOXES.set(o, (box = { minX, maxX, minY, maxY }));
+  }
+  return box;
+}
+/** Whether a disc (centre `c`, radius `r`) lies wholly clear of a box, with a little to spare. */
+const farFromBox = (b: { readonly minX: number; readonly maxX: number; readonly minY: number; readonly maxY: number }, c: Pt, r: number): boolean =>
+  c.x + r < b.minX - 1e-6 || c.x - r > b.maxX + 1e-6 || c.y + r < b.minY - 1e-6 || c.y - r > b.maxY + 1e-6;
+
 export function discGap(outline: Outline, c: Pt, r: number): number {
   let best = Infinity, pos = 0, neg = 0;
   for (let i = 0; i < outline.length; i++) {
@@ -787,7 +802,20 @@ export interface TossScene {
   readonly props: readonly PropVolume[];
   /** How far the tossed toy reaches (TOY_SIZE_M). */
   readonly reach: number;
+  /**
+   * A soft toy that would slide flat along the floor (floorMotion 'slide'): back to the hand, in along the
+   * floor or a short way aside, it goes in a low lob (FLOOR_LOBS_M, BACK_LOBS_M) whenever one is clear, and
+   * slides only when none is. A round toy rolls.
+   */
+  readonly lobs?: boolean;
 }
+
+/**
+ * The low lobs a soft toy takes, where one is clear, where a round one rolls along the floor: in from the
+ * hand, or a short way aside (metres of rise). The toss audit (2026-12-18) saw the rope and the chicken
+ * skate along the floor by themselves, which read worst of all the ways a toy moved.
+ */
+export const FLOOR_LOBS_M = [0.12, 0.2, 0.3] as const;
 
 /** The scene a toss is judged in: the view, the dogs (and their outlines in it), the toys lying out and the furniture. */
 export function tossScene(layout: HomeLayout, bodies: readonly TossBody[], options: TossOptions = {}): TossScene {
@@ -798,6 +826,7 @@ export function tossScene(layout: HomeLayout, bodies: readonly TossBody[], optio
     toys: options.toys ?? [],
     props: propVolumes(layout),
     reach: options.toy ? TOY_SIZE_M[options.toy] : TOY_REACH_M,
+    lobs: options.toy ? floorMotion(options.toy) === 'slide' : false,
   };
 }
 
@@ -826,7 +855,8 @@ export function seenClear(arc: ArcShape, base: number, scene: TossScene, away = 
       last = null;
       continue;
     }
-    const gaps = scene.outlines.map((o) => discGap(o, disc.c, disc.r));
+    // (An outline whose box the disc is clear of is clear of it: only the sign of a clear gap matters here.)
+    const gaps = scene.outlines.map((o) => (farFromBox(boxOf(o), disc.c, disc.r) ? 1 : discGap(o, disc.c, disc.r)));
     for (let k = 0; k < gaps.length; k++) {
       const g = gaps[k] as number;
       if (g >= 0) continue;
@@ -950,7 +980,7 @@ export const BACK_LOBS_M = [0.25, 0.5, 0.8] as const;
  */
 export function rollBack(from: Vec2, to: Vec2, scene: TossScene): number | null {
   if (!rollsClear(from, to, scene.bodies)) return null;
-  for (const arc of [0, ...BACK_LOBS_M]) {
+  for (const arc of scene.lobs ? [...BACK_LOBS_M, 0] : [0, ...BACK_LOBS_M]) {
     const shape = { from, to, height: 0, arc };
     if (clearOfProps(shape, 0, scene.reach, scene.props) && clearOfToys(shape, 0, scene.reach, scene.toys) && seenClear(shape, 0, scene, true)) return arc;
   }
@@ -1026,11 +1056,15 @@ function rollAside(requested: Vec2, radius: number, scene: TossScene, lying: Vec
       const want = { x: lying.x + Math.sin(heading) * step, z: lying.z + Math.cos(heading) * step };
       const at = settlePoint(want, TOY_REACH_M, layout);
       if (distance(at, want) > STAND_SHIFT_M || perchHeightAt(layout, at) !== 0 || pathClearance(at, at, scene.bodies) < PATH_CLEAR_M) continue;
-      const shape = { from: lying, to: at, height: 0, arc: 0 };
-      if (!rollsClear(lying, at, scene.bodies) || !clearOfProps(shape, 0, scene.reach, scene.props) || !clearOfToys(shape, 0, scene.reach, scene.toys) ||
-        !seenClear(shape, 0, scene, true)) continue;
+      if (!rollsClear(lying, at, scene.bodies)) continue;
+      // (A soft toy hops there in a low lob; a round one rolls.)
+      const arc = (scene.lobs ? [...FLOOR_LOBS_M, 0] : [0]).find((lift) => {
+        const shape = { from: lying, to: at, height: 0, arc: lift };
+        return clearOfProps(shape, 0, scene.reach, scene.props) && clearOfToys(shape, 0, scene.reach, scene.toys) && seenClear(shape, 0, scene, true);
+      });
+      if (arc === undefined) continue;
       const hop = chooseToss(requested, radius, scene, [{ from: at, height: 0 }], false);
-      if (hop && plain(hop)) return { ...hop, back: { from: lying, to: at, arc: 0 } };
+      if (hop && plain(hop)) return { ...hop, back: { from: lying, to: at, arc } };
     }
   }
   return null;
@@ -1138,11 +1172,14 @@ function floorRoll(requested: Vec2, radius: number, scene: TossScene, starts: re
       scene.toys.every((t) => distance(spot, t.pos) >= scene.reach + t.reach + TOY_GAP_M) && pickupRoom(spot, radius, layout, scene.toys))
     .sort((a, b) => distance(a, asked) - distance(b, asked));
   for (const to of spots) {
-    for (const start of starts) {
-      const roll = { from: start.from, to, height: 0, arc: 0 };
-      if (clearArc(roll, bodies, 0) && clearOfProps(roll, 0, scene.reach, scene.props) && clearOfToys(roll, 0, scene.reach, scene.toys) &&
-        seenClear(roll, 0, scene)) {
-        return { from: start.from, to, height: 0, arc: 0, eye: view.fit.position, back: null, roll: true };
+    // (A soft toy comes in a low lob from the hand at the floor, from any start, before it would slide; a round one rolls in.)
+    for (const arc of scene.lobs ? [...FLOOR_LOBS_M, 0] : [0]) {
+      for (const start of starts) {
+        const roll = { from: start.from, to, height: 0, arc };
+        if (clearArc(roll, bodies, 0) && clearOfProps(roll, 0, scene.reach, scene.props) && clearOfToys(roll, 0, scene.reach, scene.toys) &&
+          seenClear(roll, 0, scene) && (arc === 0 || flightShows(roll, 0, view, true))) {
+          return arc > 0 ? { from: start.from, to, height: 0, arc, eye: view.fit.position, back: null } : { from: start.from, to, height: 0, arc: 0, eye: view.fit.position, back: null, roll: true };
+        }
       }
     }
   }

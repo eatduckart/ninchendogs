@@ -248,8 +248,8 @@ describe.each(PACKS)('the %s pack in the engine', (_id, pack) => {
     };
     const standing = eyeIn('stand'), lying = eyeIn('lie');
     expect(lying).toBeLessThan(standing - 0.05);
-    // A toy lying a quarter of a metre in front of its nose: the gaze goes down to the toy itself, never up
-    // into the air above it (the face is kept from pointing below level while it looks: faceLevel.ts).
+    // A toy lying a quarter of a metre in front of its nose: the gaze goes toward it no higher than its own
+    // eyes, never up into the air above it (the face is kept from pointing below level while it looks: faceLevel.ts).
     const pose = { x: 0, z: 0, heading: 0, speed: 0 };
     const lyingState = state(pack.id, { action: 'lie', posturePhase: 'hold', posture: 'lie', lookAt: { toy: 'ball' } });
     const toys = { ball: { pos: { x: 0, z: gripReach(pack) + 0.25 }, heldBy: null, inFlight: null } };
@@ -257,7 +257,7 @@ describe.each(PACKS)('the %s pack in the engine', (_id, pack) => {
     expect(target).not.toBeNull();
     if (!target) return;
     expect(target.y).toBeLessThanOrEqual(lying);
-    expect(target.y).toBeCloseTo(TOY_MIDDLE_M);
+    expect(target.y).toBeGreaterThanOrEqual(TOY_MIDDLE_M - 1e-9);
     // Hidden, it has no eyes to aim from.
     dog.hide();
     expect(dog.eyeHeight).toBeNull();

@@ -52,11 +52,18 @@ export const LOOK_SETTLE_S = 1;
 const INTERVAL = { min: 2.2, max: 5.6 } as const;
 
 /**
- * The longest the eyes stay open between blinks at `rate`: the longest interval plus LOOK_SETTLE_S
- * (6.6 s at the ordinary rate). However long the head stays unsettled, a blink comes by then: signs of
- * life never stop (guardrail 3).
+ * However slow the mood and the clip make blinking, the eyes never stay open longer than this: a long
+ * stare reads as unblinking (the portrayal checklist, 8.3). The toss audit (2026-12-18) measured 14.2 s
+ * on a focused dog in a clip that blinks on its own (its rate 0.36).
  */
-export const openMaxSeconds = (rate: number): number => INTERVAL.max / Math.max(0.2, rate) + LOOK_SETTLE_S;
+export const OPEN_MOST_S = 8;
+
+/**
+ * The longest the eyes stay open between blinks at `rate`: the longest interval plus LOOK_SETTLE_S
+ * (6.6 s at the ordinary rate), never more than OPEN_MOST_S. However long the head stays unsettled, a
+ * blink comes by then: signs of life never stop (guardrail 3).
+ */
+export const openMaxSeconds = (rate: number): number => Math.min(OPEN_MOST_S, INTERVAL.max / Math.max(0.2, rate) + LOOK_SETTLE_S);
 
 const DOUBLE_GAP = 0.18;
 const DOUBLE_CHANCE = 0.15;
@@ -108,6 +115,8 @@ export function stepBlink(state: BlinkState, dt: number, rate: number, duration:
   const open = (state.open ?? 0) + step;
   const limit = openMaxSeconds(rate);
   const wait = state.wait - step;
+  // Open as long as they ever stay (a slow rate drew a long wait): blink now, whatever is left of it.
+  if (open >= limit) return { ...state, wait: 0, at: 0, follow: false, held: 0, open };
   if (wait > 0) {
     if (!unsettled || !state.follow) return { ...state, wait, open };
     const [u, seed] = random(state.seed);

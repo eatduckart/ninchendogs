@@ -226,6 +226,22 @@ export function clearance(self: Placed, other: Placed): number {
   return least;
 }
 
+/** How far from its centre any part of a footprint reaches (its head included): a bound for quick checks. */
+export function footprintReach(fp: Footprint): number {
+  const h = fp.head;
+  const along = Math.max(fp.rear, fp.front, h ? Math.max(h.front, -h.back) : 0);
+  return along + Math.max(fp.halfWidth, h ? h.halfWidth : 0);
+}
+
+/**
+ * Whether two placed bodies are certainly at least `gap` apart, from their centres and reaches alone
+ * (footprintReach): never true when they may be closer, so a caller can skip the full clearance.
+ */
+export function surelyApart(a: Placed, b: Placed, gap: number): boolean {
+  const dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z, reach = footprintReach(a.footprint) + footprintReach(b.footprint) + gap;
+  return dx * dx + dz * dz > reach * reach;
+}
+
 /** The core of a placed body's head capsule (Footprint.head): [its back end, its front end]. */
 function headSegment(b: Placed, h: NonNullable<Footprint['head']>): readonly [Vec2, Vec2] {
   const fx = Math.sin(b.heading), fz = Math.cos(b.heading);

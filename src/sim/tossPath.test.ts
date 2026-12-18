@@ -15,7 +15,7 @@ import {
   arcOptions, clearArc, flightBodies, FLIGHT_HALF_WIDTH_M, flightShows, hiddenBehindDog, HAND_HEIGHT_M, inFrame, inPlainView, landingSpots, MAX_ARC_M, MIN_TOSS_M,
   overLevel, PATH_CLEAR_M, pathClearance, rearsUp, REAR_SHARE, SIGHT_HEADROOM_M, STAND_SHARE, OVER_CLEAR_M, TOY_REACH_M, tossBody, tossLaunch, tossPath,
   HOP_NEAR_M, onScreen, rollBackFits, rollsClear, seenClear, tossFits, tossLaunches, tossScene, tossView, toyMiddle, turnsAwayFor, VIEW_ASPECT,
-  coveredByDog, lyingToys, pickupRoom, type TossBody, type TossOptions,
+  clearOfProps, clearOfToys, coveredByDog, FLOOR_LOBS_M, lyingToys, pickupRoom, type TossBody, type TossOptions,
 } from './tossPath';
 import { SIGHT_AFTER_S, sightBodies } from './toyBodies';
 import type { Intent, TossCamera, ToyFlight, ToyState, Vec2, World } from './types';
@@ -163,6 +163,9 @@ function expectFairToss(path: Shape | null, requested: Vec2, radius: number, bod
   // A toss path says it rolls in; the flight the world starts for it moves along the floor ('roll' or 'slide').
   const motion = 'motion' in path ? (path as ToyFlight).motion : undefined;
   const rolledIn = ('roll' in path && (path as { roll?: boolean }).roll === true) || (motion !== undefined && motion !== 'toss');
+  // A soft toy comes in from the hand at the floor in a low lob where a round one rolls in (FLOOR_LOBS_M).
+  const lobbedIn = !rolledIn && scene.lobs === true && path.height === 0 && path.arc > 0 &&
+    tossLaunches(HOME, view, true).some((hand) => hand.from.x === path.from.x && hand.from.z === path.from.z);
   if (back && lying) {
     expect(back.from).toEqual(lying);
     expect(rollsClear(back.from, back.to, bodies)).toBe(true);
@@ -170,9 +173,9 @@ function expectFairToss(path: Shape | null, requested: Vec2, radius: number, bod
   // Or, neither a hop from where it lies nor a roll back to the hand clear, rolled a short way aside along
   // the floor first and hopped from there (tossPath rollAside).
   const hands = tossLaunches(HOME, view);
-  const aside = back !== null && !rolledIn && !hands.some((hand) => hand.from.x === back.to.x && hand.from.z === back.to.z);
+  const aside = back !== null && !rolledIn && ![...hands, ...tossLaunches(HOME, view, true)].some((hand) => hand.from.x === back.to.x && hand.from.z === back.to.z);
   if (aside && back) expect(distance(back.from, back.to)).toBeLessThanOrEqual(0.5 + 0.02);
-  const starts = rolledIn
+  const starts = rolledIn || lobbedIn
     ? tossLaunches(HOME, view, true).map((hand) => ({ ...hand, fromHand: true }))
     : aside && back ? [{ from: back.to, height: perchHeightAt(HOME, back.to), fromHand: false }]
       : back ? hands.map((hand) => ({ ...hand, fromHand: true })) : startsOf(view, bodies, lying, scene.reach);
@@ -424,14 +427,40 @@ describe('where a toss lands', () => {
         if (!f) return;
         // Dogs this near the camera hide much of the floor behind them; the toss lands in plain view whenever any clear spot is.
         expectFairToss(f, { x: 0, z: -0.3 }, widest(packs), bodies, null, tossOptionsOf(w, 'rope'));
-        if (f.motion === undefined || f.motion === 'toss') {
+        // (A soft toy that comes in from the hand at the floor, in a low lob, rather than through the air.)
+        const lobbedIn = f.height < 1e-9 && f.arc > 0;
+        if ((f.motion === undefined || f.motion === 'toss') && !lobbedIn) {
           expect(f.to.z).toBeLessThan(Math.min(...bodies.map((b) => b.pos.z)));
         } else {
           // Nothing through the air was clear of them as the player sees them (they fill the bottom of a
-          // near view): it rolls in along the floor beside them instead, in plain view.
+          // near view): it rolls (or, a soft toy, lobs low) in along the floor beside them instead, in plain view.
           expect(clearSpotExists({ x: 0, z: -0.3 }, widest(packs), bodies, {}, null, tossOptionsOf(w, 'rope'))).toBe(false);
           expect(inPlainView(f.to, tossView(HOME, bodies), bodies)).toBe(true);
         }
+      });
+
+      it('brings a soft toy in from the hand at the floor in a low lob, never sliding it along the floor, whenever a lob is clear', () => {
+        // The toss audit (2026-12-18): the rope and the chicken skating along the floor read worst of all the
+        // ways a toy moved by itself. A round toy still rolls.
+        const w = atFeet(packs);
+        const bodies = bodiesOf(w, packs);
+        const ctx = fakeContext(packs);
+        for (const toy of ['rope', 'purple-chicken'] as const) {
+          const f = stepWorld(w, [{ kind: 'toss-toy', toy, to: { x: 0, z: -0.3 } }], ctx).toys[toy]?.inFlight;
+          // (None clear just now: it waits for room, as any toss may.)
+          if (!f || f.height > 1e-9) continue;
+          // In at the floor: a lob when any lob in is clear.
+          const scene = tossScene(HOME, bodies, tossOptionsOf(w, toy));
+          const lobClear = tossLaunches(HOME, scene.view, true).some((hand) => FLOOR_LOBS_M.some((arc) => {
+            const shape = { from: hand.from, to: f.to, height: 0, arc };
+            return clearArc(shape, bodies, 0) && clearOfProps(shape, 0, scene.reach, scene.props) && clearOfToys(shape, 0, scene.reach, scene.toys) &&
+              seenClear(shape, 0, scene) && flightShows(shape, 0, scene.view, true);
+          }));
+          if (lobClear) expect(f.motion, toy).toBeUndefined();
+          else expect(f.motion, toy).toBe('slide');
+        }
+        const ball = stepWorld(w, [{ kind: 'toss-toy', toy: 'ball', to: { x: 0, z: -0.3 } }], ctx).toys.ball?.inFlight;
+        if (ball && ball.height < 1e-9) expect(ball.motion).toBe('roll');
       });
 
       it('keeps every toss clear of every dog, in three dimensions, over many seeded scenes', () => {
@@ -578,9 +607,10 @@ describe.each([['the two dogs at home', DOG_PACKS, 0.2], ['three dogs at home', 
             if (ask) waiting.set(checked.toy, (ask.until ?? next.t) + 0.05);
           }
         } else if (intents[0]?.kind === 'toss-toy' && w.toys[intents[0].toy]?.inFlight && !w.toys[intents[0].toy]?.heldBy) {
-          // Asked while it was in the air: it goes as it comes to rest.
+          // Asked while it was in the air: it goes as it comes to rest (at once, when it lands this very step).
           queued++;
-          expect(next.toys[intents[0].toy]?.asked).toBeTruthy();
+          const t = next.toys[intents[0].toy];
+          expect(!!t?.asked || t?.inFlight?.startedAt === next.t, `seed ${seed}, t ${next.t.toFixed(2)}`).toBe(true);
         }
         // A waiting toss goes or is said before its time is up; never silently dropped.
         for (const [toy, until] of waiting) {

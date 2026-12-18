@@ -5,6 +5,7 @@ import { TOY_IDS, type ToyId } from '../game/ids';
 import { blendFit, fitCloseCamera, fitHomeCamera } from '../scenes/home/camera';
 import { HOME } from '../scenes/home/layout';
 import { distance } from './math';
+import { isFree } from './navigation';
 import { nextRandom } from './rng';
 import type { SimDog } from './state';
 import { fakeContext } from './testing';
@@ -134,4 +135,39 @@ describe('every toss lands where a dog can stand to pick it up', () => {
     }
     expect(landed).toBeGreaterThan(60);
   }, 60_000);
+});
+
+describe('where a dog can stand to pick a toy up', () => {
+  /**
+   * Checked here on its own terms, not by pickupRoom itself (the review found the busy-play check used the
+   * rule as its own measure): some side of the spot, a grip's reach away, where a dog's chest (a disc half its
+   * radius across) stands on free floor clear of every toy lying out.
+   */
+  const standable = (spot: Vec2, toys: readonly { pos: Vec2; reach: number }[]): boolean => {
+    for (let k = 0; k < 72; k++) {
+      const a = (k / 72) * 2 * Math.PI, reach = radius * 1.1;
+      const at = { x: spot.x + Math.sin(a) * reach, z: spot.z + Math.cos(a) * reach };
+      if (!isFree(at, radius, HOME)) continue;
+      if (toys.every((t) => distance(at, t.pos) > radius * 0.5 + t.reach + 0.02)) return true;
+    }
+    return false;
+  };
+
+  it('is judged the same by the rule a toss lands by (pickupRoom): never where every side is taken by toys lying round it', () => {
+    // (On the rug, toward the sunbeam: three toys round it, the small one nearest.)
+    const spot = { x: 0.4, z: -0.6 };
+    const around = (['rope', 'macaron', 'purple-chicken'] as const).map((toy, i) => {
+      const a = (i / 3) * 2 * Math.PI, d = toy === 'macaron' ? 0.12 : 0.2;
+      return { toy, pos: { x: spot.x + Math.sin(a) * d, z: spot.z + Math.cos(a) * d }, reach: TOY_SIZE_M[toy] };
+    });
+    const toys = Object.fromEntries(around.map((t) => [t.toy, { pos: t.pos, heldBy: null, inFlight: null }])) as World['toys'];
+    // (The scene as meant: the spot itself is clear to land on, and no dog could stand to pick a toy up there.)
+    for (const t of around) expect(distance(spot, t.pos)).toBeGreaterThan(TOY_SIZE_M.ball + t.reach + 0.03);
+    expect(standable(spot, around)).toBe(false);
+    expect(pickupRoom(spot, radius, HOME, lyingToys(toys, 'ball'))).toBe(false);
+    // With one of them gone, there is a side again, and the rule says so too.
+    const two = around.filter((t) => t.toy !== 'rope');
+    expect(standable(spot, two)).toBe(true);
+    expect(pickupRoom(spot, radius, HOME, lyingToys(Object.fromEntries(two.map((t) => [t.toy, { pos: t.pos, heldBy: null, inFlight: null }])) as World['toys'], 'ball'))).toBe(true);
+  });
 });
