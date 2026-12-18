@@ -9,7 +9,7 @@ import { planToy } from './fetch';
 import { planApproach, planAsk, planBeg, planDodge, planInvite, planRomp } from './habits';
 import { distance } from './math';
 import {
-  besidePlayer, emit, finish, playerSlot, reached, still, stablePosture, travel, type Draft, type PlanEnv,
+  besidePlayer, emit, finish, playerSlot, reached, still, stablePosture, travel, viewerPoint, type Draft, type PlanEnv,
 } from './plan';
 import { randomRange } from './rng';
 import type { RestPosture, Routine } from './state';
@@ -132,7 +132,9 @@ function planPlayer(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'player'
     }
     return travel(besidePlayer(layout, pack, env.index, env.count), 'walk', 'player', 'lie', 'player');
   }
-  return travel(slot, 'walk', 'player', 'sit', 'player');
+  // Sitting just in front of the player's place: facing out toward the viewer, looking up at the player
+  // (facing the player's place a hand's width away, it would sit twisted to look at the viewer).
+  return travel(slot, 'walk', viewerPoint(layout), 'sit', 'player');
 }
 
 function planWatch(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'watch' }>): Desire {

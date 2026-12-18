@@ -34,6 +34,7 @@ import { applyDogLook, releaseUnused } from './dogMaterials';
 import { asGameViewError, GameViewError } from './errors';
 import { yawForHeading, type DogPose } from './interpolate';
 import { loadModelContainer } from './loadModel';
+import { cameraUpFrom, eyeContactReach, FACE_LEVEL_MIN_RAD, FACE_LEVEL_WHILE_LOOKING, FACE_LOWER_RAD_S, FACE_UP_ACTIONS, faceFloor } from './faceLevel';
 import { createLook, LOOK_LIMITS, measureFaceForward, type Look } from './look';
 import { createMoodRig, dampChannels, easeSeat, MOOD_RANGE, moodChannels, NEUTRAL_MOOD, seatedTail, withLean, type Lean, type MoodChannels } from './moodLayer';
 import { freshPosition, freshWorldMatrix } from './nodes';
@@ -65,6 +66,12 @@ export interface ActorFrame {
   readonly hand: Vector3 | null;
   /** Height of what the dog stands on (a perch such as the sofa's seat); 0 or absent on the floor. */
   readonly elevation?: number;
+  /**
+   * Where the player's eye (the camera) is. A face turned toward it, in a clip that carries the head up,
+   * is held near the line to it so its eyes read open (faceLevel.ts). Absent: the face is only kept from
+   * pointing below level (FACE_LEVEL_MIN_RAD).
+   */
+  readonly camera?: Vector3 | null;
 }
 
 export interface ActorHit {
@@ -91,6 +98,8 @@ export interface DogActor {
     play(action: ActionId): void;
     mood(mood: MoodId): void;
     resume(): void;
+    /** Where the face points as last drawn (a unit vector, world) and where the head bone is; null before it is placed. */
+    face(): { readonly face: Vector3; readonly headAt: Vector3 } | null;
   };
   dispose(): void;
 }
@@ -156,6 +165,10 @@ const DEFAULT_BREATH = { base: 0, depth: 0.18 } as const;
 const CHEST_SWELL = 0.014;
 /** A body lean of this many radians at full petting, toward the hand. */
 const LEAN_ROLL = 0.05;
+/** How quickly the floor under the face takes hold and lets go as clips change (per second). */
+const FLOOR_EASE_HZ = 10;
+/** How quickly a face looking at the player eases into its wider reach up (per second). */
+const EYE_CONTACT_EASE_HZ = 4;
 /** A back paw's pick sphere, as a share of the dog's height. */
 const PAW_RADIUS = 0.1;
 
@@ -187,14 +200,23 @@ export async function createDogActor(
   scene: Scene,
   pack: DogPack,
   bytes: ArrayBufferView,
-  deps: { readonly shadows: ShadowCasters; readonly signal: AbortSignal; readonly outline?: boolean },
+  deps: {
+    readonly shadows: ShadowCasters;
+    readonly signal: AbortSignal;
+    readonly outline?: boolean;
+    /**
+     * Keep the face up where it can be seen (faceLevel.ts; the G8 switch dogs.faceLevel). Default true;
+     * false draws the gaze as it was before, for comparing the two on a phone.
+     */
+    readonly faceLevel?: boolean;
+  },
 ): Promise<DogActor> {
   const container = await loadModelContainer(scene, bytes, deps.signal).catch((error: unknown) => {
     throw asGameViewError(error, 'invalid-asset', pack.id);
   });
   const owned = new Owned();
   try {
-    return build(scene, pack, container, { shadows: deps.shadows, outline: deps.outline ?? true }, owned);
+    return build(scene, pack, container, { shadows: deps.shadows, outline: deps.outline ?? true, faceLevel: deps.faceLevel ?? true }, owned);
   } catch (error) {
     owned.disposeAfter(container);
     throw asGameViewError(error, 'invalid-asset', pack.id);
@@ -205,7 +227,7 @@ function build(
   scene: Scene,
   pack: DogPack,
   container: AssetContainer,
-  { shadows, outline }: { readonly shadows: ShadowCasters; readonly outline: boolean },
+  { shadows, outline, faceLevel }: { readonly shadows: ShadowCasters; readonly outline: boolean; readonly faceLevel: boolean },
   owned: Owned,
 ): DogActor {
   // A model never brings its own camera or lights into the room.
@@ -348,6 +370,16 @@ function build(
   let seat = 0;
   let bouncePhase = (seed % 997) / 997;
   let placed = false;
+  /** How firmly the floor under the face holds (eased toward 1 in clips that carry the head up, 0..1). */
+  let floorWeight = 0;
+  /** How far up the face may reach now (the look's ordinary limit, widened while it looks at the player). */
+  let reachUp: number = LOOK_LIMITS.maxPitchUpRadians;
+  /** The face as last drawn (world): where the floor reads which way it is turned. */
+  let lastFace: Vector3 | null = null;
+  /** The floor under the face now (radians above level): it comes down no faster than FACE_LOWER_RAD_S. */
+  let floorLevel = FACE_LEVEL_MIN_RAD;
+  /** The face's drawn level: its pitch at its highest lately, coming down no faster than FACE_LOWER_RAD_S. */
+  let drawnLevel = 0;
   let posture: DogState['posture'] = 'stand';
   let debugPlay: { action: ActionId; elapsed: number } | null = null;
   let debugMood: MoodId | null = null;
@@ -408,6 +440,56 @@ function build(
     });
   };
 
+  /**
+   * The gaze, with the face kept up where it can be seen (faceLevel.ts), every dog alike. In a clip that
+   * carries the head up, the face is lifted toward the line to the camera while it is turned toward it,
+   * and kept from pointing below level facing any way; lying down, it is kept from pointing below level
+   * while the dog looks at something. The lift rides on the clip (look.ts), so its own motion still shows;
+   * the floor comes down no faster than FACE_LOWER_RAD_S. While it looks at the player the face may reach a
+   * little further up to meet them gently (eyeContactReach).
+   */
+  const aimFace = (frame: ActorFrame, action: ActionId): void => {
+    if (!faceLevel) {
+      look.apply(frame.lookTarget, frame.wallDt, { reducedMotion: frame.reducedMotion, snap: !placed });
+      lastFace = look.readout().face;
+      return;
+    }
+    const dt = Math.max(0, Math.min(0.1, Number.isFinite(frame.wallDt) ? frame.wallDt : 0));
+    const camera = frame.camera ?? null;
+    const looking = frame.lookTarget !== null;
+    const tier = FACE_UP_ACTIONS.has(action) ? 'camera' : FACE_LEVEL_WHILE_LOOKING.has(action) && looking ? 'level' : null;
+    const held = tier === null ? 0 : 1;
+    floorWeight = placed ? floorWeight + (held - floorWeight) * (1 - Math.exp(-FLOOR_EASE_HZ * dt)) : held;
+    const { face, headAt } = look.readout();
+    const ordinary = LOOK_LIMITS.maxPitchUpRadians;
+    const cameraUp = cameraUpFrom(headAt, camera);
+    // Looking at the player: the sim asks for it, and the gaze is on the camera (not where it is going).
+    const atPlayer = frame.state.lookAt === 'player' && looking && camera !== null && Vector3.DistanceSquared(frame.lookTarget, camera) < 1e-6;
+    const reachWanted = atPlayer && cameraUp !== null ? eyeContactReach(cameraUp, ordinary) : ordinary;
+    // The wider reach eases in, and eases out no faster than a face is ever lowered.
+    reachUp = !placed ? reachWanted
+      : reachWanted > reachUp ? reachUp + (reachWanted - reachUp) * (1 - Math.exp(-EYE_CONTACT_EASE_HZ * dt))
+      : Math.max(reachWanted, reachUp - FACE_LOWER_RAD_S * dt);
+    // The floor this frame: toward the camera line in head-up clips, just under level lying down. It
+    // rises at once (the lift itself rises gently) and comes down no faster than FACE_LOWER_RAD_S; nor
+    // does the face's own drawn level (a look moving from the player down to a toy, a clip lowering the
+    // head as a dog rises from a sit), so the head is never let fall, while a clip's quicker small motion
+    // still shows below it (FACE_DIP_RAD).
+    const wanted = tier === 'camera' ? faceFloor(headAt, lastFace ?? face, camera) : FACE_LEVEL_MIN_RAD;
+    const step = FACE_LOWER_RAD_S * dt;
+    floorLevel = !placed || tier === null ? wanted : Math.max(wanted, Math.min(floorLevel, reachUp) - step, Math.min(drawnLevel, reachUp) - step);
+    look.apply(frame.lookTarget, frame.wallDt, {
+      reducedMotion: frame.reducedMotion,
+      snap: !placed,
+      minPitch: floorWeight > 1e-3 ? floorLevel : null,
+      floorWeight,
+      maxPitchUp: reachUp,
+    });
+    lastFace = look.readout().face;
+    const drawn = Math.asin(Math.max(-1, Math.min(1, lastFace.y)));
+    drawnLevel = placed ? Math.max(drawn, drawnLevel - step) : drawn;
+  };
+
   const updateLean = (state: DogState, hand: Vector3 | null, dt: number): void => {
     const target = state.petting ? 1 : 0;
     const amount = leanState.amount + (target - leanState.amount) * (1 - Math.exp(-4 * dt));
@@ -459,13 +541,14 @@ function build(
       const bob = posture === 'stand' ? channels.bounce * MOOD_RANGE.bounce * pack.model.heightM : 0;
       lean.position.y = bob * Math.abs(Math.sin(bouncePhase * Math.PI)) * (frame.reducedMotion ? 0.4 : 1);
       moodRig.apply(tailChannels, wagPhase, frame.reducedMotion);
-      look.apply(frame.lookTarget, frame.wallDt, { reducedMotion: frame.reducedMotion, snap: !placed });
+      aimFace(frame, timing.action);
       writeVitals(channels, frame.wallDt, pose.speed);
       placed = true;
     },
     hide() {
       root.setEnabled(false);
       placed = false;
+      lastFace = null;
     },
     hit(ray, inflate) {
       if (disposed || !root.isEnabled()) return null;
@@ -509,6 +592,9 @@ function build(
       resume() {
         debugPlay = null;
         debugMood = null;
+      },
+      face() {
+        return placed && !disposed ? look.readout() : null;
       },
     },
     dispose() {

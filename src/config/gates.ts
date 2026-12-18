@@ -72,6 +72,19 @@ export const GATE_SWITCHES: readonly GateSwitch[] = [
     decided: 'drawer',
   },
   {
+    // Open (G8, expressions): the frame audits found faces drawn pitched below level from the high home
+    // camera, so the brow covered the eyes, and a begging dog's head held at the edge of its turn. Level,
+    // recommended: the face is lifted toward the line to the camera in head-up clips (riding on the clip's
+    // own motion), it reaches up to 24 degrees to meet the player, and a lying dog looking at something
+    // lifts its head to level. Before: the gaze as it was, to compare on a phone. Applies on reload.
+    gate: 'G8', key: 'dogs.faceLevel', label: 'How the dogs carry their faces',
+    options: [
+      { id: 'level', label: 'Level: faces kept up where the eyes can be seen' },
+      { id: 'before', label: 'Before: the gaze as it was' },
+    ],
+    provisional: 'level',
+  },
+  {
     gate: 'G4', key: 'care.boost', label: 'What good care gives',
     options: [{ id: 'attentive', label: 'A visible "attentive" boost' }, { id: 'none', label: 'Nothing extra' }],
     provisional: 'attentive',

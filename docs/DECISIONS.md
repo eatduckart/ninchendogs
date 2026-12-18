@@ -66,7 +66,7 @@ Recommendations are in brackets.
 | Gate | Topic | Status |
 |---|---|---|
 | G7 | Washing | Open |
-| G8 | Expressions (face controls, emotes, eyelids at close range) | Round 1 **decided 2026-12-17**: Loki's softer blink (log below); the rest open |
+| G8 | Expressions (face controls, emotes, eyelids at close range) | Round 1 **decided 2026-12-17**: Loki's softer blink (log below); the rest open. How the dogs carry their faces (faces kept up where the eyes can be seen, a wider reach up to meet the player) is built behind the switch `dogs.faceLevel` since 2026-12-18 ('level' provisional, 'before' to compare) and waits on the owner's motion review |
 | G9 | Tricks and voice (trick list, teaching flow, hand signals with equal rewards; the own-word matcher chosen by a measured spike: MFCC plus DTW against a small speech-embedding model) | Open |
 | G10 | Walks (route, presents, encounters, the old cast) | Open |
 | G11 | Disc (a ground-level accuracy format for Loki) | Open |

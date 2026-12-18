@@ -13,6 +13,45 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-18: faces kept up where the eyes can be seen (branch claude/level-gaze)
+
+- **Why:** frame audits found faces drawn 7 to 16 degrees below level while a dog looked at the
+  floor, sat or rose from a sit; from the high home camera the brow then covered the eyes (a head
+  carried low, eyes hooded). A begging dog faced the player's place a hand's width away, so its
+  head sat twisted at the edge of its turn, and rising after a toss dropped the head about 20
+  degrees in 0.4 s.
+- **Engine** (`src/engine/faceLevel.ts`, `look.ts`, `dogActor.ts`): in head-up clips the face is
+  lifted toward the line to the camera (no more than 20 degrees below it while turned toward it,
+  never below -3 degrees facing any way), as far as the reach allows: 12 degrees, or up to 24
+  while it looks at the player (aiming 6 degrees below the camera). The lift rides on the clip:
+  quicker motion (a gait's nod, idle sway) still shows, within 3 degrees below and 1 above; it
+  raises a face no faster than 90 degrees a second (no toss of the head after the bowl), and the
+  floor and the face's level come down no faster than 20 degrees a second. A lying dog looking
+  at something lifts its head to level. Clips that lower the head on purpose keep their motion.
+  Every dog alike.
+- **Where a dog looks** (`gameView.ts` `lookTargetFor`): it follows a toy in the air; on its way
+  (moving, turning to set off, rising) it looks ahead at eye height, and never back at the player
+  over its shoulder.
+- **Sim:** begging, the hopeful sit by the bowl and sitting with the player after coming over
+  face out toward the viewer (`plan.ts` `viewerPoint`), so a dog already sitting there keeps a
+  heading that needs no twist. Four trace fingerprints recorded again, with a dated note.
+- **Gate:** behind the G8 switch `dogs.faceLevel` ('level' provisional, 'before' to compare on a
+  phone); logged in `docs/DECISIONS.md`. The owner's motion review is still to come.
+- **Tests:** `src/dogs/face.test.ts` (both shipped packs in a NullEngine, wide and follow: begging
+  sat and standing, called over, at rest, floor toys, lying, rising after a toss, a toy in the
+  air, head-down clips against the 'before' switch, the rise after eating, clip motion kept),
+  `src/sim/facing.test.ts`, `src/engine/faceLevel.test.ts`, `src/engine/lookTarget.test.ts`; each
+  part has a deliberate change it catches.
+- **Checks:** automated: `npm run check`, the build and the e2e smoke in installed Chrome (results
+  in the commit's report). Emulated: five headless Chrome runs at 786x1704 (wide and follow;
+  calm, toss, petting) before and after, read with local `/watch` and face crops, with a scratch
+  telemetry build: no look back on the way, no face below level facing the camera for more than
+  about 0.5 s. Five before-and-after owner clips. Not checked: reduced motion, the close framing,
+  the sofa perch, the dev pack, any real device.
+- **Open for the owner:** in the wide framing the 12 degree reach leaves floor looks 27 to 28
+  degrees below the camera line, eyes visible but under the brow; widening it is a G8 choice. The
+  sleepy seated pose and the petting lid flicker are unchanged (mood and eyelids, not the gaze).
+
 ### 2026-12-17: G8 decided; one whole eyelid pose per frame (branch claude/g8-blink)
 
 - **G8 round 1:** the owner chose "Use the softer blink" (saved 2026-12-17 10:56 pm), logged in

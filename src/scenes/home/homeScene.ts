@@ -94,7 +94,7 @@ function mergeByMaterial(meshes: readonly Mesh[], role: string, receive: boolean
 }
 
 /** A thrown toy arcs from where it left to where it lands, higher for longer throws. */
-function flightPoint(flight: ToyState['inFlight'], simTime: number): { x: number; z: number; lift: number; progress: number } | null {
+export function flightPoint(flight: ToyState['inFlight'], simTime: number): { x: number; z: number; lift: number; progress: number } | null {
   if (!flight) return null;
   const progress = flight.duration > 0 ? Math.min(1, Math.max(0, (simTime - flight.startedAt) / flight.duration)) : 1;
   const span = Math.hypot(flight.to.x - flight.from.x, flight.to.z - flight.from.z);

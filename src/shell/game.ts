@@ -201,12 +201,15 @@ export function createGame(deps: GameDeps): Game {
     const reducedMotion = prefersReducedMotion(settings.peek().reducedMotion);
     // The home's framing (gate G2): the decided or recommended option, or a dev-mode override.
     const camera = cameraModeFrom(gateValue('home.camera', settings.peek().devMode));
+    // How the dogs carry their faces (gate G8): the recommended option, or a dev-mode override.
+    const faceLevel = gateValue('dogs.faceLevel', settings.peek().devMode) !== 'before';
     let view: GameView;
     try {
       view = await createGameView(canvas, packs, {
         quality,
         reducedMotion,
         camera,
+        faceLevel,
         onProgress: (fraction) => {
           if (token === generation) setHud({ progress: Math.round(fraction * 100) / 100 });
         },
