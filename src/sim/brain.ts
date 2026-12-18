@@ -7,14 +7,14 @@
  */
 import { resolveAction, type DogPack } from '../dogs/types';
 import type { HomeLayout } from '../scenes/home/layout';
-import { faceHeading, gestureSeconds, queueGesture, stepBody, viewerPoint, type Desire } from './body';
+import { faceHeading, gestureSeconds, queueGesture, stepBody, type Desire } from './body';
 import { mouthPoint, REACH_FACE_TOLERANCE, toyContact } from './fetch';
 import { answerInvite, askReady, startAsk } from './habits';
 import { closestPair, footprint, gripReach, HEAD_ROOM_M } from './footprint';
 import { ahead, angleDelta, distance, headingTo } from './math';
 import { deriveMood } from './mood';
 import { ALIGN_M, arrived, hopEnd, isFree, propExit, type Neighbour } from './navigation';
-import { finish, GIVE_UP_S, reached, stablePosture, startLook, still, toward, travel, TURN_BACK_S, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
+import { finish, GIVE_UP_S, reached, stablePosture, startLook, still, toward, travel, TURN_BACK_S, viewerPoint, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { chooseRoutine, restPlace, spaceGoal } from './routines';
 import type { Mind, Routine, SimDog } from './state';
@@ -172,7 +172,7 @@ function tossLook(watch: NonNullable<Mind['tossWatch']>, dog: SimDog, scratch: S
  */
 function heldForToss(desire: Desire, dog: SimDog, routine: Routine, c: BrainContext): Desire {
   const wanted = faceHeading(desire.face, dog.pos, c.layout.player);
-  const toViewer = headingTo(dog.pos, viewerPoint(c.layout.player));
+  const toViewer = headingTo(dog.pos, viewerPoint(c.layout));
   const away = wanted !== null && Math.abs(angleDelta(toViewer, wanted)) > Math.PI / 2;
   return {
     ...desire,
@@ -195,7 +195,7 @@ const HEAD_CLEAR_M = 0.14;
  * into another dog's face (the toss audit saw a head turned toward a toy lying past the other dog's head).
  */
 function acrossAHead(at: LookTarget, pos: Vec2, heading: number, pack: DogPack, c: BrainContext): boolean {
-  const target = at === 'player' ? viewerPoint(c.layout.player) : 'toy' in at ? c.scratch.toys[at.toy]?.pos ?? null : at;
+  const target = at === 'player' ? viewerPoint(c.layout) : 'toy' in at ? c.scratch.toys[at.toy]?.pos ?? null : at;
   if (!target) return false;
   const head = ahead(pos, heading, gripReach(pack) * 0.7);
   for (const n of c.neighbours) {
@@ -210,7 +210,7 @@ function acrossAHead(at: LookTarget, pos: Vec2, heading: number, pack: DogPack, 
 
 /** A dog getting up to go somewhere with nowhere better to look looks this far straight ahead (near level, engine gazeTarget). */
 const LOOK_AHEAD_M = 1.5;
-/** ...and at where it is going only when that is at least this far off (the gaze is then near level, engine gazeTarget LOOK_DOWN_FAR_M). */
+/** ...and at where it is going only when that is at least this far off (the gaze is then nearer level). */
 const LOOK_GOAL_MIN_M = 0.6;
 /** After nosing a toy aside (or setting out to and being held up), it leaves that toy be this long. */
 const NUDGE_AGAIN_S = 3;

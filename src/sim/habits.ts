@@ -12,11 +12,11 @@
  */
 import { activeHabit, type DogPack } from '../dogs/types';
 import type { HomeLayout } from '../scenes/home/layout';
-import { queueGesture, viewerPoint, type Desire } from './body';
+import { queueGesture, type Desire } from './body';
 import { ahead, angleDelta, distance, headingTo } from './math';
 import { reachablePoint, settlePoint } from './navigation';
 import {
-  emit, finish, GIVE_UP_S, playerSlot, reached, startFood, still, stablePosture, stuckTime, toward, travel, type Draft, type PlanEnv,
+  emit, finish, GIVE_UP_S, playerSlot, reached, startFood, still, stablePosture, stuckTime, toward, travel, viewerPoint, type Draft, type PlanEnv,
 } from './plan';
 import { nextRandom, randomRange } from './rng';
 import type { Routine, SimDog } from './state';
@@ -108,7 +108,7 @@ export const startAsk = (now: number): Routine => ({ kind: 'ask', stage: 'face',
 export function planAsk(env: PlanEnv, d: Draft, r: Of<'ask'>): Desire {
   const { dog, pack, now, layout } = env;
   if (r.stage === 'face') {
-    const facing = stablePosture(dog) === 'stand' && Math.abs(angleDelta(dog.heading, headingTo(dog.pos, viewerPoint(layout.player)))) < 0.25;
+    const facing = stablePosture(dog) === 'stand' && Math.abs(angleDelta(dog.heading, headingTo(dog.pos, viewerPoint(layout)))) < 0.25;
     if (facing || now >= r.stageUntil) {
       const habit = activeHabit(pack, 'attention-bark');
       const cue = pack.sounds.bark;
@@ -147,7 +147,8 @@ export function planBeg(env: PlanEnv, d: Draft, r: Of<'beg'>): Desire {
   }
   if (now >= r.until) finish(d, now);
   const slot = playerSlot(env);
-  return travel(slot, distance(dog.pos, slot) > 1.2 ? 'trot' : 'walk', 'player', 'sit', 'player');
+  // Sitting just in front of the player's place: facing out toward the viewer, looking up at the player.
+  return travel(slot, distance(dog.pos, slot) > 1.2 ? 'trot' : 'walk', viewerPoint(env.layout), 'sit', 'player');
 }
 
 // --- keep-away ---

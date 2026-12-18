@@ -2,17 +2,20 @@
  * Every dog pack the game can load (the roster and the dev-only test dog), built through the
  * engine from the very model it ships (public/dogs/<id>/model.glb) in a NullEngine: its bindings
  * resolve, the first idle pose is on and stands on the floor, breathing and blinking go on while
- * the game is paused under reduced motion (lying and seated), the tail stays clear of the floor in
- * every seated mood, blinking goes on while its gaze follows toss after toss, it stands no taller
- * than a toss counts it (sim/tossPath STAND_SHARE, REAR_SHARE in a greeting), every outfit dresses,
- * the dog can be petted, and a pack with a meal fit lowers its mouth over the food from its meal
- * pose. This is
+ * the game is paused under reduced motion (lying and seated), the eyelids show one whole pose at a
+ * time (the clip's, the expression's or the blink's, the authored blink at its own pace), the tail
+ * stays clear of the floor in every seated mood, blinking goes on while its gaze follows toss after
+ * toss, it stands no taller than a toss counts it (sim/tossPath STAND_SHARE, REAR_SHARE in a
+ * greeting), every outfit dresses, the dog can be petted, and a pack with a meal fit lowers its mouth
+ * over the food from its meal pose. This is
  * the automated proof that a new pack loads with no engine change; `npm run check:packs` runs it
  * with the pack contract.
  *
  * The meshopt compression is decoded here (the app's decoder is a browser script); nothing else
  * about the file changes.
  */
+import type { Animation } from '@babylonjs/core/Animations/animation';
+import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
@@ -23,7 +26,7 @@ import { Scene } from '@babylonjs/core/scene';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createDogActor, type ActorFrame, type DogActor } from '../engine/dogActor';
-import { LOOK_DOWN_MAX_RAD, lookTargetFor } from '../engine/gazeTarget';
+import { lookTargetFor, TOY_MIDDLE_M } from '../engine/gazeTarget';
 import { freshPosition } from '../engine/nodes';
 import { BOWL_INSIDE } from '../scenes/home/props';
 import { gripReach } from '../sim/body';
@@ -212,8 +215,8 @@ describe.each(PACKS)('the %s pack in the engine', (_id, pack) => {
     };
     const standing = eyeIn('stand'), lying = eyeIn('lie');
     expect(lying).toBeLessThan(standing - 0.05);
-    // A toy lying a quarter of a metre in front of its nose: the gaze goes down to it (within the gentle
-    // look-down limit), never up into the air above it.
+    // A toy lying a quarter of a metre in front of its nose: the gaze goes down to the toy itself, never up
+    // into the air above it (the face is kept from pointing below level while it looks: faceLevel.ts).
     const pose = { x: 0, z: 0, heading: 0, speed: 0 };
     const lyingState = state(pack.id, { action: 'lie', posturePhase: 'hold', posture: 'lie', lookAt: { toy: 'ball' } });
     const toys = { ball: { pos: { x: 0, z: gripReach(pack) + 0.25 }, heldBy: null, inFlight: null } };
@@ -221,7 +224,7 @@ describe.each(PACKS)('the %s pack in the engine', (_id, pack) => {
     expect(target).not.toBeNull();
     if (!target) return;
     expect(target.y).toBeLessThanOrEqual(lying);
-    expect(Math.atan2(lying - target.y, Math.hypot(target.x, target.z))).toBeLessThanOrEqual(LOOK_DOWN_MAX_RAD + 1e-9);
+    expect(target.y).toBeCloseTo(TOY_MIDDLE_M);
     // Hidden, it has no eyes to aim from.
     dog.hide();
     expect(dog.eyeHeight).toBeNull();
@@ -252,6 +255,271 @@ describe.each(PACKS)('the %s pack in the engine', (_id, pack) => {
       }
     }
   }, 120_000);
+
+  /** Every morph target on the dog with this name, across all its meshes. */
+  const targetsIn = (scene: Scene, name: string): MorphTarget[] =>
+    scene.morphTargetManagers.flatMap((m) => Array.from({ length: m.numTargets }, (_, i) => m.getTarget(i))).filter((t) => t.name === name);
+  /** The lid step names as the pack lists them, mildest first: each graded lid key, then the blink keys together. */
+  const lidStepNames = (scene: Scene): string[][] =>
+    [...(pack.morphs.lids ?? []).map((name) => [name]), pack.morphs.blink ?? []]
+      .map((names) => names.filter((name) => targetsIn(scene, name).length > 0))
+      .filter((names) => names.length > 0);
+  /** The lid in steps, as morph targets. */
+  const lidStepsIn = (scene: Scene): MorphTarget[][] => lidStepNames(scene).map((names) => names.flatMap((name) => targetsIn(scene, name)));
+  const shown = (step: readonly MorphTarget[]): number => Math.max(...step.map((t) => t.influence));
+  /** How closed a set of lid step values is, 0 open .. 1 closed: step i counts in full at (i + 1) / steps. */
+  const closureOf = (values: readonly number[]): number => Math.min(1, values.reduce((sum, v, i) => sum + (v * (i + 1)) / values.length, 0));
+  const petted = (dog: DogState, region: 'head' | 'chin' | 'back' | 'belly'): DogState => ({ ...dog, petting: { region, since: 0 } });
+  /** The clip a pack binds to an action as one looping or one-shot clip, with its tracks by shape name. */
+  const clipTracks = (scene: Scene, clip: string): { group: AnimationGroup; track: (name: string) => Animation | undefined } | null => {
+    const group = scene.animationGroups.find((g) => g.name === clip);
+    if (!group) return null;
+    const byShape = new Map<string, Animation>();
+    for (const { target, animation } of group.targetedAnimations) {
+      const name = (target as MorphTarget).name;
+      if (animation.targetProperty === 'influence' && !byShape.has(name)) byShape.set(name, animation);
+    }
+    return { group, track: (name) => byShape.get(name) };
+  };
+  /** The shapes a pack's authored blink moves besides the lid steps and the breath (an eye retreat, say). */
+  const blinkCompanions = (scene: Scene): string[] => {
+    const binding = pack.actions.blink;
+    const blinkClip = binding?.kind === 'once' ? clipTracks(scene, binding.clip.clip) : null;
+    if (!blinkClip) return [];
+    const stepNames = new Set(lidStepNames(scene).flat());
+    const names = new Set<string>();
+    for (const { target, animation } of blinkClip.group.targetedAnimations) {
+      const name = (target as MorphTarget).name;
+      if (animation.targetProperty !== 'influence' || stepNames.has(name) || name === pack.morphs.breath) continue;
+      const values = animation.getKeys().map((k) => Number(k.value));
+      if (Math.max(...values) - Math.min(...values) > 1e-3) names.add(name);
+    }
+    return [...names];
+  };
+  const standing = (patch: Partial<DogState> = {}): DogState => state(pack.id, patch);
+  const lyingDown = (patch: Partial<DogState> = {}): DogState => state(pack.id, { action: 'lie', posturePhase: 'hold', posture: 'lie', ...patch });
+
+  it('shows one whole lid pose at a time: a blink over sleepy, petted or blinking lids never adds a second closure', async () => {
+    const { scene, dog } = await build();
+    const steps = lidStepsIn(scene);
+    const blinkStep = steps[steps.length - 1];
+    const scenes: { label: string; dog: DogState; playing: boolean }[] = [
+      { label: 'sleepy, lying, paused', dog: lyingDown({ mood: 'sleepy' }), playing: false },
+      { label: 'head stroke, lying, paused', dog: petted(lyingDown(), 'head'), playing: false },
+      { label: 'sleepy chin stroke, lying, paused', dog: petted(lyingDown({ mood: 'sleepy' }), 'chin'), playing: false },
+      // Standing too: a pack's rest clip may keep the eyes shut on its own.
+      { label: 'sleepy, standing, paused', dog: standing({ mood: 'sleepy' }), playing: false },
+      { label: 'head stroke, standing, paused', dog: petted(standing(), 'head'), playing: false },
+      // The idle clip may blink on its own while an ambient blink comes along.
+      { label: 'sleepy, idle, playing', dog: standing({ mood: 'sleepy' }), playing: true },
+    ];
+    let t = 0;
+    for (const { label, dog: still, playing } of scenes) {
+      let most = 0;
+      let closed = 0;
+      for (let i = 0; i < 16 * 60; i++, t += 1 / 60) {
+        dog.update(frame(still, playing ? t : 5, playing ? 1 / 60 : 0, 1 / 60));
+        const total = steps.reduce((sum, step) => sum + shown(step), 0);
+        most = Math.max(most, total);
+        closed = Math.max(closed, shown(blinkStep));
+      }
+      expect(most, `${label}: lid steps shown together`).toBeLessThanOrEqual(1.01);
+      expect(closed, `${label}: the eyes still close fully in a blink`).toBeGreaterThan(0.9);
+    }
+  }, 120_000);
+
+  it('never shows the lids more open than the playing clip or the expression asks for', async () => {
+    const { scene, dog } = await build();
+    const names = lidStepNames(scene);
+    const steps = lidStepsIn(scene);
+    const idle = pack.actions.idle;
+    const idleClip = idle?.kind === 'loop' ? clipTracks(scene, idle.clip.clip) : null;
+    const fps = idleClip?.group.targetedAnimations[0]?.animation.framePerSecond ?? 60;
+    /** The idle clip's own lid closure t seconds in (it loops from the action's start at 0). */
+    const idleClosure = (t: number): number => {
+      if (!idleClip) return 0;
+      const { group, track } = idleClip;
+      const seconds = (group.to - group.from) / fps;
+      const frameAt = group.from + (((t % seconds) + seconds) % seconds) * fps;
+      return closureOf(names.map((step) => Math.max(...step.map((name) => Number(track(name)?.evaluate(frameAt) ?? 0)))));
+    };
+    const sleepyLids = pack.moods.sleepy?.lidClose ?? 0;
+    const scenes: { label: string; dog: DogState; playing: boolean; floor: number }[] = [
+      // The idle clip's own blink shows in full, ambient blink or not.
+      { label: 'idle, playing', dog: standing(), playing: true, floor: 0 },
+      { label: 'sleepy, idle, playing', dog: standing({ mood: 'sleepy' }), playing: true, floor: sleepyLids },
+      // A blink over sleepy or petted lids never opens them first.
+      { label: 'sleepy, standing, paused', dog: standing({ mood: 'sleepy' }), playing: false, floor: sleepyLids },
+      { label: 'sleepy, lying, paused', dog: lyingDown({ mood: 'sleepy' }), playing: false, floor: sleepyLids },
+      { label: 'sleepy head stroke, standing, paused', dog: petted(standing({ mood: 'sleepy' }), 'head'), playing: false, floor: sleepyLids },
+    ];
+    let clipClosed = 0;
+    for (const { label, dog: still, playing, floor } of scenes) {
+      let lowest = Infinity;
+      let blinks = 0;
+      let wasOpen = true;
+      for (let i = 0; i < 16 * 60; i++) {
+        const t = i / 60;
+        dog.update(frame(still, playing ? t : 5, playing ? 1 / 60 : 0, 1 / 60));
+        const closure = closureOf(steps.map(shown));
+        if (closure > 0.9 && wasOpen) blinks++;
+        wasOpen = closure < 0.9;
+        // Past the first two seconds, once the mood and the clip mix have settled.
+        if (i < 2 * 60) continue;
+        // The clip's closure a frame either side, so a key landing between frames counts once.
+        const clip = playing ? Math.min(idleClosure(t - 1 / 60), idleClosure(t), idleClosure(t + 1 / 60)) : 0;
+        if (playing) clipClosed = Math.max(clipClosed, clip);
+        lowest = Math.min(lowest, closure - Math.max(clip, floor));
+      }
+      expect(lowest, `${label}: lids shown against what the clip and the expression ask for`).toBeGreaterThan(-0.02);
+      expect(blinks, `${label}: blinks`).toBeGreaterThan(0);
+    }
+    // The bound idle of every shipped pack blinks on its own (the test dog's has no lids).
+    if (pack.morphs.lids?.length) expect(clipClosed, 'the idle clip blinks on its own').toBeGreaterThan(0.9);
+  }, 120_000);
+
+  it('replays the authored blink with its own timing: every frame matches the blink clip', async () => {
+    const binding = pack.actions.blink;
+    // A pack with no authored blink closes its lids through the generated blink alone.
+    if (binding?.kind !== 'once') return;
+    const { scene, dog } = await build();
+    const blinkClip = clipTracks(scene, binding.clip.clip);
+    expect(blinkClip).not.toBeNull();
+    const { group, track } = blinkClip!;
+    const fps = group.targetedAnimations[0].animation.framePerSecond;
+    const seconds = (group.to - group.from) / fps;
+    const names = [...lidStepNames(scene).flat(), ...blinkCompanions(scene)];
+    const lidCount = lidStepNames(scene).flat().length;
+    // Calm, lying and paused: the only thing that closes the lids is the ambient blink.
+    const calm = lyingDown();
+    const frames: number[][] = [];
+    for (let i = 0; i < 14 * 60; i++) {
+      dog.update(frame(calm, 5, 0, 1 / 60));
+      frames.push(names.map((name) => Math.max(...targetsIn(scene, name).map((t) => t.influence))));
+    }
+    const closed = (values: readonly number[]): boolean => values.slice(0, lidCount).some((v) => v > 1e-4);
+    const start = frames.findIndex(closed);
+    expect(start).toBeGreaterThan(0);
+    let end = start;
+    while (end < frames.length && closed(frames[end])) end++;
+    expect(end).toBeLessThan(frames.length);
+    // The blink clip at s seconds in, in the same shape order.
+    const authored = (s: number): number[] => names.map((name) => Number(track(name)?.evaluate(group.from + Math.min(seconds, Math.max(0, s)) * fps) ?? 0));
+    // Find where in the clip the first shown frame falls; from there every frame, including the
+    // open one either side, must follow the clip one frame (1/60 s) at a time.
+    let best = Infinity;
+    for (let phase = -1 / 60; phase <= seconds; phase += 1 / 1200) {
+      let worst = 0;
+      for (let k = -1; k <= end - start; k++) {
+        const want = authored(phase + k / 60);
+        const got = frames[start + k];
+        // While the blink is open its other shapes are the clip's own, so compare the lids there.
+        const count = closed(want) ? names.length : lidCount;
+        for (let n = 0; n < count; n++) worst = Math.max(worst, Math.abs(got[n] - want[n]));
+      }
+      best = Math.min(best, worst);
+    }
+    expect(best, 'the shown blink against the authored blink, frame by frame').toBeLessThan(0.02);
+    // And it lasts as long as the clip's own closing and opening.
+    expect((end - start) / 60).toBeLessThanOrEqual(seconds + 1 / 60);
+  }, 60_000);
+
+  it('keeps the eye shapes that travel with the lids as the clip has them under a held expression, and gives a blink its own', async () => {
+    const binding = pack.actions.blink;
+    if (binding?.kind !== 'once') return;
+    const { scene, dog } = await build();
+    const companions = blinkCompanions(scene);
+    // A model whose blink moves nothing besides the lids has nothing more to check here.
+    if (!companions.length) return;
+    const steps = lidStepsIn(scene);
+    const blinkStep = steps[steps.length - 1];
+    const { group, track } = clipTracks(scene, binding.clip.clip)!;
+    const blinkTrack = track(pack.morphs.blink?.[0] ?? '');
+    const closedFrame = blinkTrack?.getKeys().find((k) => Number(k.value) > 0.999)?.frame;
+    expect(closedFrame).toBeDefined();
+    const closedValue = (name: string): number => Number(track(name)?.evaluate(closedFrame ?? group.from) ?? 0);
+    const value = (name: string): number => targetsIn(scene, name)[0].influence;
+
+    // The resting eye as the rest clip has it, between blinks.
+    const resting = new Map<string, number>();
+    for (let i = 0; i < 6 * 60 && resting.size < companions.length; i++) {
+      dog.update(frame(lyingDown(), 5, 0, 1 / 60));
+      if (i >= 2 * 60 && closureOf(steps.map(shown)) < 1e-4) for (const name of companions) resting.set(name, value(name));
+    }
+    expect(resting.size).toBe(companions.length);
+
+    for (const [label, still] of [
+      ['sleepy', lyingDown({ mood: 'sleepy' })],
+      ['head stroke', petted(lyingDown(), 'head')],
+      ['sleepy chin stroke', petted(lyingDown({ mood: 'sleepy' }), 'chin')],
+    ] as const) {
+      const seen: { closure: number; blink: number; values: number[] }[] = [];
+      for (let i = 0; i < 16 * 60; i++) {
+        dog.update(frame(still, 5, 0, 1 / 60));
+        if (i >= 2 * 60) seen.push({ closure: closureOf(steps.map(shown)), blink: shown(blinkStep), values: companions.map(value) });
+      }
+      // The expression's own closure: what the lids hold between blinks (most frames).
+      const holding = seen.map((f) => f.closure).sort((a, b) => a - b)[Math.floor(seen.length / 2)];
+      expect(holding, `${label}: lids held part way`).toBeGreaterThan(0.15);
+      let held = 0;
+      let fullyClosed = 0;
+      for (const f of seen) {
+        companions.forEach((name, k) => {
+          if (f.blink > 0.999) {
+            fullyClosed++;
+            expect(f.values[k], `${label}: ${name} with the eyes fully closed in a blink`).toBeCloseTo(closedValue(name), 2);
+          } else if (Math.abs(f.closure - holding) < 2e-3) {
+            // The expression's lids alone: the eye itself stays as the rest clip has it.
+            held++;
+            expect(f.values[k], `${label}: ${name} under the held lids`).toBeCloseTo(resting.get(name)!, 6);
+          }
+        });
+      }
+      expect(held, `${label}: frames with the lids held`).toBeGreaterThan(0);
+      expect(fullyClosed, `${label}: frames fully closed`).toBeGreaterThan(0);
+    }
+  }, 120_000);
+
+  it('keeps the blink rhythm while petted: full closures land on the same frames', async () => {
+    const closures = async (dogState: DogState): Promise<number[]> => {
+      const { scene, dog } = await build();
+      const steps = lidStepsIn(scene);
+      const frames: number[] = [];
+      for (let i = 0; i < 14 * 60; i++) {
+        dog.update(frame(dogState, 5, 0, 1 / 60));
+        if (shown(steps[steps.length - 1]) > 0.95) frames.push(i);
+      }
+      actor?.dispose();
+      actor = null;
+      engine?.dispose();
+      engine = null;
+      return frames;
+    };
+    const calm = await closures(lyingDown());
+    expect(calm.length).toBeGreaterThan(0);
+    expect(await closures(petted(lyingDown(), 'head'))).toEqual(calm);
+  }, 60_000);
+
+  it('keeps breathing and blinking while paused and petted, in every mood, lying and standing', async () => {
+    const { scene, dog } = await build();
+    const steps = lidStepsIn(scene);
+    const breath = pack.morphs.breath ? targetsIn(scene, pack.morphs.breath) : [];
+    const neck = scene.getTransformNodeByName(pack.bones.neck);
+    const chest = neck?.parent instanceof TransformNode ? neck.parent : null;
+    for (const mood of MOOD_IDS) {
+      for (const still of [petted(lyingDown({ mood }), 'head'), petted(standing({ mood }), 'head')]) {
+        const breathing: number[] = [];
+        let blinked = 0;
+        for (let i = 0; i < 12 * 60; i++) {
+          dog.update(frame(still, 5, 0, 1 / 60));
+          breathing.push(breath.length ? breath[0].influence : chest?.scaling.x ?? 0);
+          blinked = Math.max(blinked, shown(steps[steps.length - 1]));
+        }
+        expect(Math.max(...breathing) - Math.min(...breathing), `${mood}, ${still.posture}: breathing`).toBeGreaterThan(breath.length ? 0.1 : 0.01);
+        expect(blinked, `${mood}, ${still.posture}: blinking`).toBeGreaterThan(0.9);
+      }
+    }
+  }, 180_000);
 
   it('keeps the tail clear of the floor while sitting, in every mood', async () => {
     // No tail bones (allowed by the pack contract): the mood layer adds no tail motion to measure.

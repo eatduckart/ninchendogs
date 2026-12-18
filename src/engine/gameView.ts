@@ -91,6 +91,8 @@ function whenReady(scene: Scene, signal: AbortSignal): Promise<void> {
   });
 }
 
+/** Where a dog looks (kept in gazeTarget.ts; read here by the face tests too). */
+export { EYE_SHARE, lookTargetFor } from './gazeTarget';
 
 export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly DogPack[], options: GameViewOptions): Promise<GameView> => {
   const controller = new AbortController();
@@ -277,10 +279,8 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
           const hand = hands.get(actor.id);
           actor.update({
             pose, state, simTime, simDt, wallDt, reducedMotion, elevation,
-            // A face turned toward the player is never drawn nose-down (dogActor FACE_FLOOR_RAD).
+            lookTarget: lookTargetFor(state, pose, home.camera.position, curr.toys, simTime, elevation + EYE_SHARE * (heightOf.get(actor.id) ?? 0.5)),
             camera: home.camera.position,
-            // Its eyes are where its head was last drawn (standing, sitting or lying), else a standing dog's.
-            lookTarget: lookTargetFor(state, pose, home.camera.position, curr.toys, simTime, actor.eyeHeight ?? elevation + EYE_SHARE * (heightOf.get(actor.id) ?? 0.5)),
             hand: state.petting && hand && now - hand.at < HAND_MEMORY_MS ? hand.point : null,
           });
         }

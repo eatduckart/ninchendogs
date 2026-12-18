@@ -115,6 +115,21 @@ export function playerSlot(env: PlanEnv): Vec2 {
 }
 
 /**
+ * How far beyond the player's place the viewer (the camera) stands, near enough: every framing of the
+ * home camera stands toward +z, square to the back wall, about 3 m (close) to 7 m (wide) beyond it
+ * (scenes/home/camera.ts; facing.test.ts holds it there).
+ */
+export const VIEWER_BEYOND_M = 3;
+
+/**
+ * Out toward the viewer, beyond the player's place. A dog that sits in a playerSlot to look up at the
+ * player faces this point, out of the screen, rather than across it at the player's place just ahead:
+ * the audits found a begging dog there turned about 40 degrees from the camera, its head held at the
+ * edge of its sideways turn and at the top of its reach to look at the viewer.
+ */
+export const viewerPoint = (layout: HomeLayout): Vec2 => ({ x: layout.player.x, z: layout.player.z + VIEWER_BEYOND_M });
+
+/**
  * Right up against the player, one place per dog in roster order, where a dog can walk, and far
  * enough apart that two dogs there never crowd each other: for a paws-up lean, a lap, or a nap
  * pressed against them. The layout keeps the bowls' and the basket's places clear of them

@@ -74,6 +74,13 @@ import { createWorld } from './world';
  * in the run, now stepping up to it and meeting it with its nose, Mind.nudge). Steps and drinks are
  * unchanged; 'three dogs in random play' now eats 4 meals for seed 5 (5 before) and none for
  * seed 2 (1 before), the dogs being elsewhere by the time food is served.
+ *
+ * On main the same day (2026-12-18, G8 round 2), the picky dog's run alone, then two thirsty dogs and both
+ * random-play runs, were recorded again when a dog sitting just in front of the player's place began
+ * facing out toward the viewer (plan.ts viewerPoint) rather than the player's place a hand's width away.
+ * This branch already faced the viewer whenever a dog faces the player (body.ts faceHeading), so joining
+ * the two (2026-12-18) changes no step here: every run gives exactly this branch's values, checked step by
+ * step against the branch before the join.
  */
 
 /** A small, stable 53-bit string hash (cyrb53), enough to tell two traces apart. */

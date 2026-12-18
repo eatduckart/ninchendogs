@@ -13,6 +13,73 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-18: faces kept up where the eyes can be seen (branch claude/level-gaze)
+
+- **Why:** frame audits found faces drawn 7 to 16 degrees below level while a dog looked at the
+  floor, sat or rose from a sit; from the high home camera the brow then covered the eyes (a head
+  carried low, eyes hooded). A begging dog faced the player's place a hand's width away, so its
+  head sat twisted at the edge of its turn, and rising after a toss dropped the head about 20
+  degrees in 0.4 s.
+- **Engine** (`src/engine/faceLevel.ts`, `look.ts`, `dogActor.ts`): in head-up clips the face is
+  lifted toward the line to the camera (no more than 20 degrees below it while turned toward it,
+  never below -3 degrees facing any way), as far as the reach allows: 12 degrees, or up to 24
+  while it looks at the player (aiming 6 degrees below the camera). The lift rides on the clip:
+  quicker motion (a gait's nod, idle sway) still shows, within 3 degrees below and 1 above; it
+  raises a face no faster than 90 degrees a second (no toss of the head after the bowl), and the
+  floor and the face's level come down no faster than 20 degrees a second. A lying dog looking
+  at something lifts its head to level. Clips that lower the head on purpose keep their motion.
+  Every dog alike.
+- **Where a dog looks** (`gameView.ts` `lookTargetFor`): it follows a toy in the air; on its way
+  (moving, turning to set off, rising) it looks ahead at eye height, and never back at the player
+  over its shoulder.
+- **Sim:** begging, the hopeful sit by the bowl and sitting with the player after coming over
+  face out toward the viewer (`plan.ts` `viewerPoint`), so a dog already sitting there keeps a
+  heading that needs no twist. Four trace fingerprints recorded again, with a dated note.
+- **Gate:** G8 round 2, decided 2026-12-18: the owner chose to keep the faces up (logged in
+  `docs/DECISIONS.md`); the comparison switch is removed.
+- **Tests:** `src/dogs/face.test.ts` (both shipped packs in a NullEngine, wide and follow: begging
+  sat and standing, called over, at rest, floor toys, lying, rising after a toss, a toy in the
+  air, head-down clips against the gaze as it was, the rise after eating, clip motion kept),
+  `src/sim/facing.test.ts`, `src/engine/faceLevel.test.ts`, `src/engine/lookTarget.test.ts`; each
+  part has a deliberate change it catches.
+- **Checks:** automated: `npm run check`, the build and the e2e smoke in installed Chrome (results
+  in the commit's report). Emulated: five headless Chrome runs at 786x1704 (wide and follow;
+  calm, toss, petting) before and after, read with local `/watch` and face crops, with a scratch
+  telemetry build: no look back on the way, no face below level facing the camera for more than
+  about 0.5 s. Five before-and-after owner clips. Not checked: reduced motion, the close framing,
+  the sofa perch, the dev pack, any real device.
+- **Open for the owner:** in the wide framing the 12 degree reach leaves floor looks 27 to 28
+  degrees below the camera line, eyes visible but under the brow; widening it is a G8 choice. The
+  sleepy seated pose and the petting lid flicker are unchanged (mood and eyelids, not the gaze).
+
+### 2026-12-17: G8 decided; one whole eyelid pose per frame (branch claude/g8-blink)
+
+- **G8 round 1:** the owner chose "Use the softer blink" (saved 2026-12-17 10:56 pm), logged in
+  `docs/DECISIONS.md`. Loki's new lids are Codex's PR 24 (`codex/soft-lids`), which waits on this.
+- **Shared blink fix** (Codex's request in `artifacts/g8a/SCREENING.md`): `writeVitals` took the
+  largest value of each lid shape across the clip, the expression and the ambient blink, so a
+  half lid and a closed lid could show together (lid steps adding up to 2, or 3 with an idle
+  clip's own blink) and push the lid forward in side close-ups. New `src/engine/eyelids.ts`: each
+  source makes one whole pose (the lid steps plus the shapes the authored blink moves with them,
+  such as an eye retreat) and the most closed one shows as it is; on a tie the clip's own pose
+  stands, then the expression's. The authored blink keeps its timing and brings its own eye
+  retreat. An expression lowers the lids only and leaves the other eye shapes as the clip has
+  them, so a resting sleepy or petted eye looks just as before. No contract or pack field changed.
+- **Review round:** a first draft also moved the eye retreat with sleepy and petted lids; the
+  visual check showed that changed his resting close-up (the eye sat further back and looked
+  duller), so it was taken out (an owner gate if it is ever wanted). New tests: the clip's own
+  blink shows in full, the authored blink replays frame by frame at its own pace, a blink never
+  opens sleepy or petted lids first, the tie order, the held eye shapes, and standing scenes (the
+  test dog's rest clip keeps its eyes shut). Each catches the matching deliberate code change.
+- **Checks:** automated: `npm run check` (1,190 tests, 124 pack tests), the build, the e2e smoke
+  in installed Chrome (18 of 18); the eyelid and pack tests also pass on PR 24's model. Emulated:
+  game renders at 70 and 86 degrees either side with PR 24 merged locally (both dogs petted,
+  sleepy and with overlapping blinks; Loki sleepy with a chin stroke), audited frame by frame with
+  local `/watch`: the lid no longer pushes forward and his resting eye matches the earlier build;
+  Remy's renders match the first draft's and the two G8 portraits the approved ones, frame for
+  frame. Not checked: CI, the rules tests (no rules change), a phone preview, any real device.
+- **Next:** merge this, then PR 24, then a look on a phone preview (`docs/DEVICE-CHECKLIST.md`).
+
 ### 2026-12-17: Google sign-in and sync (branch claude/google-sync)
 
 - **Sign-in:** Google only, from Settings ("Sign-in and sync") and a one-time card after two care

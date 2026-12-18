@@ -11,6 +11,7 @@ import { angleDelta, clamp, distance, forwardOf, headingTo, turnToward } from '.
 import {
   ALIGN_M, ALIGN_RAD, alignRoute, arrived, backOut, clearPose, hop, isFree, perchRoute, propExit, settlePoint, steer, type Neighbour,
 } from './navigation';
+import { VIEWER_BEYOND_M } from './plan';
 import type { BodyClock } from './state';
 import { SIM_DT, type DogState, type LookTarget, type Posture, type Vec2 } from './types';
 
@@ -133,22 +134,18 @@ const show = (f: BodyFrame, action: ActionId, now: number, phase: DogState['post
 });
 
 /**
- * How far behind the player's place the camera stands on the floor, near enough: every framing of
- * the home camera stands toward +z, square to the back wall, between about 3 m (close) and 7 m (wide)
- * behind it (scenes/home/camera.ts; plan.test.ts holds it there). A dog facing the player faces this
- * point, so a dog sitting right in front of the player faces out of the screen, not across it at the
- * player's feet (the head then never twists to the edge of its turn to look at the player).
+ * The point a dog faces when it faces the player: out toward the camera, beyond the player's place (the
+ * same point as plan.ts viewerPoint, from the player's place alone). A dog sitting right in front of the
+ * player faces out of the screen, not across it at the player's feet, so its head never twists to the
+ * edge of its turn to look at the player.
  */
-export const VIEWER_BEHIND_M = 3;
+export const viewerFrom = (player: Vec2): Vec2 => ({ x: player.x, z: player.z + VIEWER_BEYOND_M });
 
-/** The point a dog faces when it faces the player: out toward the camera, behind the player's place. */
-export const viewerPoint = (player: Vec2): Vec2 => ({ x: player.x, z: player.z + VIEWER_BEHIND_M });
-
-/** The heading a Desire's face asks for from `pos`, or null when it asks for none ('player' faces the viewer, viewerPoint). */
+/** The heading a Desire's face asks for from `pos`, or null when it asks for none ('player' faces the viewer, viewerFrom). */
 export function faceHeading(face: Desire['face'], pos: Vec2, player: Vec2): number | null {
   if (face === null) return null;
   if (typeof face === 'number') return face;
-  return headingTo(pos, face === 'player' ? viewerPoint(player) : face);
+  return headingTo(pos, face === 'player' ? viewerFrom(player) : face);
 }
 
 const smoothstep = (u: number): number => u * u * (3 - 2 * u);

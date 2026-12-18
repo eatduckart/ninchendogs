@@ -1,7 +1,7 @@
 /**
  * Loki as data. Systems read these numbers and bindings; nothing outside this folder names him.
  * Clip names are exact animation names in public/dogs/loki/model.glb. Every duration, the model
- * URL, hash and size come from model.generated.json (written by scripts/assets/optimize-glb.mjs),
+ * URL, hash and size come from model.generated.json (rebuild with node src/dogs/loki/build-lids.mjs),
  * so they cannot drift from the file that ships. src/dogs/contract.test.ts checks it all.
  * Every binding and pose here is calm or happy, and his tail never drops below -0.3.
  */

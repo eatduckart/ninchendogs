@@ -78,6 +78,8 @@ export interface DogProbe {
     /** The gaze offset applied on top of the clip (neck and head together). */
     readonly yaw: number;
     readonly pitch: number;
+    /** The lift the face's floor adds on top of that (faceLevel.ts). */
+    readonly lift: number;
     /** World heading from the dog to the target on the floor plane (atan2(dx, dz)), or null. */
     readonly aimHeading: number | null;
     /** Real seconds since the gaze last turned to something new (null: it has not yet). */

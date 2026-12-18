@@ -9,7 +9,7 @@ import { isFoodId, isToyId, type ToyId } from '../game/ids';
 import { activeHabit, type DogId, type DogPack } from '../dogs/types';
 import { perchHeightAt } from '../scenes/home/layout';
 import { begReady, isNewSpot, keepAwayReady, shyReady, startApproach, startBeg, startKeepAway, withSpot } from './habits';
-import { viewerPoint } from './body';
+import { viewerFrom } from './body';
 import { ahead, angleDelta, clamp, distance, forwardOf, headingTo, isFiniteVec } from './math';
 import { reachablePoint, settlePoint } from './navigation';
 import { stablePosture, startFood, startLook, startPlayer, startToy, startWater, toward, TURN_BACK_S, WATCH_YAW_RAD, withinWatch, type Scratch } from './plan';
@@ -224,7 +224,7 @@ function pawGrumble(e: IntentEnv, dog: SimDog): void {
   const r = dog.mind.routine;
   const atEase = r.kind === 'idle' || r.kind === 'sniff' || r.kind === 'look' || r.kind === 'watch' || (r.kind === 'player' && r.stage === 'stay');
   const tuck: Partial<Mind> = atEase && stablePosture(dog) === 'stand'
-    ? { routine: { kind: 'rest', posture: 'sit', goal: null, facing: headingTo(dog.pos, viewerPoint(ctx.layout.player)), hold: 4, settledAt: null, until: now + 8 } satisfies Routine }
+    ? { routine: { kind: 'rest', posture: 'sit', goal: null, facing: headingTo(dog.pos, viewerFrom(ctx.layout.player)), hold: 4, settledAt: null, until: now + 8 } satisfies Routine }
     : {};
   update(e, dog.id, { petting: null }, {
     pawGrumbledAt: now, moodHold: { mood: 'content', until: now + 2.5 }, glance: { at: 'player', until: now + 1.5 },
@@ -400,7 +400,7 @@ export function watchesToss(dog: SimDog): boolean {
  */
 export function watchHeading(pos: Vec2, heading: number, at: Vec2, player: Vec2): number | null {
   const toLanding = headingTo(pos, at);
-  const toViewer = headingTo(pos, viewerPoint(player));
+  const toViewer = headingTo(pos, viewerFrom(player));
   const target = toViewer + clamp(angleDelta(toViewer, toLanding), -Math.PI / 2, Math.PI / 2);
   const turn = angleDelta(heading, target), back = angleDelta(heading, toViewer + Math.PI);
   const throughBack = Math.sign(back) === Math.sign(turn) && Math.abs(back) < Math.abs(turn);

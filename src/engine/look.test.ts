@@ -3,6 +3,7 @@ import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Scene } from '@babylonjs/core/scene';
 import { afterEach, describe, expect, it } from 'vitest';
+import { FACE_RAISE_RAD_S } from './faceLevel';
 import { createLook, LOOK_LIMITS, type Look } from './look';
 
 const DEG = Math.PI / 180;
@@ -41,15 +42,28 @@ describe('the look', () => {
   };
   const pitchOf = (look: Look): number => Math.asin(Math.max(-1, Math.min(1, look.readout().face.y)));
 
-  it('holds the face up to its floor even on a frame with no time step and nothing added to the clip', () => {
-    // The review of the toss fixes: with no gaze offset yet and no time passing (the offsets stay exactly
-    // zero), the look returned early and left the clip's dipped head below the floor for that frame.
+  it('raises a head its clip holds low up to its floor, gently, even with nothing added to the clip', () => {
+    // The review of the toss fixes: with no gaze offset (the offsets stay exactly zero), the look returned
+    // early and left the clip's dipped head below the floor. The floor now lifts it on top of the clip
+    // (faceLevel.ts, G8 round 2): no faster than FACE_RAISE_RAD_S, so the head never tosses up.
     const { look, dip } = rig();
     dip(20);
     const dipped = pitchOf(look);
     expect(dipped).toBeLessThan(-10 * DEG);
-    look.apply(null, 0, { reducedMotion: false, snap: false, minPitch: -2 * DEG, floorWeight: 1 });
-    expect(pitchOf(look)).toBeGreaterThanOrEqual(-2 * DEG - 1e-6);
+    const floor = { reducedMotion: false, snap: false, minPitch: -2 * DEG, floorWeight: 1 } as const;
+    dip(20);
+    look.apply(null, 0, floor);
+    // No time passing: nothing raised yet, and nothing lowered.
+    expect(pitchOf(look)).toBeGreaterThanOrEqual(dipped - 1e-6);
+    let last = pitchOf(look);
+    for (let i = 0; i < 60; i++) {
+      dip(20);
+      look.apply(null, 1 / 60, floor);
+      const now = pitchOf(look);
+      expect(now - last).toBeLessThanOrEqual(FACE_RAISE_RAD_S / 60 + 1e-6);
+      last = now;
+    }
+    expect(last).toBeGreaterThanOrEqual(-2 * DEG - 0.5 * DEG);
   });
 
   it('turns no further up than its limit, or than a wider one it is given (a dog looking up at the player)', () => {
