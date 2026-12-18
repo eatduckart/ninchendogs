@@ -645,11 +645,6 @@ function propGap(a: Vec2, b: Vec2, p: PropVolume): number {
   return least;
 }
 
-/** Free floor a toy reaching `reach` lying at `at` has from every piece of furniture, past PROP_CLEAR_M (negative when it is closer). */
-export function propRoom(at: Vec2, reach: number, layout: HomeLayout): number {
-  return Math.min(Infinity, ...propVolumes(layout).map((p) => propGap(at, at, p) - reach - PROP_CLEAR_M));
-}
-
 /**
  * Whether a toy reaching `reach` along `arc` (landing on floor `base` high) keeps PROP_CLEAR_M from
  * every piece of furniture wherever it is low enough to meet it: it never passes into a bowl, the
