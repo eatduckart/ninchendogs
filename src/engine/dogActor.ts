@@ -205,8 +205,8 @@ export async function createDogActor(
     readonly signal: AbortSignal;
     readonly outline?: boolean;
     /**
-     * Keep the face up where it can be seen (faceLevel.ts; the G8 switch dogs.faceLevel). Default true;
-     * false draws the gaze as it was before, for comparing the two on a phone.
+     * Keep the face up where it can be seen (faceLevel.ts; decided at G8 round 2). Default true;
+     * false draws the gaze as it was before that decision, kept only as the tests' reference.
      */
     readonly faceLevel?: boolean;
   },

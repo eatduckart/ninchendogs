@@ -67,11 +67,6 @@ export interface GameViewOptions {
    * override; the shell passes gateValue('home.camera', devMode) to honour one).
    */
   readonly camera?: CameraMode;
-  /**
-   * Keep each dog's face up where it can be seen (the G8 switch dogs.faceLevel). Default: the switch's
-   * decided or recommended option (no dev override; the shell passes gateValue('dogs.faceLevel', devMode)).
-   */
-  readonly faceLevel?: boolean;
   /** Milliseconds before getting ready counts as failed. Default 30 s. */
   readonly timeoutMs?: number;
   /** Cancels loading (the shell moved on); everything created is disposed. */

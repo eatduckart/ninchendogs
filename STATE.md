@@ -35,11 +35,11 @@ contests, the shop and interiors follow in January.
 - **Sim:** begging, the hopeful sit by the bowl and sitting with the player after coming over
   face out toward the viewer (`plan.ts` `viewerPoint`), so a dog already sitting there keeps a
   heading that needs no twist. Four trace fingerprints recorded again, with a dated note.
-- **Gate:** behind the G8 switch `dogs.faceLevel` ('level' provisional, 'before' to compare on a
-  phone); logged in `docs/DECISIONS.md`. The owner's motion review is still to come.
+- **Gate:** G8 round 2, decided 2026-12-18: the owner chose to keep the faces up (logged in
+  `docs/DECISIONS.md`); the comparison switch is removed.
 - **Tests:** `src/dogs/face.test.ts` (both shipped packs in a NullEngine, wide and follow: begging
   sat and standing, called over, at rest, floor toys, lying, rising after a toss, a toy in the
-  air, head-down clips against the 'before' switch, the rise after eating, clip motion kept),
+  air, head-down clips against the gaze as it was, the rise after eating, clip motion kept),
   `src/sim/facing.test.ts`, `src/engine/faceLevel.test.ts`, `src/engine/lookTarget.test.ts`; each
   part has a deliberate change it catches.
 - **Checks:** automated: `npm run check`, the build and the e2e smoke in installed Chrome (results

@@ -31,7 +31,7 @@
  * quarter second (the lift raises a face gently) in a clip that carries the head up (the engine's
  * FACE_UP_ACTIONS). Clips that lower the head on purpose
  * (eating, drinking, sniffing, picking up, lying down) keep their own motion, measured against the same
- * dog drawn with the gaze as it was (the G8 switch dogs.faceLevel set to 'before').
+ * dog drawn with the gaze as it was before G8 round 2 (the actor's faceLevel option set to false).
  */
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -261,7 +261,7 @@ const range = (xs: readonly number[]): number => Math.max(...xs) - Math.min(...x
 describe.each(DOG_PACKS.map((p) => [p.id, p] as const))('the %s pack, its face as drawn from the home camera', (_id, pack) => {
   let engine: NullEngine;
   let rig: Rig;
-  /** The same dog drawn with the gaze as it was (dogs.faceLevel 'before'), in its own scene. */
+  /** The same dog drawn with the gaze as it was (the actor's faceLevel option off), in its own scene. */
   let before: Rig;
   beforeAll(async () => {
     engine = new NullEngine();

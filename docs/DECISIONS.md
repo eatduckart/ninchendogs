@@ -66,7 +66,7 @@ Recommendations are in brackets.
 | Gate | Topic | Status |
 |---|---|---|
 | G7 | Washing | Open |
-| G8 | Expressions (face controls, emotes, eyelids at close range) | Round 1 **decided 2026-12-17**: Loki's softer blink (log below); the rest open. How the dogs carry their faces (faces kept up where the eyes can be seen, a wider reach up to meet the player) is built behind the switch `dogs.faceLevel` since 2026-12-18 ('level' provisional, 'before' to compare) and waits on the owner's motion review |
+| G8 | Expressions (face controls, emotes, eyelids at close range) | Round 1 **decided 2026-12-17**: Loki's softer blink. Round 2 **decided 2026-12-18**: faces kept up where the eyes can be seen (logs below); the rest open |
 | G9 | Tricks and voice (trick list, teaching flow, hand signals with equal rewards; the own-word matcher chosen by a measured spike: MFCC plus DTW against a small speech-embedding model) | Open |
 | G10 | Walks (route, presents, encounters, the old cast) | Open |
 | G11 | Disc (a ground-level accuracy format for Loki) | Open |
@@ -96,6 +96,24 @@ paraphrase a ruling about Loki.
 - Changes: <switches set in src/config/gates.ts, files and docs updated>
 - Supersedes: <earlier entry, or none>
 ```
+
+### 2026-12-18: Faces kept up where the eyes can be seen (G8 round 2)
+- Asked: with the change on the right of five before-and-after clips (hoping for a taste in the
+  follow view; watching a toy on the floor, getting up to fetch, watching a toss and being stroked
+  in the wide view), does Loki look like him.
+- Options: keep their faces up (recommended), keep today's look.
+- Chosen: keep their faces up (saved 2026-12-18 7:42 am). No feedback notes.
+- Source: G8 review artifact "Faces up, where their eyes show" (slug
+  a6ce81f7-2e66-4913-b774-6edfb4b929df), decision key decisions/g8. Evidence: the game's own
+  recordings at phone size, checked frame by frame against docs/LOKI.md section 8. The page told
+  the owner that in the wide view a look at a toy at the back of the rug still lowers the face a
+  little (the head's reach up is 12 degrees), and that a brief lid flutter while stroked is the
+  same on both sides.
+- Changes: every dog alike, through the engine's face lift and the sim's viewer-facing sits (branch
+  claude/level-gaze). The switch `dogs.faceLevel` is removed; the actor's `faceLevel` option
+  stays only as the tests' reference.
+- Open from the same audits, not caused by this change, for a later look: a sleepy sit turned away
+  with half-closed eyes, and a long sit facing the window (docs/LOKI.md 8.2 to 8.4).
 
 ### 2026-12-17: A softer blink for Loki (G8 round 1)
 - Asked: do Loki's new eyelids, the colour of his coat with a soft brown line where they meet,

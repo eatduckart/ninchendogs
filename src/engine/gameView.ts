@@ -198,7 +198,6 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         shadows: home.lighting,
         signal: controller.signal,
         outline: QUALITY_PROFILES[quality].outline,
-        faceLevel: options.faceLevel ?? gateValue('dogs.faceLevel', false) !== 'before',
       });
       actors.push(actor);
       prepared++;
