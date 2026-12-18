@@ -18,9 +18,9 @@ import { gateValue } from '../config/gates';
 import type { DogId, DogPack } from '../dogs/types';
 import type { FramingSubject } from '../scenes/home/camera';
 import { HOME, perchHeightAt } from '../scenes/home/layout';
-import { createHomeScene } from '../scenes/home/homeScene';
+import { createHomeScene, flightPoint } from '../scenes/home/homeScene';
 import { SOFA_MODEL } from '../scenes/home/sofa';
-import type { DogState } from '../sim/types';
+import type { DogState, World } from '../sim/types';
 import { createDogActor, type ActorHit, type DogActor } from './dogActor';
 import { dogWins } from './pickGeometry';
 import { asGameViewError, GameViewError } from './errors';
@@ -91,12 +91,53 @@ function whenReady(scene: Scene, signal: AbortSignal): Promise<void> {
   });
 }
 
-/** Where a dog looks this frame: the player (the camera), a point on the floor, or where it is going. */
-function lookTargetFor(state: DogState, pose: DogPose, camera: Vector3): Vector3 | null {
-  if (state.lookAt === 'player') return camera.clone();
-  if (state.lookAt) return new Vector3(state.lookAt.x, 0.2, state.lookAt.z);
-  if (pose.speed <= 0.05) return null;
-  return new Vector3(pose.x + Math.sin(pose.heading) * 1.5, 0.25, pose.z + Math.cos(pose.heading) * 1.5);
+/** A dog's eyes stand at about this share of its standing height. */
+export const EYE_SHARE = 0.85;
+/** The middle of a toy, above where it rests (the toys stand 5 to 7 cm tall). */
+const TOY_MIDDLE_M = 0.03;
+/** How far ahead a dog on its way somewhere looks. */
+const LOOK_AHEAD_M = 1.5;
+/**
+ * On its way (moving, or rising from a sit), a dog looks at the player only while they are within this
+ * angle of where it is heading; further round, it looks where it is going. The frame audits found a dog
+ * turning from the viewer to fetch a toy with its head still turned back to the camera over its shoulder,
+ * which reads as looking back before leaving (the portrayal checklist, 8.4).
+ */
+const PLAYER_ON_THE_WAY_RAD = Math.PI / 3;
+/** The clips a dog plays on its way somewhere, also while it turns on the spot to set off. */
+const GAITS: ReadonlySet<DogState['action']> = new Set<DogState['action']>(['walk', 'trot', 'run', 'carry']);
+
+/**
+ * Where a dog looks this frame: the player (the camera), unless the dog is on its way somewhere with the
+ * player well behind its shoulder (PLAYER_ON_THE_WAY_RAD); a toy on its way through the air to the point
+ * it watches, where the toy is now, so its eyes follow the toss; a point on the floor; or, on its way
+ * somewhere (moving or turning to set off, or rising from a sit), straight ahead at the height of its eyes (`eye`, metres;
+ * absent, a quarter metre up). The face itself is kept up where it can be seen (dogActor, faceLevel.ts).
+ */
+export function lookTargetFor(
+  state: DogState, pose: DogPose, camera: Vector3, toys: World['toys'] = {}, simTime = 0, eye: number | null = null,
+): Vector3 | null {
+  // On its way: moving, turning to set off (a gait plays while it turns on the spot), or rising from a sit.
+  const rising = state.action === 'sit' && state.posturePhase === 'exit';
+  const onTheWay = pose.speed > 0.05 || rising || GAITS.has(state.action);
+  if (state.lookAt === 'player') {
+    const off = Math.atan2(camera.x - pose.x, camera.z - pose.z) - pose.heading;
+    if (!onTheWay || Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) <= PLAYER_ON_THE_WAY_RAD) return camera.clone();
+  }
+  const at = state.lookAt === 'player' ? null : state.lookAt;
+  if (at) {
+    for (const toy of Object.values(toys)) {
+      const flight = toy?.inFlight;
+      if (!flight || flight.to.x !== at.x || flight.to.z !== at.z) continue;
+      const p = flightPoint(flight, simTime);
+      if (!p) continue;
+      const ground = lerp(perchHeightAt(HOME, flight.from), perchHeightAt(HOME, flight.to), p.progress);
+      return new Vector3(p.x, ground + p.lift + TOY_MIDDLE_M, p.z);
+    }
+    return new Vector3(at.x, 0.2, at.z);
+  }
+  if (!onTheWay) return null;
+  return new Vector3(pose.x + Math.sin(pose.heading) * LOOK_AHEAD_M, eye ?? 0.25, pose.z + Math.cos(pose.heading) * LOOK_AHEAD_M);
 }
 
 export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly DogPack[], options: GameViewOptions): Promise<GameView> => {
@@ -282,7 +323,8 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
           const hand = hands.get(actor.id);
           actor.update({
             pose, state, simTime, simDt, wallDt, reducedMotion, elevation,
-            lookTarget: lookTargetFor(state, pose, home.camera.position),
+            lookTarget: lookTargetFor(state, pose, home.camera.position, curr.toys, simTime, elevation + EYE_SHARE * (heightOf.get(actor.id) ?? 0.5)),
+            camera: home.camera.position,
             hand: state.petting && hand && now - hand.at < HAND_MEMORY_MS ? hand.point : null,
           });
         }

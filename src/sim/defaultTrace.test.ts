@@ -20,7 +20,14 @@ import { createWorld } from './world';
  * another dog (a turn on the spot it cannot make yet, stepping to and fro in one place, a glide into
  * a meal pose) began to end the routine in time, and steering stopped swapping its way round a body
  * with every small turn. A dog alone has no neighbour to keep clear of, so the single-dog runs are
- * unchanged and still match the values recorded before the meal fit.
+ * unchanged and still match the values recorded before the meal fit. Once more (2026-12-18), the
+ * picky dog's run alone: sitting hopefully just in front of the player's place after passing on the
+ * food, a dog now faces out toward the viewer (plan.ts viewerPoint) rather than turning on the spot to
+ * the player's place a hand's width away, so it sits a moment sooner with a slightly different heading;
+ * only its heading, action, posture and posture phase differ, from 5.77 s on. The same day, a dog that
+ * comes over to sit with the player likewise faces out toward the viewer, so the runs where that
+ * happens were recorded again: two thirsty dogs (one comes over to the player afterwards) and both
+ * random-play runs, whose later choices follow from those headings (seed 5 now has six meals, one more).
  */
 
 /** A small, stable 53-bit string hash (cyrb53), enough to tell two traces apart. */
@@ -103,13 +110,13 @@ const RUNS: Record<string, () => string> = {
 /** Recorded before the meal fit (the multi-dog runs again with the footprints); a pack without one must reproduce these exactly. */
 const RECORDED: Record<string, string> = {
   'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: gh7eq2hgbd',
-  'a picky dog passes, seed 7': '840 steps, 0 meals, 0 drinks: loa4a79okf',
+  'a picky dog passes, seed 7': '840 steps, 0 meals, 0 drinks: i42m9obpjy',
   'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: 27k7gqj3x5b',
   'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 1dnmmndsmr9',
   'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 2cjj5ts7ov6',
-  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: kvk55jqpy',
-  'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: pbtl4puizu',
-  'three dogs in random play, seed 2': '3600 steps, 1 meals, 0 drinks: bx9iiu7giv',
+  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 1pqpmfp1zdx',
+  'three dogs in random play, seed 5': '3600 steps, 6 meals, 0 drinks: 26rznfmgbuj',
+  'three dogs in random play, seed 2': '3600 steps, 1 meals, 0 drinks: ugyhgcd3lq',
 };
 
 describe('packs without a meal fit behave exactly as before', () => {

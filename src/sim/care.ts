@@ -8,7 +8,7 @@ import { activeHabit, resolveAction } from '../dogs/types';
 import type { Desire } from './body';
 import { ahead, distance, headingTo } from './math';
 import {
-  atBowl, atBowlStill, bowlPlaces, emit, finish, GIVE_UP_S, near, playerSlot, still, stablePosture, stuckTime, travel, type BowlPlaces, type Draft,
+  atBowl, atBowlStill, bowlPlaces, emit, finish, GIVE_UP_S, near, playerSlot, still, stablePosture, stuckTime, travel, viewerPoint, type BowlPlaces, type Draft,
   type PlanEnv,
 } from './plan';
 import { clearLine, isFree, settlePoint } from './navigation';
@@ -59,8 +59,9 @@ export function planFood(env: PlanEnv, d: Draft, r: FoodRoutine): Desire {
 
   if (r.stage === 'hopeful') {
     if (now >= r.stageUntil) finish(d, now);
-    // Hopeful, toward the player and clear of the bowl, so a dog eating there is never crowded.
-    return travel(r.hope ?? place.wait, 'walk', 'player', 'sit', 'player');
+    // Hopeful, toward the player and clear of the bowl, so a dog eating there is never crowded; sitting
+    // there it faces out toward the viewer (viewerPoint), looking up at the player.
+    return travel(r.hope ?? place.wait, 'walk', viewerPoint(env.layout), 'sit', 'player');
   }
   if (bowls.food === null || bowls.foodLeft <= 0) {
     if (scratch.eater === dog.id) scratch.eater = null;
