@@ -66,7 +66,7 @@ Recommendations are in brackets.
 | Gate | Topic | Status |
 |---|---|---|
 | G7 | Washing | Open |
-| G8 | Expressions (face controls, emotes, eyelids at close range) | Open |
+| G8 | Expressions (face controls, emotes, eyelids at close range) | Round 1 **decided 2026-12-17**: Loki's softer blink (log below); the rest open |
 | G9 | Tricks and voice (trick list, teaching flow, hand signals with equal rewards; the own-word matcher chosen by a measured spike: MFCC plus DTW against a small speech-embedding model) | Open |
 | G10 | Walks (route, presents, encounters, the old cast) | Open |
 | G11 | Disc (a ground-level accuracy format for Loki) | Open |
@@ -96,6 +96,24 @@ paraphrase a ruling about Loki.
 - Changes: <switches set in src/config/gates.ts, files and docs updated>
 - Supersedes: <earlier entry, or none>
 ```
+
+### 2026-12-17: A softer blink for Loki (G8 round 1)
+- Asked: do Loki's new eyelids, the colour of his coat with a soft brown line where they meet,
+  look like him at rest and as he carries his chicken.
+- Options: use the softer blink (recommended), another look.
+- Chosen: use the softer blink (saved 2026-12-17 10:56 pm). No feedback notes.
+- Source: G8 review artifact "A softer blink for Loki" (slug e2fa7061-f3e4-42cf-9c39-6c3f0e13c0a2),
+  decision key decisions/g8. Evidence: two close portraits drawn by the game (at rest; in his
+  everyday sweater carrying his chicken), shown looping at normal speed with no pause control,
+  after three independent frame-by-frame screenings with no LOKI.md section 8 flag. The page told
+  the owner two details the screenings saw only when paused: for an instant as the lids move their
+  edges show a thin, slightly sharp line, and the closed lids are a little cooler and paler than
+  the fur on his brow.
+- Changes: Loki's pack takes the new lids (Codex, PR 24, branch codex/soft-lids). Before it goes
+  live: the shared blink fix (one whole closing pose per frame, not the largest value of each
+  shape on its own; Codex's request in artifacts/g8a/SCREENING.md), a check of both dogs in
+  profile, while petted, when sleepy and with overlapping blinks, and a look on a phone preview.
+- Supersedes: none.
 
 ### 2026-12-17: Tapping a dog opens nothing (G3 change)
 - Asked: not asked at a gate; the owner's own request in chat on 2026-12-17, after playing the
