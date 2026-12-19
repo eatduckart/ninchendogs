@@ -158,7 +158,7 @@ export function createAccount(deps: AccountDeps): Account {
   let pageHidden = false;
 
   const patch = (next: Partial<AccountView>): void => {
-    view.value = { ...view.peek(), ...next, syncPaused: holdSync };
+    view.value = { ...view.peek(), ...next, syncPaused: holdSync, needsSignIn: pausedFor === 'signed-out' };
   };
   const now = (): number => deps.writer.now();
   const marker = (): AccountMarker => readMarker(deps.local, now());
@@ -812,7 +812,8 @@ export function createAccount(deps: AccountDeps): Account {
   }
 
   function keepAccount(): void {
-    if (!user || !holdSync || view.peek().busy || restorePause()) return;
+    // Auth in this tab can lag behind another tab's completed sign-out.
+    if (!user || !holdSync || view.peek().busy || restorePause() || pausedFor === 'signed-out') return;
     patch({ busy: true });
     void withRemovalLock(() => {
       if (!rememberPause(null)) return unavailableRemoval();

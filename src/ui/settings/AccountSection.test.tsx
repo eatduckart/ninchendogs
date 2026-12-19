@@ -480,6 +480,20 @@ describe('player boundaries, preview scope and export before removal', () => {
     expect(m.account.signOut).not.toHaveBeenCalled();
   });
 
+  test('offers only sign-out when another tab has finished removing the online copy', () => {
+    const m = openSettings({ ...signedIn, sync: 'off', syncPaused: true });
+    byTestId(m.host, 'account-resume-sync').focus();
+    setView(m, { needsSignIn: true, notice: 'sync-paused' });
+    expect(document.activeElement).toBe(byTestId(m.host, 'account-sign-out'));
+    setView(m, { notice: null });
+    expect(byTestId(m.host, 'account-sync').textContent).toBe(en.account.syncNeedsSignIn);
+    expect(query(m, 'account-resume-sync')).toBeNull();
+    expect(query(m, 'account-delete-cloud')).toBeNull();
+    expect(query(m, 'account-delete-account')).toBeNull();
+    click(byTestId(m.host, 'account-sign-out'));
+    expect(m.account.signOut).toHaveBeenCalledOnce();
+  });
+
   test('a click before the next render cannot accept an earlier question for the same player', () => {
     const m = openSettings({ ...signedIn, deleteStep: 'confirm-with-google', syncPaused: true });
     const earlier = byTestId(m.host, 'account-reauth');

@@ -307,6 +307,7 @@ export const en = {
     },
     previewAccountNote: 'Preview links use a separate online copy. To delete an account, open the live site.',
     syncDuringRemoval: 'Syncing is paused while this request finishes.',
+    syncNeedsSignIn: 'Syncing needs a new sign-in. Sign out here first.',
     syncAfterRemoval: 'Syncing is paused. Sign out or choose to put progress online again.',
     resumeSync: 'Sync progress online again',
     confirmAccount: {

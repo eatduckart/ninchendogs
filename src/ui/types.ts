@@ -161,6 +161,8 @@ export interface AccountView {
   readonly preview?: boolean;
   /** Keeps a removed online copy from syncing back while we wait for confirmation or sign-out. */
   readonly syncPaused?: boolean;
+  /** A different tab finished signing out. Only a new sign-in can resume this session. */
+  readonly needsSignIn?: boolean;
   readonly sync: SyncState;
   /** Sign out or a deletion is running; the account buttons are aria-disabled. */
   readonly busy: boolean;

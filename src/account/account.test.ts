@@ -1086,6 +1086,35 @@ describe('removal across visits and tabs', () => {
     });
   }
 
+  for (const action of ['deleteCloudSave', 'deleteAccount'] as const) {
+    it(`requires a fresh sign-in after ${action} even if the second tab has not heard from Auth`, async () => {
+      const { first, peer, notifyPeer, peerClient } = await twoTabs();
+      await first.api[action]();
+      expect(first.view().status).toBe('signed-out');
+      notifyPeer();
+      await flushPromises();
+      expect(peer.view()).toMatchObject({ status: 'signed-in', syncPaused: true, needsSignIn: true, busy: false, notice: 'sync-paused' });
+      const exchanges = client.cloud.asked.length;
+      peer.api.clearNotice();
+      peer.api.keepAccount();
+      peer.pageVisibility(false);
+      peer.dev.syncNow();
+      await flushPromises();
+      expect(client.cloud.asked).toHaveLength(exchanges);
+      expect(client.cloud.docs.size).toBe(0);
+      expect(peer.view()).toMatchObject({ status: 'signed-in', syncPaused: true, needsSignIn: true, busy: false, notice: null });
+      peerClient.emit(null);
+      expect(peer.view()).toMatchObject({ status: 'signed-out', needsSignIn: false });
+      if (action === 'deleteCloudSave') {
+        peer.api.signIn();
+        peerClient.popup.resolve(PLAYER);
+        await flushPromises();
+        expect(peer.view()).toMatchObject({ sync: 'synced', syncPaused: false, needsSignIn: false });
+        expect(client.cloud.docs.has('main')).toBe(true);
+      }
+    });
+  }
+
   it('checks a stale Keep button against an active removal even before a storage event', async () => {
     const { first, peer } = await sharedQuestion();
     const response = deferred<void>();

@@ -38,7 +38,7 @@ function localDate(date: Date): string {
 
 /** A switch replaces all local questions, even when two players share the same display name. */
 function questionKey(view: AccountView): string {
-  return `${view.session ?? view.label ?? ''}:${view.preview === true}:${view.syncPaused === true}:${view.deleteStep ?? ''}`;
+  return `${view.session ?? view.label ?? ''}:${view.preview === true}:${view.syncPaused === true}:${view.needsSignIn === true}:${view.deleteStep ?? ''}`;
 }
 
 /** An Auth callback can land just before a click or export completes and before the next render. */
@@ -98,7 +98,7 @@ function AccountBody({ view, account }: { readonly view: AccountView; readonly a
 
 function SignedIn({ view, account }: { readonly view: AccountView; readonly account: AccountApi }) {
   const isPreview = view.preview === true;
-  const paused = view.deleteStep !== null || view.syncPaused === true;
+  const paused = view.deleteStep !== null || view.syncPaused === true || view.needsSignIn === true;
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const opener = useRef<Confirm | null>(null);
   const actions = useRef<HTMLDivElement>(null);
@@ -120,6 +120,7 @@ function SignedIn({ view, account }: { readonly view: AccountView; readonly acco
       <p class="nd-helper" data-testid="account-sync" data-sync={paused ? 'paused' : view.sync}>
         {view.deleteStep !== null ? s.account.syncPaused
           : !paused ? s.account.sync[view.sync]
+          : view.needsSignIn ? s.account.syncNeedsSignIn
           : view.busy ? s.account.syncDuringRemoval : s.account.syncAfterRemoval}
       </p>
       {view.deleteStep !== null ? (
@@ -143,7 +144,7 @@ function SignedIn({ view, account }: { readonly view: AccountView; readonly acco
               <LogOut aria-hidden="true" />
               {s.account.signOut}
             </AccountButton>
-            {paused ? (
+            {view.needsSignIn ? null : paused ? (
               <AccountButton
                 testId="account-resume-sync"
                 variant="outline"
