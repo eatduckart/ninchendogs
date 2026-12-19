@@ -13,7 +13,7 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
-### 2026-12-18: toss round 4 settled (branch claude/toss-path, local commits, not pushed)
+### 2026-12-18: toss round 4 settled; G4 play decided (branch claude/toss-path)
 
 - **What this round is:** main merged in (faces kept up, G8 round 2), then tosses and fetch, spacing
   between dogs, seated poses and a blink hold, each reviewed independently and recorded against main
@@ -57,8 +57,9 @@ contests, the shop and interiors follow in January.
   dog can still stand up to 4.4 s at the basket with its back to the room while it waits for a toy and
   sniffs (both builds); a held turn blocked by the other dog can stand longer; the backward give-way step
   and room-wait step are not motion-checked; flights from the hand stay slow (1.3 s); the follow camera
-  can hide the white Maltese behind the poodle at her bed. **Waits on the owner's motion review** of the
-  five clips in the round's owner folder (before and after, muted).
+  can hide the white Maltese behind the poodle at his bed.
+- **Gate:** the owner approved both cards of the G4 play review on 2026-12-18 (the new toy play; faces to
+  the room), with no notes; logged in `docs/DECISIONS.md`.
 
 ### 2026-12-18: faces kept up where the eyes can be seen (branch claude/level-gaze)
 
@@ -376,7 +377,7 @@ Branch `claude/gate-decisions` (not merged). Decisions logged in `docs/DECISIONS
 
 ## Gates
 
-G1, G3, G5 and G6 are decided; G2 and G4 are open (cards and recommendations in
+G1, G3, G5 and G6 are decided; G4 play and G8 rounds 1 and 2 are decided; G2 and the rest of G4 are open (cards and recommendations in
 `docs/DECISIONS.md`). A new gate for the close-up view and time of day is still to be numbered
 and published.
 
@@ -385,7 +386,7 @@ and published.
 | G1 | Who they are | **Decided 2026-12-15**; built |
 | G2 | Home | Open; `home.camera` offers wide (provisional), close and follow; captures in `artifacts/g2/`; the artifact is still to be published |
 | G3 | HUD and navigation | **Decided 2026-12-15**; built; `hud.status` and `hud.care` decided. Changed 2026-12-17: a tap on a dog opens nothing; where outfits live (a Wardrobe in Settings, built) is open, no switch |
-| G4 | Care loop | Open; switch `care.boost` |
+| G4 | Care loop | Play **decided 2026-12-18** (toy tosses and fetch; resting faces to the room); the rest open; switch `care.boost` |
 | G5 | Meshy re-rig | **Decided 2026-12-17**; both dogs live on their Meshy packs (PRs 17 and 18) |
 | G6 | Brand and first run | **Decided 2026-12-15** with G6b (Loki's mark: the original krea-3); built |
 
