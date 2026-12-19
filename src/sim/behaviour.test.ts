@@ -95,7 +95,6 @@ describe('food manners come from the pack', () => {
     });
     expect(run.events).toContainEqual({ kind: 'eat', dog: 'a', food: 'kibble' });
     expect(run.events).toContainEqual({ kind: 'care', dog: 'a', what: 'meal' });
-    expect(count(run.events, 'snub')).toBe(0);
     expect(run.world.bowls.food).toBeNull();
   });
 

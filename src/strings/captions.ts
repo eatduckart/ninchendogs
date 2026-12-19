@@ -28,8 +28,6 @@ export function captionFor(event: SimEvent, nameOf: (id: string) => string, opti
       return lines.greet(nameOf(event.dog));
     case 'eat':
       return lines.eat(nameOf(event.dog), en.foodNouns[event.food]);
-    case 'snub':
-      return lines.snub(nameOf(event.dog), en.foodNouns[event.food]);
     case 'drink':
       return lines.drink(nameOf(event.dog));
     case 'petted':

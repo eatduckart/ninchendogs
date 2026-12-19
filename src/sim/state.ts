@@ -31,8 +31,6 @@ export type Routine =
   | {
       readonly kind: 'food';
       readonly stage: 'go' | 'wait' | 'sniff' | 'eat';
-      /** Kept optional for older callers; meals always follow through to eating. */
-      readonly hope?: Vec2 | null;
       readonly stageUntil: number;
       readonly until: number;
     }

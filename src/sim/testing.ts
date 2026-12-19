@@ -30,7 +30,7 @@ const BASE: Personality = {
 export type FakeProfile = 'picky' | 'food-lover' | 'steady';
 
 const PROFILES: Readonly<Record<FakeProfile, Partial<Personality>>> = {
-  /** Sociable, playful, easily distracted, polite about ordinary food. */
+  /** Sociable, playful, easily distracted, curious about ordinary food. */
   picky: { sociability: 0.85, playfulness: 0.85, focus: 0.2, foodDrive: 0.35, energy: 0.75, boldness: 0.75, pickiness: 0.85, crowdTolerance: 0.75 },
   /** Calm, focused, loves every meal, likes a little room. */
   'food-lover': { sociability: 0.45, playfulness: 0.4, focus: 0.85, foodDrive: 0.95, energy: 0.3, boldness: 0.35, pickiness: 0.05, crowdTolerance: 0.15 },
