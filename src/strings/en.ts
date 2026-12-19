@@ -249,6 +249,7 @@ export const en = {
       retryStorageWorked: 'Progress is saved on this device.',
       retryStorageStillUnavailable: 'Still waiting to save. You can save a copy anytime.',
       bannerOpening: 'Storage is still opening.',
+      bannerSavedHere: 'Only the progress here was copied.',
       bannerUnavailable: 'Changes stay for this visit only.',
       bannerNewer: 'A newer version saved here. Keep a copy.',
       bannerSeparate: 'This tab has separate progress. Save a copy to keep it.',

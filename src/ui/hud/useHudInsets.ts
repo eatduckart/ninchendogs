@@ -91,11 +91,16 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
       if (notice) {
         const gap = parseFloat(getComputedStyle(column).rowGap) || 0;
         const deferred = notice.hasAttribute('data-care-deferred');
-        const focused = notice.matches(':focus-within');
-        const space = notice.getBoundingClientRect().height + gap;
-        const withNotice = barBottom + (deferred && !focused ? space : 0);
+        const focused = notice.contains(document.activeElement);
+        const rect = notice.getBoundingClientRect();
+        const space = rect.height + gap;
+        const withNotice = barBottom + (deferred ? space : 0);
         const room = viewport.height - Math.ceil(withNotice) - bottomPx;
-        const next = room < Math.min(320, viewport.height * 0.4);
+        // On focus the compact notice shares a row with Settings, so its
+        // buttons can reach lower than the bar. Keep it compact until blur.
+        const compact = deferred && focused;
+        if (compact) topPx = Math.max(topPx, Math.ceil(rect.bottom - viewport.top));
+        const next = compact || room < Math.min(320, viewport.height * 0.4);
         if (next !== deferred) {
           // Keep one change queued even if several observers report the same size.
           frame ??= requestAnimationFrame(() => {

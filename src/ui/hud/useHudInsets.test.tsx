@@ -73,12 +73,14 @@ test('only a crowded Care view defers the same notice and keeps its actions in t
   const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
   const m = mountApp();
   app = m;
+  const setHudInsets = vi.fn();
+  Object.assign(m.actions, { setHudInsets });
   act(() => { m.pwa.updateReady.value = true; });
   const notice = m.host.querySelector('.nd-update')!;
   const deferred = () => notice.hasAttribute('data-care-deferred');
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     if (this.id === 'app') return new DOMRect(0, 0, 340, height);
-    if (this === notice) return new DOMRect(0, 8, 340, 220);
+    if (this === notice) return new DOMRect(0, 8, 340, deferred() && notice.contains(document.activeElement) ? 94 : 220);
     if (this.matches('.nd-topbar')) return new DOMRect(0, deferred() ? 8 : 240, 340, 44);
     if (this.matches('.nd-care-area')) return new DOMRect(0, height - 360, 340, 340);
     if (this.matches('.nd-caption')) return new DOMRect(0, height - 420, 340, 48);
@@ -91,7 +93,16 @@ test('only a crowded Care view defers the same notice and keeps its actions in t
   expect(document.activeElement).toBe(byTestId(m.host, 'care-food'));
   expect(byTestId(m.host, 'apply-update').tabIndex).toBe(0);
 
+  // The focused notice shares its first row with the top bar. Its actions
+  // occupy a second row. A resize must not move them under the player.
+  byTestId(m.host, 'apply-update').focus();
+  window.dispatchEvent(new Event('resize'));
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 102, bottomPx: 420 });
   height = 1200;
+  window.dispatchEvent(new Event('resize'));
+  await frame();
+  expect(deferred()).toBe(true);
+  byTestId(m.host, 'care-food').focus();
   window.dispatchEvent(new Event('resize'));
   await frame();
   expect(deferred()).toBe(false);
