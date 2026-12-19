@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-/** Every file in src/sim, tests included, as raw text (Vite leaves out this file itself). */
-const sources = Object.entries(import.meta.glob<string>('./*.ts', { query: '?raw', import: 'default', eager: true }))
-  .map(([file, text]) => ({ file: file.slice(2), text }));
+/** The sim, its tests and the two scene helpers it runs to judge a toss. */
+const sources = Object.entries(import.meta.glob<string>([
+  './*.ts', '../scenes/home/camera.ts', '../scenes/home/layout.ts',
+], { query: '?raw', import: 'default', eager: true }))
+  .map(([file, text]) => ({ file: file.startsWith('./') ? file.slice(2) : file, text }));
 
 /** Patterns are assembled from pieces so this file never matches itself. */
 const banned = (parts: readonly string[], flags = ''): RegExp => new RegExp(parts.join(''), flags);
 
 describe('src/sim stays pure and deterministic', () => {
-  it('scans every sim file', () => {
-    expect(sources.map((s) => s.file)).toEqual(expect.arrayContaining(['world.ts', 'brain.ts', 'body.ts', 'world.test.ts']));
+  it('scans the sim and the camera and layout math used by tosses', () => {
+    expect(sources.map((s) => s.file)).toEqual(expect.arrayContaining([
+      'world.ts', 'brain.ts', 'body.ts', 'world.test.ts', '../scenes/home/camera.ts', '../scenes/home/layout.ts',
+    ]));
   });
 
   it.each([

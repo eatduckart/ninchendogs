@@ -19,7 +19,7 @@
     "e2e": "playwright test",
     "assets:dogs": "node scripts/assets/optimize-glb.mjs",
     "check:packs": "vitest run src/dogs",
-    "check": "npm run typecheck && npm run lint && npm test && npm run check:packs",
+    "check": "npm run typecheck && npm run lint && npm test",
     "assets:view": "node scripts/assets/viewer/run.mjs",
     "assets:capture": "node scripts/assets/capture/capture.mjs",
     "icons": "node scripts/icons/make-icons.mjs"

@@ -1,5 +1,6 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { describe, expect, it } from 'vitest';
+import { HOME, perchHeightAt } from '../scenes/home/layout';
 import { flightPoint } from '../sim/tossArc';
 import type { DogState, ToyFlight, World } from '../sim/types';
 import { lookTargetFor, TOY_MIDDLE_M } from './gazeTarget';
@@ -42,6 +43,32 @@ describe('where a dog looks', () => {
     expect(lookTargetFor(dog({ toy: 'ball' }), pose, camera, resting, 0, 0.01)!.y).toBeCloseTo(TOY_MIDDLE_M);
     const atSpot = lookTargetFor(dog({ x: -1, z: -1 }), pose, camera, {}, 0, EYE)!;
     expect([atSpot.x, atSpot.y, atSpot.z]).toEqual([-1, 0.2, -1]);
+  });
+
+  for (const phase of ['at rest', 'landing'] as const) {
+    it(`looks at a raised toy ${phase} using eye height above its surface`, () => {
+      const pos = HOME.spots.sofa;
+      const surface = perchHeightAt(HOME, pos);
+      expect(surface).toBeGreaterThan(0);
+      const eye = surface + 0.1;
+      const inFlight = phase === 'landing' ? { ...flight, to: pos } : null;
+      const raised: World['toys'] = { ball: { pos: inFlight?.from ?? pos, heldBy: null, inFlight } };
+      const target = lookTargetFor(dog({ toy: 'ball' }), pose, camera, raised, flight.startedAt + flight.duration, surface + EYE, eye);
+      expect(target?.y).toBeCloseTo(eye);
+    });
+  }
+
+  it('preserves arc lift over a raised surface and aims at a raised toy from the floor', () => {
+    const pos = HOME.spots.sofa;
+    const surface = perchHeightAt(HOME, pos);
+    const arcFlight: ToyFlight = { ...flight, to: pos };
+    const mid = arcFlight.startedAt + arcFlight.duration / 2;
+    const p = flightPoint(arcFlight, mid);
+    const inAir: World['toys'] = { ball: { pos: arcFlight.from, heldBy: null, inFlight: arcFlight } };
+    expect(lookTargetFor(dog({ toy: 'ball' }), pose, camera, inAir, mid, surface + EYE, surface + 0.1)?.y).toBeCloseTo(surface + TOY_MIDDLE_M + p.lift);
+    // A dog on the floor looks up to the middle of a toy resting on the raised seat.
+    const resting: World['toys'] = { ball: { pos, heldBy: null, inFlight: null } };
+    expect(lookTargetFor(dog({ toy: 'ball' }), pose, camera, resting, 0, EYE, 0.18)?.y).toBeCloseTo(surface + TOY_MIDDLE_M);
   });
 
   it('looks at the player through the camera, and at nothing for a toy that is not there', () => {

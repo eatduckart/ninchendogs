@@ -33,13 +33,15 @@ export function createMusicDeck(
   let wanted: string | null = null;
   let loaded: string | null = null;
   let failed = false;
+  let retried = false;
+  let playId = 0;
   let authorised = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   element.addEventListener('error', () => {
     if (loaded === null) return;
     failed = true;
-    warn('Music could not load; it will try again when it is next started.', element.error);
+    warn('Music could not load.', element.error);
   });
 
   const clearTimer = (): void => {
@@ -66,7 +68,10 @@ export function createMusicDeck(
     }
     glide(fade.gain, 1, ctx.currentTime, FADE_IN_S, fromSilence ? 0 : undefined);
     authorised = true;
+    const id = ++playId;
     element.play().catch((error: unknown) => {
+      // A response from a previous play must not mark the current track for another load.
+      if (id !== playId) return;
       const name = error instanceof DOMException ? error.name : '';
       // AbortError: paused on purpose. NotAllowedError: waits for the next tap, see unlock().
       if (name === 'AbortError' || name === 'NotAllowedError') return;
@@ -77,8 +82,15 @@ export function createMusicDeck(
 
   return {
     unlock() {
-      if (wanted !== null && timer === null && element.paused && !failed) start(wanted);
-      else if (!authorised) {
+      if (wanted !== null && timer === null) {
+        // A media error can leave paused false. Give the track one fresh load on a
+        // trusted gesture, keeping that chance while the browser reports it is offline.
+        if (failed) {
+          if (retried || element.ownerDocument?.defaultView?.navigator.onLine === false) return;
+          retried = true;
+        } else if (!element.paused) return;
+        start(wanted);
+      } else if (!authorised) {
         // A play() inside the gesture is what authorises the element on iOS; with no source
         // yet it downloads nothing, and the pause settles it straight away.
         authorised = true;
@@ -89,6 +101,7 @@ export function createMusicDeck(
     setTrack(url) {
       if (url === wanted) return;
       wanted = url;
+      retried = false;
       clearTimer();
       const now = ctx.currentTime;
       if (url === null) {
