@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryStorage } from '../ui/test-fakes';
-import { MARKER_KEY, readMarker, REDIRECT_TTL_MS, writeMarker } from './marker';
+import { MARKER_KEY, readMarker, REDIRECT_TTL_MS, takeDeleteReturn, writeDeleteReturn, writeMarker } from './marker';
 
 describe('the sign-in marker', () => {
   it('reads as signed out with nothing pending when absent or damaged', () => {
@@ -45,5 +45,22 @@ describe('the sign-in marker', () => {
     };
     expect(writeMarker(refusing, { signedIn: true, redirect: null })).toBe(false);
     expect(writeMarker(null, { signedIn: true, redirect: null })).toBe(false);
+    expect(writeDeleteReturn(refusing, 'player-a', 10)).toBe(false);
+    expect(writeDeleteReturn(null, 'player-a', 10)).toBe(false);
+  });
+
+  it('returns an account question to its tab once within ten minutes', () => {
+    const tab = new MemoryStorage();
+    const other = new MemoryStorage();
+    expect(writeDeleteReturn(tab, 'player-a', 10)).toBe(true);
+    expect(tab.getItem(MARKER_KEY)).toBeNull();
+    expect(takeDeleteReturn(other, 20)).toBeNull();
+    expect(takeDeleteReturn(tab, 20)).toBe('player-a');
+    expect(takeDeleteReturn(tab, 20)).toBeNull();
+    for (const at of [10 + REDIRECT_TTL_MS, 9]) {
+      writeDeleteReturn(tab, 'player-a', 10);
+      expect(takeDeleteReturn(tab, at)).toBeNull();
+      expect(takeDeleteReturn(tab, 10)).toBeNull();
+    }
   });
 });

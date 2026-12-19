@@ -1,7 +1,7 @@
 /**
  * Sign-in and sync (D10, D11, G6), in Settings between Your progress and About. Google is the
- * only way to sign in, and signing in is optional: progress is always saved on this device, and
- * nothing here ever touches that save.
+ * only way to sign in, and signing in is optional. Removing an online copy leaves current
+ * play and any progress stored on this device alone.
  *
  * - Signed out: a line about what signing in does, and Sign in with Google. Sign-in gets ready
  *   (the lazy Firebase chunk and Google's helper frame) once the section is in view, so the tap
@@ -19,7 +19,7 @@
  * plain text. No dog mark, no cloud picture and no destructive colour: the delete buttons are
  * outline buttons with words.
  */
-import { LogIn, LogOut } from 'lucide-preact';
+import { Download, LogIn, LogOut } from 'lucide-preact';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { en as s } from '../../strings/en';
 import { useUi } from '../context';
@@ -29,6 +29,23 @@ import { AccountButton, onEscape, SignInWaiting, useKeepFocus } from './accountP
 type Confirm = 'cloud' | 'account';
 
 const OPENERS: Record<Confirm, string> = { cloud: 'account-delete-cloud', account: 'account-delete-account' };
+
+/** The local calendar date, as the exported file name shows it (matches ProgressSection). */
+function localDate(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** A switch replaces all local questions, even when two players share the same display name. */
+function questionKey(view: AccountView): string {
+  return `${view.session ?? view.label ?? ''}:${view.preview === true}:${view.deleteStep ?? ''}`;
+}
+
+/** An Auth callback can land just before a click or export completes and before the next render. */
+function canAct(account: AccountApi, view: AccountView): boolean {
+  const current = account.view.peek();
+  return current.status === 'signed-in' && !current.busy && questionKey(current) === questionKey(view);
+}
 
 export function AccountSection() {
   const { account } = useUi();
@@ -41,7 +58,7 @@ export function AccountSection() {
   // 'preparing' counts too, so a load that does not finish (back to signed out) does not start
   // another one by itself: the next try comes from the player's tap.
   usePrepareInView(section, account, view.status === 'signed-out' || view.status === 'preparing');
-  useKeepFocus(section, `${view.status}:${view.slow}:${view.deleteStep ?? ''}`);
+  useKeepFocus(section, `${view.status}:${view.slow}:${questionKey(view)}`);
 
   return (
     <section ref={section} class="nd-section" aria-labelledby={titleId} aria-busy={view.busy} data-testid="account-section" data-status={view.status}>
@@ -73,91 +90,129 @@ function AccountBody({ view, account }: { readonly view: AccountView; readonly a
     case 'signing-in':
       return <SignInWaiting view={view} account={account} prefix="account" />;
     case 'signed-in':
-      return <SignedIn view={view} account={account} />;
+      return <SignedIn key={questionKey(view)} view={view} account={account} />;
   }
 }
 
 function SignedIn({ view, account }: { readonly view: AccountView; readonly account: AccountApi }) {
+  const isPreview = view.preview === true;
+  const paused = view.deleteStep !== null || (view.syncPaused && !view.busy);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const opener = useRef<Confirm | null>(null);
   const actions = useRef<HTMLDivElement>(null);
 
-  // Closing the question hands focus back to the button that asked it.
   useLayoutEffect(() => {
     if (confirm !== null || opener.current === null) return;
     actions.current?.querySelector<HTMLElement>(`[data-testid="${OPENERS[opener.current]}"]`)?.focus();
     opener.current = null;
   }, [confirm]);
 
-  const keep = () => setConfirm(null);
+  const openConfirm = (which: Confirm) => {
+    opener.current = which;
+    setConfirm(which);
+  };
 
   return (
     <>
       <p data-testid="account-who">{view.label ? s.account.signedInAs(view.label) : s.account.signedIn}</p>
-      <p class="nd-helper" data-testid="account-sync" data-sync={view.deleteStep !== null ? 'paused' : view.sync}>
-        {view.deleteStep !== null ? s.account.syncPaused : s.account.sync[view.sync]}
+      <p class="nd-helper" data-testid="account-sync" data-sync={paused ? 'paused' : view.sync}>
+        {view.deleteStep !== null ? s.account.syncPaused : paused ? s.account.syncAfterRemoval : s.account.sync[view.sync]}
       </p>
       {view.deleteStep !== null ? (
         <DeleteStep view={view} account={account} />
       ) : confirm !== null ? (
         <ConfirmDelete
           which={confirm}
-          busy={view.busy}
+          view={view}
           onConfirm={() => {
             // Focus goes back to the button that asked (waiting while the deletion runs), then
             // useKeepFocus moves it on when the section changes.
             setConfirm(null);
             void (confirm === 'cloud' ? account.deleteCloudSave() : account.deleteAccount());
           }}
-          onKeep={keep}
+          onKeep={() => setConfirm(null)}
         />
       ) : (
-        <div ref={actions} class="nd-actions">
-          <AccountButton testId="account-sign-out" variant="outline" waiting={view.busy} onPress={() => void account.signOut()}>
-            <LogOut aria-hidden="true" />
-            {s.account.signOut}
-          </AccountButton>
-          <AccountButton
-            testId={OPENERS.cloud}
-            variant="outline"
-            waiting={view.busy}
-            onPress={() => {
-              opener.current = 'cloud';
-              setConfirm('cloud');
-            }}
-          >
-            {s.account.deleteCloud}
-          </AccountButton>
-          <AccountButton
-            testId={OPENERS.account}
-            variant="outline"
-            waiting={view.busy}
-            onPress={() => {
-              opener.current = 'account';
-              setConfirm('account');
-            }}
-          >
-            {s.account.deleteAccount}
-          </AccountButton>
-        </div>
+        <>
+          <div ref={actions} class="nd-actions">
+            <AccountButton testId="account-sign-out" variant="outline" waiting={view.busy} onPress={() => { if (canAct(account, view)) void account.signOut(); }}>
+              <LogOut aria-hidden="true" />
+              {s.account.signOut}
+            </AccountButton>
+            <AccountButton
+              testId={OPENERS.cloud}
+              variant="outline"
+              waiting={view.busy}
+              onPress={() => openConfirm('cloud')}
+            >
+              {s.account.deleteCloud}
+            </AccountButton>
+            {!isPreview && (
+              <AccountButton
+                testId={OPENERS.account}
+                variant="outline"
+                waiting={view.busy}
+                onPress={() => openConfirm('account')}
+              >
+                {s.account.deleteAccount}
+              </AccountButton>
+            )}
+          </div>
+          {isPreview && <p class="nd-helper" data-testid="account-preview-note">{s.account.previewAccountNote}</p>}
+        </>
       )}
       {view.deleteStep === null && <BusyLine busy={view.busy} prefix="account" />}
     </>
   );
 }
 
-/** Asks before a deletion: a heading that takes focus, what happens, and the two choices. */
-function ConfirmDelete({ which, busy, onConfirm, onKeep }: {
+/** Asks before a deletion: a heading that takes focus, what happens, Save a copy, and the two choices. */
+function ConfirmDelete({ which, view, onConfirm, onKeep }: {
   readonly which: Confirm;
-  readonly busy: boolean;
+  readonly view: AccountView;
   readonly onConfirm: () => void;
   readonly onKeep: () => void;
 }) {
-  const text = which === 'cloud' ? s.account.confirmCloud : s.account.confirmAccount;
+  const { account, actions, env, pwa, announce } = useUi();
+  const [saving, setSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState('');
+  const savingRef = useRef(false);
+  const mounted = useRef(true);
+  const text = which === 'account' ? s.account.confirmAccount : view.preview ? s.account.confirmPreviewCloud : s.account.confirmCloud;
   const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
   const bodyId = useId();
-  useLayoutEffect(() => heading.current?.focus(), []);
+  useLayoutEffect(() => {
+    heading.current?.focus();
+    return () => { mounted.current = false; };
+  }, []);
+
+  const current = () => mounted.current && canAct(account, view);
+
+  const saveCopy = async () => {
+    if (savingRef.current || !current()) return;
+    savingRef.current = true;
+    setSaving(true);
+    setSaveStatus('');
+    try {
+      const blob = await actions.exportSave();
+      if (!current()) return;
+      const result = await env.saveFile(blob, s.settings.progress.fileName(localDate(new Date())), { share: pwa.isIos() });
+      if (!current()) return;
+      if (result === 'saved') {
+        setSaveStatus(s.settings.progress.saved);
+        announce(s.settings.progress.saved);
+      }
+    } catch {
+      if (!current()) return;
+      setSaveStatus(s.settings.progress.saveTrouble);
+      announce(s.settings.progress.saveTrouble);
+    } finally {
+      savingRef.current = false;
+      if (mounted.current) setSaving(false);
+    }
+  };
+
   return (
     <div
       class="nd-account-confirm"
@@ -171,13 +226,20 @@ function ConfirmDelete({ which, busy, onConfirm, onKeep }: {
       <h4 ref={heading} id={titleId} class="nd-minor" tabIndex={-1} data-focus-target="">{text.title}</h4>
       <p id={bodyId}>{text.body}</p>
       <div class="nd-actions">
-        <AccountButton testId="account-confirm" variant="outline" waiting={busy} onPress={onConfirm}>
+        <AccountButton testId="account-save-copy" variant="outline" waiting={view.busy || saving} onPress={() => void saveCopy()}>
+          <Download aria-hidden="true" />
+          {s.settings.progress.save}
+        </AccountButton>
+        <AccountButton testId="account-confirm" variant="outline" waiting={view.busy || saving} onPress={() => {
+          if (!savingRef.current && current()) onConfirm();
+        }}>
           {text.confirm}
         </AccountButton>
         <AccountButton testId="account-keep" variant="outline" onPress={onKeep}>
           {text.keep}
         </AccountButton>
       </div>
+      <p class="nd-status" data-testid="account-save-copy-status">{saveStatus}</p>
     </div>
   );
 }
@@ -198,7 +260,7 @@ export function DeleteStep({ view, account, prefix = 'account' }: {
   const bodyId = useId();
   const finish = view.deleteStep === 'finish';
   const keep = () => {
-    if (!view.busy) account.keepAccount();
+    if (canAct(account, view)) account.keepAccount();
   };
   return (
     <div
@@ -216,11 +278,11 @@ export function DeleteStep({ view, account, prefix = 'account' }: {
       <p id={bodyId}>{finish ? s.account.finishDelete.body : s.account.reauth.body}</p>
       <div class="nd-actions">
         {finish ? (
-          <AccountButton testId={`${prefix}-finish-delete`} variant="outline" waiting={view.busy} onPress={() => void account.deleteAccount()}>
+          <AccountButton testId={`${prefix}-finish-delete`} variant="outline" waiting={view.busy} onPress={() => { if (canAct(account, view)) void account.deleteAccount(); }}>
             {s.account.confirmAccount.confirm}
           </AccountButton>
         ) : (
-          <AccountButton testId={`${prefix}-reauth`} variant="outline" waiting={view.busy} onPress={() => account.confirmWithGoogle()}>
+          <AccountButton testId={`${prefix}-reauth`} variant="outline" waiting={view.busy} onPress={() => { if (canAct(account, view)) account.confirmWithGoogle(); }}>
             {s.account.reauth.confirm}
           </AccountButton>
         )}
