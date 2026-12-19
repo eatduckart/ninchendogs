@@ -70,7 +70,8 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
       // can appear without moving the view. Both distances include the safe-area padding.
       const area = care.getBoundingClientRect();
       const lowerEdge = Math.min(caption.getBoundingClientRect().top, area.top);
-      const topPx = Math.ceil(bar.getBoundingClientRect().bottom - viewport.top);
+      const barBottom = bar.getBoundingClientRect().bottom - viewport.top;
+      let topPx = Math.ceil(barBottom);
       const measured = Math.ceil(viewport.bottom - lowerEdge);
       // A cover screen can need two rows where the unfolded screen needed one.
       const drawer = care.querySelector<HTMLElement>('.nd-care-drawer:has(.nd-tray)');
@@ -90,9 +91,10 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
       if (notice) {
         const gap = parseFloat(getComputedStyle(column).rowGap) || 0;
         const deferred = notice.hasAttribute('data-care-deferred');
-        const tucked = deferred && !notice.matches(':focus-within');
-        const extra = tucked ? notice.getBoundingClientRect().height + gap : 0;
-        const room = viewport.height - topPx - bottomPx - extra;
+        const focused = notice.matches(':focus-within');
+        const space = notice.getBoundingClientRect().height + gap;
+        const withNotice = barBottom + (deferred && !focused ? space : 0);
+        const room = viewport.height - Math.ceil(withNotice) - bottomPx;
         const next = room < Math.min(320, viewport.height * 0.4);
         if (next !== deferred) {
           // Keep one change queued even if several observers report the same size.
@@ -101,9 +103,10 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
             notice?.toggleAttribute('data-care-deferred', next);
             measure();
           });
-          return;
-        }
-        cancelChange();
+          // A fold may draw before that callback. Give it the new edges together now.
+          // Focus keeps the notice visible. The callback measures again after layout.
+          if (!focused) topPx = Math.ceil(withNotice - (next ? space : 0));
+        } else cancelChange();
       }
       if (last?.topPx === topPx && last.bottomPx === bottomPx) return;
       last = { topPx, bottomPx };

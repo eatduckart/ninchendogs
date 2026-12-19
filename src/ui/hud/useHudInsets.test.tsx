@@ -162,16 +162,22 @@ test.each([
   expect(m.pwa.applyUpdate).not.toHaveBeenCalled();
 });
 
-test('a fold while a toy flies reserves both rows of Care with the picker closed', () => {
+test.each([false, true])('a fold reserves both rows of Care before the next draw, with notice %s', async (withNotice) => {
   const m = mountApp();
   app = m;
   const setHudInsets = vi.fn();
   Object.assign(m.actions, { setHudInsets });
+  if (withNotice) act(() => { m.pwa.updateReady.value = true; });
+  m.host.querySelector<HTMLElement>('.nd-column')!.style.rowGap = '8px';
+  const notice = m.host.querySelector('.nd-update');
+  const tall = () => withNotice && !notice?.hasAttribute('data-care-deferred');
+  const upper = withNotice ? 194 : 52;
   let width = 736;
   let bottom = 261;
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     if (this.id === 'app') return new DOMRect(0, 0, width, 844);
-    if (this.matches('.nd-topbar')) return new DOMRect(0, 8, width, 44);
+    if (this === notice) return new DOMRect(0, 8, width, 134);
+    if (this.matches('.nd-topbar')) return new DOMRect(0, tall() ? 150 : 8, width, 44);
     if (this.matches('.nd-care-area')) return new DOMRect(0, 844 - bottom + 68, width - 32, bottom - 68);
     if (this.matches('.nd-care-drawer')) return new DOMRect(0, 0, width - 32, width > 500 ? 103 : 195);
     if (this.matches('.nd-caption')) return new DOMRect(0, 844 - bottom, width, 56);
@@ -182,17 +188,22 @@ test('a fold while a toy flies reserves both rows of Care with the picker closed
   act(() => { m.hud.value = { ...m.hud.value, tossViewActive: true }; });
   bottom = 150;
   click(byTestId(m.host, 'toy-ball'));
-  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 52, bottomPx: 261 });
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: upper, bottomPx: 261 });
   width = 340;
   window.dispatchEvent(new Event('resize'));
   expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 52, bottomPx: 353 });
+  // The notice changes outside the resize observer. The cut already has the new fit.
+  const reports = setHudInsets.mock.calls.length;
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  if (notice) expect(notice.hasAttribute('data-care-deferred')).toBe(true);
+  expect(setHudInsets.mock.calls.length).toBe(reports);
   expect(m.host.querySelector('.nd-care-drawer')).toBeNull();
   expect(document.activeElement).toBe(byTestId(m.host, 'care-open'));
   width = 736;
   window.dispatchEvent(new Event('resize'));
-  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 52, bottomPx: 261 });
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: upper, bottomPx: 261 });
   act(() => { m.hud.value = { ...m.hud.value, tossViewActive: false }; });
-  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 52, bottomPx: 150 });
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: upper, bottomPx: 150 });
 });
 
 test('a new caption and its live announcement do not wait for Care to open', async () => {
