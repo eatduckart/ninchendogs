@@ -22,6 +22,25 @@ function openToyPicker(hud = readyHud([dogChip('a', 'Nova', { holding: 'ball' })
   return app;
 }
 
+describe('a quick choice as Care opens', () => {
+  for (const picker of ['food', 'toy']) {
+    test(`keeps ${picker} open when tapped before the next paint`, async () => {
+      const m = mountApp();
+      app = m;
+      // Let the drawer render without flushing its after-paint effects yet.
+      byTestId(m.host, 'care-open').click();
+      await Promise.resolve();
+      click(byTestId(m.host, `care-${picker}`));
+      const first = m.host.querySelector(`#nd-${picker}-picker [data-choice]`);
+      expect(first).not.toBeNull();
+      expect(document.activeElement).toBe(first);
+      expect(m.actions.careOpened).toHaveBeenCalledTimes(picker === 'food' ? 2 : 1);
+      expect(m.actions.tossToy).not.toHaveBeenCalled();
+      expect(m.actions.serveFood).not.toHaveBeenCalled();
+    });
+  }
+});
+
 describe('Escape from the Care button', () => {
   for (const picker of ['food', 'toy']) {
     test(`steps back from ${picker} first and then closes the drawer`, () => {
