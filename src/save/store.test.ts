@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyEvents, chooseOutfit, markSeen } from './apply';
 import * as deviceDb from './db';
 import { DB_NAME, STORE_NAME, connectSaveDb, lastGoodKey, type SaveDb } from './db';
-import { parseExportText } from './exportFile';
-import { canonicalJson, emptySave, parseSave } from './schema';
+import { exportText, parseExportText } from './exportFile';
+import { canonicalJson, emptySave, EMPTY_DOG_PROGRESS, MAX_DOGS, MAX_SEEN, parseSave } from './schema';
 import { openMemoryStore, openSaveStore, type SaveStatus, type SaveStoreOptions } from './store';
 import type { SaveV1 } from './types';
 
@@ -462,6 +462,87 @@ describe('when IndexedDB is unavailable', () => {
     expect(await store.flushDurable()).toEqual({ ok: false, reason: 'newer' });
     expect(mealsOf(parseExportText(await store.exportBlob().text())!)).toBe(2);
     expect(await db.get(STORE_NAME, 'main')).toEqual(future);
+    db.close();
+  });
+});
+
+describe('a previously accepted change that no longer fits alongside another visit', () => {
+  const fullSeen = {
+    ...emptySave('device-b', 'build-1', 0),
+    seen: Array.from({ length: MAX_SEEN }, (_, i) => `hint.${i}`).sort(),
+  };
+  const fullRoster = {
+    ...emptySave('device-b', 'build-1', 0),
+    dogs: Object.fromEntries(Array.from({ length: MAX_DOGS }, (_, i) => [`pack-${i}`, EMPTY_DOG_PROGRESS])),
+  };
+
+  it('keeps the live save valid when a proposed change is valid on its own but does not fit here', async () => {
+    const store = await openSaveStore('main', options());
+    store.update(() => fullSeen);
+    await store.flush();
+    const before = store.current();
+    const extra = markSeen(emptySave('device-a', 'build-1', 10), 'hint.new');
+    store.update(() => extra);
+    expect(store.current()).toEqual(before);
+    expect(store.hasUnsavedChanges.value).toBe(false);
+    expect(parseExportText(await store.exportBlob().text())).toEqual(before);
+  });
+
+  it.each(['current', 'newer'] as const)('keeps the imported meal exportable alongside a full history from a %s build', async (version) => {
+    const db = await testDb();
+    const prior = version === 'current' ? fullSeen : { schema: 2, newer: true };
+    await db.put(STORE_NAME, prior, 'main');
+    await db.put(STORE_NAME, fullSeen, lastGoodKey('main'));
+    const connect = vi.fn<NonNullable<SaveStoreOptions['connect']>>()
+      .mockResolvedValueOnce(null).mockImplementation(connectSaveDb);
+    const store = await openSaveStore('main', options({ connect }));
+    const copy = markSeen(feed()(emptySave('device-a', 'build-1', 10)), 'hint.new');
+    expect(await store.importText(exportText(copy, clockMs))).toBe(true);
+    expect(mealsOf(store.current())).toBe(1);
+    expect(await store.retryStorage()).toBe(false);
+    expect(store.hasUnsavedChanges.value).toBe(true);
+    expect(await store.flushDurable()).toEqual({ ok: false, reason: version === 'current' ? 'unavailable' : 'newer' });
+    const exported = parseExportText(await store.exportBlob().text())!;
+    expect(mealsOf(exported)).toBe(1);
+    expect(exported.seen).toContain('hint.new');
+    expect(await db.get(STORE_NAME, 'main')).toEqual(prior);
+    expect(await db.get(STORE_NAME, lastGoodKey('main'))).toEqual(fullSeen);
+    expect((await openSaveStore('main', options())).current()).toEqual(fullSeen);
+    db.close();
+  });
+
+  it('preserves new care even when replay on a full roster would return the same save', async () => {
+    const db = await testDb();
+    const store = await openSaveStore('main', options({ writeDelayMs: 60_000 }));
+    store.update(feed());
+    await db.put(STORE_NAME, fullRoster, 'main');
+    expect(await store.flushDurable()).toEqual({ ok: false, reason: 'failed' });
+    expect(store.writeFailed.value).toBe(true);
+    expect(mealsOf(parseExportText(await store.exportBlob().text())!)).toBe(1);
+    expect(await db.get(STORE_NAME, 'main')).toEqual(fullRoster);
+    // The other tab restores a copy with room. Retrying writes the pending meal exactly once.
+    await db.put(STORE_NAME, emptySave('device-b', 'build-1', 0), 'main');
+    expect(await store.retryStorage()).toBe(true);
+    expect(mealsOf((await openSaveStore('main', options())).current())).toBe(1);
+    db.close();
+  });
+
+  it('preserves changes made during a write when the newly stored base has no room for them', async () => {
+    const { store, writing, finish, closed } = await pausedWrite();
+    const db = await testDb();
+    await db.put(STORE_NAME, fullSeen, 'main');
+    store.update(feed());
+    const attempt = store.flushDurable();
+    await writing;
+    store.update((save) => markSeen(save, 'hint.new'));
+    finish('commit');
+    expect(await attempt).toEqual({ ok: false, reason: 'failed' });
+    expect(store.hasUnsavedChanges.value).toBe(true);
+    const exported = parseExportText(await store.exportBlob().text())!;
+    expect(mealsOf(exported)).toBe(1);
+    expect(exported.seen).toContain('hint.new');
+    expect(mealsOf(parseSave(await db.get(STORE_NAME, 'main'))!)).toBe(1);
+    closed('terminated');
     db.close();
   });
 });

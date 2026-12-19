@@ -8,6 +8,7 @@ import { Download, RefreshCw, Upload } from 'lucide-preact';
 import { useRef, useState } from 'preact/hooks';
 import { en as s } from '../../strings/en';
 import { useUi } from '../context';
+import { useKeepFocus } from './accountParts';
 import { exportSaveCopy } from './saveFile';
 
 type Result = 'saved' | 'loaded' | 'saveTrouble' | 'loadTrouble' | 'retry';
@@ -19,6 +20,7 @@ export function ProgressSection() {
   const [result, setResult] = useState<Result | null>(null);
   const busy = pending !== null;
   const busyRef = useRef(false);
+  const section = useRef<HTMLElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const storageStatus = storage.status.value;
@@ -33,6 +35,8 @@ export function ProgressSection() {
   else if (writeFailed) storageNote = text.storageUnsaved;
   else if (storageStatus === 'saving' || storageStatus === 'unsaved') storageNote = text.storageSaving;
   const canRetryStorage = unavailableReason === 'unavailable' || writeFailed || pending === 'retry';
+  // If Try again leaves while focused, the first remaining action is Save a copy.
+  useKeepFocus(section, canRetryStorage ? 'retry' : 'copy');
 
   // A delayed write can finish after Try again returns. Read its current state on each render.
   let status = '';
@@ -65,7 +69,7 @@ export function ProgressSection() {
   };
 
   return (
-    <section class="nd-section nd-progress-section" aria-busy={busy}>
+    <section ref={section} class="nd-section nd-progress-section" aria-busy={busy}>
       <h3 class="nd-subtitle">{text.title}</h3>
       {storageNote && (
         <p class="nd-helper" data-testid="storage-status" data-storage={storageStatus}>

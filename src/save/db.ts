@@ -60,6 +60,8 @@ export interface CommitRequest {
   readonly base: SaveV1 | null;
   /** Local changes made since `base`, replayed in order on top of what is stored. */
   readonly changes: readonly SaveChange[];
+  /** The progress play already saw from these changes, before any newer device record arrived. */
+  readonly accepted: SaveV1 | null;
   readonly device: string;
   readonly build: string;
   readonly now: number;
@@ -69,6 +71,21 @@ export type CommitResult =
   | { readonly kind: 'stored'; readonly save: SaveV1 }
   /** A newer build wrote this slot; nothing was written. `readable` is whatever this build could still read. */
   | { readonly kind: 'newer'; readonly readable: SaveV1 | null };
+
+/**
+ * Reapply a visit's changes to the latest record. A change can be valid in isolation but no
+ * longer fit alongside another visit. Some changes even return their input at a schema limit.
+ * Join the accepted progress back in *after* replaying increments, then check the whole result.
+ */
+export function replayChanges(known: SaveV1, changes: readonly SaveChange[], accepted: SaveV1 | null): SaveV1 | null {
+  let next = known;
+  for (const change of changes) {
+    const joined = joinChange(next, change);
+    if (!joined) return null;
+    next = joined;
+  }
+  return parseSave(accepted ? mergeSaves(next, accepted) : next);
+}
 
 /** One read-merge-write transaction. Writes nothing when nothing changed. Rejects only when IndexedDB does. */
 export async function commitSave(db: SaveDb, request: CommitRequest): Promise<CommitResult> {
@@ -99,7 +116,8 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Com
   if (rawLastGood !== undefined && !lastGood) await setAside(store, lastGoodKey(slot), rawLastGood, now);
 
   const known = joinAll([main, lastGood, request.base]) ?? emptySave(request.device, request.build, now);
-  const next = request.changes.reduce((save, change) => joinChange(save, change) ?? save, known);
+  const next = replayChanges(known, request.changes, request.accepted);
+  if (!next) throw new Error('save: the combined progress needs more room, so the device copy is unchanged');
   if (main && canonicalJson(next) === canonicalJson(main)) {
     if (!lastGood) await store.put(main, lastGoodKey(slot));
     return { kind: 'stored', save: main };

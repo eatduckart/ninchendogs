@@ -18,6 +18,8 @@ import {
   commitSave,
   connectSaveDb,
   keepAsideOnce,
+  replayChanges,
+  type CommitRequest,
   type SaveChange,
   type SaveCloseReason,
   type SaveDb,
@@ -160,8 +162,24 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
   let openPromise: Promise<void> = Promise.resolve();
   let generation = 0;
 
-  const replay = (from: SaveV1, changes: readonly SaveChange[]): SaveV1 =>
-    changes.reduce((save, change) => joinChange(save, change) ?? save, from);
+  function snapshot(known: SaveV1 | null): CommitRequest {
+    return {
+      slot, base: known, changes: queue.slice(), accepted: queue.length ? view : null,
+      device: opts.device, build: opts.build, now: opts.now(),
+    };
+  }
+
+  function acceptStored(save: SaveV1, committed: number): void {
+    base = save;
+    restoreBase = false;
+    queue.splice(0, committed);
+    // The transaction committed exactly its snapshot. Changes made during it still need to
+    // fit on the new base. If they do not, keep the previous live view available for export.
+    const next = queue.length ? replayChanges(base, queue, view) : base;
+    if (!next) throw new Error('save: newer changes are kept here until they can be saved together');
+    view = next;
+    failures = 0;
+  }
 
   function settle(reason: SaveUnavailableReason | null = unavailableReason.peek()): void {
     const pending = restoreBase || queue.length > 0;
@@ -223,24 +241,21 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
         toMemory('unavailable');
         return;
       }
-      // A retry restores only the last known device state. Merging the current view would
-      // swallow a new care moment whenever the previous visit already had a higher count.
-      const result = await commitSave(connection, {
-        slot, base: restoreBase ? base : null, changes: [], device: opts.device, build: opts.build, now: opts.now(),
-      });
+      // Check queued changes in the same transaction as the read, before updating either copy.
+      const request = snapshot(restoreBase ? base : null);
+      const result = await commitSave(connection, request);
       if (token !== generation) return;
       if (result.kind === 'newer') {
-        if (result.readable) base = restoreBase ? mergeSaves(base, result.readable) : result.readable;
-        view = replay(base, queue);
+        if (result.readable) {
+          const known = restoreBase ? mergeSaves(base, result.readable) : result.readable;
+          view = replayChanges(known, queue, queue.length ? view : null) ?? view;
+        }
         toMemory('newer');
         return;
       }
-      base = result.save;
-      restoreBase = false;
-      view = replay(base, queue);
+      acceptStored(result.save, request.changes.length);
       db = connection;
       mode = 'ready';
-      failures = 0;
       if (queue.length > 0) schedule();
       settle();
     } catch (error) {
@@ -262,21 +277,18 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
   async function commitOnce(token: number): Promise<void> {
     if (token !== generation || mode !== 'ready' || !db || queue.length === 0) return;
     // Keep the whole queue until tx.done. Changes made while the transaction runs follow it.
-    const changes = queue.slice();
-    saving = true;
-    settle();
     try {
-      const result = await commitSave(db, { slot, base, changes, device: opts.device, build: opts.build, now: opts.now() });
+      const request = snapshot(base);
+      saving = true;
+      settle();
+      const result = await commitSave(db, request);
       if (token !== generation) return;
       if (result.kind === 'newer') {
         console.warn('save: a newer version of the game saved here, so this tab keeps progress in memory until it updates');
         toMemory('newer');
         return;
       }
-      base = result.save;
-      queue.splice(0, changes.length);
-      view = replay(base, queue);
-      failures = 0;
+      acceptStored(result.save, request.changes.length);
     } catch (error) {
       if (token !== generation) return;
       failures += 1;

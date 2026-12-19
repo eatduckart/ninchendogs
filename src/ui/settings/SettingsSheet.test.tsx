@@ -363,6 +363,28 @@ describe('save a copy and load a copy', () => {
     expect(sheet(m).querySelector('[data-testid="retry-storage"]')).toBeNull();
   });
 
+  for (const move of [false, true]) {
+    test(move ? 'a late storage retry keeps focus where the player moved it' : 'a successful retry returns focus to Save a copy', async () => {
+      const m = openSettings({ saveStorage: { status: 'unavailable', unavailableReason: 'unavailable' } });
+      const retry = byTestId(m.host, 'retry-storage');
+      const save = byTestId(m.host, 'save-copy');
+      const load = byTestId(m.host, 'load-copy');
+      let finish!: (ok: boolean) => void;
+      m.saveStorage.retryStorage.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+      retry.focus();
+      click(retry);
+      expect(document.activeElement).toBe(retry);
+      if (move) load.focus();
+      await settle(() => {
+        m.saveStorage.status.value = 'saved';
+        m.saveStorage.unavailableReason.value = null;
+        finish(true);
+      });
+      expect(sheet(m).querySelector('[data-testid="retry-storage"]')).toBeNull();
+      expect(document.activeElement).toBe(move ? load : save);
+    });
+  }
+
   test('save a copy exports the save and hands it over as a dated file', async () => {
     const m = openSettings();
     await settle(() => byTestId(m.host, 'save-copy').click());
