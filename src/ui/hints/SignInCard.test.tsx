@@ -86,6 +86,58 @@ describe('when the sign-in card shows', () => {
     expect(card(m)).not.toBeNull();
   });
 
+  test('makes room for Care, then shows the same offer without another announcement or warm-up', async () => {
+    const m = mount();
+    await showCard(m);
+    byTestId(m.host, 'sign-in-card-later').focus();
+    const drawer = byTestId(m.host, 'care-open');
+    click(drawer);
+    expect(card(m)).toBeNull();
+    expect(document.activeElement).toBe(byTestId(m.host, 'care-food'));
+    click(byTestId(m.host, 'care-food'));
+    m.advance(SIGN_IN_CALM_MS * 2);
+    expect(card(m)).toBeNull();
+    const line = en.captions.petted.back('Nova');
+    await settle(() => {
+      m.hud.value = { ...m.hud.value, caption: line };
+    });
+    await settle(() => byTestId(m.host, 'food-salmon').click());
+    expect(card(m)).not.toBeNull();
+    expect(document.activeElement).toBe(drawer);
+    expect(liveRegion(m)).toBe(line);
+    expect(m.account.prepare).toHaveBeenCalledOnce();
+    click(byTestId(m.host, 'sign-in-card-later'));
+    click(drawer);
+    click(drawer);
+    m.advance(SIGN_IN_CALM_MS * 2);
+    expect(card(m)).toBeNull();
+    expect(m.account.signIn).not.toHaveBeenCalled();
+  });
+
+  test('a sign-in completed while the offer is set aside keeps it closed', async () => {
+    const m = mount();
+    await showCard(m);
+    const drawer = byTestId(m.host, 'care-open');
+    click(drawer);
+    click(byTestId(m.host, 'open-settings'));
+    expect(card(m)).toBeNull();
+    setView(m, { status: 'signed-in', notice: 'signed-in' });
+    click(m.host.querySelector(`[aria-label="${en.settings.close}"]`) as HTMLElement);
+    click(drawer);
+    expect(card(m)).toBeNull();
+  });
+
+  test('steps aside for Settings, then returns without taking focus', async () => {
+    const m = mount();
+    await showCard(m);
+    const settings = byTestId(m.host, 'open-settings');
+    click(settings);
+    expect(card(m)).toBeNull();
+    click(m.host.querySelector(`[aria-label="${en.settings.close}"]`) as HTMLElement);
+    expect(card(m)).not.toBeNull();
+    expect(document.activeElement).toBe(settings);
+  });
+
   test('waits while the phone is sideways', () => {
     const m = mount({ sideways: true });
     care(m, 2);

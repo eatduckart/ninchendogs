@@ -33,17 +33,7 @@ export function ChoicePicker<T extends string>({ id, testIdPrefix, title, option
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => first.current?.focus(), []);
   return (
-    <div
-      id={id}
-      class="nd-picker"
-      role="group"
-      aria-labelledby={titleId}
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape') return;
-        event.stopPropagation();
-        onClose();
-      }}
-    >
+    <div id={id} class="nd-picker" role="group" aria-labelledby={titleId}>
       <p id={titleId} class="nd-sr-only">{title}</p>
       <button type="button" class="nd-care nd-picker-back" data-testid="care-back" aria-label={s.care.back} onClick={onClose}>
         <ChevronLeft aria-hidden="true" />

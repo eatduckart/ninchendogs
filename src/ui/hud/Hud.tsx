@@ -30,7 +30,8 @@ export function Hud({ paused }: { readonly paused: boolean }) {
   // An account card (the sign-in offer, or a deletion waiting on the player) holds the hint slot;
   // the first-run hints wait meanwhile.
   const [accountCardUp, setAccountCardUp] = useState(false);
-  const hints = useFirstRunHints(paused || settingsOpen || pageHidden || accountCardUp);
+  // Don't spend a hint while Care occupies its space, especially the one-time Home Screen card.
+  const hints = useFirstRunHints(paused || settingsOpen || pageHidden || accountCardUp || careOpen);
   const { done } = hints;
 
   // A touch on the scene: the player has found the dogs, and the Care drawer steps aside.
@@ -45,6 +46,9 @@ export function Hud({ paused }: { readonly paused: boolean }) {
   // The sign-in card waits for a calm home: no hint, the Care drawer closed, Settings closed,
   // the page visible and the phone upright.
   const offer = useSignInOffer(!paused && !settingsOpen && !pageHidden && !careOpen && hints.current === null);
+  // Keep the same invitation pending while Care or Settings needs the space. The original
+  // timer, announcement and Later choice belong to the offer, independent of its visibility.
+  const showOffer = offer.showing && !careOpen && !settingsOpen;
   const deleteStep = useDeleteCard(account.view.value, settingsOpen);
   const cardUp = offer.showing || deleteStep;
   useEffect(() => setAccountCardUp(cardUp), [cardUp]);
@@ -63,10 +67,10 @@ export function Hud({ paused }: { readonly paused: boolean }) {
       <div class="nd-hud-fill" />
       {deleteStep ? (
         <div class="nd-hint-slot"><DeleteStepCard returnFocus={settingsButton} /></div>
-      ) : offer.showing ? (
+      ) : showOffer ? (
         <div class="nd-hint-slot"><SignInCard onLater={offer.dismiss} returnFocus={settingsButton} /></div>
       ) : (
-        <HintSlot current={hints.current} onDone={done} />
+        <HintSlot current={careOpen ? null : hints.current} onDone={done} returnFocus={settingsButton} />
       )}
       <CaptionLine text={caption.value} />
       <Care

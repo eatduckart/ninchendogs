@@ -16,7 +16,7 @@
  * it in words, with Done, rather than going away with nothing on screen.
  */
 import type { RefObject } from 'preact';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { en as s } from '../../strings/en';
 import { useUi } from '../context';
 import { AccountButton, onEscape, SignInWaiting, useKeepFocus } from '../settings/accountParts';
@@ -24,6 +24,7 @@ import { DeleteStep, InAppNote } from '../settings/AccountSection';
 import { createOnceStore } from '../storage';
 import type { AccountNotice, AccountView } from '../types';
 import { createSignInOffer } from './signInOffer';
+import { useReturnFocus } from './useReturnFocus';
 
 /** Notices about a sign-in that did not finish: the card says them and offers Sign in again. */
 const RETRY_NOTICES: readonly AccountNotice[] = ['not-finished', 'tap-again', 'offline'];
@@ -59,16 +60,6 @@ export function useSignInOffer(calm: boolean): SignInOfferState {
   }, [showing, account, announce]);
 
   return { showing, dismiss: offer.dismiss };
-}
-
-/** Where focus goes when a card that held it goes away. */
-function useReturnFocus(card: RefObject<HTMLElement>, to: RefObject<HTMLElement> | undefined): void {
-  useLayoutEffect(() => {
-    const el = card.current;
-    return () => {
-      if (el?.contains(el.ownerDocument.activeElement)) to?.current?.focus();
-    };
-  }, [card, to]);
 }
 
 export function SignInCard({ onLater, returnFocus }: {

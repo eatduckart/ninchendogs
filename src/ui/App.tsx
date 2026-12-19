@@ -1,7 +1,7 @@
 /**
  * The UI root. It mirrors the HudModel phase onto the host element (#app[data-phase]) for CSS
- * and tests, shows the loading, retry or home view, and owns the one polite live region (captions,
- * and sign-in and sync outcomes).
+ * and tests, shows the loading, retry or home view, and sends captions and account outcomes
+ * through the active polite live region.
  */
 import { useComputed, useSignalEffect } from '@preact/signals';
 import { useRef, useState } from 'preact/hooks';
@@ -28,18 +28,21 @@ export interface AppProps extends UiDeps {
 export function App(props: AppProps) {
   const { host, hud, settings, env, account } = props;
   const live = useRef<HTMLDivElement>(null);
+  const sheetLive = useRef<HTMLDivElement>(null);
   const [announce] = useState(() =>
     createLiveAnnouncer({
       get textContent(): string {
-        return live.current?.textContent ?? '';
+        return (sheetLive.current ?? live.current)?.textContent ?? '';
       },
       set textContent(text: string) {
-        if (live.current) live.current.textContent = text;
+        // Resolve at delivery time: the player can open or close Settings while a line is queued.
+        const region = sheetLive.current ?? live.current;
+        if (region) region.textContent = text;
       },
     }),
   );
   // The shell's dependencies are fixed for the life of the page.
-  const [ui] = useState<Ui>(() => ({ ...props, announce }));
+  const [ui] = useState<Ui>(() => ({ ...props, announce, sheetLive }));
 
   const phase = useComputed(() => hud.value.phase);
   const motion = useComputed(() => settings.value.reducedMotion);

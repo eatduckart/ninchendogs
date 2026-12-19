@@ -1,4 +1,4 @@
-import { createContext } from 'preact';
+import { createContext, type RefObject } from 'preact';
 import { useContext } from 'preact/hooks';
 import type { UiDeps } from './deps';
 import type { UiEnv } from './env';
@@ -9,6 +9,8 @@ export interface Ui extends UiDeps {
   readonly env: UiEnv;
   /** Speaks a short line through the polite live region. */
   readonly announce: (text: string) => void;
+  /** While a modal sheet is open, the rest of the page is inert. */
+  readonly sheetLive: RefObject<HTMLDivElement>;
 }
 
 export const UiContext = createContext<Ui | null>(null);

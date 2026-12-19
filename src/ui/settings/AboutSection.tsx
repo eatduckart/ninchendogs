@@ -3,9 +3,11 @@
  * version label. Seven quick taps on the version toggle dev mode on this device (D8).
  */
 import { SquarePlus } from 'lucide-preact';
-import { useState } from 'preact/hooks';
+import { useId, useState } from 'preact/hooks';
 import { en as s } from '../../strings/en';
 import { useUi } from '../context';
+import { InstallSteps } from '../hints/InstallHelp';
+import { onEscape } from './accountParts';
 import { createTapCounter } from './devTaps';
 import { updateSetting } from './update';
 
@@ -28,7 +30,7 @@ export function AboutSection() {
       <p>{s.settings.about.body}</p>
       <h4 class="nd-minor">{s.settings.about.privacyTitle}</h4>
       {s.settings.about.privacy.map((line) => <p key={line}>{line}</p>)}
-      {pwa.installAvailable.value && (
+      {pwa.isIos() && !pwa.isStandalone() ? <HomeScreenHelp /> : pwa.installAvailable.value && (
         <button type="button" class="nd-button" data-variant="outline" data-testid="install" onClick={() => void pwa.promptInstall()}>
           <SquarePlus />
           {s.settings.install}
@@ -39,5 +41,29 @@ export function AboutSection() {
       </button>
       <p class="nd-status" role="status">{notice}</p>
     </section>
+  );
+}
+
+/** Safari has no native install prompt. Keep the instructions available after the first visit. */
+function HomeScreenHelp() {
+  const [open, setOpen] = useState(false);
+  const stepsId = useId();
+  return (
+    <>
+      <button
+        type="button"
+        class="nd-button"
+        data-variant="outline"
+        data-testid="install-help-open"
+        aria-expanded={open}
+        aria-controls={open ? stepsId : undefined}
+        onClick={() => setOpen(!open)}
+        onKeyDown={open ? onEscape(() => setOpen(false)) : undefined}
+      >
+        <SquarePlus aria-hidden="true" />
+        {s.installHelp.title}
+      </button>
+      {open && <div id={stepsId}><InstallSteps /></div>}
+    </>
   );
 }
