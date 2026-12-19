@@ -1,5 +1,5 @@
 import type { RefObject } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { en as s } from '../../strings/en';
 import { useUi } from '../context';
 import type { PwaApi } from '../pwa';
@@ -42,7 +42,7 @@ export function useFirstRunHints(paused: boolean): FirstRunHints {
     sequence.start();
     return () => sequence.dispose();
   }, [sequence]);
-  useEffect(() => sequence.setPaused(paused), [sequence, paused]);
+  useLayoutEffect(() => sequence.setPaused(paused), [sequence, paused]);
   // The short hints are read once. The install card has accessible steps, so announce only its title.
   useEffect(() => {
     if (current) announce(current === INSTALL_CARD ? s.installHelp.title : s.hints[current]);
@@ -55,10 +55,13 @@ export function HintSlot({ current, onDone, returnFocus }: {
   readonly onDone: (id: HintId) => void;
   readonly returnFocus: RefObject<HTMLElement>;
 }) {
+  // An empty slot would still reserve a row gap above Care at large text sizes.
+  if (current === null) return null;
   return (
     <div class="nd-hint-slot">
-      {current === INSTALL_CARD && <InstallHelp onDismiss={() => onDone(INSTALL_CARD)} returnFocus={returnFocus} />}
-      {current !== null && current !== INSTALL_CARD && (
+      {current === INSTALL_CARD ? (
+        <InstallHelp onDismiss={() => onDone(INSTALL_CARD)} returnFocus={returnFocus} />
+      ) : (
         <p class="nd-hint" aria-hidden="true">{s.hints[current]}</p>
       )}
     </div>

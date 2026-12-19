@@ -96,6 +96,30 @@ test('Home Screen help waits for Care, then steps aside for a picker without a s
   expect(live?.textContent).toBe(en.captions.petted.back('Nova'));
 });
 
+test('a notice pauses the Home Screen countdown and preserves the card without repeating its title', async () => {
+  const storage = seen();
+  const m = mount(storage);
+  const live = m.host.querySelector('.nd-sr-only[role="status"]');
+  m.advance(HINT_FIRST_MS - 1);
+  await settle(() => { m.pwa.updateReady.value = true; });
+  m.advance(HINT_FIRST_MS * 2);
+  expect(m.host.querySelector('.nd-card')).toBeNull();
+  expect(JSON.parse(storage.getItem(HINTS_KEY) ?? '[]')).not.toContain(INSTALL_CARD);
+  expect(live?.textContent).toBe(en.update.ready);
+  act(() => { m.pwa.updateReady.value = false; });
+  expect(m.host.querySelector('.nd-card')).toBeNull();
+  await settle(() => m.clock.advanceBy(1));
+  expect(live?.textContent).toBe(en.installHelp.title);
+  const dismiss = m.host.querySelector('.nd-card button') as HTMLButtonElement;
+  dismiss.focus();
+  await settle(() => { m.pwa.updateReady.value = true; });
+  expect(m.host.querySelector('.nd-card')).toBeNull();
+  expect(document.activeElement).toBe(byTestId(m.host, 'open-settings'));
+  await settle(() => byTestId(m.host, 'update-dismiss').click());
+  expect(m.host.querySelector('.nd-card')).not.toBeNull();
+  expect(live?.textContent).toBe(en.update.ready);
+});
+
 test.each([{ ios: true, standalone: true }, { ios: false, standalone: false }])(
   'omits iPhone help in other contexts (iOS $ios, installed $standalone)', ({ ios, standalone }) => {
     const m = mount(seen(), ios);

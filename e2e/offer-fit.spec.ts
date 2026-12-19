@@ -7,6 +7,15 @@ test('at double text size the invitation makes room for Care and Later remains r
   if (!baseURL || new URL(baseURL).hostname !== '127.0.0.1') throw new Error('Use the local Playwright preview');
   const origin = new URL(baseURL).origin;
   await page.route('**/*', (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  // Signal a waiting update through the normal callback without registering a worker or reloading.
+  await page.route((url) => url.origin === origin && url.pathname.startsWith('/assets/virtual_pwa-register-'),
+    (route) => route.fulfill({
+      contentType: 'application/javascript',
+      body: `export function registerSW({ onNeedRefresh }) {
+        document.addEventListener('version-ready', onNeedRefresh);
+        return async () => {};
+      }`,
+    }));
   await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios'])));
   await page.goto('/?emulators=1');
   const care = page.getByTestId('care-open');
@@ -17,9 +26,10 @@ test('at double text size the invitation makes room for Care and Later remains r
   for (const pet of await pets.all()) await pet.press('Enter');
   await care.focus();
   const card = page.getByTestId('sign-in-card');
-  const buttons = page.locator('[data-testid="sign-in-card"] button:visible, .nd-care-area button:visible');
+  const buttons = page.locator('.nd-card button:visible, .nd-care-area button:visible, .nd-update button:visible');
   const covered = () => buttons.evaluateAll((all) => all.filter((button) => {
     const r = button.getBoundingClientRect();
+    if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) return true;
     return !button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
   }).map((button) => button.getAttribute('data-testid')));
 
@@ -42,6 +52,22 @@ test('at double text size the invitation makes room for Care and Later remains r
     await expect(card).toBeVisible();
     await expect.poll(covered).toEqual([]);
   }
-  await page.getByTestId('sign-in-card-later').click();
+  const later = page.getByTestId('sign-in-card-later');
+  const settings = page.getByTestId('open-settings');
+  await later.focus();
+  await page.evaluate(() => document.dispatchEvent(new Event('version-ready')));
+  const updateLater = page.getByTestId('update-dismiss');
+  await expect(updateLater).toBeVisible();
+  await expect(card).toBeHidden();
+  await expect(settings).toBeFocused();
+  for (const width of [340, 360, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect.poll(covered).toEqual([]);
+  }
+  await updateLater.press('Enter');
+  await expect(settings).toBeFocused();
+  await expect(card).toBeVisible();
+  await expect.poll(covered).toEqual([]);
+  await later.click();
   await expect(card).toBeHidden();
 });

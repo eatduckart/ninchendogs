@@ -16,7 +16,7 @@
  * it in words, with Done, rather than going away with nothing on screen.
  */
 import type { RefObject } from 'preact';
-import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { en as s } from '../../strings/en';
 import { useUi } from '../context';
 import { AccountButton, onEscape, SignInWaiting, useKeepFocus } from '../settings/accountParts';
@@ -50,7 +50,7 @@ export function useSignInOffer(calm: boolean): SignInOfferState {
 
   const careMoments = hud.value.careMoments;
   const { status, unavailable } = account.view.value;
-  useEffect(() => offer.update({ careMoments, status, unavailable, calm }), [offer, careMoments, status, unavailable, calm]);
+  useLayoutEffect(() => offer.update({ careMoments, status, unavailable, calm }), [offer, careMoments, status, unavailable, calm]);
 
   // Showing: the title is read once, and sign-in gets ready so the tap can open Google's window at once.
   useEffect(() => {

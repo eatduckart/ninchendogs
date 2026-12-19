@@ -8,7 +8,7 @@ import { en as s } from '../../strings/en';
 import { useUi } from '../context';
 
 export function UpdatePrompt() {
-  const { pwa, announce } = useUi();
+  const { pwa, announce, noticeRef } = useUi();
   const [later, setLater] = useState(false);
   const ready = pwa.updateReady.value;
   const showing = ready && !later;
@@ -17,14 +17,14 @@ export function UpdatePrompt() {
   }, [showing, announce]);
   if (!showing) return null;
   return (
-    <section class="nd-update" aria-label={s.update.ready}>
+    <section ref={noticeRef} class="nd-update" aria-label={s.update.ready}>
       <p>{s.update.ready}</p>
       <div class="nd-update-actions">
         <button type="button" class="nd-button" data-testid="apply-update" onClick={() => pwa.applyUpdate()}>
           <RefreshCw />
           {s.update.refresh}
         </button>
-        <button type="button" class="nd-button" data-variant="quiet" onClick={() => setLater(true)}>
+        <button type="button" class="nd-button" data-variant="quiet" data-testid="update-dismiss" onClick={() => setLater(true)}>
           {s.update.later}
         </button>
       </div>

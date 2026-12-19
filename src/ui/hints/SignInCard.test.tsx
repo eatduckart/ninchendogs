@@ -114,6 +114,44 @@ describe('when the sign-in card shows', () => {
     expect(m.account.signIn).not.toHaveBeenCalled();
   });
 
+  test('waits for a full calm moment after a notice closes before spending the invitation', async () => {
+    const m = mount();
+    care(m, 2);
+    m.advance(SIGN_IN_CALM_MS - 1);
+    await settle(() => { m.pwa.updateReady.value = true; });
+    m.advance(SIGN_IN_CALM_MS * 2);
+    expect(card(m)).toBeNull();
+    expect(JSON.parse(m.storage.getItem(HINTS_KEY) ?? '[]')).not.toContain(SIGN_IN_CARD);
+    expect(m.account.prepare).not.toHaveBeenCalled();
+    expect(liveRegion(m)).toBe(en.update.ready);
+    click(byTestId(m.host, 'update-dismiss'));
+    expect(m.pwa.updateReady.value).toBe(true);
+    m.advance(SIGN_IN_CALM_MS - 1);
+    expect(card(m)).toBeNull();
+    await settle(() => m.clock.advanceBy(1));
+    expect(card(m)).not.toBeNull();
+    expect(liveRegion(m)).toBe(en.account.offer.title);
+    expect(m.account.prepare).toHaveBeenCalledOnce();
+  });
+
+  test('a focused invitation steps aside for a notice and returns quietly after Later', async () => {
+    const m = mount();
+    await showCard(m);
+    byTestId(m.host, 'sign-in-card-later').focus();
+    await settle(() => { m.pwa.updateReady.value = true; });
+    expect(card(m)).toBeNull();
+    const settings = byTestId(m.host, 'open-settings');
+    expect(document.activeElement).toBe(settings);
+    const later = byTestId(m.host, 'update-dismiss');
+    later.focus();
+    await settle(() => later.click());
+    expect(document.activeElement).toBe(settings);
+    expect(card(m)).not.toBeNull();
+    expect(liveRegion(m)).toBe(en.update.ready);
+    expect(m.account.prepare).toHaveBeenCalledOnce();
+    expect(m.account.signIn).not.toHaveBeenCalled();
+  });
+
   test('a sign-in completed while the offer is set aside keeps it closed', async () => {
     const m = mount();
     await showCard(m);

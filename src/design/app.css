@@ -598,7 +598,7 @@ svg { flex: none; }
   box-shadow: var(--lift);
 }
 
-.nd-update-actions { display: flex; gap: 0.25rem; }
+.nd-update-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 
 /* ---------- Bottom sheet ---------- */
 

@@ -10,7 +10,7 @@
  * are no tabs yet: they arrive once a second place exists.
  */
 import { useComputed } from '@preact/signals';
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useUi } from '../context';
 import { HintSlot, useFirstRunHints } from '../hints/FirstRunHints';
 import { DeleteStepCard, SignInCard, useDeleteCard, useSignInOffer } from '../hints/SignInCard';
@@ -21,17 +21,18 @@ import { Care } from './Care';
 import { DogKeys } from './DogKeys';
 import { TopBar } from './TopBar';
 
-export function Hud({ paused }: { readonly paused: boolean }) {
-  const { hud, actions, account } = useUi();
+export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly noticeOpen: boolean }) {
+  const { hud, actions, account, settingsButton } = useUi();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [careOpen, setCareOpen] = useState(false);
-  const settingsButton = useRef<HTMLButtonElement>(null);
   const pageHidden = usePageHidden(document);
   // An account card (the sign-in offer, or a deletion waiting on the player) holds the hint slot;
   // the first-run hints wait meanwhile.
   const [accountCardUp, setAccountCardUp] = useState(false);
-  // Don't spend a hint while Care occupies its space, especially the one-time Home Screen card.
-  const hints = useFirstRunHints(paused || settingsOpen || pageHidden || accountCardUp || careOpen);
+  // Don't spend a hint while its space is taken, especially the one-time Home Screen card.
+  const covered = careOpen || settingsOpen || noticeOpen;
+  const waiting = paused || pageHidden || covered;
+  const hints = useFirstRunHints(waiting || accountCardUp);
   const { done } = hints;
 
   // A touch on the scene: the player has found the dogs, and the Care drawer steps aside.
@@ -43,12 +44,10 @@ export function Hud({ paused }: { readonly paused: boolean }) {
   const dogs = useComputed(() => hud.value.dogs);
   const caption = useComputed(() => hud.value.caption);
 
-  // The sign-in card waits for a calm home: no hint, the Care drawer closed, Settings closed,
-  // the page visible and the phone upright.
-  const offer = useSignInOffer(!paused && !settingsOpen && !pageHidden && !careOpen && hints.current === null);
-  // Keep the same invitation pending while Care or Settings needs the space. The original
+  const offer = useSignInOffer(!waiting && hints.current === null);
+  // Keep the same invitation pending while another control needs the space. The original
   // timer, announcement and Later choice belong to the offer, independent of its visibility.
-  const showOffer = offer.showing && !careOpen && !settingsOpen;
+  const showOffer = offer.showing && !covered;
   const deleteStep = useDeleteCard(account.view.value, settingsOpen);
   const cardUp = offer.showing || deleteStep;
   useEffect(() => setAccountCardUp(cardUp), [cardUp]);
@@ -70,7 +69,7 @@ export function Hud({ paused }: { readonly paused: boolean }) {
       ) : showOffer ? (
         <div class="nd-hint-slot"><SignInCard onLater={offer.dismiss} returnFocus={settingsButton} /></div>
       ) : (
-        <HintSlot current={careOpen ? null : hints.current} onDone={done} returnFocus={settingsButton} />
+        <HintSlot current={covered ? null : hints.current} onDone={done} returnFocus={settingsButton} />
       )}
       <CaptionLine text={caption.value} />
       <Care
