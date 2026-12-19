@@ -151,7 +151,7 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
     lie: 0.4 * linger + w.rest,
     nap: w.rest >= NOTICE_AT ? 3 + w.rest * 4 : 0,
     sunbeam: prefs.sunbeamLover ? 1.4 + w.rest : 0,
-    food: foodReady(env.bowls) && w.snack >= 0.25 ? 1 + w.snack * 6 * (0.4 + p.foodDrive) : 0,
+    food: !dog.mind.pendingServing && foodReady(env.bowls) && w.snack >= 0.25 ? 1 + w.snack * 6 * (0.4 + p.foodDrive) : 0,
     water: waterReady(env.bowls) && w.drink >= 0.3 ? 1 + w.drink * 5 : 0,
     toy: toy ? p.playfulness * (0.6 + w.play * 4) : 0,
     player: p.sociability * (0.5 + w.attention * 4),

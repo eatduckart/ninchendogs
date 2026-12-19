@@ -22,7 +22,7 @@ import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { createIO } from '../glb-io.mjs';
@@ -35,6 +35,7 @@ const CACHE = path.join(HERE, '.cache');
 const BLENDER = process.env.BLENDER_EXE ?? 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe';
 const PIPELINE_FILES = [
   'optimize-glb.mjs', 'glb-steps.mjs', 'glb-summary.mjs', 'glb-io.mjs',
+  'meshy/denylist.mjs', 'meshy/denied-actions.json', 'meshy/dogs.json', '../../assets-source/meshy/RECEIPTS.json',
   'patch-atlas.mjs', 'meshy/level-grip.mjs', 'meshy/run-support.mjs', 'meshy/nap-support.mjs', 'meshy/coat-fit.mjs',
 ].map((f) => path.join(ROOT, 'scripts/assets', f));
 const FRAME_BATCH = 12;
@@ -79,7 +80,7 @@ function parseArgs(argv) {
 // --- models ---------------------------------------------------------------------------------
 
 /** The file the page loads: the job's GLB itself, or its production build from the cache. */
-async function modelFile(io, name, spec) {
+export async function modelFile(io, name, spec, cache = CACHE) {
   if (!spec.glb) throw new Error(`model "${name}": "glb" is missing.`);
   const source = fromRepo(spec.glb);
   const sourceBytes = await readFile(source);
@@ -89,14 +90,17 @@ async function modelFile(io, name, spec) {
   const recipePath = fromRepo(spec.prepare.recipe);
   const recipeText = await readFile(recipePath, 'utf8');
   const tools = await Promise.all(PIPELINE_FILES.map((f) => readFile(f)));
-  const key = sha256(Buffer.concat([Buffer.from(`${sourceSha}\n${recipeText}\n`), ...tools])).slice(0, 32);
-  const file = path.join(CACHE, 'prepared', `${key}.glb`);
+  // Reuse a prepared file only for the same pack and the same clip checks, regardless of shot name.
+  const packId = spec.pack ?? null;
+  const inputs = JSON.stringify([sourceSha, recipeText, packId]);
+  const key = sha256(Buffer.concat([Buffer.from(inputs), ...tools])).slice(0, 32);
+  const file = path.join(cache, 'prepared', `${key}.glb`);
   let bytes;
   if (existsSync(file)) {
     bytes = await readFile(file);
   } else {
     console.log(`[capture] ${name}: building the phone-size model with ${rel(recipePath)}`);
-    ({ bytes } = await optimizeModel(io, sourceBytes, JSON.parse(recipeText), name));
+    ({ bytes } = await optimizeModel(io, sourceBytes, JSON.parse(recipeText), packId, name));
     await mkdir(path.dirname(file), { recursive: true });
     await writeFile(file, bytes);
   }
@@ -700,7 +704,10 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(`[capture] ${error.message}`);
-  process.exitCode = 1;
-});
+const invoked = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href.toLowerCase() : '';
+if (invoked === import.meta.url.toLowerCase()) {
+  main().catch((error) => {
+    console.error(`[capture] ${error.message}`);
+    process.exitCode = 1;
+  });
+}

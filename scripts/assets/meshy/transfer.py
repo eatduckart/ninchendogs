@@ -1181,6 +1181,8 @@ def main():
     if args.stop_after and args.stop_after not in STAGES:
         raise SystemExit(f"--stop-after must be one of {STAGES}")
     cfg = mc.load_config(args.config)
+    only_lib = {int(x) for x in str(args.only_library).split(",")} if args.only_library else None
+    library = [] if args.skip_library else mc.checked_library(cfg["libraryActions"], only_lib)
     dog = mc.dog_entry(cfg, args.dog)
     tcfg = dog.get("transfer")
     if not tcfg:
@@ -1446,10 +1448,8 @@ def main():
     report["clipChecks"]["wornOn"] = worn_on
     check = {"coat": coat, "corr": corr, "toSource": to_source, "mask": mask,
              "unposed": unposed_meshy, "corrRest": corr_rest}
-    only_lib = {int(x) for x in str(args.only_library).split(",")} if args.only_library else None
-    for la in ([] if args.skip_library else cfg["libraryActions"]):
-        if only_lib is not None and la["id"] not in only_lib:
-            continue
+    files = mc.read_json(mc.repo_path("assets-source/meshy/RECEIPTS.json"))["files"] if library else []
+    for la in library:
         clip_path = os.path.join(paths["clips"], f"{la['id']}-{la['slug']}.glb")
         if not os.path.exists(clip_path):
             continue
@@ -1457,6 +1457,7 @@ def main():
         if "held" in verdict and not args.include_held:
             held.append({"actionId": la["id"], "name": la["name"], "file": mc.repo_rel(clip_path), "screening": verdict})
             continue
+        mc.check_clip_receipt(clip_path, args.dog, la["id"], files)
         act, info = import_clip(clip_path, arm, skel["roles"]["root"], root_offset, la["action"], la.get("cycle", "none"),
                                 rest_ref, check=check)
         rot, loc = loop_seam(act, arm)

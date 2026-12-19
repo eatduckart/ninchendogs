@@ -83,7 +83,8 @@ export function planFood(env: PlanEnv, d: Draft, r: FoodRoutine): Desire {
         d.routine = { ...r, stage: 'wait' };
         return waitTurn();
       }
-      if (now >= r.stageUntil) {
+      // Keep the 1.6 s sniff at exactly 96 steps, even when the sum rounds up a little.
+      if (now + 1e-9 >= r.stageUntil) {
         d.routine = { ...r, stage: 'eat' };
         return atBowlStill(place, 'eat', eatLook);
       }

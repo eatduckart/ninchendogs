@@ -433,8 +433,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
 
   let glance = m.glance && m.glance.until > now ? m.glance : null;
   let { askedAt, asks, invitedAt } = m;
-  // A toy the player tossed while it was busy with its own (Mind.nextToy): still lying out (or on its way
-  // down) and no other dog after it, it goes after that one as soon as its own game is over.
+  // A toy the player tossed while it was busy (Mind.nextToy): still lying out (or on its way
+  // down) and no other dog after it, it goes after that one as soon as it is free.
   let nextToy = m.nextToy ?? null;
   if (nextToy !== null && !tossedFor(nextToy, dog, c)) nextToy = null;
   if (now >= d.routine.until) {

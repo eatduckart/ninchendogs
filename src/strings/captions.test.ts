@@ -56,6 +56,9 @@ describe('captionFor', () => {
     }
     for (const toy of TOY_IDS) {
       expect(captionFor({ kind: 'pickup', dog: 'a', toy }, nameOf)).toContain(` ${en.toyNouns[toy]}.`);
+      const noRoom = captionFor({ kind: 'no-room', toy }, nameOf);
+      expect(noRoom).toContain(` ${en.toyNouns[toy]} `);
+      expect(lintText(noRoom ?? '')).toEqual([]);
     }
   });
 
@@ -100,7 +103,11 @@ describe('captionFor', () => {
   test('no caption is ever in the first person', () => {
     const lines = [
       ...FOOD_IDS.map((food) => captionFor({ kind: 'eat', dog: 'a', food }, nameOf)),
-      ...TOY_IDS.flatMap((toy) => [captionFor({ kind: 'pickup', dog: 'a', toy }, nameOf), captionFor({ kind: 'drop', dog: 'a', toy }, nameOf)]),
+      ...TOY_IDS.flatMap((toy) => [
+        captionFor({ kind: 'pickup', dog: 'a', toy }, nameOf),
+        captionFor({ kind: 'drop', dog: 'a', toy }, nameOf),
+        captionFor({ kind: 'no-room', toy }, nameOf),
+      ]),
       captionFor({ kind: 'greet', dog: 'a' }, nameOf),
       captionFor({ kind: 'drink', dog: 'a' }, nameOf),
       captionFor({ kind: 'water-served' }, nameOf),

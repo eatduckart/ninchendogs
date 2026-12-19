@@ -94,8 +94,6 @@ function stepDrift(was: BodyClock['drift'], vx: number, vz: number, now: number)
   return { at: now, vx: was.vx + (vx - was.vx) * DRIFT_SHARE, vz: was.vz + (vz - was.vz) * DRIFT_SHARE };
 }
 
-/** The last of the way into a final pose glides slowly on purpose: there, only the brain's hold stands it still. */
-const GLIDE_SPAN_M = 0.15;
 /** Trotting is a little under twice the pack's ordinary stroll. */
 const TROT_FACTOR = 1.9;
 /** A dog already sitting or lying this close to its goal stays put rather than standing up. */
@@ -369,8 +367,9 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
     const getting = Math.hypot(drift.vx, drift.vz) >= DRIFT_MOVING_MPS;
     const still = s.speed < CREEP_MPS && (desire.firm === 'waiting' || Math.max(w.heldFor ?? 0, slow?.seconds ?? 0) >= HELD_STAND_S);
     const held = !align && !route.hop && !route.exit && (w.heldHere ?? 0) >= TREAD_S;
-    // (Not on a hop onto or off a seat; backing out of a bowl, yes.)
-    const tread = (!route.hop || route.exit === true) && (!align || distance(f.pos, desire.goal) > GLIDE_SPAN_M) && treading;
+    // A hop or the final glide into a meal pose slows on purpose. While still steering
+    // to the entry, even close to the bowl, or backing out of it, a hold still counts.
+    const tread = (!route.hop || route.exit === true) && treading;
     const standing = still || (!getting && (held || tread));
     const gaitAction: ActionId = standing ? 'idle' : w.holding ? 'carry' : desire.gait;
     const moving = show(f, resolveAction(pack, gaitAction), now, null, { body: { ...f.body, slow, trail, drift } });

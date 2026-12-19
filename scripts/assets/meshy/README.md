@@ -7,7 +7,9 @@ Nothing in these scripts names a dog: every dog is one entry in `dogs.json`.
 
 | File | Runs in | Does |
 |---|---|---|
-| `dogs.json` | data | Registry. Per dog: source GLB (repo path + SHA-256 + joint/clip counts), height, model forward, visual yaw, body meshes to upload, parts left out and why, body-axis joints, texture prompt, and a `transfer` block for stage 2. Shared: Meshy's quadruped skeleton facts and roles (`meshySkeleton`), the library action list (readable action name, cycle type) and the action denylist |
+| `dogs.json` | data | Registry. Per dog: source GLB (repo path + SHA-256 + joint/clip counts), height, model forward, visual yaw, body meshes to upload, parts left out and why, body-axis joints, texture prompt, and a `transfer` block for stage 2. Shared: Meshy's quadruped skeleton facts and roles (`meshySkeleton`) and the library action list (readable action name, cycle type) |
+| `denied-actions.json` | data | Single shared list of the 32 excluded Meshy quadruped action IDs and name patterns (portrayal contract, section 9), read by `denylist.mjs`, `pipeline.mjs`, `meshy_common.py`, `optimize-glb.mjs` and the pack contract |
+| `denylist.mjs` | Node | Shared excluded-action guard for Meshy planning, file registration, receipts, recipes and pack clip bindings |
 | `meshy_common.py` | Blender | Shared helpers: registry, paths, glTF JSON and axis conversion, slotted-action helpers |
 | `inspect_glb.py` | Blender | Read-only JSON report of a GLB: meshes, morphs, materials, bones, clips |
 | `bake_static.py` | Blender | Stage 1 upload: bind pose, morphs at zero, base colour only, rotated so the body faces +Z. `--pose <name>` first poses the dog's own legs with `uploadPoses.<name>` (folder `upload-<name>`) and records the pose, every moved bone's skinning matrix and its inverse in `bake-transform.json` |
@@ -39,14 +41,19 @@ Blender: `"C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" --backgr
 ## Stage 1 for one dog (paid calls)
 
 1. `bake_static.py <dog>`, then `render_check.py assets-source/meshy/<dog>/upload/static.glb <png> --axes`; look at it.
-2. `node pipeline.mjs plan <dog>` (fails if any planned action is denied).
+2. `node pipeline.mjs check <action_id> [name]` checks an individual action before a request.
+   `node pipeline.mjs plan <dog>` checks every configured action and the existing records.
+   Passing an ID check still requires the review list, pre-screen and gate.
 3. Ledger entry first (`docs/GENERATION-LEDGER.md`), then Meshy MCP: `create_upload` + `curl --fail -X PUT`,
    `texture_model` (meshy-7, 2k, no PBR, the registry prompt), `check_rigging`, and only if riggable
    `rig_model` (quadruped, registry height). One submission per item; a retry reuses its request ID.
 4. Download every result at once (`curl -fL -o`), `node pipeline.mjs file ...`, `node rig-transform.mjs <dog>`,
    then `animate_model` one action per call, downloads, `render_check.py --mode clip`, screen by eye into a
    `SCREENING.json`.
-5. `node pipeline.mjs receipts`, ledger results and balance.
+5. For each clip, record the planned task ID with `node pipeline.mjs set <dog> clips.<id>.task_id <task_id>`.
+   Register the exact planned file with `node pipeline.mjs file <dog> clip <path> <task_id> <id>`.
+   Run `node pipeline.mjs receipts` before transfer, then record ledger results and balance.
+   The transfer checks each clip against the receipt for this pack, action and file hash.
 
 If the rig check refuses the bind pose with `limbs_not_separated` (a long coat hiding short legs), add an
 `uploadPoses.<name>` block to the dog (leg top bones, the paw bone kept level, `abductDegrees`, `spreadDegrees`),
@@ -54,6 +61,12 @@ then `bake_static.py <dog> --pose <name>`, `limb_sections.py` and `silhouette_ga
 `render_check.py`, `node pipeline.mjs plan <dog> --pose <name>`, and run step 3 on `upload-<name>/static.glb`.
 Pass the posed upload's own height (`checks.heightMetres` in its `bake-transform.json`) as `height_meters`:
 Meshy scales the model to it. `rig-transform.mjs <dog> --pose <name>` then points stage 2 at that upload.
+
+When a library clip is renamed, record its original action ID and exact receipt path in the
+pack's recipe. For example, `"clipSources": { "meal": { "kind": "meshy", "actionId": 1096,
+"receipt": "assets-source/meshy/<id>/clips/1096-eat.glb" } }`. A clip kept under its library
+name uses the same check with the ID from `libraryActions`. Locally authored or carried
+motions keep their existing recipe names.
 
 ## Stage 2 for one dog (no paid calls)
 

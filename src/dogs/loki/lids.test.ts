@@ -2,10 +2,17 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { expect, it } from 'vitest';
+import recipe from '../../../assets-source/dogs/loki/recipe.json';
 import { pack } from './pack';
 
-// The general model build alone would restore the untextured caps. Check what the
-// browser receives, even if a fresh manifest was written alongside that model.
+// The general model build runs this pack's finishing module through recipe.json, so
+// rebuilding via npm run assets:dogs cannot overwrite the approved lids.
+it('wires the eyelid finishing step into the model recipe', () => {
+  expect(recipe.finish.module).toBe('src/dogs/loki/build-lids.mjs');
+  expect(recipe.finish.sha256).toBe(pack.model.sha256);
+});
+
+// Check what the browser receives, even if a fresh manifest was written alongside the model.
 it('uses the coat texture on both lids and a shaded lash at every blink step', async () => {
   await MeshoptDecoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
