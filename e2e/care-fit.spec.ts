@@ -46,6 +46,7 @@ test('narrow Care choices share a row and reflow at double text size', async ({ 
         expect(row).toHaveLength(ids.length + 1);
         if (scale === 100) expect(new Set(row.map((b) => b.top)).size).toBe(1);
         await pressStill(back, 'touch');
+        await expect(page.getByTestId(choice)).toBeFocused();
       }
     }
   }
