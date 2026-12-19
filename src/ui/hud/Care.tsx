@@ -1,9 +1,9 @@
 /**
  * Care (gate G3, the owner's pick): one large labelled button at the bottom of the home opens a
  * small drawer with Food, Water, Toy and Call. Food and Toy show their choices in place of those
- * four, in one row with Back, so the drawer is never taller than one row and a dog that comes to
- * sit hopefully in front of the player stays in view. Every food is welcome. A toy a dog
- * has in its mouth shows as with that dog and stays there.
+ * four, with Back first. The choices share a row at ordinary text size and can wrap when
+ * enlarged. Every food is welcome. A toy a dog has in its mouth shows as with that dog
+ * and stays there.
  * Water serves at once; Call calls every dog at home. Each choice closes the drawer again, so the
  * dogs have the screen.
  *
@@ -13,7 +13,7 @@
  */
 import { ChevronUp } from 'lucide-preact';
 import type { RefObject } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { FOOD_IDS, TOY_IDS, type ToyId } from '../../game/ids';
 import { en as s } from '../../strings/en';
 import { useUi } from '../context';
@@ -40,9 +40,9 @@ export function Care({ open, onOpenChange }: {
   /** The button a closed picker hands focus back to, once the four buttons are back. */
   const returnTo = useRef<Picker | null>(null);
 
-  // A drawer always opens on its four buttons, with focus on the first. Opening it (and opening
-  // the food choice) is news to the dogs: one fond of food may come over hopefully.
-  useEffect(() => {
+  // Set up the drawer before paint. A quick tap on Food or Toy can reach it
+  // before a later effect and would otherwise be cleared by the opening reset.
+  useLayoutEffect(() => {
     setPicker(null);
     returnTo.current = null;
     if (!open) return;
