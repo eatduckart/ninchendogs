@@ -282,9 +282,10 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         home.frameCamera(subjects, wallDt, reducedMotion, tossFrame(curr, tossAsk));
         for (const { actor, state, pose, elevation } of placed) {
           const hand = hands.get(actor.id);
+          const standingEye = elevation + EYE_SHARE * (heightOf.get(actor.id) ?? 0.5);
           actor.update({
             pose, state, simTime, simDt, wallDt, reducedMotion, elevation,
-            lookTarget: lookTargetFor(state, pose, home.camera.position, curr.toys, simTime, elevation + EYE_SHARE * (heightOf.get(actor.id) ?? 0.5)),
+            lookTarget: lookTargetFor(state, pose, home.camera.position, curr.toys, simTime, standingEye, actor.eyeHeight),
             camera: home.camera.position,
             hand: state.petting && hand && now - hand.at < HAND_MEMORY_MS ? hand.point : null,
           });

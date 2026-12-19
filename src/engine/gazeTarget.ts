@@ -17,8 +17,9 @@ export const EYE_SHARE = 0.85;
 export const TOY_MIDDLE_M = 0.03;
 /** A look at a point on the floor aims this high above it. */
 const FLOOR_LOOK_M = 0.2;
-/** How high above the floor a look at a toy lying out aims: as a spot on the floor, never above the eyes (`eye`, metres) nor below the toy's middle. */
-export const lyingToyLook = (eye: number | null): number => Math.max(TOY_MIDDLE_M, Math.min(FLOOR_LOOK_M, eye ?? FLOOR_LOOK_M));
+/** Aim a little above the toy's resting surface, capped at eye level unless the toy itself is higher. */
+export const lyingToyLook = (eyeAboveSurface: number | null): number =>
+  Math.max(TOY_MIDDLE_M, Math.min(FLOOR_LOOK_M, eyeAboveSurface ?? FLOOR_LOOK_M));
 
 /** How far ahead a dog on its way somewhere looks. */
 const LOOK_AHEAD_M = 1.5;
@@ -36,12 +37,13 @@ const GAITS: ReadonlySet<DogState['action']> = new Set<DogState['action']>(['wal
  * Where a dog looks this frame: the player (the camera), unless the dog is on its way somewhere with the
  * player well behind its shoulder (PLAYER_ON_THE_WAY_RAD); a toy along its arc in the air where it is drawn
  * (tossArc.ts, so its eyes follow the toss), or lying out as a spot on the floor (lyingToyLook); a point on
- * the floor (FLOOR_LOOK_M up); or, on
- * its way somewhere (moving or turning to set off, or rising from a sit), straight ahead at the height of
- * its eyes (`eye`, metres; absent, a quarter metre up). Sitting up with nothing else to look at, the player.
+ * the floor (FLOOR_LOOK_M up); or, on its way somewhere, straight ahead. Sitting up with nothing else to
+ * look at, the player. Both eye heights are in world metres. The clip's last measurement (before the gaze
+ * turns the head) refines only the toy aim. The forward aim stays steady through a gait or a rise.
  */
 export function lookTargetFor(
-  state: DogState, pose: DogPose, camera: Vector3, toys: World['toys'] = {}, simTime = 0, eye: number | null = null,
+  state: DogState, pose: DogPose, camera: Vector3, toys: World['toys'] = {}, simTime = 0,
+  standingEye: number | null = null, measuredEye: number | null = null,
 ): Vector3 | null {
   // On its way: moving, turning to set off (a gait plays while it turns on the spot), or rising from a sit.
   const rising = state.action === 'sit' && state.posturePhase === 'exit';
@@ -54,16 +56,15 @@ export function lookTargetFor(
   if (at && 'toy' in at) {
     const toy = toys[at.toy];
     if (!toy) return null;
-    if (toy.inFlight) {
-      // The arc's lift is above where the toy will rest (homeScene draws it there).
-      // (Low along the floor, a roll or a slide, as a toy lying out: never down at it below the eyes.)
-      const p = flightPoint(toy.inFlight, simTime);
-      return new Vector3(p.x, perchHeightAt(HOME, toy.inFlight.to) + Math.max(TOY_MIDDLE_M + p.lift, lyingToyLook(eye)), p.z);
-    }
-    // Lying out, it is looked at as any spot on the floor is (FLOOR_LOOK_M up), never above the dog's own
-    // eyes: a dog watching a toy that has come to rest near the camera never bows its head to it and looks
-    // up from under its brow toward the viewer (the toss audit, 2026-12-18: that read as pleading, 8.3).
-    return new Vector3(toy.pos.x, perchHeightAt(HOME, toy.pos) + lyingToyLook(eye), toy.pos.z);
+    // As in homeScene, lift is relative to the landing surface throughout a flight. A roll and a toy
+    // lying out share the same aim, so the gaze stays level as the toy comes to rest.
+    const flight = toy.inFlight && flightPoint(toy.inFlight, simTime);
+    const point = flight ?? toy.pos;
+    const surface = perchHeightAt(HOME, toy.inFlight?.to ?? toy.pos);
+    const eye = measuredEye ?? standingEye;
+    const resting = lyingToyLook(eye === null ? null : eye - surface);
+    const height = flight ? Math.max(resting, TOY_MIDDLE_M + flight.lift) : resting;
+    return new Vector3(point.x, surface + height, point.z);
   }
   if (at) return new Vector3(at.x, FLOOR_LOOK_M, at.z);
   // Sitting up with nothing in particular to look at, it looks out at the player (a sitting dog always faces
@@ -73,5 +74,5 @@ export function lookTargetFor(
   // eyes up from under its brow (the recordings after that fix).
   if (!onTheWay && state.posture === 'sit' && state.posturePhase === 'hold') return camera.clone();
   if (!onTheWay) return null;
-  return new Vector3(pose.x + Math.sin(pose.heading) * LOOK_AHEAD_M, eye ?? 0.25, pose.z + Math.cos(pose.heading) * LOOK_AHEAD_M);
+  return new Vector3(pose.x + Math.sin(pose.heading) * LOOK_AHEAD_M, standingEye ?? 0.25, pose.z + Math.cos(pose.heading) * LOOK_AHEAD_M);
 }
