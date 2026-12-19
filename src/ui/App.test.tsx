@@ -281,12 +281,20 @@ describe('captions', () => {
   test('a caption shows on the caption line and is read once by the live region', async () => {
     const m = mount();
     const line = 'Nova comes over to say hello.';
-    await settle(() => {
+    const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    act(() => {
       m.hud.value = { ...m.hud.value, caption: line };
     });
     expect(m.host.querySelector('.nd-caption')?.textContent).toBe(line);
     expect(m.host.querySelector('.nd-caption')?.getAttribute('aria-hidden')).toBe('true');
+    const echo = m.host.querySelector<HTMLElement>('.nd-caption span')!;
+    await Promise.resolve();
     expect(m.host.querySelector('.nd-sr-only[role="status"]')?.textContent).toBe(line);
+    expect(echo.style.visibility).toBe('hidden');
+    await frame();
+    expect(echo.style.visibility).toBe('hidden');
+    await frame();
+    expect(echo.style.visibility).toBe('');
   });
 });
 
@@ -361,7 +369,8 @@ describe('storage during play', () => {
     expect(m.saveFile.mock.calls[0]?.[2]).toEqual({ share: true });
     expect(notice.textContent).toContain(text.bannerNewer);
     await settle(() => byTestId(m.host, 'storage-save-copy').click());
-    expect(notice.textContent).toContain(text.savedHere);
+    expect(notice.textContent).toContain(text.bannerSavedHere);
+    expect(m.host.querySelector('.nd-sr-only[role="status"]')?.textContent).toContain(text.savedHere);
     m.advance(3500);
     expect(notice.textContent).toContain(text.bannerNewer);
   });

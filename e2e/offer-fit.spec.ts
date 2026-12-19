@@ -104,16 +104,27 @@ test('at double text size the invitation makes room for Care and Later remains r
   await expect(card).toBeHidden();
 });
 
-test('both pickers stay reachable alongside storage and update notices', async ({ page, baseURL }) => {
+test('both pickers stay reachable alongside storage and update notices', async ({ page, baseURL }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined }));
   const care = await openGuest(page, baseURL);
+  if (info.project.name === 'iphone-sized') {
+    await page.addStyleTag({ content: ':root { --safe-top: 47px !important; --safe-bottom: 34px !important; }' });
+  }
   const covered = () => coveredButtons(page);
   const settings = page.getByTestId('open-settings');
   const back = page.getByTestId('care-back');
   for (const kind of ['storage', 'update']) {
-    if (kind === 'update') await page.evaluate(() => document.dispatchEvent(new Event('version-ready')));
     const notice = page.getByTestId(`${kind}-notice`);
+    if (kind === 'update') {
+      // Give this visit a change to keep. A waiting update now has all three
+      // actions, without relying on the dogs starting to play during the test.
+      await page.locator('[data-testid^="dog-pet-"]').first().press('Enter');
+      await care.focus();
+      await page.evaluate(() => document.dispatchEvent(new Event('version-ready')));
+      await expect(notice).toContainText(en.update.blockedUnavailable);
+      await expect(page.getByTestId('update-save-copy')).toBeVisible();
+    }
     const dismiss = page.getByTestId(`${kind}-dismiss`);
     await expect(dismiss).toBeVisible();
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
@@ -143,6 +154,33 @@ test('both pickers stay reachable alongside storage and update notices', async (
         await expect(dismiss).toBeFocused();
         await expect(notice).toHaveCSS('clip-path', 'none');
         await expect.poll(covered).toEqual([]);
+        // A held throw cannot move to make room when a keyboard reveals the notice.
+        // Keep the whole top bar within the camera's upper allowance.
+        const header = () => notice.evaluate((node) => Math.max(
+          node.getBoundingClientRect().bottom,
+          document.querySelector('.nd-topbar')!.getBoundingClientRect().bottom,
+        ) / innerHeight);
+        await expect.poll(header).toBeLessThanOrEqual(0.3);
+        if (kind === 'storage' && info.project.name === 'iphone-sized' && width === 340 && choice === 'care-food') {
+          // A keyboard player can keep a copy without closing the drawer. The
+          // confirmation shares the top edge even on a shorter browser page.
+          await page.setViewportSize({ width: 320, height: 780 });
+          const copy = page.getByTestId('storage-save-copy');
+          await copy.focus();
+          const file = page.waitForEvent('download');
+          await page.keyboard.press('Enter');
+          await expect(notice.locator('p')).toHaveText(en.settings.progress.bannerSavedHere);
+          await expect(copy).toBeFocused();
+          for (const viewport of [{ width: 320, height: 780 }, { width: 390, height: 664 }]) {
+            await page.setViewportSize(viewport);
+            expect(await header()).toBeLessThanOrEqual(0.3);
+            expect(await page.locator('.nd-care-drawer').evaluate((drawer) =>
+              drawer.getBoundingClientRect().height / innerHeight)).toBeLessThanOrEqual(0.2);
+            expect(await covered()).toEqual([]);
+          }
+          await (await file).delete();
+          await page.setViewportSize({ width, height: 844 });
+        }
         await back.focus();
         await back.click();
         await expect(open).toBeFocused();

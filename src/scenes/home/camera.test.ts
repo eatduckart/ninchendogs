@@ -292,6 +292,177 @@ describe('easing', () => {
   });
 });
 
+describe('space for Care and captions', () => {
+  const subjects = [dog(-0.3, 0.85), dog(0.3, 0.82, 0.375)];
+  const closed = { heightPx: 844, topPx: 52, bottomPx: 108 };
+  const tray = { ...closed, bottomPx: 202 };
+  const large = { ...closed, topPx: 60, bottomPx: 408 };
+  const frame = { subjects, layout: HOME, dt: 1 / 60, reducedMotion: false };
+
+  it.each([340, 360, 390])('keeps the original closed view and clears each taller layout at %i CSS pixels wide', (width) => {
+    const aspect = width / closed.heightPx;
+    const camera = createCameraDirector();
+    const original = createCameraDirector().step({ ...frame, aspect });
+    expect(camera.step({ ...frame, aspect, hud: closed })).toEqual(original);
+    const advance = (hud: typeof closed, count: number) => {
+      let fit = camera.step({ ...frame, aspect, hud });
+      for (let i = 1; i < count; i++) fit = camera.step({ ...frame, aspect, hud });
+      return fit;
+    };
+    const first = advance(tray, 1);
+    expect(Math.abs(first.position.y - original.position.y)).toBeLessThan(0.005);
+    for (const hud of [tray, { ...tray, bottomPx: 222 }, { ...large, bottomPx: 316 }, large,
+      { ...large, topPx: 84, bottomPx: 462 }, { ...large, topPx: 198, bottomPx: 342 }]) {
+      const fit = advance(hud, 120);
+      for (const s of subjects) {
+        for (const x of [s.x - 0.25, s.x + 0.25]) {
+          for (const z of [s.z - 0.25, s.z + 0.25]) {
+            for (const y of [0, s.height * 1.15]) {
+              const p = projectToScreen(fit, aspect, { x, y, z });
+              expect(p.x).toBeGreaterThan(0);
+              expect(p.x).toBeLessThan(1);
+              expect(p.y * hud.heightPx).toBeGreaterThan(hud.topPx);
+              expect(p.y * hud.heightPx).toBeLessThan(hud.heightPx - hud.bottomPx);
+            }
+          }
+        }
+      }
+    }
+    expect(advance(closed, 900)).toEqual(original);
+  });
+
+  it.each([
+    { start: closed, open: tray, picker: tray, after: 18 },
+    { start: { ...large, bottomPx: 150 }, open: { ...large, bottomPx: 353 }, picker: large, after: 60 },
+  ])('keeps making room for a fast Toy choice above $picker.bottomPx px of controls', ({ start, open, picker, after }) => {
+    const camera = createCameraDirector();
+    const aspect = 340 / closed.heightPx;
+    const ask = { ...frame, aspect, widen: true, hud: picker };
+    let fit = camera.step({ ...frame, aspect, hud: start });
+    let velocity = { x: 0, y: 0, z: 0 };
+    let change = 0;
+    let lowest = 0;
+    for (let i = 0; i < 4 * 60; i++) {
+      // Toy is tapped just 100 ms after Care opens, while the picture is still rising.
+      const last = fit.position;
+      fit = camera.step(i < 6 ? { ...frame, aspect, hud: open } : ask);
+      const { x, y, z } = fit.position;
+      const v = { x: (x - last.x) * 60, y: (y - last.y) * 60, z: (z - last.z) * 60 };
+      change = Math.max(change, Math.hypot(v.x - velocity.x, v.y - velocity.y, v.z - velocity.z));
+      velocity = v;
+      if (i >= after) {
+        for (const s of subjects) {
+          const p = projectToScreen(fit, aspect, { ...s, z: s.z + s.height / 2 });
+          lowest = Math.max(lowest, p.y * picker.heightPx);
+        }
+      }
+    }
+    expect(lowest).toBeLessThan(picker.heightPx - picker.bottomPx);
+    expect(change).toBeLessThan(0.25);
+    expect(camera.widened).toBe(true);
+    expect(fit).toEqual(createCameraDirector().step(ask));
+    expect(camera.step(ask)).toEqual(fit);
+  });
+
+  it.each([340, 360, 390])('leaves room for reopening Care during a toss and throughout the return at %i px', (width) => {
+    const aspect = width / closed.heightPx;
+    const camera = createCameraDirector();
+    const shot = (bottomPx: number, widen = false, hold = false) => camera.step({
+      ...frame, aspect, widen, hold, hud: { ...large, bottomPx },
+    });
+    // At double text size the two-row drawer is taller than Toy. The next line can wrap on reopening.
+    shot(353);
+    for (let i = 0; i < 4 * 60; i++) shot(316, true);
+    expect(camera.widened).toBe(true);
+    const held = camera.framing;
+    shot(189, false, true);
+    let last = shot(392, false, true).position;
+    let speed = { x: 0, y: 0, z: 0 };
+    let change = 0;
+    let lowest = 0;
+    for (let i = 0; i < 14 * 60; i++) {
+      const holding = i < 90;
+      const fit = shot(392, false, holding);
+      if (holding) expect(camera.framing).toEqual(held);
+      const { x, y, z } = fit.position;
+      const v = { x: (x - last.x) * 60, y: (y - last.y) * 60, z: (z - last.z) * 60 };
+      change = Math.max(change, Math.hypot(v.x - speed.x, v.y - speed.y, v.z - speed.z));
+      speed = v;
+      last = fit.position;
+      for (const s of subjects) {
+        const p = projectToScreen(fit, aspect, { ...s, z: s.z + s.height / 2 });
+        lowest = Math.max(lowest, p.y * large.heightPx);
+      }
+    }
+    expect(lowest).toBeLessThan(large.heightPx - 392);
+    expect(change).toBeLessThan(0.25);
+    expect(camera.framing.zoom).toBeLessThan(held.zoom);
+  });
+
+  // A notice can appear on focus, or fit alongside the tray. A 248 px top edge and
+  // 387 px drawer together need a taller screen. The HUD checks their deferral at 844.
+  it.each([
+    { width: 340, heightPx: 844, top: 60, notice: 306, bottom: 353 },
+    { width: 340, heightPx: 844, top: 84, notice: 281, bottom: 387 },
+    { width: 360, heightPx: 844, top: 60, notice: 198, bottom: 353 },
+    { width: 390, heightPx: 844, top: 84, notice: 136, bottom: 387 },
+    { width: 390, heightPx: 960, top: 84, notice: 248, bottom: 387 },
+  ])('keeps room for Care when the top bar returns to $notice px at $width × $heightPx', ({ width, heightPx, top, notice, bottom }) => {
+    const aspect = width / heightPx;
+    const camera = createCameraDirector();
+    const shot = (topPx: number, bottomPx: number, widen = false, hold = false) =>
+      camera.step({ ...frame, aspect, widen, hold, hud: { heightPx, topPx, bottomPx } });
+
+    // The open tray tucks a notice away. It comes back when choosing a ball closes the tray.
+    for (let i = 0; i < 30; i++) shot(top, bottom);
+    for (let i = 0; i < 20; i++) shot(top, bottom - 37, true);
+    for (let i = 0; i < 4 * 60; i++) shot(notice, bottom - 203, true);
+    expect(camera.widened).toBe(true);
+    const held = camera.framing;
+    const waiting = shot(notice, bottom - 203, true);
+    // Opening Care again during flight can also bring a second caption line.
+    const during = shot(top, bottom + 39, false, true);
+    expect(camera.framing).toEqual(held);
+    expect(during).toEqual(waiting);
+    for (const s of subjects) {
+      const head = projectToScreen(waiting, aspect, { ...s, y: s.height * 1.15, z: s.z - s.height / 2 });
+      const feet = projectToScreen(during, aspect, { ...s, z: s.z + s.height / 2 });
+      expect(head.y * heightPx).toBeGreaterThan(notice);
+      expect(feet.y * heightPx).toBeLessThan(heightPx - bottom - 39);
+    }
+  });
+
+  it.each([340, 360, 390])('fits the whole floor between safe areas, a long line and every pending note at %i px', (width) => {
+    const hud = { ...large, topPx: 84, bottomPx: 559 };
+    const aspect = width / hud.heightPx;
+    const fit = createCameraDirector().step({ ...frame, aspect, hud, reducedMotion: true });
+    for (const s of roomSubjects(HOME)) {
+      for (const z of [s.z - s.height / 2, s.z + s.height / 2]) {
+        for (const y of [s.y, s.y + s.height * 1.15]) {
+          const p = projectToScreen(fit, aspect, { x: s.x, z, y });
+          expect(p.y * hud.heightPx).toBeGreaterThan(hud.topPx);
+          expect(p.y * hud.heightPx).toBeLessThan(hud.heightPx - hud.bottomPx);
+        }
+      }
+    }
+  });
+
+  it('keeps one still whole-floor view through ordinary controls and passing captions with reduced motion', () => {
+    const camera = createCameraDirector();
+    const still = (hud: typeof closed, dogs = subjects) => camera.step({ ...frame, aspect: phone, subjects: dogs, hud, reducedMotion: true });
+    const room = still(closed);
+    expect(still(tray)).toEqual(room);
+    const roomy = still(large);
+    expect(camera.widened).toBe(true);
+    expect(camera.resting).toBe(true);
+    for (const subject of roomSubjects(HOME)) {
+      const p = projectToScreen(roomy, phone, { ...subject, z: subject.z + 0.25 });
+      expect(p.y * large.heightPx).toBeLessThan(large.heightPx - large.bottomPx);
+    }
+    for (const hud of [tray, large, closed, large]) expect(still(hud, [dog(1.2, -0.5)])).toEqual(roomy);
+  });
+});
+
 describe('the camera director', () => {
   const frame = (subjects: readonly FramingSubject[], dt = 1 / 60, reducedMotion = false) =>
     ({ aspect: phone, layout: HOME, subjects, dt, reducedMotion });

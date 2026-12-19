@@ -9,6 +9,7 @@ import { useUi } from '../context';
 import { copyScope, exportSaveCopy } from '../settings/saveFile';
 
 const text = en.settings.progress;
+type CopyNote = Exclude<Awaited<ReturnType<typeof exportSaveCopy>>, 'cancelled'> | 'saveTrouble';
 
 interface NoticeProps {
   readonly kind: 'storage' | 'update';
@@ -22,18 +23,18 @@ export function SaveNotice({ kind, message, canCopy, action, dismiss }: NoticePr
   const ui = useUi();
   const { announce, env } = ui;
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState<CopyNote | null>(null);
   const busyRef = useRef(false);
   const update = kind === 'update';
 
   useEffect(() => {
-    setNote('');
+    setNote(null);
     announce(message);
   }, [message, announce]);
   useEffect(() => {
     if (!note) return;
-    announce(note);
-    const timer = env.setTimeout(() => setNote(''), 3500);
+    announce(text[note]);
+    const timer = env.setTimeout(() => setNote(null), 3500);
     return () => env.clearTimeout(timer);
   }, [note, announce, env]);
 
@@ -41,7 +42,7 @@ export function SaveNotice({ kind, message, canCopy, action, dismiss }: NoticePr
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
-    setNote('');
+    setNote(null);
     try {
       await task();
     } finally {
@@ -53,15 +54,17 @@ export function SaveNotice({ kind, message, canCopy, action, dismiss }: NoticePr
   async function copy() {
     try {
       const outcome = await exportSaveCopy(ui);
-      if (outcome !== 'cancelled') setNote(text[outcome]);
+      if (outcome !== 'cancelled') setNote(outcome);
     } catch {
-      setNote(text.saveTrouble);
+      setNote('saveTrouble');
     }
   }
 
+  // Keep the longer guidance in the live region and in Settings.
+  const result = note === 'savedHere' ? text.bannerSavedHere : note && text[note];
   return (
     <section ref={ui.noticeRef} class="nd-update" data-testid={`${kind}-notice`} aria-label={message} aria-busy={busy}>
-      <p>{note || message}</p>
+      <p>{result || message}</p>
       <div class="nd-update-actions">
         {canCopy && (
           <button

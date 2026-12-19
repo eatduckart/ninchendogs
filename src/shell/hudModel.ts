@@ -70,12 +70,13 @@ export function patchHud(hud: HudModel, patch: Partial<HudModel>): HudModel {
     caption: patch.caption === undefined ? hud.caption : patch.caption,
     dogs,
     pendingToys,
+    tossViewActive: patch.tossViewActive ?? hud.tossViewActive,
     roster,
     careMoments: patch.careMoments ?? hud.careMoments,
   };
   const same = next.phase === hud.phase && next.progress === hud.progress && next.caption === hud.caption
     && next.dogs === hud.dogs && next.roster === hud.roster && next.careMoments === hud.careMoments
-    && next.pendingToys === hud.pendingToys;
+    && next.pendingToys === hud.pendingToys && next.tossViewActive === hud.tossViewActive;
   return same ? hud : next;
 }
 

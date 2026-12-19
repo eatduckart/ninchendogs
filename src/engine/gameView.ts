@@ -15,7 +15,7 @@ import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Viewport } from '@babylonjs/core/Maths/math.viewport';
 import { Scene } from '@babylonjs/core/scene';
 import type { DogId, DogPack } from '../dogs/types';
-import type { FramingSubject } from '../scenes/home/camera';
+import type { CameraHud, FramingSubject } from '../scenes/home/camera';
 import { HOME, perchHeightAt } from '../scenes/home/layout';
 import { createHomeScene } from '../scenes/home/homeScene';
 import { SOFA_MODEL } from '../scenes/home/sofa';
@@ -206,6 +206,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     let tossAsk: TossViewAsk = 'follow';
     /** A new ask or a refit needs a complete draw before the player can see that view. */
     let tossReady = false;
+    let hud: CameraHud | undefined;
     let contextLost = false;
     let disposed = false;
     let lastWall = performance.now();
@@ -254,6 +255,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
       });
     };
     const rescale = (): void => {
+      if (hud) hud = { ...hud, heightPx: canvas.getBoundingClientRect().height };
       tossReady = false;
       readyEngine.setHardwareScalingLevel(hardwareScalingLevel(quality, window.devicePixelRatio));
       readyEngine.resize();
@@ -283,7 +285,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         const subjects: FramingSubject[] = placed.map(({ actor, pose, elevation }) =>
           ({ x: pose.x, z: pose.z, y: elevation, height: heightOf.get(actor.id) ?? 0.5, radius: radiusOf.get(actor.id) }));
         // A toss is judged in the view as it was thrown (sim/tossPath): the camera holds while one is in the air or waits to go.
-        home.frameCamera(subjects, wallDt, reducedMotion, tossFrame(curr, tossAsk));
+        home.frameCamera(subjects, wallDt, reducedMotion, tossFrame(curr, tossAsk), hud);
         for (const { actor, state, pose, elevation } of placed) {
           const hand = hands.get(actor.id);
           const standingEye = elevation + EYE_SHARE * (heightOf.get(actor.id) ?? 0.5);
@@ -343,6 +345,12 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         tossAsk = ask;
       },
       tossViewReady: () => tossReady,
+      setHudInsets(insets) {
+        const heightPx = canvas.getBoundingClientRect().height;
+        if (hud && hud.heightPx === heightPx && hud.topPx === insets.topPx && hud.bottomPx === insets.bottomPx) return;
+        hud = { ...insets, heightPx };
+        tossReady = false;
+      },
       resize: rescale,
       stats: () => probe.read(),
       debug: {

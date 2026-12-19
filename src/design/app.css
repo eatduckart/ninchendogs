@@ -158,17 +158,19 @@ svg { flex: none; }
 
 /* A portrait column, centred on desktop and on an unfolded Fold. */
 .nd-column {
+  --column-top: calc(min(0.5rem, 8px) + var(--safe-top));
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  /* Let text grow without moving the header over the held view during a throw. */
+  gap: 8px;
   width: 100%;
   max-width: var(--column);
   height: 100%;
   margin-inline: auto;
   padding:
-    calc(0.5rem + var(--safe-top))
+    var(--column-top)
     calc(1rem + var(--safe-right))
-    calc(0.75rem + var(--safe-bottom))
+    calc(min(0.75rem, 12px) + var(--safe-bottom))
     calc(1rem + var(--safe-left));
 }
 
@@ -328,7 +330,11 @@ svg { flex: none; }
   flex-direction: column;
   gap: 12px;
   min-height: 0;
-  /* Keep the 16px phone gutter plus safe areas when the column's 1rem grows. */
+}
+
+/* Keep the same 16px phone gutter and safe areas for the scene and its notice
+   when the column's 1rem grows. */
+.nd-hud, .nd-update {
   margin-inline: min(0px, 16px - 1rem);
 }
 
@@ -442,7 +448,7 @@ svg { flex: none; }
    closes. Keep its normal width so its measured height still reflects the text. */
 .nd-update[data-care-deferred]:not(:focus-within) {
   position: absolute;
-  width: calc(min(100%, var(--column)) - 2rem - var(--safe-left) - var(--safe-right));
+  width: calc(min(100%, var(--column)) - min(32px, 2rem) - var(--safe-left) - var(--safe-right));
   clip-path: inset(50%);
   overflow: hidden;
 }
@@ -483,6 +489,7 @@ svg { flex: none; }
 .nd-care-open[aria-expanded="true"] .nd-care-chevron { transform: rotate(180deg); }
 
 .nd-care-drawer {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   align-self: stretch;
@@ -571,6 +578,15 @@ svg { flex: none; }
   .nd-picker > .nd-care, .nd-picker-note { font-size: 0.8125rem; }
 }
 
+/* Four 3.5rem labels and three 8px gaps. When they need a second row, put
+   each icon beside its label to leave room for a caption on a short phone. */
+@container (width < calc(14rem + 24px)) {
+  .nd-tray { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .nd-tray .nd-care { flex-direction: row; gap: 3px; min-height: 48px; }
+  .nd-tray .nd-care svg { width: 22px; height: 22px; }
+  .nd-picker > .nd-care { min-height: 48px; }
+}
+
 /* ---------- Marks ---------- */
 
 /* Every dog's mark sits on the same cool, muted plate, so a white coat still reads on cream
@@ -624,8 +640,10 @@ svg { flex: none; }
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 0.75rem;
-  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  /* Size the surrounding space with the notice text so a larger root size
+     leaves room for the scene when a keyboard brings the notice into view. */
+  gap: 0.375em;
+  padding: 0.375em;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--card);
@@ -637,19 +655,64 @@ svg { flex: none; }
 .nd-update-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: 6px;
   width: 100%;
 }
 
 .nd-update-actions .nd-button {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-width: 44px;
   min-height: 44px;
   max-width: 100%;
-  gap: 6px;
-  padding: 8px;
+  gap: 3px;
+  padding: 4px 3px;
   overflow-wrap: anywhere;
 }
+
+/* Let the longer copy label wrap beside Refresh and Later. A whole row of
+   actions can still wrap if the screen is narrower or lettering grows. */
+.nd-update-actions .nd-button:first-child { flex: 1 1 6em; }
+/* Let Try again wrap too, so the longer label fits in two lines at 320px. */
+.nd-update-actions .nd-button:nth-child(2):not(:last-child) { max-width: 32%; }
+.nd-update-actions .nd-button svg { width: 1em; height: 1em; }
+
+@media (max-height: 48rem) {
+  .nd-update { padding-block: 3px; }
+  .nd-update-actions .nd-button { padding-block: 1px; }
+}
+
+/* When the keyboard brings a crowded notice back, use the wordmark's space
+   for its message. Settings stays in place and every action stays in the tab order. */
+.nd-update[data-care-deferred]:focus-within {
+  display: block;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.nd-update[data-care-deferred]:focus-within p {
+  display: flex;
+  align-items: center;
+  width: calc(100% - 7em);
+  min-height: 44px;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  line-height: 1.25;
+}
+
+.nd-update[data-care-deferred]:focus-within .nd-update-actions { padding-top: 6px; }
+.nd-update[data-care-deferred]:focus-within .nd-button { padding-block: 1px; }
+.nd-update[data-care-deferred]:focus-within .nd-button[data-variant="quiet"] { background: var(--card); }
+.nd-update[data-care-deferred]:focus-within .nd-button:focus-visible { box-shadow: var(--focus-ring-scene); }
+.nd-update[data-care-deferred]:focus-within + .nd-hud .nd-topbar {
+  position: absolute;
+  top: var(--column-top);
+  align-self: flex-end;
+}
+.nd-update[data-care-deferred]:focus-within + .nd-hud .nd-wordmark { clip-path: inset(50%); }
 
 /* ---------- Bottom sheet ---------- */
 

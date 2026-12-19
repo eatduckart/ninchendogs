@@ -94,7 +94,8 @@ vi.mock('./loadModel', () => ({
 }));
 
 const { createGameView } = await import('./gameView');
-const PACKS = [fakePack('dog-a'), fakePack('dog-b')];
+const taller = fakePack('dog-b');
+const PACKS = [fakePack('dog-a'), { ...taller, model: { ...taller.model, heightM: 0.52 } }];
 /** Every dog's model, and the sofa's. */
 const MODELS = PACKS.length + 1;
 const options = { quality: 'balanced' as const, reducedMotion: false, timeoutMs: 30_000 };
@@ -120,7 +121,9 @@ describe('gaze targeting with measured eye height', () => {
     sceneReady?.();
     const view = await ready;
     try {
-      const result = vi.mocked(createDogActor).mock.results.at(-1);
+      const selected = PACKS[1];
+      const { calls, results } = vi.mocked(createDogActor).mock;
+      const result = results[calls.findLastIndex(([, pack]) => pack.id === selected.id)];
       if (result?.type !== 'return') throw new Error('Waiting for the placed actor');
       const actor = await result.value;
       const update = vi.spyOn(actor, 'update');
@@ -141,7 +144,7 @@ describe('gaze targeting with measured eye height', () => {
       expect(update.mock.calls.at(-1)?.[0].lookTarget?.y).toBeCloseTo(0.18);
 
       // On its way, the forward target stays at the standing estimate as the clip moves.
-      const standingEye = 0.85 * PACKS[0].model.heightM;
+      const standingEye = 0.85 * selected.model.heightM;
       for (const move of [
         { action: 'sit', posture: 'sit', posturePhase: 'exit', speed: 0 },
         { action: 'walk', posture: 'stand', posturePhase: null, speed: 0.4 },
@@ -205,7 +208,10 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
   const flagsOfLastFrame = (): unknown => homeCamera.frames.at(-1)?.[3];
 
   it('passes the shell\'s ask and the toss hold to the home camera every frame, and its readiness back', async () => {
-    const ready = createGameView(document.createElement('canvas'), PACKS, options);
+    const canvas = document.createElement('canvas');
+    let height = 844;
+    vi.spyOn(canvas, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, 390, height));
+    const ready = createGameView(canvas, PACKS, options);
     await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
     finishDownloads();
     await vi.waitFor(() => expect(sceneReady).not.toBeNull());
@@ -224,12 +230,21 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
     expect(view.tossViewReady()).toBe(false);
     view.render(calm, calm, 1);
     expect(view.tossViewReady()).toBe(true);
+    const hud = { topPx: 52, bottomPx: 202 };
+    view.setHudInsets?.(hud);
+    expect(view.tossViewReady()).toBe(false);
+    view.render(calm, calm, 1);
+    expect(homeCamera.frames.at(-1)?.[4]).toEqual({ ...hud, heightPx: 844 });
+    view.setHudInsets?.({ ...hud });
+    expect(view.tossViewReady()).toBe(true);
+    height = 780;
     view.resize();
     expect(view.tossViewReady()).toBe(false);
     // A toss waits its turn, then flies: held, whatever is asked.
     const waiting = worldWith({ ball: { pos: { x: 0, z: 0 }, heldBy: null, inFlight: null, asked: { to: { x: 0, z: 0 }, camera: null, tryAt: 1, until: null } } } as unknown as World['toys']);
     view.render(waiting, waiting, 1);
     expect(flagsOfLastFrame()).toEqual({ hold: true, widen: true, still: false });
+    expect(homeCamera.frames.at(-1)?.[4]).toEqual({ ...hud, heightPx: 780 });
     expect(view.tossViewReady()).toBe(true);
     view.askTossView('still');
     expect(view.tossViewReady()).toBe(false);

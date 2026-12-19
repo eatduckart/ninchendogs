@@ -22,7 +22,7 @@ import type { TossFrame } from '../../engine/tossFrame';
 import type { Quality } from '../../engine/types';
 import { flightPoint } from '../../sim/tossArc';
 import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
-import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type FramingSubject } from './camera';
+import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type CameraHud, type FramingSubject } from './camera';
 import { perchHeightAt, type HomeLayout } from './layout';
 import { createHomeLighting, type HomeLighting } from './lighting';
 import { createHomeMaterials } from './materials';
@@ -74,7 +74,7 @@ export interface HomeScene {
    * the toss was judged in; `widen` (gate G2 'home.tossView', 'widen') eases out to the whole floor at
    * its usual calm pace; `still` comes to rest where it is. A hold comes first.
    */
-  frameCamera(subjects: readonly FramingSubject[], dt: number, reducedMotion: boolean, toss?: TossFrame): void;
+  frameCamera(subjects: readonly FramingSubject[], dt: number, reducedMotion: boolean, toss?: TossFrame, hud?: CameraHud): void;
   /** How the player sees the room now, for a toss (sim TossCamera): the screen's shape and the framing. */
   tossCamera(): TossCamera;
   /**
@@ -187,6 +187,8 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   let subjects: readonly FramingSubject[] = [];
   /** The last frame's toss flags (kept for a refit between frames: a fold while a toss flies cuts to the whole floor). */
   let toss: TossFrame = NO_TOSS;
+  let hud: CameraHud | undefined;
+  let shapePending = false;
   let sofa: Sofa | null = null;
 
   const apply = (fit: CameraFit): void => {
@@ -195,7 +197,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     camera.setTarget(new Vector3(fit.target.x, fit.target.y, fit.target.z));
   };
   const step = (dt: number, reducedMotion: boolean): void => {
-    apply(director.step({ aspect, layout, subjects, dt, reducedMotion, ...toss }));
+    apply(director.step({ aspect, layout, subjects, dt, reducedMotion, hud, ...toss }));
   };
   /** Toys rest on whatever is under them: the floor, or the sofa's seat. */
   const groundAt = (at: Vec2): number => perchHeightAt(layout, at);
@@ -204,12 +206,21 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     camera,
     lighting,
     fit(next) {
-      if (shapeChanged(fittedAspect, next)) director.snap();
+      if (shapeChanged(fittedAspect, next)) {
+        director.snap();
+        shapePending = true;
+      }
       fittedAspect = next;
       aspect = next;
       step(0, reducedMotion);
     },
-    frameCamera(next, dt, reduced, flags = NO_TOSS) {
+    frameCamera(next, dt, reduced, flags = NO_TOSS, nextHud) {
+      // A fold can arrive just before the HUD reports its new size. Finish the cut
+      // with that measurement on the first draw, then hold the view through landing.
+      if (shapePending && (flags.hold || flags.widen) && nextHud && (nextHud.heightPx !== hud?.heightPx
+        || nextHud.topPx !== hud.topPx || nextHud.bottomPx !== hud.bottomPx)) director.snap();
+      shapePending = false;
+      hud = nextHud;
       subjects = next;
       reducedMotion = reduced;
       toss = flags;

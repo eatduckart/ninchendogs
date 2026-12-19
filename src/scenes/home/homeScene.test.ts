@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { flightPoint } from '../../sim/tossArc';
 import { tossView } from '../../sim/tossPath';
 import type { ToyFlight, ToyState, World } from '../../sim/types';
-import { blendFit, fitFarFraming, fitNearFraming, roomFraming } from './camera';
+import { blendFit, fitFarFraming, fitNearFraming, projectToScreen, roomFraming } from './camera';
 import { createHomeScene, type HomeScene } from './homeScene';
 import { HOME } from './layout';
 
@@ -164,6 +164,53 @@ describe('the player\'s view, as a toss is sent with it', () => {
     // Under reduced motion it holds one framing: nothing to ease to.
     home.frameCamera(subjects, 1 / 60, true);
     expect(home.tossCamera().goal).toBeNull();
+  });
+
+  it('uses the new tray on the first draw after folding during flight, then holds that framing', () => {
+    silentCanvas();
+    engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const home = createHomeScene(scene, HOME, 'low');
+    const subjects = [{ x: 0.3, z: 0.7, y: 0, height: 0.5 }, { x: -0.3, z: 0.6, y: 0, height: 0.375 }];
+    const wide = { heightPx: 844, topPx: 52, bottomPx: 261 };
+    const cover = { ...wide, bottomPx: 353 };
+    home.fit(736 / 844);
+    home.frameCamera(subjects, 1 / 60, false, toss(true), wide);
+    home.fit(340 / 844);
+    // The resize event may arrive before the new drawer measurement.
+    home.frameCamera(subjects, 1 / 60, false, toss(true), cover);
+    const camera = home.tossCamera();
+    const fit = tossView(HOME, [], camera).fit;
+    for (const s of subjects) {
+      const feet = projectToScreen(fit, 340 / 844, { ...s, z: s.z + s.height / 2 });
+      expect(feet.y * 844).toBeLessThan(844 - 392);
+    }
+    home.frameCamera(subjects, 1 / 60, false, toss(true), { ...cover, bottomPx: 392 });
+    expect(home.tossCamera()).toEqual(camera);
+  });
+
+  it.each([true, false])('judges a toss in the drawn view over enlarged controls, widen %s', (widen) => {
+    silentCanvas();
+    engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const home = createHomeScene(scene, HOME, 'low');
+    const subjects = [{ x: 0.3, z: 0.7, y: 0, height: 0.5 }, { x: -0.3, z: 0.6, y: 0, height: 0.375 }];
+    const hud = { heightPx: 844, topPx: 60, bottomPx: 408 };
+    home.fit(340 / hud.heightPx);
+    home.frameCamera(subjects, 1 / 60, false, toss(false), hud);
+    const ask = toss(false, widen, !widen);
+    for (let i = 0; i < 5 * 60; i++) home.frameCamera(subjects, 1 / 60, false, ask, hud);
+    expect(home.tossViewReady()).toBe(true);
+    const camera = home.tossCamera();
+    expect(camera.lift).toBeLessThan(0);
+    expect(camera.goal).toBeNull();
+    const judged = tossView(HOME, [], camera).fit.position;
+    expect(home.camera.position.asArray()).toEqual([judged.x, judged.y, judged.z]);
+    // The controls have closed while the toy flies.
+    for (let i = 0; i < 60; i++) home.frameCamera(subjects, 1 / 60, false, toss(true), { ...hud, bottomPx: 150 });
+    expect(home.tossCamera()).toEqual(camera);
   });
 
   it('widened for a toss (gate G2 home.tossView), is ready only once it stands still at the whole floor, and that is the view the toss is judged in and drawn while it flies', () => {

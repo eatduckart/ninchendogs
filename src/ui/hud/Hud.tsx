@@ -42,7 +42,8 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
     setCareOpen(false);
   }, [done]));
 
-  const overlay = useHudInsets(actions, careOpen);
+  const tossing = useComputed(() => hud.value.tossViewActive === true);
+  const overlay = useHudInsets(actions, careOpen, tossing.value);
   const dogs = useComputed(() => hud.value.dogs);
   const caption = useComputed(() => hud.value.caption);
 
