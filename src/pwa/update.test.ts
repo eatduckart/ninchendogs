@@ -15,19 +15,37 @@ class FakePage extends EventTarget {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
+
+async function waitingUpdate() {
+  const flow = await loadUpdates();
+  const reload = vi.fn<() => void>();
+  const activate = vi.fn(async () => {});
+  let options: RegisterSWOptions = {};
+  flow.startUpdates((given) => {
+    options = given ?? {};
+    return activate;
+  }, new FakePage(), reload);
+  const check = vi.fn<Parameters<typeof flow.setBeforeUpdate>[0]>(async () => ({ ok: true }));
+  flow.setBeforeUpdate(check);
+  options.onNeedRefresh?.();
+  return { ...flow, activate, check, reload, switched: () => options.onNeedReload?.() };
+}
 
 describe('the update flow', () => {
   it('waits for the player: nothing applies until a new version is ready', async () => {
-    const { applyUpdate, startUpdates, updateReady } = await loadUpdates();
+    const { applyUpdate, startUpdates, setBeforeUpdate, updateReady } = await loadUpdates();
     const activate = vi.fn(async () => {});
+    const reload = vi.fn();
     let options: RegisterSWOptions = {};
     startUpdates((given) => {
       options = given ?? {};
       return activate;
-    }, new FakePage());
+    }, new FakePage(), reload);
 
-    applyUpdate();
+    expect(await applyUpdate()).toEqual({ status: 'idle' });
     expect(activate).not.toHaveBeenCalled();
     expect(updateReady.value).toBe(false);
 
@@ -35,56 +53,105 @@ describe('the update flow', () => {
     expect(updateReady.value).toBe(true);
     expect(activate).not.toHaveBeenCalled();
 
-    applyUpdate();
+    expect(await applyUpdate()).toEqual({ status: 'blocked', reason: 'opening' });
+    setBeforeUpdate(async () => ({ ok: true }));
+    const pending = applyUpdate();
     await vi.waitFor(() => expect(activate).toHaveBeenCalledOnce());
+    expect(reload).not.toHaveBeenCalled();
+    options.onNeedReload?.();
+    expect(await pending).toEqual({ status: 'applied' });
+    expect(reload).toHaveBeenCalledOnce();
+    expect(updateReady.value).toBe(false);
   });
 
-  it('writes the save before the page reloads into the new version', async () => {
-    const { applyUpdate, setBeforeUpdate, startUpdates } = await loadUpdates();
-    const order: string[] = [];
-    let finishSave = (): void => undefined;
-    const activate = vi.fn(async () => {
-      order.push('activate');
-    });
-    let options: RegisterSWOptions = {};
-    startUpdates((given) => {
-      options = given ?? {};
-      return activate;
-    }, new FakePage());
-    setBeforeUpdate(() => new Promise<void>((resolve) => {
-      finishSave = () => {
-        order.push('saved');
-        resolve();
-      };
+  it('confirms storage before activation and again just before actually leaving', async () => {
+    const { applyUpdate, check, activate, reload, switched } = await waitingUpdate();
+    let finishSave!: () => void;
+    check.mockImplementationOnce(() => new Promise((resolve) => {
+      finishSave = () => resolve({ ok: true });
     }));
-    options.onNeedRefresh?.();
-    applyUpdate();
-    await Promise.resolve();
+    const pending = applyUpdate();
+    expect(await applyUpdate()).toEqual({ status: 'idle' });
     expect(activate).not.toHaveBeenCalled();
     finishSave();
-    await vi.waitFor(() => expect(order).toEqual(['saved', 'activate']));
+    await vi.waitFor(() => expect(activate).toHaveBeenCalledOnce());
+    expect(check).toHaveBeenCalledOnce();
+    expect(reload).not.toHaveBeenCalled();
+    switched();
+    expect(await pending).toEqual({ status: 'applied' });
+    expect(check).toHaveBeenCalledTimes(2);
+    expect(check).toHaveBeenCalledBefore(reload);
+    expect(reload).toHaveBeenCalledOnce();
   });
 
-  it('applies the update after a short wait even when the save never settles', async () => {
+  it.each(['opening', 'unavailable', 'failed', 'newer'] as const)('keeps the current page and waiting version when storage reports %s', async (reason) => {
+    const { applyUpdate, check, activate, reload, updateReady } = await waitingUpdate();
+    check.mockResolvedValueOnce({ ok: false, reason });
+    expect(await applyUpdate()).toEqual({ status: 'blocked', reason });
+    expect(updateReady.value).toBe(true);
+    expect(activate).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('keeps the page when the storage check rejects', async () => {
+    const { applyUpdate, check, activate, reload } = await waitingUpdate();
+    check.mockRejectedValueOnce(new Error('Storage is unavailable'));
+    expect(await applyUpdate()).toEqual({ status: 'blocked', reason: 'failed' });
+    expect(activate).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('a late save after timeout never starts activation on its own', async () => {
+    const { applyUpdate, BEFORE_UPDATE_TIMEOUT_MS, check, activate, reload } = await waitingUpdate();
     vi.useFakeTimers();
-    try {
-      const { applyUpdate, BEFORE_UPDATE_TIMEOUT_MS, setBeforeUpdate, startUpdates } = await loadUpdates();
-      const activate = vi.fn(async () => {});
-      let options: RegisterSWOptions = {};
-      startUpdates((given) => {
-        options = given ?? {};
-        return activate;
-      }, new FakePage());
-      setBeforeUpdate(() => new Promise(() => undefined));
-      options.onNeedRefresh?.();
-      applyUpdate();
-      await vi.advanceTimersByTimeAsync(BEFORE_UPDATE_TIMEOUT_MS - 1);
-      expect(activate).not.toHaveBeenCalled();
-      await vi.advanceTimersByTimeAsync(1);
-      expect(activate).toHaveBeenCalledOnce();
-    } finally {
-      vi.useRealTimers();
-    }
+    let finish!: () => void;
+    check.mockImplementationOnce(() => new Promise((resolve) => { finish = () => resolve({ ok: true }); }));
+    const pending = applyUpdate();
+    expect(check).toHaveBeenCalledWith(BEFORE_UPDATE_TIMEOUT_MS);
+    await vi.advanceTimersByTimeAsync(BEFORE_UPDATE_TIMEOUT_MS);
+    expect(await pending).toEqual({ status: 'blocked', reason: 'timeout' });
+    finish();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(activate).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('a new change during activation can pause reload, then retry without activating twice', async () => {
+    const { applyUpdate, activate, check, reload, switched, updateReady } = await waitingUpdate();
+    const pending = applyUpdate();
+    await vi.waitFor(() => expect(activate).toHaveBeenCalledOnce());
+    check.mockResolvedValueOnce({ ok: false, reason: 'unavailable' });
+    switched();
+    expect(await pending).toEqual({ status: 'blocked', reason: 'unavailable' });
+    expect(reload).not.toHaveBeenCalled();
+    expect(updateReady.value).toBe(true);
+    expect(await applyUpdate()).toEqual({ status: 'applied' });
+    expect(activate).toHaveBeenCalledOnce();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('another tab switching workers does not reload this tab', async () => {
+    const { applyUpdate, activate, check, reload, switched } = await waitingUpdate();
+    switched();
+    expect(reload).not.toHaveBeenCalled();
+    expect(check).not.toHaveBeenCalled();
+    expect(await applyUpdate()).toEqual({ status: 'applied' });
+    expect(activate).not.toHaveBeenCalled();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('a late worker notification after timeout waits for a fresh choice', async () => {
+    const { applyUpdate, ACTIVATION_TIMEOUT_MS, activate, reload, switched } = await waitingUpdate();
+    vi.useFakeTimers();
+    const pending = applyUpdate();
+    await vi.advanceTimersByTimeAsync(ACTIVATION_TIMEOUT_MS);
+    expect(await pending).toEqual({ status: 'blocked', reason: 'update' });
+    switched();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(reload).not.toHaveBeenCalled();
+    expect(await applyUpdate()).toEqual({ status: 'applied' });
+    expect(activate).toHaveBeenCalledOnce();
+    expect(reload).toHaveBeenCalledOnce();
   });
 
   it('does nothing in dev builds', async () => {

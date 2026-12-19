@@ -1,15 +1,24 @@
 /**
  * Service worker registration and the "update ready" flow. A new version downloads in the
- * background and then waits; nothing reloads until the player chooses to update.
+ * background and then waits; nothing reloads until the player chooses to update and the latest
+ * progress is confirmed saved, both before activation and before this page reloads.
  */
 import { signal } from '@preact/signals';
 import type { Signal } from '@preact/signals';
 import type { RegisterSWOptions } from 'virtual:pwa-register';
+import type { DurableSaveResult } from '../save/store';
 
 type RegisterSW = (options?: RegisterSWOptions) => (reloadPage?: boolean) => Promise<void>;
 
 /** The page whose return to the screen prompts an update check (the document, in the app). */
 type VisibilitySource = EventTarget & { readonly visibilityState: DocumentVisibilityState };
+
+type CheckSave = (timeoutMs: number) => Promise<DurableSaveResult>;
+
+export type ApplyUpdateOutcome =
+  | { readonly status: 'applied' }
+  | { readonly status: 'idle' }
+  | { readonly status: 'blocked'; readonly reason: Extract<DurableSaveResult, { ok: false }>['reason'] | 'update' };
 
 /**
  * Browsers look for a new version when a page is opened, but an installed app is mostly
@@ -21,32 +30,48 @@ export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 /** True once a new version has downloaded and is waiting for the player. */
 export const updateReady: Signal<boolean> = signal(false);
 
-/** The longest the update waits for work that must finish first (writing the save). */
+/** The longest the update waits to confirm the save is written before pausing safely. */
 export const BEFORE_UPDATE_TIMEOUT_MS = 2000;
+/** A sleeping or unreachable worker must not strand the controls. */
+export const ACTIVATION_TIMEOUT_MS = 10_000;
 
 let started = false;
-let activateWaiting: (() => Promise<void>) | null = null;
-let beforeUpdate: (() => Promise<unknown>) | null = null;
+let applying = false;
+let activateWaiting: (() => Promise<() => void>) | null = null;
+let beforeUpdate: CheckSave | null = null;
 
 /**
- * Work that must finish before the page reloads into a new version: the shell writes the save,
- * so a care moment from the second before the player chose Refresh is never lost.
+ * Work that must confirm progress is saved before the page reloads into a new version: the shell
+ * flushes and confirms durable storage, so a care moment from the second before Refresh is never
+ * discarded.
  */
-export function setBeforeUpdate(task: (() => Promise<unknown>) | null): void {
+export function setBeforeUpdate(task: CheckSave): void {
   beforeUpdate = task;
 }
 
-/** Waits for a task to settle, but never longer than `ms`, and never rejects. */
-async function settleWithin(task: Promise<unknown> | undefined, ms: number): Promise<void> {
-  if (!task) return;
+async function within<T>(work: Promise<T>, ms: number): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([
-    task.catch(() => undefined),
-    new Promise((resolve) => {
-      timer = setTimeout(resolve, ms);
-    }),
-  ]);
-  clearTimeout(timer);
+  try {
+    return await Promise.race([
+      work,
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** The save store may itself still be opening when the update offer appears. */
+async function confirmBeforeUpdate(): Promise<DurableSaveResult> {
+  if (!beforeUpdate) return { ok: false, reason: 'opening' };
+  try {
+    return await within(beforeUpdate(BEFORE_UPDATE_TIMEOUT_MS), BEFORE_UPDATE_TIMEOUT_MS)
+      ?? { ok: false, reason: 'timeout' };
+  } catch {
+    return { ok: false, reason: 'failed' };
+  }
 }
 
 /** Registers the service worker once, in production builds only. */
@@ -59,33 +84,66 @@ export function registerServiceWorker(): void {
 }
 
 /**
- * Switches to the waiting version when the player chooses it, once the save is written (or
- * after a short wait at most); the page reloads once the new version takes over. Does nothing
- * until updateReady is true.
+ * Switches to the waiting version when the player chooses it, only after confirming the latest
+ * save is durable on this device (within BEFORE_UPDATE_TIMEOUT_MS). If the save cannot be
+ * confirmed, keeps the player on the current page and returns `{ status: 'blocked', reason }`.
+ * Does nothing until updateReady is true.
  */
-export function applyUpdate(): void {
-  if (!updateReady.value || !activateWaiting) return;
+export async function applyUpdate(): Promise<ApplyUpdateOutcome> {
+  if (!updateReady.value || !activateWaiting || applying) return { status: 'idle' };
   const activate = activateWaiting;
-  settleWithin(beforeUpdate?.(), BEFORE_UPDATE_TIMEOUT_MS)
-    .then(() => activate())
-    .catch((error: unknown) => console.warn('The update did not apply this time.', error));
+  applying = true;
+  try {
+    const confirmed = await confirmBeforeUpdate();
+    if (!confirmed.ok) return { status: 'blocked', reason: confirmed.reason };
+    const reload = await within(activate(), ACTIVATION_TIMEOUT_MS);
+    if (!reload) return { status: 'blocked', reason: 'update' };
+    // Play continued while the worker was switching. Check again immediately before leaving.
+    const latest = await confirmBeforeUpdate();
+    if (!latest.ok) return { status: 'blocked', reason: latest.reason };
+    reload();
+    updateReady.value = false;
+    return { status: 'applied' };
+  } catch (error) {
+    console.warn('The update did not apply this time.', error);
+    return { status: 'blocked', reason: 'update' };
+  } finally {
+    applying = false;
+  }
 }
 
 /**
  * Connects vite-plugin-pwa's registration to updateReady and applyUpdate. Exported so tests
  * can pass a stand-in for registerSW; the app goes through registerServiceWorker().
  */
-export function startUpdates(registerSW: RegisterSW, page: VisibilitySource | undefined = globalThis.document): void {
+export function startUpdates(
+  registerSW: RegisterSW,
+  page: VisibilitySource | undefined = globalThis.document,
+  reload: () => void = () => location.reload(),
+): void {
+  let switched = false;
+  let finish!: () => void;
+  const controlled = new Promise<void>((resolve) => { finish = resolve; });
   const update = registerSW({
     onNeedRefresh: () => {
       updateReady.value = true;
+    },
+    // Override the plugin's automatic reload: even a different tab may have activated it.
+    // Only an active Refresh in this tab may proceed, and a later retry can use it directly.
+    onNeedReload: () => {
+      switched = true;
+      finish();
     },
     onRegisteredSW: (_url, registration) => {
       if (registration && page) checkWhenVisible(registration, page);
     },
     onRegisterError: (error: unknown) => console.warn('Offline support did not start this time.', error),
   });
-  activateWaiting = () => update();
+  activateWaiting = async () => {
+    if (!switched) await update();
+    await controlled;
+    return reload;
+  };
 }
 
 /** Asks the server for a new version each time the page becomes visible, at most hourly. */

@@ -1,6 +1,7 @@
 import { X } from 'lucide-preact';
 import type { ComponentChildren, RefObject } from 'preact';
 import { useId, useRef } from 'preact/hooks';
+import { useUi } from '../context';
 import { useModal } from './useModal';
 
 /**
@@ -15,6 +16,7 @@ export function BottomSheet({ title, closeLabel, onClose, returnFocus, children 
   readonly children: ComponentChildren;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const { sheetLive } = useUi();
   const titleId = useId();
   useModal(dialog, returnFocus);
   return (
@@ -41,6 +43,7 @@ export function BottomSheet({ title, closeLabel, onClose, returnFocus, children 
         </div>
         <div class="nd-sheet-body">{children}</div>
       </div>
+      <div ref={sheetLive} class="nd-sr-only" role="status" data-testid="sheet-live" />
     </dialog>
   );
 }

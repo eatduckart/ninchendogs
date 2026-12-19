@@ -3,7 +3,23 @@
  * has nowhere visible to land, so the share sheet ("Save to Files") is offered first;
  * everywhere else, and whenever sharing is unavailable, the file downloads.
  */
+import { en } from '../../strings/en';
+import type { Ui } from '../context';
+
 export type SaveFileResult = 'saved' | 'cancelled';
+
+/** Export the current visit, including changes not yet on disk. A player switch cancels delivery. */
+export async function exportSaveCopy(
+  { actions, env, pwa }: Pick<Ui, 'actions' | 'env' | 'pwa'>,
+  now = new Date(),
+  stillCurrent: () => boolean = () => true,
+): Promise<SaveFileResult> {
+  const blob = await actions.exportSave();
+  if (!stillCurrent()) return 'cancelled';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return env.saveFile(blob, en.settings.progress.fileName(day), { share: pwa.isIos() });
+}
 
 /** Long enough for every browser to have read the blob before its URL is released. */
 const REVOKE_AFTER_MS = 30_000;

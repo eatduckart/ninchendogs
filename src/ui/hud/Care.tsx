@@ -82,7 +82,12 @@ export function Care({ open, onOpenChange }: {
     <div
       class="nd-care-area"
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && open) finish();
+        if (event.key !== 'Escape' || !open) return;
+        event.preventDefault();
+        event.stopPropagation();
+        // The picker is still open when Tab moves focus to the Care button below it.
+        if (picker) closePicker();
+        else finish();
       }}
     >
       {open && (
@@ -104,7 +109,7 @@ export function Care({ open, onOpenChange }: {
               id={TOY_PICKER}
               testIdPrefix="toy"
               title={s.care.chooseToy}
-              options={toyOptions(hud.value.dogs)}
+              options={toyOptions(hud.value.dogs, hud.value.pendingToys)}
               onPick={(toy) => {
                 actions.tossToy(toy);
                 finish();
@@ -153,13 +158,16 @@ export function Care({ open, onOpenChange }: {
 }
 
 /**
- * Every toy, by name. A toy a dog is holding (carrying it back, or in a game of its own) stays
- * with that dog: it shows as with them, and choosing it does nothing.
+ * A toy on its way keeps its place. As soon as a dog picks it up, show who has it,
+ * even if the last toss is still in the queue for this frame.
  */
-export function toyOptions(dogs: readonly DogChip[]): PickerOption<ToyId>[] {
+export function toyOptions(dogs: readonly DogChip[], pending: readonly ToyId[] = []): PickerOption<ToyId>[] {
   return TOY_IDS.map((toy) => {
     const holder = dogs.find((dog) => dog.holding === toy);
-    return holder ? { id: toy, label: s.toys[toy], unavailable: s.care.toyWith(holder.name) } : { id: toy, label: s.toys[toy] };
+    const option = { id: toy, label: s.toys[toy] };
+    if (holder) return { ...option, unavailable: s.care.toyWith(holder.name) };
+    if (pending.includes(toy)) return { ...option, unavailable: s.care.toyPending };
+    return option;
   });
 }
 

@@ -22,6 +22,33 @@ function openToyPicker(hud = readyHud([dogChip('a', 'Nova', { holding: 'ball' })
   return app;
 }
 
+describe('Escape from the Care button', () => {
+  for (const picker of ['food', 'toy']) {
+    test(`steps back from ${picker} first and then closes the drawer`, () => {
+      const m = mountApp();
+      app = m;
+      const care = byTestId(m.host, 'care-open');
+      click(care);
+      click(byTestId(m.host, `care-${picker}`));
+      // Tab past the choices to the Care button itself.
+      care.focus();
+      const escape = () => act(() => {
+        document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      });
+      expect(m.host.querySelector('.nd-picker')).not.toBeNull();
+      escape();
+      expect(m.host.querySelector('.nd-picker')).toBeNull();
+      expect(care.getAttribute('aria-expanded')).toBe('true');
+      expect(document.activeElement).toBe(byTestId(m.host, `care-${picker}`));
+      escape();
+      expect(care.getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(care);
+      expect(m.actions.serveFood).not.toHaveBeenCalled();
+      expect(m.actions.tossToy).not.toHaveBeenCalled();
+    });
+  }
+});
+
 describe('toy choices', () => {
   test('a toy a dog is holding shows as with that dog; the rest are offered as usual', () => {
     const options = toyOptions([dogChip('a', 'Nova', { holding: 'rope' }), dogChip('b', 'Juniper')]);
@@ -35,11 +62,35 @@ describe('toy choices', () => {
   });
 
   test('the reason reads gently', () => {
+    expect(lintText(en.care.toyPending)).toEqual([]);
     expect(lintText(en.care.toyWith('Nova'))).toEqual([]);
   });
 });
 
 describe('the Toy picker', () => {
+  test('a pending choice stays in focus and names the holder on pickup', () => {
+    const m = openToyPicker();
+    const pickedUp = m.hud.value;
+    const dogs = pickedUp.dogs.map((dog) => ({ ...dog, holding: null }));
+    act(() => { m.hud.value = readyHud(dogs, { pendingToys: ['ball', 'rope'] }); });
+    const ball = byTestId(m.host, 'toy-ball');
+    const note = () => ball.querySelector('.nd-picker-note')?.textContent;
+    expect(ball.getAttribute('aria-disabled')).toBe('true');
+    expect(note()).toBe('On its way');
+    expect(byTestId(m.host, 'toy-rope').getAttribute('aria-disabled')).toBe('true');
+    expect(byTestId(m.host, 'toy-macaron').hasAttribute('aria-disabled')).toBe(false);
+    click(ball);
+    expect(m.actions.tossToy).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(ball);
+
+    act(() => { m.hud.value = { ...pickedUp, pendingToys: ['ball'] }; });
+    expect(note()).toBe(en.care.toyWith(pickedUp.dogs[0].name));
+    expect(ball.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(ball);
+    click(byTestId(m.host, 'toy-rope'));
+    expect(m.actions.tossToy).toHaveBeenCalledExactlyOnceWith('rope');
+  });
+
   test('marks a held toy unavailable, in words under its name, and keeps it in place', () => {
     const m = openToyPicker();
     const ball = byTestId(m.host, 'toy-ball');

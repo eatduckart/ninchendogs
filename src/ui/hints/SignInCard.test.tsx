@@ -86,6 +86,119 @@ describe('when the sign-in card shows', () => {
     expect(card(m)).not.toBeNull();
   });
 
+  test('makes room for Care, then shows the same offer without another announcement or warm-up', async () => {
+    const m = mount();
+    await showCard(m);
+    byTestId(m.host, 'sign-in-card-later').focus();
+    const drawer = byTestId(m.host, 'care-open');
+    click(drawer);
+    expect(card(m)).toBeNull();
+    expect(document.activeElement).toBe(byTestId(m.host, 'care-food'));
+    click(byTestId(m.host, 'care-food'));
+    m.advance(SIGN_IN_CALM_MS * 2);
+    expect(card(m)).toBeNull();
+    const line = en.captions.petted.back('Nova');
+    await settle(() => {
+      m.hud.value = { ...m.hud.value, caption: line };
+    });
+    await settle(() => byTestId(m.host, 'food-salmon').click());
+    expect(card(m)).not.toBeNull();
+    expect(document.activeElement).toBe(drawer);
+    expect(liveRegion(m)).toBe(line);
+    expect(m.account.prepare).toHaveBeenCalledOnce();
+    click(byTestId(m.host, 'sign-in-card-later'));
+    click(drawer);
+    click(drawer);
+    m.advance(SIGN_IN_CALM_MS * 2);
+    expect(card(m)).toBeNull();
+    expect(m.account.signIn).not.toHaveBeenCalled();
+  });
+
+  test('waits for a full calm moment after a notice closes before spending the invitation', async () => {
+    const m = mount();
+    care(m, 2);
+    m.advance(SIGN_IN_CALM_MS - 1);
+    await settle(() => { m.pwa.updateReady.value = true; });
+    m.advance(SIGN_IN_CALM_MS * 2);
+    expect(card(m)).toBeNull();
+    expect(JSON.parse(m.storage.getItem(HINTS_KEY) ?? '[]')).not.toContain(SIGN_IN_CARD);
+    expect(m.account.prepare).not.toHaveBeenCalled();
+    expect(liveRegion(m)).toBe(en.update.ready);
+    click(byTestId(m.host, 'update-dismiss'));
+    expect(m.pwa.updateReady.value).toBe(true);
+    m.advance(SIGN_IN_CALM_MS - 1);
+    expect(card(m)).toBeNull();
+    await settle(() => m.clock.advanceBy(1));
+    expect(card(m)).not.toBeNull();
+    expect(liveRegion(m)).toBe(en.account.offer.title);
+    expect(m.account.prepare).toHaveBeenCalledOnce();
+  });
+
+  test('a focused invitation steps aside for a notice and returns quietly after Later', async () => {
+    const m = mount();
+    await showCard(m);
+    byTestId(m.host, 'sign-in-card-later').focus();
+    await settle(() => { m.pwa.updateReady.value = true; });
+    expect(card(m)).toBeNull();
+    const settings = byTestId(m.host, 'open-settings');
+    expect(document.activeElement).toBe(settings);
+    const later = byTestId(m.host, 'update-dismiss');
+    later.focus();
+    await settle(() => later.click());
+    expect(document.activeElement).toBe(settings);
+    expect(card(m)).not.toBeNull();
+    expect(liveRegion(m)).toBe(en.update.ready);
+    expect(m.account.prepare).toHaveBeenCalledOnce();
+    expect(m.account.signIn).not.toHaveBeenCalled();
+  });
+
+  test('an update and storage share the space above Care until both notices close', async () => {
+    const m = mount();
+    await showCard(m);
+    byTestId(m.host, 'sign-in-card-later').focus();
+    await settle(() => {
+      m.saveStorage.status.value = 'unavailable';
+      m.saveStorage.unavailableReason.value = 'unavailable';
+    });
+    expect(card(m)).toBeNull();
+    const settings = byTestId(m.host, 'open-settings');
+    expect(document.activeElement).toBe(settings);
+    await settle(() => { m.pwa.updateReady.value = true; });
+    await settle(() => byTestId(m.host, 'update-dismiss').click());
+    expect(card(m)).toBeNull();
+    const close = byTestId(m.host, 'storage-dismiss');
+    close.focus();
+    await settle(() => close.click());
+    expect(card(m)).not.toBeNull();
+    expect(document.activeElement).toBe(settings);
+    expect(m.account.prepare).toHaveBeenCalledOnce();
+    expect(m.account.signIn).not.toHaveBeenCalled();
+  });
+
+  test('a sign-in completed while the offer is set aside keeps it closed', async () => {
+    const m = mount();
+    await showCard(m);
+    const drawer = byTestId(m.host, 'care-open');
+    click(drawer);
+    click(byTestId(m.host, 'open-settings'));
+    expect(card(m)).toBeNull();
+    setView(m, { status: 'signed-in', notice: 'signed-in' });
+    click(m.host.querySelector(`[aria-label="${en.settings.close}"]`) as HTMLElement);
+    click(drawer);
+    expect(card(m)).toBeNull();
+  });
+
+  test('steps aside for Settings, then returns without taking focus', async () => {
+    const m = mount();
+    await showCard(m);
+    const settings = byTestId(m.host, 'open-settings');
+    click(settings);
+    expect(card(m)).toBeNull();
+    click(m.host.querySelector(`[aria-label="${en.settings.close}"]`) as HTMLElement);
+    expect(card(m)).not.toBeNull();
+    expect(document.activeElement).toBe(settings);
+  });
+
   test('waits while the phone is sideways', () => {
     const m = mount({ sideways: true });
     care(m, 2);

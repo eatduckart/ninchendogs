@@ -1,6 +1,10 @@
 import type { ReadonlySignal, Signal } from '@preact/signals';
 import type { Settings } from '../config/settings';
+import type { SaveStore } from '../save/store';
 import type { AccountApi, GameActions, HudModel } from './types';
+
+/** Live storage state for calm notices, retry and export in Settings and banners. */
+export type StorageUi = Pick<SaveStore, 'status' | 'unavailableReason' | 'hasUnsavedChanges' | 'writeFailed' | 'retryStorage'>;
 
 /** What the shell gives the UI. The UI renders `hud`, writes `settings` and calls `actions`. */
 export interface UiDeps {
@@ -13,4 +17,5 @@ export interface UiDeps {
   readonly devModeChanged?: (on: boolean) => void;
   /** Google sign-in and cloud sync (src/account). */
   readonly account: AccountApi;
+  readonly storage: StorageUi;
 }
