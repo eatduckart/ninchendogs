@@ -10,7 +10,7 @@ import { emptySave } from '../save/schema';
 import { openMemoryStore } from '../save/store';
 import * as sim from '../sim';
 import { fakePack } from '../sim/testing';
-import type { Intent, SimContext } from '../sim/types';
+import type { Intent, SimContext, World } from '../sim/types';
 import type { HudModel } from '../ui/types';
 import { createGame, type Game } from './game';
 import { BOOTING_HUD } from './hudModel';
@@ -44,6 +44,7 @@ vi.mock('../engine/gameView', () => ({
       setQuality: vi.fn(),
       setReducedMotion: vi.fn(),
       setOutfit: vi.fn(),
+      tossCamera: () => ({ aspect: 0.5, zoom: 1, pan: 0, goal: null }),
       resize: vi.fn(),
       stats: vi.fn(),
       debug: { play: vi.fn(), mood: vi.fn(), resume: vi.fn() },
@@ -159,6 +160,40 @@ describe('the running game', () => {
     expect([...captions].some((line) => /comes over to say hello/.test(line))).toBe(true);
   });
 
+  it('lets the line for a toss with no clear spot be read: a passing moment never covers it at once', async () => {
+    // The review of the toss fixes: only the last line of a step was kept, so another moment in the same
+    // step (or the next) could cover "no clear spot" before anyone could read it.
+    const h = await harness();
+    h.play(0.5);
+    const real = vi.mocked(sim.stepWorld).getMockImplementation() as typeof sim.stepWorld;
+    const withEvents = (events: World['events']): void => {
+      vi.mocked(sim.stepWorld).mockImplementationOnce((w, intents, ctx) => ({ ...real(w, intents, ctx), events }));
+    };
+    withEvents([{ kind: 'no-room', toy: 'ball' }, { kind: 'pickup', dog: 'dog-a', toy: 'rope' }]);
+    h.play(0.2);
+    expect(h.hud.value.caption).toBe('No clear spot for the ball just now.');
+    withEvents([{ kind: 'drop', dog: 'dog-b', toy: 'rope' }]);
+    h.play(1);
+    expect(h.hud.value.caption).toBe('No clear spot for the ball just now.');
+    // A little later, the next moment's line shows as ever.
+    h.play(2);
+    withEvents([{ kind: 'drop', dog: 'dog-b', toy: 'rope' }]);
+    h.play(0.2);
+    expect(h.hud.value.caption).toBe(`${PACKS[1].name} sets the rope toy down.`);
+  });
+
+  it('lets a line give way as the player tosses a toy: it never tells of a moment no longer on screen', async () => {
+    // The round 3 toss audit: "hoping for a taste" stayed up while that dog chased a toy and while toys flew.
+    const h = await harness();
+    h.play(0.5);
+    const real = vi.mocked(sim.stepWorld).getMockImplementation() as typeof sim.stepWorld;
+    vi.mocked(sim.stepWorld).mockImplementationOnce((w, intents, ctx) => ({ ...real(w, intents, ctx), events: [{ kind: 'habit', dog: 'dog-b', habit: 'begging' }] }));
+    h.play(0.2);
+    expect(h.hud.value.caption).toBe(`${PACKS[1].name} is hoping for a taste.`);
+    h.game.actions.tossToy('ball');
+    expect(h.hud.value.caption).toBeNull();
+  });
+
   it('counts care in the save as it happens', async () => {
     const h = await harness();
     h.game.actions.serveFood('salmon');
@@ -178,7 +213,11 @@ describe('the running game', () => {
     const h = await harness();
     h.game.actions.serveFood('salmon');
     h.play(0.05);
-    h.game.dev.skipSeconds(40);
+    // (Four minutes, in several chunks of the skip: long enough that a dog has eaten by then in this seeded
+    // session, whenever in it the meal comes.)
+    const from = h.game.dev.world().t;
+    h.game.dev.skipSeconds(240);
+    await vi.waitFor(() => expect(h.game.dev.world().t).toBeGreaterThanOrEqual(from + 239.9), { timeout: 20_000 });
     expect(bond(h.session, 'active')).toBeGreaterThan(0);
     expect(h.hud.value.careMoments).toBe(0);
   });
@@ -314,6 +353,15 @@ describe('the running game', () => {
       { id: 'dog-b', name: 'Test dog-b', mark: null },
     ]);
     expect(h.hud.value.dogs.map((d) => d.mark)).toEqual([MARK.url, null]);
+  });
+
+  it('sends each toss with the player\'s view, so it comes up from the bottom of this very screen', async () => {
+    const h = await harness();
+    h.play(0.1);
+    h.game.actions.tossToy('rope');
+    h.play(0.1);
+    const toss = sentIntents().find((intent) => intent.kind === 'toss-toy');
+    expect(toss).toMatchObject({ kind: 'toss-toy', toy: 'rope', camera: { aspect: 0.5, zoom: 1, pan: 0, goal: null } });
   });
 
   it('tells the sim each time Care opens, so a dog who loves food can come over hopefully', async () => {

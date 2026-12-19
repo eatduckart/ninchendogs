@@ -109,6 +109,9 @@ export const pack: DogPack = {
   radius: 0.22,
   // His carry grip at contact sits this far ahead of his centre (scripts/assets/meshy/check-grip.mjs).
   gripReachM: 0.239,
+  // His head as drawn, ears and coat included, at its furthest in any clip (src/dogs/engine.test.ts measures
+  // it): his long ears swing wide as he looks round, and his head reaches well forward as it goes down.
+  head: { reachM: 0.33, lowReachM: 0.385, halfWidthM: 0.17 },
   // Gate G1, his habits: he barks for attention, likes being chased with a toy in his mouth, grumbles
   // when his back paws are touched, stands up and leans on people to say hello, and likes a lap.
   habits: [

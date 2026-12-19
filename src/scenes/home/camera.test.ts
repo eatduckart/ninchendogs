@@ -561,3 +561,24 @@ describe('the camera director', () => {
     expect(director.framing.zoom).toBeCloseTo(0, 2);
   });
 });
+
+describe('the camera while a toss is in the air', () => {
+  it('holds the framing the toss was judged in: no easing and no re-aim until the toy is down, then follows again', () => {
+    const director = createCameraDirector();
+    const aspect = 786 / 1704;
+    const back = [{ x: -0.3, z: -0.8, y: 0, height: 0.5 }, { x: 0.3, z: -0.8, y: 0, height: 0.375 }];
+    for (let i = 0; i < 400; i++) director.step({ aspect, layout: HOME, subjects: back, dt: 1 / 60, reducedMotion: false });
+    // The dogs run to the front of the room while the toy flies: the framing stays exactly where it was.
+    const front = [{ x: -0.3, z: 0.6, y: 0, height: 0.5 }, { x: 0.3, z: 0.6, y: 0, height: 0.375 }];
+    const held = director.step({ aspect, layout: HOME, subjects: front, dt: 1 / 60, reducedMotion: false, hold: true });
+    for (let i = 0; i < 90; i++) {
+      expect(director.step({ aspect, layout: HOME, subjects: front, dt: 1 / 60, reducedMotion: false, hold: true })).toEqual(held);
+    }
+    // Down: it follows them again, setting off gently from rest (the dogs' paces kept up while it held).
+    const first = director.step({ aspect, layout: HOME, subjects: front, dt: 1 / 60, reducedMotion: false, hold: false });
+    expect(Math.hypot(first.position.x - held.position.x, first.position.y - held.position.y, first.position.z - held.position.z)).toBeLessThan(0.005);
+    let after = first;
+    for (let i = 0; i < 120; i++) after = director.step({ aspect, layout: HOME, subjects: front, dt: 1 / 60, reducedMotion: false, hold: false });
+    expect(after).not.toEqual(held);
+  });
+});

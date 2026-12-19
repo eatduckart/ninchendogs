@@ -24,8 +24,9 @@ import { attachGestures } from '../input/gestures';
 import { applyEvents, chooseOutfit, outfitChoice } from '../save/apply';
 import { HOME } from '../scenes/home/layout';
 import { createWorld, SIM_HZ, stepWorld } from '../sim';
+import { mindReadout } from '../sim/readout';
 import type { Intent, SimContext, SimEvent, Vec2, World } from '../sim/types';
-import { captionFor } from '../strings/captions';
+import { stepCaption } from '../strings/captions';
 import type { GameActions, HudModel } from '../ui/types';
 import { tickClock } from './clock';
 import { chipsFor, patchHud } from './hudModel';
@@ -36,6 +37,8 @@ import type { SaveSession } from './saveSession';
 const HUD_INTERVAL_MS = 100;
 /** A caption stays up this long after the moment it describes. */
 const CAPTION_MS = 5000;
+/** A line answering the player (a toss with no clear spot) is not covered by a passing moment's line for at least this long. */
+const ANSWER_HOLD_MS = 2500;
 /** Dev "skip ahead" steps this many sim steps per task, so the page stays responsive. */
 const SKIP_CHUNK_STEPS = 3000;
 const MAX_SKIP_SECONDS = 3600;
@@ -109,7 +112,7 @@ export function createGame(deps: GameDeps): Game {
   /** When each button pet ends, in frame time. */
   const petEnds = new Map<DogId, number>();
   let musicStarted = false;
-  let caption: { readonly text: string; readonly until: number } | null = null;
+  let caption: { readonly text: string; readonly until: number; readonly holdUntil: number } | null = null;
   /** Care moments finished this visit (never saved); the HUD carries it for first-run cards. */
   let careMoments = 0;
   let applied: { quality: Quality; reducedMotion: boolean } | null = null;
@@ -147,10 +150,11 @@ export function createGame(deps: GameDeps): Game {
     }
     if (quiet) return;
     careMoments += care.length;
-    for (const event of events) {
-      if (event.kind === 'cue') audio.play(event.cue, event.dog !== null);
-      const line = captionFor(event, nameOf, { newHabitLines });
-      if (line) caption = { text: line, until: frameTime + CAPTION_MS };
+    for (const event of events) if (event.kind === 'cue') audio.play(event.cue, event.dog !== null);
+    // One line a step: an answer to the player first, and a passing moment never covers one at once.
+    const line = stepCaption(events, nameOf, { newHabitLines });
+    if (line && (line.answer || !caption || frameTime >= caption.holdUntil)) {
+      caption = { text: line.text, until: frameTime + CAPTION_MS, holdUntil: line.answer ? frameTime + ANSWER_HOLD_MS : 0 };
     }
   }
 
@@ -356,7 +360,16 @@ export function createGame(deps: GameDeps): Game {
       intents.push({ kind: 'serve-water' });
     },
     tossToy(toy: ToyId = DEFAULT_TOY) {
-      intents.push({ kind: 'toss-toy', toy, to: tossTarget() });
+      // A new moment begins: the line about the last one (a dog hoping for a taste as Care opened, a toy set
+      // down, no clear spot for the toy tossed before) gives way at once, so the line never tells of
+      // something no longer on screen while this toy flies and a dog goes after it.
+      if (caption) {
+        caption = null;
+        refreshHud(frameTime);
+      }
+      // Judged in the player's own view: the toy comes up from the bottom of this screen and lands in plain view on it.
+      const camera = loaded && hud.peek().phase === 'ready' ? loaded.view.tossCamera() : undefined;
+      intents.push({ kind: 'toss-toy', toy, to: tossTarget(), ...(camera ? { camera } : {}) });
     },
     call(dog) {
       intents.push({ kind: 'call', dog });
@@ -428,6 +441,10 @@ export function createGame(deps: GameDeps): Game {
     world: () => curr,
     packs: () => loaded?.packs ?? [],
     view: () => (loaded && hud.peek().phase === 'ready' ? loaded.view : null),
+    mind: (id) => {
+      const dog = curr.dogs[id];
+      return dog ? mindReadout(dog) : null;
+    },
     patchDog(id, patch) {
       const dog = curr.dogs[id];
       if (!dog || !sandboxed()) return;

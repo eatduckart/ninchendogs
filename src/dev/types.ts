@@ -14,6 +14,7 @@ import type { Settings } from '../config/settings';
 import type { DogId, DogPack } from '../dogs/types';
 import type { GameView } from '../engine/types';
 import type { CloudSlot, SyncReport } from '../save/sync';
+import type { MindReadout } from '../sim/readout';
 import type { DogState, World } from '../sim/types';
 import type { AccountStatus, SyncState } from '../ui/types';
 
@@ -26,6 +27,8 @@ export interface DevHooks {
   packs(): readonly DogPack[];
   /** The 3D view, or null while it loads or while the calm retry shows. */
   view(): GameView | null;
+  /** What a dog is busy with and why (its routine, any mood hold, a glance), read only; null when not home. */
+  mind(id: DogId): MindReadout | null;
   /** Changes session-only dog state; moves the session to the sandbox first. */
   patchDog(id: DogId, patch: Partial<Pick<DogState, 'wants' | 'attentive' | 'mood'>>): void;
   /** Sim speed multiplier (1 = normal); moves the session to the sandbox first. */

@@ -5,15 +5,18 @@
  */
 import { resolveAction, type DogId, type DogPack } from '../dogs/types';
 import type { ToyId } from '../game/ids';
-import { bedUnder, type HomeLayout } from '../scenes/home/layout';
+import { bedUnder, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { stepDog } from './brain';
-import { footprint } from './footprint';
-import { applyIntent, movementStimuli, noticeStimuli, type IntentEnv } from './intents';
-import { distance } from './math';
-import { settlePoint } from './navigation';
-import type { Scratch } from './plan';
+import { clearance, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headSpace, type Placed } from './footprint';
+import { applyIntent, launchToss, movementStimuli, noticeStimuli, waitForRoom, type IntentEnv } from './intents';
+import { distance, headingTo } from './math';
+import { isFree, settlePoint, type Neighbour } from './navigation';
+import { toward, type Scratch } from './plan';
 import { streamSeed } from './rng';
-import { freshMind, mindOf, type SimDog, type SimWorld } from './state';
+import { arcFloorPoint, flightShare } from './tossArc';
+import { flightBodies, floorMotion, lyingToys, overLevel, rearsUp, topOf, TOY_SIZE_M } from './tossPath';
+import { beforeMuzzle, besideToy, flightSightBodies, nudgeFlight, nudgeNoseGap, restingToyBodies, sightBodies, TOY_NUDGE_S } from './toyBodies';
+import { freshMind, mindOf, type Mind, type SimDog, type SimWorld } from './state';
 import { SIM_HZ, type CreateWorldOptions, type Intent, type SimContext, type ToyState, type Vec2, type World } from './types';
 import { initialWants } from './wants';
 
@@ -32,6 +35,9 @@ function startPlace(index: number, count: number, pack: DogPack, layout: HomeLay
  * Each dog's favourite toy lies on the floor beside the basket at the start of a session, on the
  * side toward the room's middle (away from the sofa's hop), clear of the places by the player.
  */
+/** The favourite toys lie this far apart, side by side, at the start (two of the longest toys keep clear of each other). */
+const START_TOY_GAP_M = 0.26;
+
 function startToys(roster: readonly DogId[], ctx: SimContext): Partial<Record<ToyId, ToyState>> {
   const basket = ctx.layout.spots['toy-basket'];
   const toys: Partial<Record<ToyId, ToyState>> = {};
@@ -39,7 +45,8 @@ function startToys(roster: readonly DogId[], ctx: SimContext): Partial<Record<To
   for (const id of roster) {
     const toy = (ctx.packs.get(id) as DogPack).preferences.favouriteToy;
     if (toys[toy]) continue;
-    const pos = settlePoint({ x: basket.x + 0.3 + n * 0.14, z: basket.z + 0.08 }, 0.06, ctx.layout);
+    // Far enough apart that no two toys lie into each other (tossPath TOY_SIZE_M, TOY_GAP_M).
+    const pos = settlePoint({ x: basket.x + 0.3 + n * START_TOY_GAP_M, z: basket.z + 0.08 }, 0.06, ctx.layout);
     toys[toy] = { pos, heldBy: null, inFlight: null };
     n += 1;
   }
@@ -112,14 +119,70 @@ function claimant(dogs: Readonly<Record<DogId, SimDog>>, order: readonly DogId[]
 
 function flyToys(scratch: Scratch, now: number): void {
   for (const key of Object.keys(scratch.toys) as ToyId[]) {
-    const toy = scratch.toys[key];
+    let toy = scratch.toys[key];
+    // Kept in the player's sight only until a little after it lands (toyBodies sightBodies).
+    if (toy?.sight && toy.sight.until <= now) scratch.toys[key] = toy = { ...toy, sight: null };
     const f = toy?.inFlight;
     if (!toy || !f) continue;
-    const u = f.duration > 0 ? Math.min(1, (now - f.startedAt) / f.duration) : 1;
-    scratch.toys[key] = u >= 1
-      ? { ...toy, pos: f.to, inFlight: null }
-      : { ...toy, pos: { x: f.from.x + (f.to.x - f.from.x) * u, z: f.from.z + (f.to.z - f.from.z) * u } };
+    // Along the arc the engine draws (tossArc.ts); the toy's place is the floor under it. A toy rolled
+    // back to the player's hand goes on at once into the toss that waits for it.
+    const u = flightShare(f, now);
+    const next = u >= 1 ? toy.then ?? null : null;
+    if (next) scratch.toys[key] = { ...toy, pos: arcFloorPoint(next, flightShare(next, now)), inFlight: next, then: null };
+    else scratch.toys[key] = u >= 1 ? { ...toy, pos: f.to, inFlight: null } : { ...toy, pos: arcFloorPoint(f, u) };
   }
+}
+
+/** How long a dog has to step up to a toy it sets out to nose aside before it lets it be (held up by another dog meanwhile). */
+const NUDGE_APPROACH_S = 1.5;
+
+/**
+ * A dog held up right beside a toy for TOY_NUDGE_S sets out to nose it aside (Mind.nudge, carried out in
+ * brain.ts): the first toy lying beside it in front of its muzzle (toyBodies beforeMuzzle), except the
+ * one it is fetching, the one it has just set down, one it has just tried to and one the player is still
+ * watching land, which it can step up to with its nose just short of it (clear of the other dogs and the
+ * furniture) and which will then have clear floor to roll to off its way (toyBodies nudgeFlight).
+ * Standing, its mouth empty and no one-shot playing or waiting: so the nudge is always its own nose
+ * meeting the toy, never a kick in mid-step or a push with a toy already in its mouth. Null when there
+ * is no such toy.
+ */
+function startNudge(scratch: Scratch, dog: SimDog, pack: DogPack, self: Placed, fetching: ToyId | null, others: readonly Neighbour[], radius: number, layout: HomeLayout, now: number): NonNullable<Mind['nudge']> | null {
+  if (dog.posture !== 'stand' || dog.posturePhase !== null || dog.holding !== null || dog.mind.body.gesture !== null || dog.mind.body.queue.length > 0) return null;
+  const was = dog.mind.nudge ?? null;
+  if (was && was.stage !== 'done') return null;
+  // Not while the toy it is after is still in the air: it watches that, and sees to the way once it is down.
+  const chasing = fetching ? scratch.toys[fetching] : null;
+  if (chasing && (chasing.inFlight || chasing.then)) return null;
+  const goal = dog.mind.stuck?.goal;
+  const way = goal && distance(goal, dog.pos) > 0.05 ? headingTo(dog.pos, goal) : dog.heading;
+  const setDown = justSetDown(dog, now);
+  const tried = was && was.until > now ? was.toy : null;
+  const ground = perchHeightAt(layout, dog.pos);
+  for (const key of Object.keys(scratch.toys).sort() as ToyId[]) {
+    const toy = scratch.toys[key];
+    if (!toy || toy.heldBy !== null || toy.inFlight || key === fetching || key === setDown || key === tried || !besideToy(self, toy.pos) || !beforeMuzzle(self, toy.pos)) continue;
+    // Not one the player is still watching land (ToyState.sight): stepping up to it would come between them.
+    if (toy.sight && toy.sight.until > now) continue;
+    // Where it stands to put its nose to the toy: a short step on, facing it, on the same floor, clear of
+    // the other dogs and the furniture.
+    const standAt = toward(toy.pos, dog.pos, gripReach(pack) + nudgeNoseGap(key));
+    const there: Placed = { pos: standAt, heading: headingTo(standAt, toy.pos), footprint: self.footprint };
+    if (!isFree(standAt, pack.radius, layout) || Math.abs(perchHeightAt(layout, standAt) - ground) > 1e-6) continue;
+    if (others.some((n) => clearance({ ...there, footprint: headSpace(pack, false, true) }, n) < FOOTPRINT_GAP_M)) continue;
+    // And from there, floor clear for the toy to roll to off its way.
+    if (!nudgeFlight(toy.pos, there, way, others, radius, layout, now, floorMotion(key), lyingToys(scratch.toys, key), TOY_SIZE_M[key])) continue;
+    return { toy: key, stage: 'approach', at: toy.pos, way, kind: dog.mind.routine.kind, routineUntil: dog.mind.routine.until, until: now + NUDGE_APPROACH_S };
+  }
+  return null;
+}
+
+/** A dog never noses aside a toy it has just set down until it has stepped this far from where it let go of it (or SET_DOWN_S has passed). */
+const SET_DOWN_CLEAR_M = 0.4;
+
+/** The toy this dog has just set down and is not yet clear of (Mind.setDown), if any. */
+function justSetDown(dog: SimDog, now: number): ToyId | null {
+  const s = dog.mind.setDown;
+  return s && s.until > now && distance(dog.pos, s.at) < SET_DOWN_CLEAR_M ? s.toy : null;
 }
 
 /** Advances exactly SIM_DT. `events` on the result hold only this step's events. */
@@ -143,18 +206,61 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
   const e: IntentEnv = { ctx, now, order, dogs, scratch, stimuli: movementStimuli(dogs, order, world.t) };
   for (const intent of intents) applyIntent(e, intent);
   flyToys(scratch, now);
+  // A toss that waits its turn (ToyState.asked) goes once the toy has come to rest and a way is clear;
+  // a toy a dog has picked up meanwhile stays with that dog.
+  for (const key of Object.keys(scratch.toys).sort() as ToyId[]) {
+    const toy = scratch.toys[key];
+    // (Tried again every ASK_RETRY_S, and always once more as its wait runs out, so it is never left a step past it.)
+    if (!toy?.asked || toy.inFlight || now + 1e-9 < Math.min(toy.asked.tryAt, toy.asked.until ?? Infinity)) continue;
+    if (toy.heldBy !== null) {
+      scratch.toys[key] = { ...toy, asked: null };
+      continue;
+    }
+    const asked = toy.asked;
+    scratch.toys[key] = { ...toy, asked: null };
+    if (!launchToss(e, key, asked.to, asked.camera)) waitForRoom(e, key, asked.to, asked.camera, asked.until);
+  }
   noticeStimuli(e);
 
+  const widest = Math.max(0.05, ...order.map((id) => (ctx.packs.get(id) as DogPack).radius));
   order.forEach((id, index) => {
     const others: SimDog[] = [];
     for (const o of order) if (o !== id) others.push(dogs[o]);
-    // Each other dog as it stands this step: its circle, and its long body facing its heading.
-    const neighbours = others.map((o) => {
-      const pack = ctx.packs.get(o.id) as DogPack;
-      return { pos: o.pos, radius: pack.radius, heading: o.heading, footprint: footprint(pack, o.holding !== null) };
+    let self = dogs[id];
+    const pack = ctx.packs.get(id) as DogPack;
+    const r = self.mind.routine;
+    const fetching = r.kind === 'toy' ? r.toy : null;
+    const placedSelf: Placed = { pos: self.pos, heading: self.heading, footprint: footprint(pack, self.holding !== null) };
+    // Each other dog as it stands this step: its circle, and its long body facing its heading with its head
+    // as drawn, up or down as it shows it (footprint.ts headSpace), so two heads never meet as drawn; down
+    // too while it waits for room to put its head down (body.ts waitForRoom): the room it needs is kept clear.
+    const otherBodies = others.map((o) => {
+      const p = ctx.packs.get(o.id) as DogPack;
+      return { pos: o.pos, radius: p.radius, heading: o.heading, footprint: headSpace(p, o.holding !== null, HEAD_DOWN.has(o.action) || (o.mind.body.roomWait ?? 0) > 0), dog: true };
     });
-    dogs[id] = stepDog(dogs[id], {
-      pack: ctx.packs.get(id) as DogPack, layout: ctx.layout, now, index, count: order.length, others, neighbours, scratch,
+    // Held up beside a toy: it sets out to nose the toy aside (brain.ts) and goes on afresh (its hold is over).
+    const nudge = Math.max(self.mind.stuck?.seconds ?? 0, self.mind.turnHeldFor) >= TOY_NUDGE_S
+      ? startNudge(scratch, self, pack, placedSelf, fetching, otherBodies, widest, ctx.layout, now)
+      : null;
+    if (nudge) self = { ...self, mind: { ...self.mind, stuck: null, turnHeldFor: 0, nudge } };
+    // The toy it is nosing aside it steps up to, as it does to the toy it is fetching.
+    const nosing = self.mind.nudge && self.mind.nudge.stage !== 'done' ? self.mind.nudge.toy : null;
+    // Then the toys (tossPath.ts, toyBodies.ts): a toy in the air is a body on the floor wherever it
+    // is low enough to meet this dog, so no dog steps, turns or reaches into its way; a toy lying on
+    // the floor is a small one this dog walks round; the floor between a tossed toy and the player's eye
+    // stays clear until a little after it lands; and so does the floor where this dog would be seen
+    // under, behind or in front of a toy still in the air. Not the toy this dog is fetching (it closes in
+    // on that one once it is nearly down), nor one it is nosing aside.
+    const top = topOf(perchHeightAt(ctx.layout, self.pos), pack.model.heightM, rearsUp(self));
+    const neighbours = [
+      ...otherBodies,
+      ...flightBodies(scratch.toys, now, overLevel(top), ctx.layout),
+      ...restingToyBodies(scratch.toys, [fetching, nosing], fetching !== null),
+      ...sightBodies(scratch.toys, now, top, fetching, ctx.layout),
+      ...flightSightBodies(scratch.toys, now, top, fetching, ctx.layout),
+    ];
+    dogs[id] = stepDog(self, {
+      pack, layout: ctx.layout, now, index, count: order.length, others, neighbours, scratch,
       newMoods: ctx.newMoods === true,
       careBoost: ctx.careBoost !== false,
     });

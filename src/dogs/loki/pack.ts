@@ -1,7 +1,7 @@
 /**
  * Loki as data. Systems read these numbers and bindings; nothing outside this folder names him.
  * Clip names are exact animation names in public/dogs/loki/model.glb. Every duration, the model
- * URL, hash and size come from model.generated.json (written by scripts/assets/optimize-glb.mjs),
+ * URL, hash and size come from model.generated.json (rebuild with node src/dogs/loki/build-lids.mjs),
  * so they cannot drift from the file that ships. src/dogs/contract.test.ts checks it all.
  * Every binding and pose here is calm or happy, and his tail never drops below -0.3.
  */
@@ -134,6 +134,8 @@ export const pack: DogPack = {
   radius: 0.207,
   // His carry grip at contact sits this far ahead of his centre (scripts/assets/meshy/check-grip.mjs).
   gripReachM: 0.232,
+  // His head as drawn, ears and coat included, at its furthest in any clip (src/dogs/engine.test.ts measures it).
+  head: { reachM: 0.255, lowReachM: 0.3, halfWidthM: 0.13 },
   // His plume rests on the floor in the approved sit; the standing tail lift and wag are softened
   // while he sits (artifacts/g5g-loki-pack/measurements.json, gameChecks.seated). Breathing and
   // blinking carry on.

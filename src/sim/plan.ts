@@ -10,7 +10,7 @@ import type { HomeLayout } from '../scenes/home/layout';
 import type { BodyClock, Mind, Routine, SimDog } from './state';
 import type { Desire, Gait } from './body';
 import { angleDelta, distance, headingTo } from './math';
-import { ALIGN_M, ALIGN_RAD, arrived, mealPoint, reachablePoint, settlePoint, standOff } from './navigation';
+import { ALIGN_M, ALIGN_RAD, arrived, mealPoint, reachablePoint, settlePoint, standOff, type Neighbour } from './navigation';
 import type { BowlState, DogState, Posture, SimEvent, ToyState, Vec2 } from './types';
 import type { Wants } from './wants';
 
@@ -50,6 +50,8 @@ export interface PlanEnv {
   readonly others: readonly SimDog[];
   /** Another dog's navigation radius, from its pack. */
   readonly radiusOf: (id: DogId) => number;
+  /** The other dogs' bodies as this dog keeps clear of them (with their heads as drawn, footprint.ts headSpace); none when absent. */
+  readonly bodies?: readonly Neighbour[];
   readonly scratch: Scratch;
 }
 
@@ -78,9 +80,18 @@ export const stuckTime = (dog: SimDog, goal: Vec2): number => {
   return s && distance(s.goal, goal) < 0.05 ? s.seconds : 0;
 };
 
-/** Arrived, or close and blocked by another dog long enough that here will do. */
+/** Arrived, or close and blocked by another dog long enough that here will do, or it gave way to another dog on its way (gaveWayAt). */
 export const reached = (dog: SimDog, goal: Vec2): boolean =>
-  arrived(dog.pos, goal) || (stuckTime(dog, goal) > STUCK_S && distance(dog.pos, goal) < 0.6);
+  arrived(dog.pos, goal) || (stuckTime(dog, goal) > STUCK_S && distance(dog.pos, goal) < 0.6) || gaveWayAt(dog, goal);
+
+/** Giving way counts as having got there (gaveWayAt) only this close to the goal: further off, it goes on once the step back is over. */
+export const GAVE_WAY_NEAR_M = 0.6;
+
+/** It gave way to another dog it was pressed up against close to `goal` on its way there (Mind.giveWay): here will do. */
+export const gaveWayAt = (dog: SimDog, goal: Vec2): boolean => {
+  const g = dog.mind.giveWay?.goal;
+  return !!g && distance(g, goal) < 0.05 && distance(dog.pos, goal) < GAVE_WAY_NEAR_M;
+};
 
 export const near = (a: Vec2, b: Vec2, metres: number): boolean => distance(a, b) < metres;
 
@@ -108,9 +119,34 @@ export function toward(from: Vec2, to: Vec2, metres: number): Vec2 {
  * walk. The layout keeps the bowls' and the basket's places clear of them (places.test.ts).
  */
 export function playerSlot(env: PlanEnv): Vec2 {
+  let byKey = SLOTS.get(env.layout);
+  if (!byKey) SLOTS.set(env.layout, (byKey = new Map()));
+  const key = `${env.pack.radius}|${env.index}|${env.count}`;
+  const known = byKey.get(key);
+  if (known) return known;
   const spread = (env.index - (env.count - 1) / 2) * 0.5;
-  return reachablePoint({ x: env.layout.player.x + spread, z: env.layout.player.z - 0.34 }, env.pack.radius, env.layout);
+  const slot = reachablePoint({ x: env.layout.player.x + spread, z: env.layout.player.z - 0.34 }, env.pack.radius, env.layout);
+  byKey.set(key, slot);
+  return slot;
 }
+
+/** Each layout's places at the player's feet, worked out once (they depend only on the layout, the radius and the roster place). */
+const SLOTS = new WeakMap<HomeLayout, Map<string, Vec2>>();
+
+/**
+ * How far beyond the player's place the viewer (the camera) stands, near enough: every framing of the
+ * home camera stands toward +z, square to the back wall, about 3 m (close) to 7 m (wide) beyond it
+ * (scenes/home/camera.ts; facing.test.ts holds it there).
+ */
+export const VIEWER_BEYOND_M = 3;
+
+/**
+ * Out toward the viewer, beyond the player's place. A dog that sits in a playerSlot to look up at the
+ * player faces this point, out of the screen, rather than across it at the player's place just ahead:
+ * the audits found a begging dog there turned about 40 degrees from the camera, its head held at the
+ * edge of its sideways turn and at the top of its reach to look at the viewer.
+ */
+export const viewerPoint = (layout: HomeLayout): Vec2 => ({ x: layout.player.x, z: layout.player.z + VIEWER_BEYOND_M });
 
 /**
  * Right up against the player, one place per dog in roster order, where a dog can walk, and far
@@ -132,7 +168,23 @@ export const startPlayer = (now: number, called: boolean): Routine =>
   ({ kind: 'player', stage: 'go', called, stageUntil: 0, until: now + TRAVEL_S + 12 });
 export const startToy = (now: number, toy: ToyId, toPlayer: boolean, detour: Vec2 | null): Routine =>
   ({ kind: 'toy', toy, stage: 'chase', toPlayer, detour, points: [], leg: 0, teased: false, stageUntil: 0, until: now + TRAVEL_S + 25 });
-export const startLook = (now: number, at: Vec2 | 'player', seconds: number): Routine => ({ kind: 'look', at, until: now + seconds });
+/** A look at `at` for `seconds`; with `then` 'player', it turns back to look at the player afterwards (TURN_BACK_S). */
+export const startLook = (now: number, at: Vec2 | 'player', seconds: number, then?: 'player'): Routine =>
+  ({ kind: 'look', at, until: now + seconds, ...(then ? { then } : {}) });
+/** How long a dog that turned to watch a toss looks back at the player afterwards. */
+export const TURN_BACK_S = 2;
+
+/**
+ * A dog watches something with a turn of its head only while it lies within this of the way its
+ * body faces: well inside the look-at's own 60 degrees (engine/look.ts), so watching never holds the
+ * head at the edge of its turn, half away from what it watches. Beyond it a dog turns its body first,
+ * or does not watch.
+ */
+export const WATCH_YAW_RAD = (50 * Math.PI) / 180;
+
+/** Whether `at` lies where this dog can watch it with a turn of its head (WATCH_YAW_RAD). */
+export const withinWatch = (dog: Pick<DogState, 'pos' | 'heading'>, at: Vec2): boolean =>
+  distance(dog.pos, at) < 0.05 || Math.abs(angleDelta(dog.heading, headingTo(dog.pos, at))) <= WATCH_YAW_RAD;
 
 export interface BowlPlaces {
   readonly spot: Vec2;

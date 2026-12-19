@@ -57,7 +57,7 @@ Recommendations are in brackets.
 | G1 Who they are | A one-page sheet per dog: traits to behaviours, favourite foods and toys, real tricks and habits, moods that were especially them, anything to correct or leave out [the brief plus the documented habits; Remy the picky eater, Loki the food lover, steady and determined]; a quiet "who's home today" choice (both, Remy, Loki) [in Settings, default both, no explanation shown] | **Decided 2026-12-15** (log below) | |
 | G2 Home | Framing and camera [first recommended: a fixed portrait diorama, dogs filling the top 60%; the review page recommended Follow, which was chosen]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | **Decided 2026-12-17** (log below): Follow, keep this room, an unseen hand | `home.camera` |
 | G3 HUD and navigation | Status [picture "want" chips per dog, full meters one tap away]; navigation [labelled bottom tabs, home as the hub; unbuilt tabs hidden]; care controls [3 to 4 large labelled buttons] | **Decided 2026-12-15** (log below); **changed 2026-12-17**: tapping a dog opens nothing (the card is removed) and outfits move to a Wardrobe section in Settings; where outfits live is still open, for the owner to confirm at the next G3 review artifact (no switch: one option so far) (log below) | `hud.status`, `hud.care` (both decided) |
-| G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Open | `care.boost` |
+| G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Play **decided 2026-12-18**: toy tosses and fetch, and resting faces to the room (log below); the rest open | `care.boost` |
 | G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | Decided 2026-12-17: both dogs approved in motion (Remy round 6, Loki round 7) and in the game; both packs go live with PR 18 | |
 | G6 Brand and first run | Wordmark and app icon with both dogs (needs a 2D Loki mark: Krea candidates and variants); first-run flow [one tap, straight into the home]; sign-in prompt [after the first care session, with Later]; copy voice | **Decided 2026-12-15** with G6b (log below) | |
 
@@ -66,7 +66,7 @@ Recommendations are in brackets.
 | Gate | Topic | Status |
 |---|---|---|
 | G7 | Washing | Open |
-| G8 | Expressions (face controls, emotes, eyelids at close range) | Open |
+| G8 | Expressions (face controls, emotes, eyelids at close range) | Round 1 **decided 2026-12-17**: Loki's softer blink. Round 2 **decided 2026-12-18**: faces kept up where the eyes can be seen (logs below); the rest open |
 | G9 | Tricks and voice (trick list, teaching flow, hand signals with equal rewards; the own-word matcher chosen by a measured spike: MFCC plus DTW against a small speech-embedding model) | Open |
 | G10 | Walks (route, presents, encounters, the old cast) | Open |
 | G11 | Disc (a ground-level accuracy format for Loki) | Open |
@@ -96,6 +96,69 @@ paraphrase a ruling about Loki.
 - Changes: <switches set in src/config/gates.ts, files and docs updated>
 - Supersedes: <earlier entry, or none>
 ```
+
+### 2026-12-18: Toy play and resting faces to the room (G4, play)
+- Asked, card 1 (tossing a toy and fetching): with this round on the right of three before-and-after
+  clips in the wide view (a toss landing on open floor, a whole fetch, both dogs fetching at once
+  with their heads apart), does it look like the two of them playing. Card 2 (resting and watching):
+  with this round on the right of two clips of Loki in the follow view (a long rest, watching the
+  room), does it look like him.
+- Options: card 1, use the new toy play (recommended) or another round first; card 2, faces to the
+  room (recommended) or another round first.
+- Chosen: both recommended options (saved 2026-12-18 8:15 pm). No feedback notes.
+- Source: G4 review artifact "Playing with toys, and resting" (slug
+  aa5819b9-7474-48c8-8332-8eb98748ad74), decision key decisions/g4. Evidence: the game's own
+  recordings at phone size, before (main e6bbdb3) and after (toss round 4) from the same seeds,
+  checked frame by frame against docs/LOKI.md section 8.
+- What the owner approved, every dog alike: a toss flies along a path clear of both dogs and lands
+  on open floor; a dog fetches it back and sets it down by the player; heads stay apart; soft toys
+  lob low rather than slide; no gait on the spot. A resting or watching dog with nothing else to look
+  at looks at the player; a dog standing about turns no further than side-on; sleepiness shows only
+  lying down, and a tired dog lies on the rug rather than sitting; a stroke that starts just beside a
+  dog and slides onto it pets it. Also in the round, under docs/LOKI.md's signs of life: the eyes
+  never stay open longer than 8 s, and a blink waits for the head to settle.
+- Told the owner, left for later: in the follow view about 1 toss in 5 gets "no clear spot just
+  now" (a wider view while a toy flies would be its own choice); a toss from the hand takes a little
+  over a second in the air, slower than before.
+- Changes: branch claude/toss-path (toss round 4). No switch: there were no options in the game to
+  compare. This closes the two items left open by G8 round 2 (the sleepy sit turned away, the long
+  sit facing the window).
+
+### 2026-12-18: Faces kept up where the eyes can be seen (G8 round 2)
+- Asked: with the change on the right of five before-and-after clips (hoping for a taste in the
+  follow view; watching a toy on the floor, getting up to fetch, watching a toss and being stroked
+  in the wide view), does Loki look like him.
+- Options: keep their faces up (recommended), keep today's look.
+- Chosen: keep their faces up (saved 2026-12-18 7:42 am). No feedback notes.
+- Source: G8 review artifact "Faces up, where their eyes show" (slug
+  a6ce81f7-2e66-4913-b774-6edfb4b929df), decision key decisions/g8. Evidence: the game's own
+  recordings at phone size, checked frame by frame against docs/LOKI.md section 8. The page told
+  the owner that in the wide view a look at a toy at the back of the rug still lowers the face a
+  little (the head's reach up is 12 degrees), and that a brief lid flutter while stroked is the
+  same on both sides.
+- Changes: every dog alike, through the engine's face lift and the sim's viewer-facing sits (branch
+  claude/level-gaze). The switch `dogs.faceLevel` is removed; the actor's `faceLevel` option
+  stays only as the tests' reference.
+- Open from the same audits, not caused by this change, for a later look: a sleepy sit turned away
+  with half-closed eyes, and a long sit facing the window (docs/LOKI.md 8.2 to 8.4).
+
+### 2026-12-17: A softer blink for Loki (G8 round 1)
+- Asked: do Loki's new eyelids, the colour of his coat with a soft brown line where they meet,
+  look like him at rest and as he carries his chicken.
+- Options: use the softer blink (recommended), another look.
+- Chosen: use the softer blink (saved 2026-12-17 10:56 pm). No feedback notes.
+- Source: G8 review artifact "A softer blink for Loki" (slug e2fa7061-f3e4-42cf-9c39-6c3f0e13c0a2),
+  decision key decisions/g8. Evidence: two close portraits drawn by the game (at rest; in his
+  everyday sweater carrying his chicken), shown looping at normal speed with no pause control,
+  after three independent frame-by-frame screenings with no LOKI.md section 8 flag. The page told
+  the owner two details the screenings saw only when paused: for an instant as the lids move their
+  edges show a thin, slightly sharp line, and the closed lids are a little cooler and paler than
+  the fur on his brow.
+- Changes: Loki's pack takes the new lids (Codex, PR 24, branch codex/soft-lids). Before it goes
+  live: the shared blink fix (one whole closing pose per frame, not the largest value of each
+  shape on its own; Codex's request in artifacts/g8a/SCREENING.md), a check of both dogs in
+  profile, while petted, when sleepy and with overlapping blinks, and a look on a phone preview.
+- Supersedes: none.
 
 ### 2026-12-17: How the home is framed (G2)
 - Asked: how close the everyday home view sits to the dogs (Wide, Follow or Close); whether to

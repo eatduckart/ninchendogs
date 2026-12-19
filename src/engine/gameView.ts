@@ -19,11 +19,11 @@ import type { FramingSubject } from '../scenes/home/camera';
 import { HOME, perchHeightAt } from '../scenes/home/layout';
 import { createHomeScene } from '../scenes/home/homeScene';
 import { SOFA_MODEL } from '../scenes/home/sofa';
-import type { DogState } from '../sim/types';
 import { createDogActor, type ActorHit, type DogActor } from './dogActor';
+import { EYE_SHARE, lookTargetFor } from './gazeTarget';
 import { dogWins } from './pickGeometry';
 import { asGameViewError, GameViewError } from './errors';
-import { interpolateDog, lerp, safeAlpha, type DogPose } from './interpolate';
+import { interpolateDog, lerp, safeAlpha } from './interpolate';
 import { fetchModelBytes } from './loadModel';
 import { hardwareScalingLevel, QUALITY_PROFILES } from './quality';
 import { createStatsProbe } from './stats';
@@ -89,13 +89,8 @@ function whenReady(scene: Scene, signal: AbortSignal): Promise<void> {
   });
 }
 
-/** Where a dog looks this frame: the player (the camera), a point on the floor, or where it is going. */
-function lookTargetFor(state: DogState, pose: DogPose, camera: Vector3): Vector3 | null {
-  if (state.lookAt === 'player') return camera.clone();
-  if (state.lookAt) return new Vector3(state.lookAt.x, 0.2, state.lookAt.z);
-  if (pose.speed <= 0.05) return null;
-  return new Vector3(pose.x + Math.sin(pose.heading) * 1.5, 0.25, pose.z + Math.cos(pose.heading) * 1.5);
-}
+/** Where a dog looks (kept in gazeTarget.ts; read here by the face tests too). */
+export { EYE_SHARE, lookTargetFor } from './gazeTarget';
 
 export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly DogPack[], options: GameViewOptions): Promise<GameView> => {
   const controller = new AbortController();
@@ -276,12 +271,15 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         // The camera moves first, so every dog looks at where it is this frame.
         const subjects: FramingSubject[] = placed.map(({ actor, pose, elevation }) =>
           ({ x: pose.x, z: pose.z, y: elevation, height: heightOf.get(actor.id) ?? 0.5, radius: radiusOf.get(actor.id) }));
-        home.frameCamera(subjects, wallDt, reducedMotion);
+        // A toss is judged in the view as it was thrown (sim/tossPath): the camera holds while one is in the air or waits to go.
+        const tossing = Object.values(curr.toys).some((toy) => !!toy && (!!toy.asked || (!!toy.sight && (!!toy.inFlight || !!toy.then))));
+        home.frameCamera(subjects, wallDt, reducedMotion, tossing);
         for (const { actor, state, pose, elevation } of placed) {
           const hand = hands.get(actor.id);
           actor.update({
             pose, state, simTime, simDt, wallDt, reducedMotion, elevation,
-            lookTarget: lookTargetFor(state, pose, home.camera.position),
+            lookTarget: lookTargetFor(state, pose, home.camera.position, curr.toys, simTime, elevation + EYE_SHARE * (heightOf.get(actor.id) ?? 0.5)),
+            camera: home.camera.position,
             hand: state.petting && hand && now - hand.at < HAND_MEMORY_MS ? hand.point : null,
           });
         }
@@ -327,6 +325,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
       setOutfit(dog, choice, now) {
         byId.get(dog)?.wear(choice, now);
       },
+      tossCamera: () => home.tossCamera(),
       resize: rescale,
       stats: () => probe.read(),
       debug: {
@@ -334,6 +333,11 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         mood: (dog, mood) => byId.get(dog)?.debug.mood(mood),
         resume: (dog) => byId.get(dog)?.debug.resume(),
         framing: () => (disposed ? [] : framing()),
+        probe: () => ({
+          simTime: lastSim,
+          dogs: disposed ? [] : actors.flatMap((actor) => actor.debug.probe() ?? []),
+          toys: disposed ? {} : home.toyPoses(),
+        }),
       },
       dispose() {
         if (disposed) return;

@@ -114,6 +114,7 @@ function fakeHooks() {
     world: () => world,
     packs: () => [testPack],
     view: () => null,
+    mind: () => null,
     patchDog: (id, patch) => {
       calls.push(`patch ${id} ${JSON.stringify(patch)}`);
       const dog = world.dogs[id];

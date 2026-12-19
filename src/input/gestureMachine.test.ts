@@ -38,6 +38,28 @@ function play(events: ((state: GestureState) => { state: GestureState; intents: 
 }
 
 describe('gestures', () => {
+  it('a hand pressed just beside a dog that strokes onto it pets that dog, and a drag that never reaches a dog sends nothing', () => {
+    const onto = play([
+      (s) => pointerDown(s, 1, at(0, 0, 0), floor),
+      (s) => pointerMove(s, 1, at(20, 0, 40), floor),
+      (s) => pointerMove(s, 1, at(40, 0, 80), back),
+      (s) => pointerMove(s, 1, at(60, 0, 120), back),
+      (s) => pointerUp(s, 1, at(60, 0, 160)),
+    ]);
+    expect(onto.intents[0]).toEqual({ kind: 'pet', dog: 'a', region: 'back', phase: 'start', strokeSpeed: 0 });
+    expect(onto.intents.at(-1)).toMatchObject({ kind: 'pet', dog: 'a', phase: 'end' });
+    // Pressed beside it and moved straight onto it in the first move.
+    expect(play([(s) => pointerDown(s, 1, at(0, 0, 0), floor), (s) => pointerMove(s, 1, at(30, 0, 40), head)]).intents)
+      .toEqual([{ kind: 'pet', dog: 'a', region: 'head', phase: 'start', strokeSpeed: 0 }]);
+    expect(play([
+      (s) => pointerDown(s, 1, at(0, 0, 0), floor),
+      (s) => pointerMove(s, 1, at(40, 0, 40), floor),
+      (s) => pointerMove(s, 1, at(80, 0, 80), none),
+      (s) => pointerUp(s, 1, at(80, 0, 120)),
+    ]).intents).toEqual([]);
+  });
+
+
   it('taps a dog', () => {
     const { intents, state } = play([(s) => pointerDown(s, 1, at(100, 100, 0), head), (s) => pointerUp(s, 1, at(102, 101, 120))]);
     expect(intents).toEqual([{ kind: 'tap-dog', dog: 'a' }]);
@@ -154,13 +176,15 @@ describe('gestures', () => {
     expect(pointerStill(ended.state, 9000).intents).toEqual([]);
   });
 
-  it('does not tap after a long press elsewhere, nor after a drag that started off the dogs', () => {
+  it('does not tap after a long press elsewhere, nor after a drag that started off the dogs (one that slides onto a dog strokes it)', () => {
     expect(play([(s) => pointerDown(s, 1, at(0, 0, 0), floor), (s) => pointerUp(s, 1, at(0, 0, 900))]).intents).toEqual([]);
-    expect(play([
+    const onto = play([
       (s) => pointerDown(s, 1, at(0, 0, 0), floor),
       (s) => pointerMove(s, 1, at(60, 0, 40), head),
       (s) => pointerUp(s, 1, at(60, 0, 80)),
-    ]).intents).toEqual([]);
+    ]).intents;
+    expect(onto.some((i) => i.kind === 'tap-dog' || i.kind === 'tap-floor')).toBe(false);
+    expect(onto.map((i) => (i.kind === 'pet' ? i.phase : i.kind))).toEqual(['start', 'end']);
   });
 
   it('listens to one pointer only: a second finger changes nothing', () => {

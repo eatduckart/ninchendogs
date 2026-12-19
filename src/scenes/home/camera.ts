@@ -639,6 +639,12 @@ export interface CameraFrame {
   /** Real seconds since the last frame. */
   readonly dt: number;
   readonly reducedMotion: boolean;
+  /**
+   * Hold the framing where it is (a toy the player tossed is in the air, or waits to be tossed): the
+   * toss was judged in this view (sim/tossPath), so the camera neither eases nor re-aims until it is
+   * down. A new screen shape still cuts to its framing.
+   */
+  readonly hold?: boolean;
 }
 
 export interface CameraDirector {
@@ -647,6 +653,8 @@ export interface CameraDirector {
   step(frame: CameraFrame): CameraFit;
   /** Where the camera is between the near and far framings now, its slide and its rise. */
   readonly framing: Framing;
+  /** The framing it is easing toward (null before the first frame). */
+  readonly goal: Framing | null;
 }
 
 /** How tall a half-metre dog on the rug shows at a zoom: how the picture's scale follows the zoom. */
@@ -697,6 +705,9 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
     get framing() {
       return { zoom: zoom.value, pan: slide.value, lift: rise.value };
     },
+    get goal() {
+      return goal;
+    },
     snap() {
       snapNext = true;
     },
@@ -731,6 +742,21 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
       });
       const framed = [...frame.subjects, ...heading];
       const points = framed.flatMap((s) => subjectPoints(s));
+      if (frame.hold && !snapNext && !reduced && goal) {
+        // Held for a toss: the toss was judged in this very view (sim/tossPath), so the camera stays
+        // exactly where it is, still, until the toy is down. The paces above keep up meanwhile, so
+        // the follow carries on smoothly afterwards.
+        zoom = { value: zoom.value, velocity: 0 };
+        slide = { value: slide.value, velocity: 0 };
+        rise = { value: rise.value, velocity: 0 };
+        hurry = 0;
+        closerFor = 0;
+        offCentreFor = 0;
+        // A screen a little taller or shorter (an address bar sliding away) may see less room to slide.
+        const limit = panLimit(blendFit(near, far, zoom.value), a, frame.layout, reach);
+        if (Math.abs(slide.value) > limit) slide = { value: clamp(slide.value, -limit, limit), velocity: 0 };
+        return blendFit(near, far, zoom.value, slide.value, rise.value);
+      }
       if (reduced) {
         goal = room;
       } else {

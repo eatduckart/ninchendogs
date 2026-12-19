@@ -24,6 +24,12 @@ export interface Vec2 {
   readonly z: number;
 }
 
+/**
+ * Where a dog looks: the player (the camera), a point on the floor, or a toy wherever it is (in the
+ * air, the engine follows it along the arc it draws; tossArc.ts).
+ */
+export type LookTarget = Vec2 | 'player' | { readonly toy: ToyId };
+
 export type Posture = 'stand' | 'sit' | 'lie' | 'nap' | 'belly_up';
 /** Where a stroke lands. `paws` is the back paws. */
 export type PetRegion = 'head' | 'chin' | 'back' | 'belly' | 'paws';
@@ -46,7 +52,7 @@ export interface DogState {
   readonly wants: Readonly<Record<WantId, number>>;
   /** 0..1 "ready to play" boost from recent care. Eases back toward 0; never negative. */
   readonly attentive: number;
-  readonly lookAt: Vec2 | 'player' | null;
+  readonly lookAt: LookTarget | null;
   readonly holding: ToyId | null;
   readonly petting: { readonly region: PetRegion; readonly since: number } | null;
   /** Per-dog random stream state (mulberry32), JSON-safe. */
@@ -69,7 +75,67 @@ export interface BowlState {
 export interface ToyState {
   readonly pos: Vec2;
   readonly heldBy: DogId | null;
-  readonly inFlight: { readonly from: Vec2; readonly to: Vec2; readonly startedAt: number; readonly duration: number } | null;
+  readonly inFlight: ToyFlight | null;
+  /**
+   * A toss to start once the flight under way ends: a toy lying in view beside a dog first rolls back
+   * along the floor to the player's hand, then is tossed from there (tossPath.ts). Absent reads as none.
+   */
+  readonly then?: ToyFlight | null;
+  /**
+   * A tossed toy is kept in the player's sight from the toss until `until` (a little after it lands):
+   * every dog but the one fetching it keeps out of the floor between it and the camera at `eye`
+   * (tossPath.ts sightBodies). Absent reads as none.
+   */
+  readonly sight?: { readonly eye: Vec3; readonly until: number } | null;
+  /**
+   * A toss the player asked for that waits its turn, judged in the player's view as it was then: the toy
+   * was still on its way somewhere (in the air, rolling back to the hand, being nosed aside), and goes as
+   * it comes to rest; or no way was clear just then (dogs right round it), and it is tried again at
+   * `tryAt` and after, until `until` (then the 'no-room' event says so). Absent reads as none.
+   */
+  readonly asked?: { readonly to: Vec2; readonly camera: TossCamera | null; readonly tryAt: number; readonly until: number | null } | null;
+}
+
+export interface Vec3 {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/**
+ * How the player sees the room at the moment of a toss (the home camera, scenes/home/camera.ts): the
+ * screen's shape (width over height), where the camera stands between its near (0) and far (1)
+ * framings, how far it has slid sideways and risen (metres; an absent `lift` reads as 0), and, while
+ * it is still easing, the framing it is easing toward (`goal`). The camera holds still while a tossed
+ * toy waits to go or is in the air, so the view at the toss is the one drawn throughout. A toss leaves
+ * the player's hand just below this view and lands in plain view in it.
+ */
+export interface TossCamera {
+  readonly aspect: number;
+  readonly zoom: number;
+  readonly pan: number;
+  readonly lift?: number;
+  /** Where the camera is easing to, when it is still moving; null when it stands still. */
+  readonly goal: { readonly zoom: number; readonly pan: number; readonly lift?: number } | null;
+}
+
+/**
+ * A toy in the air (tossArc.ts): it leaves `from` at `height` metres above where it will rest and
+ * lands on `to`, rising by up to `arc` metres more on the way (most halfway), over `duration` seconds.
+ */
+export interface ToyFlight {
+  readonly from: Vec2;
+  readonly to: Vec2;
+  readonly startedAt: number;
+  readonly duration: number;
+  readonly height: number;
+  readonly arc: number;
+  /**
+   * How the toy moves on its way: 'toss' (absent reads as this) turns over once high in the air; along
+   * the floor (nosed aside, rolled back to the hand, rolled in) a round toy 'roll's and a long one
+   * 'slide's, never tumbling end over end.
+   */
+  readonly motion?: 'toss' | 'roll' | 'slide';
 }
 
 export interface World {
@@ -98,7 +164,8 @@ export type Intent =
     }
   | { readonly kind: 'serve-food'; readonly food: FoodId }
   | { readonly kind: 'serve-water' }
-  | { readonly kind: 'toss-toy'; readonly toy: ToyId; readonly to: Vec2 }
+  /** `camera`: the player's view at the toss (absent: a portrait phone's follow framing on the dogs). */
+  | { readonly kind: 'toss-toy'; readonly toy: ToyId; readonly to: Vec2; readonly camera?: TossCamera }
   | { readonly kind: 'tap-floor'; readonly at: Vec2 }
   /** The player opened the Care menu or the food picker (sent each time either opens). */
   | { readonly kind: 'care-open' };
@@ -117,7 +184,9 @@ export type SimEvent =
   | { readonly kind: 'pickup' | 'drop'; readonly dog: DogId; readonly toy: ToyId }
   | { readonly kind: 'care'; readonly dog: DogId; readonly what: 'meal' | 'drink' | 'pet' | 'play' }
   /** A dog begins one of its pack's habits (once per moment, for an occasional caption). */
-  | { readonly kind: 'habit'; readonly dog: DogId; readonly habit: HabitId };
+  | { readonly kind: 'habit'; readonly dog: DogId; readonly habit: HabitId }
+  /** A toss the player asked for found no clear way at all just now (the dogs fill the room): said, never silently dropped. */
+  | { readonly kind: 'no-room'; readonly toy: ToyId };
 
 export interface SimContext {
   readonly packs: ReadonlyMap<DogId, DogPack>;

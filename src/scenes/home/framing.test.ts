@@ -123,7 +123,8 @@ describe('the follow camera', () => {
       expect(fastest, label).toBeLessThan(3.6);
       expect(jolt, label).toBeLessThan(0.25);
     }
-  });
+    // (Seven stretches of 150 s of the whole sim: given time when the machine runs every suite at once.)
+  }, 120_000);
 
   it.each(SCREENS)('keeps both dogs on screen with reduced motion on, without moving by itself, on %i x %i', (w, h) => {
     for (const [seed, kind] of [[6, 'play'], [8, 'sleepy'], [21, 'corners']] as const) {
@@ -132,7 +133,7 @@ describe('the follow camera', () => {
       expect(lowest).toBeLessThan(FOLLOW.safe.bottom + 0.01);
       expect(fastest).toBe(0);
     }
-  });
+  }, 120_000);
 
   it('at its far framing keeps the whole floor and every perch in view at every size', () => {
     for (const [w, h] of SCREENS) {

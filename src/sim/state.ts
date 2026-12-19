@@ -5,7 +5,7 @@
  */
 import type { ActionId, DogId, MoodId } from '../dogs/types';
 import type { ToyId, WantId } from '../game/ids';
-import type { DogState, Vec2, World } from './types';
+import type { DogState, LookTarget, Vec2, World } from './types';
 
 export type RestPosture = 'sit' | 'lie' | 'nap';
 
@@ -14,7 +14,8 @@ export type Routine =
   | { readonly kind: 'idle'; readonly until: number }
   | { readonly kind: 'wander'; readonly goal: Vec2; readonly then: 'sniff' | 'look'; readonly until: number }
   | { readonly kind: 'sniff'; readonly until: number }
-  | { readonly kind: 'look'; readonly at: Vec2 | 'player'; readonly until: number }
+  /** `then` 'player': turned to watch a toss land; it turns back to the player afterwards. */
+  | { readonly kind: 'look'; readonly at: Vec2 | 'player'; readonly until: number; readonly then?: 'player' }
   | {
       readonly kind: 'rest';
       readonly posture: RestPosture;
@@ -50,6 +51,13 @@ export type Routine =
       readonly leg: number;
       /** Keep-away happens at most once per toy game. */
       readonly teased: boolean;
+      /**
+       * Chasing: sides of the toy (headings from the toy to where the dog would stand) it was held up on
+       * its way to; it comes to the toy from another side instead (fetch.ts pickupStand). Absent reads as none.
+       */
+      readonly blocked?: readonly number[];
+      /** Chasing: the side of the toy it is coming to (a heading from the toy), kept while it stays clear. Absent reads as none. */
+      readonly side?: number;
       readonly stageUntil: number;
       readonly until: number;
     }
@@ -94,6 +102,31 @@ export interface BodyClock {
   readonly gesture: ActionId | null;
   /** One-shots waiting their turn, oldest first. */
   readonly queue: readonly ActionId[];
+  /**
+   * Seconds the next head-down one-shot (a toy set down, a pickup) has waited for room for its head, with
+   * another dog's head or body just ahead (body.ts ROOM_WAIT_S). Absent reads as none.
+   */
+  readonly roomWait?: number;
+  /** The head-down one-shot that roomWait counts for: a wait never carries over to another one-shot. */
+  readonly roomWaitFor?: ActionId;
+  /**
+   * On its way somewhere, how long it has been all but still without a break (body.ts CREEP_MPS), and the
+   * step that was last counted: whatever its goal, it shows its idle past a moment, never a gait on the spot.
+   */
+  readonly slow?: { readonly at: number; readonly seconds: number };
+  /**
+   * On its way somewhere, where it has been over the last moment (body.ts TREAD_S), sampled every
+   * TRAIL_STEP_S (oldest first), with its heading then, and when the last was taken: whatever its goal, a
+   * dog that has got no further than a few centimetres in that time, nor turned well round, shows its idle,
+   * never a gait treading on the spot.
+   */
+  readonly trail?: { readonly at: number; readonly points: readonly { readonly pos: Vec2; readonly heading: number }[] };
+  /**
+   * On its way somewhere, its velocity smoothed over a moment (m/s, x and z), and the step last counted: a
+   * dog really getting somewhere (body.ts DRIFT_MOVING_MPS) always shows its gait, never its idle sliding
+   * along; one rocking to and fro nets next to nothing.
+   */
+  readonly drift?: { readonly at: number; readonly vx: number; readonly vz: number };
 }
 
 export interface Mind {
@@ -105,9 +138,10 @@ export interface Mind {
   readonly crowdedFor: number;
   /**
    * Time spent short of one goal without getting anywhere (someone is in the way): standing still,
-   * or stepping to and fro within a few centimetres of `from`, where this hold began.
+   * stepping to and fro within a few centimetres of `from`, where this hold began, or moving about
+   * without coming any nearer the goal than `best`, the nearest it has been since.
    */
-  readonly stuck: { readonly goal: Vec2; readonly seconds: number; readonly from: Vec2 } | null;
+  readonly stuck: { readonly goal: Vec2; readonly seconds: number; readonly from: Vec2; readonly best?: number } | null;
   /** Seconds a turn on the spot has been held without a break, because it would swing into another dog's body. */
   readonly turnHeldFor: number;
   /** Last pet input (start or move), so a lost pointer-up still ends petting. */
@@ -115,7 +149,7 @@ export interface Mind {
   /** 0..1 how pleasant the current strokes are (slow strokes are best). */
   readonly strokeQuality: number;
   /** A short glance (a tap, a stimulus) that overrides the routine's gaze. */
-  readonly glance: { readonly at: Vec2 | 'player'; readonly until: number } | null;
+  readonly glance: { readonly at: LookTarget; readonly until: number } | null;
   /** A short-lived mood after a moment (greeting, a proud drop, a polite snub). */
   readonly moodHold: { readonly mood: MoodId; readonly until: number } | null;
   /** A small happy wiggle after a tap, while standing still. */
@@ -144,6 +178,67 @@ export interface Mind {
   readonly seenSpots: readonly Vec2[];
   /** Shy moments this session (gate G1's proposed reading); a dog is shy only the first few times. */
   readonly shyMoments: number;
+  /**
+   * Watching a toss it is not fetching (intents noticeStimuli): until `until` (a little after the toy
+   * lands and it has turned back to the player) it stays where it is, facing the room, its head on the
+   * toy while it can see it with a turn of its head and on the player otherwise (brain watchToss).
+   * With `after`, it was busy with something of its own at the toss (its own toy, a meal, a drink, a
+   * call): that goes on as it was, and only if it ends before `until` does it watch from there rather
+   * than set off on something new. Absent reads as none.
+   */
+  readonly tossWatch?: { readonly toy: ToyId; readonly until: number; readonly after?: boolean } | null;
+  /**
+   * Nosing a toy aside that lies in its way (world.ts starts it, brain.ts carries it out): it steps up
+   * to the toy lying at `at` until its grip is just short of it ('approach'), then lowers its nose to it
+   * with its pickup reach-down ('push'), and the toy moves on from its nose at the clip's contact
+   * (toyBodies nudgeFlight). `way` is the way it was trying to go; `kind` and `routineUntil` the routine
+   * it began in (a new routine lets the approach be); `until` when an approach held up gives way. After
+   * that ('done'), it leaves that toy be until `until`. Absent reads as none.
+   */
+  readonly nudge?: {
+    readonly toy: ToyId;
+    readonly stage: 'approach' | 'push' | 'done';
+    readonly at: Vec2;
+    readonly way: number;
+    readonly kind: Routine['kind'];
+    readonly routineUntil: number;
+    readonly until: number;
+  } | null;
+  /**
+   * A toy it has just set down: it never noses that toy aside until it has stepped about a body length
+   * from `at` or `until` has passed (world.ts), so it never pushes away what it has just let go of
+   * (the toy is still a body it walks round). Absent reads as none.
+   */
+  readonly setDown?: { readonly toy: ToyId; readonly at: Vec2; readonly until: number } | null;
+  /**
+   * A toy the player tossed while this dog was busy with a toy of its own (after one, or carrying one
+   * back) and no other dog went for it: it goes after this one next, as soon as its own game is over,
+   * if the toy is still lying out and no other dog is after it (brain.ts). Absent reads as none.
+   */
+  readonly nextToy?: ToyId | null;
+  /**
+   * On its way somewhere and still within a few centimetres of `at` for `seconds` (stepping to and fro,
+   * or turning one way and back, on the spot): the body stands still past a moment (body.ts TREAD_S),
+   * never treading on the spot. Absent reads as none.
+   */
+  readonly onSpot?: { readonly at: Vec2; readonly seconds: number } | null;
+  /**
+   * The way round to a firm goal it was held up short of (navigation wayRound): where to head first
+   * (`at`) on the way to `goal`, worked out afresh once `until` has passed. Absent reads as none.
+   */
+  readonly via?: { readonly goal: Vec2; readonly at: Vec2; readonly until: number } | null;
+  /**
+   * Seconds it has been held up (short of its goal, or in a turn on the spot) right up against another
+   * dog, heads included (brain.ts PRESS_M). Absent reads as none.
+   */
+  readonly pressedFor?: number;
+  /**
+   * Giving way to another dog it was pressed up against (brain.ts): a short, calm step to `to`, made
+   * without turning, from `since` until `until`. Until `keep`, the goal it was pressing toward (`goal`)
+   * counts as reached where it is (plan reached), and a turn it was waiting to make (`turn`) is let be.
+   * Absent reads as none.
+   */
+  readonly giveWay?: { readonly goal: Vec2 | null; readonly to: Vec2; readonly since: number; readonly until: number; readonly keep: number; readonly turn: boolean } | null;
 }
 
 export interface SimDog extends DogState {
@@ -180,6 +275,9 @@ export function freshMind(routine: Routine, seenToys: readonly ToyId[] = []): Mi
     seenToys,
     seenSpots: [],
     shyMoments: 0,
+    tossWatch: null,
+    setDown: null,
+    nudge: null,
   };
 }
 

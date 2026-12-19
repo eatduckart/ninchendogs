@@ -9,7 +9,7 @@ import { planToy } from './fetch';
 import { planApproach, planAsk, planBeg, planDodge, planInvite, planRomp } from './habits';
 import { distance } from './math';
 import {
-  besidePlayer, emit, finish, playerSlot, reached, still, stablePosture, travel, type Draft, type PlanEnv,
+  besidePlayer, emit, finish, playerSlot, reached, still, stablePosture, travel, viewerPoint, withinWatch, type Draft, type PlanEnv,
 } from './plan';
 import { randomRange } from './rng';
 import type { RestPosture, Routine } from './state';
@@ -132,7 +132,9 @@ function planPlayer(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'player'
     }
     return travel(besidePlayer(layout, pack, env.index, env.count), 'walk', 'player', 'lie', 'player');
   }
-  return travel(slot, 'walk', 'player', 'sit', 'player');
+  // Sitting just in front of the player's place: facing out toward the viewer, looking up at the player
+  // (facing the player's place a hand's width away, it would sit twisted to look at the viewer).
+  return travel(slot, 'walk', viewerPoint(layout), 'sit', 'player');
 }
 
 function planWatch(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'watch' }>): Desire {
@@ -143,7 +145,12 @@ function planWatch(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'watch' }
       finish(d, env.now);
       return still(stablePosture(dog));
     }
-    return still(pack.personality.focus >= 0.5 ? 'sit' : 'stand', 'idle', other.pos, other.pos);
+    // Sitting, its body faces out toward the viewer (brain.ts seatedHeading): it watches with a turn of its
+    // head while the other dog is within that turn, else it looks out at the player rather than hold its
+    // head at the edge of its turn.
+    const sits = pack.personality.focus >= 0.5;
+    const seen = !sits || stablePosture(dog) !== 'sit' || withinWatch(dog, other.pos);
+    return still(sits ? 'sit' : 'stand', 'idle', other.pos, seen ? other.pos : 'player');
   }
   // Calmly watching the room from right here, facing in. Never sitting at the window with its back
   // to the room, gazing out: that reads as waiting at a window (the portrayal red flags, 8.4).
