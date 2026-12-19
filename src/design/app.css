@@ -95,7 +95,9 @@ svg { flex: none; }
   box-shadow: var(--focus-ring);
 }
 
-.nd-sr-only {
+/* Keep empty live regions available before their first announcement. */
+.nd-sr-only,
+.nd-status[role="status"]:empty {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -769,12 +771,16 @@ svg { flex: none; }
 }
 
 .nd-sheet-body {
+  /* Keep the offscreen file input inside this scroller so the header stays in reach. */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
   min-height: 0;
   padding: 0.5rem calc(1rem + var(--safe-right)) calc(1.5rem + var(--safe-bottom)) calc(1rem + var(--safe-left));
   overflow-y: auto;
+  /* Leave room around the five-pixel keyboard focus ring at either edge. */
+  scroll-padding-block: 6px;
   overscroll-behavior: contain;
   -webkit-user-select: text;
   user-select: text;
@@ -789,7 +795,7 @@ svg { flex: none; }
 
 .nd-section p { overflow-wrap: anywhere; }
 
-.nd-status:empty { display: none; }
+.nd-status:not([role="status"]):empty { display: none; }
 
 .nd-status {
   font-size: var(--type-status-helper-size);

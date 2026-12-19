@@ -39,15 +39,19 @@ const subjectsOf = (world: World): Body[] => world.order.map((id) => {
  * The corners of the box a dog fills, as the camera keeps it (camera.ts subjectPoints): from its feet
  * to just over its head, and half its height (never less than its navigation radius) out each side.
  */
-const bodyPoints = (fit: CameraFit, aspect: number, s: Body) => {
-  const out = Math.max(0.5 * s.height, s.reach);
-  return [s.y, s.y + 1.15 * s.height].flatMap((y) =>
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([dx, dz]) => ({ feet: y === s.y, ...projectToScreen(fit, aspect, { x: s.x + dx! * out, y, z: s.z + dz! * out }) })));
-};
+const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
 
-/** A dog's whole body on screen. */
-function onScreen(fit: CameraFit, aspect: number, s: Body): boolean {
-  return bodyPoints(fit, aspect, s).every((p) => p.depth > 0 && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1);
+function bodyInView(fit: CameraFit, aspect: number, s: Body) {
+  const out = Math.max(0.5 * s.height, s.reach);
+  let onScreen = true, lowest = 0;
+  for (const y of [s.y, s.y + 1.15 * s.height]) {
+    for (const [dx, dz] of corners) {
+      const p = projectToScreen(fit, aspect, { x: s.x + dx * out, y, z: s.z + dz * out });
+      if (y === s.y) lowest = Math.max(lowest, p.y);
+      if (!(p.depth > 0 && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1)) onScreen = false;
+    }
+  }
+  return { onScreen, lowest };
 }
 
 /** A place on the floor (or a perch) on screen: the point itself and its navigation circle, at its feet and `height` above. */
@@ -137,8 +141,12 @@ function run(w: number, h: number, seed: number, kind: Kind, reducedMotion: bool
     }
     last = fit;
     if (i === 0) continue;
-    for (const s of subjects) for (const p of bodyPoints(fit, aspect, s)) if (p.feet) result.lowest = Math.max(result.lowest, p.y);
-    const out = subjects.filter((s) => !onScreen(fit, aspect, s));
+    const out: Body[] = [];
+    for (const s of subjects) {
+      const { onScreen, lowest } = bodyInView(fit, aspect, s);
+      result.lowest = Math.max(result.lowest, lowest);
+      if (!onScreen) out.push(s);
+    }
     if (out.length === 0) continue;
     result.off += SIM_DT;
     for (const s of out) {

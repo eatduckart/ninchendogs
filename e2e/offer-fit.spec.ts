@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FOOD_IDS, TOY_IDS } from '../src/game/ids';
 import { en } from '../src/strings/en';
+import { pressStill } from './pressStill';
 
 // A fresh local guest. Allow the emulator setting, block off-origin traffic and never press Sign in.
 test.use({ serviceWorkers: 'block', trace: 'off', screenshot: 'off' });
@@ -131,12 +132,12 @@ test('both pickers stay reachable alongside storage and update notices', async (
     for (const width of [340, 360, 390]) {
       await page.setViewportSize({ width, height: 844 });
       await expect.poll(covered).toEqual([]);
-      await care.click();
+      await pressStill(care, 'mouse');
       await expect(page.getByTestId('care-food')).toBeFocused();
       for (const [choice, ids] of [['care-food', FOOD_IDS], ['care-toy', TOY_IDS]] as const) {
         const open = page.getByTestId(choice);
         await expect.poll(covered).toEqual([]);
-        await open.click();
+        await pressStill(open, 'mouse');
         await expect(back).toBeVisible();
         const choices = page.locator('.nd-picker [data-choice]');
         await expect(choices).toHaveCount(ids.length);
@@ -182,10 +183,10 @@ test('both pickers stay reachable alongside storage and update notices', async (
           await page.setViewportSize({ width, height: 844 });
         }
         await back.focus();
-        await back.click();
+        await pressStill(back, 'mouse');
         await expect(open).toBeFocused();
       }
-      await care.click();
+      await pressStill(care, 'mouse');
       await expect(notice).toHaveCSS('clip-path', 'none');
       await expect.poll(covered).toEqual([]);
     }
