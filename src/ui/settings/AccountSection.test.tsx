@@ -468,6 +468,28 @@ describe('player boundaries, preview scope and export before removal', () => {
     expect(m.account.signOut).toHaveBeenCalledOnce();
   });
 
+  test('keeps controls waiting while another tab finishes a removal', () => {
+    const m = openSettings({ ...signedIn, busy: true, sync: 'off', syncPaused: true });
+    expect(byTestId(m.host, 'account-sync').textContent).toBe(en.account.syncDuringRemoval);
+    for (const name of ['account-sign-out', 'account-resume-sync']) {
+      const button = byTestId(m.host, name);
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      click(button);
+    }
+    expect(m.account.keepAccount).not.toHaveBeenCalled();
+    expect(m.account.signOut).not.toHaveBeenCalled();
+  });
+
+  test('a click before the next render cannot accept an earlier question for the same player', () => {
+    const m = openSettings({ ...signedIn, deleteStep: 'confirm-with-google', syncPaused: true });
+    const earlier = byTestId(m.host, 'account-reauth');
+    act(() => {
+      m.account.view.value = { ...m.account.view.peek() };
+      earlier.click();
+    });
+    expect(m.account.confirmWithGoogle).not.toHaveBeenCalled();
+  });
+
   test('preview links hide Delete account and explain preview-only clearing', () => {
     const m = openSettings({ ...signedIn, preview: true });
     expect(query(m, 'account-delete-account')).toBeNull();

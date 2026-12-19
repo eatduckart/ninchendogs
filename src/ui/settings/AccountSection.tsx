@@ -44,6 +44,8 @@ function questionKey(view: AccountView): string {
 /** An Auth callback can land just before a click or export completes and before the next render. */
 function canAct(account: AccountApi, view: AccountView): boolean {
   const current = account.view.peek();
+  // A peer can replace a question for the same player before the buttons render again.
+  if ((view.syncPaused || view.deleteStep) && current !== view) return false;
   return current.status === 'signed-in' && !current.busy && questionKey(current) === questionKey(view);
 }
 
@@ -116,7 +118,9 @@ function SignedIn({ view, account }: { readonly view: AccountView; readonly acco
     <>
       <p data-testid="account-who">{view.label ? s.account.signedInAs(view.label) : s.account.signedIn}</p>
       <p class="nd-helper" data-testid="account-sync" data-sync={paused ? 'paused' : view.sync}>
-        {view.deleteStep !== null ? s.account.syncPaused : paused ? s.account.syncAfterRemoval : s.account.sync[view.sync]}
+        {view.deleteStep !== null ? s.account.syncPaused
+          : !paused ? s.account.sync[view.sync]
+          : view.busy ? s.account.syncDuringRemoval : s.account.syncAfterRemoval}
       </p>
       {view.deleteStep !== null ? (
         <DeleteStep view={view} account={account} />

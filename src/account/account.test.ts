@@ -179,9 +179,11 @@ async function signedInAccount(extra: Partial<AccountDeps> = {}) {
   return a;
 }
 
-function prepareDeleteReturn(): void {
+async function prepareDeleteReturn(stillAsked = true): Promise<void> {
   local.setItem(MARKER_KEY, JSON.stringify({ signedIn: true, redirect: null }));
-  writeDeleteReturn(tab, PLAYER.uid, clock.now - 1_000);
+  const question = 'confirm:first';
+  if (stillAsked) markers.writePause(local, await deriveKey('main', PLAYER.uid), question);
+  writeDeleteReturn(tab, { uid: PLAYER.uid, question }, clock.now - 1_000);
 }
 
 const marker = () => JSON.parse(local.getItem(MARKER_KEY) ?? 'null') as { signedIn: boolean; redirect: { intent: string } | null } | null;
@@ -208,6 +210,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -841,7 +844,7 @@ describe('deleting the account', () => {
 
   for (const first of ['auth', 'redirect'] as const) {
     it(`says Google did not confirm when the signed-in player came back without confirming (${first} first)`, async () => {
-      prepareDeleteReturn();
+      await prepareDeleteReturn();
       const result = deferred<AuthUser | null>();
       client.redirectResult.mockImplementationOnce(() => result.promise);
       const a = account({ standalone: () => true });
@@ -866,7 +869,7 @@ describe('deleting the account', () => {
 
   for (const first of ['auth', 'redirect'] as const) {
     it(`closes the question and clears the hold when no player returns (${first} first)`, async () => {
-      prepareDeleteReturn();
+      await prepareDeleteReturn();
       const result = deferred<AuthUser | null>();
       client.redirectResult.mockImplementationOnce(() => result.promise);
       const a = account({ standalone: () => true });
@@ -884,7 +887,9 @@ describe('deleting the account', () => {
       expect(client.deleteUser).not.toHaveBeenCalled();
       expect(client.reauthWithRedirect).not.toHaveBeenCalled();
       // A sign-in chosen later starts with a fresh sync, with no earlier question to dismiss.
-      client.emit(PLAYER);
+      const next = await preparedAccount();
+      next.api.signIn();
+      client.popup.resolve(PLAYER);
       await flushPromises();
       await flushPromises();
       expect(client.cloud.asked).toContain('main');
@@ -892,7 +897,7 @@ describe('deleting the account', () => {
   }
 
   it('explains offline return cleanly when no player returns after an offline redirect error', async () => {
-    prepareDeleteReturn();
+    await prepareDeleteReturn();
     client.redirectResult.mockRejectedValueOnce(refused('auth/network-request-failed'));
     const a = account({ standalone: () => true });
     a.resume();
@@ -904,7 +909,7 @@ describe('deleting the account', () => {
   });
 
   it('back from Google’s page with no connection, the deletion card says the account stays and offers no button that cannot work', async () => {
-    prepareDeleteReturn();
+    await prepareDeleteReturn();
     const loaded = deferred<FirebaseClient>();
     load.mockImplementation(() => loaded.promise);
     const a = account({ standalone: () => true });
@@ -919,7 +924,7 @@ describe('deleting the account', () => {
   });
 
   it('keeps a returning question busy until Auth delivers the outcome after signing out', async () => {
-    prepareDeleteReturn();
+    await prepareDeleteReturn();
     client.redirectAnswer = PLAYER;
     const a = account({ standalone: () => true });
     a.resume();
@@ -960,6 +965,143 @@ describe('removal across visits and tabs', () => {
     await flushPromises();
     return restored;
   }
+
+  async function twoTabs(installed = false) {
+    const events = new EventTarget();
+    const first = await signedInAccount({ storageEvents: events, standalone: () => installed });
+    const peerEvents = new EventTarget();
+    const peerClient = new FakeClient();
+    peerClient.saves = () => client.cloud;
+    const peer = account({ storageEvents: peerEvents, session: new MemoryStorage(), load: async () => peerClient });
+    peer.resume();
+    await flushPromises();
+    peerClient.emit(PLAYER);
+    await flushPromises();
+    const notifyFirst = () => events.dispatchEvent(new Event('storage'));
+    const notifyPeer = () => peerEvents.dispatchEvent(new Event('storage'));
+    return { first, notifyFirst, peer, notifyPeer, peerClient };
+  }
+
+  async function sharedQuestion(installed = false) {
+    const tabs = await twoTabs(installed);
+    client.deleteFailures = [refused('auth/requires-recent-login')];
+    await tabs.first.api.deleteAccount();
+    tabs.notifyPeer();
+    expect(tabs.peer.view()).toMatchObject({ deleteStep: 'confirm-with-google', busy: false });
+    return tabs;
+  }
+
+  for (const outcome of ['confirmed', 'closed', 'redirect'] as const) {
+    it(`honours Keep in a second tab when the first popup returns (${outcome})`, async () => {
+      const { first, peer, notifyFirst } = await sharedQuestion();
+      first.api.confirmWithGoogle();
+      peer.api.keepAccount();
+      await flushPromises();
+      expect(peer.view()).toMatchObject({ deleteStep: null, sync: 'synced' });
+      if (outcome === 'confirmed') notifyFirst();
+      if (outcome === 'confirmed') client.reauth.resolve();
+      else client.reauth.reject(refused(outcome === 'redirect' ? 'auth/popup-blocked' : 'auth/popup-closed-by-user'));
+      await flushPromises();
+      expect(client.events.filter((event) => event === 'remove main')).toHaveLength(1);
+      expect(client.deleteUser).toHaveBeenCalledOnce();
+      expect(client.reauthWithRedirect).not.toHaveBeenCalled();
+      expect(first.view()).toMatchObject({ busy: false, deleteStep: null, sync: 'synced', notice: null });
+      expect(client.cloud.docs.has('main')).toBe(true);
+    });
+  }
+
+  it('distinguishes two consecutive questions for the same player before a storage event arrives', async () => {
+    const { first, peer, peerClient } = await sharedQuestion();
+    first.api.confirmWithGoogle();
+    peer.api.keepAccount();
+    await flushPromises();
+    peerClient.deleteFailures = [refused('auth/requires-recent-login')];
+    await peer.api.deleteAccount();
+    client.reauth.resolve();
+    await flushPromises();
+    expect(client.deleteUser).toHaveBeenCalledOnce();
+    expect(peerClient.deleteUser).toHaveBeenCalledOnce();
+    expect(first.view()).toMatchObject({ busy: false, deleteStep: 'confirm-with-google', syncPaused: true });
+    expect(client.events.filter((event) => event === 'remove main')).toHaveLength(2);
+  });
+
+  for (const when of ['saving', 'away', 'finish'] as const) {
+    it(`respects Keep in a second tab during a redirect (${when}) before storage events arrive`, async () => {
+      const { first, peer } = await sharedQuestion(true);
+      const writing = deferred<void>();
+      if (when === 'saving') flush.mockImplementationOnce(() => writing.promise);
+      first.api.confirmWithGoogle();
+      await flushPromises();
+      if (when !== 'finish') {
+        peer.api.keepAccount();
+        await flushPromises();
+      }
+      if (when === 'saving') {
+        writing.resolve();
+        await flushPromises();
+        expect(client.reauthWithRedirect).not.toHaveBeenCalled();
+        expect(first.view()).toMatchObject({ busy: false, deleteStep: null, sync: 'synced' });
+      } else {
+        expect(client.reauthWithRedirect).toHaveBeenCalledOnce();
+        client.redirectAnswer = PLAYER;
+        const returned = await reopen({ session: tab });
+        if (when === 'finish') {
+          expect(returned.view().deleteStep).toBe('finish');
+          peer.api.keepAccount();
+          await flushPromises();
+          await returned.api.deleteAccount();
+          await flushPromises();
+        }
+        expect(returned.view()).toMatchObject({ busy: false, deleteStep: null, sync: 'synced' });
+      }
+      expect(client.deleteUser).toHaveBeenCalledOnce();
+      expect(client.cloud.docs.has('main')).toBe(true);
+    });
+  }
+
+  for (const operation of ['deleteUser', 'signOut'] as const) {
+    it(`keeps another tab from uploading until ${operation} settles`, async () => {
+      const { first, peer, notifyPeer, peerClient } = await twoTabs();
+      const response = deferred<void>();
+      client[operation].mockImplementationOnce(async () => response.promise);
+      const removing = operation === 'deleteUser' ? first.api.deleteAccount() : first.api.deleteCloudSave();
+      await flushPromises();
+      expect(client[operation]).toHaveBeenCalledOnce();
+      notifyPeer();
+      peer.api.keepAccount();
+      await peer.api.signOut();
+      await flushPromises();
+      const waiting = peer.view();
+      const copies = client.cloud.docs.size;
+      response.resolve();
+      await removing;
+      notifyPeer();
+      await flushPromises();
+      expect(waiting).toMatchObject({ busy: true, deleteStep: null, sync: 'off', syncPaused: true });
+      expect(peerClient.signOut).not.toHaveBeenCalled();
+      expect(copies).toBe(0);
+      expect(peer.view()).toMatchObject({ busy: false, syncPaused: true, notice: 'sync-paused' });
+      expect(first.view().status).toBe('signed-out');
+      expect(client.cloud.docs.size).toBe(0);
+    });
+  }
+
+  it('checks a stale Keep button against an active removal even before a storage event', async () => {
+    const { first, peer } = await sharedQuestion();
+    const response = deferred<void>();
+    client.deleteUser.mockImplementationOnce(async () => response.promise);
+    first.api.confirmWithGoogle();
+    client.reauth.resolve();
+    await flushPromises();
+    peer.api.keepAccount();
+    await flushPromises();
+    const waiting = peer.view();
+    response.resolve();
+    await flushPromises();
+    expect(waiting).toMatchObject({ busy: true, syncPaused: true });
+    expect(client.cloud.docs.size).toBe(0);
+    expect(first.view().notice).toBe('account-deleted');
+  });
 
   for (const options of [{ slot: 'main' as const }, preview]) {
     it(`keeps ${options.slot} removed across a reload until the player opts back in`, async () => {
@@ -1060,6 +1202,66 @@ describe('removal across visits and tabs', () => {
     expect(client.events).not.toContain('remove main');
     expect(client.deleteUser).not.toHaveBeenCalled();
     expect(a.view()).toMatchObject({ status: 'signed-in', sync: 'synced', busy: false, notice: 'removal-unavailable' });
+  });
+
+  for (const locks of ['missing', 'refused'] as const) {
+    it(`leaves ordinary sign-in and sync available when tab coordination is ${locks}`, async () => {
+      vi.stubGlobal('navigator', locks === 'missing' ? {} : {
+        locks: { request: async () => { throw new Error('storage unavailable'); } },
+      });
+      const a = await signedInAccount();
+      for (const action of ['deleteAccount', 'deleteCloudSave'] as const) {
+        await a.api[action]();
+        await flushPromises();
+        expect(a.view()).toMatchObject({ status: 'signed-in', busy: false, notice: 'removal-unavailable', sync: 'synced' });
+        expect(client.events).not.toContain('remove main');
+        expect(client.deleteUser).not.toHaveBeenCalled();
+      }
+      await a.api.signOut();
+      expect(a.view().status).toBe('signed-out');
+    });
+  }
+
+  it('leaves the question paused for a retry if the browser cannot record Keep', async () => {
+    const { peer } = await sharedQuestion();
+    vi.stubGlobal('navigator', {});
+    peer.api.keepAccount();
+    await flushPromises();
+    expect(peer.view()).toMatchObject({ busy: false, deleteStep: 'confirm-with-google', notice: 'removal-unavailable', syncPaused: true });
+    expect(client.cloud.docs.size).toBe(0);
+    vi.unstubAllGlobals();
+    peer.api.keepAccount();
+    await flushPromises();
+    expect(peer.view()).toMatchObject({ sync: 'synced', syncPaused: false, deleteStep: null });
+  });
+
+  it('waits for the other tab to close and asks before syncing an interrupted removal', async () => {
+    const { peer, notifyPeer } = await twoTabs();
+    const key = await deriveKey('main', PLAYER.uid);
+    const started = deferred<void>();
+    const closed = deferred<void>();
+    const owner = navigator.locks.request(key!, async () => {
+      markers.writePause(local, key, 'pending');
+      client.cloud.docs.clear();
+      started.resolve();
+      await closed.promise;
+    });
+    await started.promise;
+    notifyPeer();
+    clock.advanceBy(15 * 60_000);
+    peer.api.keepAccount();
+    await flushPromises();
+    const waiting = peer.view();
+    closed.resolve();
+    await owner;
+    await flushPromises();
+    expect(waiting).toMatchObject({ busy: true, syncPaused: true, sync: 'off' });
+    expect(peer.view()).toMatchObject({ busy: false, syncPaused: true, sync: 'off', notice: 'not-deleted' });
+    expect(client.cloud.docs.size).toBe(0);
+    peer.api.keepAccount();
+    await flushPromises();
+    expect(peer.view()).toMatchObject({ sync: 'synced', syncPaused: false });
+    expect(client.cloud.docs.has('main')).toBe(true);
   });
 
   for (const delayed of [false, true]) {
@@ -1169,7 +1371,7 @@ describe('small turns', () => {
   });
 
   it('finishes a confirmed deletion even before Auth reports the player again', async () => {
-    prepareDeleteReturn();
+    await prepareDeleteReturn();
     client.redirectAnswer = PLAYER;
     const a = account({ standalone: () => true });
     a.resume();
@@ -1263,7 +1465,7 @@ describe('player boundaries and preview scope', () => {
   for (const first of ['auth', 'redirect'] as const) {
     for (const returned of [null, sameLabel]) {
       it(`cannot hand a ${returned ? 'different' : 'missing'} confirmation to a new player (${first} first)`, async () => {
-        prepareDeleteReturn();
+        await prepareDeleteReturn();
         const result = deferred<AuthUser | null>();
         client.redirectResult.mockImplementationOnce(() => result.promise);
         const a = account({ standalone: () => true });
@@ -1298,7 +1500,7 @@ describe('player boundaries and preview scope', () => {
   });
 
   it('honours an explicit signed-out Auth answer over an earlier confirmation', async () => {
-    prepareDeleteReturn();
+    await prepareDeleteReturn();
     const result = deferred<AuthUser | null>();
     client.redirectResult.mockImplementationOnce(() => result.promise);
     const a = account();
@@ -1313,7 +1515,7 @@ describe('player boundaries and preview scope', () => {
   });
 
   it('keeps the original player’s sync paused if a different Google result comes back', async () => {
-    prepareDeleteReturn();
+    await prepareDeleteReturn();
     client.redirectAnswer = other;
     const a = account();
     a.resume();
@@ -1327,22 +1529,27 @@ describe('player boundaries and preview scope', () => {
     expect(client.deleteUser).not.toHaveBeenCalled();
   });
 
-  it('drops a pending question if the same player leaves and returns while the redirect settles', async () => {
-    prepareDeleteReturn();
-    const result = deferred<AuthUser | null>();
-    client.redirectResult.mockImplementationOnce(() => result.promise);
-    const a = account();
-    a.resume();
-    await flushPromises();
-    client.emit(PLAYER);
-    client.emit(null);
-    client.emit(PLAYER);
-    result.resolve(PLAYER);
-    await flushPromises();
-    expect(a.view()).toMatchObject({ status: 'signed-in', busy: false, deleteStep: null, sync: 'synced' });
-    expect(client.deleteUser).not.toHaveBeenCalled();
-    expect(client.cloud.asked).toEqual(['main']);
-  });
+  for (const stillAsked of [false, true]) {
+    it(`drops a late confirmation if the same player leaves and returns (${stillAsked ? 'still paused' : 'already kept'})`, async () => {
+      await prepareDeleteReturn(stillAsked);
+      const result = deferred<AuthUser | null>();
+      client.redirectResult.mockImplementationOnce(() => result.promise);
+      const a = account();
+      a.resume();
+      await flushPromises();
+      client.emit(PLAYER);
+      client.emit(null);
+      client.emit(PLAYER);
+      result.resolve(PLAYER);
+      await flushPromises();
+      expect(a.view()).toMatchObject({
+        status: 'signed-in', busy: false,
+        deleteStep: stillAsked ? 'confirm-with-google' : null, sync: stillAsked ? 'off' : 'synced',
+      });
+      expect(client.deleteUser).not.toHaveBeenCalled();
+      expect(client.cloud.asked).toEqual(stillAsked ? [] : ['main']);
+    });
+  }
 
   it('keeps the main copy when a preview copy is cleared and reports preview scope truthfully', async () => {
     const main = feed(emptySave('device-b', 'build-1', 0));
@@ -1371,7 +1578,7 @@ describe('player boundaries and preview scope', () => {
     expect(a.view()).toMatchObject({ status: 'signed-in', deleteStep: null, busy: false, preview: true });
 
     // Both current and older redirect markers are ignored on a preview host.
-    prepareDeleteReturn();
+    await prepareDeleteReturn();
     local.setItem(MARKER_KEY, JSON.stringify({ signedIn: true, redirect: { at: clock.now - 1_000, intent: 'delete-account' } }));
     const returned = account({ ...preview, standalone: () => true });
     returned.resume();
@@ -1446,7 +1653,7 @@ describe('player boundaries and preview scope', () => {
   });
 
   it('never attaches an earlier delete redirect to a different player already reported by Auth', async () => {
-    prepareDeleteReturn();
+    await prepareDeleteReturn();
     const result = deferred<AuthUser | null>();
     client.redirectResult.mockImplementationOnce(() => result.promise);
     const a = account({ standalone: () => true });

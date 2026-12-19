@@ -6,6 +6,8 @@ import {
 } from './marker';
 
 describe('the sign-in marker', () => {
+  const deletion = { uid: 'player-a', question: 'confirm:first' } as const;
+
   it('reads as signed out with nothing pending when absent or damaged', () => {
     const storage = new MemoryStorage();
     expect(readMarker(storage, 0)).toEqual({ signedIn: false, redirect: null });
@@ -48,20 +50,22 @@ describe('the sign-in marker', () => {
     };
     expect(writeMarker(refusing, { signedIn: true, redirect: null })).toBe(false);
     expect(writeMarker(null, { signedIn: true, redirect: null })).toBe(false);
-    expect(writeDeleteReturn(refusing, 'player-a', 10)).toBe(false);
-    expect(writeDeleteReturn(null, 'player-a', 10)).toBe(false);
+    expect(writeDeleteReturn(refusing, deletion, 10)).toBe(false);
+    expect(writeDeleteReturn(null, deletion, 10)).toBe(false);
   });
 
   it('returns an account question to its tab once within ten minutes', () => {
     const tab = new MemoryStorage();
     const other = new MemoryStorage();
-    expect(writeDeleteReturn(tab, 'player-a', 10)).toBe(true);
+    expect(writeDeleteReturn(tab, deletion, 10)).toBe(true);
     expect(tab.getItem(MARKER_KEY)).toBeNull();
     expect(takeDeleteReturn(other, 20)).toBeNull();
-    expect(takeDeleteReturn(tab, 20)).toBe('player-a');
+    expect(takeDeleteReturn(tab, 20)).toEqual(deletion);
+    expect(takeDeleteReturn(tab, 20)).toBeNull();
+    tab.setItem('ninchendogs.account.confirm.v1', JSON.stringify({ uid: deletion.uid, at: 10 }));
     expect(takeDeleteReturn(tab, 20)).toBeNull();
     for (const at of [10 + REDIRECT_TTL_MS, 9]) {
-      writeDeleteReturn(tab, 'player-a', 10);
+      writeDeleteReturn(tab, deletion, 10);
       expect(takeDeleteReturn(tab, at)).toBeNull();
       expect(takeDeleteReturn(tab, 10)).toBeNull();
     }
@@ -81,10 +85,10 @@ describe('the sign-in marker', () => {
   it('scopes pauses to a player and site slot without sharing an identifier', async () => {
     const local = new MemoryStorage();
     const main = await removalKey('main', 'player-a');
-    expect(writePause(local, main, 'confirm')).toBe(true);
+    expect(writePause(local, main, deletion.question)).toBe(true);
     expect(local.getItem(MARKER_KEY)).toBeNull();
     expect(JSON.stringify([...local.items])).not.toContain('player-a');
-    expect(readPause(local, await removalKey('main', 'player-a'))).toBe('confirm');
+    expect(readPause(local, await removalKey('main', 'player-a'))).toBe(deletion.question);
     expect(readPause(local, await removalKey('preview', 'player-a'))).toBeNull();
     expect(readPause(local, await removalKey('main', 'player-b'))).toBeNull();
     expect(writePause(local, main, null)).toBe(true);

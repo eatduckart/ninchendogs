@@ -56,11 +56,21 @@ export function writeMarker(storage: Store | null, marker: AccountMarker): boole
   }
 }
 
-/** A new page can resume this question only for the player who opened it, in this tab. */
-export function writeDeleteReturn(session: Store | null, uid: string, at: number): boolean {
+export type Confirmation = `confirm:${string}`;
+export interface DeleteReturn {
+  readonly uid: string;
+  readonly question: Confirmation;
+}
+
+export function isConfirmation(value: unknown): value is Confirmation {
+  return typeof value === 'string' && value.startsWith('confirm:') && value.length > 'confirm:'.length;
+}
+
+/** A new page can resume only the exact question this player started in this tab. */
+export function writeDeleteReturn(session: Store | null, { uid, question }: DeleteReturn, at: number): boolean {
   if (!session) return false;
   try {
-    session.setItem(DELETE_RETURN_KEY, JSON.stringify({ uid, at }));
+    session.setItem(DELETE_RETURN_KEY, JSON.stringify({ uid, question, at }));
     return true;
   } catch {
     return false;
@@ -68,13 +78,14 @@ export function writeDeleteReturn(session: Store | null, uid: string, at: number
 }
 
 /** Consume once, including when stale or unreadable. Never copied to the shared device marker. */
-export function takeDeleteReturn(session: Store | null, now: number): string | null {
+export function takeDeleteReturn(session: Store | null, now: number): DeleteReturn | null {
   try {
     const text = session?.getItem(DELETE_RETURN_KEY);
     if (!text) return null;
     session?.removeItem(DELETE_RETURN_KEY);
-    const raw = JSON.parse(text) as { uid?: unknown; at?: unknown } | null;
-    return fresh(raw?.at, now) && typeof raw.uid === 'string' && raw.uid.length > 0 ? raw.uid : null;
+    const raw = JSON.parse(text) as { uid?: unknown; question?: unknown; at?: unknown } | null;
+    if (!fresh(raw?.at, now) || typeof raw.uid !== 'string' || !raw.uid || !isConfirmation(raw.question)) return null;
+    return { uid: raw.uid, question: raw.question };
   } catch {
     return null;
   }
@@ -102,8 +113,8 @@ export function takeSignInReturn(session: Store | null, now: number): boolean {
   }
 }
 
-/** A pending batch, its acknowledged scope, a waiting confirmation, or a completed sign-out. */
-export type RemovalPause = 'pending' | 'cloud' | 'account' | 'confirm' | 'signed-out';
+/** Pending covers the batch and its Auth call. An interrupted visit stays paused for a choice. */
+export type RemovalPause = 'pending' | 'interrupted' | 'cloud' | 'account' | Confirmation | 'signed-out';
 
 /** Separate names for each player and slot, with no raw identifier in shared storage. */
 export async function removalKey(slot: CloudSlot, uid: string): Promise<string | null> {
@@ -120,11 +131,11 @@ export function readPause(storage: Store | null, key: string | null): RemovalPau
   if (!storage || !key) return null;
   try {
     const value = storage.getItem(key);
-    if (value === null || value === 'cloud' || value === 'account' || value === 'confirm' || value === 'signed-out') return value;
+    if (value === null || value === 'pending' || value === 'cloud' || value === 'account' || isConfirmation(value) || value === 'signed-out') return value;
   } catch {
     // A currently unreadable pause cannot be taken as permission to publish.
   }
-  return 'pending';
+  return 'interrupted';
 }
 
 export function writePause(storage: Store | null, key: string | null, value: RemovalPause | null): boolean {

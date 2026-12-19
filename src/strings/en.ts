@@ -306,6 +306,7 @@ export const en = {
       keep: 'Keep it',
     },
     previewAccountNote: 'Preview links use a separate online copy. To delete an account, open the live site.',
+    syncDuringRemoval: 'Syncing is paused while this request finishes.',
     syncAfterRemoval: 'Syncing is paused. Sign out or choose to put progress online again.',
     resumeSync: 'Sync progress online again',
     confirmAccount: {
@@ -338,7 +339,7 @@ export const en = {
       'partly-cloud-deleted': 'The online copy was deleted. Sign-out could not be confirmed.',
       'preview-removal-unconfirmed': 'The preview online copy was deleted. Your main copy is unchanged. Sign-out could not be confirmed.',
       'account-removal-unconfirmed': 'The online copy was deleted. Account removal and sign-out could not be confirmed.',
-      'removal-unavailable': 'This choice needs browser storage. Please try again when storage is available.',
+      'removal-unavailable': 'This browser could not save your choice across tabs. Please check browser storage or try again in an up-to-date browser.',
       'sync-paused': 'Syncing stopped when the online copy was removed.',
       'not-confirmed': 'Google did not confirm it is you, so the account is still here. The online copy is already deleted.',
       'delete-signed-out': 'The online copy was deleted. You are signed out here. To finish deleting the account, sign in from Settings.',
