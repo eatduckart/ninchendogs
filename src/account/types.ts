@@ -28,12 +28,15 @@ export interface FirebaseClient {
   signInWithRedirect(): Promise<void>;
   /** Only called when our own marker says a redirect is pending. */
   redirectResult(): Promise<AuthUser | null>;
-  reauthWithPopup(): Promise<void>;
-  reauthWithRedirect(): Promise<void>;
-  signOut(): Promise<void>;
-  deleteUser(): Promise<void>;
-  /** The signed-in player's cloud saves. */
-  saves(uid: string): CloudSaves;
+  /** Bound to `expectedUid`: refuses if a different player is signed in at the adapter. */
+  reauthWithPopup(expectedUid: string): Promise<void>;
+  reauthWithRedirect(expectedUid: string): Promise<void>;
+  /** Signs out only if that player is still the active Auth user. */
+  signOut(expectedUid: string): Promise<void>;
+  /** Bound to `expectedUid`: refuses if a different player is signed in at the adapter. */
+  deleteUser(expectedUid: string): Promise<void>;
+  /** The signed-in player's cloud saves. Retries stay bound to the session that started them. */
+  saves(uid: string, isCurrent: () => boolean): CloudSaves;
   readonly authDomain: string;
 }
 
