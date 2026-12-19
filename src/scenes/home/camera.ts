@@ -692,12 +692,13 @@ export interface CameraHud extends HudInsets {
 const HUD_CLEAR_ACCEL = 10.5;
 
 /** The usual controls already fit the approved view. Larger controls keep a little floor clear. */
-function hudSpace(options: FollowOptions, hud?: CameraHud): FollowOptions {
+function hudSpace(options: FollowOptions, hud: CameraHud | undefined, reserved: number): FollowOptions {
   if (!hud || !(hud.heightPx > 0)) return options;
   const { topPx, bottomPx, heightPx } = hud;
   const top = topPx > 52 ? clamp((topPx + 8) / heightPx, options.safe.top, 0.3) : options.safe.top;
   // A wrapped caption and every Toy note can leave just over a fifth of a phone for the room.
-  const bottom = bottomPx > 108 ? clamp(1 - (bottomPx + 12) / heightPx, top + 0.2, options.safe.bottom) : options.safe.bottom;
+  const edge = bottomPx > 108 ? 1 - (bottomPx + 12) / heightPx : options.safe.bottom;
+  const bottom = clamp(Math.min(edge, reserved), top + 0.2, options.safe.bottom);
   if (top === options.safe.top && bottom === options.safe.bottom) return options;
   return { ...options, safe: { ...options.safe, top, bottom }, lowLine: options.lowLine - (options.safe.bottom - bottom) };
 }
@@ -908,16 +909,15 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
     },
     step(frame) {
       const a = safeAspect(frame.aspect);
-      const nextBounds = hudSpace(options, frame.hud);
+      // Toy can be shorter than Care. Reserve the taller tray while widening, even when
+      // closing the picker brings a notice back above the room. Keep the top edge live.
+      const reserved = frame.widen && !snapNext ? bounds.safe.bottom : options.safe.bottom;
+      const nextBounds = hudSpace(options, frame.hud, reserved);
       // A smaller usable screen can need a new static whole-floor fit. In reduced motion, keep
       // that fit when controls recede, so a passing caption never moves the camera back and forth.
       const maintain = frame.reducedMotion && wasReduced && !snapNext && (frame.hold
         || (bounds.safe.top >= nextBounds.safe.top && bounds.safe.bottom <= nextBounds.safe.bottom));
-      // Toy can be shorter than Care. Keep the taller fit when widening so that reopening
-      // Care while the toy flies leaves room without changing the view used to judge its path.
-      const keepTray = frame.widen && !snapNext && bounds.safe.top === nextBounds.safe.top
-        && bounds.safe.bottom < nextBounds.safe.bottom;
-      if (!maintain && !keepTray && (bounds.safe.bottom !== nextBounds.safe.bottom || bounds.safe.top !== nextBounds.safe.top)) {
+      if (!maintain && (bounds.safe.bottom !== nextBounds.safe.bottom || bounds.safe.top !== nextBounds.safe.top)) {
         returningFromHud = nextBounds === options;
         // Switching to a slightly shorter picker need not interrupt a rise still in progress.
         clearingHud = nextBounds.safe.bottom < bounds.safe.bottom || (clearingHud && nextBounds !== options);

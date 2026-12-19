@@ -399,6 +399,39 @@ describe('space for Care and captions', () => {
     expect(camera.framing.zoom).toBeLessThan(held.zoom);
   });
 
+  // A notice can appear on focus, or fit alongside the tray. A 248 px top edge and
+  // 387 px drawer together need a taller screen. The HUD checks their deferral at 844.
+  it.each([
+    { width: 340, heightPx: 844, top: 60, notice: 306, bottom: 353 },
+    { width: 340, heightPx: 844, top: 84, notice: 281, bottom: 387 },
+    { width: 360, heightPx: 844, top: 60, notice: 198, bottom: 353 },
+    { width: 390, heightPx: 844, top: 84, notice: 136, bottom: 387 },
+    { width: 390, heightPx: 960, top: 84, notice: 248, bottom: 387 },
+  ])('keeps room for Care when the top bar returns to $notice px at $width × $heightPx', ({ width, heightPx, top, notice, bottom }) => {
+    const aspect = width / heightPx;
+    const camera = createCameraDirector();
+    const shot = (topPx: number, bottomPx: number, widen = false, hold = false) =>
+      camera.step({ ...frame, aspect, widen, hold, hud: { heightPx, topPx, bottomPx } });
+
+    // The open tray tucks a notice away. It comes back when choosing a ball closes the tray.
+    for (let i = 0; i < 30; i++) shot(top, bottom);
+    for (let i = 0; i < 20; i++) shot(top, bottom - 37, true);
+    for (let i = 0; i < 4 * 60; i++) shot(notice, bottom - 203, true);
+    expect(camera.widened).toBe(true);
+    const held = camera.framing;
+    const waiting = shot(notice, bottom - 203, true);
+    // Opening Care again during flight can also bring a second caption line.
+    const during = shot(top, bottom + 39, false, true);
+    expect(camera.framing).toEqual(held);
+    expect(during).toEqual(waiting);
+    for (const s of subjects) {
+      const head = projectToScreen(waiting, aspect, { ...s, y: s.height * 1.15, z: s.z - s.height / 2 });
+      const feet = projectToScreen(during, aspect, { ...s, z: s.z + s.height / 2 });
+      expect(head.y * heightPx).toBeGreaterThan(notice);
+      expect(feet.y * heightPx).toBeLessThan(heightPx - bottom - 39);
+    }
+  });
+
   it.each([340, 360, 390])('fits the whole floor between safe areas, a long line and every pending note at %i px', (width) => {
     const hud = { ...large, topPx: 84, bottomPx: 559 };
     const aspect = width / hud.heightPx;
