@@ -425,23 +425,38 @@ svg { flex: none; }
 
 /* ---------- Care: one button, and the drawer it opens (gate G3) ---------- */
 
+/* Only a notice above an open drawer needs this check. Measure in rem so enlarged
+   text leaves room for the scene too. The notice stays announced and returns
+   immediately on keyboard focus or when Care closes. */
+.nd-column:has(> .nd-update + .nd-hud .nd-care-drawer) { container: home / size; }
+
+@container home (height < 36rem) {
+  .nd-update:not(:focus-within) {
+    position: absolute;
+    width: calc(min(100%, var(--column)) - 2rem - var(--safe-left) - var(--safe-right));
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+}
+
 .nd-care-area {
   display: flex;
-  flex: none;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
+  min-height: 0;
+  gap: 8px;
 }
 
 /* Large, labelled and low on the screen, where a thumb rests. */
 .nd-care-open {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   min-width: min(13rem, 100%);
-  min-height: 3.5rem;
-  padding: 0.75rem 1.25rem 0.75rem 1.5rem;
+  min-height: 56px;
+  padding: 4px 16px 4px 20px;
   border: 1px solid var(--primary);
   border-radius: var(--radius-card);
   background: var(--primary);
@@ -463,8 +478,10 @@ svg { flex: none; }
   display: flex;
   flex-direction: column;
   align-self: stretch;
-  gap: 0.5rem;
-  padding: 0.5rem;
+  padding: 8px;
+  /* A notice or a short viewport can leave less space than the enlarged choices need. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--card);
@@ -478,8 +495,8 @@ svg { flex: none; }
 
 .nd-tray {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(44px, 3.5rem)), 1fr));
+  gap: 8px;
 }
 
 .nd-care {
@@ -489,39 +506,37 @@ svg { flex: none; }
   justify-content: center;
   gap: 0.25rem;
   min-width: 0;
-  min-height: 4.25rem;
-  padding: 0.5rem 0.25rem;
+  min-height: 68px;
+  padding: 4px;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--card);
   color: var(--card-foreground);
   box-shadow: var(--lift);
-  font-size: var(--type-body-size);
+  font-size: 1rem;
   font-weight: 650;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
 .nd-care:hover { background: var(--muted); }
-.nd-care:focus-visible { box-shadow: var(--focus-ring); }
-.nd-care svg { width: 1.75rem; height: 1.75rem; color: var(--primary); }
+.nd-care:focus-visible { position: relative; box-shadow: var(--focus-ring); }
+.nd-care svg { width: 28px; height: 28px; color: var(--primary); }
 
-/* Food or Toy: the choices take the four buttons' place, in one row of the same height with Back
-   first, so the drawer never grows over the floor in front of the player. Each choice is at least
-   a full target wide and never narrower than its longest word; with enlarged text that no longer
-   fits in one row, the choices wrap onto a second row rather than squeeze or overlap. */
+/* Keep the padding and icons compact as labels grow, so choices wrap by
+   whole buttons and Back stays in reach. */
 .nd-picker {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 8px;
   animation: nd-rise 160ms ease-out both;
 }
 
 .nd-picker > .nd-care {
   flex: 1 0 var(--target);
-  /* Never narrower than the longest word in the label (min-content), nor than a target. */
+  gap: 2px;
   min-width: auto;
-  padding-inline: 0.125rem;
+  padding: 0 2px;
   overflow-wrap: normal;
   hyphens: manual;
 }
