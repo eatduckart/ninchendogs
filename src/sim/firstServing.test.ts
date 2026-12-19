@@ -107,9 +107,10 @@ describe('first servings', () => {
     expect(result.world.bowls.food).toBeNull();
   });
 
-  it.each([120, 435, 600])('reconsiders the fresh bowl %i ticks after the first bite', (delay) => {
-    // A new choice while eating, just after finishing, or while the dogs change places.
-    const { ctx, world } = home(DOG_PACKS, 3);
+  it.each([[120, 3], [435, 3], [600, 3], [462, 7]])('reconsiders the fresh bowl %i ticks after the first bite, seed %i', (delay, seed) => {
+    // While eating, just after finishing, or while the dogs change places. Seed 7 checks
+    // a sniff whose end rounds up by a fraction of a tick.
+    const { ctx, world } = home(DOG_PACKS, seed);
     const { favouriteFood, ordinaryFood } = DOG_PACKS[0].preferences;
     const first = firstServing(180, favouriteFood);
     let serveAt = Infinity;
@@ -189,6 +190,54 @@ describe('first servings', () => {
     expect(result.events).toContainEqual({ kind: 'eat', dog: 'b', food: 'kibble' });
     expect(cameOver).toBe(false);
     expect((result.world.dogs.a as SimDog).mind.pendingServing).toBe(false);
+  });
+});
+
+describe('a little company at the bowl', () => {
+  const dog = DOG_PACKS[0].id;
+  const served = firstServing(180, 'kibble');
+  const input: readonly Intent[] = [
+    { kind: 'tap-floor', at: HOME.spots['food-bowl'] },
+    { kind: 'toss-toy', toy: 'ball', to: { x: -1, z: 0.5 } },
+    { kind: 'tap-dog', dog },
+    { kind: 'pet', dog, phase: 'start', region: 'head', strokeSpeed: 80 },
+    { kind: 'care-open' },
+    { kind: 'serve-water' },
+  ];
+
+  for (const count of [1, 2]) {
+    it.each(input)(`keeps the first bite after $kind during a sniff, roster of ${count}`, (intent) => {
+      const { ctx, world } = home(DOG_PACKS.slice(0, count), 3);
+      const at = count === 1 ? 426 : 419;
+      let sniffSteps = 0;
+      let fetch = false;
+      const result = runFor(world, ctx, 30, (w) => {
+        if (w.tick !== at) return served(w);
+        expect((w.dogs[dog] as SimDog).mind.routine).toMatchObject({ kind: 'food', stage: 'sniff' });
+        return [intent];
+      }, (_, next) => {
+        const r = (next.dogs[dog] as SimDog).mind.routine;
+        if (r.kind === 'food' && r.stage === 'sniff') sniffSteps++;
+        if (next.tick > at && r.kind === 'toy' && r.toy === 'ball') fetch = true;
+      });
+      expect(sniffSteps).toBe(SIM_HZ * 1.6);
+      checkServing(result.events, 'kibble');
+      expect(result.events).toContainEqual({ kind: 'eat', dog, food: 'kibble' });
+      expect(result.world.bowls.food).toBeNull();
+      if (intent.kind === 'toss-toy' && count === 1) expect(fetch).toBe(true);
+    });
+  }
+
+  it('answers a direct call straight away and returns to the serving afterwards', () => {
+    const { ctx, world } = home([DOG_PACKS[0]], 3);
+    const result = runFor(world, ctx, 30, (w) => w.tick === 426 ? [{ kind: 'call', dog }] : served(w), (prev, next) => {
+      if (prev.tick !== 426) return;
+      expect((prev.dogs[dog] as SimDog).mind.routine).toMatchObject({ kind: 'food', stage: 'sniff' });
+      expect(next.dogs[dog].lookAt).toBe('player');
+      expect((next.dogs[dog] as SimDog).mind.routine).toMatchObject({ kind: 'player', called: true });
+    });
+    checkServing(result.events, 'kibble');
+    expect(result.world.bowls.food).toBeNull();
   });
 });
 

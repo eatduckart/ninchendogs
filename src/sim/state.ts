@@ -210,8 +210,8 @@ export interface Mind {
    */
   readonly setDown?: { readonly toy: ToyId; readonly at: Vec2; readonly until: number } | null;
   /**
-   * A toy the player tossed while this dog was busy with a toy of its own (after one, or carrying one
-   * back) and no other dog went for it: it goes after this one next, as soon as its own game is over,
+   * A toy the player tossed while this dog was busy with its own toy or starting a meal, and
+   * no other dog went for it: it goes after this one next, as soon as it is free,
    * if the toy is still lying out and no other dog is after it (brain.ts). Absent reads as none.
    */
   readonly nextToy?: ToyId | null;

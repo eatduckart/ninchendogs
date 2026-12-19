@@ -150,7 +150,8 @@ import { createWorld } from './world';
  * first differs at 2.33 s as a dog keeps heading for food when a neighbour moves, and seed 2 at
  * 25.92 s as a dog remembers its serving after a greeting. Dogs coming out of a greeting or a stroke
  * let a dog already claiming the bowl finish first. These runs count four and two meals respectively
- * (five and zero before), with the same step and drink counts.
+ * (five and zero before), with the same step and drink counts. In seed 5 a call at 6.92 s
+ * interrupts a sniff. At 13.17 s the dog remembers the serving after its greeting.
  */
 
 /** A small, stable 53-bit string hash (cyrb53), enough to tell two traces apart. */
@@ -238,7 +239,7 @@ const RECORDED: Record<string, string> = {
   'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 1vd76nu6vti',
   'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 251yfbb3owo',
   'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 1zalaxim9ze',
-  'three dogs in random play, seed 5': '3600 steps, 4 meals, 0 drinks: 8utpabgnv7',
+  'three dogs in random play, seed 5': '3600 steps, 4 meals, 0 drinks: 1qqpcq2r58l',
   'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 1mc2f0b8nbp',
 };
 
