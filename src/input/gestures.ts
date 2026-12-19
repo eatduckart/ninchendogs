@@ -70,8 +70,14 @@ export function attachGestures(
   };
   const onMove = (event: PointerEvent): void => {
     if (state.kind === 'idle' || state.pointer !== event.pointerId) return;
-    const target = state.kind === 'petting' ? view.pick(event.clientX, event.clientY) : { kind: 'none' as const };
-    apply(pointerMove(state, event.pointerId, sample(event), target));
+    const point = sample(event);
+    // A press on a dog already has its target. A drag that began beside one can reach it on
+    // the first move past tap slop or any later move. Keep picking during a stroke for region changes.
+    const needsPick = state.kind !== 'pressed' || (
+      state.target.kind !== 'dog' && Math.hypot(point.x - state.start.x, point.y - state.start.y) > GESTURE.slopPx
+    );
+    const target = needsPick ? view.pick(point.x, point.y) : { kind: 'none' as const };
+    apply(pointerMove(state, event.pointerId, point, target));
   };
   const onUp = (event: PointerEvent): void => {
     if (state.kind === 'idle' || state.pointer !== event.pointerId) return;
