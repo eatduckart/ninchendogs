@@ -11,7 +11,7 @@ import { App } from './App';
 import type { UiDeps } from './deps';
 import { browserEnv } from './env';
 
-export type { UiDeps } from './deps';
+export type { StorageUi, UiDeps } from './deps';
 
 export function mountUi(root: HTMLElement, deps: UiDeps): void {
   render(h(App, { ...deps, host: root, pwa, env: browserEnv() }), root);

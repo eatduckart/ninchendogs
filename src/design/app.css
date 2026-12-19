@@ -237,7 +237,11 @@ svg { flex: none; }
   transition-duration: 150ms;
 }
 
-.nd-button:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 92%, var(--foreground)); }
+/* Keep each solid background in browsers without colour mixing. */
+@supports (background: color-mix(in srgb, black, white)) {
+  .nd-button:hover:not(:disabled),
+  .nd-care-open:hover { background: color-mix(in srgb, var(--primary) 92%, var(--foreground)); }
+}
 
 .nd-button[data-variant="outline"] {
   border-color: var(--border);
@@ -448,7 +452,6 @@ svg { flex: none; }
   line-height: 1.2;
 }
 
-.nd-care-open:hover { background: color-mix(in srgb, var(--primary) 92%, var(--foreground)); }
 .nd-care-open:focus-visible { box-shadow: var(--focus-ring-scene); }
 .nd-care-open svg { width: 1.5rem; height: 1.5rem; }
 
@@ -595,7 +598,23 @@ svg { flex: none; }
   box-shadow: var(--lift);
 }
 
-.nd-update-actions { display: flex; gap: 0.25rem; }
+/* A storage reminder can have three actions at once. Wrap before a target leaves the phone. */
+.nd-update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  width: 100%;
+}
+
+.nd-update-actions .nd-button {
+  flex: 1 1 auto;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  gap: 6px;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
 
 /* ---------- Bottom sheet ---------- */
 
@@ -605,7 +624,7 @@ svg { flex: none; }
   inset: auto 0 0;
   width: 100%;
   max-width: min(var(--column), 100%);
-  max-height: calc(100dvh - var(--safe-top) - 1rem);
+  max-height: calc(100vh - var(--safe-top) - 1rem);
   margin: 0 auto;
   padding: 0;
   overflow: hidden;
@@ -616,6 +635,11 @@ svg { flex: none; }
   color: var(--card-foreground);
   pointer-events: auto;
   animation: nd-sheet-in 220ms ease-out both;
+}
+
+/* With var() inside calc(), an unknown unit can otherwise override the working vh fallback. */
+@supports (height: 100dvh) {
+  .nd-sheet { max-height: calc(100dvh - var(--safe-top) - 1rem); }
 }
 
 .nd-sheet[open] { display: flex; flex-direction: column; }

@@ -290,19 +290,135 @@ describe('captions', () => {
   });
 });
 
+describe('storage during play', () => {
+  const text = en.settings.progress;
+
+  test('opening only needs a reminder once there are changes waiting', () => {
+    const m = mount({ saveStorage: { status: 'opening' } });
+    expect(m.host.querySelector('.nd-update')).toBeNull();
+    act(() => { m.saveStorage.hasUnsavedChanges.value = true; });
+    expect(byTestId(m.host, 'storage-notice').textContent).toContain(text.bannerOpening);
+    expect(m.host.querySelector('[data-testid="storage-retry"]')).toBeNull();
+    expect(byTestId(m.host, 'storage-save-copy')).toBeTruthy();
+    click(byTestId(m.host, 'storage-dismiss'));
+    expect(m.host.querySelector('.nd-update')).toBeNull();
+    act(() => {
+      m.saveStorage.status.value = 'unavailable';
+      m.saveStorage.unavailableReason.value = 'unavailable';
+    });
+    expect(byTestId(m.host, 'storage-notice').textContent).toContain(text.bannerUnavailable);
+  });
+
+  test('a long write offers a copy without calling storage unavailable, then clears', () => {
+    const m = mount({ saveStorage: { status: 'saving', hasUnsavedChanges: true } });
+    m.advance(1999);
+    expect(m.host.querySelector('.nd-update')).toBeNull();
+    m.advance(1);
+    expect(byTestId(m.host, 'storage-notice').textContent).toContain(text.bannerUnsaved);
+    expect(m.host.querySelector('[data-testid="storage-retry"]')).toBeNull();
+    act(() => {
+      m.saveStorage.hasUnsavedChanges.value = false;
+      m.saveStorage.status.value = 'saved';
+    });
+    expect(m.host.querySelector('.nd-update')).toBeNull();
+  });
+
+  test('a pending write can be retried once, then a later interruption can speak again', async () => {
+    const m = mount({ saveStorage: { status: 'unsaved', hasUnsavedChanges: true, writeFailed: true } });
+    let finish!: (ok: boolean) => void;
+    m.saveStorage.retryStorage.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const retry = byTestId(m.host, 'storage-retry');
+    retry.focus();
+    click(retry);
+    expect(document.activeElement).toBe(retry);
+    expect(retry.getAttribute('aria-disabled')).toBe('true');
+    click(retry);
+    click(byTestId(m.host, 'storage-save-copy'));
+    expect(m.saveStorage.retryStorage).toHaveBeenCalledOnce();
+    expect(m.actions.exportSave).not.toHaveBeenCalled();
+    await settle(() => {
+      m.saveStorage.status.value = 'saved';
+      m.saveStorage.writeFailed.value = false;
+      m.saveStorage.hasUnsavedChanges.value = false;
+      finish(true);
+    });
+    expect(m.host.querySelector('.nd-update')).toBeNull();
+    act(() => {
+      m.saveStorage.status.value = 'unsaved';
+      m.saveStorage.hasUnsavedChanges.value = true;
+      m.saveStorage.writeFailed.value = true;
+    });
+    expect(byTestId(m.host, 'storage-notice').textContent).toContain(text.bannerUnsaved);
+  });
+
+  test('a newer version keeps copying available without offering to overwrite its save', async () => {
+    const m = mount({ ios: true, saveStorage: { status: 'unavailable', unavailableReason: 'newer' } });
+    const notice = byTestId(m.host, 'storage-notice');
+    expect(notice.textContent).toContain(text.bannerNewer);
+    expect(m.host.querySelector('[data-testid="storage-retry"]')).toBeNull();
+    m.saveFile.mockResolvedValueOnce('cancelled');
+    await settle(() => byTestId(m.host, 'storage-save-copy').click());
+    expect(m.saveFile.mock.calls[0]?.[2]).toEqual({ share: true });
+    expect(notice.textContent).toContain(text.bannerNewer);
+    await settle(() => byTestId(m.host, 'storage-save-copy').click());
+    expect(notice.textContent).toContain(text.saved);
+    m.advance(3500);
+    expect(notice.textContent).toContain(text.bannerNewer);
+  });
+});
+
 describe('update ready', () => {
-  test('a gentle bar appears; Refresh applies the update and Later hides it', () => {
+  test('a gentle bar appears, Refresh applies the update and Later hides it', async () => {
     const m = mount();
     expect(m.host.querySelector('[data-testid="apply-update"]')).toBeNull();
     act(() => {
       m.pwa.updateReady.value = true;
     });
     expect(m.host.textContent).toContain(en.update.ready);
-    click(byTestId(m.host, 'apply-update'));
+    await settle(() => byTestId(m.host, 'apply-update').click());
     expect(m.pwa.applyUpdate).toHaveBeenCalledOnce();
     const later = Array.from(m.host.querySelectorAll('button')).find((b) => b.textContent === en.update.later);
     click(later as HTMLButtonElement);
     expect(m.host.querySelector('[data-testid="apply-update"]')).toBeNull();
+  });
+
+  test('a blocked refresh offers a copy and later rechecks storage even after copying', async () => {
+    const m = mount({ saveStorage: { status: 'saving', hasUnsavedChanges: true } });
+    act(() => { m.pwa.updateReady.value = true; });
+    m.pwa.applyUpdate.mockResolvedValue({ status: 'blocked', reason: 'timeout' });
+    await settle(() => byTestId(m.host, 'apply-update').click());
+    const notice = byTestId(m.host, 'update-notice');
+    expect(notice.textContent).toContain(en.update.blockedWait);
+    m.actions.exportSave.mockRejectedValueOnce(new Error('Storage paused'));
+    await settle(() => byTestId(m.host, 'update-save-copy').click());
+    expect(notice.textContent).toContain(en.settings.progress.saveTrouble);
+    await settle(() => byTestId(m.host, 'update-save-copy').click());
+    expect(notice.textContent).toContain(en.settings.progress.saved);
+    expect(m.pwa.applyUpdate).toHaveBeenCalledOnce();
+    await settle(() => byTestId(m.host, 'apply-update').click());
+    expect(m.pwa.applyUpdate.mock.calls).toEqual([[], []]);
+    expect(notice.textContent).toContain(en.update.blockedWait);
+    act(() => {
+      m.saveStorage.hasUnsavedChanges.value = false;
+      m.saveStorage.status.value = 'saved';
+    });
+    expect(notice.textContent).toContain(en.update.ready);
+  });
+
+  test('an update and refused storage share one banner, then Later returns to storage help', async () => {
+    const m = mount({ saveStorage: { status: 'unavailable', unavailableReason: 'unavailable', hasUnsavedChanges: true } });
+    act(() => { m.pwa.updateReady.value = true; });
+    expect(m.host.querySelectorAll('.nd-update')).toHaveLength(1);
+    expect(byTestId(m.host, 'update-notice').textContent).toContain(en.update.blockedUnavailable);
+    m.saveStorage.retryStorage.mockResolvedValueOnce(false);
+    m.pwa.applyUpdate.mockResolvedValueOnce({ status: 'blocked', reason: 'unavailable' });
+    await settle(() => byTestId(m.host, 'apply-update').click());
+    expect(m.saveStorage.retryStorage).toHaveBeenCalledBefore(m.pwa.applyUpdate);
+    click(byTestId(m.host, 'update-dismiss'));
+    expect(m.host.querySelectorAll('.nd-update')).toHaveLength(1);
+    expect(byTestId(m.host, 'storage-notice').textContent).toContain(en.settings.progress.bannerUnavailable);
+    click(byTestId(m.host, 'storage-dismiss'));
+    expect(m.host.querySelector('.nd-update')).toBeNull();
   });
 
   test('it is offered while loading too', () => {

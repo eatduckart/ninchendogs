@@ -236,6 +236,19 @@ export const en = {
       saveTrouble: 'A copy could not be made just now. Try again in a moment.',
       loaded: 'The copy has been added to the progress here.',
       loadTrouble: 'That file could not be read. Nothing here has changed.',
+      storageOpening: 'Storage is still opening. Changes wait here until it is ready.',
+      storageSaving: 'Saving progress on this device.',
+      storageUnavailable: 'This browser is not saving changes right now. Save a copy to keep them or try again.',
+      storageNewer: 'A newer version saved on this device. Save a copy to keep changes from this visit.',
+      storageUnsaved: 'Progress is waiting to be saved on this device. Try again or save a copy.',
+      retryStorage: 'Try again',
+      retryStorageWorked: 'Progress is saved on this device.',
+      retryStorageStillUnavailable: 'Still waiting to save. You can save a copy anytime.',
+      bannerOpening: 'Storage is still opening.',
+      bannerUnavailable: 'Changes stay for this visit only.',
+      bannerNewer: 'A newer version saved here. Keep a copy.',
+      bannerUnsaved: 'Saving is taking longer.',
+      dismissNotice: 'Later',
       fileName: (date: string) => `ninchendogs-${date}.json`,
     },
     install: 'Install ninchendogs',
@@ -245,10 +258,10 @@ export const en = {
       privacyTitle: 'Privacy',
       /** Short paragraphs, in this order: where progress lives, what syncs, what sign-in shares, how to delete. */
       privacy: [
-        'Progress is saved on this device. Signing in with Google is optional: it keeps a copy of game progress online, so it stays in step across devices.',
+        'Progress is saved on this device when browser storage is available. You can also save a copy. Signing in with Google is optional and keeps progress in step across devices.',
         'Only game progress syncs. Voice never leaves this device, and there are no ads, analytics or tracking.',
         'Sign-in uses the name and email address on the Google account only to show who is signed in.',
-        'To delete the online copy or the account, open Settings, then Sign-in and sync. The progress on this device stays.',
+        'To delete the online copy or the account, open Settings, then Sign-in and sync. This leaves any saved progress on this device in place.',
       ],
       version: (version: string) => `Version ${version}`,
     },
@@ -260,7 +273,7 @@ export const en = {
    */
   account: {
     title: 'Sign-in and sync',
-    intro: 'Sign in with Google to keep progress in step across your devices. Progress is always saved on this device too.',
+    intro: 'Sign in with Google to keep progress in step across your devices. Progress is also saved on this device when browser storage is available.',
     signIn: 'Sign in with Google',
     preparing: 'Getting sign-in ready.',
     waiting: 'Waiting for Google to finish signing in.',
@@ -270,7 +283,7 @@ export const en = {
     tryAgain: 'Try again',
     cancel: 'Cancel',
     /** In a messaging app's built-in browser, where Google does not allow sign-in. */
-    inApp: 'Sign-in works in Safari or Chrome. Open ninchendogs there to sign in. Progress here stays on this device.',
+    inApp: 'Sign-in works in Safari or Chrome. Save a copy to bring progress from here with you.',
     local: 'Sign-in is not set up on this copy of the game.',
     copyLink: 'Copy the link',
     linkCopied: 'The link is copied. Paste it into Safari or Chrome.',
@@ -281,8 +294,8 @@ export const en = {
       off: 'Getting ready to sync.',
       syncing: 'Syncing progress.',
       synced: 'Progress is synced.',
-      waiting: 'Progress is saved on this device and syncs when there is a connection.',
-      held: 'Progress is saved on this device. Syncing picks up again after the next update.',
+      waiting: 'Waiting for a connection to sync. Progress stays on this device when browser storage is available.',
+      held: 'Syncing picks up again after the next update. Progress stays on this device when browser storage is available.',
     } satisfies Record<SyncState, string>,
     /** While sync waits on the player's choice about deleting the account. */
     syncPaused: 'Syncing is paused until you choose.',
@@ -380,6 +393,10 @@ export const en = {
     ready: 'A fresh version of ninchendogs is ready.',
     refresh: 'Refresh',
     later: 'Later',
+    blockedUnavailable: 'Refresh is waiting for storage. Save a copy to keep changes.',
+    blockedNewer: 'A newer version saved here. Save a copy before leaving.',
+    blockedWait: 'Refresh is waiting for progress to save.',
+    tryLater: 'The update is taking longer. Try again in a moment.',
   },
 
   rotate: {
