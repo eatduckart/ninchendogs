@@ -16,9 +16,9 @@ contests, the shop and interiors follow in January.
 ### 2026-12-19: Dec 25 work list, open gates, D25 scope and device checklist reconciled (branch claude/dec25-reconcile)
 
 - **What changed:** reconciled `STATE.md`, `docs/DECISIONS.md` and `docs/DEVICE-CHECKLIST.md`
-  against what is actually merged through `main` (`75c2905`, PRs #1 to #28, including PR #28
-  `claude/g2-decided`, the owner-approved Dec 19 G2 follow-up: tuned Follow and `widen` toss
-  view, merged with green CI and emulated preview walk at 390x844 and 884x1104).
+  against merged work on `main` through `75c2905`, including PR #28
+  (`claude/g2-decided`, the owner-approved Dec 19 G2 follow-up: tuned Follow and `widen` toss
+  view, merged with green CI and a documented 390 × 844 preview walk).
   - Replaced the stale Next actions list with the reconciled merged history, the explicit D25
     scope (what is in for Dec 25 and what is explicitly January), the open gates (G3 Wardrobe
     placement; remaining G4 care interactions, wants, boost and pantry; G6 sign-in offer timing;
@@ -30,7 +30,7 @@ contests, the shop and interiors follow in January.
     `docs/DECISIONS.md` so both match the decision log (including G1's two held switches, G2
     follow-up, G3 Wardrobe placement, G4 play vs. open care choices, G6 sign-in offer timing,
     and G8 rounds 1–2).
-  - Expanded `docs/DEVICE-CHECKLIST.md` with: a per-run header and six-run results table
+  - The phone checklist now includes a per-run header and six-run results table
     recording build id, channel and both model hashes for Fold6 cover, Fold6 unfolded and
     iPhone (each in browser tab and installed mode); checks for slide-on strokes, fold during
     widening and flight, the three independent sound switches (Sound effects, Dog sounds,
@@ -40,9 +40,12 @@ contests, the shop and interiors follow in January.
     the hosted sign-in hold (guest play, offline care and accessibility can proceed during the
     hold; once cleared, Google return and cross-device sync use a separate test account, and
     removal checks stay on disposable local emulator accounts only).
+- **Independent review.** The builder supplies both model hashes for the recorded build.
+  Import checks use a disposable guest profile. The first-load retry check starts online,
+  then interrupts loading. The one-row drawer and full spoken-feedback checks are explicit.
 - **Checks:**
   - **Automated:** `npm run check` green (typecheck, lint, Vitest 128 passed / 1 skipped of 129 files, 1,522 tests; pack checks 9 files, 237 tests).
-  - **Emulated:** none (documentation-only PR; no runtime code or assets changed).
+  - **Emulated.** The PR body records the preview walk separately from phone results.
   - **Real device:** not verified (no physical phone runs recorded yet).
 - **Not checked:** no real phone, hosted sign-in or gate captures in this PR.
 - **Next:** publish fresh pre-screened gate artifacts for G3 Wardrobe placement and the
@@ -661,7 +664,7 @@ not a Dec 25 blocker (details below and in `docs/DECISIONS.md`).
 | G1 | Who they are | **Decided 2026-12-15**; built. Two proposals stay held (`dogs.newMoods` held, `captions.newHabits` held) until the owner confirms |
 | G2 | Home | **Decided 2026-12-17** (Follow, keep the room, an unseen hand); `home.camera` decided `follow`, Wide and Close removed; earlier captures in `artifacts/g2/`. Follow-up **decided 2026-12-19**: tuned Follow goes live and `home.tossView` is decided `widen` (`stay` kept as a dev-mode choice; PR #28) |
 | G3 | HUD and navigation | **Decided 2026-12-15** (`hud.status` none, `hud.care` drawer, bottom tabs only once other places exist). Changed 2026-12-17 (PR #22): a tap on a dog opens nothing; outfits moved to Settings Wardrobe. **Open:** Wardrobe placement (fresh G3 artifact to confirm Settings Wardrobe or name another place; no switch) |
-| G4 | Care loop | Play **decided 2026-12-18** (toy tosses and fetch; resting faces to the room; PR #27). **Open:** petting, feeding and watering interactions, how wants show in each dog's character, what good care gives (`care.boost`, provisional `attentive`), and the stocked pantry before the shop exists (fresh G4 artifact) |
+| G4 | Care loop | Play and strokes that slide onto a dog **decided 2026-12-18** (toy tosses and fetch, resting faces to the room, PR #27). **Open:** remaining petting, feeding and watering interactions, how wants show in each dog's character, what good care gives (`care.boost`, provisional `attentive`), and the stocked pantry before the shop exists (fresh G4 artifact) |
 | G5 | Meshy re-rig | **Decided 2026-12-17**; both dogs live on their Meshy packs (PRs #14, #17, #18, #19, #20) |
 | G6 | Brand and first run | **Decided 2026-12-15** with G6b (Loki's mark: original krea-3 as drawn; plain letter icon; straight into home). **Open follow-up:** sign-in offer timing (whether the one-time card counts only player-initiated care moments rather than autonomous play events) |
 | G8 | Expressions (January) | Round 1 **decided 2026-12-17** (Loki's softer blink, PRs #24 and #25); Round 2 **decided 2026-12-18** (faces kept up where the eyes can be seen, PR #26); remaining face work is January |
@@ -727,13 +730,13 @@ rules deploy from `main`.
 
 ## Delivery plan (Dec 19 to 25) and next actions
 
-Already merged through `main` (`75c2905`, PRs #1 to #28): M0 foundation (#1), G1/G3/G6/G6b
+Merged work through #28 (`75c2905`) includes the M0 foundation (#1), G1/G3/G6/G6b
 decisions (#3), G5 Meshy re-rig packs and in-game approval (#14, #17, #18, #19, #20), Care
 fixes and three sound switches (#21), tap-opens-nothing and Settings Wardrobe (#22), Google
 sign-in, sync, account settings, sign-in card, deletion and privacy page (#23 — hosted sign-in
 on hold), G8 round 1 softer blink and shared eyelid fix (#24, #25), G8 round 2 faces kept up
 (#26), G4 play decided (#27), and G2 follow-up decided 2026-12-19: tuned Follow + `widen` toss
-view (#28, `75c2905`).
+view (#28, `75c2905`). The review branches for #10, #12 and #15 closed without merging.
 
 1. **Dec 19 to 21 — land fixes and publish open gates (merge by end of Dec 21):**
    - Reconcile docs and `docs/DEVICE-CHECKLIST.md` (`claude/dec25-reconcile`, this PR), then

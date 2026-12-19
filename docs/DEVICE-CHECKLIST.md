@@ -17,9 +17,10 @@ Desktop browsers should work but are not tuned and are not part of this list.
 
 Every must-pass run below (all six device, screen and mode combinations) needs its own entry
 in the results table at the end, with the exact build id and both model hashes recorded so a
-release candidate can be traced to the exact assets tested. Take the build id from the version
-label in Settings and both model hashes from dev mode's Build tab (seven taps on the version
-label, then Dev -> Build).
+release candidate can be traced to the exact assets tested. The owner records the version
+label from Settings and the channel. The builder matches that build to its commit and fills
+in the two SHA-256 values from `src/dogs/<id>/model.generated.json` in roster order.
+These are build records. The Build tab on the phone shows the commit and channel.
 
 Per-run header:
 
@@ -27,12 +28,12 @@ Per-run header:
   or installed)
 - **Date, OS and browser version**
 - **Build id and channel:** version label in Settings; preview link or live
-- **Model hashes:** Remy model hash and Loki model hash (from Dev -> Build)
+- The builder adds both model hashes for the recorded build.
 - **Notes:** what you saw, in your own words, including anything that felt off
 
-Test on a **preview link** whenever possible: previews keep their own save, so the real one
-is never touched. For anything that resets or edits progress, use dev mode (its tools work on
-a separate sandbox save) or a fresh browser profile. Never reset real progress.
+Use a **preview link** and a fresh guest profile for progress checks. In Settings, “Load a
+copy” merges into the device save even during sandbox play. Use only a disposable profile
+and a file made in that profile. Never reset real progress.
 
 **While the hosted sign-in hold stands:** guest play, offline care, Wardrobe, camera, touch,
 sound, updates and accessibility can all be checked during the Dec 22 phone run. Only the
@@ -51,8 +52,10 @@ Sign-in and sync section below waits for owner clearance of the hold.
 
 - [ ] The first load shows a calm "getting things ready" view with progress, then both dogs
       together.
-- [ ] With airplane mode on for a very first load: a calm retry view appears (never one dog
-      alone), and Retry works once back online.
+- [ ] On the first online visit, interrupt the connection after the app opens but before the
+      models are ready. If loading is interrupted, the calm retry view keeps both dogs together
+      off screen. Reconnect and choose Try again. Both dogs appear together.
+      A first visit fully offline needs a connection to get the app itself.
 - [ ] Both dogs look right: no stiff starting pose, nothing stretched or twisted, eyes and
       coats present; Loki stands at about three quarters of Remy's height.
 
@@ -100,7 +103,8 @@ Sign-in and sync section below waits for owner clearance of the hold.
 ## Care
 
 - [ ] Care opens Food, Water, Toy and Call, and each does what it says. Food and Toy show
-      their choices cleanly with Back; **both dogs stay fully visible above the drawer and
+      their choices in one row at default text size, with Back first. At enlarged text size
+      choices can wrap so every label and button fits. **Both dogs stay fully visible above the drawer and
       caption** with Care open and with Food or Toy open (including on the narrow Fold6 cover
       screen).
 - [ ] The camera (tuned Follow with `widen` toss view, decided at G2 on 2026-12-17 and
@@ -132,9 +136,9 @@ Sign-in and sync section below waits for owner clearance of the hold.
 - [ ] After one online visit, turn on airplane mode, close the app completely, and restart it
       offline: the installed app opens, both dogs load together (never one dog alone), care
       works, and progress is kept across another offline restart.
-- [ ] Export: Settings -> "Save a copy" downloads (or shares on iPhone) a save file cleanly
-      both online and offline, and "Load a copy" merges it back without replacing existing
-      progress.
+- [ ] In a disposable guest profile, use “Save a copy” in Settings to download a file (or
+      share it on iPhone) both online and offline. Make another care choice, then “Load a
+      copy” with the earlier file. The newer choice stays.
 - [ ] Progress made on a preview link never appears on the live site.
 
 ## Sign-in and sync (blocked — owner hold)
@@ -185,7 +189,7 @@ Once the owner clears the hold:
 ## Accessibility
 
 - [ ] VoiceOver (iPhone) or TalkBack (Fold6): every button has a name, captions and Settings
-      account updates are read out, and no dog is ever announced as unavailable.
+      account updates are read out, and no dog is announced as disabled, unavailable or missing.
 - [ ] Enlarged text (larger system text size / up to 200%): Care, Food, Toy, Settings and the
       one-time sign-in offer still fit cleanly; opening Care or Food never covers the sign-in
       offer's "Sign in" or "Later" buttons, and every visible button is reachable.
@@ -202,7 +206,7 @@ All six must-pass configurations below remain **not yet run** until the owner re
 results. Record build id, channel and both model hashes for every run (newest runs added at the
 top if repeated for a release candidate).
 
-| Run (device, screen, mode) | Date | OS and browser | Build id & channel | Model hashes (Remy / Loki) | Result | Notes |
+| Run (device, screen, mode) | Date | OS and browser | Build id & channel | Model hashes in roster order (builder) | Result | Notes |
 |---|---|---|---|---|---|---|
 | Fold6 cover · Chrome tab | | | | | Not yet run | |
 | Fold6 cover · Installed app | | | | | Not yet run | |
