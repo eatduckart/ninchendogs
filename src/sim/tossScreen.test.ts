@@ -300,8 +300,8 @@ for (const mode of ['far', 'follow'] as const) {
             if (d.c.y - d.r >= 1) break;
             const g = gap(o, d.c, d.r);
             // (Leaving at a slant, it may graze a hair deeper between the planner's own samples: up to a pixel,
-            // and 2026-12-18, in the tuned far framing, once a thirtieth of a pixel past that; two pixels allowed.)
-            if (g < 0) expect(g, `${toy} at ${before.t.toFixed(2)}, ${i}/120`).toBeGreaterThanOrEqual(i === 0 ? -Infinity : last - 2 * PIXEL);
+            // and 2026-12-18, in the tuned far framing, up to 1.12 pixels; 1.25 pixels allowed.)
+            if (g < 0) expect(g, `${toy} at ${before.t.toFixed(2)}, ${i}/120`).toBeGreaterThanOrEqual(i === 0 ? -Infinity : last - 1.25 * PIXEL);
             last = g;
           }
         }

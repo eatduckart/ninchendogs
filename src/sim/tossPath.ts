@@ -265,7 +265,7 @@ export function usableCamera(camera: TossCamera | null | undefined): camera is T
 
 /**
  * The framings a toss is judged in: the player's view (`camera`), and, when that camera is still
- * easing, those between where it is and where it is easing to (widened by PAN_SLACK_M and
+ * easing, those between where it is and where it comes to rest (widened by PAN_SLACK_M and
  * ZOOM_SLACK, for a new aim on the way). Without a usable view: the follow framing for the dogs as
  * they stand (camera.ts followFraming) on a portrait phone, and those it may be easing between.
  */

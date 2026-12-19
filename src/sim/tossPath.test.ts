@@ -15,7 +15,7 @@ import {
   arcOptions, clearArc, flightBodies, FLIGHT_HALF_WIDTH_M, flightShows, hiddenBehindDog, HAND_HEIGHT_M, inFrame, inPlainView, landingSpots, MAX_ARC_M, MIN_TOSS_M,
   overLevel, PATH_CLEAR_M, pathClearance, rearsUp, REAR_SHARE, SIGHT_HEADROOM_M, STAND_SHARE, OVER_CLEAR_M, TOY_REACH_M, tossBody, tossLaunch, tossPath,
   HOP_NEAR_M, onScreen, rollBackFits, rollsClear, seenClear, tossFits, tossLaunches, tossScene, tossView, toyMiddle, turnsAwayFor, VIEW_ASPECT,
-  clearOfProps, clearOfToys, coveredByDog, FLOOR_LOBS_M, lyingToys, pickupRoom, type TossBody, type TossOptions,
+  clearOfProps, clearOfToys, coveredByDog, FLOOR_LOBS_M, lyingToys, pickupRoom, usableCamera, type TossBody, type TossOptions,
 } from './tossPath';
 import { SIGHT_AFTER_S, sightBodies } from './toyBodies';
 import type { Intent, TossCamera, ToyFlight, ToyState, Vec2, World } from './types';
@@ -918,3 +918,24 @@ describe('the player\'s view of a toss', () => {
 function clearanceOf(b: TossBody, n: { readonly pos: Vec2; readonly heading: number; readonly footprint: TossBody['footprint'] }): number {
   return clearance(b, n);
 }
+
+describe('the view a toss is judged in, as the shell sends it', () => {
+  it('is only used when every number in it is real, the rise and where it comes to rest included', () => {
+    const base: TossCamera = { aspect: 390 / 844, zoom: 0.4, pan: 0.1, lift: 0.2, goal: null };
+    expect(usableCamera(base)).toBe(true);
+    expect(usableCamera({ ...base, lift: Number.NaN })).toBe(false);
+    expect(usableCamera({ ...base, goal: { zoom: 0.6, pan: 0, lift: Number.NaN } })).toBe(false);
+    expect(usableCamera({ ...base, goal: { zoom: Number.NaN, pan: 0 } })).toBe(false);
+  });
+
+  it('while the camera still moves, takes in the views at its rise and at the rise where it comes to rest', () => {
+    const aspect = 390 / 844;
+    const moving: TossCamera = { aspect, zoom: 0.4, pan: 0.1, lift: 0, goal: { zoom: 0.6, pan: 0.2, lift: 0.3 } };
+    const view = tossView(HOME, [], moving);
+    const near = fitNearFraming(aspect, HOME), far = fitFarFraming(aspect, HOME);
+    // Where it comes to rest, and the views on its way there at both rises.
+    expect(view.slack[0]!.position.y).toBeCloseTo(blendFit(near, far, 0.6, 0.2, 0.3).position.y, 9);
+    const level = tossView(HOME, [], { ...moving, goal: { ...moving.goal!, lift: 0 } });
+    expect(view.slack.length).toBeGreaterThan(level.slack.length);
+  });
+});

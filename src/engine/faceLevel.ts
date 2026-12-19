@@ -9,8 +9,9 @@
  * far below the line from the head to the camera the face points: about 8 degrees read open and
  * attentive, 18 to 19 still open, 27 to 31 hooded.
  *
- * The camera stands 6 to 30 degrees above a dog's head in the follow and close framings and 36 to 44 in
- * the wide framing on a portrait phone (scenes/home/camera.ts; less on wider screens). So, while the
+ * The camera stands 8 to 17 degrees above a dog's head at the follow camera's near framing and 31 to 42
+ * at its far one (the whole floor: held under reduced motion and while a toss is widened for) on a
+ * portrait phone (scenes/home/camera.ts; less on wider screens). So, while the
  * face is turned toward the camera, it is held no more than FACE_BELOW_CAMERA_MAX_RAD below that line,
  * as far as its reach up allows (the look's 12 degrees, 24 while it looks at the player); and facing
  * any way, never lower than FACE_LEVEL_MIN_RAD, just under level.

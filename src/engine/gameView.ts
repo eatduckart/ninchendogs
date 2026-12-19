@@ -27,12 +27,14 @@ import { interpolateDog, lerp, safeAlpha } from './interpolate';
 import { fetchModelBytes } from './loadModel';
 import { hardwareScalingLevel, QUALITY_PROFILES } from './quality';
 import { createStatsProbe } from './stats';
+import { tossFrame } from './tossFrame';
 import {
   type CreateGameView,
   type DogFraming,
   type GameView,
   type GameViewOptions,
   type PickResult,
+  type TossViewAsk,
   type Quality,
 } from './types';
 
@@ -196,8 +198,8 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     const hands = new Map<DogId, { point: Vector3; at: number }>();
     const probe = createStatsProbe(readyEngine, readyScene);
     let reducedMotion = options.reducedMotion;
-    /** Gate G2 'home.tossView': the shell asks the camera to widen while a toy is chosen or a toss waits for the view. */
-    let widenForToss = false;
+    /** Gate G2 'home.tossView': what the shell asks of the camera for a toss (widen while a toy is chosen, stand still for a toss). */
+    let tossAsk: TossViewAsk = 'follow';
     let contextLost = false;
     let disposed = false;
     let lastWall = performance.now();
@@ -274,8 +276,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         const subjects: FramingSubject[] = placed.map(({ actor, pose, elevation }) =>
           ({ x: pose.x, z: pose.z, y: elevation, height: heightOf.get(actor.id) ?? 0.5, radius: radiusOf.get(actor.id) }));
         // A toss is judged in the view as it was thrown (sim/tossPath): the camera holds while one is in the air or waits to go.
-        const tossing = Object.values(curr.toys).some((toy) => !!toy && (!!toy.asked || (!!toy.sight && (!!toy.inFlight || !!toy.then))));
-        home.frameCamera(subjects, wallDt, reducedMotion, tossing, widenForToss);
+        home.frameCamera(subjects, wallDt, reducedMotion, tossFrame(curr, tossAsk));
         for (const { actor, state, pose, elevation } of placed) {
           const hand = hands.get(actor.id);
           actor.update({
@@ -328,8 +329,8 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         byId.get(dog)?.wear(choice, now);
       },
       tossCamera: () => home.tossCamera(),
-      widenForToss(wide) {
-        widenForToss = wide;
+      askTossView(ask) {
+        tossAsk = ask;
       },
       tossViewReady: () => home.tossViewReady(),
       resize: rescale,

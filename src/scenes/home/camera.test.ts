@@ -14,6 +14,7 @@ import {
   roomSubjects,
   shapeChanged,
   projectToScreen,
+  tossCameraOf,
   easeToward,
   wallReach,
   type CameraFit,
@@ -685,5 +686,206 @@ describe('the camera widening for a toss (gate G2 home.tossView)', () => {
     // ...then comes nearer again, back to following them.
     for (let i = 0; i < 20 * 60; i++) director.step({ aspect, layout: HOME, subjects: dogs, dt: 1 / 60, reducedMotion: false });
     expect(director.framing.zoom).toBeCloseTo(following.zoom, 2);
+  });
+});
+
+describe('the camera coming to rest for a toss (a hold, or standing still)', () => {
+  const aspect = 390 / 844;
+  const near = fitNearFraming(aspect, HOME), far = fitFarFraming(aspect, HOME);
+  const dogs: FramingSubject[] = [{ x: -0.2, z: 0.5, y: 0, height: 0.5, radius: 0.2 }, { x: 0.2, z: 0.45, y: 0, height: 0.375, radius: 0.16 }];
+  const dt = 1 / 60;
+  /** Each part's own speed this frame: the zoom in metres along its way, the slide and the rise. */
+  const partSpeeds = (a: { zoom: number; pan: number; lift: number }, b: { zoom: number; pan: number; lift: number }) => {
+    const pa = blendFit(near, far, a.zoom).position, pb = blendFit(near, far, b.zoom).position;
+    return {
+      zoom: Math.sign(b.zoom - a.zoom) * Math.hypot(pb.x - pa.x, pb.y - pa.y, pb.z - pa.z) / dt,
+      pan: (b.pan - a.pan) / dt,
+      lift: (b.lift - a.lift) / dt,
+    };
+  };
+  /** A camera settled on the dogs, then widening for a toss for `frames` frames: moving, calmly. */
+  const widening = (frames: number) => {
+    const director = createCameraDirector();
+    for (let i = 0; i < 400; i++) director.step({ aspect, layout: HOME, subjects: dogs, dt, reducedMotion: false });
+    for (let i = 0; i < frames; i++) director.step({ aspect, layout: HOME, subjects: dogs, dt, reducedMotion: false, widen: true });
+    return director;
+  };
+
+  it.each([['hold', { hold: true }], ['still', { still: true }], ['hold while still widening', { hold: true, widen: true }]] as const)(
+    'a %s that finds it moving brings it to rest within its calm braking bound, where the toss\'s view said, and keeps it there',
+    (_, flags) => {
+      const director = widening(40);
+      const view = tossCameraOf(director, aspect);
+      expect(view.goal).not.toBeNull();
+      let last = director.framing;
+      // The speed it had: one more frame of widening, to measure from.
+      director.step({ aspect, layout: HOME, subjects: dogs, dt, reducedMotion: false, widen: true });
+      let lastV = partSpeeds(last, director.framing);
+      expect(Math.hypot(lastV.zoom, lastV.pan, lastV.lift)).toBeGreaterThan(0.3);
+      last = director.framing;
+      const rest = director.restingAt;
+      let worst = 0;
+      for (let i = 0; i < 120; i++) {
+        director.step({ aspect, layout: HOME, subjects: dogs, dt, reducedMotion: false, ...flags });
+        const v = partSpeeds(last, director.framing);
+        // The zoom's bound is in metres along its way: a hair over for the way bending.
+        worst = Math.max(worst, Math.abs(v.zoom - lastV.zoom) / (FOLLOW.maxAccel * 1.1), Math.abs(v.pan - lastV.pan) / FOLLOW.maxAccel, Math.abs(v.lift - lastV.lift) / FOLLOW.maxAccel);
+        last = director.framing;
+        lastV = v;
+      }
+      // Never stopped dead in a frame (that was about 180 m/s/s): within the calm bound throughout.
+      expect(worst).toBeLessThanOrEqual(1.0001);
+      expect(director.resting).toBe(true);
+      expect(director.framing.zoom).toBeCloseTo(rest.zoom, 2);
+      expect(director.framing.pan).toBeCloseTo(rest.pan, 2);
+      expect(director.framing.lift).toBeCloseTo(rest.lift, 2);
+      expect(tossCameraOf(director, aspect).goal).toBeNull();
+      // At rest it stays, wherever the dogs go, while it is asked to.
+      const at = director.framing;
+      const off = [{ ...dogs[0]!, x: 1.2 }, { ...dogs[1]!, z: -1 }];
+      for (let i = 0; i < 60; i++) director.step({ aspect, layout: HOME, subjects: off, dt, reducedMotion: false, ...flags });
+      expect(director.framing).toEqual(at);
+    },
+  );
+
+  it('hurried after a dog trotting out to the side, it rests exactly where it said, braking at that bound throughout', () => {
+    const director = createCameraDirector();
+    const resting: FramingSubject = { x: -0.2, z: 0.2, y: 0, height: 0.375, radius: 0.16 };
+    let trotter: FramingSubject = { x: 0.1, z: 0.5, y: 0, height: 0.5, radius: 0.2 };
+    for (let i = 0; i < 400; i++) director.step({ aspect, layout: HOME, subjects: [trotter, resting], dt, reducedMotion: false });
+    // A trot toward the side wall: the camera hurries after it.
+    for (let i = 0; i < 70; i++) {
+      trotter = { ...trotter, x: trotter.x + 0.9 * dt };
+      director.step({ aspect, layout: HOME, subjects: [trotter, resting], dt, reducedMotion: false });
+    }
+    const rest = director.restingAt;
+    const here = director.framing;
+    expect(Math.abs(rest.pan - here.pan) + Math.abs(rest.zoom - here.zoom)).toBeGreaterThan(0.02);
+    for (let i = 0; i < 180; i++) {
+      trotter = { ...trotter, x: Math.min(HOME.floor.maxX, trotter.x + 0.9 * dt) };
+      director.step({ aspect, layout: HOME, subjects: [trotter, resting], dt, reducedMotion: false, hold: true });
+    }
+    expect(director.resting).toBe(true);
+    // Within a frame's travel of where it said, and never past it (its own estimate is never short), so
+    // every view it passes through on its way was in the view the toss was judged with.
+    for (const part of ['zoom', 'pan', 'lift'] as const) {
+      expect(Math.abs(director.framing[part] - here[part])).toBeLessThanOrEqual(Math.abs(rest[part] - here[part]) + 1e-9);
+    }
+    expect(Math.abs(director.framing.pan - rest.pan)).toBeLessThan(0.02);
+    expect(Math.abs(director.framing.zoom - rest.zoom)).toBeLessThan(0.01);
+    expect(Math.abs(director.framing.lift - rest.lift)).toBeLessThan(0.01);
+  });
+
+  it('a toss sent while it moves is judged with every view on its way to rest: the place it rests is reported', () => {
+    const director = widening(30);
+    const view = tossCameraOf(director, aspect);
+    const rest = director.restingAt;
+    expect(view.goal).toEqual({ zoom: rest.zoom, pan: rest.pan, lift: rest.lift });
+    // Moving outward, it rests further out than it stands.
+    expect(rest.zoom).toBeGreaterThan(view.zoom);
+  });
+
+  it('a hold that finds it at rest stays exactly, even asked to widen meanwhile', () => {
+    const director = createCameraDirector();
+    for (let i = 0; i < 400; i++) director.step({ aspect, layout: HOME, subjects: dogs, dt, reducedMotion: false });
+    const at = director.framing;
+    expect(at.zoom).toBeLessThan(0.5);
+    for (let i = 0; i < 120; i++) director.step({ aspect, layout: HOME, subjects: dogs, dt, reducedMotion: false, hold: true, widen: true });
+    expect(director.framing).toEqual(at);
+    expect(director.widened).toBe(false);
+  });
+
+  it.each([['flies', { hold: true, widen: false }], ['waits for the wider view', { hold: false, widen: true }], ['flies, widened', { hold: true, widen: true }]] as const)(
+    'a fold or rotation while a toss %s cuts to the whole floor of the new shape, and stays there',
+    (_, flags) => {
+      const director = widening(20);
+      for (let i = 0; i < 10; i++) director.step({ aspect, layout: HOME, subjects: dogs, dt, reducedMotion: false, ...flags });
+      for (const next of [884 / 1104, 844 / 390]) {
+        director.snap();
+        director.step({ aspect: next, layout: HOME, subjects: dogs, dt, reducedMotion: false, ...flags });
+        const room = roomFraming(fitNearFraming(next, HOME), fitFarFraming(next, HOME), next, HOME);
+        expect(director.framing).toEqual(room);
+        for (let i = 0; i < 30; i++) director.step({ aspect: next, layout: HOME, subjects: dogs, dt, reducedMotion: false, ...flags });
+        expect(director.framing).toEqual(room);
+        if (flags.widen) expect(director.widened).toBe(true);
+      }
+    },
+  );
+
+  it('standing still, a fold cuts to the follow framing of the new shape and stands there', () => {
+    const director = widening(0);
+    director.snap();
+    const next = 884 / 1104;
+    director.step({ aspect: next, layout: HOME, subjects: dogs, dt, reducedMotion: false, still: true });
+    expect(director.framing).toEqual(followFraming(fitNearFraming(next, HOME), fitFarFraming(next, HOME), next, HOME, [...dogs, ...dogs]));
+    expect(director.resting).toBe(true);
+  });
+});
+
+describe('widening for a toss, part by part', () => {
+  const aspect = 390 / 844;
+  const near = fitNearFraming(aspect, HOME), far = fitFarFraming(aspect, HOME);
+  const dt = 1 / 60;
+  const dogs: FramingSubject[] = [{ x: -0.2, z: 0.5, y: 0, height: 0.5, radius: 0.2 }, { x: 0.2, z: 0.45, y: 0, height: 0.375, radius: 0.16 }];
+
+  it('the rise keeps pace with the zoom, the same share of its way', () => {
+    const director = createCameraDirector();
+    for (let i = 0; i < 400; i++) director.step({ aspect, layout: HOME, subjects: dogs, dt, reducedMotion: false });
+    const from = director.framing;
+    const room = roomFraming(near, far, aspect, HOME);
+    expect(Math.abs(from.lift - room.lift)).toBeGreaterThan(0.05);
+    let checked = 0;
+    for (let i = 0; i < 6 * 60 && !director.widened; i++) {
+      director.step({ aspect, layout: HOME, subjects: dogs, dt, reducedMotion: false, widen: true });
+      const zoomShare = (director.framing.zoom - from.zoom) / (room.zoom - from.zoom);
+      const liftShare = (director.framing.lift - from.lift) / (room.lift - from.lift);
+      if (zoomShare > 0.2 && zoomShare < 0.8) {
+        checked++;
+        expect(Math.abs(liftShare - zoomShare)).toBeLessThan(0.12);
+      }
+    }
+    expect(checked).toBeGreaterThan(10);
+  });
+
+  it('keeps the rise to its calm top speed', () => {
+    const options = { ...FOLLOW, maxLiftSpeed: 0.05 };
+    const director = createCameraDirector(options);
+    for (let i = 0; i < 400; i++) director.step({ aspect, layout: HOME, subjects: dogs, dt, reducedMotion: false });
+    let last = director.framing.lift;
+    let fastest = 0;
+    for (let i = 0; i < 8 * 60; i++) {
+      director.step({ aspect, layout: HOME, subjects: dogs, dt, reducedMotion: false, widen: true });
+      fastest = Math.max(fastest, Math.abs(director.framing.lift - last) / dt);
+      last = director.framing.lift;
+    }
+    expect(fastest).toBeGreaterThan(0.04);
+    expect(fastest).toBeLessThanOrEqual(options.maxLiftSpeed * 1.0001);
+  });
+});
+
+describe('the box a dog fills, for the follow framing', () => {
+  it('reaches its navigation radius when that is wider than half its height', () => {
+    // A short dog with a long body, walking near the side: its body, not just its height, stays in view.
+    const subjects: FramingSubject[] = [{ x: 1.15, z: 0.4, y: 0, height: 0.2, radius: 0.42 }, { x: -0.2, z: 0.2, y: 0, height: 0.5, radius: 0.2 }];
+    const near = fitNearFraming(phone, HOME), far = fitFarFraming(phone, HOME);
+    const fit = framingFit(near, far, followFraming(near, far, phone, HOME, subjects));
+    for (const s of subjects) {
+      for (const dx of [-s.radius!, s.radius!]) {
+        for (const dz of [-s.radius!, s.radius!]) {
+          const p = projectToScreen(fit, phone, { x: s.x + dx, y: 0, z: s.z + dz });
+          expect(p.x).toBeGreaterThanOrEqual(FOLLOW.safe.left - 1e-9);
+          expect(p.x).toBeLessThanOrEqual(FOLLOW.safe.right + 1e-9);
+          expect(p.y).toBeLessThanOrEqual(FOLLOW.safe.bottom + 1e-9);
+        }
+      }
+    }
+  });
+
+  it('keeps every dog inside the screen with a hair to spare: the safe rectangle lies within it', () => {
+    const { left, right, top, bottom } = FOLLOW.safe;
+    expect(left).toBeGreaterThan(0);
+    expect(top).toBeGreaterThan(0);
+    expect(right).toBeLessThan(1);
+    expect(bottom).toBeLessThan(1);
   });
 });

@@ -106,16 +106,17 @@ export interface Vec3 {
  * How the player sees the room at the moment of a toss (the home camera, scenes/home/camera.ts): the
  * screen's shape (width over height), where the camera stands between its near (0) and far (1)
  * framings, how far it has slid sideways and risen (metres; an absent `lift` reads as 0), and, while
- * it is still easing, the framing it is easing toward (`goal`). The camera holds still while a tossed
- * toy waits to go or is in the air, so the view at the toss is the one drawn throughout. A toss leaves
- * the player's hand just below this view and lands in plain view in it.
+ * it is still moving, the framing where it comes to rest (`goal`). The camera holds while a tossed toy
+ * waits to go or is in the air (a toss normally goes once it stands still, so the view at the toss is
+ * the one drawn throughout; should it be moving, it comes to rest calmly at `goal`). A toss leaves the
+ * player's hand just below this view and lands in plain view in it.
  */
 export interface TossCamera {
   readonly aspect: number;
   readonly zoom: number;
   readonly pan: number;
   readonly lift?: number;
-  /** Where the camera is easing to, when it is still moving; null when it stands still. */
+  /** Where the camera comes to rest, when it is still moving; null when it stands still. */
   readonly goal: { readonly zoom: number; readonly pan: number; readonly lift?: number } | null;
 }
 

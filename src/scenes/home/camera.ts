@@ -22,7 +22,9 @@
  * For a toss (gate G2 'home.tossView', 'widen') it eases out to that whole-floor framing while the
  * player chooses a toy, within the same bounds and settling briskly, keeping every dog in view on
  * the way; the toss waits until it stands there, is judged in that view, and the camera holds it until
- * the toy is down. Then it follows the dogs again as usual.
+ * the toy is down. Then it follows the dogs again as usual. ('stay': the toss waits only for the
+ * camera to come to rest where it is.) It never stops dead: a hold that finds it moving brakes within
+ * its calm bound. A fold or rotation while a toss is waited for or flies cuts to the whole floor.
  *
  * Pure: the same numbers drive the Babylon camera and the tests.
  */
@@ -679,15 +681,24 @@ export interface CameraFrame {
   /**
    * Hold the framing where it is (a toy the player tossed is in the air, or waits to be tossed): the
    * toss was judged in this view (sim/tossPath), so the camera neither eases nor re-aims until it is
-   * down. A new screen shape still cuts to its framing.
+   * down. A toss goes once the camera stands still (see `still`), so it is already at rest; should it
+   * still be moving, it comes to rest within its calm braking bound, never in one frame (and the toss
+   * was judged with that resting place in view, see tossCameraOf). A new screen shape cuts to the
+   * whole-floor framing of the new shape, so wherever the toy was going stays in view.
    */
   readonly hold?: boolean;
   /**
    * Ease out to the whole-floor framing (the one reduced motion holds) at the usual calm pace, so a
    * toss has open floor in view: while the player chooses a toy, and while a toss waits for this view
-   * (gate G2 'home.tossView', 'widen'). A hold still comes first.
+   * (gate G2 'home.tossView', 'widen'). A hold still comes first; a new screen shape cuts straight to it.
    */
   readonly widen?: boolean;
+  /**
+   * Come to rest where it is, braking within the calm bounds, and stay (no new aim): a toss waits for
+   * this so it is judged in the view drawn while it flies (gate G2 'home.tossView', 'stay', and a
+   * wider view that is slow to come). A hold or a widen comes first.
+   */
+  readonly still?: boolean;
 }
 
 export interface CameraDirector {
@@ -703,7 +714,25 @@ export interface CameraDirector {
    * still in that whole-floor framing: a toss judged in this view now is judged in the view drawn.
    */
   readonly widened: boolean;
+  /** Whether it stands still: every part of its framing at rest after the last frame. */
+  readonly resting: boolean;
+  /**
+   * Where it would come to rest were it to brake now, within its calm braking bound (its framing
+   * itself when it already stands still): the last view a toss sent now could be drawn in.
+   */
+  readonly restingAt: Framing;
 }
+
+/** One step of braking toward rest at `accel` (units a second, each second): it slows, never turns back. */
+export function brakeToRest(eased: Eased, accel: number, dt: number): Eased {
+  if (dt <= 0 || eased.velocity === 0) return eased;
+  const step = accel * dt;
+  const velocity = Math.abs(eased.velocity) <= step ? 0 : eased.velocity - Math.sign(eased.velocity) * step;
+  return { value: eased.value + velocity * dt, velocity };
+}
+
+/** How far braking at `accel` carries a value moving at `velocity` before it rests (a little over, never short). */
+const brakingReach = (velocity: number, accel: number): number => (velocity * Math.abs(velocity)) / (2 * Math.max(1e-6, accel));
 
 /** How tall a half-metre dog on the rug shows at a zoom: how the picture's scale follows the zoom. */
 function rugScale(fit: CameraFit, aspect: number, layout: HomeLayout): number {
@@ -712,6 +741,21 @@ function rugScale(fit: CameraFit, aspect: number, layout: HomeLayout): number {
 }
 
 const between = (a: Vec3, b: Vec3): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+
+/**
+ * Near a zoom: how many metres the camera travels per unit of zoom (`way`), and how fast the picture's
+ * scale changes per unit of zoom (`growth`, as a log rate).
+ */
+function zoomRates(near: CameraFit, far: CameraFit, aspect: number, layout: HomeLayout, zoom: number): { way: number; growth: number } {
+  const lo = clamp(zoom - 0.02, 0, 0.96);
+  const hi = lo + 0.04;
+  const fitLo = blendFit(near, far, lo);
+  const fitHi = blendFit(near, far, hi);
+  return {
+    way: Math.max(1e-3, between(fitLo.position, fitHi.position) / (hi - lo)),
+    growth: Math.abs(Math.log(rugScale(fitHi, aspect, layout) / rugScale(fitLo, aspect, layout))) / (hi - lo),
+  };
+}
 
 /**
  * Keeps the camera's place between the near and far framings (zoom), its slide (pan) and its rise
@@ -744,6 +788,8 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
   let paces: { x: number; z: number; ux: number; uz: number; vx: number; vz: number }[] = [];
   // The near and far framings depend only on the screen's shape and the room: fitted once per shape.
   let fitted: { aspect: number; layout: HomeLayout; near: CameraFit; far: CameraFit; room: Framing; reach: number } | null = null;
+  /** Braking for a hold or to stand still: the bound it moves under now (calm, or hurried while a dog is near the edge). */
+  const brakingAccel = (): number => lerp(options.maxAccel, options.hurryAccel, hurry);
   const fitsFor = (aspect: number, layout: HomeLayout): NonNullable<typeof fitted> => {
     if (!fitted || fitted.aspect !== aspect || fitted.layout !== layout) {
       const near = fitNearFraming(aspect, layout);
@@ -765,6 +811,18 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
       return wideAsked && !!room && !!goal && goal.zoom === room.zoom && goal.pan === room.pan && goal.lift === room.lift
         && zoom.value === room.zoom && slide.value === room.pan && rise.value === room.lift
         && zoom.velocity === 0 && slide.velocity === 0 && rise.velocity === 0;
+    },
+    get resting() {
+      return goal !== null && zoom.velocity === 0 && slide.velocity === 0 && rise.velocity === 0;
+    },
+    get restingAt() {
+      const here = { zoom: zoom.value, pan: slide.value, lift: rise.value };
+      if (!fitted || (zoom.velocity === 0 && slide.velocity === 0 && rise.velocity === 0)) return here;
+      const { near, far, aspect, layout, reach } = fitted;
+      const accel = brakingAccel();
+      const z = clamp(zoom.value + brakingReach(zoom.velocity, accel / zoomRates(near, far, aspect, layout, zoom.value).way), 0, 1);
+      const limit = panLimit(blendFit(near, far, z), aspect, layout, reach);
+      return { zoom: z, pan: clamp(slide.value + brakingReach(slide.velocity, accel), -limit, limit), lift: rise.value + brakingReach(rise.velocity, accel) };
     },
     snap() {
       snapNext = true;
@@ -801,14 +859,19 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
       const framed = [...frame.subjects, ...heading];
       const points = framed.flatMap((s) => subjectPoints(s));
       wideAsked = reduced || !!frame.widen;
-      if (frame.hold && !snapNext && !reduced && goal) {
+      if ((frame.hold || frame.still) && !snapNext && !reduced && goal) {
         // Held for a toss: the toss was judged in this very view (sim/tossPath), so the camera stays
-        // exactly where it is, still, until the toy is down. The paces above keep up meanwhile, so
-        // the follow carries on smoothly afterwards.
-        zoom = { value: zoom.value, velocity: 0 };
-        slide = { value: slide.value, velocity: 0 };
-        rise = { value: rise.value, velocity: 0 };
-        hurry = 0;
+        // where it is until the toy is down; or standing still so a toss can be judged in the view
+        // drawn. It is normally at rest already; if not, it comes to rest within its braking bound
+        // (never stopping dead in a frame), where the toss's view said it would (restingAt). The
+        // paces above keep up meanwhile, so the follow carries on smoothly afterwards.
+        const accel = brakingAccel();
+        zoom = brakeToRest(zoom, accel / zoomRates(near, far, a, frame.layout, zoom.value).way, dt);
+        if (zoom.value < 0 || zoom.value > 1) zoom = { value: clamp(zoom.value, 0, 1), velocity: 0 };
+        slide = brakeToRest(slide, accel, dt);
+        rise = brakeToRest(rise, accel, dt);
+        // Its braking bound stays as it began until it rests (so it rests where restingAt said).
+        if (zoom.velocity === 0 && slide.velocity === 0 && rise.velocity === 0) hurry = 0;
         closerFor = 0;
         offCentreFor = 0;
         // A screen a little taller or shorter (an address bar sliding away) may see less room to slide.
@@ -818,7 +881,12 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
       }
       if (reduced) {
         goal = room;
-      } else if (frame.widen && !snapNext && goal) {
+      } else if ((frame.widen || frame.hold) && (snapNext || !goal)) {
+        // A new screen shape (a fold, a rotation) while a toss is waited for, waits or flies: a cut to
+        // the whole floor of the new shape, so wherever the toy goes (judged in the old view) is in view.
+        goal = room;
+        wideFrom = null;
+      } else if (frame.widen) {
         // Widening for a toss: the whole floor, at the usual calm pace. Once it is no longer asked, the
         // follow carries on lazily from there (it comes nearer only after the dogs have settled).
         if (goal !== room) wideFrom = { zoom: zoom.value, pan: slide.value, lift: rise.value };
@@ -881,13 +949,7 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         const h = widening ? hurry : 0;
         // The zoom's top speed: metres a second along the camera's own way here, and the rate at which
         // the dogs grow or shrink on screen, whichever is gentler.
-        const z = zoom.value;
-        const lo = clamp(z - 0.02, 0, 0.96);
-        const hi = lo + 0.04;
-        const fitLo = blendFit(near, far, lo);
-        const fitHi = blendFit(near, far, hi);
-        const way = Math.max(1e-3, between(fitLo.position, fitHi.position) / (hi - lo));
-        const growth = Math.abs(Math.log(rugScale(fitHi, a, frame.layout) / rugScale(fitLo, a, frame.layout))) / (hi - lo);
+        const { way, growth } = zoomRates(near, far, a, frame.layout, zoom.value);
         const scaleRate = widening ? lerp(options.maxScaleRate, options.hurryScaleRate, h) : options.maxCloserRate;
         const accel = lerp(options.maxAccel, options.hurryAccel, h);
         zoom = easeToward(zoom.value, goal.zoom, zoom.velocity, {
@@ -937,8 +999,9 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
 
 /**
  * How the player sees the room now, for a toss (sim TossCamera): the screen's shape, the framing drawn
- * and, only while the camera still eases, where it is going. From the next frame the camera holds
- * still until the toy is down (CameraFrame.hold), so the view now is the view drawn.
+ * and, only while the camera is still moving, where it comes to rest. From the next frame the camera
+ * holds (CameraFrame.hold): a toss normally goes once it stands still, so the view now is the view
+ * drawn; one sent while it moves is judged with every view on its way to rest.
  */
 export function tossCameraOf(director: CameraDirector, aspect: number): {
   readonly aspect: number;
@@ -948,7 +1011,7 @@ export function tossCameraOf(director: CameraDirector, aspect: number): {
   readonly goal: { readonly zoom: number; readonly pan: number; readonly lift: number } | null;
 } {
   const { zoom, pan, lift } = director.framing;
-  const goal = director.goal;
-  const easing = goal !== null && (Math.abs(goal.zoom - zoom) > 1e-3 || Math.abs(goal.pan - pan) > 1e-3 || Math.abs(goal.lift - lift) > 1e-3);
-  return { aspect, zoom, pan, lift, goal: easing ? { zoom: goal.zoom, pan: goal.pan, lift: goal.lift } : null };
+  const rest = director.restingAt;
+  const moving = Math.abs(rest.zoom - zoom) > 1e-6 || Math.abs(rest.pan - pan) > 1e-6 || Math.abs(rest.lift - lift) > 1e-6;
+  return { aspect, zoom, pan, lift, goal: moving ? { zoom: rest.zoom, pan: rest.pan, lift: rest.lift } : null };
 }

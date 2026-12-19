@@ -12,6 +12,14 @@ import type { PetRegion, TossCamera, Vec2, Vec3, World } from '../sim/types';
 
 export type Quality = 'low' | 'balanced' | 'high';
 
+/**
+ * What the shell asks of the home camera for a toss (gate G2 'home.tossView'): 'follow' as usual;
+ * 'widen' eases out to the whole floor at the usual calm pace (while the player chooses a toy, and
+ * while a toss waits for that view); 'still' comes to rest where it is, braking calmly, and stays (a
+ * toss waits for it, so it is judged in the view drawn).
+ */
+export type TossViewAsk = 'follow' | 'widen' | 'still';
+
 export type PickResult =
   /**
    * A dog: head, chin, back, belly or its back paws. A tap on any of them becomes a tap-dog intent
@@ -126,13 +134,14 @@ export interface GameView {
   /** How the player sees the room now: sent with a toss, so it is judged in this very view (sim TossCamera). */
   tossCamera(): TossCamera;
   /**
-   * Gate G2 'home.tossView', 'widen': while `wide` (the player is choosing a toy, or a toss waits for
-   * the view), the camera eases out to the whole floor at its usual calm pace, so a toss has open
-   * floor in view; a toy waiting to go or in the air still holds it where it is. Applies from the next
-   * frame drawn.
+   * What the camera does for a toss (gate G2 'home.tossView'), from the next frame drawn: see
+   * TossViewAsk. A toy waiting to go or in the air holds it where it is, whatever is asked.
    */
-  widenForToss(wide: boolean): void;
-  /** Whether the last frame drawn stands still in that whole-floor view: a toss sent now is judged in the view drawn. */
+  askTossView(ask: TossViewAsk): void;
+  /**
+   * Whether the last frame drawn stands still as last asked: in the whole-floor view ('widen'), or
+   * anywhere ('still', 'follow'). A toss sent now is judged in the view drawn while it flies.
+   */
   tossViewReady(): boolean;
   /** Called on resize, fold and rotation. */
   resize(): void;
