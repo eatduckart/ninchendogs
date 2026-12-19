@@ -15,12 +15,10 @@ import { loadSettings, saveSettings, type Settings } from './config/settings';
 import { devTestPackRequested, sessionRandomness } from './dev/flags';
 import { installLogger } from './dev/log';
 import { DOG_PACKS, devPacks } from './dogs/registry';
-import { MESHOPT_DECODER_URL } from './engine/loaders';
 import { isStandalone, keepForOffline, registerServiceWorker, requestPersistentStorage, setBeforeUpdate } from './pwa';
 import { deviceId } from './save/device';
 import { cloudSlotFor } from './save/slot';
 import { openSaveStore, type SaveStatus, type SaveUnavailableReason } from './save/store';
-import { SOFA_MODEL } from './scenes/home/sofa';
 import { createGame } from './shell/game';
 import { BOOTING_HUD } from './shell/hudModel';
 import { browserDeviceHints, resolveQuality } from './shell/quality';
@@ -119,14 +117,12 @@ async function boot(): Promise<void> {
     quality: () => resolveQuality(settings.peek().quality, device),
     seed: randomness.seed,
     random: randomness.random,
-    // Every dog in the roster (model and mark), not only those at home, the furniture and every
-    // daypart's music stay playable offline from the very first visit, so choosing who's home
-    // offline never waits on a download.
+    // The worker installs the full roster with the shell. Only music and any optional
+    // development packs need a first-visit copy in the runtime caches.
     onReady: () => {
       void keepForOffline([
-        ...packs().flatMap((pack) => (pack.mark ? [pack.model.url, pack.mark.url] : [pack.model.url])),
-        SOFA_MODEL.url,
-        MESHOPT_DECODER_URL,
+        ...packs().filter((pack) => !DOG_PACKS.includes(pack))
+          .flatMap((pack) => (pack.mark ? [pack.model.url, pack.mark.url] : [pack.model.url])),
         ...DAYPARTS.map((daypart) => musicUrl(daypart)),
       ]);
       // A device that was signed in restores its session (or finishes a return from Google's
