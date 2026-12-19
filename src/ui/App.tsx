@@ -62,7 +62,7 @@ export function App(props: AppProps) {
   return (
     <UiContext.Provider value={ui}>
       <div class="nd-column">
-        <UpdatePrompt />
+        <UpdatePrompt homeReady={phase.value === 'ready'} />
         {phase.value === 'ready' ? <Hud paused={sideways} /> : phase.value === 'retry' ? <RetryView /> : <LoadingView />}
       </div>
       {sideways && <RotateOverlay />}

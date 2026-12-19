@@ -595,7 +595,23 @@ svg { flex: none; }
   box-shadow: var(--lift);
 }
 
-.nd-update-actions { display: flex; gap: 0.25rem; }
+/* A storage reminder can have three actions at once. Wrap before a target leaves the phone. */
+.nd-update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  width: 100%;
+}
+
+.nd-update-actions .nd-button {
+  flex: 1 1 auto;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  gap: 6px;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
 
 /* ---------- Bottom sheet ---------- */
 
