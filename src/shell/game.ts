@@ -20,6 +20,7 @@ import type { DogId, DogPack, OutfitChoice } from '../dogs/types';
 import { createGameView } from '../engine/gameView';
 import { createTossQueue } from './tossQueue';
 import type { GameView, Quality } from '../engine/types';
+import type { HudInsets } from '../game/hudInsets';
 import { FOOD_IDS, type FoodId, type ToyId } from '../game/ids';
 import { attachGestures } from '../input/gestures';
 import { applyEvents, chooseOutfit, outfitChoice } from '../save/apply';
@@ -106,6 +107,7 @@ export function createGame(deps: GameDeps): Game {
   /** The camera wait runs in real milliseconds of active play, independent of dev speed or skips. */
   let tossTime = 0;
   let lastHud = -Infinity;
+  let hudInsets: HudInsets | undefined;
   let timeScale = 1;
   let skipping = false;
   /** The next load draws on a fresh canvas: the last attempt failed or lost its GPU context. */
@@ -183,6 +185,7 @@ export function createGame(deps: GameDeps): Game {
 
   /** A fresh session for these dogs: calm, content, and each comes over to say hello. */
   function startWorld(packs: readonly DogPack[]): void {
+    if (hudInsets) loaded?.view.setHudInsets?.(hudInsets);
     const devMode = settings.peek().devMode;
     // Gate G1: the shy and mischievous reading and the newer habit lines wait on the owner's
     // confirmation; the decided or held option, or a dev-mode override.
@@ -399,6 +402,11 @@ export function createGame(deps: GameDeps): Game {
   }
 
   const actions: GameActions = {
+    setHudInsets(insets) {
+      if (insets.topPx === hudInsets?.topPx && insets.bottomPx === hudInsets.bottomPx) return;
+      hudInsets = insets;
+      loaded?.view.setHudInsets?.(insets);
+    },
     serveFood(food: FoodId = FOOD_IDS[0]) {
       intents.push({ kind: 'serve-food', food });
     },

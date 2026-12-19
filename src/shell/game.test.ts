@@ -47,6 +47,7 @@ vi.mock('../engine/gameView', () => ({
       setOutfit: vi.fn(),
       tossCamera: vi.fn(() => ({ aspect: 0.5, zoom: 1, pan: 0, goal: null })),
       askTossView: vi.fn(),
+      setHudInsets: vi.fn(),
       tossViewReady: vi.fn(() => true),
       resize: vi.fn(),
       stats: vi.fn(),
@@ -263,6 +264,17 @@ describe('the running game', () => {
     expect(h.fresh).toHaveBeenCalledTimes(1);
     h.play(0.5);
     expect(created[1].view.render).toHaveBeenCalled();
+  });
+
+  it('passes the latest measured controls to each view and skips unchanged measurements', async () => {
+    const h = await harness();
+    const hud = { topPx: 52, bottomPx: 202 };
+    h.game.actions.setHudInsets?.(hud);
+    h.game.actions.setHudInsets?.({ ...hud });
+    expect(created[0].view.setHudInsets).toHaveBeenCalledExactlyOnceWith(hud);
+    h.game.actions.retryLoad();
+    await vi.waitFor(() => expect(h.hud.value.phase).toBe('ready'));
+    expect(created[1].view.setHudInsets).toHaveBeenCalledExactlyOnceWith(hud);
   });
 
   it('applies a quality change made while the home was loading', async () => {

@@ -292,6 +292,61 @@ describe('easing', () => {
   });
 });
 
+describe('space for Care and captions', () => {
+  const subjects = [dog(-0.3, 0.85), dog(0.3, 0.82, 0.375)];
+  const closed = { heightPx: 844, topPx: 52, bottomPx: 108 };
+  const tray = { ...closed, bottomPx: 202 };
+  const large = { ...closed, topPx: 60, bottomPx: 408 };
+  const frame = { subjects, layout: HOME, dt: 1 / 60, reducedMotion: false };
+
+  it.each([340, 360, 390])('keeps the original closed view and clears each taller layout at %i CSS pixels wide', (width) => {
+    const aspect = width / closed.heightPx;
+    const camera = createCameraDirector();
+    const original = createCameraDirector().step({ ...frame, aspect });
+    expect(camera.step({ ...frame, aspect, hud: closed })).toEqual(original);
+    const advance = (hud: typeof closed, count: number) => {
+      let fit = camera.step({ ...frame, aspect, hud });
+      for (let i = 1; i < count; i++) fit = camera.step({ ...frame, aspect, hud });
+      return fit;
+    };
+    const first = advance(tray, 1);
+    expect(Math.abs(first.position.y - original.position.y)).toBeLessThan(0.005);
+    for (const hud of [tray, { ...tray, bottomPx: 222 }, { ...large, bottomPx: 316 }, large,
+      { ...large, topPx: 84, bottomPx: 462 }, { ...large, topPx: 198, bottomPx: 342 }]) {
+      const fit = advance(hud, 120);
+      for (const s of subjects) {
+        for (const x of [s.x - 0.25, s.x + 0.25]) {
+          for (const z of [s.z - 0.25, s.z + 0.25]) {
+            for (const y of [0, s.height * 1.15]) {
+              const p = projectToScreen(fit, aspect, { x, y, z });
+              expect(p.x).toBeGreaterThan(0);
+              expect(p.x).toBeLessThan(1);
+              expect(p.y * hud.heightPx).toBeGreaterThan(hud.topPx);
+              expect(p.y * hud.heightPx).toBeLessThan(hud.heightPx - hud.bottomPx);
+            }
+          }
+        }
+      }
+    }
+    expect(advance(closed, 900)).toEqual(original);
+  });
+
+  it('keeps one still whole-floor view through ordinary controls and passing captions with reduced motion', () => {
+    const camera = createCameraDirector();
+    const still = (hud: typeof closed, dogs = subjects) => camera.step({ ...frame, aspect: phone, subjects: dogs, hud, reducedMotion: true });
+    const room = still(closed);
+    expect(still(tray)).toEqual(room);
+    const roomy = still(large);
+    expect(camera.widened).toBe(true);
+    expect(camera.resting).toBe(true);
+    for (const subject of roomSubjects(HOME)) {
+      const p = projectToScreen(roomy, phone, { ...subject, z: subject.z + 0.25 });
+      expect(p.y * large.heightPx).toBeLessThan(large.heightPx - large.bottomPx);
+    }
+    for (const hud of [tray, large, closed, large]) expect(still(hud, [dog(1.2, -0.5)])).toEqual(roomy);
+  });
+});
+
 describe('the camera director', () => {
   const frame = (subjects: readonly FramingSubject[], dt = 1 / 60, reducedMotion = false) =>
     ({ aspect: phone, layout: HOME, subjects, dt, reducedMotion });

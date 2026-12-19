@@ -28,6 +28,7 @@
  *
  * Pure: the same numbers drive the Babylon camera and the tests.
  */
+import type { HudInsets } from '../../game/hudInsets';
 import { ROOM_HALF_WIDTH, WINDOW_TOP_Y, type HomeLayout } from './layout';
 
 export interface Vec3 {
@@ -212,6 +213,9 @@ function anchorView(fit: CameraFit): { depth: number; offset: number } {
   return { depth: s.depth, offset: 1 - 2 * s.y };
 }
 
+/** Over the first part of a descent, blend the backward travel in gently. */
+const LOWER_BLEND_M = 0.44;
+
 /**
  * A framing between near (0) and far (1), slid sideways by `pan` metres and raised by `lift`
  * metres (which sets everything lower on screen). Tilt, field of view and where the middle of the
@@ -219,6 +223,14 @@ function anchorView(fit: CameraFit): { depth: number; offset: number } {
  * shrinks the dogs by about the same share, from the nearest to the farthest.
  */
 export function blendFit(near: CameraFit, far: CameraFit, zoom: number, pan = 0, lift = 0): CameraFit {
+  // A lowered view makes room for the HUD. Ease into travel parallel to the image plane so a
+  // deep descent keeps both sides in view. The sim uses this same signed lift for a toss.
+  if (lift < 0) {
+    const base = blendFit(near, far, zoom, pan);
+    const { x, y, z } = base.position;
+    const share = 1 - Math.max(0, 1 + lift / LOWER_BLEND_M) ** 2;
+    return cameraAt({ x, y: y + lift, z: z - share * lift * Math.tan(base.pitch) }, base.pitch, base.fov);
+  }
   const z = clamp(zoom, 0, 1);
   const x = lerp(near.position.x, far.position.x, z) + pan;
   if (z === 0) return cameraAt({ ...near.position, x, y: near.position.y + lift }, near.pitch, near.fov);
@@ -670,7 +682,64 @@ export function easeToward(value: number, goal: number, velocity: number, limits
   return { value: next, velocity: speed };
 }
 
+/** Distances measured by the HUD, in the same CSS pixels as the visible canvas. */
+export interface CameraHud extends HudInsets {
+  readonly heightPx: number;
+}
+
+/** A growing drawer may briefly call for a quicker rise of the picture, still below the measured
+ * quarter-metre-per-second change of camera velocity per draw at 60 Hz. */
+const HUD_CLEAR_ACCEL = 10.5;
+
+/** The usual controls already fit the approved view. Larger controls keep a little floor clear. */
+function hudSpace(options: FollowOptions, hud?: CameraHud): FollowOptions {
+  if (!hud || !(hud.heightPx > 0)) return options;
+  const { topPx, bottomPx, heightPx } = hud;
+  const top = topPx > 52 ? clamp((topPx + 8) / heightPx, options.safe.top, 0.3) : options.safe.top;
+  const bottom = bottomPx > 108 ? clamp(1 - (bottomPx + 12) / heightPx, top + 0.28, options.safe.bottom) : options.safe.bottom;
+  if (top === options.safe.top && bottom === options.safe.bottom) return options;
+  return { ...options, safe: { ...options.safe, top, bottom }, lowLine: options.lowLine - (options.safe.bottom - bottom) };
+}
+
+/**
+ * Keep the chosen zoom and slide wherever possible. Lower the camera just enough to lift the dogs
+ * clear of the controls. If the gap above the drawer is small, stand a little further back
+ * before lowering, keeping the camera above the dogs' heads.
+ */
+function aboveHud(
+  source: Framing, near: CameraFit, far: CameraFit, aspect: number, layout: HomeLayout,
+  points: readonly Vec3[], options: FollowOptions, wholeRoom = false,
+): Framing {
+  if (!points.length) return source;
+  const { safe, lowLine } = options;
+  const fit = framingFit(near, far, source);
+  if (points.every((p) => {
+    const y = projectToScreen(fit, aspect, p).y;
+    return y >= safe.top && y <= (wholeRoom ? safe.bottom : lowLine);
+  })) return source;
+  for (let zoom = source.zoom; ; zoom = Math.min(1, zoom + 1 / options.steps)) {
+    const base = blendFit(near, far, zoom);
+    const c = Math.cos(base.pitch), s = Math.sin(base.pitch), span = 2 * Math.tan(base.fov / 2);
+    let min = 0.65 - base.position.y, max = options.maxLift;
+    for (const point of points) {
+      const { depth, y } = projectToScreen(base, aspect, point);
+      // Above the base fit, lifting vertically also increases depth. Below, aim along the image
+      // plane. The padding at both edges allows for the small blend into that direction.
+      const at = (line: number): number => (line - y) * depth * span
+        * (line < y ? c : 1 / (c - s * (line - 0.5) * span));
+      min = Math.max(min, at(safe.top));
+      max = Math.min(max, at(lowLine));
+    }
+    if (min <= max || zoom === 1) {
+      const limit = panLimit(base, aspect, layout, wallReach(far, aspect, layout));
+      const pan = zoom === source.zoom ? source.pan : centringPan(base, aspect, points, limit);
+      return { zoom, pan, lift: clamp(source.lift, min, Math.max(min, max)) };
+    }
+  }
+}
+
 export interface CameraFrame {
+  readonly hud?: CameraHud;
   readonly aspect: number;
   readonly layout: HomeLayout;
   /** The dogs at home this frame. */
@@ -780,6 +849,9 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
   let closerFor = 0;
   let offCentreFor = 0;
   let wasReduced: boolean | null = null;
+  let bounds = options;
+  let returningFromHud = false;
+  let clearingHud = false;
   /** The last frame asked to widen, or held the whole floor under reduced motion. */
   let wideAsked = false;
   /** Where the camera stood as it began widening for a toss: the slide and rise keep pace with the zoom from there. */
@@ -794,7 +866,10 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
     if (!fitted || fitted.aspect !== aspect || fitted.layout !== layout) {
       const near = fitNearFraming(aspect, layout);
       const far = fitFarFraming(aspect, layout);
-      fitted = { aspect, layout, near, far, room: roomFraming(near, far, aspect, layout, options), reach: wallReach(far, aspect, layout) };
+      const full = roomFraming(near, far, aspect, layout, options);
+      const room = bounds === options ? full
+        : aboveHud(full, near, far, aspect, layout, roomSubjects(layout).flatMap((s) => subjectPoints(s)), bounds, true);
+      fitted = { aspect, layout, near, far, room, reach: wallReach(far, aspect, layout) };
     }
     return fitted;
   };
@@ -829,6 +904,17 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
     },
     step(frame) {
       const a = safeAspect(frame.aspect);
+      const nextBounds = hudSpace(options, frame.hud);
+      // A smaller usable screen can need a new static whole-floor fit. In reduced motion, keep
+      // that fit when controls recede, so a passing caption never moves the camera back and forth.
+      const maintain = frame.reducedMotion && wasReduced && !snapNext && (frame.hold
+        || (bounds.safe.top >= nextBounds.safe.top && bounds.safe.bottom <= nextBounds.safe.bottom));
+      if (!maintain && (bounds.safe.bottom !== nextBounds.safe.bottom || bounds.safe.top !== nextBounds.safe.top)) {
+        returningFromHud = nextBounds === options;
+        clearingHud = nextBounds.safe.bottom < bounds.safe.bottom;
+        bounds = nextBounds;
+        fitted = null;
+      }
       const { near, far, room, reach } = fitsFor(a, frame.layout);
       const dt = Math.min(0.1, Math.max(0, frame.dt));
       const reduced = frame.reducedMotion;
@@ -894,22 +980,25 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         closerFor = 0;
         offCentreFor = 0;
       } else {
-        const needed = followFraming(near, far, a, frame.layout, framed, options);
+        const follow = followFraming(near, far, a, frame.layout, framed, options);
+        const needed = bounds === options ? follow : aboveHud(follow, near, far, a, frame.layout, points, bounds);
         if (!goal || snapNext) {
           goal = needed;
+          returningFromHud = false;
         } else {
           const held = framingFit(near, far, goal);
           // Coming nearer, or rising to set the dogs lower, waits until the dogs have settled.
-          closerFor = needed.zoom < goal.zoom - options.closerBy || needed.lift > goal.lift + options.liftBy ? closerFor + dt : 0;
+          closerFor = returningFromHud || needed.zoom < goal.zoom - options.closerBy || needed.lift > goal.lift + options.liftBy ? closerFor + dt : 0;
           offCentreFor = Math.abs(needed.pan - goal.pan) > options.recentreBy ? offCentreFor + dt : 0;
           // Near the edge the view only ever widens, slides or comes down; it comes nearer or rises
           // only once the dogs have settled.
           const differs = needed.zoom - goal.zoom > options.reaimZoom
             || Math.abs(needed.pan - goal.pan) > options.reaimPan
             || goal.lift - needed.lift > options.reaimLift;
-          const nearEdge = !inside(held, a, framed.flatMap((s) => subjectPoints(s, options.comfortRoom)), options.safe) && differs;
-          if (!inside(held, a, points, options.safe) || nearEdge || closerFor >= options.closerAfter || offCentreFor >= options.recentreAfter) {
+          const nearEdge = !inside(held, a, framed.flatMap((s) => subjectPoints(s, options.comfortRoom)), bounds.safe) && differs;
+          if (!inside(held, a, points, bounds.safe) || nearEdge || closerFor >= options.closerAfter || offCentreFor >= options.recentreAfter) {
             goal = needed;
+            returningFromHud = false;
             closerFor = 0;
             offCentreFor = 0;
           }
@@ -918,6 +1007,7 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
       const snapped = snapNext || reduced;
       if (snapped) {
         // A cut: the first frame, a new screen shape, or any change at all under reduced motion.
+        clearingHud = false;
         zoom = { value: goal.zoom, velocity: 0 };
         slide = { value: goal.pan, velocity: 0 };
         rise = { value: goal.lift, velocity: 0 };
@@ -930,7 +1020,7 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         const now = blendFit(near, far, zoom.value, slide.value, rise.value);
         let want = 0;
         frame.subjects.forEach((s, i) => {
-          const room = roomInside(now, a, subjectPoints(s), options.safe);
+          const room = roomInside(now, a, subjectPoints(s), bounds.safe);
           // Already past the safe edge (the view fell behind): hurry, moving or not.
           const past = clamp(-room / 0.02, 0, 1);
           // Pace averaged once: a dog setting off is noticed within a moment.
@@ -971,7 +1061,7 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         // its reach.
         const base = blendFit(near, far, zoom.value);
         const limit = panLimit(base, a, frame.layout, reach);
-        const panGoal = from && share < 1 ? slideKeeping(base, a, points, options.safe, goal.pan, limit) : goal.pan;
+        const panGoal = from && share < 1 ? slideKeeping(base, a, points, bounds.safe, goal.pan, limit) : goal.pan;
         slide = easeToward(slide.value, clamp(panGoal, -limit, limit), slide.velocity, {
           maxSpeed: lerp(options.maxPanSpeed, options.hurryPanSpeed, hurry),
           maxAccel: lerp(options.maxAccel, options.hurryAccel, hurry),
@@ -985,12 +1075,15 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         // The lift: coming down (more room below the dogs) may hurry; rising is always calm.
         const lowering = liftGoal <= rise.value || rise.velocity < 0;
         const hl = lowering ? hurry : 0;
+        // Ease clear of a growing drawer, braking early so the view settles without reversing.
+        const clearing = clearingHud && lowering && !forToss;
         rise = easeToward(rise.value, liftGoal, rise.velocity, {
-          maxSpeed: lerp(options.maxLiftSpeed, options.hurryLiftSpeed, hl),
-          maxAccel: lerp(options.maxAccel, options.hurryAccel, hl),
-          settleTime: lerp(settle, options.hurrySettle, hl),
-          brakeShare,
+          maxSpeed: clearing ? options.maxZoomSpeed : lerp(options.maxLiftSpeed, options.hurryLiftSpeed, hl),
+          maxAccel: clearing ? HUD_CLEAR_ACCEL : lerp(options.maxAccel, options.hurryAccel, hl),
+          settleTime: clearing ? options.widenSettle : lerp(settle, options.hurrySettle, hl),
+          brakeShare: clearing ? options.widenBrakeShare : brakeShare,
         }, dt);
+        if (!clearing || rise.velocity === 0) clearingHud = false;
       }
       return blendFit(near, far, zoom.value, slide.value, rise.value);
     },

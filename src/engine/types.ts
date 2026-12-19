@@ -7,6 +7,7 @@
  * and never shows a broken, T-posed or partly loaded dog.
  */
 import type { ActionId, DogId, DogPack, MoodId, OutfitChoice } from '../dogs/types';
+import type { HudInsets } from '../game/hudInsets';
 import type { ToyId } from '../game/ids';
 import type { PetRegion, TossCamera, Vec2, Vec3, World } from '../sim/types';
 
@@ -143,6 +144,8 @@ export interface GameView {
    * anywhere ('still', 'follow'). A toss sent now is judged in the view drawn while it flies.
    */
   tossViewReady(): boolean;
+  /** Space occupied by the overlay at each edge of the stage, in CSS pixels. */
+  setHudInsets?(insets: HudInsets): void;
   /** Called on resize, fold and rotation. */
   resize(): void;
   stats(): ViewStats;
