@@ -51,7 +51,7 @@ function moodFor(dog: Pick<DogState, 'wants' | 'attentive' | 'petting' | 'postur
       // Shy only for the brief look from where it is; coming closer, it is curious.
       return r.stage === 'watch' ? 'shy' : 'curious';
     case 'food':
-      return r.stage === 'sniff' ? 'curious' : r.stage === 'wait' || r.stage === 'hopeful' ? 'watchful' : 'focused';
+      return r.stage === 'sniff' ? 'curious' : r.stage === 'wait' ? 'watchful' : 'focused';
     case 'watch':
       return 'watchful';
     case 'wander':

@@ -12,7 +12,7 @@ import {
   ALIGN_M, ALIGN_RAD, alignRoute, arrived, backOut, clearPose, hop, isFree, perchRoute, propExit, settlePoint, steer, stepStraight, type Neighbour,
 } from './navigation';
 import { VIEWER_BEYOND_M } from './plan';
-import type { BodyClock } from './state';
+import type { BodyClock, SimDog } from './state';
 import { SIM_DT, type DogState, type LookTarget, type Posture, type Vec2 } from './types';
 
 export type Gait = 'walk' | 'trot';
@@ -138,6 +138,14 @@ function phaseSeconds(pack: DogPack, posture: Posture, phase: 'enter' | 'exit'):
   if (posture === 'stand') return SIM_DT;
   const binding = pack.actions[resolveAction(pack, posture)];
   return Math.max(SIM_DT, binding?.kind === 'posture' ? sane(binding[phase].seconds, SIM_DT) : SIM_DT);
+}
+
+/** A tap during a nap lets both settling in and getting up play out in the pack's own time. */
+export function wakeSeconds(dog: SimDog, pack: DogPack, now: number): number {
+  if (dog.posture !== 'nap') return 0;
+  const remaining = Math.max(0, dog.mind.body.until - now);
+  if (dog.posturePhase === 'exit') return remaining;
+  return (dog.posturePhase === 'enter' ? remaining : 0) + phaseSeconds(pack, 'nap', 'exit');
 }
 
 export interface BodyFrame {

@@ -44,7 +44,7 @@ const planEnv = (dog: SimDog, pack: DogPack, world: World): PlanEnv => ({
 });
 const draftOf = (dog: SimDog): Draft => ({
   routine: dog.mind.routine, wants: dog.wants, attentive: dog.attentive, rng: dog.rng, body: dog.mind.body, greeted: dog.mind.greeted,
-  moodHold: dog.mind.moodHold, ateServing: dog.mind.ateServing, snubbedServing: dog.mind.snubbedServing, holding: dog.holding,
+  moodHold: dog.mind.moodHold, wagUntil: dog.mind.wagUntil, ateServing: dog.mind.ateServing, holding: dog.holding,
 });
 
 /** One dog in the room with `routine`, at `pos` facing `heading`, the toys as given. */

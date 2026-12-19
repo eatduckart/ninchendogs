@@ -141,7 +141,7 @@ export const startBeg = (now: number): Routine => ({ kind: 'beg', until: now + B
 export function planBeg(env: PlanEnv, d: Draft, r: Of<'beg'>): Desire {
   const { scratch, now, dog } = env;
   // Food in the bowl that this dog has not had yet: off to eat (that is what it was waiting for).
-  if (scratch.bowls.food !== null && scratch.bowls.foodLeft > 0 && !d.ateServing && !d.snubbedServing) {
+  if (scratch.bowls.food !== null && scratch.bowls.foodLeft > 0 && !d.ateServing) {
     d.routine = startFood(now);
     return still(stablePosture(dog));
   }

@@ -1,0 +1,255 @@
+import { describe, expect, it } from 'vitest';
+import { DOG_PACKS } from '../dogs/registry';
+import type { DogPack } from '../dogs/types';
+import type { FoodId } from '../game/ids';
+import { HOME } from '../scenes/home/layout';
+import { distance } from './math';
+import type { SimDog } from './state';
+import { fakeContext, fakePack, runFor } from './testing';
+import { SIM_HZ, type Intent, type SimEvent, type World } from './types';
+import { createWorld, stepWorld } from './world';
+
+/** A fresh home with the game's opening call, then Care and Food half a second apart. */
+function home(packs: readonly DogPack[], seed = 1) {
+  const ctx = { ...fakeContext(packs), newMoods: false, careBoost: true };
+  const roster = packs.map((p) => p.id);
+  return { ctx, world: createWorld(ctx, { seed, roster }) };
+}
+
+function firstServing(at: number, food: FoodId) {
+  return ({ tick, order }: World): readonly Intent[] => {
+    if (tick === 0) return order.map((dog) => ({ kind: 'call', dog }));
+    if (tick === at - 60 || tick === at - 30) return [{ kind: 'care-open' }];
+    if (tick === at) return [{ kind: 'serve-food', food }];
+    return [];
+  };
+}
+
+function checkServing(events: readonly SimEvent[], food: FoodId) {
+  const bites = events.filter((e) => e.kind === 'eat');
+  expect(bites).toHaveLength(1);
+  expect(bites[0].food).toBe(food);
+  expect(events.filter((e) => e.kind === 'care' && e.what === 'meal')).toEqual([
+    { kind: 'care', dog: bites[0].dog, what: 'meal' },
+  ]);
+}
+
+describe('first servings', () => {
+  it('each pack enjoys its everyday food, with a curious sniff for the pickier profile', () => {
+    for (const pack of DOG_PACKS) {
+      const { ctx, world } = home([pack]);
+      const food = pack.preferences.ordinaryFood;
+      let sniffSteps = 0;
+      const run = runFor(world, ctx, 30, firstServing(180, food), (_, next) => {
+        const r = (next.dogs[pack.id] as SimDog).mind.routine;
+        if (r.kind === 'food' && r.stage === 'sniff') sniffSteps++;
+      });
+      checkServing(run.events, food);
+      expect(sniffSteps).toBe(pack.personality.pickiness > 0.5 ? SIM_HZ * 1.6 : 0);
+      expect(run.world.bowls).toMatchObject({ food: null, foodLeft: 0 });
+    }
+  });
+
+  // Through the greeting, and as the dogs settle or get back up again. With both dogs,
+  // seed 3 at five seconds also covers a dog seeing the other set off to wait its turn.
+  it.each([
+    [75, 2], [180, 2], [300, 2], [360, 2],
+    [75, 1], [120, 1], [180, 1], [300, 1], [360, 1], [420, 1],
+  ])('a favourite at tick %i with a roster of %i', (at, count) => {
+    const packs = DOG_PACKS.slice(0, count);
+    const food = packs[0].preferences.favouriteFood;
+    for (let seed = 1; seed <= 8; seed++) {
+      const { ctx, world } = home(packs, seed);
+      let mostAtBowl = 0;
+      let mostHeld = 0;
+      const result = runFor(world, ctx, 30, firstServing(at, food), (_, next) => {
+        let atBowl = 0;
+        for (const id of next.order) {
+          const dog = next.dogs[id] as SimDog;
+          const r = dog.mind.routine;
+          if (r.kind !== 'food') continue;
+          if (r.stage === 'sniff' || r.stage === 'eat') atBowl++;
+          if (r.stage === 'go' && (dog.posturePhase === 'enter' || dog.posturePhase === 'exit')) {
+            mostHeld = Math.max(mostHeld, dog.mind.stuck?.seconds ?? 0, dog.mind.onSpot?.seconds ?? 0);
+          }
+        }
+        mostAtBowl = Math.max(mostAtBowl, atBowl);
+      });
+      checkServing(result.events, food);
+      expect(result.world.bowls.foodLeft, `seed ${seed}`).toBe(0);
+      expect(mostAtBowl, `seed ${seed}`).toBe(1);
+      expect(mostHeld, `seed ${seed}`).toBe(0);
+    }
+  });
+
+  it('keeps only the latest serving while the opening greeting plays out', () => {
+    const pack = DOG_PACKS[0];
+    const { ctx, world } = home([pack]);
+    const { ordinaryFood, favouriteFood } = pack.preferences;
+    let greeted = false;
+    let followed = false;
+    const result = runFor(world, ctx, 30, ({ tick }) => {
+      if (tick === 0) return [{ kind: 'call', dog: pack.id }];
+      if (tick === 45) return [{ kind: 'serve-food', food: ordinaryFood }];
+      if (tick === 75) return [{ kind: 'serve-food', food: favouriteFood }];
+      return [];
+    }, (_, next) => {
+      const { body, routine } = (next.dogs[pack.id] as SimDog).mind;
+      if (body.gesture === 'greet') greeted = true;
+      if (!followed && routine.kind === 'food') {
+        expect(greeted).toBe(true);
+        expect(body.gesture).toBeNull();
+        followed = true;
+      }
+    });
+    expect(followed).toBe(true);
+    checkServing(result.events, favouriteFood);
+    expect(result.world.bowls.food).toBeNull();
+  });
+
+  it.each([120, 435, 600])('reconsiders the fresh bowl %i ticks after the first bite', (delay) => {
+    // A new choice while eating, just after finishing, or while the dogs change places.
+    const { ctx, world } = home(DOG_PACKS, 3);
+    const { favouriteFood, ordinaryFood } = DOG_PACKS[0].preferences;
+    const first = firstServing(180, favouriteFood);
+    let serveAt = Infinity;
+    let snuffles = 0;
+    let curiousSniffSteps = 0;
+    const run = runFor(world, ctx, 40, (w) => {
+      if (w.tick === serveAt - 60 || w.tick === serveAt - 30) return [{ kind: 'care-open' }];
+      if (w.tick === serveAt) return [{ kind: 'serve-food', food: ordinaryFood }];
+      return first(w);
+    }, (_, next) => {
+      if (serveAt === Infinity && next.events.some((e) => e.kind === 'eat')) serveAt = next.tick + delay;
+      if (next.tick <= serveAt) return;
+      if (next.events.some((e) => e.kind === 'cue' && e.cue === 'snuffle')) snuffles++;
+      for (const id of next.order) {
+        const dog = next.dogs[id] as SimDog;
+        const r = dog.mind.routine;
+        if (r.kind === 'food' && r.stage === 'sniff' && dog.mood === 'curious') curiousSniffSteps++;
+      }
+    });
+    const bites = run.events.filter((e) => e.kind === 'eat');
+    expect(bites.map((e) => e.food)).toEqual([favouriteFood, ordinaryFood]);
+    expect(run.events.filter((e) => e.kind === 'care' && e.what === 'meal')).toHaveLength(2);
+    const secondPack = ctx.packs.get(bites[1].dog)!;
+    const picky = secondPack.personality.pickiness > 0.5;
+    expect(snuffles).toBe(picky ? 1 : 0);
+    expect(curiousSniffSteps).toBe(picky ? SIM_HZ * 1.6 : 0);
+    expect(run.world.bowls.foodLeft).toBe(0);
+  });
+
+  it('waits to sniff a new serving if a stroke begins at the same instant', () => {
+    const pack = fakePack('a', 'picky');
+    const { ctx, world } = home([pack]);
+    const { favouriteFood, ordinaryFood } = pack.preferences;
+    const stroke = (phase: 'start' | 'end'): Intent => ({ kind: 'pet', dog: 'a', region: 'head', phase, strokeSpeed: 80 });
+    const first = stepWorld(world, [{ kind: 'serve-food', food: favouriteFood }], ctx);
+    const during = runFor(first, ctx, 4, () => []).world;
+    expect(during.dogs.a.action).toBe('eat');
+    const fresh = stepWorld(during, [stroke('start'), { kind: 'serve-food', food: ordinaryFood }], ctx);
+    expect(fresh.bowls.foodLeft).toBe(1);
+    expect(fresh.events.some((e) => e.kind === 'eat')).toBe(false);
+    const released = stepWorld(fresh, [stroke('end')], ctx);
+    const result = runFor(released, ctx, 12, () => []);
+    const events = [...released.events, ...result.events];
+    expect(events.filter((e) => e.kind === 'cue' && e.cue === 'snuffle')).toHaveLength(1);
+    checkServing(events, ordinaryFood);
+    expect(result.world.bowls.food).toBeNull();
+  });
+
+  it('leaves the empty bowl alone if another dog finished the serving during a stroke', () => {
+    const { ctx, world } = home([fakePack('a', 'picky'), fakePack('b', 'food-lover')], 3);
+    const bowl = HOME.spots['food-bowl'];
+    const start = {
+      ...world,
+      dogs: {
+        a: { ...world.dogs.a, pos: { x: 1, z: -0.9 } },
+        b: { ...world.dogs.b, pos: { x: bowl.x + 0.45, z: bowl.z } },
+      },
+    };
+    const stroke = (phase: 'start' | 'move' | 'end'): Intent => ({ kind: 'pet', dog: 'a', region: 'head', phase, strokeSpeed: 80 });
+    let released = false;
+    let pending = false;
+    let cameOver = false;
+    const result = runFor(start, ctx, 20, (w) => {
+      if (w.tick === 0) return [stroke('start'), { kind: 'serve-food', food: 'kibble' }];
+      if (!released && w.bowls.food === null) {
+        released = true;
+        return [stroke('end')];
+      }
+      return !released && w.tick % 30 === 0 ? [stroke('move')] : [];
+    }, (_, next) => {
+      const { mind } = next.dogs.a as SimDog;
+      if (mind.pendingServing) pending = true;
+      if (released && mind.routine.kind === 'food') cameOver = true;
+    });
+    expect(pending && released).toBe(true);
+    checkServing(result.events, 'kibble');
+    expect(result.events).toContainEqual({ kind: 'eat', dog: 'b', food: 'kibble' });
+    expect(cameOver).toBe(false);
+    expect((result.world.dogs.a as SimDog).mind.pendingServing).toBe(false);
+  });
+});
+
+describe('a quiet tap', () => {
+  function nap(pack: DogPack, phase: 'enter' | 'hold') {
+    const { ctx, world } = home([pack], 7);
+    const spot = HOME.spots[pack.preferences.napSpot];
+    const initial = world.dogs[pack.id] as SimDog;
+    const dog: SimDog = {
+      ...initial, pos: spot,
+      wants: { ...initial.wants, rest: 0.55 },
+      mind: { ...initial.mind, routine: { kind: 'rest', posture: 'nap', goal: spot, facing: null, hold: 35, settledAt: null, until: 60 } },
+    };
+    let w: World = { ...world, dogs: { [pack.id]: dog } };
+    while (w.dogs[pack.id].posturePhase !== phase && w.t < 10) w = stepWorld(w, [], ctx);
+    expect(w.dogs[pack.id]).toMatchObject({ posture: 'nap', posturePhase: phase });
+    return { ctx, w, spot };
+  }
+
+  it('keeps the bowl visit when the tap comes just after serving during nap entry', () => {
+    const pack = DOG_PACKS[0];
+    const { ctx, w } = nap(pack, 'enter');
+    const food = pack.preferences.favouriteFood;
+    const served = stepWorld(w, [{ kind: 'serve-food', food }], ctx);
+    const tapped = stepWorld(served, [{ kind: 'tap-dog', dog: pack.id }], ctx);
+    const result = runFor(tapped, ctx, 25, () => []);
+    checkServing(result.events, food);
+    expect(result.world.bowls.food).toBeNull();
+  });
+
+  for (const [index, pack] of DOG_PACKS.entries()) {
+    it.each(['enter', 'hold'] as const)(`wakes pack ${index + 1} in place during nap %s`, (phase) => {
+      const { ctx, w, spot } = nap(pack, phase);
+      const tapped = stepWorld(w, [{ kind: 'tap-dog', dog: pack.id }], ctx);
+      expect(tapped.dogs[pack.id]).toMatchObject({ mood: 'happy', posturePhase: phase === 'hold' ? 'exit' : 'enter' });
+      const phases: (string | null)[] = [tapped.dogs[pack.id].posturePhase];
+      let looks = 0;
+      let moved = 0;
+      const result = runFor(tapped, ctx, 9, () => [], (_, next) => {
+        const d = next.dogs[pack.id];
+        if (looks >= SIM_HZ) return;
+        if (phases.at(-1) !== d.posturePhase) phases.push(d.posturePhase);
+        moved = Math.max(moved, distance(spot, d.pos));
+        if (d.posture === 'stand' && d.lookAt === 'player' && d.mood === 'happy') looks++;
+      });
+      expect(phases).toEqual(phase === 'enter' ? ['enter', 'exit', null] : ['exit', null]);
+      expect(looks).toBe(SIM_HZ);
+      expect(moved).toBeLessThan(0.01);
+      expect(result.events.some((e) => e.kind === 'greet' || e.kind === 'cue' || e.kind === 'care')).toBe(false);
+    });
+  }
+
+  it('lets an awake dog keep resting while looking happily at the player', () => {
+    const { ctx, world } = home([fakePack('a')], 4);
+    const before = world.dogs.a as SimDog;
+    const resting: SimDog = {
+      ...before, posture: 'lie', posturePhase: 'hold', action: 'lie',
+      mind: { ...before.mind, routine: { kind: 'rest', posture: 'lie', goal: null, facing: null, hold: 30, settledAt: 0, until: 60 } },
+    };
+    const start = { ...world, dogs: { a: resting } };
+    const result = runFor(start, ctx, 2, ({ tick }) => tick === 0 ? [{ kind: 'tap-dog', dog: 'a' }] : []);
+    expect(result.world.dogs.a).toMatchObject({ posture: 'lie', posturePhase: 'hold', mood: 'happy', lookAt: 'player' });
+  });
+});

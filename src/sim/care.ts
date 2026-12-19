@@ -1,20 +1,18 @@
 /**
  * Food and water visits. Pickiness, food drive and favourites come from the pack, so the
- * same rules give every dog its own manners: a favourite is eaten at once, a picky dog
- * sniffs ordinary food, politely passes and watches the player hopefully, and a food-loving
- * dog eats whatever is there. Nobody ever refuses food in a distressed way.
+ * same rules give every dog its own manners: a favourite draws an eager trot, an immediate
+ * tuck-in and a happy wag after, while a picky dog walks over to ordinary food, gives it a
+ * curious sniff and then tucks in too. Every serving can be enjoyed.
  */
 import { activeHabit, resolveAction } from '../dogs/types';
 import type { Desire } from './body';
-import { ahead, distance, headingTo } from './math';
 import {
-  atBowl, atBowlStill, bowlPlaces, emit, finish, GIVE_UP_S, near, playerSlot, still, stablePosture, stuckTime, travel, viewerPoint, type BowlPlaces, type Draft,
+  atBowl, atBowlStill, bowlPlaces, emit, finish, GIVE_UP_S, near, still, stablePosture, stuckTime, travel, type Draft,
   type PlanEnv,
 } from './plan';
-import { clearLine, isFree, settlePoint } from './navigation';
 import { randomRange } from './rng';
 import type { Routine } from './state';
-import { SIM_DT, type Vec2 } from './types';
+import { SIM_DT } from './types';
 import { easeWant } from './wants';
 
 /** A full bowl lasts about seven seconds of eating. */
@@ -23,28 +21,13 @@ const SNACK_EASE = 0.13;
 const WATER_USE = 0.03;
 const DRINK_EASE = 0.2;
 const MEAL_BOOST = 0.15;
+const FAVOURITE_MEAL_BOOST = 0.22;
+const FAVOURITE_HAPPY_S = 3;
+const FAVOURITE_WAG_S = 2;
 const DRINK_BOOST = 0.08;
 
 type FoodRoutine = Extract<Routine, { kind: 'food' }>;
 type WaterRoutine = Extract<Routine, { kind: 'water' }>;
-
-/**
- * Where a dog sits hopefully after passing on the food, chosen once as it turns away: the place
- * nearest the player among those a full clearance from the bowl and a straight, clear walk away,
- * so a dog eating there is never crowded whatever stands between the bowl and the player.
- */
-function hopefulPoint(env: PlanEnv, place: BowlPlaces): Vec2 {
-  const { pack, layout, dog } = env;
-  const slot = playerSlot(env);
-  const base = headingTo(place.at, slot);
-  let best: Vec2 | null = null;
-  for (let turn = 0; turn < 16; turn++) {
-    const p = settlePoint(ahead(place.at, base + (turn * Math.PI) / 8, place.clearance + 0.05), pack.radius, layout);
-    const ok = distance(p, place.at) >= place.clearance && isFree(p, pack.radius, layout) && clearLine(dog.pos, p, pack.radius, layout);
-    if (ok && (!best || distance(p, slot) < distance(best, slot))) best = p;
-  }
-  return best ?? place.wait;
-}
 
 export function planFood(env: PlanEnv, d: Draft, r: FoodRoutine): Desire {
   const { scratch, now, pack, dog } = env;
@@ -57,19 +40,17 @@ export function planFood(env: PlanEnv, d: Draft, r: FoodRoutine): Desire {
   // A pack whose eat clip aims the head itself eats without the gaze layer on top.
   const eatLook = pack.meal?.clipAimsHead ? null : place.spot;
 
-  if (r.stage === 'hopeful') {
-    if (now >= r.stageUntil) finish(d, now);
-    // Hopeful, toward the player and clear of the bowl, so a dog eating there is never crowded; sitting
-    // there it faces out toward the viewer (viewerPoint), looking up at the player.
-    return travel(r.hope ?? place.wait, 'walk', viewerPoint(env.layout), 'sit', 'player');
-  }
   if (bowls.food === null || bowls.foodLeft <= 0) {
     if (scratch.eater === dog.id) scratch.eater = null;
     finish(d, now);
     return still(stablePosture(dog));
   }
+  // A fresh serving during a stroke waits for the hand to lift, even mid-meal.
+  // The previous eat loop belongs to the earlier serving.
+  if (dog.mind.pendingServing) return still(stablePosture(dog));
   const food = bowls.food;
-  const accepts = food === pack.preferences.favouriteFood || pack.personality.pickiness <= 0.5;
+  const favourite = food === pack.preferences.favouriteFood;
+  const immediate = favourite || pack.personality.pickiness <= 0.5;
 
   switch (r.stage) {
     case 'go': {
@@ -78,27 +59,33 @@ export function planFood(env: PlanEnv, d: Draft, r: FoodRoutine): Desire {
         return waitTurn();
       }
       if (atBowl(dog, place)) {
-        if (accepts) {
+        scratch.eater = dog.id;
+        if (immediate) {
           d.routine = { ...r, stage: 'eat' };
           return atBowlStill(place, 'eat', eatLook);
         }
+        // The last favourite's happy finish gives way to curiosity about this serving.
+        // Keep a tap's warm answer for as long as the dog is looking at the player.
+        if (d.moodHold?.mood === 'happy' && dog.mind.glance?.at !== 'player') d.moodHold = null;
         d.routine = { ...r, stage: 'sniff', stageUntil: now + 1.6 };
         emit(env, { kind: 'cue', dog: dog.id, cue: 'snuffle' });
         return atBowlStill(place, 'sniff', place.spot);
       }
       if (stuckTime(dog, place.at) > GIVE_UP_S) finish(d, now);
-      const eager = food === pack.preferences.favouriteFood || pack.personality.foodDrive > 0.6;
+      const eager = favourite || (immediate && pack.personality.foodDrive > 0.6);
       return travel(place.at, eager ? 'trot' : 'walk', place.face, 'stand', near(dog.pos, place.at, 1) ? place.spot : null, 'idle', place.align);
     }
     case 'wait':
       if (!someoneElseEating) d.routine = { ...r, stage: 'go' };
       return waitTurn();
     case 'sniff':
+      if (someoneElseEating) {
+        d.routine = { ...r, stage: 'wait' };
+        return waitTurn();
+      }
       if (now >= r.stageUntil) {
-        emit(env, { kind: 'snub', dog: dog.id, food });
-        d.snubbedServing = true;
-        d.moodHold = { mood: 'puzzled', until: now + 3 };
-        d.routine = { ...r, stage: 'hopeful', hope: hopefulPoint(env, place), stageUntil: now + 8 + pack.personality.sociability * 6 };
+        d.routine = { ...r, stage: 'eat' };
+        return atBowlStill(place, 'eat', eatLook);
       }
       return atBowlStill(place, 'sniff', place.spot);
     case 'eat': {
@@ -111,7 +98,7 @@ export function planFood(env: PlanEnv, d: Draft, r: FoodRoutine): Desire {
       if (dog.action === resolveAction(pack, 'eat') && near(dog.pos, place.at, 0.12)) {
         if (!d.ateServing) {
           d.ateServing = true;
-          d.attentive = Math.min(1, d.attentive + MEAL_BOOST);
+          d.attentive = Math.min(1, d.attentive + (favourite ? FAVOURITE_MEAL_BOOST : MEAL_BOOST));
           emit(env, { kind: 'eat', dog: dog.id, food });
           emit(env, { kind: 'care', dog: dog.id, what: 'meal' });
         }
@@ -119,6 +106,10 @@ export function planFood(env: PlanEnv, d: Draft, r: FoodRoutine): Desire {
         scratch.bowls = left > 0 ? { ...bowls, foodLeft: left } : { ...bowls, food: null, foodLeft: 0 };
         d.wants = easeWant(d.wants, 'snack', SNACK_EASE * SIM_DT);
         if (left <= 0) {
+          if (favourite) {
+            d.moodHold = { mood: 'happy', until: now + FAVOURITE_HAPPY_S };
+            d.wagUntil = Math.max(d.wagUntil, now + FAVOURITE_WAG_S);
+          }
           scratch.eater = null;
           finish(d, now);
         }
