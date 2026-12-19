@@ -148,7 +148,8 @@ import { createWorld } from './world';
  * Recorded again on purpose (2026-12-19, servings). Compared step by step with 75c2905, five runs
  * are unchanged. A picky dog now eats after sniffing at 3.07 s (one meal). In random play, seed 5
  * first differs at 2.33 s as a dog keeps heading for food when a neighbour moves, and seed 2 at
- * 25.92 s as a dog remembers its serving after a greeting. They count three and two meals respectively
+ * 25.92 s as a dog remembers its serving after a greeting. Dogs coming out of a greeting or a stroke
+ * let a dog already claiming the bowl finish first. These runs count four and two meals respectively
  * (five and zero before), with the same step and drink counts.
  */
 
@@ -237,8 +238,8 @@ const RECORDED: Record<string, string> = {
   'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 1vd76nu6vti',
   'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 251yfbb3owo',
   'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 1zalaxim9ze',
-  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 1rx66eks6ts',
-  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: buebi3wf8a',
+  'three dogs in random play, seed 5': '3600 steps, 4 meals, 0 drinks: 8utpabgnv7',
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 1mc2f0b8nbp',
 };
 
 describe('packs without a meal fit behave exactly as before', () => {

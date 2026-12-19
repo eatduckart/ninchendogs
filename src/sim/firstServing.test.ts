@@ -158,7 +158,7 @@ describe('first servings', () => {
     expect(result.world.bowls.food).toBeNull();
   });
 
-  it('leaves the empty bowl alone if another dog finished the serving during a stroke', () => {
+  it.each(['during', 'after'])('gives another dog room when a stroke ends %s its meal', (when) => {
     const { ctx, world } = home([fakePack('a', 'picky'), fakePack('b', 'food-lover')], 3);
     const bowl = HOME.spots['food-bowl'];
     const start = {
@@ -174,7 +174,7 @@ describe('first servings', () => {
     let cameOver = false;
     const result = runFor(start, ctx, 20, (w) => {
       if (w.tick === 0) return [stroke('start'), { kind: 'serve-food', food: 'kibble' }];
-      if (!released && w.bowls.food === null) {
+      if (!released && (when === 'during' ? w.bowls.foodLeft < 0.9 : w.bowls.food === null)) {
         released = true;
         return [stroke('end')];
       }

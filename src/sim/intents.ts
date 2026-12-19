@@ -121,7 +121,12 @@ export function resumeServings(e: IntentEnv): void {
     const { body, ateServing } = dog.mind;
     if (scratch.bowls.food === null || scratch.bowls.foodLeft <= 0 || ateServing) {
       update(e, id, {}, { pendingServing: false });
-    } else if (!engaged(dog) && !(body.gesture && body.until > now) && body.queue.length === 0) {
+      continue;
+    }
+    // If another dog already has the bowl, wait here. Only set off if it becomes
+    // available with food still in it, leaving the other dog room for its meal.
+    if (scratch.eater !== null && scratch.eater !== id) continue;
+    if (!engaged(dog) && !(body.gesture && body.until > now) && body.queue.length === 0) {
       update(e, id, {}, { pendingServing: false, routine: startFood(now), ...attended(now) });
     }
   }
