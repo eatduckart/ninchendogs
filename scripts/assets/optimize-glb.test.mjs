@@ -3,7 +3,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Document } from '@gltf-transform/core';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { modelFile } from './capture/capture.mjs';
 import { createIO, sha256 } from './glb-io.mjs';
 import { buildDog, optimizeModel } from './optimize-glb.mjs';
 import { loadDeniedActions } from './meshy/denylist.mjs';
@@ -19,7 +20,7 @@ afterEach(async () => {
   while (tempDirs.length) await rm(tempDirs.pop(), { recursive: true, force: true });
 });
 
-async function minimalGlbBytes(io) {
+async function minimalGlbBytes(io, clip) {
   const doc = new Document();
   const buffer = doc.createBuffer();
   const pos = doc.createAccessor().setBuffer(buffer).setType('VEC3')
@@ -33,7 +34,15 @@ async function minimalGlbBytes(io) {
     .setAttribute('POSITION', pos)
     .setAttribute('NORMAL', nrm);
   const mesh = doc.createMesh('Body').addPrimitive(prim);
-  doc.createScene().addChild(doc.createNode('Body').setMesh(mesh));
+  const body = doc.createNode('Body').setMesh(mesh);
+  doc.createScene().addChild(body);
+  if (clip) {
+    const time = doc.createAccessor().setBuffer(buffer).setType('SCALAR').setArray(new Float32Array([0, 1]));
+    const moves = doc.createAccessor().setBuffer(buffer).setType('VEC3').setArray(new Float32Array([0, 0, 0, 1, 0, 0]));
+    const sampler = doc.createAnimationSampler().setInput(time).setOutput(moves);
+    const channel = doc.createAnimationChannel().setSampler(sampler).setTargetNode(body).setTargetPath('translation');
+    doc.createAnimation(clip).addSampler(sampler).addChannel(channel);
+  }
   return io.writeBinary(doc);
 }
 
@@ -108,6 +117,33 @@ describe('model rebuild safeguards', () => {
       expect(await readFile(glb, 'utf8')).toBe('approved model');
       expect(await readFile(manifest, 'utf8')).toBe('approved manifest');
     }
+  });
+
+  it('scopes capture receipts and prepared files to the selected pack, independently of shot aliases', async ({ onTestFinished }) => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    onTestFinished(() => log.mockRestore());
+    const io = await createIO();
+    const cache = await makeTempDir();
+    const { files } = JSON.parse(await readFile('assets-source/meshy/RECEIPTS.json', 'utf8'));
+    const clips = files.filter((f) => f.kind === 'clip');
+    const receipt = clips[0];
+    const other = clips.find((f) => f.dog !== receipt.dog);
+    const clip = 'studio_step';
+    const spec = { glb: path.join(cache, 'studio.glb'), prepare: { recipe: path.join(cache, 'recipe.json') } };
+    await writeFile(spec.glb, await minimalGlbBytes(io, clip));
+    const source = { kind: 'meshy', actionId: receipt.actionId, receipt: receipt.path };
+    await writeFile(spec.prepare.recipe, JSON.stringify({ clips: [clip], clipSources: { [clip]: source } }));
+
+    const prepared = await modelFile(io, 'candidate', { ...spec, pack: receipt.dog }, cache);
+    const renamed = await modelFile(io, 'alternate', { ...spec, pack: receipt.dog }, cache);
+    expect(renamed.file).toBe(prepared.file);
+    await expect(modelFile(io, receipt.dog, { ...spec, pack: other.dog }, cache)).rejects.toThrow(/matching source receipt/);
+    await expect(modelFile(io, receipt.dog, spec, cache)).rejects.toThrow(/matching source receipt/);
+
+    // A custom model may omit the pack, even if its alias happens to be a registered ID.
+    await writeFile(spec.prepare.recipe, JSON.stringify({ clips: [clip] }));
+    await expect(modelFile(io, receipt.dog, spec, cache)).resolves.toHaveProperty('sha256');
+    await expect(modelFile(io, 'candidate', { ...spec, pack: receipt.dog }, cache)).rejects.toThrow(/clipSources/);
   });
 
   it('refuses recipes whose clips or clipSources reference an excluded Meshy action ID', async () => {

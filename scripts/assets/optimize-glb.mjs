@@ -104,12 +104,12 @@ const QUANTIZE = {
  * The production steps for one model, in memory: the recipe's triangle caps, base colour only as
  * WebP, quantisation and meshopt. Returns the base bytes (and manifest) before any pack-specific
  * recipe.finish step, without writing anything, so finishing modules and the motion capture tool
- * can build directly on the exact quantized grid. Use the pack ID as the label for library clips.
+ * can build directly on the exact quantized grid. Only an explicit pack ID can select clip receipts.
  */
-export async function optimizeModel(io, sourceBytes, recipe, label) {
+export async function optimizeModel(io, sourceBytes, recipe, packId, label = packId ?? 'model') {
   const document = await io.readBinary(sourceBytes);
   const clipIssues = checkPackClips({
-    packId: label, rig: Object.hasOwn(registry.dogs, label) ? 'meshy-quadruped-v1' : 'custom',
+    packId, rig: Object.hasOwn(registry.dogs, packId) ? 'meshy-quadruped-v1' : 'custom',
     modelClips: recipe.clips ?? document.getRoot().listAnimations().map((a) => a.getName()),
     recipe, libraryActions: registry.libraryActions, receipts,
   });
