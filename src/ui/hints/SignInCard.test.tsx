@@ -152,6 +152,29 @@ describe('when the sign-in card shows', () => {
     expect(m.account.signIn).not.toHaveBeenCalled();
   });
 
+  test('an update and storage share the space above Care until both notices close', async () => {
+    const m = mount();
+    await showCard(m);
+    byTestId(m.host, 'sign-in-card-later').focus();
+    await settle(() => {
+      m.saveStorage.status.value = 'unavailable';
+      m.saveStorage.unavailableReason.value = 'unavailable';
+    });
+    expect(card(m)).toBeNull();
+    const settings = byTestId(m.host, 'open-settings');
+    expect(document.activeElement).toBe(settings);
+    await settle(() => { m.pwa.updateReady.value = true; });
+    await settle(() => byTestId(m.host, 'update-dismiss').click());
+    expect(card(m)).toBeNull();
+    const close = byTestId(m.host, 'storage-dismiss');
+    close.focus();
+    await settle(() => close.click());
+    expect(card(m)).not.toBeNull();
+    expect(document.activeElement).toBe(settings);
+    expect(m.account.prepare).toHaveBeenCalledOnce();
+    expect(m.account.signIn).not.toHaveBeenCalled();
+  });
+
   test('a sign-in completed while the offer is set aside keeps it closed', async () => {
     const m = mount();
     await showCard(m);

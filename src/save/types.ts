@@ -45,3 +45,6 @@ export interface SaveV1 {
 
 /** Where a save lives. Preview deploys never touch the real slot. */
 export type SaveSlot = 'main' | 'preview' | 'sandbox';
+
+/** An IndexedDB record key: a slot (unclaimed guest play) or a per-player record scoped to a cloud slot. */
+export type SaveKey = SaveSlot | `${Exclude<SaveSlot, 'sandbox'>}:player:${string}`;
