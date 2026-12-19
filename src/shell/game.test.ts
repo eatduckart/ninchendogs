@@ -444,16 +444,27 @@ describe('the running game', () => {
       expect(h.hud.value.pendingToys).toEqual([]);
     });
 
-    it('leaves a brief hidden interval out of the wait even when no frame ran while hidden', async () => {
+    it.each([250, 251, 300])('keeps the camera wait moving at a steady %i ms per active frame', async (frameMs) => {
+      const h = await harness();
+      vi.mocked(created[0].view.tossViewReady).mockReturnValue(false);
+      h.play(0.001);
+      h.game.actions.tossToy('rope');
+      h.play(9, frameMs);
+      expect(h.game.dev.world().tick).toBeGreaterThan(0);
+      expect(tosses()).toHaveLength(1);
+    });
+
+    it.each([180, 8000])('leaves a %i ms gap out of a nearly complete wait when play is away', async (gap) => {
       setGateOverride('home.tossView', 'stay');
       const h = await harness({ devMode: true });
       vi.mocked(created[0].view.tossViewReady).mockReturnValue(false);
       h.play(0.1);
       h.game.actions.tossToy('rope');
       h.play(TOSS_STILL_WAIT_MS / 1000 - 0.1);
-      document.dispatchEvent(new Event('visibilitychange'));
-      clock += 180;
-      document.dispatchEvent(new Event('visibilitychange'));
+      // A brief tab switch has visibility events. A single suspension may have no event at all.
+      if (gap === 180) document.dispatchEvent(new Event('visibilitychange'));
+      clock += gap;
+      if (gap === 180) document.dispatchEvent(new Event('visibilitychange'));
       h.play(0.04);
       expect(tosses()).toEqual([]);
       h.play(0.2);
@@ -526,6 +537,36 @@ describe('the running game', () => {
       expect(tosses()).toHaveLength(1);
     });
 
+    const nextRopeContact = (holding: boolean): void => {
+      vi.mocked(sim.stepWorld).mockImplementationOnce((w) => ({
+        ...w,
+        dogs: { ...w.dogs, 'dog-a': { ...w.dogs['dog-a'], holding: holding ? 'rope' : null } },
+        toys: { ...w.toys, rope: { pos: { x: 0, z: 0 }, inFlight: null, heldBy: holding ? 'dog-a' : null } },
+        events: [{ kind: holding ? 'pickup' : 'drop', toy: 'rope', dog: 'dog-a' }],
+      }));
+    };
+
+    it('cancels the matching toss between dispatch and a sim step when a sandbox skip includes pickup and drop', async () => {
+      const h = await harness();
+      h.game.actions.choosingToy(true);
+      h.play(0.1);
+      h.game.dev.setTimeScale(0);
+      h.game.actions.tossToy('rope');
+      h.game.actions.tossToy('ball');
+      h.game.actions.serveWater();
+      h.game.actions.choosingToy(false);
+      expect(created[0].view.tossCamera).toHaveBeenCalledTimes(2);
+      expect(h.hud.value.pendingToys).toEqual(['ball', 'rope']);
+      nextRopeContact(true);
+      nextRopeContact(false);
+      h.game.dev.skipSeconds(2 / 60);
+      expect(h.hud.value.pendingToys).toEqual(['ball']);
+      h.game.dev.setTimeScale(1);
+      h.play(1 / 60);
+      expect(tosses()).toEqual([expect.objectContaining({ toy: 'ball' })]);
+      expect(sentIntents()).toContainEqual({ kind: 'serve-water' });
+    });
+
     it('shows the toy with the dog on pickup and leaves it there when the camera is ready later', async () => {
       const h = await harness();
       const view = created[0].view;
@@ -534,20 +575,13 @@ describe('the running game', () => {
       h.game.actions.tossToy('rope');
       h.game.actions.tossToy('rope');
       expect(h.hud.value.pendingToys).toEqual(['rope']);
-      const hold = (holding: boolean): void => {
-        vi.mocked(sim.stepWorld).mockImplementationOnce((w) => ({
-          ...w,
-          dogs: { ...w.dogs, 'dog-a': { ...w.dogs['dog-a'], holding: holding ? 'rope' : null } },
-          toys: { ...w.toys, rope: { pos: { x: 0, z: 0 }, inFlight: null, heldBy: holding ? 'dog-a' : null } },
-          events: [{ kind: holding ? 'pickup' : 'drop', toy: 'rope', dog: 'dog-a' }],
-        }));
-        h.play(1 / 60);
-      };
-      hold(true);
+      nextRopeContact(true);
+      h.play(1 / 60);
       expect(h.hud.value.pendingToys).toEqual([]);
       expect(h.hud.value.dogs[0].holding).toBe('rope');
       h.game.actions.tossToy('rope');
-      hold(false);
+      nextRopeContact(false);
+      h.play(1 / 60);
       vi.mocked(view.tossViewReady).mockReturnValue(true);
       h.play(0.2);
       expect(h.hud.value.phase).toBe('ready');
