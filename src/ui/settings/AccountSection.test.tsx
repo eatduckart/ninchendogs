@@ -455,6 +455,56 @@ describe('where sign-in cannot start', () => {
 });
 
 describe('player boundaries, preview scope and export before removal', () => {
+  test('waits for device and online progress while keeping sign-out and visit export available', async () => {
+    const m = openSettings({ ...signedIn, session: 1, removalWait: 'device', sync: 'off' });
+    const progress = byTestId(m.host, 'save-copy');
+    const cloud = byTestId(m.host, 'account-delete-cloud');
+    const account = byTestId(m.host, 'account-delete-account');
+    const signOut = byTestId(m.host, 'account-sign-out');
+    expect(progress.getAttribute('aria-disabled')).toBe('true');
+    expect(byTestId(m.host, 'removal-wait').textContent).toBe(en.account.removalDevice);
+    for (const reason of ['device', 'sync'] as const) {
+      setView(m, { removalWait: reason });
+      for (const action of [cloud, account]) {
+        expect(action.getAttribute('aria-disabled')).toBe('true');
+        click(action);
+        expect(query(m, 'account-confirm-panel')).toBeNull();
+      }
+      expect(signOut.getAttribute('aria-disabled')).toBeNull();
+    }
+    expect(byTestId(m.host, 'removal-wait').textContent).toBe(en.account.removalSync);
+    expect(progress.textContent).toContain(en.settings.progress.saveHere);
+    await settle(() => progress.click());
+    expect(m.saveFile).toHaveBeenCalledOnce();
+    expect(m.host.textContent).toContain(en.settings.progress.savedHere);
+    setView(m, { removalWait: undefined, sync: 'synced' });
+    expect(query(m, 'removal-wait')).toBeNull();
+    expect(account.getAttribute('aria-disabled')).toBeNull();
+    click(account);
+    setView(m, { removalWait: 'device' });
+    const confirm = byTestId(m.host, 'account-confirm');
+    expect(confirm.getAttribute('aria-disabled')).toBe('true');
+    click(confirm);
+    expect(m.account.deleteAccount).not.toHaveBeenCalled();
+    click(byTestId(m.host, 'account-keep'));
+    expect(query(m, 'account-confirm-panel')).toBeNull();
+  });
+
+  test.each(['confirm-with-google', 'finish'] as const)('offers a fresh copy on returning to %s', async (deleteStep) => {
+    const m = openSettings({ ...signedIn, session: 2, syncPaused: true, sync: 'off', deleteStep, removalWait: 'device' });
+    const confirm = byTestId(m.host, deleteStep === 'finish' ? 'account-finish-delete' : 'account-reauth');
+    const save = byTestId(m.host, 'account-save-copy');
+    expect(confirm.getAttribute('aria-disabled')).toBe('true');
+    expect(save.getAttribute('aria-disabled')).toBe('true');
+    expect(byTestId(m.host, 'account-keep-account').getAttribute('aria-disabled')).toBeNull();
+    setView(m, { removalWait: undefined });
+    await settle(() => save.click());
+    expect(m.saveFile).toHaveBeenCalledOnce();
+    expect(liveRegion(m)).toBe(en.settings.progress.saved);
+    expect(confirm.getAttribute('aria-disabled')).toBeNull();
+    expect(m.account.deleteAccount).not.toHaveBeenCalled();
+  });
+
   test('an open delete question closes on a direct player switch (label change)', () => {
     const m = openSettings({ ...signedIn, session: 1 });
     click(byTestId(m.host, 'account-delete-account'));

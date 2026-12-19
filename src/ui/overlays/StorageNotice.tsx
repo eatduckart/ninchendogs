@@ -6,7 +6,7 @@ import { Download, RefreshCw } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { en } from '../../strings/en';
 import { useUi } from '../context';
-import { exportSaveCopy } from '../settings/saveFile';
+import { copyScope, exportSaveCopy } from '../settings/saveFile';
 
 const text = en.settings.progress;
 
@@ -52,7 +52,8 @@ export function SaveNotice({ kind, message, canCopy, action, dismiss }: NoticePr
 
   async function copy() {
     try {
-      if (await exportSaveCopy(ui) === 'saved') setNote(text.saved);
+      const outcome = await exportSaveCopy(ui);
+      if (outcome !== 'cancelled') setNote(text[outcome]);
     } catch {
       setNote(text.saveTrouble);
     }
@@ -72,7 +73,7 @@ export function SaveNotice({ kind, message, canCopy, action, dismiss }: NoticePr
             onClick={() => void run(copy)}
           >
             <Download />
-            {text.save}
+            {copyScope(ui) === 'visit' ? text.saveHere : text.save}
           </button>
         )}
         {action && (

@@ -172,6 +172,8 @@ export interface AccountView {
   /** A different tab finished signing out. Only a new sign-in can resume this session. */
   readonly needsSignIn?: boolean;
   readonly sync: SyncState;
+  /** The first complete copy of this profile is still opening on this device or online. */
+  readonly removalWait?: 'device' | 'sync';
   /** Sign out or a deletion is running; the account buttons are aria-disabled. */
   readonly busy: boolean;
   /**

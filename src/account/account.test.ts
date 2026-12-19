@@ -1,7 +1,10 @@
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyEvents } from '../save/apply';
+import { connectSaveDb } from '../save/db';
 import { canonicalJson, emptySave } from '../save/schema';
-import { openMemoryStore } from '../save/store';
+import { openMemoryStore, type SaveStoreOptions } from '../save/store';
 import type { CloudSaves, CloudSlot } from '../save/sync';
 import type { SaveV1 } from '../save/types';
 import { createSaveSession, type SaveSession } from '../shell/saveSession';
@@ -26,13 +29,13 @@ const PLAYER: AuthUser = {
 
 const feed = (s: SaveV1): SaveV1 => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 1_000);
 const deriveKey = markers.removalKey;
-const deriving: Promise<string | null>[] = [];
+const settling: Promise<unknown>[] = [];
 const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
 async function flushPromises(): Promise<void> {
   await turn();
-  // Key derivation runs on the browser's crypto thread and can take more than a timer turn.
-  while (deriving.length) {
-    await Promise.all(deriving.splice(0));
+  // Key derivation and opening a player record can take more than a timer turn.
+  while (settling.length) {
+    await Promise.all(settling.splice(0));
     await turn();
   }
 }
@@ -132,9 +135,25 @@ let session: SaveSession;
 let load: ReturnType<typeof vi.fn<AccountDeps['load']>>;
 let flush: ReturnType<typeof vi.fn>;
 
-function tabSession(): SaveSession {
-  const writer = { device: 'device-a', build: 'build-1', now: () => clock.now };
-  return createSaveSession(openMemoryStore(emptySave('device-a', 'build-1', 0), writer), writer);
+function tabSession(connect?: SaveStoreOptions['connect']): SaveSession {
+  const writer = { device: 'device-a', build: 'build-1', now: () => clock.now, connect };
+  const saves = createSaveSession(openMemoryStore(emptySave('device-a', 'build-1', 0), writer), writer);
+  const select = saves.selectPlayer;
+  saves.selectPlayer = (...args) => {
+    const opening = select(...args);
+    settling.push(opening);
+    return opening;
+  };
+  return saves;
+}
+
+function interruptibleStorage() {
+  let interrupt!: () => void;
+  const saves = tabSession((closed) => {
+    interrupt = closed;
+    return connectSaveDb(closed);
+  });
+  return { saves, interrupt: () => interrupt() };
 }
 
 function account(extra: Partial<AccountDeps> = {}) {
@@ -194,9 +213,10 @@ async function prepareDeleteReturn(stillAsked = true): Promise<void> {
 const marker = () => JSON.parse(local.getItem(MARKER_KEY) ?? 'null') as { signedIn: boolean; redirect: { intent: string } | null } | null;
 
 beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory();
   vi.spyOn(markers, 'removalKey').mockImplementation((slot, uid) => {
     const result = deriveKey(slot, uid);
-    deriving.push(result);
+    settling.push(result);
     return result;
   });
   clock = new FakeClock();
@@ -414,6 +434,7 @@ describe('signing in with a redirect', () => {
   it.each(['guest', 'prior-player', 'confirmation'] as const)('keeps a redirect here with unsaved progress from %s', async (source) => {
     const a = source === 'guest' ? await preparedAccount(installed) : await signedInAccount(installed);
     session.real.update(feed);
+    if (source !== 'guest') vi.spyOn(session.real, 'flushDurable').mockResolvedValue({ ok: false, reason: 'failed' });
     if (source === 'prior-player') await a.api.signOut();
     if (source === 'confirmation') {
       client.deleteFailures = [refused('auth/requires-recent-login')];
@@ -540,6 +561,57 @@ describe('a device that was signed in', () => {
 });
 
 describe('syncing while signed in', () => {
+  it.each(['deleteAccount', 'deleteCloudSave'] as const)('allows %s only after this session has read the online copy', async (action) => {
+    const a = await signedInAccount();
+    const reading = deferred<void>();
+    client.cloud.hold = reading.promise;
+    if (action === 'deleteAccount') {
+      client.emit(null);
+      client.emit(PLAYER);
+    } else {
+      client.emit({ ...PLAYER, uid: 'another-player' });
+    }
+    await flushPromises();
+    expect(a.view()).toMatchObject({ status: 'signed-in', sync: 'syncing', busy: false, removalWait: 'sync' });
+    const delayed = a.api[action]();
+    reading.resolve();
+    await delayed;
+    await flushPromises();
+    expect(client.events).not.toContain('remove main');
+    expect(a.view().removalWait).toBeUndefined();
+    await a.api[action]();
+    expect(a.view().status).toBe('signed-out');
+  });
+
+  it.each(['waiting', 'held'] as const)('waits for the first successful load after an online copy was %s', async (state) => {
+    const exchange = vi.spyOn(client.cloud, 'exchange');
+    if (state === 'waiting') exchange.mockRejectedValueOnce(refused('unavailable'));
+    else exchange.mockImplementationOnce(async (_slot, decide) => { decide({ schema: 2 }); });
+    const a = await signedInAccount();
+    expect(a.view()).toMatchObject({ sync: state, removalWait: 'sync' });
+    await a.api.deleteAccount();
+    await a.api.deleteCloudSave();
+    expect(client.events).not.toContain('remove main');
+    client.cloud.docs.set('main', feed(emptySave('device-b', 'build-1', 0)));
+    a.dev.syncNow();
+    await flushPromises();
+    expect(session.real.current().dogs['dog-a']?.meals).toBe(1);
+    expect(a.view().removalWait).toBeUndefined();
+    await a.api.deleteAccount();
+    expect(client.deleteUser).toHaveBeenCalledOnce();
+  });
+
+  it('still offers removal when a later sync is waiting after a successful first read', async () => {
+    const a = await signedInAccount();
+    vi.spyOn(client.cloud, 'exchange').mockRejectedValueOnce(refused('unavailable'));
+    a.dev.syncNow();
+    await flushPromises();
+    expect(a.view().sync).toBe('waiting');
+    expect(a.view().removalWait).toBeUndefined();
+    await a.api.deleteCloudSave();
+    expect(a.view().notice).toBe('cloud-deleted');
+  });
+
   it('pulls on sign-in and redraws the home', async () => {
     client.cloud.docs.set('main', { ...feed(emptySave('device-b', 'build-1', 0)), rev: 3 });
     const a = await signedInAccount();
@@ -729,6 +801,96 @@ describe('deleting the online copy', () => {
 });
 
 describe('deleting the account', () => {
+  it.each(['finish', 'confirm-with-google'] as const)('waits for the device on a returning %s question without uploading', async (step) => {
+    await prepareDeleteReturn();
+    const opening = deferred<SaveSession>();
+    if (step === 'finish') client.redirectAnswer = PLAYER;
+    const a = account({ standalone: () => true, saves: opening.promise });
+    a.resume();
+    await flushPromises();
+    client.emit(PLAYER);
+    await flushPromises();
+    expect(a.view()).toMatchObject({ deleteStep: step, busy: false, syncPaused: true, removalWait: 'device' });
+    await a.api.deleteAccount();
+    a.api.confirmWithGoogle();
+    await flushPromises();
+    expect(client.reauthWithRedirect).not.toHaveBeenCalled();
+    expect(client.events).not.toContain('remove main');
+    opening.resolve(session);
+    await flushPromises();
+    const question = a.view();
+    expect(question.removalWait).toBeUndefined();
+    session.real.update(feed);
+    expect(a.view()).toBe(question);
+    await session.real.flush();
+    expect(a.view()).toBe(question);
+    expect(client.cloud.asked).toHaveLength(0);
+    if (step === 'finish') {
+      await a.api.deleteAccount();
+      expect(client.deleteUser).toHaveBeenCalledOnce();
+    } else {
+      a.api.confirmWithGoogle();
+      await flushPromises();
+      expect(client.reauthWithRedirect).toHaveBeenCalledOnce();
+    }
+  });
+
+  it.each(['popup', 'redirect'] as const)('rechecks device availability during the Google %s', async (flow) => {
+    const { saves, interrupt } = interruptibleStorage();
+    const a = await signedInAccount({ saves: Promise.resolve(saves), standalone: () => flow === 'redirect' });
+    client.deleteFailures = [refused('auth/requires-recent-login')];
+    await a.api.deleteAccount();
+    a.api.confirmWithGoogle();
+    interrupt();
+    client.reauth.resolve();
+    await flushPromises();
+    expect(a.view()).toMatchObject({ busy: false, syncPaused: true, deleteStep: 'confirm-with-google', removalWait: 'device' });
+    expect(client.reauthWithRedirect).not.toHaveBeenCalled();
+    expect(client.events.filter((event) => event === 'remove main')).toHaveLength(1);
+    expect(client.deleteUser).toHaveBeenCalledOnce();
+    a.api.keepAccount();
+    await flushPromises();
+    expect(a.view()).toMatchObject({ deleteStep: null, sync: 'synced', removalWait: 'device' });
+    await a.api.signOut();
+    expect(a.view().status).toBe('signed-out');
+  });
+
+  it('leaves both copies alone if storage closes while another tab holds the removal lock', async () => {
+    const { saves, interrupt } = interruptibleStorage();
+    const a = await signedInAccount({ saves: Promise.resolve(saves) });
+    const started = deferred<void>();
+    const release = deferred<void>();
+    const lock = navigator.locks.request((await deriveKey('main', PLAYER.uid))!, async () => {
+      started.resolve();
+      await release.promise;
+    });
+    await started.promise;
+    const removing = a.api.deleteAccount();
+    await flushPromises();
+    interrupt();
+    release.resolve();
+    await lock;
+    await removing;
+    await flushPromises();
+    expect(client.events).not.toContain('remove main');
+    expect(client.deleteUser).not.toHaveBeenCalled();
+    expect(a.view()).toMatchObject({ busy: false, syncPaused: false, sync: 'synced', removalWait: 'device' });
+  });
+
+  it('keeps Auth and the pause when storage closes after the online copy was removed', async () => {
+    const { saves, interrupt } = interruptibleStorage();
+    const a = await signedInAccount({ saves: Promise.resolve(saves) });
+    const remove = client.cloud.removeSlots.bind(client.cloud);
+    vi.spyOn(client.cloud, 'removeSlots').mockImplementationOnce(async (slots) => {
+      await remove(slots);
+      interrupt();
+    });
+    await a.api.deleteAccount();
+    expect(client.cloud.docs.size).toBe(0);
+    expect(client.deleteUser).not.toHaveBeenCalled();
+    expect(a.view()).toMatchObject({ busy: false, syncPaused: true, removalWait: 'device', notice: 'account-removal-unconfirmed' });
+  });
+
   it('deletes the online copy, then the account', async () => {
     const a = await signedInAccount();
     await a.api.deleteAccount();

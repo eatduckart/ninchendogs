@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyEvents } from '../save/apply';
 import { connectSaveDb, lastGoodKey, STORE_NAME } from '../save/db';
 import { emptySave } from '../save/schema';
-import { openSaveStore } from '../save/store';
+import { openSaveStore, type SaveStoreOptions } from '../save/store';
 import type { CloudSlot } from '../save/slot';
 import type { SaveV1 } from '../save/types';
 import { createSaveSession, playerKey } from '../shell/saveSession';
@@ -32,8 +32,8 @@ beforeEach(() => {
 });
 
 /** Real save sessions and IndexedDB transactions, with a separate in-memory cloud per player. */
-async function visit(slot: CloudSlot = 'main', installed = false) {
-  const session = createSaveSession(await openSaveStore(slot, writer), writer);
+async function visit(slot: CloudSlot = 'main', installed = false, options: Pick<SaveStoreOptions, 'connect' | 'openTimeoutMs'> = {}) {
+  const session = createSaveSession(await openSaveStore(slot, writer), { ...writer, ...options });
   const hostname = slot === 'main' ? 'ninchendogs.com' : 'ninchendogs--pr1-check-abc123.web.app';
   let report: (player: AuthUser | null) => void = () => undefined;
   const popup = vi.fn(async () => first);
@@ -81,6 +81,60 @@ async function visit(slot: CloudSlot = 'main', installed = false) {
 }
 
 describe('Google sign-in and the device save', () => {
+  it.each(['deleteAccount', 'deleteCloudSave'] as const)('waits for the returning device copy before %s even after a bounded open', async (action) => {
+    const prior = await openSaveStore(playerKey('main', first.uid), writer);
+    prior.update(meal);
+    await prior.flush();
+    writeMarker(local, { signedIn: true, redirect: null });
+    let resume!: () => void;
+    const opening = new Promise<void>((resolve) => { resume = resolve; });
+    const a = await visit('main', false, {
+      openTimeoutMs: 1,
+      connect: async (closed) => {
+        await opening;
+        return connectSaveDb(closed);
+      },
+    });
+    a.account.resume();
+    await Promise.resolve();
+    a.report(first);
+    const waiting = a.view();
+    await a.account.api[action]();
+    expect(a.view().status).toBe('signed-in');
+    expect(waiting).toMatchObject({ status: 'signed-in', busy: false, removalWait: 'device' });
+    await a.ready();
+    expect(a.session.real.status.value).toBe('opening');
+    expect(a.view().removalWait).toBe('device');
+    await a.account.api[action]();
+    expect(cloud(first)).toEqual({});
+    expect(a.view().status).toBe('signed-in');
+    resume();
+    await vi.waitFor(() => expect(a.view().removalWait).toBeUndefined());
+    expect(a.session.real.current().dogs['dog-a']?.meals).toBe(1);
+    expect(await a.session.real.exportBlob().text()).toContain('dog-a');
+    await a.account.api[action]();
+    expect(a.view().status).toBe('signed-out');
+    expect(cloud(first)).toBeUndefined();
+  });
+
+  it('keeps removal waiting for a readable player record while local storage can be retried', async () => {
+    let available = false;
+    const a = await visit('main', false, { connect: async (closed) => available ? connectSaveDb(closed) : null });
+    a.account.api.prepare();
+    await vi.waitFor(() => expect(a.view().status).toBe('signed-out'));
+    await a.signIn(first);
+    expect(a.view().removalWait).toBe('device');
+    await a.account.api.deleteAccount();
+    a.session.real.update(meal);
+    expect(await a.session.real.exportBlob().text()).toContain('dog-a');
+    expect(cloud(first)).toEqual({});
+    available = true;
+    expect(await a.session.real.retryStorage()).toBe(true);
+    expect(a.view().removalWait).toBeUndefined();
+    await a.account.api.signOut();
+    expect(cloud(first)?.['dog-a']?.meals).toBe(1);
+  });
+
   it.each(['main', 'preview'] as const)('keeps guest → first → guest → second → first independent in %s', async (slot) => {
     const a = await visit(slot);
     a.account.api.prepare();

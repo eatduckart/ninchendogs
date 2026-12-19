@@ -9,9 +9,9 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { en as s } from '../../strings/en';
 import { useUi } from '../context';
 import { useKeepFocus } from './accountParts';
-import { exportSaveCopy } from './saveFile';
+import { copyScope, exportSaveCopy } from './saveFile';
 
-type Result = 'saved' | 'loaded' | 'saveTrouble' | 'loadTrouble' | 'retry';
+type Result = 'saved' | 'savedHere' | 'waitForCopy' | 'loaded' | 'saveTrouble' | 'loadTrouble' | 'retry';
 
 export function ProgressSection() {
   const ui = useUi();
@@ -27,6 +27,7 @@ export function ProgressSection() {
   const section = useRef<HTMLElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
+  const scope = copyScope(ui);
   const storageStatus = storage.status.value;
   const unavailableReason = storage.unavailableReason.value;
   const writeFailed = storage.writeFailed.value;
@@ -57,7 +58,8 @@ export function ProgressSection() {
     setResult(null);
     try {
       if (task === 'export') {
-        if (await exportSaveCopy(ui) === 'saved' && current()) setResult('saved');
+        const outcome = await exportSaveCopy(ui);
+        if (outcome !== 'cancelled' && current()) setResult(outcome);
       } else if (task === 'retry') {
         await storage.retryStorage();
         if (current()) setResult('retry');
@@ -87,11 +89,11 @@ export function ProgressSection() {
           class="nd-button"
           data-variant="outline"
           data-testid="save-copy"
-          aria-disabled={busy || undefined}
-          onClick={() => void run('export')}
+          aria-disabled={busy || scope === 'opening' || undefined}
+          onClick={() => { if (scope !== 'opening') void run('export'); }}
         >
           <Download />
-          {text.save}
+          {scope === 'visit' ? text.saveHere : text.save}
         </button>
         <button
           type="button"

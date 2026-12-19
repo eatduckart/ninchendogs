@@ -89,6 +89,27 @@ describe('one local record per player', () => {
     return createSaveSession(await openSaveStore('main', options), options);
   }
 
+  it.each(['main', 'preview'] as const)('keeps later play in an older tab separate on %s', async (slot) => {
+    const db = await connectSaveDb(() => undefined);
+    if (!db) throw new Error('The test store is still opening');
+    // An older tab can stay open across Refresh. Its slot is initially empty.
+    const current = await openSaveStore(slot, writer);
+    const original = current.current();
+    const earlier = feed(original);
+    await db.put(STORE_NAME, earlier, slot);
+    await db.put(STORE_NAME, earlier, lastGoodKey(slot));
+    const guest = createSaveSession(await openSaveStore(slot, writer), writer);
+    guest.real.update((save) => applyEvents(save, [{ kind: 'care', dog: 'dog-b', what: 'drink' }], 2000));
+    const key = guest.guestRecord(slot);
+    await guest.selectPlayer(slot, 'another');
+    expect(await guest.claimGuest(slot, 'another', key, () => true)).toBe('claimed');
+    expect(meals(guest.real.current())).toBe(0);
+    expect(guest.real.current().dogs['dog-b']?.drinks).toBe(1);
+    expect(await db.get(STORE_NAME, slot)).toEqual(earlier);
+    expect(await db.get(STORE_NAME, lastGoodKey(slot))).toEqual(earlier);
+    db.close();
+  });
+
   it('separates late edits from both the adopted record and the next guest', async () => {
     const first = await visit();
     first.real.update(feed);

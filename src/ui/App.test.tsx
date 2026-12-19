@@ -361,7 +361,7 @@ describe('storage during play', () => {
     expect(m.saveFile.mock.calls[0]?.[2]).toEqual({ share: true });
     expect(notice.textContent).toContain(text.bannerNewer);
     await settle(() => byTestId(m.host, 'storage-save-copy').click());
-    expect(notice.textContent).toContain(text.saved);
+    expect(notice.textContent).toContain(text.savedHere);
     m.advance(3500);
     expect(notice.textContent).toContain(text.bannerNewer);
   });

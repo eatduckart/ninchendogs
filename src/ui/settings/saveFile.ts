@@ -8,12 +8,27 @@ import type { Ui } from '../context';
 
 export type SaveFileResult = 'saved' | 'cancelled';
 
+type CopyUi = Pick<Ui, 'account' | 'actions' | 'env' | 'pwa' | 'storage'>;
+type CopyResult = SaveFileResult | 'savedHere' | 'waitForCopy';
+
+/** Keep offline export available without treating a partial visit as the full record. */
+export function copyScope({ account, storage }: Pick<CopyUi, 'account' | 'storage'>) {
+  const status = storage.status.value;
+  const wait = account.view.value.removalWait;
+  if ((status === 'opening' || (wait === 'device' && status !== 'unavailable')) &&
+    !storage.hasUnsavedChanges.value) return 'opening';
+  return status === 'opening' || status === 'unavailable' || wait ? 'visit' : 'complete';
+}
+
 /** Export the current visit, including changes not yet on disk. A player switch cancels delivery. */
 export async function exportSaveCopy(
-  { account, actions, env, pwa }: Pick<Ui, 'account' | 'actions' | 'env' | 'pwa'>,
+  ui: CopyUi,
   now = new Date(),
   stillCurrent: () => boolean = () => true,
-): Promise<SaveFileResult> {
+): Promise<CopyResult> {
+  const { account, actions, env, pwa } = ui;
+  const scope = copyScope(ui);
+  if (scope === 'opening') return 'waitForCopy';
   const session = account.view.peek().session;
   const current = () => session === account.view.peek().session && stillCurrent();
   const blob = await actions.exportSave();
@@ -21,7 +36,8 @@ export async function exportSaveCopy(
   const pad = (n: number) => String(n).padStart(2, '0');
   const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const result = await env.saveFile(blob, en.settings.progress.fileName(day), { share: pwa.isIos() }, current);
-  return current() ? result : 'cancelled';
+  if (!current() || result === 'cancelled') return 'cancelled';
+  return scope === 'visit' ? 'savedHere' : 'saved';
 }
 
 /** Long enough for every browser to have read the blob before its URL is released. */

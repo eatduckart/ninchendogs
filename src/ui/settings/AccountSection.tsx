@@ -25,7 +25,7 @@ import { en as s } from '../../strings/en';
 import { useUi } from '../context';
 import type { AccountApi, AccountView } from '../types';
 import { AccountButton, onEscape, SignInWaiting, useKeepFocus } from './accountParts';
-import { exportSaveCopy } from './saveFile';
+import { copyScope, exportSaveCopy } from './saveFile';
 
 type Confirm = 'cloud' | 'account';
 
@@ -118,6 +118,7 @@ function SignedIn({ view, account }: { readonly view: AccountView; readonly acco
           : view.needsSignIn ? s.account.syncNeedsSignIn
           : view.busy ? s.account.syncDuringRemoval : s.account.syncAfterRemoval}
       </p>
+      {view.deleteStep === null && !paused && <RemovalWait view={view} />}
       {view.deleteStep !== null ? (
         <DeleteStep view={view} account={account} />
       ) : confirm !== null ? (
@@ -152,8 +153,8 @@ function SignedIn({ view, account }: { readonly view: AccountView; readonly acco
               <AccountButton
                 testId={OPENERS.cloud}
                 variant="outline"
-                waiting={view.busy}
-                onPress={() => openConfirm('cloud')}
+                waiting={view.busy || Boolean(view.removalWait)}
+                onPress={() => { if (canAct(account, view) && !account.view.peek().removalWait) openConfirm('cloud'); }}
               >
                 {s.account.deleteCloud}
               </AccountButton>
@@ -162,8 +163,8 @@ function SignedIn({ view, account }: { readonly view: AccountView; readonly acco
               <AccountButton
                 testId={OPENERS.account}
                 variant="outline"
-                waiting={view.busy}
-                onPress={() => openConfirm('account')}
+                waiting={view.busy || Boolean(view.removalWait)}
+                onPress={() => { if (canAct(account, view) && !account.view.peek().removalWait) openConfirm('account'); }}
               >
                 {s.account.deleteAccount}
               </AccountButton>
@@ -177,27 +178,25 @@ function SignedIn({ view, account }: { readonly view: AccountView; readonly acco
   );
 }
 
-/** Asks before a deletion: a heading that takes focus, what happens, Save a copy, and the two choices. */
-function ConfirmDelete({ which, view, onConfirm, onKeep }: {
-  readonly which: Confirm;
-  readonly view: AccountView;
-  readonly onConfirm: () => void;
-  readonly onKeep: () => void;
-}) {
+function RemovalWait({ view }: { readonly view: AccountView }) {
+  if (!view.removalWait) return null;
+  return (
+    <p class="nd-helper" data-testid="removal-wait">
+      {view.removalWait === 'device' ? s.account.removalDevice : s.account.removalSync}
+    </p>
+  );
+}
+
+/** The same copy action stays available on return from a confirmation page. */
+function useRemovalCopy(view: AccountView, prefix: string) {
   const ui = useUi();
   const { account, announce } = ui;
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState('');
   const savingRef = useRef(false);
   const mounted = useRef(true);
-  const text = which === 'account' ? s.account.confirmAccount : view.preview ? s.account.confirmPreviewCloud : s.account.confirmCloud;
-  const heading = useRef<HTMLHeadingElement>(null);
-  const titleId = useId();
-  const bodyId = useId();
-  useLayoutEffect(() => {
-    heading.current?.focus();
-    return () => { mounted.current = false; };
-  }, []);
+  const scope = copyScope(ui);
+  useLayoutEffect(() => () => { mounted.current = false; }, []);
 
   const current = () => mounted.current && canAct(account, view);
 
@@ -209,9 +208,9 @@ function ConfirmDelete({ which, view, onConfirm, onKeep }: {
     try {
       const result = await exportSaveCopy(ui, new Date(), current);
       if (!current()) return;
-      if (result === 'saved') {
-        setSaveStatus(s.settings.progress.saved);
-        announce(s.settings.progress.saved);
+      if (result !== 'cancelled') {
+        setSaveStatus(s.settings.progress[result]);
+        announce(s.settings.progress[result]);
       }
     } catch {
       if (!current()) return;
@@ -222,6 +221,38 @@ function ConfirmDelete({ which, view, onConfirm, onKeep }: {
       if (mounted.current) setSaving(false);
     }
   };
+
+  return {
+    button: (
+      <AccountButton
+        testId={`${prefix}-save-copy`}
+        variant="outline"
+        waiting={view.busy || saving || scope === 'opening'}
+        onPress={() => void saveCopy()}
+      >
+        <Download aria-hidden="true" />
+        {scope === 'visit' ? s.settings.progress.saveHere : s.settings.progress.save}
+      </AccountButton>
+    ),
+    status: <p class="nd-status" data-testid={`${prefix}-save-copy-status`}>{saveStatus}</p>,
+    waiting: view.busy || saving || Boolean(view.removalWait),
+    canConfirm: () => !savingRef.current && current() && !account.view.peek().removalWait,
+  };
+}
+
+/** Asks before a deletion: a heading that takes focus, what happens, Save a copy, and the two choices. */
+function ConfirmDelete({ which, view, onConfirm, onKeep }: {
+  readonly which: Confirm;
+  readonly view: AccountView;
+  readonly onConfirm: () => void;
+  readonly onKeep: () => void;
+}) {
+  const copy = useRemovalCopy(view, 'account');
+  const text = which === 'account' ? s.account.confirmAccount : view.preview ? s.account.confirmPreviewCloud : s.account.confirmCloud;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const titleId = useId();
+  const bodyId = useId();
+  useLayoutEffect(() => { heading.current?.focus(); }, []);
 
   return (
     <div
@@ -236,12 +267,9 @@ function ConfirmDelete({ which, view, onConfirm, onKeep }: {
       <h4 ref={heading} id={titleId} class="nd-minor" tabIndex={-1} data-focus-target="">{text.title}</h4>
       <p id={bodyId}>{text.body}</p>
       <div class="nd-actions">
-        <AccountButton testId="account-save-copy" variant="outline" waiting={view.busy || saving} onPress={() => void saveCopy()}>
-          <Download aria-hidden="true" />
-          {s.settings.progress.save}
-        </AccountButton>
-        <AccountButton testId="account-confirm" variant="outline" waiting={view.busy || saving} onPress={() => {
-          if (!savingRef.current && current()) onConfirm();
+        {copy.button}
+        <AccountButton testId="account-confirm" variant="outline" waiting={copy.waiting} onPress={() => {
+          if (copy.canConfirm()) onConfirm();
         }}>
           {text.confirm}
         </AccountButton>
@@ -249,7 +277,7 @@ function ConfirmDelete({ which, view, onConfirm, onKeep }: {
           {text.keep}
         </AccountButton>
       </div>
-      <p class="nd-status" data-testid="account-save-copy-status">{saveStatus}</p>
+      {copy.status}
     </div>
   );
 }
@@ -268,6 +296,7 @@ export function DeleteStep({ view, account, prefix = 'account' }: {
 }) {
   const titleId = useId();
   const bodyId = useId();
+  const copy = useRemovalCopy(view, prefix);
   const finish = view.deleteStep === 'finish';
   const keep = () => {
     if (canAct(account, view)) account.keepAccount();
@@ -286,13 +315,15 @@ export function DeleteStep({ view, account, prefix = 'account' }: {
         {finish ? s.account.finishDelete.title : s.account.confirmAccount.title}
       </h4>
       <p id={bodyId}>{finish ? s.account.finishDelete.body : s.account.reauth.body}</p>
+      <RemovalWait view={view} />
       <div class="nd-actions">
+        {copy.button}
         {finish ? (
-          <AccountButton testId={`${prefix}-finish-delete`} variant="outline" waiting={view.busy} onPress={() => { if (canAct(account, view)) void account.deleteAccount(); }}>
+          <AccountButton testId={`${prefix}-finish-delete`} variant="outline" waiting={copy.waiting} onPress={() => { if (copy.canConfirm()) void account.deleteAccount(); }}>
             {s.account.confirmAccount.confirm}
           </AccountButton>
         ) : (
-          <AccountButton testId={`${prefix}-reauth`} variant="outline" waiting={view.busy} onPress={() => { if (canAct(account, view)) account.confirmWithGoogle(); }}>
+          <AccountButton testId={`${prefix}-reauth`} variant="outline" waiting={copy.waiting} onPress={() => { if (copy.canConfirm()) account.confirmWithGoogle(); }}>
             {s.account.reauth.confirm}
           </AccountButton>
         )}
@@ -300,6 +331,7 @@ export function DeleteStep({ view, account, prefix = 'account' }: {
           {s.account.confirmAccount.keep}
         </AccountButton>
       </div>
+      {copy.status}
       <BusyLine busy={view.busy} prefix={prefix} />
     </div>
   );

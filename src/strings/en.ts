@@ -231,6 +231,9 @@ export const en = {
       load: 'Load a copy',
       loadNote: 'Loading a copy adds it to the progress here. Nothing is replaced.',
       saved: 'A copy has been saved.',
+      saveHere: 'Save a copy of this visit',
+      savedHere: 'This copy includes only the progress available here. Save another after the rest is ready.',
+      waitForCopy: 'Your progress is still opening. Try Save a copy again in a moment.',
       saveTrouble: 'A copy could not be made just now. Try again in a moment.',
       loaded: 'The copy has been added to the progress here.',
       loadTrouble: 'That file could not be read. Nothing here has changed.',
@@ -299,6 +302,8 @@ export const en = {
     } satisfies Record<SyncState, string>,
     /** While sync waits on the player's choice about deleting the account. */
     syncPaused: 'Syncing is paused until you choose.',
+    removalDevice: 'Before deleting, wait for your saved progress to open on this device. If needed, check Your progress in Settings.',
+    removalSync: 'Before deleting, wait for your online progress to sync here. You can still save a copy of this visit.',
     /** While signing out or a deletion runs, and every account button waits. */
     busy: 'Working on it. One moment.',
     /** Puts away the home card that says how an account deletion ended. */

@@ -32,27 +32,30 @@ export type SaveCloseReason = 'blocking' | 'terminated';
 /** The copy that was last read back and parsed successfully, one write behind the slot itself. */
 export const lastGoodKey = (slot: SaveKey): string => `${slot}:last-good`;
 
-export type GuestKey = CloudSlot | `${CloudSlot}:guest:${string}`;
+export type GuestKey = `${CloudSlot}:guest:${string}`;
 
-/** Later guests have their own records. A delayed tab cannot write into a new guest's copy. */
+/** Every guest, even the first one, has a fresh record. An older tab may still be writing
+ * to the original site slot after the current app opens it for the first time. */
+const newGuest = (slot: CloudSlot): GuestKey => `${slot}:guest:${crypto.randomUUID()}`;
 const guestPointer = (slot: CloudSlot): string => `${slot}:current-guest`;
 export function isGuestKey(key: unknown, slot: CloudSlot): key is GuestKey {
   const prefix = `${slot}:guest:`;
-  return key === slot || (typeof key === 'string' && key.startsWith(prefix) && /^[a-f0-9-]+$/.test(key.slice(prefix.length)));
+  return typeof key === 'string' && key.startsWith(prefix) && /^[a-f0-9-]+$/.test(key.slice(prefix.length));
 }
 
 /** Before profiles, one slot could include a previous player's progress. A sign-in flag
  * cannot identify them. The original stays playable and exportable but never auto-joins. */
 async function currentGuest(store: SavesStore, slot: CloudSlot): Promise<GuestKey | null> {
   const key: unknown = await store.get(guestPointer(slot));
-  if (key === undefined) {
+  if (key === undefined || key === slot) {
     const original = [await store.get(slot), await store.get(lastGoodKey(slot))];
     const keep = original.some((raw) => {
       const save = parseSave(raw);
       return save ? hasProgress(save) : raw !== undefined;
     });
-    await store.put(keep ? 'local-only' : slot, guestPointer(slot));
-    return keep ? null : slot;
+    const next = keep ? null : newGuest(slot);
+    await store.put(next ?? 'local-only', guestPointer(slot));
+    return next;
   }
   if (key === 'local-only') return null;
   if (!isGuestKey(key, slot)) throw new Error('save: this guest record is not ready');
@@ -124,6 +127,13 @@ export function replayChanges(known: SaveV1, changes: readonly SaveChange[], acc
 export async function commitSave(db: SaveDb, request: CommitRequest): Promise<CommitResult> {
   return withSaveTransaction(db, async (store) => {
     if (!request.guest) return reconcile(store, request);
+    // A browser clear can leave this tab with the only copy. Restore it for local
+    // play, keeping it out of automatic claims when the ownership record is gone.
+    if (!request.openingGuest && request.base && await store.get(guestPointer(request.guest)) === undefined &&
+        await store.get(request.guest) === undefined && await store.get(lastGoodKey(request.guest)) === undefined) {
+      await store.put('local-only', guestPointer(request.guest));
+      return reconcile(store, { ...request, slot: request.guest });
+    }
     const key = await currentGuest(store, request.guest) ?? request.guest;
     if (!request.openingGuest && request.slot !== key) {
       if (request.changes.length) return { kind: 'separate' };
@@ -153,8 +163,7 @@ export function claimGuest(
     const verified = parseSave(await store.get(player));
     if (!verified) throw new Error('save: the new profile could not be read yet');
     await store.put(verified, lastGoodKey(player));
-    const next: GuestKey = `${slot}:guest:${crypto.randomUUID()}`;
-    await store.put(next, guestPointer(slot));
+    await store.put(newGuest(slot), guestPointer(slot));
     if (!current()) throw new Error('save: this sign-in changed while the guest copy was opening');
     return claimed.save;
   });
