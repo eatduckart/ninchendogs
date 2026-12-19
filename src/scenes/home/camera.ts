@@ -911,7 +911,8 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         || (bounds.safe.top >= nextBounds.safe.top && bounds.safe.bottom <= nextBounds.safe.bottom));
       if (!maintain && (bounds.safe.bottom !== nextBounds.safe.bottom || bounds.safe.top !== nextBounds.safe.top)) {
         returningFromHud = nextBounds === options;
-        clearingHud = nextBounds.safe.bottom < bounds.safe.bottom;
+        // Switching to a slightly shorter picker need not interrupt a rise still in progress.
+        clearingHud = nextBounds.safe.bottom < bounds.safe.bottom || (clearingHud && nextBounds !== options);
         bounds = nextBounds;
         fitted = null;
       }
@@ -975,7 +976,13 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
       } else if (frame.widen) {
         // Widening for a toss: the whole floor, at the usual calm pace. Once it is no longer asked, the
         // follow carries on lazily from there (it comes nearer only after the dogs have settled).
-        if (goal !== room) wideFrom = { zoom: zoom.value, pan: slide.value, lift: rise.value };
+        if (goal !== room) {
+          const here = { zoom: zoom.value, pan: slide.value, lift: rise.value };
+          // A quick tap on Toy can arrive as the drawer opens. Keep easing to the clear height
+          // while the zoom sets off, instead of waiting for the whole floor to come into view.
+          const start = clearingHud ? aboveHud(here, near, far, a, frame.layout, points, bounds) : here;
+          wideFrom = { ...here, lift: Math.min(here.lift, start.lift) };
+        }
         goal = room;
         closerFor = 0;
         offCentreFor = 0;
@@ -1076,10 +1083,12 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         const lowering = liftGoal <= rise.value || rise.velocity < 0;
         const hl = lowering ? hurry : 0;
         // Ease clear of a growing drawer, braking early so the view settles without reversing.
-        const clearing = clearingHud && lowering && !forToss;
+        const clearing = clearingHud && lowering;
+        // As the zoom gathers speed too, keep the rise within the usual calm acceleration.
+        const clearAccel = forToss ? options.maxAccel : HUD_CLEAR_ACCEL;
         rise = easeToward(rise.value, liftGoal, rise.velocity, {
           maxSpeed: clearing ? options.maxZoomSpeed : lerp(options.maxLiftSpeed, options.hurryLiftSpeed, hl),
-          maxAccel: clearing ? HUD_CLEAR_ACCEL : lerp(options.maxAccel, options.hurryAccel, hl),
+          maxAccel: clearing ? clearAccel : lerp(options.maxAccel, options.hurryAccel, hl),
           settleTime: clearing ? options.widenSettle : lerp(settle, options.hurrySettle, hl),
           brakeShare: clearing ? options.widenBrakeShare : brakeShare,
         }, dt);

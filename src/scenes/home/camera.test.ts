@@ -331,6 +331,39 @@ describe('space for Care and captions', () => {
     expect(advance(closed, 900)).toEqual(original);
   });
 
+  it.each([
+    { start: closed, open: tray, picker: tray, after: 18 },
+    { start: { ...large, bottomPx: 150 }, open: { ...large, bottomPx: 353 }, picker: large, after: 60 },
+  ])('keeps making room for a fast Toy choice above $picker.bottomPx px of controls', ({ start, open, picker, after }) => {
+    const camera = createCameraDirector();
+    const aspect = 340 / closed.heightPx;
+    const ask = { ...frame, aspect, widen: true, hud: picker };
+    let fit = camera.step({ ...frame, aspect, hud: start });
+    let velocity = { x: 0, y: 0, z: 0 };
+    let change = 0;
+    let lowest = 0;
+    for (let i = 0; i < 4 * 60; i++) {
+      // Toy is tapped just 100 ms after Care opens, while the picture is still rising.
+      const last = fit.position;
+      fit = camera.step(i < 6 ? { ...frame, aspect, hud: open } : ask);
+      const { x, y, z } = fit.position;
+      const v = { x: (x - last.x) * 60, y: (y - last.y) * 60, z: (z - last.z) * 60 };
+      change = Math.max(change, Math.hypot(v.x - velocity.x, v.y - velocity.y, v.z - velocity.z));
+      velocity = v;
+      if (i >= after) {
+        for (const s of subjects) {
+          const p = projectToScreen(fit, aspect, { ...s, z: s.z + s.height / 2 });
+          lowest = Math.max(lowest, p.y * picker.heightPx);
+        }
+      }
+    }
+    expect(lowest).toBeLessThan(picker.heightPx - picker.bottomPx);
+    expect(change).toBeLessThan(0.25);
+    expect(camera.widened).toBe(true);
+    expect(fit).toEqual(createCameraDirector().step(ask));
+    expect(camera.step(ask)).toEqual(fit);
+  });
+
   it('keeps one still whole-floor view through ordinary controls and passing captions with reduced motion', () => {
     const camera = createCameraDirector();
     const still = (hud: typeof closed, dogs = subjects) => camera.step({ ...frame, aspect: phone, subjects: dogs, hud, reducedMotion: true });
