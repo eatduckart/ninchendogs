@@ -34,7 +34,8 @@ export function joinChange(save: SaveV1, change: (s: SaveV1) => SaveV1): SaveV1 
     const changed = change(save);
     if (changed === save) return save;
     const valid = parseSave(changed);
-    return valid ? mergeSaves(save, valid) : null;
+    // Even two valid saves can contain more distinct ids together than either has room for.
+    return valid ? parseSave(mergeSaves(save, valid)) : null;
   } catch {
     return null;
   }

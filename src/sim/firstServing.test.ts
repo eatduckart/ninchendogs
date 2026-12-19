@@ -3,10 +3,12 @@ import { DOG_PACKS } from '../dogs/registry';
 import type { DogPack } from '../dogs/types';
 import type { FoodId } from '../game/ids';
 import { HOME } from '../scenes/home/layout';
-import { distance } from './math';
+import { clearance, FOOTPRINT_GAP_M, footprint } from './footprint';
+import { angleDelta, distance } from './math';
 import type { SimDog } from './state';
 import { fakeContext, fakePack, runFor } from './testing';
-import { SIM_HZ, type Intent, type SimEvent, type World } from './types';
+import { TOY_SIZE_M } from './tossPath';
+import { SIM_HZ, type Intent, type SimEvent, type Vec2, type World } from './types';
 import { createWorld, stepWorld } from './world';
 
 /** A fresh home with the game's opening call, then Care and Food half a second apart. */
@@ -116,6 +118,55 @@ describe('first servings', () => {
       expect(result.events).toContainEqual({ kind: 'eat', dog: pack.id, food });
       expect(result.world.bowls.food).toBeNull();
     }
+  });
+
+  it('finishes eating when the last turn beside the bowl has to wait for room', () => {
+    const { ctx, world } = home(DOG_PACKS, 15);
+    let bites = 0;
+    let longestHold = 0;
+    const result = runFor(world, ctx, 60, firstServing(2490, 'kibble'), (prev, next) => {
+      if (next.bowls.foodLeft >= prev.bowls.foodLeft) return;
+      bites++;
+      const serving = next.dogs[DOG_PACKS[0].id] as SimDog;
+      longestHold = Math.max(longestHold, serving.mind.turnHeldFor);
+    });
+    checkServing(result.events, 'kibble');
+    expect(result.events).toContainEqual({ kind: 'eat', dog: DOG_PACKS[0].id, food: 'kibble' });
+    expect(bites).toBeGreaterThanOrEqual(7 * SIM_HZ);
+    expect(longestHold).toBe(0);
+    expect(result.world.bowls.foodLeft).toBe(0);
+  });
+
+  it('turns in place for a favourite while keeping clear of the small toy behind the bowl', () => {
+    const { ctx, world } = home(DOG_PACKS, 15);
+    const pack = DOG_PACKS[1];
+    const food = pack.preferences.favouriteFood;
+    const body = footprint(pack, false);
+    const toy = { front: 0, rear: 0, halfWidth: TOY_SIZE_M.macaron };
+    let at: Vec2 | null = null;
+    let held = 0, nearest = Infinity, largestStep = 0;
+    const result = runFor(world, ctx, 65, firstServing(2520, food), (prev, next) => {
+      const dog = next.dogs[pack.id] as SimDog;
+      if (dog.mind.routine.kind !== 'food') return;
+      held = Math.max(held, dog.mind.turnHeldFor);
+      if (held < 1) return;
+      at ??= dog.pos;
+      expect(dog.pos).toEqual(at);
+      const macaron = next.toys.macaron!;
+      expect(macaron.pos).toEqual(prev.toys.macaron?.pos);
+      largestStep = Math.max(largestStep, Math.abs(angleDelta(prev.dogs[pack.id].heading, dog.heading)));
+      nearest = Math.min(nearest, clearance(
+        { pos: dog.pos, heading: dog.heading, footprint: body },
+        { pos: macaron.pos, heading: 0, footprint: toy },
+      ));
+    });
+    expect(held).toBeGreaterThanOrEqual(1.5);
+    expect(largestStep).toBeGreaterThan(0);
+    expect(largestStep).toBeLessThanOrEqual(3 / SIM_HZ + 1e-9);
+    expect(nearest).toBeGreaterThanOrEqual(FOOTPRINT_GAP_M);
+    checkServing(result.events, food);
+    expect(result.events).toContainEqual({ kind: 'eat', dog: pack.id, food });
+    expect(result.world.bowls.food).toBeNull();
   });
 
   it('leaves the way clear if the dog waiting for its favourite is being stroked', () => {

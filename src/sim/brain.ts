@@ -468,7 +468,11 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // A toy is only ever carried during toy play; anything else sets it down first.
   if (d.holding !== null && d.routine.kind !== 'toy') d.body = queueGesture(d.body, 'drop');
 
+  const beforeVisit = scratch.bowls;
   let desire: Desire = planRoutine(env, d);
+  // A dog can already be taking food or water while its last little turn waits
+  // for room. Count only this dog's progress, leaving real obstructions timed.
+  const takingMouthful = scratch.bowls.foodLeft < beforeVisit.foodLeft || scratch.bowls.water < beforeVisit.water;
   if (petting) {
     const posture = stablePosture(dog);
     desire = { posture, goal: null, gait: 'walk', face: posture === 'stand' ? 'player' : null, loop: 'petted', lookAt: 'player' };
@@ -653,6 +657,10 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     posturePhase: dog.posturePhase, posture: dog.posture, body: d.body,
   };
   const res = stepBody(frame, desire, { pack, layout: c.layout, neighbours: c.neighbours, holding: d.holding !== null, now, heldFor: Math.max(heldShort?.seconds ?? 0, m.onSpot?.seconds ?? 0),
+    bowlTurn: atCare && (desire.align || desire.loop === 'sniff' || desire.loop === 'eat' || desire.loop === 'drink') &&
+      (!desire.goal || arrived(dog.pos, desire.goal))
+      ? { heldFor: turnHeldFor, toys: lyingToys(scratch.toys, null) }
+      : undefined,
     // (Waiting for a toy still in the air, any time on one spot counts: it is not yet held up on its way.)
     heldHere: firm === 'waiting' ? m.onSpot?.seconds ?? 0 : Math.min(m.onSpot?.seconds ?? 0, heldShort?.seconds ?? 0) });
   d.body = res.body;
@@ -724,7 +732,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       stuck: desire.back ? heldShort : heldGoal && firm !== 'waiting' && (heldAligned ? distance(res.pos, heldGoal) > ALIGN_M : !arrived(res.pos, heldGoal))
         ? res.body.gesture !== null || changingPostureForBowl || (nudge && nudge.stage !== 'done') ? heldShort : holdShortOf(heldShort, heldGoal, res.pos, res.speed)
         : null,
-      turnHeldFor: res.held ? turnHeldFor + SIM_DT : 0,
+      turnHeldFor: res.held && !takingMouthful ? turnHeldFor + SIM_DT : 0,
       glance,
       tossWatch,
       setDown,
