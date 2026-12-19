@@ -21,7 +21,7 @@ import { pointAt, rayBox, rayCylinder, rayPlaneY, type Ray } from '../../engine/
 import type { Quality } from '../../engine/types';
 import { flightPoint } from '../../sim/tossArc';
 import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
-import { createCameraDirector, shapeChanged, type CameraFit, type FramingSubject } from './camera';
+import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type FramingSubject } from './camera';
 import { perchHeightAt, type HomeLayout } from './layout';
 import { createHomeLighting, type HomeLighting } from './lighting';
 import { createHomeMaterials } from './materials';
@@ -69,11 +69,15 @@ export interface HomeScene {
   fit(aspect: number): void;
   /**
    * Moves the camera for this frame. Call before the dogs are posed, so they look at where it is. With
-   * `hold` (a toss in the air, or waiting to go) it holds the framing the toss was judged in.
+   * `hold` (a toss in the air, or waiting to go) it holds the framing the toss was judged in. With
+   * `widen` (gate G2 'home.tossView', 'widen': the player is choosing a toy, or a toss waits for the
+   * view) it eases out to the whole floor at its usual calm pace; a hold comes first.
    */
-  frameCamera(subjects: readonly FramingSubject[], dt: number, reducedMotion: boolean, hold?: boolean): void;
+  frameCamera(subjects: readonly FramingSubject[], dt: number, reducedMotion: boolean, hold?: boolean, widen?: boolean): void;
   /** How the player sees the room now, for a toss (sim TossCamera): the screen's shape and the framing. */
   tossCamera(): TossCamera;
+  /** Whether the camera stands still in the whole-floor framing it was last asked to widen to (see frameCamera). */
+  tossViewReady(): boolean;
   /** Stands the sofa in the room from its model's bytes (part of getting ready). */
   furnish(sofaBytes: ArrayBufferView, signal: AbortSignal): Promise<void>;
   update(frame: HomeFrame): void;
@@ -174,6 +178,8 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   let fittedAspect: number | null = null;
   let reducedMotion = false;
   let subjects: readonly FramingSubject[] = [];
+  /** Whether the last frame asked the camera to widen for a toss (kept for a refit between frames). */
+  let widen = false;
   let sofa: Sofa | null = null;
 
   const apply = (fit: CameraFit): void => {
@@ -182,7 +188,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     camera.setTarget(new Vector3(fit.target.x, fit.target.y, fit.target.z));
   };
   const step = (dt: number, reducedMotion: boolean, hold = false): void => {
-    apply(director.step({ aspect, layout, subjects, dt, reducedMotion, hold }));
+    apply(director.step({ aspect, layout, subjects, dt, reducedMotion, hold, widen }));
   };
   /** Toys rest on whatever is under them: the floor, or the sofa's seat. */
   const groundAt = (at: Vec2): number => perchHeightAt(layout, at);
@@ -196,19 +202,14 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       aspect = next;
       step(0, reducedMotion);
     },
-    frameCamera(next, dt, reduced, hold = false) {
+    frameCamera(next, dt, reduced, hold = false, wide = false) {
       subjects = next;
       reducedMotion = reduced;
+      widen = wide;
       step(dt, reduced, hold);
     },
-    tossCamera() {
-      const { zoom, pan, lift } = director.framing;
-      const goal = director.goal;
-      // From the next frame the camera holds still until the toy is down (frameCamera's hold), so the
-      // view now is the view drawn. Only a camera still easing (as it held) reports where it was going.
-      const easing = goal !== null && (Math.abs(goal.zoom - zoom) > 1e-3 || Math.abs(goal.pan - pan) > 1e-3 || Math.abs(goal.lift - lift) > 1e-3);
-      return { aspect, zoom, pan, lift, goal: easing ? { zoom: goal.zoom, pan: goal.pan, lift: goal.lift } : null };
-    },
+    tossViewReady: () => director.widened,
+    tossCamera: () => tossCameraOf(director, aspect),
     async furnish(sofaBytes, signal) {
       sofa = await placeSofa(scene, sofaBytes, signal, lighting);
     },

@@ -44,6 +44,7 @@ export function fakeActions() {
     setOutfit: vi.fn<GameActions['setOutfit']>(),
     setWhoIsHome: vi.fn<GameActions['setWhoIsHome']>(),
     careOpened: vi.fn<GameActions['careOpened']>(),
+    choosingToy: vi.fn<GameActions['choosingToy']>(),
     exportSave: vi.fn<GameActions['exportSave']>(async () => new Blob(['{}'], { type: 'application/json' })),
     importSave: vi.fn<GameActions['importSave']>(async () => {}),
     retryLoad: vi.fn<GameActions['retryLoad']>(),

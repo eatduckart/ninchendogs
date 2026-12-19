@@ -46,6 +46,13 @@ const DEFAULT_TOY: ToyId = 'ball';
 /** A pet from a button (keyboard, switch access) is one slow stroke along the back this long. */
 const BUTTON_PET_MS = 1500;
 const BUTTON_PET_STROKE = { region: 'back', strokeSpeed: 120 } as const;
+/**
+ * Gate G2 'home.tossView', 'widen': the longest a toss waits for the camera to stand in its wider view.
+ * It widens at its calm pace while the player chooses a toy, and from the nearest framing on a phone
+ * gets there within about 4 s; this only covers a camera that cannot (a screen resized all the while).
+ * Past it the toss goes in the view as it is, as with 'stay'.
+ */
+export const TOSS_VIEW_WAIT_MS = 5000;
 
 export interface GameDeps {
   /** The canvas the view draws on now. */
@@ -118,6 +125,14 @@ export function createGame(deps: GameDeps): Game {
   let applied: { quality: Quality; reducedMotion: boolean } | null = null;
   /** Gate G1's lines for the newer habit moments (read as each home loads). */
   let newHabitLines = false;
+  /** Gate G2 'home.tossView' is 'widen' (read as each home loads): the camera widens for a toss. */
+  let widenForToss = false;
+  /** The player has the toy picker open. */
+  let pickingToy = false;
+  /** Tosses waiting for the camera to stand in its wider view, oldest first (frame time each was asked). */
+  let waitingTosses: { readonly toy: ToyId; readonly to: Vec2; readonly since: number }[] = [];
+  /** A toss handed to the sim that no step has taken yet: the camera keeps the view it is judged in. */
+  let tossUnstepped = false;
 
   void deps.saves.then((session) => {
     saves = session;
@@ -162,6 +177,7 @@ export function createGame(deps: GameDeps): Game {
     prev = curr;
     curr = stepWorld(curr, intents, ctx);
     intents = [];
+    tossUnstepped = false;
     consume(curr.events, false);
   }
 
@@ -171,6 +187,10 @@ export function createGame(deps: GameDeps): Game {
     // Gate G1: the shy and mischievous reading and the newer habit lines wait on the owner's
     // confirmation; the decided or held option, or a dev-mode override.
     newHabitLines = gateValue('captions.newHabits', devMode) === 'shown';
+    // Gate G2: whether the camera widens to the whole floor for a toss, or holds the follow view it has.
+    widenForToss = gateValue('home.tossView', devMode) === 'widen';
+    waitingTosses = [];
+    tossUnstepped = false;
     // Gate G4: whether care also leaves the visible attentive boost ("none" keeps care, adds nothing extra).
     ctx = {
       packs: new Map(packs.map((p) => [p.id, p])),
@@ -278,9 +298,13 @@ export function createGame(deps: GameDeps): Game {
       return;
     }
     endButtonPets(now);
+    sendWaitingTosses(view, now);
     const tick = tickClock(carry, elapsed, timeScale);
     carry = tick.carry;
     for (let i = 0; i < tick.steps; i++) step();
+    // Gate G2 'widen': the camera eases out while a toy is chosen or a toss waits, and keeps that view
+    // until the sim has the toss (then a toy waiting to go or in the air holds it).
+    view.widenForToss(widenForToss && (pickingToy || waitingTosses.length > 0 || tossUnstepped));
     // Drawn even when no step ran: breathing and blinking never stop.
     draw(view, prev, curr, tick.alpha, now);
     if (now - lastHud >= HUD_INTERVAL_MS) refreshHud(now);
@@ -345,6 +369,27 @@ export function createGame(deps: GameDeps): Game {
     return { x, z };
   }
 
+  /** Hands a toss to the sim, judged in the view as last drawn (sim TossCamera). */
+  function sendToss(view: GameView | null, toy: ToyId, to: Vec2): void {
+    // Judged in the player's own view: the toy comes up from the bottom of this screen and lands in plain view on it.
+    const camera = view && hud.peek().phase === 'ready' ? view.tossCamera() : undefined;
+    intents.push({ kind: 'toss-toy', toy, to, ...(camera ? { camera } : {}) });
+    tossUnstepped = true;
+  }
+
+  /**
+   * Gate G2 'widen': tosses waiting for the wider view go once the camera stands still in it (so each
+   * is judged in the view drawn), or, should it still be on its way after TOSS_VIEW_WAIT_MS, in the
+   * view as it is.
+   */
+  function sendWaitingTosses(view: GameView, now: number): void {
+    const oldest = waitingTosses[0];
+    if (!oldest || (!view.tossViewReady() && now - oldest.since < TOSS_VIEW_WAIT_MS)) return;
+    const going = waitingTosses;
+    waitingTosses = [];
+    for (const { toy, to } of going) sendToss(view, toy, to);
+  }
+
   /** Progress joined in from elsewhere: dress each dog as the save now says, and redraw the HUD. */
   function progressArrived(): void {
     const now = new Date();
@@ -367,9 +412,17 @@ export function createGame(deps: GameDeps): Game {
         caption = null;
         refreshHud(frameTime);
       }
-      // Judged in the player's own view: the toy comes up from the bottom of this screen and lands in plain view on it.
-      const camera = loaded && hud.peek().phase === 'ready' ? loaded.view.tossCamera() : undefined;
-      intents.push({ kind: 'toss-toy', toy, to: tossTarget(), ...(camera ? { camera } : {}) });
+      const view = loaded && hud.peek().phase === 'ready' ? loaded.view : null;
+      if (!widenForToss || !view) {
+        sendToss(view, toy, tossTarget());
+        return;
+      }
+      // Gate G2 'widen': judged in the wider view once the camera stands in it (a short pause at most).
+      waitingTosses.push({ toy, to: tossTarget(), since: frameTime });
+      sendWaitingTosses(view, frameTime);
+    },
+    choosingToy(choosing) {
+      pickingToy = choosing;
     },
     call(dog) {
       intents.push({ kind: 'call', dog });

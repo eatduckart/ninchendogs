@@ -582,3 +582,108 @@ describe('the camera while a toss is in the air', () => {
     expect(after).not.toEqual(held);
   });
 });
+
+describe('the camera widening for a toss (gate G2 home.tossView)', () => {
+  /** How tall a half-metre dog on the rug shows, as a share of the screen: the picture's scale. */
+  const rugScale = (fit: CameraFit, aspect: number): number => {
+    const { x, z } = HOME.spots.rug;
+    return projectToScreen(fit, aspect, { x, y: 0, z }).y - projectToScreen(fit, aspect, { x, y: 0.5, z }).y;
+  };
+  const starts: Record<string, FramingSubject[]> = {
+    'near the player': [{ x: -0.2, z: 0.5, y: 0, height: 0.5, radius: 0.2 }, { x: 0.2, z: 0.45, y: 0, height: 0.375, radius: 0.16 }],
+    'off to one side': [{ x: 1.1, z: 0.1, y: 0, height: 0.5, radius: 0.2 }, { x: 0.8, z: -0.2, y: 0, height: 0.375, radius: 0.16 }],
+    'at the back': [{ x: -0.3, z: -0.8, y: 0, height: 0.5, radius: 0.2 }, { x: 0.3, z: -0.8, y: 0, height: 0.375, radius: 0.16 }],
+  };
+
+  for (const [width, height] of [[390, 844], [884, 1104]] as const) {
+    for (const [where, dogs] of Object.entries(starts)) {
+      it(`eases out to the whole floor within its calm bounds and comes to rest there, without a jolt (${width}x${height}, dogs ${where})`, () => {
+        const aspect = width / height;
+        const near = fitNearFraming(aspect, HOME), far = fitFarFraming(aspect, HOME);
+        const director = createCameraDirector();
+        for (let i = 0; i < 400; i++) director.step({ aspect, layout: HOME, subjects: dogs, dt: 1 / 60, reducedMotion: false });
+        expect(director.widened).toBe(false);
+        const dt = 1 / 60;
+        let last = director.framing;
+        let lastV = { zoom: 0, pan: 0, lift: 0 };
+        let frames = 0;
+        // Each bound as the director's own (calm, the dogs standing well inside the frame), with a hair for rounding.
+        const over = (v: number, bound: number): number => Math.max(0, v - bound * 1.02 - 1e-9);
+        let worst = 0;
+        for (; frames < 6 * 60 && !director.widened; frames++) {
+          director.step({ aspect, layout: HOME, subjects: dogs, dt, reducedMotion: false, widen: true });
+          const now = director.framing;
+          const a = blendFit(near, far, last.zoom), b = blendFit(near, far, now.zoom);
+          const v = {
+            zoom: Math.hypot(b.position.x - a.position.x, b.position.y - a.position.y, b.position.z - a.position.z) / dt,
+            pan: Math.abs(now.pan - last.pan) / dt,
+            lift: Math.abs(now.lift - last.lift) / dt,
+          };
+          const scale = Math.abs(Math.log(rugScale(b, aspect) / rugScale(a, aspect))) / dt;
+          worst = Math.max(worst,
+            over(v.zoom, FOLLOW.maxZoomSpeed), over(scale, FOLLOW.maxScaleRate), over(v.pan, FOLLOW.maxPanSpeed), over(v.lift, FOLLOW.maxLiftSpeed),
+            over(Math.abs(v.zoom - lastV.zoom) / dt, FOLLOW.maxAccel * 1.1), over(Math.abs(v.pan - lastV.pan) / dt, FOLLOW.maxAccel), over(Math.abs(v.lift - lastV.lift) / dt, FOLLOW.maxAccel));
+          last = now;
+          lastV = v;
+        }
+        expect(worst).toBe(0);
+        // There within a few seconds, at the whole-floor framing, and still: the speed it arrived at is
+        // what one frame of its calm braking takes away.
+        expect(director.widened).toBe(true);
+        expect(frames).toBeLessThan(4.5 * 60);
+        expect(director.framing).toEqual(roomFraming(near, far, aspect, HOME));
+        expect(lastV.zoom + lastV.pan + lastV.lift).toBeLessThan(FOLLOW.maxAccel * 1.1 * dt);
+        const still = director.step({ aspect, layout: HOME, subjects: dogs, dt, reducedMotion: false, widen: true });
+        expect(director.step({ aspect, layout: HOME, subjects: dogs, dt, reducedMotion: false, widen: true })).toEqual(still);
+        expect(director.widened).toBe(true);
+      });
+    }
+  }
+
+  it('keeps a dog walking out to the side whole on screen as the view widens', () => {
+    const aspect = 390 / 844;
+    const director = createCameraDirector();
+    const dt = 1 / 60;
+    const resting: FramingSubject = { x: 0, z: -0.3, y: 0, height: 0.375, radius: 0.16 };
+    let walker: FramingSubject = { x: 0.2, z: 0.6, y: 0, height: 0.5, radius: 0.2 };
+    for (let i = 0; i < 300; i++) director.step({ aspect, layout: HOME, subjects: [walker, resting], dt, reducedMotion: false });
+    let worst = 0;
+    // It walks out toward the side wall at a trot; a second in, the player opens the toy picker.
+    for (let i = 0; i < 5 * 60; i++) {
+      walker = { ...walker, x: Math.min(HOME.floor.maxX, walker.x + 0.6 * dt) };
+      const fit = director.step({ aspect, layout: HOME, subjects: [walker, resting], dt, reducedMotion: false, widen: i >= 60 });
+      for (const s of [walker, resting]) {
+        const reach = Math.max(0.5 * s.height, s.radius ?? 0);
+        for (const x of [s.x - reach, s.x + reach]) {
+          for (const z of [s.z - reach, s.z + reach]) {
+            for (const y of [s.y, s.y + 1.15 * s.height]) {
+              const p = projectToScreen(fit, aspect, { x, y, z });
+              worst = Math.max(worst, -p.x, p.x - 1, -p.y, p.y - 1);
+            }
+          }
+        }
+      }
+    }
+    expect(worst).toBeLessThanOrEqual(0);
+    expect(director.widened).toBe(true);
+  });
+
+  it('follows the dogs again once it is no longer asked, from the whole floor, lazily', () => {
+    const aspect = 390 / 844;
+    const near = fitNearFraming(aspect, HOME), far = fitFarFraming(aspect, HOME);
+    const director = createCameraDirector();
+    const dogs = starts['near the player']!;
+    for (let i = 0; i < 400; i++) director.step({ aspect, layout: HOME, subjects: dogs, dt: 1 / 60, reducedMotion: false });
+    const following = director.framing;
+    for (let i = 0; i < 6 * 60 && !director.widened; i++) director.step({ aspect, layout: HOME, subjects: dogs, dt: 1 / 60, reducedMotion: false, widen: true });
+    const wide = director.framing;
+    expect(wide).toEqual(roomFraming(near, far, aspect, HOME));
+    // The toy is down: it stays wide while the dogs could be followed nearer for a moment...
+    for (let i = 0; i < 60; i++) director.step({ aspect, layout: HOME, subjects: dogs, dt: 1 / 60, reducedMotion: false });
+    expect(director.framing).toEqual(wide);
+    expect(director.widened).toBe(false);
+    // ...then comes nearer again, back to following them.
+    for (let i = 0; i < 20 * 60; i++) director.step({ aspect, layout: HOME, subjects: dogs, dt: 1 / 60, reducedMotion: false });
+    expect(director.framing.zoom).toBeCloseTo(following.zoom, 2);
+  });
+});

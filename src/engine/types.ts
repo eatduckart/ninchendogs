@@ -125,6 +125,15 @@ export interface GameView {
   setOutfit(dog: DogId, choice: OutfitChoice, now: Date): void;
   /** How the player sees the room now: sent with a toss, so it is judged in this very view (sim TossCamera). */
   tossCamera(): TossCamera;
+  /**
+   * Gate G2 'home.tossView', 'widen': while `wide` (the player is choosing a toy, or a toss waits for
+   * the view), the camera eases out to the whole floor at its usual calm pace, so a toss has open
+   * floor in view; a toy waiting to go or in the air still holds it where it is. Applies from the next
+   * frame drawn.
+   */
+  widenForToss(wide: boolean): void;
+  /** Whether the last frame drawn stands still in that whole-floor view: a toss sent now is judged in the view drawn. */
+  tossViewReady(): boolean;
   /** Called on resize, fold and rotation. */
   resize(): void;
   stats(): ViewStats;

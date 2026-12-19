@@ -143,6 +143,38 @@ describe('the player\'s view, as a toss is sent with it', () => {
     home.frameCamera(subjects, 1 / 60, true);
     expect(home.tossCamera().goal).toBeNull();
   });
+
+  it('widened for a toss (gate G2 home.tossView), is ready only once it stands still at the whole floor, and that is the view the toss is judged in and drawn while it flies', () => {
+    silentCanvas();
+    engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const drawn = (home: HomeScene): { x: number; y: number; z: number } => ({ x: home.camera.position.x, y: home.camera.position.y, z: home.camera.position.z });
+    const subjects = [{ x: 0.1, z: 0.5, y: 0, height: 0.5 }, { x: -0.2, z: 0.4, y: 0, height: 0.375 }];
+    const home = createHomeScene(scene, HOME, 'low');
+    home.fit(0.46);
+    for (let i = 0; i < 400; i++) home.frameCamera(subjects, 1 / 60, false);
+    expect(home.tossViewReady()).toBe(false);
+    // The picker opens: it eases out, and is not ready while it is still on its way.
+    home.frameCamera(subjects, 1 / 60, false, false, true);
+    expect(home.tossViewReady()).toBe(false);
+    let frames = 1;
+    for (; frames < 6 * 60 && !home.tossViewReady(); frames++) home.frameCamera(subjects, 1 / 60, false, false, true);
+    expect(home.tossViewReady()).toBe(true);
+    const view = home.tossCamera();
+    expect(view.goal).toBeNull();
+    expect(view.zoom).toBe(1);
+    const at = drawn(home);
+    expect(tossView(HOME, [], view).fit.position).toEqual(expect.objectContaining({ x: expect.closeTo(at.x, 9), y: expect.closeTo(at.y, 9), z: expect.closeTo(at.z, 9) }));
+    // The toss is sent and the toy flies: the camera holds that very view, wherever the dogs run.
+    const running = [{ x: 1.2, z: 0.7, y: 0, height: 0.5 }, { x: -1.1, z: -0.9, y: 0, height: 0.375 }];
+    for (let i = 0; i < 90; i++) home.frameCamera(running, 1 / 60, false, true, i < 1);
+    expect(drawn(home)).toEqual(at);
+    // A refit between frames keeps the wider view it was asked for, rather than re-aiming at the dogs.
+    home.frameCamera(subjects, 1 / 60, false, false, true);
+    home.fit(0.46);
+    expect(drawn(home)).toEqual(at);
+  });
 });
 
 describe('a toy\'s shadow and its way along the floor', () => {

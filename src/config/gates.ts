@@ -51,6 +51,19 @@ export const GATE_SWITCHES: readonly GateSwitch[] = [
     decided: 'follow',
   },
   {
+    // The G2 follow-up (2026-12-18): the follow view shows little open floor, so about one toss in
+    // four to five found no clear spot. Widen: while the player chooses a toy and while it flies,
+    // the camera eases out to the whole floor at its calm pace, the toss is judged in that view
+    // (waiting a moment for the camera if it is still on its way), and the follow resumes once the
+    // toy is down. Stay: the camera holds the follow view it has as the toy is tossed.
+    gate: 'G2', key: 'home.tossView', label: 'View while a toy is tossed',
+    options: [
+      { id: 'widen', label: 'Widen: the camera eases out to the whole floor for a toss' },
+      { id: 'stay', label: 'Stay: the camera holds the follow view it has' },
+    ],
+    provisional: 'widen',
+  },
+  {
     // Decided 2026-12-15 (the owner's pick): nothing on screen; the dogs show what they would
     // like through how they behave, with an occasional soft caption. Changed 2026-12-17 at the
     // owner's word: a tap on a dog opens nothing either; the dog notices the player in the world.

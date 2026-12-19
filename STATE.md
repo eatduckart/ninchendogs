@@ -13,6 +13,41 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-18: the follow view widens for a toss (branch claude/g2-decided, gate switch `home.tossView`)
+
+- **What:** a new provisional G2 switch, `home.tossView` (`src/config/gates.ts`), for the follow-up review.
+  `widen` (recommended, provisional): while the toy picker is open the camera eases out to the whole-floor
+  framing (the one reduced motion holds) at its calm, capped pace; a toss waits until the camera stands
+  still there (a short pause at most, `TOSS_VIEW_WAIT_MS` 5 s as a safety), is judged in that very view,
+  the camera holds it while the toy flies, and once the toy is down the follow carries on as usual (it
+  comes nearer after the dogs settle). `stay`: today's behaviour, exactly (the same probe numbers as the
+  merge step). Flippable in dev mode's Gates tab; read as each home loads.
+- **Camera** (`src/scenes/home/camera.ts`): `CameraFrame.widen`, `CameraDirector.widened`; while widening
+  it settles briskly (`widenSettle` 0.1 s, braking planned on 0.7 of its accel bound so it comes to rest
+  without a jolt), the rise keeps pace with the zoom, and the slide heads for the whole floor's only as
+  far as keeps every dog (and where it is heading) in view. Speed, accel and scale-rate bounds unchanged.
+  `tossCameraOf` shares the toss read-out between the scene and the tests.
+- **Contract changes:** `src/engine/types.ts` `GameView.widenForToss(wide)` and `GameView.tossViewReady()`;
+  `src/ui/types.ts` `GameActions.choosingToy(choosing)` (the Care drawer reports the toy picker open and
+  put away, after asking for the toss). Implementers and mocks updated in this step: `gameView.ts`,
+  `homeScene.ts`, `shell/game.ts`, `ui/hud/Care.tsx`, `ui/test-harness.tsx`, `shell/game.test.ts`.
+  `src/sim/types.ts` is unchanged.
+- **Measured** (throwaway probe, the merge step's method: 100 seeds x 180 s per screen, the Toy picker
+  open 1 s before each pick; `stay` / `widen`). A toss every 6 s, 390x844: accepted 76.8% / 88.6%, no
+  clear spot 22.5% / 9.4%, a dog partly off screen 265 s / 0 s; 884x1104: 80.8% / 88.4%, 55.5 s / 0 s.
+  A toss every 20 s, 390x844: 85.6% / 93.0% (94.8% if the picker is open 2 s), no clear spot 14.1% /
+  3.9%, off screen 53.3 s / 0.5 s; 884x1104: 84.9% / 92.7%. Pause for the view (every 20 s, phone):
+  median 2.05 s, longest 2.58 s; at a toss every 6 s, median 0. The price: the dogs show smaller while
+  the view is wide (mean standing height on the phone, every 20 s: 114.2 and 78.0 px / 78.2 and 54.4 px).
+- **Tests:** new `src/scenes/home/tossView.test.ts` (acceptance, view held, dogs on screen, the pause,
+  both options on fixed seeds at 390x844); new cases in `camera.test` (bounds and a still arrival on two
+  screens from three starts, a dog walking out to the side, the follow resuming), `homeScene.test`,
+  `game.test` and `Care.test`. Each fails with its part of the change reverted (targeted mutation runs).
+- **Not verified:** how the widening and the pause look and feel (no browser or phone walk-through, no
+  motion audit), reduced motion in a real browser, 120 Hz drawing, desktop aspect. Real device: none.
+- **Next:** the G2 follow-up review artifact shows `widen` and `stay` side by side, with the pause and
+  the smaller dogs during play as the trade-offs.
+
 ### 2026-12-18: main's toy play and faces joined with the decided Follow camera (branch claude/g2-decided)
 
 - **What:** main (d4db8cf: toss round 4, G4 play decided; G8 round 2, faces kept up) merged into the G2
@@ -479,7 +514,7 @@ and published.
 | Gate | Topic | State |
 |---|---|---|
 | G1 | Who they are | **Decided 2026-12-15**; built |
-| G2 | Home | **Decided 2026-12-17** (Follow, keep the room, an unseen hand); `home.camera` decided `follow`, Wide and Close removed; earlier captures in `artifacts/g2/` |
+| G2 | Home | **Decided 2026-12-17** (Follow, keep the room, an unseen hand); `home.camera` decided `follow`, Wide and Close removed; earlier captures in `artifacts/g2/`. The follow-up review is still to show: the tuned Follow and `home.tossView` (provisional `widen`, or `stay`) |
 | G3 | HUD and navigation | **Decided 2026-12-15**; built; `hud.status` and `hud.care` decided. Changed 2026-12-17: a tap on a dog opens nothing; where outfits live (a Wardrobe in Settings, built) is open, no switch |
 | G4 | Care loop | Play **decided 2026-12-18** (toy tosses and fetch; resting faces to the room); the rest open; switch `care.boost` |
 | G5 | Meshy re-rig | **Decided 2026-12-17**; both dogs live on their Meshy packs (PRs 17 and 18) |

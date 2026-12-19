@@ -12,7 +12,7 @@ import * as sim from '../sim';
 import { fakePack } from '../sim/testing';
 import type { Intent, SimContext, World } from '../sim/types';
 import type { HudModel } from '../ui/types';
-import { createGame, type Game } from './game';
+import { createGame, TOSS_VIEW_WAIT_MS, type Game } from './game';
 import { BOOTING_HUD } from './hudModel';
 import { createSaveSession, type SaveSession } from './saveSession';
 
@@ -44,7 +44,9 @@ vi.mock('../engine/gameView', () => ({
       setQuality: vi.fn(),
       setReducedMotion: vi.fn(),
       setOutfit: vi.fn(),
-      tossCamera: () => ({ aspect: 0.5, zoom: 1, pan: 0, goal: null }),
+      tossCamera: vi.fn(() => ({ aspect: 0.5, zoom: 1, pan: 0, goal: null })),
+      widenForToss: vi.fn(),
+      tossViewReady: vi.fn(() => true),
       resize: vi.fn(),
       stats: vi.fn(),
       debug: { play: vi.fn(), mood: vi.fn(), resume: vi.fn() },
@@ -362,6 +364,77 @@ describe('the running game', () => {
     h.play(0.1);
     const toss = sentIntents().find((intent) => intent.kind === 'toss-toy');
     expect(toss).toMatchObject({ kind: 'toss-toy', toy: 'rope', camera: { aspect: 0.5, zoom: 1, pan: 0, goal: null } });
+  });
+
+  describe('the view for a toss (gate G2 home.tossView)', () => {
+    const tosses = (): Intent[] => sentIntents().filter((intent) => intent.kind === 'toss-toy');
+    const widened = (view: GameView): boolean | undefined => vi.mocked(view.widenForToss).mock.calls.at(-1)?.[0];
+
+    it('widens while the toy picker is open, and a toss waits until the camera stands in that view, then goes judged in it', async () => {
+      const h = await harness();
+      const view = created[0]!.view;
+      let ready = false;
+      const wide = { aspect: 0.46, zoom: 1, pan: 0, lift: 0, goal: null };
+      vi.mocked(view.tossViewReady).mockImplementation(() => ready);
+      vi.mocked(view.tossCamera).mockImplementation(() => (ready ? wide : { aspect: 0.46, zoom: 0.4, pan: 0.2, lift: 0.1, goal: { zoom: 1, pan: 0, lift: 0 } }));
+      h.play(0.1);
+      expect(widened(view)).toBe(false);
+      h.game.actions.choosingToy(true);
+      h.play(0.1);
+      expect(widened(view)).toBe(true);
+      h.game.actions.tossToy('rope');
+      h.game.actions.choosingToy(false);
+      h.play(0.5);
+      // Still on its way: the toss waits, and the view keeps widening for it.
+      expect(tosses()).toEqual([]);
+      expect(widened(view)).toBe(true);
+      ready = true;
+      // A quick frame with no sim step: the toss is handed over, and the view stays as it was judged in.
+      h.play(0.004, 4);
+      expect(tosses()).toEqual([]);
+      expect(widened(view)).toBe(true);
+      h.play(0.1);
+      expect(tosses()).toEqual([expect.objectContaining({ kind: 'toss-toy', toy: 'rope', camera: wide })]);
+      // The sim has it: the toy waiting to go or in the air holds the view from here, and nothing asks it wider.
+      expect(widened(view)).toBe(false);
+    });
+
+    it('lets the picker be put away without a toss: the view is no longer asked to widen', async () => {
+      const h = await harness();
+      const view = created[0]!.view;
+      h.game.actions.choosingToy(true);
+      h.play(0.1);
+      expect(widened(view)).toBe(true);
+      h.game.actions.choosingToy(false);
+      h.play(0.1);
+      expect(widened(view)).toBe(false);
+      expect(tosses()).toEqual([]);
+    });
+
+    it('never keeps a toss waiting past TOSS_VIEW_WAIT_MS: it goes in the view as it is', async () => {
+      const h = await harness();
+      const view = created[0]!.view;
+      vi.mocked(view.tossViewReady).mockImplementation(() => false);
+      h.play(0.1);
+      h.game.actions.tossToy('ball');
+      h.play(TOSS_VIEW_WAIT_MS / 1000 - 0.2);
+      expect(tosses()).toEqual([]);
+      h.play(0.4);
+      expect(tosses()).toHaveLength(1);
+    });
+
+    it('with the switch at stay, tosses at once in the view as it is and never asks it to widen', async () => {
+      setGateOverride('home.tossView', 'stay');
+      const h = await harness({ devMode: true });
+      const view = created[0]!.view;
+      vi.mocked(view.tossViewReady).mockImplementation(() => false);
+      h.play(0.1);
+      h.game.actions.choosingToy(true);
+      h.game.actions.tossToy('rope');
+      h.play(0.1);
+      expect(tosses()).toEqual([expect.objectContaining({ toy: 'rope', camera: { aspect: 0.5, zoom: 1, pan: 0, goal: null } })]);
+      expect(vi.mocked(view.widenForToss).mock.calls.every(([wide]) => wide === false)).toBe(true);
+    });
   });
 
   it('tells the sim each time Care opens, so a dog who loves food can come over hopefully', async () => {

@@ -74,6 +74,11 @@ export interface GameActions {
    * shell sends the sim's 'care-open' intent, so a dog with the begging habit comes over hopefully.
    */
   careOpened(): void;
+  /**
+   * The player opened (true) or put away (false) the toy picker. With gate G2 'home.tossView' at
+   * 'widen' the camera eases out to the whole floor meanwhile, so the toss has open floor in view.
+   */
+  choosingToy(choosing: boolean): void;
   exportSave(): Promise<Blob>;
   importSave(file: File): Promise<void>;
   retryLoad(): void;
