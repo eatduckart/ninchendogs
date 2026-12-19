@@ -8,22 +8,31 @@ import type { DogState } from './types';
 
 /** Play this ready, with nothing else going on, reads as a little bored (allowed and gentle). */
 const BORED_AT = 0.55;
-const SLEEPY_AT = 0.5;
+export const SLEEPY_AT = 0.5;
+
+/**
+ * Sleepy shows only while a dog lies down or naps, settling in or settled, never as it rises: a tired dog
+ * standing or sitting reads content, so half-closed eyes are only ever seen on a dog resting comfortably
+ * (the portrayal checklist, 8.2 and 8.3: no head-bowed, half-closed eyes on a dog sitting up), and its lids
+ * open as soon as it gets up.
+ */
+const restingComfortably = (dog: Pick<DogState, 'posture' | 'posturePhase'>): boolean =>
+  (dog.posture === 'lie' || dog.posture === 'nap') && dog.posturePhase !== 'exit';
 
 /**
  * `newMoods` is gate G1's `dogs.newMoods` (SimContext.newMoods): off, nothing reads as shy or
  * mischievous, and those moments show with the moods approved before G1.
  */
-export function deriveMood(dog: Pick<DogState, 'wants' | 'attentive' | 'petting' | 'posture'>, mind: Mind, now: number, newMoods = false): MoodId {
+export function deriveMood(dog: Pick<DogState, 'wants' | 'attentive' | 'petting' | 'posture' | 'posturePhase'>, mind: Mind, now: number, newMoods = false): MoodId {
   const mood = moodFor(dog, mind, now);
   if (newMoods) return mood;
   return mood === 'shy' ? 'curious' : mood === 'mischievous' ? 'playful' : mood;
 }
 
-function moodFor(dog: Pick<DogState, 'wants' | 'attentive' | 'petting' | 'posture'>, mind: Mind, now: number): MoodId {
+function moodFor(dog: Pick<DogState, 'wants' | 'attentive' | 'petting' | 'posture' | 'posturePhase'>, mind: Mind, now: number): MoodId {
   if (mind.moodHold && mind.moodHold.until > now) return mind.moodHold.mood;
   if (dog.petting) return mind.strokeQuality > 0.6 || dog.attentive > 0.4 ? 'happy' : 'content';
-  if (dog.posture === 'nap') return 'sleepy';
+  if (dog.posture === 'nap' && dog.posturePhase !== 'exit') return 'sleepy';
   const r = mind.routine;
   switch (r.kind) {
     case 'toy':
@@ -54,7 +63,7 @@ function moodFor(dog: Pick<DogState, 'wants' | 'attentive' | 'petting' | 'postur
     default:
       break;
   }
-  if (dog.wants.rest >= SLEEPY_AT) return 'sleepy';
+  if (dog.wants.rest >= SLEEPY_AT && restingComfortably(dog)) return 'sleepy';
   if (dog.wants.play >= BORED_AT && r.kind === 'idle') return 'bored';
   return dog.attentive > 0.5 ? 'happy' : 'content';
 }

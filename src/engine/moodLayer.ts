@@ -50,11 +50,22 @@ export function moodChannels(pose: MoodPose): MoodChannels {
   };
 }
 
-/** Eases every channel toward its target; `rate` per second, frame-rate independent. */
+/**
+ * How quickly lowered lids lift again, per second: a dog getting up from a sleepy rest has its eyes open
+ * within a moment (closed by half, they are under a tenth closed in a quarter second and all but open in
+ * 0.4 s), never carrying heavy lids into what it does next. Lids lower at the ordinary pace.
+ */
+export const LID_OPEN_RATE = 10;
+
+/** Eases every channel toward its target; `rate` per second, frame-rate independent. Lids lift at LID_OPEN_RATE. */
 export function dampChannels(current: MoodChannels, target: MoodChannels, dt: number, rate = 4): MoodChannels {
-  const k = 1 - Math.exp(-rate * Math.max(0, dt));
+  const step = Math.max(0, dt);
+  const k = 1 - Math.exp(-rate * step);
   const out = {} as Record<keyof MoodChannels, number>;
-  for (const key of Object.keys(target) as (keyof MoodChannels)[]) out[key] = current[key] + (target[key] - current[key]) * k;
+  for (const key of Object.keys(target) as (keyof MoodChannels)[]) {
+    const kk = key === 'lidClose' && target[key] < current[key] ? 1 - Math.exp(-Math.max(rate, LID_OPEN_RATE) * step) : k;
+    out[key] = current[key] + (target[key] - current[key]) * kk;
+  }
   return out;
 }
 

@@ -98,8 +98,11 @@ export interface LookOptions {
 
 export interface Look {
   apply(target: Vector3 | null, deltaSeconds: number, options: LookOptions): void;
-  /** Where the face points now (a unit vector, world) and where the head bone is: as last posed. */
-  readout(): { readonly face: Vector3; readonly headAt: Vector3 };
+  /**
+   * Where the face points now (a unit vector, world) and where the head bone is: as last posed; and, for
+   * dev tools, the gaze offset on top of the clip (yaw, pitch) and the floor's lift on top of that (radians).
+   */
+  readout(): { readonly face: Vector3; readonly headAt: Vector3; readonly yaw: number; readonly pitch: number; readonly lift: number };
 }
 
 export function createLook(parts: {
@@ -145,7 +148,7 @@ export function createLook(parts: {
   }
 
   return {
-    readout: () => ({ face: faceWorld(), headAt: freshWorldMatrix(head).getTranslation() }),
+    readout: () => ({ face: faceWorld(), headAt: freshWorldMatrix(head).getTranslation(), yaw, pitch, lift }),
     apply(target, deltaSeconds, options) {
       const dt = Number.isFinite(deltaSeconds) ? clamp(deltaSeconds, 0, 0.1) : 0;
       const up = Vector3.TransformNormal(Vector3.Up(), freshWorldMatrix(root)).normalize();

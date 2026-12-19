@@ -12,7 +12,7 @@ import { bindAudioLifecycle, createAudio } from './audio';
 import { DAYPARTS, musicUrl } from './audio/daypart';
 import { BUILD, VERSION_LABEL } from './config/build';
 import { loadSettings, saveSettings, type Settings } from './config/settings';
-import { devTestPackRequested } from './dev/flags';
+import { devTestPackRequested, sessionRandomness } from './dev/flags';
 import { installLogger } from './dev/log';
 import { DOG_PACKS, devPacks } from './dogs/registry';
 import { MESHOPT_DECODER_URL } from './engine/loaders';
@@ -90,6 +90,8 @@ async function boot(): Promise<void> {
   const device = browserDeviceHints();
   // Dev mode can add the dev-only test dog, to prove a new pack loads with no other change.
   const packs = () => (devTestPackRequested(settings.peek().devMode) ? devPacks() : DOG_PACKS);
+  // A dev-mode ?seed= replays the same session (motion audits); otherwise every session is fresh.
+  const randomness = sessionRandomness(settings.peek().devMode, location.search, { seed: randomSeed, random: Math.random });
   const game = createGame({
     canvas: stageCanvas,
     freshCanvas: freshStageCanvas,
@@ -99,8 +101,8 @@ async function boot(): Promise<void> {
     saves,
     packs,
     quality: () => resolveQuality(settings.peek().quality, device),
-    seed: randomSeed,
-    random: Math.random,
+    seed: randomness.seed,
+    random: randomness.random,
     // Every dog in the roster (model and mark), not only those at home, the furniture and every
     // daypart's music stay playable offline from the very first visit, so choosing who's home
     // offline never waits on a download.

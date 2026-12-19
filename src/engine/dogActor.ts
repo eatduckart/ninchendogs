@@ -41,7 +41,8 @@ import { freshPosition, freshWorldMatrix } from './nodes';
 import { classifyPetRegion, hitDogParts, type Ray, type Vec3 } from './pickGeometry';
 import { createPoseSampler } from './poseSampler';
 import { companionsOf, eyeLayout, shownEyes, stepPose } from './eyelids';
-import { BREATH_HZ, blinkClosure, blinkProgress, breathValue, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState } from './vitals';
+import { BREATH_HZ, blinkClosure, blinkProgress, breathValue, openMaxSeconds, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState } from './vitals';
+import type { DogProbe } from './types';
 import { createWardrobe, garmentNames, resolveOutfit } from './wardrobe';
 
 /** Where the dog's meshes register to cast the sun's shadow (and leave it on disposal). */
@@ -86,6 +87,11 @@ export interface DogActor {
   /** A carried toy follows this node (in the mouth), when the rig has a carry socket. */
   readonly grip: TransformNode | null;
   readonly meshes: readonly AbstractMesh[];
+  /**
+   * How high the dog's head is above the floor as last drawn (its head bone, in the clip's pose
+   * before the gaze turns it): where its eyes look from, standing, sitting or lying. Null until placed.
+   */
+  readonly eyeHeight: number | null;
   update(frame: ActorFrame): void;
   /** Not home this session (or not yet placed): nothing is drawn. */
   hide(): void;
@@ -100,6 +106,8 @@ export interface DogActor {
     resume(): void;
     /** Where the face points as last drawn (a unit vector, world) and where the head bone is; null before it is placed. */
     face(): { readonly face: Vector3; readonly headAt: Vector3 } | null;
+    /** What this dog was last drawn doing (motion audits); reads only. Null until placed. */
+    probe(): DogProbe | null;
   };
   dispose(): void;
 }
@@ -169,6 +177,28 @@ const LEAN_ROLL = 0.05;
 const FLOOR_EASE_HZ = 10;
 /** How quickly a face looking at the player eases into its wider reach up (per second). */
 const EYE_CONTACT_EASE_HZ = 4;
+/** The gaze has turned to something new when its aim swings this far round in one frame (or it finds a target). */
+const GAZE_TURN_RAD = (20 * Math.PI) / 180;
+/** The head counts as turning (a blink that falls due waits) while the face swings faster than this (radians a second). */
+export const HEAD_TURN_RAD_S = 0.8;
+
+/**
+ * Below this (radians, under level) a face in a clip that carries the head up is in a dip: a blink waits.
+ * A few degrees under the face floor (FACE_LEVEL_MIN_RAD), so the small bob of a trot never holds blinking
+ * back (the review of the blink hold found a dog trotting after a toy blinking only at the longest gap).
+ */
+export const BLINK_DIP_RAD = FACE_LEVEL_MIN_RAD - (5 * Math.PI) / 180;
+
+/**
+ * Whether a blink that falls due waits (vitals stepBlink): while the face as drawn turns on the body
+ * faster than HEAD_TURN_RAD_S (`speed`, the body's own turn taken out), on the frame the gaze turns to
+ * something new, and, where the floor under the face holds (`floorHolds`: clips that carry the head up,
+ * or lying while looking), while the face dips below BLINK_DIP_RAD. Clips that lower the head on purpose
+ * (eating, sniffing) wait only on a turn.
+ */
+export function headUnsettled(speed: number, gazeTurned: boolean, pitch: number, floorHolds: boolean): boolean {
+  return speed > HEAD_TURN_RAD_S || gazeTurned || (floorHolds && pitch < BLINK_DIP_RAD);
+}
 /** A back paw's pick sphere, as a share of the dog's height. */
 const PAW_RADIUS = 0.1;
 
@@ -370,12 +400,26 @@ function build(
   let seat = 0;
   let bouncePhase = (seed % 997) / 997;
   let placed = false;
+  /** Where the gaze was last aimed (a direction on the floor plane from the dog), and how long since it turned to something new. */
+  let gazeYaw: number | null = null;
+  let sinceGazeTurn = Infinity;
+  /** How high the head bone stands in the clip's pose (before the gaze), as last drawn. */
+  let eyeHeight: number | null = null;
+  /** Whether the head has not settled this frame (headUnsettled): a blink that falls due waits (vitals stepBlink). */
+  let unsettled = false;
+  /** The blink rate last drawn at (dev probe only). */
+  let blinkRate = 1;
+  /** Dev probe only: what the last frame drew (written once per frame, never read by drawing). */
+  let shownLast: { action: ActionId; phase: DogState['posturePhase']; target: Vector3 | null; channels: MoodChannels } | null = null;
+  let eyeBones: TransformNode[] | null = null;
   /** How firmly the floor under the face holds (eased toward 1 in clips that carry the head up, 0..1). */
   let floorWeight = 0;
   /** How far up the face may reach now (the look's ordinary limit, widened while it looks at the player). */
   let reachUp: number = LOOK_LIMITS.maxPitchUpRadians;
   /** The face as last drawn (world): where the floor reads which way it is turned. */
   let lastFace: Vector3 | null = null;
+  /** The body's yaw when the face was last drawn (lastFace), so a blink waits only on the head turning on the body. */
+  let lastYaw: number | null = null;
   /** The floor under the face now (radians above level): it comes down no faster than FACE_LOWER_RAD_S. */
   let floorLevel = FACE_LEVEL_MIN_RAD;
   /** The face's drawn level: its pitch at its highest lately, coming down no faster than FACE_LOWER_RAD_S. */
@@ -419,7 +463,8 @@ function build(
     // A clip that already blinks on its own needs fewer extra blinks.
     const dominant = mix.sources.reduce((a, b) => (b.weight > a.weight ? b : a), mix.sources[0]);
     const rate = channels.blinkRate * (dominant && blinksOnItsOwn.has(dominant.clip) ? 0.6 : 1);
-    blink = stepBlink(blink, wallDt, rate, blinkSeconds);
+    blinkRate = rate;
+    blink = stepBlink(blink, wallDt, rate, blinkSeconds, unsettled);
     // Three whole eye poses can ask at once: the clip's own (as the sampler just wrote it), the
     // expression's and the ambient blink's. The most closed one shows as it is, so two closures
     // never add up. The expression lowers the lids only, keeping the clip's other eye shapes; the
@@ -490,6 +535,17 @@ function build(
     drawnLevel = placed ? Math.max(drawn, drawnLevel - step) : drawn;
   };
 
+  /**
+   * Notes when the gaze turns to something new (a new target, or one GAZE_TURN_RAD or more round from
+   * the last): a blink that falls due then waits (headUnsettled), and the dev probe reads it.
+   */
+  const noteGaze = (target: Vector3 | null, pose: ActorFrame['pose'], wallDt: number): void => {
+    const yaw = target ? Math.atan2(target.x - pose.x, target.z - pose.z) : null;
+    const turned = yaw !== null && (gazeYaw === null || Math.abs(Math.atan2(Math.sin(yaw - gazeYaw), Math.cos(yaw - gazeYaw))) >= GAZE_TURN_RAD);
+    sinceGazeTurn = turned ? 0 : sinceGazeTurn + Math.max(0, wallDt);
+    gazeYaw = yaw;
+  };
+
   const updateLean = (state: DogState, hand: Vector3 | null, dt: number): void => {
     const target = state.petting ? 1 : 0;
     const amount = leanState.amount + (target - leanState.amount) * (1 - Math.exp(-4 * dt));
@@ -507,6 +563,9 @@ function build(
     root,
     grip,
     meshes,
+    get eyeHeight() {
+      return placed ? eyeHeight : null;
+    },
     update(frame) {
       if (disposed) return;
       const { pose, state } = frame;
@@ -541,14 +600,31 @@ function build(
       const bob = posture === 'stand' ? channels.bounce * MOOD_RANGE.bounce * pack.model.heightM : 0;
       lean.position.y = bob * Math.abs(Math.sin(bouncePhase * Math.PI)) * (frame.reducedMotion ? 0.4 : 1);
       moodRig.apply(tailChannels, wagPhase, frame.reducedMotion);
+      eyeHeight = freshPosition(head).y;
+      // How fast the face as drawn swings (its gaze and its clip together), so a blink waits for it to settle.
+      // (Measured on the body: the face as drawn last frame is turned with the body's own turn since, so a dog
+      // trotting round a curve, its head steady on its shoulders, still blinks as ever; only the head turning
+      // on its neck, or its clip swinging it, holds a blink back.)
+      const yawBefore = lastYaw;
+      const faceBefore = lastFace && yawBefore !== null ? Vector3.TransformNormal(lastFace, Matrix.RotationY(root.rotation.y - yawBefore)) : lastFace;
       aimFace(frame, timing.action);
+      lastYaw = root.rotation.y;
+      const headSpeed = faceBefore && lastFace && frame.wallDt > 1e-6
+        ? Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(lastFace, faceBefore)))) / frame.wallDt
+        : 0;
+      noteGaze(frame.lookTarget, pose, frame.wallDt);
+      const pitch = lastFace ? Math.asin(Math.max(-1, Math.min(1, lastFace.y))) : 0;
+      unsettled = placed && headUnsettled(headSpeed, sinceGazeTurn === 0, pitch, floorWeight > 0.5);
       writeVitals(channels, frame.wallDt, pose.speed);
+      shownLast = { action: bindingFor(bindings, timing.action).action, phase: timing.posturePhase, target: frame.lookTarget, channels };
       placed = true;
     },
     hide() {
       root.setEnabled(false);
       placed = false;
       lastFace = null;
+      lastYaw = null;
+      eyeHeight = null;
     },
     hit(ray, inflate) {
       if (disposed || !root.isEnabled()) return null;
@@ -595,6 +671,43 @@ function build(
       },
       face() {
         return placed && !disposed ? look.readout() : null;
+      },
+      probe() {
+        if (disposed || !placed || !shownLast) return null;
+        const v3 = (v: Vector3): { x: number; y: number; z: number } => ({ x: v.x, y: v.y, z: v.z });
+        const gaze = look.readout();
+        const morphs: Record<string, number> = {};
+        for (const [name, targets] of byName) {
+          if (eyes.names.includes(name) || name === breathMorph || /eye|lid|blink|brow/i.test(name)) morphs[name] = targets[0].influence;
+        }
+        eyeBones ??= container.transformNodes.filter((node) => /eye/i.test(node.name));
+        return {
+          dog: pack.id,
+          shown: { action: shownLast.action, phase: shownLast.phase, labPreview: debugPlay?.action ?? null, labMood: debugMood },
+          clips: mix.sources.map(({ clip, time, weight, loop, rate }) => ({ clip, time, weight, loop, rate })),
+          mixTarget: mix.target,
+          root: { x: root.position.x, y: root.position.y, z: root.position.z, yaw: root.rotation.y },
+          eyeHeight,
+          gaze: {
+            target: shownLast.target ? v3(shownLast.target) : null,
+            yaw: gaze.yaw,
+            pitch: gaze.pitch,
+            lift: gaze.lift,
+            aimHeading: gazeYaw,
+            sinceTurn: Number.isFinite(sinceGazeTurn) ? sinceGazeTurn : null,
+            face: v3(gaze.face),
+            headAt: v3(gaze.headAt),
+          },
+          morphs,
+          blink: blinkProgress(blink, blinkSeconds),
+          eyesOpen: { seconds: blink.open ?? 0, most: openMaxSeconds(blinkRate), unsettled },
+          mood: { ...shownLast.channels },
+          eyeBones: eyeBones.map((node) => {
+            const q = node.rotationQuaternion ?? Quaternion.FromEulerVector(node.rotation);
+            return { name: node.name, rotation: { x: q.x, y: q.y, z: q.z, w: q.w } };
+          }),
+          grip: grip ? v3(freshPosition(grip)) : null,
+        };
       },
     },
     dispose() {

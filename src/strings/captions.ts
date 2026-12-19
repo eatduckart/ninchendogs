@@ -39,6 +39,8 @@ export function captionFor(event: SimEvent, nameOf: (id: string) => string, opti
       return lines.pickup(nameOf(event.dog), en.toyNouns[event.toy]);
     case 'drop':
       return lines.drop(nameOf(event.dog), en.toyNouns[event.toy]);
+    case 'no-room':
+      return lines.noRoom(en.toyNouns[event.toy]);
     case 'habit':
       if (!options.newHabitLines && NEW_HABIT_LINES.includes(event.habit)) return null;
       return habitLines[event.habit]?.(nameOf(event.dog)) ?? null;
@@ -54,4 +56,27 @@ export function captionFor(event: SimEvent, nameOf: (id: string) => string, opti
       return null;
     }
   }
+}
+
+/** A caption with how firmly it holds the line: a direct answer to the player is never covered at once by a passing moment. */
+export interface StepCaption {
+  readonly text: string;
+  /** It answers something the player asked for (a toss with no clear spot just now). */
+  readonly answer: boolean;
+}
+
+/**
+ * The one line a step's events give: an answer to the player's own request (a toss with no clear spot,
+ * 'no-room') before any passing moment in the same step, which would otherwise cover it at once;
+ * otherwise the latest moment's line, as ever. Null when nothing in the step has a line.
+ */
+export function stepCaption(events: readonly SimEvent[], nameOf: (id: string) => string, options: CaptionOptions = {}): StepCaption | null {
+  let latest: string | null = null;
+  for (const event of events) {
+    const line = captionFor(event, nameOf, options);
+    if (!line) continue;
+    if (event.kind === 'no-room') return { text: line, answer: true };
+    latest = line;
+  }
+  return latest === null ? null : { text: latest, answer: false };
 }

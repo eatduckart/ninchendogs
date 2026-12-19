@@ -4,8 +4,11 @@
  * resolve, the first idle pose is on and stands on the floor, breathing and blinking go on while
  * the game is paused under reduced motion (lying and seated), the eyelids show one whole pose at a
  * time (the clip's, the expression's or the blink's, the authored blink at its own pace), the tail
- * stays clear of the floor in every seated mood, every outfit dresses, the dog can be petted, and a
- * pack with a meal fit lowers its mouth over the food from its meal pose. This is
+ * stays clear of the floor in every seated mood, blinking goes on while its gaze follows toss after
+ * toss, it stands no taller than a toss counts it (sim/tossPath STAND_SHARE, REAR_SHARE in a
+ * greeting), every outfit dresses, the dog can be petted, a pack with a meal fit lowers its mouth
+ * over the food from its meal pose, and its head as drawn stays inside the room two dogs keep for it
+ * (DogPack.head, sim/footprint headSpace) in every clip, mood and look. This is
  * the automated proof that a new pack loads with no engine change; `npm run check:packs` runs it
  * with the pack contract.
  *
@@ -24,12 +27,16 @@ import { Scene } from '@babylonjs/core/scene';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createDogActor, type ActorFrame, type DogActor } from '../engine/dogActor';
+import { lookTargetFor, TOY_MIDDLE_M } from '../engine/gazeTarget';
 import { freshPosition } from '../engine/nodes';
 import { BOWL_INSIDE } from '../scenes/home/props';
 import { gripReach } from '../sim/body';
-import type { DogState } from '../sim/types';
+import { FOOTPRINT_GAP_M, HEAD_DOWN, headReach, headSpace, pointClearance } from '../sim/footprint';
+import { flightPoint } from '../sim/tossArc';
+import { REAR_SHARE, STAND_SHARE } from '../sim/tossPath';
+import type { DogState, ToyFlight } from '../sim/types';
 import { devPacks } from './registry';
-import { MOOD_IDS, type DogPack } from './types';
+import { MOOD_IDS, type ActionId, type DogPack } from './types';
 
 const REPO = new URL('../../', import.meta.url);
 /** A filesystem path from a file: URL (a Windows drive path loses its leading slash). */
@@ -89,6 +96,37 @@ function lowestTailPoint(scene: Scene, dog: DogActor, pack: DogPack): number {
     }
   }
   return lowest;
+}
+
+/**
+ * Every drawn point of the head on the floor plane (x, z), skinned: each vertex that follows the head
+ * bone or a bone beneath it (the jaw, the ears) most. Every `stride`th vertex, which is plenty for a
+ * hull: neighbouring vertices lie millimetres apart.
+ */
+function headPoints(scene: Scene, dog: DogActor, pack: DogPack, stride = 3): { x: number; z: number }[] {
+  const head = scene.getTransformNodeByName(pack.bones.head);
+  if (!head) return [];
+  const points: { x: number; z: number }[] = [];
+  for (const mesh of dog.meshes) {
+    if (!mesh.isEnabled(false) || !mesh.isVisible || !mesh.skeleton) continue;
+    mesh.skeleton.prepare(true);
+    const inHead = mesh.skeleton.bones.map((bone) => {
+      const node = bone.getTransformNode();
+      return !!node && (node === head || node.isDescendantOf(head));
+    });
+    const indices = mesh.getVerticesData('matricesIndices') ?? [];
+    const weights = mesh.getVerticesData('matricesWeights') ?? [];
+    const world = mesh.computeWorldMatrix(true).m;
+    const positions = mesh.getPositionData(true, true) ?? [];
+    for (let v = 0; v < positions.length / 3; v += stride) {
+      let most = 0;
+      for (let j = 1; j < 4; j++) if (weights[4 * v + j] > weights[4 * v + most]) most = j;
+      if (!inHead[indices[4 * v + most]]) continue;
+      const px = positions[3 * v], py = positions[3 * v + 1], pz = positions[3 * v + 2];
+      points.push({ x: px * world[0] + py * world[4] + pz * world[8] + world[12], z: px * world[2] + py * world[6] + pz * world[10] + world[14] });
+    }
+  }
+  return points;
 }
 
 const shadows = { add: () => undefined, remove: () => undefined };
@@ -173,6 +211,83 @@ describe.each(PACKS)('the %s pack in the engine', (_id, pack) => {
     expect(Math.max(...breathing) - Math.min(...breathing)).toBeGreaterThan(breath.length ? 0.1 : 0.01);
     expect(blinked).toBeGreaterThan(0.9);
   }, 60_000);
+
+  it('keeps breathing and blinking while its gaze follows toss after toss through the air', async () => {
+    const { scene, dog } = await build();
+    const blink = (pack.morphs.blink ?? []).flatMap((name) =>
+      scene.morphTargetManagers.flatMap((m) => Array.from({ length: m.numTargets }, (_, i) => m.getTarget(i))).filter((t) => t.name === name));
+    const standing = state(pack.id, { mood: 'curious' });
+    let blinks = 0, wasClosed = false;
+    for (let i = 0; i < 20 * 60; i++) {
+      const t = i / 60;
+      // A new toss every second and a half, from the player's hand to one side of the room or the other.
+      const k = Math.floor(t / 1.5);
+      const flight: ToyFlight = { from: { x: 0, z: 2.7 }, to: { x: k % 2 ? 0.5 : -0.5, z: -0.6 }, startedAt: k * 1.5, duration: 1.1, height: 0.6, arc: 0.4 };
+      const p = flightPoint(flight, t);
+      dog.update(frame(standing, t, 1 / 60, 1 / 60, false, new Vector3(p.x, 0.03 + p.lift, p.z)));
+      const closed = Math.max(...blink.map((m) => m.influence)) > 0.9;
+      if (closed && !wasClosed) blinks++;
+      wasClosed = closed;
+    }
+    // About one blink every two to six seconds, as ever.
+    expect(blinks).toBeGreaterThanOrEqual(3);
+  }, 60_000);
+
+  it('aims its gaze from where its head really is, so lying down it looks down at a toy in front of it, never up past it', async () => {
+    const { scene, dog } = await build();
+    const head = scene.getTransformNodeByName(pack.bones.head) as TransformNode;
+    const eyeIn = (posture: 'stand' | 'sit' | 'lie'): number => {
+      const pose = state(pack.id, posture === 'stand' ? {} : { action: posture, posturePhase: 'hold', posture });
+      for (let i = 0; i < 90; i++) dog.update(frame(pose, 5 + i / 60, 1 / 60, 1 / 60));
+      const eye = dog.eyeHeight;
+      expect(eye, posture).not.toBeNull();
+      // Its head bone in the clip's pose, before the gaze turns it.
+      expect(eye as number).toBeGreaterThan(0.05);
+      expect(Math.abs((eye as number) - freshPosition(head).y)).toBeLessThan(0.08);
+      return eye as number;
+    };
+    const standing = eyeIn('stand'), lying = eyeIn('lie');
+    expect(lying).toBeLessThan(standing - 0.05);
+    // A toy lying a quarter of a metre in front of its nose: the gaze goes toward it no higher than its own
+    // eyes, never up into the air above it (the face is kept from pointing below level while it looks: faceLevel.ts).
+    const pose = { x: 0, z: 0, heading: 0, speed: 0 };
+    const lyingState = state(pack.id, { action: 'lie', posturePhase: 'hold', posture: 'lie', lookAt: { toy: 'ball' } });
+    const toys = { ball: { pos: { x: 0, z: gripReach(pack) + 0.25 }, heldBy: null, inFlight: null } };
+    const target = lookTargetFor(lyingState, pose, new Vector3(0, 2, 4), toys, 5, lying);
+    expect(target).not.toBeNull();
+    if (!target) return;
+    expect(target.y).toBeLessThanOrEqual(lying);
+    expect(target.y).toBeGreaterThanOrEqual(TOY_MIDDLE_M - 1e-9);
+    // Hidden, it has no eyes to aim from.
+    dog.hide();
+    expect(dog.eyeHeight).toBeNull();
+  }, 60_000);
+
+  it('stands no taller than a toss counts it (sim/tossPath), in every clip and in lively moods', async () => {
+    const { dog } = await build();
+    const tallest = (action: ActionId, mood: DogState['mood']): number => {
+      const posture = action === 'sit' ? 'sit' : action === 'lie' ? 'lie' : action === 'nap' ? 'nap' : 'stand';
+      const playing = state(pack.id, { action, actionStartedAt: 0, posture, posturePhase: posture === 'stand' ? null : 'hold', mood, lookAt: 'player' });
+      let top = 0;
+      for (let t = 0; t < 3; t += 0.1) {
+        dog.update(frame(playing, t, 0.1, 0.1, false, new Vector3(0, 1.5, 3.9)));
+        for (const mesh of dog.meshes) {
+          if (!mesh.isEnabled(false) || !mesh.isVisible) continue;
+          mesh.skeleton?.prepare(true);
+          mesh.refreshBoundingInfo({ applySkeleton: true, applyMorph: false });
+          mesh.computeWorldMatrix(true);
+          top = Math.max(top, mesh.getBoundingInfo().boundingBox.maximumWorld.y);
+        }
+      }
+      return top;
+    };
+    for (const action of Object.keys(pack.actions) as ActionId[]) {
+      for (const mood of ['excited', 'curious', 'playful'] as const) {
+        const share = action === 'greet' ? REAR_SHARE : STAND_SHARE;
+        expect(tallest(action, mood), `${action}, ${mood}`).toBeLessThanOrEqual(share * pack.model.heightM);
+      }
+    }
+  }, 120_000);
 
   /** Every morph target on the dog with this name, across all its meshes. */
   const targetsIn = (scene: Scene, name: string): MorphTarget[] =>
@@ -553,4 +668,53 @@ describe.each(PACKS)('the %s pack in the engine', (_id, pack) => {
       expect(at.y, `${action} grip height`).toBeLessThan(0.06);
     }
   }, 60_000);
+
+  it('keeps its head as drawn inside the room two dogs keep for it (DogPack.head, sim/footprint headSpace), in every clip, mood and look', async () => {
+    // Two dogs keep FOOTPRINT_GAP_M between their head spaces, so a drawn head never more than half of
+    // that outside its own never meets the other dog's head or body. A rearing greeting is left out: it
+    // lifts the head above the other dogs' heads (sim/tossPath REAR_SHARE). So is the turn round a dog
+    // makes as it curls up for a nap and back out of it (the curl's enter and exit turn the whole body
+    // round, head and all): not yet kept clear of the other dogs.
+    const { scene, dog } = await build();
+    const slack = FOOTPRINT_GAP_M / 2;
+    const head = headReach(pack);
+    // Looks: none, far to its right and low, and up at the player's eye ahead.
+    const looks = [null, new Vector3(3, 0.3, 0.6), new Vector3(0, 1.5, 3.9)];
+    const combos: [DogState['mood'], Vector3 | null][] = [
+      ['excited', looks[0]!], ['excited', looks[1]!], ['excited', looks[2]!], ['content', looks[0]!], ['curious', looks[1]!],
+      ['playful', looks[2]!], ['sleepy', looks[0]!], ['proud', looks[1]!],
+    ];
+    const problems: string[] = [];
+    const furthest = { up: -Infinity, low: -Infinity, side: 0 };
+    for (const action of Object.keys(pack.actions) as ActionId[]) {
+      if (action === 'greet') continue;
+      const binding = pack.actions[action]!;
+      const low = HEAD_DOWN.has(action);
+      // (Standing at the middle of the floor facing +z, as the engine draws it here.)
+      const placed = { pos: { x: 0, z: 0 }, heading: 0, footprint: headSpace(pack, action === 'carry', low) };
+      const phases = binding.kind !== 'posture' ? ([null] as const) : action === 'nap' ? (['hold'] as const) : (['enter', 'hold', 'exit'] as const);
+      for (const phase of phases) {
+        for (const [mood, look] of combos) {
+          const posture = binding.kind === 'posture' ? (action as DogState['posture']) : 'stand';
+          const playing = state(pack.id, { action, actionStartedAt: 0, posture, posturePhase: phase, mood, lookAt: look ? 'player' : null });
+          let worst = 0;
+          for (let i = 0; i < 60; i++) {
+            dog.update(frame(playing, i * 0.05, 0.05, 0.05, false, look));
+            if (i % 4 !== 3) continue;
+            for (const p of headPoints(scene, dog, pack)) {
+              worst = Math.max(worst, pointClearance(p, placed));
+              furthest[low ? 'low' : 'up'] = Math.max(furthest[low ? 'low' : 'up'], p.z);
+              furthest.side = Math.max(furthest.side, Math.abs(p.x));
+            }
+          }
+          if (worst > slack) problems.push(`${action}${phase ? ` ${phase}` : ''}, ${mood}, look ${look ? `${look.x},${look.z}` : 'none'}: ${((worst - slack) * 100).toFixed(1)} cm outside`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+    // And no looser than it needs to be: the room asked for is within a few centimetres of the head as drawn.
+    expect(head.reachM - furthest.up, 'reach').toBeLessThan(0.03);
+    expect(head.lowReachM - furthest.low, 'low reach').toBeLessThan(0.03);
+    expect(head.halfWidthM - furthest.side, 'half width').toBeLessThan(0.02);
+  }, 240_000);
 });

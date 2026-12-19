@@ -9,7 +9,7 @@ import { planToy } from './fetch';
 import { planApproach, planAsk, planBeg, planDodge, planInvite, planRomp } from './habits';
 import { distance } from './math';
 import {
-  besidePlayer, emit, finish, playerSlot, reached, still, stablePosture, travel, viewerPoint, type Draft, type PlanEnv,
+  besidePlayer, emit, finish, playerSlot, reached, still, stablePosture, travel, viewerPoint, withinWatch, type Draft, type PlanEnv,
 } from './plan';
 import { randomRange } from './rng';
 import type { RestPosture, Routine } from './state';
@@ -145,7 +145,12 @@ function planWatch(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'watch' }
       finish(d, env.now);
       return still(stablePosture(dog));
     }
-    return still(pack.personality.focus >= 0.5 ? 'sit' : 'stand', 'idle', other.pos, other.pos);
+    // Sitting, its body faces out toward the viewer (brain.ts seatedHeading): it watches with a turn of its
+    // head while the other dog is within that turn, else it looks out at the player rather than hold its
+    // head at the edge of its turn.
+    const sits = pack.personality.focus >= 0.5;
+    const seen = !sits || stablePosture(dog) !== 'sit' || withinWatch(dog, other.pos);
+    return still(sits ? 'sit' : 'stand', 'idle', other.pos, seen ? other.pos : 'player');
   }
   // Calmly watching the room from right here, facing in. Never sitting at the window with its back
   // to the room, gazing out: that reads as waiting at a window (the portrayal red flags, 8.4).

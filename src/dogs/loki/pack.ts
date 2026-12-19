@@ -134,6 +134,8 @@ export const pack: DogPack = {
   radius: 0.207,
   // His carry grip at contact sits this far ahead of his centre (scripts/assets/meshy/check-grip.mjs).
   gripReachM: 0.232,
+  // His head as drawn, ears and coat included, at its furthest in any clip (src/dogs/engine.test.ts measures it).
+  head: { reachM: 0.255, lowReachM: 0.3, halfWidthM: 0.13 },
   // His plume rests on the floor in the approved sit; the standing tail lift and wag are softened
   // while he sits (artifacts/g5g-loki-pack/measurements.json, gameChecks.seated). Breathing and
   // blinking carry on.

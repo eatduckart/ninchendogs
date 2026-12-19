@@ -57,7 +57,7 @@ Recommendations are in brackets.
 | G1 Who they are | A one-page sheet per dog: traits to behaviours, favourite foods and toys, real tricks and habits, moods that were especially them, anything to correct or leave out [the brief plus the documented habits; Remy the picky eater, Loki the food lover, steady and determined]; a quiet "who's home today" choice (both, Remy, Loki) [in Settings, default both, no explanation shown] | **Decided 2026-12-15** (log below) | |
 | G2 Home | Framing and camera [a fixed portrait diorama, dogs filling the top 60%]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | Open: three framings built to compare (wide, close, follow; wide provisional, as the recommended fixed diorama; follow is the only near framing that keeps both dogs in view on a phone; close cuts the room's sides on a phone) | `home.camera` |
 | G3 HUD and navigation | Status [picture "want" chips per dog, full meters one tap away]; navigation [labelled bottom tabs, home as the hub; unbuilt tabs hidden]; care controls [3 to 4 large labelled buttons] | **Decided 2026-12-15** (log below); **changed 2026-12-17**: tapping a dog opens nothing (the card is removed) and outfits move to a Wardrobe section in Settings; where outfits live is still open, for the owner to confirm at the next G3 review artifact (no switch: one option so far) (log below) | `hud.status`, `hud.care` (both decided) |
-| G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Open | `care.boost` |
+| G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Play **decided 2026-12-18**: toy tosses and fetch, and resting faces to the room (log below); the rest open | `care.boost` |
 | G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | Decided 2026-12-17: both dogs approved in motion (Remy round 6, Loki round 7) and in the game; both packs go live with PR 18 | |
 | G6 Brand and first run | Wordmark and app icon with both dogs (needs a 2D Loki mark: Krea candidates and variants); first-run flow [one tap, straight into the home]; sign-in prompt [after the first care session, with Later]; copy voice | **Decided 2026-12-15** with G6b (log below) | |
 
@@ -96,6 +96,33 @@ paraphrase a ruling about Loki.
 - Changes: <switches set in src/config/gates.ts, files and docs updated>
 - Supersedes: <earlier entry, or none>
 ```
+
+### 2026-12-18: Toy play and resting faces to the room (G4, play)
+- Asked, card 1 (tossing a toy and fetching): with this round on the right of three before-and-after
+  clips in the wide view (a toss landing on open floor, a whole fetch, both dogs fetching at once
+  with their heads apart), does it look like the two of them playing. Card 2 (resting and watching):
+  with this round on the right of two clips of Loki in the follow view (a long rest, watching the
+  room), does it look like him.
+- Options: card 1, use the new toy play (recommended) or another round first; card 2, faces to the
+  room (recommended) or another round first.
+- Chosen: both recommended options (saved 2026-12-18 8:15 pm). No feedback notes.
+- Source: G4 review artifact "Playing with toys, and resting" (slug
+  aa5819b9-7474-48c8-8332-8eb98748ad74), decision key decisions/g4. Evidence: the game's own
+  recordings at phone size, before (main e6bbdb3) and after (toss round 4) from the same seeds,
+  checked frame by frame against docs/LOKI.md section 8.
+- What the owner approved, every dog alike: a toss flies along a path clear of both dogs and lands
+  on open floor; a dog fetches it back and sets it down by the player; heads stay apart; soft toys
+  lob low rather than slide; no gait on the spot. A resting or watching dog with nothing else to look
+  at looks at the player; a dog standing about turns no further than side-on; sleepiness shows only
+  lying down, and a tired dog lies on the rug rather than sitting; a stroke that starts just beside a
+  dog and slides onto it pets it. Also in the round, under docs/LOKI.md's signs of life: the eyes
+  never stay open longer than 8 s, and a blink waits for the head to settle.
+- Told the owner, left for later: in the follow view about 1 toss in 5 gets "no clear spot just
+  now" (a wider view while a toy flies would be its own choice); a toss from the hand takes a little
+  over a second in the air, slower than before.
+- Changes: branch claude/toss-path (toss round 4). No switch: there were no options in the game to
+  compare. This closes the two items left open by G8 round 2 (the sleepy sit turned away, the long
+  sit facing the window).
 
 ### 2026-12-18: Faces kept up where the eyes can be seen (G8 round 2)
 - Asked: with the change on the right of five before-and-after clips (hoping for a taste in the

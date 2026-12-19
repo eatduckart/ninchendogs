@@ -44,6 +44,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDogActor, type DogActor } from '../engine/dogActor';
 import { FACE_UP_ACTIONS } from '../engine/faceLevel';
 import { lookTargetFor } from '../engine/gameView';
+import { yawForHeading } from '../engine/interpolate';
 import { measureFaceForward } from '../engine/look';
 import { freshPosition, freshWorldMatrix } from '../engine/nodes';
 import { blendFit, fitCloseCamera, fitHomeCamera, followFraming, type CameraFit } from '../scenes/home/camera';
@@ -121,6 +122,23 @@ interface Sample {
   /** The face's bearing across the floor against the bearing to what it looks at (null: nothing). */
   readonly offAim: number | null;
   readonly headUp: boolean;
+  /** The face as drawn (a unit vector, world), and whether a blink is under way (the actor's dev probe). */
+  readonly face: Vector3;
+  readonly blinking: boolean;
+  /** How long the eyes had been open, and the longest they ever stay open (vitals openMaxSeconds). */
+  readonly eyesOpen: { readonly seconds: number; readonly most: number; readonly unsettled: boolean } | null;
+}
+
+/** A face in a head-up clip this far below level is in a dip (a trot's small bob stays above it), for these checks (fixed here). */
+const DIP_RAD = -9 * DEG;
+
+/** A head turning on its body faster than this counts as turning, for these checks (fixed here, whatever the actor's own threshold). */
+const TURNING_ON_BODY_RAD_S = 1.2;
+
+/** How fast the face turned on the body between two samples (the body's own turn taken out): radians a second. */
+function turnOnBody(s: Sample, prev: Sample): number {
+  const before = Vector3.TransformNormal(prev.face, Matrix.RotationY(yawForHeading(s.state.heading) - yawForHeading(prev.state.heading)));
+  return Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(s.face, before)))) / DT;
 }
 
 interface Rig {
@@ -163,7 +181,12 @@ function play(rig: Rig, pack: DogPack, camera: CameraFit, frames: readonly Frame
     const across = Math.abs(wrap(Math.atan2(eye.x - head.x, eye.z - head.z) - facing));
     const offAim = lookTarget ? Math.abs(wrap(Math.atan2(lookTarget.x - head.x, lookTarget.z - head.z) - facing)) : null;
     const atPlayer = !!lookTarget && Vector3.DistanceSquared(lookTarget, eye) < 1e-8;
-    return { t, state, target: lookTarget, atPlayer, pitch, below: cameraUp - pitch, cameraUp, across, offAim, headUp: FACE_UP_ACTIONS.has(state.action) };
+    const probe = rig.actor.debug.probe();
+    const blinking = (probe?.blink ?? null) !== null;
+    return {
+      t, state, target: lookTarget, atPlayer, pitch, below: cameraUp - pitch, cameraUp, across, offAim, headUp: FACE_UP_ACTIONS.has(state.action),
+      face: face.clone(), blinking, eyesOpen: probe?.eyesOpen ?? null,
+    };
   });
 }
 
@@ -397,6 +420,59 @@ describe.each(DOG_PACKS.map((p) => [p.id, p] as const))('the %s pack, its face a
       });
     }
 
+    it(`rising from a beg after a toss: no blink starts while the head turns or its face is below level (${framing})`, () => {
+      // The toss audit (2026-12-18): a blink held over from a turn of the gaze landed at the bottom of a
+      // head drop, eyes closing on a head going down (vitals stepBlink, dogActor headUnsettled). Only once
+      // the eyes have been open as long as they ever stay (vitals openMaxSeconds) does a blink come
+      // whatever the head is doing: signs of life first.
+      let starts = 0, onTurn = 0, low = 0, forced = 0;
+      for (const to of Object.values(LANDINGS)) {
+        const session = tossFromBeg(pack, begging, to);
+        if (!session) continue;
+        const samples = play(rig, pack, camera, framesOf(session.steps, pack));
+        for (let i = Math.max(1, session.tossAt - 30); i < samples.length; i++) {
+          const s = samples[i]!, prev = samples[i - 1]!;
+          if (!s.blinking || prev.blinking || !s.headUp || !prev.headUp) continue;
+          starts++;
+          // How long the eyes had been open when this blink began.
+          const open = s.eyesOpen;
+          if (open && open.seconds >= open.most - 2 * DT) {
+            forced++;
+            continue;
+          }
+          if (turnOnBody(s, prev) > TURNING_ON_BODY_RAD_S) onTurn++;
+          if (prev.pitch < DIP_RAD) low++;
+        }
+      }
+      console.info(`rising after a toss (${framing}): ${starts} blinks begun in head-up clips (${forced} at the longest the eyes stay open), ${onTurn} on a turning head, ${low} below level`);
+      expect(onTurn, 'blinks begun while the head turns').toBe(0);
+      expect(low, 'blinks begun with the face below level').toBe(0);
+    });
+
+    it(`on its way after a toss: a blink waits while its head turns on its body, never just because its body turns (${framing})`, () => {
+      // The review of the blink hold (2026-12-18): measured against the world, a dog trotting round a curve,
+      // its head steady on its shoulders, counted as turning its head, and blinked only at the longest the
+      // eyes ever stay open. A blink waits on the head, not on the body.
+      let turningBody = 0, held = 0;
+      for (const to of Object.values(LANDINGS)) {
+        const session = tossFromBeg(pack, begging, to);
+        if (!session) continue;
+        const samples = play(rig, pack, camera, framesOf(session.steps, pack));
+        for (let i = Math.max(2, session.tossAt); i < samples.length; i++) {
+          const s = samples[i]!, prev = samples[i - 1]!;
+          if (!s.eyesOpen || s.state.posture !== 'stand' || s.pitch < DIP_RAD) continue;
+          const inWorld = Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(s.face, prev.face)))) / DT;
+          // The body turning under a head that stays still on it (the gaze steady on what it follows).
+          if (inWorld < 1.0 || turnOnBody(s, prev) > 0.5 || turnOnBody(prev, samples[i - 2]!) > 0.5) continue;
+          turningBody++;
+          if (s.eyesOpen.unsettled) held++;
+        }
+      }
+      console.info(`on its way after a toss (${framing}): a blink held back on ${held} of ${turningBody} frames with the body turning under a steady head`);
+      expect(turningBody, 'frames with the body turning under a steady head').toBeGreaterThan(10);
+      expect(held / turningBody, 'share of those frames holding a blink back').toBeLessThan(0.1);
+    });
+
     it(`watching a toy in the air: follows it up, with an open look (${framing})`, () => {
       const session = tossFromBeg(pack, begging, { x: -0.3, z: -0.9 }) ?? tossFromBeg(pack, begging, { x: 0.9, z: -0.8 });
       expect(session).not.toBeNull();
@@ -416,6 +492,46 @@ describe.each(DOG_PACKS.map((p) => [p.id, p] as const))('the %s pack, its face a
 
   // How the lift rides on the clip, measured against the gaze as it was, in the wide framing.
   const wide = framings(subjects).wide;
+
+  it('sitting at rest with nothing in particular to look at: looks out at the player, never left with its head low and turned aside', () => {
+    // The calm audit (2026-12-18): a dog sitting at rest with no look of its own was left to its clip's head,
+    // lowered and turned 35 to 40 degrees aside with its eyes cast down, which read as downcast (8.2, 8.3).
+    expect(seated, 'a dog sitting').toBeDefined();
+    if (!seated) return;
+    const toward = Math.atan2(wide.position.x - seated.pos.x, wide.position.z - seated.pos.z);
+    for (const turn of [0, 0.6, -0.6]) {
+      const resting: DogState = { ...seated, heading: toward + turn, lookAt: null };
+      const samples = play(rig, pack, wide, hold(resting, 4)).slice(90);
+      const aside = Math.max(...samples.map((s) => s.across));
+      const lowest = Math.min(...samples.map((s) => s.pitch));
+      console.info(`sitting at rest, turned ${deg(turn)} degrees from the camera: the face at most ${deg(aside)} degrees across from the camera, its pitch at least ${deg(lowest)} degrees`);
+      expect(aside, `the face turned away from the camera (body turned ${deg(turn)})`).toBeLessThanOrEqual(15 * DEG);
+      expect(lowest, `the face's lowest pitch (body turned ${deg(turn)})`).toBeGreaterThanOrEqual(LEVEL_MIN - SLACK);
+    }
+  });
+
+  it('hoping for a taste, watching a toy come to rest toward the camera: never bows its head to it', () => {
+    // The toss audit (2026-12-18): a dog standing hoping for a taste watched a toy slide to rest between it and
+    // the camera, its head bowed to the toy and its eyes looking up from under its brow toward the viewer,
+    // which read as pleading (the portrayal checklist, 8.3). A toy lying out is looked at as a spot on the
+    // floor is, no higher than its eyes (gazeTarget lyingToyLook): the face stays up where it can be seen.
+    expect(seated, 'a dog that has asked for a taste').toBeDefined();
+    if (!seated) return;
+    const toward = Math.atan2(wide.position.x - seated.pos.x, wide.position.z - seated.pos.z);
+    for (const away of [0.4, 0.8]) {
+      const toys: World['toys'] = { macaron: { pos: { x: seated.pos.x + Math.sin(toward) * away, z: seated.pos.z + Math.cos(toward) * away }, heldBy: null, inFlight: null } };
+      for (const posture of ['stand', 'sit'] as const) {
+        const watching: DogState = { ...seated, heading: toward, lookAt: { toy: 'macaron' }, posture, action: posture === 'sit' ? 'sit' : 'idle', posturePhase: posture === 'sit' ? 'hold' : null };
+        const samples = play(rig, pack, wide, hold(watching, 3, toys)).slice(60);
+        const lowest = Math.min(...samples.map((s) => s.pitch));
+        const aim = Math.min(...samples.map((s) => (s.target ? s.target.y : 1)));
+        console.info(`${posture}, a toy at rest ${away} m toward the camera: the face at its lowest ${deg(lowest)} degrees, its aim ${aim.toFixed(2)} m up`);
+        // The look aims no lower than a spot on the floor does, and the face never bows past a few degrees under level.
+        expect(aim, `what it looks at (${posture}, ${away} m)`).toBeGreaterThan(0.1);
+        expect(lowest, `the lowest the face points, watching the toy (${posture}, ${away} m)`).toBeGreaterThanOrEqual(LEVEL_MIN - DIP - SLACK);
+      }
+    }
+  });
   const base = (): DogState => ({ ...(begging.steps[0]!.dogs[pack.id] as DogState), pos: { x: 0.2, z: -0.2 }, heading: 0, speed: 0, holding: null, petting: null, lookAt: null });
   const pose = (action: ActionId, extra: Partial<DogState> = {}): DogState => ({
     ...base(), action, posture: action === 'lie' ? 'lie' : action === 'sit' ? 'sit' : 'stand', posturePhase: action === 'lie' || action === 'sit' ? 'hold' : null, actionStartedAt: 10, ...extra,
@@ -490,7 +606,8 @@ function tossFromBeg(pack: DogPack, begging: ReturnType<typeof beggingWorld>, to
     w = { ...w, dogs: Object.fromEntries(Object.entries(w.dogs).map(([id, d]) => [id, { ...(d as SimDog), rng: ((d as SimDog).rng + wait * 7919 + toy.length) >>> 0 }])) };
     const steps = begging.steps.slice(Math.max(0, start - 60), start + 1);
     const tossAt = steps.length;
-    w = stepWorld(w, [{ kind: 'toss-toy', toy, to }], begging.ctx);
+    // Thrown as the game throws it: judged in the player's view (sim/tossPath), here the wide framing.
+    w = stepWorld(w, [{ kind: 'toss-toy', toy, to, camera: { aspect: ASPECT, zoom: 1, pan: 0, goal: null } }], begging.ctx);
     steps.push(w);
     const r = (w.dogs[pack.id] as SimDog).mind.routine;
     if (r.kind !== 'toy' || r.toy !== toy) continue;

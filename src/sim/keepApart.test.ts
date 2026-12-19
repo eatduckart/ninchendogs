@@ -272,7 +272,9 @@ describe('dogs keep their bodies apart through minutes of random play', () => {
         for (const id of roster) {
           const a = prev.dogs[id] as SimDog, b = next.dogs[id] as SimDog;
           const pack = ctx.packs.get(id) as DogPack;
-          check(distance(a.pos, b.pos) <= pack.walkSpeed * TROT_FACTOR * SIM_DT + 1e-9, 'moves no faster than a trot');
+          // settlePoint sets a centre a micrometre clear of a prop's rim, so a step that slides round a
+          // bowl can come out up to a micrometre longer than the trot allows.
+          check(distance(a.pos, b.pos) <= pack.walkSpeed * TROT_FACTOR * SIM_DT + 1e-6, 'moves no faster than a trot');
           check(Math.abs(angleDelta(a.heading, b.heading)) <= MAX_TURN_PER_STEP + 1e-9, 'turns no faster than a walking turn');
           // Held up short of a goal (not moving, not there): it settles, gives up or moves on before long.
           longestHeld = Math.max(longestHeld, b.mind.stuck?.seconds ?? 0);

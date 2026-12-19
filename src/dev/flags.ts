@@ -5,6 +5,7 @@
  */
 
 import type { SignInFlow } from '../config/firebase';
+import { nextRandom, streamSeed } from '../sim/rng';
 
 const TEST_PACK_KEY = 'ninchendogs.dev.testPack.v1';
 const SIGN_IN_FLOW_KEY = 'ninchendogs.dev.signInFlow.v1';
@@ -67,6 +68,43 @@ export function setDevSignInFlow(
   } catch {
     return false;
   }
+}
+
+/**
+ * A fixed seed from the page address (?seed=42, with ?dev=1), so a motion audit can replay the same
+ * session: the sim's random streams and the toss spots then start alike each time. A whole number
+ * from 0 to 4294967295; anything else, or dev mode off, is null (a fresh random seed as usual).
+ */
+export function devSeed(devMode: boolean, search: string): number | null {
+  if (!devMode) return null;
+  const raw = new URLSearchParams(search).get('seed');
+  if (raw === null || !/^\d{1,10}$/.test(raw)) return null;
+  const seed = Number(raw);
+  return seed <= 0xffffffff ? seed : null;
+}
+
+/**
+ * The session's randomness: the sim seed and the draws that place each toss. With a dev seed both
+ * come from it (the toss spots from their own stream), so the same address replays alike; otherwise
+ * they are the fresh sources given.
+ */
+export function sessionRandomness(
+  devMode: boolean,
+  search: string,
+  fresh: { readonly seed: () => number; readonly random: () => number },
+): { readonly seed: () => number; readonly random: () => number; readonly fixed: number | null } {
+  const fixed = devSeed(devMode, search);
+  if (fixed === null) return { ...fresh, fixed };
+  let toss = streamSeed(fixed, 'toss-spots');
+  return {
+    seed: () => fixed,
+    random: () => {
+      const [value, next] = nextRandom(toss);
+      toss = next;
+      return value;
+    },
+    fixed,
+  };
 }
 
 function safeStorage(): Storage | undefined {

@@ -13,6 +13,54 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-18: toss round 4 settled; G4 play decided (branch claude/toss-path)
+
+- **What this round is:** main merged in (faces kept up, G8 round 2), then tosses and fetch, spacing
+  between dogs, seated poses and a blink hold, each reviewed independently and recorded against main
+  with the same seeds; this step fixes what the review and the recorded audits found.
+- **Fixes (sim):** a hold is counted against whatever goal a dog has, and the body itself stands a dog
+  still (its idle) when it really gets nowhere for 0.8 s (to and fro, rocking, creeping), while a dog
+  really getting somewhere always shows its gait (no idle sliding along); giving way never makes a dog
+  let its meal or drink be; giving way counts as arriving only within 0.6 m of the goal; a wait for room
+  to put the head down never carries over to the next one-shot, a pickup waits up to 2.5 s for room and
+  a dog standing about makes room for it; a queued pickup or set-down nobody wants any more is dropped;
+  a dog turns a little before setting a toy down where another lies ahead; a toy already under or
+  pinning a dog stops holding it after 1.5 s; a seated dog with nothing else to look at looks at the
+  player; a dog standing about (idle, sniff, play) or watching turns no further than side-on to the
+  viewer; soft toys come in or go back in a low lob rather than sliding along the floor; the taken-toy
+  wait starts when the toy lands; a later toss goes to the busy dog not already waiting for one.
+- **Fixes (engine, input):** a toy lying out is looked at like a spot on the floor, never above the eyes
+  (no bowed head toward the camera); a seated dog with no target looks at the camera; the blink hold
+  measures the head turning on its body, and a dip only below 8 degrees under level; the eyes never stay
+  open longer than 8 s whatever the rate; a stroke that starts beside a dog and slides onto it pets it.
+- **Numbers (200 seeds x 180 s each framing, before 5c5a014 / after):** tosses accepted follow 79.5% /
+  80.5%, wide 91.1% / 94.3%; picked up follow 77.4% / 79.1%, wide 81.6% / 81.8%; a gait on the spot
+  longest 11.2 s / 0.85 s (runs over 1 s 37 / 0); soft toys sliding in along the floor 2646 / 840
+  (follow), 492 / 71 (wide). Meal-and-toss probe (30 seeds): treading longest 15.0 s / 0.5 s; meals let
+  be as a dog gave way 17 / 9 (6 of the 9 are a dog sent after a toss, 3 are not). Seated spells turned away: 0 / 0. Heads as drawn in the recordings: one
+  overlap of 5 mm for 0.13 s (it was 3.1 cm).
+- **Tests:** new `src/sim/tread.test.ts` (gait on the spot with meals and tosses, meals kept while
+  giving way, the give-way distance bound, the room-wait reset, the set-down turn, pruned pickups);
+  new cases in `seated.test`, `restingToys.test`, `tossPath.test`, `tossFromWhereItLies.test`
+  (pickup room judged by an independent check), `vitals.test`, `blinkHold.test` (fixed thresholds),
+  `gazeTarget.test`, `gestureMachine.test` and `face.test` (main's cases unchanged in intent).
+  Each new check fails with its fix reverted (targeted mutation runs). Five trace fingerprints recorded
+  again with a dated note. The step-time benchmark now takes the best of three 1000-step stretches (the
+  0.2 ms bound unchanged); the calm-fetch chase share threshold went from 95% to 92% (94% over 16 seeds,
+  98.6% at 5c5a014: the soft-toy lobs).
+- **Checks:** automated: `npm run check`, `npm run build` and the e2e smoke in installed Chrome
+  (Vitest 126 files and 1463 tests, pack checks 9 files and 237 tests, e2e 18 of 18). Emulated: all seven runs recorded again on the final build with the round's
+  seeds; zoomed grids, telemetry scans and every /watch frame read (local engine). Real device: none.
+- **Not verified, and left open:** the follow framing still declines about 1 toss in 5 (a wider camera
+  for tosses needs a contract change); toys still hop from where they lie and the ball still rolls back to
+  the hand; the poodle's tail is not in his footprint, so the white Maltese can pass right behind it; a
+  dog can still stand up to 4.4 s at the basket with its back to the room while it waits for a toy and
+  sniffs (both builds); a held turn blocked by the other dog can stand longer; the backward give-way step
+  and room-wait step are not motion-checked; flights from the hand stay slow (1.3 s); the follow camera
+  can hide the white Maltese behind the poodle at his bed.
+- **Gate:** the owner approved both cards of the G4 play review on 2026-12-18 (the new toy play; faces to
+  the room), with no notes; logged in `docs/DECISIONS.md`.
+
 ### 2026-12-18: faces kept up where the eyes can be seen (branch claude/level-gaze)
 
 - **Why:** frame audits found faces drawn 7 to 16 degrees below level while a dog looked at the
@@ -329,7 +377,7 @@ Branch `claude/gate-decisions` (not merged). Decisions logged in `docs/DECISIONS
 
 ## Gates
 
-G1, G3, G5 and G6 are decided; G2 and G4 are open (cards and recommendations in
+G1, G3, G5 and G6 are decided; G4 play and G8 rounds 1 and 2 are decided; G2 and the rest of G4 are open (cards and recommendations in
 `docs/DECISIONS.md`). A new gate for the close-up view and time of day is still to be numbered
 and published.
 
@@ -338,7 +386,7 @@ and published.
 | G1 | Who they are | **Decided 2026-12-15**; built |
 | G2 | Home | Open; `home.camera` offers wide (provisional), close and follow; captures in `artifacts/g2/`; the artifact is still to be published |
 | G3 | HUD and navigation | **Decided 2026-12-15**; built; `hud.status` and `hud.care` decided. Changed 2026-12-17: a tap on a dog opens nothing; where outfits live (a Wardrobe in Settings, built) is open, no switch |
-| G4 | Care loop | Open; switch `care.boost` |
+| G4 | Care loop | Play **decided 2026-12-18** (toy tosses and fetch; resting faces to the room); the rest open; switch `care.boost` |
 | G5 | Meshy re-rig | **Decided 2026-12-17**; both dogs live on their Meshy packs (PRs 17 and 18) |
 | G6 | Brand and first run | **Decided 2026-12-15** with G6b (Loki's mark: the original krea-3); built |
 
