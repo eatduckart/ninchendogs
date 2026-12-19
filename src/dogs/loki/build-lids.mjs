@@ -1,15 +1,21 @@
 /**
- * Rebuild this pack with "node src/dogs/loki/build-lids.mjs" from the repo root.
+ * Rebuild this pack with "node src/dogs/loki/build-lids.mjs" (or "npm run assets:dogs -- loki")
+ * from the repo root.
  * Start with the unedited G5 source and the regular phone recipe. Fit just the lids
  * afterwards, so their new rest positions cannot move the quantization grid used
  * by every skinned point in the dog. The approved clips drive the same four keys.
  */
 import assert from 'node:assert/strict';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import process from 'node:process';
+import { pathToFileURL, URL } from 'node:url';
 import { EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { createIO, sha256 } from '../../../scripts/assets/glb-io.mjs';
-import { modelManifest } from '../../../scripts/assets/glb-summary.mjs';
-import { optimizeModel } from '../../../scripts/assets/optimize-glb.mjs';
+import { buildDog } from '../../../scripts/assets/optimize-glb.mjs';
+
+const EXPECTED_SOURCE_SHA256 = '5108508ae6e1c2074662d6e3a02aa512ef0ecdfdb33a09a3ca9212f0fa358631';
+const EXPECTED_BASE_SHA256 = '7bb1e1d3d6b3a97542301a2a212ebc3666504aebaae1cefa75137acdbef74c97';
 
 // Each eye has its own orientation. From the original lash rings in the bind pose,
 // use the centre of the closed line (mm), its tangent, the direction it opens,
@@ -154,28 +160,40 @@ function fit(doc, eye, lash, coat, { head, shift, pack }) {
   for (const a of previous) if (a.listParents().length === 1) a.dispose();
 }
 
-const io = await createIO();
-const dir = 'assets-source/dogs/loki/';
-const recipe = JSON.parse(await readFile(dir + 'recipe.json', 'utf8'));
-const source = await readFile(dir + recipe.source);
-assert.equal(sha256(source), '5108508ae6e1c2074662d6e3a02aa512ef0ecdfdb33a09a3ca9212f0fa358631');
-const base = await optimizeModel(io, source, recipe, 'loki');
-assert.equal(base.manifest.sha256, '7bb1e1d3d6b3a97542301a2a212ebc3666504aebaae1cefa75137acdbef74c97');
-const doc = await io.readBinary(base.bytes);
-const root = doc.getRoot();
-const bind = grid(root.listSkins()[0]);
-const coat = root.listMaterials().find((m) => m.getName() === 'BakedMaterial');
-for (const eye of eyes) {
-  fit(doc, eye, false, coat, bind);
-  fit(doc, eye, true, coat, bind);
+/**
+ * Applies the approved coat-coloured eyelids and shaded lash line on top of the
+ * base quantized model, purely in memory, returning the finished bytes.
+ * Called by scripts/assets/optimize-glb.mjs (via recipe.json "finish") and by the CLI below.
+ */
+export async function finishModel(io, base, { sourceBytes }) {
+  assert.equal(sha256(sourceBytes), EXPECTED_SOURCE_SHA256);
+  assert.equal(base.manifest.sha256, EXPECTED_BASE_SHA256);
+  const doc = await io.readBinary(base.bytes);
+  const root = doc.getRoot();
+  const bind = grid(root.listSkins()[0]);
+  const coat = root.listMaterials().find((m) => m.getName() === 'BakedMaterial');
+  for (const eye of eyes) {
+    fit(doc, eye, false, coat, bind);
+    fit(doc, eye, true, coat, bind);
+  }
+
+  doc.createExtension(EXTMeshoptCompression).setRequired(true)
+    .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+  return io.writeBinary(doc);
 }
 
-doc.createExtension(EXTMeshoptCompression).setRequired(true)
-  .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
-const bytes = await io.writeBinary(doc);
-const { json } = await io.binaryToJSON(bytes);
-const manifest = modelManifest('loki', bytes, json, await io.readBinary(bytes));
-assert.deepEqual(manifest.animations, base.manifest.animations);
-assert.deepEqual(manifest.morphTargets, base.manifest.morphTargets);
-await writeFile('public/dogs/loki/model.glb', bytes);
-await writeFile('src/dogs/loki/model.generated.json', JSON.stringify(manifest, null, 2) + '\n');
+async function main(argv) {
+  if (argv.length && (argv.length !== 2 || argv[0] !== '--out' || !argv[1])) {
+    throw new Error('Expected --out <directory> or no arguments.');
+  }
+  const { sources } = JSON.parse(await readFile(new URL('../../../assets-source/dogs/SOURCES.json', import.meta.url), 'utf8'));
+  await buildDog(await createIO(), 'loki', sources, { outRoot: argv[1] });
+}
+
+const invoked = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href.toLowerCase() : '';
+if (invoked === import.meta.url.toLowerCase()) {
+  main(process.argv.slice(2)).catch((error) => {
+    process.stderr.write(`${error?.stack ?? error}\n`);
+    process.exitCode = 1;
+  });
+}

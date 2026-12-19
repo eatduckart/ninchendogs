@@ -253,6 +253,16 @@ const scatter = (packs: readonly DogPack[], draw: () => number): TossBody[] => p
   holding: null,
 }, HOME));
 
+function followCamera(
+  aspect: number,
+  bodies: readonly TossBody[],
+  near: CameraFit,
+  far: CameraFit,
+): TossCamera {
+  const follow = followFraming(near, far, aspect, HOME, bodies.map((b) => ({ x: b.pos.x, z: b.pos.z, y: b.ground, height: b.height })));
+  return { aspect, zoom: follow.zoom, pan: follow.pan, lift: follow.lift, goal: follow };
+}
+
 /**
  * The cameras the director can hold on a screen of `aspect`: far, near, the room framing reduced
  * motion holds, the follow framing for these dogs (still easing to it), and any framing between near
@@ -261,13 +271,12 @@ const scatter = (packs: readonly DogPack[], draw: () => number): TossBody[] => p
 function cameras(aspect: number, bodies: readonly TossBody[], draw: () => number): Record<string, TossCamera> {
   const near = fitNearFraming(aspect, HOME), far = fitFarFraming(aspect, HOME);
   const room = roomFraming(near, far, aspect, HOME);
-  const follow = followFraming(near, far, aspect, HOME, bodies.map((b) => ({ x: b.pos.x, z: b.pos.z, y: b.ground, height: b.height })));
   const zoom = draw(), limit = panLimit(blendFit(near, far, zoom), aspect, HOME, wallReach(far, aspect, HOME));
   return {
     far: { aspect, zoom: 1, pan: 0, goal: null },
     near: { aspect, zoom: 0, pan: 0, goal: null },
     'reduced motion': { aspect, zoom: room.zoom, pan: room.pan, lift: room.lift, goal: null },
-    follow: { aspect, zoom: follow.zoom, pan: follow.pan, lift: follow.lift, goal: follow },
+    follow: followCamera(aspect, bodies, near, far),
     'any held framing': { aspect, zoom, pan: (draw() * 2 - 1) * limit, lift: draw() * 0.5, goal: null },
   };
 }
@@ -834,6 +843,8 @@ describe('the player\'s view of a toss', () => {
     it(`a dog never comes between the player and a tossed toy until a little after it lands, in busy play (${name})`, () => {
       const ctx = fakeContext(packs);
       const roster = packs.map((p) => p.id);
+      const near = fitNearFraming(VIEW_ASPECT, HOME);
+      const far = fitFarFraming(VIEW_ASPECT, HOME);
       let watched = 0;
       for (let seed = 1; seed <= 5; seed++) {
         let w = createWorld(ctx, { seed, roster });
@@ -845,9 +856,17 @@ describe('the player\'s view of a toss', () => {
         const sights = new Map<ToyId, { readonly cam: TossCamera; readonly exempt: Set<string> }>();
         for (let step = 0; step < 50 * 60; step++) {
           const u = draw();
-          const cam = cameras(VIEW_ASPECT, bodiesOf(w, packs), draw).follow as TossCamera;
+          // Keep the three seeded draws cameras() previously consumed per step for its unused random framing.
+          draw();
+          draw();
+          draw();
           const intents: Intent[] = u < 0.012
-            ? [{ kind: 'toss-toy', toy: TOY_IDS[Math.floor(draw() * TOY_IDS.length)] as ToyId, to: shellTarget(draw), camera: cam }]
+            ? [{
+                kind: 'toss-toy',
+                toy: TOY_IDS[Math.floor(draw() * TOY_IDS.length)] as ToyId,
+                to: shellTarget(draw),
+                camera: followCamera(VIEW_ASPECT, bodiesOf(w, packs), near, far),
+              }]
             : u < 0.015 ? [{ kind: 'call', dog: roster[Math.floor(draw() * roster.length)] as string }] : [];
           const next = stepWorld(w, intents, ctx);
           const toss = intents[0]?.kind === 'toss-toy' ? intents[0] : null;
