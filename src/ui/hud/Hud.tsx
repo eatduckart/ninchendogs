@@ -20,6 +20,7 @@ import { CaptionLine } from './CaptionLine';
 import { Care } from './Care';
 import { DogKeys } from './DogKeys';
 import { TopBar } from './TopBar';
+import { useHudInsets } from './useHudInsets';
 
 export function Hud({ paused }: { readonly paused: boolean }) {
   const { hud, actions, account } = useUi();
@@ -39,6 +40,7 @@ export function Hud({ paused }: { readonly paused: boolean }) {
     setCareOpen(false);
   }, [done]));
 
+  const overlay = useHudInsets(actions, careOpen);
   const dogs = useComputed(() => hud.value.dogs);
   const caption = useComputed(() => hud.value.caption);
 
@@ -50,7 +52,7 @@ export function Hud({ paused }: { readonly paused: boolean }) {
   useEffect(() => setAccountCardUp(cardUp), [cardUp]);
 
   return (
-    <div class="nd-hud">
+    <div class="nd-hud" ref={overlay}>
       <TopBar settingsButton={settingsButton} onOpenSettings={() => setSettingsOpen(true)} />
       <DogKeys
         dogs={dogs.value}
@@ -68,7 +70,7 @@ export function Hud({ paused }: { readonly paused: boolean }) {
       ) : (
         <HintSlot current={hints.current} onDone={done} />
       )}
-      <CaptionLine text={caption.value} />
+      <CaptionLine text={caption.value} careOpen={careOpen} />
       <Care
         open={careOpen}
         onOpenChange={(open) => {
