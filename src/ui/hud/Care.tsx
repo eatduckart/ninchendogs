@@ -82,7 +82,12 @@ export function Care({ open, onOpenChange }: {
     <div
       class="nd-care-area"
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && open) finish();
+        if (event.key !== 'Escape' || !open) return;
+        event.preventDefault();
+        event.stopPropagation();
+        // The picker is still open when Tab moves focus to the Care button below it.
+        if (picker) closePicker();
+        else finish();
       }}
     >
       {open && (

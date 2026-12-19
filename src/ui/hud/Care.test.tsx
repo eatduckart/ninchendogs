@@ -22,6 +22,33 @@ function openToyPicker(hud = readyHud([dogChip('a', 'Nova', { holding: 'ball' })
   return app;
 }
 
+describe('Escape from the Care button', () => {
+  for (const picker of ['food', 'toy']) {
+    test(`steps back from ${picker} first and then closes the drawer`, () => {
+      const m = mountApp();
+      app = m;
+      const care = byTestId(m.host, 'care-open');
+      click(care);
+      click(byTestId(m.host, `care-${picker}`));
+      // Tab past the choices to the Care button itself.
+      care.focus();
+      const escape = () => act(() => {
+        document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      });
+      expect(m.host.querySelector('.nd-picker')).not.toBeNull();
+      escape();
+      expect(m.host.querySelector('.nd-picker')).toBeNull();
+      expect(care.getAttribute('aria-expanded')).toBe('true');
+      expect(document.activeElement).toBe(byTestId(m.host, `care-${picker}`));
+      escape();
+      expect(care.getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(care);
+      expect(m.actions.serveFood).not.toHaveBeenCalled();
+      expect(m.actions.tossToy).not.toHaveBeenCalled();
+    });
+  }
+});
+
 describe('toy choices', () => {
   test('a toy a dog is holding shows as with that dog; the rest are offered as usual', () => {
     const options = toyOptions([dogChip('a', 'Nova', { holding: 'rope' }), dogChip('b', 'Juniper')]);

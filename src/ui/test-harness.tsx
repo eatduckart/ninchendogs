@@ -8,7 +8,9 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { vi } from 'vitest';
 import { DEFAULT_SETTINGS, type Settings } from '../config/settings';
+import type { SaveStatus, SaveUnavailableReason } from '../save/store';
 import { App } from './App';
+import type { StorageUi } from './deps';
 import type { MediaQueryLike, UiEnv } from './env';
 import type { PwaApi } from './pwa';
 import { FakeClock, MemoryStorage } from './test-fakes';
@@ -56,11 +58,30 @@ export function fakePwa(platform: { readonly ios?: boolean; readonly standalone?
   return {
     updateReady: signal(false),
     installAvailable: signal(false),
-    applyUpdate: vi.fn<PwaApi['applyUpdate']>(),
+    applyUpdate: vi.fn<PwaApi['applyUpdate']>(async () => ({ status: 'applied' })),
     promptInstall: vi.fn<PwaApi['promptInstall']>(async () => 'accepted'),
     isStandalone: () => platform.standalone ?? false,
     isIos: () => platform.ios ?? false,
   } satisfies PwaApi;
+}
+
+export function fakeStorage(initial: {
+  readonly status?: SaveStatus;
+  readonly unavailableReason?: SaveUnavailableReason | null;
+  readonly hasUnsavedChanges?: boolean;
+  readonly writeFailed?: boolean;
+} = {}) {
+  const status = signal<SaveStatus>(initial.status ?? 'saved');
+  const unavailableReason = signal<SaveUnavailableReason | null>(initial.unavailableReason ?? null);
+  const hasUnsavedChanges = signal<boolean>(initial.hasUnsavedChanges ?? false);
+  const writeFailed = signal<boolean>(initial.writeFailed ?? false);
+  return {
+    status,
+    unavailableReason,
+    hasUnsavedChanges,
+    writeFailed,
+    retryStorage: vi.fn<StorageUi['retryStorage']>(async () => true),
+  };
 }
 
 /** A signed-out account with every action a spy; `view` is a signal the test can set. */
@@ -96,6 +117,7 @@ export interface MountOptions {
   readonly hud?: HudModel;
   readonly settings?: Settings;
   readonly storage?: MemoryStorage;
+  readonly saveStorage?: Parameters<typeof fakeStorage>[0];
   readonly sideways?: boolean;
   readonly ios?: boolean;
   readonly account?: Partial<AccountView>;
@@ -123,14 +145,26 @@ export function mountApp(options: MountOptions = {}) {
   const pwa = fakePwa({ ios: options.ios });
   const devModeChanged = vi.fn<(on: boolean) => void>();
   const account = fakeAccount(options.account);
+  const saveStorage = fakeStorage(options.saveStorage);
   act(() => {
     render(
-      <App host={host} hud={hud} settings={settings} actions={actions} version="1.2.3 · test" devModeChanged={devModeChanged} account={account} pwa={pwa} env={env} />,
+      <App
+        host={host}
+        hud={hud}
+        settings={settings}
+        actions={actions}
+        version="1.2.3 · test"
+        devModeChanged={devModeChanged}
+        account={account}
+        storage={saveStorage}
+        pwa={pwa}
+        env={env}
+      />,
       host,
     );
   });
   return {
-    host, hud, settings, actions, pwa, env, clock, storage, media, saveFile, devModeChanged, account,
+    host, hud, settings, actions, pwa, env, clock, storage, saveStorage, media, saveFile, devModeChanged, account,
     /** Moves the manual clock inside act(), so any re-render it causes is flushed. */
     advance(ms: number) {
       act(() => clock.advanceBy(ms));
