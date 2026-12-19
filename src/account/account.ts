@@ -18,12 +18,16 @@ import { authDomainFor, emulatorsRequested, signInFlowFor, signInHostFor, type S
 import { devSignInFlow, setDevSignInFlow } from '../dev/flags';
 import type { AccountDevHooks } from '../dev/types';
 import { isInAppBrowser } from '../pwa/platform';
-import { CLOUD_SLOTS, createCloudSync, type CloudSlot, type CloudSync, type SyncReport } from '../save/sync';
+import { cloudSlotFor, removableCloudSlotsFor } from '../save/slot';
+import { createCloudSync, type CloudSlot, type CloudSync, type SyncReport } from '../save/sync';
 import type { SaveSession } from '../shell/saveSession';
 import type { AccountApi, AccountNotice, AccountUnavailable, AccountView } from '../ui/types';
 import { codeOf, isCancelled, isOffline, isPopupUnavailable, noticeFor, RECENT_LOGIN_CODE } from './errors';
 import { accountLabel, maskName, maskEmail, shortUid } from './label';
-import { readMarker, writeMarker, type AccountMarker, type RedirectIntent } from './marker';
+import {
+  isConfirmation, readMarker, readPause, removalKey, takeDeleteReturn, takeSignInReturn, writeDeleteReturn, writeMarker, writePause, writeSignInReturn,
+  type AccountMarker, type DeleteReturn, type RedirectIntent, type RemovalPause,
+} from './marker';
 import type { AuthUser, FirebaseClient, LoadClient } from './types';
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -41,6 +45,8 @@ export interface AccountDeps {
   readonly standalone: () => boolean;
   readonly userAgent: string;
   readonly local: Store | null;
+  /** Shared-storage changes from other tabs. Defaults to the window. */
+  readonly storageEvents?: EventTarget;
   readonly session: Store | null;
   readonly saves: Promise<SaveSession>;
   readonly writer: { readonly device: string; readonly build: string; now(): number };
@@ -75,7 +81,7 @@ const SIGN_OUT_WAIT_MS = 5_000;
 /** Coming back to the page pulls what other devices added, at most this often. */
 const VISIBLE_SYNC_EVERY_MS = 60_000;
 
-const SIGNED_OUT: Omit<AccountView, 'status' | 'unavailable'> = {
+const SIGNED_OUT: Omit<AccountView, 'status' | 'unavailable' | 'session' | 'preview'> = {
   returning: false,
   slow: false,
   label: null,
@@ -84,6 +90,15 @@ const SIGNED_OUT: Omit<AccountView, 'status' | 'unavailable'> = {
   deleteStep: null,
   notice: null,
 };
+
+interface PendingDeleteReturn {
+  /** Older shared markers have no tab-bound player and cannot reopen a question. */
+  readonly deletion: DeleteReturn | null;
+  key: string | null;
+  redirectDone: boolean;
+  returned: AuthUser | null;
+  code: string | null;
+}
 
 export function createAccount(deps: AccountDeps): Account {
   const slowAfter = deps.slowAfterMs ?? SLOW_AFTER_MS;
@@ -97,30 +112,53 @@ export function createAccount(deps: AccountDeps): Account {
     envFlag: deps.emulatorEnv,
   });
   const host: SignInHost = signInHostFor(deps.hostname);
+  const slot = cloudSlotFor(deps.hostname, deps.slot);
+  const isPreview = slot === 'preview';
+  const canDeleteAccount = !isPreview && (host === 'live' || emulators);
+  const removableSlots = removableCloudSlotsFor(slot);
   const unavailable: AccountUnavailable | null = isInAppBrowser(deps.userAgent, deps.standalone())
     ? 'in-app'
     : host === 'local' && !emulators ? 'local' : null;
-  const view = signal<AccountView>({ status: unavailable ? 'unavailable' : 'signed-out', unavailable, ...SIGNED_OUT });
+  const view = signal<AccountView>({
+    status: unavailable ? 'unavailable' : 'signed-out',
+    unavailable,
+    session: 0,
+    preview: isPreview,
+    ...SIGNED_OUT,
+  });
 
   let client: FirebaseClient | null = null;
   let loading: Promise<FirebaseClient | null> | null = null;
   let user: AuthUser | null = null;
+  /** Bumped on every identity or session change (sign-in, sign-out, switch). Every async op binds to (uid, sessionGen). */
+  let sessionGen = 0;
+  /** Auth can report signed-out before its sign-out or removal promise delivers the outcome. */
+  let ending: number | null = null;
+  /** True once Firebase Auth's watch() has reported its initial state (a player or null). */
+  let authSettled = false;
   let sync: CloudSync | null = null;
   let stopMirror: (() => void) | null = null;
   /** The last sync report, kept after sign-out for the dev panel. */
   let lastReport: SyncReport | null = null;
-  /** Bumped by every sign-in attempt and by cancel: a late answer to an older attempt changes nothing. */
+  /** Bumped by every sign-in attempt, cancel, or account switch: a late answer to an older attempt changes nothing. */
   let attempt = 0;
   let slowTimer: number | null = null;
   /** The next signed-in player is announced (a sign-in the player asked for, not a restored session). */
   let announce = false;
+  /** The player tapped Sign in while Firebase was still getting ready: show tap-again once ready. */
+  let askTapAgain = false;
   /** Sync stays off while an account deletion waits on the player. */
   let holdSync = false;
+  let openingKey: Promise<string | null> = Promise.resolve(null);
+  let pauseKey: string | null = null;
+  let pausedFor: RemovalPause | null = null;
+  /** Tracks an in-progress return from Google's page for account deletion until both redirect and Auth settle. */
+  let pendingDeleteReturn: PendingDeleteReturn | null = null;
   let resumed = false;
   let pageHidden = false;
 
   const patch = (next: Partial<AccountView>): void => {
-    view.value = { ...view.peek(), ...next };
+    view.value = { ...view.peek(), ...next, syncPaused: holdSync, needsSignIn: pausedFor === 'signed-out' };
   };
   const now = (): number => deps.writer.now();
   const marker = (): AccountMarker => readMarker(deps.local, now());
@@ -133,6 +171,32 @@ export function createAccount(deps: AccountDeps): Account {
   const sleep = (ms: number): Promise<void> => new Promise((resolve) => deps.setTimeout(resolve, ms));
   const log = (what: string, error: unknown): void => console.warn(`account: ${what}`, codeOf(error));
 
+  function setActiveUser(next: AuthUser | null): void {
+    if (user?.uid !== next?.uid) {
+      sessionGen += 1;
+      if (next) {
+        pausedFor = null;
+        pauseKey = null;
+        openingKey = removalKey(slot, next.uid);
+      }
+    }
+    user = next;
+  }
+
+  function isSameSession(expectedUid: string, expectedGen: number): boolean {
+    return user !== null && user.uid === expectedUid && sessionGen === expectedGen;
+  }
+
+  /**
+   * True after c.signOut / c.deleteUser when either the player is still active (e.g. signOut threw
+   * before emitting null) or our own call emitted the single null transition (`gen + 1`) and no
+   * other player has signed in since.
+   */
+  function stillEndingSession(expectedUid: string, expectedGen: number): boolean {
+    return isSameSession(expectedUid, expectedGen)
+      || (user === null && sessionGen === expectedGen + 1 && view.peek().busy);
+  }
+
   function clearSlow(): void {
     if (slowTimer === null) return;
     deps.clearTimeout(slowTimer);
@@ -141,9 +205,14 @@ export function createAccount(deps: AccountDeps): Account {
 
   function signedOut(notice: AccountNotice | null): void {
     clearSlow();
-    user = null;
+    setActiveUser(null);
+    pauseKey = null;
+    pausedFor = null;
+    announce = false;
     holdSync = false;
-    patch({ ...SIGNED_OUT, status: unavailable ? 'unavailable' : 'signed-out', notice });
+    pendingDeleteReturn = null;
+    askTapAgain = false;
+    patch({ ...SIGNED_OUT, status: unavailable ? 'unavailable' : 'signed-out', session: sessionGen, preview: isPreview, notice });
   }
 
   // ---- loading Firebase (the lazy chunk) ----
@@ -156,11 +225,16 @@ export function createAccount(deps: AccountDeps): Account {
         loaded.watch(onUser);
         // Sign in can be tapped now. A device restoring its session waits for Auth's answer instead,
         // so the sign-in button does not flash up first.
-        if (view.peek().status === 'preparing' && !marker().signedIn) patch({ status: 'signed-out' });
+        if (view.peek().status === 'preparing' && !marker().signedIn) {
+          const tapAgain = askTapAgain;
+          askTapAgain = false;
+          patch({ status: 'signed-out', ...(tapAgain ? { notice: 'tap-again' } : {}) });
+        }
         return loaded;
       },
       (error: unknown) => {
         loading = null;
+        askTapAgain = false;
         log('sign-in could not get ready yet', error);
         return null;
       },
@@ -170,45 +244,191 @@ export function createAccount(deps: AccountDeps): Account {
 
   // ---- the signed-in player ----
 
-  function onUser(next: AuthUser | null): void {
-    if (next) {
-      const same = user?.uid === next.uid;
-      const switched = user !== null && !same;
-      user = next;
-      if (switched) {
-        // Another account signed in (in another tab) without a sign-out reaching this one first:
-        // the old sync and any waiting deletion belonged to the previous account.
-        holdSync = false;
-        patch({ busy: false, deleteStep: null });
-        void stopSync(false);
-      }
-      setMarker({ signedIn: true });
-      clearSlow();
-      const notice = announce ? 'signed-in' : view.peek().notice;
-      announce = false;
-      patch({ status: 'signed-in', label: accountLabel(next.displayName, next.email), slow: false, returning: false, notice });
-      if (!same) void startSync(next);
+  function settleDeleteReturn(): void {
+    const pending = pendingDeleteReturn;
+    if (!pending?.redirectDone) return;
+    // A confirmed redirect is itself an Auth result, checked by the adapter. An empty
+    // result tells us nothing until Auth has also reported who came back, if anyone.
+    const deletion = pending.deletion;
+    const confirmed = pending.returned && pending.returned.uid === deletion?.uid;
+    if (!authSettled && !confirmed) return;
+    pendingDeleteReturn = null;
+    if (!authSettled && confirmed) onUser(pending.returned);
+    const stillAsked = deletion && readPause(deps.local, pending.key) === deletion.question;
+    if (!user) {
+      // Both callbacks have settled signed out. A later intentional sign-in can start fresh,
+      // while other tabs still see a pause until they learn about the sign-out.
+      if (stillAsked) writePause(deps.local, pending.key, 'signed-out');
+      setMarker({ signedIn: false });
+      signedOut(!stillAsked ? null : pending.code && isOffline(pending.code) ? 'delete-offline' : 'delete-signed-out');
       return;
     }
-    const had = user !== null;
-    user = null;
-    if (had) void stopSync(false);
-    if (!marker().redirect) setMarker({ signedIn: false });
-    const status = view.peek().status;
-    if (status === 'signing-in') return;
-    if (status === 'preparing' || status === 'signed-in') {
+    if (!stillAsked || user.uid !== deletion.uid) {
+      // A mismatched or older return never becomes a fresh question for the current player.
       holdSync = false;
-      patch({ ...SIGNED_OUT, status: 'signed-out', notice: view.peek().notice });
+      patch({ busy: false, deleteStep: null, notice: null });
+      void startSync(user, sessionGen);
+      return;
+    }
+    // A redirect never deletes by itself. Even a confirmed return waits for one more tap.
+    pauseKey = pending.key;
+    pausedFor = deletion.question;
+    patch({
+      busy: false,
+      deleteStep: confirmed ? 'finish' : 'confirm-with-google',
+      notice: confirmed ? null : pending.code && isOffline(pending.code) ? 'offline' : 'not-confirmed',
+    });
+  }
+
+  function onUser(next: AuthUser | null): void {
+    authSettled = true;
+    if (!next && ending !== null) {
+      // The home card needs the question and its outcome in consecutive renders. Clear the
+      // identity immediately, keeping the question busy until the operation itself settles.
+      setActiveUser(null);
+      setMarker({ signedIn: false });
+      patch({ ...SIGNED_OUT, status: 'signed-out', session: sessionGen, busy: true, deleteStep: view.peek().deleteStep });
+      return;
+    }
+    const changed = user?.uid !== next?.uid;
+    const leaving = changed && (user !== null || ending !== null);
+    const differentReturn = pendingDeleteReturn && next && pendingDeleteReturn.deletion?.uid !== next.uid;
+    if (leaving || differentReturn) {
+      // A direct switch, including one between identical labels, ends all earlier questions.
+      attempt += 1;
+      ending = null;
+      announce = false;
+      holdSync = false;
+      pendingDeleteReturn = null;
+      takeDeleteReturn(deps.session, now());
+      void stopSync(false);
+    }
+    setActiveUser(next);
+    if (next) {
+      askTapAgain = false;
+      setMarker({ signedIn: true });
+      clearSlow();
+      const chosen = announce;
+      const notice = chosen ? 'signed-in' : changed ? null : view.peek().notice;
+      announce = false;
+      if (changed) lastReport = null;
+      patch({
+        ...(leaving || differentReturn ? { busy: false, deleteStep: null } : {}),
+        status: 'signed-in',
+        label: accountLabel(next.displayName, next.email),
+        session: sessionGen,
+        sync: changed ? 'off' : view.peek().sync,
+        slow: false,
+        returning: false,
+        notice,
+      });
+      if (pendingDeleteReturn) settleDeleteReturn();
+      if (changed && !holdSync) void startSync(next, sessionGen, chosen);
+      return;
+    }
+    if (pendingDeleteReturn) {
+      settleDeleteReturn();
+      return;
+    }
+    if (!marker().redirect) setMarker({ signedIn: false });
+    const v = view.peek();
+    if (v.status === 'signing-in') return;
+    if (v.status === 'preparing' || v.status === 'signed-in' || v.deleteStep !== null || v.busy) {
+      signedOut(askTapAgain && v.status === 'preparing' ? 'tap-again' : null);
     }
   }
 
-  async function startSync(forUser: AuthUser): Promise<void> {
-    if (holdSync || sync) return;
+  function rememberPause(reason: RemovalPause | null): boolean {
+    if (!writePause(deps.local, pauseKey, reason)) return false;
+    pausedFor = reason;
+    return true;
+  }
+
+  function pauseNotice(reason: RemovalPause | null): AccountNotice | null {
+    if (reason === 'interrupted') return 'not-deleted';
+    if (reason === 'signed-out') return 'sync-paused';
+    if (!reason || reason === 'pending' || isConfirmation(reason)) return null;
+    if (reason === 'account') return 'account-removal-unconfirmed';
+    return isPreview ? 'preview-removal-unconfirmed' : 'partly-cloud-deleted';
+  }
+
+  function unavailableRemoval(): void {
+    holdSync = pausedFor !== null;
+    patch({ busy: false, notice: 'removal-unavailable' });
+    if (!holdSync && user) void startSync(user, sessionGen);
+  }
+
+  /** Serialize changes to the pause with the batch and its Auth call. The browser releases
+   * the lock if the tab closes. Never wait for a Google popup or redirect under this lock. */
+  async function withRemovalLock(run: () => Promise<void> | void): Promise<void> {
+    const gen = sessionGen;
+    const token = attempt;
+    if (!pauseKey) return unavailableRemoval();
+    try {
+      await navigator.locks.request(pauseKey, async () => {
+        if (gen !== sessionGen || token !== attempt || restorePause()) return;
+        await run();
+      });
+    } catch {
+      if (gen === sessionGen && token === attempt) unavailableRemoval();
+    }
+  }
+
+  /** Storage events update an open tab. Each exchange also checks synchronously in case the
+   * event has not reached a background tab yet. True invalidates the previous choice. */
+  function restorePause(): boolean {
+    if (!user || !pauseKey || pendingDeleteReturn || ending !== null) return false;
+    const reason = readPause(deps.local, pauseKey);
+    if (reason === pausedFor) return false;
+    attempt += 1;
+    if (isConfirmation(pausedFor)) takeDeleteReturn(deps.session, now());
+    holdSync = reason !== null;
+    pausedFor = reason;
+    void stopSync(false);
+    patch({
+      sync: 'off',
+      busy: reason === 'pending',
+      deleteStep: isConfirmation(reason) && canDeleteAccount ? 'confirm-with-google' : null,
+      notice: pauseNotice(reason),
+    });
+    if (!reason) void startSync(user, sessionGen);
+    if (reason === 'pending') {
+      // When the lock becomes free, restorePause reads the outcome. A still-pending marker
+      // means the tab closed before recording it. Never resume uploads without a choice.
+      void withRemovalLock(() => {
+        if (!rememberPause('interrupted')) return unavailableRemoval();
+        patch({ busy: false, notice: 'not-deleted' });
+      });
+    }
+    return true;
+  }
+
+  (deps.storageEvents ?? globalThis.window)?.addEventListener('storage', (event) => {
+    if (!('key' in event) || event.key === pauseKey) restorePause();
+  });
+
+  async function startSync(forUser: AuthUser, forGen: number, chosen = false): Promise<void> {
+    if (holdSync || sync || !isSameSession(forUser.uid, forGen)) return;
+    const key = await openingKey;
+    if (!isSameSession(forUser.uid, forGen) || holdSync || sync || view.peek().busy) return;
+    pauseKey = key;
+    // After a completed sign-out only an intentional new sign-in may restart uploads. An
+    // automatic Auth restoration or a delayed callback in another tab cannot do it.
+    if (chosen && readPause(deps.local, key) === 'signed-out') rememberPause(null);
+    restorePause();
+    if (holdSync) return;
     const session = await deps.saves;
-    if (!client || user?.uid !== forUser.uid || holdSync || sync) return;
+    if (!client || !isSameSession(forUser.uid, forGen) || holdSync || sync || view.peek().busy) return;
+    const isCurrent = () => {
+      if (!isSameSession(forUser.uid, forGen) || holdSync) return false;
+      if (!readPause(deps.local, key)) return true;
+      queueMicrotask(restorePause);
+      return false;
+    };
     const next = createCloudSync({
-      slot: deps.slot,
-      cloud: client.saves(forUser.uid),
+      slot,
+      isCurrent,
+      cloud: client.saves(forUser.uid, isCurrent),
       session,
       writer: deps.writer,
       onPulled: deps.onPulled,
@@ -226,18 +446,26 @@ export function createAccount(deps: AccountDeps): Account {
   }
 
   /** Stops syncing. `last` makes one final push first, waiting a few seconds at most. */
-  async function stopSync(last: boolean, waitAtMost = Infinity): Promise<void> {
+  async function stopSync(last: boolean): Promise<void> {
     const current = sync;
+    const gen = sessionGen;
     sync = null;
     stopMirror?.();
     stopMirror = null;
     if (!current) return;
-    if (last) await Promise.race([current.run('sign-out'), sleep(signOutWait)]);
-    const stopping = current.stop();
-    await (Number.isFinite(waitAtMost) ? Promise.race([stopping, sleep(waitAtMost)]) : stopping);
+    current.pauseChecks();
+    if (last) {
+      await Promise.race([current.run('sign-out'), sleep(signOutWait)]);
+      // The last push has already used the whole wait allowance. A late result can no
+      // longer reach the save once its session ends.
+      void current.stop();
+    } else {
+      // A removal must wait for the last write, so it cannot recreate a deleted copy.
+      await current.stop();
+    }
+    if (sync !== null || sessionGen !== gen) return;
     lastReport = current.last.peek() ?? lastReport;
-    // A sync for a newly signed-in account may have started meanwhile; its line stays.
-    if (sync === null) patch({ sync: 'off' });
+    patch({ sync: 'off' });
   }
 
   // ---- sign-in ----
@@ -254,12 +482,13 @@ export function createAccount(deps: AccountDeps): Account {
     const v = view.peek();
     if (unavailable || v.busy || v.status === 'signed-in' || v.status === 'signing-in') return;
     if (!client) {
+      // Wait to ask for another tap until sign-in is actually ready, not while the button is waiting.
+      askTapAgain = true;
       prepare();
-      patch({ notice: 'tap-again' });
       return;
     }
     if (flow() === 'redirect') {
-      void redirectTo(client, 'sign-in');
+      void redirectTo(client);
       return;
     }
     popup(client);
@@ -267,6 +496,7 @@ export function createAccount(deps: AccountDeps): Account {
 
   function popup(c: FirebaseClient): void {
     const token = ++attempt;
+    const gen = sessionGen;
     // Opened first, inside the tap: Safari allows a popup only before anything is awaited.
     const pending = c.signInWithPopup();
     announce = true;
@@ -278,7 +508,8 @@ export function createAccount(deps: AccountDeps): Account {
     }, slowAfter);
     pending.then(
       (signedIn) => {
-        // Watch reports it too; a late answer after a cancel still signs in, as the player asked.
+        // The window may still succeed after Cancel. A newer attempt or Auth session wins.
+        if (gen !== sessionGen || (attempt !== token && attempt !== token + 1)) return;
         onUser(signedIn);
       },
       (error: unknown) => {
@@ -287,7 +518,7 @@ export function createAccount(deps: AccountDeps): Account {
         announce = false;
         const code = codeOf(error);
         if (isPopupUnavailable(code) && ownAuthHost()) {
-          void redirectTo(c, 'sign-in');
+          void redirectTo(c);
           return;
         }
         if (!isCancelled(code)) log('sign-in was not finished', error);
@@ -297,48 +528,74 @@ export function createAccount(deps: AccountDeps): Account {
   }
 
   /** The page leaves for Google's and comes back to resume(): the save is written first. */
-  async function redirectTo(c: FirebaseClient, intent: RedirectIntent): Promise<void> {
-    if (intent === 'sign-in') patch({ status: 'signing-in', slow: false, notice: null });
-    else patch({ busy: true });
+  async function redirectTo(c: FirebaseClient, deletion?: DeleteReturn & { readonly gen: number }): Promise<void> {
+    if (deletion && (!canDeleteAccount || !isSameSession(deletion.uid, deletion.gen))) return;
+    const token = ++attempt;
+    const waiting = () => token === attempt && (deletion
+      ? isSameSession(deletion.uid, deletion.gen) && pausedFor === deletion.question && !restorePause()
+      : !user && view.peek().status === 'signing-in');
+    if (deletion) patch({ busy: true, notice: null });
+    else patch({ status: 'signing-in', slow: false, notice: null });
     try {
       await (await deps.saves).real.flush();
-    } catch {
-      // flush never rejects; the redirect goes on either way.
-    }
-    setMarker({ redirect: { at: now(), intent } });
-    try {
-      await (intent === 'sign-in' ? c.signInWithRedirect() : c.reauthWithRedirect());
+      if (!waiting()) return;
+      if (deletion) {
+        if (!writeDeleteReturn(deps.session, deletion, now())) {
+          patch({ busy: false, notice: 'not-confirmed' });
+          return;
+        }
+        await c.reauthWithRedirect(deletion.uid);
+      } else {
+        if (!writeSignInReturn(deps.session, now())) {
+          patch({ status: 'signed-out', notice: 'not-finished' });
+          return;
+        }
+        await c.signInWithRedirect();
+      }
     } catch (error) {
-      setMarker({ redirect: null });
+      if (!waiting()) return;
       log('Google’s page did not open', error);
-      if (intent === 'sign-in') patch({ status: 'signed-out', notice: noticeFor(codeOf(error)) });
-      else patch({ busy: false, notice: noticeFor(codeOf(error)) });
+      if (deletion) {
+        takeDeleteReturn(deps.session, now());
+        patch({ busy: false, notice: isOffline(codeOf(error)) ? 'offline' : 'not-confirmed' });
+      } else {
+        takeSignInReturn(deps.session, now());
+        patch({ status: 'signed-out', notice: noticeFor(codeOf(error)) });
+      }
     }
   }
 
   function cancelSignIn(): void {
-    attempt += 1;
-    clearSlow();
     if (view.peek().status !== 'signing-in') return;
+    attempt += 1;
+    takeSignInReturn(deps.session, now());
+    askTapAgain = false;
+    announce = false;
+    clearSlow();
     patch({ status: 'signed-out', slow: false, returning: false, notice: null });
   }
 
   /** Finishes a return from Google's page. */
-  async function finishRedirect(intent: RedirectIntent): Promise<void> {
-    if (intent === 'delete-account') holdSync = true;
-    // A deletion shows its card at once, waiting, so its outcome has somewhere to be said.
-    patch(intent === 'sign-in' ? { status: 'signing-in', returning: true } : { busy: true, deleteStep: 'confirm-with-google' });
+  async function finishRedirect(intent: RedirectIntent, deletion: DeleteReturn | null): Promise<void> {
+    const token = ++attempt;
+    const gen = sessionGen;
+    const key = deletion ? removalKey(slot, deletion.uid) : null;
+    if (intent === 'delete-account') {
+      holdSync = true;
+      pendingDeleteReturn = { deletion, key: null, redirectDone: false, returned: null, code: null };
+      // Show the waiting card so an outcome can be read even with no connection.
+      patch({ busy: true, deleteStep: 'confirm-with-google' });
+    } else {
+      announce = true;
+      patch({ status: 'signing-in', returning: true });
+    }
     const c = await loadClient();
+    if (token !== attempt) return;
     if (!c) {
-      setMarker({ redirect: null });
-      if (intent === 'sign-in') {
-        patch({ status: 'signed-out', returning: false, notice: 'offline' });
-        return;
-      }
-      // Nothing here can reach Google or the account now, so the card does not offer a button
-      // that cannot work. The account stays; the next visit restores the session as usual.
+      announce = false;
+      pendingDeleteReturn = null;
       holdSync = false;
-      patch({ busy: false, deleteStep: null, notice: 'delete-offline' });
+      signedOut(intent === 'sign-in' ? 'offline' : 'delete-offline');
       return;
     }
     let returned: AuthUser | null = null;
@@ -349,30 +606,39 @@ export function createAccount(deps: AccountDeps): Account {
       code = codeOf(error);
       log('the return from Google’s page was not finished', error);
     }
-    setMarker({ redirect: null });
-    if (intent === 'delete-account') {
-      // Nothing is deleted without one more tap (deleteAccount again from the finish card).
-      if (returned) onUser(returned);
-      patch(returned
-        ? { busy: false, deleteStep: 'finish', notice: null }
-        : { busy: false, deleteStep: 'confirm-with-google', notice: code && isOffline(code) ? 'offline' : 'not-confirmed' });
+    const pendingKey = await key;
+    if (token !== attempt) return;
+    if (pendingDeleteReturn) {
+      pendingDeleteReturn.key = pendingKey;
+      pendingDeleteReturn.redirectDone = true;
+      pendingDeleteReturn.returned = returned;
+      pendingDeleteReturn.code = code;
+      settleDeleteReturn();
       return;
     }
+    if (intent !== 'sign-in' || gen !== sessionGen) return;
     if (returned) {
-      announce = true;
       onUser(returned);
-      return;
+    } else {
+      setMarker({ signedIn: false });
+      signedOut(code ? noticeFor(code) : 'not-finished');
     }
-    patch({ returning: false });
-    if (!user) patch({ status: 'signed-out', notice: code ? noticeFor(code) : 'not-finished' });
   }
 
   function resume(): void {
     if (resumed || unavailable) return;
     resumed = true;
     const m = marker();
-    if (m.redirect) {
-      void finishRedirect(m.redirect.intent);
+    const deletion = takeDeleteReturn(deps.session, now());
+    const returning = takeSignInReturn(deps.session, now());
+    // Consume a shared marker before any await. An older callback must never clear a new one.
+    if (m.redirect) setMarker({ redirect: null });
+    if (canDeleteAccount && (deletion || m.redirect?.intent === 'delete-account')) {
+      void finishRedirect('delete-account', deletion);
+      return;
+    }
+    if (returning || m.redirect?.intent === 'sign-in') {
+      void finishRedirect('sign-in', null);
       return;
     }
     if (m.signedIn) {
@@ -385,127 +651,158 @@ export function createAccount(deps: AccountDeps): Account {
 
   // ---- signing out and deleting ----
 
+  function endSession(uid: string, gen: number, notice: AccountNotice): void {
+    if (!stillEndingSession(uid, gen)) return;
+    if (holdSync && readPause(deps.local, pauseKey) === pausedFor) rememberPause('signed-out');
+    setMarker({ signedIn: false });
+    signedOut(notice);
+  }
+
+  async function finishSignOut(c: FirebaseClient, uid: string, gen: number, notice: AccountNotice, removed?: 'cloud' | 'account'): Promise<void> {
+    if (!isSameSession(uid, gen)) return;
+    ending = gen;
+    try {
+      await c.signOut(uid);
+    } catch (error) {
+      if (isSameSession(uid, gen)) {
+        log('sign-out was not confirmed', error);
+        // Keep an acknowledged removal paused. Restarting sync would immediately recreate it.
+        if (removed) rememberPause(removed);
+        const outcome = pauseNotice(removed ?? pausedFor);
+        patch({ busy: false, deleteStep: null, notice: outcome ?? 'sign-out-unconfirmed' });
+        if (!holdSync && user) void startSync(user, gen);
+        return;
+      }
+    } finally {
+      if (ending === gen) ending = null;
+    }
+    endSession(uid, gen, notice);
+  }
+
   async function signOut(): Promise<void> {
     const c = client;
-    if (!c || !user || view.peek().busy) return;
-    patch({ busy: true });
-    await stopSync(true, signOutWait);
-    try {
-      await c.signOut();
-    } catch (error) {
-      log('sign-out on Google’s side was not confirmed; this device is signed out', error);
-    }
-    setMarker({ signedIn: false, redirect: null });
-    signedOut('signed-out');
+    const current = user;
+    if (!c || !current || view.peek().busy || restorePause()) return;
+    if (pausedFor === 'pending') return unavailableRemoval();
+    const gen = sessionGen;
+    const token = attempt;
+    patch({ busy: true, notice: null });
+    await stopSync(true);
+    const key = await openingKey;
+    if (!isSameSession(current.uid, gen) || token !== attempt) return;
+    pauseKey = key;
+    if (restorePause()) return;
+    await finishSignOut(c, current.uid, gen, 'signed-out');
   }
 
-  /** Deletes both online slots after the sync in flight; false (and sync back on) when not reached. */
-  async function removeOnlineCopies(c: FirebaseClient, uid: string): Promise<boolean> {
+  /** Remove the copies again after confirmation in case another device synced meanwhile.
+   * The pause stays pending until both the batch and Auth have delivered their outcomes. */
+  async function removeOnlineCopies(c: FirebaseClient, uid: string, gen: number, scope: 'cloud' | 'account'): Promise<void> {
+    const token = attempt;
+    const isCurrent = () => isSameSession(uid, gen) && token === attempt;
     holdSync = true;
+    patch({ busy: true, notice: null });
     await stopSync(false);
-    try {
-      const cloud = c.saves(uid);
-      await Promise.all(CLOUD_SLOTS.map((slot) => cloud.remove(slot)));
-      return true;
-    } catch (error) {
-      log('the online copy was not reached, so nothing was deleted', error);
-      holdSync = false;
-      patch({ busy: false, deleteStep: null, notice: 'not-deleted' });
-      if (user) void startSync(user);
-      return false;
-    }
-  }
-
-  async function signOutQuietly(c: FirebaseClient): Promise<void> {
-    try {
-      await c.signOut();
-    } catch (error) {
-      log('sign-out on Google’s side was not confirmed', error);
-    }
+    const key = await openingKey;
+    if (!isCurrent()) return;
+    pauseKey = key;
+    await withRemovalLock(async () => {
+      const previous = pausedFor;
+      if (!rememberPause('pending')) return unavailableRemoval();
+      try {
+        await c.saves(uid, isCurrent).removeSlots(removableSlots);
+      } catch (error) {
+        if (!isCurrent()) return;
+        log('online removal was not confirmed', error);
+        if (!rememberPause(previous)) return unavailableRemoval();
+        holdSync = previous !== null;
+        patch({ busy: false, notice: 'not-deleted' });
+        if (!holdSync && user) void startSync(user, gen);
+        return;
+      }
+      if (!isCurrent()) return;
+      if (scope === 'cloud') {
+        await finishSignOut(c, uid, gen, isPreview ? 'preview-cloud-deleted' : 'cloud-deleted', scope);
+      } else {
+        await removeSignIn(c, uid, gen);
+      }
+    });
   }
 
   async function deleteCloudSave(): Promise<void> {
-    const c = client;
-    const current = user;
-    if (!c || !current || view.peek().busy) return;
-    patch({ busy: true, notice: null });
-    if (!(await removeOnlineCopies(c, current.uid))) return;
-    // Signing out here keeps this device from uploading its progress again straight away.
-    await signOutQuietly(c);
-    holdSync = false;
-    setMarker({ signedIn: false, redirect: null });
-    signedOut('cloud-deleted');
+    if (!client || !user || view.peek().busy || holdSync || restorePause()) return;
+    await removeOnlineCopies(client, user.uid, sessionGen, 'cloud');
   }
 
-  async function finishDeleting(c: FirebaseClient): Promise<void> {
+  async function removeSignIn(c: FirebaseClient, uid: string, gen: number): Promise<void> {
+    ending = gen;
     try {
-      await c.deleteUser();
+      await c.deleteUser(uid);
     } catch (error) {
+      if (!stillEndingSession(uid, gen)) return;
+      if (!user) {
+        endSession(uid, gen, 'partly-deleted');
+        return;
+      }
       const code = codeOf(error);
       if (code === RECENT_LOGIN_CODE) {
+        if (!rememberPause(`confirm:${crypto.randomUUID()}`)) return unavailableRemoval();
         patch({ busy: false, deleteStep: 'confirm-with-google', notice: null });
         return;
       }
-      log('the account was not deleted; the online copy is', error);
-      await signOutQuietly(c);
-      holdSync = false;
-      setMarker({ signedIn: false, redirect: null });
-      signedOut('partly-deleted');
+      if (code === 'auth/user-mismatch' || code === 'auth/no-current-user') {
+        rememberPause('account');
+        patch({ busy: false, deleteStep: null, notice: 'account-removal-unconfirmed' });
+        return;
+      }
+      log('the online copy was removed but account removal was not confirmed', error);
+      await finishSignOut(c, uid, gen, 'partly-deleted', 'account');
       return;
+    } finally {
+      if (ending === gen) ending = null;
     }
-    holdSync = false;
-    setMarker({ signedIn: false, redirect: null });
-    signedOut('account-deleted');
-  }
-
-  /**
-   * Deletes both online slots, then the account. Run again after Google's confirmation (popup or
-   * redirect): another signed-in device may have synced its progress back while the player was
-   * confirming, and a copy left under a deleted account could never be reached again.
-   */
-  async function deleteOnlineThenAccount(c: FirebaseClient, uid: string): Promise<void> {
-    if (!(await removeOnlineCopies(c, uid))) return;
-    await finishDeleting(c);
+    endSession(uid, gen, 'account-deleted');
   }
 
   async function deleteAccount(): Promise<void> {
     const c = client;
     const current = user;
-    if (!c || !current || view.peek().busy) return;
-    patch({ busy: true, notice: null });
-    await deleteOnlineThenAccount(c, current.uid);
+    const v = view.peek();
+    if (!canDeleteAccount || !c || !current || v.busy || restorePause()) return;
+    if (holdSync && (v.deleteStep !== 'finish' || !isConfirmation(pausedFor))) return;
+    await removeOnlineCopies(c, current.uid, sessionGen, 'account');
   }
 
   function confirmWithGoogle(): void {
+    if (!canDeleteAccount) return;
     const c = client;
+    const current = user;
     const v = view.peek();
-    if (!c || !user || v.busy || v.deleteStep !== 'confirm-with-google') return;
+    if (!c || !current || v.busy || v.deleteStep !== 'confirm-with-google' || restorePause() || !isConfirmation(pausedFor)) return;
+    const question = pausedFor;
+    const uid = current.uid;
+    const gen = sessionGen;
     if (flow() === 'redirect') {
-      void redirectTo(c, 'delete-account');
+      void redirectTo(c, { uid, gen, question });
       return;
     }
     // Opened first, inside the tap, as for sign-in.
-    const pending = c.reauthWithPopup();
+    const pending = c.reauthWithPopup(uid);
     const token = ++attempt;
     patch({ busy: true, notice: null });
-    // Still the same waiting deletion, for the same player (nothing signed out meanwhile).
-    const current = (): boolean => token === attempt && user !== null && view.peek().deleteStep === 'confirm-with-google';
+    // Still the same waiting deletion, for the same player and session.
+    const stillWaiting = (): boolean =>
+      token === attempt && isSameSession(uid, gen) && pausedFor === question && !restorePause();
     pending.then(
       () => {
-        if (!current() || !user) {
-          patch({ busy: false });
-          return;
-        }
-        return deleteOnlineThenAccount(c, user.uid);
+        if (!stillWaiting()) return;
+        return removeOnlineCopies(c, uid, gen, 'account');
       },
       (error: unknown) => {
-        if (!current()) {
-          patch({ busy: false });
-          return;
-        }
+        if (!stillWaiting()) return;
         const code = codeOf(error);
         if (isPopupUnavailable(code) && ownAuthHost()) {
-          void redirectTo(c, 'delete-account');
+          void redirectTo(c, { uid, gen, question });
           return;
         }
         if (!isCancelled(code)) log('Google’s confirmation was not finished', error);
@@ -515,18 +812,22 @@ export function createAccount(deps: AccountDeps): Account {
   }
 
   function keepAccount(): void {
-    // While Google's window is open or the deletion runs, Keep account waits, as its button does.
-    const v = view.peek();
-    if (v.deleteStep === null || v.busy) return;
-    holdSync = false;
-    patch({ deleteStep: null, busy: false, notice: null });
-    if (user) void startSync(user);
+    // Auth in this tab can lag behind another tab's completed sign-out.
+    if (!user || !holdSync || view.peek().busy || restorePause() || pausedFor === 'signed-out') return;
+    patch({ busy: true });
+    void withRemovalLock(() => {
+      if (!rememberPause(null)) return unavailableRemoval();
+      holdSync = false;
+      patch({ deleteStep: null, busy: false, notice: null });
+      if (user) void startSync(user, sessionGen);
+    });
   }
 
   // ---- the page ----
 
   function pageVisibility(hidden: boolean): void {
     pageHidden = hidden;
+    restorePause();
     const current = sync;
     if (!current) return;
     if (hidden) {
@@ -572,7 +873,7 @@ export function createAccount(deps: AccountDeps): Account {
         flow: flow(),
         forcedFlow: devSignInFlow(deps.devMode(), deps.local ?? undefined),
         emulators,
-        cloudSlot: deps.slot,
+        cloudSlot: slot,
         sync: v.sync,
         last: sync?.last.peek() ?? lastReport,
       };

@@ -140,31 +140,55 @@ describe('cloud sync against the emulator', () => {
     }
   });
 
-  it('starts again from the device after the online copy is deleted', async () => {
+  it('starts again from the device after the online copy is deleted in one atomic batch', async () => {
     const session = device('device-a');
     session.real.update(feed('dog-a'));
     const cloud = cloudFor(OWNER);
     const sync = syncFor(session, cloud);
     await sync.run('sign-in');
     await sync.stop();
-    await Promise.all((['main', 'preview'] as const).map((slot) => cloud.remove(slot)));
-    expect(await stored(savePath(OWNER))).toBeUndefined();
+    await syncFor(session, cloud, 'preview').run('sign-in');
+    expect(await stored(savePath(OWNER, 'main'))).toBeDefined();
+    expect(await stored(savePath(OWNER, 'preview'))).toBeDefined();
+    await cloud.removeSlots(['main', 'preview']);
+    expect(await stored(savePath(OWNER, 'main'))).toBeUndefined();
+    expect(await stored(savePath(OWNER, 'preview'))).toBeUndefined();
     session.real.update((s) => ({ ...s, pantry: { ...s.pantry, [FOOD_IDS[1]]: 2 } }));
     const again = syncFor(session, cloud);
     await again.run('sign-in');
     expect((await stored(savePath(OWNER)))?.pantry).toEqual({ [FOOD_IDS[1]]: 2 });
   });
 
+  it('preview-scoped batch removal leaves the main slot untouched', async () => {
+    const cloud = cloudFor(OWNER);
+    await seed(savePath(OWNER, 'main'), { ...feed('dog-a')(emptySave('device-a', 'build-1', 0)), rev: 2 });
+    await seed(savePath(OWNER, 'preview'), { ...feed('dog-b')(emptySave('device-a', 'build-1', 0)), rev: 1 });
+    await cloud.removeSlots(['preview']);
+    expect(await stored(savePath(OWNER, 'preview'))).toBeUndefined();
+    expect((await stored(savePath(OWNER, 'main')))?.rev).toBe(2);
+  });
+
+  it('keeps a permitted copy when another deletion in the same batch is refused', async () => {
+    const main = { ...feed('dog-a')(emptySave('device-a', 'build-1', 0)), rev: 2 };
+    await seed(savePath(OWNER), main);
+    // Deliberately send a slot the rules do not allow, alongside a permitted deletion.
+    await expect(cloudFor(OWNER).removeSlots(['main', 'sandbox' as CloudSlot])).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(await stored(savePath(OWNER))).toEqual(main);
+  });
+
   it("never reaches another player's saves", async () => {
     await seed(savePath(OWNER), { ...feed('dog-a')(emptySave('device-a', 'build-1', 0)), rev: 1 });
+    await seed(savePath(OWNER, 'preview'), { ...feed('dog-b')(emptySave('device-a', 'build-1', 0)), rev: 1 });
     // The other player's token, pointed at the owner's path: the rules refuse it.
     const wrongPath = firestoreSavesFor(OTHER, OWNER);
     const session = device('device-b');
     const sync = syncFor(session, wrongPath);
     await sync.run('sign-in');
     expect(sync.last.value).toMatchObject({ result: 'not-reached', code: 'permission-denied' });
-    await expect(wrongPath.remove('main')).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(wrongPath.removeSlots(['main'])).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(wrongPath.removeSlots(['main', 'preview'])).rejects.toMatchObject({ code: 'permission-denied' });
     expect(await stored(savePath(OWNER))).toBeDefined();
+    expect(await stored(savePath(OWNER, 'preview'))).toBeDefined();
     await sync.stop();
   });
 });
