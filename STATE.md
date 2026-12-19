@@ -13,6 +13,97 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-18: G2 follow-up settled for review: the camera always comes to rest calmly for a toss (branch claude/g2-decided)
+
+- **What changed** (after an independent review, recorded before/after clips and two frame audits):
+  - A toss goes only once the camera stands still in the view it is judged in. `widen`: the whole
+    floor, as before. `stay`: it now waits a moment for the follow to come to rest where it is (median
+    0.02 s, longest 0.35 s), instead of stopping the camera dead in one frame (that stop was up to about
+    180 m/s/s). A wider view slow to come gives way after 5 s to resting where it is; 2 s more and the
+    toss goes as things are. The queue is its own pure module, `src/shell/tossQueue.ts`, used by the
+    shell and the tests.
+  - A hold that finds the camera moving (only on that last path now) brakes it within its bound; the
+    toss's view reports where it will rest (`CameraDirector.restingAt`, `tossCameraOf`), so every view
+    on the way was judged. A `still` ask (`CameraFrame.still`) does the same without a toss in the air.
+  - A fold or rotation while a toss is waited for, waits or flies cuts to the whole floor of the new
+    shape (it cut to the near follow framing and froze there, with the front floor corners off screen).
+    The home scene keeps the toss flags for a refit.
+  - The game view's toss flags are a pure helper, `src/engine/tossFrame.ts`.
+  - Nits: graze tolerance 1.25 px (1.12 px measured; 2 px before), `faceLevel.ts` note on camera heights
+    brought up to date (8 to 17 degrees above a dog's head at the near framing, 31 to 42 at the far one).
+- **Contract changes** (their own commit, every implementer in it): `src/engine/types.ts`
+  `GameView.askTossView(ask: TossViewAsk)` with `TossViewAsk = 'follow' | 'widen' | 'still'` replaces
+  `widenForToss(wide)`; `tossViewReady()` now means "still as last asked". `src/sim/types.ts`
+  `TossCamera.goal` is documented as where the camera comes to rest (no change of shape). Implementers:
+  `gameView.ts`, `homeScene.ts`, `shell/game.ts`, the `game.test` and `gameView.test` stand-ins.
+- **Measured, toss acceptance** (throwaway probe through the shell's own queue and the game view's
+  flags, 100 seeds x 180 s per screen, the Toy picker open 1 s before each pick; accepted / no clear
+  spot / a dog partly off screen):
+
+  | Toss every | Screen | widen | stay |
+  |---|---|---|---|
+  | 6 s | 390x844 | 88.6% / 9.4% / 0 s | 75.3% / 23.6% / 306 s (248 s while held) |
+  | 6 s | 884x1104 | 88.4% / 10.3% / 0 s | 81.6% / 17.7% / 48 s |
+  | 20 s | 390x844 | 93.0% / 3.9% / 0.5 s | 85.2% / 14.6% / 55 s |
+  | 20 s | 884x1104 | 92.7% / 6.3% / 0 s | 85.5% / 14.0% / 8 s |
+
+  Pause before a toss, every 20 s: `widen` median 2.05 s, longest 2.58 s (phone), 1.23 / 1.43 s
+  (Fold); `stay` median 0.02 s. Mean standing height on the phone, every 20 s: `widen` 78 / 54 px,
+  `stay` 115 / 78 px; every 6 s `widen` 43 / 32 px (about the live Wide view's size). The view drawn
+  moved from the one judged in 0 frames of any hold, either option; the largest change of speed of any
+  part as a hold began: 2.9 m/s/s. The follow's own hurried moves still peak at 7.5 to 8.5 m/s/s per
+  part in this measure (arrival and the zoom's metres; not toss-related, unchanged).
+- **Measured, clips** (seed 7, one take each, headless installed Chrome; before = origin/main d4db8cf
+  with Follow switched on in dev mode, after = ed6d50b; heights median CSS px, taller / shorter dog):
+
+  | Run | Today, Follow | Tuned Follow | Wide (live) |
+  |---|---|---|---|
+  | c1 phone busy | 113 / 83; Remy past the right edge 1.8 s | 65 / 48; none past an edge | 45 / 33 |
+  | c2 phone tosses | 102 / 74 | 42 / 31 | 44 / 33 |
+  | c3 phone rest | 93 / 71; Loki past the right edge 0.35 s | 104 / 75 | 45 / 33 |
+  | c4 Fold busy | 171 / 115 | 155 / 105 | 108 / 80 |
+  | c5 phone corner | 138 / 91; Remy past the left edge 0.3 s | 82 / 63 | 45 / 33 |
+
+  Tuned Follow: no dog's box past an edge in any run (closest 11 px); camera peak 2.2 m/s (0.1 s
+  resampled) against 5.4 m/s today; 8 of 8 tosses through the air and none declined (today 4 of 8:
+  the first ball rolled in along the floor every run). The after takes match the earlier dbed36b takes
+  within a few px (the widen path is unchanged).
+- **Owner clips:** five side-by-side clips (Today, Follow / Tuned Follow), muted, in the scratch `owner/`
+  folder with `MANIFEST.json` (hashes, seconds, numbers): the Fold toss widening and returning
+  (0-16 s), a phone toss widening and returning (0-15.8 s), after play on screen and calm while today's
+  lets Remy trot past the edge (c1 25-35 s), the Fold after play, lower and larger (29-37 s), and toss after
+  toss staying wide (c2 9-22 s). Every after-side frame read at 5 fps against LOKI section 8, with
+  full-size crops of Loki's face in the wide view; all pass. Held back: Loki's meal (c1 and c4: Remy
+  stands side-on in front of him at the bowl, his head hidden for the whole meal), the rest run c3
+  (Loki walks away from the camera for about 5 s, then lies with his head low and heavy lids; later he
+  faces into his bed, back to the viewer, about 3.5 s), and c1 35-37 s (Loki's face behind Remy).
+- **Tests:** new `src/shell/tossQueue.test.ts`, `src/engine/tossFrame.test.ts`; new cases in
+  `camera.test` (braking within the calm bound and resting where it said, calm and hurried; a hold at
+  rest stays even asked to widen; folds mid-toss; the rise keeping pace and its calm top speed; the
+  box reaching the navigation radius; the safe rectangle inside the screen), `homeScene.test` (folds
+  mid-toss through `fit`, braking), `gameView.test` (the ask and the hold passed to the camera),
+  `game.test` (the wider view itself, resting after a slow widen, the longest wait, `stay` waiting for
+  rest), `tossPath.test` (`usableCamera` with a NaN rise; the resting rise in the toss's views).
+  `tossView.test` and the framing test's tosses now go through the shell's queue and the toss flags
+  (the framing test also checks the box the camera keeps, not the navigation circle). Mutation runs:
+  23 mutants, 22 fail the tests, 1 equivalent (a fold during a widen reaches the whole floor by either
+  branch).
+- **Checks:** automated: `npm run check` (Vitest 129 files, 1530 tests; pack checks 9 files, 237
+  tests), `npm run build`, e2e 18 of 18 in installed Chrome. Emulated: the five after runs recorded
+  again on ed6d50b, telemetry scans, every after-side frame of the owner clips read at 5 fps, before
+  sides skimmed at 2.5 fps. Real device: none.
+- **Not verified:** a real fold mid-toss on the Fold6 (only the director and the home scene in tests);
+  `stay` and the slow-widen path in a browser (probe and tests only); reduced motion and 120 Hz in a
+  real browser; a /watch motion audit of the new takes (frames read from contact sheets and crops).
+- **Left open, for the owner or other owners:** the toss view's price (dogs at about the Wide size during
+  busy toss play, about 2 s of pause on a phone, the view turning back out if the picker opens while it
+  comes in) is the owner's choice between `widen` and `stay`; a decline line for the rare decline
+  with open floor (about 0.5% of tosses); where Remy stands while Loki eats (sim); Loki's face from the
+  high whole-floor camera when he looks at the floor and his lids lying with his head low (face and
+  lids, G8); tosses sent with no camera still use a fallback framing without the dogs' radius (only
+  before the view is ready).
+- **Next:** waits on the owner's G2 follow-up review (the clips above, `widen` against `stay`).
+
 ### 2026-12-18: the follow view widens for a toss (branch claude/g2-decided, gate switch `home.tossView`)
 
 - **What:** a new provisional G2 switch, `home.tossView` (`src/config/gates.ts`), for the follow-up review.
