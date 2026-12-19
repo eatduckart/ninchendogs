@@ -129,8 +129,26 @@ describe('the privacy note', () => {
   });
 
   test('every deletion confirmation says the progress on this device stays', () => {
-    for (const body of [en.account.confirmCloud.body, en.account.confirmAccount.body, en.account.reauth.body, en.account.finishDelete.body]) {
+    for (const body of [en.account.confirmCloud.body, en.account.confirmPreviewCloud.body, en.account.confirmAccount.body, en.account.reauth.body, en.account.finishDelete.body]) {
       expect(body).toContain('progress on this device stays');
+    }
+  });
+
+  test('explains separate copies before either action that also removes preview progress', () => {
+    for (const { body } of [en.account.confirmCloud, en.account.confirmAccount]) {
+      expect(body).toContain('main game');
+      expect(body).toContain('Save preview progress separately on a preview link.');
+    }
+  });
+
+  test('distinguishes guest play from an account and explains how to keep a file', () => {
+    expect(en.account.intro).toContain('guest progress');
+    for (const body of [en.account.confirmAccount.body, en.account.finishDelete.body]) {
+      expect(body).toContain(en.settings.progress.save);
+      expect(body).toContain('guest play');
+    }
+    for (const notice of ['signed-out', 'account-deleted', 'cloud-deleted'] as const) {
+      expect(en.account.notices[notice]).toContain('playing as a guest');
     }
   });
 

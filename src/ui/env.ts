@@ -2,7 +2,7 @@
  * The browser facilities the UI touches, gathered in one place so tests can supply their
  * own clock, timers, storage and media queries.
  */
-import { saveFile, type SaveFileResult } from './settings/saveFile';
+import { saveFile } from './settings/saveFile';
 
 export type MediaQueryLike = Pick<MediaQueryList, 'matches' | 'addEventListener' | 'removeEventListener'>;
 
@@ -14,7 +14,7 @@ export interface UiEnv {
   /** Milliseconds on a monotonic clock. */
   readonly now: () => number;
   /** Hands a file to the player; `share` prefers the share sheet (iPhone "Save to Files"). */
-  readonly saveFile: (blob: Blob, name: string, options: { readonly share: boolean }) => Promise<SaveFileResult>;
+  readonly saveFile: typeof saveFile;
 }
 
 /** Blocked storage (private modes, SecurityError) means nothing is remembered, never a crash. */

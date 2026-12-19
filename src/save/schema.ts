@@ -70,6 +70,10 @@ export function dogEntry(dogs: Readonly<Record<DogId, DogProgress>>, dog: DogId)
   return Object.hasOwn(dogs, dog) ? dogs[dog] : undefined;
 }
 
+export function hasProgress(save: SaveV1): boolean {
+  return save.householdId !== null || Object.keys(save.dogs).length > 0 || Object.keys(save.pantry).length > 0 || save.seen.length > 0;
+}
+
 export function emptySave(device: string, build: string, now: number): SaveV1 {
   const at = clock(now);
   return {

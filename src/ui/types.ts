@@ -137,6 +137,12 @@ export type AccountNotice =
   | 'partly-cloud-deleted'
   | 'preview-removal-unconfirmed'
   | 'account-removal-unconfirmed'
+  /** An earlier guest record has no known owner. Only a chosen file can add it. */
+  | 'guest-kept'
+  /** Stay on this page until the device can keep progress through sign-in. */
+  | 'save-not-stored'
+  /** An earlier visit on this page still needs local storage before navigation. */
+  | 'other-save-not-stored'
   /** Device storage could not record a safe change to the sync pause. */
   | 'removal-unavailable'
   /** A restored or still-open tab needs a fresh choice before it can sync again. */
@@ -169,6 +175,8 @@ export interface AccountView {
   /** A different tab finished signing out. Only a new sign-in can resume this session. */
   readonly needsSignIn?: boolean;
   readonly sync: SyncState;
+  /** The first complete copy of this profile is still opening on this device or online. */
+  readonly removalWait?: 'device' | 'sync';
   /** Sign out or a deletion is running; the account buttons are aria-disabled. */
   readonly busy: boolean;
   /**

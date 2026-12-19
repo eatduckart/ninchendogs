@@ -14,6 +14,8 @@ function blockedMessage(reason: BlockedReason): string {
   if (reason === 'update') return en.update.tryLater;
   if (reason === 'unavailable') return en.update.blockedUnavailable;
   if (reason === 'newer') return en.update.blockedNewer;
+  if (reason === 'separate') return en.update.blockedSeparate;
+  if (reason === 'other-profile') return en.update.blockedOther;
   return en.update.blockedWait;
 }
 
@@ -23,7 +25,7 @@ export function UpdatePrompt({ homeReady }: { readonly homeReady: boolean }) {
   const [blocked, setBlocked] = useState<BlockedReason | null>(null);
   const saved = storage.status.value === 'saved' && !storage.hasUnsavedChanges.value;
   useEffect(() => {
-    if (saved && blocked !== 'update') setBlocked(null);
+    if (saved && blocked !== 'update' && blocked !== 'other-profile') setBlocked(null);
   }, [saved, blocked]);
 
   if (!pwa.updateReady.value || later) return homeReady ? <StorageNotice /> : null;
@@ -39,8 +41,8 @@ export function UpdatePrompt({ homeReady }: { readonly homeReady: boolean }) {
     <SaveNotice
       kind="update"
       message={reason ? blockedMessage(reason) : en.update.ready}
-      canCopy={Boolean(reason) && reason !== 'update'}
-      action={reason === 'newer' ? undefined : refresh}
+      canCopy={Boolean(reason) && reason !== 'update' && reason !== 'other-profile'}
+      action={reason === 'newer' || reason === 'separate' ? undefined : refresh}
       dismiss={() => setLater(true)}
     />
   );

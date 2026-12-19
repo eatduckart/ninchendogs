@@ -455,11 +455,17 @@ export function createGame(deps: GameDeps): Game {
       intents.push({ kind: 'care-open' });
     },
     async exportSave() {
-      return (await deps.saves).real.exportBlob();
+      const session = saves ?? await deps.saves;
+      return session.real.exportBlob();
     },
     async importSave(file) {
-      const session = await deps.saves;
-      if (file.size > 2_000_000 || !(await session.importText(await file.text()))) throw new Error('This file is not a save copy.');
+      if (file.size > 2_000_000) throw new Error('This file is not a save copy.');
+      const session = saves ?? await deps.saves;
+      const revision = session.revision;
+      const text = await file.text();
+      if (session.revision !== revision) throw new Error('The selected save changed.');
+      if (!(await session.importText(text))) throw new Error('This file is not a save copy.');
+      if (session.revision !== revision) return;
       progressArrived();
     },
     retryLoad() {

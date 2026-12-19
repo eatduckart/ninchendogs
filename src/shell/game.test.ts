@@ -6,6 +6,8 @@ import { setGateOverride } from '../config/gates';
 import { DEFAULT_SETTINGS, type Settings } from '../config/settings';
 import type { DogPack } from '../dogs/types';
 import type { GameView } from '../engine/types';
+import { applyEvents } from '../save/apply';
+import { exportText, parseExportText } from '../save/exportFile';
 import { emptySave } from '../save/schema';
 import { openMemoryStore } from '../save/store';
 import * as sim from '../sim';
@@ -149,6 +151,26 @@ afterEach(() => {
 });
 
 describe('the running game', () => {
+  it('binds a copy to its starting record and cancels an import when the player leaves and returns', async () => {
+    const { game, session } = await harness();
+    await session.selectPlayer('main', 'first');
+    const copy = applyEvents(session.real.current(), [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 1000);
+    session.real.update(() => copy);
+    const exporting = game.actions.exportSave();
+    await session.selectPlayer('main', 'second');
+    const blob = await exporting;
+    expect(parseExportText(await blob.text())?.dogs['dog-a']?.meals).toBe(1);
+    expect(session.real.current().dogs).toEqual({});
+    let finish!: (text: string) => void;
+    const file = new File(['copy'], 'copy.json');
+    vi.spyOn(file, 'text').mockImplementation(() => new Promise<string>((resolve) => { finish = resolve; }));
+    const importing = game.actions.importSave(file);
+    await session.selectPlayer('main', 'first');
+    await session.selectPlayer('main', 'second');
+    finish(exportText(copy, 1000));
+    await expect(importing).rejects.toThrow('selected save changed');
+    expect(session.real.current().dogs).toEqual({});
+  });
   it('shows the home with every dog at home, and each comes over to say hello', async () => {
     const h = await harness();
     expect(h.hud.value.phase).toBe('ready');

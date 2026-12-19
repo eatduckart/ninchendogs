@@ -123,8 +123,9 @@ describe('openSaveStore round trip', () => {
     }
     const db = await testDb();
     for (const [index, key] of keys.entries()) {
-      expect(mealsOf(parseSave(await db.get(STORE_NAME, key))!)).toBe(index + 2);
-      expect(mealsOf(parseSave(await db.get(STORE_NAME, lastGoodKey(key)))!)).toBe(index + 1);
+      const record = key === 'main' ? (await openSaveStore(key, options())).guestKey(key)! : key;
+      expect(mealsOf(parseSave(await db.get(STORE_NAME, record))!)).toBe(index + 2);
+      expect(mealsOf(parseSave(await db.get(STORE_NAME, lastGoodKey(record)))!)).toBe(index + 1);
     }
     db.close();
   });
@@ -137,8 +138,9 @@ describe('openSaveStore round trip', () => {
     store.update(feed());
     await store.flush();
     const db = await testDb();
-    expect(canonicalJson(parseSave(await db.get(STORE_NAME, lastGoodKey('main')))!)).toBe(canonicalJson(earlier));
-    expect(mealsOf(parseSave(await db.get(STORE_NAME, 'main'))!)).toBe(2);
+    const record = store.guestKey('main')!;
+    expect(canonicalJson(parseSave(await db.get(STORE_NAME, lastGoodKey(record)))!)).toBe(canonicalJson(earlier));
+    expect(mealsOf(parseSave(await db.get(STORE_NAME, record))!)).toBe(2);
   });
 });
 
@@ -515,13 +517,14 @@ describe('a previously accepted change that no longer fits alongside another vis
     const db = await testDb();
     const store = await openSaveStore('main', options({ writeDelayMs: 60_000 }));
     store.update(feed());
-    await db.put(STORE_NAME, fullRoster, 'main');
+    const record = store.guestKey('main')!;
+    await db.put(STORE_NAME, fullRoster, record);
     expect(await store.flushDurable()).toEqual({ ok: false, reason: 'failed' });
     expect(store.writeFailed.value).toBe(true);
     expect(mealsOf(parseExportText(await store.exportBlob().text())!)).toBe(1);
-    expect(await db.get(STORE_NAME, 'main')).toEqual(fullRoster);
+    expect(await db.get(STORE_NAME, record)).toEqual(fullRoster);
     // The other tab restores a copy with room. Retrying writes the pending meal exactly once.
-    await db.put(STORE_NAME, emptySave('device-b', 'build-1', 0), 'main');
+    await db.put(STORE_NAME, emptySave('device-b', 'build-1', 0), record);
     expect(await store.retryStorage()).toBe(true);
     expect(mealsOf((await openSaveStore('main', options())).current())).toBe(1);
     db.close();
@@ -530,7 +533,8 @@ describe('a previously accepted change that no longer fits alongside another vis
   it('preserves changes made during a write when the newly stored base has no room for them', async () => {
     const { store, writing, finish, closed } = await pausedWrite();
     const db = await testDb();
-    await db.put(STORE_NAME, fullSeen, 'main');
+    const record = store.guestKey('main')!;
+    await db.put(STORE_NAME, fullSeen, record);
     store.update(feed());
     const attempt = store.flushDurable();
     await writing;
@@ -541,7 +545,7 @@ describe('a previously accepted change that no longer fits alongside another vis
     const exported = parseExportText(await store.exportBlob().text())!;
     expect(mealsOf(exported)).toBe(1);
     expect(exported.seen).toContain('hint.new');
-    expect(mealsOf(parseSave(await db.get(STORE_NAME, 'main'))!)).toBe(1);
+    expect(mealsOf(parseSave(await db.get(STORE_NAME, record))!)).toBe(1);
     closed('terminated');
     db.close();
   });
@@ -565,7 +569,7 @@ describe('openMemoryStore', () => {
     expect(mealsOf(main.current())).toBe(1);
     const db = await testDb();
     expect((await db.getAllKeys(STORE_NAME)).filter((key) => key.startsWith('sandbox'))).toEqual([]);
-    expect(mealsOf(parseSave(await db.get(STORE_NAME, 'main'))!)).toBe(1);
+    expect(mealsOf(parseSave(await db.get(STORE_NAME, main.guestKey('main')!))!)).toBe(1);
     db.close();
   });
 });
@@ -617,7 +621,10 @@ describe('connection changes', () => {
     expect(store.unavailableReason.value).toBe('unavailable');
     expect(await store.flushDurable()).toEqual({ ok: false, reason: 'unavailable' });
     expect(await store.retryStorage()).toBe(true);
-    expect(mealsOf((await openSaveStore('main', options())).current())).toBe(1);
+    expect(store.guestKey('main')).toBeNull();
+    const next = await openSaveStore('main', options());
+    expect(mealsOf(next.current())).toBe(1);
+    expect(next.guestKey('main')).toBeNull();
   });
 
   it('ignores late replies from a closed connection after a successful retry', async () => {
@@ -672,22 +679,24 @@ describe('keepAside', () => {
     store.update(feed());
     await store.flush();
     const db = await testDb();
-    const slotBefore: unknown = await db.get(STORE_NAME, 'main');
-    const lastGoodBefore: unknown = await db.get(STORE_NAME, lastGoodKey('main'));
+    const record = store.guestKey('main')!;
+    const slotBefore: unknown = await db.get(STORE_NAME, record);
+    const lastGoodBefore: unknown = await db.get(STORE_NAME, lastGoodKey(record));
 
     expect(await store.keepAside('cloud-unreadable', odd)).toBe(true);
     clockMs = 2_000;
     expect(await store.keepAside('cloud-unreadable', { ...odd })).toBe(true);
-    const kept = (await db.getAllKeys(STORE_NAME)).filter((key) => key.startsWith('main:cloud-unreadable:'));
-    expect(kept).toEqual(['main:cloud-unreadable:1970-01-01T00:00:01.000Z']);
+    const prefix = record + ':cloud-unreadable:';
+    const kept = (await db.getAllKeys(STORE_NAME)).filter((key) => key.startsWith(prefix));
+    expect(kept).toEqual([prefix + '1970-01-01T00:00:01.000Z']);
     expect(await db.get(STORE_NAME, kept[0])).toEqual(odd);
 
     expect(await store.keepAside('cloud-unreadable', { ...odd, rev: 4 })).toBe(true);
-    const both = (await db.getAllKeys(STORE_NAME)).filter((key) => key.startsWith('main:cloud-unreadable:'));
+    const both = (await db.getAllKeys(STORE_NAME)).filter((key) => key.startsWith(prefix));
     expect(both).toHaveLength(2);
     expect(await db.get(STORE_NAME, kept[0])).toEqual(odd);
-    expect(await db.get(STORE_NAME, 'main')).toEqual(slotBefore);
-    expect(await db.get(STORE_NAME, lastGoodKey('main'))).toEqual(lastGoodBefore);
+    expect(await db.get(STORE_NAME, record)).toEqual(slotBefore);
+    expect(await db.get(STORE_NAME, lastGoodKey(record))).toEqual(lastGoodBefore);
     expect(mealsOf(store.current())).toBe(1);
     db.close();
   });
@@ -699,7 +708,8 @@ describe('keepAside', () => {
     }
     expect(await store.keepAside('cloud-unreadable', { at: new Stamp(5) })).toBe(true);
     const db = await testDb();
-    const [key] = (await db.getAllKeys(STORE_NAME)).filter((k) => k.startsWith('main:cloud-unreadable:'));
+    const prefix = store.guestKey('main')! + ':cloud-unreadable:';
+    const [key] = (await db.getAllKeys(STORE_NAME)).filter((k) => k.startsWith(prefix));
     expect(Object.getPrototypeOf(((await db.get(STORE_NAME, key)) as { at: object }).at)).toBe(Object.prototype);
     db.close();
   });

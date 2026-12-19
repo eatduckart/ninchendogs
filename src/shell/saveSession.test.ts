@@ -1,10 +1,13 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
+import { effect } from '@preact/signals';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyEvents } from '../save/apply';
-import { openSaveStore } from '../save/store';
+import { connectSaveDb, lastGoodKey, STORE_NAME, type SaveDb } from '../save/db';
+import { parseExportText } from '../save/exportFile';
+import { openSaveStore, type SaveStoreOptions } from '../save/store';
 import type { SaveV1 } from '../save/types';
-import { createSaveSession } from './saveSession';
+import { createSaveSession, playerKey } from './saveSession';
 
 const writer = { device: 'device-a', build: 'build-1', now: () => 1_000 };
 const feed = (s: SaveV1): SaveV1 => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 1_000);
@@ -78,5 +81,280 @@ describe('the session save', () => {
     expect(meals(session.real.current())).toBe(4);
     expect(meals(session.active().current())).toBe(4);
     expect(session.mergeIn(elsewhere)).toBe(false);
+  });
+});
+
+describe('one local record per player', () => {
+  async function visit(options: SaveStoreOptions = writer) {
+    return createSaveSession(await openSaveStore('main', options), options);
+  }
+
+  it.each(['main', 'preview'] as const)('keeps later play in an older tab separate on %s', async (slot) => {
+    const db = await connectSaveDb(() => undefined);
+    if (!db) throw new Error('The test store is still opening');
+    // An older tab can stay open across Refresh. Its slot is initially empty.
+    const current = await openSaveStore(slot, writer);
+    const original = current.current();
+    const earlier = feed(original);
+    await db.put(STORE_NAME, earlier, slot);
+    await db.put(STORE_NAME, earlier, lastGoodKey(slot));
+    const guest = createSaveSession(await openSaveStore(slot, writer), writer);
+    guest.real.update((save) => applyEvents(save, [{ kind: 'care', dog: 'dog-b', what: 'drink' }], 2000));
+    const key = guest.guestRecord(slot);
+    await guest.selectPlayer(slot, 'another');
+    expect(await guest.claimGuest(slot, 'another', key, () => true)).toBe('claimed');
+    expect(meals(guest.real.current())).toBe(0);
+    expect(guest.real.current().dogs['dog-b']?.drinks).toBe(1);
+    expect(await db.get(STORE_NAME, slot)).toEqual(earlier);
+    expect(await db.get(STORE_NAME, lastGoodKey(slot))).toEqual(earlier);
+    db.close();
+  });
+
+  it.each(['terminated', 'blocking'] as const)('retires a joined guest across a %s connection', async (reason) => {
+    let closeFirst!: Parameters<typeof connectSaveDb>[0];
+    const first = await visit({
+      ...writer,
+      connect: (close) => {
+        closeFirst ??= close;
+        return connectSaveDb(close);
+      },
+    });
+    first.real.update(feed);
+    const guest = first.guestRecord('main');
+    await first.selectPlayer('main', 'first');
+    expect(await first.claimGuest('main', 'first', guest, () => true)).toBe('claimed');
+    await first.real.flush();
+    closeFirst(reason);
+    await first.selectPlayer('main', null);
+    expect(meals(first.real.current())).toBe(0);
+    expect(meals(parseExportText(await first.real.exportBlob().text())!)).toBe(0);
+    expect(first.guestRecord('main')).toEqual((await visit()).guestRecord('main'));
+    expect(await first.flushDurable()).toEqual({ ok: true });
+    await first.selectPlayer('main', 'second');
+    expect(meals(first.real.current())).toBe(0);
+    await first.selectPlayer('main', 'first');
+    expect(meals(first.real.current())).toBe(1);
+  });
+
+  it.each(['terminated', 'blocking'] as const)('rechecks a peer guest before showing the prior copy after a %s connection', async (reason) => {
+    const first = await visit();
+    first.real.update(feed);
+    await first.real.flush();
+    const key = first.guestRecord('main');
+    let closePeer!: Parameters<typeof connectSaveDb>[0];
+    let resume!: () => void;
+    let pause = false;
+    const peer = await visit({
+      ...writer,
+      connect: async (close) => {
+        closePeer ??= close;
+        if (pause) await new Promise<void>((resolve) => { resume = resolve; });
+        return connectSaveDb(close);
+      },
+    });
+    await first.selectPlayer('main', 'first');
+    expect(await first.claimGuest('main', 'first', key, () => true)).toBe('claimed');
+    closePeer(reason);
+    peer.real.update((save) => applyEvents(save, [{ kind: 'care', dog: 'dog-b', what: 'drink' }], 2000));
+    await peer.selectPlayer('main', 'second');
+    expect(meals(peer.real.current())).toBe(0);
+    pause = true;
+    const returning = peer.selectPlayer('main', null);
+    const copy = () => peer.real.exportBlob().text().then(parseExportText);
+    expect(meals(peer.real.current())).toBe(0);
+    expect(meals((await copy())!)).toBe(0);
+    expect((await copy())?.dogs['dog-b']?.drinks).toBe(1);
+    resume();
+    await returning;
+    expect(peer.real.unavailableReason.value).toBe('separate');
+    expect(meals((await copy())!)).toBe(0);
+    expect((await copy())?.dogs['dog-b']?.drinks).toBe(1);
+    expect((await visit()).real.current().dogs).toEqual({});
+    expect(meals(first.real.current())).toBe(1);
+  });
+
+  it('returns the earlier guest and a new choice once after a brief interruption', async () => {
+    let closeFirst!: Parameters<typeof connectSaveDb>[0];
+    const peer = await visit({
+      ...writer,
+      connect: (close) => {
+        closeFirst ??= close;
+        return connectSaveDb(close);
+      },
+    });
+    peer.real.update(feed);
+    await peer.real.flush();
+    closeFirst('terminated');
+    peer.real.update(feed);
+    await peer.selectPlayer('main', 'first');
+    await peer.selectPlayer('main', null);
+    expect(meals(peer.real.current())).toBe(2);
+    expect((await peer.flushDurable()).ok).toBe(true);
+    expect(meals((await visit()).real.current())).toBe(2);
+  });
+
+  it('separates late edits from both the adopted record and the next guest', async () => {
+    const first = await visit();
+    first.real.update(feed);
+    await first.real.flush();
+    const peer = await visit();
+    const old = peer.real;
+    const key = first.guestRecord('main')!;
+    expect(peer.guestRecord('main')).toBe(key);
+    await first.selectPlayer('main', 'player-a');
+    await peer.selectPlayer('main', 'player-b');
+    expect(await first.claimGuest('main', 'player-a', key, () => true)).toBe('claimed');
+    old.update((s) => applyEvents(s, [{ kind: 'care', dog: 'dog-b', what: 'drink' }], 2000));
+    await old.flush();
+    expect(old.unavailableReason.value).toBe('separate');
+    expect(old.hasUnsavedChanges.value).toBe(true);
+    expect(await old.retryStorage()).toBe(false);
+    expect(await peer.flushDurable()).toEqual({ ok: false, reason: 'other-profile' });
+    expect(await peer.claimGuest('main', 'player-b', key, () => true)).toBe('none');
+    expect(meals(first.real.current())).toBe(1);
+    expect(meals(peer.real.current())).toBe(0);
+    await peer.selectPlayer('main', null);
+    expect(peer.guestRecord('main')).toBeNull();
+    expect(meals(peer.real.current())).toBe(0);
+    expect(parseExportText(await peer.real.exportBlob().text())?.dogs['dog-b']?.drinks).toBe(1);
+    expect(await peer.flushDurable()).toEqual({ ok: false, reason: 'separate' });
+    const next = await visit();
+    expect(next.real.current().dogs).toEqual({});
+    expect(next.guestRecord('main')).not.toBe(key);
+    expect((await openSaveStore(playerKey('main', 'player-a'), writer)).current().dogs['dog-b']).toBeUndefined();
+    expect(meals((await openSaveStore(playerKey('main', 'player-b'), writer)).current())).toBe(0);
+  });
+
+  it('lets just one of two concurrent sign-ins claim the same generation', async () => {
+    const one = await visit();
+    one.real.update(feed);
+    await one.real.flush();
+    const two = await visit();
+    const key = one.guestRecord('main')!;
+    await Promise.all([one.selectPlayer('main', 'a'), two.selectPlayer('main', 'b')]);
+    const result = await Promise.all([one.claimGuest('main', 'a', key, () => true), two.claimGuest('main', 'b', key, () => true)]);
+    expect(result.sort()).toEqual(['claimed', 'none']);
+    expect([meals(one.real.current()), meals(two.real.current())].sort()).toEqual([0, 1]);
+    expect(meals((await visit()).real.current())).toBe(0);
+  });
+
+  it('can read the joined account from its own backup after the guest has rotated', async () => {
+    const first = await visit();
+    const key = first.guestRecord('main')!;
+    first.real.update(feed);
+    await first.selectPlayer('main', 'first');
+    first.real.update((s) => applyEvents(s, [{ kind: 'care', dog: 'dog-b', what: 'drink' }], 2000));
+    await first.real.flush();
+    expect(await first.claimGuest('main', 'first', key, () => true)).toBe('claimed');
+    await first.flushDurable();
+    const db = (await connectSaveDb(() => undefined))!;
+    await db.put(STORE_NAME, { partial: true }, playerKey('main', 'first'));
+    db.close();
+    const recovered = await openSaveStore(playerKey('main', 'first'), writer);
+    expect(meals(recovered.current())).toBe(1);
+    expect(recovered.current().dogs['dog-b']?.drinks).toBe(1);
+  });
+
+  it('leaves guest progress available after an interrupted claim or a newer player record', async () => {
+    const first = await visit();
+    first.real.update(feed);
+    const key = first.guestRecord('main')!;
+    await first.selectPlayer('main', 'a');
+    let allowed = 3;
+    expect(await first.claimGuest('main', 'a', key, () => allowed-- > 0)).toBe('none');
+    expect(meals((await openSaveStore(playerKey('main', 'a'), writer)).current())).toBe(0);
+    const db = (await connectSaveDb(() => undefined))!;
+    const future = { schema: 2, newer: true };
+    await db.put(STORE_NAME, future, lastGoodKey(playerKey('main', 'b')));
+    await first.selectPlayer('main', 'b');
+    expect(await first.claimGuest('main', 'b', key, () => true)).toBe('kept');
+    expect(first.real.unavailableReason.value).toBe('newer');
+    expect(await db.get(STORE_NAME, lastGoodKey(playerKey('main', 'b')))).toEqual(future);
+    db.close();
+    await first.selectPlayer('main', null);
+    expect(meals(first.real.current())).toBe(1);
+    expect(first.guestRecord('main')).toBe(key);
+  });
+
+  it('separates memory-only play, keeps earlier changes exportable and protects navigation', async () => {
+    const first = await visit({ ...writer, connect: async () => null });
+    first.real.update(feed);
+    expect(first.guestRecord('main')).toBeNull();
+    await first.selectPlayer('main', 'a');
+    first.real.update(feed);
+    first.real.update(feed);
+    await first.selectPlayer('main', 'b');
+    expect(meals(first.real.current())).toBe(0);
+    expect(await first.flushDurable()).toEqual({ ok: false, reason: 'other-profile' });
+    await first.selectPlayer('main', null);
+    expect(meals(first.real.current())).toBe(1);
+    await first.selectPlayer('main', 'a');
+    expect(meals(parseExportText(await first.real.exportBlob().text())!)).toBe(2);
+  });
+
+  it('retries an inactive player’s pending write before navigation without showing it to a guest', async () => {
+    const connect = vi.fn<NonNullable<SaveStoreOptions['connect']>>()
+      .mockResolvedValueOnce(null).mockImplementation(connectSaveDb);
+    const visit = createSaveSession(await openSaveStore('main', writer), { ...writer, connect });
+    await visit.selectPlayer('main', 'first');
+    visit.real.update(feed);
+    await visit.selectPlayer('main', null);
+    expect(await visit.flushDurable()).toEqual({ ok: true });
+    expect(meals(visit.real.current())).toBe(0);
+    expect(meals((await openSaveStore(playerKey('main', 'first'), writer)).current())).toBe(1);
+  });
+
+  it.each(['switch', 'new care'])('holds a refresh when there is a %s while another record finishes', async (when) => {
+    const first = await visit({ ...writer, writeDelayMs: 60_000 });
+    let release!: () => void;
+    vi.spyOn(first.real, 'flushDurable').mockImplementationOnce(() => new Promise((resolve) => {
+      release = () => resolve({ ok: true });
+    }));
+    await first.selectPlayer('main', 'a');
+    const refreshing = first.flushDurable();
+    if (when === 'switch') await first.selectPlayer('main', 'b');
+    first.real.update(feed);
+    release();
+    expect(await refreshing).toMatchObject({ ok: false });
+    expect(await first.flushDurable()).toEqual({ ok: true });
+    expect(meals(first.real.current())).toBe(1);
+  });
+
+  it('selects the new record immediately and keeps late opens, status and sandbox play separate', async () => {
+    let release!: (db: SaveDb | null) => void;
+    const pending = new Promise<SaveDb | null>((resolve) => { release = resolve; });
+    const first = createSaveSession(await openSaveStore('main', writer), {
+      ...writer, connect: vi.fn<NonNullable<SaveStoreOptions['connect']>>().mockReturnValueOnce(pending).mockImplementation(connectSaveDb),
+    });
+    const statuses: string[] = [];
+    const stop = effect(() => { statuses.push(first.real.status.value); });
+    first.enterSandbox();
+    first.active().update(feed);
+    const opening = first.selectPlayer('main', 'a');
+    expect(first.inSandbox()).toBe(true);
+    expect(meals(first.active().current())).toBe(0);
+    expect(statuses.at(-1)).toBe('opening');
+    first.real.update(feed);
+    await first.selectPlayer('main', 'b');
+    expect(statuses.at(-1)).toBe('saved');
+    const settled = statuses.length;
+    release(await connectSaveDb(() => undefined));
+    await opening;
+    expect(statuses).toHaveLength(settled);
+    expect(meals(first.real.current())).toBe(0);
+    expect(meals(first.active().current())).toBe(0);
+    await first.selectPlayer('main', 'a');
+    expect(meals(first.real.current())).toBe(1);
+    expect(meals(first.active().current())).toBe(1);
+    first.active().update(feed);
+    await first.flushDurable();
+    expect(meals(first.real.current())).toBe(1);
+    stop();
+  });
+
+  it('keeps provider identifiers out of backup and recovery key suffixes', () => {
+    expect(playerKey('main', 'a:last-good')).not.toBe(lastGoodKey(playerKey('main', 'a')));
+    expect(playerKey('main', 'a:unreadable:today')).not.toContain(':unreadable:');
+    expect(playerKey('main', 'a%3Alast-good')).not.toBe(playerKey('main', 'a:last-good'));
   });
 });

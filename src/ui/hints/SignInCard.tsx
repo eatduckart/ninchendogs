@@ -168,7 +168,7 @@ export function DeleteStepCard({ returnFocus }: { readonly returnFocus?: RefObje
     <section ref={card} class="nd-card" aria-label={s.account.title} data-testid="account-step-card" data-step={step ?? 'outcome'}>
       {step !== null ? (
         <>
-          <DeleteStep view={view} account={account} prefix="account-card" />
+          <DeleteStep key={`${view.session}:${step}`} view={view} account={account} prefix="account-card" />
           <p class="nd-status" data-testid="account-card-notice">{notice}</p>
         </>
       ) : (
