@@ -324,13 +324,18 @@ describe('save a copy and load a copy', () => {
     const m = openSettings({ ios: true });
     const date = new Date(2026, 0, 4, 23, 59);
     let current = true;
-    const pending = exportSaveCopy(m, date, () => current);
+    const ui = { ...m, storage: m.saveStorage };
+    const pending = exportSaveCopy(ui, date, () => current);
     current = false;
     expect(await pending).toBe('cancelled');
     expect(m.saveFile).not.toHaveBeenCalled();
     current = true;
-    expect(await exportSaveCopy(m, date, () => current)).toBe('saved');
-    expect(m.saveFile.mock.calls[0]?.slice(1)).toEqual(['ninchendogs-2026-01-04.json', { share: true }]);
+    expect(await exportSaveCopy(ui, date, () => current)).toBe('saved');
+    expect(m.saveFile.mock.calls[0]?.slice(1, 3)).toEqual(['ninchendogs-2026-01-04.json', { share: true }]);
+    const currentSession = m.saveFile.mock.calls[0]?.[3];
+    expect(currentSession?.()).toBe(true);
+    act(() => { m.account.view.value = { ...m.account.view.peek(), session: 2 }; });
+    expect(currentSession?.()).toBe(false);
   });
 
   test('storage opening, refused storage and a late recovery give distinct guidance', async () => {
@@ -384,6 +389,26 @@ describe('save a copy and load a copy', () => {
       expect(document.activeElement).toBe(move ? load : save);
     });
   }
+
+  test('an opening save waits for a readable copy and offers any new progress as a visit', async () => {
+    const m = openSettings({ saveStorage: { status: 'opening' } });
+    const button = byTestId(m.host, 'save-copy');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    await settle(() => button.click());
+    const ui = { ...m, storage: m.saveStorage };
+    expect(await exportSaveCopy(ui)).toBe('waitForCopy');
+    expect(m.actions.exportSave).not.toHaveBeenCalled();
+    expect(m.saveFile).not.toHaveBeenCalled();
+    act(() => { m.saveStorage.hasUnsavedChanges.value = true; });
+    expect(button.getAttribute('aria-disabled')).toBeNull();
+    expect(button.textContent).toContain(en.settings.progress.saveHere);
+    await settle(() => button.click());
+    expect(m.saveFile).toHaveBeenCalledOnce();
+    expect(sheet(m).textContent).toContain(en.settings.progress.savedHere);
+    act(() => { m.saveStorage.status.value = 'saved'; });
+    await settle(() => button.click());
+    expect(sheet(m).textContent).toContain(en.settings.progress.saved);
+  });
 
   test('save a copy exports the save and hands it over as a dated file', async () => {
     const m = openSettings();

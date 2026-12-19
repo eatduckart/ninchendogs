@@ -5,24 +5,29 @@
  * write has not finished yet, with a retry action alongside Save a copy.
  */
 import { Download, RefreshCw, Upload } from 'lucide-preact';
-import { useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { en as s } from '../../strings/en';
 import { useUi } from '../context';
 import { useKeepFocus } from './accountParts';
-import { exportSaveCopy } from './saveFile';
+import { copyScope, exportSaveCopy } from './saveFile';
 
-type Result = 'saved' | 'loaded' | 'saveTrouble' | 'loadTrouble' | 'retry';
+type Result = 'saved' | 'savedHere' | 'waitForCopy' | 'loaded' | 'saveTrouble' | 'loadTrouble' | 'retry';
 
 export function ProgressSection() {
   const ui = useUi();
-  const { actions, storage } = ui;
+  const { account, actions, storage } = ui;
+  const session = account.view.value.session;
+  const current = () => account.view.peek().session === session;
+  const pickerSession = useRef(session);
   const [pending, setPending] = useState<'file' | 'retry' | null>(null);
   const [result, setResult] = useState<Result | null>(null);
+  useLayoutEffect(() => setResult(null), [session]);
   const busy = pending !== null;
   const busyRef = useRef(false);
   const section = useRef<HTMLElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
+  const scope = copyScope(ui);
   const storageStatus = storage.status.value;
   const unavailableReason = storage.unavailableReason.value;
   const writeFailed = storage.writeFailed.value;
@@ -31,10 +36,11 @@ export function ProgressSection() {
   let storageNote = '';
   if (storageStatus === 'opening') storageNote = text.storageOpening;
   else if (unavailableReason === 'newer') storageNote = text.storageNewer;
+  else if (unavailableReason === 'separate') storageNote = text.storageSeparate;
   else if (unavailableReason === 'unavailable') storageNote = text.storageUnavailable;
   else if (writeFailed) storageNote = text.storageUnsaved;
   else if (storageStatus === 'saving' || storageStatus === 'unsaved') storageNote = text.storageSaving;
-  const canRetryStorage = unavailableReason === 'unavailable' || writeFailed || pending === 'retry';
+  const canRetryStorage = unavailableReason !== 'separate' && (unavailableReason === 'unavailable' || writeFailed || pending === 'retry');
   // If Try again leaves while focused, the first remaining action is Save a copy.
   useKeepFocus(section, canRetryStorage ? 'retry' : 'copy');
 
@@ -46,22 +52,23 @@ export function ProgressSection() {
   } else if (result) status = text[result];
 
   const run = async (task: 'export' | 'retry' | File) => {
-    if (busyRef.current) return;
+    if (busyRef.current || !current()) return;
     busyRef.current = true;
     setPending(task === 'retry' ? 'retry' : 'file');
     setResult(null);
     try {
       if (task === 'export') {
-        if (await exportSaveCopy(ui) === 'saved') setResult('saved');
+        const outcome = await exportSaveCopy(ui);
+        if (outcome !== 'cancelled' && current()) setResult(outcome);
       } else if (task === 'retry') {
         await storage.retryStorage();
-        setResult('retry');
+        if (current()) setResult('retry');
       } else {
         await actions.importSave(task);
-        setResult('loaded');
+        if (current()) setResult('loaded');
       }
     } catch {
-      setResult(task === 'retry' ? 'retry' : task === 'export' ? 'saveTrouble' : 'loadTrouble');
+      if (current()) setResult(task === 'retry' ? 'retry' : task === 'export' ? 'saveTrouble' : 'loadTrouble');
     } finally {
       busyRef.current = false;
       setPending(null);
@@ -82,11 +89,11 @@ export function ProgressSection() {
           class="nd-button"
           data-variant="outline"
           data-testid="save-copy"
-          aria-disabled={busy || undefined}
-          onClick={() => void run('export')}
+          aria-disabled={busy || scope === 'opening' || undefined}
+          onClick={() => { if (scope !== 'opening') void run('export'); }}
         >
           <Download />
-          {text.save}
+          {scope === 'visit' ? text.saveHere : text.save}
         </button>
         <button
           type="button"
@@ -95,7 +102,9 @@ export function ProgressSection() {
           data-testid="load-copy"
           aria-disabled={busy || undefined}
           onClick={() => {
-            if (!busyRef.current) fileInput.current?.click();
+            if (busyRef.current || !current()) return;
+            pickerSession.current = session;
+            fileInput.current?.click();
           }}
         >
           <Upload />
@@ -128,7 +137,7 @@ export function ProgressSection() {
           const file = input.files?.[0];
           // Cleared so choosing the same file again still counts as a change.
           input.value = '';
-          if (file) void run(file);
+          if (file && pickerSession.current === session) void run(file);
         }}
       />
       <p class="nd-helper">{text.loadNote}</p>

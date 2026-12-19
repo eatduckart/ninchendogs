@@ -361,7 +361,7 @@ describe('storage during play', () => {
     expect(m.saveFile.mock.calls[0]?.[2]).toEqual({ share: true });
     expect(notice.textContent).toContain(text.bannerNewer);
     await settle(() => byTestId(m.host, 'storage-save-copy').click());
-    expect(notice.textContent).toContain(text.saved);
+    expect(notice.textContent).toContain(text.savedHere);
     m.advance(3500);
     expect(notice.textContent).toContain(text.bannerNewer);
   });
@@ -403,6 +403,36 @@ describe('update ready', () => {
       m.saveStorage.status.value = 'saved';
     });
     expect(notice.textContent).toContain(en.update.ready);
+  });
+
+  test('a pending save in an earlier profile keeps Refresh here without offering another player’s file', async () => {
+    const m = mount();
+    act(() => { m.pwa.updateReady.value = true; });
+    m.pwa.applyUpdate.mockResolvedValueOnce({ status: 'blocked', reason: 'other-profile' });
+    await settle(() => byTestId(m.host, 'apply-update').click());
+    expect(byTestId(m.host, 'update-notice').textContent).toContain(en.update.blockedOther);
+    expect(m.host.querySelector('[data-testid="update-save-copy"]')).toBeNull();
+    await settle(() => byTestId(m.host, 'apply-update').click());
+    expect(m.pwa.applyUpdate).toHaveBeenCalledTimes(2);
+    expect(m.saveFile).not.toHaveBeenCalled();
+  });
+
+  test('a separate guest visit offers a file in the banner and Settings without retrying into the new visit', async () => {
+    const m = mount({ saveStorage: { status: 'unavailable', unavailableReason: 'separate', hasUnsavedChanges: true } });
+    expect(byTestId(m.host, 'storage-notice').textContent).toContain(en.settings.progress.bannerSeparate);
+    expect(m.host.querySelector('[data-testid="storage-retry"]')).toBeNull();
+    click(byTestId(m.host, 'open-settings'));
+    expect(byTestId(m.host, 'storage-status').textContent).toBe(en.settings.progress.storageSeparate);
+    expect(m.host.querySelector('[data-testid="retry-storage"]')).toBeNull();
+    click(m.host.querySelector<HTMLElement>(`[aria-label="${en.settings.close}"]`)!);
+    act(() => { m.pwa.updateReady.value = true; });
+    expect(byTestId(m.host, 'update-notice').textContent).toContain(en.update.blockedSeparate);
+    expect(m.host.querySelector('[data-testid="apply-update"]')).toBeNull();
+    await settle(() => byTestId(m.host, 'update-save-copy').click());
+    expect(m.saveFile).toHaveBeenCalledOnce();
+    expect(m.pwa.applyUpdate).not.toHaveBeenCalled();
+    click(byTestId(m.host, 'update-dismiss'));
+    expect(byTestId(m.host, 'storage-notice').textContent).toContain(en.settings.progress.bannerSeparate);
   });
 
   test('an update and refused storage share one banner, then Later returns to storage help', async () => {

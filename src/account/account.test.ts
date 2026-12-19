@@ -1,10 +1,15 @@
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyEvents } from '../save/apply';
-import { canonicalJson, emptySave } from '../save/schema';
-import { openMemoryStore } from '../save/store';
+import { connectSaveDb } from '../save/db';
+import { exportText } from '../save/exportFile';
+import { canonicalJson, emptySave, MAX_SEEN } from '../save/schema';
+import { openMemoryStore, type SaveStoreOptions } from '../save/store';
 import type { CloudSaves, CloudSlot } from '../save/sync';
 import type { SaveV1 } from '../save/types';
 import { createSaveSession, type SaveSession } from '../shell/saveSession';
+import { copyScope } from '../ui/settings/saveFile';
 import { FakeClock, MemoryStorage } from '../ui/test-fakes';
 import { createAccount, type AccountDeps } from './account';
 import * as markers from './marker';
@@ -26,13 +31,13 @@ const PLAYER: AuthUser = {
 
 const feed = (s: SaveV1): SaveV1 => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 1_000);
 const deriveKey = markers.removalKey;
-const deriving: Promise<string | null>[] = [];
+const settling: Promise<unknown>[] = [];
 const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
 async function flushPromises(): Promise<void> {
   await turn();
-  // Key derivation runs on the browser's crypto thread and can take more than a timer turn.
-  while (deriving.length) {
-    await Promise.all(deriving.splice(0));
+  // Key derivation and opening a player record can take more than a timer turn.
+  while (settling.length) {
+    await Promise.all(settling.splice(0));
     await turn();
   }
 }
@@ -132,6 +137,27 @@ let session: SaveSession;
 let load: ReturnType<typeof vi.fn<AccountDeps['load']>>;
 let flush: ReturnType<typeof vi.fn>;
 
+function tabSession(connect?: SaveStoreOptions['connect']): SaveSession {
+  const writer = { device: 'device-a', build: 'build-1', now: () => clock.now, connect };
+  const saves = createSaveSession(openMemoryStore(emptySave('device-a', 'build-1', 0), writer), writer);
+  const select = saves.selectPlayer;
+  saves.selectPlayer = (...args) => {
+    const opening = select(...args);
+    settling.push(opening);
+    return opening;
+  };
+  return saves;
+}
+
+function interruptibleStorage() {
+  let interrupt!: () => void;
+  const saves = tabSession((closed) => {
+    interrupt = closed;
+    return connectSaveDb(closed);
+  });
+  return { saves, interrupt: () => interrupt() };
+}
+
 function account(extra: Partial<AccountDeps> = {}) {
   const onPulled = vi.fn();
   const made = createAccount({
@@ -189,9 +215,10 @@ async function prepareDeleteReturn(stillAsked = true): Promise<void> {
 const marker = () => JSON.parse(local.getItem(MARKER_KEY) ?? 'null') as { signedIn: boolean; redirect: { intent: string } | null } | null;
 
 beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory();
   vi.spyOn(markers, 'removalKey').mockImplementation((slot, uid) => {
     const result = deriveKey(slot, uid);
-    deriving.push(result);
+    settling.push(result);
     return result;
   });
   clock = new FakeClock();
@@ -199,10 +226,8 @@ beforeEach(() => {
   local = new MemoryStorage();
   tab = new MemoryStorage();
   client = new FakeClient();
-  const writer = { device: 'device-a', build: 'build-1', now: () => clock.now };
-  session = createSaveSession(openMemoryStore(emptySave('device-a', 'build-1', 0), writer), writer);
-  flush = vi.fn(async () => undefined);
-  session.real.flush = flush as unknown as typeof session.real.flush;
+  session = tabSession();
+  flush = vi.spyOn(session, 'flushDurable');
   load = vi.fn<AccountDeps['load']>(async () => client);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -324,7 +349,7 @@ describe('signing in with a popup', () => {
     await flushPromises();
     expect(flush).toHaveBeenCalled();
     expect(client.signInWithRedirect).toHaveBeenCalledTimes(1);
-    expect(takeSignInReturn(tab, clock.now)).toBe(true);
+    expect(takeSignInReturn(tab, clock.now)).toEqual({ guest: null });
     expect(marker()).toBeNull();
     expect(a.view().status).toBe('signing-in');
   });
@@ -370,6 +395,32 @@ describe('signing in with a popup', () => {
     expect(a.view()).toMatchObject({ status: 'signed-out', notice: null });
   });
 
+  it('honours an existing removal pause if only the Auth watcher returns', async () => {
+    const a = await preparedAccount();
+    markers.writePause(local, await deriveKey('main', PLAYER.uid), 'signed-out');
+    a.api.signIn();
+    client.emit(PLAYER);
+    clock.advanceBy(60_000);
+    await flushPromises();
+    client.popup.resolve(PLAYER);
+    await flushPromises();
+    expect(a.view()).toMatchObject({ status: 'signed-in', syncPaused: true, needsSignIn: true });
+    expect(client.cloud.asked).toHaveLength(0);
+  });
+
+  it('does not start a second sync if the watcher changes player before the popup returns', async () => {
+    const a = await preparedAccount();
+    a.api.signIn();
+    client.emit(PLAYER);
+    client.emit({ ...PLAYER, uid: 'other' });
+    await flushPromises();
+    clock.advanceBy(120_000);
+    client.popup.resolve(PLAYER);
+    await flushPromises();
+    expect(a.view().sync).toBe('synced');
+    expect(client.cloud.asked).toEqual(['main']);
+  });
+
   it('syncs a preview to the preview slot', async () => {
     await signedInAccount({ hostname: PREVIEW, origin: `https://${PREVIEW}`, slot: 'preview' });
     expect(client.cloud.asked).toEqual(['preview']);
@@ -388,14 +439,14 @@ describe('signing in with a redirect', () => {
     expect(flush).toHaveBeenCalled();
     expect(client.signInWithRedirect).toHaveBeenCalledTimes(1);
     expect(flush.mock.invocationCallOrder[0]).toBeLessThan(client.signInWithRedirect.mock.invocationCallOrder[0]);
-    expect(takeSignInReturn(tab, clock.now)).toBe(true);
+    expect(takeSignInReturn(tab, clock.now)).toEqual({ guest: null });
     expect(marker()).toBeNull();
   });
 
   it('stays on screen when Cancel is chosen during the last save', async () => {
     const a = await preparedAccount(installed);
     const writing = deferred<void>();
-    flush.mockImplementationOnce(() => writing.promise);
+    flush.mockImplementationOnce(() => writing.promise.then(() => ({ ok: true })));
     a.api.signIn();
     await flushPromises();
     expect(flush).toHaveBeenCalledOnce();
@@ -403,9 +454,36 @@ describe('signing in with a redirect', () => {
     writing.resolve();
     await flushPromises();
     expect(client.signInWithRedirect).not.toHaveBeenCalled();
-    expect(takeSignInReturn(tab, clock.now)).toBe(false);
+    expect(takeSignInReturn(tab, clock.now)).toBeNull();
     expect(marker()).toBeNull();
     expect(a.view()).toMatchObject({ status: 'signed-out', busy: false, notice: null });
+  });
+
+  it.each(['guest', 'prior-player', 'confirmation'] as const)('keeps a redirect here with unsaved progress from %s', async (source) => {
+    const a = source === 'guest' ? await preparedAccount(installed) : await signedInAccount(installed);
+    session.real.update(feed);
+    if (source !== 'guest') vi.spyOn(session.real, 'flushDurable').mockResolvedValue({ ok: false, reason: 'failed' });
+    if (source === 'prior-player') await a.api.signOut();
+    if (source === 'confirmation') {
+      client.deleteFailures = [refused('auth/requires-recent-login')];
+      await a.api.deleteAccount();
+      a.api.confirmWithGoogle();
+    } else {
+      a.api.signIn();
+    }
+    await flushPromises();
+    expect(flush).toHaveBeenCalledOnce();
+    expect(client.signInWithRedirect).not.toHaveBeenCalled();
+    expect(client.reauthWithRedirect).not.toHaveBeenCalled();
+    expect(takeSignInReturn(tab, clock.now)).toBeNull();
+    expect(takeDeleteReturn(tab, clock.now)).toBeNull();
+    expect(a.view()).toMatchObject({
+      status: source === 'confirmation' ? 'signed-in' : 'signed-out', busy: false,
+      notice: source === 'prior-player' ? 'other-save-not-stored' : 'save-not-stored',
+      deleteStep: source === 'confirmation' ? 'confirm-with-google' : null,
+    });
+    if (source === 'prior-player') client.emit(PLAYER);
+    expect(session.real.current().dogs['dog-a']?.meals).toBe(1);
   });
 
   it('finishes the sign-in on return', async () => {
@@ -419,6 +497,17 @@ describe('signing in with a redirect', () => {
     expect(a.view()).toMatchObject({ status: 'signed-in', returning: false, notice: 'signed-in' });
     expect(marker()).toEqual({ signedIn: true, redirect: null });
     expect(client.cloud.asked).toEqual(['main']);
+  });
+
+  it('does not treat an older shared redirect as a new choice to restore a removed copy', async () => {
+    markers.writePause(local, await deriveKey('main', PLAYER.uid), 'signed-out');
+    markers.writeMarker(local, { signedIn: false, redirect: { at: clock.now, intent: 'sign-in' } });
+    client.redirectAnswer = PLAYER;
+    const a = account(installed);
+    a.resume();
+    await flushPromises();
+    expect(a.view()).toMatchObject({ status: 'signed-in', syncPaused: true, needsSignIn: true, sync: 'off' });
+    expect(client.cloud.asked).toHaveLength(0);
   });
 
   it('leaves the sign-in return for the tab that started it', async () => {
@@ -436,7 +525,7 @@ describe('signing in with a redirect', () => {
     await flushPromises();
     expect(client.redirectResult).toHaveBeenCalledOnce();
     expect(returned.view()).toMatchObject({ status: 'signed-in', sync: 'synced' });
-    expect(takeSignInReturn(tab, clock.now)).toBe(false);
+    expect(takeSignInReturn(tab, clock.now)).toBeNull();
   });
 
   it('says sign-in was not finished when the player came back without signing in', async () => {
@@ -500,6 +589,161 @@ describe('a device that was signed in', () => {
 });
 
 describe('syncing while signed in', () => {
+  it.each(['deleteAccount', 'deleteCloudSave'] as const)('allows %s only after this session has read the online copy', async (action) => {
+    const a = await signedInAccount();
+    const reading = deferred<void>();
+    client.cloud.hold = reading.promise;
+    if (action === 'deleteAccount') {
+      client.emit(null);
+      client.emit(PLAYER);
+    } else {
+      client.emit({ ...PLAYER, uid: 'another-player' });
+    }
+    await flushPromises();
+    expect(a.view()).toMatchObject({ status: 'signed-in', sync: 'syncing', busy: false, removalWait: 'sync' });
+    const delayed = a.api[action]();
+    reading.resolve();
+    await delayed;
+    await flushPromises();
+    expect(client.events).not.toContain('remove main');
+    expect(a.view().removalWait).toBeUndefined();
+    await a.api[action]();
+    expect(a.view().status).toBe('signed-out');
+  });
+
+  it.each(['waiting', 'held'] as const)('waits for the first successful load after an online copy was %s', async (state) => {
+    const exchange = vi.spyOn(client.cloud, 'exchange');
+    if (state === 'waiting') exchange.mockRejectedValueOnce(refused('unavailable'));
+    else exchange.mockImplementationOnce(async (_slot, decide) => { decide({ schema: 2 }); });
+    const a = await signedInAccount();
+    expect(a.view()).toMatchObject({ sync: state, removalWait: 'sync' });
+    await a.api.deleteAccount();
+    await a.api.deleteCloudSave();
+    expect(client.events).not.toContain('remove main');
+    client.cloud.docs.set('main', feed(emptySave('device-b', 'build-1', 0)));
+    a.dev.syncNow();
+    await flushPromises();
+    expect(session.real.current().dogs['dog-a']?.meals).toBe(1);
+    expect(a.view().removalWait).toBeUndefined();
+    await a.api.deleteAccount();
+    expect(client.deleteUser).toHaveBeenCalledOnce();
+  });
+
+  it('still offers removal when a later sync is waiting after a successful first read', async () => {
+    const a = await signedInAccount();
+    vi.spyOn(client.cloud, 'exchange').mockRejectedValueOnce(refused('unavailable'));
+    a.dev.syncNow();
+    await flushPromises();
+    expect(a.view().sync).toBe('waiting');
+    expect(a.view().removalWait).toBeUndefined();
+    await a.api.deleteCloudSave();
+    expect(a.view().notice).toBe('cloud-deleted');
+  });
+
+  it.each([
+    ['deleteCloudSave', 'held-newer', { schema: 2 }],
+    ['deleteAccount', 'held-unreadable', { schema: 1 }],
+  ] as const)('rechecks an open %s question after a later %s result', async (action, result, raw) => {
+    const a = await signedInAccount();
+    const scope = () => copyScope({ account: a.api, storage: session.real });
+    expect(scope()).toBe('complete');
+    const confirm = a.api[action];
+    const exchange = vi.spyOn(client.cloud, 'exchange');
+    exchange.mockImplementationOnce(async (_slot, decide) => { decide(raw); });
+    a.dev.syncNow();
+    await vi.waitFor(() => expect(a.dev.info().last?.result).toBe(result));
+    const held = a.view();
+    const heldScope = scope();
+    await confirm();
+    expect(client.events).not.toContain('remove main');
+    expect(client.deleteUser).not.toHaveBeenCalled();
+    expect(held).toMatchObject({ sync: 'held', removalWait: 'sync' });
+    expect(heldScope).toBe('visit');
+    exchange.mockRejectedValueOnce(refused('unavailable'));
+    a.dev.syncNow();
+    await vi.waitFor(() => expect(a.view().sync).toBe('waiting'));
+    expect(a.view().removalWait).toBe('sync');
+    a.online();
+    await vi.waitFor(() => expect(a.view().sync).toBe('synced'));
+    expect(scope()).toBe('complete');
+    await a.api[action]();
+    expect(a.view().status).toBe('signed-out');
+  });
+
+  it('waits for a readable join if the two copies no longer fit together', async () => {
+    const a = await signedInAccount();
+    session.real.update((save) => ({ ...save, seen: ['local'] }));
+    client.cloud.docs.set('main', { ...emptySave('device-b', 'build-1', 0), seen: Array.from({ length: MAX_SEEN }, (_, i) => String(i)) });
+    a.dev.syncNow();
+    await flushPromises();
+    expect(a.dev.info().last?.code).toBe('join-outside-schema');
+    await a.api.deleteCloudSave();
+    expect(client.events).not.toContain('remove main');
+    expect(a.view().removalWait).toBe('sync');
+  });
+
+  it.each([
+    ['deleteAccount', 'during'],
+    ['deleteCloudSave', 'after'],
+  ] as const)('checks the current device history for %s %s a later exchange', async (action, when) => {
+    const a = await signedInAccount();
+    const reading = deferred<void>();
+    client.cloud.docs.set('main', { ...feed(emptySave('device-b', 'build-1', 0)), seen: Array.from({ length: MAX_SEEN }, (_, i) => String(i)) });
+    client.cloud.hold = reading.promise;
+    a.dev.syncNow();
+    expect(a.view().sync).toBe('syncing');
+    const file = exportText({ ...session.real.current(), seen: ['on-device'] }, 1000);
+    expect(await session.importText(file)).toBe(true);
+    expect(await session.real.flushDurable()).toEqual({ ok: true });
+    const removing = when === 'during' ? a.api[action]() : null;
+    reading.resolve();
+    await flushPromises();
+    await (removing ?? a.api[action]());
+    await flushPromises();
+    expect(client.events).not.toContain('remove main');
+    expect(client.deleteUser).not.toHaveBeenCalled();
+    expect(client.cloud.docs.get('main')?.seen).toHaveLength(MAX_SEEN);
+    expect(client.cloud.docs.get('main')?.dogs['dog-a']?.meals).toBe(1);
+    expect(session.real.current().seen).toEqual(['on-device']);
+    expect(a.dev.info().last?.code).toBe('join-outside-schema');
+    expect(a.view().removalWait).toBe('sync');
+    expect(copyScope({ account: a.api, storage: session.real })).toBe('visit');
+  });
+
+  it('keeps both copies complete when a file uses the last spot during an exchange', async () => {
+    const a = await signedInAccount();
+    const reading = deferred<void>();
+    const seen = Array.from({ length: MAX_SEEN - 1 }, (_, i) => String(i));
+    client.cloud.docs.set('main', { ...feed(emptySave('device-b', 'build-1', 0)), seen });
+    client.cloud.hold = reading.promise;
+    a.dev.syncNow();
+    const file = exportText({ ...session.real.current(), seen: ['on-device'] }, 1000);
+    expect(await session.importText(file)).toBe(true);
+    reading.resolve();
+    await vi.waitFor(() => expect(a.view().sync).toBe('synced'));
+    expect(session.real.current().seen).toHaveLength(MAX_SEEN);
+    expect(session.real.current().dogs['dog-a']?.meals).toBe(1);
+    expect(copyScope({ account: a.api, storage: session.real })).toBe('complete');
+  });
+
+  it('checks a newer online copy that arrives while the removal tap is waiting for the exchange', async () => {
+    const a = await signedInAccount();
+    const reading = deferred<void>();
+    vi.spyOn(client.cloud, 'exchange').mockImplementation(async (_slot, decide) => {
+      await reading.promise;
+      decide({ schema: 2 });
+    });
+    a.dev.syncNow();
+    expect(a.view().sync).toBe('syncing');
+    const removing = a.api.deleteAccount();
+    reading.resolve();
+    await removing;
+    await flushPromises();
+    expect(client.events).not.toContain('remove main');
+    expect(client.deleteUser).not.toHaveBeenCalled();
+    expect(a.view()).toMatchObject({ status: 'signed-in', busy: false, sync: 'held', removalWait: 'sync' });
+  });
+
   it('pulls on sign-in and redraws the home', async () => {
     client.cloud.docs.set('main', { ...feed(emptySave('device-b', 'build-1', 0)), rev: 3 });
     const a = await signedInAccount();
@@ -567,9 +811,12 @@ describe('signing out', () => {
   it('leaves the save on this device exactly as it was and forgets the device', async () => {
     const a = await signedInAccount();
     session.real.update(feed);
-    const before = canonicalJson(session.real.current());
+    const own = session.real;
+    const before = canonicalJson(own.current());
     await a.api.signOut();
-    expect(canonicalJson(session.real.current())).toBe(before);
+    expect(canonicalJson(own.current())).toBe(before);
+    expect(session.real).not.toBe(own);
+    expect(session.real.current().dogs['dog-a']).toBeUndefined();
     expect(client.signOut).toHaveBeenCalledTimes(1);
     expect(a.view()).toMatchObject({ status: 'signed-out', label: null, sync: 'off', busy: false, notice: 'signed-out' });
     expect(marker()).toBeNull();
@@ -647,9 +894,12 @@ describe('deleting the online copy', () => {
   it('keeps the save on this device', async () => {
     const a = await signedInAccount();
     session.real.update(feed);
-    const before = canonicalJson(session.real.current());
+    const own = session.real;
+    const before = canonicalJson(own.current());
     await a.api.deleteCloudSave();
-    expect(canonicalJson(session.real.current())).toBe(before);
+    expect(canonicalJson(own.current())).toBe(before);
+    expect(session.real).not.toBe(own);
+    expect(session.real.current().dogs['dog-a']).toBeUndefined();
   });
 
   it('deletes nothing and keeps syncing when the online copy is not reached', async () => {
@@ -683,6 +933,96 @@ describe('deleting the online copy', () => {
 });
 
 describe('deleting the account', () => {
+  it.each(['finish', 'confirm-with-google'] as const)('waits for the device on a returning %s question without uploading', async (step) => {
+    await prepareDeleteReturn();
+    const opening = deferred<SaveSession>();
+    if (step === 'finish') client.redirectAnswer = PLAYER;
+    const a = account({ standalone: () => true, saves: opening.promise });
+    a.resume();
+    await flushPromises();
+    client.emit(PLAYER);
+    await flushPromises();
+    expect(a.view()).toMatchObject({ deleteStep: step, busy: false, syncPaused: true, removalWait: 'device' });
+    await a.api.deleteAccount();
+    a.api.confirmWithGoogle();
+    await flushPromises();
+    expect(client.reauthWithRedirect).not.toHaveBeenCalled();
+    expect(client.events).not.toContain('remove main');
+    opening.resolve(session);
+    await flushPromises();
+    const question = a.view();
+    expect(question.removalWait).toBeUndefined();
+    session.real.update(feed);
+    expect(a.view()).toBe(question);
+    await session.real.flush();
+    expect(a.view()).toBe(question);
+    expect(client.cloud.asked).toHaveLength(0);
+    if (step === 'finish') {
+      await a.api.deleteAccount();
+      expect(client.deleteUser).toHaveBeenCalledOnce();
+    } else {
+      a.api.confirmWithGoogle();
+      await flushPromises();
+      expect(client.reauthWithRedirect).toHaveBeenCalledOnce();
+    }
+  });
+
+  it.each(['popup', 'redirect'] as const)('rechecks device availability during the Google %s', async (flow) => {
+    const { saves, interrupt } = interruptibleStorage();
+    const a = await signedInAccount({ saves: Promise.resolve(saves), standalone: () => flow === 'redirect' });
+    client.deleteFailures = [refused('auth/requires-recent-login')];
+    await a.api.deleteAccount();
+    a.api.confirmWithGoogle();
+    interrupt();
+    client.reauth.resolve();
+    await flushPromises();
+    expect(a.view()).toMatchObject({ busy: false, syncPaused: true, deleteStep: 'confirm-with-google', removalWait: 'device' });
+    expect(client.reauthWithRedirect).not.toHaveBeenCalled();
+    expect(client.events.filter((event) => event === 'remove main')).toHaveLength(1);
+    expect(client.deleteUser).toHaveBeenCalledOnce();
+    a.api.keepAccount();
+    await flushPromises();
+    expect(a.view()).toMatchObject({ deleteStep: null, sync: 'synced', removalWait: 'device' });
+    await a.api.signOut();
+    expect(a.view().status).toBe('signed-out');
+  });
+
+  it('leaves both copies alone if storage closes while another tab holds the removal lock', async () => {
+    const { saves, interrupt } = interruptibleStorage();
+    const a = await signedInAccount({ saves: Promise.resolve(saves) });
+    const started = deferred<void>();
+    const release = deferred<void>();
+    const lock = navigator.locks.request((await deriveKey('main', PLAYER.uid))!, async () => {
+      started.resolve();
+      await release.promise;
+    });
+    await started.promise;
+    const removing = a.api.deleteAccount();
+    await flushPromises();
+    interrupt();
+    release.resolve();
+    await lock;
+    await removing;
+    await flushPromises();
+    expect(client.events).not.toContain('remove main');
+    expect(client.deleteUser).not.toHaveBeenCalled();
+    expect(a.view()).toMatchObject({ busy: false, syncPaused: false, sync: 'synced', removalWait: 'device' });
+  });
+
+  it('keeps Auth and the pause when storage closes after the online copy was removed', async () => {
+    const { saves, interrupt } = interruptibleStorage();
+    const a = await signedInAccount({ saves: Promise.resolve(saves) });
+    const remove = client.cloud.removeSlots.bind(client.cloud);
+    vi.spyOn(client.cloud, 'removeSlots').mockImplementationOnce(async (slots) => {
+      await remove(slots);
+      interrupt();
+    });
+    await a.api.deleteAccount();
+    expect(client.cloud.docs.size).toBe(0);
+    expect(client.deleteUser).not.toHaveBeenCalled();
+    expect(a.view()).toMatchObject({ busy: false, syncPaused: true, removalWait: 'device', notice: 'account-removal-unconfirmed' });
+  });
+
   it('deletes the online copy, then the account', async () => {
     const a = await signedInAccount();
     await a.api.deleteAccount();
@@ -972,7 +1312,7 @@ describe('removal across visits and tabs', () => {
     const peerEvents = new EventTarget();
     const peerClient = new FakeClient();
     peerClient.saves = () => client.cloud;
-    const peer = account({ storageEvents: peerEvents, session: new MemoryStorage(), load: async () => peerClient });
+    const peer = account({ storageEvents: peerEvents, session: new MemoryStorage(), saves: Promise.resolve(tabSession()), load: async () => peerClient });
     peer.resume();
     await flushPromises();
     peerClient.emit(PLAYER);
@@ -1029,7 +1369,7 @@ describe('removal across visits and tabs', () => {
     it(`respects Keep in a second tab during a redirect (${when}) before storage events arrive`, async () => {
       const { first, peer } = await sharedQuestion(true);
       const writing = deferred<void>();
-      if (when === 'saving') flush.mockImplementationOnce(() => writing.promise);
+      if (when === 'saving') flush.mockImplementationOnce(() => writing.promise.then(() => ({ ok: true })));
       first.api.confirmWithGoogle();
       await flushPromises();
       if (when !== 'finish') {
@@ -1299,7 +1639,7 @@ describe('removal across visits and tabs', () => {
       const events = new EventTarget();
       const peerClient = new FakeClient();
       peerClient.saves = () => client.cloud;
-      const peer = account({ storageEvents: events, session: new MemoryStorage(), load: async () => peerClient });
+      const peer = account({ storageEvents: events, session: new MemoryStorage(), saves: Promise.resolve(tabSession()), load: async () => peerClient });
       peer.resume();
       await flushPromises();
       peerClient.emit(PLAYER);
@@ -1479,7 +1819,7 @@ describe('player boundaries and preview scope', () => {
     client.deleteFailures = [refused('auth/requires-recent-login')];
     await a.api.deleteAccount();
     const writing = deferred<void>();
-    flush.mockImplementationOnce(() => writing.promise);
+    flush.mockImplementationOnce(() => writing.promise.then(() => ({ ok: true })));
     a.api.confirmWithGoogle();
     await flushPromises();
     expect(flush).toHaveBeenCalledOnce();

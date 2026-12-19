@@ -74,11 +74,15 @@ describe('the sign-in marker', () => {
   it('keeps sign-in returns in the initiating tab, once and for at most ten minutes', () => {
     const tab = new MemoryStorage();
     expect(writeSignInReturn(tab, 10)).toBe(true);
-    expect(takeSignInReturn(new MemoryStorage(), 20)).toBe(false);
-    expect(takeSignInReturn(tab, 20)).toBe(true);
-    expect(takeSignInReturn(tab, 20)).toBe(false);
+    expect(takeSignInReturn(new MemoryStorage(), 20)).toBeNull();
+    expect(takeSignInReturn(tab, 20)).toEqual({ guest: null });
+    expect(takeSignInReturn(tab, 20)).toBeNull();
     writeSignInReturn(tab, 10);
-    expect(takeSignInReturn(tab, 10 + REDIRECT_TTL_MS)).toBe(false);
+    expect(takeSignInReturn(tab, 10 + REDIRECT_TTL_MS)).toBeNull();
+    writeSignInReturn(tab, 10, 'preview:guest:11a');
+    expect(takeSignInReturn(tab, 20, 'main')).toEqual({ guest: null });
+    writeSignInReturn(tab, 10, 'preview:guest:11a');
+    expect(takeSignInReturn(tab, 20, 'preview')).toEqual({ guest: 'preview:guest:11a' });
     expect(writeSignInReturn(null, 10)).toBe(false);
   });
 

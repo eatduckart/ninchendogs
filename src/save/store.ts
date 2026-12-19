@@ -15,33 +15,43 @@
  */
 import { batch, signal, type ReadonlySignal } from '@preact/signals';
 import {
+  claimGuest,
   commitSave,
   connectSaveDb,
+  isGuestKey,
   keepAsideOnce,
   replayChanges,
   type CommitRequest,
+  type GuestKey,
   type SaveChange,
   type SaveCloseReason,
   type SaveDb,
 } from './db';
 import { exportText, parseExportText } from './exportFile';
 import { joinChange, mergeSaves } from './merge';
-import { canonicalJson, emptySave } from './schema';
+import { canonicalJson, emptySave, hasProgress } from './schema';
+import type { CloudSlot } from './slot';
 import type { SaveKey, SaveV1 } from './types';
 
 export type SaveStatus = 'opening' | 'saved' | 'saving' | 'unsaved' | 'unavailable';
 
 /** Why a store is keeping progress for this visit only. */
-export type SaveUnavailableReason = 'unavailable' | 'newer' | 'sandbox';
+export type SaveUnavailableReason = 'unavailable' | 'newer' | 'sandbox' | 'separate';
 
 /** Result of flushDurable(): whether the latest change is confirmed written to this device. */
 export type DurableSaveResult =
   | { readonly ok: true }
-  | { readonly ok: false; readonly reason: 'opening' | 'timeout' | 'failed' | SaveUnavailableReason };
+  | { readonly ok: false; readonly reason: 'opening' | 'timeout' | 'failed' | 'other-profile' | SaveUnavailableReason };
 
 export const DEFAULT_DURABLE_TIMEOUT_MS = 2000;
 
 export interface SaveStore {
+  /** The exact guest record this visit opened, if it can be claimed on this device. */
+  guestKey(slot: CloudSlot): GuestKey | null;
+  /** On return, show pending guest actions alone until the original record is checked. */
+  resumeGuest(slot: CloudSlot): Promise<void>;
+  /** A deliberate sign-in can claim a durable guest record once. No memory-only fallback. */
+  claimFor(slot: CloudSlot, player: SaveKey, current: () => boolean): ReturnType<typeof claimGuest>;
   /** The save as play sees it now, including changes not yet written. */
   current(): SaveV1;
   /**
@@ -102,16 +112,18 @@ const OPEN_TIMEOUT_MS = 8000;
 const RETRY_FIRST_MS = 2000;
 const RETRY_MAX_MS = 60_000;
 
-/** A closed connection may mean the browser just cleared site data. */
-function hasProgress(save: SaveV1): boolean {
-  return save.householdId !== null || Object.keys(save.dogs).length > 0 || Object.keys(save.pantry).length > 0 || save.seen.length > 0;
-}
-
 /** Opens the slot's save, repairing what it can. Resolves within OPEN_TIMEOUT_MS and never rejects. */
 export async function openSaveStore(slot: SaveKey, opts: SaveStoreOptions): Promise<SaveStore> {
+  const opening = beginSaveStore(slot, opts);
+  await opening.ready;
+  return opening.store;
+}
+
+/** Switching player must detach the prior record synchronously. While the new record opens,
+ * play queues changes against its own store, exactly as during a delayed initial open. */
+export function beginSaveStore(slot: SaveKey, opts: SaveStoreOptions): { store: SaveStore; ready: Promise<void> } {
   const session = createSession(slot, opts);
-  await within(session.startOpen(), opts.openTimeoutMs ?? OPEN_TIMEOUT_MS);
-  return session.store;
+  return { store: session.store, ready: within(session.startOpen(), opts.openTimeoutMs ?? OPEN_TIMEOUT_MS) };
 }
 
 /**
@@ -138,6 +150,7 @@ function within(promise: Promise<unknown>, ms: number): Promise<void> {
 }
 
 function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
+  let record: SaveKey | null = null;
   const writeDelay = opts.writeDelayMs ?? WRITE_DELAY_MS;
   const openTimeout = opts.openTimeoutMs ?? OPEN_TIMEOUT_MS;
   const status = signal<SaveStatus>('opening');
@@ -164,7 +177,8 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
 
   function snapshot(known: SaveV1 | null): CommitRequest {
     return {
-      slot, base: known, changes: queue.slice(), accepted: queue.length ? view : null,
+      slot: record ?? slot, guest: slot === 'main' || slot === 'preview' ? slot : undefined, openingGuest: record === null,
+      base: known, changes: queue.slice(), accepted: queue.length ? view : null,
       device: opts.device, build: opts.build, now: opts.now(),
     };
   }
@@ -226,6 +240,17 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
     settle(reason);
   }
 
+  /** Another tab adopted the old guest while this one was playing. Replay only this tab's
+   * pending edits into an isolated, exportable visit. The old base stays with its player. */
+  function keepSeparate(): void {
+    const own = replayChanges(emptySave(opts.device, opts.build, opts.now()), queue, null);
+    if (!own) throw new Error('save: the separate guest copy is not ready');
+    base = view = own;
+    queue.length = 0;
+    restoreBase = true;
+    toMemory('separate');
+  }
+
   async function open(token: number): Promise<void> {
     const onClosed = (reason: SaveCloseReason = 'terminated'): void => {
       if (generation !== token) return;
@@ -245,6 +270,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
       const request = snapshot(restoreBase ? base : null);
       const result = await commitSave(connection, request);
       if (token !== generation) return;
+      if (result.kind === 'separate') return keepSeparate();
       if (result.kind === 'newer') {
         if (result.readable) {
           const known = restoreBase ? mergeSaves(base, result.readable) : result.readable;
@@ -253,6 +279,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
         toMemory('newer');
         return;
       }
+      record = result.key;
       acceptStored(result.save, request.changes.length);
       db = connection;
       mode = 'ready';
@@ -283,6 +310,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
       settle();
       const result = await commitSave(db, request);
       if (token !== generation) return;
+      if (result.kind === 'separate') return keepSeparate();
       if (result.kind === 'newer') {
         console.warn('save: a newer version of the game saved here, so this tab keeps progress in memory until it updates');
         toMemory('newer');
@@ -309,8 +337,11 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
     if (!next) return false;
     if (next === view || canonicalJson(next) === canonicalJson(view)) return true;
     view = next;
-    if (mode === 'memory' && unavailableReason.peek() !== 'unavailable') {
-      // Sandbox and newer-version stores never reopen in place. Keep only the latest view.
+    const boundGuest = (slot === 'main' || slot === 'preview') && isGuestKey(record, slot);
+    if (mode === 'memory' && unavailableReason.peek() !== 'unavailable' &&
+        !(boundGuest && unavailableReason.peek() === 'newer')) {
+      // A bound guest may need to replay only the changes since the last known record.
+      // The sandbox and a separate visit can keep just the latest view.
       base = view;
       queue.length = 0;
       restoreBase = true;
@@ -359,6 +390,26 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
   }
 
   const store: SaveStore = {
+    guestKey: (site) => mode === 'ready' && isGuestKey(record, site) ? record : null,
+    async resumeGuest(site) {
+      if (!isGuestKey(record, site) || unavailableReason.peek() === 'separate') return;
+      // A different tab could have adopted the last saved copy while this one was away.
+      // Keep only this tab's pending choices visible, including in exports and the sandbox.
+      const fresh = emptySave(opts.device, opts.build, opts.now());
+      view = replayChanges(fresh, queue, null) ?? fresh;
+      if (mode === 'memory') startOpen();
+      if (mode === 'opening') await within(openPromise, openTimeout);
+      else await within(flush(), openTimeout);
+    },
+    async claimFor(site, player, current) {
+      const key = store.guestKey(site);
+      if (!key || !(await flushDurable()).ok || !db || !current()) return null;
+      try {
+        return await claimGuest(db, site, key, player, { device: opts.device, build: opts.build, now: opts.now() }, current);
+      } catch {
+        return null;
+      }
+    },
     current: () => view,
     update(fn) {
       if (!change(fn)) console.warn('save: skipped an update that did not produce a valid save');
@@ -378,7 +429,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
     async keepAside(label, raw) {
       if (mode !== 'ready' || !db) return false;
       try {
-        const kept = await keepAsideOnce(db, `${slot}:${label}:`, raw, opts.now());
+        const kept = await keepAsideOnce(db, `${record ?? slot}:${label}:`, raw, opts.now());
         if (kept) console.warn('save: kept a copy this version cannot read aside on this device');
         return kept;
       } catch (error) {
