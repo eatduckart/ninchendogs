@@ -85,6 +85,7 @@ const finishDownloads = (): void => {
 };
 /** When set, the sofa's download answers with this error as soon as it finishes. */
 let sofaAnswer: Error | null = null;
+vi.mock('./loaders', () => ({ prepareModelDecoder: vi.fn(async () => undefined) }));
 vi.mock('./loadModel', () => ({
   fetchModelBytes: vi.fn((url: string, { signal }: { signal: AbortSignal }) => new Promise<Uint8Array>((resolve, reject) => {
     signal.addEventListener('abort', () => reject(signal.reason), { once: true });

@@ -1,6 +1,11 @@
+import type { AssetContainer } from '@babylonjs/core/assetContainer';
+import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
+import type { Scene } from '@babylonjs/core/scene';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GameViewError } from './errors';
-import { fetchModelBytes } from './loadModel';
+import { fetchModelBytes, loadModelContainer } from './loadModel';
+
+vi.mock('@babylonjs/core/Loading/sceneLoader', () => ({ LoadAssetContainerAsync: vi.fn() }));
 
 const glb = (size: number): Uint8Array => {
   const bytes = new Uint8Array(size);
@@ -29,6 +34,39 @@ const kindOf = async (promise: Promise<unknown>): Promise<string> => {
     return error instanceof GameViewError ? error.kind : 'untyped';
   }
 };
+
+describe('preparing a model', () => {
+  afterEach(() => vi.mocked(LoadAssetContainerAsync).mockReset());
+
+  it('ends on timeout, lets a fresh attempt finish and disposes only the late container', async () => {
+    const scene = { isDisposed: false } as Scene;
+    const late = { dispose: vi.fn() } as unknown as AssetContainer;
+    const fresh = { dispose: vi.fn() } as unknown as AssetContainer;
+    let finish!: (container: AssetContainer) => void;
+    vi.mocked(LoadAssetContainerAsync)
+      .mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }))
+      .mockResolvedValueOnce(fresh);
+    const first = new AbortController();
+    const loading = loadModelContainer(scene, glb(16), first.signal);
+    first.abort(new GameViewError('timeout', 'Getting ready took longer this time.'));
+    expect(await kindOf(loading)).toBe('timeout');
+    expect(await loadModelContainer(scene, glb(16), new AbortController().signal)).toBe(fresh);
+    finish(late);
+    await Promise.resolve();
+    expect(late.dispose).toHaveBeenCalledOnce();
+    expect(fresh.dispose).not.toHaveBeenCalled();
+  });
+
+  it('observes a parser rejection even after a different download has cancelled the view', async () => {
+    const controller = new AbortController();
+    let rejectLate!: () => void;
+    vi.mocked(LoadAssetContainerAsync).mockReturnValue(new Promise((_, reject) => { rejectLate = reject; }));
+    const loading = loadModelContainer({} as Scene, glb(16), controller.signal);
+    controller.abort(new GameViewError('load-failed', 'A file is not ready.'));
+    expect(await kindOf(loading)).toBe('load-failed');
+    rejectLate();
+  });
+});
 
 describe('fetching a model', () => {
   afterEach(() => vi.unstubAllGlobals());

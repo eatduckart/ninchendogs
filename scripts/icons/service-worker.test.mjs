@@ -2,9 +2,14 @@
  * The service worker settings in pwa.config.ts. (This test lives beside the icon checks
  * because it needs Node and plain JS, outside the browser-typed src program.)
  */
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { pwaOptions } from '../../pwa.config.ts';
+import { DOG_PACKS } from '../../src/dogs/registry.ts';
+import { MESHOPT_DECODER_URL } from '../../src/engine/loaders.ts';
 import { OFFLINE_CACHES } from '../../src/pwa/offline.ts';
+import { SOFA_MODEL } from '../../src/scenes/home/sofa.ts';
 
 const ORIGIN = 'https://ninchendogs.com';
 const { workbox } = pwaOptions;
@@ -24,9 +29,26 @@ describe('service worker config', () => {
     expect(workbox.cleanupOutdatedCaches).toBe(true);
   });
 
-  it('precaches the app shell only, never dogs, props, audio or decoders', () => {
+  it('takes shell files from the glob and handles the home by exact versioned URLs', () => {
     expect(workbox.globPatterns).toEqual(['**/*.{js,css,html,woff2,svg,png,webmanifest}']);
     expect(workbox.globIgnores).toEqual(expect.arrayContaining(['dogs/**', 'props/**', 'audio/**', 'decoders/**']));
+  });
+
+  it('stages the playable roster with its marks, the sofa and the decoder before activation', () => {
+    const urls = [
+      ...DOG_PACKS.flatMap(({ model, mark }) => mark ? [model.url, mark.url] : [model.url]),
+      SOFA_MODEL.url,
+      MESHOPT_DECODER_URL,
+    ];
+    const expected = urls.map((url) => {
+      const { pathname } = new URL(url, ORIGIN);
+      const bytes = readFileSync(new URL(`../../public${pathname}`, import.meta.url));
+      const digest = createHash('sha256').update(bytes).digest();
+      expect(url).toBe(`${pathname}?v=${digest.toString('hex').slice(0, 12)}`);
+      return { url, revision: null, integrity: `sha256-${digest.toString('base64')}` };
+    });
+    expect(workbox.additionalManifestEntries).toHaveLength(expected.length);
+    expect(workbox.additionalManifestEntries).toEqual(expect.arrayContaining(expected));
   });
 
   it('leaves an oversized file out of the precache instead of failing the build', () => {
@@ -49,7 +71,7 @@ describe('service worker config', () => {
     }
   });
 
-  it('caches dogs, props, audio and decoders the first time they are fetched', () => {
+  it('keeps runtime fallbacks for requests outside the precache', () => {
     expect(routeFor('/dogs/pack/model.glb?v=1a2b3c')).toMatchObject({
       handler: 'CacheFirst',
       options: { cacheName: 'dogs-v1', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 20 } },
