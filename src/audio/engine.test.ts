@@ -87,8 +87,15 @@ class FakeContext {
   }
 }
 
-class FakeMusicElement {
-  src = '';
+class FakeMusicElement extends EventTarget {
+  readonly ownerDocument = { defaultView: { navigator: { onLine: true } } };
+  readonly loads: string[] = [];
+  set src(url: string) {
+    this.loads.push(url);
+  }
+  get src(): string {
+    return this.loads.at(-1) ?? '';
+  }
   loop = false;
   preload = '';
   paused = true;
@@ -106,7 +113,6 @@ class FakeMusicElement {
   pause(): void {
     this.paused = true;
   }
-  addEventListener(): void {}
 }
 
 const MORNING = musicUrl('morning', '/');
@@ -216,6 +222,76 @@ describe('the first gesture', () => {
     audio.unlock();
     expect(element.plays).toEqual(['', MORNING, MORNING]);
     expect(element.paused).toBe(false);
+  });
+});
+
+describe('music after an interruption', () => {
+  it('waits for a tap back online and reloads once, even if the element still reports playing', () => {
+    const { audio, element, buses, platform } = setup();
+    audio.startMusic(at(8));
+    audio.unlock();
+    element.ownerDocument.defaultView.navigator.onLine = false;
+    element.dispatchEvent(new Event('error'));
+    for (let i = 0; i < 5; i++) audio.unlock();
+    element.ownerDocument.defaultView.navigator.onLine = true;
+    vi.advanceTimersByTime(60_000);
+    expect(element.loads).toEqual([MORNING]);
+    buses().fade.gain.value = 1;
+    for (let i = 0; i < 5; i++) audio.unlock();
+    expect(element.loads).toEqual([MORNING, MORNING]);
+    expect(element.plays).toEqual([MORNING, MORNING]);
+    expect(platform.contexts).toBe(1);
+    expect(buses().fade.gain.value).toBe(0);
+    expect(buses().fade.gain.target).toBe(1);
+  });
+
+  it('stays quiet after a second media error until a fresh start', () => {
+    const { audio, element } = setup();
+    audio.startMusic(at(8));
+    audio.unlock();
+    for (let i = 0; i < 5; i++) {
+      element.pause();
+      element.dispatchEvent(new Event('error'));
+      audio.unlock();
+      vi.advanceTimersByTime(60_000);
+    }
+    expect(element.loads).toEqual([MORNING, MORNING]);
+    expect(element.plays).toEqual([MORNING, MORNING]);
+    audio.applySettings({ ...DEFAULT_SETTINGS, music: false });
+    vi.advanceTimersByTime(1000);
+    audio.unlock();
+    expect(element.loads).toHaveLength(2);
+    audio.applySettings(DEFAULT_SETTINGS);
+    expect(element.loads).toHaveLength(3);
+    element.dispatchEvent(new Event('error'));
+    audio.unlock();
+    expect(element.loads).toHaveLength(4);
+  });
+
+  it('keeps the current track through a late play response, a daypart change and a hidden page', async () => {
+    const { audio, element } = setup();
+    let rejectEarlier!: (error: DOMException) => void;
+    const earlier = new Promise<void>((_, reject) => { rejectEarlier = reject; });
+    vi.spyOn(element, 'play').mockReturnValueOnce(earlier);
+    audio.startMusic(at(8));
+    audio.unlock();
+    element.dispatchEvent(new Event('error'));
+    audio.unlock();
+    audio.startMusic(at(12));
+    element.dispatchEvent(new Event('error'));
+    audio.unlock();
+    expect(element.loads).toEqual([MORNING, MORNING]);
+    vi.advanceTimersByTime(2000);
+    rejectEarlier(new DOMException('Earlier track', 'NotSupportedError'));
+    await settle();
+    audio.unlock();
+    expect(element.loads).toEqual([MORNING, MORNING, MIDDAY]);
+    element.dispatchEvent(new Event('error'));
+    audio.suspend();
+    audio.unlock();
+    expect(element.loads).toHaveLength(3);
+    audio.resume();
+    expect(element.loads).toEqual([MORNING, MORNING, MIDDAY, MIDDAY]);
   });
 });
 

@@ -11,6 +11,15 @@ import { type Document, NodeIO, Primitive } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, type Transform as TextureTransform } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { beforeAll, describe, expect, it } from 'vitest';
+import {
+  checkPackClips,
+  checkTasksAndReceipts,
+  loadDeniedActions,
+  type PackRecipeClips,
+} from '../../scripts/assets/meshy/denylist.mjs';
+import meshyDogs from '../../scripts/assets/meshy/dogs.json';
+import meshyReceipts from '../../assets-source/meshy/RECEIPTS.json';
+import meshyTasks from '../../assets-source/meshy/tasks.json';
 import { WANT_IDS } from '../game/ids';
 import { isDogKey, isOutfitChoice } from '../save/schema';
 import { HOME } from '../scenes/home/layout';
@@ -36,8 +45,11 @@ interface MarkReceipt {
 const RECEIPTS = import.meta.glob<MarkReceipt>('./*/mark.receipt.json', { eager: true, import: 'default' });
 /** Each pack's own source, to check what it takes from its receipt. */
 const PACK_SOURCES = import.meta.glob<string>('./*/pack.ts', { eager: true, query: '?raw', import: 'default' });
-/** Each model's build recipe; its grip section records the low hold of the pickup and drop clips. */
-const RECIPES = import.meta.glob<{ readonly grip?: { readonly fps: number; readonly hold: readonly [number, number] } }>(
+/** Each model's build recipe; records clip selection, any clip-origin links, and the pickup/drop hold. */
+interface DogRecipe extends PackRecipeClips {
+  readonly grip?: { readonly fps: number; readonly hold: readonly [number, number] };
+}
+const RECIPES = import.meta.glob<DogRecipe>(
   '../../assets-source/dogs/*/recipe.json', { eager: true, import: 'default' },
 );
 /** Identity marks are 512 px square. */
@@ -193,6 +205,28 @@ describe('dog roster', () => {
   });
 });
 
+const library = { libraryActions: meshyDogs.libraryActions, receipts: meshyReceipts };
+
+describe('Meshy clip origins', () => {
+  it('checks every configured action, planned clip and receipt', () => {
+    expect(checkTasksAndReceipts({ ...library, tasks: meshyTasks })).toEqual([]);
+  });
+
+  it('checks IDs even when the binding and file both have neutral names', () => {
+    const clip = 'gentle_hop';
+    const path = 'sample/clips/hop.glb';
+    for (const id of loadDeniedActions().ids) {
+      const problems = checkPackClips({
+        packId: 'sample', rig: 'meshy-quadruped-v1', boundClips: [clip], modelClips: [clip],
+        recipe: { clips: [clip], clipSources: { [clip]: { kind: 'meshy', actionId: id, receipt: path } } },
+        libraryActions: [{ id, name: 'Hop', action: 'meshy_hop' }],
+        receipts: { files: [{ dog: 'sample', kind: 'clip', path, actionId: id, sha256: 'a'.repeat(64) }] },
+      });
+      expect(problems, `action ${id}`).toEqual([expect.stringMatching(/excluded/)]);
+    }
+  });
+});
+
 describe.each(PACKS)('%s pack', (_id, pack) => {
   let model: Model;
   beforeAll(async () => {
@@ -238,6 +272,20 @@ describe.each(PACKS)('%s pack', (_id, pack) => {
         else if (!(CONTENT_TAGS as readonly string[]).includes(tag)) problems.push(`${action}: unknown tag "${tag}"`);
       }
     }
+    expect(problems).toEqual([]);
+  });
+
+  it('keeps every clip clear of excluded Meshy actions and links renamed Meshy bindings to their source receipt', () => {
+    const boundClips = bindingsOf(pack).flatMap(([, binding]) => clipsOf(binding).map((ref) => ref.clip));
+    const recipe = RECIPES[`../../assets-source/dogs/${pack.id}/recipe.json`];
+    const problems = checkPackClips({
+      packId: pack.id,
+      rig: pack.model.rig,
+      boundClips,
+      modelClips: [...model.clipSeconds.keys()],
+      recipe,
+      ...library,
+    });
     expect(problems).toEqual([]);
   });
 

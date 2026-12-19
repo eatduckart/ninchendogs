@@ -1087,28 +1087,6 @@
       "cycle": "closed"
     }
   ],
-  "deniedActions": {
-    "ids": [
-      1065,
-      1180,
-      1181,
-      1221,
-      1250,
-      1190,
-      1252
-    ],
-    "namePatterns": [
-      "death",
-      "dead",
-      "cower",
-      "howl",
-      "roar",
-      "pounce",
-      "attack",
-      "fight",
-      "tail whip"
-    ]
-  },
   "meshySkeleton": {
     "about": "Meshy's quadruped template (glTF asset.extras.meshy_skeleton 'smartrig_v1_raw', species 'creature_gou'): 56 joints on Remy. Not every dog gets all of them: Loki's rig (2026-12-15) has 34 of the same template (no jaw, jaw_01 or head_01 to head_14, tail1 and tail4 only, spine_03 and neck_01/neck_03 in place of spine2 and neck2, no frontLeg_04, frontFoot or rearLeg_02), so read the joint list from <dog>/rig/rig-transform.json before relying on a role. Bones point along +Y of their joint (all joints have identity rest rotation in the file). head_02/head_01 run up the top of the head; head_04/head_06 start the left/right ear fans (head_03, head_07 to head_10 left; head_05, head_11 to head_14 right). roles are what a game pack binds; legs list each chain from the shoulder or hip down.",
     "template": "smartrig_v1_raw",
