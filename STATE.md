@@ -13,6 +13,179 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-19 · Review pages and the phone run
+
+All 18 PRs from #29 through #46 are on main. The latest game changes are in
+`7f550ab`. A later documentation merge will also have a new build id. The preview and
+live ids differ. Record the one shown in Settings for each run.
+
+The [three review pages](docs/DECISIONS.md#open-reviews-prepared-on-2026-12-19)
+keep the owner’s replies on the device. There are five choices and no new decisions.
+The [device checklist](docs/DEVICE-CHECKLIST.md) now covers fast taps, the Settings
+header, the first spoken result, updates with two tabs and the fold during a throw.
+
+- **Automated** — The merged source tree matches the combined local check. Chrome
+  and WebKit each ran 31 applicable browser cases with two duplicate profiles skipped.
+  The local preview build used 1,815,427 entry bytes of the 1,950,000 budget.
+  The three source pages and their three portable copies passed offline checks for
+  navigation, 200% text, approvals, feedback, local storage and downloads. All replies
+  in those checks were temporary test data. The earlier Wardrobe evidence is unchanged.
+- **Emulated** — In desktop WebKit 27.2 three reload checks on local Vite reported
+  an empty decoder response on HTTP 304, even though the home opened. This also
+  happened without a worker. The full run passed with the Hosting cache headers.
+  Three fresh visits to the #43 Hosting preview each reloaded without warnings and
+  opened offline with both dogs and all six required files staged. In an iPhone-sized
+  WebKit session, a simulated share, cancellation and fallback download preserved
+  two care actions. No file was shared. All four gate images were screened under §8.
+- **Real device** — Unverified. Preserve December 22 for the six phone runs and
+  December 23–24 for stabilization. Hosted Google sign-in remains on hold. Check
+  the same candidate again after any change that affects one of these runs.
+
+### 2026-12-19 · Keep an early Food or Toy choice ([#46](https://github.com/eatduckart/ninchendogs/pull/46), `7f550ab`)
+
+A fast second tap could open a picker just as the tray was about to move focus to the first button. The tray now prepares its opening focus before painting. The chosen picker keeps focus. The number of Care cues stays the same.
+
+- **Automated** — Two tests reproduced the timing issue. The first CI browser run reached its 40-minute limit. After integrating #44 and #45 the two-file patch was byte-identical and reviewed again. The local check passed 1,901 tests, 89 rules checks, build and 31 browser checks with two duplicate profiles skipped. The new PR checks passed.
+- **Emulated** — [Preview build 5596b26](https://github.com/eatduckart/ninchendogs/pull/46). All 24 fast pairs at ordinary and doubled text kept the intended picker, focus and both Escape paths. At 4× CPU slowdown all 40 pairs reached the right choice with focus. Of these, 39 started the second touch on an open button. In the other pair it came before the drawer appeared. A local 340 × 780 repeat with doubled text reached all 40 choices too. Screened the 37 captures.
+- **Real device** — Unverified. Try both quick choices on each phone, including with larger text.
+
+### 2026-12-19 · Keep Settings in reach and announce the first copy ([#45](https://github.com/eatduckart/ninchendogs/pull/45), `7c8fba8`)
+
+Scrolling to a lower control keeps the title and Close in place. The Save a copy result has a polite status region even while empty. The same applies when loading a copy. A six-pixel inset leaves room for the focus ring at both edges of the scrolling body.
+
+- **Automated** — The first tests reproduced a header above the viewport and an absent status role. Independent review added a check at the lower edge. Reproduced the zero gap without the inset. On the reviewed revision 1,899 tests, 89 rules checks, build and 31 browser checks passed. Two duplicate profiles skipped the single phone matrix. CI passed.
+- **Emulated** — [Preview build 55c0fd0](https://github.com/eatduckart/ninchendogs/pull/45). Close stayed in place in 33 observations. Chrome exposed the status before the first copy and after both file actions. Three layouts had 6 px clear above and below the focused Save button. Install help and Escape worked at 340 and 390 px. Scrolling to About at 390 px can reveal the account section and prepare its library. In two such checks the browser harness blocked the script before it went out. The other eleven visits had no off-site attempts. No sign-in was selected. Screened all 23 captures.
+- **Real device** — Unverified. Listen to the first copy result in VoiceOver or TalkBack, then check the next caption after closing Settings.
+
+### 2026-12-19 · Less repeated verification work ([#44](https://github.com/eatduckart/ninchendogs/pull/44), `26dc8cc`)
+
+Two layout tests now check that a control is enabled and still, measure its size and tap its centre. Other tests reuse identical model input bytes across fresh scenes, observe the same seeds once and project each camera corner once. Comparisons, isolated runs, timeout and browser coverage stay the same. No change to the game. The main deployment after #40 ran out of verification time before publishing. The next successful deployment (#41) included those changes. The deployment for #43 also reached the limit before publishing. Its changes remain on main.
+
+- **Automated** — Local check passed 1,899 tests, 89 rules and 31 browser cases, with two duplicate profiles skipped. Build passed. Compared 10,000 projections and 19 decodes per pack. A local control probe held back presses for moving, covered, small and offscreen buttons. Independent review and all PR checks passed. The PR’s verify job took 27 m 43 s of 40 minutes. Runner speed varies.
+- **Emulated** — [Preview build 268592f](https://github.com/eatduckart/ninchendogs/pull/44). All 96 menu targets fit. Four settled views gave at least 30.7 px of clearance. A throw with a storage notice kept its controls reachable in all 47 samples. Screened all 25 captures.
+- **Real device** — Unverified. Keep physical refresh rate and touch timing in the phone checklist.
+
+### 2026-12-19 · Room for Care through a fold and a toss ([#43](https://github.com/eatduckart/ninchendogs/pull/43), `395ad91`)
+
+Open Care, the taller picker, a caption and a storage notice now share the measured screen. The camera keeps the tallest tray in mind through a throw and refits on a fold. The usual closed view keeps its 108 px allowance. Both approved camera choices stand.
+
+- **Automated** — All 1,899 local tests with the two optional source inputs, 89 rules checks, 31 applicable browser checks and production build passed. Two duplicate profiles skipped the single phone matrix. A separate probe of 180 greeting poses per pack found the lowest point at floor level to within 2 mm. Independent review and CI passed.
+- **Emulated** — [Preview build 2ee3445](https://github.com/eatduckart/ninchendogs/pull/43). Across 44 settled views the smallest gap was 20.9 px. All 242 button samples and 96 menu checks fit. The 694 measurements during folds, notices and keyboard file copies included a 0.7 px margin on a short screen. A supplemental probe expected a notice to tuck away at 340 × 844. It fit. Separate visits confirmed all five controls and the tuck, focus and return at 340 × 780. Screened all 168 captures. In a ten-minute local Chrome visit 26 care moments survived a reopen. A separate check confirmed offline export with the server stopped.
+- **Real device** — Unverified. Check the opening motion, keyboard copies with safe areas, short screens and folding during flight. A ball can briefly pass behind the opening tray. Look for a caption continuing into the next moment of play.
+
+### 2026-12-19 · A separate local save for each player ([#41](https://github.com/eatduckart/ninchendogs/pull/41), `7560eb2`)
+
+A deliberate sign-in can join a fresh guest save once. Earlier shared saves stay local, playable and exportable. Changing players keeps later writes and copies with their own session. Both removal questions offer a copy. Removal waits for a usable local save and a complete sync. An installed redirect waits for all changes to reach storage.
+
+- **Automated** — Local check passed 1,838 tests in 136 files with one source-dependent case skipped. The recipe and optional source checks passed separately. All 89 local Firestore rules checks and 30 browser checks passed. Production build passed, entry 1,808,460 bytes. Fakes cover both close reasons, returning tabs, stale sessions, opening storage, delayed sign-in and both removal paths while an import competes with a sync.
+- **Emulated** — [Preview build b27c57b](https://github.com/eatduckart/ninchendogs/pull/41). The signed-out page, a temporary storage interruption, Retry and a guest copy worked. Offline reopen retained one care action. Loading that older copy after a second action kept both, including on another offline reopen. All six cached assets matched their hashes. Local demo emulators and a substitute sign-in flow passed 106 checks in 12 contexts on the final revision, including A → guest → B → A and the import limit. The preceding run covered 301 checks in 24 contexts. A second tab can show an earlier count until its next sync.
+- **Real device** — Unverified. Hosted sign-in is still on hold. After clearance check installed return and private accounts. Use only emulator accounts for removal.
+
+### 2026-12-19 · Care fits narrow screens and shows each toy’s turn ([#42](https://github.com/eatduckart/ninchendogs/pull/42), `3abaa1d`)
+
+Food and Toy fit one row at ordinary size and reflow at larger sizes. A dashed “On its way” becomes “With …” at pickup. The drawer measures captions, notices, safe areas and the top bar for the camera. A crowded notice returns on focus or closing Care.
+
+- **Automated** — Local check passed all 1,778 tests in 136 files. Production build passed at 1,801,184 entry bytes. All 31 applicable browser checks passed. Two duplicate projects skipped the one phone-width matrix. Reproduced late and replaced notices before the follow-up. All 16 focused checks passed after the change.
+- **Emulated** — [Preview build e2751a1](https://github.com/eatduckart/ninchendogs/pull/42). 96 hit checks at 320–390 px and 231 further checks at 340–390 px. Checked Escape, focus, 200% text, the offer and the pending → held → available sequence. The camera uses these measurements in #43.
+- **Real device** — Unverified. Check text scaling, touch targets and notice focus in tab and installed modes.
+
+### 2026-12-19 · Follow the roll into the toss and review a water cue ([#40](https://github.com/eatduckart/ninchendogs/pull/40), `86243ef`)
+
+Repeated tosses wait in order. Pickup clears them even during the wait. The fetcher follows the chosen toy through the roll and flight, including when another toy is already moving. Full-bowl taps keep the existing sound. G4 offers a caption or a caption with a brief glance, with no forced drink. Both G1 holds stay in place.
+
+- **Automated** — Local check passed 1,778 tests and skipped one source-dependent case. Build and 24 browser checks passed. Overlapping toys kept the target for 70/70 and 126/126 steps. Seed 5’s fourth serving now falls after the minute. A check through 72 seconds covers its finish. Independent review and CI passed.
+- **Emulated** — [Preview build c4ea2d9](https://github.com/eatduckart/ninchendogs/pull/40). Two guest runs at 390 × 844 each kept the rope as gaze target for all 63 floor and 80 flight samples. The held and both provisional water options were checked with a full bowl. Each eligible visitor responded in turn across two seeds, with no drink added. Screened the views and wording under §8.
+- **Real device** — Unverified. Try both toy paths and the held refill response on both phones. G4 is open.
+
+### 2026-12-19 · Room for offers, notices and Care ([#35](https://github.com/eatduckart/ninchendogs/pull/35), `975acb1`)
+
+The sign-in and install cards wait during Care. Escape steps back to the picker opener first, then closes Care. Notices return on focus. Settings announces inside the dialog and offers repeatable iPhone install help. G6 timing is unchanged.
+
+- **Automated** — 1,632 tests in 133 files, build, 24 browser cases, CI and independent review passed. The full-source recipe case was skipped here with LFS pointers and passed separately in #32.
+- **Emulated** — [Preview build ade81ea](https://github.com/eatduckart/ninchendogs/pull/35). At 200% text on 340, 360 and 390 × 844, 231 button samples passed size and centre-hit checks. All six picker visits restored focus and the storage actions. Later held through reload. An iPhone user-agent check reached About help twice. Follow up on the narrow wordmark and room for the scene.
+- **Real device** — Unverified. Check Safari install help, keyboard return, large text, VoiceOver and TalkBack.
+
+### 2026-12-19 · A warm answer to meals and taps ([#37](https://github.com/eatduckart/ninchendogs/pull/37), `94eddc7`)
+
+One first serving waits through the greeting. A curious sniff leads into eating and favourites keep their eager approach. A tap during a nap restores a look toward the player. The two held G1 switches stay held. Recheck two delayed synthetic paths before supporting a different pack order.
+
+- **Automated** — 1,641 local tests, production build, 18 browser cases, CI and independent review passed. A delayed favourite and movement drift found in earlier verification were corrected without lowering the movement threshold.
+- **Emulated** — [Preview build 8674968](https://github.com/eatduckart/ninchendogs/pull/37). At 390×844 an early serving led through a 1.6 s sniff to eating. Both favourites went directly to eating. Each run saved one meal. In two sandbox runs a quiet tap led to a happy look toward the player. Section 8 screening complete.
+- **Real device** — Unverified. Check first servings, sharing, ordinary and favourite meals and waking. The remaining G4 choices stay open.
+
+### 2026-12-19 · Account operations follow the starting session ([#33](https://github.com/eatduckart/ninchendogs/pull/33), `10c5287`)
+
+Confirmations, redirects, cloud operations and sign-out check the starting identity and session through each wait. Preview can change only its preview record and cannot remove an account. Online removal waits for Web Locks support. Ordinary sign-in and sync can run without it.
+
+- **Automated** — 1,657 local tests, 89 demo rules checks, build, 18 browser cases, CI and independent review passed. Includes two- and three-tab fakes and both return orders.
+- **Emulated** — [Preview build 88ff331](https://github.com/eatduckart/ninchendogs/pull/33). The signed-out guest could export and reload one stroke at 390×844. No removal actions were shown. Settings regained focus and the open-screen layout fit at 884×1104. No hosted sign-in.
+- **Real device** — Unverified. Check guest controls on both phones. Hosted Google sign-in stays on hold.
+
+### 2026-12-19 · Complete home on retry and offline reopen ([#38](https://github.com/eatduckart/ninchendogs/pull/38), `fef62ce`)
+
+A retry renews the decoder and discards late results. An update stages the shell, active models, marks, decoder and sofa together and checks full digests before activation. Optional packs and music keep their own warmup.
+
+- **Automated** — 1,562 local tests plus pack recheck, build, 24 browser cases, CI and independent review passed.
+- **Emulated** — [Preview build 00ba9c7](https://github.com/eatduckart/ninchendogs/pull/38). One interrupted decoder request gave a single retry and zero pet controls, then both returned without reload. Offline reopen kept all six staged assets. Separate loopback Chrome upgrades covered last-tab close, Refresh and incomplete installs retaining the previous version. Native Chrome and a server cut confirmed recovery after two inconclusive instrumented navigations.
+- **Real device** — Unverified. Check an installed offline reopen after each upgrade path and a one-tap retry.
+
+### 2026-12-19 · Toss timing and repeated choices ([#39](https://github.com/eatduckart/ninchendogs/pull/39), `6709793`)
+
+Measure active play against the last view drawn. Keep choices in order and clear any still pending when the toy is picked up. The picker label and extra simulation coverage follow separately.
+
+- **Automated** — Local check (1,550 tests plus 237 pack rechecks), build, 18 browser tests, CI and independent review passed. Covered 120 Hz sequencing, suspension, sustained slow play and pickup during a development skip.
+- **Emulated** — [Preview build 06128bb](https://github.com/eatduckart/ninchendogs/pull/39). At 390 × 844 three quick selections launched three times. In a separate run pickup cancelled a repeat through the subsequent set-down. Simulated hidden visibility for 8.1 s advanced no play time.
+- **Real device** — Unverified. Check a physical fold, a return from the background and toy timing at high refresh.
+
+### 2026-12-19 · Storage retry and a safe refresh ([#34](https://github.com/eatduckart/ninchendogs/pull/34), `b74540e`)
+
+Check that the current progress is on this device before activating an update and again before reloading. An update from another tab keeps this visit open. Show a copy and a retry when storage cannot be reached.
+
+- **Automated** — Local check (1,557 tests and 237 pack rechecks), build, 18 browser checks, CI and independent review passed. Coverage includes slow and interrupted writes, a full history and a change during retry.
+- **Emulated** — [Preview build 1160c4c](https://github.com/eatduckart/ninchendogs/pull/34). At 340 × 844 with storage temporarily restricted the exported stroke remained after retry and reload. Focus moved to Save a copy. At 390 × 844 the guest controls, both pickers and Settings worked through a resize to 884 × 1104.
+- **Real device** — Unverified. Check the download, the retry and an installed update with progress on both phones.
+
+### 2026-12-19 · Model builds and clip selection ([#32](https://github.com/eatduckart/ninchendogs/pull/32), `33ae8d2`)
+
+Selection and receipts use all 32 excluded IDs and the actual pack. A temporary eyelid rebuild matched the approved model and manifest byte for byte.
+
+- **Automated** — 1,544 local tests, the optional source fixtures, the build, 18 browser checks and CI passed. The models use at most 24,983 and 24,939 visible triangles.
+- **Emulated** — [Preview build 1e83a13](https://github.com/eatduckart/ninchendogs/pull/32). Hosted model hashes matched both approved files. Both dogs loaded at 390 × 844 and 884 × 1104.
+- **Real device** — Unverified. Check blinking and movement on both phones.
+
+### 2026-12-19 · Music after reconnect and the sofa cache ([#36](https://github.com/eatduckart/ninchendogs/pull/36), `cbf5d4e`)
+
+A trusted gesture can retry an interrupted track once. Only the versioned sofa received a longer cache header.
+
+- **Automated** — 1,525 tests, 87 demo rules checks, the build, 18 browser checks and CI passed.
+- **Emulated** — [Preview build 56e7f8e](https://github.com/eatduckart/ninchendogs/pull/36). Playback resumed on a tap after one controlled interruption and stopped at two requests after two interruptions. The sofa and receipt had separate cache lifetimes.
+- **Real device** — Unverified. Check mute controls and return from interruptions in browser and installed play.
+
+### 2026-12-19 · Level gaze during toy play ([#31](https://github.com/eatduckart/ninchendogs/pull/31), `8db4fc5`)
+
+A nearby toy uses the measured pose height above its surface. The approved face direction and flight lift stay in place.
+
+- **Automated** — 1,530 tests, build, 18 browser checks and CI passed.
+- **Emulated** — [Preview build e5163a6](https://github.com/eatduckart/ninchendogs/pull/31). Two seeded 390 × 844 runs each sampled 25 frames of a resting look. The height and target were about 0.180 m. Both dogs remained in view.
+- **Real device** — Unverified. Check the face at rest, during a toss and on pickup in the six phone runs.
+
+### 2026-12-19 · A stroke can begin beside a dog ([#30](https://github.com/eatduckart/ninchendogs/pull/30), `14d30dd`)
+
+After moving beyond tap distance, a finger can slide across the floor onto a coat.
+
+- **Automated** — 1,531 tests, build, 18 browser checks and CI passed.
+- **Emulated** — [Preview build 1bc4820](https://github.com/eatduckart/ninchendogs/pull/30). Exports at 340 and 390 × 844 counted each of four strokes once. A tap and a cancelled edge gesture added none.
+- **Real device** — Unverified. Check strokes near the OS back gesture on each phone.
+
+### 2026-12-19 · December checks reconciled ([#29](https://github.com/eatduckart/ninchendogs/pull/29), `f34ba9f`)
+
+The six phone runs and open choices are now listed. Keep Google sign-in on hold.
+December 22 is for owner checks and December 23–24 for stabilization.
+
+- **Automated** — 1,522 tests, 237 repeated pack checks, build, 18 browser checks and CI passed.
+- **Emulated** — [Preview build 7f5a969](https://github.com/eatduckart/ninchendogs/pull/29). Both dogs, Care, Wardrobe, guest export and a resize from 390 × 844 to 884 × 1104 checked.
+- **Real device** — Unverified. Use a disposable guest profile for import and record the build and model hashes.
+
 ### 2026-12-19: Dec 25 work list, open gates, D25 scope and device checklist reconciled (branch claude/dec25-reconcile)
 
 - **What changed:** reconciled `STATE.md`, `docs/DECISIONS.md` and `docs/DEVICE-CHECKLIST.md`
@@ -663,10 +836,10 @@ not a Dec 25 blocker (details below and in `docs/DECISIONS.md`).
 |---|---|---|
 | G1 | Who they are | **Decided 2026-12-15**; built. Two proposals stay held (`dogs.newMoods` held, `captions.newHabits` held) until the owner confirms |
 | G2 | Home | **Decided 2026-12-17** (Follow, keep the room, an unseen hand); `home.camera` decided `follow`, Wide and Close removed; earlier captures in `artifacts/g2/`. Follow-up **decided 2026-12-19**: tuned Follow goes live and `home.tossView` is decided `widen` (`stay` kept as a dev-mode choice; PR #28) |
-| G3 | HUD and navigation | **Decided 2026-12-15** (`hud.status` none, `hud.care` drawer, bottom tabs only once other places exist). Changed 2026-12-17 (PR #22): a tap on a dog opens nothing; outfits moved to Settings Wardrobe. **Open:** Wardrobe placement (fresh G3 artifact to confirm Settings Wardrobe or name another place; no switch) |
-| G4 | Care loop | Play and strokes that slide onto a dog **decided 2026-12-18** (toy tosses and fetch, resting faces to the room, PR #27). **Open:** remaining petting, feeding and watering interactions, how wants show in each dog's character, what good care gives (`care.boost`, provisional `attentive`), and the stocked pantry before the shop exists (fresh G4 artifact) |
+| G3 | HUD and navigation | **Decided 2026-12-15** (`hud.status` none, `hud.care` drawer, bottom tabs only once other places exist). Changed 2026-12-17 (PR #22): a tap on a dog opens nothing; outfits moved to Settings Wardrobe. **Open:** Wardrobe placement ([review Settings or suggest another place](gates/dec25-20261219/g3-wardrobe/index.html), no switch) |
+| G4 | Care loop | Play and strokes that slide onto a dog **decided 2026-12-18** (toy tosses and fetch, resting faces to the room, PR #27). **Open:** remaining petting, feeding and watering interactions, how wants show in each dog's character, what good care gives (`care.boost`, provisional `attentive`), and the stocked pantry before the shop exists ([review Care](gates/dec25-20261219/g4-care/index.html)). `care.waterRefill` keeps the current sound only. The proposed caption and glance are available in dev mode. |
 | G5 | Meshy re-rig | **Decided 2026-12-17**; both dogs live on their Meshy packs (PRs #14, #17, #18, #19, #20) |
-| G6 | Brand and first run | **Decided 2026-12-15** with G6b (Loki's mark: original krea-3 as drawn; plain letter icon; straight into home). **Open follow-up:** sign-in offer timing (whether the one-time card counts only player-initiated care moments rather than autonomous play events) |
+| G6 | Brand and first run | **Decided 2026-12-15** with G6b (Loki's mark: original krea-3 as drawn; plain letter icon; straight into home). **Open follow-up:** [sign-in offer timing](gates/dec25-20261219/g6-offer/index.html). Should only care the player starts count? |
 | G8 | Expressions (January) | Round 1 **decided 2026-12-17** (Loki's softer blink, PRs #24 and #25); Round 2 **decided 2026-12-18** (faces kept up where the eyes can be seen, PR #26); remaining face work is January |
 
 ## Dec 25 scope (D25)
@@ -677,7 +850,7 @@ not a Dec 25 blocker (details below and in `docs/DECISIONS.md`).
     blink and faces-up gaze (G8 rounds 1–2, PRs #24, #25, #26).
   - Care interactions: direct petting (including slide-on strokes), feeding (ordinary and
     favourite servings), watering, toy tosses and fetch, and Call through one Care button and
-    a one-row drawer, with nothing opening over a tapped dog (G3, G4, PRs #21, #22, #27).
+    a drawer that can wrap for large text. A tap opens nothing over a dog (G3 and G4).
   - Loki's Wardrobe in Settings with the seasonal default and manual override (D20; placement
     open at G3).
   - Daypart Home Again music, soft touch and bowl cues, and existing synthetic dog cues with
@@ -685,8 +858,8 @@ not a Dec 25 blocker (details below and in `docs/DECISIONS.md`).
   - First-run hints, Settings (comfort, display, who's home today, Wardrobe, save export and
     import, account settings, about and privacy) and hidden dev mode (D8).
   - Local-first additive saves, installable PWA and offline play with both dogs precached.
-  - Optional Google sign-in and online sync (D11, PR #23 — gated on account-isolation
-    hardening and owner clearance of the hosted sign-in hold).
+  - Google sign-in and online sync are in D11. Signing in is optional for the player.
+    Hosted testing still needs clearance from the owner.
 - **Explicitly January (out of Dec 25 scope):**
   - Washing (G7); remaining face controls and emotes (G8 beyond rounds 1–2); tricks and
     own-word voice matching (G9, D3, D14); walks (G10, D3); disc (G11); agility (G12); contests
@@ -709,19 +882,19 @@ rules deploy from `main`.
 
 1. **Hosted Google sign-in hold (2026-12-17):** the Google sign-in provider is enabled and the
    CI service account has Firebase Authentication Admin, while the owner is still checking the
-   CI service account's other roles. Until the owner clears this hold (and account-isolation
-   hardening lands), hosted Google sign-in is not tried on PR previews or live; all account
-   checks stay on fakes and local emulators.
-2. **Open Dec 25 review gates:** answer fresh artifacts for G3 Wardrobe placement and the
-   remaining G4 care choices (plus the G6 sign-in offer timing question). G1's two held
-   proposals stay held until confirmed.
+   CI service account's other roles. Until the owner clears this hold, keep account tests on
+   fakes and local emulators. No hosted Google sign-in on PR previews or live.
+2. **Three reviews for Dec 25.** Open [Wardrobe placement](gates/dec25-20261219/g3-wardrobe/index.html),
+   [everyday care](gates/dec25-20261219/g4-care/index.html) and [offer timing](gates/dec25-20261219/g6-offer/index.html).
+   G1’s two proposals stay held. No choice is recorded until the owner replies.
 3. **Separate timing question (low-cost):** confirm that close-up framing and daypart room
    lighting wait for January while Dec 25 keeps fixed daylight with D31 daypart music.
 4. **Dec 22 owner phone run:** test on the Fold6 (cover and unfolded) and an iPhone, each in
    browser tab and installed mode, with `docs/DEVICE-CHECKLIST.md`. Guest play, offline care,
    camera, touch, sound and accessibility can run even while the sign-in hold stands; Google
-   return and cross-device sync wait for clearance (separate test account; removal checks stay
-   on disposable emulator accounts).
+   return and cross-device sync wait for clearance. Use a test account for those checks
+   and a second, fresh test account for the shared-browser check. Keep removal checks on
+   disposable emulator accounts.
 5. Any time: add hand-picked reference images and video to `references/remy/`,
    `references/loki/` and `references/together/`.
 6. Only if a push touching `.github/workflows` is rejected:
@@ -738,53 +911,76 @@ on hold), G8 round 1 softer blink and shared eyelid fix (#24, #25), G8 round 2 f
 (#26), G4 play decided (#27), and G2 follow-up decided 2026-12-19: tuned Follow + `widen` toss
 view (#28, `75c2905`). The review branches for #10, #12 and #15 closed without merging.
 
-1. **Dec 19 to 21 — land fixes and publish open gates (merge by end of Dec 21):**
-   - Reconcile docs and `docs/DEVICE-CHECKLIST.md` (`claude/dec25-reconcile`, this PR), then
-     publish fresh pre-screened gate artifacts with `gates/kit/` for **G3 Wardrobe placement**
-     (fresh `--out` capture directory, keeping earlier `artifacts/g3/` intact) and the
-     **remaining G4 care choices** (petting/feeding/watering, wants, attentive boost, stocked
-     pantry, plus any water-refill or G6 sign-in offer timing proposals).
-   - **Account and save isolation (top priority before any hosted sign-in):** bind removals and
-     confirmations to starting UID + session generation, keep preview clearing scoped off
-     `main` and account removal live-only, offer "Save a copy" in both removal confirmations
-     with truthful outcomes, separate per-player local records from guest play on shared
-     browsers, recover cleanly when nobody returns from redirect, and route Settings account
-     status through a live region inside the open dialog.
-   - **Save durability and offline recovery:** confirm the latest change is persisted before
-     update refresh or installed sign-in navigation, distinguish storage opening from lasting
-     memory-only play with honest copy and export, renew meshopt decoder init on retry with
-     bounded parsing and both-or-neither loading, stage the full roster before service-worker
-     activation so closing the last tab with an update waiting stays usable offline, plus music
-     retry on a trusted gesture and Hosting cache scoping to `/props/sofa.glb`.
-   - **Care simulation:** reconcile ordinary servings with `docs/LOKI.md`, protect early first
-     meals through greeting and posture transitions, begin a gentle wake transition on tap
-     during a nap, keep toy gaze through short rolls and flight, and add a quiet visible
-     water-refill response if appropriate for G4.
-   - **Camera, framing and gaze (on top of #28):** advance toss-view waits only during active
-     play, tie toss readiness to the last rendered view, keep accepted repeated toy choices
-     visible or honoured, reserve space for the caption, Care/Food drawer and safe area so both
-     dogs stay visible, and use measured eye height for nearby-toy gaze clamping.
-   - **Input, HUD and accessibility:** restore slide-on petting strokes, keep the one-time
-     sign-in offer usable at 200% text by setting it aside while Care is open, tidy the narrow
-     Care drawer while keeping 44 px targets, fix Escape focus return from Food/Toy and
-     `aria-disabled` during export/import, and make iPhone install help reachable from Settings.
-   - **Asset safeguards and test hygiene:** enforce all 32 denied Meshy action IDs from
-     `docs/LOKI.md` section 9 in one shared list across scripts and pack contract, guard
-     approved eyelid finishing against accidental overwrite on rebuild, and tidy optional
-     source-model discovery and test suites.
+### Review coverage since #28
+
+The review supplied 14 regression cases, nine follow-up cases, a browser scenario and two
+camera cases. They were checked individually against the running code. The table points to
+the coverage that ships, including the cases where the fix changed the expected result.
+
+| Area | Cases and outcome | Changes |
+|---|---|---|
+| Player and site | Main stays intact on preview, preview cannot remove an account, changes of player end both a pending operation and an open question, and both empty return orders settle. One batch covers the in-scope documents. Test the separate account outcome instead of expecting a partial per-document write. | #33 |
+| Local progress | Isolate players on one browser and wait for durable changes before an installed redirect. Keep a copy available before removal. Earlier shared saves remain local until deliberately copied. | #34, #41 |
+| A stroke starting beside a dog | Both the first move and a later move onto a dog begin one stroke. A lift ends it without a tap. | #30 |
+| Serving a meal | Everyday food leads from a sniff into eating. Favourites at ticks 75, 300, 360 and 420 are covered, including the greeting and posture changes. | #37 |
+| Controls | Both picker Escape paths, busy file controls and button-centre checks with the offer and Food at double text. Care defers the offer and restores it on close. Keyboard saves and wrapped captions share the available screen with the drawer. | #35, #42, #43 |
+| Gaze | Both raised-surface cases, measured height after the first frame and the second part of a rolling toss. | #31, #40 |
+| Camera | Paused time does not spend a wait. At 120 Hz the last drawn frame determines readiness. Dynamic framing also checks Care with a caption and safe areas. | #39, #43 |
+
+The other checks cover the complete home across updates (#38), a bounded music retry and
+the sofa cache rule (#36), and model rebuilds, excluded action IDs and test discovery (#32).
+The earlier review files stay outside the repository history.
+
+**Additional automated checks** at `86243ef` covered 10,392 first meals across the four
+foods and serving ticks 19 to 420. All 4,872 paired runs and 2,760 per solo choice finished
+with exactly one meal credit. A synthetic reversed pair at seed 7, taps at ticks 15, 45 and
+75, still waits through tick 3,720. In normal order the first bite is at 439 and the meal
+finishes at 859. `rosterFor` retains registry order even if selected IDs arrive reversed.
+Recheck routing before supporting arbitrary roster order.
+
+**Additional shared-browser checks** ran on `9096d65` and again on the combined
+revision `ec9b724`. Each run used only local demo services and gave the results below.
+
+- **Automated** — Eight sequences covered first sign-in, sign-out, a second player, the
+  first player returning, upgrades, removal during a session change, interrupted visits
+  and the history limit. All 345 assertions passed. No write went to another profile.
+- **Emulated** — The 30 isolated browser contexts used a substitute popup in preview
+  mode with service workers disabled. The harness blocked 226 outside resource requests
+  and counted 48 expected storage-support callbacks separately. This did not establish
+  immediate updates across tabs.
+- **Real device** — Unverified. Hosted sign-in remains on hold.
+
+**Still held** — The proposed first-toy look can be skipped with the provisional moods
+enabled. A long provisional caption can also reach the dev badge on a small screen.
+Recheck both before any new G1 proposal. Both held switches stay unchanged.
+
+**Account testing** — Google sign-in, sync and online removal checks use only local
+fakes and emulators while the hold stands. Online
+removal requires Web Locks. If a browser lacks them, removal is unavailable. The player
+can still export, sign out and play.
+
+### Schedule
+
+1. **Dec 19 to 21** — Keep the review fixes together on main. Collect the owner’s
+   decisions above. Record choices in the decision log when confirmed. For feedback, make
+   a fresh review page and keep the earlier evidence. Resolve any remaining delivery issues
+   by the end of Dec 21. The review does not reopen Follow, the toss view or expressions.
 2. **Dec 22 — owner phone run (protect this window):**
    - Run all six must-pass configurations in `docs/DEVICE-CHECKLIST.md` (Fold6 cover, Fold6
      unfolded and recent iPhone, each in browser tab and installed mode), recording build id
      and both model hashes per run.
-   - Guest play, offline care, Wardrobe, camera/touch, sound, updates and accessibility run
-     even if the hosted sign-in hold is still up; Google return and cross-device sync run only
-     after owner clearance and account fixes, using a separate test account.
+   - Guest play, offline care, Wardrobe, camera, touch, sound, updates and accessibility can
+     proceed during the hold. Wait for explicit clearance for Google return and sync. Use
+     the two test accounts described in the checklist. Keep removal checks on disposable
+     emulator accounts.
 3. **Dec 23 to 24 — stabilization and release candidate:**
-   - Log the owner's G3 and G4 choices, fix issues reported from the Dec 22 phone run, freeze
-     one Dec 25 release candidate, repeat affected device checks on that exact build, and run a
-     final `docs/LOKI.md` section 8 release pass.
+   - Follow up on open G3, G4 and G6 decisions. Fix issues from the Dec 22 phone run, freeze
+     one candidate, repeat affected phone checks on that exact build and run the final
+     `docs/LOKI.md` section 8 release pass. If the hosted hold remains, bring the outstanding
+     D11 work to the owner for a scope decision. Local results alone cannot close it.
 4. **Dec 25 — Care-core release:**
-   - Live on `ninchendogs.com` for family and close friends (D2, D3, D25).
+   - Aim to share `ninchendogs.com` privately with family and close friends once the owner
+     has accepted the release candidate (D2, D3, D25).
 
 ## Approvals on record
 

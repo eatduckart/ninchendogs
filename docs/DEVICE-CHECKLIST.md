@@ -68,6 +68,8 @@ Sign-in and sync section below waits for owner clearance of the hold.
 - [ ] Gaze stays lively and level: dogs keep their faces up toward the room when sitting,
       begging or watching, follow a tossed toy through its roll and flight, look ahead while
       walking, and never sit turned away with half-closed eyes.
+- [ ] Pick two different toys in quick succession. A dog watching the first throw can
+      follow the second toy from the moment it starts fetching. Check a roll and a throw.
 - [ ] With Reduced motion on (in Settings, or the phone's own setting), the dogs still breathe
       and blink.
 - [ ] With Settings or a sheet open, the dogs keep breathing behind it.
@@ -81,32 +83,40 @@ Sign-in and sync section below waits for owner clearance of the hold.
 - [ ] iPhone: nothing under the notch or island, or the home indicator.
 - [ ] Turning to landscape shows a gentle "turn back" view; turning back resumes with nothing
       lost.
+- [ ] Open Care as the greeting caption appears. Go straight to Food, back and then Toy.
+      Watch the opening as well as the settled view. Can you see both dogs clearly above
+      the caption and choices? Try this with large text and with reduced motion. In
+      a browser tab, leave the address bar showing for the shorter view. Close Care
+      and check the usual Follow view returns.
 - [ ] Folding or unfolding mid-touch leaves no stuck touch and loses nothing.
 - [ ] Folding or unfolding while the camera is widening for a toy choice or while a toy is in
       flight settles calmly on the whole floor of the new screen shape, keeping both dogs on
-      screen and leaving nothing stuck.
+      screen and leaving nothing stuck. With larger text, try folding in both directions.
+      Reopen Care before the ball lands. Repeat with Care already open and watch the
+      next caption, including the return to Follow.
 
 ## Touch
 
 - [ ] Stroking a dog to pet it feels responsive; slow strokes feel best.
 - [ ] Slide-on stroke: starting a touch on the floor just beside a dog and sliding onto the
       dog begins petting smoothly (one stroke, no accidental tap, clean end on lift).
+      Repeat with a longer path across the floor, then try an ordinary tap.
 - [ ] Tapping a dog opens nothing over the scene: the dog notices and brightens, a dog
       curled on the sofa too (a napping dog begins a gentle wake). Tapping the floor or a bowl
       invites the dogs over.
-- [ ] Settings, Wardrobe: each dog's outfit choice changes what that dog wears at once, and
-      "Follow the seasons" goes back to the seasonal default.
+- [ ] In Settings → Wardrobe, choose an outfit and check that it appears right away.
+      Choose “Follow the seasons” to return to the December sweater.
 - [ ] A long press never selects text or opens a menu; a double tap never zooms.
 - [ ] Every button is easy to hit with a thumb.
 - [ ] A stroke that starts near the screen edge does not go back a page.
 
 ## Care
 
-- [ ] Care opens Food, Water, Toy and Call, and each does what it says. Food and Toy show
-      their choices in one row at default text size, with Back first. At enlarged text size
-      choices can wrap so every label and button fits. **Both dogs stay fully visible above the drawer and
-      caption** with Care open and with Food or Toy open (including on the narrow Fold6 cover
-      screen).
+- [ ] Care opens Food, Water, Toy and Call. Tap Food as soon as it appears, then try
+      the same with Toy. The picker should stay open and focus its first choice.
+      Back comes first in a single row at ordinary text size. With larger text the
+      choices can wrap. Check that both dogs stay fully visible above the drawer and
+      caption throughout, including on the narrow Fold6 cover screen.
 - [ ] The camera (tuned Follow with `widen` toss view, decided at G2 on 2026-12-17 and
       2026-12-19) keeps both dogs in view wherever they go, with no part of a dog past the
       screen's edge and their feet clear of the Care button. Settled, the dogs sit low, just
@@ -115,7 +125,15 @@ Sign-in and sync section below waits for owner clearance of the hold.
       holds the whole floor during flight (check on 120 Hz screens too), and glides back in
       after play. With reduced motion on it holds one still framing of the whole floor and
       never moves by itself.
-- [ ] Captions read in the third person and gently; nothing is written as a dog.
+- [ ] Serve as the greeting starts. The serving stays ready. Try an everyday meal, then a
+      favourite. Watch for the curious sniff followed by eating, a clear view of the bowl and
+      a comfortable turn for the other dog. Tap the bowl during a sniff and check again.
+- [ ] Reopen Toy while a choice is still waiting. “On its way” stays visible until the
+      choice is answered. A toy that is picked up shows who has it. Setting it down does
+      not start an old throw. Switch apps during the wait and check the return.
+- [ ] Fill a full water bowl. Listen for the gentle cue. If reviewing a proposed caption,
+      try it with Sound effects off too. Nobody needs to drink on cue.
+- [ ] Captions use the third person and a gentle voice.
 - [ ] Wants read warmly ("ready for a snack"); nothing is red, draining, or a "last fed"
       time.
 - [ ] Each dog's reactions feel like them.
@@ -126,7 +144,9 @@ Sign-in and sync section below waits for owner clearance of the hold.
 - [ ] The three sound switches (**Sound effects**, **Dog sounds**, and **Music**) each turn on
       and off independently, alongside the volume slider; levels stay quiet and gentle.
 - [ ] iPhone: note what plays with the ringer switch on silent.
-- [ ] Lock, switch apps and return: no doubled music, no missing sound.
+- [ ] Lock the phone or switch apps, then return. Listen for a single, quiet music track.
+      If a track was loading when the connection dropped, reconnect and tap once.
+      Check that music can resume and later taps leave it playing smoothly.
 - [ ] Each time-of-day track loops at least three times with no harsh seam and no voices.
 
 ## Saves and offline
@@ -139,18 +159,22 @@ Sign-in and sync section below waits for owner clearance of the hold.
 - [ ] In a disposable guest profile, use “Save a copy” in Settings to download a file (or
       share it on iPhone) both online and offline. Make another care choice, then “Load a
       copy” with the earlier file. The newer choice stays.
+- [ ] If a notice says progress is still on this screen, save a copy before closing.
+      Retry when storage is available. After a confirmed save, reopen and check the last
+      care choice. Keep using the disposable guest profile.
 - [ ] Progress made on a preview link never appears on the live site.
 
 ## Sign-in and sync (blocked — owner hold)
 
-**Blocked until the owner clears the hosted sign-in hold** (checking CI service-account roles)
-and the account-isolation fixes are merged. Guest play, offline care and accessibility above
-can run during the hold.
+**Blocked until the owner clears the hosted sign-in hold** while checking CI service-account
+roles. Guest play, offline care and accessibility can run during the hold. Passing the local
+emulator checks does not change this hold.
 
-Once the owner clears the hold:
-- Test Google return and cross-device sync using a **separate test Google account** (never a
-  family member's real progress). Installed-app redirect requires the first-party host
-  (`ninchendogs.com`), not a preview channel.
+Once the owner clears the hold, use **two separate test Google accounts** for the
+shared-browser check. Keep the family’s real progress separate.
+- Use test account A for Google return and cross-device sync. Keep test account B fresh
+  for the shared-browser check. Installed-app redirect needs the first-party host
+  (`ninchendogs.com`).
 - **Removal checks stay on disposable local emulator accounts only** — never run account or
   online-copy removal checks against a real Google account.
 
@@ -161,14 +185,24 @@ Once the owner clears the hold:
       the iPhone.
 - [ ] *(Blocked — hold)* After signing in with the test account, the same progress shows on a
       desktop browser signed in to that same test account.
-- [ ] *(Blocked — hold)* Signing out and back in loses nothing, no "which save?" question
-      appears, and another test account in the same browser never receives the first account's
-      progress.
+- [ ] *(Blocked — hold)* In a fresh profile, make a guest care choice. Sign in deliberately
+      with test account A. Check that A receives the choice. Sign out, then use test account
+      B. It starts separately. Add two different choices, sign out and reopen A. A still
+      has its own choice. No “which save?” question appears.
+- [ ] *(Blocked — hold)* An earlier shared save stays separate. In a disposable test profile
+      with such a save, check that it is still available to export in guest play. Only load
+      a file you made for that test account. Check that the other account stays separate.
+- [ ] *(Blocked — hold)* If storage becomes unavailable while playing, check that sign-in
+      waits before leaving the installed app. Keep the tab open. Use “Save a copy” for
+      the current visit and check progress on return after storage is available again.
 
 ## Updates
 
 - [ ] After a new release, an "update ready" prompt appears, nothing reloads in the middle
       of play, and refreshing keeps the latest care changes.
+- [ ] In two guest tabs, choose Refresh in one after a care action in the other. The
+      other tab keeps playing without a forced reload. If saving is still in progress,
+      the app waits or offers a retry. Check the latest progress after Refresh.
 - [ ] Offline reopen with an update waiting: when an update prompt is waiting, turn on
       airplane mode, close the last tab or app completely, and reopen offline; both dogs still
       load cleanly rather than falling into Retry.
@@ -188,11 +222,30 @@ Once the owner clears the hold:
 
 ## Accessibility
 
-- [ ] VoiceOver (iPhone) or TalkBack (Fold6): every button has a name, captions and Settings
-      account updates are read out, and no dog is announced as disabled, unavailable or missing.
+- [ ] With a keyboard, Escape returns from Food or Toy to its opener, then closes Care.
+      In Settings, check focus after saving a copy, loading that copy, dismissing the
+      iPhone instructions and closing the sheet. Move down to the version label and
+      back to Wardrobe. The Settings title and Close button should stay in place
+      with the entire focus ring visible on the selected control.
+- [ ] Use VoiceOver on iPhone or TalkBack on Fold6. Every button has a name and both
+      dogs are announced as present and available. Listen for the first Save a copy
+      confirmation in Settings and for the result of loading that file in the same
+      fresh preview profile. Check that captions are read again after closing Settings.
+      Check spoken account updates only after the hosted sign-in hold is cleared.
 - [ ] Enlarged text (larger system text size / up to 200%): Care, Food, Toy, Settings and the
       one-time sign-in offer still fit cleanly; opening Care or Food never covers the sign-in
       offer's "Sign in" or "Later" buttons, and every visible button is reachable.
+      An open drawer or a notice can set the offer or install tip aside. Check that it
+      returns when there is room. During the hold, choose only “Later” on the offer.
+- [ ] At 200% text, check the caption grows, every choice is reachable and the next
+      caption never pushes Care below the home indicator. A crowded notice should
+      stay reachable by keyboard. It can wait through a throw. Check that it returns
+      when there is room, without covering either dog. If a notice offers a copy in a
+      fresh preview visit, focus it with Care open. Save a copy and check that the
+      confirmation, Settings and the focus ring are clear. Check “Later” still works.
+- [ ] With large text, choose a ball, reopen Care immediately and leave it open through
+      pickup and the next caption. Keep both dogs in view during the return to Follow.
+      Try Toy again with “On its way” or a name showing beside a choice.
 
 ## Loki on the real screen
 

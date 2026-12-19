@@ -1,0 +1,106 @@
+/* The December reviews use the kit's paper, mineral, biscuit and coat colours. */
+body { padding-bottom: 0; font-size: 1rem; line-height: 1.5; font-weight: 450; overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+.wrap { max-width: 54rem; }
+.band { padding-block: clamp(1.5rem, 4vw, 2.25rem); }
+.hero { padding-top: max(1rem, env(safe-area-inset-top, 0px)); border-bottom: 0; }
+.masthead, .intro, .buttons { display: flex; align-items: center; gap: 1rem; }
+.masthead {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: .9375rem;
+  font-weight: 550;
+  padding-bottom: .875rem;
+  border-bottom: 1px solid var(--mineral);
+  gap: .25rem 1rem;
+}
+.brand { font-family: var(--display); font-size: 1.375rem; font-weight: 650; line-height: 1.25; }
+.intro { justify-content: space-between; padding-top: 1.5rem; }
+h1 { font-size: clamp(2.125rem, 5vw, 3.125rem); text-wrap: balance; }
+.lede { font-size: 1.125rem; max-width: 47ch; }
+.drawing { width: 26%; flex: none; }
+.page { fill: var(--bg); }
+.line { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.honey { fill: var(--biscuit); }
+.paper { fill: var(--card); }
+.glass { fill: var(--mineral); }
+h2 { font-size: clamp(1.625rem, 3.5vw, 2rem); line-height: 1.16; }
+h3 { font-size: 1.25rem; line-height: 1.2; }
+.position { display: inline-block; font-size: .875rem; font-weight: 650; color: var(--coat); margin-bottom: .375rem; }
+.section .ask { max-width: 72ch; margin-bottom: 1rem; }
+.examples {
+  display: grid;
+  gap: .75rem 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  padding: 1rem 1.25rem;
+  background: var(--wash);
+  border-radius: .5rem;
+  margin-bottom: 1rem;
+}
+.examples p { font-size: .9375rem; }
+.examples b { display: block; margin-bottom: .125rem; font-weight: 650; }
+.examples details { grid-column: 1 / -1; border-top: 1px solid var(--line); }
+.examples summary {
+  cursor: pointer;
+  min-height: 2.75rem;
+  margin-bottom: -.5rem;
+  padding-top: .75rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.gallery img { width: min(100%, 24.375rem); height: auto; margin-inline: auto; border: 1px solid var(--border); border-radius: .5rem; }
+.opts { gap: .875rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.opt {
+  align-content: start;
+  gap: .5rem;
+  padding: 1rem;
+  border: 2px solid var(--border);
+  border-radius: .5rem;
+}
+.opt:has(input:checked) { background: var(--card); border-color: var(--coat); }
+.opt input { inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.opt .head { align-items: flex-start; }
+.opt .tick { margin-top: .125rem; }
+.opt .desc, .next, label.field { font-size: .9375rem; }
+.badge { font-size: .8125rem; }
+.fields { margin-top: 1rem; }
+.next { margin-top: 1rem; }
+.next b, #reply label { font-weight: 650; }
+textarea, input[type=text] { font-size: 1rem; line-height: 1.5; }
+#reply { background: var(--card); border-top: 1px solid var(--line); padding-bottom: max(2rem, env(safe-area-inset-bottom, 0px)); }
+#reply h2 { font-size: 1.625rem; margin-bottom: .5rem; }
+#reply .buttons { flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+button { min-height: max(44px, 2.875rem); padding: .5rem 1.25rem; font-size: 1rem; }
+#reply .status { margin-top: .75rem; color: var(--muted); font-size: .875rem; }
+#record, #fb-box { margin-top: 1rem; }
+#record { border-top: 1px solid var(--line); padding-top: 1rem; }
+#reply textarea { margin-top: .5rem; display: block; }
+#summary { min-height: 10rem; background: var(--mineral-soft); }
+summary:focus-visible, .opt:focus-within { outline: 2px solid transparent; box-shadow: var(--focus); }
+@media (max-width: 34rem) {
+  .intro { display: grid; grid-template-columns: 1fr 5.5rem; gap: .75rem; }
+  .intro > div { display: contents; }
+  .intro .drawing { grid-column: 2; grid-row: 1; width: 100%; }
+  .intro .lede { grid-column: 1 / -1; grid-row: 2; margin-top: 0; font-size: 1rem; }
+  .masthead { font-size: .875rem; }
+  .brand { font-size: 1.25rem; }
+  .examples, .opt { padding: .875rem; }
+  .buttons button { flex: 1 1 7rem; padding-inline: .75rem; }
+}
+@media (max-width: 20rem) {
+  .intro { display: block; }
+  .intro .lede { margin-top: .75rem; }
+  .drawing { display: none; }
+}
+@media (forced-colors: active) {
+  .opt:has(input:checked) { border-color: Highlight; }
+  .opt:has(input:checked) .tick::after { background: Highlight; forced-color-adjust: none; }
+  summary:focus-visible, .opt:focus-within, :focus-visible { outline: 3px solid Highlight; outline-offset: 3px; }
+}
