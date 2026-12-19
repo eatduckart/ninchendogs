@@ -101,10 +101,15 @@ function serveFood(e: IntentEnv, food: FoodId): void {
   const keenest = scores.reduce((best, dog) => dog.score > best.score ? dog : best, scores[0]);
   for (const { id, score } of scores) {
     const dog = e.dogs[id];
-    const { radius } = packOf(e, id);
+    const { radius, preferences } = packOf(e, id);
     const stillThere = dog.mind.ateServing && distance(dog.pos, standOff(ctx.layout, ctx.layout.spots['food-bowl'], radius, dog.pos)) <= radius;
     const comes = score > 0.35 || id === keenest.id || stillThere || dog.mind.routine.kind === 'food';
     const pendingServing = comes && engaged(dog);
+    // A dog already waiting for a taste gets first turn at its favourite.
+    // Leave a dog already heading for the bowl, sniffing or eating its place.
+    if (scratch.eater === null && comes && !pendingServing && dog.mind.routine.kind === 'beg' && food === preferences.favouriteFood) {
+      scratch.eater = id;
+    }
     update(e, id, {}, {
       ateServing: false, pendingServing,
       ...(comes && !pendingServing ? { routine: startFood(now), ...attended(now) } : {}),

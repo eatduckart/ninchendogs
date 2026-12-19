@@ -107,6 +107,42 @@ describe('first servings', () => {
     expect(result.world.bowls.food).toBeNull();
   });
 
+  it('gives each favourite to the dog waiting for it after the greeting', () => {
+    for (const pack of DOG_PACKS) {
+      const { ctx, world } = home(DOG_PACKS, 7);
+      const food = pack.preferences.favouriteFood;
+      const result = runFor(world, ctx, 25, firstServing(180, food));
+      checkServing(result.events, food);
+      expect(result.events).toContainEqual({ kind: 'eat', dog: pack.id, food });
+      expect(result.world.bowls.food).toBeNull();
+    }
+  });
+
+  it('leaves the way clear if the dog waiting for its favourite is being stroked', () => {
+    // The nearer dog waits by the player on the bowl side of the room.
+    const [other, waiting] = DOG_PACKS;
+    const { ctx, world } = home([waiting, other], 3);
+    const food = waiting.preferences.favouriteFood;
+    const served = firstServing(180, food);
+    const stroke = (phase: 'start' | 'move' | 'end'): Intent => ({ kind: 'pet', dog: waiting.id, region: 'head', phase, strokeSpeed: 80 });
+    const result = runFor(world, ctx, 25, (w) => {
+      if (w.tick === 180) {
+        expect((w.dogs[waiting.id] as SimDog).mind.routine.kind).toBe('beg');
+        return [stroke('start'), ...served(w)];
+      }
+      if (w.tick === 300) return [stroke('end')];
+      if (w.tick > 180 && w.tick < 300 && w.tick % 20 === 0) return [stroke('move')];
+      return served(w);
+    }, (_, next) => {
+      if (next.tick !== 201) return;
+      expect((next.dogs[waiting.id] as SimDog).mind).toMatchObject({ pendingServing: true, routine: { kind: 'beg' } });
+      expect((next.dogs[other.id] as SimDog).mind.routine).toMatchObject({ kind: 'food', stage: 'go' });
+    });
+    checkServing(result.events, food);
+    expect(result.events).toContainEqual({ kind: 'eat', dog: other.id, food });
+    expect(result.world.bowls.food).toBeNull();
+  });
+
   it.each([[120, 3], [435, 3], [600, 3], [462, 7]])('reconsiders the fresh bowl %i ticks after the first bite, seed %i', (delay, seed) => {
     // While eating, just after finishing, or while the dogs change places. Seed 7 checks
     // a sniff whose end rounds up by a fraction of a tick.
