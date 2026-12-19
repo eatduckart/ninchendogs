@@ -12,6 +12,7 @@ describe('gate switches', () => {
       const ids = sw.options.map((o) => o.id);
       expect(ids, sw.key).toContain(sw.provisional);
       if (sw.decided !== undefined) expect(ids, sw.key).toContain(sw.decided);
+      if (sw.recommended !== undefined) expect(ids, sw.key).toContain(sw.recommended);
     }
   });
 

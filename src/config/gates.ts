@@ -16,6 +16,8 @@ export interface GateSwitch {
   readonly options: readonly GateOption[];
   /** The default until the gate is decided, including holds for the owner's review. */
   readonly provisional: string;
+  /** An option to compare while the ordinary build keeps its current behaviour. */
+  readonly recommended?: string;
   readonly decided?: string;
 }
 
@@ -93,9 +95,10 @@ export const GATE_SWITCHES: readonly GateSwitch[] = [
     options: [
       { id: 'held', label: 'Water sound only (current)' },
       { id: 'caption', label: 'Sound and a short caption' },
-      { id: 'glance-caption', label: 'Sound, a caption and a glance when the bowl is in view (recommended)' },
+      { id: 'glance-caption', label: 'Sound, a caption and a glance when the bowl is in view' },
     ],
     provisional: 'held',
+    recommended: 'glance-caption',
   },
 ];
 
