@@ -13,7 +13,6 @@ describe('captionFor', () => {
   const captioned: SimEvent[] = [
     { kind: 'greet', dog: 'a' },
     { kind: 'eat', dog: 'a', food: 'salmon' },
-    { kind: 'snub', dog: 'b', food: 'kibble' },
     { kind: 'drink', dog: 'b' },
     { kind: 'petted', dog: 'a', region: 'chin' },
     { kind: 'pickup', dog: 'b', toy: 'purple-chicken' },
@@ -53,14 +52,6 @@ describe('captionFor', () => {
       const noRoom = captionFor({ kind: 'no-room', toy }, nameOf);
       expect(noRoom).toContain(` ${en.toyNouns[toy]} `);
       expect(lintText(noRoom ?? '')).toEqual([]);
-    }
-  });
-
-  test('a snub is about the food: the dog is holding out for something special', () => {
-    for (const food of FOOD_IDS) {
-      const line = captionFor({ kind: 'snub', dog: 'a', food }, nameOf) ?? '';
-      expect(line).toContain(en.foodNouns[food]);
-      expect(line).toContain('something special');
     }
   });
 
@@ -104,7 +95,7 @@ describe('captionFor', () => {
 
   test('no caption is ever in the first person', () => {
     const lines = [
-      ...FOOD_IDS.flatMap((food) => [captionFor({ kind: 'eat', dog: 'a', food }, nameOf), captionFor({ kind: 'snub', dog: 'a', food }, nameOf)]),
+      ...FOOD_IDS.map((food) => captionFor({ kind: 'eat', dog: 'a', food }, nameOf)),
       ...TOY_IDS.flatMap((toy) => [
         captionFor({ kind: 'pickup', dog: 'a', toy }, nameOf),
         captionFor({ kind: 'drop', dog: 'a', toy }, nameOf),

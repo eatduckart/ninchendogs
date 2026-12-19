@@ -395,3 +395,181 @@ describe('where sign-in cannot start', () => {
     expect(section(m).querySelectorAll('button')).toHaveLength(0);
   });
 });
+
+describe('player boundaries, preview scope and export before removal', () => {
+  test('an open delete question closes on a direct player switch (label change)', () => {
+    const m = openSettings({ ...signedIn, session: 1 });
+    click(byTestId(m.host, 'account-delete-account'));
+    expect(query(m, 'account-confirm-panel')).not.toBeNull();
+    setView(m, { ...signedIn, label: 'Player B', session: 2 });
+    expect(query(m, 'account-confirm-panel')).toBeNull();
+    expect(m.account.deleteAccount).not.toHaveBeenCalled();
+  });
+
+  test('an open delete question closes on a same-label player switch via session generation', () => {
+    for (const opener of ['account-delete-cloud', 'account-delete-account'] as const) {
+      const m = openSettings({ ...signedIn, session: 1 });
+      click(byTestId(m.host, opener));
+      expect(query(m, 'account-confirm-panel')).not.toBeNull();
+      setView(m, { ...signedIn, session: 2 });
+      expect(query(m, 'account-confirm-panel')).toBeNull();
+      expect(m.account.deleteCloudSave).not.toHaveBeenCalled();
+      expect(m.account.deleteAccount).not.toHaveBeenCalled();
+      m.unmount();
+      app = null;
+    }
+  });
+
+  test('an open delete question closes on sign-out and stays closed if signed back in', () => {
+    const m = openSettings({ ...signedIn, session: 1 });
+    click(byTestId(m.host, 'account-delete-account'));
+    expect(query(m, 'account-confirm-panel')).not.toBeNull();
+    setView(m, { status: 'signed-out', label: null, sync: 'off', session: 2 });
+    expect(query(m, 'account-confirm-panel')).toBeNull();
+    setView(m, { ...signedIn, session: 3 });
+    expect(query(m, 'account-confirm-panel')).toBeNull();
+  });
+
+  test('an open delete question gives way immediately when reauth starts', () => {
+    const m = openSettings({ ...signedIn, session: 1 });
+    click(byTestId(m.host, 'account-delete-cloud'));
+    expect(query(m, 'account-confirm-panel')).not.toBeNull();
+    setView(m, { deleteStep: 'confirm-with-google' });
+    expect(query(m, 'account-confirm-panel')).toBeNull();
+    expect(query(m, 'account-delete-step')).not.toBeNull();
+    setView(m, { deleteStep: null });
+    expect(query(m, 'account-confirm-panel')).toBeNull();
+  });
+
+  test('a click between an Auth change and the next render cannot confirm the earlier question', () => {
+    const m = openSettings({ ...signedIn, session: 1 });
+    click(byTestId(m.host, 'account-delete-account'));
+    const confirm = byTestId(m.host, 'account-confirm');
+    act(() => {
+      m.account.view.value = { ...m.account.view.peek(), session: 2 };
+      confirm.click();
+    });
+    expect(m.account.deleteAccount).not.toHaveBeenCalled();
+    expect(query(m, 'account-confirm-panel')).toBeNull();
+    expect(document.activeElement).toBe(byTestId(m.host, 'account-sign-out'));
+  });
+
+  test('keeps the sign-out retry visible while sync is paused after an online removal', () => {
+    const m = openSettings({ ...signedIn, sync: 'off', syncPaused: true });
+    expect(byTestId(m.host, 'account-sync').textContent).toBe(en.account.syncAfterRemoval);
+    expect(query(m, 'account-delete-account')).toBeNull();
+    expect(query(m, 'account-delete-cloud')).toBeNull();
+    const resume = byTestId(m.host, 'account-resume-sync');
+    expect(resume.textContent).toBe(en.account.resumeSync);
+    expect(m.account.keepAccount).not.toHaveBeenCalled();
+    click(resume);
+    expect(m.account.keepAccount).toHaveBeenCalledOnce();
+    click(byTestId(m.host, 'account-sign-out'));
+    expect(m.account.signOut).toHaveBeenCalledOnce();
+  });
+
+  test('keeps controls waiting while another tab finishes a removal', () => {
+    const m = openSettings({ ...signedIn, busy: true, sync: 'off', syncPaused: true });
+    expect(byTestId(m.host, 'account-sync').textContent).toBe(en.account.syncDuringRemoval);
+    for (const name of ['account-sign-out', 'account-resume-sync']) {
+      const button = byTestId(m.host, name);
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      click(button);
+    }
+    expect(m.account.keepAccount).not.toHaveBeenCalled();
+    expect(m.account.signOut).not.toHaveBeenCalled();
+  });
+
+  test('offers only sign-out when another tab has finished removing the online copy', () => {
+    const m = openSettings({ ...signedIn, sync: 'off', syncPaused: true });
+    byTestId(m.host, 'account-resume-sync').focus();
+    setView(m, { needsSignIn: true, notice: 'sync-paused' });
+    expect(document.activeElement).toBe(byTestId(m.host, 'account-sign-out'));
+    setView(m, { notice: null });
+    expect(byTestId(m.host, 'account-sync').textContent).toBe(en.account.syncNeedsSignIn);
+    expect(query(m, 'account-resume-sync')).toBeNull();
+    expect(query(m, 'account-delete-cloud')).toBeNull();
+    expect(query(m, 'account-delete-account')).toBeNull();
+    click(byTestId(m.host, 'account-sign-out'));
+    expect(m.account.signOut).toHaveBeenCalledOnce();
+  });
+
+  test('a click before the next render cannot accept an earlier question for the same player', () => {
+    const m = openSettings({ ...signedIn, deleteStep: 'confirm-with-google', syncPaused: true });
+    const earlier = byTestId(m.host, 'account-reauth');
+    act(() => {
+      m.account.view.value = { ...m.account.view.peek() };
+      earlier.click();
+    });
+    expect(m.account.confirmWithGoogle).not.toHaveBeenCalled();
+  });
+
+  test('preview links hide Delete account and explain preview-only clearing', () => {
+    const m = openSettings({ ...signedIn, preview: true });
+    expect(query(m, 'account-delete-account')).toBeNull();
+    expect(byTestId(m.host, 'account-preview-note').textContent).toBe(en.account.previewAccountNote);
+    click(byTestId(m.host, 'account-delete-cloud'));
+    const panel = byTestId(m.host, 'account-confirm-panel');
+    expect(panel.textContent).toContain(en.account.confirmPreviewCloud.title);
+    expect(panel.textContent).toContain(en.account.confirmPreviewCloud.body);
+    expect(panel.textContent).toContain('progress on this device stays');
+    expect(byTestId(m.host, 'account-confirm').textContent).toBe(en.account.confirmPreviewCloud.confirm);
+  });
+
+  for (const reason of ['switch', 'keep'] as const) {
+    test(`sets aside a prepared file if the question closes during export (${reason})`, async () => {
+      const m = openSettings({ ...signedIn, session: 1 });
+      let prepared!: (blob: Blob) => void;
+      m.actions.exportSave.mockImplementationOnce(() => new Promise<Blob>((resolve) => { prepared = resolve; }));
+      click(byTestId(m.host, 'account-delete-account'));
+      click(byTestId(m.host, 'account-save-copy'));
+      if (reason === 'switch') setView(m, { session: 2 });
+      else click(byTestId(m.host, 'account-keep'));
+      await settle(() => prepared(new Blob(['{}'])));
+      expect(m.saveFile).not.toHaveBeenCalled();
+      expect(m.account.deleteAccount).not.toHaveBeenCalled();
+      expect(query(m, 'account-confirm-panel')).toBeNull();
+    });
+  }
+
+  for (const opener of ['account-delete-cloud', 'account-delete-account'] as const) {
+    test(`offers Save a copy inside ${opener} confirmation, staying focusable while exporting`, async () => {
+      const m = openSettings({ ...signedIn, session: 1 });
+      let resolveExport!: (blob: Blob) => void;
+      m.actions.exportSave.mockImplementationOnce(() => new Promise<Blob>((resolve) => {
+        resolveExport = resolve;
+      }));
+      click(byTestId(m.host, opener));
+      const saveBtn = byTestId(m.host, 'account-save-copy') as HTMLButtonElement;
+      const confirmBtn = byTestId(m.host, 'account-confirm') as HTMLButtonElement;
+      expect(saveBtn.textContent).toContain(en.settings.progress.save);
+      saveBtn.focus();
+      click(saveBtn);
+      expect(saveBtn.disabled).toBe(false);
+      expect(saveBtn.getAttribute('aria-disabled')).toBe('true');
+      expect(confirmBtn.getAttribute('aria-disabled')).toBe('true');
+      expect(document.activeElement).toBe(saveBtn);
+      // Repeat tap while exporting is guarded.
+      click(saveBtn);
+      click(confirmBtn);
+      expect(m.actions.exportSave).toHaveBeenCalledOnce();
+      expect(m.account.deleteCloudSave).not.toHaveBeenCalled();
+      expect(m.account.deleteAccount).not.toHaveBeenCalled();
+      await settle(() => resolveExport(new Blob(['{}'], { type: 'application/json' })));
+      expect(saveBtn.getAttribute('aria-disabled')).toBeNull();
+      expect(confirmBtn.getAttribute('aria-disabled')).toBeNull();
+      expect(m.saveFile).toHaveBeenCalledOnce();
+      expect(byTestId(m.host, 'account-save-copy-status').textContent).toBe(en.settings.progress.saved);
+      expect(liveRegion(m)).toBe(en.settings.progress.saved);
+    });
+  }
+
+  test('Save a copy inside confirmation reports export trouble calmly', async () => {
+    const m = openSettings({ ...signedIn, session: 1 });
+    m.actions.exportSave.mockRejectedValueOnce(new Error('storage closed'));
+    click(byTestId(m.host, 'account-delete-account'));
+    await settle(() => byTestId(m.host, 'account-save-copy').click());
+    expect(byTestId(m.host, 'account-save-copy-status').textContent).toBe(en.settings.progress.saveTrouble);
+    expect(liveRegion(m)).toBe(en.settings.progress.saveTrouble);
+  });
+});

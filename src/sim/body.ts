@@ -12,7 +12,8 @@ import {
   ALIGN_M, ALIGN_RAD, alignRoute, arrived, backOut, clearPose, hop, isFree, perchRoute, propExit, settlePoint, steer, stepStraight, type Neighbour,
 } from './navigation';
 import { VIEWER_BEYOND_M } from './plan';
-import type { BodyClock } from './state';
+import type { BodyClock, SimDog } from './state';
+import type { LyingToy } from './tossPath';
 import { SIM_DT, type DogState, type LookTarget, type Posture, type Vec2 } from './types';
 
 export type Gait = 'walk' | 'trot';
@@ -94,8 +95,6 @@ function stepDrift(was: BodyClock['drift'], vx: number, vz: number, now: number)
   return { at: now, vx: was.vx + (vx - was.vx) * DRIFT_SHARE, vz: was.vz + (vz - was.vz) * DRIFT_SHARE };
 }
 
-/** The last of the way into a final pose glides slowly on purpose: there, only the brain's hold stands it still. */
-const GLIDE_SPAN_M = 0.15;
 /** Trotting is a little under twice the pack's ordinary stroll. */
 const TROT_FACTOR = 1.9;
 /** A dog already sitting or lying this close to its goal stays put rather than standing up. */
@@ -140,6 +139,14 @@ function phaseSeconds(pack: DogPack, posture: Posture, phase: 'enter' | 'exit'):
   return Math.max(SIM_DT, binding?.kind === 'posture' ? sane(binding[phase].seconds, SIM_DT) : SIM_DT);
 }
 
+/** A tap during a nap lets both settling in and getting up play out in the pack's own time. */
+export function wakeSeconds(dog: SimDog, pack: DogPack, now: number): number {
+  if (dog.posture !== 'nap') return 0;
+  const remaining = Math.max(0, dog.mind.body.until - now);
+  if (dog.posturePhase === 'exit') return remaining;
+  return (dog.posturePhase === 'enter' ? remaining : 0) + phaseSeconds(pack, 'nap', 'exit');
+}
+
 export interface BodyFrame {
   readonly pos: Vec2;
   readonly heading: number;
@@ -182,6 +189,8 @@ export interface BodyWorld {
    * or turning one way and back, on the spot: Mind.onSpot); absent reads as none.
    */
   readonly heldHere?: number;
+  /** A final turn on the spot at a bowl, with the sizes of the toys lying nearby. */
+  readonly bowlTurn?: { readonly heldFor: number; readonly toys: readonly LyingToy[] };
 }
 
 const show = (f: BodyFrame, action: ActionId, now: number, phase: DogState['posturePhase'], extra: Partial<BodyFrame> = {}): BodyFrame => ({
@@ -361,8 +370,9 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
     const getting = Math.hypot(drift.vx, drift.vz) >= DRIFT_MOVING_MPS;
     const still = s.speed < CREEP_MPS && (desire.firm === 'waiting' || Math.max(w.heldFor ?? 0, slow?.seconds ?? 0) >= HELD_STAND_S);
     const held = !align && !route.hop && !route.exit && (w.heldHere ?? 0) >= TREAD_S;
-    // (Not on a hop onto or off a seat; backing out of a bowl, yes.)
-    const tread = (!route.hop || route.exit === true) && (!align || distance(f.pos, desire.goal) > GLIDE_SPAN_M) && treading;
+    // A hop or the final glide into a meal pose slows on purpose. While still steering
+    // to the entry, even close to the bowl, or backing out of it, a hold still counts.
+    const tread = (!route.hop || route.exit === true) && treading;
     const standing = still || (!getting && (held || tread));
     const gaitAction: ActionId = standing ? 'idle' : w.holding ? 'carry' : desire.gait;
     const moving = show(f, resolveAction(pack, gaitAction), now, null, { body: { ...f.body, slow, trail, drift } });
@@ -375,9 +385,22 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
   const facing = target === null || Math.abs(angleDelta(f.heading, target)) < FACE_TOLERANCE;
   // A turn on the spot that would swing its muzzle or hind end into another dog's body waits until it is clear.
   const turned = target === null ? f.heading : turnToward(f.heading, target, STILL_TURN_RATE * SIM_DT);
-  const heading = turned === f.heading
-    ? turned
-    : clearPose({ pos: f.pos, heading: f.heading }, [{ pos: f.pos, heading: turned }], withHead(pack, w.holding, HEAD_DOWN.has(f.action)), w.neighbours).heading;
+  let heading = f.heading;
+  if (turned !== heading) {
+    const self = withHead(pack, w.holding, HEAD_DOWN.has(f.action));
+    const turn = w.bowlTurn;
+    // At the bowl a small toy behind the dog can hold its last turn. After the
+    // usual wait, and while turning inside the extra walking margin, use the
+    // toy's own radius. Keep the full footprint gap and every other neighbour.
+    const neighbours = !turn ? w.neighbours : w.neighbours.map((n) => {
+      if (!n.toy || n.dog) return n;
+      const gap = clearance({ pos: f.pos, heading, footprint: self }, n);
+      if (gap >= 2 * FOOTPRINT_GAP_M || (gap >= FOOTPRINT_GAP_M && turn.heldFor < TOY_UNDER_ESCAPE_S)) return n;
+      const toy = turn.toys.find((t) => t.pos === n.pos);
+      return toy && toy.reach < n.footprint.halfWidth ? { ...n, footprint: { ...n.footprint, halfWidth: toy.reach } } : n;
+    });
+    heading = clearPose({ pos: f.pos, heading }, [{ pos: f.pos, heading: turned }], self, neighbours).heading;
+  }
   if (desire.posture !== 'stand' && facing) {
     return {
       ...show(f, resolveAction(pack, desire.posture), now, 'enter', {

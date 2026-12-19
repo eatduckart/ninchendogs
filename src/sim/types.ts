@@ -176,7 +176,6 @@ export type SoundCue = 'snuffle' | 'bark' | 'squeak' | 'huff' | 'bowl' | 'water'
 export type SimEvent =
   | { readonly kind: 'greet'; readonly dog: DogId }
   | { readonly kind: 'eat'; readonly dog: DogId; readonly food: FoodId }
-  | { readonly kind: 'snub'; readonly dog: DogId; readonly food: FoodId }
   | { readonly kind: 'drink'; readonly dog: DogId }
   | { readonly kind: 'petted'; readonly dog: DogId; readonly region: PetRegion }
   | { readonly kind: 'mood'; readonly dog: DogId; readonly mood: MoodId }

@@ -16,7 +16,7 @@ import { queueGesture, type Desire } from './body';
 import { ahead, angleDelta, distance, headingTo } from './math';
 import { reachablePoint, settlePoint } from './navigation';
 import {
-  emit, finish, GIVE_UP_S, playerSlot, reached, startFood, still, stablePosture, stuckTime, toward, travel, viewerPoint, type Draft, type PlanEnv,
+  bowlPlaces, emit, finish, GIVE_UP_S, playerSlot, reached, startFood, still, stablePosture, stuckTime, toward, travel, viewerPoint, type Draft, type PlanEnv,
 } from './plan';
 import { nextRandom, randomRange } from './rng';
 import type { Routine, SimDog } from './state';
@@ -141,7 +141,13 @@ export const startBeg = (now: number): Routine => ({ kind: 'beg', until: now + B
 export function planBeg(env: PlanEnv, d: Draft, r: Of<'beg'>): Desire {
   const { scratch, now, dog } = env;
   // Food in the bowl that this dog has not had yet: off to eat (that is what it was waiting for).
-  if (scratch.bowls.food !== null && scratch.bowls.foodLeft > 0 && !d.ateServing && !d.snubbedServing) {
+  if (scratch.bowls.food !== null && scratch.bowls.foodLeft > 0 && !d.ateServing) {
+    // A serving that arrived during a stroke waits for resumeServings to offer it.
+    // After the stroke leave the route from the player's side to the bowl clear.
+    if (dog.mind.pendingServing) {
+      if (dog.petting || scratch.eater === null) return still(stablePosture(dog));
+      return travel(bowlPlaces(env, 'food-bowl').wait, 'walk', 'player', 'sit', 'player');
+    }
     d.routine = startFood(now);
     return still(stablePosture(dog));
   }

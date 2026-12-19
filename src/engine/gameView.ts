@@ -24,6 +24,7 @@ import { EYE_SHARE, lookTargetFor } from './gazeTarget';
 import { dogWins } from './pickGeometry';
 import { asGameViewError, GameViewError } from './errors';
 import { interpolateDog, lerp, safeAlpha } from './interpolate';
+import { prepareModelDecoder } from './loaders';
 import { fetchModelBytes } from './loadModel';
 import { hardwareScalingLevel, QUALITY_PROFILES } from './quality';
 import { createStatsProbe } from './stats';
@@ -137,6 +138,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
       }
     };
     const activeScene = scene;
+    const decoder = prepareModelDecoder(controller.signal);
     const tasks = packs.map(async (pack) => {
       const bytes = await fetchModelBytes(pack.model.url, {
         signal: controller.signal,
@@ -148,6 +150,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
       }).catch((error: unknown) => {
         throw asGameViewError(error, 'load-failed', pack.id);
       });
+      await decoder;
       const actor = await createDogActor(activeScene, pack, bytes, {
         shadows: home.lighting,
         signal: controller.signal,
@@ -167,11 +170,12 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
           report();
         },
       });
+      await decoder;
       await home.furnish(bytes, controller.signal);
       prepared++;
       report();
     })();
-    const all = [...tasks, furnishing];
+    const all = [decoder, ...tasks, furnishing];
     try {
       await Promise.all(all);
     } catch (error) {

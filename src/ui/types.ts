@@ -125,12 +125,26 @@ export type AccountNotice =
   /** Announced once, after a sign-in completes. */
   | 'signed-in'
   | 'signed-out'
+  /** No sign-out confirmation yet. The player can retry from Settings. */
+  | 'sign-out-unconfirmed'
   | 'cloud-deleted'
+  /** On a preview link: only the preview online copy was deleted; the main online copy stays. */
+  | 'preview-cloud-deleted'
   | 'account-deleted'
-  /** Nothing was deleted (offline, or the online copy was not reached). */
+  /** The online removal could not be confirmed. */
   | 'not-deleted'
+  /** Cloud removal succeeded but sign-out was not confirmed. Sync stays paused. */
+  | 'partly-cloud-deleted'
+  | 'preview-removal-unconfirmed'
+  | 'account-removal-unconfirmed'
+  /** Device storage could not record a safe change to the sync pause. */
+  | 'removal-unavailable'
+  /** A restored or still-open tab needs a fresh choice before it can sync again. */
+  | 'sync-paused'
   /** A waiting account deletion: Google's confirmation was closed or not given; the online copy is already deleted. */
   | 'not-confirmed'
+  /** Back from Google's confirmation page with nobody signed in: the account stays; sign in from Settings to finish. */
+  | 'delete-signed-out'
   /** Back from Google's confirmation page with no connection: the account stays (the online copy is already deleted). */
   | 'delete-offline'
   /** The online copy was deleted but the account was not; signed out here. */
@@ -146,6 +160,14 @@ export interface AccountView {
   readonly slow: boolean;
   /** The display name, or a masked email (a•••@example.com) at most; null when signed out. */
   readonly label: string | null;
+  /** Opaque counter bumped whenever the signed-in identity or session changes; never a uid. */
+  readonly session?: number;
+  /** True on a preview link: clearing removes only the preview online copy, and account deletion stays live-only. */
+  readonly preview?: boolean;
+  /** Keeps a removed online copy from syncing back while we wait for confirmation or sign-out. */
+  readonly syncPaused?: boolean;
+  /** A different tab finished signing out. Only a new sign-in can resume this session. */
+  readonly needsSignIn?: boolean;
   readonly sync: SyncState;
   /** Sign out or a deletion is running; the account buttons are aria-disabled. */
   readonly busy: boolean;
@@ -174,13 +196,19 @@ export interface AccountApi {
   /** The app stops waiting for Google's window (the SDK cannot close it); a late success still signs in. */
   cancelSignIn(): void;
   signOut(): Promise<void>;
-  /** Deletes users/{uid}/saves/main and /preview, then signs out here. The device save stays. */
+  /**
+   * Deletes the online copy for this host's scope (on the live site, users/{uid}/saves/main and
+   * /preview; on a preview link, /preview only), then signs out here. The device save stays.
+   */
   deleteCloudSave(): Promise<void>;
-  /** Deletes both saves, then the account (asking Google for a fresh sign-in when it needs one, and deleting both saves again after it). */
+  /**
+   * Live-only (no-op on a preview link): deletes both online saves, then the account (asking
+   * Google for a fresh sign-in when it needs one, and deleting both saves again after it).
+   */
   deleteAccount(): Promise<void>;
   /** Call straight from the tap: Google's fresh sign-in, so deletion can finish. */
   confirmWithGoogle(): void;
-  /** Leaves a waiting deletion and keeps the account (sync starts again). Does nothing while busy (Google's window open, or the deletion running). */
+  /** Keeps the account or explicitly restarts paused sync. Does nothing while busy. */
   keepAccount(): void;
   /** In a messaging app's browser: copies the game's address for Safari or Chrome. */
   copyLink(): Promise<boolean>;
