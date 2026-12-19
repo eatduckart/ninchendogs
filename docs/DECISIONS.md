@@ -55,7 +55,7 @@ Recommendations are in brackets.
 | Gate | Cards | Status | Switches |
 |---|---|---|---|
 | G1 Who they are | A one-page sheet per dog: traits to behaviours, favourite foods and toys, real tricks and habits, moods that were especially them, anything to correct or leave out [the brief plus the documented habits; Remy the picky eater, Loki the food lover, steady and determined]; a quiet "who's home today" choice (both, Remy, Loki) [in Settings, default both, no explanation shown] | **Decided 2026-12-15** (log below) | |
-| G2 Home | Framing and camera [first recommended: a fixed portrait diorama, dogs filling the top 60%; the review page recommended Follow, which was chosen]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | **Decided 2026-12-17** (log below): Follow, keep this room, an unseen hand. The follow-up review (shown to the owner before it goes live) also asks how the view behaves for a toss: provisional `widen`, the camera easing out to the whole floor while a toy is chosen and flies | `home.camera` (decided), `home.tossView` (provisional `widen`; `stay` holds the follow view) |
+| G2 Home | Framing and camera [first recommended: a fixed portrait diorama, dogs filling the top 60%; the review page recommended Follow, which was chosen]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | **Decided 2026-12-17** (log below): Follow, keep this room, an unseen hand. **Follow-up decided 2026-12-19:** the tuned Follow goes live, and for a toss the view eases out to the whole floor (`widen`) | `home.camera` (decided), `home.tossView` (decided `widen`; `stay` kept as a dev-mode choice) |
 | G3 HUD and navigation | Status [picture "want" chips per dog, full meters one tap away]; navigation [labelled bottom tabs, home as the hub; unbuilt tabs hidden]; care controls [3 to 4 large labelled buttons] | **Decided 2026-12-15** (log below); **changed 2026-12-17**: tapping a dog opens nothing (the card is removed) and outfits move to a Wardrobe section in Settings; where outfits live is still open, for the owner to confirm at the next G3 review artifact (no switch: one option so far) (log below) | `hud.status`, `hud.care` (both decided) |
 | G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Play **decided 2026-12-18**: toy tosses and fetch, and resting faces to the room (log below); the rest open | `care.boost` |
 | G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | Decided 2026-12-17: both dogs approved in motion (Remy round 6, Loki round 7) and in the game; both packs go live with PR 18 | |
@@ -96,6 +96,30 @@ paraphrase a ruling about Loki.
 - Changes: <switches set in src/config/gates.ts, files and docs updated>
 - Supersedes: <earlier entry, or none>
 ```
+
+### 2026-12-19: The follow view, tuned, and tossing a toy in it (G2 follow-up)
+- Asked: how the view behaves while a toy is tossed (it showed little open floor, so about one
+  toss in four found no clear spot and a dog could walk partly off screen while the toy flew);
+  and whether the tuned Follow (dogs lower and larger after play) replaces the live view, the
+  look promised on 2026-12-17 before it goes live.
+- Options: while you toss a toy: ease out for each toss (`widen`, recommended), hold the view
+  (`stay`), another round. Coming back in after play: put the tuned follow view live
+  (recommended), another round.
+- Chosen: ease out for each toss; put the tuned follow view live (saved 2026-12-19 5:23 am).
+  No feedback notes.
+- Source: G2 follow-up review artifact "The follow view, tuned" (slug
+  6a97e965-cd7d-45b0-9f99-94123b9171fe), decision key decisions/g2. Evidence: five clips
+  recorded from the game on a phone and the unfolded Fold, each passed a frame-by-frame
+  pre-screen; a probe of 100 seeds of 180 s each: with a toss every 6 s on a phone, `widen`
+  accepted 88.6% with no dog off screen, `stay` 75.3% with about 306 s partly off screen; a
+  toss waits a median 2.05 s, at most about 2.6 s, for the camera to come to rest.
+- Changes: `home.tossView` decided `widen`. `stay` stays in the switch because the page told
+  the owner they could flip between the two later in dev mode, under Gates. Held back from the
+  page and left open: in two takes one dog stood between the camera and the other's bowl
+  (where the dogs stand at the bowls, a separate sim fix); from the high whole-floor view a dog
+  looking down shows the top of its head (G8); the view reverses back out when the toy picker
+  opens while it is still coming in.
+- Supersedes: none.
 
 ### 2026-12-18: Toy play and resting faces to the room (G4, play)
 - Asked, card 1 (tossing a toy and fetching): with this round on the right of three before-and-after

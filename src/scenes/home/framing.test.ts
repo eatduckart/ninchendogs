@@ -4,7 +4,7 @@
  * the sunbeam, skipping off in play, trotting off after a toy tossed to a front corner. Checked with
  * the real dogs and the real home on a phone, a large unfolded screen, a small phone and a tall
  * narrow cover screen, with and without reduced motion. Tosses go as the game sends them: through the
- * shell's toss queue with the provisional 'widen' view (gate G2 home.tossView), the camera told of each
+ * shell's toss queue with the decided 'widen' view (gate G2 home.tossView), the camera told of each
  * by the game view's toss flags (held while the toy flies).
  */
 import { describe, expect, it } from 'vitest';

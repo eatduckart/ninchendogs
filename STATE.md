@@ -13,6 +13,21 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-19: G2 follow-up decided: the tuned Follow goes live, and the view eases out for a toss (branch claude/g2-decided)
+
+- **What changed:** the owner approved both cards on "The follow view, tuned" with no notes.
+  `home.tossView` is decided `widen` in `src/config/gates.ts`; `stay` stays a dev-mode choice, as the
+  page promised. Logged in `docs/DECISIONS.md` (2026-12-19). The tuned Follow and the toss view reach
+  the live site with this branch's merge.
+- **Checks:** see the PR for this branch (automated: `npm run check`, build, e2e; emulated: the preview
+  walked at phone size).
+- **Not checked:** real-device play (Fold6 and iPhone); a real fold mid-toss; reduced motion and 120 Hz
+  drawing on a phone.
+- **Open, separate work:** where the dogs stand at the bowls (one dog can stand between the camera and
+  the other's bowl); a dog looking down from the high whole-floor view shows the top of its head (G8);
+  the view reverses back out when the toy picker opens while it is still coming in.
+- **Next:** merge after CI and the preview walk; then the bowl placement fix.
+
 ### 2026-12-18: G2 follow-up settled for review: the camera always comes to rest calmly for a toss (branch claude/g2-decided)
 
 - **What changed** (after an independent review, recorded before/after clips and two frame audits):
@@ -605,7 +620,7 @@ and published.
 | Gate | Topic | State |
 |---|---|---|
 | G1 | Who they are | **Decided 2026-12-15**; built |
-| G2 | Home | **Decided 2026-12-17** (Follow, keep the room, an unseen hand); `home.camera` decided `follow`, Wide and Close removed; earlier captures in `artifacts/g2/`. The follow-up review is still to show: the tuned Follow and `home.tossView` (provisional `widen`, or `stay`) |
+| G2 | Home | **Decided 2026-12-17** (Follow, keep the room, an unseen hand); `home.camera` decided `follow`, Wide and Close removed; earlier captures in `artifacts/g2/`. Follow-up **decided 2026-12-19**: the tuned Follow goes live and `home.tossView` is decided `widen` (`stay` kept as a dev-mode choice) |
 | G3 | HUD and navigation | **Decided 2026-12-15**; built; `hud.status` and `hud.care` decided. Changed 2026-12-17: a tap on a dog opens nothing; where outfits live (a Wardrobe in Settings, built) is open, no switch |
 | G4 | Care loop | Play **decided 2026-12-18** (toy tosses and fetch; resting faces to the room); the rest open; switch `care.boost` |
 | G5 | Meshy re-rig | **Decided 2026-12-17**; both dogs live on their Meshy packs (PRs 17 and 18) |
