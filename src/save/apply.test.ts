@@ -45,7 +45,7 @@ describe('applyEvents', () => {
     const before = start();
     const events: SimEvent[] = [
       { kind: 'eat', dog: 'dog-a', food: 'kibble' },
-      { kind: 'snub', dog: 'dog-a', food: 'kibble' },
+      { kind: 'cue', dog: 'dog-a', cue: 'snuffle' },
       { kind: 'petted', dog: 'dog-a', region: 'back' },
       { kind: 'greet', dog: 'dog-a' },
       care('not a dog id', 'meal'),

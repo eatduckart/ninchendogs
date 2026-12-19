@@ -67,7 +67,7 @@ export function randomSave(r: Rand): SaveV1 {
   };
 }
 
-/** Every kind of sim event, mostly for pool dogs and sometimes for ids a save cannot hold. */
+/** A mix of sim events, mostly for pool dogs and sometimes for ids a save cannot hold. */
 export function randomEvents(r: Rand, count: number): SimEvent[] {
   const events: SimEvent[] = [];
   for (let i = 0; i < count; i++) {
@@ -82,7 +82,7 @@ export function randomEvents(r: Rand, count: number): SimEvent[] {
         events.push({ kind: 'eat', dog, food: pick(r, FOOD_IDS) });
         break;
       case 4:
-        events.push({ kind: 'snub', dog, food: pick(r, FOOD_IDS) });
+        events.push({ kind: 'drink', dog });
         break;
       case 5:
         events.push({ kind: 'petted', dog, region: 'head' });

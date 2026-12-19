@@ -30,7 +30,7 @@ export function planRoutine(env: PlanEnv, d: Draft): Desire {
     case 'sniff':
       return still('stand', 'sniff');
     case 'look': {
-      const posture = stablePosture(env.dog);
+      const posture = r.wake ? 'stand' : stablePosture(env.dog);
       return still(posture, 'idle', posture === 'stand' ? r.at : null, r.at);
     }
     case 'rest':

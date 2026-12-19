@@ -26,18 +26,60 @@ const sittingAt = (at: Vec2) => (dog: SimDog): SimDog => ({
 });
 
 describe('food manners come from the pack', () => {
-  it('a picky dog sniffs ordinary food, passes politely, then eats its favourite at once', () => {
-    const ctx = fakeContext([fakePack('a', 'picky')]);
+  it('a picky dog enjoys ordinary food after a curious sniff and has a special welcome for a favourite', () => {
+    const pack = fakePack('a', 'picky');
+    const ctx = fakeContext([pack]);
     const start = createWorld(ctx, { seed: 7, roster: ['a'] });
-    const first = runFor(start, ctx, 14, onFirstStep([{ kind: 'serve-food', food: 'kibble' }]));
-    expect(first.events).toContainEqual({ kind: 'snub', dog: 'a', food: 'kibble' });
-    expect(count(first.events, 'eat')).toBe(0);
-    expect(first.world.bowls).toMatchObject({ food: 'kibble', foodLeft: 1 });
+    function serve(food: 'salmon' | 'kibble') {
+      const approach = new Set<string>();
+      const sniff: SimDog[] = [];
+      let startedAt = 0;
+      let happyWag = false;
+      const result = runFor(start, ctx, 16, onFirstStep([{ kind: 'serve-food', food }]), (prev, next) => {
+        const dog = next.dogs.a as SimDog;
+        const r = dog.mind.routine;
+        if (r.kind === 'food' && r.stage === 'go' && dog.speed > 0) approach.add(dog.action);
+        if (r.kind === 'food' && r.stage === 'sniff') sniff.push(dog);
+        if (next.events.some((e) => e.kind === 'eat')) startedAt = next.t;
+        if (prev.bowls.food && !next.bowls.food) happyWag = dog.mood === 'happy' && dog.mind.wagUntil > next.t;
+      });
+      expect(result.events.filter((e) => e.kind === 'eat')).toEqual([{ kind: 'eat', dog: 'a', food }]);
+      expect(result.events).toContainEqual({ kind: 'care', dog: 'a', what: 'meal' });
+      expect(result.world.bowls).toMatchObject({ food: null, foodLeft: 0 });
+      return { ...result, approach, sniff, startedAt, happyWag };
+    }
 
-    const second = runFor(first.world, ctx, 16, onFirstStep([{ kind: 'serve-food', food: 'salmon' }]));
-    expect(second.events).toContainEqual({ kind: 'eat', dog: 'a', food: 'salmon' });
-    expect(count(second.events, 'snub')).toBe(0);
+    const ordinary = serve('kibble');
+    expect([...ordinary.approach]).toEqual(['walk']);
+    expect(ordinary.sniff).toHaveLength(96); // 1.6 s at 60 Hz
+    expect(ordinary.sniff.every((d) => d.action === 'sniff' && d.mood === 'curious')).toBe(true);
+    expect(ordinary.events.filter((e) => e.kind === 'cue' && e.cue === 'snuffle')).toHaveLength(1);
+
+    const favourite = serve('salmon');
+    expect([...favourite.approach]).toEqual(['trot']);
+    expect(favourite.sniff).toHaveLength(0);
+    expect(favourite.startedAt).toBeLessThan(ordinary.startedAt - 1.6);
+    expect(favourite.world.dogs.a.attentive).toBeGreaterThan(ordinary.world.dogs.a.attentive);
+    expect(favourite.happyWag).toBe(true);
+
+    // With the snack want already eased, there is still a response to a new serving.
+    const second = runFor(ordinary.world, ctx, 18, onFirstStep([{ kind: 'serve-food', food: 'kibble' }]));
+    expect(second.events).toContainEqual({ kind: 'eat', dog: 'a', food: 'kibble' });
     expect(second.world.bowls.food).toBeNull();
+  });
+
+  it.each([0.5, 0.51])('pickiness %s sets the sniff pause independently of a high food drive', (pickiness) => {
+    const base = fakePack('a', 'food-lover');
+    const ctx = fakeContext([{ ...base, personality: { ...base.personality, pickiness } }]);
+    const start = createWorld(ctx, { seed: 7, roster: ['a'] });
+    const approach = new Set<string>();
+    const result = runFor(start, ctx, 16, onFirstStep([{ kind: 'serve-food', food: 'kibble' }]), (_, next) => {
+      const dog = next.dogs.a as SimDog;
+      if (dog.mind.routine.kind === 'food' && dog.speed > 0) approach.add(dog.action);
+    });
+    expect([...approach]).toEqual([pickiness > 0.5 ? 'walk' : 'trot']);
+    expect(result.events.some((e) => e.kind === 'cue' && e.cue === 'snuffle')).toBe(pickiness > 0.5);
+    expect(count(result.events, 'eat')).toBe(1);
   });
 
   it('a food-loving dog eats ordinary food with total focus', () => {
@@ -53,7 +95,6 @@ describe('food manners come from the pack', () => {
     });
     expect(run.events).toContainEqual({ kind: 'eat', dog: 'a', food: 'kibble' });
     expect(run.events).toContainEqual({ kind: 'care', dog: 'a', what: 'meal' });
-    expect(count(run.events, 'snub')).toBe(0);
     expect(run.world.bowls.food).toBeNull();
   });
 
@@ -83,7 +124,7 @@ describe('food manners come from the pack', () => {
       runFor(start, ctx, 20, onFirstStep([{ kind: 'serve-food', food: 'kibble' }]), (_, next) => {
         const [a, b] = next.order.map((id) => next.dogs[id] as SimDog);
         if (distance(a.pos, bowl) < 0.45 && distance(b.pos, bowl) < 0.45) bothNearBowl++;
-        // While either is at the bowl (sniffing, eating, waiting or hopeful there; not just walking
+        // While either is at the bowl (sniffing, eating or waiting there, beyond walking
         // past on its way in) and both are about the food, they keep clear of each other, handovers
         // included.
         const atBowl = [a, b].some((dog) => distance(dog.pos, bowl) < 0.4 && dog.mind.routine.kind === 'food' && dog.mind.routine.stage !== 'go');

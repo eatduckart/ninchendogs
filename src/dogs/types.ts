@@ -230,7 +230,7 @@ export interface Personality {
   readonly foodDrive: number;
   readonly energy: number; // pace and how often routines change
   readonly boldness: number; // approaches vs observes first
-  readonly pickiness: number; // snubs ordinary food politely
+  readonly pickiness: number; // above 0.5, pauses for a curious sniff before eating ordinary food
   readonly crowdTolerance: number; // how close another dog may be before stepping away
 }
 
