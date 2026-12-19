@@ -24,6 +24,7 @@ import { DeleteStep, InAppNote } from '../settings/AccountSection';
 import { createOnceStore } from '../storage';
 import type { AccountNotice, AccountView } from '../types';
 import { createSignInOffer } from './signInOffer';
+import { useReturnFocus } from './useReturnFocus';
 
 /** Notices about a sign-in that did not finish: the card says them and offers Sign in again. */
 const RETRY_NOTICES: readonly AccountNotice[] = ['not-finished', 'tap-again', 'offline'];
@@ -49,7 +50,7 @@ export function useSignInOffer(calm: boolean): SignInOfferState {
 
   const careMoments = hud.value.careMoments;
   const { status, unavailable } = account.view.value;
-  useEffect(() => offer.update({ careMoments, status, unavailable, calm }), [offer, careMoments, status, unavailable, calm]);
+  useLayoutEffect(() => offer.update({ careMoments, status, unavailable, calm }), [offer, careMoments, status, unavailable, calm]);
 
   // Showing: the title is read once, and sign-in gets ready so the tap can open Google's window at once.
   useEffect(() => {
@@ -59,16 +60,6 @@ export function useSignInOffer(calm: boolean): SignInOfferState {
   }, [showing, account, announce]);
 
   return { showing, dismiss: offer.dismiss };
-}
-
-/** Where focus goes when a card that held it goes away. */
-function useReturnFocus(card: RefObject<HTMLElement>, to: RefObject<HTMLElement> | undefined): void {
-  useLayoutEffect(() => {
-    const el = card.current;
-    return () => {
-      if (el?.contains(el.ownerDocument.activeElement)) to?.current?.focus();
-    };
-  }, [card, to]);
 }
 
 export function SignInCard({ onLater, returnFocus }: {

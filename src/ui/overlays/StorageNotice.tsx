@@ -59,7 +59,7 @@ export function SaveNotice({ kind, message, canCopy, action, dismiss }: NoticePr
   }
 
   return (
-    <section class="nd-update" data-testid={`${kind}-notice`} aria-label={message} aria-busy={busy}>
+    <section ref={ui.noticeRef} class="nd-update" data-testid={`${kind}-notice`} aria-label={message} aria-busy={busy}>
       <p>{note || message}</p>
       <div class="nd-update-actions">
         {canCopy && (

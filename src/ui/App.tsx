@@ -1,9 +1,9 @@
 /**
  * The UI root. It mirrors the HudModel phase onto the host element (#app[data-phase]) for CSS
- * and tests, shows the loading, retry or home view, and owns the one polite live region (captions,
- * and sign-in and sync outcomes).
+ * and tests, shows the loading, retry or home view, and sends captions and account outcomes
+ * through the active polite live region.
  */
-import { useComputed, useSignalEffect } from '@preact/signals';
+import { useComputed, useSignal, useSignalEffect } from '@preact/signals';
 import { useRef, useState } from 'preact/hooks';
 import { createAccountAnnouncer } from './accountAnnounce';
 import { UiContext, type Ui } from './context';
@@ -28,18 +28,30 @@ export interface AppProps extends UiDeps {
 export function App(props: AppProps) {
   const { host, hud, settings, env, account } = props;
   const live = useRef<HTMLDivElement>(null);
+  const sheetLive = useRef<HTMLDivElement>(null);
+  const settingsButton = useRef<HTMLButtonElement>(null);
+  const notice = useSignal<HTMLElement | null>(null);
   const [announce] = useState(() =>
     createLiveAnnouncer({
       get textContent(): string {
-        return live.current?.textContent ?? '';
+        return (sheetLive.current ?? live.current)?.textContent ?? '';
       },
       set textContent(text: string) {
-        if (live.current) live.current.textContent = text;
+        // Resolve at delivery time: the player can open or close Settings while a line is queued.
+        const region = sheetLive.current ?? live.current;
+        if (region) region.textContent = text;
       },
     }),
   );
   // The shell's dependencies are fixed for the life of the page.
-  const [ui] = useState<Ui>(() => ({ ...props, announce }));
+  const [ui] = useState<Ui>(() => ({
+    ...props, announce, sheetLive, settingsButton,
+    noticeRef(node) {
+      const previous = notice.peek();
+      if (!node && previous?.contains(previous.ownerDocument.activeElement)) settingsButton.current?.focus();
+      notice.value = node;
+    },
+  }));
 
   const phase = useComputed(() => hud.value.phase);
   const motion = useComputed(() => settings.value.reducedMotion);
@@ -63,7 +75,7 @@ export function App(props: AppProps) {
     <UiContext.Provider value={ui}>
       <div class="nd-column">
         <UpdatePrompt homeReady={phase.value === 'ready'} />
-        {phase.value === 'ready' ? <Hud paused={sideways} /> : phase.value === 'retry' ? <RetryView /> : <LoadingView />}
+        {phase.value === 'ready' ? <Hud paused={sideways} noticeOpen={notice.value !== null} /> : phase.value === 'retry' ? <RetryView /> : <LoadingView />}
       </div>
       {sideways && <RotateOverlay />}
       <div ref={live} class="nd-sr-only" role="status" />
