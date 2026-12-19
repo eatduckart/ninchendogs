@@ -1,4 +1,5 @@
 import type { ReadonlySignal } from '@preact/signals';
+import type { ApplyUpdateOutcome } from '../pwa/update';
 
 /**
  * What the UI uses from src/pwa (the install and update plumbing). mountUi passes the real
@@ -6,7 +7,7 @@ import type { ReadonlySignal } from '@preact/signals';
  */
 export interface PwaApi {
   readonly updateReady: ReadonlySignal<boolean>;
-  applyUpdate(): void;
+  applyUpdate(): Promise<ApplyUpdateOutcome>;
   readonly installAvailable: ReadonlySignal<boolean>;
   promptInstall(): Promise<'accepted' | 'dismissed' | 'unavailable'>;
   isStandalone(): boolean;

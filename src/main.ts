@@ -18,12 +18,12 @@ import { DOG_PACKS, devPacks } from './dogs/registry';
 import { isStandalone, keepForOffline, registerServiceWorker, requestPersistentStorage, setBeforeUpdate } from './pwa';
 import { deviceId } from './save/device';
 import { cloudSlotFor } from './save/slot';
-import { openSaveStore } from './save/store';
+import { openSaveStore, type SaveStatus, type SaveUnavailableReason } from './save/store';
 import { createGame } from './shell/game';
 import { BOOTING_HUD } from './shell/hudModel';
 import { browserDeviceHints, resolveQuality } from './shell/quality';
 import { createSaveSession } from './shell/saveSession';
-import { mountUi } from './ui';
+import { mountUi, type StorageUi } from './ui';
 import { PHONE_LANDSCAPE_QUERY } from './ui/hooks';
 import type { HudModel } from './ui/types';
 
@@ -85,6 +85,22 @@ async function boot(): Promise<void> {
   // The device slot and the cloud slot are the same: a preview never touches the real save.
   const slot = cloudSlotFor(location.hostname);
   const saves = openSaveStore(slot, writer).then((store) => createSaveSession(store, writer));
+  // Reflects device storage immediately: starts in 'opening' until the store resolves, then tracks real storage.
+  const storageStatus = signal<SaveStatus>('opening');
+  const storageUnavailable = signal<SaveUnavailableReason | null>(null);
+  const storageUnsaved = signal<boolean>(false);
+  const storageWriteFailed = signal<boolean>(false);
+  const storage: StorageUi = {
+    status: storageStatus,
+    unavailableReason: storageUnavailable,
+    hasUnsavedChanges: storageUnsaved,
+    writeFailed: storageWriteFailed,
+    async retryStorage() {
+      return (await saves).real.retryStorage();
+    },
+  };
+  // Refresh into a new version only once the latest change is confirmed durable on this device.
+  setBeforeUpdate(async (timeoutMs) => (await saves).real.flushDurable(timeoutMs));
   const device = browserDeviceHints();
   // Dev mode can add the dev-only test dog, to prove a new pack loads with no other change.
   const packs = () => (devTestPackRequested(settings.peek().devMode) ? devPacks() : DOG_PACKS);
@@ -136,7 +152,7 @@ async function boot(): Promise<void> {
     clipboard: copyToClipboard,
   });
 
-  mountUi(document.getElementById('app') ?? document.body, { hud, settings, actions: game.actions, version: VERSION_LABEL, account: account.api });
+  mountUi(document.getElementById('app') ?? document.body, { hud, settings, actions: game.actions, version: VERSION_LABEL, account: account.api, storage });
 
   // Settings: kept on this device and applied live.
   effect(() => {
@@ -176,19 +192,27 @@ async function boot(): Promise<void> {
   // A phone may close a hidden tab without warning: write what is unsaved first.
   void saves.then((session) => {
     const flush = (): void => void session.real.flush();
-    // Refresh into a new version only once the save is written.
-    setBeforeUpdate(() => session.real.flush());
     // Hidden: write the device save first, then sync what changed (best effort; the page may be
     // frozen mid-way, and the next visit catches up). Visible: pull what other devices added.
     relayPageVisibility(document, () => session.real.flush(), (hidden) => account.pageVisibility(hidden));
     addEventListener('pagehide', flush);
-    // Once something has really been written, ask the browser to keep it (it decides quietly).
+    // Mirror the real store's status into the UI signals, and ask for persistent storage once a
+    // real write has completed (the browser decides quietly).
     let wrote = false;
-    const stop = effect(() => {
+    let persistedRequested = false;
+    let opening = false;
+    effect(() => {
       const status = session.real.status.value;
+      // A delayed open or a successful retry may bring back a wardrobe choice from before.
+      if (opening && status !== 'opening') queueMicrotask(() => game.progressArrived());
+      opening = status === 'opening';
+      storageStatus.value = status;
+      storageUnavailable.value = session.real.unavailableReason.value;
+      storageUnsaved.value = session.real.hasUnsavedChanges.value;
+      storageWriteFailed.value = session.real.writeFailed.value;
       if (status === 'saving') wrote = true;
-      if (wrote && status === 'saved') {
-        queueMicrotask(() => stop());
+      if (!persistedRequested && wrote && status === 'saved') {
+        persistedRequested = true;
         void requestPersistentStorage();
       }
     });
