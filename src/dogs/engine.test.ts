@@ -135,6 +135,8 @@ const PACKS = devPacks().map((pack) => [pack.id, pack] as const);
 describe.each(PACKS)('the %s pack in the engine', (_id, pack) => {
   let engine: NullEngine | null = null;
   let actor: DogActor | null = null;
+  // Decode the shipped bytes once per pack. Each scene gets its own copy, actor and engine.
+  let decoded: Promise<Uint8Array> | undefined;
   afterEach(() => {
     actor?.dispose();
     actor = null;
@@ -146,7 +148,8 @@ describe.each(PACKS)('the %s pack in the engine', (_id, pack) => {
     engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    actor = await createDogActor(scene, pack, await shippedModel(pack), { shadows, signal: new AbortController().signal });
+    decoded ??= shippedModel(pack);
+    actor = await createDogActor(scene, pack, new Uint8Array(await decoded), { shadows, signal: new AbortController().signal });
     return { scene, dog: actor };
   };
 
