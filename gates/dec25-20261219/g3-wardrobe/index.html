@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src 'self' file: data:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>A place for outfits · ninchendogs</title>
+  <link rel="stylesheet" href="../../kit/kit.css">
+  <link rel="stylesheet" href="../review.css">
+</head>
+<body>
+  <header class="band hero">
+    <div class="wrap">
+      <div class="masthead">
+        <span class="brand">ninchendogs</span>
+        <span>G3 · Wardrobe</span>
+      </div>
+      <div class="intro">
+        <div>
+          <h1>A place for outfits</h1>
+          <p class="lede">Tapping a dog brings a warm response and keeps the room in view. Where should the player go to choose an outfit?</p>
+        </div>
+        <svg class="drawing" viewBox="0 0 240 168" aria-hidden="true" focusable="false">
+          <path class="page" d="M29 151V97a91 91 0 0 1 182 0v54z"/>
+          <path class="line" d="M8 151h224"/>
+          <g class="line">
+            <rect class="honey" x="48" y="24" width="144" height="119" rx="6"/>
+            <path d="M55 143v8m130-8v8"/>
+            <rect class="paper" x="58" y="34" width="124" height="74" rx="3"/>
+            <path d="M58 46h124M116 43a4 4 0 1 1 7 3l-3 5 30 15H90l30-15"/>
+            <path class="glass" d="m107 58-16 7-13 27 13 6 9-19v24h40V79l9 19 13-6-13-27-16-7q-13 17-26 0Z"/>
+            <path d="M103 60q17 21 34 0M100 95h40M81 87l13 6m52 0 13-6"/>
+            <rect class="page" x="58" y="115" width="124" height="19" rx="3"/>
+            <path d="M112 124h16"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </header>
+  <main id="cards" aria-label="Review choices">
+    <noscript>Open this page with JavaScript enabled to review the choices.</noscript>
+  </main>
+  <footer class="band" id="reply" aria-label="Your reply"></footer>
+
+  <script id="gate" type="application/json">
+{
+  "id": "G3",
+  "round": "2026-12-19 · B",
+  "title": "A place for outfits",
+  "cards": [
+    {
+      "id": "placement",
+      "title": "Where to find Wardrobe",
+      "ask": "The current version puts Wardrobe in Settings. A player can choose an outfit there or select “Follow the seasons” to use the seasonal choice again.",
+      "examples": [
+        [
+          "The path today",
+          "Settings → Wardrobe → Choose an outfit"
+        ]
+      ],
+      "pictures": [
+        {
+          "src": "wardrobe.png",
+          "alt": "Wardrobe appears just below Who’s home today in Settings. Follow the seasons is selected. The other choices are No outfit, Everyday, Halloween, Christmas and Winter."
+        }
+      ],
+      "options": [
+        {
+          "id": "settings",
+          "label": "Keep it in Settings",
+          "recommended": true,
+          "desc": "The room stays clear. Changing an outfit takes a trip to Settings."
+        },
+        {
+          "id": "another-place",
+          "label": "Try another spot",
+          "desc": "A shortcut could be easier to find. It would need room alongside the existing controls."
+        }
+      ],
+      "fields": [
+        {
+          "id": "suggestion",
+          "label": "Another location, if you have one in mind"
+        }
+      ],
+      "next": "<b>What happens next</b> · Keep the current location or review a fresh layout. The December sweater and manual choices work the same either way."
+    }
+  ]
+}
+  </script>
+  <script src="../review.js" data-kit="../../kit/kit.js"></script>
+</body>
+</html>
