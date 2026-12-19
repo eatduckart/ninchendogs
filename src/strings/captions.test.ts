@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { HABIT_IDS, LATER_HABIT_IDS, type HabitId } from '../dogs/types';
 import { FOOD_IDS, TOY_IDS } from '../game/ids';
 import type { PetRegion, SimEvent } from '../sim/types';
-import { captionFor, NEW_HABIT_LINES } from './captions';
+import { captionFor, NEW_HABIT_LINES, stepCaption } from './captions';
 import { en } from './en';
 import { lintText } from './lint';
 
@@ -25,6 +25,13 @@ describe('captionFor', () => {
     expect(line).toMatch(/^(Nova|Juniper) /);
     expect(line).toMatch(/\.$/);
     expect(lintText(line ?? '')).toEqual([]);
+  });
+
+  test('a refill answers the player without saying a dog drank', () => {
+    const refill = { kind: 'water-served' } as const;
+    const text = 'Fresh water is in the bowl.';
+    expect(captionFor(refill, nameOf)).toBe(text);
+    expect(stepCaption([{ kind: 'greet', dog: 'a' }, refill, { kind: 'drink', dog: 'b' }], nameOf)).toEqual({ text, answer: true });
   });
 
   test('quiet events have no caption', () => {
@@ -103,6 +110,7 @@ describe('captionFor', () => {
       ]),
       captionFor({ kind: 'greet', dog: 'a' }, nameOf),
       captionFor({ kind: 'drink', dog: 'a' }, nameOf),
+      captionFor({ kind: 'water-served' }, nameOf),
     ];
     for (const line of lines) {
       expect(lintText(line ?? '').map((p) => p.rule), line ?? '').not.toContain('first person');

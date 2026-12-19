@@ -8,7 +8,7 @@ import type { ToyId } from '../game/ids';
 import { bedUnder, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { stepDog } from './brain';
 import { clearance, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headSpace, type Placed } from './footprint';
-import { applyIntent, launchToss, movementStimuli, noticeStimuli, resumeServings, waitForRoom, type IntentEnv } from './intents';
+import { applyIntent, movementStimuli, noticeStimuli, resumeServings, tryToss, type IntentEnv } from './intents';
 import { distance, headingTo } from './math';
 import { isFree, settlePoint, type Neighbour } from './navigation';
 import { toward, type Scratch } from './plan';
@@ -205,15 +205,14 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
   // a toy a dog has picked up meanwhile stays with that dog.
   for (const key of Object.keys(scratch.toys).sort() as ToyId[]) {
     const toy = scratch.toys[key];
-    // (Tried again every ASK_RETRY_S, and always once more as its wait runs out, so it is never left a step past it.)
-    if (!toy?.asked || toy.inFlight || now + 1e-9 < Math.min(toy.asked.tryAt, toy.asked.until ?? Infinity)) continue;
+    if (!toy?.asked) continue;
     if (toy.heldBy !== null) {
       scratch.toys[key] = { ...toy, asked: null };
       continue;
     }
-    const asked = toy.asked;
-    scratch.toys[key] = { ...toy, asked: null };
-    if (!launchToss(e, key, asked.to, asked.camera)) waitForRoom(e, key, asked.to, asked.camera, asked.until);
+    // Try once more when the wait ends, even if the next regular try would be later.
+    if (toy.inFlight || now + 1e-9 < Math.min(toy.asked.tryAt, toy.asked.until ?? Infinity)) continue;
+    tryToss(e, key, toy.asked);
   }
   noticeStimuli(e);
   resumeServings(e);

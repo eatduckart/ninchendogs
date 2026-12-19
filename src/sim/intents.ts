@@ -18,7 +18,7 @@ import type { Mind, Routine, SimDog } from './state';
 import { flightSeconds, rollSeconds } from './tossArc';
 import { floorMotion, lyingToys, rearsUp, tossBody, tossPath } from './tossPath';
 import { SIGHT_AFTER_S } from './toyBodies';
-import type { Intent, LookTarget, SimContext, TossCamera, Vec2 } from './types';
+import type { Intent, LookTarget, SimContext, TossCamera, ToyState, Vec2 } from './types';
 
 export interface Stimulus {
   readonly kind: 'toy' | 'call' | 'move';
@@ -248,11 +248,23 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
       return;
     }
     case 'serve-water': {
+      // The G4 comparison is only for a bowl already full. A refill never counts as a drink.
+      const refill = scratch.bowls.water === 1 ? ctx.waterRefill : 'held';
       scratch.bowls = { ...scratch.bowls, water: 1 };
       scratch.events.push({ kind: 'cue', dog: null, cue: 'water' });
+      if (refill === 'caption' || refill === 'glance-caption') scratch.events.push({ kind: 'water-served' });
       for (const id of e.order) {
         const dog = e.dogs[id];
-        if (dog.wants.drink >= 0.3 && !engaged(dog) && dog.mind.routine.kind !== 'food') update(e, id, {}, { routine: startWater(now) });
+        if (dog.wants.drink >= 0.3 && !engaged(dog) && dog.mind.routine.kind !== 'food') {
+          update(e, id, {}, { routine: startWater(now) });
+        } else if (refill === 'glance-caption') {
+          const glance = dog.mind.glance;
+          // Leave a tap or an ongoing watch alone. The brain checks the dog's current
+          // activity and angle on every step, including this one.
+          if (!glance || glance.until <= now || glance.water) {
+            update(e, id, {}, { glance: { at: ctx.layout.spots['water-bowl'], until: now + 1.5, water: true } });
+          }
+        }
       }
       return;
     }
@@ -299,13 +311,20 @@ function tossToy(e: IntentEnv, toy: ToyId, requested: Vec2, camera: TossCamera |
   const current = scratch.toys[toy];
   // A toy a dog is holding stays with that dog (the toy picker shows it with that dog).
   if (current?.heldBy) return;
+  // Leave the first request and its wait intact, even if a new target would be clear now.
+  if (current?.asked) {
+    const asked = current.asked;
+    const more = [...(asked.more ?? []), { to: requested, camera }];
+    scratch.toys[toy] = { ...current, asked: { ...asked, more } };
+    return;
+  }
   // One still on its way somewhere (in the air, rolling back to the hand, nosed aside) is tossed as it
   // comes to rest (stepWorld): the toss waits its turn, it is never dropped.
   if (current?.inFlight) {
     scratch.toys[toy] = { ...current, asked: { to: requested, camera, tryAt: 0, until: null } };
     return;
   }
-  if (!launchToss(e, toy, requested, camera)) waitForRoom(e, toy, requested, camera, null);
+  tryToss(e, toy, { to: requested, camera, tryAt: 0, until: null });
 }
 
 /** No clear way just now: a toss is tried again this often... */
@@ -318,24 +337,36 @@ export const ASK_WAIT_S = 2;
  * `until` (ASK_WAIT_S from now when the wait begins). Past that, or for a toy not yet out in the room,
  * it is said ('no-room'): a toss is never dropped without a word.
  */
-export function waitForRoom(e: IntentEnv, toy: ToyId, requested: Vec2, camera: TossCamera | null, until: number | null): void {
+export function tryToss(e: IntentEnv, toy: ToyId, asked: NonNullable<ToyState['asked']>): void {
   const { now, scratch } = e;
-  const current = scratch.toys[toy];
-  const deadline = until ?? now + ASK_WAIT_S;
-  if (!current || now + 1e-9 >= deadline) {
+  if (!launchToss(e, toy, asked.to, asked.camera)) {
+    const current = scratch.toys[toy];
+    const until = asked.until ?? now + ASK_WAIT_S;
+    if (current && now + 1e-9 < until) {
+      scratch.toys[toy] = { ...current, asked: { ...asked, tryAt: now + ASK_RETRY_S, until } };
+      return;
+    }
     scratch.events.push({ kind: 'no-room', toy });
-    return;
   }
-  scratch.toys[toy] = { ...current, asked: { to: requested, camera, tryAt: now + ASK_RETRY_S, until: deadline } };
+  // The head was answered by a launch or a line. Start at most one toss per toy this
+  // step. The next target's wait for clear floor begins only after any flight lands.
+  const current = scratch.toys[toy];
+  if (!current) return;
+  if (asked.more?.length) {
+    const [next, ...more] = asked.more;
+    scratch.toys[toy] = { ...current, asked: { ...next, tryAt: 0, until: null, ...(more.length ? { more } : {}) } };
+  } else if (current.asked) {
+    scratch.toys[toy] = { ...current, asked: null };
+  }
 }
 
 /**
  * Tosses `toy` toward `requested`, judged in the player's view at the toss (tossPath): from the hand,
  * or hopping from where it lies in view, or rolled back to the hand first, or, when nothing through
  * the air is clear, rolled in along the floor. False, and nothing changes, when no way at all is clear
- * just now (the dogs right round it): the toss then waits for one (waitForRoom).
+ * just now (the dogs right round it): the toss then waits for one (tryToss).
  */
-export function launchToss(e: IntentEnv, toy: ToyId, requested: Vec2, camera: TossCamera | null): boolean {
+function launchToss(e: IntentEnv, toy: ToyId, requested: Vec2, camera: TossCamera | null): boolean {
   const { now, scratch, ctx } = e;
   // Toys leave the player's hand (or, lying where the player can see them, the spot they lie on) and
   // land where a dog can stand, so every toss can end in a pick-up, and the toy's whole way there
@@ -357,7 +388,8 @@ export function launchToss(e: IntentEnv, toy: ToyId, requested: Vec2, camera: To
     : null;
   const toss = { from, to, startedAt: now + (roll?.duration ?? 0), duration, height, arc, ...(path.roll ? { motion } : {}) };
   // Until a little after it lands, every dog but the one fetching it keeps out of the player's line of sight to it.
-  const sight = { eye, until: toss.startedAt + duration + SIGHT_AFTER_S };
+  const landing = toss.startedAt + toss.duration;
+  const sight = { eye, until: landing + SIGHT_AFTER_S };
   scratch.toys[toy] = roll
     ? { pos: roll.from, heldBy: null, inFlight: roll, then: toss, sight }
     : { pos: from, heldBy: null, inFlight: toss, then: null, sight };
@@ -370,7 +402,7 @@ export function launchToss(e: IntentEnv, toy: ToyId, requested: Vec2, camera: To
     return r.kind === 'toy' && r.toy === toy && r.stage === 'chase';
   });
   if (chaser) {
-    update(e, chaser, {}, { glance: { at: { toy }, until: toss.startedAt + duration }, ...attended(now) });
+    update(e, chaser, {}, { glance: { at: { toy }, until: landing }, ...attended(now) });
     return true;
   }
   // The keenest free dog gets the first chance to fetch; each draw uses that dog's own stream. A dog in a
@@ -417,7 +449,7 @@ export function launchToss(e: IntentEnv, toy: ToyId, requested: Vec2, camera: To
       ? settlePoint({ x: mid.x + sideways.x * 0.4, z: mid.z + sideways.z * 0.4 }, packOf(e, goer.id).radius, ctx.layout)
       : null;
     // It watches the toy fly (where it can see it without turning away) as it sets off after it.
-    update(e, goer.id, { rng: r3 }, { routine: startToy(now, toy, v < 0.4 + p.sociability * 0.6, detour), glance: { at: { toy }, until: now + duration }, nextToy: null, ...attended(now) });
+    update(e, goer.id, { rng: r3 }, { routine: startToy(now, toy, v < 0.4 + p.sociability * 0.6, detour), glance: { at: { toy }, until: landing }, nextToy: null, ...attended(now) });
     return true;
   }
   // Every dog that would fetch it busy with a toy or just starting a meal: the keenest

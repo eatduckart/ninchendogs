@@ -72,6 +72,11 @@ export interface BowlState {
   readonly water: number;
 }
 
+interface TossTarget {
+  readonly to: Vec2;
+  readonly camera: TossCamera | null;
+}
+
 export interface ToyState {
   readonly pos: Vec2;
   readonly heldBy: DogId | null;
@@ -93,7 +98,12 @@ export interface ToyState {
    * it comes to rest; or no way was clear just then (dogs right round it), and it is tried again at
    * `tryAt` and after, until `until` (then the 'no-room' event says so). Absent reads as none.
    */
-  readonly asked?: { readonly to: Vec2; readonly camera: TossCamera | null; readonly tryAt: number; readonly until: number | null } | null;
+  readonly asked?: (TossTarget & {
+    readonly tryAt: number;
+    readonly until: number | null;
+    /** Later requests in order, each with its own view and a fresh wait when its turn comes. Omitted when empty. */
+    readonly more?: readonly TossTarget[];
+  }) | null;
 }
 
 export interface Vec3 {
@@ -177,6 +187,8 @@ export type SimEvent =
   | { readonly kind: 'greet'; readonly dog: DogId }
   | { readonly kind: 'eat'; readonly dog: DogId; readonly food: FoodId }
   | { readonly kind: 'drink'; readonly dog: DogId }
+  /** The guide acknowledges a refill. A drink is still a separate moment of care. */
+  | { readonly kind: 'water-served' }
   | { readonly kind: 'petted'; readonly dog: DogId; readonly region: PetRegion }
   | { readonly kind: 'mood'; readonly dog: DogId; readonly mood: MoodId }
   | { readonly kind: 'want'; readonly dog: DogId; readonly want: WantId | null }
@@ -203,6 +215,8 @@ export interface SimContext {
    * care still eases wants and is still reported, but `attentive` stays at 0.
    */
   readonly careBoost?: boolean;
+  /** G4, held until the owner reviews the refill line and the optional glance. */
+  readonly waterRefill?: 'held' | 'caption' | 'glance-caption';
 }
 
 export interface CreateWorldOptions {

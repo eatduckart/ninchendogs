@@ -481,7 +481,10 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   }
   // Watching a toss. One busy with something of its own at the toss (tossWatch.after) carries on with
   // that as it was (its meal, its drink, its own toy), and watches only once that is over.
-  const watching = tossWatch !== null && !petting && (tossWatch.after !== true || heldInToss(d.routine)) ? tossWatch : null;
+  // A visitor who watched an earlier toss may now be fetching a different toy.
+  // Let it follow its own toy while chasing, keeping the original wait for other routines.
+  const chasing = d.routine.kind === 'toy' && d.routine.stage === 'chase';
+  const watching = tossWatch !== null && !petting && !chasing && (tossWatch.after !== true || heldInToss(d.routine)) ? tossWatch : null;
   if (watching && heldInToss(d.routine)) desire = heldForToss(desire, dog, d.routine, c);
   // Nosing a toy aside (Mind.nudge): it steps up to it, then reaches its nose down to it.
   let nudge = nudgeUnderWay(m.nudge ?? null, d, scratch, now);
@@ -489,6 +492,16 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     const planned = planNudge(nudge, d, dog, pack, now);
     desire = planned.desire;
     nudge = planned.nudge;
+  }
+  // The optional G4 refill glance lasts only while the dog is free and can see the
+  // bowl with a comfortable turn of the head. It never changes the dog's routine.
+  if (glance?.water) {
+    const r = d.routine;
+    const free = r.kind === 'idle' || r.kind === 'look' || r.kind === 'watch' || r.kind === 'wander' ||
+      r.kind === 'beg' || (r.kind === 'player' && r.stage === 'stay') || (r.kind === 'rest' && r.posture !== 'nap');
+    if (!free || petting || d.holding || dog.posture === 'nap' || dog.posturePhase === 'enter' || dog.posturePhase === 'exit' ||
+        d.body.gesture || d.body.queue.length || m.pendingServing || tossWatch || (nudge && nudge.stage !== 'done') ||
+        now + 1e-9 >= glance.until || !withinWatch(dog, c.layout.spots['water-bowl'])) glance = null;
   }
   const glancing = glance ? watched(glance.at, dog, scratch, d.routine) : null;
   if (glancing) desire = { ...desire, lookAt: glancing };

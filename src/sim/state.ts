@@ -147,7 +147,7 @@ export interface Mind {
   /** 0..1 how pleasant the current strokes are (slow strokes are best). */
   readonly strokeQuality: number;
   /** A short glance (a tap, a stimulus) that overrides the routine's gaze. */
-  readonly glance: { readonly at: LookTarget; readonly until: number } | null;
+  readonly glance: { readonly at: LookTarget; readonly until: number; readonly water?: true } | null;
   /** A short-lived mood after a moment (greeting, a proud drop, a favourite meal). */
   readonly moodHold: { readonly mood: MoodId; readonly until: number } | null;
   /** A small happy wiggle after a tap or favourite meal, while standing still. */

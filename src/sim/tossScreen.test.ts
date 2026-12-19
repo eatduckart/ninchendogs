@@ -113,6 +113,13 @@ function cameraFor(mode: 'far' | 'follow', w: World): TossCamera {
   return { aspect: VIEW_ASPECT, zoom: f.zoom, pan: f.pan, lift: f.lift, goal: null };
 }
 
+/** A waiting request keeps its own camera, even when another arrives on the step it leaves. */
+function launchFit(w: World, toy: ToyId, input: Intent | undefined): CameraFit {
+  const camera = w.toys[toy]?.asked?.camera ?? (input?.kind === 'toss-toy' && input.toy === toy ? input.camera : null);
+  if (!camera) throw new Error('A toss needs the view from its request');
+  return blendFit(near, far, camera.zoom, camera.pan, camera.lift);
+}
+
 /** Busy toss play with the shell's camera at each toss: every toss that leaves, with the dogs and the camera as it left. */
 function tossesIn(mode: 'far' | 'follow', seeds: number): Array<{ readonly flights: ToyFlight[]; readonly toy: ToyId; readonly before: World; readonly fit: CameraFit; readonly from: 'hand' | 'lying'; readonly lay: Vec2 | null }> {
   const ctx = fakeContext(DOG_PACKS);
@@ -121,27 +128,20 @@ function tossesIn(mode: 'far' | 'follow', seeds: number): Array<{ readonly fligh
   for (let seed = 1; seed <= seeds; seed++) {
     let w = createWorld(ctx, { seed, roster });
     const draw = seeded(seed * 4441);
-    /** The camera each toss still waiting to go (asked) was thrown in. */
-    const asked = new Map<ToyId, CameraFit>();
     for (let step = 0; step < 60 * 60; step++) {
       const u = draw();
       let intents: Intent[] = [];
-      let fit: CameraFit | null = null;
       if (u < 0.009) {
         const toy = TOY_IDS[Math.floor(draw() * TOY_IDS.length)] as ToyId;
         const camera = cameraFor(mode, w);
-        fit = blendFit(near, far, camera.zoom, camera.pan, camera.lift);
         intents = [{ kind: 'toss-toy', toy, to: { x: draw() * 1.6 - 0.8, z: draw() * 1.0 - 0.9 }, camera }];
       } else if (u < 0.012) intents = [{ kind: 'call', dog: roster[Math.floor(draw() * roster.length)] as string }];
       const next = stepWorld(w, intents, ctx);
       for (const toy of TOY_IDS) {
         const t = next.toys[toy], was = w.toys[toy];
-        if (t?.asked && !was?.asked && fit) asked.set(toy, fit);
         const f = t?.inFlight;
-        if (!t || !f || !t.sight || f.startedAt !== next.t) continue;
-        const thrown = intents[0]?.kind === 'toss-toy' && intents[0].toy === toy ? fit : asked.get(toy) ?? null;
-        asked.delete(toy);
-        if (!thrown) continue;
+        if (!t || !f || !t.sight || f.startedAt !== next.t || was?.then === f) continue;
+        const thrown = launchFit(w, toy, intents[0]);
         const lay = was && !was.heldBy ? (was.inFlight ? (was.then ?? was.inFlight).to : was.pos) : null;
         const from = lay && lay.x === f.from.x && lay.z === f.from.z ? 'lying' : 'hand';
         out.push({ flights: t.then ? [f, t.then] : [f], toy, before: w, fit: thrown, from, lay });
@@ -165,31 +165,23 @@ function asTheDogsMove(mode: 'far' | 'follow', seeds: number): { readonly others
   for (let seed = 1; seed <= seeds; seed++) {
     let w = createWorld(ctx, { seed, roster });
     const draw = seeded(seed * 4441);
-    /** The camera each toss waiting to go was thrown in, and each toss in the air with its camera. */
-    const asked = new Map<ToyId, CameraFit>();
     const flying = new Map<ToyId, { readonly flight: ToyFlight; readonly fit: CameraFit; readonly fetchers: Set<string> }>();
     for (let step = 0; step < 60 * 60; step++) {
       const u = draw();
       let intents: Intent[] = [];
-      let fit: CameraFit | null = null;
       if (u < 0.009) {
         const toy = TOY_IDS[Math.floor(draw() * TOY_IDS.length)] as ToyId;
         const camera = cameraFor(mode, w);
-        fit = blendFit(near, far, camera.zoom, camera.pan, camera.lift);
         intents = [{ kind: 'toss-toy', toy, to: { x: draw() * 1.6 - 0.8, z: draw() * 1.0 - 0.9 }, camera }];
       } else if (u < 0.012) intents = [{ kind: 'call', dog: roster[Math.floor(draw() * roster.length)] as string }];
       const next = stepWorld(w, intents, ctx);
       for (const toy of TOY_IDS) {
         const t = next.toys[toy], was = w.toys[toy];
-        if (t?.asked && !was?.asked && fit) asked.set(toy, fit);
         const f = t?.inFlight;
-        if (t && f && t.sight && f.startedAt === next.t) {
-          const thrown = intents[0]?.kind === 'toss-toy' && intents[0].toy === toy ? fit : asked.get(toy) ?? null;
-          asked.delete(toy);
-          if (thrown) {
-            tosses++;
-            flying.set(toy, { flight: t.then ?? f, fit: thrown, fetchers: new Set() });
-          }
+        if (t && f && t.sight && f.startedAt === next.t && was?.then !== f) {
+          const thrown = launchFit(w, toy, intents[0]);
+          tosses++;
+          flying.set(toy, { flight: t.then ?? f, fit: thrown, fetchers: new Set() });
         }
         const live = flying.get(toy);
         if (!live) continue;

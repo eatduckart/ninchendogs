@@ -81,14 +81,50 @@ describe('a toy lying where the player can see any of it', () => {
     expect(path!.from).toEqual(path!.back ? path!.back.to : ball);
   });
 
+  const shortRoll = {
+    [DOG_PACKS[0].id]: { pos: { x: 0.647537922859192, z: 0.4267003297805786 }, heading: 4.98566737651825 },
+    [DOG_PACKS[1].id]: { pos: { x: -0.6155798435211182, z: 0.21182019114494322 }, heading: 1.4680255222320557 },
+  };
+  const toyAt = { x: 0.45600244998931894, z: 0.22405529022216797 };
+
+  it.each([0, 80])('the fetcher follows the roll and toss at tick %i, even after watching another toy', (at) => {
+    const ctx = fakeContext(DOG_PACKS);
+    const base = createWorld(ctx, { seed: 3, roster: DOG_PACKS.map((pack) => pack.id) });
+    const dogs = Object.fromEntries(base.order.map((id) => [id, { ...base.dogs[id], ...shortRoll[id] }]));
+    const rope = { pos: toyAt, heldBy: null, inFlight: null };
+    const camera = at ? { ...wide, aspect: 390 / 844 } : wide;
+    const toss: Intent = { kind: 'toss-toy', toy: 'rope', to: { x: 0, z: -0.3 }, camera };
+    let before: World = { ...base, dogs, toys: { rope } };
+    if (at) {
+      before = stepWorld(before, [{ kind: 'toss-toy', toy: 'ball', to: { x: -0.55, z: 0.25 }, camera }], ctx);
+      while (before.tick < at) before = stepWorld(before, [], ctx);
+    }
+    let w = stepWorld(before, [toss], ctx);
+    const flight = w.toys.rope?.then;
+    const fetcher = w.order.find((id) => {
+      const r = (w.dogs[id] as SimDog).mind.routine;
+      return r.kind === 'toy' && r.toy === 'rope' && r.stage === 'chase';
+    });
+    expect(flight).toBeTruthy();
+    expect(fetcher).toBeDefined();
+    if (at) expect((before.dogs[fetcher!] as SimDog).mind.tossWatch?.toy).toBe('ball');
+    const landing = flight!.startedAt + flight!.duration;
+    let rolling = 0;
+    let flying = 0;
+    for (; w.t < landing; w = stepWorld(w, [], ctx)) {
+      if (w.t < flight!.startedAt) rolling++;
+      else flying++;
+      expect(w.dogs[fetcher!].lookAt, `tick ${w.tick}`).toEqual({ toy: 'rope' });
+    }
+    expect(rolling).toBeGreaterThan(0);
+    expect(flying).toBeGreaterThan(0);
+    expect((w.dogs[fetcher!] as SimDog).mind.glance).toBeNull();
+  });
+
   it('neither a hop from where it lies nor a roll back to the hand clear, it rolls a short way aside and hops from there', () => {
     // A dog stands by the toy between it and the player's hand: no hop from where it lies is clear of it on
     // screen, and no roll back to the hand either. Such a tap used to be declined.
-    const toyAt: Vec2 = { x: 0.45600244998931894, z: 0.22405529022216797 };
-    const { world } = room({
-      [DOG_PACKS[0]!.id]: { pos: { x: 0.647537922859192, z: 0.4267003297805786 }, heading: 4.98566737651825 },
-      [DOG_PACKS[1]!.id]: { pos: { x: -0.6155798435211182, z: 0.21182019114494322 }, heading: 1.4680255222320557 },
-    }, { rope: { pos: toyAt, heldBy: null, inFlight: null } });
+    const { world } = room(shortRoll, { rope: { pos: toyAt, heldBy: null, inFlight: null } });
     const bodies = bodiesOf(world);
     const view = tossView(HOME, bodies, wide);
     const path = tossPath({ x: 0, z: -0.3 }, radius, HOME, bodies, { camera: wide, lying: toyAt, toy: 'rope', toys: [] });
