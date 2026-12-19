@@ -144,6 +144,19 @@ import { createWorld } from './world';
  * 2' at 0.85 s: the rope leaves a hand nearer the room (under the nearer camera) for the same landing spot.
  * Steps and drinks are unchanged; seed 5 now counts 5 meals (4 before) and seed 2 none (2 before), the
  * dogs being elsewhere when the food is served.
+ *
+ * Recorded again on purpose (2026-12-19, servings). Compared step by step with 75c2905, five runs
+ * are unchanged. A picky dog now eats after sniffing at 3.07 s (one meal). In random play, seed 5
+ * first differs at 2.33 s as a dog keeps heading for food when a neighbour moves, and seed 2 at
+ * 25.92 s as a dog remembers its serving after a greeting. Dogs coming out of a greeting or a stroke
+ * let a dog already claiming the bowl finish first. These runs count four and two meals respectively
+ * (five and zero before), with the same step and drink counts. In seed 5 a call at 6.92 s
+ * interrupts a sniff. At 13.17 s the dog remembers the serving after its greeting.
+ *
+ * Recorded again on purpose (2026-12-19, repeated tosses). Against 5f84535 only random play
+ * seed 5 changes, first at 37.48 s when a second request for the ball waits behind the first.
+ * The second toss takes a clear path at 41.28 s. The fourth meal now begins at 63.98 s, just
+ * beyond the minute recorded here. The extra twelve seconds below cover the end of that meal.
  */
 
 /** A small, stable 53-bit string hash (cyrb53), enough to tell two traces apart. */
@@ -212,7 +225,7 @@ const trio = (): DogPack[] => [fakePack('a', 'picky'), fakePack('b', 'food-lover
 
 const RUNS: Record<string, () => string> = {
   'a food lover at the bowl, seed 3': () => trace([fakePack('a', 'food-lover')], 3, 16, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
-  'a picky dog passes, seed 7': () => trace([fakePack('a', 'picky')], 7, 14, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
+  'a picky dog sniffs and eats, seed 7': () => trace([fakePack('a', 'picky')], 7, 14, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
   'two food lovers take turns, seed 11': () =>
     trace([fakePack('a', 'food-lover'), fakePack('b', 'food-lover')], 11, 20, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
   'fresh water for a dog not yet thirsty, seed 29': () => trace([fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }])),
@@ -226,16 +239,28 @@ const RUNS: Record<string, () => string> = {
 /** Recorded before the meal fit (again with the footprints, the clear tosses, the toss audit and its review, as above); a pack without one must reproduce these exactly. */
 const RECORDED: Record<string, string> = {
   'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: 107grrb0aun',
-  'a picky dog passes, seed 7': '840 steps, 0 meals, 0 drinks: i42m9obpjy',
+  'a picky dog sniffs and eats, seed 7': '840 steps, 1 meals, 0 drinks: 5zdfb1pmjw',
   'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: 1vtjrlh2n9r',
   'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 1vd76nu6vti',
   'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 251yfbb3owo',
   'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 1zalaxim9ze',
-  'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 1fu39veu7zq',
-  'three dogs in random play, seed 2': '3600 steps, 0 meals, 0 drinks: 285zd8oaj7j',
+  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 29wnj84qj8e',
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 1mc2f0b8nbp',
 };
 
 describe('packs without a meal fit behave exactly as before', () => {
+  it('finishes the last serving after the back-to-back ball requests in seed 5', () => {
+    const ctx = fakeContext(trio());
+    const roster = ['a', 'b', 'c'];
+    const minute = runFor(createWorld(ctx, { seed: 5, roster }), ctx, 60, randomPlay(77, roster));
+    expect(minute.world.bowls.food).toBe('kibble');
+    const after = runFor(minute.world, ctx, 12);
+    expect(after.events.filter((e) => e.kind === 'eat')).toHaveLength(1);
+    expect([...minute.events, ...after.events].filter((e) => e.kind === 'eat')).toHaveLength(4);
+    expect(after.world.bowls.food).toBeNull();
+    expect(after.world.bowls.foodLeft).toBe(0);
+  });
+
   it.each(Object.keys(RUNS))('%s', (name) => {
     expect(RUNS[name]!(), name).toBe(RECORDED[name]);
   });

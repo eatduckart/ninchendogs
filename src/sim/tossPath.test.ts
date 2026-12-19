@@ -68,7 +68,7 @@ function bowlScene(packs: readonly DogPack[]): { w: World; requested: Vec2 } {
   const bowl = HOME.spots['food-bowl'];
   w = placed(w, small.id, { x: bowl.x + 0.36, z: bowl.z }, -Math.PI / 2);
   const eater = w.dogs[small.id] as SimDog;
-  w = { ...w, dogs: { ...w.dogs, [small.id]: { ...eater, mind: { ...eater.mind, routine: { kind: 'food', stage: 'eat', hope: null, stageUntil: 0, until: 100 } } } } };
+  w = { ...w, dogs: { ...w.dogs, [small.id]: { ...eater, mind: { ...eater.mind, routine: { kind: 'food', stage: 'eat', stageUntil: 0, until: 100 } } } } };
   w = placed(w, large.id, STANDING, headingTo(STANDING, HOME.player));
   // No toys lying out, so every toss here comes from the player's hand.
   return { w: { ...w, toys: {} }, requested: { x: -0.16, z: -0.78 } };
@@ -915,7 +915,7 @@ describe('the player\'s view of a toss', () => {
     w = placed(w, first.id, { x: -1.0, z: 0.5 }, 0);
     w = { ...w, toys: {} };
     // The dog in the middle stands at ease (it would turn to watch); the other is busy at its meal.
-    const routines = { [second.id]: { kind: 'idle', until: 100 }, [first.id]: { kind: 'food', stage: 'eat', hope: null, stageUntil: 0, until: 100 } } as const;
+    const routines = { [second.id]: { kind: 'idle', until: 100 }, [first.id]: { kind: 'food', stage: 'eat', stageUntil: 0, until: 100 } } as const;
     for (const id of [first.id, second.id]) {
       const d = w.dogs[id] as SimDog;
       w = { ...w, dogs: { ...w.dogs, [id]: { ...d, mind: { ...d.mind, routine: routines[id] as SimDog['mind']['routine'] } } } };

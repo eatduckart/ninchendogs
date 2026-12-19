@@ -1,7 +1,7 @@
 /**
  * Provisional design options waiting on review gates (D7). Gameplay reads gateValue(key):
- * the owner's decided option once recorded here, otherwise the recommended provisional
- * option. In dev mode a per-device override lets the owner flip options on a real phone.
+ * the owner's decided option once recorded here, otherwise the provisional option.
+ * In dev mode a per-device override lets the owner flip options on a real phone.
  * When a gate is decided, set `decided` and remove options that will never ship.
  */
 export interface GateOption {
@@ -14,8 +14,10 @@ export interface GateSwitch {
   readonly key: string;
   readonly label: string;
   readonly options: readonly GateOption[];
-  /** The recommended option, used until the gate is decided. */
+  /** The default until the gate is decided, including holds for the owner's review. */
   readonly provisional: string;
+  /** An option to compare while the ordinary build keeps its current behaviour. */
+  readonly recommended?: string;
   readonly decided?: string;
 }
 
@@ -86,6 +88,17 @@ export const GATE_SWITCHES: readonly GateSwitch[] = [
     gate: 'G4', key: 'care.boost', label: 'What good care gives',
     options: [{ id: 'attentive', label: 'A visible "attentive" boost' }, { id: 'none', label: 'Nothing extra' }],
     provisional: 'attentive',
+  },
+  {
+    // Both the line and the glance wait for the owner's review (portrayal contract, section 11).
+    gate: 'G4', key: 'care.waterRefill', label: 'Fresh water in a full bowl',
+    options: [
+      { id: 'held', label: 'Water sound only (current)' },
+      { id: 'caption', label: 'Sound and a short caption' },
+      { id: 'glance-caption', label: 'Sound, a caption and a glance when the bowl is in view' },
+    ],
+    provisional: 'held',
+    recommended: 'glance-caption',
   },
 ];
 

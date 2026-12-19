@@ -87,14 +87,13 @@ type ShownHabit = Exclude<HabitId, LaterHabitId>;
 
 /**
  * Third-person narration for the moments worth a caption. Each line describes what the dog
- * does; none speaks for the dog or judges it. A snub is about the food: the dog is holding
- * out for something special.
+ * does without speaking for the dog or judging it.
  */
 const captions = {
   greet: (name: string) => `${name} comes over to say hello.`,
   eat: (name: string, food: string) => `${name} tucks into the ${food}.`,
-  snub: (name: string, food: string) => `${name} sniffs the ${food} and holds out for something special.`,
   drink: (name: string) => `${name} has a drink of fresh water.`,
+  waterServed: 'Fresh water is in the bowl.',
   /**
    * A stroke on the back paws has no line of its own: a dog who minds it says so through its
    * paw-grumble habit, which has the line, and the two must never disagree.

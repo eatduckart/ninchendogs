@@ -22,8 +22,8 @@ export interface Draft {
   body: BodyClock;
   greeted: boolean;
   moodHold: Mind['moodHold'];
+  wagUntil: number;
   ateServing: boolean;
-  snubbedServing: boolean;
   holding: ToyId | null;
 }
 
@@ -162,7 +162,7 @@ export function besidePlayer(layout: HomeLayout, pack: DogPack, index: number, c
 /** Long enough to cross the room twice; past this a routine gives up quietly. */
 export const TRAVEL_S = 20;
 
-export const startFood = (now: number): Routine => ({ kind: 'food', stage: 'go', hope: null, stageUntil: 0, until: now + TRAVEL_S + 30 });
+export const startFood = (now: number): Routine => ({ kind: 'food', stage: 'go', stageUntil: 0, until: now + TRAVEL_S + 30 });
 export const startWater = (now: number): Routine => ({ kind: 'water', stage: 'go', started: false, stageUntil: 0, until: now + TRAVEL_S + 10 });
 export const startPlayer = (now: number, called: boolean): Routine =>
   ({ kind: 'player', stage: 'go', called, stageUntil: 0, until: now + TRAVEL_S + 12 });
@@ -197,8 +197,6 @@ export interface BowlPlaces {
   /** Where a dog waits its turn, a body length back toward the room. */
   readonly wait: Vec2;
   readonly face: number;
-  /** How far from the stand point another dog keeps while one is at the bowl. */
-  readonly clearance: number;
 }
 
 /**
@@ -218,7 +216,7 @@ export function bowlPlaces(env: PlanEnv, id: Extract<SpotId, 'food-bowl' | 'wate
   const widest = Math.max(pack.radius, ...env.others.map((other) => env.radiusOf(other.id)));
   const clearance = WAIT_GAP_M + BODY_REACH * (pack.radius + widest);
   const wait = settlePoint(toward(at, centre, clearance), pack.radius, layout);
-  return { spot, at, approach, align: pack.meal !== undefined, wait, face: headingTo(at, spot), clearance };
+  return { spot, at, approach, align: pack.meal !== undefined, wait, face: headingTo(at, spot) };
 }
 
 /** At the bowl's stand point: exactly there and square to the bowl for a meal pose, else arrived. */

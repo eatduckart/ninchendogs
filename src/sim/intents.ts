@@ -5,20 +5,20 @@
  * food-loving dog at its bowl hardly notices anything at all. A call, tap or stroke is the player
  * reaching out to that dog (Mind.attendedAt), and pack habits answer some of these moments.
  */
-import { isFoodId, isToyId, type ToyId } from '../game/ids';
+import { isFoodId, isToyId, type FoodId, type ToyId } from '../game/ids';
 import { activeHabit, type DogId, type DogPack } from '../dogs/types';
 import { perchHeightAt } from '../scenes/home/layout';
 import { begReady, isNewSpot, keepAwayReady, shyReady, startApproach, startBeg, startKeepAway, withSpot } from './habits';
-import { viewerFrom } from './body';
+import { viewerFrom, wakeSeconds } from './body';
 import { ahead, angleDelta, clamp, distance, forwardOf, headingTo, isFiniteVec } from './math';
-import { reachablePoint, settlePoint } from './navigation';
+import { reachablePoint, settlePoint, standOff } from './navigation';
 import { stablePosture, startFood, startLook, startPlayer, startToy, startWater, toward, TURN_BACK_S, WATCH_YAW_RAD, withinWatch, type Scratch } from './plan';
 import { nextRandom } from './rng';
 import type { Mind, Routine, SimDog } from './state';
 import { flightSeconds, rollSeconds } from './tossArc';
 import { floorMotion, lyingToys, rearsUp, tossBody, tossPath } from './tossPath';
 import { SIGHT_AFTER_S } from './toyBodies';
-import type { Intent, LookTarget, SimContext, TossCamera, Vec2 } from './types';
+import type { Intent, LookTarget, SimContext, TossCamera, ToyState, Vec2 } from './types';
 
 export interface Stimulus {
   readonly kind: 'toy' | 'call' | 'move';
@@ -86,6 +86,63 @@ function engaged(dog: SimDog): boolean {
   return dog.petting !== null || dog.holding !== null || (r.kind === 'player' && r.called && r.stage === 'go') || r.kind === 'dodge';
 }
 
+/** A new serving replaces the previous one, including any interest held through a greeting. */
+function serveFood(e: IntentEnv, food: FoodId): void {
+  const { scratch, ctx, now } = e;
+  scratch.bowls = { ...scratch.bowls, food, foodLeft: 1 };
+  scratch.events.push({ kind: 'cue', dog: null, cue: 'bowl' });
+  const scores = e.order.map((id) => {
+    const pack = packOf(e, id);
+    const score = pack.personality.foodDrive * 0.6 + e.dogs[id].wants.snack + (food === pack.preferences.favouriteFood ? 0.3 : 0);
+    return { id, score };
+  });
+  // When everyone's just eaten, the keenest still comes. A dog already at the bowl
+  // considers the new serving afresh, including its sniff, even when its snack want is low.
+  const keenest = scores.reduce((best, dog) => dog.score > best.score ? dog : best, scores[0]);
+  for (const { id, score } of scores) {
+    const dog = e.dogs[id];
+    const { radius, preferences } = packOf(e, id);
+    const stillThere = dog.mind.ateServing && distance(dog.pos, standOff(ctx.layout, ctx.layout.spots['food-bowl'], radius, dog.pos)) <= radius;
+    const comes = score > 0.35 || id === keenest.id || stillThere || dog.mind.routine.kind === 'food';
+    const pendingServing = comes && engaged(dog);
+    // A dog already waiting for a taste gets first turn at its favourite.
+    // Leave a dog already heading for the bowl, sniffing or eating its place.
+    if (scratch.eater === null && comes && !pendingServing && dog.mind.routine.kind === 'beg' && food === preferences.favouriteFood) {
+      scratch.eater = id;
+    }
+    update(e, id, {}, {
+      ateServing: false, pendingServing,
+      ...(comes && !pendingServing ? { routine: startFood(now), ...attended(now) } : {}),
+    });
+  }
+}
+
+/** Let a greeting, stroke or toy in the mouth finish first. Only the current serving can wait. */
+export function resumeServings(e: IntentEnv): void {
+  const { now, scratch } = e;
+  for (const id of e.order) {
+    const dog = e.dogs[id];
+    if (!dog.mind.pendingServing) continue;
+    const { body, ateServing } = dog.mind;
+    if (scratch.bowls.food === null || scratch.bowls.foodLeft <= 0 || ateServing) {
+      update(e, id, {}, { pendingServing: false });
+      continue;
+    }
+    // If another dog already has the bowl, wait here. Only set off if it becomes
+    // available with food still in it, leaving the other dog room for its meal.
+    if (scratch.eater !== null && scratch.eater !== id) continue;
+    if (!engaged(dog) && !(body.gesture && body.until > now) && body.queue.length === 0) {
+      update(e, id, {}, { pendingServing: false, routine: startFood(now), ...attended(now) });
+    }
+  }
+}
+
+/** A sniff and the first bite belong together, including the step the eat loop begins. */
+function beforeFirstBite(dog: SimDog): boolean {
+  const r = dog.mind.routine;
+  return r.kind === 'food' && (r.stage === 'sniff' || (r.stage === 'eat' && !dog.mind.ateServing));
+}
+
 /** A dog that cares about food finishes its meal before anything else. */
 function absorbedInMeal(dog: SimDog, pack: DogPack): boolean {
   const r = dog.mind.routine;
@@ -109,7 +166,11 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
       const routine = r.kind === 'player' && r.stage === 'stay'
         ? { ...r, called: true, stageUntil: now + 6, until: now + 8 }
         : startPlayer(now, true);
-      update(e, dog.id, {}, { ...warmed(dog, now), routine, glance: { at: 'player', until: now + 1.5 }, ...attended(now) });
+      // Come when called, then return to a serving that was just being sniffed.
+      update(e, dog.id, {}, {
+        ...warmed(dog, now), routine, glance: { at: 'player', until: now + 1.5 }, ...attended(now),
+        pendingServing: dog.mind.pendingServing || beforeFirstBite(dog),
+      });
       return;
     }
     case 'tap-dog': {
@@ -123,10 +184,20 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
       // A tap is always met warmly (a napping dog wakes brightly), however long it has been. A warm
       // moment already showing (a greeting, a proud drop) carries on; anything else gives way to happy.
       const warm = warmed(dog, now);
+      // A dog already getting up for a bowl, a call or play keeps its destination.
+      const r = dog.mind.routine;
+      const napping = stablePosture(dog) === 'nap' && (r.kind === 'rest' || r.kind === 'idle' || r.kind === 'look');
+      // Keep the quiet response for two seconds after the dog gets up, right where it is.
+      const until = now + wakeSeconds(dog, pack, now) + 2;
       const running = 'moodHold' in warm ? null : dog.mind.moodHold;
-      const hold = running && running.until > now ? running : { mood: 'happy' as const, until: now + 2 };
+      const hold = running && running.until > now ? running : { mood: 'happy' as const, until };
       update(e, dog.id, { attentive: Math.min(1, dog.attentive + TAP_BOOST) }, {
-        ...warm, glance: { at: 'player', until: now + 2 }, wagUntil: now + 1.5, moodHold: hold, ...attended(now),
+        ...warm,
+        ...(napping ? { routine: { kind: 'look', at: 'player', wake: true, until } } : {}),
+        glance: { at: 'player', until },
+        wagUntil: Math.max(dog.mind.wagUntil, until - 0.5),
+        moodHold: hold,
+        ...attended(now),
       });
       return;
     }
@@ -173,25 +244,27 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
       return;
     }
     case 'serve-food': {
-      if (!isFoodId(intent.food)) return;
-      scratch.bowls = { ...scratch.bowls, food: intent.food, foodLeft: 1 };
-      scratch.events.push({ kind: 'cue', dog: null, cue: 'bowl' });
-      for (const id of e.order) {
-        const dog = e.dogs[id];
-        const pack = packOf(e, id);
-        const favourite = intent.food === pack.preferences.favouriteFood;
-        const interest = pack.personality.foodDrive * 0.6 + dog.wants.snack + (favourite ? 0.3 : 0);
-        const comes = interest > 0.35 && !engaged(dog);
-        update(e, id, {}, { ateServing: false, snubbedServing: false, ...(comes ? { routine: startFood(now), ...attended(now) } : {}) });
-      }
+      if (isFoodId(intent.food)) serveFood(e, intent.food);
       return;
     }
     case 'serve-water': {
+      // The G4 comparison is only for a bowl already full. A refill never counts as a drink.
+      const refill = scratch.bowls.water === 1 ? ctx.waterRefill : 'held';
       scratch.bowls = { ...scratch.bowls, water: 1 };
       scratch.events.push({ kind: 'cue', dog: null, cue: 'water' });
+      if (refill === 'caption' || refill === 'glance-caption') scratch.events.push({ kind: 'water-served' });
       for (const id of e.order) {
         const dog = e.dogs[id];
-        if (dog.wants.drink >= 0.3 && !engaged(dog) && dog.mind.routine.kind !== 'food') update(e, id, {}, { routine: startWater(now) });
+        if (dog.wants.drink >= 0.3 && !engaged(dog) && dog.mind.routine.kind !== 'food') {
+          update(e, id, {}, { routine: startWater(now) });
+        } else if (refill === 'glance-caption') {
+          const glance = dog.mind.glance;
+          // Leave a tap or an ongoing watch alone. The brain checks the dog's current
+          // activity and angle on every step, including this one.
+          if (!glance || glance.until <= now || glance.water) {
+            update(e, id, {}, { glance: { at: ctx.layout.spots['water-bowl'], until: now + 1.5, water: true } });
+          }
+        }
       }
       return;
     }
@@ -238,13 +311,20 @@ function tossToy(e: IntentEnv, toy: ToyId, requested: Vec2, camera: TossCamera |
   const current = scratch.toys[toy];
   // A toy a dog is holding stays with that dog (the toy picker shows it with that dog).
   if (current?.heldBy) return;
+  // Leave the first request and its wait intact, even if a new target would be clear now.
+  if (current?.asked) {
+    const asked = current.asked;
+    const more = [...(asked.more ?? []), { to: requested, camera }];
+    scratch.toys[toy] = { ...current, asked: { ...asked, more } };
+    return;
+  }
   // One still on its way somewhere (in the air, rolling back to the hand, nosed aside) is tossed as it
   // comes to rest (stepWorld): the toss waits its turn, it is never dropped.
   if (current?.inFlight) {
     scratch.toys[toy] = { ...current, asked: { to: requested, camera, tryAt: 0, until: null } };
     return;
   }
-  if (!launchToss(e, toy, requested, camera)) waitForRoom(e, toy, requested, camera, null);
+  tryToss(e, toy, { to: requested, camera, tryAt: 0, until: null });
 }
 
 /** No clear way just now: a toss is tried again this often... */
@@ -257,24 +337,36 @@ export const ASK_WAIT_S = 2;
  * `until` (ASK_WAIT_S from now when the wait begins). Past that, or for a toy not yet out in the room,
  * it is said ('no-room'): a toss is never dropped without a word.
  */
-export function waitForRoom(e: IntentEnv, toy: ToyId, requested: Vec2, camera: TossCamera | null, until: number | null): void {
+export function tryToss(e: IntentEnv, toy: ToyId, asked: NonNullable<ToyState['asked']>): void {
   const { now, scratch } = e;
-  const current = scratch.toys[toy];
-  const deadline = until ?? now + ASK_WAIT_S;
-  if (!current || now + 1e-9 >= deadline) {
+  if (!launchToss(e, toy, asked.to, asked.camera)) {
+    const current = scratch.toys[toy];
+    const until = asked.until ?? now + ASK_WAIT_S;
+    if (current && now + 1e-9 < until) {
+      scratch.toys[toy] = { ...current, asked: { ...asked, tryAt: now + ASK_RETRY_S, until } };
+      return;
+    }
     scratch.events.push({ kind: 'no-room', toy });
-    return;
   }
-  scratch.toys[toy] = { ...current, asked: { to: requested, camera, tryAt: now + ASK_RETRY_S, until: deadline } };
+  // The head was answered by a launch or a line. Start at most one toss per toy this
+  // step. The next target's wait for clear floor begins only after any flight lands.
+  const current = scratch.toys[toy];
+  if (!current) return;
+  if (asked.more?.length) {
+    const [next, ...more] = asked.more;
+    scratch.toys[toy] = { ...current, asked: { ...next, tryAt: 0, until: null, ...(more.length ? { more } : {}) } };
+  } else if (current.asked) {
+    scratch.toys[toy] = { ...current, asked: null };
+  }
 }
 
 /**
  * Tosses `toy` toward `requested`, judged in the player's view at the toss (tossPath): from the hand,
  * or hopping from where it lies in view, or rolled back to the hand first, or, when nothing through
  * the air is clear, rolled in along the floor. False, and nothing changes, when no way at all is clear
- * just now (the dogs right round it): the toss then waits for one (waitForRoom).
+ * just now (the dogs right round it): the toss then waits for one (tryToss).
  */
-export function launchToss(e: IntentEnv, toy: ToyId, requested: Vec2, camera: TossCamera | null): boolean {
+function launchToss(e: IntentEnv, toy: ToyId, requested: Vec2, camera: TossCamera | null): boolean {
   const { now, scratch, ctx } = e;
   // Toys leave the player's hand (or, lying where the player can see them, the spot they lie on) and
   // land where a dog can stand, so every toss can end in a pick-up, and the toy's whole way there
@@ -296,7 +388,8 @@ export function launchToss(e: IntentEnv, toy: ToyId, requested: Vec2, camera: To
     : null;
   const toss = { from, to, startedAt: now + (roll?.duration ?? 0), duration, height, arc, ...(path.roll ? { motion } : {}) };
   // Until a little after it lands, every dog but the one fetching it keeps out of the player's line of sight to it.
-  const sight = { eye, until: toss.startedAt + duration + SIGHT_AFTER_S };
+  const landing = toss.startedAt + toss.duration;
+  const sight = { eye, until: landing + SIGHT_AFTER_S };
   scratch.toys[toy] = roll
     ? { pos: roll.from, heldBy: null, inFlight: roll, then: toss, sight }
     : { pos: from, heldBy: null, inFlight: toss, then: null, sight };
@@ -309,7 +402,7 @@ export function launchToss(e: IntentEnv, toy: ToyId, requested: Vec2, camera: To
     return r.kind === 'toy' && r.toy === toy && r.stage === 'chase';
   });
   if (chaser) {
-    update(e, chaser, {}, { glance: { at: { toy }, until: toss.startedAt + duration }, ...attended(now) });
+    update(e, chaser, {}, { glance: { at: { toy }, until: landing }, ...attended(now) });
     return true;
   }
   // The keenest free dog gets the first chance to fetch; each draw uses that dog's own stream. A dog in a
@@ -340,6 +433,12 @@ export function launchToss(e: IntentEnv, toy: ToyId, requested: Vec2, camera: To
     return true;
   }
   goer ??= first ? e.dogs[first.id] : null;
+  // Pick by playfulness as usual. If that dog is sniffing the serving, keep the toy
+  // in mind for after the meal, as it would with another toy in its mouth.
+  if (goer && beforeFirstBite(goer)) {
+    update(e, goer.id, {}, { nextToy: toy, ...attended(now) });
+    return true;
+  }
   if (goer) {
     const p = packOf(e, goer.id).personality;
     const [v, r2] = nextRandom(goer.rng);
@@ -350,12 +449,13 @@ export function launchToss(e: IntentEnv, toy: ToyId, requested: Vec2, camera: To
       ? settlePoint({ x: mid.x + sideways.x * 0.4, z: mid.z + sideways.z * 0.4 }, packOf(e, goer.id).radius, ctx.layout)
       : null;
     // It watches the toy fly (where it can see it without turning away) as it sets off after it.
-    update(e, goer.id, { rng: r3 }, { routine: startToy(now, toy, v < 0.4 + p.sociability * 0.6, detour), glance: { at: { toy }, until: now + duration }, nextToy: null, ...attended(now) });
+    update(e, goer.id, { rng: r3 }, { routine: startToy(now, toy, v < 0.4 + p.sociability * 0.6, detour), glance: { at: { toy }, until: landing }, nextToy: null, ...attended(now) });
     return true;
   }
-  // Every dog that would fetch it busy with a toy of its own: the keenest of them goes after this one next,
-  // as soon as its own game is over (Mind.nextToy, brain.ts).
-  const busy = byKeenness(e.order.map((id) => e.dogs[id]).filter((dog) => playful(dog) && dog.petting === null && (dog.holding !== null || dog.mind.routine.kind === 'toy')));
+  // Every dog that would fetch it busy with a toy or just starting a meal: the keenest
+  // goes after this one next, as soon as it is free (Mind.nextToy, brain.ts).
+  const busy = byKeenness(e.order.map((id) => e.dogs[id]).filter((dog) => playful(dog) && dog.petting === null &&
+    (dog.holding !== null || dog.mind.routine.kind === 'toy' || beforeFirstBite(dog))));
   const later = busy[0];
   if (later) update(e, later.id, {}, { nextToy: toy, ...attended(now) });
   return true;
@@ -375,7 +475,7 @@ function tapFloor(e: IntentEnv, requested: Vec2): void {
   for (const id of e.order) {
     const dog = e.dogs[id];
     const r = dog.mind.routine;
-    if (engaged(dog) || (r.kind === 'food' && r.stage === 'eat')) continue;
+    if (engaged(dog) || (r.kind === 'food' && (r.stage === 'sniff' || r.stage === 'eat'))) continue;
     if (!nearest || distance(dog.pos, at) < distance(nearest.pos, at)) nearest = dog;
   }
   if (!nearest) return;
@@ -408,13 +508,13 @@ export const turnsToWatch = (dog: SimDog): boolean => {
 /**
  * Whether a dog stops to watch a toss it is not fetching (Mind.tossWatch): every dog but one asleep,
  * being stroked, carrying a toy, or busy with something it can be seen doing on purpose (going to or
- * at its food or water, its own toy game, answering a call, a game of chase). A dog sitting hopefully
- * by its bowl, resting, sitting by the player or begging stays as it is and watches from there.
+ * at its food or water, its own toy game, answering a call, a game of chase). A dog resting,
+ * sitting by the player or begging stays as it is and watches from there.
  */
 export function watchesToss(dog: SimDog): boolean {
   const r = dog.mind.routine;
   if (dog.petting !== null || dog.holding !== null || stablePosture(dog) === 'nap' || (r.kind === 'rest' && r.posture === 'nap')) return false;
-  if ((r.kind === 'food' && r.stage !== 'hopeful') || r.kind === 'water' || r.kind === 'toy' || r.kind === 'dodge') return false;
+  if (r.kind === 'food' || r.kind === 'water' || r.kind === 'toy' || r.kind === 'dodge') return false;
   return !(r.kind === 'player' && r.called && r.stage === 'go');
 }
 
@@ -475,7 +575,8 @@ export function noticeStimuli(e: IntentEnv): void {
       // keeps its mind on that one: nothing it notices sends it off elsewhere half way (its toy would be left
       // lying unfetched). (One that was reaching for this toy as the player tossed it is not fetching it
       // now: it watches the toss like any other.)
-      if (dog.petting || (r.kind === 'toy' && (r.stage === 'chase' || (r.stage === 'pickup' && r.toy !== thrown)))) continue;
+      if (dog.petting || (s.kind !== 'move' && beforeFirstBite(dog)) ||
+          (r.kind === 'toy' && (r.stage === 'chase' || (r.stage === 'pickup' && r.toy !== thrown)))) continue;
       // Watching a toss: the fetcher setting off is only glanced at, never turned to watch.
       if (s.kind === 'move' && dog.mind.tossWatch && dog.mind.tossWatch.until > now) continue;
       const pack = packOf(e, id);
@@ -520,7 +621,8 @@ export function noticeStimuli(e: IntentEnv): void {
         continue;
       }
       const [u, rng] = nextRandom(dog.rng);
-      if (u >= chance) {
+      // Notice the movement as usual without leaving a serving to watch the other dog walk.
+      if (u >= chance || (s.kind === 'move' && r.kind === 'food')) {
         update(e, id, { rng }, glance);
         continue;
       }

@@ -34,7 +34,7 @@ function FramingReadout({ hooks }: { readonly hooks: DevHooks }) {
   );
 }
 
-/** The option the game uses with no override: the decided one, else the recommended one. */
+/** The option used without an override, including any hold for review. */
 const defaultOption = (sw: GateSwitch): string => sw.decided ?? sw.provisional;
 
 export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
@@ -74,7 +74,7 @@ export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
       </Section>
       {GATE_SWITCHES.map((sw) => {
         const current = gateValue(sw.key, true);
-        const fallback = defaultOption(sw);
+        const marked = sw.decided ?? sw.recommended ?? sw.provisional;
         return (
           <fieldset class="dev-fieldset" key={sw.key}>
             <legend class="dev-h">
@@ -91,7 +91,7 @@ export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
                 />
                 <span>
                   {option.label}
-                  {option.id === fallback ? (sw.decided ? ' (decided)' : ' (recommended)') : ''}
+                  {option.id === marked ? (sw.decided ? ' (decided)' : ' (recommended)') : ''}
                 </span>
               </label>
             ))}

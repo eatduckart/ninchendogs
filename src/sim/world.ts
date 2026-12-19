@@ -8,7 +8,7 @@ import type { ToyId } from '../game/ids';
 import { bedUnder, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { stepDog } from './brain';
 import { clearance, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headSpace, type Placed } from './footprint';
-import { applyIntent, launchToss, movementStimuli, noticeStimuli, waitForRoom, type IntentEnv } from './intents';
+import { applyIntent, movementStimuli, noticeStimuli, resumeServings, tryToss, type IntentEnv } from './intents';
 import { distance, headingTo } from './math';
 import { isFree, settlePoint, type Neighbour } from './navigation';
 import { toward, type Scratch } from './plan';
@@ -93,21 +93,16 @@ export function createWorld(ctx: SimContext, opts: CreateWorldOptions): World {
   return world;
 }
 
-/** A dog that has just turned away from the food still holds the bowl until it is this far off. */
-const HANDOVER_M = 0.5;
-
 /**
- * Who has the bowl this step: a dog already eating (or sniffing) or drinking there, or one that
- * has just turned away from the food and is still beside it; else, among the dogs heading for
- * it, the nearest. Only one dog is at a bowl at a time, so two dogs never crowd it together; the
- * others wait their turn a body length back.
+ * Who has the bowl this step: a dog already eating (or sniffing) or drinking there; else, among
+ * the dogs heading for it, the nearest. Only one dog is at a bowl at a time, so two dogs never
+ * crowd it together; the others wait their turn a body length back.
  */
 function claimant(dogs: Readonly<Record<DogId, SimDog>>, order: readonly DogId[], kind: 'food' | 'water', bowl: Vec2): DogId | null {
   let nearest: { id: DogId; d: number } | null = null;
   for (const id of order) {
     const r = dogs[id].mind.routine;
     if (r.kind === 'food' && kind === 'food' && (r.stage === 'eat' || r.stage === 'sniff')) return id;
-    if (r.kind === 'food' && kind === 'food' && r.stage === 'hopeful' && distance(dogs[id].pos, bowl) < HANDOVER_M) return id;
     if (r.kind === 'water' && kind === 'water' && r.stage === 'drink') return id;
     const heading = (r.kind === 'food' && kind === 'food') || (r.kind === 'water' && kind === 'water');
     if (!heading || r.stage !== 'go') continue;
@@ -210,17 +205,17 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
   // a toy a dog has picked up meanwhile stays with that dog.
   for (const key of Object.keys(scratch.toys).sort() as ToyId[]) {
     const toy = scratch.toys[key];
-    // (Tried again every ASK_RETRY_S, and always once more as its wait runs out, so it is never left a step past it.)
-    if (!toy?.asked || toy.inFlight || now + 1e-9 < Math.min(toy.asked.tryAt, toy.asked.until ?? Infinity)) continue;
+    if (!toy?.asked) continue;
     if (toy.heldBy !== null) {
       scratch.toys[key] = { ...toy, asked: null };
       continue;
     }
-    const asked = toy.asked;
-    scratch.toys[key] = { ...toy, asked: null };
-    if (!launchToss(e, key, asked.to, asked.camera)) waitForRoom(e, key, asked.to, asked.camera, asked.until);
+    // Try once more when the wait ends, even if the next regular try would be later.
+    if (toy.inFlight || now + 1e-9 < Math.min(toy.asked.tryAt, toy.asked.until ?? Infinity)) continue;
+    tryToss(e, key, toy.asked);
   }
   noticeStimuli(e);
+  resumeServings(e);
 
   const widest = Math.max(0.05, ...order.map((id) => (ctx.packs.get(id) as DogPack).radius));
   order.forEach((id, index) => {

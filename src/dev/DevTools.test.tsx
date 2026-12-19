@@ -236,6 +236,15 @@ describe('dev tools', () => {
     expect(Math.max(...Object.values(patch.wants))).toBeLessThanOrEqual(WANT_CAP);
   });
 
+  it('keeps the full-bowl sound selected and marks just the comparison as recommended', async () => {
+    await openPanel();
+    await showTab('gates');
+    const choices = [...document.querySelectorAll<HTMLInputElement>('input[name="dev-gate-care.waterRefill"]')];
+    expect(choices.filter((item) => item.checked).map((item) => item.value)).toEqual(['held']);
+    const marked = choices.filter((item) => item.closest('label')?.textContent?.includes('(recommended)'));
+    expect(marked.map((item) => item.value)).toEqual(['glance-caption']);
+  });
+
   it('writes gate switch choices as per-device overrides', async () => {
     await openPanel();
     await showTab('gates');
