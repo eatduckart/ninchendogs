@@ -15,22 +15,34 @@ Desktop browsers should work but are not tuned and are not part of this list.
 
 ## Record each run
 
-Copy the block below into the results table at the end for every device and mode. Take the
-build from the version label in Settings and the model hashes from dev mode's Build tab.
+Every must-pass run below (all six device, screen and mode combinations) needs its own entry
+in the results table at the end, with the exact build id and both model hashes recorded so a
+release candidate can be traced to the exact assets tested. Take the build id from the version
+label in Settings and both model hashes from dev mode's Build tab (seven taps on the version
+label, then Dev -> Build).
 
-- Date; device and OS version; browser and version; mode (tab or installed); screen (cover,
-  unfolded, iPhone)
-- Build (version label) and channel (preview link or live)
-- What you saw, in your own words, including anything that felt off
+Per-run header:
+
+- **Run:** Fold6 cover (tab or installed), Fold6 unfolded (tab or installed), or iPhone (tab
+  or installed)
+- **Date, OS and browser version**
+- **Build id and channel:** version label in Settings; preview link or live
+- **Model hashes:** Remy model hash and Loki model hash (from Dev -> Build)
+- **Notes:** what you saw, in your own words, including anything that felt off
 
 Test on a **preview link** whenever possible: previews keep their own save, so the real one
 is never touched. For anything that resets or edits progress, use dev mode (its tools work on
 a separate sandbox save) or a fresh browser profile. Never reset real progress.
 
+**While the hosted sign-in hold stands:** guest play, offline care, Wardrobe, camera, touch,
+sound, updates and accessibility can all be checked during the Dec 22 phone run. Only the
+Sign-in and sync section below waits for owner clearance of the hold.
+
 ## Install and launch
 
 - [ ] The link opens and the game looks right before installing.
-- [ ] iPhone: Share, then Add to Home Screen, works, and the in-game help explains it.
+- [ ] iPhone: Share, then Add to Home Screen, works, and the in-game help explains it (and is
+      reachable again from Settings -> About while outside the installed app).
 - [ ] Fold6: installing from Chrome works.
 - [ ] The installed app opens full screen without browser bars, with the right icon.
 - [ ] Opening it again from the icon carries on where you left off.
@@ -44,10 +56,15 @@ a separate sandbox save) or a fresh browser profile. Never reset real progress.
 - [ ] Both dogs look right: no stiff starting pose, nothing stretched or twisted, eyes and
       coats present; Loki stands at about three quarters of Remy's height.
 
-## Signs of life
+## Signs of life, blink and gaze
 
 - [ ] Left alone for a minute, both dogs keep breathing and blinking, not in step with each
       other.
+- [ ] Blinks look soft and natural at room distance and closer (no harsh line, no lid pushing
+      forward in side views, no stuck half-blink, and eyes never stay open unnaturally long).
+- [ ] Gaze stays lively and level: dogs keep their faces up toward the room when sitting,
+      begging or watching, follow a tossed toy through its roll and flight, look ahead while
+      walking, and never sit turned away with half-closed eyes.
 - [ ] With Reduced motion on (in Settings, or the phone's own setting), the dogs still breathe
       and blink.
 - [ ] With Settings or a sheet open, the dogs keep breathing behind it.
@@ -62,12 +79,18 @@ a separate sandbox save) or a fresh browser profile. Never reset real progress.
 - [ ] Turning to landscape shows a gentle "turn back" view; turning back resumes with nothing
       lost.
 - [ ] Folding or unfolding mid-touch leaves no stuck touch and loses nothing.
+- [ ] Folding or unfolding while the camera is widening for a toy choice or while a toy is in
+      flight settles calmly on the whole floor of the new screen shape, keeping both dogs on
+      screen and leaving nothing stuck.
 
 ## Touch
 
 - [ ] Stroking a dog to pet it feels responsive; slow strokes feel best.
+- [ ] Slide-on stroke: starting a touch on the floor just beside a dog and sliding onto the
+      dog begins petting smoothly (one stroke, no accidental tap, clean end on lift).
 - [ ] Tapping a dog opens nothing over the scene: the dog notices and brightens, a dog
-      curled on the sofa too. Tapping the floor or a bowl invites the dogs over.
+      curled on the sofa too (a napping dog begins a gentle wake). Tapping the floor or a bowl
+      invites the dogs over.
 - [ ] Settings, Wardrobe: each dog's outfit choice changes what that dog wears at once, and
       "Follow the seasons" goes back to the seasonal default.
 - [ ] A long press never selects text or opens a menu; a double tap never zooms.
@@ -77,14 +100,17 @@ a separate sandbox save) or a fresh browser profile. Never reset real progress.
 ## Care
 
 - [ ] Care opens Food, Water, Toy and Call, and each does what it says. Food and Toy show
-      their choices in the same one row, with Back; a dog that comes over hopefully stays in
-      view above the drawer.
-- [ ] The camera (Follow, decided at G2) keeps both dogs in view wherever they go, with no
-      part of a dog past the screen's edge and their feet clear of the Care button. Settled,
-      the dogs sit low, just above the Care button, with little bare floor below them. It
-      glides without a jump, a little briskly only while a dog trots off toward a corner, and
-      a slide may show a strip of side wall. With reduced motion on it holds one still framing
-      of the whole floor and never moves by itself.
+      their choices cleanly with Back; **both dogs stay fully visible above the drawer and
+      caption** with Care open and with Food or Toy open (including on the narrow Fold6 cover
+      screen).
+- [ ] The camera (tuned Follow with `widen` toss view, decided at G2 on 2026-12-17 and
+      2026-12-19) keeps both dogs in view wherever they go, with no part of a dog past the
+      screen's edge and their feet clear of the Care button. Settled, the dogs sit low, just
+      above the Care button, with little bare floor below them. Choosing a toy eases the view
+      out smoothly to the whole floor, waits calmly until the camera is still before tossing,
+      holds the whole floor during flight (check on 120 Hz screens too), and glides back in
+      after play. With reduced motion on it holds one still framing of the whole floor and
+      never moves by itself.
 - [ ] Captions read in the third person and gently; nothing is written as a dog.
 - [ ] Wants read warmly ("ready for a snack"); nothing is red, draining, or a "last fed"
       time.
@@ -93,32 +119,55 @@ a separate sandbox save) or a fresh browser profile. Never reset real progress.
 ## Sound
 
 - [ ] Sound starts on the first tap, not before; nothing barks on launch.
-- [ ] Sound and Music switch on and off independently; levels stay quiet and gentle.
+- [ ] The three sound switches (**Sound effects**, **Dog sounds**, and **Music**) each turn on
+      and off independently, alongside the volume slider; levels stay quiet and gentle.
 - [ ] iPhone: note what plays with the ringer switch on silent.
 - [ ] Lock, switch apps and return: no doubled music, no missing sound.
 - [ ] Each time-of-day track loops at least three times with no harsh seam and no voices.
 
 ## Saves and offline
 
-- [ ] Care for the dogs, close the app completely, reopen: everything is still there.
-- [ ] After one online visit, with airplane mode on: the installed app opens, both dogs load,
-      care works and is kept.
-- [ ] Settings, then "save a copy", downloads a file.
+- [ ] Care for the dogs, close the app completely right afterward, and reopen: everything is
+      still there (nothing lost from an in-memory write).
+- [ ] After one online visit, turn on airplane mode, close the app completely, and restart it
+      offline: the installed app opens, both dogs load together (never one dog alone), care
+      works, and progress is kept across another offline restart.
+- [ ] Export: Settings -> "Save a copy" downloads (or shares on iPhone) a save file cleanly
+      both online and offline, and "Load a copy" merges it back without replacing existing
+      progress.
 - [ ] Progress made on a preview link never appears on the live site.
 
-## Sign-in and sync (from Dec 21)
+## Sign-in and sync (blocked — owner hold)
 
-- [ ] In a browser tab, Google sign-in completes and returns to the game.
-- [ ] In the installed app, Google sign-in completes. Note exactly what happens, step by step,
-      especially on the iPhone.
-- [ ] After signing in, the same progress shows on a desktop browser signed in to the same
-      account.
-- [ ] Signing out and back in loses nothing, and no "which save?" question appears.
+**Blocked until the owner clears the hosted sign-in hold** (checking CI service-account roles)
+and the account-isolation fixes are merged. Guest play, offline care and accessibility above
+can run during the hold.
+
+Once the owner clears the hold:
+- Test Google return and cross-device sync using a **separate test Google account** (never a
+  family member's real progress). Installed-app redirect requires the first-party host
+  (`ninchendogs.com`), not a preview channel.
+- **Removal checks stay on disposable local emulator accounts only** — never run account or
+  online-copy removal checks against a real Google account.
+
+- [ ] *(Blocked — hold)* In a browser tab, Google sign-in completes with the test account and
+      returns cleanly to the game.
+- [ ] *(Blocked — hold)* In the installed app on the first-party host, Google sign-in
+      completes with the test account. Note exactly what happens, step by step, especially on
+      the iPhone.
+- [ ] *(Blocked — hold)* After signing in with the test account, the same progress shows on a
+      desktop browser signed in to that same test account.
+- [ ] *(Blocked — hold)* Signing out and back in loses nothing, no "which save?" question
+      appears, and another test account in the same browser never receives the first account's
+      progress.
 
 ## Updates
 
-- [ ] After a new release, an "update ready" prompt appears, and nothing reloads in the middle
-      of play.
+- [ ] After a new release, an "update ready" prompt appears, nothing reloads in the middle
+      of play, and refreshing keeps the latest care changes.
+- [ ] Offline reopen with an update waiting: when an update prompt is waiting, turn on
+      airplane mode, close the last tab or app completely, and reopen offline; both dogs still
+      load cleanly rather than falling into Retry.
 
 ## Performance and warmth
 
@@ -135,9 +184,11 @@ a separate sandbox save) or a fresh browser profile. Never reset real progress.
 
 ## Accessibility
 
-- [ ] VoiceOver (iPhone) or TalkBack (Fold6): every button has a name, captions are read out,
-      and no dog is ever announced as missing or unavailable.
-- [ ] A larger system text size still fits.
+- [ ] VoiceOver (iPhone) or TalkBack (Fold6): every button has a name, captions and Settings
+      account updates are read out, and no dog is ever announced as unavailable.
+- [ ] Enlarged text (larger system text size / up to 200%): Care, Food, Toy, Settings and the
+      one-time sign-in offer still fit cleanly; opening Care or Food never covers the sign-in
+      offer's "Sign in" or "Later" buttons, and every visible button is reachable.
 
 ## Loki on the real screen
 
@@ -147,8 +198,15 @@ a separate sandbox save) or a fresh browser profile. Never reset real progress.
 
 ## Results
 
-Newest first.
+All six must-pass configurations below remain **not yet run** until the owner reports real-device
+results. Record build id, channel and both model hashes for every run (newest runs added at the
+top if repeated for a release candidate).
 
-| Date | Device and mode | OS and browser | Build | Result | Notes |
-|---|---|---|---|---|---|
-| | | | | | |
+| Run (device, screen, mode) | Date | OS and browser | Build id & channel | Model hashes (Remy / Loki) | Result | Notes |
+|---|---|---|---|---|---|---|
+| Fold6 cover · Chrome tab | | | | | Not yet run | |
+| Fold6 cover · Installed app | | | | | Not yet run | |
+| Fold6 unfolded · Chrome tab | | | | | Not yet run | |
+| Fold6 unfolded · Installed app | | | | | Not yet run | |
+| iPhone · Safari tab | | | | | Not yet run | |
+| iPhone · Home Screen app | | | | | Not yet run | |
