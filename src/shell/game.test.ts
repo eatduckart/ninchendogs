@@ -412,6 +412,149 @@ describe('the running game', () => {
       expect(tosses()).toEqual([]);
     });
 
+    it.each(['paused', 'hidden', 'suspended'])('keeps the camera wait while play is %s', async (away) => {
+      const h = await harness();
+      const view = created[0].view;
+      vi.mocked(view.tossViewReady).mockReturnValue(false);
+      h.play(0.1);
+      h.game.actions.choosingToy(true);
+      h.play(0.1);
+      h.game.actions.tossToy('rope');
+      h.game.actions.choosingToy(false);
+      h.play(0.1);
+      expect(tosses()).toEqual([]);
+      if (away === 'paused') {
+        h.game.setPaused(true);
+        h.play(8);
+        h.game.setPaused(false);
+      } else if (away === 'hidden') {
+        const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+        h.play(8);
+        hidden.mockRestore();
+      } else {
+        clock += 8000; // No animation frames at all.
+      }
+      h.play(0.1);
+      expect(tosses()).toEqual([]);
+      expect(asked(view)).toBe('widen');
+      expect(h.hud.value.pendingToys).toEqual(['rope']);
+      vi.mocked(view.tossViewReady).mockReturnValue(true);
+      h.play(0.1);
+      expect(tosses()).toHaveLength(1);
+      expect(h.hud.value.pendingToys).toEqual([]);
+    });
+
+    it('leaves a brief hidden interval out of the wait even when no frame ran while hidden', async () => {
+      setGateOverride('home.tossView', 'stay');
+      const h = await harness({ devMode: true });
+      vi.mocked(created[0].view.tossViewReady).mockReturnValue(false);
+      h.play(0.1);
+      h.game.actions.tossToy('rope');
+      h.play(TOSS_STILL_WAIT_MS / 1000 - 0.1);
+      document.dispatchEvent(new Event('visibilitychange'));
+      clock += 180;
+      document.dispatchEvent(new Event('visibilitychange'));
+      h.play(0.04);
+      expect(tosses()).toEqual([]);
+      h.play(0.2);
+      expect(tosses()).toHaveLength(1);
+    });
+
+    it('at 120 Hz a skipped draw cannot count as the wider view', async () => {
+      const h = await harness();
+      const view = created[0].view;
+      let pending = 'follow', drawn = 'follow', wideReady = false;
+      vi.mocked(view.askTossView).mockImplementation((ask) => { pending = ask; });
+      vi.mocked(view.render).mockImplementation(() => { drawn = pending; });
+      vi.mocked(view.tossViewReady).mockImplementation(() => drawn === 'follow' || wideReady);
+      h.play(0.001, 16.7);
+      expect(drawn).toBe('follow');
+      h.game.actions.choosingToy(true);
+      h.game.actions.tossToy('ball');
+      h.game.actions.choosingToy(false);
+      h.play(0.001, 8.35);
+      expect(drawn).toBe('follow');
+      h.play(0.001, 8.35);
+      expect(tosses()).toEqual([]);
+      expect(drawn).toBe('widen');
+      wideReady = true;
+      h.play(0.001, 8.35);
+      expect(h.hud.value.pendingToys).toEqual(['ball']);
+      h.play(0.001, 8.35);
+      expect(tosses()).toHaveLength(1);
+      expect(h.hud.value.pendingToys).toEqual([]);
+    });
+
+    it('sends three quick choices of one toy on three turns, once each flight is over', async () => {
+      const h = await harness();
+      const view = created[0].view;
+      vi.mocked(view.tossViewReady).mockReturnValue(false);
+      h.play(0.1);
+      for (let i = 0; i < 3; i++) h.game.actions.tossToy('ball');
+      expect(h.hud.value.pendingToys).toEqual(['ball']);
+      h.play(0.1);
+      expect(tosses()).toEqual([]);
+      vi.mocked(view.tossViewReady).mockReturnValue(true);
+      h.play(0.1);
+      expect(tosses()).toHaveLength(1);
+      expect(h.game.dev.world().toys.ball?.inFlight).toBeTruthy();
+      expect(h.hud.value.pendingToys).toEqual(['ball']);
+      h.play(5);
+      const turns = vi.mocked(sim.stepWorld).mock.calls.filter(([, intents]) => intents.some((i) => i.kind === 'toss-toy'));
+      expect(turns).toHaveLength(3);
+      expect(tosses()).toHaveLength(3);
+      for (const [w] of turns) {
+        expect(w.toys.ball?.inFlight).toBeFalsy();
+        expect(w.toys.ball?.asked).toBeFalsy();
+      }
+      expect(h.hud.value.pendingToys).toEqual([]);
+    });
+
+    it('accepts another choice during a flight and clears the wait when starting a new home', async () => {
+      const h = await harness();
+      h.play(0.1);
+      h.game.actions.tossToy('ball');
+      h.play(0.1);
+      expect(h.game.dev.world().toys.ball?.inFlight).toBeTruthy();
+      expect(h.hud.value.pendingToys).toEqual([]);
+      h.game.actions.tossToy('ball');
+      h.play(0.1);
+      expect(h.hud.value.pendingToys).toEqual(['ball']);
+      h.game.actions.setWhoIsHome(['dog-b']);
+      expect(h.hud.value.pendingToys).toEqual([]);
+      h.play(0.2);
+      expect(tosses()).toHaveLength(1);
+    });
+
+    it('shows the toy with the dog on pickup and leaves it there when the camera is ready later', async () => {
+      const h = await harness();
+      const view = created[0].view;
+      vi.mocked(view.tossViewReady).mockReturnValue(false);
+      h.play(0.1);
+      h.game.actions.tossToy('rope');
+      h.game.actions.tossToy('rope');
+      expect(h.hud.value.pendingToys).toEqual(['rope']);
+      const hold = (holding: boolean): void => {
+        vi.mocked(sim.stepWorld).mockImplementationOnce((w) => ({
+          ...w,
+          dogs: { ...w.dogs, 'dog-a': { ...w.dogs['dog-a'], holding: holding ? 'rope' : null } },
+          toys: { ...w.toys, rope: { pos: { x: 0, z: 0 }, inFlight: null, heldBy: holding ? 'dog-a' : null } },
+          events: [{ kind: holding ? 'pickup' : 'drop', toy: 'rope', dog: 'dog-a' }],
+        }));
+        h.play(1 / 60);
+      };
+      hold(true);
+      expect(h.hud.value.pendingToys).toEqual([]);
+      expect(h.hud.value.dogs[0].holding).toBe('rope');
+      h.game.actions.tossToy('rope');
+      hold(false);
+      vi.mocked(view.tossViewReady).mockReturnValue(true);
+      h.play(0.2);
+      expect(h.hud.value.phase).toBe('ready');
+      expect(h.hud.value.dogs[0].holding).toBeNull();
+      expect(tosses()).toEqual([]);
+    });
+
     it('lets the picker be put away without a toss: the view is no longer asked to widen', async () => {
       const h = await harness();
       const view = created[0]!.view;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createWorld } from '../sim/world';
 import { fakeContext, fakePack } from '../sim/testing';
 import type { World } from '../sim/types';
-import { BOOTING_HUD, chipsFor, patchHud } from './hudModel';
+import { BOOTING_HUD, chipsFor, patchHud, pendingToysFor } from './hudModel';
 
 const packs = [fakePack('dog-a', 'picky'), fakePack('dog-b', 'food-lover')];
 const ctx = fakeContext(packs);
@@ -30,6 +30,18 @@ describe('HUD chips', () => {
   });
 });
 
+it('shows waiting toy choices once in picker order, with a pickup taking precedence', () => {
+  const asked = { to: { x: 1, z: 0 }, camera: null, tryAt: 1, until: 2 };
+  const still = { pos: { x: 0, z: 0 }, inFlight: null, heldBy: null };
+  const toys: World['toys'] = {
+    ...world.toys,
+    ball: { ...still, asked },
+    macaron: { ...still, asked, heldBy: 'dog-a' },
+  };
+  expect(pendingToysFor({ toys }, (toy) => toy === 'rope' || toy === 'macaron')).toEqual(['ball', 'rope']);
+  expect(pendingToysFor({ toys }, (toy) => toy === 'ball')).toEqual(['ball']);
+});
+
 describe('patchHud', () => {
   const chips = chipsFor(world, ctx.packs, () => 'none');
   const ready = patchHud(BOOTING_HUD, { phase: 'ready', dogs: chips });
@@ -55,6 +67,16 @@ describe('patchHud', () => {
     expect(two.careMoments).toBe(2);
     expect(two.dogs).toBe(ready.dogs);
     expect(patchHud(two, { caption: 'A line.' }).careMoments).toBe(2);
+  });
+
+  it('keeps pending toys across updates and responds when a different toy waits', () => {
+    const first = patchHud(ready, { pendingToys: ['ball'] });
+    expect(first.pendingToys).toEqual(['ball']);
+    expect(patchHud(first, { pendingToys: ['ball'] })).toBe(first);
+    expect(patchHud(first, { caption: 'A line.' }).pendingToys).toBe(first.pendingToys);
+    const next = patchHud(first, { pendingToys: ['rope'] });
+    expect(next.pendingToys).toEqual(['rope']);
+    expect(patchHud(next, { pendingToys: [] }).pendingToys).toEqual([]);
   });
 
   it('takes a new roster only when a name or mark changes', () => {

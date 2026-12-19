@@ -11,6 +11,8 @@
  * camera to rest calmly). Pure, so the shell and the tests share it.
  */
 import type { TossViewAsk } from '../engine/types';
+import type { ToyId } from '../game/ids';
+import type { World } from '../sim/types';
 
 /**
  * 'widen': the longest a toss waits for the camera to stand in its wider view. It widens at its calm
@@ -24,30 +26,31 @@ export const TOSS_STILL_WAIT_MS = 2000;
 export type TossViewOption = 'widen' | 'stay';
 
 export interface TossQueue<T> {
-  /** The player asked for a toss at `now` (ms). */
+  /** The player asked for a toss at `now` (ms of active play). */
   ask(toss: T, now: number): void;
   /** The player opened (true) or put away (false) the toy picker. */
   choosing(open: boolean): void;
-  /**
-   * The tosses to hand to the sim now, oldest first: all of them once the camera stands still as the
-   * oldest needs (`ready` is GameView.tossViewReady: still as last asked, and the wider view counts
-   * only when it was asked for), or once the oldest has waited its longest.
-   */
-  due(now: number, ready: boolean): T[];
+  /** A choice waiting for the camera or handed over for the next sim step. */
+  pending(toy: ToyId): boolean;
+  /** A dog picked it up while it waited. Setting it down later never revives an earlier choice. */
+  pickedUp(toy: ToyId): void;
+  /** Oldest first, one per free toy. An earlier flight or request keeps that toy's place. */
+  due(now: number, ready: boolean, toys?: World['toys']): T[];
   /** A sim step has taken every toss handed over. */
   stepped(): void;
-  /** What to ask of the camera for the frame now. */
+  /** What to ask of the camera for this draw. Call only on frames actually drawn. */
   cameraAsk(now: number): TossViewAsk;
   /** A new home: nothing waits. */
   clear(): void;
 }
 
-export function createTossQueue<T>(option: TossViewOption): TossQueue<T> {
+export function createTossQueue<T extends { readonly toy: ToyId }>(option: TossViewOption): TossQueue<T> {
   let waiting: { readonly toss: T; readonly since: number }[] = [];
   let picking = false;
   /** Handed to the sim and not yet stepped: the camera keeps the view the tosses are judged in. */
+  const sent = new Set<ToyId>();
   let sentAsk: TossViewAsk | null = null;
-  /** The last ask given to the camera (what `ready` reports on). */
+  /** The last ask drawn by the camera (what `ready` reports on). */
   let lastAsk: TossViewAsk = 'follow';
   /** What a toss waiting since `since` asks of the camera now. */
   const waitAsk = (since: number, now: number): TossViewAsk =>
@@ -60,19 +63,32 @@ export function createTossQueue<T>(option: TossViewOption): TossQueue<T> {
     choosing(open) {
       picking = open;
     },
-    due(now, ready) {
-      const oldest = waiting[0];
-      if (!oldest) return [];
-      const wanted = waitAsk(oldest.since, now);
-      // Standing still anywhere serves a toss that waits for the camera to rest; the wider view, only itself.
-      const stands = ready && (wanted !== 'widen' || lastAsk === 'widen');
-      if (!stands && now - oldest.since < longest) return [];
-      sentAsk = wanted;
-      const going = waiting.map((w) => w.toss);
-      waiting = [];
+    pending(toy) {
+      return sent.has(toy) || waiting.some((w) => w.toss.toy === toy);
+    },
+    pickedUp(toy) {
+      waiting = waiting.filter((w) => w.toss.toy !== toy);
+    },
+    due(now, ready, toys = {}) {
+      if (!waiting.length) return [];
+      const going: T[] = [];
+      waiting = waiting.filter(({ toss, since }) => {
+        const state = toys[toss.toy];
+        if (state?.heldBy) return false;
+        if (sent.has(toss.toy) || state?.inFlight || state?.asked) return true;
+        // Each choice gets its own wait. An older toy still in flight cannot shorten it.
+        const wanted = waitAsk(since, now);
+        const stands = ready && (wanted !== 'widen' || lastAsk === 'widen');
+        if (!stands && now - since < longest) return true;
+        sentAsk ??= wanted;
+        sent.add(toss.toy);
+        going.push(toss);
+        return false;
+      });
       return going;
     },
     stepped() {
+      sent.clear();
       sentAsk = null;
     },
     cameraAsk(now) {
@@ -82,6 +98,7 @@ export function createTossQueue<T>(option: TossViewOption): TossQueue<T> {
     },
     clear() {
       waiting = [];
+      sent.clear();
       sentAsk = null;
       lastAsk = 'follow';
     },
