@@ -13,17 +13,12 @@ import type { PetRegion, TossCamera, Vec2, Vec3, World } from '../sim/types';
 export type Quality = 'low' | 'balanced' | 'high';
 
 /**
- * How the home is framed (gate G2, switch `home.camera`): wide is the whole room as a fixed
- * diorama; close a fixed camera nearer and lower; follow eases between the two to keep every dog
- * at home in view.
+ * What the shell asks of the home camera for a toss (gate G2 'home.tossView'): 'follow' as usual;
+ * 'widen' eases out to the whole floor at the usual calm pace (while the player chooses a toy, and
+ * while a toss waits for that view); 'still' comes to rest where it is, braking calmly, and stays (a
+ * toss waits for it, so it is judged in the view drawn).
  */
-export const CAMERA_MODES = ['wide', 'close', 'follow'] as const;
-export type CameraMode = (typeof CAMERA_MODES)[number];
-
-/** A gate switch option as a camera mode; anything else (an older option id) is the wide view. */
-export function cameraModeFrom(option: string): CameraMode {
-  return (CAMERA_MODES as readonly string[]).includes(option) ? (option as CameraMode) : 'wide';
-}
+export type TossViewAsk = 'follow' | 'widen' | 'still';
 
 export type PickResult =
   /**
@@ -122,11 +117,6 @@ export interface GameViewOptions {
   readonly onProgress?: (fraction: number) => void;
   /** The GPU context was lost: drawing has paused; the shell shows its calm retry. */
   readonly onContextLost?: () => void;
-  /**
-   * The home's framing. Default: the `home.camera` gate's decided or recommended option (no dev
-   * override; the shell passes gateValue('home.camera', devMode) to honour one).
-   */
-  readonly camera?: CameraMode;
   /** Milliseconds before getting ready counts as failed. Default 30 s. */
   readonly timeoutMs?: number;
   /** Cancels loading (the shell moved on); everything created is disposed. */
@@ -141,10 +131,18 @@ export interface GameView {
   setQuality(quality: Quality): void;
   setReducedMotion(reduced: boolean): void;
   setOutfit(dog: DogId, choice: OutfitChoice, now: Date): void;
-  /** Changes the home's framing; the camera eases over to it. */
-  setCamera(mode: CameraMode): void;
   /** How the player sees the room now: sent with a toss, so it is judged in this very view (sim TossCamera). */
   tossCamera(): TossCamera;
+  /**
+   * What the camera does for a toss (gate G2 'home.tossView'), from the next frame drawn: see
+   * TossViewAsk. A toy waiting to go or in the air holds it where it is, whatever is asked.
+   */
+  askTossView(ask: TossViewAsk): void;
+  /**
+   * Whether the last frame drawn stands still as last asked: in the whole-floor view ('widen'), or
+   * anywhere ('still', 'follow'). A toss sent now is judged in the view drawn while it flies.
+   */
+  tossViewReady(): boolean;
   /** Called on resize, fold and rotation. */
   resize(): void;
   stats(): ViewStats;
@@ -154,7 +152,7 @@ export interface GameView {
     mood(dog: DogId, mood: MoodId): void;
     /** The dog carries on with its usual behaviour (ends any lab preview). */
     resume(dog: DogId): void;
-    /** Each dog at home on screen now (the G2 framing readout and gate captures). */
+    /** Each dog at home on screen now (the dev framing line and gate captures). */
     framing(): readonly DogFraming[];
     /** What every dog and toy was last drawn doing (motion audits). Reads only; changes nothing. */
     probe(): ViewProbe;

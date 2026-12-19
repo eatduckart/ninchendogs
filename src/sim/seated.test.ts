@@ -17,7 +17,7 @@
 import { describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import { resolveAction, type DogPack } from '../dogs/types';
-import { fitCloseCamera, fitHomeCamera } from '../scenes/home/camera';
+import { fitFarFraming, fitNearFraming } from '../scenes/home/camera';
 import { HOME } from '../scenes/home/layout';
 import { facesBackWall, SEATED_VIEW_RAD, seatedHeading } from './brain';
 import { angleDelta, distance, headingTo } from './math';
@@ -35,8 +35,8 @@ const DEG = Math.PI / 180;
 const TURNED_AWAY = 75 * DEG;
 /** The longest a seated dog may stay turned that far away (a moment as it settles or looks round). */
 const AWAY_MAX_S = 3;
-/** The home camera on a portrait phone: wide and close (the follow framing lies between them). */
-const CAMERAS = [fitHomeCamera(786 / 1704, HOME), fitCloseCamera(786 / 1704, HOME)].map((fit) => ({ x: fit.position.x, z: fit.position.z }));
+/** The home camera on a portrait phone: far and near (the follow framing lies between them). */
+const CAMERAS = [fitFarFraming(786 / 1704, HOME), fitNearFraming(786 / 1704, HOME)].map((fit) => ({ x: fit.position.x, z: fit.position.z }));
 /** How far round from the camera a dog's body faces, the further of the two framings. */
 const offCamera = (d: Pick<SimDog, 'pos' | 'heading'>): number =>
   Math.max(...CAMERAS.map((c) => Math.abs(angleDelta(headingTo(d.pos, c), d.heading))));

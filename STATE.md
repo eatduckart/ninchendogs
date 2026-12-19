@@ -13,6 +13,175 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-19: G2 follow-up decided: the tuned Follow goes live, and the view eases out for a toss (branch claude/g2-decided)
+
+- **What changed:** the owner approved both cards on "The follow view, tuned" with no notes.
+  `home.tossView` is decided `widen` in `src/config/gates.ts`; `stay` stays a dev-mode choice, as the
+  page promised. Logged in `docs/DECISIONS.md` (2026-12-19). The tuned Follow and the toss view reach
+  the live site with this branch's merge.
+- **Checks:** see the PR for this branch (automated: `npm run check`, build, e2e; emulated: the preview
+  walked at phone size).
+- **Not checked:** real-device play (Fold6 and iPhone); a real fold mid-toss; reduced motion and 120 Hz
+  drawing on a phone.
+- **Open, separate work:** where the dogs stand at the bowls (one dog can stand between the camera and
+  the other's bowl); a dog looking down from the high whole-floor view shows the top of its head (G8);
+  the view reverses back out when the toy picker opens while it is still coming in.
+- **Next:** merge after CI and the preview walk; then the bowl placement fix.
+
+### 2026-12-18: G2 follow-up settled for review: the camera always comes to rest calmly for a toss (branch claude/g2-decided)
+
+- **What changed** (after an independent review, recorded before/after clips and two frame audits):
+  - A toss goes only once the camera stands still in the view it is judged in. `widen`: the whole
+    floor, as before. `stay`: it now waits a moment for the follow to come to rest where it is (median
+    0.02 s, longest 0.35 s), instead of stopping the camera dead in one frame (that stop was up to about
+    180 m/s/s). A wider view slow to come gives way after 5 s to resting where it is; 2 s more and the
+    toss goes as things are. The queue is its own pure module, `src/shell/tossQueue.ts`, used by the
+    shell and the tests.
+  - A hold that finds the camera moving (only on that last path now) brakes it within its bound; the
+    toss's view reports where it will rest (`CameraDirector.restingAt`, `tossCameraOf`), so every view
+    on the way was judged. A `still` ask (`CameraFrame.still`) does the same without a toss in the air.
+  - A fold or rotation while a toss is waited for, waits or flies cuts to the whole floor of the new
+    shape (it cut to the near follow framing and froze there, with the front floor corners off screen).
+    The home scene keeps the toss flags for a refit.
+  - The game view's toss flags are a pure helper, `src/engine/tossFrame.ts`.
+  - Nits: graze tolerance 1.25 px (1.12 px measured; 2 px before), `faceLevel.ts` note on camera heights
+    brought up to date (8 to 17 degrees above a dog's head at the near framing, 31 to 42 at the far one).
+- **Contract changes** (their own commit, every implementer in it): `src/engine/types.ts`
+  `GameView.askTossView(ask: TossViewAsk)` with `TossViewAsk = 'follow' | 'widen' | 'still'` replaces
+  `widenForToss(wide)`; `tossViewReady()` now means "still as last asked". `src/sim/types.ts`
+  `TossCamera.goal` is documented as where the camera comes to rest (no change of shape). Implementers:
+  `gameView.ts`, `homeScene.ts`, `shell/game.ts`, the `game.test` and `gameView.test` stand-ins.
+- **Measured, toss acceptance** (throwaway probe through the shell's own queue and the game view's
+  flags, 100 seeds x 180 s per screen, the Toy picker open 1 s before each pick; accepted / no clear
+  spot / a dog partly off screen):
+
+  | Toss every | Screen | widen | stay |
+  |---|---|---|---|
+  | 6 s | 390x844 | 88.6% / 9.4% / 0 s | 75.3% / 23.6% / 306 s (248 s while held) |
+  | 6 s | 884x1104 | 88.4% / 10.3% / 0 s | 81.6% / 17.7% / 48 s |
+  | 20 s | 390x844 | 93.0% / 3.9% / 0.5 s | 85.2% / 14.6% / 55 s |
+  | 20 s | 884x1104 | 92.7% / 6.3% / 0 s | 85.5% / 14.0% / 8 s |
+
+  Pause before a toss, every 20 s: `widen` median 2.05 s, longest 2.58 s (phone), 1.23 / 1.43 s
+  (Fold); `stay` median 0.02 s. Mean standing height on the phone, every 20 s: `widen` 78 / 54 px,
+  `stay` 115 / 78 px; every 6 s `widen` 43 / 32 px (about the live Wide view's size). The view drawn
+  moved from the one judged in 0 frames of any hold, either option; the largest change of speed of any
+  part as a hold began: 2.9 m/s/s. The follow's own hurried moves still peak at 7.5 to 8.5 m/s/s per
+  part in this measure (arrival and the zoom's metres; not toss-related, unchanged).
+- **Measured, clips** (seed 7, one take each, headless installed Chrome; before = origin/main d4db8cf
+  with Follow switched on in dev mode, after = ed6d50b; heights median CSS px, taller / shorter dog):
+
+  | Run | Today, Follow | Tuned Follow | Wide (live) |
+  |---|---|---|---|
+  | c1 phone busy | 113 / 83; Remy past the right edge 1.8 s | 65 / 48; none past an edge | 45 / 33 |
+  | c2 phone tosses | 102 / 74 | 42 / 31 | 44 / 33 |
+  | c3 phone rest | 93 / 71; Loki past the right edge 0.35 s | 104 / 75 | 45 / 33 |
+  | c4 Fold busy | 171 / 115 | 155 / 105 | 108 / 80 |
+  | c5 phone corner | 138 / 91; Remy past the left edge 0.3 s | 82 / 63 | 45 / 33 |
+
+  Tuned Follow: no dog's box past an edge in any run (closest 11 px); camera peak 2.2 m/s (0.1 s
+  resampled) against 5.4 m/s today; 8 of 8 tosses through the air and none declined (today 4 of 8:
+  the first ball rolled in along the floor every run). The after takes match the earlier dbed36b takes
+  within a few px (the widen path is unchanged).
+- **Owner clips:** five side-by-side clips (Today, Follow / Tuned Follow), muted, in the scratch `owner/`
+  folder with `MANIFEST.json` (hashes, seconds, numbers): the Fold toss widening and returning
+  (0-16 s), a phone toss widening and returning (0-15.8 s), after play on screen and calm while today's
+  lets Remy trot past the edge (c1 25-35 s), the Fold after play, lower and larger (29-37 s), and toss after
+  toss staying wide (c2 9-22 s). Every after-side frame read at 5 fps against LOKI section 8, with
+  full-size crops of Loki's face in the wide view; all pass. Held back: Loki's meal (c1 and c4: Remy
+  stands side-on in front of him at the bowl, his head hidden for the whole meal), the rest run c3
+  (Loki walks away from the camera for about 5 s, then lies with his head low and heavy lids; later he
+  faces into his bed, back to the viewer, about 3.5 s), and c1 35-37 s (Loki's face behind Remy).
+- **Tests:** new `src/shell/tossQueue.test.ts`, `src/engine/tossFrame.test.ts`; new cases in
+  `camera.test` (braking within the calm bound and resting where it said, calm and hurried; a hold at
+  rest stays even asked to widen; folds mid-toss; the rise keeping pace and its calm top speed; the
+  box reaching the navigation radius; the safe rectangle inside the screen), `homeScene.test` (folds
+  mid-toss through `fit`, braking), `gameView.test` (the ask and the hold passed to the camera),
+  `game.test` (the wider view itself, resting after a slow widen, the longest wait, `stay` waiting for
+  rest), `tossPath.test` (`usableCamera` with a NaN rise; the resting rise in the toss's views).
+  `tossView.test` and the framing test's tosses now go through the shell's queue and the toss flags
+  (the framing test also checks the box the camera keeps, not the navigation circle). Mutation runs:
+  23 mutants, 22 fail the tests, 1 equivalent (a fold during a widen reaches the whole floor by either
+  branch).
+- **Checks:** automated: `npm run check` (Vitest 129 files, 1530 tests; pack checks 9 files, 237
+  tests), `npm run build`, e2e 18 of 18 in installed Chrome. Emulated: the five after runs recorded
+  again on ed6d50b, telemetry scans, every after-side frame of the owner clips read at 5 fps, before
+  sides skimmed at 2.5 fps. Real device: none.
+- **Not verified:** a real fold mid-toss on the Fold6 (only the director and the home scene in tests);
+  `stay` and the slow-widen path in a browser (probe and tests only); reduced motion and 120 Hz in a
+  real browser; a /watch motion audit of the new takes (frames read from contact sheets and crops).
+- **Left open, for the owner or other owners:** the toss view's price (dogs at about the Wide size during
+  busy toss play, about 2 s of pause on a phone, the view turning back out if the picker opens while it
+  comes in) is the owner's choice between `widen` and `stay`; a decline line for the rare decline
+  with open floor (about 0.5% of tosses); where Remy stands while Loki eats (sim); Loki's face from the
+  high whole-floor camera when he looks at the floor and his lids lying with his head low (face and
+  lids, G8); tosses sent with no camera still use a fallback framing without the dogs' radius (only
+  before the view is ready).
+- **Next:** waits on the owner's G2 follow-up review (the clips above, `widen` against `stay`).
+
+### 2026-12-18: the follow view widens for a toss (branch claude/g2-decided, gate switch `home.tossView`)
+
+- **What:** a new provisional G2 switch, `home.tossView` (`src/config/gates.ts`), for the follow-up review.
+  `widen` (recommended, provisional): while the toy picker is open the camera eases out to the whole-floor
+  framing (the one reduced motion holds) at its calm, capped pace; a toss waits until the camera stands
+  still there (a short pause at most, `TOSS_VIEW_WAIT_MS` 5 s as a safety), is judged in that very view,
+  the camera holds it while the toy flies, and once the toy is down the follow carries on as usual (it
+  comes nearer after the dogs settle). `stay`: today's behaviour, exactly (the same probe numbers as the
+  merge step). Flippable in dev mode's Gates tab; read as each home loads.
+- **Camera** (`src/scenes/home/camera.ts`): `CameraFrame.widen`, `CameraDirector.widened`; while widening
+  it settles briskly (`widenSettle` 0.1 s, braking planned on 0.7 of its accel bound so it comes to rest
+  without a jolt), the rise keeps pace with the zoom, and the slide heads for the whole floor's only as
+  far as keeps every dog (and where it is heading) in view. Speed, accel and scale-rate bounds unchanged.
+  `tossCameraOf` shares the toss read-out between the scene and the tests.
+- **Contract changes:** `src/engine/types.ts` `GameView.widenForToss(wide)` and `GameView.tossViewReady()`;
+  `src/ui/types.ts` `GameActions.choosingToy(choosing)` (the Care drawer reports the toy picker open and
+  put away, after asking for the toss). Implementers and mocks updated in this step: `gameView.ts`,
+  `homeScene.ts`, `shell/game.ts`, `ui/hud/Care.tsx`, `ui/test-harness.tsx`, `shell/game.test.ts`.
+  `src/sim/types.ts` is unchanged.
+- **Measured** (throwaway probe, the merge step's method: 100 seeds x 180 s per screen, the Toy picker
+  open 1 s before each pick; `stay` / `widen`). A toss every 6 s, 390x844: accepted 76.8% / 88.6%, no
+  clear spot 22.5% / 9.4%, a dog partly off screen 265 s / 0 s; 884x1104: 80.8% / 88.4%, 55.5 s / 0 s.
+  A toss every 20 s, 390x844: 85.6% / 93.0% (94.8% if the picker is open 2 s), no clear spot 14.1% /
+  3.9%, off screen 53.3 s / 0.5 s; 884x1104: 84.9% / 92.7%. Pause for the view (every 20 s, phone):
+  median 2.05 s, longest 2.58 s; at a toss every 6 s, median 0. The price: the dogs show smaller while
+  the view is wide (mean standing height on the phone, every 20 s: 114.2 and 78.0 px / 78.2 and 54.4 px).
+- **Tests:** new `src/scenes/home/tossView.test.ts` (acceptance, view held, dogs on screen, the pause,
+  both options on fixed seeds at 390x844); new cases in `camera.test` (bounds and a still arrival on two
+  screens from three starts, a dog walking out to the side, the follow resuming), `homeScene.test`,
+  `game.test` and `Care.test`. Each fails with its part of the change reverted (targeted mutation runs).
+- **Not verified:** how the widening and the pause look and feel (no browser or phone walk-through, no
+  motion audit), reduced motion in a real browser, 120 Hz drawing, desktop aspect. Real device: none.
+- **Next:** the G2 follow-up review artifact shows `widen` and `stay` side by side, with the pause and
+  the smaller dogs during play as the trade-offs.
+
+### 2026-12-18: main's toy play and faces joined with the decided Follow camera (branch claude/g2-decided)
+
+- **What:** main (d4db8cf: toss round 4, G4 play decided; G8 round 2, faces kept up) merged into the G2
+  branch. The camera is the decided Follow only (no Wide or Close, no `CameraMode`, `home.camera` decided
+  `follow`), with this branch's tuned director; everything else is main's.
+- **The toss hold under Follow:** a toss is judged in the view the player has at the press (`TossCamera`),
+  and the director now holds exactly still while a toss waits its turn or a toy is in the air
+  (`CameraFrame.hold`, as main had it), so the view judged is the view drawn throughout; the dogs' paces
+  keep up while it holds, and it sets off again from rest. `TossCamera` gains `lift` (and `goal.lift`;
+  absent reads as 0), `tossPath` builds the view from the near and far framings with the same slide
+  limit as the director, and `homeScene.tossCamera` reports a `goal` only while the camera is still
+  easing (the hold stops it from the next frame). Contract change: `src/sim/types.ts` `TossCamera`,
+  every implementer and caller in this step.
+- **Tests:** main's tests use the near and far framings; scenes they set up for the old Wide now say so;
+  floor rolls (arc 0) are held to tossPath's own rule; a few counts lowered with dated notes, because the
+  tuned framing shows less open floor; two trace fingerprints recorded again with a dated note; the
+  framing test given 120 s under a full run.
+- **Measured** (throwaway probe, 100 seeds x 180 s, a toss every 6 s of a toy not held, through the Toy
+  button's target and camera): tosses accepted 76.8% on 390x844 and 80.8% on 884x1104 (main's untuned
+  Follow in the same probe 79.7% and 82.5%, main's Wide 86.7% and 87.0%; round 4's own figures were
+  Follow 80.5%, Wide 94.3%). A dog's body partly past a screen edge: 265 s of 36,000 dog-seconds on the
+  phone (215 s of it while the camera holds for a toss), 56 s on the Fold; past it by its middle, 15
+  times on the phone (longest 2.1 s), never on the Fold.
+- **Checks:** see the merge report (automated: check, build, e2e in installed Chrome). Real device: none.
+- **Open:** in Follow a dog can still walk partly off screen while the camera holds for a toss, and about
+  1 toss in 4 to 5 finds no clear spot; a wider view while a toy flies (judged in that view) would answer
+  both and is an owner choice for the G2 follow-up.
+
 ### 2026-12-18: toss round 4 settled; G4 play decided (branch claude/toss-path)
 
 - **What this round is:** main merged in (faces kept up, G8 round 2), then tosses and fetch, spacing
@@ -127,6 +296,73 @@ contests, the shop and interiors follow in January.
   Remy's renders match the first draft's and the two G8 portraits the approved ones, frame for
   frame. Not checked: CI, the rules tests (no rules change), a phone preview, any real device.
 - **Next:** merge this, then PR 24, then a look on a phone preview (`docs/DEVICE-CHECKLIST.md`).
+
+### 2026-12-17: G2 decided, the home camera is Follow (branch claude/g2-decided)
+
+- **Decision applied:** the owner chose Follow, keep this room, and an unseen hand
+  (`docs/DECISIONS.md`, 2026-12-17). `home.camera` now offers only `follow` and is decided.
+- **Wide and Close removed:** the `CameraMode` contract is gone (`src/engine/types.ts`:
+  `CAMERA_MODES`, `cameraModeFrom`, `GameViewOptions.camera`, `GameView.setCamera`), with
+  every implementer and caller (`gameView.ts`, `homeScene.ts`, `game.ts`, the dev Gates
+  tab). The camera director always follows; the two framings it moves between stay as internal
+  ends, renamed `fitNearFraming` and `fitFarFraming`. Reduced motion still holds one still
+  framing of the whole floor. The Gates tab keeps its framing line (how tall each dog stands
+  on screen), which captures read.
+- **Follow tuned (the G2 follow-up, to be shown to the owner before it goes live):** the dogs sit
+  larger and lower, no dog goes past a screen edge, and the camera moves at a bounded pace
+  (`src/scenes/home/camera.ts`).
+  - Framings: the near framing comes closer (the window's arch at the top, its crown just cut, a
+    10 degree tilt); the far framing uses a wider lens and keeps a whole dog's body beyond the
+    walkable edge. In between, the distance changes by an even ratio.
+  - Lower: the camera rises (at most 0.5 m) until the lowest dog sits just above the Care button
+    (`lowLine` 0.84). It comes down as a dog walks to the front and rises again only after the
+    dogs settle.
+  - Calm: one safe rectangle (sides 0.03/0.97, top 0.06, bottom 0.86); each dog's pace is
+    averaged and looked ahead 0.8 s; the slide (metres), the rise and the zoom each have a top
+    speed (1.2, 0.6 and 2.5 m/s), the dogs grow or shrink on screen by at most 45 percent a
+    second widening and 15 coming nearer, and speed is gathered and shed gently (`easeToward`).
+    The old `hurry` catch-up and the 0.08 sides are gone. A dog trotting toward the edge raises
+    the bounds for widening, sliding and coming down, smoothly and only so far (1.1 per second,
+    2, 1.2 and 3 m/s).
+  - Each dog's framing box now reaches at least its navigation radius (the game passes
+    `pack.radius`, `src/engine/gameView.ts`).
+  - Measured (24 seeded 150 s sessions per screen; origin/main first, then final): on 390x844
+    no dog past an edge (52.5 s before); mean standing height 93.6/66.8 px to 107.9/76.0 px;
+    settled at hello 100 to 129 px and on the rug 107 to 128 px (0.5 m dog), feet at 0.78 to
+    0.79 of the height (0.68 to 0.79 before); mean feet line 0.747 to 0.756; peak speed 6.1 to
+    2.9 m/s; largest frame-to-frame speed change 0.56 to 0.22 m/s. Unfolded Fold: 154 to 195 px,
+    peak 2.3 to 1.7 m/s. Toys tossed to a front corner every 4 s (three screens) and two dogs
+    trotting apart at once to opposite corners (six screen shapes): no dog past an edge (the
+    first tuning was up to 82 px past). The full before-and-after tables go in the PR body.
+  - The price: the camera moves more often than on origin/main (0.57 of the time on a phone
+    against 0.47; 6.5 moves a minute against 5.4; on the Fold 0.41 against 0.22) because the
+    view is nearer. The smallest dog at the far framing is about a tenth smaller (39 against
+    44 px). Reduced motion holds one framing that sits lower (the rug at 0.63 of the height,
+    was 0.53) with the dogs a little smaller (40 against 44 px on a phone).
+- **Captures and docs:** `scripts/gates/capture-home.mjs` captures only the decided framing
+  (follow, with no gate override set) and the G3 shots; a new run keeps the earlier Wide and
+  Close shots listed under `earlier` in `artifacts/g2/INDEX.json`, beside their files.
+  `artifacts/g2/INDEX.json` records the decision; the device checklist's camera line and
+  `docs/DESIGN.md`'s home line describe Follow; the G2 row in `docs/DECISIONS.md` marks
+  its bracket as the first recommendation.
+- **Tests:** the mode comparisons are gone. `framing.test.ts` runs the real dogs on four screens
+  (phone, unfolded Fold, small phone, a tall cover screen) through quiet, sleepy, play and
+  front-corner runs: no dog past an edge, feet above the Care button, under 3.6 m/s, and the
+  velocity changing by under 0.25 m/s a frame in any direction; under reduced motion the camera
+  never moves. `camera.test.ts` adds two dogs trotting apart to the front corners (every frame on
+  screen, the slide staying near the middle) on six screens, the calm and hurried bounds as
+  numbers, the rise and its wait, and a finite camera that never leaves its near and far
+  framings at any frame time. The smoke test checks that every dog at home is on screen.
+- **Checks:** automated: `npm run check` passes (typecheck, lint, `npm test` 965 of 965,
+  `npm run check:packs` 106), `npm run build` passes, and the Playwright smoke passes on the
+  built bundle in installed Chrome (`NINCHENDOGS_E2E_CHANNEL=chrome`, 18 of 18). Firestore
+  rules tests not run (nothing they cover changed).
+- **Not checked:** emulated or on a device: how the nearer view, the rise, the slower glides
+  and the brisker catch-up after a trotting dog look and feel on a phone, and the slide showing
+  up to 0.3 m more side wall than the far framing. The framing box is each dog's navigation
+  circle, not its model: a nose, tail or carried toy past that circle is not checked.
+- **Next:** show the owner the tuned Follow (the G2 follow-up) before it goes live, then the
+  Dec 25 slices under Next actions.
 
 ### 2026-12-17: Google sign-in and sync (branch claude/google-sync)
 
@@ -377,14 +613,14 @@ Branch `claude/gate-decisions` (not merged). Decisions logged in `docs/DECISIONS
 
 ## Gates
 
-G1, G3, G5 and G6 are decided; G4 play and G8 rounds 1 and 2 are decided; G2 and the rest of G4 are open (cards and recommendations in
+G1, G2, G3, G5 and G6 are decided; G4 play and G8 rounds 1 and 2 are decided; the rest of G4 is open (cards and recommendations in
 `docs/DECISIONS.md`). A new gate for the close-up view and time of day is still to be numbered
 and published.
 
 | Gate | Topic | State |
 |---|---|---|
 | G1 | Who they are | **Decided 2026-12-15**; built |
-| G2 | Home | Open; `home.camera` offers wide (provisional), close and follow; captures in `artifacts/g2/`; the artifact is still to be published |
+| G2 | Home | **Decided 2026-12-17** (Follow, keep the room, an unseen hand); `home.camera` decided `follow`, Wide and Close removed; earlier captures in `artifacts/g2/`. Follow-up **decided 2026-12-19**: the tuned Follow goes live and `home.tossView` is decided `widen` (`stay` kept as a dev-mode choice) |
 | G3 | HUD and navigation | **Decided 2026-12-15**; built; `hud.status` and `hud.care` decided. Changed 2026-12-17: a tap on a dog opens nothing; where outfits live (a Wardrobe in Settings, built) is open, no switch |
 | G4 | Care loop | Play **decided 2026-12-18** (toy tosses and fetch; resting faces to the room); the rest open; switch `care.boost` |
 | G5 | Meshy re-rig | **Decided 2026-12-17**; both dogs live on their Meshy packs (PRs 17 and 18) |
@@ -414,7 +650,8 @@ The Dec 25 slices, in order:
 
 1. Care fixes.
 2. The account contract.
-3. Publish G2 (home framing) as a fresh artifact.
+3. Follow tuned to sit the dogs lower and larger (the G2 follow-up, on `claude/g2-decided`):
+   show it to the owner before it goes live.
 4. Publish a G3 follow-up as a fresh artifact: where outfits live (the Wardrobe in Settings,
    captured by `scripts/gates/capture-home.mjs`).
 5. Google sign-in and cloud sync.

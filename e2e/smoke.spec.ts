@@ -153,7 +153,7 @@ async function readFraming(page: Page): Promise<Framing[]> {
   return raw ? (JSON.parse(raw) as Framing[]) : [];
 }
 
-test('a tap on a dog in the scene opens nothing over it, and the dev camera switch reframes the home live', async ({ page, hasTouch }) => {
+test("a tap on a dog in the scene opens nothing over it, and the camera keeps every dog in view", async ({ page, hasTouch }) => {
   const errors = collectErrors(page);
   // First-run hints already seen, so only the home shows (the storage key the UI reads).
   await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios'])));
@@ -186,12 +186,17 @@ test('a tap on a dog in the scene opens nothing over it, and the dev camera swit
   expect(tapped, 'the framing line lists the dogs at home').toBeGreaterThan(0);
   await expect(page.locator('#app')).toHaveAttribute('data-phase', 'ready');
 
-  // The camera switch applies at once: the dogs stand at a different size on screen.
-  const tallest = (rows: Framing[]): number => Math.max(0, ...rows.map((row) => row.heightPx));
-  const before = tallest(await readFraming(page));
-  // Wide is the framing used until G2 is decided; close is nearer, so the dogs stand taller.
-  await page.locator('input[name="dev-gate-home.camera"][value="close"]').evaluate((input: HTMLInputElement) => input.click());
-  await expect.poll(async () => Math.abs(tallest(await readFraming(page)) - before), { timeout: 10_000 }).toBeGreaterThan(2);
+  // The follow camera keeps every dog at home on screen: each one's middle is on the stage.
+  const dogs = await readFraming(page);
+  expect(dogs.length).toBeGreaterThanOrEqual(2);
+  for (const { dog, heightPx, box } of dogs) {
+    const middle = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+    expect(heightPx, dog).toBeGreaterThan(0);
+    expect(middle.x, dog).toBeGreaterThan(0);
+    expect(middle.x, dog).toBeLessThan(stage!.width);
+    expect(middle.y, dog).toBeGreaterThan(0);
+    expect(middle.y, dog).toBeLessThan(stage!.height);
+  }
   expect(errors).toEqual([]);
 });
 

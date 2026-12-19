@@ -79,8 +79,12 @@ a separate sandbox save) or a fresh browser profile. Never reset real progress.
 - [ ] Care opens Food, Water, Toy and Call, and each does what it says. Food and Toy show
       their choices in the same one row, with Back; a dog that comes over hopefully stays in
       view above the drawer.
-- [ ] The camera (wide, the fixed whole-room view, until G2 is decided) keeps both dogs in
-      view wherever they go and never moves by itself, with reduced motion on or off.
+- [ ] The camera (Follow, decided at G2) keeps both dogs in view wherever they go, with no
+      part of a dog past the screen's edge and their feet clear of the Care button. Settled,
+      the dogs sit low, just above the Care button, with little bare floor below them. It
+      glides without a jump, a little briskly only while a dog trots off toward a corner, and
+      a slide may show a strip of side wall. With reduced motion on it holds one still framing
+      of the whole floor and never moves by itself.
 - [ ] Captions read in the third person and gently; nothing is written as a dog.
 - [ ] Wants read warmly ("ready for a snack"); nothing is red, draining, or a "last fed"
       time.

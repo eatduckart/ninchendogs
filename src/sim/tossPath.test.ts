@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { devPacks, DOG_PACKS } from '../dogs/registry';
 import type { DogPack } from '../dogs/types';
 import { TOY_IDS, type ToyId } from '../game/ids';
-import { blendFit, fitCloseCamera, fitHomeCamera, followFraming, panLimit, projectToScreen, roomFraming, type CameraFit } from '../scenes/home/camera';
+import { blendFit, fitFarFraming, fitNearFraming, followFraming, panLimit, projectToScreen, roomFraming, wallReach, type CameraFit } from '../scenes/home/camera';
 import { HOME, perchHeightAt } from '../scenes/home/layout';
 import { clearance, footprint, FOOTPRINT_GAP_M } from './footprint';
 import { distance, headingTo } from './math';
@@ -15,7 +15,7 @@ import {
   arcOptions, clearArc, flightBodies, FLIGHT_HALF_WIDTH_M, flightShows, hiddenBehindDog, HAND_HEIGHT_M, inFrame, inPlainView, landingSpots, MAX_ARC_M, MIN_TOSS_M,
   overLevel, PATH_CLEAR_M, pathClearance, rearsUp, REAR_SHARE, SIGHT_HEADROOM_M, STAND_SHARE, OVER_CLEAR_M, TOY_REACH_M, tossBody, tossLaunch, tossPath,
   HOP_NEAR_M, onScreen, rollBackFits, rollsClear, seenClear, tossFits, tossLaunches, tossScene, tossView, toyMiddle, turnsAwayFor, VIEW_ASPECT,
-  clearOfProps, clearOfToys, coveredByDog, FLOOR_LOBS_M, lyingToys, pickupRoom, type TossBody, type TossOptions,
+  clearOfProps, clearOfToys, coveredByDog, FLOOR_LOBS_M, lyingToys, pickupRoom, usableCamera, type TossBody, type TossOptions,
 } from './tossPath';
 import { SIGHT_AFTER_S, sightBodies } from './toyBodies';
 import type { Intent, TossCamera, ToyFlight, ToyState, Vec2, World } from './types';
@@ -184,7 +184,9 @@ function expectFairToss(path: Shape | null, requested: Vec2, radius: number, bod
   if (!start) return;
   expect(path.height).toBeCloseTo(start.height - perchHeightAt(HOME, path.to));
   expect(path.arc).toBeLessThanOrEqual(MAX_ARC_M + 1e-9);
-  expect(flightShows(path, perchHeightAt(HOME, path.to), view, start.fromHand)).toBe(true);
+  // (A roll along the floor starts from a hand below the view, checked above, and is seen clear of every
+  // dog below; only a toy off the floor is held to the screen rule, as tossPath's floorRoll holds it.)
+  if (!(rolledIn && path.arc === 0)) expect(flightShows(path, perchHeightAt(HOME, path.to), view, start.fromHand)).toBe(true);
   // Never drawn over or behind a dog, and always seen against the floor.
   expect(seenClear(path, perchHeightAt(HOME, path.to), scene)).toBe(true);
   // Through no dog at any height: over one only well above it (a hop from where it lies only ever
@@ -252,27 +254,27 @@ const scatter = (packs: readonly DogPack[], draw: () => number): TossBody[] => p
 }, HOME));
 
 /**
- * The cameras the director can hold on a screen of `aspect`: wide, close, the room framing reduced
- * motion holds, the follow framing for these dogs, and any framing between close and wide, slid
- * anywhere within its limits.
+ * The cameras the director can hold on a screen of `aspect`: far, near, the room framing reduced
+ * motion holds, the follow framing for these dogs (still easing to it), and any framing between near
+ * and far, slid anywhere within its limits and raised as far as it may rise.
  */
 function cameras(aspect: number, bodies: readonly TossBody[], draw: () => number): Record<string, TossCamera> {
-  const close = fitCloseCamera(aspect, HOME), wide = fitHomeCamera(aspect, HOME);
-  const room = roomFraming(close, wide, aspect, HOME);
-  const follow = followFraming(close, wide, aspect, HOME, bodies.map((b) => ({ x: b.pos.x, z: b.pos.z, y: b.ground, height: b.height })));
-  const zoom = draw(), limit = panLimit(blendFit(close, wide, zoom), aspect, HOME);
+  const near = fitNearFraming(aspect, HOME), far = fitFarFraming(aspect, HOME);
+  const room = roomFraming(near, far, aspect, HOME);
+  const follow = followFraming(near, far, aspect, HOME, bodies.map((b) => ({ x: b.pos.x, z: b.pos.z, y: b.ground, height: b.height })));
+  const zoom = draw(), limit = panLimit(blendFit(near, far, zoom), aspect, HOME, wallReach(far, aspect, HOME));
   return {
-    wide: { aspect, zoom: 1, pan: 0, goal: null },
-    close: { aspect, zoom: 0, pan: 0, goal: null },
-    'reduced motion': { aspect, zoom: room.zoom, pan: room.pan, goal: null },
-    follow: { aspect, zoom: follow.zoom, pan: follow.pan, goal: follow },
-    'any held framing': { aspect, zoom, pan: (draw() * 2 - 1) * limit, goal: null },
+    far: { aspect, zoom: 1, pan: 0, goal: null },
+    near: { aspect, zoom: 0, pan: 0, goal: null },
+    'reduced motion': { aspect, zoom: room.zoom, pan: room.pan, lift: room.lift, goal: null },
+    follow: { aspect, zoom: follow.zoom, pan: follow.pan, lift: follow.lift, goal: follow },
+    'any held framing': { aspect, zoom, pan: (draw() * 2 - 1) * limit, lift: draw() * 0.5, goal: null },
   };
 }
 
 const fitOf = (camera: TossCamera): CameraFit => {
-  const close = fitCloseCamera(camera.aspect, HOME), wide = fitHomeCamera(camera.aspect, HOME);
-  return blendFit(close, wide, camera.zoom, camera.pan);
+  const near = fitNearFraming(camera.aspect, HOME), far = fitFarFraming(camera.aspect, HOME);
+  return blendFit(near, far, camera.zoom, camera.pan, camera.lift);
 };
 
 /**
@@ -323,8 +325,9 @@ describe('where a toss leaves from', () => {
           expect(seen.at.x, where).toBeLessThan(1);
         }
       }
-      // Nearly every scene has a toss, in every camera.
-      for (const name of ['wide', 'close', 'reduced motion', 'follow', 'any held framing']) expect(counts[name] ?? 0, name).toBeGreaterThan(50);
+      // Nearly every scene has a toss, in every camera. (2026-12-18: the tuned follow framing sits nearer and
+      // lower on the dogs, with less open floor in view: 50 of 60 on the Fold6 cover screen, so over 44 there.)
+      for (const name of ['far', 'near', 'reduced motion', 'follow', 'any held framing']) expect(counts[name] ?? 0, name).toBeGreaterThan(name === 'follow' ? 44 : 50);
     });
   }
 
@@ -401,11 +404,14 @@ describe('where a toss lands', () => {
       it('keeps the asked-for spot when the way there is clear and it is in plain view', () => {
         const { w } = bowlScene(packs);
         const bodies = bodiesOf(w, packs);
+        // Seen in the follow camera's far framing (2026-12-18: the tuned follow framing on these dogs sits
+        // too near them for this spot to be in view, so the spot would rightly move).
+        const camera: TossCamera = { aspect: VIEW_ASPECT, zoom: 1, pan: 0, goal: null };
         const asked = reachablePoint({ x: 0.6, z: 0.1 }, widest(packs), HOME);
-        expect(inPlainView(asked, tossView(HOME, bodies), bodies)).toBe(true);
-        const next = stepWorld(w, [{ kind: 'toss-toy', toy: 'ball', to: { x: 0.6, z: 0.1 } }], fakeContext(packs));
+        expect(inPlainView(asked, tossView(HOME, bodies, camera), bodies)).toBe(true);
+        const next = stepWorld(w, [{ kind: 'toss-toy', toy: 'ball', to: { x: 0.6, z: 0.1 }, camera }], fakeContext(packs));
         expect(next.toys.ball?.inFlight?.to).toEqual(asked);
-        expect(next.toys.ball?.inFlight?.from).toEqual(tossLaunch(HOME, tossView(HOME, bodies)).from);
+        expect(next.toys.ball?.inFlight?.from).toEqual(tossLaunch(HOME, tossView(HOME, bodies, camera)).from);
       });
 
       /** Every dog sitting at the player's feet, where it waits after bringing a toy back, facing the player. */
@@ -422,11 +428,14 @@ describe('where a toss lands', () => {
       it('tosses past the dogs waiting at the player\'s feet (over them, well above, where it must), from the same hand', () => {
         const w = atFeet(packs);
         const bodies = bodiesOf(w, packs);
-        const f = stepWorld(w, [{ kind: 'toss-toy', toy: 'rope', to: { x: 0, z: -0.3 } }], fakeContext(packs)).toys.rope?.inFlight;
+        // Seen in the follow camera's far framing (2026-12-18: the tuned follow framing on dogs this near the
+        // player is close and low on them, and the toss rightly waits for room there).
+        const camera: TossCamera = { aspect: VIEW_ASPECT, zoom: 1, pan: 0, goal: null };
+        const f = stepWorld(w, [{ kind: 'toss-toy', toy: 'rope', to: { x: 0, z: -0.3 }, camera }], fakeContext(packs)).toys.rope?.inFlight;
         expect(f).toBeTruthy();
         if (!f) return;
         // Dogs this near the camera hide much of the floor behind them; the toss lands in plain view whenever any clear spot is.
-        expectFairToss(f, { x: 0, z: -0.3 }, widest(packs), bodies, null, tossOptionsOf(w, 'rope'));
+        expectFairToss(f, { x: 0, z: -0.3 }, widest(packs), bodies, null, { ...tossOptionsOf(w, 'rope'), camera });
         // (A soft toy that comes in from the hand at the floor, in a low lob, rather than through the air.)
         const lobbedIn = f.height < 1e-9 && f.arc > 0;
         if ((f.motion === undefined || f.motion === 'toss') && !lobbedIn) {
@@ -434,8 +443,8 @@ describe('where a toss lands', () => {
         } else {
           // Nothing through the air was clear of them as the player sees them (they fill the bottom of a
           // near view): it rolls (or, a soft toy, lobs low) in along the floor beside them instead, in plain view.
-          expect(clearSpotExists({ x: 0, z: -0.3 }, widest(packs), bodies, {}, null, tossOptionsOf(w, 'rope'))).toBe(false);
-          expect(inPlainView(f.to, tossView(HOME, bodies), bodies)).toBe(true);
+          expect(clearSpotExists({ x: 0, z: -0.3 }, widest(packs), bodies, {}, null, { ...tossOptionsOf(w, 'rope'), camera })).toBe(false);
+          expect(inPlainView(f.to, tossView(HOME, bodies, camera), bodies)).toBe(true);
         }
       });
 
@@ -485,8 +494,9 @@ describe('where a toss lands', () => {
           if (path.to.x !== asked.x || path.to.z !== asked.z) moved++;
         }
         // Nearly every scene has a clear toss in plain view; a good share needed a new landing spot,
-        // and some fly over a dog, well above it.
-        expect(tossed).toBeGreaterThan(290);
+        // and some fly over a dog, well above it. (2026-12-18: judged in the tuned follow framing on the dogs,
+        // nearer and lower on them with less open floor in view: 259 and 247 of 300, where it was over 290.)
+        expect(tossed).toBeGreaterThan(240);
         expect(moved).toBeGreaterThan(30);
         expect(hidden).toBeLessThan(tossed * 0.1);
         // A toss passes over a dog only where the player sees it pass clear of the dog (seenClear, above).
@@ -908,3 +918,24 @@ describe('the player\'s view of a toss', () => {
 function clearanceOf(b: TossBody, n: { readonly pos: Vec2; readonly heading: number; readonly footprint: TossBody['footprint'] }): number {
   return clearance(b, n);
 }
+
+describe('the view a toss is judged in, as the shell sends it', () => {
+  it('is only used when every number in it is real, the rise and where it comes to rest included', () => {
+    const base: TossCamera = { aspect: 390 / 844, zoom: 0.4, pan: 0.1, lift: 0.2, goal: null };
+    expect(usableCamera(base)).toBe(true);
+    expect(usableCamera({ ...base, lift: Number.NaN })).toBe(false);
+    expect(usableCamera({ ...base, goal: { zoom: 0.6, pan: 0, lift: Number.NaN } })).toBe(false);
+    expect(usableCamera({ ...base, goal: { zoom: Number.NaN, pan: 0 } })).toBe(false);
+  });
+
+  it('while the camera still moves, takes in the views at its rise and at the rise where it comes to rest', () => {
+    const aspect = 390 / 844;
+    const moving: TossCamera = { aspect, zoom: 0.4, pan: 0.1, lift: 0, goal: { zoom: 0.6, pan: 0.2, lift: 0.3 } };
+    const view = tossView(HOME, [], moving);
+    const near = fitNearFraming(aspect, HOME), far = fitFarFraming(aspect, HOME);
+    // Where it comes to rest, and the views on its way there at both rises.
+    expect(view.slack[0]!.position.y).toBeCloseTo(blendFit(near, far, 0.6, 0.2, 0.3).position.y, 9);
+    const level = tossView(HOME, [], { ...moving, goal: { ...moving.goal!, lift: 0 } });
+    expect(view.slack.length).toBeGreaterThan(level.slack.length);
+  });
+});

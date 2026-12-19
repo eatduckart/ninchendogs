@@ -32,7 +32,7 @@
  * flies is never drawn over it either.
  */
 import {
-  blendFit, fitCloseCamera, fitHomeCamera, followFraming, panLimit, projectToScreen, type CameraFit, type Vec3,
+  blendFit, fitFarFraming, fitNearFraming, followFraming, panLimit, projectToScreen, wallReach, type CameraFit, type Vec3,
 } from '../scenes/home/camera';
 import { perchHeightAt, ROOM_HALF_WIDTH, SOFA, type HomeLayout } from '../scenes/home/layout';
 import type { ToyId } from '../game/ids';
@@ -75,7 +75,7 @@ const TOY_TALL_M = 0.08;
 
 /**
  * The toss leaves the hand at this height above the floor; under a camera too low for the toy to be
- * out of sight there (the close framing on a wide screen stands under 0.8 m), lower, in HAND_STEP_M
+ * out of sight there (the near framing on a wide screen stands under 0.8 m), lower, in HAND_STEP_M
  * steps, down to HAND_LOWEST_M.
  */
 export const HAND_HEIGHT_M = 0.6;
@@ -241,14 +241,17 @@ export interface TossView {
   readonly slack: readonly CameraFit[];
 }
 
-/** The close and wide framings depend only on the room and the screen's shape, so each pair is worked out once. */
-const fitCache = new WeakMap<HomeLayout, Map<number, { readonly close: CameraFit; readonly wide: CameraFit }>>();
+/** The near and far framings depend only on the room and the screen's shape, so each pair is worked out once. */
+const fitCache = new WeakMap<HomeLayout, Map<number, { readonly near: CameraFit; readonly far: CameraFit; readonly reach: number }>>();
 
-function fitsFor(layout: HomeLayout, aspect: number): { readonly close: CameraFit; readonly wide: CameraFit } {
+function fitsFor(layout: HomeLayout, aspect: number): { readonly near: CameraFit; readonly far: CameraFit; readonly reach: number } {
   let byAspect = fitCache.get(layout);
   if (!byAspect) fitCache.set(layout, (byAspect = new Map()));
   let fits = byAspect.get(aspect);
-  if (!fits) byAspect.set(aspect, (fits = { close: fitCloseCamera(aspect, layout), wide: fitHomeCamera(aspect, layout) }));
+  if (!fits) {
+    const far = fitFarFraming(aspect, layout);
+    byAspect.set(aspect, (fits = { near: fitNearFraming(aspect, layout), far, reach: wallReach(far, aspect, layout) }));
+  }
   return fits;
 }
 
@@ -256,39 +259,43 @@ const finite = (...values: number[]): boolean => values.every((v) => Number.isFi
 
 /** A view a toss can be judged in: a real screen shape, and a framing given in numbers. */
 export function usableCamera(camera: TossCamera | null | undefined): camera is TossCamera {
-  if (!camera || !finite(camera.aspect, camera.zoom, camera.pan) || camera.aspect < 0.2 || camera.aspect > 5) return false;
-  return camera.goal === null || finite(camera.goal.zoom, camera.goal.pan);
+  if (!camera || !finite(camera.aspect, camera.zoom, camera.pan, camera.lift ?? 0) || camera.aspect < 0.2 || camera.aspect > 5) return false;
+  return camera.goal === null || finite(camera.goal.zoom, camera.goal.pan, camera.goal.lift ?? 0);
 }
 
 /**
- * The framings a toss is judged in: the player's view (`camera`), and, when that camera may move by
- * itself, those between where it is and where it is easing to (widened by PAN_SLACK_M and
+ * The framings a toss is judged in: the player's view (`camera`), and, when that camera is still
+ * easing, those between where it is and where it comes to rest (widened by PAN_SLACK_M and
  * ZOOM_SLACK, for a new aim on the way). Without a usable view: the follow framing for the dogs as
  * they stand (camera.ts followFraming) on a portrait phone, and those it may be easing between.
  */
 export function tossView(layout: HomeLayout, bodies: readonly TossBody[], camera?: TossCamera | null): TossView {
   const usable = usableCamera(camera);
   const aspect = usable ? camera.aspect : VIEW_ASPECT;
-  const { close, wide } = fitsFor(layout, aspect);
-  const at = (z: number, p: number): CameraFit => {
+  const { near, far, reach } = fitsFor(layout, aspect);
+  // As the camera director draws it (camera.ts): the slide kept within what the framing may show.
+  const at = (z: number, p: number, lift: number): CameraFit => {
     const zoom = clamp(z, 0, 1);
-    const limit = panLimit(blendFit(close, wide, zoom), aspect, layout);
-    return blendFit(close, wide, zoom, clamp(p, -limit, limit));
+    const limit = panLimit(blendFit(near, far, zoom), aspect, layout, reach);
+    return blendFit(near, far, zoom, clamp(p, -limit, limit), lift);
   };
   if (usable) {
-    const fit = at(camera.zoom, camera.pan);
+    const lift = camera.lift ?? 0;
+    const fit = at(camera.zoom, camera.pan, lift);
     const goal = camera.goal;
     if (!goal) return { aspect, fit, slack: [] };
+    const goalLift = goal.lift ?? 0;
     const zooms = [Math.min(camera.zoom, goal.zoom), Math.min(1, Math.max(camera.zoom, goal.zoom) + ZOOM_SLACK)];
     const pans = [Math.min(camera.pan, goal.pan) - PAN_SLACK_M, Math.max(camera.pan, goal.pan) + PAN_SLACK_M];
-    return { aspect, fit, slack: [at(goal.zoom, goal.pan), ...zooms.flatMap((z) => pans.map((p) => at(z, p)))] };
+    const lifts = [...new Set([lift, goalLift])];
+    return { aspect, fit, slack: [at(goal.zoom, goal.pan, goalLift), ...zooms.flatMap((z) => pans.flatMap((p) => lifts.map((l) => at(z, p, l))))] };
   }
   const subjects = bodies.map((b) => ({ x: b.pos.x, z: b.pos.z, y: b.ground, height: b.height }));
-  const { zoom, pan } = followFraming(close, wide, aspect, layout, subjects);
+  const { zoom, pan, lift } = followFraming(near, far, aspect, layout, subjects);
   return {
     aspect,
-    fit: at(zoom, pan),
-    slack: [at(zoom, pan - PAN_SLACK_M), at(zoom, pan + PAN_SLACK_M), at(Math.min(1, zoom + ZOOM_SLACK), pan)],
+    fit: at(zoom, pan, lift),
+    slack: [at(zoom, pan - PAN_SLACK_M, lift), at(zoom, pan + PAN_SLACK_M, lift), at(Math.min(1, zoom + ZOOM_SLACK), pan, lift)],
   };
 }
 

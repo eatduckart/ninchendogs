@@ -1,8 +1,9 @@
 /**
- * The home diorama, provisional for gate G2: a portrait-first view into a sunny room modelled on
- * the cover art. Builds the room, furniture, bowls, toys, the sofa, camera and lights; frames the
- * room as gate G2's camera switch says (wide, close or follow); draws what the sim says is in the
- * bowls and where the toys are; answers what is under a ray. Every position comes from the layout.
+ * The home diorama (gate G2, decided: this room, framed by the follow camera): a portrait-first
+ * view into a sunny room modelled on the cover art. Builds the room, furniture, bowls, toys, the
+ * sofa, camera and lights; frames the room so every dog stays in view; draws what the sim says is
+ * in the bowls and where the toys are; answers what is under a ray. Every position comes from the
+ * layout.
  */
 import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import type { Material } from '@babylonjs/core/Materials/material';
@@ -17,10 +18,11 @@ import { TOY_IDS, type ToyId } from '../../game/ids';
 import { lerpVec2, safeAlpha } from '../../engine/interpolate';
 import { freshWorldMatrix } from '../../engine/nodes';
 import { pointAt, rayBox, rayCylinder, rayPlaneY, type Ray } from '../../engine/pickGeometry';
-import type { CameraMode, Quality } from '../../engine/types';
+import type { TossFrame } from '../../engine/tossFrame';
+import type { Quality } from '../../engine/types';
 import { flightPoint } from '../../sim/tossArc';
 import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
-import { createCameraDirector, shapeChanged, type CameraFit, type FramingSubject } from './camera';
+import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type FramingSubject } from './camera';
 import { perchHeightAt, type HomeLayout } from './layout';
 import { createHomeLighting, type HomeLighting } from './lighting';
 import { createHomeMaterials } from './materials';
@@ -66,15 +68,20 @@ export interface HomeScene {
    * the shape really changed (rotation, fold), else smoothly.
    */
   fit(aspect: number): void;
-  /** Changes the framing (gate G2); the camera eases over to it. */
-  setCameraMode(mode: CameraMode): void;
   /**
-   * Moves the camera for this frame. Call before the dogs are posed, so they look at where it is. With
-   * `hold` (a toss in the air, or waiting to go) it holds the framing the toss was judged in.
+   * Moves the camera for this frame. Call before the dogs are posed, so they look at where it is. The
+   * toss flags (engine/tossFrame.ts): `hold` (a toss in the air, or waiting to go) holds the framing
+   * the toss was judged in; `widen` (gate G2 'home.tossView', 'widen') eases out to the whole floor at
+   * its usual calm pace; `still` comes to rest where it is. A hold comes first.
    */
-  frameCamera(subjects: readonly FramingSubject[], dt: number, reducedMotion: boolean, hold?: boolean): void;
+  frameCamera(subjects: readonly FramingSubject[], dt: number, reducedMotion: boolean, toss?: TossFrame): void;
   /** How the player sees the room now, for a toss (sim TossCamera): the screen's shape and the framing. */
   tossCamera(): TossCamera;
+  /**
+   * Whether the camera stands still as last asked: in the whole-floor framing when asked to widen,
+   * anywhere otherwise (see frameCamera).
+   */
+  tossViewReady(): boolean;
   /** Stands the sofa in the room from its model's bytes (part of getting ready). */
   furnish(sofaBytes: ArrayBufferView, signal: AbortSignal): Promise<void>;
   update(frame: HomeFrame): void;
@@ -133,7 +140,10 @@ function mergeByMaterial(meshes: readonly Mesh[], role: string, receive: boolean
   return merged;
 }
 
-export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality, cameraMode: CameraMode = 'wide'): HomeScene {
+/** No toss under way and nothing asked: the camera follows the dogs. */
+const NO_TOSS: TossFrame = { hold: false, widen: false, still: false };
+
+export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality): HomeScene {
   scene.clearColor = Color4.FromHexString(`${HOME_PALETTE.clear}FF`);
   const camera = new TargetCamera('home camera', new Vector3(0, 4, 8), scene);
   camera.minZ = 0.1;
@@ -170,11 +180,13 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   const shownToys = new Map<ToyId, { heldBy: DogId | null; handoff: { readonly from: ToyPose; readonly startedAt: number; readonly by: DogId | null } | null }>();
   const target = { pos: new Vector3(), rot: new Quaternion() };
   const blended = { pos: new Vector3(), rot: new Quaternion() };
-  const director = createCameraDirector(cameraMode);
+  const director = createCameraDirector();
   let aspect = 0.5;
   let fittedAspect: number | null = null;
   let reducedMotion = false;
   let subjects: readonly FramingSubject[] = [];
+  /** The last frame's toss flags (kept for a refit between frames: a fold while a toss flies cuts to the whole floor). */
+  let toss: TossFrame = NO_TOSS;
   let sofa: Sofa | null = null;
 
   const apply = (fit: CameraFit): void => {
@@ -182,8 +194,8 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     camera.position.set(fit.position.x, fit.position.y, fit.position.z);
     camera.setTarget(new Vector3(fit.target.x, fit.target.y, fit.target.z));
   };
-  const step = (dt: number, reducedMotion: boolean, hold = false): void => {
-    apply(director.step({ aspect, layout, subjects, dt, reducedMotion, hold }));
+  const step = (dt: number, reducedMotion: boolean): void => {
+    apply(director.step({ aspect, layout, subjects, dt, reducedMotion, ...toss }));
   };
   /** Toys rest on whatever is under them: the floor, or the sofa's seat. */
   const groundAt = (at: Vec2): number => perchHeightAt(layout, at);
@@ -197,23 +209,14 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       aspect = next;
       step(0, reducedMotion);
     },
-    setCameraMode(mode) {
-      director.setMode(mode);
-    },
-    frameCamera(next, dt, reduced, hold = false) {
+    frameCamera(next, dt, reduced, flags = NO_TOSS) {
       subjects = next;
       reducedMotion = reduced;
-      step(dt, reduced, hold);
+      toss = flags;
+      step(dt, reduced);
     },
-    tossCamera() {
-      const { zoom, pan } = director.framing;
-      const goal = director.goal;
-      // It may move by itself while it follows the dogs (never under reduced motion), or while it is
-      // still easing to a framing it was just given.
-      const easing = goal !== null && (Math.abs(goal.zoom - zoom) > 1e-3 || Math.abs(goal.pan - pan) > 1e-3);
-      const moves = (director.mode === 'follow' && !reducedMotion) || easing;
-      return { aspect, zoom, pan, goal: moves ? { ...(goal ?? { zoom, pan }) } : null };
-    },
+    tossViewReady: () => (toss.widen ? director.widened : director.resting),
+    tossCamera: () => tossCameraOf(director, aspect),
     async furnish(sofaBytes, signal) {
       sofa = await placeSofa(scene, sofaBytes, signal, lighting);
     },

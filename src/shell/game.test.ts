@@ -15,13 +15,13 @@ import type { HudModel } from '../ui/types';
 import { createGame, type Game } from './game';
 import { BOOTING_HUD } from './hudModel';
 import { createSaveSession, type SaveSession } from './saveSession';
+import { TOSS_STILL_WAIT_MS, TOSS_VIEW_WAIT_MS } from './tossQueue';
 
 const created: {
   view: GameView;
   canvas: HTMLCanvasElement;
   packs: readonly DogPack[];
   quality: string;
-  camera?: string;
   contextLost?: () => void;
 }[] = [];
 /** The gesture layer's sink for the latest view: what a tap or stroke on the scene sends. */
@@ -31,7 +31,7 @@ let failNext = false;
 let holdNext: Promise<void> | null = null;
 
 vi.mock('../engine/gameView', () => ({
-  createGameView: vi.fn(async (canvas: HTMLCanvasElement, packs: readonly DogPack[], options: { quality: string; camera?: string; onContextLost?: () => void }) => {
+  createGameView: vi.fn(async (canvas: HTMLCanvasElement, packs: readonly DogPack[], options: { quality: string; onContextLost?: () => void }) => {
     const hold = holdNext;
     holdNext = null;
     if (hold) await hold;
@@ -45,13 +45,15 @@ vi.mock('../engine/gameView', () => ({
       setQuality: vi.fn(),
       setReducedMotion: vi.fn(),
       setOutfit: vi.fn(),
-      tossCamera: () => ({ aspect: 0.5, zoom: 1, pan: 0, goal: null }),
+      tossCamera: vi.fn(() => ({ aspect: 0.5, zoom: 1, pan: 0, goal: null })),
+      askTossView: vi.fn(),
+      tossViewReady: vi.fn(() => true),
       resize: vi.fn(),
       stats: vi.fn(),
       debug: { play: vi.fn(), mood: vi.fn(), resume: vi.fn() },
       dispose: vi.fn(),
     } as unknown as GameView;
-    created.push({ view, canvas, packs, quality: options.quality, camera: options.camera, contextLost: options.onContextLost });
+    created.push({ view, canvas, packs, quality: options.quality, contextLost: options.onContextLost });
     return view;
   }),
 }));
@@ -365,6 +367,125 @@ describe('the running game', () => {
     expect(toss).toMatchObject({ kind: 'toss-toy', toy: 'rope', camera: { aspect: 0.5, zoom: 1, pan: 0, goal: null } });
   });
 
+  describe('the view for a toss (gate G2 home.tossView)', () => {
+    const tosses = (): Intent[] => sentIntents().filter((intent) => intent.kind === 'toss-toy');
+    const asked = (view: GameView): string | undefined => vi.mocked(view.askTossView).mock.calls.at(-1)?.[0];
+
+    it('widens while the toy picker is open, and a toss waits until the camera stands in that view, then goes judged in it', async () => {
+      const h = await harness();
+      const view = created[0]!.view;
+      let ready = false;
+      const wide = { aspect: 0.46, zoom: 1, pan: 0, lift: 0, goal: null };
+      vi.mocked(view.tossViewReady).mockImplementation(() => ready);
+      vi.mocked(view.tossCamera).mockImplementation(() => (ready ? wide : { aspect: 0.46, zoom: 0.4, pan: 0.2, lift: 0.1, goal: { zoom: 0.5, pan: 0.1, lift: 0.1 } }));
+      h.play(0.1);
+      expect(asked(view)).toBe('follow');
+      h.game.actions.choosingToy(true);
+      h.play(0.1);
+      expect(asked(view)).toBe('widen');
+      h.game.actions.tossToy('rope');
+      h.game.actions.choosingToy(false);
+      h.play(0.5);
+      // Still on its way: the toss waits, and the view keeps widening for it.
+      expect(tosses()).toEqual([]);
+      expect(asked(view)).toBe('widen');
+      ready = true;
+      // A quick frame with no sim step: the toss is handed over, and the view stays as it was judged in.
+      h.play(0.004, 4);
+      expect(tosses()).toEqual([]);
+      expect(asked(view)).toBe('widen');
+      h.play(0.1);
+      expect(tosses()).toEqual([expect.objectContaining({ kind: 'toss-toy', toy: 'rope', camera: wide })]);
+      // The sim has it: the toy waiting to go or in the air holds the view from here, and nothing asks it wider.
+      expect(asked(view)).toBe('follow');
+    });
+
+    it('waits for the wider view itself: a camera standing still in the follow view does not serve', async () => {
+      const h = await harness();
+      const view = created[0]!.view;
+      // Standing still as last asked ('follow'), but not yet asked to widen.
+      vi.mocked(view.tossViewReady).mockImplementation(() => vi.mocked(view.askTossView).mock.calls.at(-1)?.[0] === 'follow');
+      h.play(0.1);
+      h.game.actions.tossToy('ball');
+      h.play(0.5);
+      expect(asked(view)).toBe('widen');
+      expect(tosses()).toEqual([]);
+    });
+
+    it('lets the picker be put away without a toss: the view is no longer asked to widen', async () => {
+      const h = await harness();
+      const view = created[0]!.view;
+      h.game.actions.choosingToy(true);
+      h.play(0.1);
+      expect(asked(view)).toBe('widen');
+      h.game.actions.choosingToy(false);
+      h.play(0.1);
+      expect(asked(view)).toBe('follow');
+      expect(tosses()).toEqual([]);
+    });
+
+    it('a wider view slow to come: past TOSS_VIEW_WAIT_MS the camera comes to rest where it is, and the toss goes once it stands still', async () => {
+      const h = await harness();
+      const view = created[0]!.view;
+      let still = false;
+      vi.mocked(view.tossViewReady).mockImplementation(() => still && asked(view) === 'still');
+      h.play(0.1);
+      h.game.actions.tossToy('ball');
+      h.play(TOSS_VIEW_WAIT_MS / 1000 - 0.2);
+      expect(tosses()).toEqual([]);
+      expect(asked(view)).toBe('widen');
+      h.play(0.4);
+      // Never sent into a moving view: it asks the camera to come to rest, and waits for that.
+      expect(asked(view)).toBe('still');
+      expect(tosses()).toEqual([]);
+      still = true;
+      h.play(0.1);
+      expect(tosses()).toHaveLength(1);
+    });
+
+    it('never keeps a toss waiting past its longest: it goes as things are (the hold then brings the camera to rest calmly)', async () => {
+      const h = await harness();
+      const view = created[0]!.view;
+      vi.mocked(view.tossViewReady).mockImplementation(() => false);
+      h.play(0.1);
+      h.game.actions.tossToy('ball');
+      h.play((TOSS_VIEW_WAIT_MS + TOSS_STILL_WAIT_MS) / 1000 - 0.2);
+      expect(tosses()).toEqual([]);
+      h.play(0.4);
+      expect(tosses()).toHaveLength(1);
+    });
+
+    it('with the switch at stay, never asks it to widen: a toss waits only for the camera to come to rest where it is', async () => {
+      setGateOverride('home.tossView', 'stay');
+      const h = await harness({ devMode: true });
+      const view = created[0]!.view;
+      let still = false;
+      vi.mocked(view.tossViewReady).mockImplementation(() => still);
+      h.play(0.1);
+      h.game.actions.choosingToy(true);
+      h.play(0.1);
+      expect(asked(view)).toBe('follow');
+      h.game.actions.tossToy('rope');
+      h.play(0.3);
+      expect(asked(view)).toBe('still');
+      expect(tosses()).toEqual([]);
+      still = true;
+      h.play(0.1);
+      expect(tosses()).toEqual([expect.objectContaining({ toy: 'rope', camera: { aspect: 0.5, zoom: 1, pan: 0, goal: null } })]);
+      expect(vi.mocked(view.askTossView).mock.calls.every(([ask]) => ask !== 'widen')).toBe(true);
+    });
+
+    it('with the switch at stay and the camera standing still, tosses at once', async () => {
+      setGateOverride('home.tossView', 'stay');
+      const h = await harness({ devMode: true });
+      h.play(0.1);
+      h.game.actions.tossToy('rope');
+      expect(tosses()).toEqual([]);
+      h.play(1 / 60);
+      expect(tosses()).toEqual([expect.objectContaining({ toy: 'rope' })]);
+    });
+  });
+
   it('tells the sim each time Care opens, so a dog who loves food can come over hopefully', async () => {
     const h = await harness();
     h.play(0.1);
@@ -420,16 +541,6 @@ describe('the running game', () => {
     const dev = await harness({ devMode: true });
     dev.play(0.1);
     expect(contexts().at(-1)?.careBoost).toBe(false);
-  });
-
-  it('frames the home with the camera gate: the recommended option, or a dev-mode override', async () => {
-    await harness();
-    expect(created[0].camera).toBe('wide');
-    setGateOverride('home.camera', 'close');
-    await harness();
-    expect(created[1].camera).toBe('wide');
-    await harness({ devMode: true });
-    expect(created[2].camera).toBe('close');
   });
 
   it('records an outfit choice and shows it at once', async () => {

@@ -17,7 +17,7 @@ import { MeshoptDecoder } from 'meshoptimizer';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDogActor } from '../engine/dogActor';
 import { lookTargetFor } from '../engine/gameView';
-import { fitHomeCamera } from '../scenes/home/camera';
+import { fitFarFraming } from '../scenes/home/camera';
 import { HOME, perchHeightAt } from '../scenes/home/layout';
 import type { Routine, SimDog } from '../sim/state';
 import { fakeContext } from '../sim/testing';
@@ -66,7 +66,7 @@ describe('getting up from a sleepy rest', () => {
   for (const pack of DOG_PACKS) {
     it(`opens its eyes within ${OPEN_WITHIN_S} s (${pack.id})`, async () => {
       const actor = await createDogActor(scene, pack, await shippedModel(pack), { shadows, signal: new AbortController().signal });
-      const fit = fitHomeCamera(786 / 1704, HOME);
+      const fit = fitFarFraming(786 / 1704, HOME);
       const eye = new Vector3(fit.position.x, fit.position.y, fit.position.z);
       const ctx = fakeContext(DOG_PACKS);
       let w = createWorld(ctx, { seed: 3, roster: DOG_PACKS.map((p) => p.id) });

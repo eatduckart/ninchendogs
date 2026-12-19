@@ -133,6 +133,17 @@ import { createWorld } from './world';
  * along in its idle for two frames), and 'three dogs in random play, seed 2' at 3.25 s (a dog rocking on one
  * spot on its way to a toy shows its idle). Steps and drinks are unchanged; 'three dogs in random play,
  * seed 5' now counts 4 meals (7 before), the dogs being elsewhere when the food is served again.
+ *
+ * Recorded again on purpose (2026-12-18, main's toss round 4 joined with the decided G2 camera): only the
+ * two random-play runs changed, and the six others give exactly the values recorded before (compared step
+ * by step against main d4db8cf). These tosses bring no camera of their own, so each is judged in the
+ * portrait phone's follow framing on the dogs (tossPath tossView), and that framing is now the tuned
+ * Follow: nearer the dogs and raised to set them lower, between new near and far ends. 'three dogs in
+ * random play, seed 5' first parts at 9.28 s: the ball, which flew from the hand before, finds nothing
+ * through the air clear in that nearer view and rolls in along the floor; 'three dogs in random play, seed
+ * 2' at 0.85 s: the rope leaves a hand nearer the room (under the nearer camera) for the same landing spot.
+ * Steps and drinks are unchanged; seed 5 now counts 5 meals (4 before) and seed 2 none (2 before), the
+ * dogs being elsewhere when the food is served.
  */
 
 /** A small, stable 53-bit string hash (cyrb53), enough to tell two traces apart. */
@@ -220,8 +231,8 @@ const RECORDED: Record<string, string> = {
   'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 1vd76nu6vti',
   'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 251yfbb3owo',
   'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 1zalaxim9ze',
-  'three dogs in random play, seed 5': '3600 steps, 4 meals, 0 drinks: xtt60yfg2o',
-  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 11i0xh49kq',
+  'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 1fu39veu7zq',
+  'three dogs in random play, seed 2': '3600 steps, 0 meals, 0 drinks: 285zd8oaj7j',
 };
 
 describe('packs without a meal fit behave exactly as before', () => {

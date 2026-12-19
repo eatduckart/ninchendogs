@@ -1,26 +1,34 @@
 /**
- * The home camera, three framings for gate G2 (switch `home.camera`). Every framing stands toward
- * +Z, square to the back wall, looking slightly down; they differ in how near and how low.
+ * The home camera: follow (gate G2, decided 2026-12-17). It stands toward +Z, square to the back
+ * wall, looking slightly down, and keeps every dog at home on screen.
  *
- * - wide: the fixed diorama. The walkable floor spans the width, the dogs sit in the upper
- *   middle, and the bottom quarter stays free.
- * - close: a fixed camera nearer and lower. It frames the rug, the bowls and the basket with the
- *   window's arch still in view and the front of the floor above the Care button; on a portrait
- *   phone each dog shows about two and a half times taller than in wide. Being fixed and near, it
- *   cuts the room's sides on a portrait phone: the sofa's seat and the beds sit at the edges, and a
- *   dog walking by the sides can step out of the frame (on the unfolded Fold everything stays in
- *   view). The G2 captures say so; it is for comparing, not the option the family sees.
- * - follow: between close and wide, the nearest framing that keeps every dog at home on screen,
- *   sliding sideways to centre them. It eases slowly (a critically damped spring, so speed never
- *   jumps) and holds still while the dogs move about inside the frame: it re-aims only when a dog
- *   nears the edge, or the view could come closer or re-centre for a while, and then aims with room
- *   to spare. It never slides so far that the frame runs past the room's corners. Under reduced
- *   motion it never moves by itself: it holds one framing that fits the whole floor.
+ * Follow moves between two framings, fitted to the screen's shape:
+ * - far: the whole walkable floor across the width, sitting low, just above the Care button.
+ * - near: nearer and lower, the window's lower part and its arch at the top (the crown just
+ *   cut), the front of the floor above the Care button; on a portrait phone each dog shows about
+ *   three times taller than at the far framing.
+ * Between them the distance changes by an even ratio, so each step of zoom grows or shrinks the
+ * dogs by about the same share. It takes the nearest framing that keeps every dog on screen with
+ * a little floor to spare around each, sliding sideways to centre them, then rises until the
+ * lowest dog sits just above the Care button (less bare floor below the dogs). It counts a moving
+ * dog both where it is and where its pace is taking it, so it sets off early. It holds still while
+ * the dogs move about inside the frame, and moves at a bounded pace: a top speed for the slide,
+ * the rise and the zoom, a top rate for the dogs growing or shrinking on screen (slower when
+ * coming nearer), and a gentle gathering and shedding of speed. A dog trotting toward the screen's
+ * edge raises those bounds, smoothly and only so far, until it is framed again. It slides no
+ * further than shows a little more of the room's side walls than the far framing does. Under
+ * reduced motion it never moves by itself: it holds one still framing that fits the whole floor.
+ *
+ * For a toss (gate G2 'home.tossView', 'widen') it eases out to that whole-floor framing while the
+ * player chooses a toy, within the same bounds and settling briskly, keeping every dog in view on
+ * the way; the toss waits until it stands there, is judged in that view, and the camera holds it until
+ * the toy is down. Then it follows the dogs again as usual. ('stay': the toss waits only for the
+ * camera to come to rest where it is.) It never stops dead: a hold that finds it moving brakes within
+ * its calm bound. A fold or rotation while a toss is waited for or flies cuts to the whole floor.
  *
  * Pure: the same numbers drive the Babylon camera and the tests.
  */
-import type { CameraMode } from '../../engine/types';
-import { ROOM_HALF_WIDTH, RUG, WINDOW_TOP_Y, type HomeLayout } from './layout';
+import { ROOM_HALF_WIDTH, WINDOW_TOP_Y, type HomeLayout } from './layout';
 
 export interface Vec3 {
   readonly x: number;
@@ -37,7 +45,7 @@ export interface CameraFit {
   readonly pitch: number;
 }
 
-export interface FitOptions {
+export interface FarOptions {
   readonly fov: number;
   /** Screen height fraction, from the top, where the front edge of the floor lands. */
   readonly frontLine: number;
@@ -49,23 +57,32 @@ export interface FitOptions {
   readonly margin: number;
   /** Height of a standing dog's head, metres, for the back-of-room check. */
   readonly dogHeight: number;
+  /** Downward tilt on a tall phone (aspect 0.5 and under) and on a wide screen (1.6 and over). */
+  readonly tallPitch: number;
+  readonly widePitch: number;
 }
 
 const DEG = Math.PI / 180;
 
-export const HOME_FIT: FitOptions = {
-  fov: 40 * DEG,
-  frontLine: 0.64,
+export const FAR_FIT: FarOptions = {
+  // A wide lens keeps the far framing near the room, so the camera has less way to travel.
+  fov: 60 * DEG,
+  // The floor sits low, its front edge just above the Care button, the window above.
+  frontLine: 0.74,
   topClear: 0.2,
   widthFill: 0.94,
-  margin: 0.12,
+  // About a dog's body beyond the walkable edge: a dog in a front corner is whole on screen.
+  margin: 0.25,
   dogHeight: 0.55,
+  // A gentle tilt: the dogs stand taller on screen than when seen from high above.
+  tallPitch: 30 * DEG,
+  widePitch: 26 * DEG,
 };
 
 /** Tall phone screens look further down so the floor fills more of the height. */
-export function pitchForAspect(aspect: number): number {
+export function pitchForAspect(aspect: number, options: FarOptions = FAR_FIT): number {
   const t = Math.min(1, Math.max(0, (aspect - 0.5) / (1.6 - 0.5)));
-  return (40 - 14 * t) * DEG;
+  return lerp(options.tallPitch, options.widePitch, t);
 }
 
 interface Axes {
@@ -103,10 +120,10 @@ export function projectToScreen(fit: CameraFit, aspect: number, point: Vec3): { 
   return { x: 0.5 + r.x / (depth * t * aspect) / 2, y: 0.5 - lift / (depth * t) / 2, depth };
 }
 
-/** The wide framing (the fixed diorama, today's view). */
-export function fitHomeCamera(aspect: number, layout: HomeLayout, options: FitOptions = HOME_FIT): CameraFit {
+/** The far framing: the whole walkable floor (follow's widest view). */
+export function fitFarFraming(aspect: number, layout: HomeLayout, options: FarOptions = FAR_FIT): CameraFit {
   const a = safeAspect(aspect);
-  const pitch = pitchForAspect(a);
+  const pitch = pitchForAspect(a, options);
   const { forward, up } = axesFor(pitch);
   const t = Math.tan(options.fov / 2);
   const halfWidth = Math.max(Math.abs(layout.floor.minX), Math.abs(layout.floor.maxX)) + options.margin;
@@ -134,52 +151,29 @@ export function fitHomeCamera(aspect: number, layout: HomeLayout, options: FitOp
   return fit;
 }
 
-export interface CloseOptions {
+export interface NearOptions {
   readonly fov: number;
   /** Screen fraction from the top where the top of the window's arch lands on a portrait screen. */
   readonly topLine: number;
   /**
    * On screens wider than square the arch may rise above the top edge, by this much of the screen
-   * height per unit of aspect over 1, so a short landscape window still comes closer than wide.
+   * height per unit of aspect over 1, so a short landscape window still comes closer than the far framing.
    */
   readonly topLineSlope: number;
   /** Screen fraction from the top where the front edge of the floor lands: above the Care button. */
   readonly frontLine: number;
-  /** Gentlest downward tilt: any lower and the dogs at the back hide behind the ones in front. */
-  readonly minPitch: number;
-  readonly maxPitch: number;
-  /** Screen fraction kept clear beside the framed things. */
-  readonly sideMargin: number;
+  /** Downward tilt: the gentlest that keeps the dogs at the back clear of the ones in front. */
+  readonly pitch: number;
 }
 
-export const CLOSE_FIT: CloseOptions = {
+export const NEAR_FIT: NearOptions = {
   fov: 50 * DEG,
-  topLine: 0.05,
+  // The arch's crown just above the top edge: the window still reads, and the dogs come nearer.
+  topLine: -0.07,
   topLineSlope: 0.35,
   frontLine: 0.8,
-  minPitch: 10 * DEG,
-  maxPitch: 40 * DEG,
-  sideMargin: 0.02,
+  pitch: 10 * DEG,
 };
-
-/**
- * What the close framing keeps across the screen: the rug's sides at its middle, and the outer
- * edges of the bowls and the toy basket (the obstacle under each spot).
- */
-export function closeFocus(layout: HomeLayout): Vec3[] {
-  const rug = layout.spots.rug;
-  const points: Vec3[] = [
-    { x: rug.x - RUG.width / 2, y: 0, z: rug.z },
-    { x: rug.x + RUG.width / 2, y: 0, z: rug.z },
-  ];
-  for (const id of ['food-bowl', 'water-bowl', 'toy-basket'] as const) {
-    const spot = layout.spots[id];
-    const prop = layout.obstacles.find((o) => Math.hypot(o.x - spot.x, o.z - spot.z) < 0.05);
-    const r = prop?.r ?? 0;
-    points.push({ x: spot.x - r, y: 0, z: spot.z }, { x: spot.x + r, y: 0, z: spot.z });
-  }
-  return points;
-}
 
 /**
  * The camera, for a tilt, that puts point T at screen height yT and point F at yF (both centred).
@@ -200,51 +194,83 @@ function throughTwoLines(pitch: number, fov: number, T: Vec3, yT: number, F: Vec
   return cameraAt({ x: 0, y: (c1 * b2 - c2 * b1) / det, z: (a1 * c2 - a2 * c1) / det }, pitch, fov);
 }
 
-const fitsAcross = (fit: CameraFit, aspect: number, points: readonly Vec3[], margin: number): boolean =>
-  points.every((p) => {
-    const s = projectToScreen(fit, aspect, p);
-    return s.depth > 0.1 && s.x >= margin && s.x <= 1 - margin;
-  });
-
-/** The close framing: as near and low as keeps the rug, bowls and basket across the screen. */
-export function fitCloseCamera(aspect: number, layout: HomeLayout, options: CloseOptions = CLOSE_FIT): CameraFit {
+/** The near framing: the window's arch at the top line and the front of the floor at the front line. */
+export function fitNearFraming(aspect: number, layout: HomeLayout, options: NearOptions = NEAR_FIT): CameraFit {
   const a = safeAspect(aspect);
   const top: Vec3 = { x: 0, y: WINDOW_TOP_Y, z: layout.wallZ };
   const front: Vec3 = { x: 0, y: 0, z: layout.floor.maxZ };
   const topLine = options.topLine - options.topLineSlope * Math.max(0, a - 1);
-  const at = (pitch: number): CameraFit => throughTwoLines(pitch, options.fov, top, topLine, front, options.frontLine);
-  const focus = closeFocus(layout);
-  // A steeper tilt stands further back and shows more across; take the gentlest that fits.
-  if (fitsAcross(at(options.minPitch), a, focus, options.sideMargin)) return at(options.minPitch);
-  let lo = options.minPitch;
-  let hi = options.maxPitch;
-  if (!fitsAcross(at(hi), a, focus, options.sideMargin)) return at(hi);
-  for (let i = 0; i < 30; i++) {
-    const mid = (lo + hi) / 2;
-    if (fitsAcross(at(mid), a, focus, options.sideMargin)) hi = mid;
-    else lo = mid;
-  }
-  return at(hi);
+  return throughTwoLines(options.pitch, options.fov, top, topLine, front, options.frontLine);
 }
 
-/** A framing between close (0) and wide (1), slid sideways by `pan` metres. */
-export function blendFit(close: CameraFit, wide: CameraFit, zoom: number, pan = 0): CameraFit {
+/** The middle of the floor: zooming moves it steadily across the screen, never in a swoop. */
+const ANCHOR: Vec3 = { x: 0, y: 0, z: 0 };
+
+/** How far along a framing's view the anchor lies, and how far off the centre line it shows (1 - 2y). */
+function anchorView(fit: CameraFit): { depth: number; offset: number } {
+  const s = projectToScreen(fit, 1, ANCHOR);
+  return { depth: s.depth, offset: 1 - 2 * s.y };
+}
+
+/**
+ * A framing between near (0) and far (1), slid sideways by `pan` metres and raised by `lift`
+ * metres (which sets everything lower on screen). Tilt, field of view and where the middle of the
+ * floor shows move evenly; the distance moves by an even ratio, so each step of zoom grows or
+ * shrinks the dogs by about the same share, from the nearest to the farthest.
+ */
+export function blendFit(near: CameraFit, far: CameraFit, zoom: number, pan = 0, lift = 0): CameraFit {
   const z = clamp(zoom, 0, 1);
+  const x = lerp(near.position.x, far.position.x, z) + pan;
+  if (z === 0) return cameraAt({ ...near.position, x, y: near.position.y + lift }, near.pitch, near.fov);
+  if (z === 1) return cameraAt({ ...far.position, x, y: far.position.y + lift }, far.pitch, far.fov);
+  const pitch = lerp(near.pitch, far.pitch, z);
+  const fov = lerp(near.fov, far.fov, z);
+  const a = anchorView(near);
+  const b = anchorView(far);
+  const depth = a.depth ** (1 - z) * b.depth ** z;
+  const offset = lerp(a.offset, b.offset, z) * depth * Math.tan(fov / 2);
+  const { forward, up } = axesFor(pitch);
   return cameraAt({
-    x: lerp(close.position.x, wide.position.x, z) + pan,
-    y: lerp(close.position.y, wide.position.y, z),
-    z: lerp(close.position.z, wide.position.z, z),
-  }, lerp(close.pitch, wide.pitch, z), lerp(close.fov, wide.fov, z));
+    x,
+    y: ANCHOR.y - forward.y * depth - up.y * offset + lift,
+    z: ANCHOR.z - forward.z * depth - up.z * offset,
+  }, pitch, fov);
+}
+
+/** Metres over which the room to slide eases away to nothing. */
+const PAN_EASE = 0.1;
+
+/** How far either side of its centre a framing sees where the floor meets the back wall, metres. */
+function halfSeenAtWall(fit: CameraFit, aspect: number, layout: HomeLayout): number {
+  const corner = projectToScreen(fit, aspect, { x: fit.position.x, y: 0, z: layout.wallZ });
+  return corner.depth * Math.tan(fit.fov / 2) * aspect;
+}
+
+/**
+ * Metres of side wall a slid framing may show beyond what the far framing shows at the back wall.
+ * Without it, a dog at a front corner could be seen from near and from far but not in between, and
+ * a zoom out would leave it behind the screen's edge for a moment.
+ */
+const SIDE_WALL_GLIMPSE = 0.3;
+
+/**
+ * How far the frame's edge may reach, where the floor meets the back wall: to the side walls, or a
+ * little past what the far framing itself shows (on a tall phone it sees a strip of each side wall).
+ */
+export function wallReach(far: CameraFit, aspect: number, layout: HomeLayout): number {
+  return Math.max(ROOM_HALF_WIDTH, halfSeenAtWall(far, aspect, layout) + SIDE_WALL_GLIMPSE);
 }
 
 /**
  * How far a framing may slide sideways: until the frame's edge, where the floor meets the back
- * wall, reaches a side wall. Beyond that the view would run past the room's corners.
+ * wall, reaches `reach` (the side walls, by default; see `wallReach`). Measured before the camera
+ * rises (see `lowLine`); a risen camera sees a few centimetres more.
  */
-export function panLimit(fit: CameraFit, aspect: number, layout: HomeLayout): number {
-  const corner = projectToScreen(fit, aspect, { x: fit.position.x, y: 0, z: layout.wallZ });
-  const halfSeen = corner.depth * Math.tan(fit.fov / 2) * aspect;
-  return Math.max(0, ROOM_HALF_WIDTH - halfSeen);
+export function panLimit(fit: CameraFit, aspect: number, layout: HomeLayout, reach = ROOM_HALF_WIDTH): number {
+  const halfSeen = halfSeenAtWall(fit, aspect, layout);
+  // The last of the room eases away rather than stopping short, so a slide never halts with a jolt.
+  const room = reach - halfSeen;
+  return room > PAN_EASE ? room - PAN_EASE / 2 : room > 0 ? (room * room) / (2 * PAN_EASE) : 0;
 }
 
 /**
@@ -266,6 +292,8 @@ export interface FramingSubject {
   /** Height of the surface it stands on. */
   readonly y: number;
   readonly height: number;
+  /** Its navigation radius, metres, when known: the box reaches at least this far out. */
+  readonly radius?: number;
 }
 
 interface Rect {
@@ -276,30 +304,71 @@ interface Rect {
 }
 
 /**
- * Three nested screen rectangles (fractions from the top-left): a framing is chosen to fit the dogs
- * inside `aim`; it is kept until a dog steps out of `comfort` (so a dog moving about inside the
- * frame never moves the camera); `safe` is the edge no dog should cross, and the camera hurries
- * a little whenever one does.
+ * How the follow framing is chosen and held. Every dog stays inside the `safe` screen rectangle.
+ * A new framing keeps `aimRoom` metres of floor around each dog inside it; the framing is then
+ * held until a dog, with `comfortRoom` metres around it, would cross it (so a dog moving about
+ * inside the frame never moves the camera). A moving dog counts both where it is and where its
+ * pace takes it `lead` seconds on, so the camera sets off early and calmly rather than catching
+ * up fast.
  */
 export interface FollowOptions {
   /** Screen rectangle every dog stays inside: fractions from the top-left. */
   readonly safe: Rect;
-  /**
-   * A smaller rectangle: once a dog steps out of it the camera starts to move, so it is already
-   * on its way before the dog could reach the edge of the safe one.
-   */
-  readonly comfort: Rect;
-  /** Smaller again: a new framing fits every dog in here, leaving room to move before re-aiming. */
-  readonly aim: Rect;
+  /** Floor kept around each dog, metres, when a framing is held, and when a new one is chosen. */
+  readonly comfortRoom: number;
+  readonly aimRoom: number;
   /** How much closeness (zoom) aiming with room to spare may cost, at most, over the nearest safe fit. */
   readonly aimSlack: number;
-  /** Zoom steps tried from close (0) to wide (1). */
+  /** Zoom steps tried from near (0) to far (1). */
   readonly steps: number;
-  /** Seconds for the slide and the zoom to settle (critically damped). */
-  readonly panTime: number;
-  readonly zoomTime: number;
-  /** With a dog past the safe edge, the camera settles this many times faster until it is back. */
-  readonly hurry: number;
+  /** Seconds ahead a moving dog is framed: where its present pace takes it, kept on the floor. */
+  readonly lead: number;
+  /** Seconds over which a dog's pace is averaged for the lead (a turn or a shuffle barely moves it). */
+  readonly paceTime: number;
+  /** Pace, metres a second, below which a dog counts as heading nowhere; above it, the excess leads. */
+  readonly leadFrom: number;
+  /** Seconds the last of a move takes to settle: the gentle end of every slide and zoom. */
+  readonly settleTime: number;
+  /**
+   * The same, widening for a toss (CameraFrame.widen): a toss waits for the camera to get there, so it
+   * settles briskly, braking within its usual bounds (planned on `widenBrakeShare` of them, so it
+   * always comes to rest without a jolt).
+   */
+  readonly widenSettle: number;
+  readonly widenBrakeShare: number;
+  /** Fastest the camera slides sideways, metres a second. */
+  readonly maxPanSpeed: number;
+  /** Fastest the camera travels toward or away from the room (the zoom), metres a second. */
+  readonly maxZoomSpeed: number;
+  /** Fastest the dogs shrink on screen as the view widens: a share of their size per second. */
+  readonly maxScaleRate: number;
+  /** Fastest they grow as the view comes nearer: slower, so the camera can always turn back in a moment. */
+  readonly maxCloserRate: number;
+  /**
+   * How quickly the slide, the rise and the zoom each gather or shed speed, metres a second, each
+   * second (each on its own: the camera's own speed and its change are their sum, so a move on all
+   * three at once is a little brisker than any one).
+   */
+  readonly maxAccel: number;
+  /**
+   * A dog trotting toward the screen's edge (about 0.6 metres a second) can leave the calm pace
+   * behind, so as a moving dog's body comes within `hurryWithin` of the safe rectangle's edge (a
+   * share of the screen), or any dog is past it, the bounds for widening, the slide and coming
+   * down rise smoothly toward the hurried ones below. Coming nearer and rising (which take room
+   * away) never hurry.
+   */
+  readonly hurryWithin: number;
+  /** Pace (metres a second) from which a dog counts as moving for this, and at which it counts fully. */
+  readonly hurryFrom: number;
+  readonly hurryFull: number;
+  readonly hurryScaleRate: number;
+  readonly hurryPanSpeed: number;
+  readonly hurryZoomSpeed: number;
+  readonly hurryAccel: number;
+  readonly hurrySettle: number;
+  /** Seconds the hurry takes to build up fully, and to fade away once the dogs are framed again. */
+  readonly hurryRise: number;
+  readonly hurryFall: number;
   /** How much nearer the view must be able to come, for how long, before it does. */
   readonly closerBy: number;
   readonly closerAfter: number;
@@ -307,39 +376,77 @@ export interface FollowOptions {
   readonly recentreBy: number;
   readonly recentreAfter: number;
   /**
-   * With a dog out of the comfort rectangle (but not the safe one), a new framing is taken only if
+   * With a dog near the edge (but still inside the safe rectangle), a new framing is taken only if
    * it differs from the held one by more than this much zoom or this many metres of slide, so a dog
    * shuffling at the edge never sets the camera drifting.
    */
   readonly reaimZoom: number;
   readonly reaimPan: number;
+  /**
+   * Setting the dogs low: the camera rises (at most `maxLift` metres) until the lowest dog, with
+   * `aimRoom` around it, reaches `lowLine` on screen. With a dog near the bottom edge it comes
+   * down by more than `reaimLift` at a time; it rises again only once it could rise by `liftBy`
+   * for `closerAfter` seconds, as when coming nearer.
+   */
+  readonly lowLine: number;
+  readonly maxLift: number;
+  readonly reaimLift: number;
+  readonly liftBy: number;
+  /** Fastest the camera rises or comes down, metres a second, calm and hurried. */
+  readonly maxLiftSpeed: number;
+  readonly hurryLiftSpeed: number;
 }
 
 export const FOLLOW: FollowOptions = {
-  // The bottom edge keeps every dog above the Care button (its top sits near 0.88 to 0.92 on a phone)
-  // and above the open Care drawer's one row (its top near 0.8), with a little of the dog in view.
-  safe: { left: 0.06, right: 0.94, top: 0.08, bottom: 0.86 },
-  comfort: { left: 0.12, right: 0.88, top: 0.1, bottom: 0.84 },
-  aim: { left: 0.18, right: 0.82, top: 0.13, bottom: 0.8 },
+  // The bottom edge keeps every dog above the caption line and the Care button (the bottom 14
+  // percent of a phone); the sides and top leave a hair of screen beyond each dog's body.
+  safe: { left: 0.03, right: 0.97, top: 0.06, bottom: 0.86 },
+  comfortRoom: 0.22,
+  aimRoom: 0.1,
   aimSlack: 0.15,
   steps: 20,
-  panTime: 1.1,
-  zoomTime: 1.5,
-  hurry: 2,
-  closerBy: 0.12,
-  closerAfter: 2.5,
+  lead: 0.8,
+  paceTime: 0.25,
+  leadFrom: 0.15,
+  settleTime: 0.8,
+  widenSettle: 0.1,
+  widenBrakeShare: 0.7,
+  maxPanSpeed: 1.2,
+  maxZoomSpeed: 2.5,
+  maxScaleRate: 0.45,
+  maxCloserRate: 0.15,
+  maxAccel: 3.5,
+  hurryWithin: 0.15,
+  hurryFrom: 0.2,
+  hurryFull: 0.4,
+  hurryScaleRate: 1.1,
+  hurryPanSpeed: 2,
+  hurryZoomSpeed: 3,
+  hurryAccel: 6,
+  hurrySettle: 0.3,
+  hurryRise: 0.15,
+  hurryFall: 1.2,
+  closerBy: 0.08,
+  closerAfter: 3.5,
   recentreBy: 0.3,
   recentreAfter: 3,
-  reaimZoom: 0.075,
+  reaimZoom: 0.09,
   reaimPan: 0.1,
+  // The lowest dog's feet just above the Care button, with a little floor to spare below it.
+  lowLine: 0.84,
+  maxLift: 0.5,
+  reaimLift: 0.08,
+  liftBy: 0.15,
+  maxLiftSpeed: 0.6,
+  hurryLiftSpeed: 1.2,
 };
 
 /**
  * The box a dog fills, whichever way it faces: from its feet to just over its head, and half a body
- * length (about its height) out from its centre on every side.
+ * length (about its height, and never less than its navigation radius) out from its centre on every side.
  */
-function subjectPoints(s: FramingSubject): Vec3[] {
-  const reach = 0.5 * s.height;
+function subjectPoints(s: FramingSubject, room = 0): Vec3[] {
+  const reach = Math.max(0.5 * s.height, s.radius ?? 0) + room;
   const head = s.y + 1.15 * s.height;
   const points: Vec3[] = [];
   for (const x of [s.x - reach, s.x + reach]) {
@@ -356,6 +463,17 @@ function inside(fit: CameraFit, aspect: number, points: readonly Vec3[], safe: R
     const s = projectToScreen(fit, aspect, p);
     return s.depth > 0.1 && s.x >= safe.left && s.x <= safe.right && s.y >= safe.top && s.y <= safe.bottom;
   });
+}
+
+/** How far inside the rectangle the nearest of the points lies (a share of the screen; below 0 past it). */
+function roomInside(fit: CameraFit, aspect: number, points: readonly Vec3[], safe: Rect): number {
+  let room = Infinity;
+  for (const p of points) {
+    const s = projectToScreen(fit, aspect, p);
+    if (s.depth <= 0.1) return -1;
+    room = Math.min(room, s.x - safe.left, safe.right - s.x, s.y - safe.top, safe.bottom - s.y);
+  }
+  return room;
 }
 
 /** The slide that centres the points across the screen (their leftmost and rightmost even), within ±limit. */
@@ -389,45 +507,99 @@ function centringPan(fit: CameraFit, aspect: number, points: readonly Vec3[], li
   return (lo + hi) / 2;
 }
 
+/**
+ * The slide nearest `toward` (within ±limit) that keeps every point inside the rectangle, for the
+ * unslid framing `fit`; the centring slide when no slide does.
+ */
+function slideKeeping(fit: CameraFit, aspect: number, points: readonly Vec3[], rect: Rect, toward: number, limit: number): number {
+  const t = Math.tan(fit.fov / 2);
+  let lo = -limit;
+  let hi = limit;
+  for (const p of points) {
+    // A slide moves each point across the screen in a straight line: x = x0 - pan * k.
+    const s = projectToScreen(fit, aspect, p);
+    const k = 1 / (2 * Math.max(1e-6, s.depth) * t * aspect);
+    lo = Math.max(lo, (s.x - rect.right) / k);
+    hi = Math.min(hi, (s.x - rect.left) / k);
+  }
+  return lo <= hi ? clamp(toward, lo, hi) : centringPan(fit, aspect, points, limit);
+}
+
 export interface Framing {
-  /** 0 is the close framing, 1 the wide one. */
+  /** 0 is the near framing, 1 the far one. */
   readonly zoom: number;
   /** Sideways slide, metres. */
   readonly pan: number;
+  /** How far the camera is raised, metres: the dogs sit lower on screen. */
+  readonly lift: number;
+}
+
+/** The camera for a framing. */
+export function framingFit(near: CameraFit, far: CameraFit, framing: Framing): CameraFit {
+  return blendFit(near, far, framing.zoom, framing.pan, framing.lift);
 }
 
 /**
- * The framing to aim for, centred on the dogs: the nearest between close and wide that keeps every
- * dog inside the aim rectangle, but never more than `aimSlack` of zoom wider than the nearest that
- * keeps them inside the safe one (a dog curled on the sofa, by the wall, can only ever sit near the
- * safe edge on a narrow phone, and the view should not back away for it). It moves steadily with
- * the dogs: a dog stepping outward never brings the view nearer. The wide framing when nothing
+ * The lift that brings the lowest of the points down to `line` on screen (never more than `most`):
+ * a raised camera sets the dogs lower, nearer the Care button, with less bare floor below them.
+ */
+function liftToward(fit: CameraFit, aspect: number, points: readonly Vec3[], line: number, most: number): number {
+  const lowest = (lift: number): number => {
+    const raised = lift === 0 ? fit : cameraAt({ ...fit.position, y: fit.position.y + lift }, fit.pitch, fit.fov);
+    let y = -Infinity;
+    for (const p of points) y = Math.max(y, projectToScreen(raised, aspect, p).y);
+    return y;
+  };
+  if (!points.length || most <= 0 || lowest(0) >= line) return 0;
+  if (lowest(most) <= line) return most;
+  let lo = 0;
+  let hi = most;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (lowest(mid) <= line) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/**
+ * The framing to aim for, centred on the dogs: the nearest between near and far that keeps every
+ * dog, with `aimRoom` of floor around it, inside the safe rectangle, but never more than `aimSlack`
+ * of zoom wider than the nearest that keeps the dogs themselves inside it (a dog curled on the
+ * sofa, by the wall, can only ever sit near the safe edge on a narrow phone, and the view should
+ * not back away for it); then raised to set the lowest dog low (see `lowLine`). It moves steadily
+ * with the dogs: a dog stepping outward never brings the view nearer. The far framing when nothing
  * nearer fits.
  */
 export function followFraming(
-  close: CameraFit,
-  wide: CameraFit,
+  near: CameraFit,
+  far: CameraFit,
   aspect: number,
   layout: HomeLayout,
   subjects: readonly FramingSubject[],
   options: FollowOptions = FOLLOW,
 ): Framing {
   const a = safeAspect(aspect);
-  const points = subjects.flatMap(subjectPoints);
+  const points = subjects.flatMap((s) => subjectPoints(s));
+  const reach = wallReach(far, a, layout);
   const framings: Framing[] = [];
   for (let i = 0; i <= options.steps; i++) {
     const zoom = i / options.steps;
-    const base = blendFit(close, wide, zoom);
-    framings.push({ zoom, pan: centringPan(base, a, points, panLimit(base, a, layout)) });
+    const base = blendFit(near, far, zoom);
+    framings.push({ zoom, pan: centringPan(base, a, points, panLimit(base, a, layout, reach)), lift: 0 });
   }
-  const fits = (f: Framing, rect: Rect): boolean => inside(shift(blendFit(close, wide, f.zoom), f.pan), a, points, rect);
+  const fits = (f: Framing, rect: Rect): boolean => inside(shift(blendFit(near, far, f.zoom), f.pan), a, points, rect);
   const last = framings.length - 1;
   const safe = framings.findIndex((f) => fits(f, options.safe));
-  if (safe < 0) return framings[last] ?? { zoom: 1, pan: 0 };
-  const aim = framings.findIndex((f) => fits(f, options.aim));
+  if (safe < 0) return framings[last] ?? { zoom: 1, pan: 0, lift: 0 };
+  const roomy = subjects.flatMap((s) => subjectPoints(s, options.aimRoom));
+  const aim = framings.findIndex((f) => inside(shift(blendFit(near, far, f.zoom), f.pan), a, roomy, options.safe));
   const chosen = Math.min(aim < 0 ? last : aim, safe + Math.round(options.aimSlack * options.steps), last);
   // Wider normally shows more; should the slide's limits say otherwise here, the safe fit stands.
-  return fits(framings[chosen]!, options.safe) ? framings[chosen]! : framings[safe]!;
+  const framing = fits(framings[chosen]!, options.safe) ? framings[chosen]! : framings[safe]!;
+  // Then lower: the camera rises until the lowest dog, with room to spare, reaches the low line.
+  const lift = liftToward(shift(blendFit(near, far, framing.zoom), framing.pan), a, roomy, options.lowLine, options.maxLift);
+  return { ...framing, lift };
 }
 
 /** A dog's height for framings that hold the whole room (a little over the tallest dog). */
@@ -451,27 +623,49 @@ export function roomSubjects(layout: HomeLayout): FramingSubject[] {
 }
 
 /** The one still framing that keeps every place a dog can be in view (follow, under reduced motion). */
-export function roomFraming(close: CameraFit, wide: CameraFit, aspect: number, layout: HomeLayout, options: FollowOptions = FOLLOW): Framing {
-  return followFraming(close, wide, aspect, layout, roomSubjects(layout), options);
+export function roomFraming(near: CameraFit, far: CameraFit, aspect: number, layout: HomeLayout, options: FollowOptions = FOLLOW): Framing {
+  return followFraming(near, far, aspect, layout, roomSubjects(layout), options);
 }
 
 /** Closer to the goal than this (and slower), an eased value has arrived. */
 const SETTLED_EPS = 1e-4;
 
-/** One step of a critically damped spring toward `goal` (smooth in position and speed). */
-export function smoothDamp(value: number, goal: number, velocity: number, smoothTime: number, dt: number): { value: number; velocity: number } {
+export interface Eased {
+  readonly value: number;
+  readonly velocity: number;
+}
+
+export interface EaseLimits {
+  /** Fastest it may go, units a second. */
+  readonly maxSpeed: number;
+  /** Most its speed may change, units a second, each second. */
+  readonly maxAccel: number;
+  /** Seconds the last of the way takes: it slows gently as it arrives. */
+  readonly settleTime: number;
+  /**
+   * Share of `maxAccel` its braking plans on (absent: all of it). Planning on less leaves room to make
+   * up a frame's lag, so a quick settle never meets the goal at speed.
+   */
+  readonly brakeShare?: number;
+}
+
+/**
+ * One step toward `goal` at a calm, bounded pace: the speed never passes `maxSpeed` and changes by
+ * at most `maxAccel` a second, each second, so a move gathers speed, glides and eases in without a
+ * jolt. It starts braking in time to arrive, and slows gently over the last of the way.
+ */
+export function easeToward(value: number, goal: number, velocity: number, limits: EaseLimits, dt: number): Eased {
   if (dt <= 0) return { value, velocity };
-  const omega = 2 / Math.max(1e-4, smoothTime);
-  const x = omega * dt;
-  const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
-  const change = value - goal;
-  const temp = (velocity + omega * change) * dt;
-  let next = goal + (change + temp) * decay;
-  let speed = (velocity - omega * temp) * decay;
-  // Never overshoot the goal; and within a hair of it, it is there and still (no endless creeping).
-  if ((goal - value > 0) === (next > goal) || (Math.abs(next - goal) < SETTLED_EPS && Math.abs(speed) < SETTLED_EPS)) {
-    next = goal;
-    speed = 0;
+  const gap = goal - value;
+  const distance = Math.abs(gap);
+  const want = Math.sign(gap) * Math.min(distance / Math.max(1e-3, limits.settleTime), limits.maxSpeed, Math.sqrt(2 * limits.maxAccel * (limits.brakeShare ?? 1) * distance));
+  const step = limits.maxAccel * dt;
+  const speed = velocity + clamp(want - velocity, -step, step);
+  const next = value + speed * dt;
+  // Arrived: within a hair of the goal and barely moving (no endless creeping), or about to pass it.
+  const passed = gap !== 0 && (goal - next > 0) !== (gap > 0);
+  if ((Math.abs(goal - next) < SETTLED_EPS && Math.abs(speed) < SETTLED_EPS / Math.max(1e-3, limits.settleTime) * 2) || (passed && Math.abs(speed) <= step)) {
+    return { value: goal, velocity: 0 };
   }
   return { value: next, velocity: speed };
 }
@@ -479,7 +673,7 @@ export function smoothDamp(value: number, goal: number, velocity: number, smooth
 export interface CameraFrame {
   readonly aspect: number;
   readonly layout: HomeLayout;
-  /** The dogs at home this frame (only the follow framing reads them). */
+  /** The dogs at home this frame. */
   readonly subjects: readonly FramingSubject[];
   /** Real seconds since the last frame. */
   readonly dt: number;
@@ -487,105 +681,233 @@ export interface CameraFrame {
   /**
    * Hold the framing where it is (a toy the player tossed is in the air, or waits to be tossed): the
    * toss was judged in this view (sim/tossPath), so the camera neither eases nor re-aims until it is
-   * down. A new screen shape still cuts to its framing.
+   * down. A toss goes once the camera stands still (see `still`), so it is already at rest; should it
+   * still be moving, it comes to rest within its calm braking bound, never in one frame (and the toss
+   * was judged with that resting place in view, see tossCameraOf). A new screen shape cuts to the
+   * whole-floor framing of the new shape, so wherever the toy was going stays in view.
    */
   readonly hold?: boolean;
+  /**
+   * Ease out to the whole-floor framing (the one reduced motion holds) at the usual calm pace, so a
+   * toss has open floor in view: while the player chooses a toy, and while a toss waits for this view
+   * (gate G2 'home.tossView', 'widen'). A hold still comes first; a new screen shape cuts straight to it.
+   */
+  readonly widen?: boolean;
+  /**
+   * Come to rest where it is, braking within the calm bounds, and stay (no new aim): a toss waits for
+   * this so it is judged in the view drawn while it flies (gate G2 'home.tossView', 'stay', and a
+   * wider view that is slow to come). A hold or a widen comes first.
+   */
+  readonly still?: boolean;
 }
 
 export interface CameraDirector {
-  readonly mode: CameraMode;
-  /** A new framing eases in from where the camera is (under reduced motion it cuts straight to it). */
-  setMode(mode: CameraMode): void;
   /** The next frame jumps straight to its framing (first frame, resize, fold, rotation). */
   snap(): void;
   step(frame: CameraFrame): CameraFit;
-  /** Where the camera is between close and wide now. */
+  /** Where the camera is between the near and far framings now, its slide and its rise. */
   readonly framing: Framing;
   /** The framing it is easing toward (null before the first frame). */
   readonly goal: Framing | null;
+  /**
+   * Whether the last frame asked it to widen (or reduced motion holds the whole floor) and it stands
+   * still in that whole-floor framing: a toss judged in this view now is judged in the view drawn.
+   */
+  readonly widened: boolean;
+  /** Whether it stands still: every part of its framing at rest after the last frame. */
+  readonly resting: boolean;
+  /**
+   * Where it would come to rest were it to brake now, within its calm braking bound (its framing
+   * itself when it already stands still): the last view a toss sent now could be drawn in.
+   */
+  readonly restingAt: Framing;
+}
+
+/** One step of braking toward rest at `accel` (units a second, each second): it slows, never turns back. */
+export function brakeToRest(eased: Eased, accel: number, dt: number): Eased {
+  if (dt <= 0 || eased.velocity === 0) return eased;
+  const step = accel * dt;
+  const velocity = Math.abs(eased.velocity) <= step ? 0 : eased.velocity - Math.sign(eased.velocity) * step;
+  return { value: eased.value + velocity * dt, velocity };
+}
+
+/** How far braking at `accel` carries a value moving at `velocity` before it rests (a little over, never short). */
+const brakingReach = (velocity: number, accel: number): number => (velocity * Math.abs(velocity)) / (2 * Math.max(1e-6, accel));
+
+/** How tall a half-metre dog on the rug shows at a zoom: how the picture's scale follows the zoom. */
+function rugScale(fit: CameraFit, aspect: number, layout: HomeLayout): number {
+  const { x, z } = layout.spots.rug;
+  return projectToScreen(fit, aspect, { x, y: 0, z }).y - projectToScreen(fit, aspect, { x, y: 0.5, z }).y;
+}
+
+const between = (a: Vec3, b: Vec3): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+
+/**
+ * Near a zoom: how many metres the camera travels per unit of zoom (`way`), and how fast the picture's
+ * scale changes per unit of zoom (`growth`, as a log rate).
+ */
+function zoomRates(near: CameraFit, far: CameraFit, aspect: number, layout: HomeLayout, zoom: number): { way: number; growth: number } {
+  const lo = clamp(zoom - 0.02, 0, 0.96);
+  const hi = lo + 0.04;
+  const fitLo = blendFit(near, far, lo);
+  const fitHi = blendFit(near, far, hi);
+  return {
+    way: Math.max(1e-3, between(fitLo.position, fitHi.position) / (hi - lo)),
+    growth: Math.abs(Math.log(rugScale(fitHi, aspect, layout) / rugScale(fitLo, aspect, layout))) / (hi - lo),
+  };
 }
 
 /**
- * Keeps the camera's place between close and wide (zoom) and its slide (pan), and eases both
- * toward the chosen framing. Wide and close are fixed goals; follow's goal moves with the dogs,
- * lazily: only when a dog steps out of the comfort rectangle, or the view could come nearer or
- * re-centre for a few seconds running, and then it aims with room to spare. Under reduced motion
- * the camera never eases: follow holds the framing that fits the whole floor, and any change of
- * framing is a cut.
+ * Keeps the camera's place between the near and far framings (zoom), its slide (pan) and its rise
+ * (lift, both metres), and moves them toward a goal that follows the dogs, lazily: only when a dog
+ * (where it is, or where its pace is taking it), with a little floor around it, would cross the
+ * safe rectangle, or the view could come nearer, rise or re-centre for a few seconds running, and
+ * then it aims with room to spare. Its pace is bounded: a top speed for the slide, the rise and the
+ * zoom (each in metres a second), a top rate at which the dogs grow or shrink on screen (gentler
+ * coming nearer), and a gentle gathering and shedding of speed; a dog trotting toward the edge may
+ * raise those bounds, smoothly and only so far, for widening, sliding and coming down. Under
+ * reduced motion the camera never eases: it holds the framing that fits the whole floor, and any
+ * change (a new screen shape) is a cut.
  */
-export function createCameraDirector(initial: CameraMode, options: FollowOptions = FOLLOW): CameraDirector {
-  let mode = initial;
+export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDirector {
   let snapNext = true;
-  let zoom = { value: 1, velocity: 0 };
-  let pan = { value: 0, velocity: 0 };
+  let zoom: Eased = { value: 1, velocity: 0 };
+  let slide: Eased = { value: 0, velocity: 0 };
+  let rise: Eased = { value: 0, velocity: 0 };
+  /** 0 calm, 1 fully hurried: eased up and down so the bounds never change in a jump. */
+  let hurry = 0;
   let goal: Framing | null = null;
   let closerFor = 0;
   let offCentreFor = 0;
   let wasReduced: boolean | null = null;
-  const fixedGoal = (m: CameraMode): Framing => ({ zoom: m === 'wide' ? 1 : 0, pan: 0 });
-  // The two fixed framings depend only on the screen's shape and the room: fitted once per shape.
-  let fitted: { aspect: number; layout: HomeLayout; close: CameraFit; wide: CameraFit; room: Framing } | null = null;
-  const fitsFor = (aspect: number, layout: HomeLayout): { close: CameraFit; wide: CameraFit; room: Framing } => {
+  /** The last frame asked to widen, or held the whole floor under reduced motion. */
+  let wideAsked = false;
+  /** Where the camera stood as it began widening for a toss: the slide and rise keep pace with the zoom from there. */
+  let wideFrom: Framing | null = null;
+  /** Each dog's last place and averaged pace (metres a second), in the order the frame lists them. */
+  let paces: { x: number; z: number; ux: number; uz: number; vx: number; vz: number }[] = [];
+  // The near and far framings depend only on the screen's shape and the room: fitted once per shape.
+  let fitted: { aspect: number; layout: HomeLayout; near: CameraFit; far: CameraFit; room: Framing; reach: number } | null = null;
+  /** Braking for a hold or to stand still: the bound it moves under now (calm, or hurried while a dog is near the edge). */
+  const brakingAccel = (): number => lerp(options.maxAccel, options.hurryAccel, hurry);
+  const fitsFor = (aspect: number, layout: HomeLayout): NonNullable<typeof fitted> => {
     if (!fitted || fitted.aspect !== aspect || fitted.layout !== layout) {
-      const close = fitCloseCamera(aspect, layout);
-      const wide = fitHomeCamera(aspect, layout);
-      fitted = { aspect, layout, close, wide, room: roomFraming(close, wide, aspect, layout, options) };
+      const near = fitNearFraming(aspect, layout);
+      const far = fitFarFraming(aspect, layout);
+      fitted = { aspect, layout, near, far, room: roomFraming(near, far, aspect, layout, options), reach: wallReach(far, aspect, layout) };
     }
     return fitted;
   };
 
   return {
-    get mode() {
-      return mode;
-    },
     get framing() {
-      return { zoom: zoom.value, pan: pan.value };
+      return { zoom: zoom.value, pan: slide.value, lift: rise.value };
     },
     get goal() {
       return goal;
     },
-    setMode(next) {
-      if (next === mode) return;
-      mode = next;
-      goal = null;
+    get widened() {
+      const room = fitted?.room;
+      return wideAsked && !!room && !!goal && goal.zoom === room.zoom && goal.pan === room.pan && goal.lift === room.lift
+        && zoom.value === room.zoom && slide.value === room.pan && rise.value === room.lift
+        && zoom.velocity === 0 && slide.velocity === 0 && rise.velocity === 0;
+    },
+    get resting() {
+      return goal !== null && zoom.velocity === 0 && slide.velocity === 0 && rise.velocity === 0;
+    },
+    get restingAt() {
+      const here = { zoom: zoom.value, pan: slide.value, lift: rise.value };
+      if (!fitted || (zoom.velocity === 0 && slide.velocity === 0 && rise.velocity === 0)) return here;
+      const { near, far, aspect, layout, reach } = fitted;
+      const accel = brakingAccel();
+      const z = clamp(zoom.value + brakingReach(zoom.velocity, accel / zoomRates(near, far, aspect, layout, zoom.value).way), 0, 1);
+      const limit = panLimit(blendFit(near, far, z), aspect, layout, reach);
+      return { zoom: z, pan: clamp(slide.value + brakingReach(slide.velocity, accel), -limit, limit), lift: rise.value + brakingReach(rise.velocity, accel) };
     },
     snap() {
       snapNext = true;
     },
     step(frame) {
       const a = safeAspect(frame.aspect);
-      const { close, wide, room } = fitsFor(a, frame.layout);
+      const { near, far, room, reach } = fitsFor(a, frame.layout);
       const dt = Math.min(0.1, Math.max(0, frame.dt));
       const reduced = frame.reducedMotion;
-      // Leaving reduced motion, follow aims afresh from where the camera stands.
+      // Leaving reduced motion, the camera aims afresh from where the camera stands.
       if (wasReduced === true && !reduced) goal = null;
       wasReduced = reduced;
-      const points = frame.subjects.flatMap(subjectPoints);
-      if (frame.hold && !snapNext && !reduced && goal) {
-        // Held for a toss: exactly where it is, still.
-        zoom = { value: zoom.value, velocity: 0 };
-        pan = { value: pan.value, velocity: 0 };
+      // Each dog's pace, averaged twice over a moment (a back-and-forth shuffle cancels out, a
+      // steady walk comes through), and where it is heading: kept on the floor.
+      const same = !snapNext && paces.length === frame.subjects.length;
+      const blend = 1 - Math.exp(-dt / options.paceTime);
+      paces = frame.subjects.map((s, i) => {
+        const before = same ? paces[i] : undefined;
+        if (!before) return { x: s.x, z: s.z, ux: 0, uz: 0, vx: 0, vz: 0 };
+        if (dt <= 0) return { ...before, x: s.x, z: s.z };
+        const ux = before.ux + ((s.x - before.x) / dt - before.ux) * blend;
+        const uz = before.uz + ((s.z - before.z) / dt - before.uz) * blend;
+        return { x: s.x, z: s.z, ux, uz, vx: before.vx + (ux - before.vx) * blend, vz: before.vz + (uz - before.vz) * blend };
+      });
+      const speeds = paces.map((p) => Math.hypot(p.vx, p.vz));
+      const { floor } = frame.layout;
+      const heading = frame.subjects.map((s, i) => {
+        const { vx = 0, vz = 0 } = paces[i] ?? {};
+        // Only pace above a stroll's start counts: a dog shuffling on the spot is heading nowhere.
+        const speed = speeds[i] ?? 0;
+        const ahead = speed > options.leadFrom ? (options.lead * (speed - options.leadFrom)) / speed : 0;
+        return { ...s, x: clamp(s.x + vx * ahead, floor.minX, floor.maxX), z: clamp(s.z + vz * ahead, floor.minZ, floor.maxZ) };
+      });
+      const framed = [...frame.subjects, ...heading];
+      const points = framed.flatMap((s) => subjectPoints(s));
+      wideAsked = reduced || !!frame.widen;
+      if ((frame.hold || frame.still) && !snapNext && !reduced && goal) {
+        // Held for a toss: the toss was judged in this very view (sim/tossPath), so the camera stays
+        // where it is until the toy is down; or standing still so a toss can be judged in the view
+        // drawn. It is normally at rest already; if not, it comes to rest within its braking bound
+        // (never stopping dead in a frame), where the toss's view said it would (restingAt). The
+        // paces above keep up meanwhile, so the follow carries on smoothly afterwards.
+        const accel = brakingAccel();
+        zoom = brakeToRest(zoom, accel / zoomRates(near, far, a, frame.layout, zoom.value).way, dt);
+        if (zoom.value < 0 || zoom.value > 1) zoom = { value: clamp(zoom.value, 0, 1), velocity: 0 };
+        slide = brakeToRest(slide, accel, dt);
+        rise = brakeToRest(rise, accel, dt);
+        // Its braking bound stays as it began until it rests (so it rests where restingAt said).
+        if (zoom.velocity === 0 && slide.velocity === 0 && rise.velocity === 0) hurry = 0;
         closerFor = 0;
         offCentreFor = 0;
-        const held = blendFit(close, wide, zoom.value);
-        const heldLimit = panLimit(held, a, frame.layout);
-        if (Math.abs(pan.value) > heldLimit) pan = { value: clamp(pan.value, -heldLimit, heldLimit), velocity: 0 };
-        return shift(held, pan.value);
+        // A screen a little taller or shorter (an address bar sliding away) may see less room to slide.
+        const limit = panLimit(blendFit(near, far, zoom.value), a, frame.layout, reach);
+        if (Math.abs(slide.value) > limit) slide = { value: clamp(slide.value, -limit, limit), velocity: 0 };
+        return blendFit(near, far, zoom.value, slide.value, rise.value);
       }
-      if (mode !== 'follow') {
-        goal = fixedGoal(mode);
-      } else if (reduced) {
+      if (reduced) {
         goal = room;
+      } else if ((frame.widen || frame.hold) && (snapNext || !goal)) {
+        // A new screen shape (a fold, a rotation) while a toss is waited for, waits or flies: a cut to
+        // the whole floor of the new shape, so wherever the toy goes (judged in the old view) is in view.
+        goal = room;
+        wideFrom = null;
+      } else if (frame.widen) {
+        // Widening for a toss: the whole floor, at the usual calm pace. Once it is no longer asked, the
+        // follow carries on lazily from there (it comes nearer only after the dogs have settled).
+        if (goal !== room) wideFrom = { zoom: zoom.value, pan: slide.value, lift: rise.value };
+        goal = room;
+        closerFor = 0;
+        offCentreFor = 0;
       } else {
-        const needed = followFraming(close, wide, a, frame.layout, frame.subjects, options);
+        const needed = followFraming(near, far, a, frame.layout, framed, options);
         if (!goal || snapNext) {
           goal = needed;
         } else {
-          const held = shift(blendFit(close, wide, goal.zoom), goal.pan);
-          closerFor = needed.zoom < goal.zoom - options.closerBy ? closerFor + dt : 0;
+          const held = framingFit(near, far, goal);
+          // Coming nearer, or rising to set the dogs lower, waits until the dogs have settled.
+          closerFor = needed.zoom < goal.zoom - options.closerBy || needed.lift > goal.lift + options.liftBy ? closerFor + dt : 0;
           offCentreFor = Math.abs(needed.pan - goal.pan) > options.recentreBy ? offCentreFor + dt : 0;
-          const differs = Math.abs(needed.zoom - goal.zoom) > options.reaimZoom || Math.abs(needed.pan - goal.pan) > options.reaimPan;
-          const nearEdge = !inside(held, a, points, options.comfort) && differs;
+          // Near the edge the view only ever widens, slides or comes down; it comes nearer or rises
+          // only once the dogs have settled.
+          const differs = needed.zoom - goal.zoom > options.reaimZoom
+            || Math.abs(needed.pan - goal.pan) > options.reaimPan
+            || goal.lift - needed.lift > options.reaimLift;
+          const nearEdge = !inside(held, a, framed.flatMap((s) => subjectPoints(s, options.comfortRoom)), options.safe) && differs;
           if (!inside(held, a, points, options.safe) || nearEdge || closerFor >= options.closerAfter || offCentreFor >= options.recentreAfter) {
             goal = needed;
             closerFor = 0;
@@ -593,24 +915,103 @@ export function createCameraDirector(initial: CameraMode, options: FollowOptions
           }
         }
       }
-      if (snapNext || reduced) {
+      const snapped = snapNext || reduced;
+      if (snapped) {
         // A cut: the first frame, a new screen shape, or any change at all under reduced motion.
         zoom = { value: goal.zoom, velocity: 0 };
-        pan = { value: goal.pan, velocity: 0 };
+        slide = { value: goal.pan, velocity: 0 };
+        rise = { value: goal.lift, velocity: 0 };
+        hurry = 0;
         // Following no one yet (the dogs are not placed): keep the snap for the first frame with dogs.
-        snapNext = mode === 'follow' && !reduced && frame.subjects.length === 0;
+        snapNext = !reduced && frame.subjects.length === 0;
       } else {
-        // A dog already past the safe edge: catch up a little faster (still smoothly).
-        const now = shift(blendFit(close, wide, zoom.value), pan.value);
-        const pace = mode === 'follow' && points.length > 0 && !inside(now, a, points, options.safe) ? 1 / options.hurry : 1;
-        zoom = smoothDamp(zoom.value, goal.zoom, zoom.velocity, options.zoomTime * pace, dt);
-        pan = smoothDamp(pan.value, goal.pan, pan.velocity, options.panTime * pace, dt);
+        // How hurried: a moving dog's body close to (or past) the safe rectangle's edge, seen from
+        // where the camera stands now. Eased, so the bounds below change smoothly.
+        const now = blendFit(near, far, zoom.value, slide.value, rise.value);
+        let want = 0;
+        frame.subjects.forEach((s, i) => {
+          const room = roomInside(now, a, subjectPoints(s), options.safe);
+          // Already past the safe edge (the view fell behind): hurry, moving or not.
+          const past = clamp(-room / 0.02, 0, 1);
+          // Pace averaged once: a dog setting off is noticed within a moment.
+          const { ux = 0, uz = 0 } = paces[i] ?? {};
+          const moving = clamp((Math.hypot(ux, uz) - options.hurryFrom) / Math.max(1e-6, options.hurryFull - options.hurryFrom), 0, 1);
+          const close = clamp(1 - room / options.hurryWithin, 0, 1);
+          want = Math.max(want, past, moving * close);
+        });
+        hurry = want > hurry ? Math.min(want, hurry + dt / options.hurryRise) : Math.max(want, hurry - dt / options.hurryFall);
+        // Widening, or still carrying outward speed: a hurried move also brakes at its hurried rate.
+        const widening = goal.zoom >= zoom.value || zoom.velocity > 0;
+        // Widening for a toss settles more briskly (the speed and gathering bounds stay), so a toss waits less.
+        const forToss = !!frame.widen && goal === room;
+        const settle = forToss ? options.widenSettle : options.settleTime;
+        const brakeShare = forToss ? options.widenBrakeShare : undefined;
+        const h = widening ? hurry : 0;
+        // The zoom's top speed: metres a second along the camera's own way here, and the rate at which
+        // the dogs grow or shrink on screen, whichever is gentler.
+        const { way, growth } = zoomRates(near, far, a, frame.layout, zoom.value);
+        const scaleRate = widening ? lerp(options.maxScaleRate, options.hurryScaleRate, h) : options.maxCloserRate;
+        const accel = lerp(options.maxAccel, options.hurryAccel, h);
+        zoom = easeToward(zoom.value, goal.zoom, zoom.velocity, {
+          maxSpeed: Math.min(lerp(options.maxZoomSpeed, options.hurryZoomSpeed, h) / way, scaleRate / Math.max(1e-6, growth)),
+          maxAccel: accel / way,
+          settleTime: lerp(settle, options.hurrySettle, h),
+          brakeShare,
+        }, dt);
+        // Never past the near or the far framing.
+        if (zoom.value < 0 || zoom.value > 1) zoom = { value: clamp(zoom.value, 0, 1), velocity: 0 };
+        // Widening for a toss, the rise keeps pace with the zoom (the same share of its way as the zoom
+        // has come), and the slide heads for the whole floor's only as far as keeps every dog (and where
+        // it is heading) in view at the zoom it has reached, so it never leaves a dog behind an edge.
+        const from = forToss ? wideFrom : null;
+        const share = from && Math.abs(goal.zoom - from.zoom) > 1e-6 ? clamp((zoom.value - from.zoom) / (goal.zoom - from.zoom), 0, 1) : 1;
+        const liftGoal = from && share < 1 ? lerp(from.lift, goal.lift, share) : goal.lift;
+        // The slide, in metres, toward the goal's slide, but never asked past what the framing here
+        // may show; should the view widen faster than the slide comes in, the frame's edge holds at
+        // its reach.
+        const base = blendFit(near, far, zoom.value);
+        const limit = panLimit(base, a, frame.layout, reach);
+        const panGoal = from && share < 1 ? slideKeeping(base, a, points, options.safe, goal.pan, limit) : goal.pan;
+        slide = easeToward(slide.value, clamp(panGoal, -limit, limit), slide.velocity, {
+          maxSpeed: lerp(options.maxPanSpeed, options.hurryPanSpeed, hurry),
+          maxAccel: lerp(options.maxAccel, options.hurryAccel, hurry),
+          settleTime: lerp(settle, options.hurrySettle, hurry),
+          brakeShare,
+        }, dt);
+        if (Math.abs(slide.value) > limit) {
+          const held = Math.sign(slide.value) * limit;
+          slide = { value: held, velocity: dt > 0 ? (held - (slide.value - slide.velocity * dt)) / dt : 0 };
+        }
+        // The lift: coming down (more room below the dogs) may hurry; rising is always calm.
+        const lowering = liftGoal <= rise.value || rise.velocity < 0;
+        const hl = lowering ? hurry : 0;
+        rise = easeToward(rise.value, liftGoal, rise.velocity, {
+          maxSpeed: lerp(options.maxLiftSpeed, options.hurryLiftSpeed, hl),
+          maxAccel: lerp(options.maxAccel, options.hurryAccel, hl),
+          settleTime: lerp(settle, options.hurrySettle, hl),
+          brakeShare,
+        }, dt);
       }
-      // The slide allowed shrinks as the view widens: the frame never runs past the room's corners.
-      const base = blendFit(close, wide, zoom.value);
-      const limit = panLimit(base, a, frame.layout);
-      if (Math.abs(pan.value) > limit) pan = { value: clamp(pan.value, -limit, limit), velocity: 0 };
-      return shift(base, pan.value);
+      return blendFit(near, far, zoom.value, slide.value, rise.value);
     },
   };
+}
+
+/**
+ * How the player sees the room now, for a toss (sim TossCamera): the screen's shape, the framing drawn
+ * and, only while the camera is still moving, where it comes to rest. From the next frame the camera
+ * holds (CameraFrame.hold): a toss normally goes once it stands still, so the view now is the view
+ * drawn; one sent while it moves is judged with every view on its way to rest.
+ */
+export function tossCameraOf(director: CameraDirector, aspect: number): {
+  readonly aspect: number;
+  readonly zoom: number;
+  readonly pan: number;
+  readonly lift: number;
+  readonly goal: { readonly zoom: number; readonly pan: number; readonly lift: number } | null;
+} {
+  const { zoom, pan, lift } = director.framing;
+  const rest = director.restingAt;
+  const moving = Math.abs(rest.zoom - zoom) > 1e-6 || Math.abs(rest.pan - pan) > 1e-6 || Math.abs(rest.lift - lift) > 1e-6;
+  return { aspect, zoom, pan, lift, goal: moving ? { zoom: rest.zoom, pan: rest.pan, lift: rest.lift } : null };
 }

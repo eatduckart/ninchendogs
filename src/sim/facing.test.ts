@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import type { DogPack } from '../dogs/types';
 import { TOY_IDS, type ToyId } from '../game/ids';
-import { fitCloseCamera, fitHomeCamera } from '../scenes/home/camera';
+import { fitFarFraming, fitNearFraming } from '../scenes/home/camera';
 import { HOME } from '../scenes/home/layout';
 import { startBeg } from './habits';
 import { angleDelta, distance, headingTo } from './math';
@@ -29,7 +29,7 @@ const WITHIN_DEG = 12;
 /** How far each dog's heading is from the camera, in every framing and aspect. */
 function expectFacingViewer(dogs: readonly SimDog[]): void {
   for (const aspect of [786 / 1704, 0.9, 16 / 9]) {
-    for (const fit of [fitHomeCamera(aspect, HOME), fitCloseCamera(aspect, HOME)]) {
+    for (const fit of [fitFarFraming(aspect, HOME), fitNearFraming(aspect, HOME)]) {
       for (const d of dogs) {
         const off = Math.abs(angleDelta(d.heading, headingTo(d.pos, { x: fit.position.x, z: fit.position.z })));
         expect(off / DEG, `${d.id} at (${d.pos.x.toFixed(2)}, ${d.pos.z.toFixed(2)}), aspect ${aspect.toFixed(2)}`).toBeLessThan(WITHIN_DEG);

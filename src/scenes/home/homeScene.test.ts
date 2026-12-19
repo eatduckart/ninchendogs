@@ -4,7 +4,9 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Scene } from '@babylonjs/core/scene';
 import { afterEach, describe, expect, it } from 'vitest';
 import { flightPoint } from '../../sim/tossArc';
+import { tossView } from '../../sim/tossPath';
 import type { ToyFlight, ToyState, World } from '../../sim/types';
+import { blendFit, fitFarFraming, fitNearFraming, roomFraming } from './camera';
 import { createHomeScene, type HomeScene } from './homeScene';
 import { HOME } from './layout';
 
@@ -43,7 +45,7 @@ describe('a tossed toy as the home scene draws it', () => {
     engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    return { scene, home: createHomeScene(scene, HOME, 'low', 'follow') };
+    return { scene, home: createHomeScene(scene, HOME, 'low') };
   };
 
   /** Plays a world forward frame by frame (four frames to a sim step), giving each toy position drawn. */
@@ -106,6 +108,9 @@ describe('a tossed toy as the home scene draws it', () => {
   });
 });
 
+/** The camera's toss flags for a frame (engine/tossFrame.ts). */
+const toss = (hold: boolean, widen = false, still = false) => ({ hold, widen, still });
+
 describe('the player\'s view, as a toss is sent with it', () => {
   let engine: NullEngine | null = null;
   afterEach(() => {
@@ -113,26 +118,116 @@ describe('the player\'s view, as a toss is sent with it', () => {
     engine = null;
   });
 
-  it('is the screen\'s shape and the framing the camera holds, with where it is easing to only while it may move by itself', () => {
+  it('is the screen\'s shape and the very framing drawn, with where it is easing to only while it still eases', () => {
     silentCanvas();
     engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    const subjects = [{ x: 0.3, z: -0.2, y: 0, height: 0.5 }];
-    const wide = createHomeScene(scene, HOME, 'low', 'wide');
-    wide.fit(0.46);
-    wide.frameCamera(subjects, 1 / 60, false);
-    expect(wide.tossCamera()).toEqual({ aspect: 0.46, zoom: 1, pan: 0, goal: null });
-    const follow = createHomeScene(scene, HOME, 'low', 'follow');
-    follow.fit(16 / 9);
-    follow.frameCamera(subjects, 1 / 60, false);
-    const moving = follow.tossCamera();
-    expect(moving.aspect).toBeCloseTo(16 / 9);
+    const drawn = (home: HomeScene): { x: number; y: number; z: number } => ({ x: home.camera.position.x, y: home.camera.position.y, z: home.camera.position.z });
+    const subjects = [{ x: 0.3, z: -0.2, y: 0, height: 0.5 }, { x: -0.2, z: -0.4, y: 0, height: 0.375 }];
+    const home = createHomeScene(scene, HOME, 'low');
+    home.fit(0.46);
+    for (let i = 0; i < 600; i++) home.frameCamera(subjects, 1 / 60, false);
+    // Settled on the dogs: the view the sim judges a toss in is the one on screen, and nothing to ease to.
+    const still = home.tossCamera();
+    expect(still.aspect).toBeCloseTo(0.46);
+    expect(still.goal).toBeNull();
+    expect(tossView(HOME, [], still).fit.position).toEqual(expect.objectContaining({ x: expect.closeTo(drawn(home).x, 9), y: expect.closeTo(drawn(home).y, 9), z: expect.closeTo(drawn(home).z, 9) }));
+    // A dog runs off to the side: the camera sets off after it, and says where it is going.
+    const apart = [{ x: 1.3, z: 0.5, y: 0, height: 0.5 }, { x: -0.2, z: -0.4, y: 0, height: 0.375 }];
+    for (let i = 0; i < 12; i++) home.frameCamera(apart, 1 / 60, false);
+    const moving = home.tossCamera();
     expect(moving.goal).not.toBeNull();
+    expect(tossView(HOME, [], moving).fit.position.x).toBeCloseTo(drawn(home).x, 9);
+    // Held for the toss while it moves: it comes to rest within its calm braking bound (never stopping
+    // dead in a frame), where the view sent with the toss said it would, and stays there.
+    const goal = moving.goal!;
+    const resting = tossView(HOME, [], { ...moving, zoom: goal.zoom, pan: goal.pan, lift: goal.lift, goal: null }).fit.position;
+    let last = drawn(home);
+    let lastSpeed = Math.abs(moving.goal!.pan - moving.pan) > 0 ? -1 : 0;
+    let worstChange = 0;
+    for (let i = 0; i < 90; i++) {
+      home.frameCamera(subjects, 1 / 60, false, toss(true));
+      const now = drawn(home);
+      const speed = Math.hypot(now.x - last.x, now.y - last.y, now.z - last.z) * 60;
+      if (lastSpeed >= 0) worstChange = Math.max(worstChange, Math.abs(speed - lastSpeed) * 60);
+      lastSpeed = speed;
+      last = now;
+    }
+    // Each of the zoom, the slide and the rise sheds speed within its own bound (hurried here: a dog ran
+    // toward the edge), so the camera's speed as a whole changes by under three of them a second, each second.
+    expect(worstChange).toBeLessThan(3 * 6);
+    expect(Math.hypot(last.x - resting.x, last.y - resting.y, last.z - resting.z)).toBeLessThan(0.03);
+    const at = drawn(home);
+    for (let i = 0; i < 30; i++) home.frameCamera(apart, 1 / 60, false, toss(true));
+    expect(drawn(home)).toEqual(at);
     // Under reduced motion it holds one framing: nothing to ease to.
-    follow.frameCamera(subjects, 1 / 60, true);
-    expect(follow.tossCamera().goal).toBeNull();
+    home.frameCamera(subjects, 1 / 60, true);
+    expect(home.tossCamera().goal).toBeNull();
   });
+
+  it('widened for a toss (gate G2 home.tossView), is ready only once it stands still at the whole floor, and that is the view the toss is judged in and drawn while it flies', () => {
+    silentCanvas();
+    engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const drawn = (home: HomeScene): { x: number; y: number; z: number } => ({ x: home.camera.position.x, y: home.camera.position.y, z: home.camera.position.z });
+    const subjects = [{ x: 0.1, z: 0.5, y: 0, height: 0.5 }, { x: -0.2, z: 0.4, y: 0, height: 0.375 }];
+    const home = createHomeScene(scene, HOME, 'low');
+    home.fit(0.46);
+    for (let i = 0; i < 400; i++) home.frameCamera(subjects, 1 / 60, false);
+    // Standing still as asked (following the dogs): a toss waiting only for the camera to rest could go.
+    expect(home.tossViewReady()).toBe(true);
+    // The picker opens: it eases out, and is not ready while it is still on its way.
+    home.frameCamera(subjects, 1 / 60, false, toss(false, true));
+    expect(home.tossViewReady()).toBe(false);
+    let frames = 1;
+    for (; frames < 6 * 60 && !home.tossViewReady(); frames++) home.frameCamera(subjects, 1 / 60, false, toss(false, true));
+    expect(home.tossViewReady()).toBe(true);
+    const view = home.tossCamera();
+    expect(view.goal).toBeNull();
+    expect(view.zoom).toBe(1);
+    const at = drawn(home);
+    expect(tossView(HOME, [], view).fit.position).toEqual(expect.objectContaining({ x: expect.closeTo(at.x, 9), y: expect.closeTo(at.y, 9), z: expect.closeTo(at.z, 9) }));
+    // The toss is sent and the toy flies: the camera holds that very view, wherever the dogs run.
+    const running = [{ x: 1.2, z: 0.7, y: 0, height: 0.5 }, { x: -1.1, z: -0.9, y: 0, height: 0.375 }];
+    for (let i = 0; i < 90; i++) home.frameCamera(running, 1 / 60, false, toss(true, i < 1));
+    expect(drawn(home)).toEqual(at);
+    // A refit between frames keeps the wider view it was asked for, rather than re-aiming at the dogs.
+    home.frameCamera(subjects, 1 / 60, false, toss(false, true));
+    home.fit(0.46);
+    expect(drawn(home)).toEqual(at);
+  });
+
+  it.each([['flies', toss(true)], ['waits for the wider view', toss(false, true)]] as const)(
+    'folded or turned while a toss %s, cuts to the whole floor of the new shape (where the toy goes stays in view)',
+    (_, flags) => {
+      silentCanvas();
+      engine = new NullEngine();
+      const scene = new Scene(engine);
+      scene.useRightHandedSystem = true;
+      const subjects = [{ x: 0.1, z: 0.5, y: 0, height: 0.5 }, { x: -0.2, z: 0.4, y: 0, height: 0.375 }];
+      const home = createHomeScene(scene, HOME, 'low');
+      home.fit(390 / 844);
+      for (let i = 0; i < 400; i++) home.frameCamera(subjects, 1 / 60, false);
+      for (let i = 0; i < 30; i++) home.frameCamera(subjects, 1 / 60, false, flags);
+      // Unfolded: the new shape's whole-floor framing at once, and it stays there while the toss lasts.
+      const unfolded = 884 / 1104;
+      home.fit(unfolded);
+      const near = fitNearFraming(unfolded, HOME), far = fitFarFraming(unfolded, HOME);
+      const room = roomFraming(near, far, unfolded, HOME);
+      const expected = blendFit(near, far, room.zoom, room.pan, room.lift).position;
+      const at = { x: home.camera.position.x, y: home.camera.position.y, z: home.camera.position.z };
+      expect(at.x).toBeCloseTo(expected.x, 6);
+      expect(at.y).toBeCloseTo(expected.y, 6);
+      expect(at.z).toBeCloseTo(expected.z, 6);
+      for (let i = 0; i < 30; i++) home.frameCamera(subjects, 1 / 60, false, flags);
+      expect(home.camera.position.x).toBeCloseTo(expected.x, 6);
+      expect(home.camera.position.y).toBeCloseTo(expected.y, 6);
+      expect(home.camera.position.z).toBeCloseTo(expected.z, 6);
+      expect(home.tossViewReady()).toBe(true);
+    },
+  );
 });
 
 describe('a toy\'s shadow and its way along the floor', () => {
@@ -147,7 +242,7 @@ describe('a toy\'s shadow and its way along the floor', () => {
     engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    return { scene, home: createHomeScene(scene, HOME, 'high', 'wide') };
+    return { scene, home: createHomeScene(scene, HOME, 'high') };
   };
 
   const at = (t: number, toy: string, state: ToyState): World => ({

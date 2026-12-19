@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import type { DogPack } from '../dogs/types';
 import { TOY_IDS, type ToyId } from '../game/ids';
-import { blendFit, fitCloseCamera, fitHomeCamera } from '../scenes/home/camera';
+import { blendFit, fitFarFraming, fitNearFraming } from '../scenes/home/camera';
 import { HOME } from '../scenes/home/layout';
 import { distance } from './math';
 import { isFree } from './navigation';
@@ -24,7 +24,7 @@ import { createWorld, stepWorld } from './world';
  */
 
 const wide: TossCamera = { aspect: VIEW_ASPECT, zoom: 1, pan: 0, goal: null };
-const wideFit = blendFit(fitCloseCamera(VIEW_ASPECT, HOME), fitHomeCamera(VIEW_ASPECT, HOME), 1, 0);
+const wideFit = blendFit(fitNearFraming(VIEW_ASPECT, HOME), fitFarFraming(VIEW_ASPECT, HOME), 1, 0);
 const packOf = (id: string): DogPack => DOG_PACKS.find((p) => p.id === id) as DogPack;
 const radius = Math.max(...DOG_PACKS.map((p) => p.radius));
 

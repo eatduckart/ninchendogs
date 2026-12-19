@@ -171,9 +171,12 @@ Mixed case only. No all-caps, no letter-spaced capitals, no handwriting face.
 - **Never crop it for portrait.** Portrait backgrounds (menus, loading, shop, contests) are
   regenerated in the same style (Krea is the main tool; plan generation role 4), each with
   a ledger entry first (`docs/GENERATION-LEDGER.md`) and a receipt.
-- **The home** (G2, provisional): a 3D room rebuilt on the cover's composition (arched
-  window, rug, beds, bowls, a painted view), framed as a fixed portrait diorama with the dogs
-  in the top 60%.
+- **The home** (G2, decided 2026-12-17): a 3D room rebuilt on the cover's composition (arched
+  window, rug, beds, bowls, a painted view), seen through the Follow camera: it eases between
+  a near view (the window's arch at the top) and the whole floor, sits the dogs low, just
+  above the Care button, keeps both dogs in view and holds still while they stay inside the
+  frame. With reduced motion on it holds one still view of the whole floor. The player is an
+  unseen hand.
 - Small states may use the approved brush-ink spot style (a few navy strokes, one apricot
   wash, one subject on a fixed light paper disc), never recoloured, never a substitute dog.
 - **Marks** are receipt-bound: any resize, crop or re-encode is a new file with a new

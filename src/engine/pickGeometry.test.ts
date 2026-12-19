@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitCloseCamera, fitHomeCamera } from '../scenes/home/camera';
+import { fitNearFraming, fitFarFraming } from '../scenes/home/camera';
 import { HOME, SOFA } from '../scenes/home/layout';
 import {
   classifyPetRegion,
@@ -152,9 +152,9 @@ describe('a dog curled on the sofa', () => {
   /** A curled dog: a body capsule just above the seat, along it. */
   const body = { a: { x: seat.x, y: seatY + 0.14, z: seat.z - 0.16 }, b: { x: seat.x, y: seatY + 0.14, z: seat.z + 0.16 }, r: 0.13 };
 
-  it('is what a touch on it reaches, from the close and the wide camera, on a phone and the unfolded Fold', () => {
+  it('is what a touch on it reaches, from the near and the far end of the follow camera, on a phone and the unfolded Fold', () => {
     for (const aspect of [390 / 844, 884 / 1104]) {
-      for (const fit of [fitCloseCamera(aspect, HOME), fitHomeCamera(aspect, HOME)]) {
+      for (const fit of [fitNearFraming(aspect, HOME), fitFarFraming(aspect, HOME)]) {
         const toBack = ray(fit.position, { x: seat.x, y: seatY + 0.27, z: seat.z });
         const dogT = rayCapsule(toBack, body.a, body.b, body.r);
         const sofaT = rayBox(toBack, sofaMin, sofaMax);

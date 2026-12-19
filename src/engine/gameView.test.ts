@@ -9,9 +9,12 @@
 import { Observable } from '@babylonjs/core/Misc/observable';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakePack } from '../sim/testing';
+import type { World } from '../sim/types';
 import { GameViewError } from './errors';
 
 const engines: FakeEngine[] = [];
+/** The home scene stand-in's camera calls, and whether it reports the toss view ready. */
+const homeCamera = vi.hoisted(() => ({ frames: [] as unknown[][], ready: false }));
 let sceneReady: (() => void) | null = null;
 
 class FakeEngine {
@@ -58,8 +61,10 @@ vi.mock('../scenes/home/homeScene', () => ({
     lighting: { add: () => undefined, remove: () => undefined, addBlob: () => undefined },
     camera: { position: { clone: () => ({}) }, fov: 1 },
     fit: () => undefined,
-    setCameraMode: () => undefined,
-    frameCamera: () => undefined,
+    frameCamera: (...args: unknown[]) => {
+      homeCamera.frames.push(args);
+    },
+    tossViewReady: () => homeCamera.ready,
     furnish: async () => undefined,
     update: () => undefined,
     setQuality: () => undefined,
@@ -94,6 +99,8 @@ const MODELS = PACKS.length + 1;
 const options = { quality: 'balanced' as const, reducedMotion: false, timeoutMs: 30_000 };
 
 beforeEach(() => {
+  homeCamera.frames.length = 0;
+  homeCamera.ready = false;
   engines.length = 0;
   sceneReady = null;
   downloads.length = 0;
@@ -138,6 +145,41 @@ describe('getting ready when the GPU context goes away', () => {
     sceneReady?.();
     const view = await ready;
     expect(typeof view.render).toBe('function');
+    view.dispose();
+  });
+});
+
+describe('the camera for a toss (gate G2 home.tossView)', () => {
+  /** A world with no dogs and the given toys: enough for the camera's toss flags. */
+  const worldWith = (toys: World['toys']): World => ({ t: 1, dogs: {}, toys } as unknown as World);
+  const flagsOfLastFrame = (): unknown => homeCamera.frames.at(-1)?.[3];
+
+  it('passes the shell\'s ask and the toss hold to the home camera every frame, and its readiness back', async () => {
+    const ready = createGameView(document.createElement('canvas'), PACKS, options);
+    await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
+    finishDownloads();
+    await vi.waitFor(() => expect(sceneReady).not.toBeNull());
+    sceneReady?.();
+    const view = await ready;
+    const calm = worldWith({});
+    view.render(calm, calm, 1);
+    expect(flagsOfLastFrame()).toEqual({ hold: false, widen: false, still: false });
+    view.askTossView('widen');
+    view.render(calm, calm, 1);
+    expect(flagsOfLastFrame()).toEqual({ hold: false, widen: true, still: false });
+    expect(view.tossViewReady()).toBe(false);
+    homeCamera.ready = true;
+    expect(view.tossViewReady()).toBe(true);
+    // A toss waits its turn, then flies: held, whatever is asked.
+    const waiting = worldWith({ ball: { pos: { x: 0, z: 0 }, heldBy: null, inFlight: null, asked: { to: { x: 0, z: 0 }, camera: null, tryAt: 1, until: null } } } as unknown as World['toys']);
+    view.render(waiting, waiting, 1);
+    expect(flagsOfLastFrame()).toEqual({ hold: true, widen: true, still: false });
+    view.askTossView('still');
+    view.render(waiting, waiting, 1);
+    expect(flagsOfLastFrame()).toEqual({ hold: true, widen: false, still: true });
+    view.askTossView('follow');
+    view.render(calm, calm, 1);
+    expect(flagsOfLastFrame()).toEqual({ hold: false, widen: false, still: false });
     view.dispose();
   });
 });

@@ -72,3 +72,30 @@ describe('the Toy picker', () => {
     expect(m.actions.tossToy).toHaveBeenCalledExactlyOnceWith('ball');
   });
 });
+
+describe('the view while a toy is chosen (gate G2 home.tossView)', () => {
+  test('tells the shell while the toy picker is open, and only that picker', () => {
+    const m = openToyPicker(readyHud([dogChip('a', 'Nova'), dogChip('b', 'Juniper')]));
+    expect(m.actions.choosingToy.mock.calls).toEqual([[true]]);
+    click(byTestId(m.host, 'care-back'));
+    expect(m.actions.choosingToy.mock.calls).toEqual([[true], [false]]);
+    click(byTestId(m.host, 'care-food'));
+    expect(m.actions.choosingToy).toHaveBeenCalledTimes(2);
+  });
+
+  test('asks for the toss before it says the picker is put away, so the view keeps widening for it', () => {
+    const m = openToyPicker(readyHud([dogChip('a', 'Nova'), dogChip('b', 'Juniper')]));
+    click(byTestId(m.host, 'toy-rope'));
+    expect(m.actions.tossToy).toHaveBeenCalledExactlyOnceWith('rope');
+    expect(m.actions.choosingToy).toHaveBeenLastCalledWith(false);
+    const tossed = m.actions.tossToy.mock.invocationCallOrder[0]!;
+    const putAway = m.actions.choosingToy.mock.invocationCallOrder.at(-1)!;
+    expect(tossed).toBeLessThan(putAway);
+  });
+
+  test('says the picker is put away when the whole drawer closes with it open', () => {
+    const m = openToyPicker(readyHud([dogChip('a', 'Nova'), dogChip('b', 'Juniper')]));
+    click(byTestId(m.host, 'care-open'));
+    expect(m.actions.choosingToy).toHaveBeenLastCalledWith(false);
+  });
+});

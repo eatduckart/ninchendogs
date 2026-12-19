@@ -1,23 +1,26 @@
 /**
- * The framing the family sees (gate G2's decided option, or its provisional one while the gate is
- * open) keeps every dog at home on screen, wherever the dogs go of their own accord or the player
- * sends them: wandering, resting on the sofa's seat or in the sunbeam, skipping off in play,
- * trotting off with a toy. Checked with the real dogs and the real home on the screens G2 is
- * compared on, with and without reduced motion. A fixed framing kept only for comparing may crop
- * (the close one does on a phone); it must never become the one the family sees while it does.
+ * The follow camera (gate G2, decided 2026-12-17) keeps every dog at home on screen, wherever the
+ * dogs go of their own accord or the player sends them: wandering, resting on the sofa's seat or in
+ * the sunbeam, skipping off in play, trotting off after a toy tossed to a front corner. Checked with
+ * the real dogs and the real home on a phone, a large unfolded screen, a small phone and a tall
+ * narrow cover screen, with and without reduced motion. Tosses go as the game sends them: through the
+ * shell's toss queue with the decided 'widen' view (gate G2 home.tossView), the camera told of each
+ * by the game view's toss flags (held while the toy flies).
  */
 import { describe, expect, it } from 'vitest';
-import { gateValue } from '../../config/gates';
+import { TOY_IDS } from '../../game/ids';
 import { DOG_PACKS } from '../../dogs/registry';
-import { cameraModeFrom } from '../../engine/types';
 import type { SimDog } from '../../sim/state';
 import { fakeContext, randomPlay } from '../../sim/testing';
 import { SIM_DT, type Intent, type World } from '../../sim/types';
 import { createWorld, stepWorld } from '../../sim/world';
-import { createCameraDirector, fitHomeCamera, projectToScreen, type CameraFit, type FramingSubject } from './camera';
+import { tossFrame } from '../../engine/tossFrame';
+import type { TossViewAsk } from '../../engine/types';
+import { createTossQueue } from '../../shell/tossQueue';
+import { createCameraDirector, fitFarFraming, FOLLOW, projectToScreen, tossCameraOf, type CameraFit, type FramingSubject } from './camera';
 import { HOME, perchHeightAt } from './layout';
 
-const SCREENS = [[390, 844], [884, 1104], [360, 780]] as const;
+const SCREENS = [[390, 844], [884, 1104], [360, 780], [412, 1011]] as const;
 const ctx = fakeContext(DOG_PACKS);
 const ROSTER = DOG_PACKS.map((p) => p.id);
 const heightOf = new Map(DOG_PACKS.map((p) => [p.id, p.model.heightM]));
@@ -25,26 +28,56 @@ const radiusOf = new Map(DOG_PACKS.map((p) => [p.id, p.radius]));
 
 type Body = FramingSubject & { readonly reach: number };
 
+/** As the game frames them: where each dog stands, how tall it is and its navigation radius. */
 const subjectsOf = (world: World): Body[] => world.order.map((id) => {
   const dog = world.dogs[id] as SimDog;
-  return { x: dog.pos.x, z: dog.pos.z, y: perchHeightAt(HOME, dog.pos), height: heightOf.get(id) ?? 0.5, reach: radiusOf.get(id) ?? 0.2 };
+  const radius = radiusOf.get(id) ?? 0.2;
+  return { x: dog.pos.x, z: dog.pos.z, y: perchHeightAt(HOME, dog.pos), height: heightOf.get(id) ?? 0.5, radius, reach: radius };
 });
 
-/** A dog's whole body on screen: its navigation circle at its feet and at the top of its head. */
+/**
+ * The corners of the box a dog fills, as the camera keeps it (camera.ts subjectPoints): from its feet
+ * to just over its head, and half its height (never less than its navigation radius) out each side.
+ */
+const bodyPoints = (fit: CameraFit, aspect: number, s: Body) => {
+  const out = Math.max(0.5 * s.height, s.reach);
+  return [s.y, s.y + 1.15 * s.height].flatMap((y) =>
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([dx, dz]) => ({ feet: y === s.y, ...projectToScreen(fit, aspect, { x: s.x + dx! * out, y, z: s.z + dz! * out }) })));
+};
+
+/** A dog's whole body on screen. */
 function onScreen(fit: CameraFit, aspect: number, s: Body): boolean {
+  return bodyPoints(fit, aspect, s).every((p) => p.depth > 0 && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1);
+}
+
+/** A place on the floor (or a perch) on screen: the point itself and its navigation circle, at its feet and `height` above. */
+function placeOnScreen(fit: CameraFit, aspect: number, s: Body): boolean {
   return [s.y, s.y + s.height].every((y) => [[-1, 0], [1, 0], [0, -1], [0, 1]].every(([dx, dz]) => {
     const p = projectToScreen(fit, aspect, { x: s.x + dx! * s.reach, y, z: s.z + dz! * s.reach });
     return p.depth > 0 && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1;
   }));
 }
 
-/** Seconds of a run in which some dog was (partly) off screen, and what it was doing then. */
-function offScreenTime(w: number, h: number, seed: number, played: boolean, reducedMotion: boolean, seconds: number, sleepy = false): { off: number; what: string[]; napped: number } {
+type Kind = 'quiet' | 'play' | 'sleepy' | 'corners';
+
+interface Run {
+  /** Seconds some dog was (partly) off screen, and what it was doing then. */
+  off: number;
+  what: string[];
+  napped: number;
+  /** The camera's fastest speed (m/s) and the largest change of its velocity between frames (m/s). */
+  fastest: number;
+  jolt: number;
+  /** The lowest any dog's feet came on screen (share of the height from the top). */
+  lowest: number;
+}
+
+function run(w: number, h: number, seed: number, kind: Kind, reducedMotion: boolean, seconds: number): Run {
   const aspect = w / h;
-  const director = createCameraDirector(cameraModeFrom(gateValue('home.camera', false)));
+  const director = createCameraDirector();
   let world = createWorld(ctx, { seed, roster: ROSTER });
   // Ready for a nap: each dog soon curls up in its own nap spot (the sofa's seat, the sunbeam).
-  if (sleepy) {
+  if (kind === 'sleepy') {
     world = { ...world, dogs: Object.fromEntries(world.order.map((id) => {
       const dog = world.dogs[id] as SimDog;
       return [id, { ...dog, wants: { ...dog.wants, rest: 0.65 } }];
@@ -52,54 +85,107 @@ function offScreenTime(w: number, h: number, seed: number, played: boolean, redu
   }
   // The session opens as the shell opens it: every dog is called over to say hello.
   let intents: readonly Intent[] = ROSTER.map((dog) => ({ kind: 'call' as const, dog }));
-  const play = played ? randomPlay(seed * 7, ROSTER) : () => [];
-  let off = 0;
-  let napped = 0;
+  const play = kind === 'play' ? randomPlay(seed * 7, ROSTER) : () => [];
+  let toss = (seed * 2654435761) >>> 0 || 1;
+  const next = (): number => {
+    toss = (toss * 1664525 + 1013904223) >>> 0;
+    return toss / 4294967296;
+  };
+  const result: Run = { off: 0, what: [], napped: 0, fastest: 0, jolt: 0, lowest: 0 };
+  const tosses = createTossQueue<{ toy: (typeof TOY_IDS)[number]; to: { x: number; z: number } }>('widen');
+  let ask: TossViewAsk = 'follow';
+  let last: CameraFit | null = null;
+  let lastVelocity: { x: number; y: number; z: number } | null = null;
   const what = new Set<string>();
   for (let i = 0; i < seconds / SIM_DT; i++) {
-    world = stepWorld(world, intents, ctx);
-    intents = play(world);
+    const ms = i * SIM_DT * 1000;
+    // The shell: a waiting toss goes once the camera stands as it needs, judged in the view drawn.
+    const ready = ask === 'widen' ? director.widened : director.resting;
+    const sent: Intent[] = tosses.due(ms, ready).map(({ toy, to }) => ({ kind: 'toss-toy', toy, to, camera: tossCameraOf(director, aspect) }));
+    world = stepWorld(world, [...intents, ...sent], ctx);
+    tosses.stepped();
+    if (kind === 'corners') {
+      // A toy tossed to a front corner every four seconds (the picker open a second first): the dogs
+      // trot off after it, often apart.
+      const side = next() < 0.5 ? -1 : 1;
+      const toy = TOY_IDS[Math.floor(next() * TOY_IDS.length)]!;
+      const to = { x: side * (1.2 + 0.3 * next()), z: 0.85 + 0.15 * next() };
+      if (i % 240 === 180) tosses.choosing(true);
+      if (i % 240 === 0 && i > 180) {
+        tosses.ask({ toy, to }, ms);
+        tosses.choosing(false);
+      }
+      intents = [];
+    } else {
+      // The player's tosses in play go through the shell's queue too, as the Toy button sends them.
+      const others: Intent[] = [];
+      for (const intent of play(world)) {
+        if (intent.kind === 'toss-toy') tosses.ask({ toy: intent.toy, to: intent.to }, ms);
+        else others.push(intent);
+      }
+      intents = others;
+    }
     const subjects = subjectsOf(world);
-    const fit = director.step({ aspect, layout: HOME, subjects, dt: SIM_DT, reducedMotion });
-    for (const id of world.order) if (world.dogs[id]?.posture === 'nap') napped += SIM_DT;
+    ask = tosses.cameraAsk(ms);
+    const fit = director.step({ aspect, layout: HOME, subjects, dt: SIM_DT, reducedMotion, ...tossFrame(world, ask) });
+    for (const id of world.order) if (world.dogs[id]?.posture === 'nap') result.napped += SIM_DT;
+    if (last) {
+      const velocity = { x: (fit.position.x - last.position.x) / SIM_DT, y: (fit.position.y - last.position.y) / SIM_DT, z: (fit.position.z - last.position.z) / SIM_DT };
+      result.fastest = Math.max(result.fastest, Math.hypot(velocity.x, velocity.y, velocity.z));
+      if (lastVelocity) result.jolt = Math.max(result.jolt, Math.hypot(velocity.x - lastVelocity.x, velocity.y - lastVelocity.y, velocity.z - lastVelocity.z));
+      lastVelocity = velocity;
+    }
+    last = fit;
     if (i === 0) continue;
+    for (const s of subjects) for (const p of bodyPoints(fit, aspect, s)) if (p.feet) result.lowest = Math.max(result.lowest, p.y);
     const out = subjects.filter((s) => !onScreen(fit, aspect, s));
     if (out.length === 0) continue;
-    off += SIM_DT;
+    result.off += SIM_DT;
     for (const s of out) {
       const id = world.order[subjects.indexOf(s)] as string;
       what.add(`${(world.dogs[id] as SimDog).mind.routine.kind} at ${s.x.toFixed(2)}, ${s.z.toFixed(2)}`);
     }
   }
-  return { off, what: [...what].slice(0, 8), napped };
+  return { ...result, what: [...what].slice(0, 8) };
 }
 
-describe('the framing the family sees', () => {
-  it.each(SCREENS)('keeps both dogs on screen through long, busy and quiet stretches on %i x %i', (w, h) => {
-    for (const [seed, played, sleepy] of [[3, false, false], [4, false, true], [5, true, false], [7, false, true]] as const) {
-      const { off, what, napped } = offScreenTime(w, h, seed, played, false, 150, sleepy);
-      if (sleepy) expect(napped, `seed ${seed}: the dogs nap in their spots`).toBeGreaterThan(5);
-      expect(off, `seed ${seed}${played ? ' with play' : ''}${sleepy ? ', sleepy' : ''}: ${what.join('; ')}`).toBe(0);
+describe('the follow camera', () => {
+  it.each(SCREENS)('keeps both dogs on screen and above the Care button, calmly, through long, busy and quiet stretches on %i x %i', (w, h) => {
+    const runs: [number, Kind][] = [[3, 'quiet'], [4, 'sleepy'], [5, 'play'], [7, 'sleepy'], [12, 'play'], [21, 'corners'], [26, 'corners']];
+    for (const [seed, kind] of runs) {
+      const { off, what, napped, fastest, jolt, lowest } = run(w, h, seed, kind, false, 150);
+      const label = `seed ${seed}, ${kind}`;
+      if (kind === 'sleepy') expect(napped, `${label}: the dogs nap in their spots`).toBeGreaterThan(5);
+      expect(off, `${label}: ${what.join('; ')}`).toBe(0);
+      // The dogs' feet stay clear of the Care button (a hair of give while the view catches up).
+      expect(lowest, label).toBeLessThan(FOLLOW.safe.bottom + 0.01);
+      // No whip: under 3.6 m/s even when catching up with a trotting dog, and the velocity, in any
+      // direction, changes by under a quarter of a metre a second from one frame to the next.
+      expect(fastest, label).toBeLessThan(3.6);
+      expect(jolt, label).toBeLessThan(0.25);
     }
-  });
+    // (Seven stretches of 150 s of the whole sim: given time when the machine runs every suite at once.)
+  }, 120_000);
 
   it.each(SCREENS)('keeps both dogs on screen with reduced motion on, without moving by itself, on %i x %i', (w, h) => {
-    for (const [seed, played, sleepy] of [[6, true, false], [8, false, true]] as const) {
-      const { off, what } = offScreenTime(w, h, seed, played, true, 150, sleepy);
+    for (const [seed, kind] of [[6, 'play'], [8, 'sleepy'], [21, 'corners']] as const) {
+      const { off, what, fastest, lowest } = run(w, h, seed, kind, true, 150);
       expect(off, what.join('; ')).toBe(0);
+      expect(lowest).toBeLessThan(FOLLOW.safe.bottom + 0.01);
+      expect(fastest).toBe(0);
     }
-  });
+  }, 120_000);
 
-  it('the wide framing, fixed, keeps the whole floor and every perch in view at every size', () => {
+  it('at its far framing keeps the whole floor and every perch in view at every size', () => {
     for (const [w, h] of SCREENS) {
       const aspect = w / h;
-      const fit = fitHomeCamera(aspect, HOME);
+      const fit = fitFarFraming(aspect, HOME);
       const places: Body[] = [];
       for (let x = HOME.floor.minX; x <= HOME.floor.maxX + 1e-9; x += 0.15) {
         for (let z = HOME.floor.minZ; z <= HOME.floor.maxZ + 1e-9; z += 0.15) places.push({ x, z, y: 0, height: 0.5, reach: 0 });
       }
       for (const perch of HOME.perches ?? []) places.push({ ...HOME.spots[perch.spot], y: perch.height, height: 0.5, reach: 0.2 });
-      for (const place of places) expect(onScreen(fit, aspect, place), `${w}x${h} at ${place.x.toFixed(2)}, ${place.z.toFixed(2)}`).toBe(true);
+      for (const place of places) expect(placeOnScreen(fit, aspect, place), `${w}x${h} at ${place.x.toFixed(2)}, ${place.z.toFixed(2)}`).toBe(true);
     }
   });
 });
