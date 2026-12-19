@@ -105,6 +105,7 @@ export function createGame(deps: GameDeps): Game {
   let frameTime = 0;
   /** The camera wait runs in real milliseconds of active play, independent of dev speed or skips. */
   let tossTime = 0;
+  let previousFrameWasSlow = false;
   let lastHud = -Infinity;
   let timeScale = 1;
   let skipping = false;
@@ -161,6 +162,8 @@ export function createGame(deps: GameDeps): Game {
     // A pickup can come and go between draws, including while skipping ahead.
     for (const event of events) if (event.kind === 'pickup') {
       tosses.pickedUp(event.toy);
+      // A sandbox skip can reach pickup before an already dispatched toss gets its first step.
+      intents = intents.filter((intent) => intent.kind !== 'toss-toy' || intent.toy !== event.toy);
       lastHud = -Infinity;
     }
     if (quiet) return;
@@ -191,6 +194,7 @@ export function createGame(deps: GameDeps): Game {
     tosses = createTossQueue(gateValue('home.tossView', devMode) === 'stay' ? 'stay' : 'widen');
     tosses.choosing(pickingToy);
     tossTime = 0;
+    previousFrameWasSlow = false;
     // Gate G4: whether care also leaves the visible attentive boost ("none" keeps care, adds nothing extra).
     ctx = {
       packs: new Map(packs.map((p) => [p.id, p])),
@@ -300,8 +304,11 @@ export function createGame(deps: GameDeps): Game {
       draw(view, curr, curr, 1, now);
       return;
     }
-    // A browser may suspend animation frames altogether while hidden.
-    if (timeScale > 0 && elapsed > 0 && elapsed <= MAX_FRAME_MS) tossTime += elapsed;
+    // Leave an isolated suspension out of the wait. Sustained slow play still advances it,
+    // with the same bound per active frame as the simulation clock.
+    const slow = elapsed > MAX_FRAME_MS;
+    if (timeScale > 0 && elapsed > 0 && (!slow || previousFrameWasSlow)) tossTime += Math.min(elapsed, MAX_FRAME_MS);
+    previousFrameWasSlow = timeScale > 0 && slow;
     endButtonPets(now);
     sendWaitingTosses(view);
     const tick = tickClock(carry, elapsed, timeScale);

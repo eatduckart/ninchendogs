@@ -108,6 +108,20 @@ describe('the tosses on their way to the sim (gate G2 home.tossView)', () => {
     expect(q.pending('ball')).toBe(true);
   });
 
+  it('keeps the camera until the last sent toy is picked up between sim steps', () => {
+    const q = createTossQueue('widen');
+    q.ask(ball, 0);
+    q.ask(rope, 1);
+    q.cameraAsk(2);
+    expect(q.due(3, true)).toEqual([ball, rope]);
+    q.pickedUp('rope');
+    expect(q.pending('rope')).toBe(false);
+    expect(q.cameraAsk(4)).toBe('widen');
+    q.pickedUp('ball');
+    expect(q.pending('ball')).toBe(false);
+    expect(q.cameraAsk(5)).toBe('follow');
+  });
+
   it('lets a dog keep a toy picked up in the wait, even when set down before the next draw', () => {
     const q = createTossQueue('widen');
     q.ask(ball, 0);

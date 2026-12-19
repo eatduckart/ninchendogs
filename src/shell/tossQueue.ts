@@ -68,6 +68,7 @@ export function createTossQueue<T extends { readonly toy: ToyId }>(option: TossV
     },
     pickedUp(toy) {
       waiting = waiting.filter((w) => w.toss.toy !== toy);
+      if (sent.delete(toy) && sent.size === 0) sentAsk = null;
     },
     due(now, ready, toys = {}) {
       if (!waiting.length) return [];
