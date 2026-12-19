@@ -457,6 +457,13 @@ describe('player boundaries, preview scope and export before removal', () => {
   test('keeps the sign-out retry visible while sync is paused after an online removal', () => {
     const m = openSettings({ ...signedIn, sync: 'off', syncPaused: true });
     expect(byTestId(m.host, 'account-sync').textContent).toBe(en.account.syncAfterRemoval);
+    expect(query(m, 'account-delete-account')).toBeNull();
+    expect(query(m, 'account-delete-cloud')).toBeNull();
+    const resume = byTestId(m.host, 'account-resume-sync');
+    expect(resume.textContent).toBe(en.account.resumeSync);
+    expect(m.account.keepAccount).not.toHaveBeenCalled();
+    click(resume);
+    expect(m.account.keepAccount).toHaveBeenCalledOnce();
     click(byTestId(m.host, 'account-sign-out'));
     expect(m.account.signOut).toHaveBeenCalledOnce();
   });

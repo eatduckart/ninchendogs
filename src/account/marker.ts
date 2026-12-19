@@ -1,11 +1,13 @@
 /**
  * The per-device sign-in marker in localStorage. It holds no uid, name or email: only whether
- * this device was signed in (so a guest's visit never loads Firebase) and a pending sign-in.
- * A deletion return belongs only to the tab and player who asked, in sessionStorage.
+ * this device was signed in (so a guest's visit never loads Firebase) and any older redirect.
+ * New redirects belong to the tab that started them. Removal pauses survive across tabs.
  */
+import type { CloudSlot } from '../save/slot';
 
 export const MARKER_KEY = 'ninchendogs.account.v1';
 const DELETE_RETURN_KEY = 'ninchendogs.account.confirm.v1';
+const SIGN_IN_RETURN_KEY = 'ninchendogs.account.return.v1';
 /** A redirect older than this is treated as abandoned. */
 export const REDIRECT_TTL_MS = 10 * 60 * 1000;
 
@@ -75,5 +77,63 @@ export function takeDeleteReturn(session: Store | null, now: number): string | n
     return fresh(raw?.at, now) && typeof raw.uid === 'string' && raw.uid.length > 0 ? raw.uid : null;
   } catch {
     return null;
+  }
+}
+
+/** Only this tab should ask the SDK to finish its sign-in. */
+export function writeSignInReturn(session: Store | null, now: number): boolean {
+  if (!session) return false;
+  try {
+    session.setItem(SIGN_IN_RETURN_KEY, String(now));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function takeSignInReturn(session: Store | null, now: number): boolean {
+  try {
+    const text = session?.getItem(SIGN_IN_RETURN_KEY);
+    if (!text) return false;
+    session?.removeItem(SIGN_IN_RETURN_KEY);
+    return fresh(Number(text), now);
+  } catch {
+    return false;
+  }
+}
+
+/** A pending batch, its acknowledged scope, a waiting confirmation, or a completed sign-out. */
+export type RemovalPause = 'pending' | 'cloud' | 'account' | 'confirm' | 'signed-out';
+
+/** Separate names for each player and slot, with no raw identifier in shared storage. */
+export async function removalKey(slot: CloudSlot, uid: string): Promise<string | null> {
+  try {
+    const bytes = new TextEncoder().encode(`ninchendogs.account.pause.v1:${slot}:${uid}`);
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    return 'ninchendogs.account.pause.v1.' + Array.from(digest, (n) => n.toString(16).padStart(2, '0')).join('');
+  } catch {
+    return null;
+  }
+}
+
+export function readPause(storage: Store | null, key: string | null): RemovalPause | null {
+  if (!storage || !key) return null;
+  try {
+    const value = storage.getItem(key);
+    if (value === null || value === 'cloud' || value === 'account' || value === 'confirm' || value === 'signed-out') return value;
+  } catch {
+    // A currently unreadable pause cannot be taken as permission to publish.
+  }
+  return 'pending';
+}
+
+export function writePause(storage: Store | null, key: string | null, value: RemovalPause | null): boolean {
+  if (!storage || !key) return false;
+  try {
+    if (value) storage.setItem(key, value);
+    else storage.removeItem(key);
+    return storage.getItem(key) === value;
+  } catch {
+    return false;
   }
 }

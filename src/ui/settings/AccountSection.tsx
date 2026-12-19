@@ -38,7 +38,7 @@ function localDate(date: Date): string {
 
 /** A switch replaces all local questions, even when two players share the same display name. */
 function questionKey(view: AccountView): string {
-  return `${view.session ?? view.label ?? ''}:${view.preview === true}:${view.deleteStep ?? ''}`;
+  return `${view.session ?? view.label ?? ''}:${view.preview === true}:${view.syncPaused === true}:${view.deleteStep ?? ''}`;
 }
 
 /** An Auth callback can land just before a click or export completes and before the next render. */
@@ -96,7 +96,7 @@ function AccountBody({ view, account }: { readonly view: AccountView; readonly a
 
 function SignedIn({ view, account }: { readonly view: AccountView; readonly account: AccountApi }) {
   const isPreview = view.preview === true;
-  const paused = view.deleteStep !== null || (view.syncPaused && !view.busy);
+  const paused = view.deleteStep !== null || view.syncPaused === true;
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const opener = useRef<Confirm | null>(null);
   const actions = useRef<HTMLDivElement>(null);
@@ -139,15 +139,26 @@ function SignedIn({ view, account }: { readonly view: AccountView; readonly acco
               <LogOut aria-hidden="true" />
               {s.account.signOut}
             </AccountButton>
-            <AccountButton
-              testId={OPENERS.cloud}
-              variant="outline"
-              waiting={view.busy}
-              onPress={() => openConfirm('cloud')}
-            >
-              {s.account.deleteCloud}
-            </AccountButton>
-            {!isPreview && (
+            {paused ? (
+              <AccountButton
+                testId="account-resume-sync"
+                variant="outline"
+                waiting={view.busy}
+                onPress={() => { if (canAct(account, view)) account.keepAccount(); }}
+              >
+                {s.account.resumeSync}
+              </AccountButton>
+            ) : (
+              <AccountButton
+                testId={OPENERS.cloud}
+                variant="outline"
+                waiting={view.busy}
+                onPress={() => openConfirm('cloud')}
+              >
+                {s.account.deleteCloud}
+              </AccountButton>
+            )}
+            {!isPreview && !paused && (
               <AccountButton
                 testId={OPENERS.account}
                 variant="outline"

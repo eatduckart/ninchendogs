@@ -7,7 +7,8 @@ import type { SaveV1 } from '../save/types';
 import { createSaveSession, type SaveSession } from '../shell/saveSession';
 import { FakeClock, MemoryStorage } from '../ui/test-fakes';
 import { createAccount, type AccountDeps } from './account';
-import { MARKER_KEY, takeDeleteReturn, writeDeleteReturn } from './marker';
+import * as markers from './marker';
+import { MARKER_KEY, takeDeleteReturn, takeSignInReturn, writeDeleteReturn } from './marker';
 import type { AuthUser, FirebaseClient } from './types';
 
 const LIVE = 'ninchendogs.com';
@@ -24,7 +25,17 @@ const PLAYER: AuthUser = {
 };
 
 const feed = (s: SaveV1): SaveV1 => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 1_000);
-const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0));
+const deriveKey = markers.removalKey;
+const deriving: Promise<string | null>[] = [];
+const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
+async function flushPromises(): Promise<void> {
+  await turn();
+  // Key derivation runs on the browser's crypto thread and can take more than a timer turn.
+  while (deriving.length) {
+    await Promise.all(deriving.splice(0));
+    await turn();
+  }
+}
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -176,6 +187,11 @@ function prepareDeleteReturn(): void {
 const marker = () => JSON.parse(local.getItem(MARKER_KEY) ?? 'null') as { signedIn: boolean; redirect: { intent: string } | null } | null;
 
 beforeEach(() => {
+  vi.spyOn(markers, 'removalKey').mockImplementation((slot, uid) => {
+    const result = deriveKey(slot, uid);
+    deriving.push(result);
+    return result;
+  });
   clock = new FakeClock();
   clock.now = 1_000_000;
   local = new MemoryStorage();
@@ -305,7 +321,8 @@ describe('signing in with a popup', () => {
     await flushPromises();
     expect(flush).toHaveBeenCalled();
     expect(client.signInWithRedirect).toHaveBeenCalledTimes(1);
-    expect(marker()?.redirect?.intent).toBe('sign-in');
+    expect(takeSignInReturn(tab, clock.now)).toBe(true);
+    expect(marker()).toBeNull();
     expect(a.view().status).toBe('signing-in');
   });
 
@@ -368,7 +385,8 @@ describe('signing in with a redirect', () => {
     expect(flush).toHaveBeenCalled();
     expect(client.signInWithRedirect).toHaveBeenCalledTimes(1);
     expect(flush.mock.invocationCallOrder[0]).toBeLessThan(client.signInWithRedirect.mock.invocationCallOrder[0]);
-    expect(marker()?.redirect?.intent).toBe('sign-in');
+    expect(takeSignInReturn(tab, clock.now)).toBe(true);
+    expect(marker()).toBeNull();
   });
 
   it('stays on screen when Cancel is chosen during the last save', async () => {
@@ -382,6 +400,7 @@ describe('signing in with a redirect', () => {
     writing.resolve();
     await flushPromises();
     expect(client.signInWithRedirect).not.toHaveBeenCalled();
+    expect(takeSignInReturn(tab, clock.now)).toBe(false);
     expect(marker()).toBeNull();
     expect(a.view()).toMatchObject({ status: 'signed-out', busy: false, notice: null });
   });
@@ -397,6 +416,24 @@ describe('signing in with a redirect', () => {
     expect(a.view()).toMatchObject({ status: 'signed-in', returning: false, notice: 'signed-in' });
     expect(marker()).toEqual({ signedIn: true, redirect: null });
     expect(client.cloud.asked).toEqual(['main']);
+  });
+
+  it('leaves the sign-in return for the tab that started it', async () => {
+    const a = await preparedAccount(installed);
+    a.api.signIn();
+    await flushPromises();
+    const other = account({ ...installed, session: new MemoryStorage() });
+    other.resume();
+    await flushPromises();
+    expect(client.redirectResult).not.toHaveBeenCalled();
+    expect(other.view().status).toBe('signed-out');
+    client.redirectAnswer = PLAYER;
+    const returned = account(installed);
+    returned.resume();
+    await flushPromises();
+    expect(client.redirectResult).toHaveBeenCalledOnce();
+    expect(returned.view()).toMatchObject({ status: 'signed-in', sync: 'synced' });
+    expect(takeSignInReturn(tab, clock.now)).toBe(false);
   });
 
   it('says sign-in was not finished when the player came back without signing in', async () => {
@@ -911,6 +948,156 @@ describe('deleting the account', () => {
   });
 });
 
+describe('removal across visits and tabs', () => {
+  const preview = { hostname: PREVIEW, origin: `https://${PREVIEW}`, slot: 'preview' as const };
+
+  async function reopen(extra: Partial<AccountDeps> = {}) {
+    client.watchers.clear();
+    const restored = account({ session: new MemoryStorage(), ...extra });
+    restored.resume();
+    await flushPromises();
+    client.emit(PLAYER);
+    await flushPromises();
+    return restored;
+  }
+
+  for (const options of [{ slot: 'main' as const }, preview]) {
+    it(`keeps ${options.slot} removed across a reload until the player opts back in`, async () => {
+      const a = await signedInAccount(options);
+      session.real.update(feed);
+      client.signOut.mockRejectedValueOnce(refused('unavailable'));
+      await a.api.deleteCloudSave();
+      const notice = options.slot === 'preview' ? 'preview-removal-unconfirmed' : 'partly-cloud-deleted';
+      expect(a.view()).toMatchObject({ status: 'signed-in', syncPaused: true, notice });
+      const reads = client.cloud.asked.length;
+      const restored = await reopen(options);
+      expect(restored.view()).toMatchObject({ status: 'signed-in', sync: 'off', syncPaused: true, notice });
+      restored.dev.syncNow();
+      restored.pageVisibility(false);
+      clock.advanceBy(60_000);
+      await flushPromises();
+      expect(client.cloud.asked).toHaveLength(reads);
+      expect(client.cloud.docs.has(options.slot)).toBe(false);
+      for (const input of [PLAYER.uid, PLAYER.email!, PLAYER.displayName!]) {
+        expect(JSON.stringify([...local.items])).not.toContain(input);
+      }
+      restored.api.keepAccount();
+      await flushPromises();
+      expect(client.cloud.docs.get(options.slot)?.dogs['dog-a']?.meals).toBe(1);
+      expect(restored.view()).toMatchObject({ sync: 'synced', syncPaused: false, notice: null });
+      const next = await reopen(options);
+      expect(next.view()).toMatchObject({ sync: 'synced', syncPaused: false });
+    });
+  }
+
+  it('restores the confirmation without publishing and lets a different player sync independently', async () => {
+    const a = await signedInAccount();
+    client.deleteFailures = [refused('auth/requires-recent-login')];
+    await a.api.deleteAccount();
+    const reads = client.cloud.asked.length;
+    const restored = await reopen();
+    expect(restored.view()).toMatchObject({ status: 'signed-in', deleteStep: 'confirm-with-google', syncPaused: true, busy: false });
+    expect(client.cloud.asked).toHaveLength(reads);
+    const second = new FakeCloud([]);
+    client.saves = (uid) => uid === PLAYER.uid ? client.cloud : second;
+    client.emit({ ...PLAYER, uid: 'player-b' });
+    await flushPromises();
+    expect(restored.view()).toMatchObject({ sync: 'synced', deleteStep: null, syncPaused: false });
+    expect(second.asked).toEqual(['main']);
+    client.emit(PLAYER);
+    await flushPromises();
+    expect(restored.view()).toMatchObject({ deleteStep: 'confirm-with-google', syncPaused: true });
+    expect(client.cloud.docs.size).toBe(0);
+    restored.api.keepAccount();
+    await flushPromises();
+    expect(client.cloud.asked).toHaveLength(reads + 1);
+  });
+
+  it('lets a fresh sign-in proceed after returning signed out from a real pending question', async () => {
+    const installed = { standalone: () => true };
+    const a = await signedInAccount(installed);
+    client.deleteFailures = [refused('auth/requires-recent-login')];
+    await a.api.deleteAccount();
+    a.api.confirmWithGoogle();
+    await flushPromises();
+    client.watchers.clear();
+    const back = account(installed);
+    back.resume();
+    await flushPromises();
+    client.emit(null);
+    await flushPromises();
+    expect(back.view()).toMatchObject({ status: 'signed-out', deleteStep: null, notice: 'delete-signed-out' });
+    expect(client.cloud.docs.size).toBe(0);
+    back.api.signIn();
+    await flushPromises();
+    client.redirectAnswer = PLAYER;
+    const returned = account(installed);
+    returned.resume();
+    await flushPromises();
+    expect(returned.view()).toMatchObject({ status: 'signed-in', deleteStep: null, sync: 'synced' });
+    expect(client.cloud.docs.has('main')).toBe(true);
+  });
+
+  it('reports both account removal and sign-out as unconfirmed if only the online copies were removed', async () => {
+    const a = await signedInAccount();
+    client.deleteFailures = [refused('auth/internal-error')];
+    client.signOut.mockRejectedValueOnce(refused('unavailable'));
+    await a.api.deleteAccount();
+    expect(a.view()).toMatchObject({ status: 'signed-in', syncPaused: true, notice: 'account-removal-unconfirmed' });
+    const restored = await reopen();
+    expect(restored.view()).toMatchObject({ status: 'signed-in', syncPaused: true, notice: 'account-removal-unconfirmed' });
+    expect(client.cloud.docs.size).toBe(0);
+    await restored.api.signOut();
+    expect(restored.view().status).toBe('signed-out');
+    expect(client.cloud.docs.size).toBe(0);
+  });
+
+  it('blocks removal before touching the online copy when the pause cannot be remembered', async () => {
+    const a = await signedInAccount();
+    vi.spyOn(local, 'setItem').mockImplementation(() => { throw new Error('storage unavailable'); });
+    await a.api.deleteAccount();
+    await flushPromises();
+    expect(client.events).not.toContain('remove main');
+    expect(client.deleteUser).not.toHaveBeenCalled();
+    expect(a.view()).toMatchObject({ status: 'signed-in', sync: 'synced', busy: false, notice: 'removal-unavailable' });
+  });
+
+  for (const delayed of [false, true]) {
+    it(`protects another open tab ${delayed ? 'during an exchange before a storage event' : 'on its storage event'}`, async () => {
+      const a = await signedInAccount();
+      const events = new EventTarget();
+      const peerClient = new FakeClient();
+      peerClient.saves = () => client.cloud;
+      const peer = account({ storageEvents: events, session: new MemoryStorage(), load: async () => peerClient });
+      peer.resume();
+      await flushPromises();
+      peerClient.emit(PLAYER);
+      await flushPromises();
+      expect(peer.view().sync).toBe('synced');
+      const reading = deferred<void>();
+      session.real.update(feed);
+      if (delayed) {
+        client.cloud.hold = reading.promise;
+        peer.dev.syncNow();
+        await flushPromises();
+      }
+      const reads = client.cloud.asked.length;
+      if (!delayed) client.signOut.mockRejectedValueOnce(refused('unavailable'));
+      await a.api.deleteCloudSave();
+      if (delayed) reading.resolve();
+      else events.dispatchEvent(new Event('storage'));
+      await flushPromises();
+      expect(peer.view()).toMatchObject({ status: 'signed-in', syncPaused: true, sync: 'off' });
+      peer.pageVisibility(true);
+      peer.pageVisibility(false);
+      peer.dev.syncNow();
+      await flushPromises();
+      expect(client.cloud.asked).toHaveLength(reads);
+      expect(client.cloud.docs.size).toBe(0);
+    });
+  }
+});
+
 describe('privacy', () => {
   it('never logs a name, an email or a whole user id', async () => {
     const a = await signedInAccount();
@@ -1218,7 +1405,8 @@ describe('player boundaries and preview scope', () => {
         expect(client.deleteUser).not.toHaveBeenCalled();
         expect(client.signOut).not.toHaveBeenCalled();
         expect(a.view()).toMatchObject({
-          status: 'signed-in', label: replacement.displayName, busy: false, deleteStep: null, notice: null, sync: 'synced',
+          status: 'signed-in', label: replacement.displayName, busy: false, deleteStep: null,
+          ...(replacement === PLAYER ? { notice: 'not-deleted', sync: 'off', syncPaused: true } : { notice: null, sync: 'synced' }),
         });
         expect(a.view().session).not.toBe(initial);
       });

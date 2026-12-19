@@ -130,6 +130,12 @@ export type AccountNotice =
   | 'not-deleted'
   /** Cloud removal succeeded but sign-out was not confirmed. Sync stays paused. */
   | 'partly-cloud-deleted'
+  | 'preview-removal-unconfirmed'
+  | 'account-removal-unconfirmed'
+  /** Device storage could not record a safe change to the sync pause. */
+  | 'removal-unavailable'
+  /** A restored or still-open tab needs a fresh choice before it can sync again. */
+  | 'sync-paused'
   /** A waiting account deletion: Google's confirmation was closed or not given; the online copy is already deleted. */
   | 'not-confirmed'
   /** Back from Google's confirmation page with nobody signed in: the account stays; sign in from Settings to finish. */
@@ -195,7 +201,7 @@ export interface AccountApi {
   deleteAccount(): Promise<void>;
   /** Call straight from the tap: Google's fresh sign-in, so deletion can finish. */
   confirmWithGoogle(): void;
-  /** Leaves a waiting deletion and keeps the account (sync starts again). Does nothing while busy (Google's window open, or the deletion running). */
+  /** Keeps the account or explicitly restarts paused sync. Does nothing while busy. */
   keepAccount(): void;
   /** In a messaging app's browser: copies the game's address for Safari or Chrome. */
   copyLink(): Promise<boolean>;

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryStorage } from '../ui/test-fakes';
-import { MARKER_KEY, readMarker, REDIRECT_TTL_MS, takeDeleteReturn, writeDeleteReturn, writeMarker } from './marker';
+import {
+  MARKER_KEY, readMarker, readPause, REDIRECT_TTL_MS, removalKey, takeDeleteReturn, takeSignInReturn,
+  writeDeleteReturn, writeMarker, writePause, writeSignInReturn,
+} from './marker';
 
 describe('the sign-in marker', () => {
   it('reads as signed out with nothing pending when absent or damaged', () => {
@@ -62,5 +65,30 @@ describe('the sign-in marker', () => {
       expect(takeDeleteReturn(tab, at)).toBeNull();
       expect(takeDeleteReturn(tab, 10)).toBeNull();
     }
+  });
+
+  it('keeps sign-in returns in the initiating tab, once and for at most ten minutes', () => {
+    const tab = new MemoryStorage();
+    expect(writeSignInReturn(tab, 10)).toBe(true);
+    expect(takeSignInReturn(new MemoryStorage(), 20)).toBe(false);
+    expect(takeSignInReturn(tab, 20)).toBe(true);
+    expect(takeSignInReturn(tab, 20)).toBe(false);
+    writeSignInReturn(tab, 10);
+    expect(takeSignInReturn(tab, 10 + REDIRECT_TTL_MS)).toBe(false);
+    expect(writeSignInReturn(null, 10)).toBe(false);
+  });
+
+  it('scopes pauses to a player and site slot without sharing an identifier', async () => {
+    const local = new MemoryStorage();
+    const main = await removalKey('main', 'player-a');
+    expect(writePause(local, main, 'confirm')).toBe(true);
+    expect(local.getItem(MARKER_KEY)).toBeNull();
+    expect(JSON.stringify([...local.items])).not.toContain('player-a');
+    expect(readPause(local, await removalKey('main', 'player-a'))).toBe('confirm');
+    expect(readPause(local, await removalKey('preview', 'player-a'))).toBeNull();
+    expect(readPause(local, await removalKey('main', 'player-b'))).toBeNull();
+    expect(writePause(local, main, null)).toBe(true);
+    expect(local.items.size).toBe(0);
+    expect(writePause(null, main, 'pending')).toBe(false);
   });
 });
