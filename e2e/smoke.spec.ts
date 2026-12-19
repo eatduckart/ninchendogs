@@ -245,6 +245,8 @@ test("each dressed dog's outfit is chosen in the Wardrobe in Settings", async ({
   await press(page.getByTestId('open-settings'), hasTouch);
   const version = page.getByTestId('version-label');
   await expect(version).toBeVisible();
+  // The progress announcement must already be in the accessibility tree before its first message.
+  await expect(page.locator('.nd-progress-section').getByRole('status')).toHaveCount(1);
   // A browser bringing the last control into view should scroll only the body.
   await version.evaluate((button) => button.scrollIntoView({ block: 'start' }));
   await expect(version).toBeInViewport({ ratio: 1 });

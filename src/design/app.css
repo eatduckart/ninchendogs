@@ -95,7 +95,9 @@ svg { flex: none; }
   box-shadow: var(--focus-ring);
 }
 
-.nd-sr-only {
+/* Keep empty live regions available before their first announcement. */
+.nd-sr-only,
+.nd-status[role="status"]:empty {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -793,7 +795,7 @@ svg { flex: none; }
 
 .nd-section p { overflow-wrap: anywhere; }
 
-.nd-status:empty { display: none; }
+.nd-status:not([role="status"]):empty { display: none; }
 
 .nd-status {
   font-size: var(--type-status-helper-size);
