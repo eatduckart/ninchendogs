@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { FOOD_IDS, TOY_IDS } from '../src/game/ids';
+import { pressStill } from './pressStill';
 
 test.use({ serviceWorkers: 'block', trace: 'off', screenshot: 'off' });
 
@@ -27,7 +28,7 @@ test('narrow Care choices share a row and reflow at double text size', async ({ 
     for (const scale of [100, 200]) {
       await page.evaluate((value) => { document.documentElement.style.fontSize = value + '%'; }, scale);
       for (const [choice, ids] of [['care-food', FOOD_IDS], ['care-toy', TOY_IDS]] as const) {
-        await page.getByTestId(choice).tap();
+        await pressStill(page.getByTestId(choice), 'touch');
         const back = page.getByTestId('care-back');
         await expect(back).toBeVisible();
         const buttons = await page.locator('.nd-care-area button').evaluateAll((all) => all.map((button) => {
@@ -44,7 +45,7 @@ test('narrow Care choices share a row and reflow at double text size', async ({ 
         const row = buttons.filter((b) => b.id !== 'care-open');
         expect(row).toHaveLength(ids.length + 1);
         if (scale === 100) expect(new Set(row.map((b) => b.top)).size).toBe(1);
-        await back.tap();
+        await pressStill(back, 'touch');
       }
     }
   }

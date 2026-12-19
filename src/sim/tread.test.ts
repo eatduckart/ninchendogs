@@ -45,37 +45,59 @@ function mixedPlay(seed: number): (w: World) => readonly Intent[] {
   };
 }
 
-describe('a dog held up on its way', () => {
-  it('never shows its walk or trot for long while it gets nowhere, with meals and tosses mixed', () => {
-    const ctx = fakeContext(DOG_PACKS);
-    const roster = DOG_PACKS.map((p) => p.id);
-    const span = Math.round(WINDOW_S / SIM_DT);
-    let longest = 0, where = '', gaitSteps = 0;
-    for (let seed = 1; seed <= 10; seed++) {
-      let w = createWorld(ctx, { seed, roster });
-      const play = mixedPlay(seed);
-      const trail: Record<string, { pos: Vec2; heading: number }[]> = {};
-      const run: Record<string, number> = {};
-      for (let i = 0; i < 60 * 120; i++) {
-        w = stepWorld(w, play(w), ctx);
-        for (const id of roster) {
-          const d = w.dogs[id] as SimDog;
-          const pack = ctx.packs.get(id)!;
-          const t = (trail[id] ??= []);
-          t.push({ pos: d.pos, heading: d.heading });
-          if (t.length > span) t.shift();
-          const gait = d.posture === 'stand' && [...GAITS].some((g) => d.action === resolveAction(pack, g as never));
-          if (gait) gaitSteps++;
-          const turned = Math.abs(angleDelta((t[0] as { heading: number }).heading, d.heading));
-          const nowhere = gait && t.length === span && t.every((p) => distance(p.pos, d.pos) < NOWHERE_M) && turned < TURNED_RAD;
-          run[id] = nowhere ? (run[id] ?? 0) + SIM_DT : 0;
-          if ((run[id] ?? 0) > longest) {
-            longest = run[id] ?? 0;
-            where = `seed ${seed}, ${id}, t ${w.t.toFixed(2)}, ${d.mind.routine.kind}`;
-          }
+// Both checks use the same deterministic play. Keep just the observations from each
+// 120-second run, with the original ten seeds for movement and twelve for meals.
+function observeMixedPlay() {
+  const ctx = fakeContext(DOG_PACKS);
+  const roster = DOG_PACKS.map((p) => p.id);
+  const span = Math.round(WINDOW_S / SIM_DT);
+  let longest = 0, where = '', gaitSteps = 0;
+  let careRoutines = 0, gaveWay = 0;
+  const left: string[] = [];
+  for (let seed = 1; seed <= 12; seed++) {
+    let w = createWorld(ctx, { seed, roster });
+    const play = mixedPlay(seed);
+    const trail: Record<string, { pos: Vec2; heading: number }[]> = {};
+    const run: Record<string, number> = {};
+    for (let i = 0; i < 60 * 120; i++) {
+      const prev = w;
+      w = stepWorld(w, play(w), ctx);
+      for (const id of roster) {
+        const a = prev.dogs[id] as SimDog, d = w.dogs[id] as SimDog;
+        const ra = a.mind.routine, rb = d.mind.routine;
+        const care = (r: SimDog['mind']['routine']): boolean => r.kind === 'food' || r.kind === 'water';
+        if (care(rb) && !care(ra)) careRoutines++;
+        if (d.mind.giveWay && d.mind.giveWay !== a.mind.giveWay) gaveWay++;
+        // Count an early end on the way to the bowl only when giving way, excluding a switch to a toy.
+        if ((ra.kind === 'food' || ra.kind === 'water') && rb.kind !== ra.kind && rb.kind !== 'toy' && (ra.stage === 'go' || ra.stage === 'wait') && (a.mind.giveWay || d.mind.giveWay)) {
+          left.push(`seed ${seed}, ${id}, t ${w.t.toFixed(2)}, ${ra.kind} at ${ra.stage}`);
+        }
+
+        if (seed > 10) continue;
+        const pack = ctx.packs.get(id)!;
+        const t = (trail[id] ??= []);
+        t.push({ pos: d.pos, heading: d.heading });
+        if (t.length > span) t.shift();
+        const gait = d.posture === 'stand' && [...GAITS].some((g) => d.action === resolveAction(pack, g as never));
+        if (gait) gaitSteps++;
+        const turned = Math.abs(angleDelta((t[0] as { heading: number }).heading, d.heading));
+        const nowhere = gait && t.length === span && t.every((p) => distance(p.pos, d.pos) < NOWHERE_M) && turned < TURNED_RAD;
+        run[id] = nowhere ? (run[id] ?? 0) + SIM_DT : 0;
+        if ((run[id] ?? 0) > longest) {
+          longest = run[id] ?? 0;
+          where = `seed ${seed}, ${id}, t ${w.t.toFixed(2)}, ${d.mind.routine.kind}`;
         }
       }
     }
+  }
+  return { longest, where, gaitSteps, careRoutines, gaveWay, left };
+}
+
+let mixed: ReturnType<typeof observeMixedPlay> | undefined;
+
+describe('a dog held up on its way', () => {
+  it('never shows its walk or trot for long while it gets nowhere, with meals and tosses mixed', () => {
+    const { longest, where, gaitSteps } = (mixed ??= observeMixedPlay());
     console.info(`mixed play: a gait shown while getting nowhere for at most ${longest.toFixed(2)} s past ${WINDOW_S} s (${where}); ${gaitSteps} gait steps`);
     expect(gaitSteps).toBeGreaterThan(20_000);
     // (Past the 0.8 s window it takes to see it, from a standstill: within a second more it stands, its idle shown.)
@@ -87,29 +109,7 @@ describe('giving way to another dog', () => {
   it('never makes a dog leave its meal or its drink, with meals and tosses mixed', () => {
     // The review of the spacing fixes (2026-12-18): a dog that gave way on its way to the bowl let its meal be,
     // and two dogs once let theirs be at the same moment (turning from the bowl, 8.2; tension over food, 8.12).
-    const ctx = fakeContext(DOG_PACKS);
-    const roster = DOG_PACKS.map((p) => p.id);
-    let careRoutines = 0, gaveWay = 0;
-    const left: string[] = [];
-    for (let seed = 1; seed <= 12; seed++) {
-      let w = createWorld(ctx, { seed, roster });
-      const play = mixedPlay(seed);
-      for (let i = 0; i < 60 * 120; i++) {
-        const prev = w;
-        w = stepWorld(w, play(w), ctx);
-        for (const id of roster) {
-          const a = prev.dogs[id] as SimDog, b = w.dogs[id] as SimDog;
-          const ra = a.mind.routine, rb = b.mind.routine;
-          const care = (r: SimDog['mind']['routine']): boolean => r.kind === 'food' || r.kind === 'water';
-          if (care(rb) && !care(ra)) careRoutines++;
-          if (b.mind.giveWay && b.mind.giveWay !== a.mind.giveWay) gaveWay++;
-          // Its meal (or drink) ended while it was on its way or waiting, just as it gave way (not sent after a toss).
-          if ((ra.kind === 'food' || ra.kind === 'water') && rb.kind !== ra.kind && rb.kind !== 'toy' && (ra.stage === 'go' || ra.stage === 'wait') && (a.mind.giveWay || b.mind.giveWay)) {
-            left.push(`seed ${seed}, ${id}, t ${w.t.toFixed(2)}, ${ra.kind} at ${ra.stage}`);
-          }
-        }
-      }
-    }
+    const { careRoutines, gaveWay, left } = (mixed ??= observeMixedPlay());
     console.info(`meals and drinks: ${careRoutines} begun, ${gaveWay} times a dog gave way, ${left.length} let be as it gave way`);
     // (2026-12-18: 80 with tosses judged in the tuned follow framing; it was over 80.)
     expect(careRoutines).toBeGreaterThan(70);
