@@ -115,8 +115,16 @@ test('both pickers stay reachable alongside storage and update notices', async (
   const settings = page.getByTestId('open-settings');
   const back = page.getByTestId('care-back');
   for (const kind of ['storage', 'update']) {
-    if (kind === 'update') await page.evaluate(() => document.dispatchEvent(new Event('version-ready')));
     const notice = page.getByTestId(`${kind}-notice`);
+    if (kind === 'update') {
+      // Give this visit a change to keep. A waiting update now has all three
+      // actions, without relying on the dogs starting to play during the test.
+      await page.locator('[data-testid^="dog-pet-"]').first().press('Enter');
+      await care.focus();
+      await page.evaluate(() => document.dispatchEvent(new Event('version-ready')));
+      await expect(notice).toContainText(en.update.blockedUnavailable);
+      await expect(page.getByTestId('update-save-copy')).toBeVisible();
+    }
     const dismiss = page.getByTestId(`${kind}-dismiss`);
     await expect(dismiss).toBeVisible();
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
