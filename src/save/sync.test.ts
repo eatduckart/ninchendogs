@@ -59,8 +59,8 @@ class FakeCloud implements CloudSaves {
     this.writes.push({ slot, save });
   }
 
-  async remove(slot: CloudSlot): Promise<void> {
-    this.docs.delete(slot);
+  async removeSlots(slots: readonly CloudSlot[]): Promise<void> {
+    for (const slot of slots) this.docs.delete(slot);
   }
 
   doc(slot: CloudSlot = 'main'): SaveV1 | undefined {
@@ -463,6 +463,64 @@ describe('cloud sync', () => {
     expect(cloud.slotsAsked).toEqual(['preview']);
     expect(cloud.docs.has('main')).toBe(false);
     expect(meals(cloud.doc('preview'))).toBe(1);
+  });
+
+  for (const moment of ['before', 'after'] as const) {
+    it(`sets a late sync aside if the session ends ${moment} its transaction decision`, async () => {
+      const cloud = new FakeCloud();
+      const session = device('device-a');
+      session.real.update(feed());
+      const remote = feed('dog-b')(emptySave('device-b', 'build-1', 0));
+      let current = true;
+      let proposed: SaveV1 | null = null;
+      vi.spyOn(cloud, 'exchange').mockImplementation(async (_slot, decide) => {
+        if (moment === 'before') current = false;
+        proposed = decide(remote);
+        current = false;
+      });
+      const { sync, onPulled } = syncFor(session, cloud, { isCurrent: () => current });
+      await sync.run('sign-in');
+      if (moment === 'before') expect(proposed).toBeNull();
+      else expect(proposed).not.toBeNull();
+      expect(meals(session.real.current(), 'dog-b')).toBe(0);
+      expect(onPulled).not.toHaveBeenCalled();
+      expect(sync.last.peek()).toBeNull();
+      await sync.run('visible');
+      expect(cloud.exchange).toHaveBeenCalledOnce();
+      await sync.stop();
+    });
+  }
+
+  it('does not reread on periodic local changes while held, while preserving explicit retry', async () => {
+    for (const [label, heldDoc] of [
+      ['newer schema', { ...emptySave('device-b', 'build-9', 0), schema: 2, rev: 12 }],
+      ['unreadable copy', { ...emptySave('device-b', 'build-9', 0), rev: 3, pantry: { 'a-food-from-later': 2 } }],
+    ] as const) {
+      const cloud = new FakeCloud();
+      cloud.docs.set('main', structuredClone(heldDoc));
+      const session = device('device-a');
+      vi.spyOn(session.real, 'keepAside').mockResolvedValue(true);
+      const { sync } = syncFor(session, cloud);
+      await sync.run('sign-in');
+      expect(sync.state.value, label).toBe('held');
+      sync.resumeChecks();
+
+      session.real.update(feed());
+      sync.runIfChanged('hidden');
+      clock.advanceBy(60_000);
+      await flushPromises();
+      expect(cloud.slotsAsked, label).toHaveLength(1);
+      expect(cloud.writes, label).toHaveLength(0);
+
+      // Explicit retry still checks the online copy and recovers once readable.
+      await sync.run('dev');
+      expect(cloud.slotsAsked, label).toHaveLength(2);
+      cloud.docs.delete('main');
+      await sync.run('dev');
+      expect(sync.state.value, label).toBe('synced');
+      expect(meals(cloud.doc()), label).toBe(1);
+      await sync.stop();
+    }
   });
 
   it('keeps all progress: after a sync both sides hold at least what each side had', async () => {

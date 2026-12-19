@@ -427,9 +427,11 @@ svg { flex: none; }
   background: var(--card);
   color: var(--card-foreground);
   box-shadow: var(--lift);
-  font-size: var(--type-status-helper-size);
+  /* The 14px helper size at default text, growing with the player's text setting. */
+  font-size: 0.875rem;
   font-weight: var(--type-status-helper-weight);
   line-height: var(--type-status-helper-line-height);
+  overflow-wrap: anywhere;
   animation: nd-rise 200ms ease-out both;
 }
 

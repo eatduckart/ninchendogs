@@ -44,8 +44,8 @@ export interface CloudSaves {
    * does (offline included: lite transactions need the server).
    */
   exchange(slot: CloudSlot, decide: (raw: unknown) => SaveV1 | null): Promise<void>;
-  /** Deletes the doc; succeeds when there is none. */
-  remove(slot: CloudSlot): Promise<void>;
+  /** Removes the requested online copies together in one atomic batch. Missing copies are fine. */
+  removeSlots(slots: readonly CloudSlot[]): Promise<void>;
 }
 
 export type CloudDecision =
@@ -98,6 +98,8 @@ export interface CloudSyncDeps {
   readonly writer: Writer & { now(): number };
   /** Progress arrived from the online copy: re-dress outfits and redraw the HUD. */
   readonly onPulled: () => void;
+  /** A session that ended during an exchange can no longer publish, merge or retry it. */
+  readonly isCurrent?: () => boolean;
   readonly setTimeout: (run: () => void, ms: number) => number;
   readonly clearTimeout: (handle: number) => void;
   /** Test seams; the defaults suit the game. */
@@ -134,6 +136,7 @@ const revOf = (raw: unknown): number | null => {
 
 export function createCloudSync(deps: CloudSyncDeps): CloudSync {
   const { slot, cloud, session, writer } = deps;
+  const isCurrent = deps.isCurrent ?? (() => true);
   const checkEvery = deps.checkEveryMs ?? CHECK_EVERY_MS;
   const retryFirst = deps.retryFirstMs ?? RETRY_FIRST_MS;
   const retryMax = deps.retryMaxMs ?? RETRY_MAX_MS;
@@ -182,12 +185,13 @@ export function createCloudSync(deps: CloudSyncDeps): CloudSync {
     let seen: unknown;
     try {
       await cloud.exchange(slot, (raw) => {
+        if (!isCurrent()) return null;
         seen = raw;
         decision = reconcileCloud(local, raw, writer, writer.now());
         return decision.kind === 'joined' ? decision.write : null;
       });
     } catch (error) {
-      if (token !== generation) return;
+      if (token !== generation || !isCurrent()) return;
       const code = codeOf(error);
       state.value = 'waiting';
       report('not-reached', reason, code, null);
@@ -200,7 +204,7 @@ export function createCloudSync(deps: CloudSyncDeps): CloudSync {
       scheduleRetry();
       return;
     }
-    if (token !== generation) return;
+    if (token !== generation || !isCurrent()) return;
     failures = 0;
     const done = decision as CloudDecision | null;
     if (!done) {
@@ -234,14 +238,14 @@ export function createCloudSync(deps: CloudSyncDeps): CloudSync {
   }
 
   function run(reason: SyncReason): Promise<void> {
-    if (stopped) return Promise.resolve();
+    if (stopped || !isCurrent()) return Promise.resolve();
     if (running) {
       queued = reason;
       return running;
     }
     running = (async () => {
       let next: SyncReason | null = reason;
-      while (next && !stopped) {
+      while (next && !stopped && isCurrent()) {
         queued = null;
         await once(next).catch((error: unknown) => console.warn('sync: a sync did not finish', codeOf(error)));
         next = queued;
@@ -253,6 +257,9 @@ export function createCloudSync(deps: CloudSyncDeps): CloudSync {
   }
 
   function changed(): boolean {
+    // While held (newer schema or unreadable online copy), periodic local changes do not reread
+    // Firestore; an explicit run() (e.g. dev Sync now, sign-in, or returning after a minute) still checks.
+    if (state.peek() === 'held') return false;
     if (last.peek()?.result === 'not-reached' || !lastChecked) return true;
     return !sameProgress(session.real.current(), lastChecked);
   }

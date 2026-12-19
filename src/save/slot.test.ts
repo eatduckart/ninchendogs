@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLOUD_SLOTS, cloudSlotFor, saveSlotFor } from './slot';
+import { CLOUD_SLOTS, cloudSlotFor, removableCloudSlotsFor, saveSlotFor } from './slot';
 
 describe('saveSlotFor', () => {
   it('uses the main slot on the live site and locally', () => {
@@ -30,5 +30,17 @@ describe('cloudSlotFor', () => {
   it('never names the sandbox as a cloud slot', () => {
     expect(CLOUD_SLOTS).toEqual(['main', 'preview']);
     expect(CLOUD_SLOTS as readonly string[]).not.toContain('sandbox');
+  });
+});
+
+describe('preview scope for clearing and account deletion', () => {
+  it('limits clearing on a preview slot to preview only, never touching main', () => {
+    expect(removableCloudSlotsFor('preview')).toEqual(['preview']);
+    expect(removableCloudSlotsFor('main')).toEqual(['main', 'preview']);
+  });
+
+  it('respects the narrower scope if the host and requested slot differ', () => {
+    expect(cloudSlotFor('ninchendogs--pr12-branch-abc123.web.app', 'main')).toBe('preview');
+    expect(cloudSlotFor('ninchendogs.com', 'preview')).toBe('preview');
   });
 });
