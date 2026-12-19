@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS } from '../../config/settings';
 import type { OutfitDef } from '../../dogs/types';
 import { en } from '../../strings/en';
 import { byTestId, click, dogChip, mountApp, readyHud, settle } from '../test-harness';
+import { exportSaveCopy } from './saveFile';
 
 type Mounted = ReturnType<typeof mountApp>;
 let app: Mounted | null = null;
@@ -281,6 +282,87 @@ describe('the other settings', () => {
 });
 
 describe('save a copy and load a copy', () => {
+  test('progress buttons keep focus and wait for the current copy', async () => {
+    const m = openSettings();
+    let finish!: (value: Blob) => void;
+    m.actions.exportSave.mockImplementationOnce(() => new Promise<Blob>((resolve) => { finish = resolve; }));
+    const save = byTestId(m.host, 'save-copy') as HTMLButtonElement;
+    const load = byTestId(m.host, 'load-copy') as HTMLButtonElement;
+    save.focus();
+    click(save);
+    expect([save, load].map((button) => [button.disabled, button.getAttribute('aria-disabled')])).toEqual([[false, 'true'], [false, 'true']]);
+    expect(document.activeElement).toBe(save);
+    click(save);
+    await settle(() => finish(new Blob(['{}'])));
+    expect(m.actions.exportSave).toHaveBeenCalledOnce();
+    expect(save.getAttribute('aria-disabled')).not.toBe('true');
+  });
+
+  test('loading a copy also guards both controls against repeat taps', async () => {
+    const m = openSettings();
+    const input = byTestId(m.host, 'load-copy-file') as HTMLInputElement;
+    const file = new File(['{}'], 'copy.json', { type: 'application/json' });
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    let finish!: () => void;
+    m.actions.importSave.mockImplementationOnce(() => new Promise<void>((resolve) => { finish = resolve; }));
+    const load = byTestId(m.host, 'load-copy');
+    load.focus();
+    act(() => { input.dispatchEvent(new Event('change', { bubbles: true })); });
+    expect(document.activeElement).toBe(load);
+    expect(load.getAttribute('aria-disabled')).toBe('true');
+    click(byTestId(m.host, 'save-copy'));
+    await settle(() => {
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      finish();
+    });
+    expect(m.actions.importSave).toHaveBeenCalledOnce();
+    expect(m.actions.exportSave).not.toHaveBeenCalled();
+    expect(load.getAttribute('aria-disabled')).not.toBe('true');
+  });
+
+  test('the same export helper uses the local date and can stop after an account change', async () => {
+    const m = openSettings({ ios: true });
+    const date = new Date(2026, 0, 4, 23, 59);
+    let current = true;
+    const pending = exportSaveCopy(m, date, () => current);
+    current = false;
+    expect(await pending).toBe('cancelled');
+    expect(m.saveFile).not.toHaveBeenCalled();
+    current = true;
+    expect(await exportSaveCopy(m, date, () => current)).toBe('saved');
+    expect(m.saveFile.mock.calls[0]?.slice(1)).toEqual(['ninchendogs-2026-01-04.json', { share: true }]);
+  });
+
+  test('storage opening, refused storage and a late recovery give distinct guidance', async () => {
+    const m = openSettings({ saveStorage: { status: 'opening', hasUnsavedChanges: true } });
+    const text = en.settings.progress;
+    expect(byTestId(m.host, 'storage-status').textContent).toBe(text.storageOpening);
+    expect(sheet(m).querySelector('[data-testid="retry-storage"]')).toBeNull();
+    act(() => {
+      m.saveStorage.status.value = 'unavailable';
+      m.saveStorage.unavailableReason.value = 'unavailable';
+    });
+    expect(byTestId(m.host, 'storage-status').textContent).toBe(text.storageUnavailable);
+    m.saveStorage.retryStorage.mockResolvedValueOnce(false);
+    await settle(() => byTestId(m.host, 'retry-storage').click());
+    expect(sheet(m).textContent).toContain(text.retryStorageStillUnavailable);
+    act(() => {
+      m.saveStorage.status.value = 'saved';
+      m.saveStorage.unavailableReason.value = null;
+      m.saveStorage.hasUnsavedChanges.value = false;
+    });
+    expect(sheet(m).querySelector('[data-testid="storage-status"]')).toBeNull();
+    expect(sheet(m).textContent).toContain(text.retryStorageWorked);
+    expect(sheet(m).textContent).not.toContain(text.retryStorageStillUnavailable);
+    act(() => {
+      m.saveStorage.status.value = 'unavailable';
+      m.saveStorage.unavailableReason.value = 'newer';
+    });
+    expect(sheet(m).textContent).not.toContain(text.retryStorageWorked);
+    expect(byTestId(m.host, 'storage-status').textContent).toBe(text.storageNewer);
+    expect(sheet(m).querySelector('[data-testid="retry-storage"]')).toBeNull();
+  });
+
   test('save a copy exports the save and hands it over as a dated file', async () => {
     const m = openSettings();
     await settle(() => byTestId(m.host, 'save-copy').click());

@@ -11,7 +11,7 @@
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPObjectStore } from 'idb';
 import { joinChange, mergeSaves, stampSave } from './merge';
 import { canonicalJson, emptySave, isFutureSave, isoTime, parseSave } from './schema';
-import type { SaveSlot, SaveV1 } from './types';
+import type { SaveKey, SaveV1 } from './types';
 
 export const DB_NAME = 'ninchendogs';
 export const STORE_NAME = 'saves';
@@ -25,11 +25,14 @@ export type SaveDb = IDBPDatabase<SaveDbSchema>;
 export type SaveChange = (save: SaveV1) => SaveV1;
 type SavesStore = IDBPObjectStore<SaveDbSchema, ['saves'], 'saves', 'readwrite'>;
 
+/** Why the browser closed the database connection. */
+export type SaveCloseReason = 'blocking' | 'terminated';
+
 /** The copy that was last read back and parsed successfully, one write behind the slot itself. */
-export const lastGoodKey = (slot: SaveSlot): string => `${slot}:last-good`;
+export const lastGoodKey = (slot: SaveKey): string => `${slot}:last-good`;
 
 /** Null when this browser has no usable IndexedDB. `onClosed` fires if the connection goes away later. Never rejects. */
-export async function connectSaveDb(onClosed: () => void): Promise<SaveDb | null> {
+export async function connectSaveDb(onClosed: (reason: SaveCloseReason) => void): Promise<SaveDb | null> {
   try {
     if (typeof indexedDB === 'undefined') return null;
     return await openDB<SaveDbSchema>(DB_NAME, DB_VERSION, {
@@ -37,12 +40,14 @@ export async function connectSaveDb(onClosed: () => void): Promise<SaveDb | null
         db.createObjectStore(STORE_NAME);
       },
       // A newer build wants to upgrade the database: step aside so it can, and stop writing here.
-      blocking(_current, _blocked, event) {
+      blocking(_current, nextVersion, event) {
         (event.target as IDBDatabase).close();
-        onClosed();
+        onClosed(nextVersion === null ? 'terminated' : 'blocking');
       },
       // The browser closed the connection, for example because site data was cleared.
-      terminated: onClosed,
+      terminated() {
+        onClosed('terminated');
+      },
     });
   } catch {
     return null;
@@ -50,7 +55,7 @@ export async function connectSaveDb(onClosed: () => void): Promise<SaveDb | null
 }
 
 export interface CommitRequest {
-  readonly slot: SaveSlot;
+  readonly slot: SaveKey;
   /** What this session already holds (null when opening). */
   readonly base: SaveV1 | null;
   /** Local changes made since `base`, replayed in order on top of what is stored. */
@@ -118,7 +123,7 @@ async function setAside(store: SavesStore, key: string, raw: unknown, now: numbe
     const aside = n === 1 ? dated : `${dated}:${n}`;
     if ((await store.count(aside)) === 0) {
       await store.put(raw, aside);
-      console.warn(`save: kept an unreadable copy aside as ${aside}`);
+      console.warn('save: kept an unreadable copy aside on this device');
       return;
     }
   }

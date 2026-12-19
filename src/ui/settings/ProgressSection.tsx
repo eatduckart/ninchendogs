@@ -1,63 +1,115 @@
 /**
  * Save a copy and load a copy (guardrail 8: no second loss). Loading always merges into the
- * progress on this device and never replaces it, and the wording says so.
+ * progress on this device and never replaces it, and the wording says so. Also reports calm
+ * device-storage status when storage is still opening, unavailable (memory-only play) or a
+ * write has not finished yet, with a retry action alongside Save a copy.
  */
-import { Download, Upload } from 'lucide-preact';
+import { Download, RefreshCw, Upload } from 'lucide-preact';
 import { useRef, useState } from 'preact/hooks';
 import { en as s } from '../../strings/en';
 import { useUi } from '../context';
+import { exportSaveCopy } from './saveFile';
 
-/** The local calendar date, as the file name shows it. */
-function localDate(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
+type Result = 'saved' | 'loaded' | 'saveTrouble' | 'loadTrouble' | 'retry';
 
 export function ProgressSection() {
-  const { actions, env, pwa } = useUi();
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('');
+  const ui = useUi();
+  const { actions, storage } = ui;
+  const [pending, setPending] = useState<'file' | 'retry' | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
+  const busy = pending !== null;
+  const busyRef = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const saveCopy = async () => {
-    setBusy(true);
-    setStatus('');
-    try {
-      const blob = await actions.exportSave();
-      const result = await env.saveFile(blob, s.settings.progress.fileName(localDate(new Date())), { share: pwa.isIos() });
-      if (result === 'saved') setStatus(s.settings.progress.saved);
-    } catch {
-      setStatus(s.settings.progress.saveTrouble);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const storageStatus = storage.status.value;
+  const unavailableReason = storage.unavailableReason.value;
+  const writeFailed = storage.writeFailed.value;
 
-  const loadCopy = async (file: File) => {
-    setBusy(true);
-    setStatus('');
+  const text = s.settings.progress;
+  let storageNote = '';
+  if (storageStatus === 'opening') storageNote = text.storageOpening;
+  else if (unavailableReason === 'newer') storageNote = text.storageNewer;
+  else if (unavailableReason === 'unavailable') storageNote = text.storageUnavailable;
+  else if (writeFailed) storageNote = text.storageUnsaved;
+  else if (storageStatus === 'saving' || storageStatus === 'unsaved') storageNote = text.storageSaving;
+  const canRetryStorage = unavailableReason === 'unavailable' || writeFailed || pending === 'retry';
+
+  // A delayed write can finish after Try again returns. Read its current state on each render.
+  let status = '';
+  if (result === 'retry') {
+    if (storageStatus === 'saved') status = text.retryStorageWorked;
+    else if (canRetryStorage || storageStatus === 'opening') status = text.retryStorageStillUnavailable;
+  } else if (result) status = text[result];
+
+  const run = async (task: 'export' | 'retry' | File) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setPending(task === 'retry' ? 'retry' : 'file');
+    setResult(null);
     try {
-      await actions.importSave(file);
-      setStatus(s.settings.progress.loaded);
+      if (task === 'export') {
+        if (await exportSaveCopy(ui) === 'saved') setResult('saved');
+      } else if (task === 'retry') {
+        await storage.retryStorage();
+        setResult('retry');
+      } else {
+        await actions.importSave(task);
+        setResult('loaded');
+      }
     } catch {
-      setStatus(s.settings.progress.loadTrouble);
+      setResult(task === 'retry' ? 'retry' : task === 'export' ? 'saveTrouble' : 'loadTrouble');
     } finally {
-      setBusy(false);
+      busyRef.current = false;
+      setPending(null);
     }
   };
 
   return (
-    <section class="nd-section" aria-busy={busy}>
-      <h3 class="nd-subtitle">{s.settings.progress.title}</h3>
+    <section class="nd-section nd-progress-section" aria-busy={busy}>
+      <h3 class="nd-subtitle">{text.title}</h3>
+      {storageNote && (
+        <p class="nd-helper" data-testid="storage-status" data-storage={storageStatus}>
+          {storageNote}
+        </p>
+      )}
       <div class="nd-actions">
-        <button type="button" class="nd-button" data-variant="outline" data-testid="save-copy" disabled={busy} onClick={() => void saveCopy()}>
+        <button
+          type="button"
+          class="nd-button"
+          data-variant="outline"
+          data-testid="save-copy"
+          aria-disabled={busy || undefined}
+          onClick={() => void run('export')}
+        >
           <Download />
-          {s.settings.progress.save}
+          {text.save}
         </button>
-        <button type="button" class="nd-button" data-variant="outline" data-testid="load-copy" disabled={busy} onClick={() => fileInput.current?.click()}>
+        <button
+          type="button"
+          class="nd-button"
+          data-variant="outline"
+          data-testid="load-copy"
+          aria-disabled={busy || undefined}
+          onClick={() => {
+            if (!busyRef.current) fileInput.current?.click();
+          }}
+        >
           <Upload />
-          {s.settings.progress.load}
+          {text.load}
         </button>
+        {canRetryStorage && (
+          <button
+            type="button"
+            class="nd-button"
+            data-variant="outline"
+            data-testid="retry-storage"
+            aria-disabled={busy || undefined}
+            onClick={() => void run('retry')}
+          >
+            <RefreshCw />
+            {text.retryStorage}
+          </button>
+        )}
       </div>
       <input
         ref={fileInput}
@@ -72,10 +124,10 @@ export function ProgressSection() {
           const file = input.files?.[0];
           // Cleared so choosing the same file again still counts as a change.
           input.value = '';
-          if (file) void loadCopy(file);
+          if (file) void run(file);
         }}
       />
-      <p class="nd-helper">{s.settings.progress.loadNote}</p>
+      <p class="nd-helper">{text.loadNote}</p>
       <p class="nd-status" role="status">{status}</p>
     </section>
   );
