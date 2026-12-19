@@ -44,7 +44,7 @@ import { MeshoptDecoder } from 'meshoptimizer';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDogActor, type DogActor } from '../engine/dogActor';
 import { FACE_UP_ACTIONS } from '../engine/faceLevel';
-import { lookTargetFor } from '../engine/gameView';
+import { EYE_SHARE, lookTargetFor } from '../engine/gameView';
 import { yawForHeading } from '../engine/interpolate';
 import { measureFaceForward } from '../engine/look';
 import { freshPosition, freshWorldMatrix } from '../engine/nodes';
@@ -112,6 +112,7 @@ interface Sample {
   readonly t: number;
   readonly state: DogState;
   readonly target: Vector3 | null;
+  readonly eyeHeight: number | null;
   readonly atPlayer: boolean;
   readonly pitch: number;
   /** How far below the line to the camera the face points. */
@@ -169,8 +170,8 @@ function play(rig: Rig, pack: DogPack, camera: CameraFit, frames: readonly Frame
   return frames.map(({ state, toys, t }) => {
     const pose = { x: state.pos.x, z: state.pos.z, heading: state.heading, speed: state.speed };
     const elevation = perchHeightAt(HOME, state.pos);
-    const eyeHeight = elevation + 0.85 * pack.model.heightM;
-    const lookTarget = lookTargetFor(state, pose, eye, toys, t, eyeHeight);
+    const standingEye = elevation + EYE_SHARE * pack.model.heightM;
+    const lookTarget = lookTargetFor(state, pose, eye, toys, t, standingEye, rig.actor.eyeHeight);
     rig.actor.update({ pose, state, simTime: t, simDt: DT, wallDt: DT, reducedMotion: false, lookTarget, hand: null, elevation, camera: eye });
     // The face as the gaze measures it (the actor's own readout; a reading of the bones where it has none).
     const drawn = rig.actor.debug.face();
@@ -185,7 +186,7 @@ function play(rig: Rig, pack: DogPack, camera: CameraFit, frames: readonly Frame
     const probe = rig.actor.debug.probe();
     const blinking = (probe?.blink ?? null) !== null;
     return {
-      t, state, target: lookTarget, atPlayer, pitch, below: cameraUp - pitch, cameraUp, across, offAim, headUp: FACE_UP_ACTIONS.has(state.action),
+      t, state, target: lookTarget, eyeHeight: probe?.eyeHeight ?? null, atPlayer, pitch, below: cameraUp - pitch, cameraUp, across, offAim, headUp: FACE_UP_ACTIONS.has(state.action),
       face: face.clone(), blinking, eyesOpen: probe?.eyesOpen ?? null,
     };
   });
@@ -392,6 +393,27 @@ describe.each(DOG_PACKS.map((p) => [p.id, p] as const))('the %s pack, its face a
       const resting = play(rig, pack, fit, hold(atRest('lie', null), 1.5)).map((s) => s.pitch);
       const was = play(before, pack, fit, hold(atRest('lie', null), 1.5)).map((s) => s.pitch);
       expect(Math.max(...resting.map((p, i) => Math.abs(p - was[i]!)))).toBeLessThanOrEqual(0.5 * DEG);
+    });
+
+    it(`lying down, watches a nearby toy at eye level or below on the floor and the seat (${framing})`, () => {
+      for (const pos of [AT, HOME.spots.sofa]) {
+        const toy = { x: pos.x, z: pos.z + 0.55 };
+        const surface = perchHeightAt(HOME, toy);
+        expect(surface).toBe(perchHeightAt(HOME, pos));
+        const toys: World['toys'] = { ball: { pos: toy, heldBy: null, inFlight: null } };
+        const fit = framings([{ pos, pack }])[framing as 'far' | 'follow'];
+        const lying: DogState = { ...atRest('lie', null), pos, lookAt: { toy: 'ball' } };
+        const samples = play(rig, pack, fit, hold(lying, 3, toys));
+        // Compare every aim after placement with the previous clip sample, before the gaze turns the head.
+        const errors = samples.slice(1).map((s, i) => {
+          const eye = samples[i]!.eyeHeight;
+          if (eye === null || !s.target) throw new Error('Expected a placed gaze and a toy in sight');
+          return Math.abs(s.target.y - Math.min(eye, surface + 0.2));
+        });
+        expect(Math.max(...errors)).toBeLessThan(1e-6);
+        const lowest = Math.min(...samples.slice(45).map((s) => s.pitch));
+        expect(lowest).toBeGreaterThanOrEqual(LEVEL_MIN - DIP - SLACK);
+      }
     });
 
     // Rising from a beg after a toss: to one side, the other, or behind.
