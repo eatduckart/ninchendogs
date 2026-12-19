@@ -74,7 +74,7 @@ vi.mock('../scenes/home/homeScene', () => ({
 vi.mock('./stats', () => ({ createStatsProbe: () => ({ read: () => ({}), dispose: () => undefined }) }));
 vi.mock('./dogActor', () => ({
   createDogActor: vi.fn(async (_scene: unknown, pack: { id: string }) => ({
-    id: pack.id, root: {}, grip: null, meshes: [], update: () => undefined, hide: () => undefined,
+    id: pack.id, root: {}, grip: null, meshes: [], get eyeHeight() { return null; }, update: () => undefined, hide: () => undefined,
     hit: () => null, wear: () => undefined, setOutline: () => undefined, debug: {}, dispose: () => undefined,
   })),
 }));
@@ -105,6 +105,55 @@ beforeEach(() => {
   sceneReady = null;
   downloads.length = 0;
   sofaAnswer = null;
+});
+
+describe('gaze targeting with measured eye height', () => {
+  it('refines the toy aim after placement and keeps the forward aim steady while rising and walking', async () => {
+    const { createDogActor } = await import('./dogActor');
+    const { createWorld } = await import('../sim/world');
+    const { fakeContext } = await import('../sim/testing');
+    const ready = createGameView(document.createElement('canvas'), PACKS, options);
+    await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
+    finishDownloads();
+    await vi.waitFor(() => expect(sceneReady).not.toBeNull());
+    sceneReady?.();
+    const view = await ready;
+    try {
+      const result = vi.mocked(createDogActor).mock.results.at(-1);
+      if (result?.type !== 'return') throw new Error('Waiting for the placed actor');
+      const actor = await result.value;
+      const update = vi.spyOn(actor, 'update');
+      const eye = vi.spyOn(actor, 'eyeHeight', 'get');
+      const world = createWorld(fakeContext(PACKS), { seed: 1, roster: PACKS.map((p) => p.id) });
+      const resting = {
+        ...world.dogs[actor.id], posture: 'lie' as const, posturePhase: 'hold' as const,
+        action: 'lie' as const, lookAt: { toy: 'ball' as const }, pos: { x: 0, z: 0 },
+      };
+      const frame = {
+        ...world, dogs: { ...world.dogs, [actor.id]: resting },
+        toys: { ball: { pos: { x: 0, z: 0.55 }, heldBy: null, inFlight: null } },
+      };
+      view.render(frame, frame, 1);
+      expect(update.mock.calls.at(-1)?.[0].lookTarget?.y).toBeCloseTo(0.2);
+      eye.mockReturnValue(0.18);
+      view.render(frame, frame, 1);
+      expect(update.mock.calls.at(-1)?.[0].lookTarget?.y).toBeCloseTo(0.18);
+
+      // On its way, the forward target stays at the standing estimate as the clip moves.
+      const standingEye = 0.85 * PACKS[0].model.heightM;
+      for (const move of [
+        { action: 'sit', posture: 'sit', posturePhase: 'exit', speed: 0 },
+        { action: 'walk', posture: 'stand', posturePhase: null, speed: 0.4 },
+      ] as const) {
+        const moving = { ...resting, ...move, lookAt: null };
+        const next = { ...frame, dogs: { ...frame.dogs, [actor.id]: moving } };
+        view.render(next, next, 1);
+        expect(update.mock.calls.at(-1)?.[0].lookTarget?.y).toBeCloseTo(standingEye);
+      }
+    } finally {
+      view.dispose();
+    }
+  });
 });
 
 describe('getting the room ready', () => {
@@ -169,12 +218,20 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
     expect(flagsOfLastFrame()).toEqual({ hold: false, widen: true, still: false });
     expect(view.tossViewReady()).toBe(false);
     homeCamera.ready = true;
+    // A fold refits the camera between draws. Only the next complete draw can confirm its new view.
+    view.resize();
+    expect(view.tossViewReady()).toBe(false);
+    view.render(calm, calm, 1);
     expect(view.tossViewReady()).toBe(true);
+    view.resize();
+    expect(view.tossViewReady()).toBe(false);
     // A toss waits its turn, then flies: held, whatever is asked.
     const waiting = worldWith({ ball: { pos: { x: 0, z: 0 }, heldBy: null, inFlight: null, asked: { to: { x: 0, z: 0 }, camera: null, tryAt: 1, until: null } } } as unknown as World['toys']);
     view.render(waiting, waiting, 1);
     expect(flagsOfLastFrame()).toEqual({ hold: true, widen: true, still: false });
+    expect(view.tossViewReady()).toBe(true);
     view.askTossView('still');
+    expect(view.tossViewReady()).toBe(false);
     view.render(waiting, waiting, 1);
     expect(flagsOfLastFrame()).toEqual({ hold: true, widen: false, still: true });
     view.askTossView('follow');

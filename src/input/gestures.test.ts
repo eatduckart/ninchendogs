@@ -6,13 +6,15 @@ import { GESTURE } from './gestureMachine';
 import { attachGestures } from './gestures';
 
 const head: PickResult = { kind: 'dog', dog: 'a', region: 'head', at: { x: 0, z: 0 } };
+const back: PickResult = { kind: 'dog', dog: 'a', region: 'back', at: { x: 0, z: 0.1 } };
+const floor: PickResult = { kind: 'floor', at: { x: 0.4, z: 0.2 } };
 
 /** A pointer event with the fields the wiring reads; its time stamp follows the faked clock. */
-function pointer(type: string, x = 100, y = 100): Event {
+function pointer(type: string, x = 130, y = 100, id = 1): Event {
   const event = new Event(type, { bubbles: true });
   Object.defineProperties(event, {
-    pointerId: { value: 1 },
-    isPrimary: { value: true },
+    pointerId: { value: id },
+    isPrimary: { value: id === 1 },
     pointerType: { value: 'touch' },
     button: { value: 0 },
     clientX: { value: x },
@@ -22,10 +24,11 @@ function pointer(type: string, x = 100, y = 100): Event {
   return event;
 }
 
-describe('gesture wiring: a still hand on a dog', () => {
+describe('gesture wiring', () => {
   let canvas: HTMLCanvasElement;
   let intents: Intent[];
   let detach: () => void;
+  const pick = vi.fn((x: number): PickResult => x >= 150 ? back : x >= 125 ? head : floor);
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'] });
@@ -33,7 +36,8 @@ describe('gesture wiring: a still hand on a dog', () => {
     canvas.setPointerCapture = () => {};
     document.body.appendChild(canvas);
     intents = [];
-    detach = attachGestures(canvas, { pick: () => head }, (intent) => intents.push(intent));
+    pick.mockClear();
+    detach = attachGestures(canvas, { pick }, (intent) => intents.push(intent));
   });
 
   afterEach(() => {
@@ -107,5 +111,108 @@ describe('gesture wiring: a still hand on a dog', () => {
     expect(intents.at(-1)).toMatchObject({ kind: 'pet', phase: 'end' });
     vi.advanceTimersByTime(5000);
     expect(intents.length).toBe(count);
+  });
+
+  for (const approach of [[130], [115, 130], [115, 120, 130]]) {
+    it(`starts one stroke with no tap when the pointer slides onto a dog on move ${approach.length}`, () => {
+      canvas.dispatchEvent(pointer('pointerdown', 100));
+      for (const x of approach) {
+        vi.advanceTimersByTime(30);
+        canvas.dispatchEvent(pointer('pointermove', x));
+      }
+      vi.advanceTimersByTime(30);
+      canvas.dispatchEvent(pointer('pointerup', 130));
+      expect(intents).toMatchObject([
+        { kind: 'pet', dog: 'a', region: 'head', phase: 'start' },
+        { kind: 'pet', dog: 'a', region: 'head', phase: 'end' },
+      ]);
+    });
+  }
+
+  it('continues the stroke where the finger rests after sliding onto a dog', () => {
+    canvas.dispatchEvent(pointer('pointerdown', 100));
+    vi.advanceTimersByTime(30);
+    canvas.dispatchEvent(pointer('pointermove', 115));
+    vi.advanceTimersByTime(30);
+    canvas.dispatchEvent(pointer('pointermove', 130));
+    vi.advanceTimersByTime(30);
+    canvas.dispatchEvent(pointer('pointermove', 155));
+    vi.advanceTimersByTime(GESTURE.stillPetMs * 1.5);
+    canvas.dispatchEvent(pointer('pointerup', 155));
+    vi.advanceTimersByTime(3000);
+    expect(intents).toMatchObject([
+      { kind: 'pet', region: 'head', phase: 'start' },
+      { kind: 'pet', region: 'back', phase: 'move', strokeSpeed: Math.round(25 / 0.03) },
+      { kind: 'pet', region: 'back', phase: 'move', strokeSpeed: 0 },
+      { kind: 'pet', region: 'back', phase: 'end' },
+    ]);
+  });
+
+  it('keeps simple floor and dog taps intact without extra picks inside slop', () => {
+    // Right at the limit, even a finger now over a dog still taps where it began.
+    canvas.dispatchEvent(pointer('pointerdown', 125 - GESTURE.slopPx));
+    canvas.dispatchEvent(pointer('pointermove', 125));
+    canvas.dispatchEvent(pointer('pointerup', 125));
+    expect(intents).toEqual([{ kind: 'tap-floor', at: floor.at }]);
+    expect(pick).toHaveBeenCalledTimes(1);
+
+    intents.length = 0;
+    pick.mockClear();
+    canvas.dispatchEvent(pointer('pointerdown', 130));
+    canvas.dispatchEvent(pointer('pointermove', 133));
+    canvas.dispatchEvent(pointer('pointerup', 133));
+    expect(intents).toEqual([{ kind: 'tap-dog', dog: 'a' }]);
+    expect(pick).toHaveBeenCalledTimes(1);
+  });
+
+  it('recognises a diagonal slide just beyond the tap distance', () => {
+    canvas.dispatchEvent(pointer('pointerdown', 125 - GESTURE.slopPx, 100));
+    canvas.dispatchEvent(pointer('pointermove', 125, 101));
+    canvas.dispatchEvent(pointer('pointerup', 125, 101));
+    expect(pets()).toEqual(['start:0', 'end:0']);
+  });
+
+  it('ignores a second finger over a dog while the first slides along the floor', () => {
+    canvas.dispatchEvent(pointer('pointerdown', 100));
+    canvas.dispatchEvent(pointer('pointermove', 115));
+    pick.mockClear();
+    canvas.dispatchEvent(pointer('pointerdown', 130, 100, 2));
+    canvas.dispatchEvent(pointer('pointermove', 155, 100, 2));
+    canvas.dispatchEvent(pointer('pointerup', 155, 100, 2));
+    expect(pick).not.toHaveBeenCalled();
+    canvas.dispatchEvent(pointer('pointerup', 115));
+    expect(intents).toEqual([]);
+  });
+
+  it('sends nothing for a drag that never reaches a dog, or an edge cancel before reaching one', () => {
+    canvas.dispatchEvent(pointer('pointerdown', 20));
+    vi.advanceTimersByTime(30);
+    canvas.dispatchEvent(pointer('pointermove', 60));
+    vi.advanceTimersByTime(30);
+    canvas.dispatchEvent(pointer('pointerup', 80));
+    expect(intents).toEqual([]);
+
+    canvas.dispatchEvent(pointer('pointerdown', 4));
+    vi.advanceTimersByTime(20);
+    canvas.dispatchEvent(pointer('pointermove', 40));
+    canvas.dispatchEvent(pointer('pointercancel', 40));
+    canvas.dispatchEvent(pointer('pointermove', 130));
+    canvas.dispatchEvent(pointer('pointerup', 130));
+    expect(intents).toEqual([]);
+  });
+
+  it('ends cleanly when a browser edge gesture cancels the pointer after sliding onto a dog', () => {
+    canvas.dispatchEvent(pointer('pointerdown', 4));
+    vi.advanceTimersByTime(30);
+    canvas.dispatchEvent(pointer('pointermove', 130));
+    vi.advanceTimersByTime(1500);
+    canvas.dispatchEvent(pointer('pointercancel', 130));
+    canvas.dispatchEvent(pointer('lostpointercapture', 130));
+    vi.advanceTimersByTime(3000);
+    expect(intents).toMatchObject([
+      { kind: 'pet', phase: 'start' },
+      { kind: 'pet', phase: 'move', strokeSpeed: 0 },
+      { kind: 'pet', phase: 'end' },
+    ]);
   });
 });

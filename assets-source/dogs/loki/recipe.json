@@ -1,5 +1,10 @@
 {
   "source": "source/combined-plume-r7.glb",
+  "finish": {
+    "module": "src/dogs/loki/build-lids.mjs",
+    "sha256": "b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559",
+    "description": "Fit approved coat-coloured lids and shaded lashes after base quantisation"
+  },
   "clips": [
     "retarget_idle",
     "retarget_walk_regular",
