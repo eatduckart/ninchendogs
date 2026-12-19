@@ -30,6 +30,8 @@ export function captionFor(event: SimEvent, nameOf: (id: string) => string, opti
       return lines.eat(nameOf(event.dog), en.foodNouns[event.food]);
     case 'drink':
       return lines.drink(nameOf(event.dog));
+    case 'water-served':
+      return lines.waterServed;
     case 'petted':
       // A stroke on the back paws is narrated by the dog's own habit, if it has one.
       return event.region === 'paws' ? null : lines.petted[event.region](nameOf(event.dog));
@@ -59,21 +61,20 @@ export function captionFor(event: SimEvent, nameOf: (id: string) => string, opti
 /** A caption with how firmly it holds the line: a direct answer to the player is never covered at once by a passing moment. */
 export interface StepCaption {
   readonly text: string;
-  /** It answers something the player asked for (a toss with no clear spot just now). */
+  /** It answers something the player asked for (a refill or a toss with no clear spot). */
   readonly answer: boolean;
 }
 
 /**
- * The one line a step's events give: an answer to the player's own request (a toss with no clear spot,
- * 'no-room') before any passing moment in the same step, which would otherwise cover it at once;
- * otherwise the latest moment's line, as ever. Null when nothing in the step has a line.
+ * The first direct answer takes priority over passing moments in the same step. Otherwise
+ * the latest moment gets the line. Null when nothing in the step has a line.
  */
 export function stepCaption(events: readonly SimEvent[], nameOf: (id: string) => string, options: CaptionOptions = {}): StepCaption | null {
   let latest: string | null = null;
   for (const event of events) {
     const line = captionFor(event, nameOf, options);
     if (!line) continue;
-    if (event.kind === 'no-room') return { text: line, answer: true };
+    if (event.kind === 'no-room' || event.kind === 'water-served') return { text: line, answer: true };
     latest = line;
   }
   return latest === null ? null : { text: latest, answer: false };

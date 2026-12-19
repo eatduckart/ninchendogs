@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { GATE_SWITCHES, gateValue } from './gates';
 
 describe('gate switches', () => {
@@ -25,5 +25,23 @@ describe('gate switches', () => {
 
   test('without dev mode a switch reads its decided option, or else its provisional one', () => {
     for (const sw of GATE_SWITCHES) expect(gateValue(sw.key, false)).toBe(sw.decided ?? sw.provisional);
+  });
+
+  test('the full bowl keeps its usual sound while the owner compares the G4 options', () => {
+    const key = 'care.waterRefill';
+    const sw = GATE_SWITCHES.find((s) => s.key === key);
+    expect(sw?.gate).toBe('G4');
+    expect(sw?.decided).toBeUndefined();
+    expect(sw?.options.map((o) => o.id)).toEqual(['held', 'caption', 'glance-caption']);
+    expect(gateValue(key, false)).toBe('held');
+    try {
+      for (const option of ['caption', 'glance-caption']) {
+        vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ [key]: option }) });
+        expect(gateValue(key, true)).toBe(option);
+        expect(gateValue(key, false)).toBe('held');
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

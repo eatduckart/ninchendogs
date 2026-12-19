@@ -486,6 +486,16 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     desire = planned.desire;
     nudge = planned.nudge;
   }
+  // The optional G4 refill glance lasts only while the dog is free and can see the
+  // bowl with a comfortable turn of the head. It never changes the dog's routine.
+  if (glance?.water) {
+    const r = d.routine;
+    const free = r.kind === 'idle' || r.kind === 'look' || r.kind === 'watch' || r.kind === 'wander' ||
+      r.kind === 'beg' || (r.kind === 'player' && r.stage === 'stay') || (r.kind === 'rest' && r.posture !== 'nap');
+    if (!free || petting || d.holding || dog.posture === 'nap' || dog.posturePhase === 'enter' || dog.posturePhase === 'exit' ||
+        d.body.gesture || d.body.queue.length || m.pendingServing || tossWatch || (nudge && nudge.stage !== 'done') ||
+        now + 1e-9 >= glance.until || !withinWatch(dog, c.layout.spots['water-bowl'])) glance = null;
+  }
   const glancing = glance ? watched(glance.at, dog, scratch, d.routine) : null;
   if (glancing) desire = { ...desire, lookAt: glancing };
   // Watching a toss: its head on the toy while it can see it, else on the player (a glance at anything else still wins).

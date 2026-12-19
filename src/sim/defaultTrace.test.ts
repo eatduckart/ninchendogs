@@ -151,6 +151,10 @@ import { createWorld } from './world';
  * 25.92 s as a dog remembers its serving after a greeting. Dogs coming out of a greeting or a stroke
  * let a dog already claiming the bowl finish first. These runs count four and two meals respectively
  * (five and zero before), with the same step and drink counts.
+ *
+ * Recorded again on purpose (2026-12-19, repeated tosses). Against fc3650c only random play
+ * seed 5 changes, first at 37.48 s when a second request for the ball waits behind the first.
+ * The step, meal and drink counts stay the same.
  */
 
 /** A small, stable 53-bit string hash (cyrb53), enough to tell two traces apart. */
@@ -238,7 +242,7 @@ const RECORDED: Record<string, string> = {
   'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 1vd76nu6vti',
   'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 251yfbb3owo',
   'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 1zalaxim9ze',
-  'three dogs in random play, seed 5': '3600 steps, 4 meals, 0 drinks: 8utpabgnv7',
+  'three dogs in random play, seed 5': '3600 steps, 4 meals, 0 drinks: z9rr3pgtpt',
   'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 1mc2f0b8nbp',
 };
 

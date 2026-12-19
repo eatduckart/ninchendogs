@@ -183,12 +183,14 @@ export function createGame(deps: GameDeps): Game {
     // Gate G2: whether the camera widens to the whole floor for a toss, or holds the follow view it has.
     tosses = createTossQueue(gateValue('home.tossView', devMode) === 'stay' ? 'stay' : 'widen');
     tosses.choosing(pickingToy);
-    // Gate G4: whether care also leaves the visible attentive boost ("none" keeps care, adds nothing extra).
+    // G4 compares the attentive boost and the response to topping up a full bowl.
+    const refill = gateValue('care.waterRefill', devMode);
     ctx = {
       packs: new Map(packs.map((p) => [p.id, p])),
       layout: HOME,
       newMoods: gateValue('dogs.newMoods', devMode) === 'proposed',
       careBoost: gateValue('care.boost', devMode) !== 'none',
+      waterRefill: refill === 'caption' || refill === 'glance-caption' ? refill : 'held',
     };
     curr = createWorld(ctx, { seed: deps.seed(), roster: packs.map((p) => p.id) });
     prev = curr;

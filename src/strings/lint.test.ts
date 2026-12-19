@@ -15,6 +15,7 @@ function everyCaption(): string[] {
   const events: SimEvent[] = [
     { kind: 'greet', dog },
     { kind: 'drink', dog },
+    { kind: 'water-served' },
     ...FOOD_IDS.map((food): SimEvent => ({ kind: 'eat', dog, food })),
     ...REGIONS.map((region): SimEvent => ({ kind: 'petted', dog, region })),
     ...TOY_IDS.flatMap((toy): SimEvent[] => [{ kind: 'pickup', dog, toy }, { kind: 'drop', dog, toy }]),
@@ -36,7 +37,7 @@ describe('gentle copy', () => {
   test('every caption follows the gentle-copy rules', () => {
     const lines = everyCaption();
     const habits = HABIT_IDS.length - LATER_HABIT_IDS.length;
-    expect(lines.length).toBe(2 + FOOD_IDS.length + REGIONS.length + TOY_IDS.length * 2 + habits);
+    expect(lines.length).toBe(3 + FOOD_IDS.length + REGIONS.length + TOY_IDS.length * 2 + habits);
     const problems = lines.flatMap((line) => lintText(line).map((p) => `${line}: ${p.rule} ${p.detail}`));
     expect(problems).toEqual([]);
   });

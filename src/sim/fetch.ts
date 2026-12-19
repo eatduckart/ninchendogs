@@ -329,7 +329,8 @@ export function toyContact(env: PlanEnv, d: Draft, gesture: 'pickup' | 'drop', p
       finish(d, now);
       return;
     }
-    scratch.toys[r.toy] = { ...toy, heldBy: dog.id, pos: mouth };
+    // The pickup answers every waiting request right at contact, even between retries.
+    scratch.toys[r.toy] = { ...toy, heldBy: dog.id, pos: mouth, ...(toy.asked ? { asked: null } : {}) };
     d.holding = r.toy;
     d.routine = r.toPlayer
       ? { ...r, stage: 'carry', stageUntil: 0 }
