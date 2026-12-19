@@ -12,6 +12,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 
 import bpy
@@ -19,6 +20,7 @@ import bpy
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 DEFAULT_CONFIG = os.path.join(HERE, "dogs.json")
+DENIED_ACTIONS_PATH = os.path.join(HERE, "denied-actions.json")
 
 # Yaw (right-handed about +Y) that turns a model whose body faces `forward` to face +Z.
 _YAW_FROM_FORWARD = {"+Z": 0.0, "-Z": math.pi, "+X": -math.pi / 2, "-X": math.pi / 2}
@@ -58,6 +60,37 @@ def parse_args(positional, options):
 def load_config(path=None):
     with open(path or DEFAULT_CONFIG, "r", encoding="utf-8") as fh:
         return json.load(fh)
+
+
+def checked_library(actions, requested=None):
+    """Preflight every action before the first clip is imported, including --only-library."""
+    with open(DENIED_ACTIONS_PATH, "r", encoding="utf-8") as fh:
+        deny = json.load(fh)
+    ids = set(deny["ids"])
+    for action in actions:
+        action_id = action.get("id")
+        if type(action_id) is not int or action_id <= 0:
+            raise SystemExit("library action needs a positive integer id")
+        if action_id in ids:
+            raise SystemExit(f"action {action_id} is on the excluded list")
+        for field in ("name", "slug", "action"):
+            label = re.sub("[-_]+", " ", str(action.get(field) or "").lower())
+            if (any(pattern in label for pattern in deny["namePatterns"])
+                    or any(int(n) in ids for n in re.findall(r"\d+", label))):
+                raise SystemExit(f"action {action_id} needs a review of its {field}")
+    if requested is None:
+        return actions
+    if not requested.issubset({a["id"] for a in actions}):
+        raise SystemExit("choose only reviewed library actions")
+    return [a for a in actions if a["id"] in requested]
+
+
+def check_clip_receipt(path, dog, action_id, files):
+    """A renamed or substituted file must still match the recorded download."""
+    matches = [f for f in files if f["kind"] == "clip" and f["dog"] == dog and f["path"] == repo_rel(path)]
+    if (len(matches) != 1 or matches[0]["actionId"] != action_id
+            or matches[0]["sha256"] != sha256_file(path)):
+        raise SystemExit(f"action {action_id} needs a matching clip receipt")
 
 
 def dog_entry(cfg, dog_id):

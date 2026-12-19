@@ -39,6 +39,7 @@ describe('firebase.json', () => {
       '/@(index.html|sw.js|registerSW.js|manifest.webmanifest)': 'no-cache',
       '/assets/**': YEAR,
       '/@(dogs|audio|decoders)/**': YEAR,
+      '/props/sofa.glb': YEAR,
     });
   });
 
