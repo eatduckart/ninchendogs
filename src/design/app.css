@@ -345,6 +345,7 @@ svg { flex: none; }
 /* The wordmark sits on a small plate so it reads over any part of the scene. */
 .nd-topbar .nd-wordmark {
   min-width: 0;
+  font-size: min(var(--type-page-title-size), 8vw);
   padding: 0 8px;
   border-radius: var(--radius-card);
   background: var(--background);
@@ -590,9 +591,13 @@ svg { flex: none; }
 .nd-card {
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
-  max-width: 24rem;
-  padding: 1rem;
+  /* Let larger letters use the space inside the card before they reach the caption.
+     Extra instructions on a short screen can scroll within the card. */
+  gap: min(0.625rem, 10px);
+  max-width: min(100%, 24rem);
+  padding: min(1rem, 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--card);
