@@ -51,9 +51,10 @@ function joinInto(store: SaveStore, save: SaveV1): boolean {
 }
 
 export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): SaveSession {
-  let guest = { store: initial, ready: Promise.resolve() };
-  const players = new Map<SaveKey, typeof guest>();
-  const selected = signal(guest);
+  type Profile = ReturnType<typeof beginSaveStore>;
+  let guest: Profile | null = { store: initial, ready: Promise.resolve() };
+  const players = new Map<SaveKey, Profile>();
+  const selected = signal<Profile>(guest);
   let player: SaveKey | null = null;
   let revision = 0;
   let sandbox: SaveStore | null = null;
@@ -62,7 +63,7 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
     get real() { return selected.value.store; },
     get revision() { return revision; },
     active: () => sandbox ?? selected.peek().store,
-    guestRecord: (slot) => guest.store.guestKey(slot),
+    guestRecord: (slot) => guest?.store.guestKey(slot) ?? null,
     async selectPlayer(slot, uid) {
       const key = uid === null ? null : playerKey(slot, uid);
       if (key === player) return selected.peek().ready;
@@ -70,14 +71,15 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
       const previous = selected.peek().store;
       void previous.flush();
       player = key;
-      let active: typeof guest;
+      let active: Profile;
       if (key) {
         active = players.get(key) ?? beginSaveStore(key, opts);
         players.set(key, active);
       } else {
         // A different tab may already have claimed the guest record. Reopen its successor.
         // Memory-only guest play stays available here for export and a later retry.
-        if (guest.store.status.peek() === 'saved') guest = beginSaveStore(slot, opts);
+        if (!guest || guest.store.status.peek() === 'saved') guest = beginSaveStore(slot, opts);
+        else guest = { store: guest.store, ready: guest.store.resumeGuest(slot) };
         active = guest;
       }
       selected.value = active;
@@ -87,14 +89,17 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
     },
     async claimGuest(slot, uid, key, current) {
       const target = playerKey(slot, uid);
-      const source = guest.store;
+      const source = guest?.store;
       const turn = revision;
       const matches = () => turn === revision && player === target && current();
       await selected.peek().ready;
-      if (!matches() || !hasProgress(source.current())) return 'none';
+      if (!matches() || !source || !hasProgress(source.current())) return 'none';
       if (!key || session.real.unavailableReason.peek() || session.real.status.peek() === 'opening') return 'kept';
       if (source.guestKey(slot) !== key) return 'none';
       const claimed = await source.claimFor(slot, target, matches);
+      // A confirmed handover retires this exact guest, even if its connection closes
+      // or another player arrives before the transaction result reaches this tab.
+      if (claimed && guest?.store === source && session.real !== source) guest = null;
       if (claimed === 'claimed-elsewhere' || !matches()) return 'none';
       if (!claimed) return 'kept';
       session.mergeIn(claimed);
@@ -103,7 +108,8 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
     async flushDurable(timeoutMs) {
       const turn = revision;
       const active = session.real;
-      const stores = [guest.store, ...Array.from(players.values(), (p) => p.store)];
+      const stores = Array.from(players.values(), (p) => p.store);
+      if (guest) stores.unshift(guest.store);
       const results = await Promise.all(stores.map((store) => {
         // An inactive record has no Try again button. Reopen it on this explicit attempt
         // to leave, within the same time allowance, without exposing it to another player.

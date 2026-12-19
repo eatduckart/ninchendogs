@@ -81,6 +81,29 @@ async function visit(slot: CloudSlot = 'main', installed = false, options: Pick<
 }
 
 describe('Google sign-in and the device save', () => {
+  it('syncs only the watched player when the popup takes longer than a minute', async () => {
+    const a = await visit();
+    a.account.api.prepare();
+    await vi.waitFor(() => expect(a.view().status).toBe('signed-out'));
+    a.session.real.update(meal);
+    await a.session.real.flush();
+    let finish!: (player: AuthUser) => void;
+    a.popup.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    a.account.api.signIn();
+    a.report(first);
+    clock.advanceBy(59_999);
+    a.report(first);
+    expect(cloud(first)).toBeUndefined();
+    clock.advanceBy(1);
+    await a.ready();
+    expect(cloud(first)).toEqual({});
+    finish(first);
+    await Promise.resolve();
+    await a.account.api.signOut();
+    expect(cloud(first)).toEqual({});
+    await vi.waitFor(() => expect(a.session.real.current().dogs['dog-a']?.meals).toBe(1));
+  });
+
   it.each(['deleteAccount', 'deleteCloudSave'] as const)('waits for the returning device copy before %s even after a bounded open', async (action) => {
     const prior = await openSaveStore(playerKey('main', first.uid), writer);
     prior.update(meal);

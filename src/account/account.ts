@@ -333,7 +333,7 @@ export function createAccount(deps: AccountDeps): Account {
     if (next) {
       askTapAgain = false;
       setMarker({ signedIn: true });
-      clearSlow();
+      if (changed) clearSlow();
       const chosen = announce;
       const notice = chosen ? 'signed-in' : changed ? null : view.peek().notice;
       announce = false;
@@ -351,7 +351,21 @@ export function createAccount(deps: AccountDeps): Account {
       if (pendingDeleteReturn) settleDeleteReturn();
       // A watch callback can precede the popup/redirect result. It selects a private record,
       // but only that tab's matching Google result can bring the guest progress along.
-      if (changed && !holdSync && (!chosen || choice !== undefined)) void startSync(next, sessionGen, choice ?? undefined);
+      if (changed && !holdSync) {
+        if (!chosen || choice !== undefined) void startSync(next, sessionGen, choice ?? undefined);
+        else {
+          // A popup or redirect result may never arrive. Retire its claim before using
+          // the watched player's private record, including any existing sync pause.
+          const gen = sessionGen;
+          const token = attempt;
+          slowTimer = deps.setTimeout(() => {
+            slowTimer = null;
+            if (token !== attempt || !isSameSession(next.uid, gen) || view.peek().busy) return;
+            attempt += 1;
+            void startSync(next, gen);
+          }, slowAfter);
+        }
+      }
       return;
     }
     if (pendingDeleteReturn) {
@@ -478,10 +492,17 @@ export function createAccount(deps: AccountDeps): Account {
       lastReport = next.last.value ?? lastReport;
       if (sync !== next) return;
       if (state === 'synced') syncedSession.value = forGen;
+      else if (needsFreshRead(next)) syncedSession.value = null;
       if (view.peek().sync !== state) patch({ sync: state });
     });
     void next.run('sign-in');
     if (!pageHidden) next.resumeChecks();
+  }
+
+  // A network wait does not supersede a successful read. Discovering an online
+  // copy that could not be read or joined does, even for a question already open.
+  function needsFreshRead(current: CloudSync): boolean {
+    return current.state.peek() === 'held' || current.last.peek()?.code === 'join-outside-schema';
   }
 
   /** Stops syncing. `last` makes one final push first, waiting a few seconds at most. */
@@ -504,6 +525,7 @@ export function createAccount(deps: AccountDeps): Account {
     }
     if (sync !== null || sessionGen !== gen) return;
     lastReport = current.last.peek() ?? lastReport;
+    if (needsFreshRead(current)) syncedSession.value = null;
     patch({ sync: 'off' });
   }
 
@@ -573,6 +595,7 @@ export function createAccount(deps: AccountDeps): Account {
     if (sessionGen === gen && result) {
       onUser(result, choice);
     } else if (sessionGen === gen + 1 && user) {
+      clearSlow();
       void startSync(user, sessionGen, result?.uid === user.uid ? choice ?? undefined : undefined);
     }
   }
@@ -762,7 +785,8 @@ export function createAccount(deps: AccountDeps): Account {
     }
     const token = attempt;
     const isCurrent = () => isSameSession(uid, gen) && token === attempt;
-    holdSync = true;
+    // Let an exchange already in flight finish its read before deciding whether the
+    // current copy is complete. Busy and stopSync prevent any new exchange here.
     patch({ busy: true, notice: null });
     await stopSync(false);
     const key = await openingKey;
@@ -770,14 +794,15 @@ export function createAccount(deps: AccountDeps): Account {
     pauseKey = key;
     await withRemovalLock(async () => {
       const previous = pausedFor;
-      // Storage can change during a later sync, the Google popup or the lock wait.
+      // Either copy can change during a later sync, the Google popup or the lock wait.
       if (removalWait.peek()) {
-        holdSync = previous !== null;
         patch({ busy: false });
         if (!holdSync && user) void startSync(user, gen);
         return;
       }
       if (!rememberPause('pending')) return unavailableRemoval();
+      holdSync = true;
+      patch({ sync: 'off' });
       try {
         await c.saves(uid, isCurrent).removeSlots(removableSlots);
       } catch (error) {

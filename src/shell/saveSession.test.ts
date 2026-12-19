@@ -110,6 +110,89 @@ describe('one local record per player', () => {
     db.close();
   });
 
+  it.each(['terminated', 'blocking'] as const)('retires a joined guest across a %s connection', async (reason) => {
+    let closeFirst!: Parameters<typeof connectSaveDb>[0];
+    const first = await visit({
+      ...writer,
+      connect: (close) => {
+        closeFirst ??= close;
+        return connectSaveDb(close);
+      },
+    });
+    first.real.update(feed);
+    const guest = first.guestRecord('main');
+    await first.selectPlayer('main', 'first');
+    expect(await first.claimGuest('main', 'first', guest, () => true)).toBe('claimed');
+    await first.real.flush();
+    closeFirst(reason);
+    await first.selectPlayer('main', null);
+    expect(meals(first.real.current())).toBe(0);
+    expect(meals(parseExportText(await first.real.exportBlob().text())!)).toBe(0);
+    expect(first.guestRecord('main')).toEqual((await visit()).guestRecord('main'));
+    expect(await first.flushDurable()).toEqual({ ok: true });
+    await first.selectPlayer('main', 'second');
+    expect(meals(first.real.current())).toBe(0);
+    await first.selectPlayer('main', 'first');
+    expect(meals(first.real.current())).toBe(1);
+  });
+
+  it.each(['terminated', 'blocking'] as const)('rechecks a peer guest before showing the prior copy after a %s connection', async (reason) => {
+    const first = await visit();
+    first.real.update(feed);
+    await first.real.flush();
+    const key = first.guestRecord('main');
+    let closePeer!: Parameters<typeof connectSaveDb>[0];
+    let resume!: () => void;
+    let pause = false;
+    const peer = await visit({
+      ...writer,
+      connect: async (close) => {
+        closePeer ??= close;
+        if (pause) await new Promise<void>((resolve) => { resume = resolve; });
+        return connectSaveDb(close);
+      },
+    });
+    await first.selectPlayer('main', 'first');
+    expect(await first.claimGuest('main', 'first', key, () => true)).toBe('claimed');
+    closePeer(reason);
+    peer.real.update((save) => applyEvents(save, [{ kind: 'care', dog: 'dog-b', what: 'drink' }], 2000));
+    await peer.selectPlayer('main', 'second');
+    expect(meals(peer.real.current())).toBe(0);
+    pause = true;
+    const returning = peer.selectPlayer('main', null);
+    const copy = () => peer.real.exportBlob().text().then(parseExportText);
+    expect(meals(peer.real.current())).toBe(0);
+    expect(meals((await copy())!)).toBe(0);
+    expect((await copy())?.dogs['dog-b']?.drinks).toBe(1);
+    resume();
+    await returning;
+    expect(peer.real.unavailableReason.value).toBe('separate');
+    expect(meals((await copy())!)).toBe(0);
+    expect((await copy())?.dogs['dog-b']?.drinks).toBe(1);
+    expect((await visit()).real.current().dogs).toEqual({});
+    expect(meals(first.real.current())).toBe(1);
+  });
+
+  it('returns the earlier guest and a new choice once after a brief interruption', async () => {
+    let closeFirst!: Parameters<typeof connectSaveDb>[0];
+    const peer = await visit({
+      ...writer,
+      connect: (close) => {
+        closeFirst ??= close;
+        return connectSaveDb(close);
+      },
+    });
+    peer.real.update(feed);
+    await peer.real.flush();
+    closeFirst('terminated');
+    peer.real.update(feed);
+    await peer.selectPlayer('main', 'first');
+    await peer.selectPlayer('main', null);
+    expect(meals(peer.real.current())).toBe(2);
+    expect((await peer.flushDurable()).ok).toBe(true);
+    expect(meals((await visit()).real.current())).toBe(2);
+  });
+
   it('separates late edits from both the adopted record and the next guest', async () => {
     const first = await visit();
     first.real.update(feed);

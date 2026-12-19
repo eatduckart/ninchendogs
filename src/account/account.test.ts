@@ -3,11 +3,12 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyEvents } from '../save/apply';
 import { connectSaveDb } from '../save/db';
-import { canonicalJson, emptySave } from '../save/schema';
+import { canonicalJson, emptySave, MAX_SEEN } from '../save/schema';
 import { openMemoryStore, type SaveStoreOptions } from '../save/store';
 import type { CloudSaves, CloudSlot } from '../save/sync';
 import type { SaveV1 } from '../save/types';
 import { createSaveSession, type SaveSession } from '../shell/saveSession';
+import { copyScope } from '../ui/settings/saveFile';
 import { FakeClock, MemoryStorage } from '../ui/test-fakes';
 import { createAccount, type AccountDeps } from './account';
 import * as markers from './marker';
@@ -393,6 +394,32 @@ describe('signing in with a popup', () => {
     expect(a.view()).toMatchObject({ status: 'signed-out', notice: null });
   });
 
+  it('honours an existing removal pause if only the Auth watcher returns', async () => {
+    const a = await preparedAccount();
+    markers.writePause(local, await deriveKey('main', PLAYER.uid), 'signed-out');
+    a.api.signIn();
+    client.emit(PLAYER);
+    clock.advanceBy(60_000);
+    await flushPromises();
+    client.popup.resolve(PLAYER);
+    await flushPromises();
+    expect(a.view()).toMatchObject({ status: 'signed-in', syncPaused: true, needsSignIn: true });
+    expect(client.cloud.asked).toHaveLength(0);
+  });
+
+  it('does not start a second sync if the watcher changes player before the popup returns', async () => {
+    const a = await preparedAccount();
+    a.api.signIn();
+    client.emit(PLAYER);
+    client.emit({ ...PLAYER, uid: 'other' });
+    await flushPromises();
+    clock.advanceBy(120_000);
+    client.popup.resolve(PLAYER);
+    await flushPromises();
+    expect(a.view().sync).toBe('synced');
+    expect(client.cloud.asked).toEqual(['main']);
+  });
+
   it('syncs a preview to the preview slot', async () => {
     await signedInAccount({ hostname: PREVIEW, origin: `https://${PREVIEW}`, slot: 'preview' });
     expect(client.cloud.asked).toEqual(['preview']);
@@ -610,6 +637,66 @@ describe('syncing while signed in', () => {
     expect(a.view().removalWait).toBeUndefined();
     await a.api.deleteCloudSave();
     expect(a.view().notice).toBe('cloud-deleted');
+  });
+
+  it.each([
+    ['deleteCloudSave', 'held-newer', { schema: 2 }],
+    ['deleteAccount', 'held-unreadable', { schema: 1 }],
+  ] as const)('rechecks an open %s question after a later %s result', async (action, result, raw) => {
+    const a = await signedInAccount();
+    const scope = () => copyScope({ account: a.api, storage: session.real });
+    expect(scope()).toBe('complete');
+    const confirm = a.api[action];
+    const exchange = vi.spyOn(client.cloud, 'exchange');
+    exchange.mockImplementationOnce(async (_slot, decide) => { decide(raw); });
+    a.dev.syncNow();
+    await vi.waitFor(() => expect(a.dev.info().last?.result).toBe(result));
+    const held = a.view();
+    const heldScope = scope();
+    await confirm();
+    expect(client.events).not.toContain('remove main');
+    expect(client.deleteUser).not.toHaveBeenCalled();
+    expect(held).toMatchObject({ sync: 'held', removalWait: 'sync' });
+    expect(heldScope).toBe('visit');
+    exchange.mockRejectedValueOnce(refused('unavailable'));
+    a.dev.syncNow();
+    await vi.waitFor(() => expect(a.view().sync).toBe('waiting'));
+    expect(a.view().removalWait).toBe('sync');
+    a.online();
+    await vi.waitFor(() => expect(a.view().sync).toBe('synced'));
+    expect(scope()).toBe('complete');
+    await a.api[action]();
+    expect(a.view().status).toBe('signed-out');
+  });
+
+  it('waits for a readable join if the two copies no longer fit together', async () => {
+    const a = await signedInAccount();
+    session.real.update((save) => ({ ...save, seen: ['local'] }));
+    client.cloud.docs.set('main', { ...emptySave('device-b', 'build-1', 0), seen: Array.from({ length: MAX_SEEN }, (_, i) => String(i)) });
+    a.dev.syncNow();
+    await flushPromises();
+    expect(a.dev.info().last?.code).toBe('join-outside-schema');
+    await a.api.deleteCloudSave();
+    expect(client.events).not.toContain('remove main');
+    expect(a.view().removalWait).toBe('sync');
+  });
+
+  it('checks a newer online copy that arrives while the removal tap is waiting for the exchange', async () => {
+    const a = await signedInAccount();
+    const reading = deferred<void>();
+    vi.spyOn(client.cloud, 'exchange').mockImplementation(async (_slot, decide) => {
+      await reading.promise;
+      decide({ schema: 2 });
+    });
+    a.dev.syncNow();
+    expect(a.view().sync).toBe('syncing');
+    const removing = a.api.deleteAccount();
+    reading.resolve();
+    await removing;
+    await flushPromises();
+    expect(client.events).not.toContain('remove main');
+    expect(client.deleteUser).not.toHaveBeenCalled();
+    expect(a.view()).toMatchObject({ status: 'signed-in', busy: false, sync: 'held', removalWait: 'sync' });
   });
 
   it('pulls on sign-in and redraws the home', async () => {

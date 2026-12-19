@@ -313,7 +313,7 @@ export const en = {
     deleteAccount: 'Delete account',
     confirmCloud: {
       title: 'Delete the online copy?',
-      body: 'This deletes the online copy, including any preview copy, and returns you to guest play. Saved progress on this device stays with your account. Other signed-in devices may sync it back.',
+      body: 'This deletes the main and preview online copies and returns you to guest play. Save a copy here for the main game. Save preview progress separately on a preview link. Saved progress on this device stays with your account. Other signed-in devices may sync it back.',
       confirm: 'Delete the online copy',
       keep: 'Keep it',
     },
@@ -330,7 +330,7 @@ export const en = {
     resumeSync: 'Sync progress online again',
     confirmAccount: {
       title: 'Delete your account?',
-      body: 'This deletes your online copy, any preview copy and your ninchendogs sign-in. Sign out on other devices first. Saved progress on this device stays separate. Save a copy now to use it in guest play.',
+      body: 'This deletes your online copy, any preview copy and your ninchendogs sign-in. Sign out on other devices first. Saved progress on this device stays separate. Save a copy here for guest play in the main game. Save preview progress separately on a preview link.',
       confirm: 'Delete account',
       keep: 'Keep account',
     },

@@ -133,6 +133,13 @@ describe('the privacy note', () => {
     }
   });
 
+  test('explains separate copies before either action that also removes preview progress', () => {
+    for (const { body } of [en.account.confirmCloud, en.account.confirmAccount]) {
+      expect(body).toContain('main game');
+      expect(body).toContain('Save preview progress separately on a preview link.');
+    }
+  });
+
   test('distinguishes guest play from an account and explains how to keep a file', () => {
     expect(en.account.intro).toContain('guest progress');
     for (const body of [en.account.confirmAccount.body, en.account.finishDelete.body]) {

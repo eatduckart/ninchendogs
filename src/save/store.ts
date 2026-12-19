@@ -48,6 +48,8 @@ export const DEFAULT_DURABLE_TIMEOUT_MS = 2000;
 export interface SaveStore {
   /** The exact guest record this visit opened, if it can be claimed on this device. */
   guestKey(slot: CloudSlot): GuestKey | null;
+  /** On return, show pending guest actions alone until the original record is checked. */
+  resumeGuest(slot: CloudSlot): Promise<void>;
   /** A deliberate sign-in can claim a durable guest record once. No memory-only fallback. */
   claimFor(slot: CloudSlot, player: SaveKey, current: () => boolean): ReturnType<typeof claimGuest>;
   /** The save as play sees it now, including changes not yet written. */
@@ -335,8 +337,11 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
     if (!next) return false;
     if (next === view || canonicalJson(next) === canonicalJson(view)) return true;
     view = next;
-    if (mode === 'memory' && unavailableReason.peek() !== 'unavailable') {
-      // Sandbox and newer-version stores never reopen in place. Keep only the latest view.
+    const boundGuest = (slot === 'main' || slot === 'preview') && isGuestKey(record, slot);
+    if (mode === 'memory' && unavailableReason.peek() !== 'unavailable' &&
+        !(boundGuest && unavailableReason.peek() === 'newer')) {
+      // A bound guest may need to replay only the changes since the last known record.
+      // The sandbox and a separate visit can keep just the latest view.
       base = view;
       queue.length = 0;
       restoreBase = true;
@@ -386,6 +391,16 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
 
   const store: SaveStore = {
     guestKey: (site) => mode === 'ready' && isGuestKey(record, site) ? record : null,
+    async resumeGuest(site) {
+      if (!isGuestKey(record, site) || unavailableReason.peek() === 'separate') return;
+      // A different tab could have adopted the last saved copy while this one was away.
+      // Keep only this tab's pending choices visible, including in exports and the sandbox.
+      const fresh = emptySave(opts.device, opts.build, opts.now());
+      view = replayChanges(fresh, queue, null) ?? fresh;
+      if (mode === 'memory') startOpen();
+      if (mode === 'opening') await within(openPromise, openTimeout);
+      else await within(flush(), openTimeout);
+    },
     async claimFor(site, player, current) {
       const key = store.guestKey(site);
       if (!key || !(await flushDurable()).ok || !db || !current()) return null;
