@@ -14,8 +14,8 @@ export type Routine =
   | { readonly kind: 'idle'; readonly until: number }
   | { readonly kind: 'wander'; readonly goal: Vec2; readonly then: 'sniff' | 'look'; readonly until: number }
   | { readonly kind: 'sniff'; readonly until: number }
-  /** `then` 'player': turned to watch a toss land; it turns back to the player afterwards. */
-  | { readonly kind: 'look'; readonly at: Vec2 | 'player'; readonly until: number; readonly then?: 'player' }
+  /** `then` 'player': turned to watch a toss land; it turns back to the player afterwards. `wake`: gently wake from a nap on tap. */
+  | { readonly kind: 'look'; readonly at: Vec2 | 'player'; readonly until: number; readonly then?: 'player'; readonly wake?: true }
   | {
       readonly kind: 'rest';
       readonly posture: RestPosture;
@@ -30,9 +30,7 @@ export type Routine =
     }
   | {
       readonly kind: 'food';
-      readonly stage: 'go' | 'wait' | 'sniff' | 'eat' | 'hopeful';
-      /** Where a dog that passed on the food sits hopefully, clear of the bowl (chosen once). */
-      readonly hope: Vec2 | null;
+      readonly stage: 'go' | 'wait' | 'sniff' | 'eat';
       readonly stageUntil: number;
       readonly until: number;
     }
@@ -150,13 +148,14 @@ export interface Mind {
   readonly strokeQuality: number;
   /** A short glance (a tap, a stimulus) that overrides the routine's gaze. */
   readonly glance: { readonly at: LookTarget; readonly until: number } | null;
-  /** A short-lived mood after a moment (greeting, a proud drop, a polite snub). */
+  /** A short-lived mood after a moment (greeting, a proud drop, a favourite meal). */
   readonly moodHold: { readonly mood: MoodId; readonly until: number } | null;
-  /** A small happy wiggle after a tap, while standing still. */
+  /** A small happy wiggle after a tap or favourite meal, while standing still. */
   readonly wagUntil: number;
-  /** Per serving: already ate, already snubbed (reset whenever a bowl is filled). */
+  /** Per serving: already ate (reset whenever a bowl is filled). */
   readonly ateServing: boolean;
-  readonly snubbedServing: boolean;
+  /** A serving arrived while this dog was engaged (greeting, petted, carrying, dodging); revisit once free. */
+  readonly pendingServing: boolean;
   /** Sim time this dog last started moving from still; other dogs may notice. */
   readonly startedMovingAt: number;
   /** The noticeable want last announced, so `want` events fire only on change. */
@@ -211,8 +210,8 @@ export interface Mind {
    */
   readonly setDown?: { readonly toy: ToyId; readonly at: Vec2; readonly until: number } | null;
   /**
-   * A toy the player tossed while this dog was busy with a toy of its own (after one, or carrying one
-   * back) and no other dog went for it: it goes after this one next, as soon as its own game is over,
+   * A toy the player tossed while this dog was busy with its own toy or starting a meal, and
+   * no other dog went for it: it goes after this one next, as soon as it is free,
    * if the toy is still lying out and no other dog is after it (brain.ts). Absent reads as none.
    */
   readonly nextToy?: ToyId | null;
@@ -263,7 +262,7 @@ export function freshMind(routine: Routine, seenToys: readonly ToyId[] = []): Mi
     moodHold: null,
     wagUntil: 0,
     ateServing: false,
-    snubbedServing: false,
+    pendingServing: false,
     startedMovingAt: -1,
     shownWant: null,
     attendedAt: 0,

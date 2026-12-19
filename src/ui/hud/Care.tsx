@@ -2,8 +2,8 @@
  * Care (gate G3, the owner's pick): one large labelled button at the bottom of the home opens a
  * small drawer with Food, Water, Toy and Call. Food and Toy show their choices in place of those
  * four, in one row with Back, so the drawer is never taller than one row and a dog that comes to
- * sit hopefully in front of the player stays in view; a picky eater can be offered something
- * better, and a toy a dog has in its mouth shows as with that dog rather than being tossed.
+ * sit hopefully in front of the player stays in view. Every food is welcome. A toy a dog
+ * has in its mouth shows as with that dog and stays there.
  * Water serves at once; Call calls every dog at home. Each choice closes the drawer again, so the
  * dogs have the screen.
  *

@@ -34,12 +34,13 @@ afterEach(() => {
 });
 
 describe('keepForOffline', () => {
-  it('puts each file in the cache the service worker uses for its path', async () => {
+  it('keeps optional packs and whole music, leaving the decoder and sofa to install', async () => {
     const opened = fakeCaches();
     vi.stubGlobal('fetch', vi.fn(async () => new Response('bytes', { status: 200 })));
-    await keepForOffline(['/dogs/pack/model.glb?v=1a2b', '/decoders/meshopt_decoder.js?v=9f', '/audio/music/track.mp3?v=77']);
+    await keepForOffline(['/dogs/pack/model.glb?v=1a2b', '/decoders/meshopt_decoder.js?v=9f', '/props/sofa.glb?v=2', '/audio/music/track.mp3?v=77']);
     expect([...opened.get('dogs-v1')!.entries.keys()]).toEqual(['https://ninchendogs.com/dogs/pack/model.glb?v=1a2b']);
-    expect([...opened.get('decoders-v1')!.entries.keys()]).toEqual(['https://ninchendogs.com/decoders/meshopt_decoder.js?v=9f']);
+    expect(opened.has('decoders-v1')).toBe(false);
+    expect(opened.has('props-v1')).toBe(false);
     expect([...opened.get('audio-v1')!.entries.keys()]).toEqual(['https://ninchendogs.com/audio/music/track.mp3?v=77']);
   });
 

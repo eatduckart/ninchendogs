@@ -29,8 +29,8 @@ import { mindReadout } from '../sim/readout';
 import type { Intent, SimContext, SimEvent, Vec2, World } from '../sim/types';
 import { stepCaption } from '../strings/captions';
 import type { GameActions, HudModel } from '../ui/types';
-import { tickClock } from './clock';
-import { chipsFor, patchHud } from './hudModel';
+import { MAX_FRAME_MS, tickClock } from './clock';
+import { chipsFor, patchHud, pendingToysFor } from './hudModel';
 import { FRESH_PACE, pace, type PaceState } from './pacing';
 import type { SaveSession } from './saveSession';
 
@@ -103,6 +103,9 @@ export function createGame(deps: GameDeps): Game {
   let lastFrame: number | null = null;
   /** The latest frame's timestamp: captions and the HUD follow frame time. */
   let frameTime = 0;
+  /** The camera wait runs in real milliseconds of active play, independent of dev speed or skips. */
+  let tossTime = 0;
+  let previousFrameWasSlow = false;
   let lastHud = -Infinity;
   let timeScale = 1;
   let skipping = false;
@@ -146,7 +149,7 @@ export function createGame(deps: GameDeps): Game {
     lastHud = now;
     const text = caption && now < caption.until ? caption.text : null;
     if (!text) caption = null;
-    setHud({ dogs: chipsFor(curr, ctx.packs, outfitOf), caption: text, careMoments });
+    setHud({ dogs: chipsFor(curr, ctx.packs, outfitOf), caption: text, careMoments, pendingToys: pendingToysFor(curr, tosses.pending) });
   }
 
   /** Every step's events: progress for the save, sounds, and a caption for moments worth one. */
@@ -155,6 +158,13 @@ export function createGame(deps: GameDeps): Game {
     if (care.length > 0 && saves) {
       const now = Date.now();
       saves.active().update((s) => applyEvents(s, care, now));
+    }
+    // A pickup can come and go between draws, including while skipping ahead.
+    for (const event of events) if (event.kind === 'pickup') {
+      tosses.pickedUp(event.toy);
+      // A sandbox skip can reach pickup before an already dispatched toss gets its first step.
+      intents = intents.filter((intent) => intent.kind !== 'toss-toy' || intent.toy !== event.toy);
+      lastHud = -Infinity;
     }
     if (quiet) return;
     careMoments += care.length;
@@ -183,6 +193,8 @@ export function createGame(deps: GameDeps): Game {
     // Gate G2: whether the camera widens to the whole floor for a toss, or holds the follow view it has.
     tosses = createTossQueue(gateValue('home.tossView', devMode) === 'stay' ? 'stay' : 'widen');
     tosses.choosing(pickingToy);
+    tossTime = 0;
+    previousFrameWasSlow = false;
     // Gate G4: whether care also leaves the visible attentive boost ("none" keeps care, adds nothing extra).
     ctx = {
       packs: new Map(packs.map((p) => [p.id, p])),
@@ -280,7 +292,10 @@ export function createGame(deps: GameDeps): Game {
   function draw(view: GameView, from: World, to: World, alpha: number, now: number): void {
     const paced = pace(paceState, now);
     paceState = paced.state;
-    if (paced.draw) view.render(from, to, alpha);
+    if (!paced.draw) return;
+    // Readiness describes the last draw. A skipped frame must never count as a wider view.
+    view.askTossView(tosses.cameraAsk(tossTime));
+    view.render(from, to, alpha);
   }
 
   function advance(view: GameView, elapsed: number, now: number): void {
@@ -289,17 +304,21 @@ export function createGame(deps: GameDeps): Game {
       draw(view, curr, curr, 1, now);
       return;
     }
+    // Leave an isolated suspension out of the wait. Sustained slow play still advances it,
+    // with the same bound per active frame as the simulation clock.
+    const slow = elapsed > MAX_FRAME_MS;
+    if (timeScale > 0 && elapsed > 0 && (!slow || previousFrameWasSlow)) tossTime += Math.min(elapsed, MAX_FRAME_MS);
+    previousFrameWasSlow = timeScale > 0 && slow;
     endButtonPets(now);
-    sendWaitingTosses(view, now);
+    sendWaitingTosses(view);
     const tick = tickClock(carry, elapsed, timeScale);
     carry = tick.carry;
     for (let i = 0; i < tick.steps; i++) step();
-    // Gate G2: the camera widens while a toy is chosen ('widen'), stands as a toss waiting for it needs,
-    // and keeps that view until the sim has the toss (then a toy waiting to go or in the air holds it).
-    view.askTossView(tosses.cameraAsk(now));
     // Drawn even when no step ran: breathing and blinking never stop.
     draw(view, prev, curr, tick.alpha, now);
-    if (now - lastHud >= HUD_INTERVAL_MS) refreshHud(now);
+    // Let the picker offer a toy again as soon as the last waiting choice has an answer.
+    if (now - lastHud >= HUD_INTERVAL_MS
+      || hud.peek().pendingToys?.some((toy) => !tosses.pending(toy) && !curr.toys[toy]?.asked)) refreshHud(now);
   }
 
   /**
@@ -321,9 +340,12 @@ export function createGame(deps: GameDeps): Game {
   function frame(now: number): void {
     requestAnimationFrame(frame);
     const elapsed = lastFrame === null ? 0 : now - lastFrame;
-    lastFrame = now;
     frameTime = now;
-    if (!loaded || hud.peek().phase !== 'ready' || document.hidden || paused) return;
+    if (!loaded || hud.peek().phase !== 'ready' || document.hidden || paused) {
+      lastFrame = null;
+      return;
+    }
+    lastFrame = now;
     try {
       advance(loaded.view, elapsed, now);
     } catch (error) {
@@ -370,10 +392,10 @@ export function createGame(deps: GameDeps): Game {
 
   /**
    * Gate G2: tosses go once the camera stands still in the view each needs (so each is judged in the
-   * view drawn while it flies), or once the oldest has waited its longest (shell/tossQueue.ts).
+   * view drawn while it flies), or once each has waited its longest (shell/tossQueue.ts).
    */
-  function sendWaitingTosses(view: GameView, now: number): void {
-    for (const { toy, to } of tosses.due(now, view.tossViewReady())) sendToss(view, toy, to);
+  function sendWaitingTosses(view: GameView): void {
+    for (const { toy, to } of tosses.due(tossTime, view.tossViewReady(), curr.toys)) sendToss(view, toy, to);
   }
 
   /** Progress joined in from elsewhere: dress each dog as the save now says, and redraw the HUD. */
@@ -391,21 +413,21 @@ export function createGame(deps: GameDeps): Game {
       intents.push({ kind: 'serve-water' });
     },
     tossToy(toy: ToyId = DEFAULT_TOY) {
+      if (curr.toys[toy]?.heldBy) return;
       // A new moment begins: the line about the last one (a dog hoping for a taste as Care opened, a toy set
       // down, no clear spot for the toy tossed before) gives way at once, so the line never tells of
       // something no longer on screen while this toy flies and a dog goes after it.
-      if (caption) {
-        caption = null;
-        refreshHud(frameTime);
-      }
+      caption = null;
       const view = loaded && hud.peek().phase === 'ready' ? loaded.view : null;
       if (!view) {
         sendToss(view, toy, tossTarget());
+        refreshHud(frameTime);
         return;
       }
       // Gate G2: judged in the view the camera stands still in (a short pause at most).
-      tosses.ask({ toy, to: tossTarget() }, frameTime);
-      sendWaitingTosses(view, frameTime);
+      tosses.ask({ toy, to: tossTarget() }, tossTime);
+      sendWaitingTosses(view);
+      refreshHud(frameTime);
     },
     choosingToy(choosing) {
       pickingToy = choosing;
@@ -512,12 +534,15 @@ export function createGame(deps: GameDeps): Game {
     actions,
     dev,
     start() {
+      // A brief tab switch can begin and end between two animation frames.
+      document.addEventListener('visibilitychange', () => { lastFrame = null; });
       setHud({ roster: rosterLabels() });
       void load(packsAtHome());
       requestAnimationFrame(frame);
     },
     applySettings,
     setPaused(next) {
+      if (next !== paused) lastFrame = null;
       paused = next;
     },
     resize() {
