@@ -104,10 +104,13 @@ test('at double text size the invitation makes room for Care and Later remains r
   await expect(card).toBeHidden();
 });
 
-test('both pickers stay reachable alongside storage and update notices', async ({ page, baseURL }) => {
+test('both pickers stay reachable alongside storage and update notices', async ({ page, baseURL }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined }));
   const care = await openGuest(page, baseURL);
+  if (info.project.name === 'iphone-sized') {
+    await page.addStyleTag({ content: ':root { --safe-top: 47px !important; --safe-bottom: 34px !important; }' });
+  }
   const covered = () => coveredButtons(page);
   const settings = page.getByTestId('open-settings');
   const back = page.getByTestId('care-back');
@@ -143,6 +146,10 @@ test('both pickers stay reachable alongside storage and update notices', async (
         await expect(dismiss).toBeFocused();
         await expect(notice).toHaveCSS('clip-path', 'none');
         await expect.poll(covered).toEqual([]);
+        // A held throw cannot move to make room when a keyboard reveals the notice.
+        // Keep the whole top bar within the camera's upper allowance.
+        await expect.poll(() => page.locator('.nd-topbar').evaluate((bar) =>
+          bar.getBoundingClientRect().bottom / innerHeight)).toBeLessThanOrEqual(0.3);
         await back.focus();
         await back.click();
         await expect(open).toBeFocused();

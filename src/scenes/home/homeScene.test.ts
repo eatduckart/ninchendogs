@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { flightPoint } from '../../sim/tossArc';
 import { tossView } from '../../sim/tossPath';
 import type { ToyFlight, ToyState, World } from '../../sim/types';
-import { blendFit, fitFarFraming, fitNearFraming, roomFraming } from './camera';
+import { blendFit, fitFarFraming, fitNearFraming, projectToScreen, roomFraming } from './camera';
 import { createHomeScene, type HomeScene } from './homeScene';
 import { HOME } from './layout';
 
@@ -164,6 +164,30 @@ describe('the player\'s view, as a toss is sent with it', () => {
     // Under reduced motion it holds one framing: nothing to ease to.
     home.frameCamera(subjects, 1 / 60, true);
     expect(home.tossCamera().goal).toBeNull();
+  });
+
+  it('uses the new tray on the first draw after folding during flight, then holds that framing', () => {
+    silentCanvas();
+    engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const home = createHomeScene(scene, HOME, 'low');
+    const subjects = [{ x: 0.3, z: 0.7, y: 0, height: 0.5 }, { x: -0.3, z: 0.6, y: 0, height: 0.375 }];
+    const wide = { heightPx: 844, topPx: 52, bottomPx: 261 };
+    const cover = { ...wide, bottomPx: 353 };
+    home.fit(736 / 844);
+    home.frameCamera(subjects, 1 / 60, false, toss(true), wide);
+    home.fit(340 / 844);
+    // The resize event may arrive before the new drawer measurement.
+    home.frameCamera(subjects, 1 / 60, false, toss(true), cover);
+    const camera = home.tossCamera();
+    const fit = tossView(HOME, [], camera).fit;
+    for (const s of subjects) {
+      const feet = projectToScreen(fit, 340 / 844, { ...s, z: s.z + s.height / 2 });
+      expect(feet.y * 844).toBeLessThan(844 - 392);
+    }
+    home.frameCamera(subjects, 1 / 60, false, toss(true), { ...cover, bottomPx: 392 });
+    expect(home.tossCamera()).toEqual(camera);
   });
 
   it.each([true, false])('judges a toss in the drawn view over enlarged controls, widen %s', (widen) => {

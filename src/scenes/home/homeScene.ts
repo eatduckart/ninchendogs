@@ -188,6 +188,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   /** The last frame's toss flags (kept for a refit between frames: a fold while a toss flies cuts to the whole floor). */
   let toss: TossFrame = NO_TOSS;
   let hud: CameraHud | undefined;
+  let shapePending = false;
   let sofa: Sofa | null = null;
 
   const apply = (fit: CameraFit): void => {
@@ -205,12 +206,20 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     camera,
     lighting,
     fit(next) {
-      if (shapeChanged(fittedAspect, next)) director.snap();
+      if (shapeChanged(fittedAspect, next)) {
+        director.snap();
+        shapePending = true;
+      }
       fittedAspect = next;
       aspect = next;
       step(0, reducedMotion);
     },
     frameCamera(next, dt, reduced, flags = NO_TOSS, nextHud) {
+      // A fold can arrive just before the HUD reports its new size. Finish the cut
+      // with that measurement on the first draw, then hold the view through landing.
+      if (shapePending && (flags.hold || flags.widen) && nextHud && (nextHud.heightPx !== hud?.heightPx
+        || nextHud.topPx !== hud.topPx || nextHud.bottomPx !== hud.bottomPx)) director.snap();
+      shapePending = false;
       hud = nextHud;
       subjects = next;
       reducedMotion = reduced;

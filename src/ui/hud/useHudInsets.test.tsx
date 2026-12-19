@@ -112,6 +112,8 @@ test.each([
 ])('a crowded notice at $width px waits through a throw and returns after it', async ({ width, bar, top, open }) => {
   const m = mountApp();
   app = m;
+  const setHudInsets = vi.fn();
+  Object.assign(m.actions, { setHudInsets });
   const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
   act(() => { m.pwa.updateReady.value = true; });
   const notice = m.host.querySelector('.nd-update')!;
@@ -137,15 +139,60 @@ test.each([
   act(() => { m.hud.value = { ...m.hud.value, tossViewActive: true }; });
   bottom = 150;
   click(byTestId(m.host, 'toy-ball'));
+  expect(deferred()).toBe(true);
   await frame();
   expect(deferred()).toBe(true);
   expect(byTestId(m.host, 'apply-update').tabIndex).toBe(0);
   expect(document.activeElement).toBe(care);
-  act(() => { m.hud.value = { ...m.hud.value, tossViewActive: false }; });
+  window.dispatchEvent(new Event('resize'));
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: bar, bottomPx: open });
+  bottom = open;
+  click(care);
   await frame();
+  act(() => { m.hud.value = { ...m.hud.value, tossViewActive: false }; });
+  // Landing with Care still open should not expose the notice for even one frame.
+  expect(deferred()).toBe(true);
+  await frame();
+  expect(deferred()).toBe(true);
+  bottom = 150;
+  click(care);
   expect(deferred()).toBe(false);
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: top, bottomPx: 150 });
   expect(m.host.querySelector('.nd-update')).toBe(notice);
   expect(m.pwa.applyUpdate).not.toHaveBeenCalled();
+});
+
+test('a fold while a toy flies reserves both rows of Care with the picker closed', () => {
+  const m = mountApp();
+  app = m;
+  const setHudInsets = vi.fn();
+  Object.assign(m.actions, { setHudInsets });
+  let width = 736;
+  let bottom = 261;
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this.id === 'app') return new DOMRect(0, 0, width, 844);
+    if (this.matches('.nd-topbar')) return new DOMRect(0, 8, width, 44);
+    if (this.matches('.nd-care-area')) return new DOMRect(0, 844 - bottom + 68, width - 32, bottom - 68);
+    if (this.matches('.nd-care-drawer')) return new DOMRect(0, 0, width - 32, width > 500 ? 103 : 195);
+    if (this.matches('.nd-caption')) return new DOMRect(0, 844 - bottom, width, 56);
+    return new DOMRect();
+  });
+  click(byTestId(m.host, 'care-open'));
+  click(byTestId(m.host, 'care-toy'));
+  act(() => { m.hud.value = { ...m.hud.value, tossViewActive: true }; });
+  bottom = 150;
+  click(byTestId(m.host, 'toy-ball'));
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 52, bottomPx: 261 });
+  width = 340;
+  window.dispatchEvent(new Event('resize'));
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 52, bottomPx: 353 });
+  expect(m.host.querySelector('.nd-care-drawer')).toBeNull();
+  expect(document.activeElement).toBe(byTestId(m.host, 'care-open'));
+  width = 736;
+  window.dispatchEvent(new Event('resize'));
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 52, bottomPx: 261 });
+  act(() => { m.hud.value = { ...m.hud.value, tossViewActive: false }; });
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 52, bottomPx: 150 });
 });
 
 test('a new caption and its live announcement do not wait for Care to open', async () => {
