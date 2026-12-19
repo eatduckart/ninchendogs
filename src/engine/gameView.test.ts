@@ -218,12 +218,20 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
     expect(flagsOfLastFrame()).toEqual({ hold: false, widen: true, still: false });
     expect(view.tossViewReady()).toBe(false);
     homeCamera.ready = true;
+    // A fold refits the camera between draws. Only the next complete draw can confirm its new view.
+    view.resize();
+    expect(view.tossViewReady()).toBe(false);
+    view.render(calm, calm, 1);
     expect(view.tossViewReady()).toBe(true);
+    view.resize();
+    expect(view.tossViewReady()).toBe(false);
     // A toss waits its turn, then flies: held, whatever is asked.
     const waiting = worldWith({ ball: { pos: { x: 0, z: 0 }, heldBy: null, inFlight: null, asked: { to: { x: 0, z: 0 }, camera: null, tryAt: 1, until: null } } } as unknown as World['toys']);
     view.render(waiting, waiting, 1);
     expect(flagsOfLastFrame()).toEqual({ hold: true, widen: true, still: false });
+    expect(view.tossViewReady()).toBe(true);
     view.askTossView('still');
+    expect(view.tossViewReady()).toBe(false);
     view.render(waiting, waiting, 1);
     expect(flagsOfLastFrame()).toEqual({ hold: true, widen: false, still: true });
     view.askTossView('follow');

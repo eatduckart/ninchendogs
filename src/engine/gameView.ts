@@ -200,6 +200,8 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     let reducedMotion = options.reducedMotion;
     /** Gate G2 'home.tossView': what the shell asks of the camera for a toss (widen while a toy is chosen, stand still for a toss). */
     let tossAsk: TossViewAsk = 'follow';
+    /** A new ask or a refit needs a complete draw before the player can see that view. */
+    let tossReady = false;
     let contextLost = false;
     let disposed = false;
     let lastWall = performance.now();
@@ -248,6 +250,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
       });
     };
     const rescale = (): void => {
+      tossReady = false;
       readyEngine.setHardwareScalingLevel(hardwareScalingLevel(quality, window.devicePixelRatio));
       readyEngine.resize();
       home.fit(readyEngine.getRenderWidth() / Math.max(1, readyEngine.getRenderHeight()));
@@ -292,6 +295,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         readyEngine.beginFrame();
         readyScene.render();
         readyEngine.endFrame();
+        tossReady = home.tossViewReady();
       },
       pick(clientX, clientY): PickResult {
         if (disposed) return { kind: 'none' };
@@ -331,9 +335,10 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
       },
       tossCamera: () => home.tossCamera(),
       askTossView(ask) {
+        if (ask !== tossAsk) tossReady = false;
         tossAsk = ask;
       },
-      tossViewReady: () => home.tossViewReady(),
+      tossViewReady: () => tossReady,
       resize: rescale,
       stats: () => probe.read(),
       debug: {

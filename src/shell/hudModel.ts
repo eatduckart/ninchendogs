@@ -4,6 +4,7 @@
  * not re-render with every frame.
  */
 import type { DogId, DogPack, OutfitChoice } from '../dogs/types';
+import { TOY_IDS, type ToyId } from '../game/ids';
 import { noticeableWant } from '../sim/wants';
 import type { World } from '../sim/types';
 import type { DogChip, HudModel } from '../ui/types';
@@ -11,7 +12,7 @@ import type { DogChip, HudModel } from '../ui/types';
 /** Attentive is shown as a mark past a threshold; finer steps than this are invisible. */
 const ATTENTIVE_STEP = 0.05;
 
-export const BOOTING_HUD: HudModel = { phase: 'booting', progress: 0, dogs: [], roster: [], caption: null, careMoments: 0 };
+export const BOOTING_HUD: HudModel = { phase: 'booting', progress: 0, dogs: [], pendingToys: [], roster: [], caption: null, careMoments: 0 };
 
 const quantise = (value: number): number => Math.round(value / ATTENTIVE_STEP) * ATTENTIVE_STEP;
 
@@ -42,6 +43,11 @@ export function chipsFor(
   });
 }
 
+/** Choices still waiting for the camera, the next sim step or a clear spot, in picker order. */
+export function pendingToysFor(world: Pick<World, 'toys'>, pending: (toy: ToyId) => boolean): ToyId[] {
+  return TOY_IDS.filter((toy) => !world.toys[toy]?.heldBy && (pending(toy) || !!world.toys[toy]?.asked));
+}
+
 function sameChip(a: DogChip, b: DogChip): boolean {
   return a.id === b.id && a.name === b.name && a.mark === b.mark && a.mood === b.mood && a.want === b.want
     && a.attentive === b.attentive && a.outfit === b.outfit && a.outfits === b.outfits
@@ -56,16 +62,20 @@ export function sameChips(a: readonly DogChip[], b: readonly DogChip[]): boolean
 export function patchHud(hud: HudModel, patch: Partial<HudModel>): HudModel {
   const dogs = patch.dogs && !sameChips(patch.dogs, hud.dogs) ? patch.dogs : hud.dogs;
   const roster = patch.roster && !sameRoster(patch.roster, hud.roster) ? patch.roster : hud.roster;
+  const pendingToys = patch.pendingToys && (patch.pendingToys.length !== hud.pendingToys?.length
+    || patch.pendingToys.some((toy, i) => toy !== hud.pendingToys?.[i])) ? patch.pendingToys : hud.pendingToys;
   const next: HudModel = {
     phase: patch.phase ?? hud.phase,
     progress: patch.progress ?? hud.progress,
     caption: patch.caption === undefined ? hud.caption : patch.caption,
     dogs,
+    pendingToys,
     roster,
     careMoments: patch.careMoments ?? hud.careMoments,
   };
   const same = next.phase === hud.phase && next.progress === hud.progress && next.caption === hud.caption
-    && next.dogs === hud.dogs && next.roster === hud.roster && next.careMoments === hud.careMoments;
+    && next.dogs === hud.dogs && next.roster === hud.roster && next.careMoments === hud.careMoments
+    && next.pendingToys === hud.pendingToys;
   return same ? hud : next;
 }
 
