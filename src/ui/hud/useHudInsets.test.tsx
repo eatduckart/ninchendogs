@@ -106,6 +106,48 @@ test('only a crowded Care view defers the same notice and keeps its actions in t
   expect(m.pwa.applyUpdate).not.toHaveBeenCalled();
 });
 
+test.each([
+  { width: 340, bar: 60, top: 306, open: 353 },
+  { width: 390, bar: 84, top: 248, open: 387 },
+])('a crowded notice at $width px waits through a throw and returns after it', async ({ width, bar, top, open }) => {
+  const m = mountApp();
+  app = m;
+  const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  act(() => { m.pwa.updateReady.value = true; });
+  const notice = m.host.querySelector('.nd-update')!;
+  const deferred = () => notice.hasAttribute('data-care-deferred');
+  const care = byTestId(m.host, 'care-open');
+  let bottom = 150;
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this.id === 'app') return new DOMRect(0, 0, width, 844);
+    if (this === notice) return new DOMRect(0, 0, width, top - bar);
+    if (this.matches('.nd-topbar')) return new DOMRect(0, (deferred() ? bar : top) - 44, width, 44);
+    if (this.matches('.nd-care-area')) return new DOMRect(0, 844 - bottom + 40, width, bottom - 40);
+    if (this.matches('.nd-caption')) return new DOMRect(0, 844 - bottom, width, 36);
+    return new DOMRect();
+  });
+  bottom = open;
+  click(care);
+  await frame();
+  expect(deferred()).toBe(true);
+  bottom = open - 37;
+  click(byTestId(m.host, 'care-toy'));
+  window.dispatchEvent(new Event('resize'));
+  await frame();
+  act(() => { m.hud.value = { ...m.hud.value, tossViewActive: true }; });
+  bottom = 150;
+  click(byTestId(m.host, 'toy-ball'));
+  await frame();
+  expect(deferred()).toBe(true);
+  expect(byTestId(m.host, 'apply-update').tabIndex).toBe(0);
+  expect(document.activeElement).toBe(care);
+  act(() => { m.hud.value = { ...m.hud.value, tossViewActive: false }; });
+  await frame();
+  expect(deferred()).toBe(false);
+  expect(m.host.querySelector('.nd-update')).toBe(notice);
+  expect(m.pwa.applyUpdate).not.toHaveBeenCalled();
+});
+
 test('a new caption and its live announcement do not wait for Care to open', async () => {
   const m = mountApp();
   app = m;

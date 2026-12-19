@@ -3,7 +3,8 @@ import type { HudInsets } from '../../game/hudInsets';
 import type { GameActions } from '../types';
 
 /** Measure only the edges of the overlay. The stage and #app share the same viewport. */
-export function useHudInsets(actions: GameActions, careOpen: boolean) {
+export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: boolean) {
+  const trayHeight = useRef(0);
   const overlay = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const root = overlay.current;
@@ -17,11 +18,15 @@ export function useHudInsets(actions: GameActions, careOpen: boolean) {
 
     // An enlarged tray opens on two rows. The camera travels farther to clear it.
     caption.toggleAttribute('data-tall-tray', careOpen && care.getBoundingClientRect().height > 180);
+    // A quick choice can close the picker while the camera is still widening. A notice
+    // should only return if it also fits with Care open again during the throw.
+    const watchNotice = careOpen || tossing;
+    if (!watchNotice) trayHeight.current = 0;
     let last: HudInsets | undefined;
     let notice: Element | null = null;
     let frame = 0;
     const measure = () => {
-      const current = careOpen ? column.querySelector('.nd-update') : null;
+      const current = watchNotice ? column.querySelector('.nd-update') : null;
       if (current !== notice) {
         cancelAnimationFrame(frame);
         if (notice) {
@@ -38,6 +43,7 @@ export function useHudInsets(actions: GameActions, careOpen: boolean) {
       const lowerEdge = Math.min(caption.getBoundingClientRect().top, care.getBoundingClientRect().top);
       const topPx = Math.ceil(bar.getBoundingClientRect().bottom - viewport.top);
       const bottomPx = Math.ceil(viewport.bottom - lowerEdge);
+      if (careOpen) trayHeight.current = Math.max(trayHeight.current, bottomPx);
       // Leave about a third of a phone screen for the scene. Keep the notice mounted,
       // focusable and announced. Its full height still counts when deciding if it fits.
       if (notice) {
@@ -45,7 +51,8 @@ export function useHudInsets(actions: GameActions, careOpen: boolean) {
         const deferred = notice.hasAttribute('data-care-deferred');
         const tucked = deferred && !notice.matches(':focus-within');
         const extra = tucked ? notice.getBoundingClientRect().height + gap : 0;
-        const room = viewport.height - topPx - bottomPx - extra;
+        const needed = tossing ? Math.max(trayHeight.current, bottomPx) : bottomPx;
+        const room = viewport.height - topPx - needed - extra;
         const next = room < Math.min(320, viewport.height * 0.4);
         cancelAnimationFrame(frame);
         if (next !== deferred) {
@@ -66,7 +73,7 @@ export function useHudInsets(actions: GameActions, careOpen: boolean) {
     for (const element of [root, bar, caption, care]) observer?.observe(element);
     // A replacement can have the same height. Watch just the column's direct children
     // so the new notice keeps reporting size changes even while out of the layout.
-    const children = careOpen ? new MutationObserver(measure) : null;
+    const children = watchNotice ? new MutationObserver(measure) : null;
     children?.observe(column, { childList: true });
     measure();
     window.addEventListener('resize', measure);
@@ -79,6 +86,6 @@ export function useHudInsets(actions: GameActions, careOpen: boolean) {
       window.removeEventListener('resize', measure);
       window.visualViewport?.removeEventListener('resize', measure);
     };
-  }, [actions, careOpen]);
+  }, [actions, careOpen, tossing]);
   return overlay;
 }

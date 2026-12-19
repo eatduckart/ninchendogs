@@ -533,6 +533,24 @@ describe('the running game', () => {
       expect(h.hud.value.pendingToys).toEqual([]);
     });
 
+    it('reserves space for a toss through the wait and the flight, then gives it back', async () => {
+      const h = await harness();
+      const ready = vi.mocked(created[0].view.tossViewReady);
+      ready.mockReturnValue(false);
+      h.play(0.1);
+      h.game.actions.tossToy('ball');
+      h.play(0.3);
+      expect(h.hud.value.pendingToys).toEqual(['ball']);
+      expect(h.hud.value.tossViewActive).toBe(true);
+      ready.mockReturnValue(true);
+      h.play(0.2);
+      expect(h.game.dev.world().toys.ball?.inFlight).toBeTruthy();
+      expect(h.hud.value.pendingToys).toEqual([]);
+      expect(h.hud.value.tossViewActive).toBe(true);
+      h.play(5);
+      expect(h.hud.value.tossViewActive).toBe(false);
+    });
+
     it('accepts another choice during a flight and clears the wait when starting a new home', async () => {
       const h = await harness();
       h.play(0.1);

@@ -50,6 +50,8 @@ export interface HudModel {
   readonly dogs: readonly DogChip[];
   /** Toy choices still waiting to go, once per toy. A toy in a dog's mouth is shown by DogChip.holding. */
   readonly pendingToys?: readonly ToyId[];
+  /** Keep the space for Care while a chosen toss waits or the view holds for its flight. */
+  readonly tossViewActive?: boolean;
   /** Every dog the game knows, for the "who's home today" setting. */
   readonly roster: readonly RosterDog[];
   /** A short, gentle line for the live region and an unobtrusive caption; null when quiet. */

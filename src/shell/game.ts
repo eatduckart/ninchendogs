@@ -18,6 +18,7 @@ import type { DevHooks } from '../dev/types';
 import { rosterFor } from '../dogs/registry';
 import type { DogId, DogPack, OutfitChoice } from '../dogs/types';
 import { createGameView } from '../engine/gameView';
+import { tossHolds } from '../engine/tossFrame';
 import { createTossQueue } from './tossQueue';
 import type { GameView, Quality } from '../engine/types';
 import type { HudInsets } from '../game/hudInsets';
@@ -151,7 +152,11 @@ export function createGame(deps: GameDeps): Game {
     lastHud = now;
     const text = caption && now < caption.until ? caption.text : null;
     if (!text) caption = null;
-    setHud({ dogs: chipsFor(curr, ctx.packs, outfitOf), caption: text, careMoments, pendingToys: pendingToysFor(curr, tosses.pending) });
+    const pendingToys = pendingToysFor(curr, tosses.pending);
+    setHud({
+      dogs: chipsFor(curr, ctx.packs, outfitOf), caption: text, careMoments, pendingToys,
+      tossViewActive: pendingToys.length > 0 || tossHolds(curr),
+    });
   }
 
   /** Every step's events: progress for the save, sounds, and a caption for moments worth one. */
