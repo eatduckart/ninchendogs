@@ -3,9 +3,10 @@
  * names exists, and an actor built from that table plays clips exactly, keeps breathing and
  * blinking while the game is paused, stands on the floor and can be petted.
  *
- * The source models are not in this repo. They are found by content hash in the directory
- * named by NINCHENDOGS_SOURCE_MODELS, or else in any sibling checkout's game/public/models
- * (where the original game lives on the owner's machine). Where none is found, this is skipped.
+ * Set NINCHENDOGS_SOURCE_MODELS to a directory of
+ * source GLB files to opt in; models are matched by byte length and content hash. When the
+ * variable is unset or blank this suite skips without scanning outside the repository, and
+ * unreadable configured paths are reported instead of throwing during test discovery.
  */
 import type { Animation } from '@babylonjs/core/Animations/animation';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
@@ -81,58 +82,63 @@ const FIXTURES: readonly Fixture[] = [
  * The few Node APIs this test needs, typed here: src/ compiles with browser types only, so the
  * built-ins are imported dynamically (Vitest runs this file in Node).
  */
-interface NodeApis {
+interface SourceModelFs {
   readonly readFile: (path: string) => Uint8Array;
   readonly readDir: (path: string) => string[];
-  readonly exists: (path: string) => boolean;
   readonly size: (path: string) => number;
   readonly sha256: (data: Uint8Array) => string;
   readonly join: (...parts: string[]) => string;
+}
+
+interface NodeApis extends SourceModelFs {
   readonly env: Readonly<Record<string, string | undefined>>;
-  readonly repoParent: string;
 }
 
 async function nodeApis(): Promise<NodeApis> {
   const load = (name: string): Promise<Record<string, (...args: never[]) => unknown>> => import(/* @vite-ignore */ name);
-  const [fs, crypto, path, url] = await Promise.all([load('node:fs'), load('node:crypto'), load('node:path'), load('node:url')]);
+  const [fs, crypto, path] = await Promise.all([load('node:fs'), load('node:crypto'), load('node:path')]);
   const call = <T>(fn: (...args: never[]) => unknown, ...args: unknown[]): T => (fn as (...a: unknown[]) => T)(...args);
-  const here = call<string>(url.fileURLToPath, new URL('../../..', import.meta.url));
   return {
     readFile: (p) => call<Uint8Array>(fs.readFileSync, p),
     readDir: (p) => call<string[]>(fs.readdirSync, p),
-    exists: (p) => call<boolean>(fs.existsSync, p),
     size: (p) => call<{ size: number }>(fs.statSync, p).size,
     sha256: (data) => call<{ update(d: Uint8Array): { digest(e: 'hex'): string } }>(crypto.createHash, 'sha256').update(data).digest('hex'),
     join: (...parts) => call<string>(path.join, ...parts),
     env: (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env,
-    repoParent: here,
   };
 }
 
 const node = await nodeApis();
 
-function candidateDirs(): string[] {
-  const named = node.env.NINCHENDOGS_SOURCE_MODELS;
-  if (named) return [named];
+/** Return only vetted bytes. Directory names and OS messages stay out of logs and test titles. */
+function discoverSourceModels(configuredDir: string | undefined, fs: SourceModelFs) {
+  const dir = configuredDir?.trim();
+  const sources: { fixture: Fixture; bytes: Uint8Array }[] = [];
+  let unreadable = 0;
+  if (!dir) return { sources, unreadable };
+  let entries: string[];
   try {
-    return node.readDir(node.repoParent)
-      .map((name) => node.join(node.repoParent, name, 'game', 'public', 'models'))
-      .filter((dir) => node.exists(dir));
+    entries = fs.readDir(dir);
   } catch {
-    return [];
+    return { sources, unreadable: 1 };
   }
-}
 
-function findSources(): { fixture: Fixture; path: string }[] {
-  const found = new Map<string, string>();
-  for (const dir of candidateDirs()) {
-    for (const name of node.readDir(dir).filter((n) => n.endsWith('.glb'))) {
-      const path = node.join(dir, name);
-      const fixture = FIXTURES.find((f) => f.bytes === node.size(path) && !found.has(f.sha256));
-      if (fixture && node.sha256(node.readFile(path)) === fixture.sha256) found.set(fixture.sha256, path);
+  for (const name of entries) {
+    if (!name.toLowerCase().endsWith('.glb')) continue;
+    const file = fs.join(dir, name);
+    try {
+      const size = fs.size(file);
+      const possible = FIXTURES.filter((f) => f.bytes === size && !sources.some((s) => s.fixture === f));
+      if (!possible.length) continue;
+      const bytes = fs.readFile(file);
+      const hash = fs.sha256(bytes);
+      const fixture = possible.find((f) => f.sha256 === hash);
+      if (fixture) sources.push({ fixture, bytes });
+    } catch {
+      unreadable++;
     }
   }
-  return FIXTURES.flatMap((fixture) => (found.has(fixture.sha256) ? [{ fixture, path: found.get(fixture.sha256) as string }] : []));
+  return { sources, unreadable };
 }
 
 const clipsOf = (binding: ActionBinding): string[] =>
@@ -175,8 +181,44 @@ function frame(dog: DogState, simTime: number, simDt: number, wallDt: number, re
   };
 }
 
-const sources = findSources();
+const { sources, unreadable } = discoverSourceModels(node.env.NINCHENDOGS_SOURCE_MODELS, node);
+if (unreadable) console.warn(`Check NINCHENDOGS_SOURCE_MODELS. Unreadable paths skipped: ${unreadable}.`);
 const shadows = { add: () => undefined, remove: () => undefined };
+
+describe('source model discovery', () => {
+  it('reads no files unless a source directory was chosen', () => {
+    let reads = 0;
+    const fs = { ...node, readDir: () => { reads++; return []; } };
+    expect(discoverSourceModels(undefined, fs)).toEqual({ sources: [], unreadable: 0 });
+    expect(discoverSourceModels('   ', fs)).toEqual({ sources: [], unreadable: 0 });
+    expect(reads).toBe(0);
+  });
+
+  it('reports an unreadable directory without sharing paths', () => {
+    const fs = { ...node, readDir: () => { throw new Error('EACCES'); } };
+    expect(discoverSourceModels('models', fs)).toEqual({ sources: [], unreadable: 1 });
+  });
+
+  it('skips unreadable files and other content, keeping only the matching bytes', () => {
+    const fixture = FIXTURES[0]!;
+    const fs = {
+      ...node,
+      readDir: () => ['blocked-stat.glb', 'blocked-read.glb', 'other.glb', 'good.glb', 'notes.txt'],
+      size: (file: string) => {
+        if (file.endsWith('blocked-stat.glb')) throw new Error('EACCES');
+        return fixture.bytes;
+      },
+      readFile: (file: string) => {
+        if (file.endsWith('blocked-read.glb')) throw new Error('EACCES');
+        return new Uint8Array([Number(file.endsWith('good.glb'))]);
+      },
+      sha256: (data: Uint8Array) => data[0] === 1 ? fixture.sha256 : 'other',
+    };
+    expect(discoverSourceModels('models', fs)).toEqual({
+      sources: [{ fixture, bytes: new Uint8Array([1]) }], unreadable: 2,
+    });
+  });
+});
 
 describe.skipIf(sources.length === 0)('source dog models in the engine', () => {
   let engine: NullEngine | null = null;
@@ -188,28 +230,28 @@ describe.skipIf(sources.length === 0)('source dog models in the engine', () => {
     engine = null;
   });
 
-  const setup = async (path: string, fixture: Fixture, index: number): Promise<{ scene: Scene; pack: DogPack; actor: DogActor }> => {
+  const setup = async (bytes: Uint8Array, fixture: Fixture, index: number): Promise<{ scene: Scene; pack: DogPack; actor: DogActor }> => {
     engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
     const pack = packFor(fixture, index);
-    actor = await createDogActor(scene, pack, new Uint8Array(node.readFile(path)), { shadows, signal: new AbortController().signal });
+    actor = await createDogActor(scene, pack, new Uint8Array(bytes), { shadows, signal: new AbortController().signal });
     return { scene, pack, actor };
   };
 
-  it.each(sources.map((s, i) => [i, s] as const))('model %i has every clip its binding table names', async (_, { fixture, path }) => {
+  it.each(sources.map((s, i) => [i, s] as const))('model %i has every clip its binding table names', async (_, { fixture, bytes }) => {
     engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    const container = await loadModelContainer(scene, new Uint8Array(node.readFile(path)), new AbortController().signal);
+    const container = await loadModelContainer(scene, new Uint8Array(bytes), new AbortController().signal);
     const names = new Set(container.animationGroups.map((g) => g.name));
     const named = Object.values(fixture.actions).flatMap((binding) => (binding ? clipsOf(binding) : []));
     expect(named.filter((clip) => !names.has(clip))).toEqual([]);
     container.dispose();
   });
 
-  it.each(sources.map((s, i) => [i, s] as const))('model %i plays a posture hold exactly and stands on the floor', async (index, { fixture, path }) => {
-    const { scene, pack, actor: dog } = await setup(path, fixture, index);
+  it.each(sources.map((s, i) => [i, s] as const))('model %i plays a posture hold exactly and stands on the floor', async (index, { fixture, bytes }) => {
+    const { scene, pack, actor: dog } = await setup(bytes, fixture, index);
     const sit = state(pack.id, { action: 'sit', actionStartedAt: 0, posturePhase: 'hold', posture: 'sit' });
     for (let i = 0; i <= 30; i++) dog.update(frame(sit, 1 + i / 60, 1 / 60, 1 / 60));
     const neck = scene.getTransformNodeByName(fixture.bones.neck);
@@ -233,8 +275,8 @@ describe.skipIf(sources.length === 0)('source dog models in the engine', () => {
     expect(Math.abs(lowest)).toBeLessThan(0.01);
   });
 
-  it.each(sources.map((s, i) => [i, s] as const))('model %i keeps breathing and blinking while paused under reduced motion', async (index, { fixture, path }) => {
-    const { scene, pack, actor: dog } = await setup(path, fixture, index);
+  it.each(sources.map((s, i) => [i, s] as const))('model %i keeps breathing and blinking while paused under reduced motion', async (index, { fixture, bytes }) => {
+    const { scene, pack, actor: dog } = await setup(bytes, fixture, index);
     const targets = (name: string | undefined): MorphTarget[] =>
       scene.morphTargetManagers.flatMap((m) => Array.from({ length: m.numTargets }, (_, i) => m.getTarget(i))).filter((t) => t.name === name);
     const breath = targets(fixture.morphs.breath);
@@ -253,8 +295,8 @@ describe.skipIf(sources.length === 0)('source dog models in the engine', () => {
     expect(blinked).toBeGreaterThan(0.9);
   });
 
-  it.each(sources.map((s, i) => [i, s] as const))('model %i can be petted on the head, chin and back', async (index, { fixture, path }) => {
-    const { scene, pack, actor: dog } = await setup(path, fixture, index);
+  it.each(sources.map((s, i) => [i, s] as const))('model %i can be petted on the head, chin and back', async (index, { fixture, bytes }) => {
+    const { scene, pack, actor: dog } = await setup(bytes, fixture, index);
     dog.update(frame(state(pack.id), 0, 0, 1 / 60));
     const at = (name: string | undefined): Vector3 => {
       const node = scene.getTransformNodeByName(name ?? '');
