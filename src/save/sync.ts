@@ -229,6 +229,14 @@ export function createCloudSync(deps: CloudSyncDeps): CloudSync {
       if (text !== keptAside && (await session.real.keepAside('cloud-unreadable', seen))) keptAside = text;
       return;
     }
+    // An import or another choice may have changed the device save during the
+    // exchange. Check that the whole reply still fits before reporting a full copy.
+    const current = session.real.current();
+    if (current !== local && !parseSave(mergeSaves(current, done.merged))) {
+      state.value = 'waiting';
+      report('not-reached', reason, 'join-outside-schema', revOf(seen));
+      return;
+    }
     const pulled = session.mergeIn(done.merged);
     if (pulled) deps.onPulled();
     lastChecked = done.merged;

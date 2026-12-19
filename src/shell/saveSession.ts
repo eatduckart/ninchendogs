@@ -47,7 +47,7 @@ function joinInto(store: SaveStore, save: SaveV1): boolean {
   const cur = store.current();
   if (sameProgress(mergeSaves(cur, save), cur)) return false;
   store.update((s) => mergeSaves(s, save));
-  return true;
+  return store.current() !== cur;
 }
 
 export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): SaveSession {

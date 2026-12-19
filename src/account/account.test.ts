@@ -3,6 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyEvents } from '../save/apply';
 import { connectSaveDb } from '../save/db';
+import { exportText } from '../save/exportFile';
 import { canonicalJson, emptySave, MAX_SEEN } from '../save/schema';
 import { openMemoryStore, type SaveStoreOptions } from '../save/store';
 import type { CloudSaves, CloudSlot } from '../save/sync';
@@ -679,6 +680,50 @@ describe('syncing while signed in', () => {
     await a.api.deleteCloudSave();
     expect(client.events).not.toContain('remove main');
     expect(a.view().removalWait).toBe('sync');
+  });
+
+  it.each([
+    ['deleteAccount', 'during'],
+    ['deleteCloudSave', 'after'],
+  ] as const)('checks the current device history for %s %s a later exchange', async (action, when) => {
+    const a = await signedInAccount();
+    const reading = deferred<void>();
+    client.cloud.docs.set('main', { ...feed(emptySave('device-b', 'build-1', 0)), seen: Array.from({ length: MAX_SEEN }, (_, i) => String(i)) });
+    client.cloud.hold = reading.promise;
+    a.dev.syncNow();
+    expect(a.view().sync).toBe('syncing');
+    const file = exportText({ ...session.real.current(), seen: ['on-device'] }, 1000);
+    expect(await session.importText(file)).toBe(true);
+    expect(await session.real.flushDurable()).toEqual({ ok: true });
+    const removing = when === 'during' ? a.api[action]() : null;
+    reading.resolve();
+    await flushPromises();
+    await (removing ?? a.api[action]());
+    await flushPromises();
+    expect(client.events).not.toContain('remove main');
+    expect(client.deleteUser).not.toHaveBeenCalled();
+    expect(client.cloud.docs.get('main')?.seen).toHaveLength(MAX_SEEN);
+    expect(client.cloud.docs.get('main')?.dogs['dog-a']?.meals).toBe(1);
+    expect(session.real.current().seen).toEqual(['on-device']);
+    expect(a.dev.info().last?.code).toBe('join-outside-schema');
+    expect(a.view().removalWait).toBe('sync');
+    expect(copyScope({ account: a.api, storage: session.real })).toBe('visit');
+  });
+
+  it('keeps both copies complete when a file uses the last spot during an exchange', async () => {
+    const a = await signedInAccount();
+    const reading = deferred<void>();
+    const seen = Array.from({ length: MAX_SEEN - 1 }, (_, i) => String(i));
+    client.cloud.docs.set('main', { ...feed(emptySave('device-b', 'build-1', 0)), seen });
+    client.cloud.hold = reading.promise;
+    a.dev.syncNow();
+    const file = exportText({ ...session.real.current(), seen: ['on-device'] }, 1000);
+    expect(await session.importText(file)).toBe(true);
+    reading.resolve();
+    await vi.waitFor(() => expect(a.view().sync).toBe('synced'));
+    expect(session.real.current().seen).toHaveLength(MAX_SEEN);
+    expect(session.real.current().dogs['dog-a']?.meals).toBe(1);
+    expect(copyScope({ account: a.api, storage: session.real })).toBe('complete');
   });
 
   it('checks a newer online copy that arrives while the removal tap is waiting for the exchange', async () => {
