@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { en } from '../../strings/en';
 import { byTestId, click, mountApp, settle } from '../test-harness';
 import type { AccountView, SyncState } from '../types';
+import { saveFile } from './saveFile';
 
 type Mounted = ReturnType<typeof mountApp>;
 let app: Mounted | null = null;
@@ -70,10 +71,67 @@ function press(el: HTMLElement, key: string): KeyboardEvent {
 }
 
 function liveRegion(m: Mounted): string {
-  return m.host.querySelector('.nd-sr-only[role="status"]')?.textContent ?? '';
+  return byTestId(m.host, 'sheet-live').textContent ?? '';
 }
 
 const signedIn: Partial<AccountView> = { status: 'signed-in', label: 'Avery', sync: 'synced' };
+
+test('Settings reads the account notice once, then hands announcements back to the home', async () => {
+  const m = openSettings();
+  const sheet = byTestId(m.host, 'sheet-live');
+  const home = m.host.querySelector<HTMLElement>('.nd-sr-only[role="status"]:not([data-testid="sheet-live"])')!;
+  expect(sheet.closest('dialog')?.open).toBe(true);
+  await settle(() => setView(m, { notice: 'save-not-stored' }));
+  expect(liveRegion(m)).toBe(en.account.notices['save-not-stored']);
+  expect(home.textContent).toBe('');
+  click(m.host.querySelector(`[aria-label="${en.settings.close}"]`) as HTMLElement);
+  expect(query(m, 'sheet-live')).toBeNull();
+  await settle(() => setView(m, { ...signedIn, notice: 'signed-in' }));
+  expect(home.textContent).toBe(en.account.notices['signed-in']);
+});
+
+test('a player change during a progress export keeps the new session separate', async () => {
+  const m = openSettings({ ...signedIn, session: 1 });
+  let prepare!: (blob: Blob) => void;
+  m.actions.exportSave.mockImplementationOnce(() => new Promise<Blob>((resolve) => { prepare = resolve; }));
+  click(byTestId(m.host, 'save-copy'));
+  setView(m, { session: 2 });
+  await settle(() => prepare(new Blob(['{}'])));
+  expect(m.saveFile).not.toHaveBeenCalled();
+  expect(m.host.querySelector('.nd-progress-section [role="status"]')?.textContent).toBe('');
+});
+
+test('a closing share sheet cannot start a fallback download for the next player', async () => {
+  let current = true;
+  const share = vi.fn(async () => {
+    current = false;
+    throw new Error('sharing unavailable');
+  });
+  vi.stubGlobal('navigator', { canShare: () => true, share });
+  const start = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  try {
+    const result = await saveFile(new Blob(['{}']), 'copy.json', { share: true }, () => current);
+    expect(share).toHaveBeenCalledOnce();
+    expect(start).not.toHaveBeenCalled();
+    expect(result).toBe('cancelled');
+  } finally {
+    start.mockRestore();
+  }
+});
+
+test('a file picker opened before an account switch cannot load into the new account', async () => {
+  const m = openSettings({ ...signedIn, session: 1 });
+  const input = byTestId(m.host, 'load-copy-file') as HTMLInputElement;
+  const file = new File(['{}'], 'copy.json', { type: 'application/json' });
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  click(byTestId(m.host, 'load-copy'));
+  setView(m, { session: 2 });
+  await settle(() => { input.dispatchEvent(new Event('change', { bubbles: true })); });
+  expect(m.actions.importSave).not.toHaveBeenCalled();
+  click(byTestId(m.host, 'load-copy'));
+  await settle(() => { input.dispatchEvent(new Event('change', { bubbles: true })); });
+  expect(m.actions.importSave).toHaveBeenCalledExactlyOnceWith(file);
+});
 
 describe('signed out', () => {
   test('offers Google sign-in with a line about what it does, and signs in straight from the tap', () => {

@@ -369,6 +369,27 @@ describe('signing in from the card', () => {
 });
 
 describe('finishing an account deletion from the home', () => {
+  test('keeps a returning question separate from Care and storage notices', async () => {
+    const m = mount({ account: { status: 'signed-in', deleteStep: 'finish' } });
+    const step = () => m.host.querySelector('[data-testid="account-step-card"]');
+    expect(step()).not.toBeNull();
+    click(byTestId(m.host, 'care-open'));
+    expect(step()).toBeNull();
+    click(byTestId(m.host, 'care-food'));
+    expect(step()).toBeNull();
+    click(byTestId(m.host, 'care-open'));
+    expect(step()).not.toBeNull();
+    await settle(() => {
+      m.saveStorage.status.value = 'unavailable';
+      m.saveStorage.unavailableReason.value = 'unavailable';
+    });
+    expect(step()).toBeNull();
+    await settle(() => byTestId(m.host, 'storage-dismiss').click());
+    expect(step()?.textContent).toContain(en.account.finishDelete.title);
+    expect(m.account.deleteAccount).not.toHaveBeenCalled();
+    expect(m.account.keepAccount).not.toHaveBeenCalled();
+  });
+
   test('back from Google’s page, the card offers Delete account and Keep account, whatever this device has seen', async () => {
     const m = mount({ storage: hintsSeen([SIGN_IN_CARD]), account: { status: 'signed-in', label: 'Avery', deleteStep: 'finish' } });
     await settle(() => {});

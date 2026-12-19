@@ -3,6 +3,7 @@
  * this device was signed in (so a guest's visit never loads Firebase) and any older redirect.
  * New redirects belong to the tab that started them. Removal pauses survive across tabs.
  */
+import { isGuestKey, type GuestKey } from '../save/db';
 import type { CloudSlot } from '../save/slot';
 
 export const MARKER_KEY = 'ninchendogs.account.v1';
@@ -91,25 +92,32 @@ export function takeDeleteReturn(session: Store | null, now: number): DeleteRetu
   }
 }
 
-/** Only this tab should ask the SDK to finish its sign-in. */
-export function writeSignInReturn(session: Store | null, now: number): boolean {
+export interface SignInReturn {
+  readonly guest: GuestKey | null;
+}
+
+/** A tab returning from Google can offer only the guest it showed before leaving. */
+export function writeSignInReturn(session: Store | null, now: number, guest: GuestKey | null = null): boolean {
   if (!session) return false;
   try {
-    session.setItem(SIGN_IN_RETURN_KEY, String(now));
+    session.setItem(SIGN_IN_RETURN_KEY, JSON.stringify({ at: now, guest }));
     return true;
   } catch {
     return false;
   }
 }
 
-export function takeSignInReturn(session: Store | null, now: number): boolean {
+export function takeSignInReturn(session: Store | null, now: number, slot: CloudSlot = 'main'): SignInReturn | null {
   try {
     const text = session?.getItem(SIGN_IN_RETURN_KEY);
-    if (!text) return false;
+    if (!text) return null;
     session?.removeItem(SIGN_IN_RETURN_KEY);
-    return fresh(Number(text), now);
+    const raw = JSON.parse(text) as { at?: unknown; guest?: unknown } | number | null;
+    if (typeof raw === 'number') return fresh(raw, now) ? { guest: null } : null;
+    if (!fresh(raw?.at, now)) return null;
+    return { guest: isGuestKey(raw.guest, slot) ? raw.guest : null };
   } catch {
-    return false;
+    return null;
   }
 }
 

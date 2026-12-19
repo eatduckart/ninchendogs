@@ -9,7 +9,7 @@
  * - Signing in: a calm waiting line and the app's own Cancel; after about a minute, Try again.
  * - Signed in: who is signed in (a name, or a masked email at most), a calm sync line, Sign out,
  *   Delete the online copy and Delete account. Each deletion asks first, in place of the three
- *   buttons, and the question says the progress on this device stays. Escape or Keep closes the
+ *   buttons, and the question explains returning to guest play. Escape or Keep closes the
  *   question and hands focus back to the button that asked it.
  * - In a messaging app's built-in browser, where Google does not allow sign-in: how to open the
  *   game in Safari or Chrome, and Copy the link. A local copy of the game says sign-in is not set
@@ -25,16 +25,11 @@ import { en as s } from '../../strings/en';
 import { useUi } from '../context';
 import type { AccountApi, AccountView } from '../types';
 import { AccountButton, onEscape, SignInWaiting, useKeepFocus } from './accountParts';
+import { exportSaveCopy } from './saveFile';
 
 type Confirm = 'cloud' | 'account';
 
 const OPENERS: Record<Confirm, string> = { cloud: 'account-delete-cloud', account: 'account-delete-account' };
-
-/** The local calendar date, as the exported file name shows it (matches ProgressSection). */
-function localDate(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
 
 /** A switch replaces all local questions, even when two players share the same display name. */
 function questionKey(view: AccountView): string {
@@ -189,7 +184,8 @@ function ConfirmDelete({ which, view, onConfirm, onKeep }: {
   readonly onConfirm: () => void;
   readonly onKeep: () => void;
 }) {
-  const { account, actions, env, pwa, announce } = useUi();
+  const ui = useUi();
+  const { account, announce } = ui;
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState('');
   const savingRef = useRef(false);
@@ -211,9 +207,7 @@ function ConfirmDelete({ which, view, onConfirm, onKeep }: {
     setSaving(true);
     setSaveStatus('');
     try {
-      const blob = await actions.exportSave();
-      if (!current()) return;
-      const result = await env.saveFile(blob, s.settings.progress.fileName(localDate(new Date())), { share: pwa.isIos() });
+      const result = await exportSaveCopy(ui, new Date(), current);
       if (!current()) return;
       if (result === 'saved') {
         setSaveStatus(s.settings.progress.saved);

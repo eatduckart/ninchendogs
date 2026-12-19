@@ -10,21 +10,29 @@ export type SaveFileResult = 'saved' | 'cancelled';
 
 /** Export the current visit, including changes not yet on disk. A player switch cancels delivery. */
 export async function exportSaveCopy(
-  { actions, env, pwa }: Pick<Ui, 'actions' | 'env' | 'pwa'>,
+  { account, actions, env, pwa }: Pick<Ui, 'account' | 'actions' | 'env' | 'pwa'>,
   now = new Date(),
   stillCurrent: () => boolean = () => true,
 ): Promise<SaveFileResult> {
+  const session = account.view.peek().session;
+  const current = () => session === account.view.peek().session && stillCurrent();
   const blob = await actions.exportSave();
-  if (!stillCurrent()) return 'cancelled';
+  if (!current()) return 'cancelled';
   const pad = (n: number) => String(n).padStart(2, '0');
   const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  return env.saveFile(blob, en.settings.progress.fileName(day), { share: pwa.isIos() });
+  const result = await env.saveFile(blob, en.settings.progress.fileName(day), { share: pwa.isIos() }, current);
+  return current() ? result : 'cancelled';
 }
 
 /** Long enough for every browser to have read the blob before its URL is released. */
 const REVOKE_AFTER_MS = 30_000;
 
-export async function saveFile(blob: Blob, name: string, options: { readonly share: boolean }): Promise<SaveFileResult> {
+export async function saveFile(
+  blob: Blob,
+  name: string,
+  options: { readonly share: boolean },
+  current: () => boolean = () => true,
+): Promise<SaveFileResult> {
   if (options.share) {
     const file = new File([blob], name, { type: blob.type || 'application/json' });
     if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
@@ -37,6 +45,8 @@ export async function saveFile(blob: Blob, name: string, options: { readonly sha
       }
     }
   }
+  // A player can change while the native share sheet is open.
+  if (!current()) return 'cancelled';
   download(blob, name);
   return 'saved';
 }

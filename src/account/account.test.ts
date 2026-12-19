@@ -132,6 +132,11 @@ let session: SaveSession;
 let load: ReturnType<typeof vi.fn<AccountDeps['load']>>;
 let flush: ReturnType<typeof vi.fn>;
 
+function tabSession(): SaveSession {
+  const writer = { device: 'device-a', build: 'build-1', now: () => clock.now };
+  return createSaveSession(openMemoryStore(emptySave('device-a', 'build-1', 0), writer), writer);
+}
+
 function account(extra: Partial<AccountDeps> = {}) {
   const onPulled = vi.fn();
   const made = createAccount({
@@ -199,10 +204,8 @@ beforeEach(() => {
   local = new MemoryStorage();
   tab = new MemoryStorage();
   client = new FakeClient();
-  const writer = { device: 'device-a', build: 'build-1', now: () => clock.now };
-  session = createSaveSession(openMemoryStore(emptySave('device-a', 'build-1', 0), writer), writer);
-  flush = vi.fn(async () => undefined);
-  session.real.flush = flush as unknown as typeof session.real.flush;
+  session = tabSession();
+  flush = vi.spyOn(session, 'flushDurable');
   load = vi.fn<AccountDeps['load']>(async () => client);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -324,7 +327,7 @@ describe('signing in with a popup', () => {
     await flushPromises();
     expect(flush).toHaveBeenCalled();
     expect(client.signInWithRedirect).toHaveBeenCalledTimes(1);
-    expect(takeSignInReturn(tab, clock.now)).toBe(true);
+    expect(takeSignInReturn(tab, clock.now)).toEqual({ guest: null });
     expect(marker()).toBeNull();
     expect(a.view().status).toBe('signing-in');
   });
@@ -388,14 +391,14 @@ describe('signing in with a redirect', () => {
     expect(flush).toHaveBeenCalled();
     expect(client.signInWithRedirect).toHaveBeenCalledTimes(1);
     expect(flush.mock.invocationCallOrder[0]).toBeLessThan(client.signInWithRedirect.mock.invocationCallOrder[0]);
-    expect(takeSignInReturn(tab, clock.now)).toBe(true);
+    expect(takeSignInReturn(tab, clock.now)).toEqual({ guest: null });
     expect(marker()).toBeNull();
   });
 
   it('stays on screen when Cancel is chosen during the last save', async () => {
     const a = await preparedAccount(installed);
     const writing = deferred<void>();
-    flush.mockImplementationOnce(() => writing.promise);
+    flush.mockImplementationOnce(() => writing.promise.then(() => ({ ok: true })));
     a.api.signIn();
     await flushPromises();
     expect(flush).toHaveBeenCalledOnce();
@@ -403,9 +406,35 @@ describe('signing in with a redirect', () => {
     writing.resolve();
     await flushPromises();
     expect(client.signInWithRedirect).not.toHaveBeenCalled();
-    expect(takeSignInReturn(tab, clock.now)).toBe(false);
+    expect(takeSignInReturn(tab, clock.now)).toBeNull();
     expect(marker()).toBeNull();
     expect(a.view()).toMatchObject({ status: 'signed-out', busy: false, notice: null });
+  });
+
+  it.each(['guest', 'prior-player', 'confirmation'] as const)('keeps a redirect here with unsaved progress from %s', async (source) => {
+    const a = source === 'guest' ? await preparedAccount(installed) : await signedInAccount(installed);
+    session.real.update(feed);
+    if (source === 'prior-player') await a.api.signOut();
+    if (source === 'confirmation') {
+      client.deleteFailures = [refused('auth/requires-recent-login')];
+      await a.api.deleteAccount();
+      a.api.confirmWithGoogle();
+    } else {
+      a.api.signIn();
+    }
+    await flushPromises();
+    expect(flush).toHaveBeenCalledOnce();
+    expect(client.signInWithRedirect).not.toHaveBeenCalled();
+    expect(client.reauthWithRedirect).not.toHaveBeenCalled();
+    expect(takeSignInReturn(tab, clock.now)).toBeNull();
+    expect(takeDeleteReturn(tab, clock.now)).toBeNull();
+    expect(a.view()).toMatchObject({
+      status: source === 'confirmation' ? 'signed-in' : 'signed-out', busy: false,
+      notice: source === 'prior-player' ? 'other-save-not-stored' : 'save-not-stored',
+      deleteStep: source === 'confirmation' ? 'confirm-with-google' : null,
+    });
+    if (source === 'prior-player') client.emit(PLAYER);
+    expect(session.real.current().dogs['dog-a']?.meals).toBe(1);
   });
 
   it('finishes the sign-in on return', async () => {
@@ -419,6 +448,17 @@ describe('signing in with a redirect', () => {
     expect(a.view()).toMatchObject({ status: 'signed-in', returning: false, notice: 'signed-in' });
     expect(marker()).toEqual({ signedIn: true, redirect: null });
     expect(client.cloud.asked).toEqual(['main']);
+  });
+
+  it('does not treat an older shared redirect as a new choice to restore a removed copy', async () => {
+    markers.writePause(local, await deriveKey('main', PLAYER.uid), 'signed-out');
+    markers.writeMarker(local, { signedIn: false, redirect: { at: clock.now, intent: 'sign-in' } });
+    client.redirectAnswer = PLAYER;
+    const a = account(installed);
+    a.resume();
+    await flushPromises();
+    expect(a.view()).toMatchObject({ status: 'signed-in', syncPaused: true, needsSignIn: true, sync: 'off' });
+    expect(client.cloud.asked).toHaveLength(0);
   });
 
   it('leaves the sign-in return for the tab that started it', async () => {
@@ -436,7 +476,7 @@ describe('signing in with a redirect', () => {
     await flushPromises();
     expect(client.redirectResult).toHaveBeenCalledOnce();
     expect(returned.view()).toMatchObject({ status: 'signed-in', sync: 'synced' });
-    expect(takeSignInReturn(tab, clock.now)).toBe(false);
+    expect(takeSignInReturn(tab, clock.now)).toBeNull();
   });
 
   it('says sign-in was not finished when the player came back without signing in', async () => {
@@ -567,9 +607,12 @@ describe('signing out', () => {
   it('leaves the save on this device exactly as it was and forgets the device', async () => {
     const a = await signedInAccount();
     session.real.update(feed);
-    const before = canonicalJson(session.real.current());
+    const own = session.real;
+    const before = canonicalJson(own.current());
     await a.api.signOut();
-    expect(canonicalJson(session.real.current())).toBe(before);
+    expect(canonicalJson(own.current())).toBe(before);
+    expect(session.real).not.toBe(own);
+    expect(session.real.current().dogs['dog-a']).toBeUndefined();
     expect(client.signOut).toHaveBeenCalledTimes(1);
     expect(a.view()).toMatchObject({ status: 'signed-out', label: null, sync: 'off', busy: false, notice: 'signed-out' });
     expect(marker()).toBeNull();
@@ -647,9 +690,12 @@ describe('deleting the online copy', () => {
   it('keeps the save on this device', async () => {
     const a = await signedInAccount();
     session.real.update(feed);
-    const before = canonicalJson(session.real.current());
+    const own = session.real;
+    const before = canonicalJson(own.current());
     await a.api.deleteCloudSave();
-    expect(canonicalJson(session.real.current())).toBe(before);
+    expect(canonicalJson(own.current())).toBe(before);
+    expect(session.real).not.toBe(own);
+    expect(session.real.current().dogs['dog-a']).toBeUndefined();
   });
 
   it('deletes nothing and keeps syncing when the online copy is not reached', async () => {
@@ -972,7 +1018,7 @@ describe('removal across visits and tabs', () => {
     const peerEvents = new EventTarget();
     const peerClient = new FakeClient();
     peerClient.saves = () => client.cloud;
-    const peer = account({ storageEvents: peerEvents, session: new MemoryStorage(), load: async () => peerClient });
+    const peer = account({ storageEvents: peerEvents, session: new MemoryStorage(), saves: Promise.resolve(tabSession()), load: async () => peerClient });
     peer.resume();
     await flushPromises();
     peerClient.emit(PLAYER);
@@ -1029,7 +1075,7 @@ describe('removal across visits and tabs', () => {
     it(`respects Keep in a second tab during a redirect (${when}) before storage events arrive`, async () => {
       const { first, peer } = await sharedQuestion(true);
       const writing = deferred<void>();
-      if (when === 'saving') flush.mockImplementationOnce(() => writing.promise);
+      if (when === 'saving') flush.mockImplementationOnce(() => writing.promise.then(() => ({ ok: true })));
       first.api.confirmWithGoogle();
       await flushPromises();
       if (when !== 'finish') {
@@ -1299,7 +1345,7 @@ describe('removal across visits and tabs', () => {
       const events = new EventTarget();
       const peerClient = new FakeClient();
       peerClient.saves = () => client.cloud;
-      const peer = account({ storageEvents: events, session: new MemoryStorage(), load: async () => peerClient });
+      const peer = account({ storageEvents: events, session: new MemoryStorage(), saves: Promise.resolve(tabSession()), load: async () => peerClient });
       peer.resume();
       await flushPromises();
       peerClient.emit(PLAYER);
@@ -1479,7 +1525,7 @@ describe('player boundaries and preview scope', () => {
     client.deleteFailures = [refused('auth/requires-recent-login')];
     await a.api.deleteAccount();
     const writing = deferred<void>();
-    flush.mockImplementationOnce(() => writing.promise);
+    flush.mockImplementationOnce(() => writing.promise.then(() => ({ ok: true })));
     a.api.confirmWithGoogle();
     await flushPromises();
     expect(flush).toHaveBeenCalledOnce();

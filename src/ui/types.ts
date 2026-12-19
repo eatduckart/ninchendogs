@@ -132,6 +132,12 @@ export type AccountNotice =
   | 'partly-cloud-deleted'
   | 'preview-removal-unconfirmed'
   | 'account-removal-unconfirmed'
+  /** An earlier guest record has no known owner. Only a chosen file can add it. */
+  | 'guest-kept'
+  /** Stay on this page until the device can keep progress through sign-in. */
+  | 'save-not-stored'
+  /** An earlier visit on this page still needs local storage before navigation. */
+  | 'other-save-not-stored'
   /** Device storage could not record a safe change to the sync pause. */
   | 'removal-unavailable'
   /** A restored or still-open tab needs a fresh choice before it can sync again. */

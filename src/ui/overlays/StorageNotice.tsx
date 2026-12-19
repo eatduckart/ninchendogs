@@ -124,6 +124,7 @@ export function StorageNotice() {
   let message = '';
   if (reason === 'unavailable') message = text.bannerUnavailable;
   else if (reason === 'newer') message = text.bannerNewer;
+  else if (reason === 'separate') message = text.bannerSeparate;
   else if (status === 'opening' && (storage.hasUnsavedChanges.value || retrying)) message = text.bannerOpening;
   else if (writeFailed || (slow && status === 'saving') || retrying) message = text.bannerUnsaved;
   if (!message || dismissed === message) return null;
@@ -143,7 +144,7 @@ export function StorageNotice() {
       kind="storage"
       message={message}
       canCopy
-      action={reason === 'unavailable' || writeFailed || retrying ? retry : undefined}
+      action={reason !== 'separate' && (reason === 'unavailable' || writeFailed || retrying) ? retry : undefined}
       dismiss={() => setDismissed(message)}
     />
   );

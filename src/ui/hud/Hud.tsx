@@ -64,7 +64,7 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
         onCall={(dog) => actions.call(dog)}
       />
       <div class="nd-hud-fill" />
-      {deleteStep ? (
+      {deleteStep && !covered ? (
         <div class="nd-hint-slot"><DeleteStepCard returnFocus={settingsButton} /></div>
       ) : showOffer ? (
         <div class="nd-hint-slot"><SignInCard onLater={offer.dismiss} returnFocus={settingsButton} /></div>

@@ -102,7 +102,7 @@ async function boot(): Promise<void> {
     },
   };
   // Refresh into a new version only once the latest change is confirmed durable on this device.
-  setBeforeUpdate(async (timeoutMs) => (await saves).real.flushDurable(timeoutMs));
+  setBeforeUpdate(async (timeoutMs) => (await saves).flushDurable(timeoutMs));
   const device = browserDeviceHints();
   // Dev mode can add the dev-only test dog, to prove a new pack loads with no other change.
   const packs = () => (devTestPackRequested(settings.peek().devMode) ? devPacks() : DOG_PACKS);
@@ -205,10 +205,14 @@ async function boot(): Promise<void> {
     let wrote = false;
     let persistedRequested = false;
     let opening = false;
+    let profile = session.revision;
     effect(() => {
       const status = session.real.status.value;
-      // A delayed open or a successful retry may bring back a wardrobe choice from before.
-      if (opening && status !== 'opening') queueMicrotask(() => game.progressArrived());
+      // Redraw on every switch, including a cached record with the same storage status.
+      if (profile !== session.revision || (opening && status !== 'opening') || session.real.unavailableReason.value === 'separate') {
+        queueMicrotask(() => game.progressArrived());
+      }
+      profile = session.revision;
       opening = status === 'opening';
       storageStatus.value = status;
       storageUnavailable.value = session.real.unavailableReason.value;

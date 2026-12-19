@@ -1,6 +1,6 @@
 /**
  * Where saves live on this device: IndexedDB database "ninchendogs", object store "saves",
- * one record per slot (key = slot) plus a last-good copy per slot.
+ * one record and a last-good copy per player or guest generation, scoped to the site slot.
  *
  * Every write is one read-merge-write transaction: IndexedDB runs read-write transactions on a
  * store one at a time across tabs, so two tabs writing together both keep their progress.
@@ -10,7 +10,8 @@
  */
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPObjectStore } from 'idb';
 import { joinChange, mergeSaves, stampSave } from './merge';
-import { canonicalJson, emptySave, isFutureSave, isoTime, parseSave } from './schema';
+import { canonicalJson, emptySave, hasProgress, isFutureSave, isoTime, parseSave } from './schema';
+import type { CloudSlot } from './slot';
 import type { SaveKey, SaveV1 } from './types';
 
 export const DB_NAME = 'ninchendogs';
@@ -30,6 +31,33 @@ export type SaveCloseReason = 'blocking' | 'terminated';
 
 /** The copy that was last read back and parsed successfully, one write behind the slot itself. */
 export const lastGoodKey = (slot: SaveKey): string => `${slot}:last-good`;
+
+export type GuestKey = CloudSlot | `${CloudSlot}:guest:${string}`;
+
+/** Later guests have their own records. A delayed tab cannot write into a new guest's copy. */
+const guestPointer = (slot: CloudSlot): string => `${slot}:current-guest`;
+export function isGuestKey(key: unknown, slot: CloudSlot): key is GuestKey {
+  const prefix = `${slot}:guest:`;
+  return key === slot || (typeof key === 'string' && key.startsWith(prefix) && /^[a-f0-9-]+$/.test(key.slice(prefix.length)));
+}
+
+/** Before profiles, one slot could include a previous player's progress. A sign-in flag
+ * cannot identify them. The original stays playable and exportable but never auto-joins. */
+async function currentGuest(store: SavesStore, slot: CloudSlot): Promise<GuestKey | null> {
+  const key: unknown = await store.get(guestPointer(slot));
+  if (key === undefined) {
+    const original = [await store.get(slot), await store.get(lastGoodKey(slot))];
+    const keep = original.some((raw) => {
+      const save = parseSave(raw);
+      return save ? hasProgress(save) : raw !== undefined;
+    });
+    await store.put(keep ? 'local-only' : slot, guestPointer(slot));
+    return keep ? null : slot;
+  }
+  if (key === 'local-only') return null;
+  if (!isGuestKey(key, slot)) throw new Error('save: this guest record is not ready');
+  return key;
+}
 
 /** Null when this browser has no usable IndexedDB. `onClosed` fires if the connection goes away later. Never rejects. */
 export async function connectSaveDb(onClosed: (reason: SaveCloseReason) => void): Promise<SaveDb | null> {
@@ -56,6 +84,9 @@ export async function connectSaveDb(onClosed: (reason: SaveCloseReason) => void)
 
 export interface CommitRequest {
   readonly slot: SaveKey;
+  /** A guest chooses its generation only on first open. Later writes stay bound to it. */
+  readonly guest?: CloudSlot;
+  readonly openingGuest?: boolean;
   /** What this session already holds (null when opening). */
   readonly base: SaveV1 | null;
   /** Local changes made since `base`, replayed in order on top of what is stored. */
@@ -68,7 +99,9 @@ export interface CommitRequest {
 }
 
 export type CommitResult =
-  | { readonly kind: 'stored'; readonly save: SaveV1 }
+  | { readonly kind: 'stored'; readonly save: SaveV1; readonly key: SaveKey }
+  /** Another tab claimed this guest. Pending changes belong to neither its player nor the next guest. */
+  | { readonly kind: 'separate' }
   /** A newer build wrote this slot; nothing was written. `readable` is whatever this build could still read. */
   | { readonly kind: 'newer'; readonly readable: SaveV1 | null };
 
@@ -89,9 +122,48 @@ export function replayChanges(known: SaveV1, changes: readonly SaveChange[], acc
 
 /** One read-merge-write transaction. Writes nothing when nothing changed. Rejects only when IndexedDB does. */
 export async function commitSave(db: SaveDb, request: CommitRequest): Promise<CommitResult> {
+  return withSaveTransaction(db, async (store) => {
+    if (!request.guest) return reconcile(store, request);
+    const key = await currentGuest(store, request.guest) ?? request.guest;
+    if (!request.openingGuest && request.slot !== key) {
+      if (request.changes.length) return { kind: 'separate' };
+      return reconcile(store, { ...request, slot: key, base: null });
+    }
+    return reconcile(store, { ...request, slot: key });
+  });
+}
+
+/** Claim exactly the guest on screen at sign-in. The player's copy, backup and the next
+ * guest pointer change together or stay as they were. Never move a newer save. */
+export function claimGuest(
+  db: SaveDb, slot: CloudSlot, guest: GuestKey, player: SaveKey,
+  writer: Pick<CommitRequest, 'device' | 'build' | 'now'>, current: () => boolean,
+): Promise<SaveV1 | 'claimed-elsewhere' | null> {
+  return withSaveTransaction(db, async (store) => {
+    const active = await currentGuest(store, slot);
+    if (!active || !player.startsWith(`${slot}:player:`) || !current()) return null;
+    if (guest !== active) return 'claimed-elsewhere';
+    const read = { ...writer, changes: [], accepted: null };
+    const source = await reconcile(store, { ...read, slot: guest, base: null });
+    if (source.kind !== 'stored') return null;
+    const claimed = await reconcile(store, { ...read, slot: player, base: source.save });
+    if (claimed.kind !== 'stored') return null;
+    // This is the first complete copy of the joined profile. Keep a readable backup before
+    // the source guest stops being selectable on this device.
+    const verified = parseSave(await store.get(player));
+    if (!verified) throw new Error('save: the new profile could not be read yet');
+    await store.put(verified, lastGoodKey(player));
+    const next: GuestKey = `${slot}:guest:${crypto.randomUUID()}`;
+    await store.put(next, guestPointer(slot));
+    if (!current()) throw new Error('save: this sign-in changed while the guest copy was opening');
+    return claimed.save;
+  });
+}
+
+async function withSaveTransaction<T>(db: SaveDb, work: (store: SavesStore) => Promise<T>): Promise<T> {
   const tx = db.transaction(STORE_NAME, 'readwrite');
   try {
-    const result = await reconcile(tx.store, request);
+    const result = await work(tx.store);
     await tx.done;
     return result;
   } catch (error) {
@@ -120,14 +192,14 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Com
   if (!next) throw new Error('save: the combined progress needs more room, so the device copy is unchanged');
   if (main && canonicalJson(next) === canonicalJson(main)) {
     if (!lastGood) await store.put(main, lastGoodKey(slot));
-    return { kind: 'stored', save: main };
+    return { kind: 'stored', save: main, key: slot };
   }
   const written = stampSave(next, request, now);
   // Never write anything that would not read back: a merge that falls outside the schema is a bug, not a save.
   if (!parseSave(written)) throw new Error('save: the merged save did not validate, so nothing was written');
   await store.put(written, slot);
   await store.put(main ?? written, lastGoodKey(slot));
-  return { kind: 'stored', save: written };
+  return { kind: 'stored', save: written, key: slot };
 }
 
 function joinAll(saves: readonly (SaveV1 | null)[]): SaveV1 | null {

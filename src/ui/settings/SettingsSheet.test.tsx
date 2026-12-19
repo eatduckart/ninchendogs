@@ -330,7 +330,11 @@ describe('save a copy and load a copy', () => {
     expect(m.saveFile).not.toHaveBeenCalled();
     current = true;
     expect(await exportSaveCopy(m, date, () => current)).toBe('saved');
-    expect(m.saveFile.mock.calls[0]?.slice(1)).toEqual(['ninchendogs-2026-01-04.json', { share: true }]);
+    expect(m.saveFile.mock.calls[0]?.slice(1, 3)).toEqual(['ninchendogs-2026-01-04.json', { share: true }]);
+    const currentSession = m.saveFile.mock.calls[0]?.[3];
+    expect(currentSession?.()).toBe(true);
+    act(() => { m.account.view.value = { ...m.account.view.peek(), session: 2 }; });
+    expect(currentSession?.()).toBe(false);
   });
 
   test('storage opening, refused storage and a late recovery give distinct guidance', async () => {
