@@ -8,7 +8,7 @@ import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import type { Scene } from '@babylonjs/core/scene';
 import { GLTFLoaderAnimationStartMode } from '@babylonjs/loaders/glTF/glTFFileLoader';
 import { GameViewError } from './errors';
-import './loaders';
+import { whileLoading } from './loaders';
 
 export interface FetchModelOptions {
   readonly signal: AbortSignal;
@@ -80,13 +80,19 @@ function checkedGlb(bytes: Uint8Array, url: string): Uint8Array {
 export async function loadModelContainer(scene: Scene, bytes: ArrayBufferView, signal: AbortSignal): Promise<AssetContainer> {
   if (signal.aborted) throw abortError(signal);
   let container: AssetContainer;
+  let pending: Promise<AssetContainer> | undefined;
   try {
-    container = await LoadAssetContainerAsync(bytes, scene, {
+    pending = LoadAssetContainerAsync(bytes, scene, {
       pluginExtension: '.glb',
       pluginOptions: { gltf: { animationStartMode: GLTFLoaderAnimationStartMode.NONE } },
     });
+    container = await whileLoading(pending, signal);
   } catch (error) {
-    if (signal.aborted) throw abortError(signal);
+    if (signal.aborted) {
+      // A late result belongs to this attempt alone. The old scene may already be disposed.
+      void pending?.then((late) => late.dispose()).catch(() => undefined);
+      throw abortError(signal);
+    }
     throw new GameViewError('invalid-asset', 'A model file is not ready: its contents did not parse.', { cause: error });
   }
   if (signal.aborted || scene.isDisposed) {
