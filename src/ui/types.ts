@@ -4,6 +4,7 @@
  */
 import type { ReadonlySignal } from '@preact/signals';
 import type { DogId, MoodId, OutfitChoice, OutfitDef } from '../dogs/types';
+import type { HudInsets } from '../game/hudInsets';
 import type { FoodId, ToyId, WantId } from '../game/ids';
 
 export type Phase = 'booting' | 'loading' | 'ready' | 'retry';
@@ -81,6 +82,8 @@ export interface GameActions {
    * 'widen' the camera eases out to the whole floor meanwhile, so the toss has open floor in view.
    */
   choosingToy(choosing: boolean): void;
+  /** The measured space to keep clear of the top bar, caption and Care controls. */
+  setHudInsets?(insets: HudInsets): void;
   exportSave(): Promise<Blob>;
   importSave(file: File): Promise<void>;
   retryLoad(): void;
