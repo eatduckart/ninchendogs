@@ -1,0 +1,191 @@
+// @vitest-environment happy-dom
+import { act } from 'preact/test-utils';
+import { afterEach, expect, test, vi } from 'vitest';
+import { byTestId, click, mountApp } from '../test-harness';
+
+let app: ReturnType<typeof mountApp> | null = null;
+afterEach(() => {
+  app?.unmount();
+  app = null;
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+test('measures the live top bar, caption and Care area from the viewport edges', () => {
+  let resize!: () => void;
+  const observe = vi.fn();
+  const disconnect = vi.fn();
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { resize = callback; }
+    observe = observe;
+    disconnect = disconnect;
+  });
+  // The overlay and stage share the viewport. The top and bottom gutters include safe areas.
+  let height = 844;
+  let top = 8;
+  let line = 28;
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this.id === 'app') return new DOMRect(0, 0, 360, height);
+    if (this.matches('.nd-topbar')) return new DOMRect(0, top, 360, 44);
+    const care = document.querySelector('.nd-care-drawer') ? 150 : 56;
+    if (this.matches('.nd-care-area')) return new DOMRect(0, height - 12 - care, 360, care);
+    if (this.matches('.nd-caption')) return new DOMRect(0, height - 24 - care - line, 360, line);
+    return new DOMRect();
+  });
+
+  const m = mountApp();
+  app = m;
+  const hud = m.hud.value;
+  act(() => { m.hud.value = { ...hud, phase: 'loading' }; });
+  const setHudInsets = vi.fn();
+  Object.assign(m.actions, { setHudInsets });
+  act(() => { m.hud.value = hud; });
+  for (const selector of ['.nd-hud', '.nd-topbar', '.nd-caption', '.nd-care-area']) {
+    expect(observe).toHaveBeenCalledWith(m.host.querySelector(selector));
+  }
+  expect(setHudInsets).toHaveBeenCalledExactlyOnceWith({ topPx: 52, bottomPx: 108 });
+  resize();
+  expect(setHudInsets).toHaveBeenCalledTimes(1);
+
+  click(byTestId(m.host, 'care-open'));
+  resize();
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 52, bottomPx: 202 });
+  top = 62.25;
+  line = 47.5;
+  resize();
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 107, bottomPx: 222 });
+  height = 720;
+  top = 20;
+  click(byTestId(m.host, 'care-open'));
+  window.dispatchEvent(new Event('resize'));
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 64, bottomPx: 128 });
+
+  disconnect.mockClear();
+  act(() => { m.hud.value = { ...hud, phase: 'loading' }; });
+  expect(disconnect).toHaveBeenCalledOnce();
+  top = 8;
+  window.dispatchEvent(new Event('resize'));
+  expect(setHudInsets).toHaveBeenCalledTimes(4);
+});
+
+test('only a crowded Care view defers the same notice and keeps its actions in the tab order', async () => {
+  let height = 844;
+  const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  const m = mountApp();
+  app = m;
+  act(() => { m.pwa.updateReady.value = true; });
+  const notice = m.host.querySelector('.nd-update')!;
+  const deferred = () => notice.hasAttribute('data-care-deferred');
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this.id === 'app') return new DOMRect(0, 0, 340, height);
+    if (this === notice) return new DOMRect(0, 8, 340, 220);
+    if (this.matches('.nd-topbar')) return new DOMRect(0, deferred() ? 8 : 240, 340, 44);
+    if (this.matches('.nd-care-area')) return new DOMRect(0, height - 360, 340, 340);
+    if (this.matches('.nd-caption')) return new DOMRect(0, height - 420, 340, 48);
+    return new DOMRect();
+  });
+  const care = byTestId(m.host, 'care-open');
+  click(care);
+  await frame();
+  expect(deferred()).toBe(true);
+  expect(document.activeElement).toBe(byTestId(m.host, 'care-food'));
+  expect(byTestId(m.host, 'apply-update').tabIndex).toBe(0);
+
+  height = 1200;
+  window.dispatchEvent(new Event('resize'));
+  await frame();
+  expect(deferred()).toBe(false);
+  height = 844;
+  window.dispatchEvent(new Event('resize'));
+  await frame();
+  expect(deferred()).toBe(true);
+  click(care);
+  expect(deferred()).toBe(false);
+  expect(m.host.querySelector('.nd-update')).toBe(notice);
+  expect(m.pwa.updateReady.value).toBe(true);
+  expect(m.pwa.applyUpdate).not.toHaveBeenCalled();
+});
+
+test('a new caption and its live announcement do not wait for Care to open', async () => {
+  const m = mountApp();
+  app = m;
+  const line = m.host.querySelector('.nd-caption')!;
+  act(() => { m.hud.value = { ...m.hud.value, caption: 'A quiet moment.' }; });
+  await Promise.resolve();
+  click(byTestId(m.host, 'care-open'));
+  expect(line.hasAttribute('data-lifted')).toBe(true);
+  act(() => { m.hud.value = { ...m.hud.value, caption: 'A little stretch.' }; });
+  await Promise.resolve();
+  expect(line.hasAttribute('data-lifted')).toBe(false);
+  expect(line.textContent).toBe('A little stretch.');
+  expect(m.host.querySelector('[role="status"]')?.textContent).toBe(line.textContent);
+});
+
+test('a late notice and its replacement return as soon as they fit while Food stays open', async () => {
+  const watched = new Map<Element, () => void>();
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(private readonly resize: () => void) {}
+    observe(element: Element) { watched.set(element, this.resize); }
+    unobserve(element: Element) { watched.delete(element); }
+    disconnect() { watched.clear(); }
+  });
+  const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  const m = mountApp();
+  app = m;
+  const setHudInsets = vi.fn();
+  Object.assign(m.actions, { setHudInsets });
+  const column = m.host.querySelector<HTMLElement>('.nd-column')!;
+  column.style.rowGap = '12px';
+  // 340 × 780 with 24px above and 34px below. A full notice leaves 290px of
+  // scene and the shorter update leaves 338px. The rest of the layout stays still.
+  let noticeHeight = 166;
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this.id === 'app') return new DOMRect(0, 0, 340, 780);
+    if (this.matches('.nd-update')) return new DOMRect(0, 32, 340, noticeHeight);
+    if (this.matches('.nd-topbar')) {
+      const visible = column.querySelector('.nd-update:not([data-care-deferred])');
+      return new DOMRect(0, visible ? 44 + noticeHeight : 32, 340, 44);
+    }
+    if (this.matches('.nd-care-area')) return new DOMRect(0, 584, 340, 150);
+    if (this.matches('.nd-caption')) return new DOMRect(0, 544, 340, 28);
+    return new DOMRect();
+  });
+
+  click(byTestId(m.host, 'care-open'));
+  click(byTestId(m.host, 'care-food'));
+  const focus = document.activeElement;
+  act(() => {
+    m.saveStorage.status.value = 'unavailable';
+    m.saveStorage.unavailableReason.value = 'unavailable';
+    m.saveStorage.hasUnsavedChanges.value = true;
+  });
+  const storage = byTestId(m.host, 'storage-notice');
+  await vi.waitFor(() => expect(storage.hasAttribute('data-care-deferred')).toBe(true));
+  expect(watched.has(storage)).toBe(true);
+
+  // Replacing a notice with another of the same height need not resize the HUD.
+  act(() => { m.pwa.updateReady.value = true; });
+  const update = byTestId(m.host, 'update-notice');
+  await vi.waitFor(() => expect(update.hasAttribute('data-care-deferred')).toBe(true));
+  expect(watched.has(storage)).toBe(false);
+  expect(storage.hasAttribute('data-care-deferred')).toBe(false);
+  expect(watched.has(update)).toBe(true);
+
+  act(() => {
+    m.saveStorage.status.value = 'saved';
+    m.saveStorage.unavailableReason.value = null;
+    m.saveStorage.hasUnsavedChanges.value = false;
+  });
+  noticeHeight = 118;
+  watched.get(update)!();
+  await frame();
+  expect(update.hasAttribute('data-care-deferred')).toBe(false);
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 206, bottomPx: 236 });
+  const count = setHudInsets.mock.calls.length;
+  watched.get(update)!();
+  await frame();
+  expect(setHudInsets).toHaveBeenCalledTimes(count);
+  expect(document.activeElement).toBe(focus);
+  click(byTestId(m.host, 'care-open'));
+  expect(watched.has(update)).toBe(false);
+});

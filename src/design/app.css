@@ -326,8 +326,10 @@ svg { flex: none; }
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 12px;
   min-height: 0;
+  /* Keep the 16px phone gutter plus safe areas when the column's 1rem grows. */
+  margin-inline: min(0px, 16px - 1rem);
 }
 
 .nd-hud-fill { flex: 1; min-height: 0; }
@@ -336,20 +338,23 @@ svg { flex: none; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  min-height: var(--target);
+  gap: 8px;
+  min-height: 44px;
 }
 
 /* The wordmark sits on a small plate so it reads over any part of the scene. */
 .nd-topbar .nd-wordmark {
   min-width: 0;
-  padding: 0 0.5rem;
+  font-size: min(var(--type-page-title-size), 8vw);
+  padding: 0 8px;
   border-radius: var(--radius-card);
   background: var(--background);
   color: var(--foreground);
 }
 
-/* Settings sits straight on the scene, so its focus ring is the two-tone one. */
+/* Keep room for the wordmark beside Settings as text grows. */
+.nd-topbar .nd-icon-button { min-height: 44px; gap: 6px; padding-inline: 10px; }
+.nd-topbar .nd-icon-button svg { width: 22px; height: 22px; }
 .nd-topbar .nd-icon-button:focus-visible { box-shadow: var(--focus-ring-scene); }
 
 /* Pet and Call for each dog, for keyboard, switch and screen-reader players. The home shows
@@ -406,10 +411,16 @@ svg { flex: none; }
 
 .nd-caption {
   display: flex;
+  flex: none;
   justify-content: center;
   min-height: 1.75rem;
   text-align: center;
 }
+
+/* Leave time for the view to clear an existing line as it moves up. This only
+   affects the visual echo. The live region and controls stay immediate. */
+.nd-caption[data-lifted] { animation: nd-reveal 120ms ease-out 160ms both; }
+.nd-caption[data-lifted][data-tall-tray] { animation-delay: 400ms; }
 
 .nd-caption > span {
   padding: 0.25rem 0.75rem;
@@ -417,26 +428,23 @@ svg { flex: none; }
   background: var(--card);
   color: var(--card-foreground);
   box-shadow: var(--lift);
-  font-size: var(--type-status-helper-size);
+  /* The 14px helper size at default text, growing with the player's text setting. */
+  font-size: 0.875rem;
   font-weight: var(--type-status-helper-weight);
   line-height: var(--type-status-helper-line-height);
+  overflow-wrap: anywhere;
   animation: nd-rise 200ms ease-out both;
 }
 
 /* ---------- Care: one button, and the drawer it opens (gate G3) ---------- */
 
-/* Only a notice above an open drawer needs this check. Measure in rem so enlarged
-   text leaves room for the scene too. The notice stays announced and returns
-   immediately on keyboard focus or when Care closes. */
-.nd-column:has(> .nd-update + .nd-hud .nd-care-drawer) { container: home / size; }
-
-@container home (height < 36rem) {
-  .nd-update:not(:focus-within) {
-    position: absolute;
-    width: calc(min(100%, var(--column)) - 2rem - var(--safe-left) - var(--safe-right));
-    clip-path: inset(50%);
-    overflow: hidden;
-  }
+/* In a crowded view a notice works like the focus-only home controls until Care
+   closes. Keep its normal width so its measured height still reflects the text. */
+.nd-update[data-care-deferred]:not(:focus-within) {
+  position: absolute;
+  width: calc(min(100%, var(--column)) - 2rem - var(--safe-left) - var(--safe-right));
+  clip-path: inset(50%);
+  overflow: hidden;
 }
 
 .nd-care-area {
@@ -487,7 +495,7 @@ svg { flex: none; }
   background: var(--card);
   color: var(--card-foreground);
   box-shadow: var(--lift);
-  animation: nd-rise 180ms ease-out both;
+  animation: nd-rise 240ms ease-out both;
 }
 
 /* Inside the drawer's paper, the choices need no lift of their own. */
@@ -523,8 +531,8 @@ svg { flex: none; }
 .nd-care:focus-visible { position: relative; box-shadow: var(--focus-ring); }
 .nd-care svg { width: 28px; height: 28px; color: var(--primary); }
 
-/* Keep the padding and icons compact as labels grow, so choices wrap by
-   whole buttons and Back stays in reach. */
+/* Give enlarged text the space. The padding, icon and 44px minimum stay fixed while
+   the labels grow, so the choices can wrap by whole buttons and keep Back in reach. */
 .nd-picker {
   display: flex;
   flex-wrap: wrap;
@@ -533,14 +541,14 @@ svg { flex: none; }
 }
 
 .nd-picker > .nd-care {
-  flex: 1 0 var(--target);
+  flex: 1 0 44px;
   gap: 2px;
   min-width: auto;
   padding: 0 2px;
   overflow-wrap: normal;
   hyphens: manual;
 }
-.nd-picker > .nd-picker-back { flex: 0 0 var(--target); padding-inline: 0; }
+.nd-picker > .nd-picker-back { flex-grow: 0; padding-inline: 0; }
 /* A choice that can't be picked right now (a toy a dog is holding): it keeps its place, reads
    quieter, and says why in words, so the state never rests on colour alone. */
 .nd-picker > .nd-care[aria-disabled="true"] {
@@ -551,8 +559,16 @@ svg { flex: none; }
 .nd-picker > .nd-care[aria-disabled="true"]:hover { background: var(--card); }
 .nd-picker-note {
   display: block;
-  font-size: var(--type-status-helper-size);
+  font-size: 0.875rem;
+  font-weight: var(--type-status-helper-weight);
   line-height: 1.2;
+}
+
+/* Compact labels (13px at default size) keep all five choices on one row down to 320px. */
+@media (max-width: 25rem) {
+  .nd-care-drawer { padding-inline: 6px; }
+  .nd-picker { gap: 4px; }
+  .nd-picker > .nd-care, .nd-picker-note { font-size: 0.8125rem; }
 }
 
 /* ---------- Marks ---------- */
@@ -575,9 +591,13 @@ svg { flex: none; }
 .nd-card {
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
-  max-width: 24rem;
-  padding: 1rem;
+  /* Let larger letters use the space inside the card before they reach the caption.
+     Extra instructions on a short screen can scroll within the card. */
+  gap: min(0.625rem, 10px);
+  max-width: min(100%, 24rem);
+  padding: min(1rem, 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--card);
@@ -931,6 +951,10 @@ svg { flex: none; }
 
 @keyframes nd-rise {
   from { opacity: 0; transform: translateY(0.375rem); }
+}
+
+@keyframes nd-reveal {
+  from { opacity: 0; }
 }
 
 @keyframes nd-sheet-in {

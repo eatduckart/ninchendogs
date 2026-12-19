@@ -62,11 +62,35 @@ describe('toy choices', () => {
   });
 
   test('the reason reads gently', () => {
+    expect(lintText(en.care.toyPending)).toEqual([]);
     expect(lintText(en.care.toyWith('Nova'))).toEqual([]);
   });
 });
 
 describe('the Toy picker', () => {
+  test('a pending choice stays in focus and names the holder on pickup', () => {
+    const m = openToyPicker();
+    const pickedUp = m.hud.value;
+    const dogs = pickedUp.dogs.map((dog) => ({ ...dog, holding: null }));
+    act(() => { m.hud.value = readyHud(dogs, { pendingToys: ['ball', 'rope'] }); });
+    const ball = byTestId(m.host, 'toy-ball');
+    const note = () => ball.querySelector('.nd-picker-note')?.textContent;
+    expect(ball.getAttribute('aria-disabled')).toBe('true');
+    expect(note()).toBe('On its way');
+    expect(byTestId(m.host, 'toy-rope').getAttribute('aria-disabled')).toBe('true');
+    expect(byTestId(m.host, 'toy-macaron').hasAttribute('aria-disabled')).toBe(false);
+    click(ball);
+    expect(m.actions.tossToy).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(ball);
+
+    act(() => { m.hud.value = { ...pickedUp, pendingToys: ['ball'] }; });
+    expect(note()).toBe(en.care.toyWith(pickedUp.dogs[0].name));
+    expect(ball.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(ball);
+    click(byTestId(m.host, 'toy-rope'));
+    expect(m.actions.tossToy).toHaveBeenCalledExactlyOnceWith('rope');
+  });
+
   test('marks a held toy unavailable, in words under its name, and keeps it in place', () => {
     const m = openToyPicker();
     const ball = byTestId(m.host, 'toy-ball');

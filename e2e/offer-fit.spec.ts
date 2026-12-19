@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FOOD_IDS, TOY_IDS } from '../src/game/ids';
+import { en } from '../src/strings/en';
 
 // A fresh local guest. Allow the emulator setting, block off-origin traffic and never press Sign in.
 test.use({ serviceWorkers: 'block', trace: 'off', screenshot: 'off' });
@@ -48,6 +49,23 @@ test('at double text size the invitation makes room for Care and Later remains r
   const covered = () => coveredButtons(page);
 
   await expect(card).toBeVisible({ timeout: 20_000 });
+  // Keep a real, enlarged caption clear of the card even with both safe areas.
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const insets = await page.addStyleTag({ content: 'html { --safe-top: 24px !important; --safe-bottom: 34px !important; }' });
+  const name = ((await pets.first().textContent()) ?? '').trim().slice(en.dogKeys.pet('').length);
+  await pets.first().press('Enter');
+  await care.focus();
+  await expect(page.locator('.nd-caption > span')).toHaveText(en.captions.petted.back(name));
+  expect(await card.evaluate((node) => {
+    const caption = document.querySelector('.nd-caption')!.getBoundingClientRect();
+    const brand = document.querySelector('.nd-wordmark')!;
+    return caption.height > 0 && node.getBoundingClientRect().bottom + 8 <= caption.top &&
+      node.scrollHeight <= node.clientHeight + 1 && brand.scrollWidth <= brand.clientWidth + 1;
+  })).toBe(true);
+  await expect.poll(covered).toEqual([]);
+  await insets.evaluate((style) => { style.parentNode?.removeChild(style); });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   for (const width of [340, 360, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await expect(card.getByRole('button')).toHaveCount(2);
