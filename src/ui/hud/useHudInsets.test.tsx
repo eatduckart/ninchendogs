@@ -120,3 +120,72 @@ test('a new caption and its live announcement do not wait for Care to open', asy
   expect(line.textContent).toBe('A little stretch.');
   expect(m.host.querySelector('[role="status"]')?.textContent).toBe(line.textContent);
 });
+
+test('a late notice and its replacement return as soon as they fit while Food stays open', async () => {
+  const watched = new Map<Element, () => void>();
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(private readonly resize: () => void) {}
+    observe(element: Element) { watched.set(element, this.resize); }
+    unobserve(element: Element) { watched.delete(element); }
+    disconnect() { watched.clear(); }
+  });
+  const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  const m = mountApp();
+  app = m;
+  const setHudInsets = vi.fn();
+  Object.assign(m.actions, { setHudInsets });
+  const column = m.host.querySelector<HTMLElement>('.nd-column')!;
+  column.style.rowGap = '12px';
+  // 340 × 780 with 24px above and 34px below. A full notice leaves 290px of
+  // scene and the shorter update leaves 338px. The rest of the layout stays still.
+  let noticeHeight = 166;
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this.id === 'app') return new DOMRect(0, 0, 340, 780);
+    if (this.matches('.nd-update')) return new DOMRect(0, 32, 340, noticeHeight);
+    if (this.matches('.nd-topbar')) {
+      const visible = column.querySelector('.nd-update:not([data-care-deferred])');
+      return new DOMRect(0, visible ? 44 + noticeHeight : 32, 340, 44);
+    }
+    if (this.matches('.nd-care-area')) return new DOMRect(0, 584, 340, 150);
+    if (this.matches('.nd-caption')) return new DOMRect(0, 544, 340, 28);
+    return new DOMRect();
+  });
+
+  click(byTestId(m.host, 'care-open'));
+  click(byTestId(m.host, 'care-food'));
+  const focus = document.activeElement;
+  act(() => {
+    m.saveStorage.status.value = 'unavailable';
+    m.saveStorage.unavailableReason.value = 'unavailable';
+    m.saveStorage.hasUnsavedChanges.value = true;
+  });
+  const storage = byTestId(m.host, 'storage-notice');
+  await vi.waitFor(() => expect(storage.hasAttribute('data-care-deferred')).toBe(true));
+  expect(watched.has(storage)).toBe(true);
+
+  // Replacing a notice with another of the same height need not resize the HUD.
+  act(() => { m.pwa.updateReady.value = true; });
+  const update = byTestId(m.host, 'update-notice');
+  await vi.waitFor(() => expect(update.hasAttribute('data-care-deferred')).toBe(true));
+  expect(watched.has(storage)).toBe(false);
+  expect(storage.hasAttribute('data-care-deferred')).toBe(false);
+  expect(watched.has(update)).toBe(true);
+
+  act(() => {
+    m.saveStorage.status.value = 'saved';
+    m.saveStorage.unavailableReason.value = null;
+    m.saveStorage.hasUnsavedChanges.value = false;
+  });
+  noticeHeight = 118;
+  watched.get(update)!();
+  await frame();
+  expect(update.hasAttribute('data-care-deferred')).toBe(false);
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 206, bottomPx: 236 });
+  const count = setHudInsets.mock.calls.length;
+  watched.get(update)!();
+  await frame();
+  expect(setHudInsets).toHaveBeenCalledTimes(count);
+  expect(document.activeElement).toBe(focus);
+  click(byTestId(m.host, 'care-open'));
+  expect(watched.has(update)).toBe(false);
+});
