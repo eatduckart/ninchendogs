@@ -696,7 +696,8 @@ function hudSpace(options: FollowOptions, hud?: CameraHud): FollowOptions {
   if (!hud || !(hud.heightPx > 0)) return options;
   const { topPx, bottomPx, heightPx } = hud;
   const top = topPx > 52 ? clamp((topPx + 8) / heightPx, options.safe.top, 0.3) : options.safe.top;
-  const bottom = bottomPx > 108 ? clamp(1 - (bottomPx + 12) / heightPx, top + 0.28, options.safe.bottom) : options.safe.bottom;
+  // A wrapped caption and every Toy note can leave just over a fifth of a phone for the room.
+  const bottom = bottomPx > 108 ? clamp(1 - (bottomPx + 12) / heightPx, top + 0.2, options.safe.bottom) : options.safe.bottom;
   if (top === options.safe.top && bottom === options.safe.bottom) return options;
   return { ...options, safe: { ...options.safe, top, bottom }, lowLine: options.lowLine - (options.safe.bottom - bottom) };
 }
@@ -711,7 +712,10 @@ function aboveHud(
   points: readonly Vec3[], options: FollowOptions, wholeRoom = false,
 ): Framing {
   if (!points.length) return source;
-  const { safe, lowLine } = options;
+  const { safe } = options;
+  // When the whole floor must shift, leave another strip of floor for a wrapping caption.
+  // The camera will hold this view while a toy flies.
+  const lowLine = wholeRoom ? options.lowLine - (safe.bottom - options.lowLine) : options.lowLine;
   const fit = framingFit(near, far, source);
   if (points.every((p) => {
     const y = projectToScreen(fit, aspect, p).y;
@@ -909,7 +913,11 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
       // that fit when controls recede, so a passing caption never moves the camera back and forth.
       const maintain = frame.reducedMotion && wasReduced && !snapNext && (frame.hold
         || (bounds.safe.top >= nextBounds.safe.top && bounds.safe.bottom <= nextBounds.safe.bottom));
-      if (!maintain && (bounds.safe.bottom !== nextBounds.safe.bottom || bounds.safe.top !== nextBounds.safe.top)) {
+      // Toy can be shorter than Care. Keep the taller fit when widening so that reopening
+      // Care while the toy flies leaves room without changing the view used to judge its path.
+      const keepTray = frame.widen && !snapNext && bounds.safe.top === nextBounds.safe.top
+        && bounds.safe.bottom < nextBounds.safe.bottom;
+      if (!maintain && !keepTray && (bounds.safe.bottom !== nextBounds.safe.bottom || bounds.safe.top !== nextBounds.safe.top)) {
         returningFromHud = nextBounds === options;
         // Switching to a slightly shorter picker need not interrupt a rise still in progress.
         clearingHud = nextBounds.safe.bottom < bounds.safe.bottom || (clearingHud && nextBounds !== options);
@@ -952,6 +960,7 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         // drawn. It is normally at rest already; if not, it comes to rest within its braking bound
         // (never stopping dead in a frame), where the toss's view said it would (restingAt). The
         // paces above keep up meanwhile, so the follow carries on smoothly afterwards.
+        clearingHud = false;
         const accel = brakingAccel();
         zoom = brakeToRest(zoom, accel / zoomRates(near, far, a, frame.layout, zoom.value).way, dt);
         if (zoom.value < 0 || zoom.value > 1) zoom = { value: clamp(zoom.value, 0, 1), velocity: 0 };
@@ -1062,7 +1071,12 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         // it is heading) in view at the zoom it has reached, so it never leaves a dog behind an edge.
         const from = forToss ? wideFrom : null;
         const share = from && Math.abs(goal.zoom - from.zoom) > 1e-6 ? clamp((zoom.value - from.zoom) / (goal.zoom - from.zoom), 0, 1) : 1;
-        const liftGoal = from && share < 1 ? lerp(from.lift, goal.lift, share) : goal.lift;
+        // On the way back from a toss the final lift can put a dog behind the drawer while
+        // the view is still wide. Ease toward the clear height at the zoom we have reached.
+        const returning = !forToss && bounds !== options && zoom.value > goal.zoom;
+        const liftGoal = returning
+          ? aboveHud({ ...goal, zoom: zoom.value }, near, far, a, frame.layout, points, bounds).lift
+          : from && share < 1 ? lerp(from.lift, goal.lift, share) : goal.lift;
         // The slide, in metres, toward the goal's slide, but never asked past what the framing here
         // may show; should the view widen faster than the slide comes in, the frame's edge holds at
         // its reach.

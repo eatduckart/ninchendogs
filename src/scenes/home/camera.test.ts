@@ -364,6 +364,56 @@ describe('space for Care and captions', () => {
     expect(camera.step(ask)).toEqual(fit);
   });
 
+  it.each([340, 360, 390])('leaves room for reopening Care during a toss and throughout the return at %i px', (width) => {
+    const aspect = width / closed.heightPx;
+    const camera = createCameraDirector();
+    const shot = (bottomPx: number, widen = false, hold = false) => camera.step({
+      ...frame, aspect, widen, hold, hud: { ...large, bottomPx },
+    });
+    // At double text size the two-row drawer is taller than Toy. The next line can wrap on reopening.
+    shot(353);
+    for (let i = 0; i < 4 * 60; i++) shot(316, true);
+    expect(camera.widened).toBe(true);
+    const held = camera.framing;
+    shot(189, false, true);
+    let last = shot(392, false, true).position;
+    let speed = { x: 0, y: 0, z: 0 };
+    let change = 0;
+    let lowest = 0;
+    for (let i = 0; i < 14 * 60; i++) {
+      const holding = i < 90;
+      const fit = shot(392, false, holding);
+      if (holding) expect(camera.framing).toEqual(held);
+      const { x, y, z } = fit.position;
+      const v = { x: (x - last.x) * 60, y: (y - last.y) * 60, z: (z - last.z) * 60 };
+      change = Math.max(change, Math.hypot(v.x - speed.x, v.y - speed.y, v.z - speed.z));
+      speed = v;
+      last = fit.position;
+      for (const s of subjects) {
+        const p = projectToScreen(fit, aspect, { ...s, z: s.z + s.height / 2 });
+        lowest = Math.max(lowest, p.y * large.heightPx);
+      }
+    }
+    expect(lowest).toBeLessThan(large.heightPx - 392);
+    expect(change).toBeLessThan(0.25);
+    expect(camera.framing.zoom).toBeLessThan(held.zoom);
+  });
+
+  it.each([340, 360, 390])('fits the whole floor between safe areas, a long line and every pending note at %i px', (width) => {
+    const hud = { ...large, topPx: 84, bottomPx: 559 };
+    const aspect = width / hud.heightPx;
+    const fit = createCameraDirector().step({ ...frame, aspect, hud, reducedMotion: true });
+    for (const s of roomSubjects(HOME)) {
+      for (const z of [s.z - s.height / 2, s.z + s.height / 2]) {
+        for (const y of [s.y, s.y + s.height * 1.15]) {
+          const p = projectToScreen(fit, aspect, { x: s.x, z, y });
+          expect(p.y * hud.heightPx).toBeGreaterThan(hud.topPx);
+          expect(p.y * hud.heightPx).toBeLessThan(hud.heightPx - hud.bottomPx);
+        }
+      }
+    }
+  });
+
   it('keeps one still whole-floor view through ordinary controls and passing captions with reduced motion', () => {
     const camera = createCameraDirector();
     const still = (hud: typeof closed, dogs = subjects) => camera.step({ ...frame, aspect: phone, subjects: dogs, hud, reducedMotion: true });
