@@ -243,7 +243,19 @@ test("each dressed dog's outfit is chosen in the Wardrobe in Settings", async ({
   await page.goto('/');
   await expectHome(page);
   await press(page.getByTestId('open-settings'), hasTouch);
-  await expect(page.getByTestId('version-label')).toBeVisible();
+  const version = page.getByTestId('version-label');
+  await expect(version).toBeVisible();
+  // A browser bringing the last control into view should scroll only the body.
+  await version.evaluate((button) => button.scrollIntoView({ block: 'start' }));
+  await expect(version).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.nd-sheet-head button')).toBeInViewport({ ratio: 1 });
+  const save = page.getByTestId('save-copy');
+  await save.focus();
+  const gap = await save.evaluate((button) => {
+    button.scrollIntoView({ block: 'start' });
+    return button.getBoundingClientRect().top - button.closest('.nd-sheet-body')!.getBoundingClientRect().top;
+  });
+  expect(gap, 'room above the focused button for its ring').toBeGreaterThanOrEqual(5);
   const wardrobe = page.getByTestId('settings-wardrobe');
   test.skip((await wardrobe.count()) === 0, 'no dog at home has outfits');
   await expect(wardrobe.locator('h3')).toHaveText('Wardrobe');
