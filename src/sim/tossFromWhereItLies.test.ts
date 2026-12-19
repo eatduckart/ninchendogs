@@ -87,17 +87,27 @@ describe('a toy lying where the player can see any of it', () => {
   };
   const toyAt = { x: 0.45600244998931894, z: 0.22405529022216797 };
 
-  it('the fetcher follows the rope through both its short roll and the whole toss', () => {
+  it.each([0, 80])('the fetcher follows the roll and toss at tick %i, even after watching another toy', (at) => {
     const ctx = fakeContext(DOG_PACKS);
     const base = createWorld(ctx, { seed: 3, roster: DOG_PACKS.map((pack) => pack.id) });
     const dogs = Object.fromEntries(base.order.map((id) => [id, { ...base.dogs[id], ...shortRoll[id] }]));
     const rope = { pos: toyAt, heldBy: null, inFlight: null };
-    const toss: Intent = { kind: 'toss-toy', toy: 'rope', to: { x: 0, z: -0.3 }, camera: wide };
-    let w = stepWorld({ ...base, dogs, toys: { rope } }, [toss], ctx);
+    const camera = at ? { ...wide, aspect: 390 / 844 } : wide;
+    const toss: Intent = { kind: 'toss-toy', toy: 'rope', to: { x: 0, z: -0.3 }, camera };
+    let before: World = { ...base, dogs, toys: { rope } };
+    if (at) {
+      before = stepWorld(before, [{ kind: 'toss-toy', toy: 'ball', to: { x: -0.55, z: 0.25 }, camera }], ctx);
+      while (before.tick < at) before = stepWorld(before, [], ctx);
+    }
+    let w = stepWorld(before, [toss], ctx);
     const flight = w.toys.rope?.then;
-    const fetcher = w.order.find((id) => (w.dogs[id] as SimDog).mind.routine.kind === 'toy');
+    const fetcher = w.order.find((id) => {
+      const r = (w.dogs[id] as SimDog).mind.routine;
+      return r.kind === 'toy' && r.toy === 'rope' && r.stage === 'chase';
+    });
     expect(flight).toBeTruthy();
     expect(fetcher).toBeDefined();
+    if (at) expect((before.dogs[fetcher!] as SimDog).mind.tossWatch?.toy).toBe('ball');
     const landing = flight!.startedAt + flight!.duration;
     let rolling = 0;
     let flying = 0;

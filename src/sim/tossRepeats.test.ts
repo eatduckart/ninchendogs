@@ -15,7 +15,7 @@ const targets = [target(-0.45, -0.45), target(0.85, -0.45), target(-0.1, 0.15), 
 const launched = (w: World) => w.events.some((e) => e.kind === 'cue' && e.cue === 'squeak');
 const answered = (w: World) => w.events.some((e) => e.kind === 'no-room' && e.toy === 'ball');
 
-describe('successive requests for the same toy', () => {
+describe('successive toy requests', () => {
   it.each([1, 2, 3, 4])('preserves the order of %i selection(s) arriving on one step', (count) => {
     const ctx = fakeContext(DOG_PACKS);
     const start = createWorld(ctx, { seed: 7, roster: DOG_PACKS.map((p) => p.id) });
@@ -36,6 +36,28 @@ describe('successive requests for the same toy', () => {
     });
     expect(launches).toBe(count);
     expect(result.events.some((e) => e.kind === 'no-room')).toBe(false);
+  });
+
+  it('a visitor watching one toss follows its own toy as soon as it sets off', () => {
+    const context = fakeContext(DOG_PACKS);
+    const start = createWorld(context, { seed: 3, roster: DOG_PACKS.map((p) => p.id) });
+    const camera = { aspect: 390 / 844, zoom: 1, pan: 0, goal: null };
+    const before = runFor(start, context, 1.5, (w) =>
+      w.tick === 0 ? [{ kind: 'toss-toy', toy: 'ball', to: targets[0].to, camera }] : []).world;
+    let w = stepWorld(before, [{ kind: 'toss-toy', toy: 'rope', to: { x: 0.55, z: -0.3 }, camera }], context);
+    const fetcher = w.order.find((id) => {
+      const r = (w.dogs[id] as SimDog).mind.routine;
+      return r.kind === 'toy' && r.toy === 'rope' && r.stage === 'chase';
+    });
+    expect(fetcher).toBeDefined();
+    expect((before.dogs[fetcher!] as SimDog).mind.tossWatch?.toy).toBe('ball');
+    const flight = w.toys.rope?.then ?? w.toys.rope?.inFlight;
+    expect(flight).toBeTruthy();
+    const landing = flight!.startedAt + flight!.duration;
+    while (w.t < landing) {
+      expect(w.dogs[fetcher!].lookAt, `tick ${w.tick}`).toEqual({ toy: 'rope' });
+      w = stepWorld(w, [], context);
+    }
   });
 
   const ctx = fakeContext([fakePack('a', 'picky')]);

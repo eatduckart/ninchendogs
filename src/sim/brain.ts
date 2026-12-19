@@ -481,7 +481,10 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   }
   // Watching a toss. One busy with something of its own at the toss (tossWatch.after) carries on with
   // that as it was (its meal, its drink, its own toy), and watches only once that is over.
-  const watching = tossWatch !== null && !petting && (tossWatch.after !== true || heldInToss(d.routine)) ? tossWatch : null;
+  // A visitor who watched an earlier toss may now be fetching a different toy.
+  // Let it follow its own toy while chasing, keeping the original wait for other routines.
+  const chasing = d.routine.kind === 'toy' && d.routine.stage === 'chase';
+  const watching = tossWatch !== null && !petting && !chasing && (tossWatch.after !== true || heldInToss(d.routine)) ? tossWatch : null;
   if (watching && heldInToss(d.routine)) desire = heldForToss(desire, dog, d.routine, c);
   // Nosing a toy aside (Mind.nudge): it steps up to it, then reaches its nose down to it.
   let nudge = nudgeUnderWay(m.nudge ?? null, d, scratch, now);
