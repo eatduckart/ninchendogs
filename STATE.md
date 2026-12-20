@@ -13,6 +13,49 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-20 · Steady toy choices through a pickup
+
+The [complete transfer check](https://github.com/eatduckart/ninchendogs/pull/50)
+reached main at `98ed170`. The hosted preview used `c824702`.
+
+At 320 px with 200% text, picking up the macaron ball moved Back up by 64 px.
+A tap aimed at its previous centre could choose Rope toy. Size each button for
+the pending line and every possible holder from the current roster. Only the
+current reason appears and is read. For an early tap, reveal the extra row
+without moving its targets. Give the view time to clear the visual caption
+each time the drawer grows. The live region updates immediately. Reduced
+motion needs only the layout and draw. G2 settings and all five approvals stay.
+
+The last CI verification finished with 57 seconds to spare. For the added
+pickup check, group independent layout reads between presses. Each reduced-motion
+press in the helper still checks two frames and its target centre. The eight
+applicable local Chromium cases took 327 seconds before grouping and 294
+after. Keep all profiles, inputs, assertions and limits.
+
+- **Automated** — Type checking, lint, 1,932 tests in 140 files with the source
+  models, 89 rules checks and the production build passed. The entry used
+  1,817,785 of 1,950,000 bytes. Three simulation cases and one speed check
+  ran long while browser suites shared the machine. All passed in the full
+  run on its own with the same limits. The previous live build `08693b2` and
+  the transfer preview each matched their CI archives on all 17 checked files.
+- **Emulated** — In the transfer preview one interrupted read recovered on its
+  own. After two, Try again brought both dogs back together. On this change,
+  Chrome, WebKit and headless Chromium each passed 34 browser checks with
+  eight duplicate profiles skipped. Across 38 Chrome and WebKit runs at
+  100%, 150% and 200% text, including early taps and reduced motion, all
+  2,512 sampled draws kept the visible drawer and caption clear of both
+  projected boxes. All sampled button centres reached the right controls.
+  At 320×844, 340×740 and 390×664 with 200% text, 2,084 frames through
+  pickup and release kept Back focused and all five controls in place.
+  One WebKit run reported an unhandled promise on an interrupted transfer.
+  The same suite passed on rerun, as did 64 targeted replays. The source
+  is unconfirmed. A separate decoder timing issue has its own follow-up.
+- **Real device** — Unverified. Keep December 22 for the six runs. Check the
+  first meal, including whether one dog stands in front of the other at the bowl
+  as seen in one preview. Try an early Toy choice. At 200% text watch Back,
+  the four choices and the caption through pickup and release. Keep hosted
+  Google sign-in and sync on hold.
+
 ### 2026-12-20 · A complete room after a quick return
 
 This follows [offline music](https://github.com/eatduckart/ninchendogs/pull/49)

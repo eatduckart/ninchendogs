@@ -14,18 +14,18 @@ export interface PickerOption<T extends string> {
 }
 
 /**
- * The choices for Food or Toy. They take the place of the Care drawer's four buttons, in one row
- * of the same height with Back first, so the drawer never grows taller and the floor in front of
- * the player (where a hopeful dog comes to sit) stays in view. Focus moves to the first choice when
- * it opens; Back or Escape hands control back to the four buttons (Escape closes only the picker,
- * not the drawer around it). The group is named for screen readers by its title.
+ * Food or Toy replaces the drawer's four buttons. Back comes first, followed by
+ * the choices in one row at ordinary size, wrapping by whole button at larger sizes.
+ * The first choice receives focus. Back or Escape returns focus to the opener.
  */
-export function ChoicePicker<T extends string>({ id, testIdPrefix, title, options, onPick, onClose }: {
+export function ChoicePicker<T extends string>({ id, testIdPrefix, title, options, reserveNotes, onPick, onClose }: {
   readonly id: string;
   /** Each choice carries data-testid "<prefix>-<choice id>" (shared with the smoke test). */
   readonly testIdPrefix: string;
   readonly title: string;
   readonly options: readonly PickerOption<T>[];
+  /** Allow for every possible note so a status change never moves a neighbour under a finger. */
+  readonly reserveNotes?: readonly string[];
   readonly onPick: (choice: T) => void;
   readonly onClose: () => void;
 }) {
@@ -43,7 +43,7 @@ export function ChoicePicker<T extends string>({ id, testIdPrefix, title, option
           key={option.id}
           ref={index === 0 ? first : undefined}
           type="button"
-          class="nd-care"
+          class={reserveNotes ? 'nd-care nd-picker-sized' : 'nd-care'}
           data-choice={option.id}
           data-testid={`${testIdPrefix}-${option.id}`}
           aria-disabled={option.unavailable === undefined ? undefined : 'true'}
@@ -51,14 +51,15 @@ export function ChoicePicker<T extends string>({ id, testIdPrefix, title, option
             if (option.unavailable === undefined) onPick(option.id);
           }}
         >
-          {option.unavailable === undefined ? option.label : (
-            <>
-              <span>{option.label}</span>
-              {/* A space so the label and the reason read as two words to a screen reader. */}
-              {' '}
-              <span class="nd-picker-note">{option.unavailable}</span>
-            </>
-          )}
+          <span class="nd-picker-copy">
+            {option.label}
+            {option.unavailable !== undefined && (
+              <>{' '}<span class="nd-picker-note">{option.unavailable}</span></>
+            )}
+          </span>
+          {reserveNotes?.map((note, i) => (
+            <span key={i} class="nd-picker-copy nd-picker-measure" aria-hidden="true" data-label={option.label} data-note={note} />
+          ))}
         </button>
       ))}
     </div>

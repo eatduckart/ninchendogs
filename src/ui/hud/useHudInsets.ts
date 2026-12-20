@@ -49,6 +49,35 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
       if (frame !== undefined) cancelAnimationFrame(frame);
       frame = undefined;
     };
+    // A new picker can lift even a caption that arrived after Care opened.
+    // Keep its space in the layout and let the view draw with the new insets.
+    // Only drawer growth starts a wait. A new line keeps the time already spent.
+    let careHeight = 0;
+    let reveal: number | undefined;
+    const clearLift = () => {
+      if (reveal !== undefined) cancelAnimationFrame(reveal);
+      reveal = undefined;
+      caption.removeAttribute('data-lifted');
+    };
+    const measureLift = (height: number) => {
+      if (!view.current.careOpen) {
+        clearLift();
+        careHeight = 0;
+        return;
+      }
+      const grew = height > careHeight + 1;
+      careHeight = height;
+      if (!grew) return;
+      clearLift();
+      const lift = height <= 180 ? 'short' : care.querySelector('.nd-picker-sized') ? 'toy' : 'tall';
+      caption.setAttribute('data-lifted', 'layout');
+      reveal = requestAnimationFrame(() => {
+        reveal = requestAnimationFrame(() => {
+          reveal = undefined;
+          caption.setAttribute('data-lifted', lift);
+        });
+      });
+    };
     const measure = () => {
       const { careOpen, tossing } = view.current;
       const watchNotice = careOpen || tossing;
@@ -71,6 +100,7 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
       // The caption reserves one line even while quiet. Keep that space so a short line
       // can appear without moving the view. Both distances include the safe-area padding.
       const area = care.getBoundingClientRect();
+      measureLift(area.height);
       // Measure the stationary slot around the invitation, even while the card rises.
       // The slot can wrap as the text, status or screen size changes.
       const slot = root.querySelector('.nd-offer');
@@ -134,20 +164,18 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     for (const element of [root, bar, caption, care]) observer?.observe(element);
     if (keys) observer?.observe(keys);
-    // A replacement can have the same height. Watch just the column's direct children
-    // so the new notice keeps reporting size changes even while out of the layout.
+    // Watch for replacement notices and for a picker replacing the tray.
+    // Read the new picker before the next draw, even before ResizeObserver.
     const children = new MutationObserver(measure);
     children.observe(column, { childList: true });
-    update.current = () => {
-      // An enlarged tray opens on two rows. The camera travels farther to clear it.
-      caption.toggleAttribute('data-tall-tray', view.current.careOpen && care.getBoundingClientRect().height > 180);
-      measure();
-    };
+    children.observe(care, { childList: true, subtree: true });
+    update.current = measure;
     update.current();
     window.addEventListener('resize', measure);
     window.visualViewport?.addEventListener('resize', measure);
     return () => {
       cancelChange();
+      clearLift();
       update.current = null;
       children.disconnect();
       observer?.disconnect();

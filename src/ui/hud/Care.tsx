@@ -110,6 +110,7 @@ export function Care({ open, onOpenChange }: {
               testIdPrefix="toy"
               title={s.care.chooseToy}
               options={toyOptions(hud.value.dogs, hud.value.pendingToys)}
+              reserveNotes={[s.care.toyPending, ...hud.value.dogs.map((dog) => s.care.toyWith(dog.name))]}
               onPick={(toy) => {
                 actions.tossToy(toy);
                 finish();

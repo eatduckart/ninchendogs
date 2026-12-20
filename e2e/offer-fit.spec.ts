@@ -66,26 +66,30 @@ test('at double text size the invitation makes room for Care and Later remains r
     for (const key of await dogKeys.all()) {
       await key.focus();
       await expect(key).toBeFocused();
-      await expect.poll(() => key.evaluate((button) => {
-        const b = button.getBoundingClientRect();
-        const keys = button.closest('.nd-dog-keys')!.getBoundingClientRect();
-        const offer = document.querySelector('.nd-offer')!.getBoundingClientRect();
-        return b.width >= 44 && b.height >= 44 && offer.top - keys.bottom >= 150 &&
-          button.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
-      })).toBe(true);
-      await expect.poll(covered).toEqual([]);
+      await Promise.all([
+        expect.poll(() => key.evaluate((button) => {
+          const b = button.getBoundingClientRect();
+          const keys = button.closest('.nd-dog-keys')!.getBoundingClientRect();
+          const offer = document.querySelector('.nd-offer')!.getBoundingClientRect();
+          return b.width >= 44 && b.height >= 44 && offer.top - keys.bottom >= 150 &&
+            button.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+        })).toBe(true),
+        expect.poll(covered).toEqual([]),
+      ]);
     }
     await care.focus();
-    await expect.poll(() => card.evaluate((node, minSpace) => {
-      const caption = document.querySelector('.nd-caption')!.getBoundingClientRect();
-      const brand = document.querySelector('.nd-wordmark')!;
-      const bar = document.querySelector('.nd-topbar')!.getBoundingClientRect();
-      const box = node.getBoundingClientRect();
-      // The offer, its actions and a wrapped caption still leave a band for the room.
-      return box.top - bar.bottom >= minSpace && caption.height > 0 && box.bottom + 8 <= caption.top &&
-        node.scrollHeight <= node.clientHeight + 1 && brand.scrollWidth <= brand.clientWidth + 1;
-    }, space)).toBe(true);
-    await expect.poll(covered).toEqual([]);
+    await Promise.all([
+      expect.poll(() => card.evaluate((node, minSpace) => {
+        const caption = document.querySelector('.nd-caption')!.getBoundingClientRect();
+        const brand = document.querySelector('.nd-wordmark')!;
+        const bar = document.querySelector('.nd-topbar')!.getBoundingClientRect();
+        const box = node.getBoundingClientRect();
+        // The offer, its actions and a wrapped caption still leave a band for the room.
+        return box.top - bar.bottom >= minSpace && caption.height > 0 && box.bottom + 8 <= caption.top &&
+          node.scrollHeight <= node.clientHeight + 1 && brand.scrollWidth <= brand.clientWidth + 1;
+      }, space)).toBe(true),
+      expect.poll(covered).toEqual([]),
+    ]);
   }
   await insets.evaluate((style) => { style.parentNode?.removeChild(style); });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -160,30 +164,38 @@ test('both pickers stay reachable alongside storage and update notices', async (
         const open = page.getByTestId(choice);
         await expect.poll(covered).toEqual([]);
         await pressStill(open, 'mouse');
-        await expect(back).toBeVisible();
         const choices = page.locator('.nd-picker [data-choice]');
-        await expect(choices).toHaveCount(ids.length);
-        await expect(choices.first()).toBeFocused();
-        await expect.poll(covered).toEqual([]);
-        // Even with the choices open, keep about a third of the phone clear for the scene.
-        await expect.poll(() => page.locator('.nd-hud').evaluate((hud) => {
-          const bar = hud.querySelector('.nd-topbar')!.getBoundingClientRect();
-          const caption = hud.querySelector('.nd-caption')!.getBoundingClientRect();
-          return (caption.top - bar.bottom) / innerHeight;
-        })).toBeGreaterThanOrEqual(1 / 3);
+        await Promise.all([
+          expect(back).toBeVisible(),
+          expect(choices).toHaveCount(ids.length),
+          expect(choices.first()).toBeFocused(),
+        ]);
+        await Promise.all([
+          expect.poll(covered).toEqual([]),
+          // Even with the choices open, keep about a third of the phone clear for the scene.
+          expect.poll(() => page.locator('.nd-hud').evaluate((hud) => {
+            const bar = hud.querySelector('.nd-topbar')!.getBoundingClientRect();
+            const caption = hud.querySelector('.nd-caption')!.getBoundingClientRect();
+            return (caption.top - bar.bottom) / innerHeight;
+          })).toBeGreaterThanOrEqual(1 / 3),
+        ]);
         // The notice stays in the tab order and reveals its actions on focus.
         await settings.focus();
         await page.keyboard.press('Shift+Tab');
-        await expect(dismiss).toBeFocused();
-        await expect(notice).toHaveCSS('clip-path', 'none');
-        await expect.poll(covered).toEqual([]);
+        await Promise.all([
+          expect(dismiss).toBeFocused(),
+          expect(notice).toHaveCSS('clip-path', 'none'),
+        ]);
         // A held throw cannot move to make room when a keyboard reveals the notice.
         // Keep the whole top bar within the camera's upper allowance.
         const header = () => notice.evaluate((node) => Math.max(
           node.getBoundingClientRect().bottom,
           document.querySelector('.nd-topbar')!.getBoundingClientRect().bottom,
         ) / innerHeight);
-        await expect.poll(header).toBeLessThanOrEqual(0.3);
+        await Promise.all([
+          expect.poll(covered).toEqual([]),
+          expect.poll(header).toBeLessThanOrEqual(0.3),
+        ]);
         if (kind === 'storage' && info.project.name === 'iphone-sized' && width === 340 && choice === 'care-food') {
           // A keyboard player can keep a copy without closing the drawer. The
           // confirmation shares the top edge even on a shorter browser page.
