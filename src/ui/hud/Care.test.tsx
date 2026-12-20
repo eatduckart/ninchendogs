@@ -87,6 +87,19 @@ describe('toy choices', () => {
 });
 
 describe('the Toy picker', () => {
+  test('allows for each possible note while reading only the current one', () => {
+    const m = openToyPicker();
+    const ball = byTestId(m.host, 'toy-ball');
+    const notes = () => Array.from(ball.querySelectorAll('[aria-hidden="true"][data-note]'), (node) =>
+      node.getAttribute('data-note'));
+    expect(notes()).toEqual([en.care.toyPending, ...m.hud.value.dogs.map((dog) => en.care.toyWith(dog.name))]);
+    expect(ball.textContent).toBe(en.toys.ball + ' ' + en.care.toyWith(m.hud.value.dogs[0].name));
+    const updated = [dogChip('a', 'Nova'), dogChip('c', 'Olive')];
+    act(() => { m.hud.value = readyHud(updated, { pendingToys: ['ball'] }); });
+    expect(notes()).toEqual([en.care.toyPending, ...updated.map((dog) => en.care.toyWith(dog.name))]);
+    expect(ball.textContent).toBe(en.toys.ball + ' ' + en.care.toyPending);
+  });
+
   test('a pending choice stays in focus and names the holder on pickup', () => {
     const m = openToyPicker();
     const pickedUp = m.hud.value;

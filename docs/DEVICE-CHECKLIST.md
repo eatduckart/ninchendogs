@@ -136,7 +136,8 @@ Sign-in and sync section below waits for owner clearance of the hold.
       never moves by itself.
 - [ ] Serve as the greeting starts. The serving stays ready. Try an everyday meal, then a
       favourite. Watch for the curious sniff followed by eating, a clear view of the bowl and
-      a comfortable turn for the other dog. Tap the bowl during a sniff and check again.
+      a comfortable turn for the other dog. Check whether one dog stands in front of the
+      other at the bowl. Tap the bowl during a sniff and check again.
 - [ ] Reopen Toy while a choice is still waiting. “On its way” stays visible until the
       choice is answered. A toy that is picked up shows who has it. Setting it down does
       not start an old throw. Switch apps during the wait and check the return.
@@ -261,7 +262,9 @@ shared-browser check. Keep the family’s real progress separate.
       “Later” still works.
 - [ ] With large text, choose a ball, reopen Care immediately and leave it open through
       pickup and the next caption. Keep both dogs in view during the return to Follow.
-      Try Toy again with “On its way” or a name showing beside a choice.
+      At 200% text on the narrowest screen, toss the macaron ball and reopen Toy.
+      Watch Back and all four choices as “On its way” or a name appears and clears.
+      They should stay put. Tap Back and check that focus returns to Toy.
 
 ## Loki on the real screen
 

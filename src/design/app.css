@@ -442,10 +442,12 @@ svg { flex: none; }
   text-align: center;
 }
 
-/* Leave time for the view to clear an existing line as it moves up. This only
-   affects the visual echo. The live region and controls stay immediate. */
-.nd-caption[data-lifted] { animation: nd-reveal 120ms ease-out 160ms both; }
-.nd-caption[data-lifted][data-tall-tray] { animation-delay: 400ms; }
+/* Keep the visual echo clear as the drawer grows. Reduced motion needs
+   only the layout and draw. The live region and controls stay immediate. */
+.nd-caption[data-lifted] { animation: nd-reveal 120ms ease-out 200ms both; }
+.nd-caption[data-lifted="layout"] { visibility: hidden; animation: none; }
+.nd-caption[data-lifted="tall"] { animation-delay: 400ms; }
+.nd-caption[data-lifted="toy"] { animation-delay: 750ms; }
 
 .nd-caption > span {
   padding: 0.25rem 0.75rem;
@@ -521,7 +523,7 @@ svg { flex: none; }
   background: var(--card);
   color: var(--card-foreground);
   box-shadow: var(--lift);
-  animation: nd-rise 240ms ease-out both;
+  animation: nd-rise 240ms ease-out both, nd-drawer-top 540ms ease-in-out;
 }
 
 /* Inside the drawer's paper, the choices need no lift of their own. */
@@ -583,7 +585,24 @@ svg { flex: none; }
   border-style: dashed;
 }
 .nd-picker > .nd-care[aria-disabled="true"]:hover { background: var(--card); }
-.nd-picker-note {
+/* Stack possible notes under the live copy in the same grid cell. The font
+   and wrapping set the size even before a pickup. Only the live copy is read. */
+.nd-picker-sized {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-content: center;
+}
+.nd-picker-sized .nd-picker-copy {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.nd-picker-measure { visibility: hidden; }
+.nd-picker-measure::before { content: attr(data-label); }
+.nd-picker-measure::after { content: attr(data-note); }
+.nd-picker-note, .nd-picker-measure::after {
   display: block;
   font-size: 0.875rem;
   font-weight: var(--type-status-helper-weight);
@@ -594,7 +613,7 @@ svg { flex: none; }
 @media (max-width: 25rem) {
   .nd-care-drawer { padding-inline: 6px; }
   .nd-picker { gap: 4px; }
-  .nd-picker > .nd-care, .nd-picker-note { font-size: 0.8125rem; }
+  .nd-picker > .nd-care, .nd-picker-note, .nd-picker-measure::after { font-size: 0.8125rem; }
 }
 
 /* Four 3.5rem labels and three 8px gaps. When they need a second row, put
@@ -604,6 +623,9 @@ svg { flex: none; }
   .nd-tray .nd-care { flex-direction: row; gap: 3px; min-height: 48px; }
   .nd-tray .nd-care svg { width: 22px; height: 22px; }
   .nd-picker > .nd-care { min-height: 48px; }
+  /* Use the spare padding for notes. Keep 5px clear for the focus ring. */
+  .nd-picker:has(.nd-picker-sized) { margin: -3px -1px; }
+  .nd-picker > .nd-picker-sized { padding-inline: 1px; }
 }
 
 /* ---------- Marks ---------- */
@@ -855,10 +877,10 @@ svg { flex: none; }
   .nd-offer .nd-subtitle { font-size: 1rem; line-height: 1.1; }
   .nd-offer .nd-card { padding: 6px 8px; gap: 6px; }
 }
-/* Let the two actions share a row when their labels fit. Keep room for a
-   wrapped caption below them on a short phone with enlarged text. */
-.nd-hud:has(.nd-offer), .nd-offer .nd-actions { gap: 8px; }
-.nd-offer + .nd-caption > span { padding: 4px 12px; line-height: 1.2; }
+/* On a short phone, leave room for a wrapped caption next to the
+   invitation or the Toy picker. Let the two offer actions share a row. */
+.nd-hud:has(.nd-offer, .nd-picker-sized), .nd-offer .nd-actions { gap: 8px; }
+.nd-hud:has(.nd-offer, .nd-picker-sized) .nd-caption > span { padding: 4px 12px; line-height: 1.2; }
 .nd-offer .nd-actions > .nd-button {
   flex: 1 1 auto;
   min-height: 44px;
@@ -1057,6 +1079,19 @@ svg { flex: none; }
 .nd-rotate-icons svg { width: 2.5rem; height: 2.5rem; }
 
 /* ---------- Motion ---------- */
+
+/* A quick tap on Toy can add a row while the view is still rising.
+   This solid mask reveals the extra space from below. It only controls
+   paint, so a tap within any choice still reaches that choice. */
+@keyframes nd-drawer-top {
+  from, to {
+    mask-image: linear-gradient(black, black);
+    mask-position: bottom;
+    mask-repeat: no-repeat;
+  }
+  from { mask-size: 100% min(4.25rem, 128px); }
+  to { mask-size: 100% 100%; }
+}
 
 @keyframes nd-rise {
   from { opacity: 0; transform: translateY(0.375rem); }

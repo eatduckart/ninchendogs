@@ -266,19 +266,63 @@ test.each([false, true])('a fold reserves both rows of Care before the next draw
   expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: upper, bottomPx: 150 });
 });
 
-test('a new caption and its live announcement do not wait for Care to open', async () => {
+test('the visual caption waits for each taller drawer while the live announcement stays immediate', async () => {
+  const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  let height = 56;
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this.id === 'app') return new DOMRect(0, 0, 320, 844);
+    if (this.matches('.nd-care-area')) return new DOMRect(0, 800 - height, 320, height);
+    if (this.matches('.nd-caption')) return new DOMRect(0, 720 - height, 320, 72);
+    return new DOMRect();
+  });
   const m = mountApp();
   app = m;
   const line = m.host.querySelector('.nd-caption')!;
-  act(() => { m.hud.value = { ...m.hud.value, caption: 'A quiet moment.' }; });
-  await Promise.resolve();
+  const lift = () => line.getAttribute('data-lifted');
+  const say = async (text: string) => {
+    act(() => { m.hud.value = { ...m.hud.value, caption: text }; });
+    await Promise.resolve();
+    expect(line.textContent).toBe(text);
+    expect(m.host.querySelector('[role="status"]')?.textContent).toBe(text);
+  };
+  const resize = () => window.dispatchEvent(new Event('resize'));
+  await say('A quiet moment.');
+  height = 190;
   click(byTestId(m.host, 'care-open'));
-  expect(line.hasAttribute('data-lifted')).toBe(true);
-  act(() => { m.hud.value = { ...m.hud.value, caption: 'A little stretch.' }; });
-  await Promise.resolve();
-  expect(line.hasAttribute('data-lifted')).toBe(false);
-  expect(line.textContent).toBe('A little stretch.');
-  expect(m.host.querySelector('[role="status"]')?.textContent).toBe(line.textContent);
+  expect(lift()).toBe('layout');
+  await frame();
+  expect(lift()).toBe('layout');
+  await frame();
+  expect(lift()).toBe('tall');
+
+  // A different caption does not restart the wait. A taller picker does.
+  await say('A little stretch.');
+  resize();
+  expect(lift()).toBe('tall');
+  click(byTestId(m.host, 'care-toy'));
+  height = 308;
+  resize();
+  expect(lift()).toBe('layout');
+  await frame();
+  await say('Ready to play.');
+  await frame();
+  expect(lift()).toBe('toy');
+  expect(document.activeElement).toBe(byTestId(m.host, 'toy-ball'));
+  click(byTestId(m.host, 'care-back'));
+  height = 190;
+  resize();
+  expect(lift()).toBe('toy');
+  click(byTestId(m.host, 'care-open'));
+  expect(lift()).toBeNull();
+
+  // Closing before the next draw also clears a pending reveal.
+  height = 150;
+  click(byTestId(m.host, 'care-open'));
+  expect(lift()).toBe('layout');
+  click(byTestId(m.host, 'care-open'));
+  await frame();
+  await frame();
+  expect(lift()).toBeNull();
 });
 
 test('a late notice and its replacement return as soon as they fit while Food stays open', async () => {

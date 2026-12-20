@@ -74,7 +74,7 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
       ) : (
         <HintSlot current={covered ? null : hints.current} onDone={done} returnFocus={settingsButton} />
       )}
-      <CaptionLine text={caption.value} careOpen={careOpen} />
+      <CaptionLine text={caption.value} />
       <Care
         open={careOpen}
         onOpenChange={(open) => {

@@ -6,8 +6,7 @@ import { expect, type Locator } from '@playwright/test';
  * centre without scrolling. Animated controls use the usual Playwright actions.
  */
 export async function pressStill(button: Locator, input: 'touch' | 'mouse'): Promise<void> {
-  await expect(button).toBeVisible();
-  await expect(button).toBeEnabled();
+  await Promise.all([expect(button).toBeVisible(), expect(button).toBeEnabled()]);
   const { x, y } = await button.evaluate(async (el) => {
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) throw new Error('Use the regular action with motion.');
     const before = el.getBoundingClientRect();
