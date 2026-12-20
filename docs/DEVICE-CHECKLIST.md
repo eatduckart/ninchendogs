@@ -53,8 +53,9 @@ Sign-in and sync section below waits for owner clearance of the hold.
 - [ ] The first load shows a calm "getting things ready" view with progress, then both dogs
       together.
 - [ ] On the first online visit, interrupt the connection after the app opens but before the
-      models are ready. If loading is interrupted, the calm retry view keeps both dogs together
-      off screen. Reconnect and choose Try again. Both dogs appear together.
+      models are ready. A short transfer may recover on its own. If Try again appears,
+      both dogs stay off screen. Reconnect and choose Try again. In either case, check
+      that both dogs appear together and the progress bar moves forward.
       A first visit fully offline needs a connection to get the app itself.
 - [ ] Both dogs look right: no stiff starting pose, nothing stretched or twisted, eyes and
       coats present; Loki stands at about three quarters of Remy's height.
@@ -251,11 +252,13 @@ shared-browser check. Keep the family’s real progress separate.
       Move focus through Pet and Call for both dogs. The focused pair stays clear of
       the invitation and both dogs stay in view. Choose only “Later” during the hold.
 - [ ] At 200% text, check the caption grows, every choice is reachable and the next
-      caption never pushes Care below the home indicator. A crowded notice should
-      stay reachable by keyboard. It can wait through a throw. Check that it returns
-      when there is room, without covering either dog. If a notice offers a copy in a
-      fresh preview visit, focus it with Care open. Save a copy and check that the
-      confirmation, Settings and the focus ring are clear. Check “Later” still works.
+      caption never pushes Care below the home indicator. During play, give a stroke
+      and check there is time to read or hear the response before the next play caption.
+      A crowded notice should stay reachable by keyboard. It can wait through a throw.
+      Check that it returns when there is room, without covering either dog. If a notice
+      offers a copy in a fresh preview visit, focus it with Care open. Save a copy and
+      check that the confirmation, Settings and the focus ring are clear. Check that
+      “Later” still works.
 - [ ] With large text, choose a ball, reopen Care immediately and leave it open through
       pickup and the next caption. Keep both dogs in view during the return to Follow.
       Try Toy again with “On its way” or a name showing beside a choice.

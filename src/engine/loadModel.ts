@@ -12,8 +12,8 @@ import { whileLoading } from './loaders';
 
 export interface FetchModelOptions {
   readonly signal: AbortSignal;
-  /** Used for progress when the server sends no Content-Length (the pack records the size). */
-  readonly expectedBytes: number;
+  /** Exact decoded size from the pack or furniture record. A source capture has no size record. */
+  readonly expectedBytes?: number;
   /** Bytes received so far and the total they are measured against. */
   readonly onBytes?: (loaded: number, total: number) => void;
 }
@@ -24,22 +24,60 @@ function abortError(signal: AbortSignal): GameViewError {
 }
 
 export async function fetchModelBytes(url: string, options: FetchModelOptions): Promise<Uint8Array> {
+  const bytes = await download(url, options, false);
+  const declared = modelLength(bytes);
+  if (options.expectedBytes !== undefined && declared !== options.expectedBytes) {
+    throw new GameViewError('load-failed', 'A model file does not match its size record.');
+  }
+  if (declared === bytes.byteLength) return bytes;
+
+  // A fast return can end a successful stream early. Only retry a recognizable prefix
+  // of the requested model, once, with the same version URL, signal and deadline.
+  if (declared === options.expectedBytes && bytes.byteLength < declared) {
+    const whole = await download(url, options, true);
+    if (whole.byteLength === declared && modelLength(whole) === declared) {
+      options.onBytes?.(declared, declared);
+      if (options.signal.aborted) throw abortError(options.signal);
+      return whole;
+    }
+  }
+  throw new GameViewError('load-failed', 'A model file is not complete yet.');
+}
+
+/** The GLB header describes the decoded bytes, even when HTTP compression changes Content-Length. */
+function modelLength(bytes: Uint8Array): number {
+  if (bytes.byteLength >= 12) {
+    const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    // glTF magic and version 2, little-endian.
+    if (header.getUint32(0, true) === 0x46546c67 && header.getUint32(4, true) === 2) return header.getUint32(8, true);
+  }
+  throw new GameViewError('load-failed', 'A model file is not ready yet.');
+}
+
+async function download(url: string, options: FetchModelOptions, fresh: boolean): Promise<Uint8Array> {
   const { signal } = options;
   if (signal.aborted) throw abortError(signal);
   let response: Response;
   try {
-    response = await fetch(url, { signal });
+    response = await fetch(url, fresh ? { signal, cache: 'reload' } : { signal });
   } catch (error) {
     if (signal.aborted) throw abortError(signal);
-    throw new GameViewError('load-failed', `${url} is not ready yet: the request did not complete.`, { cause: error });
+    throw new GameViewError('load-failed', 'A model request did not complete.', { cause: error });
   }
-  if (!response.ok) throw new GameViewError('load-failed', `${url} is not ready yet: the server answered ${response.status}.`);
+  if (response.status !== 200) throw new GameViewError('load-failed', `A model file is not ready yet. The server answered ${response.status}.`);
   const header = Number(response.headers.get('content-length'));
-  const total = Number.isFinite(header) && header > 0 ? header : Math.max(1, options.expectedBytes);
-  if (!response.body) {
-    const whole = new Uint8Array(await response.arrayBuffer());
-    options.onBytes?.(whole.byteLength, whole.byteLength);
-    return checkedGlb(whole, url);
+  const total = options.expectedBytes ?? (Number.isFinite(header) && header > 0 ? header : 1);
+  if (fresh || !response.body) {
+    try {
+      const whole = new Uint8Array(await response.arrayBuffer());
+      if (signal.aborted) throw abortError(signal);
+      if (!fresh) options.onBytes?.(whole.byteLength, whole.byteLength);
+      if (signal.aborted) throw abortError(signal);
+      return whole;
+    } catch (error) {
+      if (signal.aborted) throw abortError(signal);
+      throw new GameViewError('load-failed', 'A model download was interrupted.', { cause: error });
+    }
   }
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -54,7 +92,7 @@ export async function fetchModelBytes(url: string, options: FetchModelOptions): 
     }
   } catch (error) {
     if (signal.aborted) throw abortError(signal);
-    throw new GameViewError('load-failed', `${url} is not ready yet: the download was interrupted.`, { cause: error });
+    throw new GameViewError('load-failed', 'A model download was interrupted.', { cause: error });
   }
   const bytes = new Uint8Array(loaded);
   let offset = 0;
@@ -62,13 +100,7 @@ export async function fetchModelBytes(url: string, options: FetchModelOptions): 
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return checkedGlb(bytes, url);
-}
-
-/** A single-page-app fallback can answer a missing model with HTML and a 200; say so plainly. */
-function checkedGlb(bytes: Uint8Array, url: string): Uint8Array {
-  const isGlb = bytes.byteLength >= 12 && bytes[0] === 0x67 && bytes[1] === 0x6c && bytes[2] === 0x54 && bytes[3] === 0x46;
-  if (!isGlb) throw new GameViewError('load-failed', `${url} is not ready yet: the answer was not a model file.`);
+  if (signal.aborted) throw abortError(signal);
   return bytes;
 }
 

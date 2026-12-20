@@ -79,6 +79,19 @@ function contextIsLost(engine: Engine): boolean {
   return engine._gl?.isContextLost?.() ?? false;
 }
 
+/** Finish every task in a phase before releasing its resources, including on cancellation. */
+async function loadTogether<const Tasks extends readonly Promise<unknown>[]>(controller: AbortController, tasks: Tasks) {
+  try {
+    const results = await Promise.all(tasks);
+    if (controller.signal.aborted) throw controller.signal.reason;
+    return results;
+  } catch (error) {
+    if (!controller.signal.aborted) controller.abort(error);
+    await Promise.allSettled(tasks);
+    throw error;
+  }
+}
+
 /** Resolves when every material and texture in the scene is ready to draw, or rejects on abort. */
 function whenReady(scene: Scene, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -116,13 +129,6 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     });
     let quality: Quality = options.quality;
     engine.setHardwareScalingLevel(hardwareScalingLevel(quality, window.devicePixelRatio));
-    scene = new Scene(engine);
-    scene.useRightHandedSystem = true;
-    // Input is ours (src/input/gestures.ts); Babylon need not pick on every pointer move.
-    scene.detachControl();
-    const home = createHomeScene(scene, HOME, quality);
-    engine.resize();
-    home.fit(engine.getRenderWidth() / Math.max(1, engine.getRenderHeight()));
 
     const expected = packs.reduce((sum, p) => sum + Math.max(1, p.model.bytes), 0) + SOFA_MODEL.bytes;
     /** Bytes received per model: each dog's by its id, and the sofa's. */
@@ -137,21 +143,34 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         options.onProgress?.(Math.min(1, fraction));
       }
     };
-    const activeScene = scene;
-    const decoder = prepareModelDecoder(controller.signal);
-    const tasks = packs.map(async (pack) => {
-      const bytes = await fetchModelBytes(pack.model.url, {
-        signal: controller.signal,
-        expectedBytes: pack.model.bytes,
-        onBytes: (loaded, total) => {
-          received.set(pack.id, Math.min(pack.model.bytes, (loaded / Math.max(1, total)) * pack.model.bytes));
-          report();
-        },
-      }).catch((error: unknown) => {
+    // An interrupted transfer can end before the browser reports a network problem.
+    // Keep all downloads parallel, then start scene and shader work only with a full set.
+    const download = (id: string, model: Pick<DogPack['model'], 'url' | 'bytes'>) => fetchModelBytes(model.url, {
+      signal: controller.signal,
+      expectedBytes: model.bytes,
+      onBytes: (loaded, total) => {
+        received.set(id, Math.min(model.bytes, (loaded / Math.max(1, total)) * model.bytes));
+        report();
+      },
+    });
+    const [, sofa, ...models] = await loadTogether(controller, [
+      prepareModelDecoder(controller.signal),
+      download('sofa', SOFA_MODEL),
+      ...packs.map((pack) => download(pack.id, pack.model).catch((error: unknown) => {
         throw asGameViewError(error, 'load-failed', pack.id);
-      });
-      await decoder;
-      const actor = await createDogActor(activeScene, pack, bytes, {
+      })),
+    ]);
+
+    scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    // Input is ours (src/input/gestures.ts). The scene does not need browser controls.
+    scene.detachControl();
+    const home = createHomeScene(scene, HOME, quality);
+    engine.resize();
+    home.fit(engine.getRenderWidth() / Math.max(1, engine.getRenderHeight()));
+    const activeScene = scene;
+    const tasks = packs.map(async (pack, index) => {
+      const actor = await createDogActor(activeScene, pack, models[index], {
         shadows: home.lighting,
         signal: controller.signal,
         outline: QUALITY_PROFILES[quality].outline,
@@ -159,30 +178,13 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
       actors.push(actor);
       prepared++;
       report();
-      return actor;
     });
     const furnishing = (async () => {
-      const bytes = await fetchModelBytes(SOFA_MODEL.url, {
-        signal: controller.signal,
-        expectedBytes: SOFA_MODEL.bytes,
-        onBytes: (loaded, total) => {
-          received.set('sofa', Math.min(SOFA_MODEL.bytes, (loaded / Math.max(1, total)) * SOFA_MODEL.bytes));
-          report();
-        },
-      });
-      await decoder;
-      await home.furnish(bytes, controller.signal);
+      await home.furnish(sofa, controller.signal);
       prepared++;
       report();
     })();
-    const all = [decoder, ...tasks, furnishing];
-    try {
-      await Promise.all(all);
-    } catch (error) {
-      if (!controller.signal.aborted) controller.abort(error);
-      await Promise.allSettled(all);
-      throw error;
-    }
+    await loadTogether(controller, [...tasks, furnishing]);
     const byId = new Map(actors.map((a) => [a.id, a]));
     const heightOf = new Map(packs.map((p) => [p.id, p.model.heightM]));
     const radiusOf = new Map(packs.map((p) => [p.id, p.radius]));

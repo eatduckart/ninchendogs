@@ -13,6 +13,37 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-20 · A complete room after a quick return
+
+This follows [offline music](https://github.com/eatduckart/ninchendogs/pull/49)
+at `08693b2`. In the WebKit report from [the Care review](https://github.com/eatduckart/ninchendogs/pull/48),
+a model stream ended at 16,112 of 2,257,592 bytes with a 200 response.
+Check the GLB header and decoded byte count before starting the scene. One short
+prefix with a matching header gets a second read of that same version. Keep the
+original 30-second limit and cancellation signal. A second incomplete response
+leaves both dogs together off screen until Try again. The decoder, models and sofa
+still download in parallel. A source capture with no recorded size uses the header.
+
+- **Automated** — Type checking, lint, 1,931 tests in 140 files with the source
+  models, 89 rules checks and the production build passed. The entry used
+  1,817,303 of 1,950,000 bytes. All 17 checked files from the previous live
+  build `5d090cd` and the music preview `b82b129` matched their CI archives.
+- **Emulated** — Chrome and WebKit each passed 33 browser cases with six duplicate
+  profiles skipped. The same 33 passed in headless Chromium. In three offline
+  visits to the [music preview](https://github.com/eatduckart/ninchendogs/pull/49),
+  Chrome produced an audio signal after a tap for each time of day, went quiet
+  with Music off and resumed with it on. Listening on the phones still matters.
+  In a combined local build 20 quick WebKit reloads, ten with delayed music, kept
+  all six home files and all three tracks available offline. No cache or renderer
+  messages appeared. With a worker controlling an offline visit, Chrome and WebKit
+  each recovered from one simulated short read and offered Try again after two.
+  Both also kept progress moving forward on slow transfers. A stalled transfer
+  reached the original timeout and one tap restored the room after reconnecting.
+- **Real device** — Unverified. On December 22 record the build and channel
+  for [each phone run](docs/DEVICE-CHECKLIST.md). Check the first return,
+  interruption, touch, sound, motion and screen reader responses. Keep hosted
+  Google sign-in and sync on hold.
+
 ### 2026-12-20 · Music on an early return
 
 The [Care decisions](https://github.com/eatduckart/ninchendogs/pull/48) reached

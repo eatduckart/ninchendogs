@@ -390,7 +390,7 @@ function capturePack(model: ModelSetup, slots: ShotPlan['slots'], mood: MoodId |
 async function modelBytes(url: string): Promise<Uint8Array> {
   let bytes = bytesByUrl.get(url);
   if (!bytes) {
-    bytes = await fetchModelBytes(url, { signal: new AbortController().signal, expectedBytes: 1 });
+    bytes = await fetchModelBytes(url, { signal: new AbortController().signal });
     bytesByUrl.set(url, bytes);
   }
   return bytes;
