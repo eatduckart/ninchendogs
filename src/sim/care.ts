@@ -7,7 +7,7 @@
 import { activeHabit, resolveAction } from '../dogs/types';
 import type { Desire } from './body';
 import {
-  atBowl, atBowlStill, bowlPlaces, emit, finish, GIVE_UP_S, near, still, stablePosture, stuckTime, travel, type Draft,
+  atBowl, atBowlStill, bowlPlaces, emit, finish, GIVE_UP_S, near, recordCare, still, stablePosture, stuckTime, travel, type Draft,
   type PlanEnv,
 } from './plan';
 import { randomRange } from './rng';
@@ -101,7 +101,8 @@ export function planFood(env: PlanEnv, d: Draft, r: FoodRoutine): Desire {
           d.ateServing = true;
           d.attentive = Math.min(1, d.attentive + (favourite ? FAVOURITE_MEAL_BOOST : MEAL_BOOST));
           emit(env, { kind: 'eat', dog: dog.id, food });
-          emit(env, { kind: 'care', dog: dog.id, what: 'meal' });
+          // One serving, even if another dog takes a turn later.
+          recordCare(scratch, dog.id, 'meal', bowls.foodLeft === 1);
         }
         const left = Math.max(0, bowls.foodLeft - EAT_RATE * SIM_DT);
         scratch.bowls = left > 0 ? { ...bowls, foodLeft: left } : { ...bowls, food: null, foodLeft: 0 };
@@ -156,7 +157,8 @@ export function planWater(env: PlanEnv, d: Draft, r: WaterRoutine): Desire {
           d.routine = { ...r, started: true };
           d.attentive = Math.min(1, d.attentive + DRINK_BOOST);
           emit(env, { kind: 'drink', dog: dog.id });
-          emit(env, { kind: 'care', dog: dog.id, what: 'drink' });
+          recordCare(scratch, dog.id, 'drink', r.pouredAt !== undefined);
+          scratch.completedPour = r.pouredAt;
           emit(env, { kind: 'cue', dog: dog.id, cue: 'water' });
         }
         scratch.bowls = { ...scratch.bowls, water: Math.max(0, scratch.bowls.water - WATER_USE * SIM_DT) };

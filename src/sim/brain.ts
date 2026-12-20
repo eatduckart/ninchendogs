@@ -38,8 +38,6 @@ export interface BrainContext {
   readonly scratch: Scratch;
   /** Gate G1's shy and mischievous moments (SimContext.newMoods). */
   readonly newMoods: boolean;
-  /** Gate G4's visible care boost (SimContext.careBoost); off, `attentive` stays at 0. */
-  readonly careBoost: boolean;
 }
 
 /** A dog leaves a toy it has just set down where it is (never noses it aside) at most this long (Mind.setDown). */
@@ -441,7 +439,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     if (nextToy !== null && d.holding === null && !petting) {
       const [v, rng] = nextRandom(d.rng);
       d.rng = rng;
-      d.routine = startToy(now, nextToy, v < 0.4 + pack.personality.sociability * 0.6, null);
+      d.routine = startToy(now, nextToy, v < 0.4 + pack.personality.sociability * 0.6, null, 'toss');
       glance = { at: { toy: nextToy }, until: now + 1 };
       nextToy = null;
     } else if (d.routine.kind === 'look' && d.routine.then === 'player') {
@@ -493,7 +491,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     desire = planned.desire;
     nudge = planned.nudge;
   }
-  // The optional G4 refill glance lasts only while the dog is free and can see the
+  // The full-bowl glance lasts only while the dog is free and can see the
   // bowl with a comfortable turn of the head. It never changes the dog's routine.
   if (glance?.water) {
     const r = d.routine;
@@ -716,7 +714,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     mood: dog.mood,
     wants: d.wants,
     // Gate G4 "nothing extra": care still eases wants (above), but leaves no boost behind.
-    attentive: c.careBoost ? d.attentive : 0,
+    attentive: d.attentive,
     lookAt,
     holding: d.holding,
     petting,

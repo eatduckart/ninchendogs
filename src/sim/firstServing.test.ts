@@ -13,7 +13,7 @@ import { createWorld, stepWorld } from './world';
 
 /** A fresh home with the game's opening call, then Care and Food half a second apart. */
 function home(packs: readonly DogPack[], seed = 1) {
-  const ctx = { ...fakeContext(packs), newMoods: false, careBoost: true };
+  const ctx = { ...fakeContext(packs), newMoods: false };
   const roster = packs.map((p) => p.id);
   return { ctx, world: createWorld(ctx, { seed, roster }) };
 }

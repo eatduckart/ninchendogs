@@ -28,7 +28,7 @@ import { applyEvents, chooseOutfit, outfitChoice } from '../save/apply';
 import { HOME } from '../scenes/home/layout';
 import { createWorld, SIM_HZ, stepWorld } from '../sim';
 import { mindReadout } from '../sim/readout';
-import type { Intent, SimContext, SimEvent, Vec2, World } from '../sim/types';
+import type { Intent, SimContext, Vec2, World } from '../sim/types';
 import { stepCaption } from '../strings/captions';
 import type { GameActions, HudModel } from '../ui/types';
 import { MAX_FRAME_MS, tickClock } from './clock';
@@ -160,7 +160,7 @@ export function createGame(deps: GameDeps): Game {
   }
 
   /** Every step's events: progress for the save, sounds, and a caption for moments worth one. */
-  function consume(events: readonly SimEvent[], quiet: boolean): void {
+  function consume({ events, playerCare }: World, quiet: boolean): void {
     const care = events.filter((e) => e.kind === 'care');
     if (care.length > 0 && saves) {
       const now = Date.now();
@@ -174,7 +174,7 @@ export function createGame(deps: GameDeps): Game {
       lastHud = -Infinity;
     }
     if (quiet) return;
-    careMoments += care.length;
+    careMoments += playerCare ?? 0;
     for (const event of events) if (event.kind === 'cue') audio.play(event.cue, event.dog !== null);
     // One line a step: an answer to the player first, and a passing moment never covers one at once.
     const line = stepCaption(events, nameOf, { newHabitLines });
@@ -188,7 +188,7 @@ export function createGame(deps: GameDeps): Game {
     curr = stepWorld(curr, intents, ctx);
     intents = [];
     tosses.stepped();
-    consume(curr.events, false);
+    consume(curr, false);
   }
 
   /** A fresh session for these dogs: calm, content, and each comes over to say hello. */
@@ -203,14 +203,10 @@ export function createGame(deps: GameDeps): Game {
     tosses.choosing(pickingToy);
     tossTime = 0;
     previousFrameWasSlow = false;
-    // G4 compares the attentive boost and the response to topping up a full bowl.
-    const refill = gateValue('care.waterRefill', devMode);
     ctx = {
       packs: new Map(packs.map((p) => [p.id, p])),
       layout: HOME,
       newMoods: gateValue('dogs.newMoods', devMode) === 'proposed',
-      careBoost: gateValue('care.boost', devMode) !== 'none',
-      waterRefill: refill === 'caption' || refill === 'glance-caption' ? refill : 'held',
     };
     curr = createWorld(ctx, { seed: deps.seed(), roster: packs.map((p) => p.id) });
     prev = curr;
@@ -506,7 +502,7 @@ export function createGame(deps: GameDeps): Game {
       const n = Math.min(SKIP_CHUNK_STEPS, total - done);
       for (let i = 0; i < n; i++) {
         curr = stepWorld(curr, [], ctx);
-        consume(curr.events, true);
+        consume(curr, true);
       }
       done += n;
       if (done < total) {

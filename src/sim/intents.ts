@@ -12,7 +12,7 @@ import { begReady, isNewSpot, keepAwayReady, shyReady, startApproach, startBeg, 
 import { viewerFrom, wakeSeconds } from './body';
 import { ahead, angleDelta, clamp, distance, forwardOf, headingTo, isFiniteVec } from './math';
 import { reachablePoint, settlePoint, standOff } from './navigation';
-import { stablePosture, startFood, startLook, startPlayer, startToy, startWater, toward, TURN_BACK_S, WATCH_YAW_RAD, withinWatch, type Scratch } from './plan';
+import { recordCare, stablePosture, startFood, startLook, startPlayer, startToy, startWater, toward, TURN_BACK_S, WATCH_YAW_RAD, withinWatch, type Scratch } from './plan';
 import { nextRandom } from './rng';
 import type { Mind, Routine, SimDog } from './state';
 import { flightSeconds, rollSeconds } from './tossArc';
@@ -224,7 +224,7 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
       if (dog.petting === null) {
         update(e, dog.id, { petting: { region, since: now } }, { ...warmed(dog, now), petInputAt: now, strokeQuality: quality, ...attended(now) });
         scratch.events.push({ kind: 'petted', dog: dog.id, region });
-        scratch.events.push({ kind: 'care', dog: dog.id, what: 'pet' });
+        recordCare(scratch, dog.id, 'pet', true);
         scratch.events.push({ kind: 'cue', dog: dog.id, cue: 'pat' });
         return;
       }
@@ -248,16 +248,18 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
       return;
     }
     case 'serve-water': {
-      // The G4 comparison is only for a bowl already full. A refill never counts as a drink.
-      const refill = scratch.bowls.water === 1 ? ctx.waterRefill : 'held';
+      const alreadyFull = scratch.bowls.water === 1;
       scratch.bowls = { ...scratch.bowls, water: 1 };
       scratch.events.push({ kind: 'cue', dog: null, cue: 'water' });
-      if (refill === 'caption' || refill === 'glance-caption') scratch.events.push({ kind: 'water-served' });
+      if (alreadyFull) scratch.events.push({ kind: 'water-served' });
       for (const id of e.order) {
         const dog = e.dogs[id];
-        if (dog.wants.drink >= 0.3 && !engaged(dog) && dog.mind.routine.kind !== 'food') {
-          update(e, id, {}, { routine: startWater(now) });
-        } else if (refill === 'glance-caption') {
+        // A top-up never restarts a drink or draws a dog out of a nap.
+        const r = dog.mind.routine;
+        if (r.kind === 'water' || r.kind === 'food' || dog.posture === 'nap' || (r.kind === 'rest' && r.posture === 'nap')) continue;
+        if (dog.wants.drink >= 0.3 && !engaged(dog)) {
+          update(e, id, {}, { routine: startWater(now, 'pour') });
+        } else if (alreadyFull) {
           const glance = dog.mind.glance;
           // Leave a tap or an ongoing watch alone. The brain checks the dog's current
           // activity and angle on every step, including this one.
@@ -397,12 +399,10 @@ function launchToss(e: IntentEnv, toy: ToyId, requested: Vec2, camera: TossCamer
   e.stimuli.push({ kind: 'toy', at: to, source: null, toy });
 
   // A dog already on its way to this toy goes on after it, watching it fly: no second dog sets off too.
-  const chaser = e.order.find((id) => {
+  for (const id of e.order) {
     const r = e.dogs[id].mind.routine;
-    return r.kind === 'toy' && r.toy === toy && r.stage === 'chase';
-  });
-  if (chaser) {
-    update(e, chaser, {}, { glance: { at: { toy }, until: landing }, ...attended(now) });
+    if (r.kind !== 'toy' || r.toy !== toy || r.stage !== 'chase') continue;
+    update(e, id, {}, { routine: { ...r, tossed: true }, glance: { at: { toy }, until: landing }, ...attended(now) });
     return true;
   }
   // The keenest free dog gets the first chance to fetch; each draw uses that dog's own stream. A dog in a
@@ -449,7 +449,7 @@ function launchToss(e: IntentEnv, toy: ToyId, requested: Vec2, camera: TossCamer
       ? settlePoint({ x: mid.x + sideways.x * 0.4, z: mid.z + sideways.z * 0.4 }, packOf(e, goer.id).radius, ctx.layout)
       : null;
     // It watches the toy fly (where it can see it without turning away) as it sets off after it.
-    update(e, goer.id, { rng: r3 }, { routine: startToy(now, toy, v < 0.4 + p.sociability * 0.6, detour), glance: { at: { toy }, until: landing }, nextToy: null, ...attended(now) });
+    update(e, goer.id, { rng: r3 }, { routine: startToy(now, toy, v < 0.4 + p.sociability * 0.6, detour, 'toss'), glance: { at: { toy }, until: landing }, nextToy: null, ...attended(now) });
     return true;
   }
   // Every dog that would fetch it busy with a toy or just starting a meal: the keenest
@@ -627,7 +627,7 @@ export function noticeStimuli(e: IntentEnv): void {
         continue;
       }
       const routine = s.kind === 'toy' && s.toy && p.playfulness >= 0.5
-        ? startToy(now, s.toy, u < chance * (0.4 + p.sociability * 0.6), null)
+        ? startToy(now, s.toy, u < chance * (0.4 + p.sociability * 0.6), null, 'toss')
         : s.kind === 'call'
           ? startPlayer(now, false)
           : s.kind === 'move' && s.source

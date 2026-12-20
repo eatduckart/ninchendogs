@@ -236,13 +236,15 @@ describe('dev tools', () => {
     expect(Math.max(...Object.values(patch.wants))).toBeLessThanOrEqual(WANT_CAP);
   });
 
-  it('keeps the full-bowl sound selected and marks just the comparison as recommended', async () => {
+  it('shows only the approved choices for attention and fresh water', async () => {
     await openPanel();
     await showTab('gates');
-    const choices = [...document.querySelectorAll<HTMLInputElement>('input[name="dev-gate-care.waterRefill"]')];
-    expect(choices.filter((item) => item.checked).map((item) => item.value)).toEqual(['held']);
-    const marked = choices.filter((item) => item.closest('label')?.textContent?.includes('(recommended)'));
-    expect(marked.map((item) => item.value)).toEqual(['glance-caption']);
+    for (const [key, value] of [['care.boost', 'attentive'], ['care.waterRefill', 'glance-caption']]) {
+      const choices = [...document.querySelectorAll<HTMLInputElement>(`input[name="dev-gate-${key}"]`)];
+      expect(choices.map((item) => item.value)).toEqual([value]);
+      expect(choices[0].checked).toBe(true);
+      expect(choices[0].closest('label')?.textContent).toContain('(decided)');
+    }
   });
 
   it('writes gate switch choices as per-device overrides', async () => {

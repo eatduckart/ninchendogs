@@ -13,6 +13,31 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-19 · Wardrobe, everyday care and the guest offer
+
+The owner approved all five [round B choices](docs/DECISIONS.md#reviews-approved-on-2026-12-19)
+after [#47](https://github.com/eatduckart/ninchendogs/pull/47) reached main at `a5ab73d`.
+The original pages stay intact. Wardrobe remains in Settings and Food keeps all four
+choices together. The brighter look and the glance with a full-bowl caption are decided.
+Earlier dev selections no longer change them. A top-up leaves a nap or a drink in progress.
+
+For G6 the implementation counts an accepted stroke, the first bite of a serving, the first
+sip prompted by a pour or a completed game after a throw. Each player action counts once.
+All care still earns progress. Two completed actions in one visit and three quiet seconds
+allow the once-per-device offer. The hosted Google sign-in and sync hold stays in place.
+
+- **Automated** — With both approved source fixtures and the recipe input, 1,910 tests
+  passed, along with type checking, lint, 89 local rules checks and the production build.
+  Across 13,080 steps of eight simulations the visible differences were 24 full-bowl
+  acknowledgments and 20 gaze samples. No model bytes changed.
+- **Emulated** — Chrome passed 31 applicable browser cases with two duplicate profiles
+  skipped. At 390 × 844 the full bowl got its caption with sound off. In the seed 1
+  visit the save kept two solo games without an offer. A stroke and a meal brought it
+  up three seconds after the first bite. Later held across a reload and two more strokes.
+  The card could cover the dogs at the meal. Keep this view in the layout checks.
+- **Real device** — Unverified. Use the [updated checklist](docs/DEVICE-CHECKLIST.md)
+  for the six Dec 22 runs and repeat affected checks after any Dec 23–24 changes.
+
 ### 2026-12-19 · Review pages and the phone run
 
 All 18 PRs from #29 through #46 are on main. The latest game changes are in
@@ -824,10 +849,8 @@ Branch `claude/gate-decisions` (not merged). Decisions logged in `docs/DECISIONS
 
 ## Gates
 
-G1, G2, G3 (HUD and navigation), G5 and G6 (brand and first run) are decided; G4 play and G8
-rounds 1 and 2 are decided. **Open for Dec 25:** G3 Wardrobe placement, the remaining G4 care
-choices (petting, feeding and watering interactions, how wants show, the attentive boost, and
-the stocked pantry), and a G6 follow-up on sign-in offer timing. **G1's two proposals stay
+G1 through G6 and G8 rounds 1 and 2 have decisions for Dec 25. The owner approved
+all five choices on the three round B pages on 2026-12-19. **G1's two proposals stay
 held** behind dev switches (`dogs.newMoods`, `captions.newHabits`) until the owner confirms.
 Close-up framing and daypart room lighting are tracked separately as a quick owner timing item,
 not a Dec 25 blocker (details below and in `docs/DECISIONS.md`).
@@ -836,10 +859,10 @@ not a Dec 25 blocker (details below and in `docs/DECISIONS.md`).
 |---|---|---|
 | G1 | Who they are | **Decided 2026-12-15**; built. Two proposals stay held (`dogs.newMoods` held, `captions.newHabits` held) until the owner confirms |
 | G2 | Home | **Decided 2026-12-17** (Follow, keep the room, an unseen hand); `home.camera` decided `follow`, Wide and Close removed; earlier captures in `artifacts/g2/`. Follow-up **decided 2026-12-19**: tuned Follow goes live and `home.tossView` is decided `widen` (`stay` kept as a dev-mode choice; PR #28) |
-| G3 | HUD and navigation | **Decided 2026-12-15** (`hud.status` none, `hud.care` drawer, bottom tabs only once other places exist). Changed 2026-12-17 (PR #22): a tap on a dog opens nothing; outfits moved to Settings Wardrobe. **Open:** Wardrobe placement ([review Settings or suggest another place](gates/dec25-20261219/g3-wardrobe/index.html), no switch) |
-| G4 | Care loop | Play and strokes that slide onto a dog **decided 2026-12-18** (toy tosses and fetch, resting faces to the room, PR #27). **Open:** remaining petting, feeding and watering interactions, how wants show in each dog's character, what good care gives (`care.boost`, provisional `attentive`), and the stocked pantry before the shop exists ([review Care](gates/dec25-20261219/g4-care/index.html)). `care.waterRefill` keeps the current sound only. The proposed caption and glance are available in dev mode. |
+| G3 | HUD and navigation | **Decided 2026-12-15** (`hud.status` none, `hud.care` drawer, bottom tabs only once other places exist). Changed 2026-12-17 (PR #22): a tap on a dog opens nothing; outfits moved to Settings Wardrobe. [Wardrobe stays in Settings](gates/dec25-20261219/g3-wardrobe/index.html), confirmed 2026-12-19. |
+| G4 | Care loop | Play and strokes that slide onto a dog **decided 2026-12-18** (toy tosses and fetch, resting faces to the room, PR #27). [Everyday care](gates/dec25-20261219/g4-care/index.html) **decided 2026-12-19**. Keep touch and wake responses, individual ways of asking, meal routines and all four foods. A brighter look (`care.boost`) and a glance with a caption for a full bowl (`care.waterRefill`) are decided. |
 | G5 | Meshy re-rig | **Decided 2026-12-17**; both dogs live on their Meshy packs (PRs #14, #17, #18, #19, #20) |
-| G6 | Brand and first run | **Decided 2026-12-15** with G6b (Loki's mark: original krea-3 as drawn; plain letter icon; straight into home). **Open follow-up:** [sign-in offer timing](gates/dec25-20261219/g6-offer/index.html). Should only care the player starts count? |
+| G6 | Brand and first run | **Decided 2026-12-15** with G6b (Loki's mark: original krea-3 as drawn; plain letter icon; straight into home). [Offer timing](gates/dec25-20261219/g6-offer/index.html) **decided 2026-12-19**. Only care the player starts counts. Hosted Google sign-in remains on hold. |
 | G8 | Expressions (January) | Round 1 **decided 2026-12-17** (Loki's softer blink, PRs #24 and #25); Round 2 **decided 2026-12-18** (faces kept up where the eyes can be seen, PR #26); remaining face work is January |
 
 ## Dec 25 scope (D25)
@@ -851,8 +874,7 @@ not a Dec 25 blocker (details below and in `docs/DECISIONS.md`).
   - Care interactions: direct petting (including slide-on strokes), feeding (ordinary and
     favourite servings), watering, toy tosses and fetch, and Call through one Care button and
     a drawer that can wrap for large text. A tap opens nothing over a dog (G3 and G4).
-  - Loki's Wardrobe in Settings with the seasonal default and manual override (D20; placement
-    open at G3).
+  - Wardrobe stays in Settings with the seasonal default and manual override (D20, G3).
   - Daypart Home Again music, soft touch and bowl cues, and existing synthetic dog cues with
     three independent switches (Sound effects, Dog sounds, Music; D31, PR #21).
   - First-run hints, Settings (comfort, display, who's home today, Wardrobe, save export and
@@ -884,22 +906,19 @@ rules deploy from `main`.
    CI service account has Firebase Authentication Admin, while the owner is still checking the
    CI service account's other roles. Until the owner clears this hold, keep account tests on
    fakes and local emulators. No hosted Google sign-in on PR previews or live.
-2. **Three reviews for Dec 25.** Open [Wardrobe placement](gates/dec25-20261219/g3-wardrobe/index.html),
-   [everyday care](gates/dec25-20261219/g4-care/index.html) and [offer timing](gates/dec25-20261219/g6-offer/index.html).
-   G1’s two proposals stay held. No choice is recorded until the owner replies.
-3. **Separate timing question (low-cost):** confirm that close-up framing and daypart room
+2. **Separate timing question (low-cost):** confirm that close-up framing and daypart room
    lighting wait for January while Dec 25 keeps fixed daylight with D31 daypart music.
-4. **Dec 22 owner phone run:** test on the Fold6 (cover and unfolded) and an iPhone, each in
+3. **Dec 22 owner phone run:** test on the Fold6 (cover and unfolded) and an iPhone, each in
    browser tab and installed mode, with `docs/DEVICE-CHECKLIST.md`. Guest play, offline care,
    camera, touch, sound and accessibility can run even while the sign-in hold stands; Google
    return and cross-device sync wait for clearance. Use a test account for those checks
    and a second, fresh test account for the shared-browser check. Keep removal checks on
    disposable emulator accounts.
-5. Any time: add hand-picked reference images and video to `references/remy/`,
+4. Any time: add hand-picked reference images and video to `references/remy/`,
    `references/loki/` and `references/together/`.
-6. Only if a push touching `.github/workflows` is rejected:
+5. Only if a push touching `.github/workflows` is rejected:
    `gh auth refresh -h github.com -s workflow`.
-7. January: Blaze plan with a budget alert, the Phone provider, and the SMS region allow list.
+6. January: Blaze plan with a budget alert, the Phone provider, and the SMS region allow list.
 
 ## Delivery plan (Dec 19 to 25) and next actions
 
@@ -961,10 +980,9 @@ can still export, sign out and play.
 
 ### Schedule
 
-1. **Dec 19 to 21** — Keep the review fixes together on main. Collect the owner’s
-   decisions above. Record choices in the decision log when confirmed. For feedback, make
-   a fresh review page and keep the earlier evidence. Resolve any remaining delivery issues
-   by the end of Dec 21. The review does not reopen Follow, the toss view or expressions.
+1. **Dec 19 to 21** — Verify the approved G3, G4 and G6 choices together on main.
+   Keep the original review pages. Resolve any remaining delivery issues by Dec 21.
+   Follow, the toss view and expressions remain as approved.
 2. **Dec 22 — owner phone run (protect this window):**
    - Run all six must-pass configurations in `docs/DEVICE-CHECKLIST.md` (Fold6 cover, Fold6
      unfolded and recent iPhone, each in browser tab and installed mode), recording build id
@@ -974,8 +992,8 @@ can still export, sign out and play.
      the two test accounts described in the checklist. Keep removal checks on disposable
      emulator accounts.
 3. **Dec 23 to 24 — stabilization and release candidate:**
-   - Follow up on open G3, G4 and G6 decisions. Fix issues from the Dec 22 phone run, freeze
-     one candidate, repeat affected phone checks on that exact build and run the final
+   - Fix issues from the Dec 22 phone run, freeze one candidate, repeat affected phone
+     checks on that exact build and run the final
      `docs/LOKI.md` section 8 release pass. If the hosted hold remains, bring the outstanding
      D11 work to the owner for a scope decision. Local results alone cannot close it.
 4. **Dec 25 — Care-core release:**
@@ -984,6 +1002,8 @@ can still export, sign out and play.
 
 ## Approvals on record
 
+- **2026-12-19** — [Round B](docs/DECISIONS.md#reviews-approved-on-2026-12-19) confirms
+  Wardrobe in Settings, everyday care and offer timing. The hosted sign-in hold is separate.
 - **2026-12-19:** gate G2 follow-up decided: tuned Follow goes live and `home.tossView` is
   decided `widen` (`stay` kept in dev mode; `docs/DECISIONS.md`, decision log).
 - **2026-12-18:** gate G4 play decided: new toy play and resting faces to the room

@@ -57,9 +57,8 @@ export interface HudModel {
   /** A short, gentle line for the live region and an unobtrusive caption; null when quiet. */
   readonly caption: string | null;
   /**
-   * Care moments finished this visit, any dog (the sim's `care` events, one per moment).
-   * Session-only and never saved. First-run cards read it: the sign-in card waits for the
-   * first care session.
+   * Care started by the player and completed this visit, once per action.
+   * The offer reads this count. Progress for every dog goes to the save separately.
    */
   readonly careMoments: number;
 }

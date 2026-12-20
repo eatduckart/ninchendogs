@@ -160,6 +160,8 @@ export interface World {
   readonly toys: Readonly<Partial<Record<ToyId, ToyState>>>;
   /** Events emitted by the most recent step only (UI, audio and saves consume them). */
   readonly events: readonly SimEvent[];
+  /** Player actions that reached a care moment this step, once per action. Absent means zero. */
+  readonly playerCare?: number;
 }
 
 export type Intent =
@@ -209,14 +211,6 @@ export interface SimContext {
    * something new reads as curious and teasing play as playful.
    */
   readonly newMoods?: boolean;
-  /**
-   * Gate G4 (`care.boost`): whether good care also gives the visible "attentive" boost (a dog that
-   * reads happier for a while). Absent or true is the recommended option; false is "nothing extra":
-   * care still eases wants and is still reported, but `attentive` stays at 0.
-   */
-  readonly careBoost?: boolean;
-  /** G4, held until the owner reviews the refill line and the optional glance. */
-  readonly waterRefill?: 'held' | 'caption' | 'glance-caption';
 }
 
 export interface CreateWorldOptions {

@@ -13,7 +13,7 @@
  * each dog stands on screen in CSS px, read from the dev Gates tab's framing line (the pack's
  * standing height at the dog's spot, projected by the live camera).
  * At 390x844 it also takes, for G3, the home a moment after a real tap on each dog (a tap opens
- * nothing; the dog notices), the Wardrobe section in Settings (where outfits live, open at G3), and the
+ * nothing; the dog notices), the Wardrobe section in Settings (confirmed at G3), and the
  * open Care drawer and its food choice, a few seconds after each opens so a dog that comes over
  * hopefully is in the shot.
  *
@@ -214,7 +214,7 @@ async function captureG3(context) {
     shots.push({ file: `g3/${name}`, moment: 'a moment after a tap on the dog (nothing opens)', dog, panelsOpen: panels, framing: await shoot(page, join(OUT, 'g3', name)), settle });
   }
 
-  // Outfits live in Settings now (an open G3 item): the Wardrobe section, scrolled into view.
+  // Bring the Wardrobe section in Settings into view.
   await page.getByTestId('open-settings').tap();
   await page.locator('dialog.nd-sheet').waitFor({ timeout: 5000 });
   const wardrobe = page.getByTestId('settings-wardrobe');

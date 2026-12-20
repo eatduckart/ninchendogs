@@ -14,6 +14,10 @@ import { createWorld } from './world';
  * every event; the brain's private notes are left out on purpose. A deliberate change to how every
  * dog behaves records them again and says so in its PR.
  *
+ * G4, 2026-12-19. A full bowl now gets a caption and an available dog can look at the bowl.
+ * The five traces with water changed only by those refill events and 20 gaze samples in
+ * seed 5. The three meal traces are unchanged.
+ *
  * Recorded again on purpose once (2026-12-16): the runs with two or three dogs changed when dogs
  * began keeping their oriented footprints apart (footprint.ts), so they now give each other's long
  * bodies room and walk round them differently; three of them again the same day, when a hold beside
@@ -241,11 +245,11 @@ const RECORDED: Record<string, string> = {
   'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: 107grrb0aun',
   'a picky dog sniffs and eats, seed 7': '840 steps, 1 meals, 0 drinks: 5zdfb1pmjw',
   'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: 1vtjrlh2n9r',
-  'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 1vd76nu6vti',
-  'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 251yfbb3owo',
-  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 1zalaxim9ze',
-  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 29wnj84qj8e',
-  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 1mc2f0b8nbp',
+  'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 2ble9mthcxt',
+  'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 1e8qgu65l38',
+  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 27hh6gtpkuy',
+  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 2dyasccz8f3',
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 2cbzc4r3g1f',
 };
 
 describe('packs without a meal fit behave exactly as before', () => {

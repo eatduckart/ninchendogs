@@ -34,10 +34,20 @@ export type Routine =
       readonly stageUntil: number;
       readonly until: number;
     }
-  | { readonly kind: 'water'; readonly stage: 'go' | 'wait' | 'drink'; readonly started: boolean; readonly stageUntil: number; readonly until: number }
+  | {
+      readonly kind: 'water';
+      readonly stage: 'go' | 'wait' | 'drink';
+      readonly started: boolean;
+      /** The pour that drew this dog over, until the first sip by any dog responding to it. */
+      readonly pouredAt?: number;
+      readonly stageUntil: number;
+      readonly until: number;
+    }
   | {
       readonly kind: 'toy';
       readonly toy: ToyId;
+      /** Whether this game answers a throw, independent of where the dog takes the toy. */
+      readonly tossed?: boolean;
       /** slip: trotting off a little way to play alone; tease: keep-away, toy in mouth. */
       readonly stage: 'chase' | 'pickup' | 'carry' | 'play' | 'drop' | 'slip' | 'tease';
       /** Bring it back to the player (fetch) rather than play alone. */

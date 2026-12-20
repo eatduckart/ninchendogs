@@ -61,8 +61,12 @@ Sign-in and sync section below waits for owner clearance of the hold.
 
 ## Signs of life, blink and gaze
 
-- [ ] Left alone for a minute, both dogs keep breathing and blinking, not in step with each
-      other.
+- [ ] On a fresh guest preview, watch for 90 seconds before starting care. Both dogs
+      breathe and blink at their own pace. Watching them play brings no sign-in offer.
+      Give one slow stroke and wait. The offer still stays away. Serve a meal, then
+      let the first bite, hints and three quiet seconds pass. Check the offer, choose
+      only “Later” and reopen. The offer stays away. Use a fresh preview profile if
+      you need to repeat this once-per-device check at larger text.
 - [ ] Blinks look soft and natural at room distance and closer (no harsh line, no lid pushing
       forward in side views, no stuck half-blink, and eyes never stay open unnaturally long).
 - [ ] Gaze stays lively and level: dogs keep their faces up toward the room when sitting,
@@ -97,7 +101,8 @@ Sign-in and sync section below waits for owner clearance of the hold.
 
 ## Touch
 
-- [ ] Stroking a dog to pet it feels responsive; slow strokes feel best.
+- [ ] A gentle stroke or a resting hand feels responsive. Look for a brighter
+      expression after care, especially in a quiet moment.
 - [ ] Slide-on stroke: starting a touch on the floor just beside a dog and sliding onto the
       dog begins petting smoothly (one stroke, no accidental tap, clean end on lift).
       Repeat with a longer path across the floor, then try an ordinary tap.
@@ -114,6 +119,7 @@ Sign-in and sync section below waits for owner clearance of the hold.
 
 - [ ] Care opens Food, Water, Toy and Call. Tap Food as soon as it appears, then try
       the same with Toy. The picker should stay open and focus its first choice.
+      Kibble, salmon, chicken and biscuit are all in the Food picker.
       Back comes first in a single row at ordinary text size. With larger text the
       choices can wrap. Check that both dogs stay fully visible above the drawer and
       caption throughout, including on the narrow Fold6 cover screen.
@@ -131,8 +137,10 @@ Sign-in and sync section below waits for owner clearance of the hold.
 - [ ] Reopen Toy while a choice is still waiting. “On its way” stays visible until the
       choice is answered. A toy that is picked up shows who has it. Setting it down does
       not start an old throw. Switch apps during the wait and check the return.
-- [ ] Fill a full water bowl. Listen for the gentle cue. If reviewing a proposed caption,
-      try it with Sound effects off too. Nobody needs to drink on cue.
+- [ ] Top up a full bowl. Listen for the gentle cue. Turn Sound effects off and try
+      again. “Fresh water is in the bowl.” still appears. An awake dog with a clear
+      view can glance at the bowl for a moment. A nap or a drink can continue.
+      Nobody needs to drink on cue.
 - [ ] Captions use the third person and a gentle voice.
 - [ ] Wants read warmly ("ready for a snack"); nothing is red, draining, or a "last fed"
       time.
