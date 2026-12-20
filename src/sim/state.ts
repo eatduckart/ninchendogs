@@ -154,6 +154,8 @@ export interface Mind {
   readonly turnHeldFor: number;
   /** Last pet input (start or move), so a lost pointer-up still ends petting. */
   readonly petInputAt: number;
+  /** The current stroke has counted toward the offer, even if the dog tucks a paw. */
+  readonly strokeCounted: boolean;
   /** 0..1 how pleasant the current strokes are (slow strokes are best). */
   readonly strokeQuality: number;
   /** A short glance (a tap, a stimulus) that overrides the routine's gaze. */
@@ -267,6 +269,7 @@ export function freshMind(routine: Routine, seenToys: readonly ToyId[] = []): Mi
     stuck: null,
     turnHeldFor: 0,
     petInputAt: 0,
+    strokeCounted: false,
     strokeQuality: 0.5,
     glance: null,
     moodHold: null,

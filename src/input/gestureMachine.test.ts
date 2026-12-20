@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { PickResult } from '../engine/types';
+import { fakeContext, fakePack } from '../sim/testing';
 import type { Intent } from '../sim/types';
+import { createWorld, stepWorld } from '../sim/world';
 import {
   GESTURE,
   IDLE,
@@ -38,6 +40,35 @@ function play(events: ((state: GestureState) => { state: GestureState; intents: 
 }
 
 describe('gestures', () => {
+  it.each([
+    { first: back, next: paws, care: 2, counted: [1, 0, 0, 0] },
+    { first: paws, next: back, care: 1, counted: [0, 1, 0, 0] },
+  ])('one stroke from $first.region past a tucked paw counts once toward the offer', ({ first, next, care, counted }) => {
+    const ctx = fakeContext([fakePack('a', 'steady', { habits: [{ kind: 'paw-grumble' }] })]);
+    let world = createWorld(ctx, { seed: 1, roster: ['a'] });
+    const { intents } = play([
+      (s) => pointerDown(s, 1, at(0, 0, 0), first),
+      (s) => pointerMove(s, 1, at(20, 0, 100), first),
+      (s) => pointerMove(s, 1, at(40, 0, 200), next),
+      (s) => pointerMove(s, 1, at(60, 0, 300), back),
+      (s) => pointerUp(s, 1, at(60, 0, 400)),
+    ]);
+    let earned = 0;
+    const moments = intents.map((intent) => {
+      world = stepWorld(world, [intent], ctx);
+      earned += world.events.filter((e) => e.kind === 'care').length;
+      return world.playerCare ?? 0;
+    });
+    expect(earned).toBe(care);
+    expect(moments).toEqual(counted);
+    const another = play([
+      (s) => pointerDown(s, 2, at(0, 0, 500), back),
+      (s) => pointerMove(s, 2, at(20, 0, 600), back),
+      (s) => pointerUp(s, 2, at(20, 0, 700)),
+    ]);
+    expect(stepWorld(world, another.intents, ctx).playerCare).toBe(1);
+  });
+
   it('a hand pressed just beside a dog that strokes onto it pets that dog, and a drag that never reaches a dog sends nothing', () => {
     const onto = play([
       (s) => pointerDown(s, 1, at(0, 0, 0), floor),

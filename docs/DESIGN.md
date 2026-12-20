@@ -222,7 +222,9 @@ Rules:
   at the bowl for up to 1.5 seconds. Let naps and drinks continue.
 - **Keyboard, switch and screen-reader players** have focus-only "Pet <name>" (one slow
   stroke) and "Call <name>" buttons for each dog, visually hidden until one has focus, then
-  shown near the top at full 44 px size. Nothing on screen reads a mood or want; each Pet
+  shown near the top at full 44 px size. The room leaves space for these buttons.
+  On a narrow screen with enlarged text, the focused pair stays visible and the next
+  pair appears in its place as focus moves. Nothing on screen reads a mood or want. Each Pet
   button carries "<name> seems <mood>." and the want line (or "is all set for now") as a
   description only screen readers read, so a player who cannot see the scene is not left out.
 - **Over-scene controls** (Care, Settings, the focus-only buttons) use the two-tone focus

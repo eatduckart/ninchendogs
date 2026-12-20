@@ -372,7 +372,8 @@ svg { flex: none; }
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 8px;
+  container-type: inline-size;
 }
 
 .nd-dog-keys:not(:focus-within) {
@@ -392,10 +393,26 @@ svg { flex: none; }
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
-.nd-dog-keys .nd-button { box-shadow: var(--lift); }
+/* In a narrow column with enlarged text, show the focused pair. Moving to the
+   next dog reveals that pair in the same space. Keep every button in tab order. */
+@container (width < 13rem) {
+  .nd-dog-keys:focus-within > li:not(:focus-within) {
+    position: absolute;
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+}
+
+.nd-dog-keys .nd-button {
+  min-height: 44px;
+  padding: 6px 8px;
+  gap: 6px;
+  box-shadow: var(--lift);
+}
+.nd-dog-keys .nd-button svg { width: 20px; height: 20px; }
 .nd-dog-keys .nd-button:focus-visible { box-shadow: var(--focus-ring-scene); }
 
 .nd-hint-slot {
@@ -835,13 +852,13 @@ svg { flex: none; }
   .nd-offer .nd-card { animation-delay: 900ms; }
 }
 @container (width < 13rem) {
-  .nd-offer .nd-subtitle { font-size: 1rem; line-height: 1.2; }
-  .nd-offer .nd-card { padding: 10px; gap: 8px; }
+  .nd-offer .nd-subtitle { font-size: 1rem; line-height: 1.1; }
+  .nd-offer .nd-card { padding: 6px 8px; gap: 6px; }
 }
 /* Let the two actions share a row when their labels fit. Keep room for a
    wrapped caption below them on a short phone with enlarged text. */
 .nd-hud:has(.nd-offer), .nd-offer .nd-actions { gap: 8px; }
-.nd-offer + .nd-caption > span { padding: 4px 12px; }
+.nd-offer + .nd-caption > span { padding: 4px 12px; line-height: 1.2; }
 .nd-offer .nd-actions > .nd-button {
   flex: 1 1 auto;
   min-height: 44px;

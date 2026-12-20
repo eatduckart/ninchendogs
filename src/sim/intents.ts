@@ -205,9 +205,12 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
       const dog = e.dogs[intent.dog];
       if (!dog) return;
       if (intent.phase === 'end') {
-        update(e, dog.id, { petting: null });
+        update(e, dog.id, { petting: null }, { strokeCounted: false });
         return;
       }
+      // An uninterrupted stroke can pause at a tucked paw, then continue along the back.
+      // Count its first accepted contact, even if that comes after the starting touch.
+      const counted = intent.phase === 'move' && dog.mind.strokeCounted;
       let region = intent.region;
       if (region === 'paws' && activeHabit(packOf(e, dog.id), 'paw-grumble')) {
         const at = dog.mind.pawGrumbledAt;
@@ -215,16 +218,18 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
         if (at >= 0 && now - at < PAW_TUCK_S && dog.petting === null && intent.phase === 'move') return;
         const posture = stablePosture(dog);
         if ((at < 0 || now - at >= PAW_GRUMBLE_GAP_S) && (posture === 'stand' || posture === 'sit')) {
-          pawGrumble(e, dog);
+          pawGrumble(e, dog, counted);
           return;
         }
         region = 'back';
       }
       const quality = strokeQuality(intent.strokeSpeed);
       if (dog.petting === null) {
-        update(e, dog.id, { petting: { region, since: now } }, { ...warmed(dog, now), petInputAt: now, strokeQuality: quality, ...attended(now) });
+        update(e, dog.id, { petting: { region, since: now } }, {
+          ...warmed(dog, now), petInputAt: now, strokeQuality: quality, strokeCounted: true, ...attended(now),
+        });
         scratch.events.push({ kind: 'petted', dog: dog.id, region });
-        recordCare(scratch, dog.id, 'pet', true);
+        recordCare(scratch, dog.id, 'pet', !counted);
         scratch.events.push({ kind: 'cue', dog: dog.id, cue: 'pat' });
         return;
       }
@@ -291,7 +296,7 @@ function keepAway(e: IntentEnv, dog: SimDog): void {
  * sits down, which tucks its back paws under it). It is content again at once; the next stroke there
  * is a stroke along the back, and the grumble is told at most once in PAW_GRUMBLE_GAP_S.
  */
-function pawGrumble(e: IntentEnv, dog: SimDog): void {
+function pawGrumble(e: IntentEnv, dog: SimDog, strokeCounted: boolean): void {
   const { now, scratch, ctx } = e;
   const cue = packOf(e, dog.id).sounds.grumble;
   if (cue) scratch.events.push({ kind: 'cue', dog: dog.id, cue });
@@ -303,7 +308,7 @@ function pawGrumble(e: IntentEnv, dog: SimDog): void {
     : {};
   update(e, dog.id, { petting: null }, {
     pawGrumbledAt: now, moodHold: { mood: 'content', until: now + 2.5 }, glance: { at: 'player', until: now + 1.5 },
-    ...tuck, ...attended(now),
+    ...tuck, strokeCounted, ...attended(now),
   });
 }
 

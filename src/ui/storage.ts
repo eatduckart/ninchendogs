@@ -20,15 +20,22 @@ function readIds(storage: Pick<Storage, 'getItem'> | null, key: string): string[
 }
 
 export function createOnceStore(storage: Pick<Storage, 'getItem' | 'setItem'> | null, key = HINTS_KEY): OnceStore {
-  const seen = new Set(readIds(storage, key));
+  const seen = new Set<string>();
+  const refresh = () => {
+    for (const stored of readIds(storage, key)) seen.add(stored);
+  };
   return {
-    has: (id) => seen.has(id),
+    has(id) {
+      // Another tab can show the card while this one is waiting for a quiet moment.
+      if (!seen.has(id)) refresh();
+      return seen.has(id);
+    },
     add(id) {
       if (seen.has(id)) return;
       seen.add(id);
       // Joined with what is stored now: two stores over one key (the first-run hints and the
       // sign-in card) never write each other's ids away.
-      for (const stored of readIds(storage, key)) seen.add(stored);
+      refresh();
       try {
         storage?.setItem(key, JSON.stringify([...seen]));
       } catch {

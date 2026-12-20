@@ -13,6 +13,36 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-19 · One stroke, one invitation and room for keyboard control
+
+The [independent review](https://github.com/eatduckart/ninchendogs/pull/48#pullrequestreview-6427979538)
+found that crossing a back paw during a stroke could move the offer forward twice.
+A stroke now contributes its first accepted contact once, even if a paw tucks away.
+Saved progress is unchanged. An open tab also checks for a choice made in another
+tab before showing the invitation.
+
+At double text size, focus on Pet or Call could leave only 16 px for the room.
+The home now measures those controls. A narrow screen shows the focused pair,
+then the next pair as focus moves. All four controls stay in the tab order.
+
+- **Automated** — Type checking, lint, 1,915 tests, 89 rules checks and the local
+  production build passed. The entry used 1,815,948 bytes. The new pointer cases
+  cover a continuous stroke, contact starting on a paw and a new stroke after lift.
+- **Emulated** — Chrome passed 31 applicable browser cases with two duplicate
+  profiles skipped. In 16 additional Chrome and WebKit runs both second tabs
+  remembered Later. Across 102 measurements, including folding, larger text and
+  reduced motion, every visible control stayed reachable. The smallest measured
+  gap to either dog was 18.9 px. WebKit’s external account helper request was
+  blocked in each of its eight runs. No account was used.
+  In two supplemental WebKit suites the iPhone-sized reload opened the home
+  but reported a cache operation as the page closed. Each suite passed the other
+  30 cases, with two duplicates skipped. Two of six focused repeats reported the
+  same message. In separate staging checks, eight visits on each of the previous
+  and first proposed builds kept all six files and reopened offline.
+- **Real device** — Unverified. On Dec 22 check the [six runs](docs/DEVICE-CHECKLIST.md),
+  especially the shortest screen, keyboard focus, immediate reload and offline music.
+  Use Got it on the Home Screen tip in Safari. Keep hosted sign-in and sync on hold.
+
 ### 2026-12-19 · Room for the guest invitation
 
 The invitation could cover both dogs as a meal began. The home now measures its full

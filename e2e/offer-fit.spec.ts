@@ -57,8 +57,22 @@ test('at double text size the invitation makes room for Care and Later remains r
   for (const [height, space] of [[844, 200], [680, 160]]) {
     await page.setViewportSize({ width: 320, height });
     await pets.first().press('Enter');
-    await care.focus();
     await expect(page.locator('.nd-caption > span')).toHaveText(en.captions.petted.back(name));
+    // A keyboard or switch user can stay on Pet with the caption and invitation present.
+    const dogKeys = page.locator('.nd-dog-keys button');
+    for (const key of await dogKeys.all()) {
+      await key.focus();
+      await expect(key).toBeFocused();
+      await expect.poll(() => key.evaluate((button) => {
+        const b = button.getBoundingClientRect();
+        const keys = button.closest('.nd-dog-keys')!.getBoundingClientRect();
+        const offer = document.querySelector('.nd-offer')!.getBoundingClientRect();
+        return b.width >= 44 && b.height >= 44 && offer.top - keys.bottom >= 150 &&
+          button.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+      })).toBe(true);
+      await expect.poll(covered).toEqual([]);
+    }
+    await care.focus();
     await expect.poll(() => card.evaluate((node, minSpace) => {
       const caption = document.querySelector('.nd-caption')!.getBoundingClientRect();
       const brand = document.querySelector('.nd-wordmark')!;

@@ -33,6 +33,7 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
     const app = root.closest('#app');
     const column = root.parentElement;
     const bar = root.querySelector('.nd-topbar');
+    const keys = root.querySelector('.nd-dog-keys');
     const caption = root.querySelector('.nd-caption');
     const care = root.querySelector('.nd-care-area');
     if (!app || !column || !bar || !caption || !care) return;
@@ -79,7 +80,10 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
         if (offer) observer?.observe(offer);
       }
       const lowerEdge = Math.min(caption.getBoundingClientRect().top, area.top, offer?.getBoundingClientRect().top ?? Infinity);
-      const barBottom = bar.getBoundingClientRect().bottom - viewport.top;
+      // The Pet and Call row occupies one clipped pixel until a key has focus.
+      const row = keys?.getBoundingClientRect();
+      const edge = bar.getBoundingClientRect().bottom;
+      const barBottom = (row && row.height > 1 ? Math.max(edge, row.bottom) : edge) - viewport.top;
       let topPx = Math.ceil(barBottom);
       const measured = Math.ceil(viewport.bottom - lowerEdge);
       // A cover screen can need two rows where the unfolded screen needed one.
@@ -129,6 +133,7 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
     // A notice above the HUD may move the top bar without resizing the bar itself.
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     for (const element of [root, bar, caption, care]) observer?.observe(element);
+    if (keys) observer?.observe(keys);
     // A replacement can have the same height. Watch just the column's direct children
     // so the new notice keeps reporting size changes even while out of the layout.
     const children = new MutationObserver(measure);

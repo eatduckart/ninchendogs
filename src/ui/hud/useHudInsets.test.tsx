@@ -27,9 +27,11 @@ test('measures the live top bar, caption and Care area from the viewport edges',
   let height = 844;
   let top = 8;
   let line = 28;
+  let keysHeight = 1;
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     if (this.id === 'app') return new DOMRect(0, 0, 360, height);
     if (this.matches('.nd-topbar')) return new DOMRect(0, top, 360, 44);
+    if (this.matches('.nd-dog-keys')) return new DOMRect(0, top + 52, 360, keysHeight);
     const care = document.querySelector('.nd-care-drawer') ? 150 : 56;
     if (this.matches('.nd-care-area')) return new DOMRect(0, height - 12 - care, 360, care);
     if (this.matches('.nd-caption')) return new DOMRect(0, height - 24 - care - line, 360, line);
@@ -43,12 +45,18 @@ test('measures the live top bar, caption and Care area from the viewport edges',
   const setHudInsets = vi.fn();
   Object.assign(m.actions, { setHudInsets });
   act(() => { m.hud.value = hud; });
-  for (const selector of ['.nd-hud', '.nd-topbar', '.nd-caption', '.nd-care-area']) {
+  for (const selector of ['.nd-hud', '.nd-topbar', '.nd-dog-keys', '.nd-caption', '.nd-care-area']) {
     expect(observe).toHaveBeenCalledWith(m.host.querySelector(selector));
   }
   expect(setHudInsets).toHaveBeenCalledExactlyOnceWith({ topPx: 52, bottomPx: 108 });
   resize();
   expect(setHudInsets).toHaveBeenCalledTimes(1);
+  keysHeight = 44;
+  resize();
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 104, bottomPx: 108 });
+  keysHeight = 1;
+  resize();
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 52, bottomPx: 108 });
 
   click(byTestId(m.host, 'care-open'));
   resize();
@@ -68,7 +76,7 @@ test('measures the live top bar, caption and Care area from the viewport edges',
   expect(disconnect).toHaveBeenCalledOnce();
   top = 8;
   window.dispatchEvent(new Event('resize'));
-  expect(setHudInsets).toHaveBeenCalledTimes(4);
+  expect(setHudInsets).toHaveBeenCalledTimes(6);
 });
 
 test('keeps the room above the guest offer as it arrives, wraps and leaves', async () => {
