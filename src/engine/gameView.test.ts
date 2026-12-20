@@ -36,7 +36,7 @@ class FakeEngine {
   }
   beginFrame(): void {}
   endFrame(): void {}
-  dispose(): void {}
+  readonly dispose = vi.fn();
   /** What the browser does when the context goes away. */
   loseContext(): void {
     this.lost = true;
@@ -57,7 +57,7 @@ vi.mock('@babylonjs/core/scene', () => ({
   },
 }));
 vi.mock('../scenes/home/homeScene', () => ({
-  createHomeScene: () => ({
+  createHomeScene: vi.fn(() => ({
     lighting: { add: () => undefined, remove: () => undefined, addBlob: () => undefined },
     camera: { position: { clone: () => ({}) }, fov: 1 },
     fit: () => undefined,
@@ -69,7 +69,7 @@ vi.mock('../scenes/home/homeScene', () => ({
     update: () => undefined,
     setQuality: () => undefined,
     pick: () => null,
-  }),
+  })),
 }));
 vi.mock('./stats', () => ({ createStatsProbe: () => ({ read: () => ({}), dispose: () => undefined }) }));
 vi.mock('./dogActor', () => ({
@@ -161,12 +161,37 @@ describe('gaze targeting with measured eye height', () => {
 });
 
 describe('getting the room ready', () => {
+  it('starts scene work only after every model is complete', async () => {
+    const { createHomeScene } = await import('../scenes/home/homeScene');
+    const { createDogActor } = await import('./dogActor');
+    vi.mocked(createHomeScene).mockClear();
+    vi.mocked(createDogActor).mockClear();
+    const ready = createGameView(document.createElement('canvas'), PACKS, options);
+    await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
+    const last = downloads.pop()!;
+    finishDownloads();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(createHomeScene).not.toHaveBeenCalled();
+    expect(createDogActor).not.toHaveBeenCalled();
+    last();
+    await vi.waitFor(() => expect(sceneReady).not.toBeNull());
+    sceneReady?.();
+    const view = await ready;
+    expect(createHomeScene).toHaveBeenCalledTimes(1);
+    expect(createDogActor).toHaveBeenCalledTimes(PACKS.length);
+    view.dispose();
+  });
+
   it('waits for the sofa too, and shows the calm retry rather than a room without it', async () => {
+    const { createHomeScene } = await import('../scenes/home/homeScene');
+    vi.mocked(createHomeScene).mockClear();
     sofaAnswer = new GameViewError('load-failed', 'The sofa is not ready yet.');
     const ready = createGameView(document.createElement('canvas'), PACKS, options);
     await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
     finishDownloads();
     await expect(ready).rejects.toMatchObject({ name: 'GameViewError', kind: 'load-failed' });
+    expect(createHomeScene).not.toHaveBeenCalled();
+    expect(engines[0].dispose).toHaveBeenCalledTimes(1);
   });
 });
 
