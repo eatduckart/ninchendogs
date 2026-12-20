@@ -13,6 +13,36 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-20 · Music on an early return
+
+The [Care decisions](https://github.com/eatduckart/ninchendogs/pull/48) reached
+main at `5d090cd`. The phone-sized preview `32f0f4e` kept Wardrobe in Settings,
+all four foods in reach and the full-bowl caption visible with sound off. The
+guest invitation waited through a quiet visit and one stroke. A meal completed
+the pair. Later held after reopening and in a second tab.
+
+On a quick reload, WebKit sometimes closed the page during three music writes.
+After the room opens, ask the active service worker to keep the three whole tracks
+in its bounded audio cache. That work can finish after the page closes. Keep
+the page fallback for development, an unavailable worker or a wait over 15 seconds.
+Optional development packs stay on the page. Care and saves never wait for music.
+
+- **Automated** — Type checking, lint, 1,924 tests including source models,
+  89 rules checks and the production build passed. The entry used 1,816,691 bytes.
+  The tests cover a first visit without a controller, optional packs, blocked
+  registration, a long wait, a worker change, other sites and offline return.
+- **Emulated** — Chrome and WebKit each passed 32 applicable cases with four
+  duplicate profiles skipped. Chrome held one track until the last game tab
+  closed, then inspected storage without opening the game again. Three more
+  repeats passed. On both engines all three files matched their recorded sizes
+  and served the requested two bytes offline. Separate quick returns also matched
+  all three full digests. Chrome decoded three stereo tracks offline. The
+  desktop WebKit runner lacked the offline audio decoder, so listening still
+  belongs on the phones. The short model response needs its own check.
+- **Real device** — Unverified. On December 22 try the early reload and listen
+  after one tap on an offline return. The first visit still needs time online
+  for downloads. Hosted sign-in and sync stay on hold.
+
 ### 2026-12-19 · A readable response to a stroke
 
 A toy pickup could replace a stroke in the same step, or before the next HUD

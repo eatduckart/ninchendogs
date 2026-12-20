@@ -166,6 +166,8 @@ Sign-in and sync section below waits for owner clearance of the hold.
 - [ ] After one online visit, turn on airplane mode, close the app completely, and restart it
       offline: the installed app opens, both dogs load together (never one dog alone), care
       works, and progress is kept across another offline restart.
+      Also try reloading as soon as the room first opens online. Give the tracks time to
+      download, then reopen in airplane mode. With Music on, listen after one tap.
 - [ ] In a disposable guest profile, use “Save a copy” in Settings to download a file (or
       share it on iPhone) both online and offline. Make another care choice, then “Load a
       copy” with the earlier file. The newer choice stays.
