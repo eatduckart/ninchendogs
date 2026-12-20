@@ -26,7 +26,13 @@ still download in parallel. A source capture with no recorded size uses the head
 
 - **Automated** — Type checking, lint, 1,931 tests in 140 files with the source
   models, 89 rules checks and the production build passed. The entry used
-  1,817,303 of 1,950,000 bytes. All 17 checked files from the previous live
+  1,817,303 of 1,950,000 bytes. Three runs reached the 40-minute CI limit
+  during browser checks. Use both workers for independent Vitest files on
+  two-CPU CI runners. With two logical CPUs locally, the same 1,924 cases
+  passed in 478 seconds with one worker and 317 with two on the combined
+  working copy. With source models, all 1,932 passed in 319 seconds there.
+  Keep rules and browser checks serial in CI, with all the original time
+  limits and assertions. All 17 checked files from the previous live
   build `5d090cd` and the music preview `b82b129` matched their CI archives.
 - **Emulated** — Chrome and WebKit each passed 33 browser cases with six duplicate
   profiles skipped. The same 33 passed in headless Chromium. In three offline
