@@ -13,6 +13,76 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-20 · Start the model decoder with a complete room
+
+The [verification allowance](https://github.com/eatduckart/ninchendogs/pull/53)
+reached main at `fcb3bbc`. Its preview used `582b561`. The first
+verification took 35 minutes 7 seconds and the browser step passed
+34 cases with eight duplicate profiles skipped. This change brings
+the same decoder code, tests and checklist from `c671422` onto that
+base. Its earlier three runs stopped at the previous time limit.
+
+The [decoder review](https://github.com/eatduckart/ninchendogs/pull/52)
+records the independent checks, hosted preview results and selected
+views. Check the [main runs](https://github.com/eatduckart/ninchendogs/actions/workflows/deploy.yml)
+for deployment. Home and retry load in sequence. Before adding concurrent
+views, keep the decoder ready for a second caller when the first cancels.
+
+In WebKit we varied decoder response times during a model interruption.
+On 13 of 16 returns the script started before the whole room was ready. Ten times its
+temporary address was released before the browser reported a result. Once
+WebKit reported a resource error. This explains that error. The earlier lone
+promise report still has no confirmed source.
+
+Download and check the decoder alongside the models and sofa. Create its script
+only once all files arrive. Keep one deadline, cancellation and a fresh retry.
+Restore the self-hosted address right after the constructor reads the temporary
+one. The browser test now checks the script count and includes the step and
+category for future reports. It keeps raw messages and addresses out of the log.
+
+- **Automated** — Two new checks showed early startup before the change.
+  Type checking, lint, 1,936 tests in 140 files with source models, 89 rules
+  checks and the build passed. The entry used 1,818,156 of 1,950,000 bytes.
+  All 17 checked files on the verification preview matched its archive.
+  At `c671422`, 192,960 simulated first servings covered 40 seeds, every
+  tick from 19 to 420, all four foods, the pair and both solo choices.
+  Each gave exactly one credit and one player-started count at the first
+  bite. The longest wait for that bite was 8.32 seconds. Separately,
+  345 checks on local demo services covered profile changes and upgrades.
+- **Emulated** — In the toy preview, 769 frames across Chrome and WebKit
+  kept Back focused and the choices in place through pickup and release.
+  We screened 67 views across 22 visits. At about 94 seconds in one quiet
+  WebKit visit, one dog stood almost completely in front of the other. The
+  meal view showed both clearly. In four local quiet replays at 390 × 844
+  the nearer dog could cover the farther head for up to 9.25 seconds.
+  Both models remained present. In two examples Care → Call brought both
+  side by side within six seconds. Four further strokes in two visits
+  reached the intended dog. Keep the approved Follow camera. Review
+  any different movement with the owner first.
+  On the verification preview, all 22 visits passed, with 67 views
+  screened. The 763 samples at 320 px and double text kept Back in
+  place. Three more WebKit visits opened, reloaded and reopened offline
+  with both dogs. The account checks above used 30 isolated local
+  browser contexts and a simulated popup. No hosted sign-in.
+  In a local 200% text check with immediate input, focus could arrive
+  92–263 ms before the centre of the first choice was visible. A faster
+  reveal crossed a projected box twice. Keep the eased reveal. Reduced
+  motion showed the choice immediately. With the decoder change, Chrome,
+  WebKit and headless Chromium each passed 34 browser cases with eight
+  duplicate profiles skipped. Across 100 extra WebKit returns, one short
+  read recovered automatically and two waited for Try again. All brought
+  both dogs back. No page or console errors. In 16 traced cases the
+  incomplete rooms started no decoder script. Each retry started one. The
+  three approved round B pages and portable copies opened offline.
+  Separately, WebKit logged an empty decoder reply on four local
+  HTTP 304 revalidations. Two full responses and two cache hits with
+  the site's headers were clear. Keep the integrity check.
+- **Real device** — Unverified. On December 22 check an interrupted load,
+  a quick return, offline play and the first meal on the six screen and mode
+  combinations. Try Toy as soon as Care opens at 200% text, both with and
+  without motion. Check the focus ring and Back. Keep hosted Google sign-in
+  and sync on hold. Use December 23–24 for stabilization.
+
 ### 2026-12-20 · Time for the required verification
 
 The [steady toy controls](https://github.com/eatduckart/ninchendogs/pull/51)
