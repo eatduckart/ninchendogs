@@ -6,12 +6,88 @@ device), what was not checked, and the next action. Earlier entries stay as hist
 
 ## Goal
 
-A Care-core build playable on the owner's phone by **2026-12-25** (D3, D25): the home scene
-with both dogs, petting, feeding and watering, nothing opened over the dogs (G3), Loki's wardrobe in Settings, hints, settings,
-dev mode, a guest save with Google sync, installable and offline. Voice tricks, walks,
-contests, the shop and interiors follow in January.
+A game-ready build on the owner's phone by **2026-12-24** (D32), released as a switch-gated
+train: `main` stays shippable, and the Care core already there (the home scene with both
+dogs, petting, feeding and watering, hints, settings, dev mode, a guest save with export and
+import, installable and offline) goes out with each of the 15 backlog items (D36) that the
+owner has accepted on a phone by the freeze at noon Eastern on Dec 24. Release day is
+guest-only (D33). Voice tricks, walks, contests, washing and keepsakes follow in January.
+Until 2026-12-20 the goal was the Care core with Google sync by 2026-12-25 (D3, D25); the
+entry of that date records the change.
 
 ## Entries
+
+### 2026-12-20 · Handoff verified and the Dec 24 plan
+
+The Codex handoff written today asked for an independent check against `origin/main`. It was
+checked read-only at `ddcf35c` by 31 agents, with a skeptic on every map and three critics on
+the plan. `main` is `ddcf35c`. PRs #29 to #53 are merge commits, each with a review on its
+final head and three green checks; #53 merged before #52, and the decoder change was reviewed
+again on that base with its six files unchanged. The live
+[deploy run](https://github.com/eatduckart/ninchendogs/actions/runs/50645708478) reached
+`ddcf35c` in 32 minutes 12 seconds: 1,927 tests plus 1 skipped, 89 rules checks, 34 browser
+cases with eight duplicate profiles skipped, and an entry of 1,818,155 of 1,950,000 bytes.
+Both model hashes are unchanged in roster order, at 24,983 and 24,939 of 25,000 triangles
+drawn at once. All eight gate switches match the decision log. Nothing on GitHub is newer
+than the handoff.
+
+Corrections to the handoff. A fourth main verification reached the old 40-minute limit (the
+run after #45 at `7c8fba8`; that change went live with `7f550ab`). The 320 px focus check
+recorded 763 samples, not 764. The 345 account checks ran on `9096d65` and again on
+`ec9b724`. The live entry is 1,818,155 bytes (the local build, 1,818,156). The 24,939 figure
+is the most drawn at once; the second pack's model record lists 48,677 triangles including
+wardrobe meshes. Every PR review is a comment from the shared account, so independence is a
+procedure, not a GitHub rule. In practice a PR needs 45 to 75 minutes of verification, not 35.
+
+Main finding: the hosted sign-in hold was procedural only. The live and preview sites offer a
+working sign-in button in Settings and in the one-time invitation
+(`src/account/account.ts:115-124`); nothing in the build held it back. The owner chose
+guest-only for Dec 24 (D33), and item F2 switches those entry points off.
+
+The owner's five findings, seen on "all screens, specifically tested on desktop and fold6
+cover screen". Causes were read from the code, not yet reproduced on a device:
+
+- The floor planks stop short of the right side: the planks texture never repeats
+  (`src/scenes/home/room.ts:150-154`).
+- The window sill flickers while the camera moves: two surfaces share one plane at sill
+  height, and the reveal is double-sided (`room.ts:107-113` and `:132-134`).
+- The beds go unused: no routine can send a dog to a bed.
+- Toys on the floor hold the dogs up: each one is a keep-out 0.5 m wide
+  (`src/sim/toyBodies.ts`).
+- The dogs hold each other up: the centre-circle rule keeps them about 10 cm further apart
+  than their drawn bodies need.
+
+The plan, approved by the owner today:
+
+- A switch-gated train released on Dec 24 (D32): a new feature is switched on only once the
+  owner has accepted it on a phone. One freeze at noon Eastern on Dec 24 for every kind of
+  change; small fixes the owner asks for until 3 pm.
+- Guest-only on release day (D33). Phase 2 is exactly the 15 backlog items (D36), with G14
+  and G15 pulled forward and new gates G20 to G28.
+- The current 3D assets are locked byte for byte; new shapes are code-built first (D35).
+- The three-agent loop (D34): Codex builds everything in three lanes; Claude is the primary
+  reviewer and publishes the review pages; Gemini Neon gives a second opinion on risky PRs
+  and on every `claude/` PR; the builder merges by rule. The reviewer roles were swapped later
+  the same day ("swap the roles and tell the main session").
+- Lane A starts with F1 (CI split), F2 (guest-only), F3 (switches and contract additions), F4
+  (room look) and F5 (asset lock), then movement; Lanes B and C start once F3 has merged.
+- Every new switch is provisional at today's behaviour, and the recorded sim traces stay
+  unchanged while it is undecided.
+- Where to read: `docs/DECISIONS.md` (D32 to D36, G20 to G28 and the log),
+  `docs/BUILDER-BRIEF.md` (lanes, order, definition of done), `docs/REVIEW-LOOP.md` (setup
+  and protocol) and `REVIEW.md` (the review checklist).
+
+- **Automated** — This change is documents and review-loop scripts only; no game code
+  changed. CI `verify` on the PR is the check; the loop scripts' own checks are reported in
+  the PR.
+- **Emulated** — None for this change.
+- **Real device** — No device results exist yet. The six-phone run is on Dec 22.
+
+Not checked: the hosted Firebase facts in the handoff (the guest preview's expiry on Dec 27
+at 10:45 am Eastern, which build it serves, the byte comparisons with the hosted sites); the
+handoff's emulated figures, which were not run again; the five findings on a device; the
+review loop end to end. Next: the owner sets up the loop (`docs/REVIEW-LOOP.md`, steps 0 to
+3), Lane A opens F1, and the loop is confirmed end to end on F1 before Lanes B and C start.
 
 ### 2026-12-20 · Start the model decoder with a complete room
 
@@ -1152,17 +1228,41 @@ held** behind dev switches (`dogs.newMoods`, `captions.newHabits`) until the own
 Close-up framing and daypart room lighting are tracked separately as a quick owner timing item,
 not a Dec 25 blocker (details below and in `docs/DECISIONS.md`).
 
+2026-12-20: the backlog for the Dec 24 release (D36) opens G20 to G28 and pulls G14 and G15
+forward; the timing item above is answered by G20 and G26. Each new switch is provisional at
+today's behaviour and recommended at the new one until its gate is decided.
+
 | Gate | Topic | State |
 |---|---|---|
 | G1 | Who they are | **Decided 2026-12-15**; built. Two proposals stay held (`dogs.newMoods` held, `captions.newHabits` held) until the owner confirms |
-| G2 | Home | **Decided 2026-12-17** (Follow, keep the room, an unseen hand); `home.camera` decided `follow`, Wide and Close removed; earlier captures in `artifacts/g2/`. Follow-up **decided 2026-12-19**: tuned Follow goes live and `home.tossView` is decided `widen` (`stay` kept as a dev-mode choice; PR #28) |
-| G3 | HUD and navigation | **Decided 2026-12-15** (`hud.status` none, `hud.care` drawer, bottom tabs only once other places exist). Changed 2026-12-17 (PR #22): a tap on a dog opens nothing; outfits moved to Settings Wardrobe. [Wardrobe stays in Settings](gates/dec25-20261219/g3-wardrobe/index.html), confirmed 2026-12-19. |
-| G4 | Care loop | Play and strokes that slide onto a dog **decided 2026-12-18** (toy tosses and fetch, resting faces to the room, PR #27). [Everyday care](gates/dec25-20261219/g4-care/index.html) **decided 2026-12-19**. Keep touch and wake responses, individual ways of asking, meal routines and all four foods. A brighter look (`care.boost`) and a glance with a caption for a full bowl (`care.waterRefill`) are decided. |
-| G5 | Meshy re-rig | **Decided 2026-12-17**; both dogs live on their Meshy packs (PRs #14, #17, #18, #19, #20) |
-| G6 | Brand and first run | **Decided 2026-12-15** with G6b (Loki's mark: original krea-3 as drawn; plain letter icon; straight into home). [Offer timing](gates/dec25-20261219/g6-offer/index.html) **decided 2026-12-19**. Only care the player starts counts. Hosted Google sign-in remains on hold. |
-| G8 | Expressions (January) | Round 1 **decided 2026-12-17** (Loki's softer blink, PRs #24 and #25); Round 2 **decided 2026-12-18** (faces kept up where the eyes can be seen, PR #26); remaining face work is January |
+| G2 | Home | **Decided 2026-12-17** (Follow, keep the room, an unseen hand); `home.camera` decided `follow`, Wide and Close removed; earlier captures in `artifacts/g2/`. Follow-up **decided 2026-12-19**: tuned Follow goes live and `home.tossView` is decided `widen` (`stay` kept as a dev-mode choice; PR #28). 2026-12-20: the painted view and fixed daylight give way to G26 and the room's size to G15 if accepted; "keep this room" stands for the interior; Follow stays untouched |
+| G3 | HUD and navigation | **Decided 2026-12-15** (`hud.status` none, `hud.care` drawer, bottom tabs only once other places exist). Changed 2026-12-17 (PR #22): a tap on a dog opens nothing; outfits moved to Settings Wardrobe. [Wardrobe stays in Settings](gates/dec25-20261219/g3-wardrobe/index.html), confirmed 2026-12-19. 2026-12-20: the tap and the Wardrobe's place give way to G20 (close-up, Wardrobe icon) and the Toy-button-only toss to G24, each behind its switch; controls drawn on the room follow G21 |
+| G4 | Care loop | Play and strokes that slide onto a dog **decided 2026-12-18** (toy tosses and fetch, resting faces to the room, PR #27). [Everyday care](gates/dec25-20261219/g4-care/index.html) **decided 2026-12-19**. Keep touch and wake responses, individual ways of asking, meal routines and all four foods. A brighter look (`care.boost`) and a glance with a caption for a full bowl (`care.waterRefill`) are decided. 2026-12-20: strokes in the room view give way to G20, water as a pour to G23 (the refill caption stays), the fetch mix to G24 and the rest places to G22, each behind its switch |
+| G5 | Meshy re-rig | **Decided 2026-12-17**; both dogs live on their Meshy packs (PRs #14, #17, #18, #19, #20). 2026-12-20: both models stay locked byte for byte (D35); "side by side without touching" gives way to G22 |
+| G6 | Brand and first run | **Decided 2026-12-15** with G6b (Loki's mark: original krea-3 as drawn; plain letter icon; straight into home). [Offer timing](gates/dec25-20261219/g6-offer/index.html) **decided 2026-12-19**. Only care the player starts counts. Hosted Google sign-in remains on hold. 2026-12-20: guest-only for Dec 24 (D33); item F2 switches the sign-in entry points off on live and preview |
+| G8 | Expressions | Round 1 **decided 2026-12-17** (Loki's softer blink, PRs #24 and #25); Round 2 **decided 2026-12-18** (faces kept up where the eyes can be seen, PR #26). Round 3, close-up expressions (item B4, with G20), **open** for Dec 24; the rest is January |
+| G14 | Economy and shop | **Pulled forward 2026-12-20** (D36); open. Built last, off until accepted, otherwise the first January update. Switches `economy.wallet`, `economy.shop` |
+| G15 | Wider room, pieces and arranging | **Pulled forward 2026-12-20** (D36); open. Built last, off until accepted. Switches `home.room`, `home.arrange` |
+| G20 | Close-up view (the view, petting only there, Wardrobe icon, the stay) | **Open** (2026-12-20). Switch `home.closeUp` |
+| G21 | Scene controls (icon-only wordmark, Settings and Care) | **Open**. Switch `hud.sceneControls`: `plates` (today), `plain`, `outline` (recommended), `outline-scrim`; one three-way review page |
+| G22 | Sharing the room (toys on the floor, going around each other, beds in turn) | **Open**. Switches `move.toys`, `move.sideBySide`, `rest.beds` |
+| G23 | Water bowl | **Open**. Switch `care.waterBowl`: `steady` (today), `lively` (recommended) |
+| G24 | Throwing and fetch | **Open**. Switches `play.dragToss`, `play.tossFeel`, `play.fetchPractice` |
+| G25 | Food looks and pour | **Open**. Switches `care.foodLook`, `care.pour` |
+| G26 | Outside the window, day and night | **Open**. Switches `home.outside`, `home.outsideLife`, `home.daylight`; the small day-and-night step (C4a) comes first |
+| G27 | A second wardrobe | **Open**. Options page in the first review batch (C1); the wearable piece after the release |
+| G28 | Optional food prep | **Open**, January |
 
-## Dec 25 scope (D25)
+## Dec 24 scope
+
+Since 2026-12-20 the release is on Dec 24 as a switch-gated train (D32), guest-only (D33),
+with phase 2 exactly the 15 backlog items (D36). What ships: the Care core already on `main`
+(the list below, without Google sign-in and sync), items F1 to F5 switched on at merge, and
+each backlog feature the owner has accepted on a phone by the freeze; everything else ships
+switched off and stays for January. The working order and the forecast are in
+`docs/BUILDER-BRIEF.md`.
+
+### Dec 25 scope as recorded until 2026-12-19 (history)
 
 - **In for Dec 25 (Care core — D3, D11, D20, D25, D31):**
   - Home diorama with tuned Follow camera and `widen` toss view (G2, PR #28).
@@ -1199,23 +1299,27 @@ Done: the CI secret `FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS` is set and PR preview
 ninchendogs.com (the custom domain) and ninchendogs.web.app are live; Firestore exists and
 rules deploy from `main`.
 
-1. **Hosted Google sign-in hold (2026-12-17):** the Google sign-in provider is enabled and the
-   CI service account has Firebase Authentication Admin, while the owner is still checking the
-   CI service account's other roles. Until the owner clears this hold, keep account tests on
-   fakes and local emulators. No hosted Google sign-in on PR previews or live.
-2. **Separate timing question (low-cost):** confirm that close-up framing and daypart room
-   lighting wait for January while Dec 25 keeps fixed daylight with D31 daypart music.
-3. **Dec 22 owner phone run:** test on the Fold6 (cover and unfolded) and an iPhone, each in
-   browser tab and installed mode, with `docs/DEVICE-CHECKLIST.md`. Guest play, offline care,
-   camera, touch, sound and accessibility can run even while the sign-in hold stands; Google
-   return and cross-device sync wait for clearance. Use a test account for those checks
-   and a second, fresh test account for the shared-browser check. Keep removal checks on
-   disposable emulator accounts.
-4. Any time: add hand-picked reference images and video to `references/remy/`,
+1. **The loop setup** (`docs/REVIEW-LOOP.md`), in order: step 0, check the tools; step 1,
+   merge the permission block into `~/.claude/settings.json` and let Claude create the three
+   scheduled tasks (`review-routine`, `review-risky`, `gate-batch`) and the pinned inbox issue;
+   step 2, open the three Codex chats, Lane A first, Lanes B and C once F3 has merged; step 3,
+   install the Gemini loop, run `--no-model`, the required `--dry-run`, then start it. Confirm
+   the loop end to end on F1 before the other lanes start.
+2. **Review pages**, ready about 9 am and 6 pm Eastern each day; answers in by 10 am on
+   Dec 24. An unanswered feature ships switched off.
+3. **Dev-mode acceptance:** a backlog feature is switched on only after the owner has tried it
+   on a phone in dev mode (seven taps on the version label, or `?dev=1`, then the Gates tab) on
+   the live site or a PR preview.
+4. **Dec 22 six-phone run:** the Fold6 (cover and unfolded) and an iPhone, each in browser tab
+   and installed mode, with `docs/DEVICE-CHECKLIST.md`. Guest play, offline care, camera,
+   touch, sound and accessibility. Then the Dec 23 evening second pass with the candidate set
+   switched on.
+5. **Hosted Google sign-in** stays on hold: keep account tests on fakes and local emulators;
+   no hosted Google sign-in on PR previews or live. Dec 24 is guest-only (D33). Whether to switch the
+   Google provider off in the Firebase console is the owner's choice.
+6. Any time: add hand-picked reference images and video to `references/remy/`,
    `references/loki/` and `references/together/`.
-5. Only if a push touching `.github/workflows` is rejected:
-   `gh auth refresh -h github.com -s workflow`.
-6. January: Blaze plan with a budget alert, the Phone provider, and the SMS region allow list.
+7. January: Blaze plan with a budget alert, the Phone provider, and the SMS region allow list.
 
 ## Delivery plan (Dec 19 to 25) and next actions
 
@@ -1275,27 +1379,23 @@ fakes and emulators while the hold stands. Online
 removal requires Web Locks. If a browser lacks them, removal is unavailable. The player
 can still export, sign out and play.
 
-### Schedule
+### Schedule (Dec 20 to 24, Eastern)
 
-1. **Dec 19 to 21** — Verify the approved G3, G4 and G6 choices together on main.
-   Keep the original review pages. Resolve any remaining delivery issues by Dec 21.
-   Follow, the toss view and expressions remain as approved.
-2. **Dec 22 — owner phone run (protect this window):**
-   - Run all six must-pass configurations in `docs/DEVICE-CHECKLIST.md` (Fold6 cover, Fold6
-     unfolded and recent iPhone, each in browser tab and installed mode), recording build id
-     and both model hashes per run.
-   - Guest play, offline care, Wardrobe, camera, touch, sound, updates and accessibility can
-     proceed during the hold. Wait for explicit clearance for Google return and sync. Use
-     the two test accounts described in the checklist. Keep removal checks on disposable
-     emulator accounts.
-3. **Dec 23 to 24 — stabilization and release candidate:**
-   - Fix issues from the Dec 22 phone run, freeze one candidate, repeat affected phone
-     checks on that exact build and run the final
-     `docs/LOKI.md` section 8 release pass. If the hosted hold remains, bring the outstanding
-     D11 work to the owner for a scope decision. Local results alone cannot close it.
-4. **Dec 25 — Care-core release:**
-   - Aim to share `ninchendogs.com` privately with family and close friends once the owner
-     has accepted the release candidate (D2, D3, D25).
+1. **Dec 20** — The kit PR lands; the owner sets up the loop; Lane A opens F1, which doubles
+   as the first run of the whole loop.
+2. **Dec 21** — Lane A works F2 to F5, then movement; Lanes B and C start once F3 has merged.
+   Review pages about 9 am and 6 pm.
+3. **Dec 22** — The six-phone run in `docs/DEVICE-CHECKLIST.md` (Fold6 cover, Fold6 unfolded
+   and a recent iPhone, each in browser tab and installed mode), recording the build label and
+   both model hashes per run. Noon checkpoint: anything not yet in review moves to "merged
+   off".
+4. **Dec 23** — Review pages as usual; Claude's weekly allowance resets at 1 pm. Evening:
+   the second pass with the candidate set switched on; its live build label is recorded as
+   the fallback.
+5. **Dec 24** — Owner answers by 10 am; last push about 11 am; last merge at noon (the
+   freeze). From noon the release pass: `docs/LOKI.md` section 8 on every screen, clip and
+   string, an offline reopen, and the live build label confirmed. Small fixes the owner asks
+   for until 3 pm. The family link goes out that evening once the owner accepts (D2).
 
 ## Approvals on record
 

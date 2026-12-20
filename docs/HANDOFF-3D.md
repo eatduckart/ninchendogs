@@ -4,6 +4,14 @@ Written 2026-12-16 for the agent that takes over all remaining 3D work (Codex, "
 Claude keeps everything that is not 3D: the sim, UI, saves, CI, gate pages and the owner conversation.
 `AGENTS.md` and `docs/LOKI.md` are binding and are not repeated here; read them first.
 
+> **Note, 2026-12-20 (Dec 24 push, D34 and D35 in `docs/DECISIONS.md`):** for this push
+> `docs/BUILDER-BRIEF.md` and `AGENTS.md` set who owns which paths: one builder (Codex, in three
+> lanes) owns all code, contracts included, and merges by rule; Claude is the primary reviewer
+> (`review/primary`) and publishes the review pages; Gemini Neon gives a second opinion on risky
+> pull requests (`review/second`). Where section 5 below says otherwise, those files win. The
+> current 3D assets are locked byte-for-byte through the release (queue item F5). This file
+> remains the 3D reference; the post-release list is in section 7.
+
 ## 1. Read, in this order
 
 1. `docs/LOKI.md` in full. It outranks every other goal. Sections 8 (red flags) and 9 (denylist) apply to every clip you make.
@@ -80,3 +88,49 @@ G8 expressions (the jaw and mouth interior, tongue, a yawn that does not stretch
 - Loki's long coat hides joints in references: treat joint angles from his photos as plus or minus 15 degrees.
 - A Windows path in a Python script run through Blender needs forward slashes or raw strings.
 - The `viewer` (`npm run assets:view`) loads every pack in a real browser; run it after any model change.
+
+## 7. Post-release list (recorded 2026-12-20)
+
+Recorded with the Dec 24 plan (D35, D36 and gates G8 round 3, G20, G24 to G28 in
+`docs/DECISIONS.md`). Nothing here starts before the release, and each item still goes
+through its own gate in order (likeness, key poses, motion, in-game), pre-screened against
+`docs/LOKI.md` section 8, with a ledger entry before any paid generation.
+
+### High-fidelity 3D pass (the owner asked to have these flagged)
+
+| Item | Why it waits |
+|---|---|
+| Mouth interior with jaw and tongue, for an open happy mouth | The rigs have no mouth interior; the Dec 24 close-up keeps mouths closed (G8 round 3) |
+| Lower-lid and brow shapes | New morph shapes would change the locked models (D35); the close-up uses existing controls only |
+| Eyes that close fully at close range | The lids stay within today's approved amount for Dec 24 (G8 round 3) |
+| An eye-direction control | Needs new rig or shape work on the locked models; the head follows the hand instead |
+| A lapping clip for drinking | Neither pack binds a drink clip today (both use the fallback); a new clip needs its own motion gate, so the water bowl (G23) keeps today's motion |
+| A sleep clip for the pack without one | Needs a new clip, gated for likeness and motion before it ships |
+| A knitted garment and a fitted under-coat for the second dog | A wearable piece follows the options page (G27); fitting a knit needs new 3D work |
+
+### Placeholders to refine
+
+Each family is code-built for Dec 24 (D35). A refined or low-poly Meshy model can replace it
+later under the same item id without touching saves. The patterns below are proposals; the
+builder fixes the exact ids, append-only, in `src/game/ids.ts` when each item lands.
+
+| Family | Built now as | Item-id pattern | From |
+|---|---|---|---|
+| Food shapes in the bowl | Code-built pellets, pieces, shreds and biscuits, one look per food | `food-look-<food id>` (for example `food-look-kibble`) | G25, C2 |
+| Pour containers | A plain paper bag, small prep bowls and a tin, code-built | `pour-<food id>` | G25, C2 |
+| Shop pieces | Five simple code-built pieces | `piece-<name>` | G14, G15, D1 |
+| Lamps | Code-built wall, sill or table lamps | `lamp-<kind>` | G26, C4b |
+| Garden pieces | Low-poly code-built trees, beds, paths and far buildings for each look | `garden-<look>-<part>` | G26, C3 |
+| The bird | One plain brown garden bird, code-built | `bird-<kind>` (for example `bird-garden`) | G26, C5 |
+
+### Set aside, from the throwing item and elsewhere
+
+| Item | Where it came from |
+|---|---|
+| The ball's bounce and roll | Throwing (G24): after the release |
+| Flick-speed throws | Throwing (G24): after the release |
+| A third fetch ending | Fetch (G24): not chosen; both endings stay |
+| The butterfly by the window | Outside the window (G26): after the release |
+| Drag placement for arranging | Arranging (G15): tap a piece, then a floor square, for now |
+| A movable sofa | Arranging (G15): the bowls, window, sunbeam and sofa stay fixed |
+| The optional prep step | G28, January |

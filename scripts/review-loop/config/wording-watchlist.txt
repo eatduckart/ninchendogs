@@ -1,0 +1,111 @@
+# The copy word watchlist of section 8.6 of the portrayal contract, one word or phrase per line.
+# A rendered comment is screened when one sentence holds a roster name and one of these.
+# Words match whole and case-insensitively. This file names no dog: the two entries of 8.6
+# that pair a word with a name are written here as the word alone.
+died
+dead
+death
+dying
+kill
+rip
+deadline
+dead zone
+dead end
+dead heat
+dead last
+dead tired
+sudden death
+knockout
+elimination
+to die for
+drop-dead
+starving
+dying for
+lost
+lose
+gone
+all gone
+left
+leave
+goodbye
+farewell
+last
+final
+forever
+always
+never forget
+put down
+put to sleep
+went to sleep
+won't wake
+at rest
+laid to rest
+rest in peace
+pass
+passed
+passing
+cross
+crossing
+bridge
+rainbow
+heaven
+angel
+ghost
+spirit
+soul
+old
+senior
+aged
+sick
+ill
+unwell
+weak
+frail
+hurt
+pain
+injured
+vet
+medicine
+cure
+heal
+revive
+respawn
+bring back
+recover
+restore
+save
+alone
+lonely
+abandoned
+forgotten
+waiting
+misses
+missing
+missed
+bury
+buried
+grave
+ashes
+urn
+delete
+remove
+reset
+replace
+retire
+release
+give away
+sell
+donate
+drop off
+hotel
+kennel
+failed
+disqualified
+out
+poor
+sorry
+dumb
+slow
+lazy
+greedy
+fat

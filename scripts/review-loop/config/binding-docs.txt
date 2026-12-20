@@ -1,0 +1,5 @@
+# Rule files copied from the base branch into every review (_review_input/base/).
+# One repository path per line; REVIEW_BINDING_DOCS (space separated) replaces this list.
+AGENTS.md
+docs/LOKI.md
+REVIEW.md

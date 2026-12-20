@@ -1,0 +1,68 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "summary", "blocking", "screening", "tests_to_add"],
+  "properties": {
+    "verdict": { "type": "string", "enum": ["pass", "changes"] },
+    "summary": { "type": "string" },
+    "blocking": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "line", "title", "detail"],
+        "properties": {
+          "file": { "type": "string" },
+          "line": { "type": "integer" },
+          "title": { "type": "string" },
+          "detail": { "type": "string" },
+          "suggestion": { "type": "string" }
+        }
+      }
+    },
+    "non_blocking": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "line", "title", "detail"],
+        "properties": {
+          "file": { "type": "string" },
+          "line": { "type": "integer" },
+          "title": { "type": "string" },
+          "detail": { "type": "string" }
+        }
+      }
+    },
+    "screening": {
+      "type": "object",
+      "required": ["applies", "result", "items"],
+      "properties": {
+        "applies": { "type": "boolean" },
+        "result": { "type": "string", "enum": ["pass", "flag", "not_applicable"] },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["section", "result", "note"],
+            "properties": {
+              "section": { "type": "string" },
+              "result": { "type": "string", "enum": ["pass", "flag", "not_applicable"] },
+              "note": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "tests_to_add": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "what"],
+        "properties": {
+          "file": { "type": "string" },
+          "what": { "type": "string" }
+        }
+      }
+    },
+    "not_verified": { "type": "array", "items": { "type": "string" } }
+  }
+}
