@@ -36,9 +36,12 @@ then the next pair as focus moves. All four controls stay in the tab order.
   blocked in each of its eight runs. No account was used.
   In two supplemental WebKit suites the iPhone-sized reload opened the home
   but reported a cache operation as the page closed. Each suite passed the other
-  30 cases, with two duplicates skipped. Two of six focused repeats reported the
-  same message. In separate staging checks, eight visits on each of the previous
-  and first proposed builds kept all six files and reopened offline.
+  30 cases, with two duplicates skipped. Six focused repeats gave four clean
+  returns, one cache message and one retry screen. The retry needs a separate check.
+  In a timed comparison of the previous and reviewed builds, one of seven returns
+  on each logged cache activity while the page closed with three music writes still
+  pending. The room opened on all fourteen. In another eight visits on the reviewed
+  build all six home files were staged and all three tracks served ranges offline.
 - **Real device** — Unverified. On Dec 22 check the [six runs](docs/DEVICE-CHECKLIST.md),
   especially the shortest screen, keyboard focus, immediate reload and offline music.
   Use Got it on the Home Screen tip in Safari. Keep hosted sign-in and sync on hold.
