@@ -13,6 +13,46 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-20 · Time for the required verification
+
+The [steady toy controls](https://github.com/eatduckart/ninchendogs/pull/51)
+reached main at `30e8395`. The preview used `73d1faa`. The
+[deployment](https://github.com/eatduckart/ninchendogs/actions/runs/50616910487)
+included the earlier [transfer check](https://github.com/eatduckart/ninchendogs/pull/50).
+That earlier deployment had stopped at 40 minutes. Its log showed Back moving
+before a press but did not identify which picker was open. The site remained
+on `08693b2` until the combined update.
+
+Verification of the care choices, toy controls and
+[decoder timing](https://github.com/eatduckart/ninchendogs/pull/52)
+also reached 40 minutes. Three runs on the same decoder change stopped
+after 26 to 29 minutes in the browser step. Earlier checks passed and
+the logs reported no assertion. The browser results remain open. A
+successful verification on the earlier transfer change had 57 seconds
+to spare.
+
+Allow 60 minutes for both `verify` jobs. Keep every test, device profile,
+per-test limit and publishing condition. Preview and deploy still need
+a green check. Their own limits stay at 15 and 20 minutes. No game change.
+Review the decoder separately on the new base before merging it.
+
+- **Automated** — Checked both workflow files as YAML and as bytes. Only
+  the two time allowances changed. Local type checks, lint, 1,932 tests in
+  140 files including source models, 89 rules checks and the production
+  build passed. The entry used 1,817,785 of 1,950,000 bytes. All 17 files
+  checked on the combined live build matched its archive.
+- **Emulated** — From `08693b2` both waiting and choosing Refresh with
+  another tab open preserved guest progress through an offline return.
+  Three WebKit visits opened the room, reloaded and reopened offline with
+  both dogs. Chrome and WebKit each passed 34 local cases on
+  the current build, with eight duplicate profiles skipped in each.
+  WebKit used the site's cache headers.
+- **Real device** — Unverified. On December 22 check six screen and mode
+  combinations on the Fold6 and iPhone. Try a quick return, an interruption,
+  offline opening and Toy with large text. Watch the first meal and quiet
+  play separately. Keep hosted Google sign-in and sync on hold. Reserve
+  December 23–24 for stabilization. Only the owner shares the build.
+
 ### 2026-12-20 · Steady toy choices through a pickup
 
 The [complete transfer check](https://github.com/eatduckart/ninchendogs/pull/50)
