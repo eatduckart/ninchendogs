@@ -64,6 +64,8 @@ Sign-in and sync section below waits for owner clearance of the hold.
 
 - [ ] On a fresh guest preview, watch for 90 seconds before starting care. Both dogs
       breathe and blink at their own pace. Watching them play brings no sign-in offer.
+      If one dog stands in front of the other, note how long it lasts and whether
+      both are easy to follow as they move.
       Give one slow stroke and wait. The offer still stays away. Serve a meal, then
       let the first bite and hints pass. In Safari, choose “Got it” on the Home Screen
       tip if it appears. After three quiet seconds the room makes space for the
@@ -265,6 +267,8 @@ shared-browser check. Keep the family’s real progress separate.
       At 200% text on the narrowest screen, toss the macaron ball and reopen Toy.
       Watch Back and all four choices as “On its way” or a name appears and clears.
       They should stay put. Tap Back and check that focus returns to Toy.
+      Open Toy as soon as Care appears. Watch for the first focus ring as the drawer
+      opens. With reduced motion, the whole first choice should appear immediately.
 
 ## Loki on the real screen
 

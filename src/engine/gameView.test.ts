@@ -85,7 +85,10 @@ const finishDownloads = (): void => {
 };
 /** When set, the sofa's download answers with this error as soon as it finishes. */
 let sofaAnswer: Error | null = null;
-vi.mock('./loaders', () => ({ prepareModelDecoder: vi.fn(async () => undefined) }));
+const startDecoder = vi.hoisted(() => vi.fn(async (): Promise<void> => undefined));
+vi.mock('./loaders', () => ({
+  stageModelDecoder: vi.fn(async () => startDecoder),
+}));
 vi.mock('./loadModel', () => ({
   fetchModelBytes: vi.fn((url: string, { signal }: { signal: AbortSignal }) => new Promise<Uint8Array>((resolve, reject) => {
     signal.addEventListener('abort', () => reject(signal.reason), { once: true });
@@ -107,6 +110,7 @@ beforeEach(() => {
   sceneReady = null;
   downloads.length = 0;
   sofaAnswer = null;
+  startDecoder.mockClear();
 });
 
 describe('gaze targeting with measured eye height', () => {
@@ -173,13 +177,29 @@ describe('getting the room ready', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(createHomeScene).not.toHaveBeenCalled();
     expect(createDogActor).not.toHaveBeenCalled();
+    expect(startDecoder).not.toHaveBeenCalled();
     last();
     await vi.waitFor(() => expect(sceneReady).not.toBeNull());
     sceneReady?.();
     const view = await ready;
     expect(createHomeScene).toHaveBeenCalledTimes(1);
     expect(createDogActor).toHaveBeenCalledTimes(PACKS.length);
+    expect(startDecoder).toHaveBeenCalledTimes(1);
+    expect(startDecoder).toHaveBeenCalledBefore(vi.mocked(createHomeScene));
     view.dispose();
+  });
+
+  it('keeps the scene closed when cancellation arrives as the decoder becomes ready', async () => {
+    const { createHomeScene } = await import('../scenes/home/homeScene');
+    vi.mocked(createHomeScene).mockClear();
+    const controller = new AbortController();
+    startDecoder.mockImplementationOnce(async () => controller.abort());
+    const ready = createGameView(document.createElement('canvas'), PACKS, { ...options, signal: controller.signal });
+    await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
+    finishDownloads();
+    await expect(ready).rejects.toMatchObject({ kind: 'aborted' });
+    expect(createHomeScene).not.toHaveBeenCalled();
+    expect(engines[0].dispose).toHaveBeenCalledTimes(1);
   });
 
   it('waits for the sofa too, and shows the calm retry rather than a room without it', async () => {
@@ -192,6 +212,7 @@ describe('getting the room ready', () => {
     await expect(ready).rejects.toMatchObject({ name: 'GameViewError', kind: 'load-failed' });
     expect(createHomeScene).not.toHaveBeenCalled();
     expect(engines[0].dispose).toHaveBeenCalledTimes(1);
+    expect(startDecoder).not.toHaveBeenCalled();
   });
 });
 

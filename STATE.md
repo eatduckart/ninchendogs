@@ -13,6 +13,55 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-20 · Start the model decoder with a complete room
+
+The [steady toy controls](https://github.com/eatduckart/ninchendogs/pull/51)
+reached main at `30e8395`. The preview used `73d1faa`. The earlier
+[deployment check](https://github.com/eatduckart/ninchendogs/actions/runs/50605283051)
+for `98ed170` saw Back move before a press. It did not identify which picker
+was open. The job reached the 40-minute limit and skipped deployment.
+The live site stayed on `08693b2` pending the combined update. The next
+pull request reached the same time limit with no reported assertion.
+The same revision passed on its second run in 34 minutes 3 seconds.
+
+In WebKit we varied decoder response times during a model interruption.
+On 13 of 16 returns the script started before the whole room was ready. Ten times its
+temporary address was released before the browser reported a result. Once
+WebKit reported a resource error. This explains that error. The earlier lone
+promise report still has no confirmed source.
+
+Download and check the decoder alongside the models and sofa. Create its script
+only once all files arrive. Keep one deadline, cancellation and a fresh retry.
+Restore the self-hosted address right after the constructor reads the temporary
+one. The browser test now checks the script count and includes the step and
+category for future reports. It keeps raw messages and addresses out of the log.
+
+- **Automated** — Two new checks showed early startup before the change.
+  Type checking, lint, 1,936 tests in 140 files with source models, 89 rules
+  checks and the build passed. The entry used 1,818,156 of 1,950,000 bytes.
+  All 17 checked files on the toy preview matched its CI archive.
+- **Emulated** — In the toy preview, 769 frames across Chrome and WebKit
+  kept Back focused and the choices in place through pickup and release.
+  We screened 67 views across 22 visits. At about 94 seconds in one quiet
+  WebKit visit, one dog stood almost completely in front of the other. The
+  meal view showed both clearly. Check the duration during play. Keep the
+  approved Follow camera.
+  In a local 200% text check with immediate input, focus could arrive
+  92–263 ms before the centre of the first choice was visible. A faster
+  reveal crossed a projected box twice. Keep the eased reveal. Reduced
+  motion showed the choice immediately. With the decoder change, Chrome,
+  WebKit and headless Chromium each passed 34 browser cases with eight
+  duplicate profiles skipped. Across 100 extra WebKit returns, one short
+  read recovered automatically and two waited for Try again. All brought
+  both dogs back. No page or console errors. In 16 traced cases the
+  incomplete rooms started no decoder script. Each retry started one. The
+  three approved round B pages and portable copies opened offline.
+- **Real device** — Unverified. On December 22 check an interrupted load,
+  a quick return, offline play and the first meal on the six screen and mode
+  combinations. Try Toy as soon as Care opens at 200% text, both with and
+  without motion. Check the focus ring and Back. Keep hosted Google sign-in
+  and sync on hold. Use December 23–24 for stabilization.
+
 ### 2026-12-20 · Steady toy choices through a pickup
 
 The [complete transfer check](https://github.com/eatduckart/ninchendogs/pull/50)

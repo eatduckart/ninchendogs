@@ -39,26 +39,51 @@ export function whileLoading<T>(work: Promise<T>, signal: AbortSignal): Promise<
   });
 }
 
-/**
- * Babylon shares one initialization promise across all glTF loads. Its public dispose()
- * clears the promise but leaves the instance installed. Keep the two version-specific
- * fields here, and only retire the instance that this attempt actually used.
- */
-export async function prepareModelDecoder(signal: AbortSignal): Promise<void> {
+/** Download alongside the models, but create no script URL until the whole room
+ * is ready. An interrupted transfer can then stop without retiring a script
+ * while the browser is still loading it. Keep the verified bytes private. */
+export async function stageModelDecoder(signal: AbortSignal): Promise<() => Promise<void>> {
+  signal.throwIfAborted();
+  const source = MeshoptCompression['_Default'] ? undefined : await decoderFile(signal);
+  return () => startDecoder(signal, source);
+}
+
+async function decoderFile(signal: AbortSignal): Promise<Blob> {
+  try {
+    const response = await fetch(MESHOPT_DECODER_URL, { signal, integrity: MESHOPT_INTEGRITY });
+    if (!response.ok) throw new Error('The decoder download is not ready.');
+    const blob = await response.blob();
+    signal.throwIfAborted();
+    return blob;
+  } catch (error) {
+    if (signal.aborted) throw signal.reason;
+    throw new GameViewError('load-failed', 'The model decoder is not ready yet.', { cause: error });
+  }
+}
+
+/** Only Babylon's constructor needs the temporary address. */
+function decoderFrom(url: string): MeshoptCompression {
+  MeshoptCompression.Configuration = { decoder: { url } };
+  try {
+    return MeshoptCompression.Default;
+  } finally {
+    MeshoptCompression.Configuration = selfHosted;
+  }
+}
+
+/** Recheck the shared decoder after the other transfers. A previous attempt
+ * might have retired its instance in the meantime. Only start from checked
+ * bytes, and retire just the instance this attempt used. */
+async function startDecoder(signal: AbortSignal, source?: Blob): Promise<void> {
   let script: string | undefined;
   try {
     signal.throwIfAborted();
     if (!MeshoptCompression['_Default']) {
-      // A script tag alone cannot cancel a stalled transfer. Browsers can join a retry
-      // to that same request. Fetch with the view's signal and run only the checked bytes.
-      const response = await fetch(MESHOPT_DECODER_URL, { signal, integrity: MESHOPT_INTEGRITY });
-      if (!response.ok) throw new Error('The decoder download is not ready.');
-      const blob = await response.blob();
+      const blob = source ?? await decoderFile(signal);
       signal.throwIfAborted();
       script = URL.createObjectURL(blob);
-      MeshoptCompression.Configuration = { decoder: { url: script } };
     }
-    const instance = MeshoptCompression.Default;
+    const instance = script ? decoderFrom(script) : MeshoptCompression.Default;
     try {
       await whileLoading(instance['_decoderModulePromise']!, signal);
     } catch (error) {
@@ -72,9 +97,6 @@ export async function prepareModelDecoder(signal: AbortSignal): Promise<void> {
     if (signal.aborted) throw signal.reason;
     throw new GameViewError('load-failed', 'The model decoder is not ready yet.', { cause: error });
   } finally {
-    if (script) {
-      MeshoptCompression.Configuration = selfHosted;
-      URL.revokeObjectURL(script);
-    }
+    if (script) URL.revokeObjectURL(script);
   }
 }

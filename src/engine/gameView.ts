@@ -24,7 +24,7 @@ import { EYE_SHARE, lookTargetFor } from './gazeTarget';
 import { dogWins } from './pickGeometry';
 import { asGameViewError, GameViewError } from './errors';
 import { interpolateDog, lerp, safeAlpha } from './interpolate';
-import { prepareModelDecoder } from './loaders';
+import { stageModelDecoder } from './loaders';
 import { fetchModelBytes } from './loadModel';
 import { hardwareScalingLevel, QUALITY_PROFILES } from './quality';
 import { createStatsProbe } from './stats';
@@ -59,8 +59,7 @@ export function createEngine(canvas: HTMLCanvasElement): Engine {
       stencil: true,
       powerPreference: 'high-performance',
       audioEngine: false,
-      // Keep the context alive on dispose: the shell's calm retry builds a new view on the same
-      // canvas, and a deliberately lost context could not be used again.
+      // Leave context disposal to the browser. The shell retries on a fresh canvas.
       loseContextOnDispose: false,
       disableWebGL2Support: false,
     }, false);
@@ -153,14 +152,16 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         report();
       },
     });
-    const [, sofa, ...models] = await loadTogether(controller, [
-      prepareModelDecoder(controller.signal),
+    const [startDecoder, sofa, ...models] = await loadTogether(controller, [
+      stageModelDecoder(controller.signal),
       download('sofa', SOFA_MODEL),
       ...packs.map((pack) => download(pack.id, pack.model).catch((error: unknown) => {
         throw asGameViewError(error, 'load-failed', pack.id);
       })),
     ]);
 
+    await startDecoder();
+    controller.signal.throwIfAborted();
     scene = new Scene(engine);
     scene.useRightHandedSystem = true;
     // Input is ours (src/input/gestures.ts). The scene does not need browser controls.
