@@ -29,7 +29,7 @@ import { HOME } from '../scenes/home/layout';
 import { createWorld, SIM_HZ, stepWorld } from '../sim';
 import { mindReadout } from '../sim/readout';
 import type { Intent, SimContext, Vec2, World } from '../sim/types';
-import { stepCaption } from '../strings/captions';
+import { stepCaption, type StepCaption } from '../strings/captions';
 import type { GameActions, HudModel } from '../ui/types';
 import { MAX_FRAME_MS, tickClock } from './clock';
 import { chipsFor, patchHud, pendingToysFor } from './hudModel';
@@ -40,7 +40,7 @@ import type { SaveSession } from './saveSession';
 const HUD_INTERVAL_MS = 100;
 /** A caption stays up this long after the moment it describes. */
 const CAPTION_MS = 5000;
-/** A line answering the player (a toss with no clear spot) is not covered by a passing moment's line for at least this long. */
+/** Give a refill or toss answer time to be read. */
 const ANSWER_HOLD_MS = 2500;
 /** Dev "skip ahead" steps this many sim steps per task, so the page stays responsive. */
 const SKIP_CHUNK_STEPS = 3000;
@@ -119,7 +119,7 @@ export function createGame(deps: GameDeps): Game {
   /** When each button pet ends, in frame time. */
   const petEnds = new Map<DogId, number>();
   let musicStarted = false;
-  let caption: { readonly text: string; readonly until: number; readonly holdUntil: number } | null = null;
+  let caption: (StepCaption & { readonly until: number; readonly holdUntil: number }) | null = null;
   /** Care moments finished this visit (never saved); the HUD carries it for first-run cards. */
   let careMoments = 0;
   let applied: { quality: Quality; reducedMotion: boolean } | null = null;
@@ -178,8 +178,12 @@ export function createGame(deps: GameDeps): Game {
     for (const event of events) if (event.kind === 'cue') audio.play(event.cue, event.dog !== null);
     // One line a step: an answer to the player first, and a passing moment never covers one at once.
     const line = stepCaption(events, nameOf, { newHabitLines });
-    if (line && (line.answer || !caption || frameTime >= caption.holdUntil)) {
-      caption = { text: line.text, until: frameTime + CAPTION_MS, holdUntil: line.answer ? frameTime + ANSWER_HOLD_MS : 0 };
+    // A passing moment can arrive before the next HUD refresh. Give each stroke
+    // time on screen, but let a new stroke take its place and keep direct answers first.
+    if (line && (!caption || frameTime >= caption.holdUntil || line.kind === 'answer'
+      || (line.kind === 'stroke' && caption.kind === 'stroke'))) {
+      const hold = line.kind === 'answer' ? ANSWER_HOLD_MS : line.kind === 'stroke' ? BUTTON_PET_MS : 0;
+      caption = { ...line, until: frameTime + CAPTION_MS, holdUntil: frameTime + hold };
     }
   }
 

@@ -220,6 +220,34 @@ describe('the running game', () => {
     expect(h.hud.value.caption).toBeNull();
   });
 
+  it('keeps the keyboard stroke readable through a nearby toy pickup', async () => {
+    const h = await harness();
+    h.play(0.5);
+    const real = vi.mocked(sim.stepWorld).getMockImplementation() as typeof sim.stepWorld;
+    const withPickup = (): void => {
+      vi.mocked(sim.stepWorld).mockImplementationOnce((w, intents, ctx) => {
+        const step = real(w, intents, ctx);
+        return { ...step, events: [...step.events, { kind: 'pickup', dog: 'dog-b', toy: 'rope' }] };
+      });
+    };
+    h.game.actions.pet('dog-a');
+    withPickup();
+    h.play(0.2);
+    const line = `${PACKS[0].name} settles in for a back scratch.`;
+    expect(h.hud.value.caption).toBe(line);
+    withPickup();
+    h.play(1);
+    expect(h.hud.value.caption).toBe(line);
+    expect(h.hud.value.careMoments).toBe(1);
+    h.game.actions.pet('dog-b');
+    h.play(0.2);
+    expect(h.hud.value.caption).toBe(`${PACKS[1].name} settles in for a back scratch.`);
+    h.play(2);
+    withPickup();
+    h.play(0.2);
+    expect(h.hud.value.caption).toBe(`${PACKS[1].name} picks up the rope toy.`);
+  });
+
   it('counts care in the save as it happens', async () => {
     const h = await harness();
     h.game.actions.serveFood('salmon');
@@ -788,6 +816,7 @@ describe('the running game', () => {
     expect(h.hud.value.careMoments).toBe(0);
     h.game.actions.pet('dog-a');
     h.play(0.5);
+    expect(h.hud.value.caption).toBe('Fresh water is in the bowl.');
     expect(h.game.dev.world().dogs['dog-a'].attentive).toBeGreaterThan(0);
     expect(h.hud.value.careMoments).toBe(1);
   });

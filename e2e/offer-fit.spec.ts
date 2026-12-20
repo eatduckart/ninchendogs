@@ -53,10 +53,13 @@ test('at double text size the invitation makes room for Care and Later remains r
   // Keep a real, enlarged caption clear of the card even with both safe areas.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const insets = await page.addStyleTag({ content: 'html { --safe-top: 24px !important; --safe-bottom: 34px !important; }' });
-  const name = ((await pets.first().textContent()) ?? '').trim().slice(en.dogKeys.pet('').length);
-  for (const [height, space] of [[844, 200], [680, 160]]) {
+  // Two presses on the same control within one slow stroke continue that stroke.
+  // Give each viewport a fresh gesture and check the line for its own recipient.
+  for (const [index, height, space] of [[0, 844, 200], [1, 680, 160]]) {
     await page.setViewportSize({ width: 320, height });
-    await pets.first().press('Enter');
+    const pet = pets.nth(index);
+    const name = ((await pet.textContent()) ?? '').trim().slice(en.dogKeys.pet('').length);
+    await pet.press('Enter');
     await expect(page.locator('.nd-caption > span')).toHaveText(en.captions.petted.back(name));
     // A keyboard or switch user can stay on Pet with the caption and invitation present.
     const dogKeys = page.locator('.nd-dog-keys button');

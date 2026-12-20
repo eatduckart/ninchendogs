@@ -13,6 +13,27 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-19 · A readable response to a stroke
+
+A toy pickup could replace a stroke in the same step, or before the next HUD
+refresh. This also changed what reached the live region. Keep a stroke visible for
+the length of one keyboard stroke (1.5 seconds). A new stroke can replace it.
+A refill or a toss without a clear spot still has priority. The enlarged-text test
+now uses a different Pet control at each size, so it starts a new stroke each time.
+
+- **Automated** — The two new cases reproduced the overlap before the change.
+  The 66 focused tests passed after it. Type checking, lint, 1,917 tests and
+  89 rules checks passed. The production entry used 1,816,130 bytes.
+- **Emulated** — Chrome passed all 31 applicable cases with two duplicate
+  profiles skipped. WebKit passed six enlarged-text runs across three profiles.
+  Separately, in 30 instrumented quick reloads on the earlier revision, three
+  reported a closing cache operation. One also received only 16,112 bytes of a
+  2,257,592-byte model with a 200 response. No partial home appeared. One Try
+  again opened the room, with a renderer message during recovery. Follow up
+  separately on the music writes and the short transfer.
+- **Real device** — Unverified. On December 22 check the response with touch
+  and a screen reader, quick reload and offline return. Hosted sign-in stays on hold.
+
 ### 2026-12-19 · One stroke, one invitation and room for keyboard control
 
 The [independent review](https://github.com/eatduckart/ninchendogs/pull/48#pullrequestreview-6427979538)
