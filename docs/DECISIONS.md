@@ -56,32 +56,23 @@ Recommendations are in brackets.
 |---|---|---|---|
 | G1 Who they are | A one-page sheet per dog: traits to behaviours, favourite foods and toys, real tricks and habits, moods that were especially them, anything to correct or leave out [the brief plus the documented habits; Remy the picky eater, Loki the food lover, steady and determined]; a quiet "who's home today" choice (both, Remy, Loki) [in Settings, default both, no explanation shown] | **Decided 2026-12-15** (log below). Two follow-up proposals (shy/mischievous mood reading and four new habit captions) **stay held** until the owner confirms | `dogs.newMoods` (held), `captions.newHabits` (held) |
 | G2 Home | Framing and camera [first recommended: a fixed portrait diorama, dogs filling the top 60%; the review page recommended Follow, which was chosen]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | **Decided 2026-12-17** (log below): Follow, keep this room, an unseen hand. **Follow-up decided 2026-12-19:** tuned Follow goes live, and for a toss the view eases out to the whole floor (`widen`) | `home.camera` (decided), `home.tossView` (decided `widen`; `stay` kept as a dev-mode choice) |
-| G3 HUD and navigation | Status [picture "want" chips per dog, full meters one tap away]; navigation [labelled bottom tabs, home as the hub; unbuilt tabs hidden]; care controls [3 to 4 large labelled buttons] | **Decided 2026-12-15** (log below); **changed 2026-12-17**: tapping a dog opens nothing (the card is removed) and outfits move to a Wardrobe section in Settings. **Open:** Wardrobe placement ([review Settings or suggest another place](../gates/dec25-20261219/g3-wardrobe/index.html), no switch) | `hud.status`, `hud.care` (both decided) |
-| G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Play **decided 2026-12-18**: toy tosses and fetch, resting faces to the room and a stroke that slides onto a dog (log below). **Open:** remaining care interactions (petting, feeding, watering), how wants show in each dog's character, what good care gives (`care.boost`), and the stocked pantry before the shop exists ([review touch, meals and the proposed full-bowl cue](../gates/dec25-20261219/g4-care/index.html)) | `care.boost`, `care.waterRefill` (sound only until reviewed) |
+| G3 HUD and navigation | Status [picture "want" chips per dog, full meters one tap away]; navigation [labelled bottom tabs, home as the hub; unbuilt tabs hidden]; care controls [3 to 4 large labelled buttons] | **Decided 2026-12-15** (log below); **changed 2026-12-17**: tapping a dog opens nothing (the card is removed) and outfits move to a Wardrobe section in Settings. **Confirmed 2026-12-19** in [round B](../gates/dec25-20261219/g3-wardrobe/index.html). Wardrobe stays in Settings. | `hud.status`, `hud.care` (both decided) |
+| G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Play **decided 2026-12-18**: toy tosses and fetch, resting faces to the room and a stroke that slides onto a dog (log below). **Everyday care decided 2026-12-19** in [round B](../gates/dec25-20261219/g4-care/index.html). Keep the touch, wake, asking and meal routines, a brighter look, all four foods and a glance with a caption for a full bowl. | `care.boost`, `care.waterRefill` (both decided) |
 | G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | **Decided 2026-12-17**: both dogs approved in motion (Remy round 6, Loki round 7) and in the game; both packs integrated in PR 18 after PRs 14 and 17, with the in-game choices logged in PR 20 | |
-| G6 Brand and first run | Wordmark and app icon with both dogs (needs a 2D Loki mark: Krea candidates and variants); first-run flow [one tap, straight into the home]; sign-in prompt [after the first care session, with Later]; copy voice | **Decided 2026-12-15** with G6b (log below). **Open follow-up** on [when to offer sign-in](../gates/dec25-20261219/g6-offer/index.html). Should only care the player starts count? Hosted Google sign-in stays on hold. | |
+| G6 Brand and first run | Wordmark and app icon with both dogs (needs a 2D Loki mark: Krea candidates and variants); first-run flow [one tap, straight into the home]; sign-in prompt [after the first care session, with Later]; copy voice | **Decided 2026-12-15** with G6b (log below). **Timing decided 2026-12-19** in [round B](../gates/dec25-20261219/g6-offer/index.html). Only care the player starts counts. Hosted Google sign-in stays on hold. | |
 
-### Open reviews prepared on 2026-12-19
+<a id="open-reviews-prepared-on-2026-12-19"></a>
 
-No new decision is recorded here. Open the linked pages from the checkout. Each page
-shows the recommended choice first. Approve or give feedback, then return the reply text.
-Nothing is submitted automatically. A new round gets a new page.
+### Reviews approved on 2026-12-19
 
-There are five selections across three pages. Round B clarifies the scope of the Care
-reply and the sign-in hold. To share offline, run
-`node gates/dec25-20261219/pack.mjs --out <fresh-folder>` from the checkout. Each HTML
-file in the output folder opens on its own. The source pages use the adjacent kit, scripts
-and images. `node gates/dec25-20261219/check.mjs` checks both forms offline.
+The owner approved all five selections in round B. The original [Wardrobe](../gates/dec25-20261219/g3-wardrobe/index.html),
+[everyday care](../gates/dec25-20261219/g4-care/index.html) and [offer timing](../gates/dec25-20261219/g6-offer/index.html)
+pages remain as evidence. The decisions below govern play. The two G1 proposals and
+hosted Google sign-in remain on hold.
 
-- **G3** keeps the seasonal default. Only the location of Wardrobe is open.
-- **G4** groups touch and attention, stocked food choices and water. Try the recommended
-  refill option in dev mode with `care.waterRefill`. It adds a caption and lets an available
-  dog look toward the bowl for up to 1.5 seconds. It leaves drinking up to the dog. The
-  usual sound stays on its own in normal play. The earlier play decisions stand.
-- **G6** addresses timing separately. With seed 1 and no input after the first step, solo
-  play counted at 32.60 and 80.87 seconds. The current offer can therefore appear during a
-  quiet visit. The proposal counts care the player starts. The current rule and the
-  hosted sign-in hold both stay in place while the owner decides.
+For an offline copy, run `node gates/dec25-20261219/pack.mjs --out <fresh-folder>`.
+Each HTML file in the output opens on its own. The source pages use the adjacent kit,
+scripts and images. `node gates/dec25-20261219/check.mjs` checks both forms offline.
 
 ### Separate owner timing item (not a Dec 25 blocker)
 
@@ -122,6 +113,43 @@ paraphrase a ruling about Loki.
 - Changes: <switches set in src/config/gates.ts, files and docs updated>
 - Supersedes: <earlier entry, or none>
 ```
+
+### 2026-12-19: When to offer sign-in (G6)
+- Asked: which moments count toward a guest’s optional offer?
+- Options: Only care the player starts (recommended), Every care moment.
+- Chosen: “Approved” — “Which moments count? — Only care the player starts”
+- Source: [G6 round B](../gates/dec25-20261219/g6-offer/index.html), owner reply in chat.
+- Changes: count two completed moments started by the player in one visit, then wait for
+  three quiet seconds. Keep the once-per-device limit, Later, guest saves and all earned
+  progress. Hosted Google sign-in and sync remain on hold.
+- Supersedes: the interpretation that self-directed activity can advance the G6 offer.
+  The rest of the first-run decision stands.
+
+### 2026-12-19: Everyday care (G4)
+- Asked: keep the touch, wake, asking, meal and water routines, and how should
+  attention, the stocked pantry and a full bowl feel?
+- Options: A brighter look (recommended) or Keep the usual response. Keep all four handy
+  (recommended) or Try a shorter menu. A glance and a caption (recommended), Just the
+  caption or Keep just the sound.
+- Chosen: “Approved” — “Keep the described touch and wake responses, individual ways of asking for care, meal routines and water refills with the choices below.”
+  - “A little attention — A brighter look”
+  - “A stocked pantry — Keep all four handy”
+  - “Fresh water — A glance and a caption”
+- Source: [G4 round B](../gates/dec25-20261219/g4-care/index.html), owner reply in chat.
+- Changes: decide `care.boost` as `attentive` and `care.waterRefill` as `glance-caption`.
+  Keep the four foods in one picker. A full bowl gets a caption with or without sound.
+  An awake dog who is free to look can glance at the bowl for up to 1.5 seconds.
+  A resting dog can keep resting. A refill alone earns no drink.
+- Supersedes: the provisional care choices. The 2026-12-18 play decisions stand.
+
+### 2026-12-19: A place for outfits (G3)
+- Asked: where to find Wardrobe?
+- Options: Keep it in Settings (recommended), Try another spot.
+- Chosen: “Approved” — “Where to find Wardrobe — Keep it in Settings”
+- Source: [G3 round B](../gates/dec25-20261219/g3-wardrobe/index.html), owner reply in chat.
+- Changes: retain the existing section in Settings. A tap keeps the room in view and
+  the seasonal outfit stays the default.
+- Supersedes: the pending placement review from 2026-12-17. The other G3 decisions stand.
 
 ### 2026-12-19: The follow view, tuned, and tossing a toy in it (G2 follow-up)
 - Asked: how the view behaves while a toy is tossed (it showed little open floor, so about one

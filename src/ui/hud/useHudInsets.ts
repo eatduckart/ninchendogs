@@ -17,7 +17,7 @@ function heightAtWidth(care: Element, copy: HTMLElement, width: number): number 
 }
 
 /** Measure only the edges of the overlay. The stage and #app share the same viewport. */
-export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: boolean) {
+export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: boolean, showOffer: boolean) {
   const overlay = useRef<HTMLDivElement>(null);
   const view = useRef({ careOpen, tossing });
   const update = useRef<(() => void) | null>(null);
@@ -26,13 +26,14 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
   useLayoutEffect(() => {
     view.current = { careOpen, tossing };
     update.current?.();
-  }, [careOpen, tossing]);
+  }, [careOpen, tossing, showOffer]);
   useLayoutEffect(() => {
     const root = overlay.current;
     if (!root) return;
     const app = root.closest('#app');
     const column = root.parentElement;
     const bar = root.querySelector('.nd-topbar');
+    const keys = root.querySelector('.nd-dog-keys');
     const caption = root.querySelector('.nd-caption');
     const care = root.querySelector('.nd-care-area');
     if (!app || !column || !bar || !caption || !care) return;
@@ -42,6 +43,7 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
     let tray: { copy: HTMLElement; width: number; base: number } | undefined;
     let last: HudInsets | undefined;
     let notice: Element | null = null;
+    let offer: Element | null = null;
     let frame: number | undefined;
     const cancelChange = () => {
       if (frame !== undefined) cancelAnimationFrame(frame);
@@ -69,8 +71,19 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
       // The caption reserves one line even while quiet. Keep that space so a short line
       // can appear without moving the view. Both distances include the safe-area padding.
       const area = care.getBoundingClientRect();
-      const lowerEdge = Math.min(caption.getBoundingClientRect().top, area.top);
-      const barBottom = bar.getBoundingClientRect().bottom - viewport.top;
+      // Measure the stationary slot around the invitation, even while the card rises.
+      // The slot can wrap as the text, status or screen size changes.
+      const slot = root.querySelector('.nd-offer');
+      if (slot !== offer) {
+        if (offer) observer?.unobserve(offer);
+        offer = slot;
+        if (offer) observer?.observe(offer);
+      }
+      const lowerEdge = Math.min(caption.getBoundingClientRect().top, area.top, offer?.getBoundingClientRect().top ?? Infinity);
+      // The Pet and Call row occupies one clipped pixel until a key has focus.
+      const row = keys?.getBoundingClientRect();
+      const edge = bar.getBoundingClientRect().bottom;
+      const barBottom = (row && row.height > 1 ? Math.max(edge, row.bottom) : edge) - viewport.top;
       let topPx = Math.ceil(barBottom);
       const measured = Math.ceil(viewport.bottom - lowerEdge);
       // A cover screen can need two rows where the unfolded screen needed one.
@@ -120,6 +133,7 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
     // A notice above the HUD may move the top bar without resizing the bar itself.
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     for (const element of [root, bar, caption, care]) observer?.observe(element);
+    if (keys) observer?.observe(keys);
     // A replacement can have the same height. Watch just the column's direct children
     // so the new notice keeps reporting size changes even while out of the layout.
     const children = new MutationObserver(measure);

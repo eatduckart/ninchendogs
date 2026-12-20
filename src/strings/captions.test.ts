@@ -31,7 +31,23 @@ describe('captionFor', () => {
     const refill = { kind: 'water-served' } as const;
     const text = 'Fresh water is in the bowl.';
     expect(captionFor(refill, nameOf)).toBe(text);
-    expect(stepCaption([{ kind: 'greet', dog: 'a' }, refill, { kind: 'drink', dog: 'b' }], nameOf)).toEqual({ text, answer: true });
+    expect(stepCaption([{ kind: 'greet', dog: 'a' }, refill, { kind: 'drink', dog: 'b' }], nameOf)).toEqual({ text, kind: 'answer' });
+  });
+
+  test('a stroke stays readable during passing moments without covering a refill or toss answer', () => {
+    const stroke = { kind: 'petted', dog: 'a', region: 'chin' } as const;
+    const pickup = { kind: 'pickup', dog: 'b', toy: 'rope' } as const;
+    const paw = { kind: 'habit', dog: 'a', habit: 'paw-grumble' } as const;
+    for (const event of [stroke, paw]) {
+      const text = captionFor(event, nameOf);
+      expect(text).not.toBeNull();
+      expect(stepCaption([event, pickup], nameOf)).toEqual({ text, kind: 'stroke' });
+      expect(stepCaption([pickup, event], nameOf)).toEqual({ text, kind: 'stroke' });
+    }
+    for (const event of [{ kind: 'water-served' }, { kind: 'no-room', toy: 'ball' }] as const) {
+      expect(stepCaption([stroke, event, pickup], nameOf)).toEqual({ text: captionFor(event, nameOf), kind: 'answer' });
+    }
+    expect(stepCaption([pickup], nameOf)?.kind).toBe('moment');
   });
 
   test('quiet events have no caption', () => {

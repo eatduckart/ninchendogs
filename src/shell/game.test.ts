@@ -220,6 +220,34 @@ describe('the running game', () => {
     expect(h.hud.value.caption).toBeNull();
   });
 
+  it('keeps the keyboard stroke readable through a nearby toy pickup', async () => {
+    const h = await harness();
+    h.play(0.5);
+    const real = vi.mocked(sim.stepWorld).getMockImplementation() as typeof sim.stepWorld;
+    const withPickup = (): void => {
+      vi.mocked(sim.stepWorld).mockImplementationOnce((w, intents, ctx) => {
+        const step = real(w, intents, ctx);
+        return { ...step, events: [...step.events, { kind: 'pickup', dog: 'dog-b', toy: 'rope' }] };
+      });
+    };
+    h.game.actions.pet('dog-a');
+    withPickup();
+    h.play(0.2);
+    const line = `${PACKS[0].name} settles in for a back scratch.`;
+    expect(h.hud.value.caption).toBe(line);
+    withPickup();
+    h.play(1);
+    expect(h.hud.value.caption).toBe(line);
+    expect(h.hud.value.careMoments).toBe(1);
+    h.game.actions.pet('dog-b');
+    h.play(0.2);
+    expect(h.hud.value.caption).toBe(`${PACKS[1].name} settles in for a back scratch.`);
+    h.play(2);
+    withPickup();
+    h.play(0.2);
+    expect(h.hud.value.caption).toBe(`${PACKS[1].name} picks up the rope toy.`);
+  });
+
   it('counts care in the save as it happens', async () => {
     const h = await harness();
     h.game.actions.serveFood('salmon');
@@ -227,12 +255,32 @@ describe('the running game', () => {
     expect(bond(h.session, 'real')).toBeGreaterThan(0);
   });
 
-  it('counts care moments for the HUD as they happen this visit', async () => {
+  it('saves solo play while the offer waits for care the player starts', async () => {
     const h = await harness();
+    // The two dogs each play during this visit, without a single throw.
+    h.play(90);
+    expect(bond(h.session, 'real')).toBeGreaterThan(0);
     expect(h.hud.value.careMoments).toBe(0);
+    h.game.actions.pet('dog-a');
+    h.game.actions.pet('dog-a');
+    h.play(1);
+    expect(h.hud.value.careMoments).toBe(1);
     h.game.actions.serveFood('salmon');
-    for (let i = 0; i < 24 && h.hud.value.careMoments === 0; i++) h.play(5);
-    expect(h.hud.value.careMoments).toBeGreaterThan(0);
+    h.play(0.1);
+    expect(h.hud.value.careMoments).toBe(1);
+    h.play(20);
+    expect(h.hud.value.careMoments).toBe(2);
+  });
+
+  it('counts a throw when play finishes, once for that throw', async () => {
+    const h = await harness();
+    h.play(5);
+    h.game.actions.tossToy('ball');
+    h.play(0.5);
+    expect(h.hud.value.careMoments).toBe(0);
+    h.play(20);
+    expect(h.hud.value.careMoments).toBe(1);
+    expect(bond(h.session, 'real')).toBeGreaterThan(0);
   });
 
   it('never counts care moments from a dev skip ahead', async () => {
@@ -757,19 +805,20 @@ describe('the running game', () => {
     expect(contexts().at(-1)?.newMoods).toBe(true);
   });
 
-  it('gives the attentive boost by default and drops it only for a dev-mode G4 override', async () => {
-    const contexts = (): SimContext[] => vi.mocked(sim.stepWorld).mock.calls.map(([, , ctx]) => ctx);
-    const h = await harness();
-    h.play(0.1);
-    expect(contexts().at(-1)?.careBoost).toBe(true);
+  it.each([false, true])('keeps the brighter look and full-bowl caption with earlier settings, dev mode %s', async (devMode) => {
     setGateOverride('care.boost', 'none');
-    // Overrides apply only in dev mode.
-    const plain = await harness();
-    plain.play(0.1);
-    expect(contexts().at(-1)?.careBoost).toBe(true);
-    const dev = await harness({ devMode: true });
-    dev.play(0.1);
-    expect(contexts().at(-1)?.careBoost).toBe(false);
+    setGateOverride('care.waterRefill', 'held');
+    const h = await harness({ devMode });
+    h.play(0.5);
+    h.game.actions.serveWater();
+    h.play(0.2);
+    expect(h.hud.value.caption).toBe('Fresh water is in the bowl.');
+    expect(h.hud.value.careMoments).toBe(0);
+    h.game.actions.pet('dog-a');
+    h.play(0.5);
+    expect(h.hud.value.caption).toBe('Fresh water is in the bowl.');
+    expect(h.game.dev.world().dogs['dog-a'].attentive).toBeGreaterThan(0);
+    expect(h.hud.value.careMoments).toBe(1);
   });
 
   it('records an outfit choice and shows it at once', async () => {

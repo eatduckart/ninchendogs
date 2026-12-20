@@ -34,10 +34,20 @@ export type Routine =
       readonly stageUntil: number;
       readonly until: number;
     }
-  | { readonly kind: 'water'; readonly stage: 'go' | 'wait' | 'drink'; readonly started: boolean; readonly stageUntil: number; readonly until: number }
+  | {
+      readonly kind: 'water';
+      readonly stage: 'go' | 'wait' | 'drink';
+      readonly started: boolean;
+      /** The pour that drew this dog over, until the first sip by any dog responding to it. */
+      readonly pouredAt?: number;
+      readonly stageUntil: number;
+      readonly until: number;
+    }
   | {
       readonly kind: 'toy';
       readonly toy: ToyId;
+      /** Whether this game answers a throw, independent of where the dog takes the toy. */
+      readonly tossed?: boolean;
       /** slip: trotting off a little way to play alone; tease: keep-away, toy in mouth. */
       readonly stage: 'chase' | 'pickup' | 'carry' | 'play' | 'drop' | 'slip' | 'tease';
       /** Bring it back to the player (fetch) rather than play alone. */
@@ -144,6 +154,8 @@ export interface Mind {
   readonly turnHeldFor: number;
   /** Last pet input (start or move), so a lost pointer-up still ends petting. */
   readonly petInputAt: number;
+  /** The current stroke has counted toward the offer, even if the dog tucks a paw. */
+  readonly strokeCounted: boolean;
   /** 0..1 how pleasant the current strokes are (slow strokes are best). */
   readonly strokeQuality: number;
   /** A short glance (a tap, a stimulus) that overrides the routine's gaze. */
@@ -257,6 +269,7 @@ export function freshMind(routine: Routine, seenToys: readonly ToyId[] = []): Mi
     stuck: null,
     turnHeldFor: 0,
     petInputAt: 0,
+    strokeCounted: false,
     strokeQuality: 0.5,
     glance: null,
     moodHold: null,

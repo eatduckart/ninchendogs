@@ -1,9 +1,8 @@
 /**
  * The Wardrobe: an outfit choice for each dog at home whose pack has outfits, each with the dog's
- * mark beside the name; nothing at all when no dog has outfits. Since 2026-12-17 a tap on a dog
- * opens nothing, so this is where outfits are chosen (gate G3; where outfits live is an open item
- * in docs/DECISIONS.md, waiting on the owner's confirmation). "Follow the seasons" lets the
- * pack's calendar pick (D20); a manual choice wins until changed. Every choice writes through
+ * mark beside the name. G3 keeps Wardrobe in Settings and a tap in the room. The section stays
+ * hidden when no dog has outfits. "Follow the seasons" uses the pack's calendar (D20).
+ * A manual choice wins until changed. Every choice writes through
  * GameActions.setOutfit, and a new dog pack with outfits appears here with no UI change.
  */
 import { useComputed } from '@preact/signals';

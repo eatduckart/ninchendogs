@@ -32,6 +32,9 @@ export interface Scratch {
   bowls: BowlState;
   toys: Partial<Record<ToyId, ToyState>>;
   readonly events: SimEvent[];
+  playerCare?: number;
+  /** A single pour can bring several dogs to the bowl in turn. */
+  completedPour?: number;
   /** Only one dog eats (or drinks) at a time; the others wait nearby. */
   eater: DogId | null;
   drinker: DogId | null;
@@ -107,6 +110,12 @@ export const emit = (env: PlanEnv, event: SimEvent): void => {
   env.scratch.events.push(event);
 };
 
+/** Every care event earns progress. Only a completed player action advances the optional offer. */
+export function recordCare(scratch: Scratch, dog: DogId, what: Extract<SimEvent, { kind: 'care' }>['what'], playerStarted: boolean): void {
+  scratch.events.push({ kind: 'care', dog, what });
+  if (playerStarted) scratch.playerCare = (scratch.playerCare ?? 0) + 1;
+}
+
 /** A point `metres` from `from` toward `to`. */
 export function toward(from: Vec2, to: Vec2, metres: number): Vec2 {
   const d = distance(from, to);
@@ -163,11 +172,12 @@ export function besidePlayer(layout: HomeLayout, pack: DogPack, index: number, c
 export const TRAVEL_S = 20;
 
 export const startFood = (now: number): Routine => ({ kind: 'food', stage: 'go', stageUntil: 0, until: now + TRAVEL_S + 30 });
-export const startWater = (now: number): Routine => ({ kind: 'water', stage: 'go', started: false, stageUntil: 0, until: now + TRAVEL_S + 10 });
+export const startWater = (now: number, source: 'pour' | 'self' = 'self'): Routine =>
+  ({ kind: 'water', pouredAt: source === 'pour' ? now : undefined, stage: 'go', started: false, stageUntil: 0, until: now + TRAVEL_S + 10 });
 export const startPlayer = (now: number, called: boolean): Routine =>
   ({ kind: 'player', stage: 'go', called, stageUntil: 0, until: now + TRAVEL_S + 12 });
-export const startToy = (now: number, toy: ToyId, toPlayer: boolean, detour: Vec2 | null): Routine =>
-  ({ kind: 'toy', toy, stage: 'chase', toPlayer, detour, points: [], leg: 0, teased: false, stageUntil: 0, until: now + TRAVEL_S + 25 });
+export const startToy = (now: number, toy: ToyId, toPlayer: boolean, detour: Vec2 | null, source: 'toss' | 'self' = 'self'): Routine =>
+  ({ kind: 'toy', toy, tossed: source === 'toss', stage: 'chase', toPlayer, detour, points: [], leg: 0, teased: false, stageUntil: 0, until: now + TRAVEL_S + 25 });
 /** A look at `at` for `seconds`; with `then` 'player', it turns back to look at the player afterwards (TURN_BACK_S). */
 export const startLook = (now: number, at: Vec2 | 'player', seconds: number, then?: 'player'): Routine =>
   ({ kind: 'look', at, until: now + seconds, ...(then ? { then } : {}) });

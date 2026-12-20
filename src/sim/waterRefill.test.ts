@@ -4,11 +4,10 @@ import { headingTo } from './math';
 import { WATCH_YAW_RAD } from './plan';
 import type { SimDog } from './state';
 import { fakeContext, fakePack, runFor } from './testing';
-import { SIM_HZ, type Intent, type SimContext, type World } from './types';
+import { SIM_HZ, type Intent, type World } from './types';
 import { createWorld, stepWorld } from './world';
 
 const ctx = fakeContext([fakePack('a')]);
-const proposed: SimContext = { ...ctx, waterRefill: 'glance-caption' };
 const bowl = ctx.layout.spots['water-bowl'];
 const water: Intent = { kind: 'serve-water' };
 const cue = { kind: 'cue', dog: null, cue: 'water' };
@@ -26,15 +25,15 @@ function ready(off = 0): World {
 }
 
 describe('a fresh pour into a full bowl', () => {
-  it('keeps the usual cue while held, with the option of a caption alone', () => {
+  it('adds a caption only when the bowl was already full', () => {
     const w = ready();
-    const held = stepWorld(w, [water], ctx);
-    expect(held.events).toEqual([cue]);
-    expect(stepWorld(w, [water], { ...ctx, waterRefill: 'held' })).toEqual(held);
-    const caption = stepWorld(w, [water], { ...ctx, waterRefill: 'caption' });
-    expect(caption).toEqual({ ...held, events: [cue, answer] });
+    const full = stepWorld(w, [water], ctx);
+    expect(full.events).toEqual([cue, answer]);
     const partial = { ...w, bowls: { ...w.bowls, water: 0.45 } };
-    expect(stepWorld(partial, [water], proposed)).toEqual(held);
+    const filled = stepWorld(partial, [water], ctx);
+    expect(filled.events).toEqual([cue]);
+    expect(filled.bowls.water).toBe(1);
+    expect(filled.dogs).toEqual(stepWorld(w, [], ctx).dogs);
   });
 
   it('looks for exactly a second and a half within a comfortable angle, without changing course or thirst', () => {
@@ -42,8 +41,8 @@ describe('a fresh pour into a full bowl', () => {
     let usual = w;
     for (let tick = 0; tick <= SIM_HZ * 1.5; tick++) {
       const input = tick === 0 ? [water] : [];
-      w = stepWorld(w, input, proposed);
-      usual = stepWorld(usual, input, ctx);
+      w = stepWorld(w, input, ctx);
+      usual = stepWorld(usual, [], ctx);
       expect(w.events).toEqual(tick === 0 ? [cue, answer] : []);
       const dog = w.dogs.a;
       expect(dog.lookAt).toEqual(tick < SIM_HZ * 1.5 ? bowl : usual.dogs.a.lookAt);
@@ -58,12 +57,12 @@ describe('a fresh pour into a full bowl', () => {
 
   it('lets the glance end early when the bowl moves out of view', () => {
     const start = ready(WATCH_YAW_RAD + 0.02);
-    const out = stepWorld(start, [water], proposed);
-    expect(out.dogs).toEqual(stepWorld(start, [water], ctx).dogs);
-    const began = stepWorld(ready(), [water], proposed);
+    const out = stepWorld(start, [water], ctx);
+    expect(out.dogs).toEqual(stepWorld(start, [], ctx).dogs);
+    const began = stepWorld(ready(), [water], ctx);
     expect(began.dogs.a.lookAt).toEqual(bowl);
     const turned = { ...began, dogs: { a: { ...began.dogs.a, heading: start.dogs.a.heading } } };
-    const next = stepWorld(turned, [], proposed);
+    const next = stepWorld(turned, [], ctx);
     expect(next.dogs.a.lookAt).not.toEqual(bowl);
     expect((next.dogs.a as SimDog).mind.glance).toBeNull();
   });
@@ -76,12 +75,17 @@ describe('a fresh pour into a full bowl', () => {
       mind: { ...dog.mind, routine: { kind: 'rest', posture: 'nap', goal: null, facing: null, hold: 40, settledAt: 0, until: 60 } },
     };
     const check = (w: World) => {
-      const poured = stepWorld(w, [water], proposed);
+      const poured = stepWorld(w, [water], ctx);
       expect(poured.events).toContainEqual(answer);
-      expect(poured.dogs).toEqual(stepWorld(w, [water], ctx).dogs);
+      expect(poured.dogs).toEqual(stepWorld(w, [], ctx).dogs);
       expect(poured.dogs.a.lookAt).not.toEqual(bowl);
     };
     check({ ...start, dogs: { a: nap } });
+    for (const drink of [0.3, 0.6]) {
+      const wants = { ...dog.wants, drink };
+      check({ ...start, dogs: { a: { ...nap, wants } } });
+      check({ ...start, dogs: { a: { ...dog, wants, mind: nap.mind } } });
+    }
     check(stepWorld(start, [{ kind: 'serve-food', food: 'kibble' }], ctx));
     check(stepWorld(start, [{ kind: 'tap-dog', dog: 'a' }], ctx));
     check(stepWorld(start, [{ kind: 'pet', dog: 'a', region: 'head', phase: 'start', strokeSpeed: 80 }], ctx));
@@ -92,15 +96,29 @@ describe('a fresh pour into a full bowl', () => {
     const dog = start.dogs.a;
     const thirsty = { ...start, dogs: { a: { ...dog, wants: { ...dog.wants, drink: 0.6 } } } };
     const pour = (w: World) => w.tick === 0 ? [water] : [];
-    const run = runFor(thirsty, proposed, 12, pour);
-    const usual = runFor(thirsty, ctx, 12, pour);
+    const run = runFor(thirsty, ctx, 12, pour);
+    const partial = { ...thirsty, bowls: { ...thirsty.bowls, water: 0.45 } };
+    const usual = runFor(partial, ctx, 12, pour);
     expect(run.world).toEqual(usual.world);
     expect(run.events.filter((e) => e.kind !== 'water-served')).toEqual(usual.events);
     expect(run.events.filter((e) => e.kind === 'care')).toEqual([{ kind: 'care', dog: 'a', what: 'drink' }]);
   });
 
+  it('keeps one continuous visit when the player tops up during a drink', () => {
+    const w = createWorld(ctx, { seed: 1, roster: ['a'] });
+    const dog = w.dogs.a;
+    const start = { ...w, dogs: { a: { ...dog, wants: { ...dog.wants, drink: 0.6 } } } };
+    const first = runFor(start, ctx, 1.5, ({ tick }) => tick === 0 ? [water] : []);
+    expect(first.events.filter((e) => e.kind === 'drink')).toHaveLength(1);
+    const usual = runFor(first.world, ctx, 6);
+    const topUp = runFor(first.world, ctx, 6, ({ tick }) => tick === first.world.tick ? [water] : []);
+    expect(topUp.events).toEqual([cue, ...usual.events]);
+    expect(topUp.events.some((e) => e.kind === 'drink' || e.kind === 'care')).toBe(false);
+    expect(topUp.world.dogs).toEqual(usual.world.dogs);
+  });
+
   it.each([[9, 24, 0], [2, 30, 1]])('keeps a full glance with both dogs home, seed %i', (seed, at, index) => {
-    const home = { ...fakeContext(DOG_PACKS), waterRefill: 'glance-caption' as const };
+    const home = fakeContext(DOG_PACKS);
     const roster = DOG_PACKS.map((p) => p.id);
     const start = createWorld(home, { seed, roster });
     let steps = 0;

@@ -51,20 +51,42 @@ test('at double text size the invitation makes room for Care and Later remains r
 
   await expect(card).toBeVisible({ timeout: 20_000 });
   // Keep a real, enlarged caption clear of the card even with both safe areas.
-  await page.setViewportSize({ width: 320, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const insets = await page.addStyleTag({ content: 'html { --safe-top: 24px !important; --safe-bottom: 34px !important; }' });
-  const name = ((await pets.first().textContent()) ?? '').trim().slice(en.dogKeys.pet('').length);
-  await pets.first().press('Enter');
-  await care.focus();
-  await expect(page.locator('.nd-caption > span')).toHaveText(en.captions.petted.back(name));
-  expect(await card.evaluate((node) => {
-    const caption = document.querySelector('.nd-caption')!.getBoundingClientRect();
-    const brand = document.querySelector('.nd-wordmark')!;
-    return caption.height > 0 && node.getBoundingClientRect().bottom + 8 <= caption.top &&
-      node.scrollHeight <= node.clientHeight + 1 && brand.scrollWidth <= brand.clientWidth + 1;
-  })).toBe(true);
-  await expect.poll(covered).toEqual([]);
+  // Two presses on the same control within one slow stroke continue that stroke.
+  // Give each viewport a fresh gesture and check the line for its own recipient.
+  for (const [index, height, space] of [[0, 844, 200], [1, 680, 160]]) {
+    await page.setViewportSize({ width: 320, height });
+    const pet = pets.nth(index);
+    const name = ((await pet.textContent()) ?? '').trim().slice(en.dogKeys.pet('').length);
+    await pet.press('Enter');
+    await expect(page.locator('.nd-caption > span')).toHaveText(en.captions.petted.back(name));
+    // A keyboard or switch user can stay on Pet with the caption and invitation present.
+    const dogKeys = page.locator('.nd-dog-keys button');
+    for (const key of await dogKeys.all()) {
+      await key.focus();
+      await expect(key).toBeFocused();
+      await expect.poll(() => key.evaluate((button) => {
+        const b = button.getBoundingClientRect();
+        const keys = button.closest('.nd-dog-keys')!.getBoundingClientRect();
+        const offer = document.querySelector('.nd-offer')!.getBoundingClientRect();
+        return b.width >= 44 && b.height >= 44 && offer.top - keys.bottom >= 150 &&
+          button.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+      })).toBe(true);
+      await expect.poll(covered).toEqual([]);
+    }
+    await care.focus();
+    await expect.poll(() => card.evaluate((node, minSpace) => {
+      const caption = document.querySelector('.nd-caption')!.getBoundingClientRect();
+      const brand = document.querySelector('.nd-wordmark')!;
+      const bar = document.querySelector('.nd-topbar')!.getBoundingClientRect();
+      const box = node.getBoundingClientRect();
+      // The offer, its actions and a wrapped caption still leave a band for the room.
+      return box.top - bar.bottom >= minSpace && caption.height > 0 && box.bottom + 8 <= caption.top &&
+        node.scrollHeight <= node.clientHeight + 1 && brand.scrollWidth <= brand.clientWidth + 1;
+    }, space)).toBe(true);
+    await expect.poll(covered).toEqual([]);
+  }
   await insets.evaluate((style) => { style.parentNode?.removeChild(style); });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   for (const width of [340, 360, 390]) {

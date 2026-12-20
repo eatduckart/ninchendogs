@@ -86,19 +86,15 @@ export const GATE_SWITCHES: readonly GateSwitch[] = [
   },
   {
     gate: 'G4', key: 'care.boost', label: 'What good care gives',
-    options: [{ id: 'attentive', label: 'A visible "attentive" boost' }, { id: 'none', label: 'Nothing extra' }],
+    options: [{ id: 'attentive', label: 'A brighter look' }],
     provisional: 'attentive',
+    decided: 'attentive',
   },
   {
-    // Both the line and the glance wait for the owner's review (portrayal contract, section 11).
     gate: 'G4', key: 'care.waterRefill', label: 'Fresh water in a full bowl',
-    options: [
-      { id: 'held', label: 'Water sound only (current)' },
-      { id: 'caption', label: 'Sound and a short caption' },
-      { id: 'glance-caption', label: 'Sound, a caption and a glance when the bowl is in view' },
-    ],
-    provisional: 'held',
-    recommended: 'glance-caption',
+    options: [{ id: 'glance-caption', label: 'A glance and a caption' }],
+    provisional: 'glance-caption',
+    decided: 'glance-caption',
   },
 ];
 

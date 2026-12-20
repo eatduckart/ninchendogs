@@ -187,18 +187,18 @@ Mixed case only. No all-caps, no letter-spaced capitals, no handwriting face.
   dog and belong to the old site: do not reuse them.
 - Artwork is never recoloured, inverted, clipped or filtered for a theme.
 
-## 9. HUD and navigation (decided at G3, 2026-12-15; changed 2026-12-17)
+## 9. HUD and navigation (G3, updated 2026-12-19)
 
 The owner's own picks (`docs/DECISIONS.md`); switches `hud.status` and `hud.care` in
 `src/config/gates.ts` are decided. On 2026-12-17 the owner removed the dog's card ("it breaks
-immersion"): a tap on a dog opens nothing, and outfits moved to Settings; where outfits live is
-an open item the owner confirms at the next G3 review artifact (no switch: one option so far).
+immersion"). A tap on a dog keeps the room in view. The owner confirmed Wardrobe in
+Settings on 2026-12-19.
 
 | Question | Decided |
 |---|---|
 | How wants show | **Nothing on screen.** No chips, name pills or Pet buttons on the home: the dogs show what they would like through how they behave, with an occasional soft caption. Tapping a dog opens nothing; the dog notices the player in the world (since 2026-12-17) |
-| Where outfits live | **In Settings, a Wardrobe section** (open, waiting on the owner's confirmation): each dog at home with outfits, its mark and name, and the choice "Follow the seasons", "No outfit" and its own outfits |
-| Care controls | **One Care button** at the bottom that opens a small drawer: Food, Water, Toy and Call. Food and Toy show their choices in place of those four, in one row with Back, so the drawer is never taller than one row; each choice closes the drawer |
+| Where outfits live | **Wardrobe in Settings.** Each dog at home with outfits has its mark, name and the choices "Follow the seasons", "No outfit" and its own outfits. |
+| Care controls | **One Care button** opens Food, Water, Toy and Call. Food and Toy replace the four buttons with Back and the choices. Choosing one closes the drawer. |
 | Navigation | **Labelled bottom tabs, only once other places exist.** None exist yet, so there is no tab bar |
 
 On the home screen: the wordmark and Settings at the top, an occasional first-run hint, the
@@ -212,12 +212,19 @@ Rules:
 - **Nothing opens over the scene** when a dog is tapped (2026-12-17): no card, menu or
   bubble. The tap reaches the dog, who notices; a tap on the floor or a prop invites the dogs
   over, as it always did.
-- **The Care drawer** never grows past one row, so the floor in front of the player, where a
-  dog comes to sit hopefully when Care opens, stays in view: Food and Toy swap the four buttons
-  for their choices (Back first, the same height), and Back or Escape brings the four back.
+- **The Care drawer** uses one row at ordinary text size and wraps for larger text.
+  Back comes first. Back or Escape brings the four buttons back. Keep both dogs clear of
+  the drawer and any caption.
+- **Everyday care** (G4, 2026-12-19) keeps individual ways of asking, a warm response to
+  touch and a brighter look after care. The picker keeps kibble, salmon, chicken and
+  biscuit together. Each dog keeps its own meal routine. A pour into a full bowl adds
+  “Fresh water is in the bowl.” even with sound off. An awake dog free to look can glance
+  at the bowl for up to 1.5 seconds. Let naps and drinks continue.
 - **Keyboard, switch and screen-reader players** have focus-only "Pet <name>" (one slow
   stroke) and "Call <name>" buttons for each dog, visually hidden until one has focus, then
-  shown near the top at full 44 px size. Nothing on screen reads a mood or want; each Pet
+  shown near the top at full 44 px size. The room leaves space for these buttons.
+  On a narrow screen with enlarged text, the focused pair stays visible and the next
+  pair appears in its place as focus moves. Nothing on screen reads a mood or want. Each Pet
   button carries "<name> seems <mood>." and the want line (or "is all set for now") as a
   description only screen readers read, so a player who cannot see the scene is not left out.
 - **Over-scene controls** (Care, Settings, the focus-only buttons) use the two-tone focus
@@ -245,11 +252,15 @@ Rules:
   `sign-in-card-in-app`, `sign-in-card-copy-link`; and the deletion card `account-step-card`
   with `account-card-reauth`, `account-card-finish-delete` and `account-card-keep-account`.
 - **Sign-in and sync** (D10, D11, G6): Google only, optional, and never in the way. The card
-  shows once per device after the first care session (two care moments in a visit) and 3 s of
-  calm, with Sign in and Later; Settings always offers sign-in. Player-facing copy says "online
-  copy", never "cloud"; no dog mark or cloud picture sits near it; the delete buttons are outline
-  buttons with words, not the destructive colour, and every question says the progress on this
-  device stays. Outcomes are read out by the app's one live region.
+  shows once per device after two completed care moments the player started in one visit
+  and three quiet seconds. A stroke, the first bite of a serving, the first sip prompted
+  by a pour and a completed game after a throw each count once. A dog playing or drinking
+  on its own still earns progress. The invitation waits through a throw. Reserve space
+  above it for the dogs and keep the caption below it. Let Sign in and Later share a
+  row where they fit. Settings always offers sign-in. Player-facing copy says "online
+  copy". Leave dog marks and cloud pictures out. Use labelled outline buttons for
+  removal and explain that progress on this device stays. The app's one live region
+  reads out the outcome.
 - **Loading and retry:** a calm "getting things ready" view over dimmed artwork with a
   progress line; on failure a gentle retry. Never one dog alone, never a dog's name next to a
   failure word.

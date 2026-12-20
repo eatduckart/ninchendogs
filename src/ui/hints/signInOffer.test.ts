@@ -56,6 +56,25 @@ describe('the sign-in card', () => {
     expect(showing()).toBe(true);
   });
 
+  test('a second open tab remembers Later before or during its own quiet wait', () => {
+    const storage = new MemoryStorage();
+    const first = setup(storage);
+    const waiting = setup(storage);
+    const playing = setup(storage);
+    waiting.offer.update(ready);
+    waiting.clock.advanceBy(SIGN_IN_CALM_MS - 1);
+    first.offer.update(ready);
+    first.clock.advanceBy(SIGN_IN_CALM_MS);
+    expect(first.showing()).toBe(true);
+    first.offer.dismiss();
+    waiting.clock.advanceBy(1);
+    expect(waiting.changes).toEqual([]);
+    playing.offer.update(ready);
+    expect(playing.clock.pending).toBe(0);
+    playing.clock.advanceBy(SIGN_IN_CALM_MS);
+    expect(playing.changes).toEqual([]);
+  });
+
   test('is recorded when it shows, so Later or a reload never brings it back', () => {
     const storage = new MemoryStorage();
     const first = setup(storage);

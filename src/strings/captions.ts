@@ -58,24 +58,23 @@ export function captionFor(event: SimEvent, nameOf: (id: string) => string, opti
   }
 }
 
-/** A caption with how firmly it holds the line: a direct answer to the player is never covered at once by a passing moment. */
+/** A refill or toss answer has first place, then a stroke, then passing moments. */
 export interface StepCaption {
   readonly text: string;
-  /** It answers something the player asked for (a refill or a toss with no clear spot). */
-  readonly answer: boolean;
+  readonly kind: 'answer' | 'stroke' | 'moment';
 }
 
-/**
- * The first direct answer takes priority over passing moments in the same step. Otherwise
- * the latest moment gets the line. Null when nothing in the step has a line.
- */
 export function stepCaption(events: readonly SimEvent[], nameOf: (id: string) => string, options: CaptionOptions = {}): StepCaption | null {
-  let latest: string | null = null;
+  let latest: StepCaption | null = null;
   for (const event of events) {
-    const line = captionFor(event, nameOf, options);
-    if (!line) continue;
-    if (event.kind === 'no-room' || event.kind === 'water-served') return { text: line, answer: true };
-    latest = line;
+    const text = captionFor(event, nameOf, options);
+    if (!text) continue;
+    if (event.kind === 'no-room' || event.kind === 'water-served') return { text, kind: 'answer' };
+    if (event.kind === 'petted' || (event.kind === 'habit' && event.habit === 'paw-grumble')) {
+      latest = { text, kind: 'stroke' };
+    } else if (latest?.kind !== 'stroke') {
+      latest = { text, kind: 'moment' };
+    }
   }
-  return latest === null ? null : { text: latest, answer: false };
+  return latest;
 }

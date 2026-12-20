@@ -43,14 +43,14 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
   }, [done]));
 
   const tossing = useComputed(() => hud.value.tossViewActive === true);
-  const overlay = useHudInsets(actions, careOpen, tossing.value);
   const dogs = useComputed(() => hud.value.dogs);
   const caption = useComputed(() => hud.value.caption);
 
-  const offer = useSignInOffer(!waiting && hints.current === null);
+  const offer = useSignInOffer(!waiting && !tossing.value && hints.current === null);
   // Keep the same invitation pending while another control needs the space. The original
   // timer, announcement and Later choice belong to the offer, independent of its visibility.
-  const showOffer = offer.showing && !covered;
+  const showOffer = offer.showing && !covered && !tossing.value;
+  const overlay = useHudInsets(actions, careOpen, tossing.value, showOffer);
   const deleteStep = useDeleteCard(account.view.value, settingsOpen);
   const cardUp = offer.showing || deleteStep;
   useEffect(() => setAccountCardUp(cardUp), [cardUp]);
@@ -70,7 +70,7 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
       {deleteStep && !covered ? (
         <div class="nd-hint-slot"><DeleteStepCard returnFocus={settingsButton} /></div>
       ) : showOffer ? (
-        <div class="nd-hint-slot"><SignInCard onLater={offer.dismiss} returnFocus={settingsButton} /></div>
+        <div class="nd-hint-slot nd-offer"><SignInCard onLater={offer.dismiss} returnFocus={settingsButton} /></div>
       ) : (
         <HintSlot current={covered ? null : hints.current} onDone={done} returnFocus={settingsButton} />
       )}

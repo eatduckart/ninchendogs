@@ -13,7 +13,7 @@ import { lyingToys, STAND_SHIFT_M, TOY_GAP_M, TOY_SIZE_M } from './tossPath';
 import { ahead, angleDelta, distance, headingTo } from './math';
 import { arrived, settlePoint } from './navigation';
 import { slipPoint } from './habits';
-import { emit, finish, GIVE_UP_S, playerSlot, reached, still, stablePosture, stuckTime, travel, type Draft, type PlanEnv } from './plan';
+import { emit, finish, GIVE_UP_S, playerSlot, reached, recordCare, still, stablePosture, stuckTime, travel, type Draft, type PlanEnv } from './plan';
 import { randomRange } from './rng';
 import { restsAt } from './tossArc';
 import type { Routine } from './state';
@@ -345,7 +345,7 @@ export function toyContact(env: PlanEnv, d: Draft, gesture: 'pickup' | 'drop', p
   d.holding = null;
   emit(env, { kind: 'drop', dog: dog.id, toy: held });
   if (r.kind !== 'toy' || r.toy !== held) return;
-  emit(env, { kind: 'care', dog: dog.id, what: 'play' });
+  recordCare(scratch, dog.id, 'play', r.tossed === true);
   d.wants = easeWant(d.wants, 'play', DROP_PLAY_EASE);
   if (r.toPlayer) {
     d.attentive = Math.min(1, d.attentive + FETCH_BOOST);

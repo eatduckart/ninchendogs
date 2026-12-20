@@ -61,8 +61,14 @@ Sign-in and sync section below waits for owner clearance of the hold.
 
 ## Signs of life, blink and gaze
 
-- [ ] Left alone for a minute, both dogs keep breathing and blinking, not in step with each
-      other.
+- [ ] On a fresh guest preview, watch for 90 seconds before starting care. Both dogs
+      breathe and blink at their own pace. Watching them play brings no sign-in offer.
+      Give one slow stroke and wait. The offer still stays away. Serve a meal, then
+      let the first bite and hints pass. In Safari, choose “Got it” on the Home Screen
+      tip if it appears. After three quiet seconds the room makes space for the
+      invitation. Both dogs stay visible as it appears. Choose only “Later”
+      and reopen. The offer stays away. Use a fresh preview profile if
+      you need to repeat this once-per-device check at larger text.
 - [ ] Blinks look soft and natural at room distance and closer (no harsh line, no lid pushing
       forward in side views, no stuck half-blink, and eyes never stay open unnaturally long).
 - [ ] Gaze stays lively and level: dogs keep their faces up toward the room when sitting,
@@ -97,7 +103,8 @@ Sign-in and sync section below waits for owner clearance of the hold.
 
 ## Touch
 
-- [ ] Stroking a dog to pet it feels responsive; slow strokes feel best.
+- [ ] A gentle stroke or a resting hand feels responsive. Look for a brighter
+      expression after care, especially in a quiet moment.
 - [ ] Slide-on stroke: starting a touch on the floor just beside a dog and sliding onto the
       dog begins petting smoothly (one stroke, no accidental tap, clean end on lift).
       Repeat with a longer path across the floor, then try an ordinary tap.
@@ -114,6 +121,7 @@ Sign-in and sync section below waits for owner clearance of the hold.
 
 - [ ] Care opens Food, Water, Toy and Call. Tap Food as soon as it appears, then try
       the same with Toy. The picker should stay open and focus its first choice.
+      Kibble, salmon, chicken and biscuit are all in the Food picker.
       Back comes first in a single row at ordinary text size. With larger text the
       choices can wrap. Check that both dogs stay fully visible above the drawer and
       caption throughout, including on the narrow Fold6 cover screen.
@@ -131,8 +139,10 @@ Sign-in and sync section below waits for owner clearance of the hold.
 - [ ] Reopen Toy while a choice is still waiting. “On its way” stays visible until the
       choice is answered. A toy that is picked up shows who has it. Setting it down does
       not start an old throw. Switch apps during the wait and check the return.
-- [ ] Fill a full water bowl. Listen for the gentle cue. If reviewing a proposed caption,
-      try it with Sound effects off too. Nobody needs to drink on cue.
+- [ ] Top up a full bowl. Listen for the gentle cue. Turn Sound effects off and try
+      again. “Fresh water is in the bowl.” still appears. An awake dog with a clear
+      view can glance at the bowl for a moment. A nap or a drink can continue.
+      Nobody needs to drink on cue.
 - [ ] Captions use the third person and a gentle voice.
 - [ ] Wants read warmly ("ready for a snack"); nothing is red, draining, or a "last fed"
       time.
@@ -232,11 +242,12 @@ shared-browser check. Keep the family’s real progress separate.
       confirmation in Settings and for the result of loading that file in the same
       fresh preview profile. Check that captions are read again after closing Settings.
       Check spoken account updates only after the hosted sign-in hold is cleared.
-- [ ] Enlarged text (larger system text size / up to 200%): Care, Food, Toy, Settings and the
-      one-time sign-in offer still fit cleanly; opening Care or Food never covers the sign-in
-      offer's "Sign in" or "Later" buttons, and every visible button is reachable.
-      An open drawer or a notice can set the offer or install tip aside. Check that it
-      returns when there is room. During the hold, choose only “Later” on the offer.
+- [ ] At up to 200% text, Care, Food, Toy, Settings and the one-time invitation fit
+      with the address bar and a caption showing. Every visible action is reachable.
+      The invitation can wait through a throw. An open drawer or notice can set the
+      invitation or install tip aside. Check that it returns when there is room.
+      Move focus through Pet and Call for both dogs. The focused pair stays clear of
+      the invitation and both dogs stay in view. Choose only “Later” during the hold.
 - [ ] At 200% text, check the caption grows, every choice is reachable and the next
       caption never pushes Care below the home indicator. A crowded notice should
       stay reachable by keyboard. It can wait through a throw. Check that it returns

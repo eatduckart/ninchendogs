@@ -257,10 +257,21 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
     dogs[id] = stepDog(self, {
       pack, layout: ctx.layout, now, index, count: order.length, others, neighbours, scratch,
       newMoods: ctx.newMoods === true,
-      careBoost: ctx.careBoost !== false,
     });
   });
 
-  const next: SimWorld = { t: now, tick, dogs, order, bowls: scratch.bowls, toys: scratch.toys, events: scratch.events };
+  // Retire only the pour that led to a sip. Other visits keep their place and earn progress.
+  if (scratch.completedPour !== undefined) {
+    for (const id of order) {
+      const dog = dogs[id];
+      const r = dog.mind.routine;
+      if (r.kind !== 'water' || r.pouredAt !== scratch.completedPour) continue;
+      dogs[id] = { ...dog, mind: { ...dog.mind, routine: { ...r, pouredAt: undefined } } };
+    }
+  }
+  const next: SimWorld = {
+    t: now, tick, dogs, order, bowls: scratch.bowls, toys: scratch.toys, events: scratch.events,
+    playerCare: scratch.playerCare,
+  };
   return next;
 }
