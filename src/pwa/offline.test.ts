@@ -30,10 +30,77 @@ function fakeCaches(): Map<string, FakeCache> {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
 describe('keepForOffline', () => {
+  it('asks the active worker for whole tracks even before it controls a first visit', async () => {
+    vi.stubEnv('PROD', true);
+    const opened = fakeCaches();
+    const postMessage = vi.fn();
+    const fetch = vi.fn(async () => new Response('model'));
+    vi.stubGlobal('fetch', fetch);
+    vi.stubGlobal('navigator', { serviceWorker: {
+      controller: null, ready: Promise.resolve({ active: { postMessage } }),
+    } });
+    await keepForOffline([
+      '/audio/music/first.mp3?v=77', '/dogs/pack/model.glb', 'audio/music/next.mp3?v=88',
+      'https://elsewhere.example/audio/track.mp3', '/audio/../__/auth/handler',
+      'https://reader@ninchendogs.com/audio/track.mp3', 'https://[', '/assets/app.js',
+    ]);
+    expect(postMessage).toHaveBeenCalledExactlyOnceWith({
+      type: 'CACHE_URLS',
+      payload: { urlsToCache: [
+        'https://ninchendogs.com/audio/music/first.mp3?v=77',
+        'https://ninchendogs.com/audio/music/next.mp3?v=88',
+      ] },
+    });
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('https://ninchendogs.com/dogs/pack/model.glb');
+    expect([...opened.keys()]).toEqual(['dogs-v1']);
+  });
+
+  it.each(['absent', 'blocked', 'inactive', 'switching', 'waiting'])(
+    'can keep a whole track on the page if the worker is %s',
+    async (state) => {
+      vi.stubEnv('PROD', true);
+      vi.useFakeTimers();
+      const opened = fakeCaches();
+      const fetch = vi.fn(async () => new Response('track'));
+      vi.stubGlobal('fetch', fetch);
+      const unavailable = () => { throw new Error('Worker unavailable'); };
+      const ready = state === 'waiting'
+        ? new Promise(() => undefined)
+        : Promise.resolve({ active: state === 'inactive' ? null : { postMessage: unavailable } });
+      vi.stubGlobal('navigator', {
+        get serviceWorker() {
+          if (state === 'blocked') unavailable();
+          return state === 'absent' ? undefined : { ready };
+        },
+      });
+      const pending = keepForOffline(['/audio/music/track.mp3?v=77']);
+      await vi.advanceTimersByTimeAsync(15_000);
+      await pending;
+      expect(fetch).toHaveBeenCalledExactlyOnceWith('https://ninchendogs.com/audio/music/track.mp3?v=77');
+      expect(opened.get('audio-v1')?.entries.size).toBe(1);
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
+
+  it('leaves music alone on an offline return', async () => {
+    vi.stubEnv('PROD', true);
+    const opened = fakeCaches();
+    const postMessage = vi.fn();
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    vi.stubGlobal('navigator', { onLine: false, serviceWorker: { ready: Promise.resolve({ active: { postMessage } }) } });
+    await keepForOffline(['/audio/music/track.mp3']);
+    expect(postMessage).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(opened.size).toBe(0);
+  });
+
   it('keeps optional packs and whole music, leaving the decoder and sofa to install', async () => {
     const opened = fakeCaches();
     vi.stubGlobal('fetch', vi.fn(async () => new Response('bytes', { status: 200 })));
