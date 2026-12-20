@@ -1,0 +1,10 @@
+# The XHigh subset: a pull request that changes any of these is reviewed with
+# REVIEW_MODEL_RISKY (default gemini-4-neon-xhigh). Same syntax as risky-paths.txt.
+src/sim/
+src/save/
+.github/
+src/pwa/
+firestore.rules
+pwa.config.ts
+src/engine/loaders.ts
+src/engine/loadModel.ts

@@ -1,0 +1,8 @@
+{
+  "toolPermission": "request-review",
+  "useG1Credits": false,
+  "allowNonWorkspaceAccess": false,
+  "permissions": {
+    "deny": ["command(*)", "mcp(*)", "read_url(*)", "execute_url(*)"]
+  }
+}

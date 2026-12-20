@@ -1,0 +1,23 @@
+# The risky-path list: a pull request that changes any of these gets the second opinion
+# (status review/second). REVIEW.md points here as the single source.
+# One entry per line: a trailing / matches everything under it, * and **/ are globs,
+# anything else is an exact path.
+src/sim/
+src/save/
+src/account/
+src/dogs/
+src/config/
+src/pwa/
+.github/
+scripts/review-loop/
+src/**/types.ts
+src/scenes/home/layout.ts
+src/game/ids.ts
+src/engine/loaders.ts
+src/engine/loadModel.ts
+firestore.rules
+firestore.indexes.json
+pwa.config.ts
+docs/LOKI.md
+AGENTS.md
+REVIEW.md

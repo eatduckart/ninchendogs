@@ -56,6 +56,12 @@ in `docs/RESEARCH.md`, section 6 (design system) and section 7 (UI references).
 
 **Lifted because the brief requires them:** inventory, commerce, and more than one dog.
 
+*2026-12-20:* the owner ruled an icon-only, plate-free policy for controls drawn on the room
+(the wordmark, Settings, Care, and Back and Wardrobe in the close-up), logged as G21 in
+`docs/DECISIONS.md`. The full rule text lands with queue item B1; until the three-way review
+page is answered the plates and labels stay as shipped. Drawer buttons, pickers, sheets,
+cards and the caption keep words and plates.
+
 ## 3. Colour
 
 Use the semantic tokens, never raw hex, in components. Light values:
@@ -156,6 +162,11 @@ Mixed case only. No all-caps, no letter-spaced capitals, no handwriting face.
   shower-head or bath (washing, January), disc-3 (disc), trophy, medal or ribbon (contests),
   shopping-bag or store (shop), coins (currency, named at G14), gift, map or route (walks),
   settings.
+- *2026-12-20:* for controls drawn on the room (the wordmark, Settings, Care, and Back and
+  Wardrobe in the close-up) the owner ruled icons alone, without plates (G21 in
+  `docs/DECISIONS.md`); the full rule text lands with queue item B1, and until the three-way
+  review page is answered the plates and labels stay as shipped. Drawer buttons, pickers,
+  sheets, cards and the caption keep words and plates.
 
 ## 8. Artwork: the background anchor
 
@@ -193,6 +204,14 @@ The owner's own picks (`docs/DECISIONS.md`); switches `hud.status` and `hud.care
 `src/config/gates.ts` are decided. On 2026-12-17 the owner removed the dog's card ("it breaks
 immersion"). A tap on a dog keeps the room in view. The owner confirmed Wardrobe in
 Settings on 2026-12-19.
+
+*2026-12-20:* the owner ruled an icon-only, plate-free policy for controls drawn on the room
+(the wordmark, Settings, Care, and Back and Wardrobe in the close-up), logged as G21 in
+`docs/DECISIONS.md`. The full rule text lands with queue item B1; until the three-way review
+page is answered the plates and labels stay as shipped. Drawer buttons, pickers, sheets,
+cards and the caption keep words and plates. Once F2 lands and G20 is accepted, Wardrobe
+moves to the close-up (G20) and sign-in is not offered on the live and preview hosts for
+Dec 24 (D33); this section is updated then.
 
 | Question | Decided |
 |---|---|
