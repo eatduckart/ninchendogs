@@ -1,7 +1,10 @@
 // @vitest-environment happy-dom
 import { act } from 'preact/test-utils';
 import { afterEach, expect, test, vi } from 'vitest';
-import { byTestId, click, mountApp } from '../test-harness';
+import { byTestId, click, mountApp, settle } from '../test-harness';
+import { SIGN_IN_CALM_MS } from '../hints/signInOffer';
+import { HINTS_KEY } from '../storage';
+import { MemoryStorage } from '../test-fakes';
 
 let app: ReturnType<typeof mountApp> | null = null;
 afterEach(() => {
@@ -66,6 +69,44 @@ test('measures the live top bar, caption and Care area from the viewport edges',
   top = 8;
   window.dispatchEvent(new Event('resize'));
   expect(setHudInsets).toHaveBeenCalledTimes(4);
+});
+
+test('keeps the room above the guest offer as it arrives, wraps and leaves', async () => {
+  let measure!: () => void;
+  const observe = vi.fn();
+  const unobserve = vi.fn();
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { measure = callback; }
+    observe = observe;
+    unobserve = unobserve;
+    disconnect = vi.fn();
+  });
+  let edge = 548;
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this.id === 'app') return new DOMRect(0, 0, 390, 844);
+    if (this.matches('.nd-topbar')) return new DOMRect(0, 8, 390, 44);
+    if (this.matches('.nd-care-area')) return new DOMRect(0, 776, 390, 56);
+    if (this.matches('.nd-caption')) return new DOMRect(0, 736, 390, 28);
+    if (this.matches('.nd-hint-slot')) return new DOMRect(0, edge, 390, 724 - edge);
+    return new DOMRect();
+  });
+  const storage = new MemoryStorage();
+  storage.setItem(HINTS_KEY, JSON.stringify(['pet', 'care', 'install-ios']));
+  const m = mountApp({ storage });
+  app = m;
+  const setHudInsets = vi.fn();
+  Object.assign(m.actions, { setHudInsets });
+  act(() => { m.hud.value = { ...m.hud.value, careMoments: 2 }; });
+  await settle(() => m.clock.advanceBy(SIGN_IN_CALM_MS));
+  const slot = byTestId(m.host, 'sign-in-card').parentElement;
+  expect(observe).toHaveBeenCalledWith(slot);
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 52, bottomPx: 296 });
+  edge = 427.25;
+  measure();
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 52, bottomPx: 417 });
+  click(byTestId(m.host, 'sign-in-card-later'));
+  expect(unobserve).toHaveBeenCalledWith(slot);
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 52, bottomPx: 108 });
 });
 
 test('only a crowded Care view defers the same notice and keeps its actions in the tab order', async () => {

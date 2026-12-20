@@ -17,7 +17,7 @@ function heightAtWidth(care: Element, copy: HTMLElement, width: number): number 
 }
 
 /** Measure only the edges of the overlay. The stage and #app share the same viewport. */
-export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: boolean) {
+export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: boolean, showOffer: boolean) {
   const overlay = useRef<HTMLDivElement>(null);
   const view = useRef({ careOpen, tossing });
   const update = useRef<(() => void) | null>(null);
@@ -26,7 +26,7 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
   useLayoutEffect(() => {
     view.current = { careOpen, tossing };
     update.current?.();
-  }, [careOpen, tossing]);
+  }, [careOpen, tossing, showOffer]);
   useLayoutEffect(() => {
     const root = overlay.current;
     if (!root) return;
@@ -42,6 +42,7 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
     let tray: { copy: HTMLElement; width: number; base: number } | undefined;
     let last: HudInsets | undefined;
     let notice: Element | null = null;
+    let offer: Element | null = null;
     let frame: number | undefined;
     const cancelChange = () => {
       if (frame !== undefined) cancelAnimationFrame(frame);
@@ -69,7 +70,15 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
       // The caption reserves one line even while quiet. Keep that space so a short line
       // can appear without moving the view. Both distances include the safe-area padding.
       const area = care.getBoundingClientRect();
-      const lowerEdge = Math.min(caption.getBoundingClientRect().top, area.top);
+      // Measure the stationary slot around the invitation, even while the card rises.
+      // The slot can wrap as the text, status or screen size changes.
+      const slot = root.querySelector('.nd-offer');
+      if (slot !== offer) {
+        if (offer) observer?.unobserve(offer);
+        offer = slot;
+        if (offer) observer?.observe(offer);
+      }
+      const lowerEdge = Math.min(caption.getBoundingClientRect().top, area.top, offer?.getBoundingClientRect().top ?? Infinity);
       const barBottom = bar.getBoundingClientRect().bottom - viewport.top;
       let topPx = Math.ceil(barBottom);
       const measured = Math.ceil(viewport.bottom - lowerEdge);

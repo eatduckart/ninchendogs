@@ -824,6 +824,29 @@ svg { flex: none; }
 
 .nd-card .nd-actions { justify-content: flex-end; }
 .nd-card .nd-account-confirm { padding: 0; border: 0; }
+/* Measure the slot immediately. During the camera's approach the card stays out
+   of the tab order. Reduced motion fits the room at once, with no animation. */
+.nd-offer { container-type: inline-size; }
+.nd-offer .nd-card {
+  padding: 12px;
+  animation: nd-offer-in 240ms ease-out 480ms both;
+}
+@container (width < 18rem) {
+  .nd-offer .nd-card { animation-delay: 900ms; }
+}
+@container (width < 13rem) {
+  .nd-offer .nd-subtitle { font-size: 1rem; line-height: 1.2; }
+  .nd-offer .nd-card { padding: 10px; gap: 8px; }
+}
+/* Let the two actions share a row when their labels fit. Keep room for a
+   wrapped caption below them on a short phone with enlarged text. */
+.nd-hud:has(.nd-offer), .nd-offer .nd-actions { gap: 8px; }
+.nd-offer + .nd-caption > span { padding: 4px 12px; }
+.nd-offer .nd-actions > .nd-button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 8px 12px;
+}
 
 /* A switch: the knob's position carries the state; the fill only repeats it. */
 .nd-switch {
@@ -1020,6 +1043,11 @@ svg { flex: none; }
 
 @keyframes nd-rise {
   from { opacity: 0; transform: translateY(0.375rem); }
+}
+
+@keyframes nd-offer-in {
+  from { visibility: hidden; opacity: 0; transform: translateY(0.375rem); }
+  to { visibility: visible; }
 }
 
 @keyframes nd-reveal {

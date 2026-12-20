@@ -64,8 +64,9 @@ Sign-in and sync section below waits for owner clearance of the hold.
 - [ ] On a fresh guest preview, watch for 90 seconds before starting care. Both dogs
       breathe and blink at their own pace. Watching them play brings no sign-in offer.
       Give one slow stroke and wait. The offer still stays away. Serve a meal, then
-      let the first bite, hints and three quiet seconds pass. Check the offer, choose
-      only “Later” and reopen. The offer stays away. Use a fresh preview profile if
+      let the first bite, hints and three quiet seconds pass. The room makes space
+      for the invitation. Both dogs stay visible as it appears. Choose only “Later”
+      and reopen. The offer stays away. Use a fresh preview profile if
       you need to repeat this once-per-device check at larger text.
 - [ ] Blinks look soft and natural at room distance and closer (no harsh line, no lid pushing
       forward in side views, no stuck half-blink, and eyes never stay open unnaturally long).
@@ -244,7 +245,9 @@ shared-browser check. Keep the family’s real progress separate.
       one-time sign-in offer still fit cleanly; opening Care or Food never covers the sign-in
       offer's "Sign in" or "Later" buttons, and every visible button is reachable.
       An open drawer or a notice can set the offer or install tip aside. Check that it
-      returns when there is room. During the hold, choose only “Later” on the offer.
+      returns when there is room. Repeat with the address bar showing and a caption
+      on screen. The invitation waits through a throw. Both dogs stay in view.
+      During the hold, choose only “Later” on the offer.
 - [ ] At 200% text, check the caption grows, every choice is reachable and the next
       caption never pushes Care below the home indicator. A crowded notice should
       stay reachable by keyboard. It can wait through a throw. Check that it returns

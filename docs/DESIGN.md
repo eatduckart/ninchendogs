@@ -253,11 +253,12 @@ Rules:
   shows once per device after two completed care moments the player started in one visit
   and three quiet seconds. A stroke, the first bite of a serving, the first sip prompted
   by a pour and a completed game after a throw each count once. A dog playing or drinking
-  on its own still earns progress. The card offers Sign in and Later. Settings always
-  offers sign-in. Player-facing copy says "online
-  copy", never "cloud"; no dog mark or cloud picture sits near it; the delete buttons are outline
-  buttons with words, not the destructive colour, and every question says the progress on this
-  device stays. Outcomes are read out by the app's one live region.
+  on its own still earns progress. The invitation waits through a throw. Reserve space
+  above it for the dogs and keep the caption below it. Let Sign in and Later share a
+  row where they fit. Settings always offers sign-in. Player-facing copy says "online
+  copy". Leave dog marks and cloud pictures out. Use labelled outline buttons for
+  removal and explain that progress on this device stays. The app's one live region
+  reads out the outcome.
 - **Loading and retry:** a calm "getting things ready" view over dimmed artwork with a
   progress line; on failure a gentle retry. Never one dog alone, never a dog's name next to a
   failure word.

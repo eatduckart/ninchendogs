@@ -13,6 +13,29 @@ contests, the shop and interiors follow in January.
 
 ## Entries
 
+### 2026-12-19 · Room for the guest invitation
+
+The invitation could cover both dogs as a meal began. The home now measures its full
+height, including wrapped text, before bringing it into view. It makes room again after
+closing Food and waits through a throw. Reduced motion fits the view immediately.
+The approved Follow and toss settings are unchanged.
+
+- **Automated** — Type checking, lint, 1,912 tests in 140 files, 89 local rules checks
+  and the build passed. The entry used 1,815,680 of 1,950,000 bytes. The new checks
+  cover the card appearing, resizing and leaving, and a throw during the quiet wait.
+- **Emulated** — Chrome passed 31 applicable browser cases with two duplicate profiles
+  skipped. Five Chrome and four WebKit runs covered 320 × 680 through 884 × 1104,
+  including 200% text and reduced motion. Across 63 samples the smallest measured
+  space around either dog was 24 px. No visible action was covered. All 36 stills
+  were screened privately. At 320 × 680 with larger text the dogs can look small.
+  The WebKit checks blocked an external sign-in helper request in each run.
+  In Chrome two solo games still earned progress. One stroke and the first bite
+  brought the offer after three quiet seconds. Later held on reopening. With sound
+  off a full bowl still got a caption and a brief glance.
+- **Real device** — Unverified. Check the meal, the short view with larger text and
+  the return from Food on the [six Dec 22 runs](docs/DEVICE-CHECKLIST.md).
+  Choose only Later. Hosted Google sign-in and sync remain on hold.
+
 ### 2026-12-19 · Wardrobe, everyday care and the guest offer
 
 The owner approved all five [round B choices](docs/DECISIONS.md#reviews-approved-on-2026-12-19)

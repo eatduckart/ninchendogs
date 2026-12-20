@@ -51,20 +51,25 @@ test('at double text size the invitation makes room for Care and Later remains r
 
   await expect(card).toBeVisible({ timeout: 20_000 });
   // Keep a real, enlarged caption clear of the card even with both safe areas.
-  await page.setViewportSize({ width: 320, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const insets = await page.addStyleTag({ content: 'html { --safe-top: 24px !important; --safe-bottom: 34px !important; }' });
   const name = ((await pets.first().textContent()) ?? '').trim().slice(en.dogKeys.pet('').length);
-  await pets.first().press('Enter');
-  await care.focus();
-  await expect(page.locator('.nd-caption > span')).toHaveText(en.captions.petted.back(name));
-  expect(await card.evaluate((node) => {
-    const caption = document.querySelector('.nd-caption')!.getBoundingClientRect();
-    const brand = document.querySelector('.nd-wordmark')!;
-    return caption.height > 0 && node.getBoundingClientRect().bottom + 8 <= caption.top &&
-      node.scrollHeight <= node.clientHeight + 1 && brand.scrollWidth <= brand.clientWidth + 1;
-  })).toBe(true);
-  await expect.poll(covered).toEqual([]);
+  for (const [height, space] of [[844, 200], [680, 160]]) {
+    await page.setViewportSize({ width: 320, height });
+    await pets.first().press('Enter');
+    await care.focus();
+    await expect(page.locator('.nd-caption > span')).toHaveText(en.captions.petted.back(name));
+    await expect.poll(() => card.evaluate((node, minSpace) => {
+      const caption = document.querySelector('.nd-caption')!.getBoundingClientRect();
+      const brand = document.querySelector('.nd-wordmark')!;
+      const bar = document.querySelector('.nd-topbar')!.getBoundingClientRect();
+      const box = node.getBoundingClientRect();
+      // The offer, its actions and a wrapped caption still leave a band for the room.
+      return box.top - bar.bottom >= minSpace && caption.height > 0 && box.bottom + 8 <= caption.top &&
+        node.scrollHeight <= node.clientHeight + 1 && brand.scrollWidth <= brand.clientWidth + 1;
+    }, space)).toBe(true);
+    await expect.poll(covered).toEqual([]);
+  }
   await insets.evaluate((style) => { style.parentNode?.removeChild(style); });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   for (const width of [340, 360, 390]) {

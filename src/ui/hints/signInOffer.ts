@@ -3,7 +3,7 @@
  *
  * The card waits for two completed care moments the player started this visit, such as a meal
  * and a stroke. The HudModel counts them. It then waits for calm with no first-run hint showing,
- * Care and Settings closed, the page visible and the phone upright,
+ * Care and Settings closed, no throw under way, the page visible and the phone upright,
  * for SIGN_IN_CALM_MS in a row. It shows once per device: its id goes into the same per-device
  * store as the first-run hints when it shows, so neither Later nor a reload ever brings it back.
  * Settings always offers sign-in. It is offered only to a device that is signed out, or that is

@@ -114,6 +114,27 @@ describe('when the sign-in card shows', () => {
     expect(m.account.signIn).not.toHaveBeenCalled();
   });
 
+  test('keeps the invitation clear of throws and restores it only once', async () => {
+    const m = mount();
+    const toss = (active: boolean) => act(() => { m.hud.value = { ...m.hud.value, tossViewActive: active }; });
+    care(m, 2);
+    m.advance(SIGN_IN_CALM_MS - 1);
+    toss(true);
+    m.advance(SIGN_IN_CALM_MS);
+    expect(card(m)).toBeNull();
+    expect(m.account.prepare).not.toHaveBeenCalled();
+    toss(false);
+    await settle(() => m.clock.advanceBy(SIGN_IN_CALM_MS));
+    expect(card(m)).not.toBeNull();
+    toss(true);
+    expect(card(m)).toBeNull();
+    toss(false);
+    expect(card(m)).not.toBeNull();
+    expect(m.account.prepare).toHaveBeenCalledOnce();
+    click(byTestId(m.host, 'sign-in-card-later'));
+    expect(m.account.signIn).not.toHaveBeenCalled();
+  });
+
   test('waits for a full calm moment after a notice closes before spending the invitation', async () => {
     const m = mount();
     care(m, 2);

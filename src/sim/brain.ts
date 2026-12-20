@@ -713,7 +713,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     posture: res.posture,
     mood: dog.mood,
     wants: d.wants,
-    // Gate G4 "nothing extra": care still eases wants (above), but leaves no boost behind.
+    // The brighter look eases back toward the resting expression over time.
     attentive: d.attentive,
     lookAt,
     holding: d.holding,
