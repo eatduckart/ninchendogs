@@ -15,7 +15,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
 import type { HomeLayout } from './layout';
-import { turnOf } from './furniture';
+import { furniture, turnOf } from './furniture';
 import type { HomeMaterials } from './materials';
 
 export const ROOM = {
@@ -189,7 +189,7 @@ export function buildRoom(scene: Scene, layout: HomeLayout, m: HomeMaterials): R
 
   return {
     walls: [backWall, reveal, leftWall, rightWall, frame, ...mullions, sillBoard],
-    floors: [...boards, floor, rug],
+    floors: [...boards, floor, rug, ...furniture(scene, layout, m, 'floor')],
     decals,
   };
 }

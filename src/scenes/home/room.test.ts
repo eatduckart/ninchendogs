@@ -104,6 +104,23 @@ describe('the oak floor and window', () => {
     }
   });
 
+  it('turns the rug with its placed footprint', () => {
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    try {
+      const m = createHomeMaterials(scene);
+      const placed = [{ piece: 'rug', copy: 1, cell: { x: 0, z: 0 }, turns: 1 }] as const;
+      const built = buildRoom(scene, { ...HOME, placed }, m);
+      const rug = built.floors.find((mesh) => mesh.material === m.rug)!;
+      expect(rug.rotation.y).toBeCloseTo(Math.PI / 2);
+      const { min, max } = bounds(rug);
+      expect(max.x - min.x).toBeCloseTo(HOME.rug.depth, 5);
+      expect(max.z - min.z).toBeCloseTo(HOME.rug.width, 5);
+    } finally {
+      scene.dispose();
+    }
+  });
+
   it('fits a single floor between both side walls from the back wall to the front', () => {
     const { min, max } = bounds(floor);
     expect(min.x).toBeCloseTo(-HOME.roomHalfWidth, 5);

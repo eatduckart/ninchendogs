@@ -3,7 +3,7 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
-import { isItemId, type PieceId } from '../../game/items';
+import { PIECES, isItemId, type PieceId } from '../../game/items';
 import { centreOf } from './grid';
 import type { HomeLayout } from './layout';
 import type { HomeMaterials } from './materials';
@@ -12,10 +12,11 @@ export function turnOf(layout: HomeLayout, id: PieceId): number {
   return (layout.placed?.find((p) => p.piece === id)?.turns ?? 0) * Math.PI / 2;
 }
 
-export function furniture(scene: Scene, layout: HomeLayout, m: HomeMaterials): Mesh[] {
+export function furniture(scene: Scene, layout: HomeLayout, m: HomeMaterials, role: 'floor' | 'caster'): Mesh[] {
   const meshes: Mesh[] = [];
   for (const p of layout.placed ?? []) {
     if (!isItemId(p.piece)) continue;
+    if (PIECES[p.piece].blocksWalking !== (role === 'caster')) continue;
     const at = centreOf(layout, p);
     const angle = p.turns * Math.PI / 2;
     const name = `piece-${p.piece}-${p.copy}`;
@@ -51,15 +52,15 @@ export function furniture(scene: Scene, layout: HomeLayout, m: HomeMaterials): M
         }
         break;
       case 'striped-runner':
-        box(m.linen, 0.568, 0.008, 0.268, 0, 0.004, 0);
+        box(m.linen, 0.568, 0.004, 0.268, 0, 0.002, 0);
         for (const side of [-1, 1]) {
-          box(m.chambray, 0.028, 0.001, 0.268, side * 0.238, 0.0085, 0);
-          box(m.sage, 0.012, 0.001, 0.268, side * 0.205, 0.0085, 0);
+          box(m.chambray, 0.028, 0.001, 0.268, side * 0.238, 0.0045, 0);
+          box(m.sage, 0.012, 0.001, 0.268, side * 0.205, 0.0045, 0);
         }
         break;
       case 'round-weave':
         for (const [i, fibre] of [m.sage, m.linen, m.sage].entries()) {
-          const height = 0.007 + 0.001 * i;
+          const height = 0.004 + 0.001 * i;
           add(CreateCylinder(name, { diameter: 0.28 - 0.042 * i, height, tessellation: 24 }, scene), fibre, 0, height / 2, 0);
         }
         break;

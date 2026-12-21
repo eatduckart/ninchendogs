@@ -46,15 +46,18 @@ function apply(base: HomeLayout, placed: Arrangement): HomeLayout {
 /** Layout identity is used by the camera, reach and toss caches. Keep the last few edits per room. */
 const recent = new WeakMap<HomeLayout, Map<string, HomeLayout>>();
 
-export function furnish(base: HomeLayout, placements: Arrangement): HomeLayout {
+export function furnish(base: HomeLayout, placements: Arrangement, mode: 'probe' | 'apply',
+  fits: (layout: HomeLayout) => boolean): HomeLayout | null {
   let plans = recent.get(base);
-  if (!plans) recent.set(base, (plans = new Map()));
   const placed = placements.map(({ piece, copy, cell: { x, z }, turns }): Placement => ({ piece, copy, cell: { x, z }, turns }));
   placed.sort((a, b) => a.piece < b.piece ? -1 : a.piece > b.piece ? 1 : a.copy - b.copy);
   const key = JSON.stringify(placed);
-  const known = plans.get(key);
-  if (known) return known;
-  const next = apply(base, placed);
+  const known = plans?.get(key);
+  const next = known ?? apply(base, placed);
+  if (!fits(next)) return null;
+  // Exploring the grid must not evict the active room.
+  if (known || mode === 'probe') return next;
+  if (!plans) recent.set(base, (plans = new Map()));
   if (plans.size >= 24) plans.delete(plans.keys().next().value!);
   plans.set(key, next);
   return next;

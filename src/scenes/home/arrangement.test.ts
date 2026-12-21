@@ -130,6 +130,17 @@ describe('a proposed arrangement', () => {
     }
   });
 
+  it('keeps the active plan while considering cells and turns', () => {
+    const base = { ...HOME };
+    const active = buildLayout(base, [], room, on);
+    let choices = 0;
+    for (const piece of ITEM_IDS) for (const turns of [0, 1, 2, 3] as const) {
+      choices += destinations(base, { piece, copy: 1, turns }, room).length;
+    }
+    expect(choices).toBeGreaterThan(24);
+    expect(buildLayout(base, [], room, on)).toBe(active);
+  });
+
   it('keeps the same plan for equal arrangements, without retaining mutable input', () => {
     const p = candidates(HOME, 'linen-box')[0]!;
     const list = [{ ...p, cell: { ...p.cell } }];

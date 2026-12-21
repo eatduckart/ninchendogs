@@ -115,6 +115,10 @@ function reachable(layout: HomeLayout, reserved: readonly Vec2[]): boolean {
 }
 
 export function validate(base: HomeLayout, proposal: unknown, company: Company): Check {
+  return checkPlan(base, proposal, company, 'probe');
+}
+
+function checkPlan(base: HomeLayout, proposal: unknown, company: Company, mode: 'probe' | 'apply'): Check {
   if (Array.isArray(proposal) && proposal.length > MAX_PLACED) return no('limit');
   if (!isArrangement(proposal)) return no('shape');
   const reason = movement(base, proposal, company);
@@ -140,9 +144,8 @@ export function validate(base: HomeLayout, proposal: unknown, company: Company):
       overlap(b, textile)) return no('overlap');
     boxes.push(b);
   }
-  const layout = furnish(base, proposal);
-  if (proposal.length && !reachable(layout, reserved)) return no('reach');
-  return { ok: true, layout };
+  const layout = furnish(base, proposal, mode, (next) => !proposal.length || reachable(next, reserved));
+  return layout ? { ok: true, layout } : no('reach');
 }
 
 /**
@@ -166,6 +169,6 @@ export function destinations(base: HomeLayout, pick: Omit<Placement, 'cell'>, co
 /** A room always opens as a whole. Keep its authored plan if a stored list does not fit. */
 export function buildLayout(base: HomeLayout, proposal: Arrangement, company: Company, features?: GameFeatures): HomeLayout {
   if (features?.['home.arrange'] !== 'on') return base;
-  const check = validate(base, proposal, company);
+  const check = checkPlan(base, proposal, company, 'apply');
   return check.ok ? check.layout : company.current ?? base;
 }

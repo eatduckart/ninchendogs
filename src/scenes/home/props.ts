@@ -130,7 +130,7 @@ export function buildProps(scene: Scene, layout: HomeLayout, m: HomeMaterials, f
     // Along the right wall, turned a little toward the room.
     ...(spots['bed-2'] ? bed(scene, 'bed 2', spots['bed-2'], 1.25 + turnOf(layout, 'bed-2'), m.sage, m.cushion, m.sageDark) : []),
     ...basket(scene, spots['toy-basket'], m),
-    ...furniture(scene, layout, m),
+    ...furniture(scene, layout, m, 'caster'),
   ];
   const lastFood: { food: FoodId | null } = { food: null };
   return {

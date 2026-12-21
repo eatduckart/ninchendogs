@@ -47,8 +47,8 @@ export const PIECES = {
   'linen-box': item('linen-box', 4, 'box', 1, 1, 0.18),
   'book-stack': item('book-stack', 3, 'box', 1, 1, 0.13),
   'low-shelf': item('low-shelf', 8, 'box', 2, 1, 0.26),
-  'striped-runner': item('striped-runner', 5, 'flat', 2, 1, 0.009),
-  'round-weave': item('round-weave', 2, 'flat', 1, 1, 0.009),
+  'striped-runner': item('striped-runner', 5, 'flat', 2, 1, 0.005),
+  'round-weave': item('round-weave', 2, 'flat', 1, 1, 0.006),
 } as const satisfies Record<SpotId | ItemId, Piece>;
 
 export interface Placement {
