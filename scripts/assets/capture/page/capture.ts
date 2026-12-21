@@ -263,8 +263,7 @@ function setup(options: { quality: Quality; size: number }): CaptureInfo {
   floor.material = materials.floor;
   floor.receiveShadows = true;
   floor.isPickable = false;
-  // The room's painted textures are DynamicTextures, which clamp at their edge, so in the room
-  // the planks show over the first 2 m tile only. Here they repeat, so the boards can slide by.
+  // Repeat the same two-metre oak tile in both directions as the room does.
   const planks = materials.floor.diffuseTexture;
   if (planks instanceof Texture) {
     planks.wrapU = Texture.WRAP_ADDRESSMODE;
