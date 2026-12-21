@@ -37,8 +37,15 @@ Checks, by class. **Automated:** the loop's plumbing run (`--no-model --once`, r
 `second`) ended with exit 0 and nothing posted, with no pull request open. **Emulated:**
 none in this step. **Real device:** none.
 
-Not checked: any run of a scheduled task; any Gemini model turn; the build label in the live
-site's Settings; the Codex picker's handling of a goal on each model.
+The Gemini reviewer's dry run on this pull request's first head (`92b54dc`) returned a
+structured verdict in under two minutes and posted nothing.
+
+Builder lanes changed the same evening: Codex has no `/goal` any more, so Lane B runs on
+`gpt-6.3-astra` in Persistent mode and Lane C is an ordinary `gpt-6.2-sol` chat that the
+owner opens once F3 has merged (decision log, "Builder lanes after the Codex mode change (D34)").
+
+Not checked: any run of a scheduled task; a posted Gemini verdict; the build label in the
+live site's Settings; how a Persistent chat spends allowance while it waits.
 
 Next: the owner's one sitting (Codex settings, the builder chats, the Gemini loop). This
 docs pull request doubles as the loop's rehearsal: it is a `claude/` head, so it should

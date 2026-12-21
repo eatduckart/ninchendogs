@@ -355,12 +355,13 @@ owner pauses `review-routine` and `review-risky` overnight when no builder lane 
 | Chat | Model | Mode and effort | Why |
 |---|---|---|---|
 | Lane A | `gpt-6.3-astra` | Persistent (the infinity button, or `/persistent`) | The deterministic sim, contracts and the save shape need the strongest reasoning, and it wakes itself to read checks and verdicts |
-| Lane B | `gpt-6.2-astra` | `/goal` at high | Complex UI and camera work at lower cost: a goal on 6.3 Astra always runs at the Persistent level, which uses far more allowance. Move item B2 to `gpt-6.3-astra` if its first PR needs more than two review rounds |
-| Lane C | `gpt-6.2-sol` | `/goal` at high (medium for capture and docs steps) | Render-only, switch-gated work; the fast coding model with a 500k window; Claude pre-screens its captures anyway |
+| Lane B | `gpt-6.3-astra` | Persistent | Complex UI and camera work. Persistent is the only self-waking mode and only this model offers it, so Lane B runs like Lane A: opened at the start, it waits for F3 by itself and wakes itself to read checks and verdicts |
+| Lane C | `gpt-6.2-sol` | An ordinary chat at high effort (medium for capture and docs steps) | Render-only, switch-gated work; the fast coding model with a 500k window; Claude pre-screens its captures anyway. It cannot wake itself: the owner opens it once F3 has merged and sends "continue" each time it stops after a PR |
 
-Only `gpt-6.3-astra` lists the Persistent level in the local model catalog. How the app's
-picker treats a goal on each model was read from the docs, not tried on this PC yet: confirm it
-when the chats are opened.
+**Corrected on 2026-12-20.** Codex has no `/goal` any more; Persistent is the only mode that
+keeps a chat working by itself, and the owner confirmed that the infinity button shows on
+`gpt-6.3-astra` only. The first plan had Lanes B and C on `/goal` at high. Two Persistent
+chats on 6.3 Astra use more allowance than that plan assumed; item 5 below says what to pause.
 
 1. Settings, General: turn **Persistent mode** on (an infinity button appears in the model
    picker). In `~/.codex/config.toml` lower `model_reasoning_effort` from `ultra` to `high` and
@@ -388,15 +389,17 @@ when the chats are opened.
 3. Keep the PC plugged in (sleep on AC is already never); pause Windows Update restarts; do not
    update Codex mid-run; raise the worktree auto-cleanup limit in Settings, Worktrees (15 are
    kept by default) and pin all three chats.
-4. Open each chat as a **Worktree** chat starting from `main`, pick the model, turn on the mode
-   (`/persistent` for Lane A, `/goal` at high for B and C), then send the lane's message
-   below.
-5. Start Lane A first. Start Lanes B and C when F3 has merged. After the first two PRs check
-   Settings, Usage; drop Lane C to medium, or pause it, if the allowance is draining fast.
-6. Recovery: reopen the pinned chat and `/goal resume` (or press resume on the goal row), or
-   from a terminal `codex resume --last`. After a usage limit, resume the same chat once the
-   reset time in Settings, Usage has passed; never start a second chat on the same branch.
-   Whether a goal resumes by itself after a limit resets is not documented.
+4. Open each chat as a **Worktree** chat starting from `main` and pick the model. Lanes A and
+   B: turn on Persistent (the infinity button, or `/persistent`). Lane C: an ordinary chat
+   with the effort set to high. Then send the lane's message below.
+5. Open Lanes A and B at the start; Lane B's message makes it wait for F3. Open Lane C once F3
+   has merged (Claude tells the owner when), and send "continue" each time it stops after a
+   PR. After Lane A's first two PRs check Settings, Usage; if the allowance is draining fast,
+   pause Lane B, not Lane A.
+6. Recovery: reopen the pinned chat and press resume, or from a terminal
+   `codex resume --last`. After a usage limit, resume the same chat once the reset time in
+   Settings, Usage has passed; never start a second chat on the same branch. Whether a
+   Persistent chat resumes by itself after a limit resets is not documented.
 
 Lane A message:
 
@@ -448,7 +451,8 @@ brief's merge rule. Stop and tell the owner on any section 8 flag, a reviewer st
 error, or two CI stops on one commit.
 ```
 
-How to watch: each chat's goal row and its Resting state (Resting uses no tokens);
+How to watch: each Persistent chat's Resting state (Resting uses no tokens), and Lane C's
+chat, which stops after each PR until the owner sends "continue";
 notifications; Settings, Usage; from the phone through Settings, Connections, Control this
 PC; on GitHub `gh pr list` and `gh pr checks <n> --watch`; and `STATE.md` once the log PRs
 land.
@@ -481,8 +485,8 @@ touch ~/review-loop/STOP                                         # stop; remove 
 - **When plan mode returns no verdict** (status `WAITING`, an empty `structured_output`, or an
   implementation-plan answer): `REVIEW_AGENT_MODE=default bash ~/review-loop/review-loop.sh
   --again <sha> --dry-run`, and if that gives a verdict, start the loop with
-  `REVIEW_AGENT_MODE=default` from then on. Plan mode with a schema is not tried on this PC
-  yet. Commands, MCP and URLs are denied by the rules in `config/review-settings.*.json`
+  `REVIEW_AGENT_MODE=default` from then on. Plan mode with a schema gave a verdict on this PC
+  in the 2026-12-20 dry run. Commands, MCP and URLs are denied by the rules in `config/review-settings.*.json`
   (`command(*)`, `mcp(*)`, `read_url(*)`, `execute_url(*)`), not by plan mode; writes in the
   scratch tree are detected and discarded.
 - **Roles:** `REVIEW_ROLE=second` (default): ready heads that touch the risky paths and every
@@ -593,19 +597,14 @@ The live build label recorded after the Dec 23 evening pass is the fallback.
 | `review/second` pending over 90 minutes, or no `review/second` on a `claude/` PR | The loop is paused (allowance floor, STOP file, closed window, sign-in) | Check its window and `~/review-loop/logs/loop.log`; `agy usage`. Remove `STOP` or restart it. Until then risky PRs wait or go ahead on Claude's review alone if the loop is at its floor |
 | Claude at its floor | 15% of the all-models allowance left | Restart the loop with `REVIEW_ROLE=cover`; Claude keeps pre-screens and risky PRs until the reset |
 | A main deploy run stopped | The newest run on `main` ended without reaching live | Nothing merges. Lane A reads the run (`gh run view <id> --log-failed`), fixes forward in one small PR; Claude tells the owner. Before noon Dec 24 the Dec 23 fallback build stays available |
-| A builder chat paused | A usage limit, a decision it needs, or repeated refusals by automatic review | Open the chat and read the last blocked action. Resume with `/goal resume` or `codex resume --last` after the reset; the lane waits meanwhile and Claude does not build unless the owner asks |
+| A builder chat paused | A usage limit, a decision it needs, or repeated refusals by automatic review | Open the chat and read the last blocked action. Press resume in the chat, or run `codex resume --last`, after the reset; the lane waits meanwhile and Claude does not build unless the owner asks |
 | A scheduled task waits | A permission prompt in that run's session | Open the run, approve only commands from the block (always allow), or deny and adjust the prompt |
 | A capture flagged | The pre-screen met a `docs/LOKI.md` section 8 item | It stays in `held-back/`, never linked. Claude describes the flag on the PR in words; the builder reworks and asks again in the next batch |
 
 ## Not tried on this PC yet
 
-- `agy -p --mode plan --json-schema` returning a structured verdict (the day-one dry run
-  tells).
-- The shape of `agy usage --json`: the loop reads the `gemini-5h` and `gemini-weekly` buckets;
-  any other shape keeps it reviewing with "allowance could not be read" in `logs/loop.log`
-  (the day-one dry run shows the real shape).
-- How the Codex picker treats a goal on each model, and whether a Persistent goal resumes by
-  itself after a usage limit resets.
+- Whether a Persistent chat resumes by itself after a usage limit resets, and how a
+  Persistent chat spends allowance while it waits for F3.
 - A run of a scheduled task at the 30-minute cadence (the scheduler accepted the cron lines on
   2026-12-20; no run had been observed when this was written); `/code-review <number>`
   inside a scheduled task, and whether that session can read the review's findings for its
@@ -613,3 +612,8 @@ The live build label recorded after the Dec 23 evening pass is the fallback.
 - The status write and the allow rules on a real PR: test both on the first PR before trusting
   them.
 - Whether cloud ultra reviews are included in the plan.
+
+Tried on 2026-12-20, in the dry run on pull request 56 (nothing posted): `agy -p --mode plan
+--json-schema` returned status `SUCCESS` with a structured verdict in under two minutes on
+`gemini-4-neon-high`, with no refused tool use and no scratch-tree change, and the loop read
+both allowance figures from `agy usage --json`.
