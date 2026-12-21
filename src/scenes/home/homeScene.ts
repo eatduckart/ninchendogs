@@ -13,7 +13,7 @@ import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
-import type { GameFeatures } from '../../config/gates';
+import { usesLocalClock, type GameFeatures } from '../../config/gates';
 import type { DogId } from '../../dogs/types';
 import { TOY_IDS, type ToyId } from '../../game/ids';
 import { lerpVec2, safeAlpha } from '../../engine/interpolate';
@@ -156,7 +156,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   camera.minZ = 0.1;
   camera.maxZ = 60;
 
-  const localClock = features['home.daylight'] === 'local-clock';
+  const localClock = usesLocalClock(features['home.daylight']);
   const look = features['home.outside'];
   const outside = look && look !== 'painted' ? buildOutside(scene, layout.wallZ, look) : undefined;
   const materials = createHomeMaterials(scene, localClock, !outside);

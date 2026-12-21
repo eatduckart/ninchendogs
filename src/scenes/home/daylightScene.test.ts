@@ -38,8 +38,8 @@ describe('room daylight', () => {
     }
   });
 
-  it('keeps a side-lit floor patch at the same spot, with shadows still enabled', () => {
-    const view = build({ 'home.daylight': 'local-clock' }, () => at(23));
+  it.each(['local-clock', 'local-clock-lamps'] as const)('keeps a side-lit floor patch with %s, with shadows still enabled', (choice) => {
+    const view = build({ 'home.daylight': choice }, () => at(23));
     const sunbeam = view.scene.getMeshByName('sunbeam')!;
     expect(view.patch?.position.x).toBe(sunbeam.position.x);
     expect(view.patch?.position.z).toBe(sunbeam.position.z);
@@ -50,9 +50,9 @@ describe('room daylight', () => {
     expect(view.key.shadowEnabled).toBe(true);
   });
 
-  it('returns to the usual daytime light gently when the device setting asks', () => {
+  it.each(['local-clock', 'local-clock-lamps'] as const)('returns to the usual daytime light gently with %s when the device setting asks', (choice) => {
     let time: Date | null = at(23);
-    const view = build({ 'home.daylight': 'local-clock' }, () => time);
+    const view = build({ 'home.daylight': choice }, () => time);
     time = null;
     view.home.lighting.stepTime(0.5);
     expect(view.patch?.material?.alpha).toBeGreaterThan(0);
