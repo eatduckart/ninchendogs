@@ -1,4 +1,4 @@
-import { ChevronLeft } from 'lucide-preact';
+import { Check, ChevronLeft } from 'lucide-preact';
 import { useEffect, useId, useRef } from 'preact/hooks';
 import { en as s } from '../../strings/en';
 
@@ -14,16 +14,19 @@ export interface PickerOption<T extends string> {
 }
 
 /**
- * Food or Toy replaces the drawer's four buttons. Back comes first, followed by
+ * Food or Toy replaces the tray. Wardrobe replaces the close-up bar. Back comes first, followed by
  * the choices in one row at ordinary size, wrapping by whole button at larger sizes.
  * The first choice receives focus. Back or Escape returns focus to the opener.
  */
-export function ChoicePicker<T extends string>({ id, testIdPrefix, title, options, reserveNotes, onPick, onClose }: {
+export function ChoicePicker<T extends string>({ id, testIdPrefix, backTestId = 'care-back', title, options, selected, reserveNotes, onPick, onClose }: {
   readonly id: string;
   /** Each choice carries data-testid "<prefix>-<choice id>" (shared with the smoke test). */
   readonly testIdPrefix: string;
+  readonly backTestId?: string;
   readonly title: string;
   readonly options: readonly PickerOption<T>[];
+  /** A persistent choice has a visible check and a pressed state. */
+  readonly selected?: T;
   /** Allow for every possible note so a status change never moves a neighbour under a finger. */
   readonly reserveNotes?: readonly string[];
   readonly onPick: (choice: T) => void;
@@ -35,7 +38,7 @@ export function ChoicePicker<T extends string>({ id, testIdPrefix, title, option
   return (
     <div id={id} class="nd-picker" role="group" aria-labelledby={titleId}>
       <p id={titleId} class="nd-sr-only">{title}</p>
-      <button type="button" class="nd-care nd-picker-back" data-testid="care-back" aria-label={s.care.back} onClick={onClose}>
+      <button type="button" class="nd-care nd-picker-back" data-testid={backTestId} aria-label={s.care.back} onClick={onClose}>
         <ChevronLeft aria-hidden="true" />
       </button>
       {options.map((option, index) => (
@@ -46,11 +49,13 @@ export function ChoicePicker<T extends string>({ id, testIdPrefix, title, option
           class={reserveNotes ? 'nd-care nd-picker-sized' : 'nd-care'}
           data-choice={option.id}
           data-testid={`${testIdPrefix}-${option.id}`}
+          aria-pressed={selected === undefined ? undefined : selected === option.id}
           aria-disabled={option.unavailable === undefined ? undefined : 'true'}
           onClick={() => {
             if (option.unavailable === undefined) onPick(option.id);
           }}
         >
+          {selected === option.id && <Check aria-hidden="true" />}
           <span class="nd-picker-copy">
             {option.label}
             {option.unavailable !== undefined && (

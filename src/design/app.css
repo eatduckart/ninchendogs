@@ -389,6 +389,15 @@ svg { flex: none; }
   gap: 12px;
 }
 
+/* The measured bar grows in place. Keep the scene above the picker and let a
+   long list scroll inside its own paper on a short phone. */
+.nd-close-bar .nd-wardrobe {
+  width: 100%;
+  max-height: 40vh;
+  max-height: 40dvh;
+  scroll-padding: 6px;
+}
+
 :is(.nd-care-area, .nd-close-bar) > .nd-scene-button {
   width: 72px;
   height: 56px;
@@ -457,7 +466,7 @@ svg { flex: none; }
   border: 0;
 }
 
-/* Each dog's Pet and Call stay together, wrapping only when text is enlarged. */
+/* Keep each dog's keyboard controls together, wrapping as text grows. */
 .nd-dog-keys > li {
   display: flex;
   flex-wrap: wrap;
@@ -469,6 +478,17 @@ svg { flex: none; }
    next dog reveals that pair in the same space. Keep every button in tab order. */
 @container (width < 13rem) {
   .nd-dog-keys:focus-within > li:not(:focus-within) {
+    position: absolute;
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+}
+
+/* On a narrow row give the close-up key the space used by Pet and Call.
+   All three remain in keyboard order. */
+@container (width < 24rem) {
+  .nd-dog-keys li:focus-within > .nd-close-key:not(:focus),
+  .nd-dog-keys li:has(.nd-close-key:focus) > button:not(:focus) {
     position: absolute;
     clip-path: inset(50%);
     pointer-events: none;
@@ -653,6 +673,38 @@ svg { flex: none; }
   hyphens: manual;
 }
 .nd-picker > .nd-picker-back { flex-grow: 0; padding-inline: 0; }
+/* A choice can change without a neighbour moving under the player's finger. */
+.nd-wardrobe .nd-care[aria-pressed] {
+  position: relative;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 3px 5px 3px 23px;
+}
+.nd-wardrobe .nd-care[aria-pressed] svg {
+  position: absolute;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  color: currentColor;
+}
+.nd-wardrobe .nd-care[aria-pressed="true"] {
+  border-color: var(--foreground);
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+/* With larger text, reserve the check above the label so pairs still fit. */
+@container (width < 13rem) {
+  .nd-wardrobe .nd-care[aria-pressed] {
+    padding: 16px 2px 2px;
+  }
+  .nd-wardrobe .nd-care[aria-pressed] svg {
+    width: 16px;
+    height: 16px;
+    top: 0;
+    left: calc(50% - 8px);
+  }
+}
+
 /* A choice that can't be picked right now (a toy a dog is holding): it keeps its place, reads
    quieter, and says why in words, so the state never rests on colour alone. */
 .nd-picker > .nd-care[aria-disabled="true"] {
@@ -1245,6 +1297,6 @@ svg { flex: none; }
   .nd-switch-track::after { background: ButtonText; }
   .nd-switch input:checked + .nd-switch-track { border-color: Highlight; background: Highlight; }
   .nd-switch input:checked + .nd-switch-track::after { background: HighlightText; }
-  .nd-choice[data-checked] { border-color: Highlight; background: Highlight; color: HighlightText; }
+  .nd-choice[data-checked], .nd-wardrobe .nd-care[aria-pressed="true"] { border-color: Highlight; background: Highlight; color: HighlightText; }
   .nd-sheet-grab { background: CanvasText; }
 }

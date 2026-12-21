@@ -224,7 +224,7 @@ styles to devices with hover. The place for Wardrobe is a separate choice in G20
 | Question | Decided |
 |---|---|
 | How wants show | **Nothing on screen.** No chips, name pills or Pet buttons on the home: the dogs show what they would like through how they behave, with an occasional soft caption. Tapping a dog opens nothing; the dog notices the player in the world (since 2026-12-17) |
-| Where outfits live | **Wardrobe in Settings.** Each dog at home with outfits has its mark, name and the choices "Follow the seasons", "No outfit" and its own outfits. |
+| Where outfits live | With `home.closeUp` at `room`, **Wardrobe in Settings** keeps each eligible dog's mark, name and choices. In either G20 close-up, **Wardrobe beside Back** replaces the Settings section. Only a dog with outfits gets the shirt button. It opens Back, “Follow the seasons”, “No outfit” and that dog's outfits in place of the bar. A check and pressed state mark the current choice. The dog stays in view as the choice changes. |
 | Care controls | **One Care button** opens Food, Water, Toy and Call. Food and Toy replace the four buttons with Back and the choices. Choosing one closes the drawer. |
 | Navigation | **Labelled bottom tabs, only once other places exist.** None exist yet, so there is no tab bar |
 
@@ -242,6 +242,10 @@ Rules:
 - **The Care drawer** uses one row at ordinary text size and wraps for larger text.
   Back comes first. Back or Escape brings the four buttons back. Keep both dogs clear of
   the drawer and any caption.
+- **In G20**, a tap, the start of a stroke or the focus-only “See <name> up close” key
+  brings the camera closer. Pet still gives one slow stroke. Wardrobe keeps words on
+  the choices even when the room controls use icons. Back or Escape returns from the
+  picker to Wardrobe, then from the close-up to the room and the key that opened it.
 - **Everyday care** (G4, 2026-12-19) keeps individual ways of asking, a warm response to
   touch and a brighter look after care. The picker keeps kibble, salmon, chicken and
   biscuit together. Each dog keeps its own meal routine. A pour into a full bowl adds
@@ -266,6 +270,8 @@ Rules:
   the focus-only buttons `dog-pet-<id>` and `dog-call-<id>`, and the Pet button's
   screen-reader description `dog-about-<id>`; settings `open-settings`, its
   Wardrobe section `settings-wardrobe`; version label `version-label`.
+  G20 adds `dog-close-up-<id>`, `close-up-back`, `close-up-wardrobe`,
+  `wardrobe-back` and `wardrobe-<choice>`.
   Guest play or Sign-in and sync in Settings uses `account-section` (with `data-status`), with
   `account-guest` for guest play. Other account states use
   `account-sign-in`, `account-preparing`, `account-waiting`, `account-cancel`,

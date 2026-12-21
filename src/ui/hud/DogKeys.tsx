@@ -1,5 +1,5 @@
 /**
- * Pet and Call for each dog at home, for keyboard, switch and screen-reader players (touch
+ * Pet, Call and, with G20, a closer look, for keyboard, switch and screen-reader players (touch
  * players stroke and tap the dogs themselves). The home shows nothing about the dogs (gate G3),
  * so the row stays visually hidden until one of its buttons has focus, then shows near the top
  * at full target size. Each button names its dog. Nothing on screen says how a dog seems or what
@@ -20,10 +20,11 @@ export function aboutLine(dog: DogChip): string {
 
 const CallIcon = CARE_ICONS.call;
 
-export function DogKeys({ dogs, onPet, onCall }: {
+export function DogKeys({ dogs, onPet, onCall, onCloseUp }: {
   readonly dogs: readonly DogChip[];
   readonly onPet: (dog: DogId, key: HTMLButtonElement) => void;
   readonly onCall?: (dog: DogId) => void;
+  readonly onCloseUp?: (dog: DogId, key: HTMLButtonElement) => void;
 }) {
   if (dogs.length === 0) return null;
   return (
@@ -51,6 +52,18 @@ export function DogKeys({ dogs, onPet, onCall }: {
             >
               <CallIcon aria-hidden="true" />
               {s.dogKeys.call(dog.name)}
+            </button>
+          )}
+          {onCloseUp && (
+            <button
+              type="button"
+              class="nd-button nd-close-key"
+              id={`dog-close-up-${dog.id}`}
+              data-variant="outline"
+              data-testid={`dog-close-up-${dog.id}`}
+              onClick={event => onCloseUp(dog.id, event.currentTarget)}
+            >
+              {s.dogKeys.closeUp(dog.name)}
             </button>
           )}
           <span id={`dog-about-${dog.id}`} class="nd-sr-only" data-testid={`dog-about-${dog.id}`}>

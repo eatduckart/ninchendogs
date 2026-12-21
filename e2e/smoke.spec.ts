@@ -4,6 +4,7 @@
  */
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
+import { gateValue } from '../src/config/gates';
 import { FOOD_IDS, TOY_IDS } from '../src/game/ids';
 import { en } from '../src/strings/en';
 import { petFromRoom } from './petFromRoom';
@@ -323,10 +324,75 @@ test('with the text enlarged to double, the Care choices and the focus-only Pet 
   expect(errors).toEqual([]);
 });
 
-test("each dressed dog's outfit is chosen in the Wardrobe in Settings", async ({ page, hasTouch }) => {
+test('the keyboard reaches Wardrobe in close-up and returns through both Back controls', async ({ page, hasTouch }) => {
   const errors = collectErrors(page);
-  await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios'])));
-  await page.goto('/');
+  if (hasTouch) {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.style.fontSize = '200%';
+    }));
+  }
+  await openFraming(page, hasTouch, 'close-up');
+  await page.getByTestId('open-settings').press('Enter');
+  await expect(page.getByTestId('version-label')).toBeVisible();
+  await expect(page.getByTestId('settings-wardrobe')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  const keys = page.locator('[data-testid^="dog-close-up-"]');
+  const count = await page.locator('[data-testid^="dog-pet-"]').count();
+  expect(count).toBeGreaterThan(0);
+  await expect(keys).toHaveCount(count);
+  let pickers = 0;
+  for (let i = 0; i < count; i++) {
+    const key = keys.nth(i);
+    await key.press('Enter');
+    const back = page.getByTestId('close-up-back');
+    await expect(back).toBeFocused();
+    const icon = page.getByTestId('close-up-wardrobe');
+    if (await icon.count()) {
+      pickers++;
+      await expect(icon).toHaveAccessibleName(en.outfits.title);
+      await expect(icon).toHaveAttribute('title', en.outfits.title);
+      const box = await size(icon);
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      await page.keyboard.press('Tab');
+      await expect(icon).toBeFocused();
+      await page.keyboard.press('Enter');
+      const seasonal = page.getByTestId('wardrobe-seasonal');
+      await expect(seasonal).toBeFocused();
+      const picker = page.locator('.nd-close-bar .nd-picker');
+      const choices = picker.locator('[aria-pressed]');
+      expect(await choices.count()).toBeGreaterThanOrEqual(3);
+      for (const button of await picker.getByRole('button').all()) {
+        await button.focus();
+        await expect.poll(() => button.evaluate(el => {
+          const b = el.getBoundingClientRect();
+          return b.width >= 44 && b.height >= 44 && el.scrollWidth <= el.clientWidth + 1
+            && el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+        })).toBe(true);
+      }
+      const last = choices.last();
+      await last.press('Enter');
+      await expect(last).toHaveAttribute('aria-pressed', 'true');
+      await expect(picker.locator('[aria-pressed="true"]')).toHaveCount(1);
+      await seasonal.press('Enter');
+      await expect(seasonal).toHaveAttribute('aria-pressed', 'true');
+      await page.keyboard.press('Escape');
+      await expect(icon).toBeFocused();
+    }
+    await page.keyboard.press('Escape');
+    await expect(key).toBeFocused();
+  }
+  expect(pickers).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
+test('Settings keeps Wardrobe with the room choice', async ({ page, hasTouch }) => {
+  const errors = collectErrors(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios']));
+    localStorage.setItem('ninchendogs.gates.v1', JSON.stringify({ 'home.closeUp': 'room' }));
+  });
+  await page.goto(gateValue('home.closeUp', false) === 'room' ? '/' : '/?dev=1');
   await expectHome(page);
   await press(page.getByTestId('open-settings'), hasTouch);
   const version = page.getByTestId('version-label');

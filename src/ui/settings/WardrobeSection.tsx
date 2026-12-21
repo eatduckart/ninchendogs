@@ -1,7 +1,7 @@
 /**
  * The Wardrobe: an outfit choice for each dog at home whose pack has outfits, each with the dog's
- * mark beside the name. G3 keeps Wardrobe in Settings and a tap in the room. The section stays
- * hidden when no dog has outfits. "Follow the seasons" uses the pack's calendar (D20).
+ * mark beside the name. The room choice keeps the section in Settings. G20 uses the same
+ * choices in the close view. "Follow the seasons" uses the pack's calendar (D20).
  * A manual choice wins until changed. Every choice writes through
  * GameActions.setOutfit, and a new dog pack with outfits appears here with no UI change.
  */
@@ -27,7 +27,8 @@ export function outfitOptions(dog: DogChip): ChoiceOption<OutfitChoice>[] {
 
 export function WardrobeSection() {
   const { hud, actions } = useUi();
-  const dressed = useComputed(() => hud.value.dogs.filter((dog) => dog.outfits.length > 0));
+  const dressed = useComputed(() => (hud.value.features?.['home.closeUp'] ?? 'room') === 'room'
+    ? hud.value.dogs.filter((dog) => dog.outfits.length > 0) : []);
   if (dressed.value.length === 0) return null;
   return (
     <section class="nd-section" data-testid="settings-wardrobe">

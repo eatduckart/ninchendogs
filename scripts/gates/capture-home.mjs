@@ -22,9 +22,11 @@
  *   npx vite preview --host 127.0.0.1 --port 5360 --strictPort
  *   node scripts/gates/capture-home.mjs --base http://127.0.0.1:5360 --out artifacts/b2/held-back/home
  *   node scripts/gates/capture-home.mjs --close-up
+ *   node scripts/gates/capture-home.mjs --wardrobe
  *
  * With --close-up take only the G20 controls after a tap on each dog, returning through
- * Back each time. Without it the G2 and G3 comparisons use the room choice throughout.
+ * Back each time. With --wardrobe take the bar and choices for packs with outfits at
+ * phone size and on a narrow screen with enlarged text. Otherwise use the room choice.
  * Every still uses the balanced tier and an advancing sim clock.
  *
  * Writes <out>/g2/<option>-<size>-<moment>.png, <out>/g2/INDEX.json, <out>/g3/*.png and
@@ -44,18 +46,19 @@ import { GATE_SWITCHES } from '../../src/config/gates.ts';
 const { values: args } = parseArgs({
   options: {
     base: { type: 'string', default: 'http://127.0.0.1:5360' },
-    out: { type: 'string', default: 'artifacts/b2/held-back/home' },
+    out: { type: 'string' },
     'close-up': { type: 'boolean' },
+    wardrobe: { type: 'boolean' },
     food: { type: 'string', default: 'salmon' },
     scale: { type: 'string', default: '2' },
   },
 });
 
 const BASE = args.base.replace(/\/$/, '');
-const OUT = resolve(args.out);
+const OUT = resolve(args.out ?? (args.wardrobe ? 'artifacts/b3/held-back/home' : 'artifacts/b2/held-back/home'));
 const [item, folder] = relative(resolve(import.meta.dirname, '../../artifacts'), OUT).split(sep);
 if (!/^[a-z0-9-]+$/.test(item) || folder !== 'held-back') throw new Error('Choose artifacts/<item>/held-back/ for captures.');
-const CLOSE = args['close-up'] === true;
+const CLOSE = args['close-up'] === true || args.wardrobe === true;
 /** A special food, so even a particular eater comes over for it. */
 const FOOD = args.food;
 const SCALE = Number(args.scale);
@@ -258,6 +261,11 @@ async function captureG3(context) {
   return shots;
 }
 
+async function waitForOpenEyes(page) {
+  await page.waitForFunction(() => window.ninchendogsDev.snapshot().dogs.every(({ drawn }) =>
+    drawn && drawn.blink === null && drawn.eyesOpen.seconds > 0.3));
+}
+
 /** A fresh running greeting for each subject so the same tap can be checked again. */
 async function captureCloseUp(context) {
   const shots = [];
@@ -277,8 +285,7 @@ async function captureCloseUp(context) {
     await back.waitFor({ timeout: 5000 });
     await page.getByTestId(`dog-pet-${dog}`).waitFor({ state: 'attached', timeout: 5000 });
     await sleep(2500);
-    await page.waitForFunction(() => window.ninchendogsDev.snapshot().dogs.every(({ drawn }) =>
-      drawn && drawn.blink === null && drawn.eyesOpen.seconds > 0.3));
+    await waitForOpenEyes(page);
     const file = `g20/entry-${i + 1}.png`;
     shots.push({ file, subject: i + 1, framing: await shoot(page, join(OUT, file)) });
     await back.tap();
@@ -287,6 +294,49 @@ async function captureCloseUp(context) {
   }
   await writeFile(join(OUT, 'g20', 'INDEX.json'), JSON.stringify({
     gate: 'G20', size: '390x844', scale: SCALE, quality: 'balanced', seed: 7, shots,
+  }, null, 2) + '\n');
+}
+
+async function captureWardrobe(context) {
+  const shots = [];
+  for (const [width, height, text] of [[390, 844, 100], [320, 640, 200]]) {
+    let count = 1;
+    for (let i = 0; i < count; i++) {
+      const page = await openHome(context, G3_OPTION);
+      try {
+        await page.setViewportSize({ width, height });
+        await page.addStyleTag({ content: `html { font-size: ${text}% !important; }` });
+        await page.evaluate(() => document.fonts.ready);
+        const order = await page.evaluate(() => window.ninchendogsDev.snapshot().order);
+        if (!i) count = order.length;
+        if (count < 2 || order.length !== count) throw new Error('Wait for the full home before capturing.');
+        await page.waitForFunction(() => window.ninchendogsDev.snapshot().simTime >= 3.7);
+        await page.getByTestId(`dog-close-up-${order[i]}`).press('Enter');
+        await page.getByTestId('close-up-back').waitFor({ timeout: 5000 });
+        const icon = page.getByTestId('close-up-wardrobe');
+        if (!await icon.count()) continue;
+        const take = async (view) => {
+          await waitForOpenEyes(page);
+          const file = `g20/${view}-${i + 1}-${width}.png`;
+          shots.push({ file, subject: i + 1, width, height, text, framing: await shoot(page, join(OUT, file)) });
+        };
+        await sleep(2400);
+        await take('bar');
+        await icon.tap();
+        await page.getByTestId('wardrobe-seasonal').waitFor();
+        await sleep(2400);
+        await take('choices');
+        await page.getByTestId('wardrobe-back').tap();
+        await page.getByTestId('close-up-back').tap();
+        await page.getByTestId('care-open').waitFor({ timeout: 5000 });
+      } finally {
+        await page.close();
+      }
+    }
+  }
+  if (!shots.length) throw new Error('Choose a home with outfits for the Wardrobe comparison.');
+  await writeFile(join(OUT, 'g20', 'WARDROBE.json'), JSON.stringify({
+    gate: 'G20', scale: SCALE, quality: 'balanced', seed: 7, shots,
   }, null, 2) + '\n');
 }
 
@@ -308,7 +358,8 @@ async function main() {
       });
       browserVersion ??= context.browser()?.version() ?? null;
       try {
-        if (CLOSE) return await captureCloseUp(context);
+          if (args.wardrobe) return await captureWardrobe(context);
+          if (CLOSE) return await captureCloseUp(context);
         for (const option of OPTIONS) {
           const page = await openHome(context, option);
           renderer ??= await page.evaluate(() => {

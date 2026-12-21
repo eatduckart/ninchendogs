@@ -142,7 +142,7 @@ export const en = {
   hud: {
     openSettings: 'Settings',
     closeUpHint: 'Tap a dog for a closer look, or stroke slowly to pet them.',
-    /** The focus-only Pet and Call buttons for each dog, for players not using touch. */
+    /** The focus-only keys for each dog, for players not using touch. */
     dogs: 'Dogs at home',
   },
 
@@ -155,6 +155,8 @@ export const en = {
     pet: (name: string) => `Pet ${name}`,
     /** Calls this one dog over (Care's Call calls every dog at home). */
     call: (name: string) => `Call ${name}`,
+    /** Enter the closer view without starting a stroke. */
+    closeUp: (name: string) => `See ${name} up close`,
     /**
      * Read by screen readers only, as the Pet button's description: how the dog seems, then what
      * it would like (a line from wants) or this line when nothing in particular. Never on screen,
@@ -189,7 +191,7 @@ export const en = {
   toyNouns,
 
   outfits: {
-    /** The Settings section where each dog's outfit is chosen (gate G3). */
+    /** The Settings section in the room, or the close-up bar button. */
     title: 'Wardrobe',
     labels: outfitLabels,
     /** For an outfit whose label key has no entry above. */

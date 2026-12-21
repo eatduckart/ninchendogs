@@ -6,7 +6,7 @@
  * notice. With G20 it also brings the camera closer. The room controls wait until Back,
  * leaving the scene clear for strokes and a focus-only Pet key for the selected dog.
  */
-import { useComputed } from '@preact/signals';
+import { useComputed, useSignal } from '@preact/signals';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useUi } from '../context';
 import { HintSlot, useFirstRunHints } from '../hints/FirstRunHints';
@@ -28,6 +28,7 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
   const close = subject.value !== null;
   const closeEnabled = useComputed(() => (hud.value.features?.['home.closeUp'] ?? 'room') !== 'room');
   const back = useRef<HTMLButtonElement>(null);
+  const wardrobe = useSignal(false);
   const returnTo = useRef<HTMLButtonElement | null>(null);
   const pageHidden = usePageHidden(document);
   // An account card (the sign-in offer, or a deletion waiting on the player) holds the hint slot;
@@ -45,14 +46,18 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
     setCareOpen(false);
   }, [done, closeEnabled]));
 
+  useLayoutEffect(() => { wardrobe.value = false; }, [subject.value, wardrobe]);
   useLayoutEffect(() => {
     if (close) {
       done('pet');
       setCareOpen(false);
-      if (returnTo.current && returnTo.current === document.activeElement) back.current?.focus();
+      // The Pet key stays mounted. The close-up key returns with the room.
+      if (returnTo.current && (returnTo.current === document.activeElement || !returnTo.current.isConnected)) back.current?.focus();
       else returnTo.current = null;
     } else if (returnTo.current) {
-      (returnTo.current.isConnected ? returnTo.current : settingsButton.current)?.focus();
+      const key = returnTo.current;
+      const opener = key.isConnected ? key : document.getElementById(key.id);
+      (opener ?? settingsButton.current)?.focus();
       returnTo.current = null;
     }
   }, [close, done, settingsButton]);
@@ -60,6 +65,11 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
     if ((!close && !closeEnabled.value) || paused) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || careOpen || settingsOpen) return;
+      if (wardrobe.peek()) {
+        event.preventDefault();
+        wardrobe.value = false;
+        return;
+      }
       // Back can receive Escape before the entry effect replaces this listener.
       if (subject.peek() !== null) event.preventDefault();
       else returnTo.current = null;
@@ -67,7 +77,7 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [close, closeEnabled.value, paused, actions, careOpen, settingsOpen, subject]);
+  }, [close, closeEnabled.value, paused, actions, careOpen, settingsOpen, subject, wardrobe]);
 
   const tossing = useComputed(() => hud.value.tossViewActive === true);
   const dogs = useComputed(() => subject.value === null ? hud.value.dogs : hud.value.dogs.filter(dog => dog.id === subject.value));
@@ -79,7 +89,7 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
   // Keep the same invitation pending while another control needs the space. The original
   // timer, announcement and Later choice belong to the offer, independent of its visibility.
   const showOffer = offer.showing && !covered && !tossing.value;
-  const overlay = useHudInsets(actions, careOpen, tossing.value, showOffer, close);
+  const overlay = useHudInsets(actions, careOpen || wardrobe.value, tossing.value, showOffer, close);
   const deleteStep = useDeleteCard(account.view.value, settingsOpen);
   const cardUp = offer.showing || deleteStep;
   useEffect(() => setAccountCardUp(cardUp), [cardUp]);
@@ -95,6 +105,11 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
           actions.pet(dog);
         }}
         onCall={close ? undefined : (dog) => actions.call(dog)}
+        onCloseUp={close || !closeEnabled.value ? undefined : (dog, key) => {
+          returnTo.current = key;
+          actions.enterCloseUp(dog);
+          if (subject.peek() !== dog) returnTo.current = null;
+        }}
       />
       <div class="nd-hud-fill" />
       {deleteStep && !covered ? (
@@ -105,7 +120,9 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
         <HintSlot current={covered ? null : hints.current} onDone={done} returnFocus={settingsButton} iconsOnly={iconsOnly} closeEnabled={closeEnabled.value} />
       )}
       <CaptionLine text={caption.value} />
-      {close ? <CloseUpBar back={back} /> : (
+      {close ? (
+        <CloseUpBar back={back} dog={dogs.value[0]} open={wardrobe.value} onOpenChange={open => { wardrobe.value = open; }} />
+      ) : (
         <Care
           iconsOnly={iconsOnly}
           open={careOpen}
