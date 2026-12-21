@@ -20,7 +20,7 @@ import {
   type CameraFit,
   type FramingSubject,
 } from './camera';
-import { HOME, WINDOW, WINDOW_TOP_Y } from './layout';
+import { HOME } from './layout';
 
 /** Portrait phone, Fold cover screen, unfolded Fold, tablet portrait, desktop. */
 const ASPECTS = [390 / 844, 0.42, 0.89, 0.75, 1440 / 900, 16 / 9];
@@ -63,7 +63,7 @@ describe('the far framing (the whole floor)', () => {
     const middle = projectToScreen(fit, aspect, { x: 0, y: 0.3, z: (HOME.floor.minZ + HOME.floor.maxZ) / 2 });
     expect(middle.y).toBeGreaterThan(0.5);
     expect(middle.y).toBeLessThan(0.7);
-    const arch = projectToScreen(fit, aspect, { x: 0, y: WINDOW_TOP_Y, z: HOME.wallZ });
+    const arch = projectToScreen(fit, aspect, { x: 0, y: HOME.window.spring + HOME.window.halfWidth, z: HOME.wallZ });
     expect(arch.y).toBeGreaterThan(0.1);
     expect(arch.y).toBeLessThan(middle.y - 0.25);
   });
@@ -96,10 +96,10 @@ describe('the near framing (follow at its nearest)', () => {
       expect(dogPx(near, aspect, 844, rug.x, rug.z, height)).toBeGreaterThan(1.24 * 107 * (height / 0.5));
     }
     // The arch's crown is just cut by the top edge; where the arch springs from its sides is well in view.
-    const arch = projectToScreen(near, aspect, { x: 0, y: WINDOW_TOP_Y, z: HOME.wallZ });
+    const arch = projectToScreen(near, aspect, { x: 0, y: HOME.window.spring + HOME.window.halfWidth, z: HOME.wallZ });
     expect(arch.y).toBeLessThan(0);
     expect(arch.y).toBeGreaterThan(-0.1);
-    const spring = projectToScreen(near, aspect, { x: 0, y: WINDOW.spring, z: HOME.wallZ });
+    const spring = projectToScreen(near, aspect, { x: 0, y: HOME.window.spring, z: HOME.wallZ });
     expect(spring.y).toBeGreaterThan(0.15);
     expect(spring.y).toBeLessThan(0.35);
   });
@@ -134,8 +134,8 @@ describe('the near framing (follow at its nearest)', () => {
   it('keeps where the arch springs in view on the unfolded Fold and on a desktop, the crown only a little past the top', () => {
     for (const aspect of [884 / 1104, 1440 / 900]) {
       const near = fitNearFraming(aspect, HOME);
-      expect(projectToScreen(near, aspect, { x: 0, y: WINDOW.spring, z: HOME.wallZ }).y).toBeGreaterThan(0);
-      expect(projectToScreen(near, aspect, { x: 0, y: WINDOW_TOP_Y, z: HOME.wallZ }).y).toBeGreaterThan(-0.3);
+      expect(projectToScreen(near, aspect, { x: 0, y: HOME.window.spring, z: HOME.wallZ }).y).toBeGreaterThan(0);
+      expect(projectToScreen(near, aspect, { x: 0, y: HOME.window.spring + HOME.window.halfWidth, z: HOME.wallZ }).y).toBeGreaterThan(-0.3);
     }
   });
 });
@@ -224,7 +224,7 @@ describe('the follow framing', () => {
         expect(feet).toBeLessThan(FOLLOW.safe.bottom);
       }
       // The window's arch is in view above them.
-      expect(projectToScreen(fit, aspect, { x: 0, y: WINDOW.spring, z: HOME.wallZ }).y).toBeGreaterThan(0);
+      expect(projectToScreen(fit, aspect, { x: 0, y: HOME.window.spring, z: HOME.wallZ }).y).toBeGreaterThan(0);
     }
   });
 
@@ -756,6 +756,35 @@ describe('the camera while a toss is in the air', () => {
 });
 
 describe('the camera widening for a toss (gate G2 home.tossView)', () => {
+  // A toss can start mid-slide. The side wall approaches as the frame widens.
+  it.each([[1.5, 1.15, 0.45, 12], [1.6, 1.35, 0.75, 18], [1.9, 1.35, 0.95, 0], [2.2, 1.35, 0.45, 30]] as const)(
+    'finishes a landscape toss calmly from either side at aspect %f',
+    (aspect, x, z, lead) => {
+      for (const side of [-1, 1]) {
+        const camera = createCameraDirector();
+        const frame = (dx: number, dz: number, widen: boolean) => camera.step({
+          aspect, layout: HOME, dt: 1 / 60, reducedMotion: false, widen,
+          subjects: [
+            { x: side * dx, z: dz, y: 0, height: 0.5, radius: 0.22 },
+            { x: side * dx * 0.65, z: dz - 0.2, y: 0, height: 0.375, radius: 0.185 },
+          ],
+        });
+        let previous = frame(lead ? 0 : x, lead ? 0 : z, false).position;
+        let velocity = [0, 0, 0];
+        let jolt = 0;
+        for (let i = -lead; i < 4.5 * 60 && !camera.widened; i++) {
+          const now = frame(x, z, i >= 0).position;
+          const next = (['x', 'y', 'z'] as const).map((k) => (now[k] - previous[k]) * 60);
+          if (i >= 0) jolt = Math.max(jolt, Math.hypot(...next.map((v, k) => v - velocity[k]!)));
+          previous = now;
+          velocity = next;
+        }
+        expect(camera.widened).toBe(true);
+        expect(jolt).toBeLessThan(0.25);
+      }
+    },
+  );
+
   /** How tall a half-metre dog on the rug shows, as a share of the screen: the picture's scale. */
   const rugScale = (fit: CameraFit, aspect: number): number => {
     const { x, z } = HOME.spots.rug;

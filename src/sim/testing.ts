@@ -38,6 +38,7 @@ const PROFILES: Readonly<Record<FakeProfile, Partial<Personality>>> = {
 };
 
 export function fakePack(id: string, profile: FakeProfile = 'steady', overrides: Partial<DogPack> = {}): DogPack {
+  const radius = overrides.radius ?? 0.2;
   return {
     id,
     name: `Test ${id}`,
@@ -67,7 +68,8 @@ export function fakePack(id: string, profile: FakeProfile = 'steady', overrides:
     preferences: { favouriteFood: 'salmon', ordinaryFood: 'kibble', favouriteToy: 'ball', napSpot: 'bed-1', sunbeamLover: profile === 'food-lover' },
     sounds: { greet: 'huff' },
     walkSpeed: 0.3,
-    radius: 0.2,
+    radius,
+    body: { rearM: radius, halfWidthM: radius / 2 },
     ...overrides,
   };
 }

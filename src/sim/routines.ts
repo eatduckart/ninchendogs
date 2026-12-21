@@ -5,7 +5,7 @@
  */
 import type { DogPack } from '../dogs/types';
 import { TOY_IDS, type SpotId, type ToyId } from '../game/ids';
-import { BED_REACH, bedUnder, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
+import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { viewerFrom } from './body';
 import { inviteTarget, napsTouching } from './habits';
 import { angleDelta, distance, forwardOf, headingTo } from './math';
@@ -63,7 +63,7 @@ function randomFloorPoint(rng: number, radius: number, layout: HomeLayout): read
 /** A random floor point that does not leave the dog standing across a bed's rim (a few draws). */
 function wanderPoint(rng: number, radius: number, layout: HomeLayout): readonly [Vec2, number] {
   let [goal, next] = randomFloorPoint(rng, radius, layout);
-  for (let tries = 0; tries < 6 && bedUnder(layout, goal, radius); tries++) [goal, next] = randomFloorPoint(next, radius, layout);
+  for (let tries = 0; tries < 6 && layout.bedUnder(goal, radius); tries++) [goal, next] = randomFloorPoint(next, radius, layout);
   return [goal, next];
 }
 
@@ -108,16 +108,16 @@ function clearOfSmallProps(pos: Vec2, radius: number, layout: HomeLayout): Vec2 
  */
 export function restPlace(pos: Vec2, posture: Posture, radius: number, layout: HomeLayout): Vec2 | null {
   const reach = posture === 'sit' ? SIT_REACH_M : radius;
-  const bed = bedUnder(layout, pos, reach);
+  const bed = layout.bedUnder(pos, reach);
   if (!bed) return clearOfSmallProps(pos, radius, layout);
   if (distance(pos, bed) < IN_BED_M) return null;
-  const clear = BED_REACH + reach + 0.05;
+  const clear = layout.bedReach + reach + 0.05;
   // Away from the bed's middle, or toward the room's middle when a wall is in the way.
   const middle = { x: 0, z: 0 };
   for (const from of [pos, middle]) {
     const dir = forwardOf(distance(from, bed) > 1e-3 ? headingTo(bed, from) : headingTo(bed, middle));
     const goal = reachablePoint({ x: bed.x + dir.x * clear, z: bed.z + dir.z * clear }, radius, layout);
-    if (!bedUnder(layout, goal, reach)) return goal;
+    if (!layout.bedUnder(goal, reach)) return goal;
   }
   return null;
 }
@@ -128,7 +128,7 @@ export function spaceGoal(self: Vec2, other: Vec2, radius: number, layout: HomeL
   for (const turn of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8]) {
     const dir = forwardOf(away + (turn * Math.PI) / 8);
     const goal = reachablePoint({ x: self.x + dir.x * 1.2, z: self.z + dir.z * 1.2 }, radius, layout);
-    if (distance(goal, other) > 0.65 && distance(goal, self) > 0.35 && !bedUnder(layout, goal, radius)) return goal;
+    if (distance(goal, other) > 0.65 && distance(goal, self) > 0.35 && !layout.bedUnder(goal, radius)) return goal;
   }
   return null;
 }

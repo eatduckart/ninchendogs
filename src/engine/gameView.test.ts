@@ -259,7 +259,8 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
     const { createHomeScene } = await import('../scenes/home/homeScene');
     const features = { 'home.closeUp': 'close-up', 'home.outside': 'courtyard' } as const;
     const layout = { ...HOME, perches: [] };
-    const ready = createGameView(document.createElement('canvas'), PACKS, { ...options, features, layout });
+    const lightingTime = () => new Date(2026, 11, 21, 23);
+    const ready = createGameView(document.createElement('canvas'), PACKS, { ...options, features, layout, lightingTime });
     await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
     finishDownloads();
     await vi.waitFor(() => expect(sceneReady).not.toBeNull());
@@ -268,11 +269,21 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
     try {
       expect(vi.mocked(createHomeScene).mock.calls.at(-1)?.[1]).toBe(layout);
       expect(vi.mocked(createHomeScene).mock.calls.at(-1)?.[3]).toBe(features);
+      expect(vi.mocked(createHomeScene).mock.calls.at(-1)?.[4]).toBe(lightingTime);
       const world = worldWith({});
       view.render(world, world, 1, PACKS[0].id);
       expect(homeCamera.frames.at(-1)?.[5]).toBe(PACKS[0].id);
       view.render(world, world, 1);
       expect(homeCamera.frames.at(-1)?.[5]).toBeNull();
+
+      // Stroke details leave the subject and camera choices alone. Only the elapsed time varies.
+      const subject = PACKS[1].id;
+      view.render(world, world, 1, subject);
+      const framing = homeCamera.frames.at(-1)?.slice(2);
+      for (const stroke of [{ source: 'pointer', strokeSpeed: 45 }, { source: 'key', strokeSpeed: 120 }, null] as const) {
+        view.render(world, world, 1, subject, stroke);
+        expect(homeCamera.frames.at(-1)?.slice(2)).toEqual(framing);
+      }
     } finally {
       view.dispose();
     }

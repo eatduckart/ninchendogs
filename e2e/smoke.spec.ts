@@ -189,13 +189,14 @@ test("a tap on a dog in the scene opens nothing over it, and the camera keeps ev
   // The follow camera keeps every dog at home on screen: each one's middle is on the stage.
   const dogs = await readFraming(page);
   expect(dogs.length).toBeGreaterThanOrEqual(2);
-  for (const { dog, heightPx, box } of dogs) {
+  for (const [index, { heightPx, box }] of dogs.entries()) {
+    const role = `dog ${index + 1}`;
     const middle = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
-    expect(heightPx, dog).toBeGreaterThan(0);
-    expect(middle.x, dog).toBeGreaterThan(0);
-    expect(middle.x, dog).toBeLessThan(stage!.width);
-    expect(middle.y, dog).toBeGreaterThan(0);
-    expect(middle.y, dog).toBeLessThan(stage!.height);
+    expect(heightPx, role).toBeGreaterThan(0);
+    expect(middle.x, role).toBeGreaterThan(0);
+    expect(middle.x, role).toBeLessThan(stage!.width);
+    expect(middle.y, role).toBeGreaterThan(0);
+    expect(middle.y, role).toBeLessThan(stage!.height);
   }
   expect(errors).toEqual([]);
 });

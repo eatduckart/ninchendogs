@@ -67,11 +67,11 @@ describe('a dog going after a toy', () => {
       // Held up for a while just now, 0.2 m short of where it stands to pick the toy up.
       const held = { ...dog, mind: { ...dog.mind, stuck: { goal: standAt, from, seconds: 1.6, best: distance(from, standAt) } } };
       const chase = planRoutine(planEnv(held, pack, world), draftOf(held));
-      expect(chase.goal, pack.id).not.toBeNull();
-      expect(chase.firm, pack.id).toBe(true);
-      expect(settlesShort({ ...chase, goal: standAt }, held, pack, HOME), pack.id).toBe(false);
+      expect(chase.goal, 'the dog fetching the toy').not.toBeNull();
+      expect(chase.firm, 'the dog fetching the toy').toBe(true);
+      expect(settlesShort({ ...chase, goal: standAt }, held, pack, HOME), 'the dog fetching the toy').toBe(false);
       // (A loose goal, as ever, is settled for there.)
-      expect(settlesShort({ ...chase, goal: standAt, firm: undefined }, held, pack, HOME), pack.id).toBe(true);
+      expect(settlesShort({ ...chase, goal: standAt, firm: undefined }, held, pack, HOME), 'the dog fetching the toy').toBe(true);
     }
   });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SPOT_IDS } from '../../game/ids';
-import { HOME, HOP_LIFT, perchHeightAt, ROOM_HALF_WIDTH, SOFA, WALL_Z } from './layout';
+import { HOME, HOP_LIFT, perchHeightAt } from './layout';
 
 const seat = HOME.perches?.[0];
 const distance = (a: { x: number; z: number }, b: { x: number; z: number }): number => Math.hypot(a.x - b.x, a.z - b.z);
@@ -20,14 +20,14 @@ describe('the home floor plan', () => {
   });
 
   it('stands the sofa against the left wall, inside the room', () => {
-    expect(SOFA.centre.x - SOFA.depth / 2).toBeGreaterThanOrEqual(-ROOM_HALF_WIDTH - 1e-9);
-    expect(SOFA.centre.x - SOFA.depth / 2).toBeLessThan(-ROOM_HALF_WIDTH + 0.05);
-    expect(SOFA.centre.z - SOFA.length / 2).toBeGreaterThan(WALL_Z);
+    expect(HOME.sofa.centre.x - HOME.sofa.depth / 2).toBeGreaterThanOrEqual(-HOME.roomHalfWidth - 1e-9);
+    expect(HOME.sofa.centre.x - HOME.sofa.depth / 2).toBeLessThan(-HOME.roomHalfWidth + 0.05);
+    expect(HOME.sofa.centre.z - HOME.sofa.length / 2).toBeGreaterThan(HOME.wallZ);
   });
 
   it('keeps the bowls, the basket and the player spot clear of the sofa', () => {
-    const front = SOFA.centre.x + SOFA.depth / 2;
-    const end = SOFA.centre.z + SOFA.length / 2;
+    const front = HOME.sofa.centre.x + HOME.sofa.depth / 2;
+    const end = HOME.sofa.centre.z + HOME.sofa.length / 2;
     for (const id of ['food-bowl', 'water-bowl', 'toy-basket'] as const) {
       const spot = HOME.spots[id];
       expect(spot.x > front + 0.1 || spot.z > end + 0.1, id).toBe(true);
@@ -47,8 +47,8 @@ describe('the sofa seat', () => {
     expect(spot.z).toBeGreaterThanOrEqual(seat.minZ);
     expect(spot.z).toBeLessThanOrEqual(seat.maxZ);
     expect(perchHeightAt(HOME, spot)).toBe(seat.height);
-    expect(seat.maxX).toBeLessThan(SOFA.centre.x + SOFA.depth / 2);
-    expect(seat.height).toBeLessThan(SOFA.height);
+    expect(seat.maxX).toBeLessThan(HOME.sofa.centre.x + HOME.sofa.depth / 2);
+    expect(seat.height).toBeLessThan(HOME.sofa.height);
   });
 
   it('rises from the floor to the seat smoothly, in a hop no higher than the seat plus a little', () => {

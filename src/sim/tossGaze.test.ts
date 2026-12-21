@@ -146,14 +146,14 @@ describe('a dog watching a toss', () => {
         const r = d.mind.routine;
         if (w.t > 0.5 && w.t < 2.4) {
           // Straight into a look back at the player: never settling down or wandering off with its back turned.
-          expect(r.kind, `${me}, t ${w.t.toFixed(2)}`).toBe('look');
+          expect(r.kind, `the dog turning back, t ${w.t.toFixed(2)}`).toBe('look');
           if (r.kind === 'look') expect(r.at).toBe('player');
           turnedBack = true;
         }
         faced = Math.min(faced, Math.abs(angleDelta(d.heading, headingTo(d.pos, HOME.player))));
       }
       expect(turnedBack).toBe(true);
-      expect(faced, me).toBeLessThan(WATCH_YAW_RAD / 2);
+      expect(faced, 'the dog turning back').toBeLessThan(WATCH_YAW_RAD / 2);
     }
   });
 });
