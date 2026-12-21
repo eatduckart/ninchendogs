@@ -212,6 +212,20 @@ export const en = {
     forDog: (name: string) => `${name}'s outfit`,
   },
 
+  shop: {
+    title: 'Shop',
+    close: 'Close shop',
+    balance: (amount: number) => `Balance ${amount}`,
+    price: (amount: number) => `Price ${amount}`,
+    owned: (count: number) => `Owned ${count}`,
+    buy: 'Buy',
+    buyPiece: (name: string) => `Buy ${name}`,
+    aboveBalance: 'The price is above the current balance.',
+    ask: (name: string, amount: number) => `Buy ${name} for ${amount}?`,
+    cancel: 'Not now',
+    confirm: 'Confirm purchase',
+  },
+
   settings: {
     title: 'Settings',
     close: 'Close settings',
