@@ -136,6 +136,55 @@ describe('coming closer in the room', () => {
     }
   });
 
+  it.each(SCREENS)('leaves room for a head turning back ahead of the body at %i × %i', (width, heightPx) => {
+    const aspect = width / heightPx;
+    const hud = { heightPx, topPx: 8, bottomPx: 108 };
+    const dt = 1 / 60;
+    for (const pack of DOG_PACKS) for (const sign of [-1, 1]) {
+      const dog = subject({ x: sign * 0.537, z: -0.461 }, pack.model.heightM);
+      const viewer = faceHeading('player', dog, HOME.player)!;
+      const reach = headReach(pack);
+      const camera = createCloseUpCamera();
+      const room = createCameraDirector().step({ aspect, layout: HOME, subjects: [dog], dt, reducedMotion: false, hud });
+      let frame = room;
+      // Seed 7, 15.55 s. The gaze is already at the player with 0.45 rad left
+      // in the body turn. Project the near outline at head depth on either side.
+      for (let i = 10; i >= 0; i--) {
+        const heading = viewer + sign * (0.45 + i * 3 * dt);
+        frame = camera.step(room, closeUpFit({ ...dog, heading, reach }, HOME, hud), dt, i === 10);
+      }
+      const { at } = onScreen(frame, aspect, dog);
+      const edge = at(0.82 * dog.height, Math.hypot(0.068, 0.159) * dog.height / 0.375,
+        viewer - sign * Math.atan2(0.068, 0.159));
+      expect(edge.x).toBeGreaterThan(0);
+      expect(edge.x).toBeLessThan(1);
+      expect(edge.y * heightPx).toBeGreaterThan(hud.topPx);
+      expect(edge.y * heightPx).toBeLessThan(heightPx - hud.bottomPx);
+    }
+  });
+
+  it('keeps the standing height steady while a trot carries on into the room', () => {
+    const aspect = 390 / 844;
+    const hud = { heightPx: 844, topPx: 8, bottomPx: 108 };
+    const dt = 1 / 60;
+    for (const pack of DOG_PACKS) {
+      const dog = subject({ x: 0, z: 0.4 }, pack.model.heightM);
+      const camera = createCloseUpCamera();
+      const room = createCameraDirector().step({ aspect, layout: HOME, subjects: [dog], dt, reducedMotion: false, hud });
+      camera.step(room, closeUpFit(dog, HOME, hud), dt, true);
+      let z = dog.z;
+      for (let i = 1; i <= 90; i++) {
+        z -= 0.61 * dt * Math.min(i / 10, 1);
+        const next = { ...dog, z };
+        const frame = camera.step(room, closeUpFit(next, HOME, hud), dt, false);
+        const { feet, head } = onScreen(frame, aspect, next);
+        const share = (feet.y - head.y) * 844 / (844 - hud.topPx - hud.bottomPx);
+        expect(share).toBeGreaterThanOrEqual(0.55);
+        expect(share).toBeLessThanOrEqual(0.65);
+      }
+    }
+  });
+
   it.each(SCREENS)('keeps the subject in view and eases both ways at %i × %i', (width, heightPx) => {
     const aspect = width / heightPx;
     const hud = { heightPx, topPx: 52, bottomPx: 108 };
