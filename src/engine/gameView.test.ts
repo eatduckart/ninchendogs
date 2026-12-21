@@ -8,6 +8,7 @@
  */
 import { Observable } from '@babylonjs/core/Misc/observable';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { HOME } from '../scenes/home/layout';
 import { fakePack } from '../sim/testing';
 import type { World } from '../sim/types';
 import { GameViewError } from './errors';
@@ -183,6 +184,7 @@ describe('getting the room ready', () => {
     sceneReady?.();
     const view = await ready;
     expect(createHomeScene).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(createHomeScene).mock.calls[0]?.[1]).toBe(HOME);
     expect(createDogActor).toHaveBeenCalledTimes(PACKS.length);
     expect(startDecoder).toHaveBeenCalledTimes(1);
     expect(startDecoder).toHaveBeenCalledBefore(vi.mocked(createHomeScene));
@@ -256,13 +258,15 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
   it('forwards the view options and the current camera subject to the scene', async () => {
     const { createHomeScene } = await import('../scenes/home/homeScene');
     const features = { 'home.closeUp': 'close-up', 'home.outside': 'courtyard' } as const;
-    const ready = createGameView(document.createElement('canvas'), PACKS, { ...options, features });
+    const layout = { ...HOME, perches: [] };
+    const ready = createGameView(document.createElement('canvas'), PACKS, { ...options, features, layout });
     await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
     finishDownloads();
     await vi.waitFor(() => expect(sceneReady).not.toBeNull());
     sceneReady?.();
     const view = await ready;
     try {
+      expect(vi.mocked(createHomeScene).mock.calls.at(-1)?.[1]).toBe(layout);
       expect(vi.mocked(createHomeScene).mock.calls.at(-1)?.[3]).toBe(features);
       const world = worldWith({});
       view.render(world, world, 1, PACKS[0].id);
