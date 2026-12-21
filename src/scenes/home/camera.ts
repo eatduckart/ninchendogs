@@ -629,7 +629,7 @@ export function roomSubjects(layout: HomeLayout): FramingSubject[] {
   }
   for (const perch of layout.perches ?? []) {
     const spot = layout.spots[perch.spot];
-    subjects.push({ x: spot.x, z: spot.z, y: perch.height, height: ROOM_DOG_M });
+    if (spot) subjects.push({ x: spot.x, z: spot.z, y: perch.height, height: ROOM_DOG_M });
   }
   return subjects;
 }

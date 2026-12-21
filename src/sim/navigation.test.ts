@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { HOME, type HomeLayout } from '../scenes/home/layout';
 import { stepBody, type BodyFrame, type Desire } from './body';
 import { angleDelta, distance, headingTo } from './math';
@@ -44,6 +44,7 @@ describe('stepping out of a prop', () => {
   it('names nothing on a perch or along a hop onto one', () => {
     for (const perch of HOME.perches ?? []) {
       const entry = perchEntry(HOME, perch, RADIUS);
+      assert.isNotNull(entry);
       const spot = HOME.spots[perch.spot];
       for (let t = 0; t <= 1; t += 0.05) {
         const p = { x: entry.x + (spot.x - entry.x) * t, z: entry.z + (spot.z - entry.z) * t };
