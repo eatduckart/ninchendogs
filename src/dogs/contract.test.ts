@@ -191,7 +191,7 @@ function visibleTriangles(pack: DogPack, model: Model): number {
   }));
 }
 
-const PACKS = devPacks().map((pack) => [pack.id, pack] as const);
+const PACKS = devPacks().map((pack, i) => [i + 1, pack] as const);
 
 describe('dog roster', () => {
   it('includes a development example of a drink fit', () => {
@@ -231,7 +231,7 @@ describe('Meshy clip origins', () => {
   });
 });
 
-describe.each(PACKS)('%s pack', (_id, pack) => {
+describe.each(PACKS)('pack %i', (slot, pack) => {
   let model: Model;
   beforeAll(async () => {
     model = await loadModel(pack);
@@ -379,7 +379,7 @@ describe.each(PACKS)('%s pack', (_id, pack) => {
     const mark = pack.mark;
     if (!mark) return;
     const receipt = RECEIPTS[`./${pack.id}/mark.receipt.json`];
-    expect(receipt, `src/dogs/${pack.id}/mark.receipt.json`).toBeDefined();
+    expect(receipt, `mark receipt for pack ${slot}`).toBeDefined();
     expect(receipt!.file).toBe(`public/dogs/${pack.id}/mark.webp`);
     expect(mark.url).toBe(`/dogs/${pack.id}/mark.webp?v=${receipt!.sha256.slice(0, 12)}`);
     // Decorative wherever it shows (the name is always beside it): a mark carries no alt text of its own.
@@ -572,7 +572,7 @@ describe.each(PACKS)('%s pack', (_id, pack) => {
     }
     const limit = allowance ?? PHONE_BUDGET;
     const within = bytes <= limit.bytes && triangles <= limit.triangles;
-    const summary = `${pack.id}: ${(bytes / 1048576).toFixed(2)} MB and up to ${triangles} triangles on screen, `
+    const summary = `pack ${slot}: ${(bytes / 1048576).toFixed(2)} MB and up to ${triangles} triangles on screen, `
       + `against ${(limit.bytes / 1048576).toFixed(2)} MB and ${limit.triangles} triangles`;
     if (DOG_PACKS.includes(pack)) expect(within, summary).toBe(true);
     else if (!within) console.warn(`${summary} (a dev-only pack, so this only warns).`);

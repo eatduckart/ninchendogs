@@ -32,7 +32,7 @@ function expectFacingViewer(dogs: readonly SimDog[]): void {
     for (const fit of [fitFarFraming(aspect, HOME), fitNearFraming(aspect, HOME)]) {
       for (const d of dogs) {
         const off = Math.abs(angleDelta(d.heading, headingTo(d.pos, { x: fit.position.x, z: fit.position.z })));
-        expect(off / DEG, `${d.id} at (${d.pos.x.toFixed(2)}, ${d.pos.z.toFixed(2)}), aspect ${aspect.toFixed(2)}`).toBeLessThan(WITHIN_DEG);
+        expect(off / DEG, `dog ${dogs.indexOf(d) + 1} at (${d.pos.x.toFixed(2)}, ${d.pos.z.toFixed(2)}), aspect ${aspect.toFixed(2)}`).toBeLessThan(WITHIN_DEG);
       }
     }
   }
@@ -52,7 +52,7 @@ describe('a dog at the player\'s feet faces out toward the viewer', () => {
     let w = start.w;
     for (let i = 0; i < 60 * 8; i++) w = stepWorld(w, [], start.ctx);
     const dogs = Object.values(w.dogs) as SimDog[];
-    for (const d of dogs) expect(d.posture, d.id).toBe('sit');
+    for (const d of dogs) expect(d.posture, `dog ${dogs.indexOf(d) + 1}`).toBe('sit');
     expectFacingViewer(dogs);
   });
 
@@ -152,7 +152,7 @@ describe('a dog setting off after a toss', () => {
             // Its head is on the toy (or eased out for a gesture), never on the floor where the toy will come down
             // (rising to go after it with the toy past the other dog's head, it may look straight ahead instead).
             const down = (toy.then ?? toy.inFlight)!.to;
-            if (isPoint(d.lookAt)) expect(distance(d.lookAt, down), `${id}, seed ${seed}, t ${w.t.toFixed(2)}`).toBeGreaterThan(0.6);
+            if (isPoint(d.lookAt)) expect(distance(d.lookAt, down), `dog ${roster.indexOf(id) + 1}, seed ${seed}, t ${w.t.toFixed(2)}`).toBeGreaterThan(0.6);
           } else if (isPoint(d.lookAt)) landed++;
         }
       }
@@ -182,7 +182,7 @@ describe('a dog setting off after a toss', () => {
           const r = d.mind.routine;
           if (r.kind !== 'toy' || r.stage !== 'chase' || d.posture === 'stand' || d.posture === 'nap' || d.mind.body.gesture !== null) continue;
           rising++;
-          expect(d.lookAt, `${id}, seed ${seed}, t ${w.t.toFixed(2)}, ${d.posture} ${d.posturePhase}`).not.toBeNull();
+          expect(d.lookAt, `dog ${roster.indexOf(id) + 1}, seed ${seed}, t ${w.t.toFixed(2)}, ${d.posture} ${d.posturePhase}`).not.toBeNull();
         }
       }
     }

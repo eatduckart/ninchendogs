@@ -36,7 +36,7 @@ function placesFor(roster: readonly DogPack[]): Place[] {
 describe('the places beside the player', () => {
   it.each(rosters.map((r) => [r.length, r] as const))('with %i at home, every place can be walked to', (_, roster) => {
     for (const place of placesFor(roster)) {
-      expect(distance(reachablePoint(place.at, place.pack.radius, HOME), place.at), `${place.kind} ${place.pack.id}`).toBeLessThan(1e-6);
+      expect(distance(reachablePoint(place.at, place.pack.radius, HOME), place.at), `${place.kind}, dog ${roster.indexOf(place.pack) + 1}`).toBeLessThan(1e-6);
     }
   });
 
@@ -46,8 +46,8 @@ describe('the places beside the player', () => {
       for (const b of beside) {
         if (a === b) continue;
         const d = distance(a.at, b.at);
-        expect(d, `${a.pack.id} and ${b.pack.id}`).toBeGreaterThanOrEqual(a.pack.radius + b.pack.radius + GAP);
-        expect(d, `${a.pack.id} and ${b.pack.id}`).toBeGreaterThanOrEqual(Math.max(comfortRadius(a.pack), comfortRadius(b.pack)));
+        expect(d, `dogs ${roster.indexOf(a.pack) + 1} and ${roster.indexOf(b.pack) + 1}`).toBeGreaterThanOrEqual(a.pack.radius + b.pack.radius + GAP);
+        expect(d, `dogs ${roster.indexOf(a.pack) + 1} and ${roster.indexOf(b.pack) + 1}`).toBeGreaterThanOrEqual(Math.max(comfortRadius(a.pack), comfortRadius(b.pack)));
       }
     }
   });
@@ -62,7 +62,7 @@ describe('the places beside the player', () => {
         for (const stand of stands) {
           for (const place of places) {
             if (place.pack === eater) continue;
-            expect(distance(stand, place.at), `${eater.id} at the ${bowl}, ${place.pack.id} ${place.kind}`)
+            expect(distance(stand, place.at), `dog ${roster.indexOf(eater) + 1} at the ${bowl}, dog ${roster.indexOf(place.pack) + 1} ${place.kind}`)
               .toBeGreaterThanOrEqual(eater.radius + place.pack.radius + GAP);
           }
         }
@@ -74,7 +74,7 @@ describe('the places beside the player', () => {
     const world = createWorld(fakeContext(roster), { seed: 1, roster: roster.map((p) => p.id) });
     for (const [toy, state] of Object.entries(world.toys)) {
       for (const place of placesFor(roster)) {
-        expect(distance(state!.pos, place.at), `${toy}, ${place.pack.id} ${place.kind}`).toBeGreaterThanOrEqual(place.pack.radius + 0.06);
+        expect(distance(state!.pos, place.at), `${toy}, dog ${roster.indexOf(place.pack) + 1} ${place.kind}`).toBeGreaterThanOrEqual(place.pack.radius + 0.06);
       }
     }
   });
