@@ -30,7 +30,7 @@ import { en } from '../strings/en';
 import { DOG_PACKS, devPacks } from './registry';
 import {
   type ActionBinding, BANNED_TAGS, CONTENT_TAGS, type ClipRef, type DogPack, fitsHabit, HABIT_IDS, HABIT_SOUNDS, LATER_HABIT_IDS,
-  MOOD_IDS, type MoodPose, type OutfitRender, PHONE_BUDGET, REQUIRED_ACTIONS,
+  MOOD_IDS, type MoodPose, type OutfitRender, PHONE_BUDGET, REQUIRED_ACTIONS, resolveAction,
 } from './types';
 
 /** What src/dogs/<id>/mark.receipt.json records about the shipped mark. */
@@ -191,9 +191,13 @@ function visibleTriangles(pack: DogPack, model: Model): number {
   }));
 }
 
-const PACKS = devPacks().map((pack) => [pack.id, pack] as const);
+const PACKS = devPacks().map((pack, i) => [i + 1, pack] as const);
 
 describe('dog roster', () => {
+  it('includes a development example of a drink fit', () => {
+    expect(devPacks().some((pack) => !DOG_PACKS.includes(pack) && pack.drink !== undefined)).toBe(true);
+  });
+
   it('gives every dog its own id and name', () => {
     const packs = devPacks();
     expect(new Set(packs.map((p) => p.id)).size).toBe(packs.length);
@@ -227,7 +231,7 @@ describe('Meshy clip origins', () => {
   });
 });
 
-describe.each(PACKS)('%s pack', (_id, pack) => {
+describe.each(PACKS)('pack %i', (slot, pack) => {
   let model: Model;
   beforeAll(async () => {
     model = await loadModel(pack);
@@ -299,6 +303,13 @@ describe.each(PACKS)('%s pack', (_id, pack) => {
     expect(Number.isFinite(pack.model.visualYaw)).toBe(true);
   });
 
+  it('keeps room for the body from the centre back to the tail', () => {
+    const { rearM, halfWidthM } = pack.body;
+    expect(Number.isFinite(rearM) && Number.isFinite(halfWidthM)).toBe(true);
+    expect(halfWidthM).toBeGreaterThanOrEqual(pack.radius / 2);
+    expect(rearM).toBeGreaterThanOrEqual(Math.max(pack.radius, halfWidthM));
+  });
+
   it('has a gentle pose for exactly the allowed moods', () => {
     expect(Object.keys(pack.moods).sort()).toEqual([...MOOD_IDS].sort());
     const problems: string[] = [];
@@ -368,7 +379,7 @@ describe.each(PACKS)('%s pack', (_id, pack) => {
     const mark = pack.mark;
     if (!mark) return;
     const receipt = RECEIPTS[`./${pack.id}/mark.receipt.json`];
-    expect(receipt, `src/dogs/${pack.id}/mark.receipt.json`).toBeDefined();
+    expect(receipt, `mark receipt for pack ${slot}`).toBeDefined();
     expect(receipt!.file).toBe(`public/dogs/${pack.id}/mark.webp`);
     expect(mark.url).toBe(`/dogs/${pack.id}/mark.webp?v=${receipt!.sha256.slice(0, 12)}`);
     // Decorative wherever it shows (the name is always beside it): a mark carries no alt text of its own.
@@ -474,6 +485,23 @@ describe.each(PACKS)('%s pack', (_id, pack) => {
     }
   });
 
+  it('keeps a drink fit within the active-play and bowl bounds', () => {
+    if (pack.drink === undefined) return;
+    const { wantPerMinute, visitSeconds, bowlPerSecond } = pack.drink;
+    expect(wantPerMinute).toBeGreaterThanOrEqual(0);
+    expect(wantPerMinute).toBeLessThanOrEqual(WANT_CAP / 5);
+    expect(visitSeconds).toHaveLength(2);
+    const [shortest, longest] = visitSeconds;
+    expect(shortest).toBeGreaterThanOrEqual(1);
+    expect(longest).toBeGreaterThanOrEqual(shortest);
+    expect(longest).toBeLessThanOrEqual(8);
+    // Even the shortest sip has time for one whole loop, including the eating fallback.
+    const action = pack.actions[resolveAction(pack, 'drink')];
+    if (action?.kind === 'loop') expect(shortest).toBeGreaterThanOrEqual(action.clip.seconds);
+    expect(bowlPerSecond).toBeGreaterThan(0);
+    expect(bowlPerSecond * longest).toBeLessThanOrEqual(1 / 3);
+  });
+
   it('keeps any seated tail gain between 0 and 1', () => {
     if (pack.seatedTailGain === undefined) return;
     expect(Number.isFinite(pack.seatedTailGain)).toBe(true);
@@ -544,7 +572,7 @@ describe.each(PACKS)('%s pack', (_id, pack) => {
     }
     const limit = allowance ?? PHONE_BUDGET;
     const within = bytes <= limit.bytes && triangles <= limit.triangles;
-    const summary = `${pack.id}: ${(bytes / 1048576).toFixed(2)} MB and up to ${triangles} triangles on screen, `
+    const summary = `pack ${slot}: ${(bytes / 1048576).toFixed(2)} MB and up to ${triangles} triangles on screen, `
       + `against ${(limit.bytes / 1048576).toFixed(2)} MB and ${limit.triangles} triangles`;
     if (DOG_PACKS.includes(pack)) expect(within, summary).toBe(true);
     else if (!within) console.warn(`${summary} (a dev-only pack, so this only warns).`);

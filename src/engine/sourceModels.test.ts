@@ -163,6 +163,7 @@ function packFor(fixture: Fixture, index: number): DogPack {
     sounds: {},
     walkSpeed: 0.3,
     radius: 0.2,
+    body: { rearM: 0.2, halfWidthM: 0.1 },
   };
 }
 

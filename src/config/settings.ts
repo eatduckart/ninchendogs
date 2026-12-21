@@ -17,6 +17,8 @@ export interface Settings {
   readonly volume: number;
   readonly reducedMotion: ReducedMotionSetting;
   readonly quality: QualitySetting;
+  /** Keep the room in its usual daytime look when the local-clock light is offered. */
+  readonly keepDaytime: boolean;
   /** Who is home today (D-G1). 'all' or a non-empty list of dog ids. */
   readonly whoIsHome: 'all' | readonly DogId[];
   readonly devMode: boolean;
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   volume: 0.8,
   reducedMotion: 'system',
   quality: 'auto',
+  keepDaytime: false,
   whoIsHome: 'all',
   devMode: false,
 };
@@ -56,6 +59,7 @@ export function parseSettings(raw: unknown): Settings {
     volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : DEFAULT_SETTINGS.volume,
     reducedMotion: MOTIONS.includes(s.reducedMotion as ReducedMotionSetting) ? (s.reducedMotion as ReducedMotionSetting) : DEFAULT_SETTINGS.reducedMotion,
     quality: QUALITIES.includes(s.quality as QualitySetting) ? (s.quality as QualitySetting) : DEFAULT_SETTINGS.quality,
+    keepDaytime: typeof s.keepDaytime === 'boolean' ? s.keepDaytime : DEFAULT_SETTINGS.keepDaytime,
     whoIsHome,
     devMode: typeof s.devMode === 'boolean' ? s.devMode : DEFAULT_SETTINGS.devMode,
   };

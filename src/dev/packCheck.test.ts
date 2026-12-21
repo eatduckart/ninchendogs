@@ -31,6 +31,7 @@ function examplePack(): DogPack {
     sounds: {},
     walkSpeed: 0.5,
     radius: 0.2,
+    body: { rearM: 0.2, halfWidthM: 0.1 },
   };
 }
 

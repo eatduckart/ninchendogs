@@ -167,7 +167,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     // Input is ours (src/input/gestures.ts). The scene does not need browser controls.
     scene.detachControl();
     const layout = options.layout ?? HOME;
-    const home = createHomeScene(scene, layout, quality, options.features);
+    const home = createHomeScene(scene, layout, quality, options.features, options.lightingTime);
     engine.resize();
     home.fit(engine.getRenderWidth() / Math.max(1, engine.getRenderHeight()));
     const activeScene = scene;
@@ -267,7 +267,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     };
 
     const view: GameView = {
-      render(prev, curr, alpha, closeUp = null) {
+      render(prev, curr, alpha, closeUp = null, _stroke = null) {
         if (disposed) return;
         const now = performance.now();
         const wallDt = Math.min(0.1, Math.max(0, (now - lastWall) / 1000));
@@ -300,7 +300,9 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
             hand: state.petting && hand && now - hand.at < HAND_MEMORY_MS ? hand.point : null,
           });
         }
-        home.update({ prev, curr, alpha: a, simTime, gripOf: (dog) => byId.get(dog)?.grip ?? null });
+        const facesClearForBird = options.features?.['home.outsideLife'] === 'bird'
+          && placed.every(({ actor }) => (actor.debug.face()?.face.z ?? -1) > 0.1);
+        home.update({ prev, curr, alpha: a, simTime, gripOf: (dog) => byId.get(dog)?.grip ?? null, facesClearForBird });
         if (contextLost) return;
         readyEngine.beginFrame();
         readyScene.render();
