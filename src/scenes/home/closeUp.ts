@@ -6,6 +6,7 @@ import { viewerPoint } from '../../sim/plan';
 const DEG = Math.PI / 180;
 const DISTANCE = 1.65;
 const HEIGHT_SHARE = 0.57;
+const MAX_SPEED = 4.8; // metres per second, including Follow's motion
 
 /**
  * Keep a steady viewpoint above the floor or perch, even while the head follows a hand.
@@ -50,12 +51,15 @@ function roomTarget(room: CameraFit, z: number): Vec3 {
 /** Follow continues behind this layer. A toss waits until the drawn view is its own again. */
 export function createCloseUpCamera() {
   let shown: CameraFit | undefined;
+  let lastFollow: CameraFit | undefined;
   let velocity = zero;
   let busy = false;
   return {
     get busy() { return busy; },
     step(room: CameraFit, close: CameraFit | null, dt: number, reducedMotion: boolean): CameraFit {
       const goal = close ?? room;
+      const prior = lastFollow;
+      lastFollow = room;
       if (reducedMotion || (!close && !busy)) {
         // Inherit Follow's pace, never the displacement of its first placement or a refit.
         const pace = shown && dt > 0 ? advance(zero, difference(room.position, shown.position), 1 / dt) : zero;
@@ -68,12 +72,17 @@ export function createCloseUpCamera() {
       busy = true;
       if (dt <= 0) return shown;
 
-      // Bound the whole velocity vector, including on a turn, a fold and a quick Back.
-      const delta = difference(goal.position, shown.position);
+      // Return relative to Follow. It may keep panning for the whole visit, so match
+      // its motion instead of waiting for it to stop. A refit is not a velocity.
+      const moving = !close && prior && length(difference(room.position, prior.position)) < MAX_SPEED * dt;
+      const from = moving ? prior : goal;
+      const pace = advance(zero, difference(goal.position, from.position), 1 / dt);
+      const delta = difference(from.position, shown.position);
       const distance = length(delta);
+      // Bound the whole velocity vector, including on a turn, a fold and a quick Back.
       const accel = Math.min(12, 0.22 / dt);
-      const speed = Math.min(4.8, distance / 0.08, Math.sqrt(1.3 * accel * distance));
-      const wanted = distance ? advance(zero, delta, speed / distance) : zero;
+      const speed = Math.min(MAX_SPEED - length(pace), distance / 0.08, Math.sqrt(1.3 * accel * distance));
+      const wanted = distance ? advance(pace, delta, speed / distance) : pace;
       const change = difference(wanted, velocity);
       velocity = advance(velocity, change, Math.min(1, accel * dt / Math.max(1e-9, length(change))));
       const position = advance(shown.position, velocity, dt);
@@ -81,12 +90,14 @@ export function createCloseUpCamera() {
       // Travel with the camera, but never finish the whole turn in one frame when
       // reversing near the goal. A change of insets alone still eases the lens.
       const target = close?.target ?? roomTarget(room, shown.target.z);
-      const travel = distance < 0.001 ? 1 : length(velocity) * dt / distance;
-      const fraction = Math.min(travel, 1 - Math.exp(-dt / 0.1));
-      const aim = advance(shown.target, difference(target, shown.target), fraction);
-      const fov = shown.fov + fraction * (goal.fov - shown.fov);
-      if (distance < 1e-4 && length(velocity) < 0.002 && length(difference(aim, target)) < 1e-4 && Math.abs(fov - goal.fov) < 1e-4) {
-        velocity = zero;
+      const priorTarget = close?.target ?? roomTarget(from, shown.target.z);
+      const relativeSpeed = length(difference(velocity, pace));
+      const travel = distance < 0.001 ? 1 : relativeSpeed * dt / distance;
+      const remaining = Math.max(1 - travel, Math.exp(-dt / 0.1));
+      const aim = advance(target, difference(shown.target, priorTarget), remaining);
+      const fov = goal.fov + remaining * (shown.fov - from.fov);
+      if (distance < 1e-4 && relativeSpeed < 0.002 && length(difference(aim, target)) < 1e-4 && Math.abs(fov - goal.fov) < 1e-4) {
+        velocity = pace;
         busy = !!close;
         return shown = goal;
       }

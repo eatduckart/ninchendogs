@@ -129,6 +129,28 @@ describe('coming closer in the room', () => {
     expect(previous).toEqual(close);
   });
 
+  it('hands Back to Follow even while the room camera keeps panning', () => {
+    const camera = createCloseUpCamera();
+    const dt = 1 / 60;
+    const dog = subject(HOME.spots.rug, 0.5);
+    const room = createCameraDirector().step({ layout: HOME, aspect: 390 / 844, subjects: [dog], dt, reducedMotion: false });
+    const close = closeUpFit(dog, HOME);
+    let previous = camera.step(room, close, dt, true);
+    let velocity = Vector3.Zero();
+    for (let i = 1; i <= 240; i++) {
+      const x = 0.3 * Math.sin(i * dt);
+      const follow = { ...room, position: { ...room.position, x }, target: { ...room.target, x } };
+      const frame = camera.step(follow, null, dt, false);
+      const speed = new Vector3(frame.position.x - previous.position.x,
+        frame.position.y - previous.position.y, frame.position.z - previous.position.z).scale(1 / dt);
+      expect(speed.subtract(velocity).length()).toBeLessThan(0.25);
+      if (i >= 180) expect(frame).toBe(follow);
+      velocity = speed;
+      previous = frame;
+    }
+    expect(camera.busy).toBe(false);
+  });
+
   it.each([30, 60, 120])('keeps a gentle pace through a first fit, a fold and a change of subject at %i Hz', (hz) => {
     const camera = createCloseUpCamera();
     const director = createCameraDirector();
