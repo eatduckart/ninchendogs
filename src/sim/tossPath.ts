@@ -621,7 +621,7 @@ export function propVolumes(layout: HomeLayout): readonly PropVolume[] {
   if (known) return known;
   const out: PropVolume[] = [];
   for (const o of layout.obstacles) {
-    const spot = (Object.entries(layout.spots) as [string, Vec2][]).find(([, s]) => distance(s, o) < 0.05)?.[0];
+    const spot = Object.entries(layout.spots).find(([, s]) => s && distance(s, o) < 0.05)?.[0];
     if (spot === 'food-bowl' || spot === 'water-bowl') out.push({ kind: 'round', at: o, r: o.r + 0.01, height: PROP_HEIGHT_M.bowl });
     else if (spot === 'toy-basket') out.push({ kind: 'round', at: o, r: o.r + 0.02, height: PROP_HEIGHT_M.basket });
     else if (spot?.startsWith('bed-')) out.push({ kind: 'round', at: o, r: o.r, height: PROP_HEIGHT_M.bed });
