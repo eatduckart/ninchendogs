@@ -10,6 +10,7 @@ import type { GameFeatures } from '../config/gates';
 import type { ActionId, DogId, DogPack, MoodId, OutfitChoice } from '../dogs/types';
 import type { HudInsets } from '../game/hudInsets';
 import type { ToyId } from '../game/ids';
+import type { HomeLayout } from '../scenes/home/layout';
 import type { PetRegion, TossCamera, Vec2, Vec3, World } from '../sim/types';
 
 export type Quality = 'low' | 'balanced' | 'high';
@@ -115,6 +116,8 @@ export interface ViewProbe {
 }
 
 export interface GameViewOptions {
+  /** The floor plan used by the simulation for this visit. Defaults to the authored room. */
+  readonly layout?: HomeLayout;
   readonly features?: GameFeatures;
   /** Local time for the room's visual lighting only; null keeps the usual daytime light. */
   readonly lightingTime?: () => Date | null;
