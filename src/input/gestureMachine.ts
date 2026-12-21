@@ -6,6 +6,7 @@
  *   tap the floor        -> tap-floor (bowls and the basket count as the floor where they stand)
  *   tap anything else    -> no intent (the wall, the window)
  *   press and drag a dog -> pet start, pet move (with stroke speed in CSS px/s), pet end
+ *   drag a floor toy     -> aim that toy until the hand lifts, wherever the finger travels
  *   drag onto a dog      -> the same: a hand that began beside a dog and slides onto it strokes it
  *   press and hold a dog -> pet start too: a still hand is a pet
  *   a hand resting still -> a gentle pet move (stroke speed 0) about once a second, so the sim's
@@ -14,7 +15,8 @@
  */
 import type { DogId } from '../dogs/types';
 import type { PickResult } from '../engine/types';
-import type { Intent, PetRegion } from '../sim/types';
+import type { ToyId } from '../game/ids';
+import type { Intent, PetRegion, Vec2 } from '../sim/types';
 
 export const GESTURE = {
   /** Movement beyond this many CSS px turns a press into a drag. */
@@ -44,6 +46,7 @@ export interface PointerSample {
 export type GestureState =
   | { readonly kind: 'idle' }
   | { readonly kind: 'pressed'; readonly pointer: number; readonly start: PointerSample; readonly target: PickResult }
+  | { readonly kind: 'aiming'; readonly pointer: number; readonly toy: ToyId }
   | {
       readonly kind: 'petting';
       readonly pointer: number;
@@ -95,6 +98,7 @@ export function pointerDown(state: GestureState, pointer: number, sample: Pointe
 export function pointerMove(state: GestureState, pointer: number, sample: PointerSample, target: PickResult): GestureStep {
   if (state.kind === 'pressed' && state.pointer === pointer) {
     if (Math.hypot(sample.x - state.start.x, sample.y - state.start.y) <= GESTURE.slopPx) return stay(state);
+    if (state.target.kind === 'toy') return stay({ kind: 'aiming', pointer, toy: state.target.toy });
     if (state.target.kind === 'dog') return startPetting(pointer, state.target.dog, state.target.region, [state.start, sample]);
     // Pressed just beside a dog and stroking onto it (it moved a little under the hand): that is a stroke too.
     if (target.kind === 'dog') return startPetting(pointer, target.dog, target.region, [state.start, sample]);
@@ -130,8 +134,11 @@ export function pointerHeld(state: GestureState, now: number): GestureStep {
   return startPetting(state.pointer, state.target.dog, state.target.region, [{ ...state.start, t: now }]);
 }
 
-export function pointerUp(state: GestureState, pointer: number, sample: PointerSample): GestureStep {
+export function pointerUp(state: GestureState, pointer: number, sample: PointerSample, aim: Vec2 | null = null): GestureStep {
   if (state.kind === 'idle' || state.pointer !== pointer) return stay(state);
+  if (state.kind === 'aiming') {
+    return { state: IDLE, intents: aim ? [{ kind: 'toss-toy', toy: state.toy, to: aim, aim }] : [] };
+  }
   if (state.kind === 'petting') {
     return { state: IDLE, intents: [pet(state.dog, state.region, 'end', strokeSpeed([...state.samples, sample], sample.t))] };
   }
