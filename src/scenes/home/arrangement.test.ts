@@ -163,6 +163,31 @@ describe('a proposed arrangement', () => {
     expect(validate(HOME, [p], { ...room, owned: { 'linen-box': { count: 100 } } }).ok).toBe(false);
   });
 
+  it('checks only the perches on the floor when a previous list is supplied', () => {
+    const { 'bed-1': at, ...spots } = HOME.spots;
+    const base = { ...HOME, spots, obstacles: HOME.obstacles.filter((o) => distance(o, at) > 0) };
+    const p = place('linen-box', -4, 3);
+    const plan = { ...base, perches: base.perches?.filter((perch) => perch.spot !== 'bed-1') };
+    expect(validate(plan, [p], room).ok).toBe(true);
+    expect(validate(base, [p], room).ok).toBe(true);
+    expect(perchHeightAt(buildLayout(base, [p], room, on), at)).toBe(0);
+  });
+
+  it('keeps a bed at the same height until its occupant has stepped off', () => {
+    const base = { ...HOME, floor: { ...HOME.floor, minX: -1.65, maxX: 1.65 }, roomHalfWidth: 2 };
+    const p = candidates(base, 'bed-2')[0]!;
+    const moved = buildLayout(base, [p], room, on);
+    for (const [current, proposal] of [[base, [p]], [moved, []]] as const) {
+      const pos = current.spots['bed-2']!;
+      const company = { ...room, current, dogs: [{ pos, radius: 0.22 }] };
+      expect(validate(base, proposal, company)).toMatchObject({ ok: false, reason: 'in-use' });
+      const waiting = buildLayout(base, proposal, company, on);
+      expect(waiting).toBe(current);
+      expect(perchHeightAt(waiting, pos)).toBeCloseTo(0.06);
+      expect(validate(base, proposal, { ...company, dogs: [{ pos: base.player, radius: 0.22 }] }).ok).toBe(true);
+    }
+  });
+
   it('checks the original footprint too when a piece goes back to its authored place', () => {
     const base = { ...HOME, floor: { ...HOME.floor, minX: -1.65, maxX: 1.65 }, roomHalfWidth: 2 };
     const p = candidates(base, 'bed-2')[0]!;

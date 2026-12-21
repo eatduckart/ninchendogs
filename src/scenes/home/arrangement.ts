@@ -101,6 +101,7 @@ function reachable(layout: HomeLayout, reserved: readonly Vec2[]): boolean {
   const free = (at: Vec2) => isFree(at, RADIUS, layout) && clearLine(reachablePoint(at, RADIUS, layout), at, RADIUS, layout);
   if (!reserved.every(free)) return false;
   for (const perch of layout.perches ?? []) {
+    if (!layout.spots[perch.spot]) continue;
     const at = perchEntry(layout, perch, RADIUS);
     if (!at || !free(at)) return false;
   }
