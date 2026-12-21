@@ -51,7 +51,9 @@ Suggested: <your pick and one line why>
   (`gh issue view "$n" --json comments`). Count a comment only when its
   `authorAssociation` is `OWNER`, `MEMBER` or `COLLABORATOR`. With no answer after 45
   minutes, tell the owner in your chat.
-- One open question per topic; put a follow-up under the same id.
+- One open question per topic, and one answer per id. While a question is still unanswered,
+  add to it under the same id; a follow-up after its answer takes a new id and names the
+  earlier one (`follows=<id>` on the first line).
 
 | Claude answers | Still the owner's |
 |---|---|
