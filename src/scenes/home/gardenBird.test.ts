@@ -64,12 +64,12 @@ describe('the small code-built garden bird', () => {
     expect(scene.meshes.every((mesh) => !mesh.isEnabled())).toBe(true);
   });
 
-  it('draws only a permitted room visit and clears it before drawing a back-facing look', () => {
+  it.each(['painted', 'pocket-park', 'cottage-garden', 'courtyard'] as const)('draws only a permitted room visit with %s and clears it before drawing a back-facing look', (look) => {
     silentCanvas();
     engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    const home = createHomeScene(scene, HOME, 'low', { 'home.outsideLife': 'bird' });
+    const home = createHomeScene(scene, HOME, 'low', { 'home.outsideLife': 'bird', 'home.outside': look });
     const order = DOG_PACKS.map((p) => p.id);
     const start = createWorld(fakeContext(DOG_PACKS), { roster: order, seed: 42 });
     const world: World = { ...start, dogs: Object.fromEntries(order.map((id, i) => [id, {

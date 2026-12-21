@@ -161,18 +161,22 @@ export function buildRoom(scene: Scene, layout: HomeLayout, m: HomeMaterials): R
 
   // The park, painted, a little behind the wall: close enough to read as one sunny picture
   // from any camera height, far enough to give the window some depth.
-  m.park.backFaceCulling = false;
-  const { gap, size, centreY } = ROOM.backdrop;
-  const park = CreatePlane('park view', { width: size, height: size }, scene);
-  park.position.set(0, centreY, z - gap);
+  const decals: Mesh[] = [];
+  if (m.park) {
+    m.park.backFaceCulling = false;
+    const { gap, size, centreY } = ROOM.backdrop;
+    const park = CreatePlane('park view', { width: size, height: size }, scene);
+    park.position.set(0, centreY, z - gap);
+    park.material = m.park;
+    decals.push(park);
+  }
 
   const sun = layout.spots.sunbeam;
   const sunbeam = CreateGround('sunbeam', { width: 1.7, height: 1.25 }, scene);
   sunbeam.position.set(sun.x, 0.012, sun.z + 0.1);
   sunbeam.rotation.y = -0.22;
   sunbeam.material = m.sunbeam;
-  park.material = m.park;
-  const decals = [park, sunbeam];
+  decals.push(sunbeam);
   if (m.lamplight) {
     const lamp = CreateGround('lamplight patch', { width: 1.7, height: 1.25 }, scene);
     lamp.position.copyFrom(sunbeam.position);
