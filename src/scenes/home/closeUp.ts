@@ -39,12 +39,16 @@ export function closeUpFit(dog: CloseUpSubject, layout: HomeLayout, hud?: Camera
   const head = Math.atan2(rise - dog.height, DISTANCE);
   const lens = Math.tan((feet - head) / 2) / (HEIGHT_SHARE * free);
   const pitch = (feet + head) / 2 + Math.atan((bottom - top) * lens);
-  // Aim between the centre and the furthest muzzle ray, with a little more room
-  // on the face side. Turning changes only the aim. The eye stays on the player's line.
+  // Aim halfway along the horizontal reach. This leaves room on the near side
+  // when the gaze returns to the player before the body finishes turning.
   const heading = (dog.heading ?? turn) - turn;
   const reach = dog.reach?.lowReachM ?? 0;
-  const spread = Math.atan2(reach * Math.sin(heading), DISTANCE - reach * Math.cos(heading));
-  const side = DISTANCE * Math.tan(spread * 0.51);
+  const across = reach * Math.sin(heading);
+  // In perspective the lowered muzzle can project further out. Keep it within
+  // half its widest arc, with a small margin for easing. Only the aim turns.
+  const spread = Math.atan2(Math.abs(across), DISTANCE - reach * Math.cos(heading));
+  const allowance = 0.495 * Math.asin(reach / DISTANCE);
+  const side = Math.sign(across) * Math.max(Math.abs(across) / 2, DISTANCE * Math.tan(spread - allowance));
   const target = {
     x: dog.x + side * Math.cos(turn),
     y: position.y - Math.tan(pitch) * Math.hypot(DISTANCE, side),
@@ -69,13 +73,15 @@ function roomTarget(room: CameraFit, z: number): Vec3 {
 export function createCloseUpCamera() {
   let shown: CameraFit | undefined;
   let lastFollow: CameraFit | undefined;
+  let lastClose: CameraFit | null = null;
   let velocity = zero;
   let busy = false;
   return {
     get busy() { return busy; },
     step(room: CameraFit, close: CameraFit | null, dt: number, reducedMotion: boolean): CameraFit {
       const goal = close ?? room;
-      const prior = lastFollow;
+      const prior = close ? lastClose : lastFollow;
+      lastClose = close;
       lastFollow = room;
       if (reducedMotion || (!close && !busy)) {
         // Inherit Follow's pace, never the displacement of its first placement or a refit.
@@ -89,9 +95,9 @@ export function createCloseUpCamera() {
       busy = true;
       if (dt <= 0) return shown;
 
-      // Return relative to Follow. It may keep panning for the whole visit, so match
-      // its motion instead of waiting for it to stop. A refit is not a velocity.
-      const moving = !close && prior && length(difference(room.position, prior.position)) < MAX_SPEED * dt;
+      // Match the subject's motion while close, then Follow's pan on return.
+      // Ease the distance still to travel. A refit is not a velocity.
+      const moving = prior && length(difference(goal.position, prior.position)) < MAX_SPEED * dt;
       const from = moving ? prior : goal;
       const pace = advance(zero, difference(goal.position, from.position), 1 / dt);
       const delta = difference(from.position, shown.position);
@@ -114,8 +120,8 @@ export function createCloseUpCamera() {
       // Once in close, follow a turn promptly enough to keep the muzzle on screen.
       // Entry, Back and the lens keep the slower ease through the room.
       const tracking = close && distance < 0.15 && Math.abs(shown.fov - goal.fov) < 0.01;
-      const aim = advance(target, difference(shown.target, priorTarget), tracking ? Math.exp(-dt / 0.025) : remaining);
-      const fov = goal.fov + remaining * (shown.fov - from.fov);
+      const aim = advance(target, difference(shown.target, priorTarget), tracking ? Math.exp(-dt / 0.008) : remaining);
+      const fov = goal.fov + remaining * (shown.fov - (close ? goal.fov : from.fov));
       if (distance < 1e-4 && relativeSpeed < 0.002 && length(difference(aim, target)) < 1e-4 && Math.abs(fov - goal.fov) < 1e-4) {
         velocity = pace;
         busy = !!close;
