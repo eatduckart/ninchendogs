@@ -98,4 +98,24 @@ describe('wall-mounted side lamps', () => {
       scene.dispose();
     }
   });
+
+  it('keeps the side lamps and each garden on separate light scopes', () => {
+    silentCanvas();
+    engine = new NullEngine();
+    for (const look of ['pocket-park', 'cottage-garden', 'courtyard'] as const) {
+      const scene = new Scene(engine);
+      scene.useRightHandedSystem = true;
+      createHomeScene(scene, HOME, 'balanced', { 'home.daylight': 'local-clock-lamps', 'home.outside': look },
+        () => new Date(2026, 11, 21, 23));
+      const garden = scene.getMeshByName(`garden-${look}`)!;
+      const lamps = scene.lights.filter((light) => light.name.startsWith(SIDE_LAMP_ID));
+      expect(lamps).toHaveLength(2);
+      for (const light of lamps) expect(light.canAffectMesh(garden)).toBe(false);
+      const gardenLight = scene.getLightByName('garden light')!;
+      for (const mesh of scene.meshes.filter((candidate) => candidate.name.startsWith(SIDE_LAMP_ID))) {
+        expect(gardenLight.canAffectMesh(mesh)).toBe(false);
+      }
+      scene.dispose();
+    }
+  });
 });

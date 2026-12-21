@@ -38,7 +38,7 @@ function unlit(scene: Scene, name: string, texture: Texture, alpha: boolean): St
 
 export type HomeMaterials = ReturnType<typeof createHomeMaterials>;
 
-export function createHomeMaterials(scene: Scene, localClock = false) {
+export function createHomeMaterials(scene: Scene, localClock = false, paintedPark = true) {
   const textured = (name: string, hex: string, texture: Texture, emissive = 0.035): StandardMaterial => {
     const material = createSoftCelMaterial(scene, name, hex, emissive);
     material.diffuseTexture = texture;
@@ -49,7 +49,7 @@ export function createHomeMaterials(scene: Scene, localClock = false) {
   const wicker = paintedTexture(scene, 'wicker weave', 256, paintWicker);
   const sunbeam = paintedTexture(scene, 'sunbeam', 512, paintSunbeam, { alpha: true });
   const blob = paintedTexture(scene, 'soft contact shadow', 128, paintBlob, { mipmaps: false, alpha: true });
-  const park = paintedTexture(scene, 'park view', 1024, paintPark);
+  const park = paintedPark ? paintedTexture(scene, 'park view', 1024, paintPark) : undefined;
   const lamplight = localClock ? unlit(scene, 'lamplight patch', paintedTexture(scene, 'lamplight patch', 256, paintLamplight, { alpha: true }), true) : undefined;
   if (lamplight) lamplight.alpha = 0;
   return {
@@ -75,7 +75,7 @@ export function createHomeMaterials(scene: Scene, localClock = false) {
     ballSeam: createSoftCelMaterial(scene, 'ball seam', P.ballSeam, 0.08),
     ropeCream: createSoftCelMaterial(scene, 'rope cream', P.ropeCream, 0.06),
     ropeBlue: createSoftCelMaterial(scene, 'rope blue', P.ropeBlue, 0.06),
-    park: unlit(scene, 'park view', park, false),
+    park: park ? unlit(scene, 'park view', park, false) : undefined,
     sunbeam: unlit(scene, 'sunbeam', sunbeam, true),
     lamplight,
     blob: unlit(scene, 'soft contact shadow', blob, true),

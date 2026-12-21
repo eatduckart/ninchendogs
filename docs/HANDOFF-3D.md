@@ -120,7 +120,7 @@ builder fixes the exact ids, append-only, in `src/game/ids.ts` when each item la
 | Pour containers | A plain paper bag, small prep bowls and a tin, code-built | `pour-<food id>` | G25, C2 |
 | Shop pieces | Five simple code-built pieces | `piece-<name>` | G14, G15, D1 |
 | Lamps | Two code-built ceramic wall shades and brass mounts in `src/scenes/home/sideLamps.ts` | `lamp-wall` | G26, C4b |
-| Garden pieces | Low-poly code-built trees, beds, paths and far buildings for each look | `garden-<look>-<part>` | G26, C3 |
+| Garden pieces | Low-poly code-built trees, flowerbeds, paths, stonework and far buildings in `src/scenes/home/outsideRecipes.ts` | `garden-<look>-<part>` from each recipe's stable part ids (for example `garden-pocket-park-front-tree-west-trunk`) | G26, C3 |
 | The bird | One plain brown garden bird, code-built | `bird-<kind>` (for example `bird-garden`) | G26, C5 |
 
 ### Set aside, from the throwing item and elsewhere
