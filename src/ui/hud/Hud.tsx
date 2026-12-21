@@ -60,13 +60,14 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
     if ((!close && !closeEnabled.value) || paused) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || careOpen || settingsOpen) return;
-      if (close) event.preventDefault();
+      // Back can receive Escape before the entry effect replaces this listener.
+      if (subject.peek() !== null) event.preventDefault();
       else returnTo.current = null;
       actions.leaveCloseUp();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [close, closeEnabled.value, paused, actions, careOpen, settingsOpen]);
+  }, [close, closeEnabled.value, paused, actions, careOpen, settingsOpen, subject]);
 
   const tossing = useComputed(() => hud.value.tossViewActive === true);
   const dogs = useComputed(() => subject.value === null ? hud.value.dogs : hud.value.dogs.filter(dog => dog.id === subject.value));

@@ -118,6 +118,24 @@ describe('a closer look', () => {
     expect(byTestId(m.host, 'care-open')).toBeTruthy();
   });
 
+  test('an immediate Escape as Back receives focus returns to the same Pet key', () => {
+    const m = mount({ hud: room });
+    const pet = byTestId(m.host, 'dog-pet-b');
+    pet.focus();
+    m.actions.pet.mockImplementation(() => { m.hud.value = close; });
+    m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
+    // A second key can arrive before the passive effects of entry run.
+    m.host.addEventListener('focusin', (event) => {
+      const button = event.target as HTMLElement;
+      if (button.dataset.testid === 'close-up-back') {
+        button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      }
+    }, { once: true });
+    click(pet);
+    expect(m.actions.leaveCloseUp).toHaveBeenCalledOnce();
+    expect(document.activeElement === pet).toBe(true);
+  });
+
   test('a floor touch leaves the new hint up, entry completes it and the next hint waits for Back', () => {
     const m = mount({ hud: room });
     m.advance(HINT_FIRST_MS);
