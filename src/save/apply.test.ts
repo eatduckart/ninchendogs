@@ -1,12 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import type { SimEvent } from '../sim/types';
-import { applyEvents, chooseOutfit, markSeen, outfitChoice } from './apply';
+import { applyEvents, chooseOutfit, earn, markSeen, outfitChoice } from './apply';
 import { COUNTER_KEYS, randomEvents, randomSave, seeded, upTo } from './fixtures';
 import { canonicalJson, dogEntry, emptySave, parseSave } from './schema';
 import type { Save } from './types';
+import { withWallet } from './wallet';
 
 const start = (): Save => emptySave('device-a', 'build-1', 1_000);
 const care = (dog: string, what: 'meal' | 'drink' | 'pet' | 'play'): SimEvent => ({ kind: 'care', dog, what });
+
+describe('earning from completed player actions', () => {
+  it('adds to the one home tally and keeps every other field', () => {
+    const fresh = start();
+    expect(earn(fresh, [], 2_000)).toBe(fresh);
+    const first = earn(fresh, ['meal', 'drink', 'pet', 'play'], 2_000);
+    expect(first).toEqual({ ...withWallet(fresh), earned: 4, updatedAt: 2_000 });
+    expect(parseSave(first)).toEqual(first);
+    expect(fresh.schema).toBe(1);
+    expect(earn(first, ['play'], 1_000)).toEqual({ ...first, earned: 5 });
+  });
+
+  it('never lowers earnings, spends or changes a placement, including at the counter limit', () => {
+    const random = seeded(117);
+    for (let i = 0; i < 240; i++) {
+      const saved = {
+        ...withWallet(randomSave(random)),
+        earned: i % 2 ? Number.MAX_SAFE_INTEGER - i % 5 : upTo(random, 30_000),
+        owned: { 'linen-box': { count: 2, paid: 7 } },
+        placement: { chosenAt: 12, placed: [] },
+      };
+      const next = earn(saved, ['pet', 'drink', 'meal'], 0);
+      expect(next).toEqual({ ...saved, earned: Math.min(Number.MAX_SAFE_INTEGER, saved.earned + 3) });
+      expect(parseSave(next)).not.toBeNull();
+      if (saved.earned === Number.MAX_SAFE_INTEGER) expect(next).toBe(saved);
+    }
+  });
+});
 
 describe('applyEvents', () => {
   it('never decreases anything and always yields a valid save', () => {

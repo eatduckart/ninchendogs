@@ -309,6 +309,78 @@ describe('the running game', () => {
     expect(h.hud.value.caption).toBe(`${PACKS[1].name} picks up the rope toy.`);
   });
 
+  it('keeps the first shape when earning is off and still records progress', async () => {
+    setGateOverride('economy.wallet', 'off');
+    const h = await harness({ devMode: true });
+    h.game.actions.pet('dog-a');
+    h.play(1);
+    const before = h.session.real.current();
+    expect(before.schema).toBe(1);
+    expect(before).not.toHaveProperty('earned');
+    expect(before.dogs['dog-a'].pets).toBe(1);
+    h.game.dev.enterSandbox();
+    h.game.dev.tryWalletMeal();
+    expect(h.game.dev.sandboxWallet()).toBeNull();
+    expect(h.session.active().current()).toEqual(before);
+    expect(h.session.real.current()).toBe(before);
+  });
+
+  it('keeps solo play out of the wallet, then earns once for each player action', async () => {
+    setGateOverride('economy.wallet', 'on');
+    const h = await harness({ devMode: true });
+    h.play(90);
+    expect(bond(h.session, 'real')).toBeGreaterThan(0);
+    expect(h.session.real.current().schema).toBe(1);
+    h.game.actions.pet('dog-a');
+    h.game.actions.pet('dog-a');
+    h.play(1);
+    expect(h.session.real.current()).toMatchObject({ schema: 2, earned: 1 });
+    h.game.actions.serveFood('salmon');
+    h.play(20);
+    expect(h.session.real.current()).toMatchObject({ earned: 2 });
+    expect(h.hud.value.careMoments).toBe(2);
+    expect(h.hud.value).not.toHaveProperty('earned');
+    expect(h.hud.value).not.toHaveProperty('wallet');
+  });
+
+  it('waits for active steps across a pause and a fresh room while keeping the strokes', async () => {
+    setGateOverride('economy.wallet', 'on');
+    const h = await harness({ devMode: true });
+    h.game.actions.pet('dog-a');
+    h.play(1.5);
+    h.game.setPaused(true);
+    h.play(90);
+    h.game.setPaused(false);
+    h.game.actions.setWhoIsHome(['dog-a']);
+    h.game.actions.pet('dog-a');
+    h.play(1.5);
+    expect(h.session.real.current()).toMatchObject({ earned: 1, dogs: { 'dog-a': { pets: 2 } } });
+    h.play(18);
+    h.game.actions.pet('dog-a');
+    h.play(1.5);
+    expect(h.session.real.current()).toMatchObject({ earned: 2, dogs: { 'dog-a': { pets: 3 } } });
+  });
+
+  it('keeps the sample wallet action in the active sandbox only', async () => {
+    setGateOverride('economy.wallet', 'on');
+    const h = await harness({ devMode: true });
+    const real = h.session.real.current();
+    expect(h.game.dev.sandboxWallet()).toBeNull();
+    h.game.dev.tryWalletMeal();
+    expect(h.session.inSandbox()).toBe(false);
+    expect(h.session.real.current()).toBe(real);
+    h.game.dev.enterSandbox();
+    const before = h.game.dev.sandboxWallet();
+    expect(before?.earned).toBe(0);
+    h.game.dev.tryWalletMeal();
+    expect(h.game.dev.sandboxWallet()).toEqual({ earned: 1, available: before!.available + 1 });
+    expect(h.session.active().current().dogs).toEqual(real.dogs);
+    expect(h.session.real.current()).toBe(real);
+    expect(h.hud.value.careMoments).toBe(0);
+    h.game.dev.resetSandbox();
+    expect(h.game.dev.sandboxWallet()).toEqual(before);
+  });
+
   it('counts care in the save as it happens', async () => {
     const h = await harness();
     h.game.actions.serveFood('salmon');

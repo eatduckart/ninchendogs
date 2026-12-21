@@ -210,6 +210,7 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
     bowls: world.bowls,
     toys: { ...world.toys },
     events: [],
+    playerCareKinds: ctx.features?.['economy.wallet'] === 'on' ? [] : undefined,
     eater: claimant(dogs, order, 'food', ctx.layout.spots['food-bowl']),
     drinker: claimant(dogs, order, 'water', ctx.layout.spots['water-bowl']),
   };
@@ -287,6 +288,7 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
   const next: SimWorld = {
     t: now, tick, dogs, order, bowls: scratch.bowls, toys: scratch.toys, events: scratch.events,
     playerCare: scratch.playerCare,
+    ...(scratch.playerCareKinds && { playerCareKinds: scratch.playerCareKinds }),
   };
   return next;
 }

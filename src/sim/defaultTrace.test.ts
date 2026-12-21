@@ -188,17 +188,21 @@ const seen = (w: World): unknown => ({
 });
 
 function trace(
+  started: string[] | undefined,
   packs: readonly DogPack[],
   seed: number,
   seconds: number,
   intents: (w: World) => readonly Intent[],
   start: (w: World) => World = (w) => w,
 ): string {
-  const ctx = fakeContext(packs);
+  const ctx = fakeContext(packs, started ? { features: { 'economy.wallet': 'on' } } : {});
   let running = '';
   let steps = 0, meals = 0, drinks = 0;
   runFor(start(createWorld(ctx, { seed, roster: packs.map((p) => p.id) })), ctx, seconds, intents, (_, next) => {
     running = hash(running + JSON.stringify(seen(next)));
+    if (started) {
+      for (const event of next.playerCareKinds ?? []) started.push(`${next.tick} ${event.dog} ${event.what}`);
+    }
     steps++;
     meals += next.events.filter((e) => e.kind === 'eat').length;
     drinks += next.events.filter((e) => e.kind === 'drink').length;
@@ -227,17 +231,17 @@ const thirsty = (w: World): World => ({
 
 const trio = (): DogPack[] => [fakePack('a', 'picky'), fakePack('b', 'food-lover'), fakePack('c', 'steady')];
 
-const RUNS: Record<string, () => string> = {
-  'a food lover at the bowl, seed 3': () => trace([fakePack('a', 'food-lover')], 3, 16, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
-  'a picky dog sniffs and eats, seed 7': () => trace([fakePack('a', 'picky')], 7, 14, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
-  'two food lovers take turns, seed 11': () =>
-    trace([fakePack('a', 'food-lover'), fakePack('b', 'food-lover')], 11, 20, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
-  'fresh water for a dog not yet thirsty, seed 29': () => trace([fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }])),
-  'a thirsty dog drinks, seed 29': () => trace([fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }]), thirsty),
-  'two thirsty dogs take turns, seed 13': () =>
-    trace([fakePack('a', 'steady'), fakePack('b', 'picky')], 13, 20, onFirstStep([{ kind: 'serve-water' }]), thirsty),
-  'three dogs in random play, seed 5': () => trace(trio(), 5, 60, randomPlay(77, ['a', 'b', 'c'])),
-  'three dogs in random play, seed 2': () => trace(trio(), 2, 60, randomPlay(62, ['a', 'b', 'c'])),
+const RUNS: Record<string, (started?: string[]) => string> = {
+  'a food lover at the bowl, seed 3': (started) => trace(started, [fakePack('a', 'food-lover')], 3, 16, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
+  'a picky dog sniffs and eats, seed 7': (started) => trace(started, [fakePack('a', 'picky')], 7, 14, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
+  'two food lovers take turns, seed 11': (started) =>
+    trace(started, [fakePack('a', 'food-lover'), fakePack('b', 'food-lover')], 11, 20, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
+  'fresh water for a dog not yet thirsty, seed 29': (started) => trace(started, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }])),
+  'a thirsty dog drinks, seed 29': (started) => trace(started, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }]), thirsty),
+  'two thirsty dogs take turns, seed 13': (started) =>
+    trace(started, [fakePack('a', 'steady'), fakePack('b', 'picky')], 13, 20, onFirstStep([{ kind: 'serve-water' }]), thirsty),
+  'three dogs in random play, seed 5': (started) => trace(started, trio(), 5, 60, randomPlay(77, ['a', 'b', 'c'])),
+  'three dogs in random play, seed 2': (started) => trace(started, trio(), 2, 60, randomPlay(62, ['a', 'b', 'c'])),
 };
 
 /** Recorded before the meal fit (again with the footprints, the clear tosses, the toss audit and its review, as above); a pack without one must reproduce these exactly. */
@@ -250,6 +254,27 @@ const RECORDED: Record<string, string> = {
   'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 27hh6gtpkuy',
   'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 2dyasccz8f3',
   'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 2cbzc4r3g1f',
+};
+
+/** 2026-12-21, G14 on. Record the care credited to player actions separately, outside the fingerprint.
+ * From the original count and care events on each step, before adding the wallet. */
+const PLAYER_CARE: Record<string, readonly string[]> = {
+  'a food lover at the bowl, seed 3': ['48 a meal'],
+  'a picky dog sniffs and eats, seed 7': ['185 a meal'],
+  'two food lovers take turns, seed 11': ['44 a meal'],
+  'fresh water for a dog not yet thirsty, seed 29': [],
+  'a thirsty dog drinks, seed 29': ['65 a drink'],
+  'two thirsty dogs take turns, seed 13': ['19 a drink'],
+  'three dogs in random play, seed 5': [
+    '513 a pet', '679 c pet', '733 b pet', '1023 c pet', '1210 b pet',
+    '1507 c pet', '1587 a pet', '1855 b pet', '2134 b pet', '2335 b meal',
+    '2475 a pet', '2558 b meal', '2773 b meal', '3155 b pet', '3579 a pet',
+  ],
+  'three dogs in random play, seed 2': [
+    '111 a pet', '481 b pet', '481 b play', '721 a pet', '749 c pet',
+    '952 c pet', '1111 a pet', '1476 a pet', '1752 a pet', '1842 b meal',
+    '2375 b meal', '2532 a pet', '3040 a pet', '3526 c pet', '3537 b play',
+  ],
 };
 
 describe('packs without a meal fit behave exactly as before', () => {
@@ -267,5 +292,11 @@ describe('packs without a meal fit behave exactly as before', () => {
 
   it.each(Object.keys(RUNS))('%s', (name) => {
     expect(RUNS[name]!(), name).toBe(RECORDED[name]);
+  });
+
+  it.each(Object.keys(RUNS))('keeps the same play with the wallet on for %s', (name) => {
+    const started: string[] = [];
+    expect(RUNS[name]!(started), name).toBe(RECORDED[name]);
+    expect(started).toEqual(PLAYER_CARE[name]);
   });
 });

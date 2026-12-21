@@ -129,6 +129,8 @@ function fakeHooks() {
     },
     inSandbox: () => sandbox,
     saveJson: () => '{"schema":1,"rev":3}',
+    sandboxWallet: () => null,
+    tryWalletMeal: () => calls.push('sample meal'),
     resetSandbox: () => calls.push('reset sandbox'),
   };
   const dev = fakeAccountDev();
@@ -274,6 +276,23 @@ describe('dev tools', () => {
       settings.value = { ...settings.value, devMode: false };
     });
     expect(document.getElementById('dev-tools')).toBeNull();
+  });
+
+  it('offers a sample meal on the Save tab only inside the sandbox with the wallet on', async () => {
+    const fake = await openPanel();
+    await showTab('save');
+    expect(byTestId('dev-wallet-meal')).toBeNull();
+    await act(() => button('Move to the sandbox').click());
+    expect(byTestId('dev-wallet-meal')).toBeNull();
+    let earned = 2;
+    fake.hooks.sandboxWallet = () => ({ earned, available: earned + 10 });
+    fake.hooks.tryWalletMeal = () => { earned++; };
+    await act(() => button('Refresh').click());
+    expect(byTestId('dev-wallet-meal')).not.toBeNull();
+    await act(() => byTestId('dev-wallet-meal')!.click());
+    expect(earned).toBe(3);
+    expect(byTestId('dev-wallet')?.textContent).toContain('13');
+    expect(fake.calls).toEqual(['enter sandbox']);
   });
 
   it('shows sign-in and sync on the Save tab, with Sync now and the flow choice', async () => {

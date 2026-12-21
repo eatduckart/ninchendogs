@@ -24,7 +24,8 @@ import type { GameView, Quality } from '../engine/types';
 import type { HudInsets } from '../game/hudInsets';
 import { FOOD_IDS, type FoodId, type ToyId } from '../game/ids';
 import { attachGestures } from '../input/gestures';
-import { applyEvents, chooseOutfit, outfitChoice } from '../save/apply';
+import { chooseOutfit, earn, outfitChoice } from '../save/apply';
+import { spendable } from '../save/wallet';
 import { HOME } from '../scenes/home/layout';
 import { createWorld, SIM_HZ, stepWorld } from '../sim';
 import { mindReadout } from '../sim/readout';
@@ -35,6 +36,7 @@ import { MAX_FRAME_MS, tickClock } from './clock';
 import { chipsFor, patchHud, pendingToysFor } from './hudModel';
 import { lightingTime } from './lightingTime';
 import { FRESH_PACE, pace, type PaceState } from './pacing';
+import { createCareWriter } from './saveCare';
 import type { SaveSession } from './saveSession';
 
 /** The HUD follows the simulation about ten times a second. */
@@ -99,6 +101,7 @@ export function createGame(deps: GameDeps): Game {
   let generation = 0;
   let loaded: Loaded | null = null;
   let saves: SaveSession | null = null;
+  const saveCare = createCareWriter();
   let ctx = emptyContext();
   let curr: World = createWorld(ctx, { seed: 0, roster: [] });
   let prev = curr;
@@ -162,12 +165,9 @@ export function createGame(deps: GameDeps): Game {
   }
 
   /** Every step's events: progress for the save, sounds, and a caption for moments worth one. */
-  function consume({ events, playerCare }: World, quiet: boolean): void {
-    const care = events.filter((e) => e.kind === 'care');
-    if (care.length > 0 && saves) {
-      const now = Date.now();
-      saves.active().update((s) => applyEvents(s, care, now));
-    }
+  function consume(world: World, quiet: boolean): void {
+    const { events, playerCare } = world;
+    if (saves && (world.playerCareKinds || events.length)) saveCare(saves.active(), world);
     // A pickup can come and go between draws, including while skipping ahead.
     for (const event of events) if (event.kind === 'pickup') {
       tosses.pickedUp(event.toy);
@@ -540,6 +540,11 @@ export function createGame(deps: GameDeps): Game {
     chunk();
   }
 
+  // Only the in-memory copy offers a sample credit. It never records a care event.
+  const walletSandbox = () =>
+    settings.peek().devMode && loaded?.features['economy.wallet'] === 'on' && saves?.inSandbox()
+      ? saves.active() : null;
+
   const dev: DevHooks = {
     world: () => curr,
     packs: () => loaded?.packs ?? [],
@@ -562,6 +567,16 @@ export function createGame(deps: GameDeps): Game {
     enterSandbox: () => saves?.enterSandbox(),
     inSandbox: () => saves?.inSandbox() ?? false,
     saveJson: () => JSON.stringify(saves?.active().current() ?? null, null, 2),
+    sandboxWallet() {
+      const save = walletSandbox()?.current();
+      return save ? { earned: save.schema === 2 ? save.earned : 0, available: spendable(save) } : null;
+    },
+    tryWalletMeal() {
+      const store = walletSandbox();
+      if (!store) return;
+      const now = Date.now();
+      store.update((save) => earn(save, ['meal'], now));
+    },
     resetSandbox: () => saves?.resetSandbox(),
   };
 

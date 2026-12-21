@@ -43,6 +43,9 @@ export interface DevHooks {
   inSandbox(): boolean;
   /** The save this session currently writes, as JSON. */
   saveJson(): string;
+  /** G14. The sample and its totals are available only inside the sandbox with the wallet on. */
+  sandboxWallet(): { readonly earned: number; readonly available: number } | null;
+  tryWalletMeal(): void;
   /** Starts the sandbox save over; the real save is never touched. */
   resetSandbox(): void;
 }

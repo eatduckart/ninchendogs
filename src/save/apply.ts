@@ -8,6 +8,7 @@ import type { DogId, OutfitChoice } from '../dogs/types';
 import type { SimEvent } from '../sim/types';
 import { EMPTY_DOG_PROGRESS, MAX_DOGS, MAX_SEEN, bump, clock, dogEntry, isDogKey, isOutfitChoice, isSeenId } from './schema';
 import type { DogProgress, Save } from './types';
+import { withWallet } from './wallet';
 
 type CareEvent = Extract<SimEvent, { readonly kind: 'care' }>;
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
@@ -18,6 +19,23 @@ const COUNTER_FOR: Readonly<Record<CareEvent['what'], 'meals' | 'drinks' | 'pets
   pet: 'pets',
   play: 'plays',
 };
+
+/** Provisional amounts for G14. Only completed actions started by the player reach this list. */
+const CARE_AMOUNTS: Readonly<Record<CareEvent['what'], number>> = {
+  meal: 1,
+  drink: 1,
+  pet: 1,
+  play: 1,
+};
+
+export function earn(save: Save, actions: readonly CareEvent['what'][], now: number): Save {
+  if (!actions.length) return save;
+  const wallet = withWallet(save);
+  let earned = wallet.earned;
+  for (const action of actions) earned = Math.min(Number.MAX_SAFE_INTEGER, earned + CARE_AMOUNTS[action]);
+  if (earned === wallet.earned) return save;
+  return { ...wallet, earned, updatedAt: Math.max(wallet.updatedAt, clock(now)) };
+}
 
 /**
  * Counts each completed care moment (the sim's `care` event, one per moment) and deepens that

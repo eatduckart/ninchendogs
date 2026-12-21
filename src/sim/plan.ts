@@ -33,6 +33,7 @@ export interface Scratch {
   toys: Partial<Record<ToyId, ToyState>>;
   readonly events: SimEvent[];
   playerCare?: number;
+  readonly playerCareKinds?: Extract<SimEvent, { kind: 'care' }>[];
   /** A single pour can bring several dogs to the bowl in turn. */
   completedPour?: number;
   /** Only one dog eats (or drinks) at a time; the others wait nearby. */
@@ -112,8 +113,11 @@ export const emit = (env: PlanEnv, event: SimEvent): void => {
 
 /** Every care event earns progress. Only a completed player action advances the optional offer. */
 export function recordCare(scratch: Scratch, dog: DogId, what: Extract<SimEvent, { kind: 'care' }>['what'], playerStarted: boolean): void {
-  scratch.events.push({ kind: 'care', dog, what });
-  if (playerStarted) scratch.playerCare = (scratch.playerCare ?? 0) + 1;
+  const event = { kind: 'care', dog, what } as const;
+  scratch.events.push(event);
+  if (!playerStarted) return;
+  scratch.playerCare = (scratch.playerCare ?? 0) + 1;
+  scratch.playerCareKinds?.push(event);
 }
 
 /** A point `metres` from `from` toward `to`. */

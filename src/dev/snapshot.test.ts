@@ -75,6 +75,8 @@ function fakeHooks() {
     enterSandbox: () => changes.push('enterSandbox'),
     inSandbox: () => false,
     saveJson: () => '{}',
+    sandboxWallet: () => null,
+    tryWalletMeal: () => changes.push('sample meal'),
     resetSandbox: () => changes.push('resetSandbox'),
   };
   return { hooks, changes };

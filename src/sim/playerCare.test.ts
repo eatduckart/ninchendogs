@@ -4,7 +4,7 @@ import { startToy, startWater } from './plan';
 import type { SimDog } from './state';
 import { fakeContext, fakePack, runFor } from './testing';
 import type { Intent, SimContext, SimEvent, World } from './types';
-import { createWorld } from './world';
+import { createWorld, stepWorld } from './world';
 
 const water: Intent = { kind: 'serve-water' };
 const toss = (toy: 'ball' | 'rope'): Intent => ({ kind: 'toss-toy', toy, to: { x: 0.5, z: -0.6 } });
@@ -18,6 +18,20 @@ function visit(start: World, ctx: SimContext, seconds: number, inputs: Record<nu
     expect(next.events.some((e) => e.kind === 'care')).toBe(true);
     moments.push(next.tick);
   });
+  // Re-run the same visit with the optional wallet. Every event it receives must correspond
+  // to an action already counted for the invitation. The visits themselves stay identical.
+  const on = { ...ctx, features: { ...ctx.features, 'economy.wallet': 'on' as const } };
+  const counted: number[] = [];
+  const replay = runFor(start, on, seconds, ({ tick }) => inputs[tick] ?? [], (_, next) => {
+    const list = next.playerCareKinds;
+    if (!list || list.length !== (next.playerCare ?? 0)) throw new Error('Check the care list for this step');
+    for (const event of list) {
+      expect(next.events).toContainEqual(event);
+      counted.push(next.tick);
+    }
+  });
+  expect(counted).toEqual(moments);
+  expect(replay.events).toEqual(run.events);
   return { moments, care: run.events.filter((e) => e.kind === 'care').map((e) => e.what) };
 }
 
@@ -28,6 +42,27 @@ describe('care started by the player', () => {
     const ctx = fakeContext([fakePack('a')]);
     const w = createWorld(ctx, { seed: 1, roster: ['a'] });
     expect(w.playerCareKinds).toBeUndefined();
+  });
+
+  it('keeps the ordered list on just the step when each stroke begins', () => {
+    const packs = [fakePack('a'), fakePack('b')];
+    const ctx = fakeContext(packs, { features: { 'economy.wallet': 'on' } });
+    const off = fakeContext(packs, { features: { 'economy.wallet': 'off' } });
+    const initial = createWorld(ctx, { seed: 3, roster: ['a', 'b'] });
+    const strokes: Intent[] = ['b', 'a'].map((dog) => ({ kind: 'pet', dog, phase: 'start', region: 'back', strokeSpeed: 45 }));
+    const next = stepWorld(initial, strokes, ctx);
+    expect(next.playerCare).toBe(2);
+    expect(next.playerCareKinds).toEqual([
+      { kind: 'care', dog: 'b', what: 'pet' },
+      { kind: 'care', dog: 'a', what: 'pet' },
+    ]);
+    expect(stepWorld(next, [], ctx).playerCareKinds).toEqual([]);
+    expect(next.playerCareKinds).toHaveLength(2);
+    expect(stepWorld(next, [], off)).not.toHaveProperty('playerCareKinds');
+    const unchanged = stepWorld(initial, strokes, off);
+    expect(unchanged).toEqual(stepWorld(initial, strokes, fakeContext(packs)));
+    expect(unchanged).not.toHaveProperty('playerCareKinds');
+    expect(next).toEqual({ ...unchanged, playerCareKinds: next.playerCareKinds });
   });
 
   it('keeps the two solo games from the opening visit out of the offer', () => {

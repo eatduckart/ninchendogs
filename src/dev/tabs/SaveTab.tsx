@@ -6,6 +6,7 @@
  */
 import { useState } from 'preact/hooks';
 import { saveSlotFor } from '../../save/slot';
+import { en } from '../../strings/en';
 import { readSandbox } from '../cheats';
 import { copyText, downloadText, fileStamp } from '../files';
 import { note } from '../log';
@@ -27,6 +28,8 @@ export function SaveTab({ hooks, account }: { readonly hooks: DevHooks; readonly
   const [status, setStatus] = useState('');
 
   const inSandbox = sandboxInUse.value;
+  const sample = attempt(() => inSandbox ? hooks.sandboxWallet() : null);
+  const wallet = sample.ok && sample.value;
   // The same rule the shell uses to pick the slot, so this always names the slot in use.
   const slot = saveSlotFor(location.hostname, inSandbox);
   const text = json.ok ? pretty(json.value) : '';
@@ -93,6 +96,24 @@ export function SaveTab({ hooks, account }: { readonly hooks: DevHooks; readonly
         <Note>Cheats move this session to the sandbox save first, so they never reach the real save.</Note>
         <Note>The export here is a raw debugging copy, not the importable copy that Settings makes.</Note>
       </Section>
+      {wallet && (
+        <Section title={en.sandboxWallet.title}>
+          <div data-testid="dev-wallet">
+            <Rows rows={[[en.sandboxWallet.earned, wallet.earned], [en.sandboxWallet.available, wallet.available]]} />
+            <Note>{en.sandboxWallet.note}</Note>
+            <div class="dev-actions">
+              <button
+                type="button"
+                class="dev-btn"
+                data-testid="dev-wallet-meal"
+                onClick={() => act(en.sandboxWallet.tried, () => hooks.tryWalletMeal())}
+              >
+                {en.sandboxWallet.sample}
+              </button>
+            </div>
+          </div>
+        </Section>
+      )}
       <CloudSection account={account} />
       <Section title="JSON">
         {json.ok ? (
