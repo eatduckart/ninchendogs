@@ -299,7 +299,9 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
             hand: state.petting && hand && now - hand.at < HAND_MEMORY_MS ? hand.point : null,
           });
         }
-        home.update({ prev, curr, alpha: a, simTime, gripOf: (dog) => byId.get(dog)?.grip ?? null });
+        const facesClearForBird = options.features?.['home.outsideLife'] === 'bird'
+          && placed.every(({ actor }) => (actor.debug.face()?.face.z ?? -1) > 0.1);
+        home.update({ prev, curr, alpha: a, simTime, gripOf: (dog) => byId.get(dog)?.grip ?? null, facesClearForBird });
         if (contextLost) return;
         readyEngine.beginFrame();
         readyScene.render();

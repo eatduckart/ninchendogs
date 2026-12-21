@@ -32,7 +32,7 @@ function touchStage(): void {
   stage.remove();
 }
 
-const loading = (progress: number): HudModel => ({ phase: 'loading', progress, dogs: [], roster: [], closeUp: null, caption: null, careMoments: 0 });
+const loading = (progress: number): HudModel => ({ phase: 'loading', progress, dogs: [], roster: [], closeUp: null, waterLevel: null, caption: null, careMoments: 0 });
 
 describe('phases', () => {
   test('the host carries the HudModel phase as data-phase', () => {
