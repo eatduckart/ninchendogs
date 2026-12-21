@@ -20,6 +20,15 @@ const wallet = (patch: Partial<SaveV2> = {}): SaveV2 => ({
 const many = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`item-${i}`, { count: 99, paid: i }]));
 
 describe('two readable save shapes', () => {
+  it('carries every field into the second shape with an empty wallet before the first credit', () => {
+    const v1 = parseSave(original)!;
+    const opened = withWallet(v1);
+    expect(opened).toEqual({ ...original, schema: 2, earned: 0, owned: {}, placement: null });
+    expect(parseSave(opened)).toEqual(opened);
+    expect(v1).toEqual(original);
+    expect(JSON.parse(exportText(opened, 300)).save).toEqual(original);
+  });
+
   it('keeps every field of the original copy through import, export and a first wallet entry', () => {
     const v1 = parseSave(original)!;
     expect(v1).toEqual(original);
