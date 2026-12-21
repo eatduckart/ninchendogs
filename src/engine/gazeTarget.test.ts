@@ -58,6 +58,12 @@ describe('where a dog looks', () => {
     });
   }
 
+  it('uses the current room for the surface under a toy', () => {
+    const layout = { ...HOME, perches: [] };
+    const resting: World['toys'] = { ball: { pos: HOME.spots.sofa, heldBy: null, inFlight: null } };
+    expect(lookTargetFor(dog({ toy: 'ball' }), pose, camera, resting, 0, EYE, null, layout)?.y).toBeCloseTo(0.2);
+  });
+
   it('preserves arc lift over a raised surface and aims at a raised toy from the floor', () => {
     const pos = HOME.spots.sofa;
     const surface = perchHeightAt(HOME, pos);

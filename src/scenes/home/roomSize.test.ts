@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import { devPacks } from '../../dogs/registry';
+import { SPOT_IDS } from '../../game/ids';
+import { distance } from '../../sim/math';
+import { clearLine, isFree, perchEntry, perchRoute, reachablePoint, standOff } from '../../sim/navigation';
+import { besidePlayer, playerSlot, type PlanEnv } from '../../sim/plan';
+import { fakeContext } from '../../sim/testing';
+import { propVolumes } from '../../sim/tossPath';
+import type { Vec2 } from '../../sim/types';
+import { fitNearFraming } from './camera';
+import { HOME, perchHeightAt, type HomeLayout } from './layout';
+
+const packs = devPacks();
+const room = (size: 'today' | 'wider') => fakeContext(packs, { features: { 'home.room': size } }).layout;
+
+it('keeps the original home when absent or off, and shares one wider layout across visits', () => {
+  expect(fakeContext(packs).layout).toBe(HOME);
+  expect(room('today')).toBe(HOME);
+  expect(room('wider')).not.toBe(HOME);
+  expect(room('wider')).toBe(room('wider'));
+});
+
+it('moves the two sides, sofa, seats and bed rims together, keeping the middle in place', () => {
+  const wide = room('wider');
+  expect(wide.roomHalfWidth).toBe(2);
+  expect(wide.floor.minX).toBeCloseTo(HOME.floor.minX - 0.3, 12);
+  expect(wide.floor.maxX).toBeCloseTo(HOME.floor.maxX + 0.3, 12);
+  expect(wide.floor.minZ).toBe(HOME.floor.minZ);
+  expect(wide.floor.maxZ).toBe(HOME.floor.maxZ);
+  for (const key of ['window', 'wallZ', 'rug', 'player', 'bedReach'] as const) expect(wide[key]).toEqual(HOME[key]);
+  for (const id of SPOT_IDS) {
+    const shift = id === 'sofa' ? -0.3 : id.startsWith('bed-') ? 0.3 : 0;
+    expect(wide.spots[id]).toEqual({ ...HOME.spots[id], x: HOME.spots[id].x + shift });
+  }
+  expect(wide.sofa.centre.x).toBeCloseTo(HOME.sofa.centre.x - 0.3, 12);
+  const gap = wide.roomHalfWidth + wide.sofa.centre.x - wide.sofa.depth / 2;
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThan(0.05);
+  expect(wide.obstacles).toHaveLength(HOME.obstacles.length);
+  for (const o of HOME.obstacles) {
+    // The usual plan has the sofa and its corner at the left, two beds at the right.
+    const shift = o.x < -0.8 ? -0.3 : o.x > 0.8 ? 0.3 : 0;
+    expect(wide.obstacles).toContainEqual({ ...o, x: o.x + shift });
+  }
+  expect(propVolumes(wide).find((v) => v.kind === 'box')).toMatchObject({
+    minX: wide.sofa.centre.x - wide.sofa.depth / 2, maxX: wide.sofa.centre.x + wide.sofa.depth / 2,
+  });
+  for (const aspect of [340 / 810, 390 / 844, 884 / 1104, 1280 / 800]) {
+    expect(fitNearFraming(aspect, wide)).toEqual(fitNearFraming(aspect, HOME));
+  }
+});
+
+function expectApproach(layout: HomeLayout, radius: number, goal: Vec2, label: string): void {
+  // A stand-off can be between the grid and the prop. Check the last leg in continuous space.
+  const near = reachablePoint(goal, radius, layout);
+  expect(isFree(near, radius, layout), label).toBe(true);
+  expect(isFree(goal, radius, layout), label).toBe(true);
+  expect(clearLine(near, goal, radius, layout), label).toBe(true);
+}
+
+describe.each(['today', 'wider'] as const)('the %s room', (size) => {
+  const layout = room(size);
+
+  it('leaves a continuous lane past both bowls for a 0.22 m radius', () => {
+    const radius = 0.22;
+    const edge = (at: Vec2, side: number) => at.x + side * (layout.obstacles.find((p) => distance(p, at) === 0)!.r + radius);
+    const left = edge(layout.spots['food-bowl'], 1);
+    const right = edge(layout.spots['bed-2'], -1);
+    expect(right - left).toBeCloseTo(size === 'wider' ? 0.91 : 0.61, 10);
+    for (let x = left; x < right + 1e-9; x += 0.01) {
+      expect(clearLine({ x, z: -0.2 }, { x, z: 0.15 }, radius, layout)).toBe(true);
+    }
+  });
+
+  it('keeps each approach, perch and place by the player within reach for every pack', () => {
+    for (const pack of packs) {
+      const { radius } = pack;
+      for (const key of SPOT_IDS) {
+        const spot = layout.spots[key];
+        const approach = standOff(layout, spot, radius, layout.player);
+        expectApproach(layout, radius, approach, key);
+        // A named prop is approached, the floor itself can be walked on.
+        if (isFree(spot, radius, layout)) expectApproach(layout, radius, spot, key);
+        expect(approach.x, key).toBeGreaterThanOrEqual(layout.floor.minX);
+        expect(approach.x, key).toBeLessThanOrEqual(layout.floor.maxX);
+      }
+      for (const perch of layout.perches ?? []) {
+        const entry = perchEntry(layout, perch, radius);
+        const goal = layout.spots[perch.spot];
+        expectApproach(layout, radius, entry, perch.spot);
+        expect(perchRoute(entry, goal, radius, layout)).toEqual({ target: goal, hop: true });
+        expect(perchHeightAt(layout, goal)).toBe(perch.height);
+      }
+      for (let count = 1; count <= packs.length; count++) for (let index = 0; index < count; index++) {
+        const env = { pack, layout, count, index } as PlanEnv;
+        expectApproach(layout, radius, playerSlot(env), 'in front');
+        expectApproach(layout, radius, besidePlayer(layout, pack, index, count), 'beside');
+      }
+    }
+  });
+});

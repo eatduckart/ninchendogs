@@ -47,8 +47,7 @@ function mixedPlay(seed: number): (w: World) => readonly Intent[] {
 
 // Both checks use the same deterministic play. Keep just the observations from each
 // 120-second run, with the original ten seeds for movement and twelve for meals.
-function observeMixedPlay() {
-  const ctx = fakeContext(DOG_PACKS);
+function observeMixedPlay(ctx = fakeContext(DOG_PACKS)) {
   const roster = DOG_PACKS.map((p) => p.id);
   const span = Math.round(WINDOW_S / SIM_DT);
   let longest = 0, where = '', gaitSteps = 0;
@@ -102,6 +101,17 @@ describe('a dog held up on its way', () => {
     expect(gaitSteps).toBeGreaterThan(20_000);
     // (Past the 0.8 s window it takes to see it, from a standstill: within a second more it stands, its idle shown.)
     expect(longest, where).toBeLessThanOrEqual(1);
+  }, 120_000);
+
+  it('keeps the same travel and care bounds in the wider room', () => {
+    const ctx = fakeContext(DOG_PACKS, { features: { 'home.room': 'wider' } });
+    const { longest, where, gaitSteps, careRoutines, gaveWay, left } = observeMixedPlay(ctx);
+    console.info(`Wider room: longest walk in one place ${longest.toFixed(2)} s over ${gaitSteps} steps`);
+    expect(gaitSteps).toBeGreaterThan(20_000);
+    expect(longest, where).toBeLessThanOrEqual(1);
+    expect(careRoutines).toBeGreaterThan(70);
+    expect(gaveWay).toBeGreaterThan(20);
+    expect(left).toEqual([]);
   }, 120_000);
 });
 

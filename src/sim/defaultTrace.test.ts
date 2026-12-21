@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DogPack } from '../dogs/types';
 import type { SimDog } from './state';
 import { fakeContext, fakePack, randomPlay, runFor } from './testing';
-import type { Intent, World } from './types';
+import type { Intent, SimContext, World } from './types';
 import { createWorld } from './world';
 
 /**
@@ -188,13 +188,14 @@ const seen = (w: World): unknown => ({
 });
 
 function trace(
+  features: SimContext['features'],
   packs: readonly DogPack[],
   seed: number,
   seconds: number,
   intents: (w: World) => readonly Intent[],
   start: (w: World) => World = (w) => w,
 ): string {
-  const ctx = fakeContext(packs);
+  const ctx = fakeContext(packs, { features });
   let running = '';
   let steps = 0, meals = 0, drinks = 0;
   runFor(start(createWorld(ctx, { seed, roster: packs.map((p) => p.id) })), ctx, seconds, intents, (_, next) => {
@@ -227,18 +228,19 @@ const thirsty = (w: World): World => ({
 
 const trio = (): DogPack[] => [fakePack('a', 'picky'), fakePack('b', 'food-lover'), fakePack('c', 'steady')];
 
-const RUNS: Record<string, () => string> = {
-  'a food lover at the bowl, seed 3': () => trace([fakePack('a', 'food-lover')], 3, 16, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
-  'a picky dog sniffs and eats, seed 7': () => trace([fakePack('a', 'picky')], 7, 14, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
+const runs = (features?: SimContext['features']): Record<string, () => string> => ({
+  'a food lover at the bowl, seed 3': () => trace(features, [fakePack('a', 'food-lover')], 3, 16, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
+  'a picky dog sniffs and eats, seed 7': () => trace(features, [fakePack('a', 'picky')], 7, 14, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
   'two food lovers take turns, seed 11': () =>
-    trace([fakePack('a', 'food-lover'), fakePack('b', 'food-lover')], 11, 20, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
-  'fresh water for a dog not yet thirsty, seed 29': () => trace([fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }])),
-  'a thirsty dog drinks, seed 29': () => trace([fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }]), thirsty),
+    trace(features, [fakePack('a', 'food-lover'), fakePack('b', 'food-lover')], 11, 20, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
+  'fresh water for a dog not yet thirsty, seed 29': () => trace(features, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }])),
+  'a thirsty dog drinks, seed 29': () => trace(features, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }]), thirsty),
   'two thirsty dogs take turns, seed 13': () =>
-    trace([fakePack('a', 'steady'), fakePack('b', 'picky')], 13, 20, onFirstStep([{ kind: 'serve-water' }]), thirsty),
-  'three dogs in random play, seed 5': () => trace(trio(), 5, 60, randomPlay(77, ['a', 'b', 'c'])),
-  'three dogs in random play, seed 2': () => trace(trio(), 2, 60, randomPlay(62, ['a', 'b', 'c'])),
-};
+    trace(features, [fakePack('a', 'steady'), fakePack('b', 'picky')], 13, 20, onFirstStep([{ kind: 'serve-water' }]), thirsty),
+  'three dogs in random play, seed 5': () => trace(features, trio(), 5, 60, randomPlay(77, ['a', 'b', 'c'])),
+  'three dogs in random play, seed 2': () => trace(features, trio(), 2, 60, randomPlay(62, ['a', 'b', 'c'])),
+});
+const RUNS = runs();
 
 /** Recorded before the meal fit (again with the footprints, the clear tosses, the toss audit and its review, as above); a pack without one must reproduce these exactly. */
 const RECORDED: Record<string, string> = {
@@ -267,5 +269,22 @@ describe('packs without a meal fit behave exactly as before', () => {
 
   it.each(Object.keys(RUNS))('%s', (name) => {
     expect(RUNS[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'home.room': 'today' })[name]!(), name).toBe(RECORDED[name]);
+  });
+});
+
+// 2026-12-21, G15. The sides, sofa and beds each move 30 cm out.
+const WIDER: Record<string, string> = {
+  ...RECORDED,
+  'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: fngbg3tosq',
+  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: vr2xojy9nx',
+  'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 22smyev5v4',
+  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 1epchi08t97',
+  'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 7apnj80ypk',
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 1zphzjm7x0x',
+};
+describe('room to either side', () => {
+  it.each(Object.keys(RUNS))('%s', (name) => {
+    expect(runs({ 'home.room': 'wider' })[name]!(), name).toBe(WIDER[name]);
   });
 });

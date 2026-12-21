@@ -5,7 +5,7 @@
  */
 import { MOOD_IDS, type ActionBinding, type DogPack, type MoodPose, type Personality } from '../dogs/types';
 import { FOOD_IDS, TOY_IDS } from '../game/ids';
-import { HOME } from '../scenes/home/layout';
+import { homeFor } from '../scenes/home/roomSize';
 import { nextRandom } from './rng';
 import { SIM_HZ, type Intent, type PetRegion, type SimContext, type SimEvent, type World } from './types';
 import { stepWorld } from './world';
@@ -84,7 +84,7 @@ export function mealFitPack(id: string, profile: FakeProfile = 'steady', overrid
 export function fakeContext(packs: readonly DogPack[], options: Pick<SimContext, 'newMoods' | 'features'> = {}): SimContext {
   return {
     packs: new Map(packs.map((p) => [p.id, p])),
-    layout: HOME,
+    layout: homeFor(options.features),
     ...(options.newMoods ? { newMoods: true } : {}),
     ...(options.features ? { features: options.features } : {}),
   };

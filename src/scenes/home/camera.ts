@@ -29,7 +29,7 @@
  * Pure: the same numbers drive the Babylon camera and the tests.
  */
 import type { HudInsets } from '../../game/hudInsets';
-import type { HomeLayout } from './layout';
+import { HOME, type HomeLayout } from './layout';
 
 export interface Vec3 {
   readonly x: number;
@@ -1008,7 +1008,10 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
           offCentreFor = Math.abs(needed.pan - goal.pan) > options.recentreBy ? offCentreFor + dt : 0;
           // Near the edge the view only ever widens, slides or comes down; it comes nearer or rises
           // only once the dogs have settled.
-          const differs = needed.zoom - goal.zoom > options.reaimZoom
+          // In a wider room each zoom step covers more ground. Let the follow start widening
+          // one step sooner near an edge, keeping the same ease and the same calm pace.
+          const reaimZoom = frame.layout.roomHalfWidth > HOME.roomHalfWidth ? options.reaimZoom / 2 : options.reaimZoom;
+          const differs = needed.zoom - goal.zoom > reaimZoom
             || Math.abs(needed.pan - goal.pan) > options.reaimPan
             || goal.lift - needed.lift > options.reaimLift;
           const nearEdge = !inside(held, a, framed.flatMap((s) => subjectPoints(s, options.comfortRoom)), bounds.safe) && differs;

@@ -158,6 +158,7 @@ describe('the running game', () => {
     const h = await harness({ devMode });
     h.play(0.1);
     const features = created[0].features;
+    expect(vi.mocked(sim.stepWorld).mock.calls.at(-1)?.[2].layout.roomHalfWidth).toBe(devMode ? 2 : 1.7);
     expect(features).toEqual(Object.fromEntries(RELEASE_SWITCHES.map((sw) => [sw.key, gateValue(sw.key, devMode)])));
     expect(vi.mocked(sim.stepWorld).mock.calls.at(-1)?.[2].features).toBe(features);
     expect(h.hud.value.features).toBe(features);

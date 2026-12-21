@@ -12,16 +12,15 @@ import { TOY_IDS } from '../../game/ids';
 import { DOG_PACKS } from '../../dogs/registry';
 import type { SimDog } from '../../sim/state';
 import { fakeContext, randomPlay } from '../../sim/testing';
-import { SIM_DT, type Intent, type World } from '../../sim/types';
+import { SIM_DT, type Intent, type SimContext, type World } from '../../sim/types';
 import { createWorld, stepWorld } from '../../sim/world';
 import { tossFrame } from '../../engine/tossFrame';
 import type { TossViewAsk } from '../../engine/types';
 import { createTossQueue } from '../../shell/tossQueue';
 import { createCameraDirector, fitFarFraming, FOLLOW, projectToScreen, tossCameraOf, type CameraFit, type FramingSubject } from './camera';
-import { HOME, perchHeightAt } from './layout';
+import { HOME, perchHeightAt, type HomeLayout } from './layout';
 
-const SCREENS = [[390, 844], [884, 1104], [360, 780], [412, 1011]] as const;
-const ctx = fakeContext(DOG_PACKS);
+const SCREENS = [[390, 844], [884, 1104], [360, 780], [412, 1011], [340, 810], [1280, 800]] as const;
 const ROSTER = DOG_PACKS.map((p) => p.id);
 const heightOf = new Map(DOG_PACKS.map((p) => [p.id, p.model.heightM]));
 const radiusOf = new Map(DOG_PACKS.map((p) => [p.id, p.radius]));
@@ -29,10 +28,10 @@ const radiusOf = new Map(DOG_PACKS.map((p) => [p.id, p.radius]));
 type Body = FramingSubject & { readonly reach: number };
 
 /** As the game frames them: where each dog stands, how tall it is and its navigation radius. */
-const subjectsOf = (world: World): Body[] => world.order.map((id) => {
+const subjectsOf = (world: World, layout: HomeLayout): Body[] => world.order.map((id) => {
   const dog = world.dogs[id] as SimDog;
   const radius = radiusOf.get(id) ?? 0.2;
-  return { x: dog.pos.x, z: dog.pos.z, y: perchHeightAt(HOME, dog.pos), height: heightOf.get(id) ?? 0.5, radius, reach: radius };
+  return { x: dog.pos.x, z: dog.pos.z, y: perchHeightAt(layout, dog.pos), height: heightOf.get(id) ?? 0.5, radius, reach: radius };
 });
 
 /**
@@ -76,9 +75,10 @@ interface Run {
   lowest: number;
 }
 
-function run(w: number, h: number, seed: number, kind: Kind, reducedMotion: boolean, seconds: number): Run {
+function run(ctx: SimContext, w: number, h: number, seed: number, kind: Kind, reducedMotion: boolean, seconds: number): Run {
   const aspect = w / h;
   const director = createCameraDirector();
+  const extra = ctx.layout.floor.maxX - HOME.floor.maxX;
   let world = createWorld(ctx, { seed, roster: ROSTER });
   // Ready for a nap: each dog soon curls up in its own nap spot (the sofa's seat, the sunbeam).
   if (kind === 'sleepy') {
@@ -113,7 +113,7 @@ function run(w: number, h: number, seed: number, kind: Kind, reducedMotion: bool
       // trot off after it, often apart.
       const side = next() < 0.5 ? -1 : 1;
       const toy = TOY_IDS[Math.floor(next() * TOY_IDS.length)]!;
-      const to = { x: side * (1.2 + 0.3 * next()), z: 0.85 + 0.15 * next() };
+      const to = { x: side * (1.2 + extra + 0.3 * next()), z: 0.85 + 0.15 * next() };
       if (i % 240 === 180) tosses.choosing(true);
       if (i % 240 === 0 && i > 180) {
         tosses.ask({ toy, to }, ms);
@@ -129,9 +129,9 @@ function run(w: number, h: number, seed: number, kind: Kind, reducedMotion: bool
       }
       intents = others;
     }
-    const subjects = subjectsOf(world);
+    const subjects = subjectsOf(world, ctx.layout);
     ask = tosses.cameraAsk(ms);
-    const fit = director.step({ aspect, layout: HOME, subjects, dt: SIM_DT, reducedMotion, ...tossFrame(world, ask) });
+    const fit = director.step({ aspect, layout: ctx.layout, subjects, dt: SIM_DT, reducedMotion, ...tossFrame(world, ask) });
     for (const id of world.order) if (world.dogs[id]?.posture === 'nap') result.napped += SIM_DT;
     if (last) {
       const velocity = { x: (fit.position.x - last.position.x) / SIM_DT, y: (fit.position.y - last.position.y) / SIM_DT, z: (fit.position.z - last.position.z) / SIM_DT };
@@ -157,11 +157,14 @@ function run(w: number, h: number, seed: number, kind: Kind, reducedMotion: bool
   return { ...result, what: [...what].slice(0, 8) };
 }
 
-describe('the follow camera', () => {
+describe.each(['today', 'wider'] as const)('the follow camera in the %s room', (size) => {
+  const ctx = fakeContext(DOG_PACKS, { features: { 'home.room': size } });
+  const { layout } = ctx;
+
   it.each(SCREENS)('keeps both dogs on screen and above the Care button, calmly, through long, busy and quiet stretches on %i x %i', (w, h) => {
     const runs: [number, Kind][] = [[3, 'quiet'], [4, 'sleepy'], [5, 'play'], [7, 'sleepy'], [12, 'play'], [21, 'corners'], [26, 'corners']];
     for (const [seed, kind] of runs) {
-      const { off, what, napped, fastest, jolt, lowest } = run(w, h, seed, kind, false, 150);
+      const { off, what, napped, fastest, jolt, lowest } = run(ctx, w, h, seed, kind, false, 150);
       const label = `seed ${seed}, ${kind}`;
       if (kind === 'sleepy') expect(napped, `${label}: the dogs nap in their spots`).toBeGreaterThan(5);
       expect(off, `${label}: ${what.join('; ')}`).toBe(0);
@@ -177,7 +180,7 @@ describe('the follow camera', () => {
 
   it.each(SCREENS)('keeps both dogs on screen with reduced motion on, without moving by itself, on %i x %i', (w, h) => {
     for (const [seed, kind] of [[6, 'play'], [8, 'sleepy'], [21, 'corners']] as const) {
-      const { off, what, fastest, lowest } = run(w, h, seed, kind, true, 150);
+      const { off, what, fastest, lowest } = run(ctx, w, h, seed, kind, true, 150);
       expect(off, what.join('; ')).toBe(0);
       expect(lowest).toBeLessThan(FOLLOW.safe.bottom + 0.01);
       expect(fastest).toBe(0);
@@ -187,12 +190,12 @@ describe('the follow camera', () => {
   it('at its far framing keeps the whole floor and every perch in view at every size', () => {
     for (const [w, h] of SCREENS) {
       const aspect = w / h;
-      const fit = fitFarFraming(aspect, HOME);
+      const fit = fitFarFraming(aspect, layout);
       const places: Body[] = [];
-      for (let x = HOME.floor.minX; x <= HOME.floor.maxX + 1e-9; x += 0.15) {
-        for (let z = HOME.floor.minZ; z <= HOME.floor.maxZ + 1e-9; z += 0.15) places.push({ x, z, y: 0, height: 0.5, reach: 0 });
+      for (let x = layout.floor.minX; x <= layout.floor.maxX + 1e-9; x += 0.15) {
+        for (let z = layout.floor.minZ; z <= layout.floor.maxZ + 1e-9; z += 0.15) places.push({ x, z, y: 0, height: 0.5, reach: 0 });
       }
-      for (const perch of HOME.perches ?? []) places.push({ ...HOME.spots[perch.spot], y: perch.height, height: 0.5, reach: 0.2 });
+      for (const perch of layout.perches ?? []) places.push({ ...layout.spots[perch.spot], y: perch.height, height: 0.5, reach: 0.2 });
       for (const place of places) expect(placeOnScreen(fit, aspect, place), `${w}x${h} at ${place.x.toFixed(2)}, ${place.z.toFixed(2)}`).toBe(true);
     }
   });

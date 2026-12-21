@@ -26,6 +26,7 @@ import { FOOD_IDS, type FoodId, type ToyId } from '../game/ids';
 import { attachGestures } from '../input/gestures';
 import { applyEvents, chooseOutfit, outfitChoice } from '../save/apply';
 import { HOME } from '../scenes/home/layout';
+import { homeFor } from '../scenes/home/roomSize';
 import { createWorld, SIM_HZ, stepWorld } from '../sim';
 import { mindReadout } from '../sim/readout';
 import type { Intent, SimContext, Vec2, World } from '../sim/types';
@@ -210,7 +211,7 @@ export function createGame(deps: GameDeps): Game {
     previousFrameWasSlow = false;
     ctx = {
       packs: new Map(packs.map((p) => [p.id, p])),
-      layout: HOME,
+      layout: homeFor(features),
       features,
       newMoods: gateValue('dogs.newMoods', devMode) === 'proposed',
     };
@@ -396,7 +397,7 @@ export function createGame(deps: GameDeps): Game {
 
   /** A spot on the open floor in front of the player, a little different every time. */
   function tossTarget(): Vec2 {
-    const { floor } = HOME;
+    const { floor } = ctx.layout;
     const x = floor.minX * 0.6 + (floor.maxX - floor.minX) * 0.6 * deps.random();
     const z = floor.minZ * 0.5 + (0.3 - floor.minZ * 0.5) * deps.random();
     return { x, z };
