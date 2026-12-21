@@ -248,11 +248,13 @@ describe('when the sign-in card shows', () => {
     expect(hint(m)).toBe(en.hints.care);
   });
 
-  test('never shows to a signed-in player, a device restoring its session or a local copy', () => {
+  test('stays away during guest-only play, sign-in, session restoration and local play', () => {
     for (const account of [
       { status: 'signed-in', label: 'Avery' },
       { status: 'preparing' },
       { status: 'unavailable', unavailable: 'local' },
+      { status: 'unavailable', unavailable: 'guest-only' },
+      { status: 'signed-in', unavailable: 'guest-only', label: 'Avery' },
     ] as const) {
       const m = mount({ account });
       care(m, 4);

@@ -101,8 +101,8 @@ export type AccountStatus =
   | 'signing-in'
   | 'signed-in';
 
-/** Why sign-in cannot start: a messaging app's built-in browser, or a host with no sign-in (a local copy). */
-export type AccountUnavailable = 'in-app' | 'local';
+/** Sign-in can be unavailable in a built-in browser, on a local copy or during guest-only play. */
+export type AccountUnavailable = 'in-app' | 'local' | 'guest-only';
 
 /** The sync line under a signed-in account. Never shown while signed out. */
 export type SyncState =
@@ -159,7 +159,7 @@ export type AccountNotice =
 
 export interface AccountView {
   readonly status: AccountStatus;
-  /** Null unless status is 'unavailable'. */
+  /** Set for 'unavailable'. A restored 'signed-in' session can also carry 'guest-only' while new sign-ins are on hold. */
   readonly unavailable: AccountUnavailable | null;
   /** True while finishing a sign-in that came back from Google's page (redirect). */
   readonly returning: boolean;
