@@ -2,13 +2,12 @@
 import { nextRandom } from '../../sim/rng';
 import type { World } from '../../sim/types';
 import { projectToScreen, type CameraFit, type CameraHud } from './camera';
-import { WINDOW } from './layout';
+import { HOME, type HomeLayout } from './layout';
 
 const NEAR_WINDOW_M = 0.85;
 const TRAVEL_SECONDS = 1.5;
 const PERCH_SECONDS = 3.6;
 export const BIRD_VISIT_SECONDS = 2 * TRAVEL_SECONDS + PERCH_SECONDS;
-const SIDE = WINDOW.halfWidth + 0.20;
 const CLEAR_SECONDS = 0.8;
 /** Both feet are within the outer edge of the existing sill, behind the mullions. */
 export const BIRD_PERCH_Z = -0.137;
@@ -28,11 +27,12 @@ const ease = (t: number): number => {
 };
 
 /** The bird travels across at the same height, sits for a while, then continues across. */
-export function birdMomentAt(seconds: number, direction: -1 | 1): BirdMoment {
+export function birdMomentAt(seconds: number, direction: -1 | 1, opening = HOME.window): BirdMoment {
+  const side = opening.halfWidth + 0.20;
   const departure = TRAVEL_SECONDS + PERCH_SECONDS;
   const flying = seconds < TRAVEL_SECONDS || seconds > departure;
-  const x = seconds < TRAVEL_SECONDS ? direction * SIDE * (ease(seconds / TRAVEL_SECONDS) - 1)
-    : seconds > departure ? direction * SIDE * ease((seconds - departure) / TRAVEL_SECONDS) : 0;
+  const x = seconds < TRAVEL_SECONDS ? direction * side * (ease(seconds / TRAVEL_SECONDS) - 1)
+    : seconds > departure ? direction * side * ease((seconds - departure) / TRAVEL_SECONDS) : 0;
   const wingAngle = flying ? 1.12 + 0.98 * Math.sin(seconds * 2 * Math.PI * 5.5) : 0;
   const endOfFlight = TRAVEL_SECONDS * 0.2;
   const depthOffset = seconds < TRAVEL_SECONDS ? 0.10 * ease((TRAVEL_SECONDS - seconds) / endOfFlight)
@@ -41,11 +41,11 @@ export function birdMomentAt(seconds: number, direction: -1 | 1): BirdMoment {
 }
 
 /** The perched bird's complete envelope must fit the actual camera framing. */
-export function birdPerchVisible(fit: CameraFit, aspect: number, wallZ: number, hud?: CameraHud): boolean {
+export function birdPerchVisible(fit: CameraFit, aspect: number, layout: HomeLayout, hud?: CameraHud): boolean {
   const top = hud && hud.heightPx > 0 ? Math.max(0.02, hud.topPx / hud.heightPx) : 0.02;
   const bottom = hud && hud.heightPx > 0 ? Math.min(0.98, 1 - hud.bottomPx / hud.heightPx) : 0.98;
-  for (const x of [-0.12, 0.12]) for (const y of [WINDOW.sill, WINDOW.sill + 0.14]) for (const z of [-0.04, 0.04]) {
-    const view = projectToScreen(fit, aspect, { x, y, z: wallZ + BIRD_PERCH_Z + z });
+  for (const x of [-0.12, 0.12]) for (const y of [layout.window.sill, layout.window.sill + 0.14]) for (const z of [-0.04, 0.04]) {
+    const view = projectToScreen(fit, aspect, { x, y, z: layout.wallZ + BIRD_PERCH_Z + z });
     if (![view.x, view.y, view.depth].every(Number.isFinite) || view.depth <= 0
       || view.x < 0.02 || view.x > 0.98 || view.y < top || view.y > bottom) return false;
   }
@@ -53,7 +53,7 @@ export function birdPerchVisible(fit: CameraFit, aspect: number, wallZ: number, 
 }
 
 /** A due visit waits for a little clear space. An interrupted visit has a new gap. */
-export function createBirdSchedule(seed: number) {
+export function createBirdSchedule(seed: number, opening = HOME.window) {
   let rng = seed >>> 0;
   const draw = (): number => {
     const [value, next] = nextRandom(rng);
@@ -77,7 +77,7 @@ export function createBirdSchedule(seed: number) {
       if (!active && clock >= nextVisit && clearFor >= CLEAR_SECONDS - 1e-6) {
         active = { start: clock, direction: draw() < 0.5 ? -1 : 1 };
       }
-      return active ? birdMomentAt(clock - active.start, active.direction) : null;
+      return active ? birdMomentAt(clock - active.start, active.direction, opening) : null;
     },
     /** A new selection of who is home has a quiet minute, without restarting the clock or seed. */
     settle(): void {
