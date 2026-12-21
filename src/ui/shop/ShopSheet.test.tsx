@@ -1,24 +1,25 @@
 // @vitest-environment happy-dom
 import { createRef, render } from 'preact';
 import { act } from 'preact/test-utils';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, expect, expectTypeOf, test, vi } from 'vitest';
+import { ITEM_IDS, type ItemId } from '../../game/ids';
 import { en } from '../../strings/en';
 import { ShopSheet, type ShopRow } from './ShopSheet';
 
 vi.mock('../context', () => ({ useUi: () => ({ sheetLive: createRef() }) }));
 
 const pieces: readonly ShopRow[] = [
-  { id: 'a', name: 'Blue box', price: 6, owned: 1 },
-  { id: 'b', name: 'Low table', price: 14, owned: 0 },
-  { id: 'c', name: 'Tall shelf', price: 12, owned: 2 },
-  { id: 'd', name: 'Striped rug', price: 10, owned: 0 },
-  { id: 'e', name: 'Small stool', price: 4, owned: 3 },
+  { id: ITEM_IDS[0], name: 'Blue box', price: 6, owned: 1 },
+  { id: ITEM_IDS[1], name: 'Low table', price: 14, owned: 0 },
+  { id: ITEM_IDS[2], name: 'Tall shelf', price: 12, owned: 2 },
+  { id: ITEM_IDS[3], name: 'Striped rug', price: 10, owned: 0 },
+  { id: ITEM_IDS[4], name: 'Small stool', price: 4, owned: 3 },
 ];
 
 const host = document.createElement('div');
 const opener = document.createElement('button');
 const returnFocus = { current: opener };
-const onBuy = vi.fn();
+const onBuy = vi.fn<(id: ItemId) => void>();
 const onClose = vi.fn();
 const show = (balance = 10, rows = pieces) => {
   if (!host.isConnected) document.body.append(opener, host);
@@ -37,6 +38,21 @@ afterEach(() => {
   host.remove();
   opener.remove();
   vi.clearAllMocks();
+});
+
+test('each shop id reaches Buy once even when the rows move before confirmation', () => {
+  expectTypeOf<ShopRow['id']>().toEqualTypeOf<ItemId>();
+  const rows = ITEM_IDS.map(id => ({ id, name: 'Sample piece', price: 1, owned: 0 }));
+  const rotated = [...rows.slice(1), rows[0]];
+  for (const [index, id] of ITEM_IDS.entries()) {
+    show(1, rows);
+    click(buttons()[index]);
+    expect(onBuy).toHaveBeenCalledTimes(index);
+    show(1, rotated);
+    click(decision()[1]);
+    expect(onBuy).toHaveBeenNthCalledWith(index + 1, id);
+  }
+  expect(onBuy).toHaveBeenCalledTimes(ITEM_IDS.length);
 });
 
 test('the shop sheet alone shows the current balance and a named choice per piece', () => {
@@ -96,7 +112,7 @@ test('an exact balance can buy once, after the question names the piece and pric
     confirm.click();
     confirm.click();
   });
-  expect(onBuy.mock.calls).toEqual([['d']]);
+  expect(onBuy.mock.calls).toEqual([[ITEM_IDS[3]]]);
   expect(question()).toBeNull();
 });
 
@@ -148,7 +164,7 @@ test('only the selected piece asks and a reorder keeps that piece by id', () => 
   click(previous);
   expect(onBuy).not.toHaveBeenCalled();
   click(decision()[1]);
-  expect(onBuy.mock.calls).toEqual([['e']]);
+  expect(onBuy.mock.calls).toEqual([[ITEM_IDS[4]]]);
 });
 
 test('the balance shown in the sheet stops at zero', () => {

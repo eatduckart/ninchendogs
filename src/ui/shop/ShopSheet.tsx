@@ -1,13 +1,14 @@
 import { useSignal } from '@preact/signals';
 import type { RefObject } from 'preact';
 import { useId, useLayoutEffect, useRef } from 'preact/hooks';
+import type { ItemId } from '../../game/ids';
 import { en } from '../../strings/en';
 import { BottomSheet } from '../sheet/BottomSheet';
 
 const text = en.shop;
 
 export interface ShopRow {
-  readonly id: string;
+  readonly id: ItemId;
   readonly name: string;
   readonly price: number;
   readonly owned: number;
@@ -16,7 +17,7 @@ export interface ShopRow {
 interface ShopProps {
   readonly rows: readonly ShopRow[];
   readonly balance: number;
-  readonly onBuy: (id: string) => void;
+  readonly onBuy: (id: ItemId) => void;
   readonly onClose: () => void;
   readonly returnFocus?: RefObject<HTMLElement>;
 }
