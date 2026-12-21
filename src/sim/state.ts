@@ -12,6 +12,8 @@ export type RestPosture = 'sit' | 'lie' | 'nap';
 /** What a dog is busy with. Every routine has an overall deadline (`until`) so none can stall. */
 export type Routine =
   | { readonly kind: 'idle'; readonly until: number }
+  /** Close-up: a quiet moment here, facing the player. */
+  | { readonly kind: 'attend'; readonly until: number }
   | { readonly kind: 'wander'; readonly goal: Vec2; readonly then: 'sniff' | 'look'; readonly until: number }
   | { readonly kind: 'sniff'; readonly until: number }
   /** `then` 'player': turned to watch a toss land; it turns back to the player afterwards. `wake`: gently wake from a nap on tap. */
@@ -154,6 +156,8 @@ export interface Mind {
   readonly turnHeldFor: number;
   /** Last pet input (start or move), so a lost pointer-up still ends petting. */
   readonly petInputAt: number;
+  /** Set by a close-up entry. Later strokes renew the stay even after the dog has set off. */
+  readonly closeUntil?: number;
   /** The current stroke has counted toward the offer, even if the dog tucks a paw. */
   readonly strokeCounted: boolean;
   /** 0..1 how pleasant the current strokes are (slow strokes are best). */

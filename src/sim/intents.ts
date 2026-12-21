@@ -14,6 +14,7 @@ import { ahead, angleDelta, clamp, distance, forwardOf, headingTo, isFiniteVec }
 import { reachablePoint, settlePoint, standOff } from './navigation';
 import { recordCare, stablePosture, startFood, startLook, startPlayer, startToy, startWater, toward, TURN_BACK_S, WATCH_YAW_RAD, withinWatch, type Scratch } from './plan';
 import { nextRandom } from './rng';
+import { settleWithPlayer } from './routines';
 import type { Mind, Routine, SimDog } from './state';
 import { flightSeconds, rollSeconds } from './tossArc';
 import { floorMotion, lyingToys, rearsUp, tossBody, tossPath } from './tossPath';
@@ -149,12 +150,14 @@ function absorbedInMeal(dog: SimDog, pack: DogPack): boolean {
   return r.kind === 'food' && r.stage === 'eat' && pack.personality.foodDrive >= 0.5;
 }
 
+function closeUp(ctx: SimContext): boolean {
+  const view = ctx.features?.['home.closeUp'];
+  return view === 'close-up' || view === 'close-up-expressions';
+}
+
 export function applyIntent(e: IntentEnv, intent: Intent): void {
   const { now, scratch, ctx } = e;
   switch (intent.kind) {
-    case 'attend':
-      // The close-up routine comes with A5. For now this takes no turn or random draw.
-      return;
     case 'call': {
       const dog = e.dogs[intent.dog];
       if (!dog) return;
@@ -176,11 +179,13 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
       });
       return;
     }
+    case 'attend':
     case 'tap-dog': {
+      const entry = intent.kind === 'attend';
       const dog = e.dogs[intent.dog];
-      if (!dog) return;
+      if (!dog || (entry && !closeUp(ctx))) return;
       const pack = packOf(e, dog.id);
-      if (keepAwayReady(dog, pack)) {
+      if (!closeUp(ctx) && keepAwayReady(dog, pack)) {
         keepAway(e, dog);
         return;
       }
@@ -194,9 +199,10 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
       const until = now + wakeSeconds(dog, pack, now) + 2;
       const running = 'moodHold' in warm ? null : dog.mind.moodHold;
       const hold = running && running.until > now ? running : { mood: 'happy' as const, until };
-      update(e, dog.id, { attentive: Math.min(1, dog.attentive + TAP_BOOST) }, {
+      // Entry may come alongside a tap in either order. Only the tap earns its usual boost.
+      update(e, dog.id, entry ? {} : { attentive: Math.min(1, dog.attentive + TAP_BOOST) }, {
         ...warm,
-        ...(napping ? { routine: { kind: 'look', at: 'player', wake: true, until } } : {}),
+        ...(entry ? settleWithPlayer(dog, now) : napping ? { routine: { kind: 'look', at: 'player', wake: true, until } } : {}),
         glance: { at: 'player', until },
         wagUntil: Math.max(dog.mind.wagUntil, until - 0.5),
         moodHold: hold,
@@ -207,8 +213,11 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
     case 'pet': {
       const dog = e.dogs[intent.dog];
       if (!dog) return;
+      const close = dog.mind.closeUntil !== undefined && closeUp(ctx);
       if (intent.phase === 'end') {
-        update(e, dog.id, { petting: null }, { strokeCounted: false });
+        // A trailing pointer-up alone cannot start a stay or replace a new request.
+        const lift = close && dog.petting && dog.mind.routine.kind === 'attend';
+        update(e, dog.id, { petting: null }, { strokeCounted: false, ...(lift ? settleWithPlayer(dog, now) : {}) });
         return;
       }
       // An uninterrupted stroke can pause at a tucked paw, then continue along the back.
@@ -227,9 +236,10 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
         region = 'back';
       }
       const quality = strokeQuality(intent.strokeSpeed);
+      const touch = { ...warmed(dog, now), ...(close ? settleWithPlayer(dog, now) : {}) };
       if (dog.petting === null) {
         update(e, dog.id, { petting: { region, since: now } }, {
-          ...warmed(dog, now), petInputAt: now, strokeQuality: quality, strokeCounted: true, ...attended(now),
+          ...touch, petInputAt: now, strokeQuality: quality, strokeCounted: true, ...attended(now),
         });
         scratch.events.push({ kind: 'petted', dog: dog.id, region });
         recordCare(scratch, dog.id, 'pet', !counted);
@@ -237,7 +247,7 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
         return;
       }
       update(e, dog.id, { petting: { region, since: dog.petting.since } }, {
-        ...warmed(dog, now), petInputAt: now, strokeQuality: dog.mind.strokeQuality * 0.8 + quality * 0.2, ...attended(now),
+        ...touch, petInputAt: now, strokeQuality: dog.mind.strokeQuality * 0.8 + quality * 0.2, ...attended(now),
       });
       return;
     }
@@ -583,7 +593,9 @@ export function noticeStimuli(e: IntentEnv): void {
       // keeps its mind on that one: nothing it notices sends it off elsewhere half way (its toy would be left
       // lying unfetched). (One that was reaching for this toy as the player tossed it is not fetching it
       // now: it watches the toss like any other.)
-      if (dog.petting || (s.kind !== 'move' && beforeFirstBite(dog)) ||
+      // During a stay, a companion setting off or being called need not draw this dog away.
+      // A fresh toss still gets its usual watch when someone else fetches it.
+      if (dog.petting || (r.kind === 'attend' && !thrown) || (s.kind !== 'move' && beforeFirstBite(dog)) ||
           (r.kind === 'toy' && (r.stage === 'chase' || (r.stage === 'pickup' && r.toy !== thrown)))) continue;
       // Watching a toss: the fetcher setting off is only glanced at, never turned to watch.
       if (s.kind === 'move' && dog.mind.tossWatch && dog.mind.tossWatch.until > now) continue;
@@ -594,7 +606,7 @@ export function noticeStimuli(e: IntentEnv): void {
       if (r.kind === 'food' && r.stage === 'eat') chance = p.foodDrive >= 0.7 ? 0 : chance * (1 - p.foodDrive);
       if (r.kind === 'player' && r.called) chance *= 0.3;
       if (napping) chance *= 0.2;
-      if (dog.holding !== null || r.kind === 'dodge') chance = 0;
+      if (dog.holding !== null || r.kind === 'dodge' || r.kind === 'attend') chance = 0;
       // A toy another dog is already fetching: watch it, never chase it too (two dogs at one toy meet nose to nose).
       const fetched = thrown !== null && e.order.some((other) => {
         const o = e.dogs[other].mind.routine;

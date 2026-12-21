@@ -230,7 +230,7 @@ function watched(at: LookTarget, dog: SimDog, scratch: Scratch, routine: Routine
  * Routines a dog watching a toss (Mind.tossWatch) holds where it is (its walks wait), and that give way
  * to a look at the player when they end before the watch is over: nothing it is busy with on purpose.
  */
-const HELD_FOR_TOSS: ReadonlySet<Routine['kind']> = new Set(['idle', 'wander', 'sniff', 'look', 'watch', 'space', 'invite', 'romp', 'approach', 'rest', 'ask', 'player', 'beg']);
+const HELD_FOR_TOSS: ReadonlySet<Routine['kind']> = new Set(['idle', 'attend', 'wander', 'sniff', 'look', 'watch', 'space', 'invite', 'romp', 'approach', 'rest', 'ask', 'player', 'beg']);
 
 /** Whether a routine waits where it is while its dog watches a toss: one of HELD_FOR_TOSS, never on its way to the player who called it (a call always gets its answer). */
 const heldInToss = (r: Routine): boolean => HELD_FOR_TOSS.has(r.kind) && !(r.kind === 'player' && r.called && r.stage === 'go');
@@ -409,7 +409,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   const answered = answerInvite(env, d, m.answered) ?? m.answered;
 
   const other = nearestOther(dog, c.others);
-  const crowded = !crowdExempt(d, petting !== null) && other !== null && distance(other.pos, dog.pos) < comfortRadius(pack);
+  const close = m.closeUntil !== undefined && m.closeUntil > now;
+  const crowded = !crowdExempt(d, petting !== null && !close) && other !== null && distance(other.pos, dog.pos) < comfortRadius(pack);
   let crowdedFor = crowded ? m.crowdedFor + SIM_DT : 0;
   // Stepping away for room waits while it watches a toss.
   if (crowdedFor >= CROWD_S && other && !tossWatch) {
@@ -436,7 +437,10 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   let nextToy = m.nextToy ?? null;
   if (nextToy !== null && !tossedFor(nextToy, dog, c)) nextToy = null;
   if (now >= d.routine.until) {
-    if (nextToy !== null && d.holding === null && !petting) {
+    if (m.closeUntil !== undefined && now < m.closeUntil) {
+      // A sip, greeting or step for room just finished. Only the time still owed belongs to the stay.
+      d.routine = { kind: 'attend', until: m.closeUntil };
+    } else if (nextToy !== null && d.holding === null && !petting) {
       const [v, rng] = nextRandom(d.rng);
       d.rng = rng;
       d.routine = startToy(now, nextToy, v < 0.4 + pack.personality.sociability * 0.6, null, 'toss');
@@ -471,8 +475,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // A dog can already be taking food or water while its last little turn waits
   // for room. Count only this dog's progress, leaving real obstructions timed.
   const takingMouthful = scratch.bowls.foodLeft < beforeVisit.foodLeft || scratch.bowls.water < beforeVisit.water;
-  if (petting) {
-    const posture = stablePosture(dog);
+  if (petting && !(close && d.routine.kind === 'space')) {
+    const posture = d.routine.kind === 'attend' ? desire.posture : stablePosture(dog);
     desire = { posture, goal: null, gait: 'walk', face: posture === 'stand' ? 'player' : null, loop: 'petted', lookAt: 'player' };
   } else if (d.wagUntil > now && desire.goal === null && desire.posture === 'stand' && desire.loop === 'idle') {
     desire = { ...desire, loop: 'wag' };

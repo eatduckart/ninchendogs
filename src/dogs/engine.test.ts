@@ -36,7 +36,7 @@ import { flightPoint } from '../sim/tossArc';
 import { REAR_SHARE, STAND_SHARE } from '../sim/tossPath';
 import type { DogState, ToyFlight } from '../sim/types';
 import { devPacks } from './registry';
-import { MOOD_IDS, type ActionId, type DogPack } from './types';
+import { MOOD_IDS, resolveAction, type ActionId, type DogPack } from './types';
 
 const REPO = new URL('../../', import.meta.url);
 /** A filesystem path from a file: URL (a Windows drive path loses its leading slash). */
@@ -556,6 +556,31 @@ describe.each(PACKS)('the %s pack in the engine', (_id, pack) => {
       }
     }
   }, 180_000);
+
+  it('keeps breathing and blinking through a moving stroke and the close-up stay', async () => {
+    const { scene, dog } = await build();
+    const blink = lidStepsIn(scene).at(-1)!;
+    const breath = pack.morphs.breath ? targetsIn(scene, pack.morphs.breath) : [];
+    const chest = scene.getTransformNodeByName(pack.bones.neck)?.parent;
+    const player = new Vector3(0, 0.65, 1.25);
+    const touched = petted(standing({ action: resolveAction(pack, 'petted'), mood: 'happy', lookAt: 'player' }), 'head');
+    const resting = standing({ actionStartedAt: 12, lookAt: 'player' });
+    let openFrames = 0, longest = 0;
+    const breathing: number[] = [];
+    for (let i = 0; i < 32 * 60; i++) {
+      const t = i / 60;
+      const hand = t < 12 ? new Vector3(0.12 * Math.sin(t * 3), 0.3, 0.2) : null;
+      dog.update({ ...frame(hand ? touched : resting, t, 1 / 60, 1 / 60, false, player), hand, camera: player });
+      openFrames = shown(blink) > 0.9 ? 0 : openFrames + 1;
+      longest = Math.max(longest, openFrames);
+      breathing.push(breath.length ? breath[0].influence : chest instanceof TransformNode ? chest.scaling.x : 0);
+      if (breathing.length === 4 * 60) {
+        expect(Math.max(...breathing) - Math.min(...breathing)).toBeGreaterThan(breath.length ? 0.1 : 0.01);
+        breathing.length = 0;
+      }
+    }
+    expect(longest / 60).toBeLessThanOrEqual(8);
+  }, 60_000);
 
   it('keeps the tail clear of the floor while sitting, in every mood', async () => {
     // No tail bones (allowed by the pack contract): the mood layer adds no tail motion to measure.

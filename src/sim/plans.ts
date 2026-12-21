@@ -25,6 +25,11 @@ export function planRoutine(env: PlanEnv, d: Draft): Desire {
   switch (r.kind) {
     case 'idle':
       return still(stablePosture(env.dog));
+    case 'attend': {
+      const rest = stablePosture(env.dog);
+      const posture = rest === 'nap' ? 'stand' : rest;
+      return still(posture, 'idle', posture === 'stand' ? 'player' : null, 'player');
+    }
     case 'wander':
       return planWander(env, d, r);
     case 'sniff':

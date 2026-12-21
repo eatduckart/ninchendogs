@@ -12,10 +12,22 @@ import { angleDelta, distance, forwardOf, headingTo } from './math';
 import { reachablePoint, settlePoint } from './navigation';
 import { besidePlayer, startFood, startLook, startPlayer, startToy, startWater, TRAVEL_S } from './plan';
 import { nextRandom, pickWeighted, randomRange } from './rng';
-import type { Routine, SimDog } from './state';
+import type { Mind, Routine, SimDog } from './state';
 import type { BowlState, Posture, ToyState, Vec2 } from './types';
 import { SLEEPY_AT } from './mood';
 import { NOTICE_AT } from './wants';
+
+const CLOSE_STAY_S = 20;
+
+/** A touch starts a stay here. Finish a sip, a mouthful, a call or a step for room first. */
+export function settleWithPlayer(dog: SimDog, now: number): Partial<Mind> {
+  const r = dog.mind.routine;
+  const closeUntil = now + CLOSE_STAY_S;
+  if (r.kind === 'space' || (r.kind === 'player' && r.called && r.stage === 'go') ||
+      (r.kind === 'food' && (r.stage === 'sniff' || r.stage === 'eat')) ||
+      (r.kind === 'water' && r.stage === 'drink')) return { closeUntil };
+  return { closeUntil, routine: { kind: 'attend', until: closeUntil } };
+}
 
 export interface RoutineEnv {
   readonly pack: DogPack;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DogPack } from '../dogs/types';
 import type { SimDog } from './state';
 import { fakeContext, fakePack, randomPlay, runFor } from './testing';
-import type { Intent, World } from './types';
+import type { Intent, SimContext, World } from './types';
 import { createWorld } from './world';
 
 /**
@@ -188,13 +188,14 @@ const seen = (w: World): unknown => ({
 });
 
 function trace(
+  features: SimContext['features'],
   packs: readonly DogPack[],
   seed: number,
   seconds: number,
   intents: (w: World) => readonly Intent[],
   start: (w: World) => World = (w) => w,
 ): string {
-  const ctx = fakeContext(packs);
+  const ctx = fakeContext(packs, { features });
   let running = '';
   let steps = 0, meals = 0, drinks = 0;
   runFor(start(createWorld(ctx, { seed, roster: packs.map((p) => p.id) })), ctx, seconds, intents, (_, next) => {
@@ -227,18 +228,19 @@ const thirsty = (w: World): World => ({
 
 const trio = (): DogPack[] => [fakePack('a', 'picky'), fakePack('b', 'food-lover'), fakePack('c', 'steady')];
 
-const RUNS: Record<string, () => string> = {
-  'a food lover at the bowl, seed 3': () => trace([fakePack('a', 'food-lover')], 3, 16, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
-  'a picky dog sniffs and eats, seed 7': () => trace([fakePack('a', 'picky')], 7, 14, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
+const runs = (features?: SimContext['features']): Record<string, () => string> => ({
+  'a food lover at the bowl, seed 3': () => trace(features, [fakePack('a', 'food-lover')], 3, 16, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
+  'a picky dog sniffs and eats, seed 7': () => trace(features, [fakePack('a', 'picky')], 7, 14, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
   'two food lovers take turns, seed 11': () =>
-    trace([fakePack('a', 'food-lover'), fakePack('b', 'food-lover')], 11, 20, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
-  'fresh water for a dog not yet thirsty, seed 29': () => trace([fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }])),
-  'a thirsty dog drinks, seed 29': () => trace([fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }]), thirsty),
+    trace(features, [fakePack('a', 'food-lover'), fakePack('b', 'food-lover')], 11, 20, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
+  'fresh water for a dog not yet thirsty, seed 29': () => trace(features, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }])),
+  'a thirsty dog drinks, seed 29': () => trace(features, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }]), thirsty),
   'two thirsty dogs take turns, seed 13': () =>
-    trace([fakePack('a', 'steady'), fakePack('b', 'picky')], 13, 20, onFirstStep([{ kind: 'serve-water' }]), thirsty),
-  'three dogs in random play, seed 5': () => trace(trio(), 5, 60, randomPlay(77, ['a', 'b', 'c'])),
-  'three dogs in random play, seed 2': () => trace(trio(), 2, 60, randomPlay(62, ['a', 'b', 'c'])),
-};
+    trace(features, [fakePack('a', 'steady'), fakePack('b', 'picky')], 13, 20, onFirstStep([{ kind: 'serve-water' }]), thirsty),
+  'three dogs in random play, seed 5': () => trace(features, trio(), 5, 60, randomPlay(77, ['a', 'b', 'c'])),
+  'three dogs in random play, seed 2': () => trace(features, trio(), 2, 60, randomPlay(62, ['a', 'b', 'c'])),
+});
+const RUNS = runs();
 
 /** Recorded before the meal fit (again with the footprints, the clear tosses, the toss audit and its review, as above); a pack without one must reproduce these exactly. */
 const RECORDED: Record<string, string> = {
@@ -267,5 +269,19 @@ describe('packs without a meal fit behave exactly as before', () => {
 
   it.each(Object.keys(RUNS))('%s', (name) => {
     expect(RUNS[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'home.closeUp': 'room' })[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'home.closeUp': 'close-up' })[name]!(), name).toBe(RECORDED[name]);
   });
+});
+
+// G20, 2026-12-21. The nine random inputs above do not enter close-up. This visit
+// enters by a tap, renews with a stroke, then includes the return to ordinary play.
+it.each(['close-up', 'close-up-expressions'] as const)('records a stay with a companion in %s', (view) => {
+  const visit = trace({ 'home.closeUp': view }, trio().slice(0, 2), 4, 32, ({ tick }) => {
+    if (tick === 0) return [{ kind: 'attend', dog: 'a' }, { kind: 'tap-dog', dog: 'a' }];
+    if (tick < 180 || tick > 360 || tick % 15 !== 0) return [];
+    const phase = tick === 180 ? 'start' : tick === 360 ? 'end' : 'move';
+    return [{ kind: 'pet', dog: 'a', region: 'head', phase, strokeSpeed: 85 }];
+  });
+  expect(visit).toBe('1920 steps, 0 meals, 0 drinks: 2fpqs8nmo39');
 });
