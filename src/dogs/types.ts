@@ -78,6 +78,16 @@ export interface MealFit {
   readonly clipAimsHead: boolean;
 }
 
+/** G23. The pace of this pack's drinks when the lively bowl is selected. */
+export interface DrinkFit {
+  /** Rise in the drink want per minute of active play, at most WANT_CAP / 5. */
+  readonly wantPerMinute: number;
+  /** Seconds from the first sip, ordered within 1 to 8, with time for a full loop. */
+  readonly visitSeconds: readonly [shortest: number, longest: number];
+  /** Fraction of a full bowl per second of sipping. At most a third in the longest visit. */
+  readonly bowlPerSecond: number;
+}
+
 export type ActionBinding =
   | { readonly kind: 'loop'; readonly clip: ClipRef; readonly metresPerSecond?: number; readonly tags: readonly ContentTag[] }
   | {
@@ -401,6 +411,8 @@ export interface DogPack {
    * (navigation.standOff) and keeps looking at the bowl while it eats.
    */
   readonly meal?: MealFit;
+  /** Absent keeps the ordinary drink rate, visit length and amount per sip. */
+  readonly drink?: DrinkFit;
   /** Habits this dog shows, each at most once (see HABIT_IDS). None when absent. */
   readonly habits?: readonly Habit[];
   /** Every dog players meet has one (the pack contract checks it); a dev-only test dog may not. */

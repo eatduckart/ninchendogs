@@ -222,7 +222,11 @@ A new dog is a new pack: no engine, sim, UI or save code changes. If a step seem
    (required), and its breath shape in `morphs.breath` when it has one; without one, the bone
    the neck hangs from (the chest) breathes instead. Give a `MoodPose` for every mood, then
    outfits, personality (the nine 0 to 1 traits), want rates, preferences, synthetic sound cues,
-   walk speed and radius. Field meanings are in `src/dogs/types.ts`.
+   walk speed and radius. For the lively water bowl, an optional `drink` fit gives the drink
+   want per active minute (at most `WANT_CAP / 5`), the shortest and longest visit in seconds
+   (1 to 8, allowing a full drink loop) and the fraction of the bowl per second of sipping
+   (at most a third per visit). Omit it to keep the ordinary pace. Field meanings are in
+   `src/dogs/types.ts`.
 6. **Words:** the dog's name is `pack.name`; outfit labels and any captions go in
    `src/strings/en.ts` and pass the strings lint.
 7. **Register it:** import the pack in `src/dogs/registry.ts` and add it to `DOG_PACKS` (or the

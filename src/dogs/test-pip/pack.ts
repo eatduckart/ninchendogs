@@ -84,6 +84,7 @@ export const pack: DogPack = {
     crowdTolerance: 0.6,
   },
   wantRates: { snack: 0.04, drink: 0.03, attention: 0.04, play: 0.05, rest: 0.03, tidy: 0 },
+  drink: { wantPerMinute: 0.09, visitSeconds: [3, 4], bowlPerSecond: 0.05 },
   preferences: {
     favouriteFood: 'biscuit',
     ordinaryFood: 'kibble',
