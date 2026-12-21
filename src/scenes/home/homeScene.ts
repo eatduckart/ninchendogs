@@ -232,7 +232,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     tossViewReady: () => (toss.widen ? director.widened : director.resting),
     tossCamera: () => tossCameraOf(director, aspect),
     async furnish(sofaBytes, signal) {
-      sofa = await placeSofa(scene, sofaBytes, signal, lighting);
+      sofa = await placeSofa(scene, sofaBytes, signal, lighting, layout.sofa);
     },
     update(frame) {
       const { prev, curr, simTime } = frame;
@@ -333,7 +333,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       const t = rayPlaneY(ray, 0);
       if (t === null) return null;
       const point = pointAt(ray, t);
-      const inside = Math.abs(point.x) < ROOM.halfWidth && point.z > layout.wallZ && point.z < ROOM.front;
+      const inside = Math.abs(point.x) < layout.roomHalfWidth && point.z > layout.wallZ && point.z < ROOM.front;
       return inside ? { kind: 'floor', t, at: { x: point.x, z: point.z } } : null;
     },
     setQuality(next) {
