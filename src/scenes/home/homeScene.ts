@@ -24,6 +24,8 @@ import type { Quality } from '../../engine/types';
 import { flightPoint } from '../../sim/tossArc';
 import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
 import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type CameraHud, type FramingSubject } from './camera';
+import { BIRD_PERCH_Z, birdPerchVisible, clearForBird, createBirdSchedule } from './birdSchedule';
+import { buildGardenBird } from './gardenBird';
 import { perchHeightAt, type HomeLayout } from './layout';
 import { createHomeLighting, type HomeLighting } from './lighting';
 import { createHomeMaterials } from './materials';
@@ -60,6 +62,8 @@ export interface HomeFrame {
   readonly simTime: number;
   /** Where a toy held by this dog goes; null when the dog's rig has no carry socket. */
   readonly gripOf: (dog: DogId) => TransformNode | null;
+  /** The faces just drawn all look into the room, clear of the window. */
+  readonly facesClearForBird?: boolean;
 }
 
 export interface HomeScene {
@@ -158,6 +162,11 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   const materials = createHomeMaterials(scene, localClock, !outside);
   const lighting = createHomeLighting(scene, materials, quality, localClock ? lightingTime ?? (() => new Date()) : undefined, outside);
   const room = buildRoom(scene, layout, materials);
+  const visitingBird = features['home.outsideLife'] === 'bird' ? {
+    drawing: buildGardenBird(scene, materials.blob),
+    schedule: createBirdSchedule(Math.floor(Math.random() * 0x100000000), layout.window),
+    perch: { y: layout.window.sill, z: layout.wallZ + BIRD_PERCH_Z },
+  } : null;
   const props = buildProps(scene, layout, materials, features['care.foodLook']);
   const toys = buildToys(scene, materials);
   mergeByMaterial(room.walls, 'walls', false);
@@ -190,6 +199,9 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   let aspect = 0.5;
   let fittedAspect: number | null = null;
   let reducedMotion = false;
+  let wallDt = 0;
+  let birdOrder: readonly DogId[] | null = null;
+  let currentFit: CameraFit | null = null;
   let subjects: readonly FramingSubject[] = [];
   /** The last frame's toss flags (kept for a refit between frames: a fold while a toss flies cuts to the whole floor). */
   let toss: TossFrame = NO_TOSS;
@@ -198,6 +210,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   let sofa: Sofa | null = null;
 
   const apply = (fit: CameraFit): void => {
+    currentFit = fit;
     camera.fov = fit.fov;
     camera.position.set(fit.position.x, fit.position.y, fit.position.z);
     camera.setTarget(new Vector3(fit.target.x, fit.target.y, fit.target.z));
@@ -230,6 +243,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       hud = nextHud;
       subjects = next;
       reducedMotion = reduced;
+      wallDt = dt;
       toss = flags;
       lighting.stepTime(dt);
       step(dt, reduced);
@@ -243,6 +257,16 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       const { prev, curr, simTime } = frame;
       const alpha = safeAlpha(frame.alpha);
       props.setBowls(curr.bowls);
+      if (visitingBird) {
+        if (!birdOrder || birdOrder.length !== curr.order.length || birdOrder.some((id, index) => id !== curr.order[index])) {
+          birdOrder = curr.order;
+          visitingBird.schedule.settle();
+        }
+        const clear = !reducedMotion && !toss.hold && !toss.widen && !toss.still && !!frame.facesClearForBird
+          && !!currentFit && birdPerchVisible(currentFit, aspect, layout, hud)
+          && clearForBird(prev, layout.wallZ) && clearForBird(curr, layout.wallZ);
+        visitingBird.drawing.show(visitingBird.schedule.step(wallDt, clear), visitingBird.perch);
+      }
       for (const id of TOY_IDS) {
         const toy = toys.get(id);
         if (!toy) continue;
