@@ -70,6 +70,194 @@ describe('saving each step of care', () => {
     expect(replayChanges(other, changes, store.current())).toEqual(joined);
   });
 
+  it.each(['simultaneous', 'consecutive'])('keeps both strokes and one shared credit across %s visits', async (timing) => {
+    const key = `preview:guest:shared-${timing}` as const;
+    const first = await openSaveStore(key, writer);
+    const other = await openSaveStore(key, writer);
+    const a = createCareWriter(), b = createCareWriter();
+    play(a, first, 1);
+    play(b, other, 1);
+    const stroke = { events: [pet('a')], playerCareKinds: [pet('a')] };
+    a(first, stroke);
+    if (timing === 'consecutive') {
+      await first.flush();
+      play(b, other, 1);
+    }
+    b(other, stroke);
+    await Promise.all([first.flush(), other.flush()]);
+
+    const db = await connectSaveDb(() => undefined);
+    if (!db) throw new Error('the test store is not ready');
+    try {
+      expect(await db.get(STORE_NAME, key)).toMatchObject({ earned: 1, dogs: { a: { pets: 2 } } });
+      expect(await db.get(STORE_NAME, lastGoodKey(key))).toMatchObject({ earned: 1, dogs: { a: { pets: 1 } } });
+    } finally {
+      db.close();
+    }
+    expect((await openSaveStore(key, writer)).current()).toMatchObject({ earned: 1, dogs: { a: { pets: 2 } } });
+  });
+
+  it('starts a full interval in each visit when the other has earned a stroke', async () => {
+    const key = 'preview:guest:alternating';
+    const first = await openSaveStore(key, writer);
+    const other = await openSaveStore(key, writer);
+    const a = createCareWriter(), b = createCareWriter();
+    const stroke = { events: [pet('a')], playerCareKinds: [pet('a')] };
+    const touch = async (step: ReturnType<typeof createCareWriter>, store: SaveStore, count: number, earned: number) => {
+      step(store, stroke);
+      await store.flush();
+      expect(store.current()).toMatchObject({ earned, dogs: { a: { pets: count } } });
+    };
+    play(b, other, 1);
+    await touch(a, first, 1, 1);
+    await touch(b, other, 2, 1);
+    play(b, other, 20 * SIM_HZ - 2);
+    await touch(b, other, 3, 1);
+    await touch(b, other, 4, 2);
+    play(a, first, 20 * SIM_HZ);
+    await touch(a, first, 5, 2);
+    play(a, first, 20 * SIM_HZ - 2);
+    await touch(a, first, 6, 2);
+    await touch(a, first, 7, 3);
+  });
+
+  it.each([false, true])('keeps a second interval and the pour through a shared write, together %s', async (together) => {
+    const key = `preview:guest:company-${together}` as const;
+    const first = await openSaveStore(key, writer);
+    const other = await openSaveStore(key, writer);
+    const a = createCareWriter(), b = createCareWriter();
+    play(b, other, 1);
+    a(first, { events: [pet('a')], playerCareKinds: [pet('a')] });
+    await first.flush();
+    const sets = together ? [[pet('a'), pet('b'), water]] : [[pet('b')], [water], [pet('a')]];
+    for (const events of sets) {
+      b(other, { events, playerCareKinds: events });
+      await other.flush();
+    }
+    const current = (await openSaveStore(key, writer)).current();
+    expect(current).toMatchObject({ earned: 3, dogs: { a: { pets: 2, drinks: 1 }, b: { pets: 1 } } });
+  });
+
+  it('keeps the interval when another visit counts care without earning', async () => {
+    const key = 'preview:guest:usual';
+    const first = await openSaveStore(key, writer);
+    const other = await openSaveStore(key, writer);
+    const a = createCareWriter(), b = createCareWriter();
+    const stroke = { events: [pet('a')], playerCareKinds: [pet('a')] };
+    a(first, stroke);
+    await first.flush();
+    b(other, { events: stroke.events });
+    await other.flush();
+    play(a, first, 20 * SIM_HZ - 1);
+    a(first, stroke);
+    await first.flush();
+    expect(first.current()).toMatchObject({ earned: 2, dogs: { a: { pets: 3 } } });
+  });
+
+  it.each(['stroke', 'pour', 'only a pour'])('reads a shared tally after another visit earned from %s', async (source) => {
+    const key = `preview:guest:choice-${source}` as const;
+    const prior = await openSaveStore(key, writer);
+    prior.update((s) => ({ ...withWallet(applyEvents(s, [pet('a')], 400)), earned: 1 }));
+    await prior.flush();
+    const other = await openSaveStore(key, writer);
+    const a = createCareWriter(), b = createCareWriter();
+    play(b, other, 20 * SIM_HZ);
+    const drink: Care = { ...water, dog: 'b' };
+    // A self-chosen drink and an earning stroke give the same saved counts as
+    // a player pour alongside a stroke within the interval.
+    if (source === 'stroke') play(a, prior, 20 * SIM_HZ);
+    const events = source === 'only a pour' ? [drink] : [pet('a'), drink];
+    a(prior, { events, playerCareKinds: source === 'stroke' ? [pet('a')] : events });
+    await prior.flush();
+    const count = source === 'only a pour' ? 1 : 2;
+    expect(prior.current()).toMatchObject({ earned: 2, dogs: { a: { pets: count }, b: { drinks: 1 } } });
+
+    const stroke = { events: [pet('a')], playerCareKinds: [pet('a')] };
+    b(other, stroke);
+    await other.flush();
+    const earned = source === 'only a pour' ? 3 : 2;
+    expect(other.current()).toMatchObject({ earned, dogs: { a: { pets: count + 1 }, b: { drinks: 1 } } });
+    play(b, other, 20 * SIM_HZ - 2);
+    b(other, stroke);
+    await other.flush();
+    expect(other.current()).toMatchObject({ earned });
+    b(other, stroke);
+    await other.flush();
+    expect(other.current()).toMatchObject({ earned: earned + 1, dogs: { a: { pets: count + 3 } } });
+  });
+
+  it.each(['together', 'consecutive', 'writing', 'confirmed'])('checks both intervals against a shared record, %s', async (timing) => {
+    const key = `preview:guest:joint-${timing}` as const;
+    const first = await openSaveStore(key, writer);
+    first.update((s) => ({ ...withWallet(applyEvents(s, [pet('b')], 400)), earned: 1 }));
+    await first.flush();
+    const other = await openSaveStore(key, writer);
+    const a = createCareWriter(), b = createCareWriter();
+    play(b, other, 20 * SIM_HZ);
+    const pair = [pet('a'), pet('b')];
+    a(first, { events: pair, playerCareKinds: pair });
+    await first.flush();
+    expect(first.current()).toMatchObject({ earned: 2, dogs: { a: { pets: 1 }, b: { pets: 2 } } });
+    // This visit can see that both counts and the shared total rose. It
+    // cannot tell which stroke earned, so each starts its own interval.
+    const batches = timing === 'together' ? [pair] : [[pet('a')], [pet('b')]];
+    for (const [index, events] of batches.entries()) {
+      b(other, { events, playerCareKinds: events });
+      if (index === 0 && timing === 'confirmed') await other.flush();
+      // Start the write and queue the next stroke before IndexedDB confirms it.
+      if (index === 0 && timing === 'writing') await Promise.resolve();
+    }
+    const counts = timing === 'confirmed' ? [2, 3] : [1, 2];
+    expect(other.current()).toMatchObject({ earned: 2, dogs: { a: { pets: counts[0] }, b: { pets: counts[1] } } });
+    await other.flush();
+    const joined = { earned: 2, dogs: { a: { pets: 2 }, b: { pets: 3 } } };
+    expect(other.current()).toMatchObject(joined);
+    expect((await openSaveStore(key, writer)).current()).toMatchObject(joined);
+    if (timing === 'writing' || timing === 'confirmed') {
+      const db = await connectSaveDb(() => undefined);
+      if (!db) throw new Error('the test store is not ready');
+      try {
+        expect(await db.get(STORE_NAME, lastGoodKey(key))).toMatchObject({
+          earned: 2, dogs: { a: { pets: 2 }, b: { pets: 2 } },
+        });
+      } finally {
+        db.close();
+      }
+    }
+  });
+
+  it('counts both eligible strokes in the same write on one device', async () => {
+    const key = 'preview:guest:pair';
+    const store = await openSaveStore(key, writer);
+    const step = createCareWriter();
+    const pair = [pet('a'), pet('b')];
+    step(store, { events: pair, playerCareKinds: pair });
+    const provisional = { earned: 1, dogs: { a: { pets: 1 }, b: { pets: 1 } } };
+    expect(store.current()).toMatchObject(provisional);
+    const sandbox = memory();
+    step(sandbox, { events: pair, playerCareKinds: pair });
+    const joined = { earned: 2, dogs: { a: { pets: 1 }, b: { pets: 1 } } };
+    expect(sandbox.current()).toMatchObject(joined);
+    expect(store.current()).toMatchObject(provisional);
+    await store.flush();
+    expect(store.current()).toMatchObject(joined);
+    expect((await openSaveStore(key, writer)).current()).toMatchObject(joined);
+  });
+
+  it('shows the first credit after confirmation even alongside a pending hint', async () => {
+    const store = await openSaveStore('preview:guest:hint', writer);
+    const step = createCareWriter();
+    step(store, { events: [pet('a')], playerCareKinds: [pet('a')] });
+    await store.flush();
+    store.update((save) => ({ ...save, seen: ['hint.feed'] }));
+    step(store, { events: [pet('b')], playerCareKinds: [pet('b')] });
+    const shown = store.current();
+    await store.flush();
+    const both = { earned: 2, dogs: { a: { pets: 1 }, b: { pets: 1 } } };
+    expect(shown).toMatchObject(both);
+    expect(store.current()).toMatchObject(both);
+  });
+
   it('keeps the stroke and its earnings through a prompt reopen and a later visit', async () => {
     const options = { ...writer, writeDelayMs: 60_000 };
     const first = await openSaveStore('preview', options);
@@ -146,8 +334,10 @@ describe('saving each step of care', () => {
     db.close();
   });
 
-  it.each([false, true])('keeps both device copies and counts once through an interrupted opening write, returning %s', async (returning) => {
-    const key = `preview:guest:retry-${returning}` as const;
+  it.each([
+    [false, 'quiet'], [true, 'quiet'], [true, 'pour'], [true, 'stroke'],
+  ] as const)('keeps both copies through an interrupted opening, returning %s, second visit %s', async (returning, other) => {
+    const key = `preview:guest:retry-${returning}-${other}` as const;
     const first = await openSaveStore(key, writer);
     if (returning) first.update((s) => ({ ...withWallet(applyEvents(s, [pet('a')], 400)), earned: 7 }));
     await first.flush();
@@ -185,17 +375,27 @@ describe('saving each step of care', () => {
     expect(await db.get(STORE_NAME, lastGoodKey(key))).toEqual(backup);
     // Without a completed open only the stroke after twenty seconds earns.
     expect(store.current()).toMatchObject({ earned: 1, dogs: { a: { pets: 2 } } });
+    if (other !== 'quiet') {
+      const otherStep = createCareWriter();
+      play(otherStep, first, 20 * SIM_HZ);
+      const events = other === 'stroke' ? [pet('a')] : [water];
+      otherStep(first, { events, playerCareKinds: events });
+      await first.flush();
+    }
+    const prior = await db.get(STORE_NAME, key);
+    if (other === 'quiet') expect(prior).toEqual(before);
     expect(await store.retryStorage()).toBe(true);
-    const earned = returning ? 8 : 1;
-    const joined = { earned, dogs: { a: { pets } } };
+    const earned = other === 'pour' ? 9 : returning ? 8 : 1;
+    const total = other === 'stroke' ? pets + 1 : pets;
+    const joined = { earned, dogs: { a: { pets: total } } };
     expect(store.current()).toMatchObject(joined);
     expect(await db.get(STORE_NAME, key)).toMatchObject(joined);
-    expect(await db.get(STORE_NAME, lastGoodKey(key))).toEqual(before);
+    expect(await db.get(STORE_NAME, lastGoodKey(key))).toEqual(prior);
     await store.flush();
     expect((await openSaveStore(key, writer)).current()).toMatchObject(joined);
     step(store, stroke);
     await store.flush();
-    expect(store.current()).toMatchObject({ earned, dogs: { a: { pets: pets + 1 } } });
+    expect(store.current()).toMatchObject({ earned, dogs: { a: { pets: total + 1 } } });
     db.close();
   });
 
@@ -287,6 +487,31 @@ describe('saving each step of care', () => {
     expect(store.current()).toMatchObject({ schema: 1, dogs: { a: { pets: 2 } } });
     step(store, stroke);
     expect(store.current()).toMatchObject({ earned: 1, dogs: { a: { pets: 3 } } });
+  });
+
+  it('retains a full interval of credit on the first successful read', async () => {
+    const key = 'preview:guest:first-read';
+    const earlier = await openSaveStore(key, writer);
+    const stroke = { events: [pet('a')], playerCareKinds: [pet('a')] };
+    createCareWriter()(earlier, stroke);
+    await earlier.flush();
+    let available = false;
+    const store = await openSaveStore(key, {
+      ...writer, connect: (closed) => available ? connectSaveDb(closed) : Promise.resolve(null),
+    });
+    const step = createCareWriter();
+    play(step, store, 20 * SIM_HZ - 1);
+    step(store, stroke);
+    expect(store.current()).toMatchObject({ earned: 1, dogs: { a: { pets: 1 } } });
+    available = true;
+    expect(await store.retryStorage()).toBe(true);
+    expect(store.current()).toMatchObject({ earned: 2, dogs: { a: { pets: 2 } } });
+    play(step, store, 20 * SIM_HZ - 2);
+    step(store, stroke);
+    expect(store.current()).toMatchObject({ earned: 2, dogs: { a: { pets: 3 } } });
+    step(store, stroke);
+    await store.flush();
+    expect(store.current()).toMatchObject({ earned: 3, dogs: { a: { pets: 4 } } });
   });
 
   it('keeps earlier strokes in mind when opening a saved home', () => {

@@ -22,6 +22,7 @@ import {
   keepAsideOnce,
   replayChanges,
   type CommitRequest,
+  type DeviceRead,
   type GuestKey,
   type SaveChange,
   type SaveCloseReason,
@@ -59,8 +60,10 @@ export interface SaveStore {
    * joined with the current save, so nothing can go down. A change that throws or returns an
    * invalid save is skipped. `fn` must be pure (capture `now` and events outside it): the store
    * may run it again on top of what another tab stored, which keeps both tabs' counts exact.
+   * Only the device transaction supplies the second argument, to settle any credits together.
+   * A confirmation runs once, after the transaction commits, even if the change was replayed.
    */
-  update(fn: (s: Save) => Save): void;
+  update(fn: SaveChange, confirmed?: (read: DeviceRead) => void): void;
   /** Before replay on first open, prepare a change using the stored progress.
    * It stays inside that transaction. If the read already ran or never comes,
    * the caller settles its waiting actions when status leaves 'opening'. */
@@ -167,7 +170,12 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
   /** The last save read from or written to the device (or the empty start). */
   let base = seed ?? emptySave(opts.device, opts.build, opts.now());
   /** Changes since `base`, kept as functions so they can be replayed on whatever another tab stored. */
-  const queue: SaveChange[] = [];
+  const queue: { change: SaveChange; confirmed?: (read: DeviceRead) => void; earlier?: DeviceRead }[] = [];
+  // The snapshot for a device write carries any read this input had not yet
+  // seen. The live view continues to replay just its immediate changes.
+  const viewChanges = (): SaveChange[] => queue.map((entry) => entry.change);
+  const forDevice = (): SaveChange[] => queue.map(({ change, earlier }) =>
+    earlier ? (save, write) => change(save, write && { ...write, earlier }) : change);
   const onOpen: ((known: Save) => SaveChange | undefined)[] = [];
   /** `base` with `queue` applied: what current() returns. */
   let view = base;
@@ -184,21 +192,24 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
   function snapshot(known: Save | null): CommitRequest {
     return {
       slot: record ?? slot, guest: slot === 'main' || slot === 'preview' ? slot : undefined, openingGuest: record === null,
-      base: known, changes: queue.slice(), accepted: queue.length ? view : null,
+      base: known, changes: forDevice(), accepted: queue.length ? view : null,
       device: opts.device, build: opts.build, now: opts.now(),
     };
   }
 
-  function acceptStored(save: Save, committed: number): void {
+  function acceptStored(save: Save, committed: number, read: DeviceRead): void {
     base = save;
     restoreBase = false;
-    queue.splice(0, committed);
+    const done = queue.splice(0, committed);
+    // Every remaining input arrived while this write was in progress.
+    for (const entry of queue) entry.earlier = read;
     // The transaction committed exactly its snapshot. Changes made during it still need to
     // fit on the new base. If they do not, keep the previous live view available for export.
-    const next = queue.length ? replayChanges(base, queue, view) : base;
+    const next = queue.length ? replayChanges(base, viewChanges(), view) : base;
     if (!next) throw new Error('save: newer changes are kept here until they can be saved together');
     view = next;
     failures = 0;
+    for (const entry of done) entry.confirmed?.(read);
   }
 
   function settle(reason: SaveUnavailableReason | null = unavailableReason.peek()): void {
@@ -265,7 +276,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
   /** Another tab adopted the old guest while this one was playing. Replay only this tab's
    * pending edits into an isolated, exportable visit. The old base stays with its player. */
   function keepSeparate(): void {
-    const own = replayChanges(emptySave(opts.device, opts.build, opts.now()), queue, null);
+    const own = replayChanges(emptySave(opts.device, opts.build, opts.now()), viewChanges(), null);
     if (!own) throw new Error('save: the separate guest copy is not ready');
     base = view = own;
     queue.length = 0;
@@ -298,7 +309,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
         openingChanges: record === null ? (known) => {
           if (token !== generation) throw new Error('save: the visit has changed');
           taken = queue.length;
-          const changes = queue.slice();
+          const changes = forDevice();
           // A prepared change belongs to this write only. It is never visible
           // in the live view or queued for retry before the write completes.
           for (const prepare of onOpen) {
@@ -313,14 +324,14 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
       if (result.kind === 'newer') {
         if (result.readable) {
           const known = restoreBase ? mergeSaves(base, result.readable) : result.readable;
-          view = replayChanges(known, queue, queue.length ? view : null) ?? view;
+          view = replayChanges(known, viewChanges(), queue.length ? view : null) ?? view;
         }
         toMemory('newer');
         return;
       }
       onOpen.length = 0;
       record = result.key;
-      acceptStored(result.save, taken);
+      acceptStored(result.save, taken, result.read);
       db = connection;
       mode = 'ready';
       if (queue.length > 0) schedule();
@@ -357,7 +368,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
         toMemory('newer');
         return;
       }
-      acceptStored(result.save, request.changes.length);
+      acceptStored(result.save, request.changes.length, result.read);
     } catch (error) {
       if (token !== generation) return;
       failures += 1;
@@ -373,7 +384,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
   }
 
   /** False when the change was skipped (it threw or did not produce a valid save). */
-  function change(fn: SaveChange): boolean {
+  function change(fn: SaveChange, confirmed?: (read: DeviceRead) => void): boolean {
     const next = joinChange(view, fn);
     if (!next) return false;
     if (next === view || canonicalJson(next) === canonicalJson(view)) return true;
@@ -387,7 +398,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
       queue.length = 0;
       restoreBase = true;
     } else {
-      queue.push(fn);
+      queue.push({ change: fn, confirmed });
       schedule();
     }
     settle();
@@ -437,7 +448,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
       // A different tab could have adopted the last saved copy while this one was away.
       // Keep only this tab's pending choices visible, including in exports and the sandbox.
       const fresh = emptySave(opts.device, opts.build, opts.now());
-      view = replayChanges(fresh, queue, null) ?? fresh;
+      view = replayChanges(fresh, viewChanges(), null) ?? fresh;
       if (mode === 'memory') startOpen();
       if (mode === 'opening') await within(openPromise, openTimeout);
       else await within(flush(), openTimeout);
@@ -455,8 +466,8 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
     prepareOnOpen(prepare) {
       if (mode === 'opening' && record === null) onOpen.push(prepare);
     },
-    update(fn) {
-      if (!change(fn)) console.warn('save: skipped an update that did not produce a valid save');
+    update(fn, confirmed) {
+      if (!change(fn, confirmed)) console.warn('save: skipped an update that did not produce a valid save');
     },
     flush,
     flushDurable,

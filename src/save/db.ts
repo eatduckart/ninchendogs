@@ -24,7 +24,18 @@ interface SaveDbSchema extends DBSchema {
 }
 
 export type SaveDb = IDBPDatabase<SaveDbSchema>;
-export type SaveChange = (save: Save) => Save;
+/** Every change in one write sees the same two records, before its own batch. */
+export interface DeviceRead {
+  readonly base: Save | null;
+  readonly stored: Save;
+}
+
+export interface DeviceWrite extends DeviceRead {
+  /** The previous read, only for changes queued before its confirmation. */
+  readonly earlier?: DeviceRead;
+}
+
+export type SaveChange = (save: Save, write?: DeviceWrite) => Save;
 type SavesStore = IDBPObjectStore<SaveDbSchema, ['saves'], 'saves', 'readwrite'>;
 
 /** Why the browser closed the database connection. */
@@ -105,7 +116,7 @@ export interface CommitRequest {
 }
 
 export type CommitResult =
-  | { readonly kind: 'stored'; readonly save: Save; readonly key: SaveKey }
+  | { readonly kind: 'stored'; readonly save: Save; readonly key: SaveKey; readonly read: DeviceRead }
   /** Another tab claimed this guest. Pending changes belong to neither its player nor the next guest. */
   | { readonly kind: 'separate' }
   /** A newer build wrote this slot; nothing was written. `readable` is whatever this build could still read. */
@@ -116,10 +127,10 @@ export type CommitResult =
  * longer fit alongside another visit. Some changes even return their input at a schema limit.
  * Join the accepted progress back in *after* replaying increments, then check the whole result.
  */
-export function replayChanges(known: Save, changes: readonly SaveChange[], accepted: Save | null): Save | null {
+export function replayChanges(known: Save, changes: readonly SaveChange[], accepted: Save | null, write?: DeviceWrite): Save | null {
   let next = known;
   for (const change of changes) {
-    const joined = joinChange(next, change);
+    const joined = joinChange(next, (save) => change(save, write));
     if (!joined) return null;
     next = joined;
   }
@@ -201,19 +212,20 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Com
 
   const known = joinAll([main, lastGood, request.base]) ?? emptySave(request.device, request.build, now);
   const { changes, accepted } = request.openingChanges?.(known) ?? request;
-  const joined = replayChanges(known, changes, accepted);
+  const read = { base: request.base, stored: known };
+  const joined = replayChanges(known, changes, accepted, read);
   if (!joined) throw new Error('save: the combined progress needs more room, so the device copy is unchanged');
   const next = wireSave(joined);
   if (main && canonicalJson(next) === canonicalJson(main)) {
     if (!lastGood) await store.put(wireSave(main), lastGoodKey(slot));
-    return { kind: 'stored', save: main, key: slot };
+    return { kind: 'stored', save: main, key: slot, read };
   }
   const written = stampSave(next, request, now);
   // Never write anything that would not read back: a merge that falls outside the schema is a bug, not a save.
   if (!parseSave(written)) throw new Error('save: the merged save did not validate, so nothing was written');
   await store.put(written, slot);
   await store.put(wireSave(main ?? written), lastGoodKey(slot));
-  return { kind: 'stored', save: written, key: slot };
+  return { kind: 'stored', save: written, key: slot, read };
 }
 
 function joinAll(saves: readonly (Save | null)[]): Save | null {
