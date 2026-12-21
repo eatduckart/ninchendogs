@@ -12,6 +12,7 @@ import { HOME, perchHeightAt, type HomeLayout } from './layout';
 import { createHomeMaterials } from './materials';
 import { buildProps } from './props';
 import { silentCanvas } from './silentCanvas';
+import { surfaceUnder, toyGround } from './toyHandoff';
 
 const { 'bed-1': at, ...spots } = HOME.spots;
 const plan: HomeLayout = {
@@ -39,8 +40,13 @@ describe('bed spots on a floor plan', () => {
     const seat = HOME.perches!.find((p) => p.spot === 'bed-1')!;
     expect(layout.bedUnder(at, 0.22)).toBeNull();
     expect(layout.bedUnder(spots['bed-2'], 0.22)).toBe(spots['bed-2']);
+    // Obstacles are unlabelled circles. The plan must remove the rim along with its bed.
+    expect(isFree(at, 0.22, { ...layout, obstacles: HOME.obstacles })).toBe(false);
     expect(isFree(at, 0.22, layout)).toBe(true);
     expect(perchHeightAt(layout, at)).toBe(0);
+    expect(surfaceUnder(layout, at)).toBe(0);
+    expect(toyGround(layout, at, null)).toBe(0);
+    expect(toyGround(layout, at, at)).toBe(0);
     expect(perchEntry(layout, seat, 0.22)).toBeNull();
     expect(hopEnd(at, 0.22, layout)).toBeNull();
     expect(perchRoute(spots.rug, at, 0.22, layout)).toEqual({ target: at, hop: false });
@@ -61,25 +67,37 @@ describe('bed spots on a floor plan', () => {
     }
     expect(roomSubjects(layout)).toHaveLength(roomSubjects(HOME).length - 2);
     expect(propVolumes(layout)).toEqual(propVolumes(plan).filter((p) => p.kind !== 'round' || distance(p.at, second) > 0));
+    expect(surfaceUnder(layout, rest.sofa)).toBeGreaterThan(0);
+    expect(toyGround(layout, rest.sofa, null)).toBe(surfaceUnder(HOME, rest.sofa));
     expect(perchHeightAt(layout, rest.sofa)).toBeGreaterThan(0);
     expect(perchHeightAt(layout, rest.sofa)).toBe(perchHeightAt(HOME, rest.sofa));
   });
 
-  it('keeps the rug available when a preferred bed is elsewhere', () => {
+  it.each([
+    { list: 'current', layout: plan },
+    { list: 'previous', layout: { ...plan, perches: HOME.perches } },
+  ])('keeps the rug available with the $list perch list when a preferred bed is elsewhere', ({ layout }) => {
     const pack = fakePack('a', 'steady');
     expect(pack.preferences.napSpot).toBe('bed-1');
-    const ctx = { ...fakeContext([pack]), layout: plan };
+    const ctx = { ...fakeContext([pack]), layout };
     const start = createWorld(ctx, { seed: 4, roster: [pack.id] });
     const dog = start.dogs.a as SimDog;
     const world = { ...start, dogs: { a: { ...dog, wants: { ...dog.wants, rest: 0.9 } } } };
+    let approaching = false;
     let settled = false;
     runFor(world, ctx, 40, () => [], (_, next) => {
       const d = next.dogs.a as SimDog;
+      const routine = d.mind.routine;
+      if (routine.kind === 'rest' && routine.posture === 'nap' && distance(d.pos, spots.rug) > 0.3) {
+        expect(routine.facing).toBeNull();
+        approaching = true;
+      }
       if (d.posture !== 'nap' || d.posturePhase !== 'hold') return;
       expect(distance(d.pos, spots.rug)).toBeLessThan(0.06);
-      expect(perchHeightAt(plan, d.pos)).toBe(0);
+      expect(perchHeightAt(layout, d.pos)).toBe(0);
       settled = true;
     });
+    expect(approaching).toBe(true);
     expect(settled).toBe(true);
   });
 });
