@@ -32,7 +32,7 @@ export function dogChip(id: string, name: string, extra: Partial<DogChip> = {}):
 }
 
 export function readyHud(dogs: readonly DogChip[], extra: Partial<HudModel> = {}): HudModel {
-  return { phase: 'ready', progress: 1, dogs, roster: dogs.map(({ id, name, mark }) => ({ id, name, mark })), closeUp: null, caption: null, careMoments: 0, ...extra };
+  return { phase: 'ready', progress: 1, dogs, roster: dogs.map(({ id, name, mark }) => ({ id, name, mark })), closeUp: null, waterLevel: null, caption: null, careMoments: 0, ...extra };
 }
 
 /** Fake actions, each a spy. */
