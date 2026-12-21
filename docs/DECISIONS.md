@@ -153,6 +153,13 @@ paraphrase a ruling about Loki.
 - Supersedes: <earlier entry, or none>
 ```
 
+### 2026-12-21: Lids ease open on a still clock, no review page (D36)
+
+- **Chosen:** the owner, on Claude's question whether to see it first: "Treat it like F4, no review page needed".
+- **What:** a correction, not a new look. On at merge, on Claude's pre-screen of the held-back captures; the approved blink is unchanged while the clock runs.
+- **Source:** Lane B's screening of B2 on main `22b3a60`, relayed by the owner; Claude's reading of `src/engine` and the dev panel on main.
+- **Supersedes:** nothing. No switch.
+
 ### 2026-12-21: Builder questions go to Claude through the inbox (D34)
 - Asked: how the builders can keep working and ask Claude when needed, after the owner had
   relayed three builder questions by hand in one evening
