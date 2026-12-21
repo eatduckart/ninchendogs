@@ -43,7 +43,7 @@ try {
       const page = await browser.newPage({ viewport: size, deviceScaleFactor: scale, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
       try {
         await page.addInitScript(({ option, far }) => {
-          const gates = { 'home.daylight': option === 'wall-lamps' ? 'local-clock-lamps' : 'local-clock', 'hud.sceneControls': 'outline' };
+          const gates = { 'home.daylight': option === 'wall-lamps' ? 'local-clock-lamps' : 'local-clock' };
           localStorage.setItem('ninchendogs.gates.v1', JSON.stringify(gates));
           localStorage.setItem('ninchendogs.settings.v1', JSON.stringify({ quality: 'balanced', music: false, sound: false, dogSounds: false, reducedMotion: far ? 'on' : 'off' }));
           localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios']));
@@ -71,6 +71,7 @@ try {
   await writeFile(resolve(out, 'index.json'), JSON.stringify({ schemaVersion: 1, gate: 'G26', round: 4, date: new Date().toISOString().slice(0, 10),
     about: 'The C4a evening and night room with or without the two soft wall lamps.',
     setup: { tool: 'scripts/gates/capture-lamps.mjs', url: base, size: [size.width * scale, size.height * scale], cssSize: [size.width, size.height],
-      fps: null, deviceScaleFactor: scale, renderer: `Chrome ${browser.version()}`, quality: 'balanced', seed: 42, cameras: 'Follow and reduced-motion whole floor' },
+      fps: null, deviceScaleFactor: scale, renderer: `Chrome ${browser.version()}`, quality: 'balanced', seed: 42, cameras: 'Follow and reduced-motion whole floor',
+      controls: 'Current room controls, without a gate override' },
     rows, notRendered: [{ reason: 'The in-room and phone checks follow acceptance of the separate lamp stills.' }] }, null, 2) + '\n');
 } finally { await browser.close(); }
