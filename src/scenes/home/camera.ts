@@ -29,7 +29,8 @@
  * Pure: the same numbers drive the Babylon camera and the tests.
  */
 import type { HudInsets } from '../../game/hudInsets';
-import { HOME, type HomeLayout } from './layout';
+import type { HomeLayout } from './layout';
+import { isWiderRoom } from './roomSize';
 
 export interface Vec3 {
   readonly x: number;
@@ -144,7 +145,7 @@ export function fitFarFraming(aspect: number, layout: HomeLayout, options: FarOp
 
   // Fit the width first; step back while the far end of the room would crowd the top.
   let depth = halfWidth / (options.widthFill * t * a);
-  if (layout.roomHalfWidth > HOME.roomHalfWidth) {
+  if (isWiderRoom(layout)) {
     // In the wider room a front corner can be in view at floor level while
     // the top of the same box is nearer the lens. Include that depth too.
     const corner = { x: halfWidth - options.margin, z: layout.floor.maxZ, y: 0, height: options.dogHeight };
@@ -1019,7 +1020,7 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
           // only once the dogs have settled.
           // In a wider room each zoom step covers more ground. Let the follow start widening
           // one step sooner near an edge, keeping the same ease and the same calm pace.
-          const reaimZoom = frame.layout.roomHalfWidth > HOME.roomHalfWidth ? options.reaimZoom / 2 : options.reaimZoom;
+          const reaimZoom = isWiderRoom(frame.layout) ? options.reaimZoom / 2 : options.reaimZoom;
           const differs = needed.zoom - goal.zoom > reaimZoom
             || Math.abs(needed.pan - goal.pan) > options.reaimPan
             || goal.lift - needed.lift > options.reaimLift;

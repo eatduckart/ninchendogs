@@ -7,6 +7,7 @@
  */
 import { resolveAction, type DogPack } from '../dogs/types';
 import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
+import { isWiderRoom } from '../scenes/home/roomSize';
 import { faceHeading, gestureSeconds, queueGesture, stepBody, type Desire } from './body';
 import { mouthPoint, REACH_FACE_TOLERANCE, toyContact } from './fetch';
 import { answerInvite, askReady, startAsk } from './habits';
@@ -38,8 +39,6 @@ export interface BrainContext {
   readonly scratch: Scratch;
   /** Gate G1's shy and mischievous moments (SimContext.newMoods). */
   readonly newMoods: boolean;
-  /** G15. The wider plan also changes routes around the bowls. */
-  readonly widerRoom?: boolean;
 }
 
 /** A dog leaves a toy it has just set down where it is (never noses it aside) at most this long (Mind.setDown). */
@@ -610,7 +609,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     const place = restPlace(dog.pos, desire.posture, pack.radius, c.layout);
     // The extra step for a spontaneous rest can lead right into a toy by the bowl.
     // If there is no room, stay standing and look up. Never sit across a prop.
-    if (place && c.widerRoom && d.routine.kind === 'rest' && !d.routine.goal && heldShort &&
+    if (place && isWiderRoom(c.layout) && d.routine.kind === 'rest' && !d.routine.goal && heldShort &&
       heldShort.seconds >= REST_STEP_S && distance(heldShort.goal, place) < SAME_GOAL_M &&
       distance(dog.pos, heldShort.from) < HOLD_M) {
       d.routine = startLook(now, 'player', TURN_BACK_S);

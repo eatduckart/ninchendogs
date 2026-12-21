@@ -5,6 +5,11 @@ import { HOME, type HomeLayout } from './layout';
 
 const EXTRA_M = 0.3;
 
+/** The plan is shared by movement, sight lines and the camera, including when furniture moves. */
+export function isWiderRoom(layout: HomeLayout): boolean {
+  return layout.roomHalfWidth > HOME.roomHalfWidth;
+}
+
 function shift(id: SpotId): number {
   if (id === 'sofa') return -EXTRA_M;
   if (id.startsWith('bed-')) return EXTRA_M;

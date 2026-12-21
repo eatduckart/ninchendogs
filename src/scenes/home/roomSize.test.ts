@@ -9,6 +9,7 @@ import { propVolumes } from '../../sim/tossPath';
 import type { Vec2 } from '../../sim/types';
 import { createCameraDirector, fitNearFraming, projectToScreen } from './camera';
 import { HOME, perchHeightAt, type HomeLayout } from './layout';
+import { isWiderRoom } from './roomSize';
 
 const packs = devPacks();
 const room = (size: 'today' | 'wider') => fakeContext(packs, { features: { 'home.room': size } }).layout;
@@ -18,6 +19,8 @@ it('keeps the original home when absent or off, and shares one wider layout acro
   expect(room('today')).toBe(HOME);
   expect(room('wider')).not.toBe(HOME);
   expect(room('wider')).toBe(room('wider'));
+  expect(isWiderRoom({ ...room('today') })).toBe(false);
+  expect(isWiderRoom({ ...room('wider') })).toBe(true);
 });
 
 it('moves the two sides, sofa, seats and bed rims together, keeping the middle in place', () => {

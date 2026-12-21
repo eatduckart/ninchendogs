@@ -254,6 +254,23 @@ const RECORDED: Record<string, string> = {
   'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 2cbzc4r3g1f',
 };
 
+// 2026-12-21, G15. The sides, sofa and beds each move 30 cm out.
+const WIDER: Record<string, string> = {
+  ...RECORDED,
+  'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: fngbg3tosq',
+  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: vr2xojy9nx',
+  'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 22smyev5v4',
+  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 1epchi08t97',
+  'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 7apnj80ypk',
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 1zphzjm7x0x',
+};
+describe('room to either side', () => {
+  it.each(Object.keys(RUNS))('%s', (name) => {
+    expect(runs({ 'home.room': 'today' })[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'home.room': 'wider' })[name]!(), name).toBe(WIDER[name]);
+  });
+});
+
 describe('packs without a meal fit behave exactly as before', () => {
   it('finishes the last serving after the back-to-back ball requests in seed 5', () => {
     const ctx = fakeContext(trio());
@@ -269,22 +286,5 @@ describe('packs without a meal fit behave exactly as before', () => {
 
   it.each(Object.keys(RUNS))('%s', (name) => {
     expect(RUNS[name]!(), name).toBe(RECORDED[name]);
-    expect(runs({ 'home.room': 'today' })[name]!(), name).toBe(RECORDED[name]);
-  });
-});
-
-// 2026-12-21, G15. The sides, sofa and beds each move 30 cm out.
-const WIDER: Record<string, string> = {
-  ...RECORDED,
-  'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: fngbg3tosq',
-  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: vr2xojy9nx',
-  'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 22smyev5v4',
-  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 1epchi08t97',
-  'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 7apnj80ypk',
-  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 1zphzjm7x0x',
-};
-describe('room to either side', () => {
-  it.each(Object.keys(RUNS))('%s', (name) => {
-    expect(runs({ 'home.room': 'wider' })[name]!(), name).toBe(WIDER[name]);
   });
 });

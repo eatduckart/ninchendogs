@@ -25,7 +25,6 @@ import type { HudInsets } from '../game/hudInsets';
 import { FOOD_IDS, type FoodId, type ToyId } from '../game/ids';
 import { attachGestures } from '../input/gestures';
 import { applyEvents, chooseOutfit, outfitChoice } from '../save/apply';
-import { HOME } from '../scenes/home/layout';
 import { homeFor } from '../scenes/home/roomSize';
 import { createWorld, SIM_HZ, stepWorld } from '../sim';
 import { mindReadout } from '../sim/readout';
@@ -93,7 +92,7 @@ interface Loaded {
   readonly detach: () => void;
 }
 
-const emptyContext = (): SimContext => ({ packs: new Map(), layout: HOME });
+const emptyContext = (): SimContext => ({ packs: new Map(), layout: homeFor() });
 
 export function createGame(deps: GameDeps): Game {
   const { hud, settings, audio } = deps;
@@ -210,9 +209,11 @@ export function createGame(deps: GameDeps): Game {
     tosses.choosing(pickingToy);
     tossTime = 0;
     previousFrameWasSlow = false;
+    // The same fixed plan the view selected for this visit.
+    const HOME = homeFor(features);
     ctx = {
       packs: new Map(packs.map((p) => [p.id, p])),
-      layout: homeFor(features),
+      layout: HOME,
       features,
       newMoods: gateValue('dogs.newMoods', devMode) === 'proposed',
     };

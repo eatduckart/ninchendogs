@@ -34,7 +34,8 @@
 import {
   blendFit, fitFarFraming, fitNearFraming, followFraming, panLimit, projectToScreen, wallReach, type CameraFit, type Vec3,
 } from '../scenes/home/camera';
-import { HOME, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
+import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
+import { isWiderRoom } from '../scenes/home/roomSize';
 import type { ToyId } from '../game/ids';
 import type { DogPack } from '../dogs/types';
 import { arcFloorPoint, arcLift, flightShare, lowSpans, restsAt, type ArcShape } from './tossArc';
@@ -1045,7 +1046,7 @@ export function tossPath(requested: Vec2, radius: number, layout: HomeLayout, bo
   if (!flight) return floorRoll(requested, radius, scene);
   // In the wider room an arc to the edge of the frame can keep a dog waiting to turn until the
   // toy is almost down. A clear path along the floor leaves room to turn and watch it land.
-  if (layout.roomHalfWidth > HOME.roomHalfWidth && !plain(flight) &&
+  if (isWiderRoom(layout) && !plain(flight) &&
     bodies.some((b) => b.watches && Math.abs(angleDelta(b.heading, headingTo(b.pos, flight.to))) > WATCH_YAW_RAD)) {
     return floorRoll(requested, radius, scene) ?? flight;
   }
