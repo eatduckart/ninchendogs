@@ -78,6 +78,16 @@ export interface MealFit {
   readonly clipAimsHead: boolean;
 }
 
+/** G23. The pace of this pack's drinks when the lively bowl is selected. */
+export interface DrinkFit {
+  /** Rise in the drink want per minute of active play, at most WANT_CAP / 5. */
+  readonly wantPerMinute: number;
+  /** Seconds from the first sip, ordered within 1 to 8, with time for a full loop. */
+  readonly visitSeconds: readonly [shortest: number, longest: number];
+  /** Fraction of a full bowl per second of sipping. At most a third in the longest visit. */
+  readonly bowlPerSecond: number;
+}
+
 export type ActionBinding =
   | { readonly kind: 'loop'; readonly clip: ClipRef; readonly metresPerSecond?: number; readonly tags: readonly ContentTag[] }
   | {
@@ -345,6 +355,14 @@ export interface HeadReach {
   readonly halfWidthM: number;
 }
 
+/** G22. The body capsule seen from above, in metres, including the coat, tail and outfit. */
+export interface BodyReach {
+  /** Distance from the dog's centre to the back of the capsule, including its rounded end. */
+  readonly rearM: number;
+  /** Distance to either side of the centre line. */
+  readonly halfWidthM: number;
+}
+
 export interface DogPack {
   readonly id: DogId;
   readonly name: string;
@@ -366,6 +384,8 @@ export interface DogPack {
   readonly walkSpeed: number;
   /** Navigation radius in metres. */
   readonly radius: number;
+  /** Space for close passing, measured separately from the navigation radius and the head. */
+  readonly body: BodyReach;
   /**
    * How far ahead of the dog's centre, on the floor plane in metres, its carry grip sits at the
    * contact moment of its pickup and drop (measured from the model, as
@@ -391,6 +411,8 @@ export interface DogPack {
    * (navigation.standOff) and keeps looking at the bowl while it eats.
    */
   readonly meal?: MealFit;
+  /** Absent keeps the ordinary drink rate, visit length and amount per sip. */
+  readonly drink?: DrinkFit;
   /** Habits this dog shows, each at most once (see HABIT_IDS). None when absent. */
   readonly habits?: readonly Habit[];
   /** Every dog players meet has one (the pack contract checks it); a dev-only test dog may not. */

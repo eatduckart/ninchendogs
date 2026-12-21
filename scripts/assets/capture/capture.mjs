@@ -284,7 +284,7 @@ const LOCATE_HOW = ['tip', 'lowest', 'pivot'];
 const LEDGE_DEFAULTS = { widthM: 0.5, depthM: 0.3, material: 'linen', gapM: 0.01 };
 const PROP_KEYS = {
   carry: ['type', 'toy'],
-  bowl: ['type', 'position', 'atBone', 'clip', 'atSeconds', 'point', 'offset', 'food', 'foodLeft'],
+  bowl: ['type', 'position', 'atBone', 'clip', 'atSeconds', 'point', 'offset', 'food', 'foodLeft', 'foodLook'],
   ledge: ['type', 'heightM', 'distanceM', 'widthM', 'depthM', 'material', 'atBone', 'clip', 'atSeconds', 'point', 'gapM', 'clearOf'],
 };
 const isTriple = (v) => Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === 'number' && Number.isFinite(x));
@@ -355,8 +355,10 @@ async function resolveProps(shot, glb, locateAt) {
       const food = spec.food === undefined ? 'kibble' : spec.food;
       const foodLeft = spec.foodLeft ?? 1;
       if (!(typeof foodLeft === 'number' && foodLeft >= 0 && foodLeft <= 1)) throw say(`${where}: "foodLeft" is from 0 to 1.`);
-      props.push({ type: 'bowl', position, food, foodLeft });
-      const note = { type: 'bowl', position, food, foodLeft, rimHeightM: 0.085 };
+      const foodLook = spec.foodLook ?? 'heap';
+      if (!['heap', 'pieces'].includes(foodLook)) throw say(`${where}: "foodLook" is heap or pieces.`);
+      props.push({ type: 'bowl', position, food, foodLeft, foodLook });
+      const note = { type: 'bowl', position, food, foodLeft, foodLook, rimHeightM: 0.085 };
       if (located) Object.assign(note, { from: located, pointAboveFloorM: located.measured[1] });
       notes.push(note);
       continue;

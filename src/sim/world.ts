@@ -14,7 +14,7 @@ import { isFree, settlePoint, type Neighbour } from './navigation';
 import { toward, type Scratch } from './plan';
 import { streamSeed } from './rng';
 import { arcFloorPoint, flightShare } from './tossArc';
-import { flightBodies, floorMotion, lyingToys, overLevel, rearsUp, topOf, TOY_SIZE_M } from './tossPath';
+import { flightBodies, floorMotion, landingSpots, lyingToys, overLevel, rearsUp, topOf, TOY_GAP_M, TOY_SIZE_M } from './tossPath';
 import { beforeMuzzle, besideToy, flightSightBodies, nudgeFlight, nudgeNoseGap, restingToyBodies, sightBodies, TOY_NUDGE_S } from './toyBodies';
 import { freshMind, mindOf, type Mind, type SimDog, type SimWorld } from './state';
 import { SIM_HZ, type CreateWorldOptions, type Intent, type SimContext, type ToyState, type Vec2, type World } from './types';
@@ -45,10 +45,25 @@ function startToys(roster: readonly DogId[], ctx: SimContext): Partial<Record<To
   for (const id of roster) {
     const toy = (ctx.packs.get(id) as DogPack).preferences.favouriteToy;
     if (toys[toy]) continue;
-    // Far enough apart that no two toys lie into each other (tossPath TOY_SIZE_M, TOY_GAP_M).
-    const pos = settlePoint({ x: basket.x + 0.3 + n * START_TOY_GAP_M, z: basket.z + 0.08 }, 0.06, ctx.layout);
-    toys[toy] = { pos, heldBy: null, inFlight: null };
+    const want = { x: basket.x + 0.3 + n * START_TOY_GAP_M, z: basket.z + 0.08 };
     n += 1;
+    let pos = settlePoint(want, 0.06, ctx.layout);
+    // A bed can push a later toy back along the row. Only that toy needs
+    // another place. Keep the earlier ones exactly where they settled.
+    const others = lyingToys(toys, toy);
+    const reach = TOY_SIZE_M[toy];
+    if (others.some((t) => distance(t.pos, pos) < reach + t.reach)) {
+      const widest = Math.max(reach, ...roster.map((key) => (ctx.packs.get(key) as DogPack).radius));
+      let nearest = Infinity;
+      for (const p of landingSpots(ctx.layout, widest)) {
+        const d = distance(want, p);
+        if (d >= nearest || perchHeightAt(ctx.layout, p) !== 0) continue;
+        if (others.some((t) => distance(t.pos, p) < reach + t.reach + TOY_GAP_M)) continue;
+        pos = p;
+        nearest = d;
+      }
+    }
+    toys[toy] = { pos, heldBy: null, inFlight: null };
   }
   return toys;
 }

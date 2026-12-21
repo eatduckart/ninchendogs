@@ -3,7 +3,7 @@
  * by half its body's width). Dogs are long: the muzzle sits about the grip reach ahead of the
  * centre and the rump about the navigation radius behind it, so a circle round the centre lets one
  * dog's head into another's body when it comes up from behind. Every size here comes from pack
- * data (the radius, the grip reach and the head as drawn, DogPack.head). Pure geometry; no state.
+ * data (the radius, the grip reach, DogPack.body and DogPack.head). Pure geometry; no state.
  */
 import type { ActionId, DogPack, HeadReach } from '../dogs/types';
 import { clamp } from './math';
@@ -69,6 +69,15 @@ export function headSpace(pack: DogPack, holding: boolean, low: boolean): Footpr
   const body = footprint(pack, holding), head = headReach(pack);
   const front = Math.max(0, (low ? head.lowReachM : head.reachM) - head.halfWidthM);
   return (kept[at] = { ...body, head: { back: 0, front, halfWidth: head.halfWidthM } });
+}
+
+/** G22. Give the flanks and tail their measured room, keeping the head as it is. */
+export function passingSpace(pack: DogPack, holding: boolean, low: boolean): Footprint {
+  const space = headSpace(pack, holding, low);
+  const { halfWidthM: halfWidth, rearM } = pack.body;
+  // A wide coat can reach to either side on a sideways look, all the way along the head segment.
+  const front = Math.max(space.front + space.halfWidth - halfWidth, space.head?.front ?? 0);
+  return { front, rear: rearM - halfWidth, halfWidth, head: space.head };
 }
 
 /** Each pack's head spaces and steering footprints (holding or not, head up or down), worked out once: they are asked for every step. */

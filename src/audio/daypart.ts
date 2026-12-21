@@ -1,16 +1,16 @@
 /**
- * Which Home Again track suits the hour. Local time on the player's device; read only by the
- * audio engine (the simulation never sees the clock).
+ * Which Home Again track suits the hour. Night shares the evening track, so the current music
+ * sequence is unchanged as the room gains its own night light.
  */
+import { localDaypartAt } from '../game/dayparts';
+
 export const DAYPARTS = ['morning', 'midday', 'evening'] as const;
 export type Daypart = (typeof DAYPARTS)[number];
 
 /** Morning 05:00-10:59, midday 11:00-16:59, evening 17:00-04:59. */
 export function daypartAt(date: Date): Daypart {
-  const hour = date.getHours();
-  if (hour >= 5 && hour < 11) return 'morning';
-  if (hour >= 11 && hour < 17) return 'midday';
-  return 'evening';
+  const part = localDaypartAt(date);
+  return part === 'night' ? 'evening' : part;
 }
 
 /**

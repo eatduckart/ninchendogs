@@ -60,6 +60,20 @@ describe('patchHud', () => {
     expect(room.dogs).toBe(ready.dogs);
   });
 
+  it('carries the water level for focus without a caption or a redraw within the same level', () => {
+    expect(ready.waterLevel).toBeNull();
+    let hud = ready;
+    for (const waterLevel of ['full', 'partway', 'low', 'full', null] as const) {
+      const next = patchHud(hud, { waterLevel });
+      expect(next.waterLevel).toBe(waterLevel);
+      expect(next.caption).toBeNull();
+      expect(next.dogs).toBe(ready.dogs);
+      expect(patchHud(next, { waterLevel })).toBe(next);
+      expect(patchHud(next, { careMoments: 1 }).waterLevel).toBe(waterLevel);
+      hud = next;
+    }
+  });
+
   it('hands back the same model when nothing visible changed', () => {
     expect(patchHud(ready, { dogs: chipsFor(world, ctx.packs, () => 'none') })).toBe(ready);
     // Attentive moves continuously; the HUD only sees steps a player could notice.

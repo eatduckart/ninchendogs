@@ -134,7 +134,7 @@ export type LedgeMaterial = (typeof LEDGE_MATERIALS)[number];
  */
 export type PropPlan =
   | { readonly type: 'carry'; readonly toy: string }
-  | { readonly type: 'bowl'; readonly position: Triple; readonly food: FoodId | null; readonly foodLeft: number }
+  | { readonly type: 'bowl'; readonly position: Triple; readonly food: FoodId | null; readonly foodLeft: number; readonly foodLook?: 'heap' | 'pieces' }
   | {
     readonly type: 'ledge'; readonly heightM: number; readonly distanceM: number;
     readonly widthM: number; readonly depthM: number; readonly material: LedgeMaterial;
@@ -386,6 +386,7 @@ function capturePack(model: ModelSetup, slots: ShotPlan['slots'], mood: MoodId |
     sounds: {},
     walkSpeed: base?.walkSpeed ?? 0.3,
     radius: base?.radius ?? 0.2,
+    body: base?.body ?? { rearM: 0.2, halfWidthM: 0.1 },
   };
 }
 
@@ -827,7 +828,7 @@ function placeBowl(prop: Extract<PropPlan, { type: 'bowl' }>, heading: number): 
   for (const id of SPOT_IDS) spots[id] = id === 'food-bowl' ? { x: 0, z: 0 } : { x: AWAY, z: AWAY };
   const layout = { ...HOME, spots };
   const before = new Set(scene.meshes);
-  const built = buildProps(scene, layout, materials);
+  const built = buildProps(scene, layout, materials, prop.foodLook);
   built.setBowls({ food: prop.food, foodLeft: prop.foodLeft, water: 0 });
   const made = scene.meshes.filter((mesh) => !before.has(mesh));
   const atBowl = (mesh: AbstractMesh): boolean => Math.hypot(mesh.position.x, mesh.position.z) < 0.01;
