@@ -205,7 +205,7 @@ function asTheDogsMove(mode: 'far' | 'follow', seeds: number): { readonly others
           const g = gap(outline(live.fit, VIEW_ASPECT, packOf(id), dog), d.c, d.r);
           if (after) fetcher = Math.min(fetcher, g);
           else others = Math.min(others, g);
-          expect(g, `${mode}, seed ${seed}, t ${next.t.toFixed(2)}: ${toy} ${(share * 100).toFixed(0)}% of its way, over ${after ? 'the dog fetching it' : id}`).toBeGreaterThanOrEqual(0);
+          expect(g, `${mode}, seed ${seed}, t ${next.t.toFixed(2)}: ${toy} ${(share * 100).toFixed(0)}% of its way, over ${after ? 'the dog fetching it' : 'another dog'}`).toBeGreaterThanOrEqual(0);
         }
       }
       w = next;
