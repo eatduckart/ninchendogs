@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HOME, type HomeLayout } from '../scenes/home/layout';
+import { ITEM_IDS as sharedIds } from './ids';
 import { ITEM_IDS, MAX_PLACED, isArrangement, isItemId, type Arrangement } from './items';
 
 const box = { piece: 'linen-box', copy: 2, cell: { x: -2, z: 1 }, turns: 3 } as const;
@@ -17,6 +18,7 @@ describe('the shared list of placed pieces', () => {
   });
 
   it('keeps shop copies distinct from the original furniture', () => {
+    expect(ITEM_IDS).toBe(sharedIds);
     expect(new Set(ITEM_IDS).size).toBe(5);
     for (const piece of ITEM_IDS) {
       expect(isItemId(piece)).toBe(true);

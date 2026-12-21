@@ -1,9 +1,7 @@
 /** Shared by the room, shop and saves. Item ids are permanent and append-only. */
-import type { SpotId } from './ids';
+import { isItemId, type ItemId, type SpotId } from './ids';
 
-export const ITEM_IDS = ['linen-box', 'book-stack', 'low-shelf', 'striped-runner', 'round-weave'] as const;
-export type ItemId = (typeof ITEM_IDS)[number];
-export const isItemId = (v: unknown): v is ItemId => (ITEM_IDS as readonly unknown[]).includes(v);
+export { ITEM_IDS, isItemId, type ItemId } from './ids';
 
 const MOVABLE = ['bed-1', 'bed-2', 'rug', 'toy-basket'] as const satisfies readonly SpotId[];
 export type PieceId = ItemId | (typeof MOVABLE)[number];
