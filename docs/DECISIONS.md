@@ -153,6 +153,40 @@ paraphrase a ruling about Loki.
 - Supersedes: <earlier entry, or none>
 ```
 
+### 2026-12-21: The loop after its first-night audit (D34)
+- Asked: an audit of the builder and reviewer loop so far, with improvements where needed
+  ("goal is autonomy, efficiency, and when my input is needed I am notified and able to act in
+  a timely fashion to keep the loop going")
+- Options: the audit's recommended changes as one set (recommended); leave the loop as set up
+- Chosen: the recommended set ("Apply the changes")
+- Source: the owner's chat messages of 2026-12-21; the audit ran nine read-only auditors, two
+  independent re-reviews of merged pull requests and three verifiers, and three more checkers
+  read the change before it was saved
+- Changes: `scripts/review-loop/claude-ready.mjs` (a readiness check with no model turn, each
+  scheduled task's first command) and `config/primary-high-paths.txt`; `REVIEW.md` (the verdict
+  is decided by rule number, not by a tool's grade; three evidence lines; what Claude reads);
+  the four saved task prompts, printed in `docs/REVIEW-LOOP.md` (whole-diff reads, the rule
+  files from `main`, looks and large changes to the higher-effort review, owner notes, page
+  answers twice an hour, the `PRESCREEN` line, the usage tool named in the floor step);
+  `docs/BUILDER-BRIEF.md` (owner notes from a lane, the pre-screen line before an on-at-merge
+  correction merges). No cadence, model or permission setting was changed by this work; each
+  task's new first command relies on the Auto mode the tasks already run in. Still with the
+  owner: whether merges wait for each deploy run to start, whether additive contract changes
+  may share a pull request, and whether the 85% floor stands while usage credits are on.
+- Supersedes: none; adds to "Builder questions go to Claude through the inbox (D34)"
+
+### 2026-12-21: Lane A may merge another lane's passed contract (D34)
+- Asked: not asked at a gate; Lane A asked in its chat whether it could merge a contract pull
+  request that had passed and was holding the one open contract slot while its own lane rested
+- Options: wait for the lane that opened it; let Lane A merge it under the merge rule
+- Chosen: Lane A merges it ("Standing rule from now on: you may merge another lane's contract PR
+  when the rule passes on its current head and it is blocking your queue. Every other PR stays
+  with the lane that opened it")
+- Source: the owner's message in Lane A's chat on 2026-12-21, as read from the chat log during
+  the audit
+- Changes: `docs/BUILDER-BRIEF.md` section 3 (Contracts)
+- Supersedes: none
+
 ### 2026-12-21: Builder questions go to Claude through the inbox (D34)
 - Asked: how the builders can keep working and ask Claude when needed, after the owner had
   relayed three builder questions by hand in one evening
