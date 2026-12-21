@@ -19,6 +19,7 @@ const options = (extra: Partial<SaveStoreOptions> = {}): SaveStoreOptions => ({
   ...extra,
 });
 const feed = (dog = 'dog-a') => (s: SaveV1): SaveV1 => applyEvents(s, [{ kind: 'care', dog, what: 'meal' }], clockMs);
+const play = (s: SaveV1): SaveV1 => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'play' }], clockMs);
 const mealsOf = (save: SaveV1, dog = 'dog-a'): number => save.dogs[dog]?.meals ?? 0;
 
 async function testDb(): Promise<SaveDb> {
@@ -85,6 +86,58 @@ describe('openSaveStore round trip', () => {
     const next = await openSaveStore('main', options({ device: 'device-b' }));
     expect(mealsOf(next.current())).toBe(1);
     expect(canonicalJson(next.current())).toBe(canonicalJson(store.current()));
+  });
+
+  it.each(['main', 'preview'] as const)('keeps a counted play through an immediate reopen and after the write (%s)', async (slot) => {
+    const store = await openSaveStore(slot, options({ writeDelayMs: 60_000 }));
+    store.update((s) => markSeen(s, 'hint.care'));
+    store.update(play);
+    try {
+      expect(store.current().dogs['dog-a']?.plays).toBe(1);
+      // Start a new visit without asking the first one to flush or waiting for its timer.
+      const reopened = await openSaveStore(slot, options());
+      expect(reopened.current().dogs['dog-a']?.plays).toBe(1);
+      expect(reopened.current().seen).toContain('hint.care');
+    } finally {
+      await store.flush();
+    }
+    const later = await openSaveStore(slot, options());
+    expect(later.current().dogs['dog-a']?.plays).toBe(1);
+  });
+
+  it('saves a play counted during another write as soon as that write completes', async () => {
+    const { store, writing, finish, writes } = await pausedWrite();
+    store.update(feed());
+    const prior = store.flush();
+    await writing;
+    store.update(play);
+    store.update(play);
+    finish('commit');
+    await prior;
+    try {
+      await vi.waitFor(() => expect(store.status.value).toBe('saved'));
+      expect(writes()).toBe(2);
+      const reopened = await openSaveStore('main', options());
+      expect(reopened.current().dogs['dog-a']).toMatchObject({ meals: 1, plays: 2 });
+    } finally {
+      await store.flush();
+    }
+  });
+
+  it('keeps two quick plays together if the device needs a later try', async () => {
+    const { store, writing, finish, writes } = await pausedWrite();
+    store.update(play);
+    store.update(play);
+    await writing;
+    finish('abort');
+    try {
+      await vi.waitFor(() => expect(store.writeFailed.value).toBe(true));
+      expect(writes()).toBe(1);
+      expect(store.current().dogs['dog-a']?.plays).toBe(2);
+    } finally {
+      await store.flush();
+    }
+    expect((await openSaveStore('main', options())).current().dogs['dog-a']?.plays).toBe(2);
   });
 
   it('writes shortly after the first change, folding quick changes into one write', async () => {
