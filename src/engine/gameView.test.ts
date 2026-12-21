@@ -297,8 +297,11 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
       const framing = homeCamera.frames.at(-1)?.slice(2);
       for (const stroke of [{ source: 'pointer', strokeSpeed: 45 }, { source: 'key', strokeSpeed: 120 }, null] as const) {
         drawn.length = 0;
+        const before = homeCamera.frames.length;
         view.render(world, world, 1, subject, stroke);
-        expect(homeCamera.frames.at(-1)?.slice(2)).toEqual(framing);
+        expect(homeCamera.frames).toHaveLength(before + 1);
+        expect(homeCamera.frames[before].slice(2)).toEqual(framing);
+        expect(drawn).toHaveLength(PACKS.length);
         const active = drawn.filter(f => f.stroke);
         expect(active.map(f => [f.state.id, f.stroke])).toEqual(
           mode === 'close-up-expressions' && stroke ? [[subject, stroke]] : [],

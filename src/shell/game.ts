@@ -366,6 +366,7 @@ export function createGame(deps: GameDeps): Game {
     }
   }
 
+  /** Speeds are finite, nonnegative CSS pixels per second. The Pet key uses the same 120 as its sim intent. */
   function closeUpStroke(dog: DogId | null): CloseUpStroke | null {
     if (!dog || ctx.features?.['home.closeUp'] !== 'close-up-expressions') return null;
     if (stroke?.dog === dog) return { source: 'pointer', strokeSpeed: stroke.strokeSpeed };
