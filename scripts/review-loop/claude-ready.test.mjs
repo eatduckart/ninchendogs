@@ -63,6 +63,17 @@ describe('headState', () => {
     expect(headState(pr({ statusCheckRollup: [check('verify', '', 'IN_PROGRESS')] })).verify).toBe('running');
     expect(headState(pr({ statusCheckRollup: [] })).verify).toBe('absent');
   });
+  it('takes the newest run of a check when the head carries several', () => {
+    const run = (conclusion, minutes, state = 'COMPLETED') => ({ ...check('verify', conclusion, state), startedAt: ago(minutes) });
+    expect(headState(pr({ statusCheckRollup: [run('CANCELLED', 60), run('SUCCESS', 20)] })).verify).toBe('success');
+    expect(headState(pr({ statusCheckRollup: [run('SUCCESS', 20), run('CANCELLED', 60)] })).verify).toBe('success');
+    expect(headState(pr({ statusCheckRollup: [run('SUCCESS', 60), run('', 5, 'IN_PROGRESS')] })).verify).toBe('running');
+    expect(headState(pr({ statusCheckRollup: [run('SUCCESS', 60), run('FAILURE', 5)] })).verify).toBe('failure');
+    // With no start time to compare, the later entry in the listing is the newer one.
+    expect(headState(pr({ statusCheckRollup: [check('verify', 'CANCELLED'), check('verify')] })).verify).toBe('success');
+    const s = headState(pr({ statusCheckRollup: [check('verify'), status('review/primary', 'SUCCESS', 5), status('review/primary', 'PENDING', 50)] }));
+    expect(s.primary.state).toBe('success');
+  });
 });
 
 describe('reviewQueue', () => {
@@ -90,6 +101,11 @@ describe('reviewQueue', () => {
     const seen = [...reviewQueue(many, lists, 'routine', NOW).review, ...reviewQueue(many, lists, 'risky', NOW).review].map((r) => r.pr).sort();
     expect(seen).toEqual([1, 2, 3]);
   });
+  it('leaves a pull request from a fork alone, whatever its branch is called', () => {
+    const forks = [pr({ number: 1, isCrossRepository: true }), pr({ number: 2, headRefName: 'claude/log', isCrossRepository: true, additions: 900 })];
+    expect(reviewQueue(forks, lists, 'routine', NOW)).toEqual({ review: [], waiting: [] });
+    expect(reviewQueue(forks, lists, 'risky', NOW)).toEqual({ review: [], waiting: [] });
+  });
 });
 
 describe('secondWatch', () => {
@@ -107,6 +123,7 @@ describe('secondWatch', () => {
     const old = { ...check('verify'), completedAt: ago(70) };
     const w = secondWatch([pr({ number: 1, headRefName: 'claude/log', statusCheckRollup: [old] }), pr({ number: 2, statusCheckRollup: [old] })], lists, NOW, null);
     expect(w.flags.map((f) => f.pr)).toEqual([1]);
+    expect(secondWatch([pr({ headRefName: 'claude/log', isCrossRepository: true, statusCheckRollup: [old] })], lists, NOW, null).flags).toEqual([]);
   });
   it('notes a resting loop: a STOP file or a heartbeat that has gone quiet', () => {
     expect(secondWatch([], lists, NOW, { installed: true, stop: true, heartbeatMin: 2 }).loopNotes).toHaveLength(1);
@@ -117,7 +134,8 @@ describe('secondWatch', () => {
 });
 
 describe('auditMerges', () => {
-  const marker = { body: `REVIEW primary head=${SHA} verdict=pass\nReviewed with /code-review medium by a model; diff read in full: 2 files, 45 lines.` };
+  const said = (body, authorAssociation = 'MEMBER') => ({ body, authorAssociation });
+  const marker = { authorAssociation: 'MEMBER', body: `REVIEW primary head=${SHA} verdict=pass\nReviewed with /code-review medium by a model; diff read in full: 2 files, 45 lines.` };
   const merged = (over = {}) => pr({ mergedAt: ago(20), comments: [marker], statusCheckRollup: [check('verify'), status('review/primary', 'SUCCESS')], ...over });
   it('finds nothing to report when the merge rule held', () => {
     const [a] = auditMerges([merged()], lists, NOW, 180);
@@ -139,9 +157,21 @@ describe('auditMerges', () => {
   });
   it('looks only inside its window, remembers an audit note and accepts a carried verdict as evidence', () => {
     expect(auditMerges([merged({ mergedAt: ago(200) })], lists, NOW, 180)).toEqual([]);
-    const carried = { body: `REVIEW primary head=${SHA} verdict=pass carried=${'b'.repeat(40)}` };
-    const [a] = auditMerges([merged({ comments: [carried, { body: 'Merge audit: noted earlier' }] })], lists, NOW, 180);
+    const carried = said(`REVIEW primary head=${SHA} verdict=pass carried=${'b'.repeat(40)}`);
+    const [a] = auditMerges([merged({ comments: [carried, said('Merge audit: noted earlier')] })], lists, NOW, 180);
     expect(a).toMatchObject({ evidence: true, noted: true });
+  });
+  it('reads verdict and audit comments from trusted authors only', () => {
+    const outside = [said(`REVIEW primary head=${SHA} verdict=pass`, 'NONE'), said('Merge audit: noted earlier', 'NONE')];
+    const [a] = auditMerges([merged({ comments: outside })], lists, NOW, 180);
+    expect(a.departures).toEqual(['no passing primary verdict comment names the merged head']);
+    expect(a.noted).toBe(false);
+  });
+  it('asks for a passing verdict comment on the merged head, and takes the newest one', () => {
+    const changes = said(`REVIEW primary head=${SHA} verdict=changes\nReviewed with /code-review high by a model; diff read in full: 2 files, 45 lines.`);
+    expect(auditMerges([merged({ comments: [changes] })], lists, NOW, 180)[0].departures).toEqual(['no passing primary verdict comment names the merged head']);
+    const [a] = auditMerges([merged({ comments: [changes, said(`REVIEW primary head=${SHA} verdict=pass`), marker] })], lists, NOW, 180);
+    expect(a).toMatchObject({ departures: [], evidence: true });
   });
 });
 
@@ -201,6 +231,11 @@ describe('inboxState', () => {
   it('collects the ids of owner notes already posted, from trusted authors only', () => {
     const ids = ownerNoteIds([c('OWNER id=deploy-abc1234 kind=deploy', 9), c('OWNER id=second-2026-12-21-am kind=second', 8, 'NONE'), c('ANSWER lane=A id=A1', 7)]);
     expect([...ids]).toEqual(['deploy-abc1234']);
+  });
+  it('skips a marker line whose id or lane is empty', () => {
+    const rows = [c('QUESTION lane= id=A1', 9), c('QUESTION lane=A id= item=A1', 8), c('OWNER id= kind=deploy', 7)];
+    expect(inboxState(rows, NOW)).toEqual({ questions: [], notes: [], pages: [] });
+    expect(ownerNoteIds(rows).size).toBe(0);
   });
 });
 

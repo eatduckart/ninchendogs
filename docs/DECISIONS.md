@@ -169,9 +169,10 @@ paraphrase a ruling about Loki.
   files from `main`, looks and large changes to the higher-effort review, owner notes, page
   answers twice an hour, the `PRESCREEN` line, the usage tool named in the floor step);
   `docs/BUILDER-BRIEF.md` (owner notes from a lane, the pre-screen line before an on-at-merge
-  correction merges). No cadence, model or permission changed. Still with the owner: whether
-  merges wait for each deploy run to start, whether additive contract changes may share a pull
-  request, and whether the 85% floor stands while usage credits are on.
+  correction merges). No cadence, model or permission setting was changed by this work; each
+  task's new first command relies on the Auto mode the tasks already run in. Still with the
+  owner: whether merges wait for each deploy run to start, whether additive contract changes
+  may share a pull request, and whether the 85% floor stands while usage credits are on.
 - Supersedes: none; adds to "Builder questions go to Claude through the inbox (D34)"
 
 ### 2026-12-21: Lane A may merge another lane's passed contract (D34)

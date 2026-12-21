@@ -28,16 +28,17 @@ turn, deeper and evidenced reviews, looks and large changes on the higher-effort
 notes with defaults, page answers twice an hour and a `PRESCREEN` line. The four saved task
 prompts were replaced the same morning and are printed in `docs/REVIEW-LOOP.md`.
 
-- **Automated** — 28 unit tests of the readiness check, the kit's 72-check self-test, lint;
-  CI `verify` on the pull request.
+- **Automated** — 36 unit tests of the readiness check (eight added after the two reviews of
+  the pull request: the newest run of a check, pull requests from a fork, trusted authors and
+  a passing verdict in the merge audit), the kit's 72-check self-test, lint; CI `verify` on
+  the pull request.
 - **Emulated** — none; no game change. The readiness check was run from an ordinary session
   against live data in all three modes.
-- **Real device** — none.
-- **Not checked** — a scheduled run using the new prompts end to end; a notification reaching
-  the owner's phone (it needs Remote Control on for new sessions); `inbox-answers` reading a
-  saved page answer.
-- **Next** — the owner turns on Remote Control for new sessions and asks for one test owner
-  note; Claude reads the first runs under the new prompts.
+- **Real device** — the owner turned on Remote Control for new sessions and saw a test owner
+  note, sent by the `inbox-answers` task, arrive on the phone.
+- **Not checked** — the review tasks' first runs under the new prompts, read end to end;
+  `inbox-answers` reading a saved page answer.
+- **Next** — Claude reads the first runs under the new prompts.
 
 ### 2026-12-21 · Builder questions answered through the inbox
 

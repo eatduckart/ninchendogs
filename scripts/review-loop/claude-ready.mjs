@@ -63,14 +63,24 @@ export function classify(pr, lists, limits = LIMITS) {
   };
 }
 
+/**
+ * The newest of several entries for one check: the rollup keeps every run on a head, so a
+ * re-run sits beside the earlier one. By start time; an equal or missing time goes to the
+ * later entry.
+ */
+const newest = (entries) => {
+  const time = (c) => Date.parse(c.startedAt || '') || 0;
+  return entries.reduce((best, c) => (best === null || time(c) >= time(best) ? c : best), null);
+};
+
 /** The verify check and the two review statuses on a pull request's head. */
 export function headState(pr) {
   const roll = pr.statusCheckRollup || [];
-  const v = roll.find((c) => c.__typename === 'CheckRun' && c.name === 'verify');
+  const v = newest(roll.filter((c) => c.__typename === 'CheckRun' && c.name === 'verify'));
   let verify = 'absent';
   if (v) verify = v.status === 'COMPLETED' ? String(v.conclusion || '').toLowerCase() : 'running';
   const status = (context) => {
-    const s = roll.find((c) => c.__typename === 'StatusContext' && c.context === context);
+    const s = newest(roll.filter((c) => c.__typename === 'StatusContext' && c.context === context));
     return s ? { state: String(s.state || '').toLowerCase(), at: s.startedAt || null } : null;
   };
   return {
@@ -81,7 +91,8 @@ export function headState(pr) {
   };
 }
 
-const ours = (pr) => PREFIXES.some((p) => String(pr.headRefName).startsWith(p));
+// A branch in this repository only: a fork's pull request is never ours, whatever its name.
+const ours = (pr) => !pr.isCrossRepository && PREFIXES.some((p) => String(pr.headRefName).startsWith(p));
 
 /** The heads one review task takes this run, oldest pull request first, and what waits. */
 export function reviewQueue(prs, lists, mode, now, limits = LIMITS) {
@@ -155,9 +166,10 @@ export function auditMerges(merged, lists, now, minutes, loop = null, limits = L
     if (!s.primary || s.primary.state !== 'success') departures.push(`review/primary was ${s.primary ? s.primary.state : 'absent'}`);
     if (s.second && s.second.state !== 'success') departures.push(`review/second was ${s.second.state}`);
     if (!s.second && claudePr && loopRunning(loop, limits)) departures.push('a claude/ head merged with no review/second while the loop runs');
-    const bodies = (pr.comments || []).map((x) => String(x.body || ''));
-    const marker = bodies.find((b) => b.startsWith(`REVIEW primary head=${pr.headRefOid}`));
-    if (!marker) departures.push('no primary verdict comment names the merged head');
+    // Trusted authors only, as in the inbox: the repository is public.
+    const bodies = (pr.comments || []).filter((x) => TRUSTED.has(x.authorAssociation)).map((x) => String(x.body || ''));
+    const marker = bodies.findLast((b) => b.startsWith(`REVIEW primary head=${pr.headRefOid} verdict=pass`)) || null;
+    if (!marker) departures.push('no passing primary verdict comment names the merged head');
     out.push({
       pr: pr.number, sha: pr.headRefOid, mergedAt: pr.mergedAt, risky: c.risky,
       second: s.second ? s.second.state : 'absent',
@@ -207,10 +219,12 @@ export function inboxState(comments, now = Date.now(), limits = LIMITS) {
     const later = rows.slice(i + 1).map((x) => x.first);
     if (r.first.startsWith('QUESTION lane=')) {
       const lane = field(r.first, 'lane'); const id = field(r.first, 'id');
+      if (!lane || !id) return;
       const answered = later.some((l) => l.startsWith('ANSWER') && field(l, 'lane') === lane && field(l, 'id') === id);
       if (!answered) questions.push({ lane, id, at: r.at });
     } else if (r.first.startsWith('OWNER id=')) {
       const id = field(r.first, 'id');
+      if (!id) return;
       const sent = later.some((l) => l.startsWith('NOTIFIED id=') && field(l, 'id') === id);
       const repeat = notes.some((n) => n.id === id) || rows.slice(0, i).some((x) => x.first.startsWith('OWNER id=') && field(x.first, 'id') === id);
       if (!sent && !repeat) {
@@ -239,7 +253,8 @@ export function ownerNoteIds(comments) {
   for (const c of comments) {
     if (!TRUSTED.has(c.authorAssociation)) continue;
     const first = String(c.body || '').split('\n')[0];
-    if (first.startsWith('OWNER id=')) ids.add(field(first, 'id'));
+    const id = first.startsWith('OWNER id=') ? field(first, 'id') : null;
+    if (id) ids.add(id);
   }
   return ids;
 }
@@ -290,7 +305,7 @@ function loopState(now) {
   return { installed: true, stop: fs.existsSync(path.join(root, 'STOP')), heartbeatMin };
 }
 
-const PR_FIELDS = 'number,headRefName,headRefOid,isDraft,labels,additions,deletions,changedFiles,files,statusCheckRollup';
+const PR_FIELDS = 'number,headRefName,headRefOid,isDraft,isCrossRepository,labels,additions,deletions,changedFiles,files,statusCheckRollup';
 
 function main(argv) {
   const mode = argv[0];
@@ -348,10 +363,11 @@ function main(argv) {
   return 0;
 }
 
-// Only when this file is the script being run (compared by real path, so a junction still works).
+// Only when this file is the script being run (both sides by real path, so a junction or a
+// mapped drive still works).
 const isMain = () => {
   try {
-    const a = fs.realpathSync.native(process.argv[1]); const b = fileURLToPath(import.meta.url);
+    const a = fs.realpathSync.native(process.argv[1]); const b = fs.realpathSync.native(fileURLToPath(import.meta.url));
     return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b;
   } catch { return false; }
 };

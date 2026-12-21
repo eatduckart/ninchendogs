@@ -179,7 +179,7 @@ function main(argv) {
 // Compared by real path, so a reviewer home reached through a junction still works.
 const isMain = () => {
   try {
-    const a = fs.realpathSync.native(process.argv[1]); const b = fileURLToPath(import.meta.url);
+    const a = fs.realpathSync.native(process.argv[1]); const b = fs.realpathSync.native(fileURLToPath(import.meta.url));
     return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b;
   } catch { return false; }
 };

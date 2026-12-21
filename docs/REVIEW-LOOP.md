@@ -290,7 +290,7 @@ do not carry from one command to the next: set S at the start of every command t
    owner. Stop when nothing is left.
 
 Owner note. When a step says "post an owner note", first check that it is new:
-   gh issue view 55 --repo eatduckart/ninchendogs --json comments --jq '[.comments[].body | split("\n")[0] | select(startswith("OWNER id=<key> "))] | length'
+   gh issue view 55 --repo eatduckart/ninchendogs --json comments --jq '[.comments[] | select(.authorAssociation == "OWNER" or .authorAssociation == "MEMBER" or .authorAssociation == "COLLABORATOR") | .body | split("\n")[0] | select(startswith("OWNER id=<key> "))] | length'
 (keep the space after the key, so one key never hides a longer one). If that prints 0, post
 one comment on issue 55 (gh issue comment 55 --repo
 eatduckart/ninchendogs --body-file <a file in S>) with exactly three lines:
@@ -305,8 +305,9 @@ By hand (only when step 1 gave no JSON). git fetch origin, then read
 git show origin/main:scripts/review-loop/config/risky-paths.txt (one entry per line; # starts
 a comment; a trailing / covers everything under it; src/**/types.ts covers every types.ts
 under src/; anything else is an exact path). List
-gh pr list --state open --json number,headRefName,headRefOid,isDraft,additions,deletions,changedFiles
-and keep pull requests that are not drafts and whose branch starts with codex/ or claude/.
+gh pr list --state open --json number,headRefName,headRefOid,isDraft,additions,deletions,changedFiles,isCrossRepository
+and keep pull requests that are not drafts, do not come from a fork (isCrossRepository is
+false) and whose branch starts with codex/ or claude/.
 With gh pr diff <n> --name-only and gh pr view <n> --json labels, this task takes a head only
 when it carries no gate-ready label, touches no risky path,
 nothing under src/engine/ or src/scenes/home/, none of docs/DESIGN.md, docs/DECISIONS.md,
@@ -439,7 +440,7 @@ do not carry from one command to the next: set S at the start of every command t
    the owner. Stop when nothing is left.
 
 Owner note. When a step says "post an owner note", first check that it is new:
-   gh issue view 55 --repo eatduckart/ninchendogs --json comments --jq '[.comments[].body | split("\n")[0] | select(startswith("OWNER id=<key> "))] | length'
+   gh issue view 55 --repo eatduckart/ninchendogs --json comments --jq '[.comments[] | select(.authorAssociation == "OWNER" or .authorAssociation == "MEMBER" or .authorAssociation == "COLLABORATOR") | .body | split("\n")[0] | select(startswith("OWNER id=<key> "))] | length'
 (keep the space after the key, so one key never hides a longer one). If that prints 0, post
 one comment on issue 55 (gh issue comment 55 --repo
 eatduckart/ninchendogs --body-file <a file in S>) with exactly three lines:
@@ -454,8 +455,9 @@ By hand (only when step 1 gave no JSON). git fetch origin, then read
 git show origin/main:scripts/review-loop/config/risky-paths.txt (one entry per line; # starts
 a comment; a trailing / covers everything under it; src/**/types.ts covers every types.ts
 under src/; anything else is an exact path). List
-gh pr list --state open --json number,headRefName,headRefOid,isDraft,additions,deletions,changedFiles
-and keep pull requests that are not drafts and whose branch starts with codex/ or claude/.
+gh pr list --state open --json number,headRefName,headRefOid,isDraft,additions,deletions,changedFiles,isCrossRepository
+and keep pull requests that are not drafts, do not come from a fork (isCrossRepository is
+false) and whose branch starts with codex/ or claude/.
 With gh pr diff <n> --name-only and gh pr view <n> --json labels, this task takes a head when
 it carries the gate-ready label, touches a risky path,
 anything under src/engine/ or src/scenes/home/, any of docs/DESIGN.md, docs/DECISIONS.md,
@@ -659,7 +661,8 @@ rules). Since 2026-12-21 each task's first command writes main's readiness scrip
 scratch folder and runs it with `node`; that command is not in the block, so the tasks need
 Auto mode (in Manual mode every run would wait at its first command). **For owner notes to
 reach the phone:** turn on Remote Control for new sessions in the Claude app's settings, then
-ask Claude to post one test owner note and confirm that it arrives on the phone. Turn on Keep computer awake and keep the app open: scheduled tasks run only then. The
+ask Claude to post one test owner note and confirm that it arrives on the phone (done on
+2026-12-21: the setting is on and the test note arrived). Turn on Keep computer awake and keep the app open: scheduled tasks run only then. The
 owner may pause `review-routine`, `review-risky` and `inbox-answers` overnight when no
 builder lane is running.
 
@@ -998,13 +1001,16 @@ The live build label recorded after the Dec 23 evening pass is the fallback.
 - The status write and the allow rules on a real PR: test both on the first PR before trusting
   them.
 - Whether cloud ultra reviews are included in the plan.
-- A push notification sent from a scheduled session: it reaches the desktop, and the phone
-  only while Remote Control is connected for that session (the app's setting for new sessions
-  was off on 2026-12-21). Until one has been seen to arrive, treat the phone path as unproven:
-  the `NOTIFIED ... push=` line records what the tool reported.
 - `inbox-answers` reading a page's saved answer with the artifact database tool, and the
   readiness check running inside a scheduled session (it ran from an ordinary session against
   live data on 2026-12-21).
+
+Tried on 2026-12-21: after the owner turned on Remote Control for new sessions, a test owner
+note (`OWNER id=test-2026-12-21`) was posted on the inbox, `inbox-answers` sent it within a
+minute, and the owner saw it arrive on the phone. A notification reaches the phone only while
+Remote Control is connected for the session that sends it, and the `NOTIFIED ... push=` line
+records what the tool reported, not what the phone showed: if the setting is ever turned off,
+the phone path is unproven again.
 
 Tried on 2026-12-20, in the dry run on pull request 56 (nothing posted): `agy -p --mode plan
 --json-schema` returned status `SUCCESS` with a structured verdict in under two minutes on
