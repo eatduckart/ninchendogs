@@ -20,7 +20,7 @@ import type { DogId, DogPack, OutfitChoice } from '../dogs/types';
 import { createGameView } from '../engine/gameView';
 import { tossHolds } from '../engine/tossFrame';
 import { createTossQueue } from './tossQueue';
-import type { GameView, Quality } from '../engine/types';
+import type { CloseUpStroke, GameView, Quality } from '../engine/types';
 import type { HudInsets } from '../game/hudInsets';
 import { FOOD_IDS, type FoodId, type ToyId } from '../game/ids';
 import { attachGestures } from '../input/gestures';
@@ -366,6 +366,12 @@ export function createGame(deps: GameDeps): Game {
     }
   }
 
+  function closeUpStroke(dog: DogId | null): CloseUpStroke | null {
+    if (!dog || ctx.features?.['home.closeUp'] !== 'close-up-expressions') return null;
+    if (stroke?.dog === dog) return { source: 'pointer', strokeSpeed: stroke.strokeSpeed };
+    return petEnds.has(dog) ? { source: 'key', strokeSpeed: BUTTON_PET_STROKE.strokeSpeed } : null;
+  }
+
   /** Draws when the pacer says a draw is due: about 60 a second at most, whatever the display. */
   function draw(view: GameView, from: World, to: World, alpha: number, now: number): void {
     const paced = pace(paceState, now);
@@ -375,7 +381,8 @@ export function createGame(deps: GameDeps): Game {
     const ask = tosses.cameraAsk(tossTime);
     // After landing, Follow may still be moving. Let it come to rest for the waiting entry.
     view.askTossView(waitingEntry && ask === 'follow' && !tossHolds(to) ? 'still' : ask);
-    view.render(from, to, alpha, hud.peek().closeUp);
+    const subject = hud.peek().closeUp;
+    view.render(from, to, alpha, subject, closeUpStroke(subject));
     if (returningToRoom && view.tossViewReady()) returningToRoom = false;
   }
 

@@ -267,7 +267,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     };
 
     const view: GameView = {
-      render(prev, curr, alpha, closeUp = null, _stroke = null) {
+      render(prev, curr, alpha, closeUp = null, stroke = null) {
         if (disposed) return;
         const now = performance.now();
         const wallDt = Math.min(0.1, Math.max(0, (now - lastWall) / 1000));
@@ -293,11 +293,12 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         // A toss is judged in the view as it was thrown (sim/tossPath): the camera holds while one is in the air or waits to go.
         home.frameCamera(subjects, wallDt, reducedMotion, tossFrame(curr, tossAsk), hud, closeUp);
         for (const { actor, state, pose, elevation } of placed) {
+          const expressions = options.features?.['home.closeUp'] === 'close-up-expressions' && closeUp === actor.id;
           const hand = hands.get(actor.id);
           const standingEye = elevation + EYE_SHARE * (heightOf.get(actor.id) ?? 0.5);
           actor.update({
             pose, state, simTime, simDt, wallDt, reducedMotion, elevation,
-            expressions: options.features?.['home.closeUp'] === 'close-up-expressions' && closeUp === actor.id,
+            expressions, stroke: expressions ? stroke : null,
             lookTarget: lookTargetFor(state, pose, home.camera.position, curr.toys, simTime, standingEye, actor.eyeHeight),
             camera: home.camera.position,
             hand: state.petting && hand && now - hand.at < HAND_MEMORY_MS ? hand.point : null,

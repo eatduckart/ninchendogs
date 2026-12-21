@@ -30,7 +30,7 @@ import {
 import type { DogState, PetRegion } from '../sim/types';
 import { advancePostureClock, cueFor, type PostureClock } from './clipTiming';
 import { EMPTY_MIX, stepMix, type MixState } from './clipMixer';
-import { greetUpClose, towardHand } from './closeUpExpressions';
+import { createCloseUpExpressions, towardHand } from './closeUpExpressions';
 import { applyDogLook, releaseUnused } from './dogMaterials';
 import { asGameViewError, GameViewError } from './errors';
 import { yawForHeading, type DogPose } from './interpolate';
@@ -43,7 +43,7 @@ import { classifyPetRegion, hitDogParts, type Ray, type Vec3 } from './pickGeome
 import { createPoseSampler } from './poseSampler';
 import { companionsOf, eyeLayout, poseClosure, shownEyes, stepPose } from './eyelids';
 import { BREATH_HZ, blinkClosure, blinkProgress, breathValue, openMaxSeconds, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState } from './vitals';
-import type { DogProbe } from './types';
+import type { CloseUpStroke, DogProbe } from './types';
 import { createWardrobe, garmentNames, resolveOutfit } from './wardrobe';
 
 /** Where the dog's meshes register to cast the sun's shadow (and leave it on disposal). */
@@ -68,6 +68,7 @@ export interface ActorFrame {
   readonly hand: Vector3 | null;
   /** Only the dog in the G8 close view gets the additional answers. */
   readonly expressions?: boolean;
+  readonly stroke?: CloseUpStroke | null;
   /** Height of what the dog stands on (a perch such as the sofa's seat); 0 or absent on the floor. */
   readonly elevation?: number;
   /**
@@ -404,7 +405,7 @@ function build(
   let blink: BlinkState = startBlink(seed);
   let heldClipSeconds = 0;
   let wagPhase = 0;
-  let greetingAge = 0;
+  const closeUp = createCloseUpExpressions();
   let seat = 0;
   let bouncePhase = (seed % 997) / 997;
   let placed = false;
@@ -558,11 +559,12 @@ function build(
     gazeYaw = yaw;
   };
 
-  const updateLean = (state: DogState, hand: Vector3 | null, dt: number): void => {
+  const updateLean = (state: DogState, hand: Vector3 | null, dt: number, byKey: boolean): void => {
     const target = state.petting ? 1 : 0;
     const amount = leanState.amount + (target - leanState.amount) * (1 - Math.exp(-4 * dt));
     let side = leanState.side;
-    if (hand && state.petting) {
+    if (byKey) side *= Math.exp(-6 * dt);
+    else if (hand && state.petting) {
       freshWorldMatrix(root).invertToRef(toLocal);
       const local = Vector3.TransformCoordinates(hand, toLocal);
       side += (Math.max(-1, Math.min(1, local.x / 0.12)) - side) * (1 - Math.exp(-6 * dt));
@@ -600,14 +602,11 @@ function build(
 
       const target = moodChannels(pack.moods[debugMood ?? state.mood] ?? {});
       mood = placed ? dampChannels(mood, target, frame.wallDt) : target;
-      updateLean(state, frame.hand, frame.wallDt);
       const expressive = frame.expressions && !debugPlay && !debugMood;
-      const upright = state.posture === 'stand' || state.posture === 'sit';
-      // On entry give a sleeper time to rise. A later rest never restarts the greeting.
-      if (!expressive) greetingAge = 0;
-      else if (upright || greetingAge > 0) greetingAge += frame.wallDt;
+      updateLean(state, frame.hand, frame.wallDt, !!expressive && frame.stroke?.source === 'key');
+      if (!expressive) closeUp.beginVisit();
       const stroked = withLean(mood, leanState);
-      const channels = expressive && upright && !state.holding ? greetUpClose(stroked, greetingAge, leanState.amount) : stroked;
+      const channels = expressive ? closeUp.step(frame, stroked, leanState.amount) : stroked;
       // While sitting, a pack may soften the added tail height and wag (seatedTailGain); the authored
       // tail and every sign of life carry on. The action, not the sim posture, so Dog lab previews match.
       const seatedNow = timing.action === 'sit';
@@ -617,8 +616,10 @@ function build(
       lean.rotation.z = -leanState.side * LEAN_ROLL * leanState.amount * (frame.reducedMotion ? 0.5 : 1);
       // A springy mood bobs the standing body a little; it settles while the dog sits or rests.
       bouncePhase = (bouncePhase + frame.wallDt * MOOD_RANGE.bounceHz) % 1;
-      const bob = posture === 'stand' ? channels.bounce * MOOD_RANGE.bounce * pack.model.heightM : 0;
-      lean.position.y = bob * Math.abs(Math.sin(bouncePhase * Math.PI)) * (frame.reducedMotion ? 0.4 : 1);
+      const bob = posture === 'stand' ? stroked.bounce * MOOD_RANGE.bounce * pack.model.heightM : 0;
+      // The extra lift has its own single arc, independent of where the looping bob happens to be.
+      const lift = (channels.bounce - stroked.bounce) * MOOD_RANGE.bounce * pack.model.heightM;
+      lean.position.y = (bob * Math.abs(Math.sin(bouncePhase * Math.PI)) + lift) * (frame.reducedMotion ? 0.4 : 1);
       moodRig.apply(tailChannels, wagPhase, frame.reducedMotion);
       eyeHeight = freshPosition(head).y;
       // How fast the face as drawn swings (its gaze and its clip together), so a blink waits for it to settle.
@@ -643,7 +644,7 @@ function build(
     },
     hide() {
       root.setEnabled(false);
-      greetingAge = 0;
+      closeUp.beginVisit();
       placed = false;
       lastFace = null;
       lastYaw = null;

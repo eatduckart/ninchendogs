@@ -976,6 +976,30 @@ describe('the running game', () => {
     ]);
   });
 
+  it.each(['room', 'close-up', 'close-up-expressions'])('shares the active stroke only for the selected expressions in %s', async option => {
+    setGateOverride('home.closeUp', option);
+    const h = await harness({ devMode: true });
+    const read = () => {
+      h.play(0.1);
+      return vi.mocked(created[0].view.render).mock.calls.at(-1)?.[4] ?? null;
+    };
+    const on = option === 'close-up-expressions';
+    const start = { kind: 'pet', dog: 'dog-a', region: 'head', phase: 'start', strokeSpeed: 0 } as const;
+    gestureSink?.(start);
+    expect(read()).toEqual(on ? { source: 'pointer', strokeSpeed: 0 } : null);
+    gestureSink?.({ ...start, phase: 'move', strokeSpeed: 205 });
+    expect(read()).toEqual(on ? { source: 'pointer', strokeSpeed: 205 } : null);
+    gestureSink?.({ ...start, phase: 'end' });
+    expect(read()).toBeNull();
+    h.game.actions.pet(start.dog);
+    expect(read()).toEqual(on ? { source: 'key', strokeSpeed: 120 } : null);
+    h.play(1.5);
+    expect(read()).toBeNull();
+    h.game.actions.pet(start.dog);
+    h.game.actions.leaveCloseUp();
+    expect(read()).toBeNull();
+  });
+
   it('the Pet key comes closer for one slow stroke and keeps the camera there', async () => {
     setGateOverride('home.closeUp', 'close-up-expressions');
     const h = await harness({ devMode: true });
