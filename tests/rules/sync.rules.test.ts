@@ -17,7 +17,7 @@ import { emptySave, MAX_ITEM_IDS } from '../../src/save/schema';
 import { openMemoryStore } from '../../src/save/store';
 import { createCloudSync, type CloudSaves, type CloudSlot } from '../../src/save/sync';
 import type { Save } from '../../src/save/types';
-import { withWallet } from '../../src/save/wallet';
+import { spendable, WELCOME, withWallet } from '../../src/save/wallet';
 import { createSaveSession, type SaveSession } from '../../src/shell/saveSession';
 
 const PROJECT_ID = 'demo-ninchendogs';
@@ -162,6 +162,32 @@ describe('cloud sync against the emulator', () => {
     await syncB.run('dev');
     expect(await stored(path)).toEqual(merged);
     expect(syncB.last.value?.result).toBe('in-step');
+  });
+
+  it('keeps both purchases and shows zero when two devices spend from the same starting amount', async () => {
+    const a = device('device-a'), b = device('device-b');
+    const syncA = syncFor(a, cloudFor(OWNER)), syncB = syncFor(b, cloudFor(OWNER));
+    const shelf = { 'low-shelf': { count: 1, paid: 8 } };
+    const boxes = { 'linen-box': { count: 2, paid: 8 } };
+    a.real.update((s) => ({ ...withWallet(s), earned: 2, owned: shelf }));
+    b.real.update((s) => ({ ...withWallet(s), earned: 3, owned: boxes }));
+    expect(spendable(a.real.current())).toBe(WELCOME + 2 - 8);
+    expect(spendable(b.real.current())).toBe(WELCOME + 3 - 8);
+
+    await syncA.run('sign-in');
+    await syncB.run('sign-in');
+    await syncA.run('visible');
+    const progress = { schema: 2, earned: 3, owned: { ...shelf, ...boxes } };
+    const joined = await stored(savePath(OWNER));
+    expect(joined).toMatchObject(progress);
+    expect(joined).not.toHaveProperty('balance');
+    expect(joined).not.toHaveProperty('spendable');
+    for (const session of [a, b]) {
+      expect(session.real.current()).toMatchObject(progress);
+      expect(spendable(session.real.current())).toBe(0);
+    }
+    await syncB.run('visible');
+    expect(await stored(savePath(OWNER))).toEqual(joined);
   });
 
   it('keeps the higher count and payment for every id in a full wallet on two devices', async () => {
