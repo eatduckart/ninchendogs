@@ -14,6 +14,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { FoodId } from '../../game/ids';
 import type { BowlState } from '../../sim/types';
 import type { HomeLayout } from './layout';
+import { furniture, turnOf } from './furniture';
 import type { HomeMaterials } from './materials';
 import { FOOD_COLOURS } from './palette';
 import { seeded } from './paint';
@@ -121,10 +122,11 @@ export function buildProps(scene: Scene, layout: HomeLayout, m: HomeMaterials): 
   const casters = [
     ...bowl(scene, 'food bowl', spots['food-bowl'], 1, m.foodBowl, m.bowlInside),
     ...bowl(scene, 'water bowl', spots['water-bowl'], 0.93, m.waterBowl, m.bowlInside),
-    ...(spots['bed-1'] ? bed(scene, 'bed 1', spots['bed-1'], -0.35, m.linen, m.chambray, m.cushion) : []),
+    ...(spots['bed-1'] ? bed(scene, 'bed 1', spots['bed-1'], -0.35 + turnOf(layout, 'bed-1'), m.linen, m.chambray, m.cushion) : []),
     // Along the right wall, turned a little toward the room.
-    ...(spots['bed-2'] ? bed(scene, 'bed 2', spots['bed-2'], 1.25, m.sage, m.cushion, m.sageDark) : []),
+    ...(spots['bed-2'] ? bed(scene, 'bed 2', spots['bed-2'], 1.25 + turnOf(layout, 'bed-2'), m.sage, m.cushion, m.sageDark) : []),
     ...basket(scene, spots['toy-basket'], m),
+    ...furniture(scene, layout, m),
   ];
   const lastFood: { food: FoodId | null } = { food: null };
   return {

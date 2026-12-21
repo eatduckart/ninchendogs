@@ -35,6 +35,8 @@ import {
   blendFit, fitFarFraming, fitNearFraming, followFraming, panLimit, projectToScreen, wallReach, type CameraFit, type Vec3,
 } from '../scenes/home/camera';
 import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
+import { boundsOf } from '../scenes/home/grid';
+import { isItemId, PIECES } from '../game/items';
 import type { ToyId } from '../game/ids';
 import type { DogPack } from '../dogs/types';
 import { arcFloorPoint, arcLift, flightShare, lowSpans, restsAt, type ArcShape } from './tossArc';
@@ -635,6 +637,11 @@ export function propVolumes(layout: HomeLayout): readonly PropVolume[] {
       minZ: centre.z - length / 2, maxZ: centre.z + length / 2,
       height,
     });
+  }
+  for (const p of layout.placed ?? []) {
+    if (!isItemId(p.piece)) continue;
+    const piece = PIECES[p.piece];
+    if (piece.blocksWalking) out.push({ kind: 'box', ...boundsOf(layout, p), height: piece.height });
   }
   propCache.set(layout, out);
   return out;
