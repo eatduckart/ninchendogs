@@ -144,6 +144,15 @@ export function fitFarFraming(aspect: number, layout: HomeLayout, options: FarOp
 
   // Fit the width first; step back while the far end of the room would crowd the top.
   let depth = halfWidth / (options.widthFill * t * a);
+  if (layout.roomHalfWidth > HOME.roomHalfWidth) {
+    // In the wider room a front corner can be in view at floor level while
+    // the top of the same box is nearer the lens. Include that depth too.
+    const corner = { x: halfWidth - options.margin, z: layout.floor.maxZ, y: 0, height: options.dogHeight };
+    for (const p of subjectPoints(corner)) {
+      const along = forward.y * p.y + forward.z * (p.z - front.z);
+      depth = Math.max(depth, Math.abs(p.x) / (t * a) - along);
+    }
+  }
   let fit = place(depth);
   for (let i = 0; i < 80 && projectToScreen(fit, a, back).y < options.topClear; i++) {
     depth *= 1.04;

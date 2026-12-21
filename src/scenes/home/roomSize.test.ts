@@ -7,7 +7,7 @@ import { besidePlayer, playerSlot, type PlanEnv } from '../../sim/plan';
 import { fakeContext } from '../../sim/testing';
 import { propVolumes } from '../../sim/tossPath';
 import type { Vec2 } from '../../sim/types';
-import { fitNearFraming } from './camera';
+import { createCameraDirector, fitNearFraming, projectToScreen } from './camera';
 import { HOME, perchHeightAt, type HomeLayout } from './layout';
 
 const packs = devPacks();
@@ -47,6 +47,28 @@ it('moves the two sides, sofa, seats and bed rims together, keeping the middle i
   });
   for (const aspect of [340 / 810, 390 / 844, 884 / 1104, 1280 / 800]) {
     expect(fitNearFraming(aspect, wide)).toEqual(fitNearFraming(aspect, HOME));
+  }
+});
+
+it('keeps the head and feet in view at either front corner in the still wider view', () => {
+  const layout = room('wider');
+  for (const aspect of [340 / 810, 390 / 844, 884 / 1104, 1, 1280 / 800, 16 / 9, 2.2]) {
+    const camera = createCameraDirector();
+    const fit = camera.step({ layout, aspect, dt: 1 / 60, reducedMotion: true, subjects: [] });
+    for (const pack of packs) {
+      const { heightM } = pack.model;
+      const reach = Math.max(pack.radius, heightM / 2);
+      for (const x of [layout.floor.minX - reach, layout.floor.maxX + reach]) {
+        for (const y of [0, 1.15 * heightM]) {
+          const corner = projectToScreen(fit, aspect, { x, y, z: layout.floor.maxZ + reach });
+          expect(corner.depth).toBeGreaterThan(0);
+          expect(corner.x).toBeGreaterThan(0);
+          expect(corner.x).toBeLessThan(1);
+          expect(corner.y).toBeGreaterThan(0);
+          expect(corner.y).toBeLessThan(1);
+        }
+      }
+    }
   }
 });
 
