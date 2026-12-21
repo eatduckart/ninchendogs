@@ -166,7 +166,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     scene.useRightHandedSystem = true;
     // Input is ours (src/input/gestures.ts). The scene does not need browser controls.
     scene.detachControl();
-    const home = createHomeScene(scene, HOME, quality, options.features);
+    const home = createHomeScene(scene, HOME, quality, options.features, packs);
     engine.resize();
     home.fit(engine.getRenderWidth() / Math.max(1, engine.getRenderHeight()));
     const activeScene = scene;

@@ -117,7 +117,7 @@ builder fixes the exact ids, append-only, in `src/game/ids.ts` when each item la
 | Family | Built now as | Item-id pattern | From |
 |---|---|---|---|
 | Food shapes in the bowl | Code-built pellets, pieces, shreds and discs in `src/scenes/home/foodPieces.ts`, one merged mesh per existing `FoodId` | `kibble`, `salmon`, `chicken`, `biscuit` (the stable food ids); the visual look is `care.foodLook` | G25, C2 A |
-| Pour containers | A plain paper bag, small prep bowls and a tin, code-built | `pour-<food id>` | G25, C2 |
+| Pour containers | A plain paper bag, small prep bowls and a tin, code-built in `src/scenes/home/servePour.ts` | The four existing `FoodId` values and the `care.pour` visual choice | G25, C2 B |
 | Shop pieces | Five simple code-built pieces | `piece-<name>` | G14, G15, D1 |
 | Lamps | Code-built wall, sill or table lamps | `lamp-<kind>` | G26, C4b |
 | Garden pieces | Low-poly code-built trees, beds, paths and far buildings for each look | `garden-<look>-<part>` | G26, C3 |
