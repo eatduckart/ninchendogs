@@ -1,0 +1,96 @@
+/** G20. A closer view alongside Follow. It never changes the room framing used for a toss. */
+import type { CameraFit, CameraHud, FramingSubject, Vec3 } from './camera';
+import type { HomeLayout } from './layout';
+import { viewerPoint } from '../../sim/plan';
+
+const DEG = Math.PI / 180;
+const DISTANCE = 1.65;
+const HEIGHT_SHARE = 0.57;
+
+/**
+ * Keep a steady viewpoint above the floor or perch, even while the head follows a hand.
+ * At 22° from the feet the angle from the head is gentler still. Stand between the
+ * subject and the point it turns to during a stroke. Both are inside the side walls.
+ */
+export function closeUpFit(dog: FramingSubject, layout: HomeLayout, hud?: CameraHud): CameraFit {
+  const viewer = viewerPoint(layout);
+  const turn = Math.atan2(viewer.x - dog.x, viewer.z - dog.z);
+  const rise = DISTANCE * Math.tan(22 * DEG);
+  const position = {
+    x: dog.x + DISTANCE * Math.sin(turn),
+    y: dog.y + rise,
+    z: dog.z + DISTANCE * Math.cos(turn),
+  };
+
+  // The two rays to the crown and the floor define the dog's angular height. Size
+  // the lens to the free part of the screen and tilt to its centre, including safe areas.
+  const top = hud && hud.heightPx > 0 ? hud.topPx / hud.heightPx : 0;
+  const bottom = hud && hud.heightPx > 0 ? hud.bottomPx / hud.heightPx : 0;
+  const free = Math.max(0.2, 1 - top - bottom);
+  const feet = Math.atan2(rise, DISTANCE);
+  const head = Math.atan2(rise - dog.height, DISTANCE);
+  const lens = Math.tan((feet - head) / 2) / (HEIGHT_SHARE * free);
+  const pitch = (feet + head) / 2 + Math.atan((bottom - top) * lens);
+  const target = { x: dog.x, y: position.y - Math.tan(pitch) * DISTANCE, z: dog.z };
+  return { position, target, pitch, fov: 2 * Math.atan(lens) };
+}
+
+const zero: Vec3 = { x: 0, y: 0, z: 0 };
+const difference = (to: Vec3, from: Vec3): Vec3 => ({ x: to.x - from.x, y: to.y - from.y, z: to.z - from.z });
+const length = (v: Vec3): number => Math.hypot(v.x, v.y, v.z);
+const advance = (p: Vec3, v: Vec3, t: number): Vec3 => ({ x: p.x + t * v.x, y: p.y + t * v.y, z: p.z + t * v.z });
+
+// Follow aims straight into the room. Bring its target onto the same plane as
+// the close view before blending, so the lens turns around the subject.
+function roomTarget(room: CameraFit, z: number): Vec3 {
+  const { position, pitch } = room;
+  return { x: position.x, y: position.y - (position.z - z) * Math.tan(pitch), z };
+}
+
+/** Follow continues behind this layer. A toss waits until the drawn view is its own again. */
+export function createCloseUpCamera() {
+  let shown: CameraFit | undefined;
+  let velocity = zero;
+  let busy = false;
+  return {
+    get busy() { return busy; },
+    step(room: CameraFit, close: CameraFit | null, dt: number, reducedMotion: boolean): CameraFit {
+      const goal = close ?? room;
+      if (reducedMotion || (!close && !busy)) {
+        // Inherit Follow's pace, never the displacement of its first placement or a refit.
+        const pace = shown && dt > 0 ? advance(zero, difference(room.position, shown.position), 1 / dt) : zero;
+        velocity = !reducedMotion && length(difference(pace, velocity)) < 0.25 ? pace : zero;
+        busy = !!close;
+        return shown = goal;
+      }
+      shown ??= room;
+      if (!busy && close) shown = { ...shown, target: roomTarget(shown, close.target.z) };
+      busy = true;
+      if (dt <= 0) return shown;
+
+      // Bound the whole velocity vector, including on a turn, a fold and a quick Back.
+      const delta = difference(goal.position, shown.position);
+      const distance = length(delta);
+      const accel = Math.min(12, 0.22 / dt);
+      const speed = Math.min(4.8, distance / 0.08, Math.sqrt(1.3 * accel * distance));
+      const wanted = distance ? advance(zero, delta, speed / distance) : zero;
+      const change = difference(wanted, velocity);
+      velocity = advance(velocity, change, Math.min(1, accel * dt / Math.max(1e-9, length(change))));
+      const position = advance(shown.position, velocity, dt);
+
+      // The aim and lens travel with the camera. They can still adjust on their own
+      // when a taller bar changes only the free part of the screen.
+      const target = close?.target ?? roomTarget(room, shown.target.z);
+      const fraction = Math.min(1, distance < 0.001 ? dt / 0.08 : length(velocity) * dt / distance);
+      const aim = advance(shown.target, difference(target, shown.target), fraction);
+      const fov = shown.fov + fraction * (goal.fov - shown.fov);
+      if (distance < 1e-4 && length(velocity) < 0.002 && length(difference(aim, target)) < 1e-4 && Math.abs(fov - goal.fov) < 1e-4) {
+        velocity = zero;
+        busy = !!close;
+        return shown = goal;
+      }
+      const pitch = Math.atan2(position.y - aim.y, Math.hypot(position.x - aim.x, position.z - aim.z));
+      return shown = { position, target: aim, pitch, fov };
+    },
+  };
+}
