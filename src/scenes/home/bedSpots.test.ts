@@ -1,0 +1,67 @@
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { describe, expect, it } from 'vitest';
+import { distance } from '../../sim/math';
+import { hopEnd, isFree, perchEntry, perchRoute } from '../../sim/navigation';
+import type { SimDog } from '../../sim/state';
+import { fakeContext, fakePack, runFor } from '../../sim/testing';
+import { createWorld } from '../../sim/world';
+import { roomSubjects } from './camera';
+import { HOME, perchHeightAt, type HomeLayout } from './layout';
+import { createHomeMaterials } from './materials';
+import { buildProps } from './props';
+import { silentCanvas } from './silentCanvas';
+
+const { 'bed-1': at, ...spots } = HOME.spots;
+const plan: HomeLayout = {
+  ...HOME, spots, obstacles: HOME.obstacles.filter((o) => distance(o, at) > 0),
+  perches: HOME.perches?.filter((p) => p.spot !== 'bed-1'),
+};
+
+describe('a floor plan with one bed', () => {
+  it('draws just the bed on the plan, with the same bowls and basket', () => {
+    silentCanvas();
+    const engine = new NullEngine();
+    try {
+      const scene = new Scene(engine);
+      const props = buildProps(scene, plan, createHomeMaterials(scene));
+      const names = props.casters.map((m) => m.name);
+      expect(names.filter((name) => name.startsWith('bed '))).toEqual(['bed 2 rim', 'bed 2 cushion', 'bed 2 base']);
+      expect(names).toEqual(expect.arrayContaining(['food bowl glaze', 'water bowl glaze', 'toy basket']));
+    } finally {
+      engine.dispose();
+    }
+  });
+
+  it('uses the clear floor even when a previous perch list is supplied', () => {
+    const layout = { ...plan, perches: HOME.perches };
+    const seat = HOME.perches!.find((p) => p.spot === 'bed-1')!;
+    expect(layout.bedUnder(at, 0.22)).toBeNull();
+    expect(layout.bedUnder(spots['bed-2'], 0.22)).toBe(spots['bed-2']);
+    expect(isFree(at, 0.22, layout)).toBe(true);
+    expect(perchHeightAt(layout, at)).toBe(0);
+    expect(perchEntry(layout, seat, 0.22)).toBeNull();
+    expect(hopEnd(at, 0.22, layout)).toBeNull();
+    expect(perchRoute(spots.rug, at, 0.22, layout)).toEqual({ target: at, hop: false });
+    expect(roomSubjects(layout)).toEqual(roomSubjects(plan));
+    expect(roomSubjects(plan)).toHaveLength(roomSubjects(HOME).length - 1);
+  });
+
+  it('keeps the rug available when a preferred bed is elsewhere', () => {
+    const pack = fakePack('a', 'steady');
+    expect(pack.preferences.napSpot).toBe('bed-1');
+    const ctx = { ...fakeContext([pack]), layout: plan };
+    const start = createWorld(ctx, { seed: 4, roster: [pack.id] });
+    const dog = start.dogs.a as SimDog;
+    const world = { ...start, dogs: { a: { ...dog, wants: { ...dog.wants, rest: 0.9 } } } };
+    let settled = false;
+    runFor(world, ctx, 40, () => [], (_, next) => {
+      const d = next.dogs.a as SimDog;
+      if (d.posture !== 'nap' || d.posturePhase !== 'hold') return;
+      expect(distance(d.pos, spots.rug)).toBeLessThan(0.06);
+      expect(perchHeightAt(plan, d.pos)).toBe(0);
+      settled = true;
+    });
+    expect(settled).toBe(true);
+  });
+});

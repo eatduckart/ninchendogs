@@ -33,6 +33,10 @@ export interface Perch {
   readonly ramp: number;
 }
 
+type BedId = Extract<SpotId, `bed-${string}`>;
+type Spot = Vec2 & { readonly facing?: number };
+type HomeSpots = Readonly<Record<Exclude<SpotId, BedId>, Spot> & Partial<Record<BedId, Spot>>>;
+
 export interface HomeLayout {
   /** Side walls at ±roomHalfWidth, independent of the walkable margins. */
   readonly roomHalfWidth: number;
@@ -50,8 +54,9 @@ export interface HomeLayout {
   /**
    * Named places; `facing` is the heading a dog takes when it arrives (see sim/types heading). At a
    * prop (bowls, basket, sofa) it faces the prop, standing just outside the obstacle centred on the spot.
+   * Only beds may be absent. A bed off the floor has no spot, perch or obstacle.
    */
-  readonly spots: Readonly<Record<SpotId, Vec2 & { readonly facing?: number }>>;
+  readonly spots: HomeSpots;
   /** Circles dogs walk around (bowls, the basket, the sofa, the beds' rims). */
   readonly obstacles: readonly (Vec2 & { readonly r: number })[];
   /** Where the player "is": front centre, just inside the camera. Dogs come here when called. */
@@ -118,7 +123,7 @@ const SOFA_OBSTACLES = [
   { x: -0.95, z: 0.22, r: 0.2 },
 ];
 
-export const HOME: HomeLayout = {
+export const HOME: HomeLayout & { readonly spots: Readonly<Record<SpotId, Spot>> } = {
   roomHalfWidth: 1.7,
   window: { halfWidth: 1.15, sill: 0.42, spring: 1.4 },
   rug: { width: 1.7, depth: 1.15 },
@@ -126,7 +131,7 @@ export const HOME: HomeLayout = {
   bedReach: BED_REACH,
   bedUnder(p, radius) {
     for (const [id, spot] of Object.entries(this.spots)) {
-      if (id.startsWith('bed-') && Math.hypot(p.x - spot.x, p.z - spot.z) < this.bedReach + radius) return spot;
+      if (spot && id.startsWith('bed-') && Math.hypot(p.x - spot.x, p.z - spot.z) < this.bedReach + radius) return spot;
     }
     return null;
   },
@@ -178,6 +183,7 @@ export const HOP_LIFT = 0.1;
 export function perchHeightAt(layout: HomeLayout, p: Vec2): number {
   let best = 0;
   for (const perch of layout.perches ?? []) {
+    if (!layout.spots[perch.spot]) continue;
     const d = outside(p, perch);
     if (d >= perch.ramp) continue;
     const s = d / perch.ramp;
