@@ -6,6 +6,7 @@
  */
 import type { DogPack } from '../dogs/types';
 import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
+import { isWiderRoom } from '../scenes/home/roomSize';
 import { contactCue, gripReach, queueGesture, type Desire } from './body';
 import type { ToyId } from '../game/ids';
 import { clearance, footprint, FOOTPRINT_GAP_M, headSpace, MUZZLE_M, pawsOf } from './footprint';
@@ -297,20 +298,27 @@ function setDownSearch(pos: Vec2, heading: number, pack: DogPack, toy: ToyId, en
   }
   // Facing a wall or the furniture too closely for any of that, or another toy lying in every way ahead
   // with more room below its mouth (the front edge of the floor and a toy beside it): straight down from its mouth.
-  const below = belowMouth(mouthPoint(pos, heading, pack), env.layout);
-  return { at: best === null || Math.min(1, room(below)) - underDog(below) > most ? below : best, clear: false };
+  const mouth = mouthPoint(pos, heading, pack);
+  const below = openBelow(mouth, env.layout) ? mouth : settlePoint(mouth, TOY_RADIUS, env.layout);
+  const at = best === null || Math.min(1, room(below)) - underDog(below) > most ? below : best;
+  // Between the beds or at the front edge, even the last forward spot can meet another toy.
+  // Set it down just to either side under the muzzle, at the same reach, without moving the other toy.
+  if (isWiderRoom(env.layout) && lying.some((t) => distance(at, t.pos) < TOY_SIZE_M[toy] + t.reach)) {
+    for (const turn of [0.18, -0.18, 0.35, -0.35]) {
+      const side = ahead(pos, heading + turn, gripReach(pack));
+      if (distance(side, mouth) > 0.1 || !openBelow(side, env.layout) || room(side) < 0 || underDog(side) > 0) continue;
+      if (clearance(self, { pos: side, heading: 0, footprint: { front: 0, rear: 0, halfWidth: 0 } }) < 0) return { at: side, clear: false };
+    }
+  }
+  return { at, clear: false };
 }
 
-/**
- * Straight down from a dog's mouth: right there, even past the edge of the floor dogs stand on (its
- * head reaches out over it, by a wall); with its head over a bowl, the basket or a bed's rim, just off
- * the edge of it.
- */
-function belowMouth(mouth: Vec2, layout: HomeLayout): Vec2 {
+/** Whether a toy can go straight down here without meeting a wall, bowl, basket or bed rim. */
+function openBelow(mouth: Vec2, layout: HomeLayout): boolean {
   // (The floor runs on toward the camera past the edge dogs stand on: a head reaching out over that edge sets it down right there too.)
   const inRoom = Math.abs(mouth.x) <= layout.roomHalfWidth - TOY_RADIUS && mouth.z >= layout.wallZ + TOY_RADIUS;
   const clear = layout.obstacles.every((o) => distance(mouth, o) >= o.r + TOY_RADIUS);
-  return inRoom && clear ? mouth : settlePoint(mouth, TOY_RADIUS, layout);
+  return inRoom && clear;
 }
 
 /**
