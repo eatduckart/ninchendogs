@@ -22,6 +22,7 @@ import { pointAt, rayBox, rayCylinder, rayPlaneY, type Ray } from '../../engine/
 import type { TossFrame } from '../../engine/tossFrame';
 import type { Quality } from '../../engine/types';
 import { flightPoint } from '../../sim/tossArc';
+import { TOY_SIZE_M } from '../../sim/tossPath';
 import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
 import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type CameraHud, type FramingSubject } from './camera';
 import { BIRD_PERCH_Z, birdPerchVisible, clearForBird, createBirdSchedule } from './birdSchedule';
@@ -51,7 +52,8 @@ export type HomePick =
        */
       readonly holdsDogs: boolean;
     }
-  | { readonly kind: 'floor'; readonly t: number; readonly at: Vec2 };
+  | { readonly kind: 'floor'; readonly t: number; readonly at: Vec2 }
+  | { readonly kind: 'toy'; readonly toy: ToyId; readonly t: number; readonly at: Vec2 };
 
 
 export interface HomeFrame {
@@ -94,8 +96,8 @@ export interface HomeScene {
   update(frame: HomeFrame): void;
   /** Dev tools only: each toy in the room where it was last drawn. */
   toyPoses(): Partial<Record<ToyId, { readonly x: number; readonly y: number; readonly z: number }>>;
-  /** Bowls, basket, sofa or floor under a ray (dogs are tested by their actors). */
-  pick(ray: Ray): HomePick | null;
+  /** Props, open floor or a settled toy. The optional scale is metres per CSS pixel at one metre. */
+  pick(ray: Ray, perPixel?: number): HomePick | null;
   setQuality(quality: Quality): void;
 }
 
@@ -169,6 +171,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   } : null;
   const props = buildProps(scene, layout, materials, features['care.foodLook']);
   const toys = buildToys(scene, materials);
+  const floorToys = features['play.dragToss'] === 'drag' ? new Set<ToyId>() : null;
   mergeByMaterial(room.walls, 'walls', false);
   mergeByMaterial(room.floors, 'floor', true);
   for (const mesh of mergeByMaterial(props.casters, 'furniture', true)) lighting.add(mesh);
@@ -267,6 +270,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
           && clearForBird(prev, layout.wallZ) && clearForBird(curr, layout.wallZ);
         visitingBird.drawing.show(visitingBird.schedule.step(wallDt, clear), visitingBird.perch);
       }
+      floorToys?.clear();
       for (const id of TOY_IDS) {
         const toy = toys.get(id);
         if (!toy) continue;
@@ -320,6 +324,9 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
           p.y += floorLift(toy.support, rot, p.y, toyGround(layout, { x: p.x, z: p.z }, holderAt));
         }
         toy.root.scaling.setAll(1);
+        // On the landing step the drawing can still be part way along the arc.
+        if (floorToys && !heldBy && !shown.handoff && !now.inFlight && !prev.toys[id]?.inFlight &&
+            !now.then && !now.asked && pose.pos.y === toy.restHeight) floorToys.add(id);
         // Its shadow: a soft disc on the floor (or seat) right under it, wider and fainter the higher it is.
         // In a dog's mouth it has none of its own (the dog's shadow is there); as a dog takes it up from the
         // floor, the disc fades out with the handoff rather than vanishing while the toy is still down.
@@ -345,7 +352,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       }
       return poses;
     },
-    pick(ray) {
+    pick(ray, perPixel = 0) {
       let best: HomePick | null = null;
       for (const prop of Object.keys(PROP_SHAPES) as (keyof typeof PROP_SHAPES)[]) {
         const spot = layout.spots[prop];
@@ -363,7 +370,25 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       if (t === null) return null;
       const point = pointAt(ray, t);
       const inside = Math.abs(point.x) < layout.roomHalfWidth && point.z > layout.wallZ && point.z < ROOM.front;
-      return inside ? { kind: 'floor', t, at: { x: point.x, z: point.z } } : null;
+      if (!inside) return null;
+      const at = { x: point.x, z: point.z };
+      // Keep the original floor point for a tap. Where two finger targets overlap,
+      // take the centre nearest the touch in the view, regardless of toy size.
+      let nearest: ToyId | undefined;
+      let gap = Infinity;
+      if (floorToys) for (const id of floorToys) {
+        const p = toys.get(id)!.root.position;
+        const x = p.x - ray.origin.x, y = p.y - ray.origin.y, z = p.z - ray.origin.z;
+        const d = ray.direction;
+        const depth = x * d.x + y * d.y + z * d.z;
+        if (depth <= 0) continue;
+        const offset = Math.hypot(x - depth * d.x, y - depth * d.y, z - depth * d.z) / depth;
+        if (offset <= Math.max(22 * perPixel, TOY_SIZE_M[id] / depth) && offset < gap) {
+          nearest = id;
+          gap = offset;
+        }
+      }
+      return nearest ? { kind: 'toy', toy: nearest, t, at } : { kind: 'floor', t, at };
     },
     setQuality(next) {
       lighting.setQuality(next);

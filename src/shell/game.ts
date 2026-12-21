@@ -25,7 +25,7 @@ import type { HudInsets } from '../game/hudInsets';
 import { FOOD_IDS, type FoodId, type ToyId } from '../game/ids';
 import { attachGestures } from '../input/gestures';
 import { applyEvents, chooseOutfit, outfitChoice } from '../save/apply';
-import { HOME } from '../scenes/home/layout';
+import { HOME, perchHeightAt } from '../scenes/home/layout';
 import { createWorld, SIM_HZ, stepWorld } from '../sim';
 import { mindReadout } from '../sim/readout';
 import type { Intent, SimContext, Vec2, World } from '../sim/types';
@@ -34,6 +34,7 @@ import type { GameActions, HudModel } from '../ui/types';
 import { MAX_FRAME_MS, tickClock } from './clock';
 import { chipsFor, patchHud, pendingToysFor } from './hudModel';
 import { lightingTime } from './lightingTime';
+import { floorAim } from './toyAim';
 import { FRESH_PACE, pace, type PaceState } from './pacing';
 import type { SaveSession } from './saveSession';
 
@@ -129,11 +130,14 @@ export function createGame(deps: GameDeps): Game {
   let newHabitLines = false;
   /** The player has the toy picker open. */
   let pickingToy = false;
+  /** A scene drag continues independently when the Care drawer closes. */
+  let aiming: ToyId | null = null;
+  type TossRequest = Pick<Extract<Intent, { kind: 'toss-toy' }>, 'toy' | 'to' | 'aim'>;
   /**
    * Tosses on their way to the sim, each waiting for the camera to stand still in the view it is judged
    * in (gate G2 'home.tossView', read as each home loads: widen to the whole floor, or stay).
    */
-  let tosses = createTossQueue<{ readonly toy: ToyId; readonly to: Vec2 }>('widen');
+  let tosses = createTossQueue<TossRequest>('widen');
 
   void deps.saves.then((session) => {
     saves = session;
@@ -157,7 +161,7 @@ export function createGame(deps: GameDeps): Game {
     const pendingToys = pendingToysFor(curr, tosses.pending);
     setHud({
       dogs: chipsFor(curr, ctx.packs, outfitOf), caption: text, careMoments, pendingToys,
-      tossViewActive: pendingToys.length > 0 || tossHolds(curr),
+      tossViewActive: aiming !== null || pendingToys.length > 0 || tossHolds(curr),
     });
   }
 
@@ -170,6 +174,7 @@ export function createGame(deps: GameDeps): Game {
     }
     // A pickup can come and go between draws, including while skipping ahead.
     for (const event of events) if (event.kind === 'pickup') {
+      if (aiming === event.toy) aiming = null;
       tosses.pickedUp(event.toy);
       // A sandbox skip can reach pickup before an already dispatched toss gets its first step.
       intents = intents.filter((intent) => intent.kind !== 'toss-toy' || intent.toy !== event.toy);
@@ -206,6 +211,7 @@ export function createGame(deps: GameDeps): Game {
     newHabitLines = gateValue('captions.newHabits', devMode) === 'shown';
     // Gate G2: whether the camera widens to the whole floor for a toss, or holds the follow view it has.
     tosses = createTossQueue(gateValue('home.tossView', devMode) === 'stay' ? 'stay' : 'widen');
+    aiming = null;
     tosses.choosing(pickingToy);
     tossTime = 0;
     previousFrameWasSlow = false;
@@ -275,7 +281,14 @@ export function createGame(deps: GameDeps): Game {
       return;
     }
     saves = session;
-    loaded = { packs, view, features, detach: attachGestures(canvas, view, gesture) };
+    const detach = attachGestures(canvas, view, gesture, features['play.dragToss'] === 'drag' ? {
+      aiming(toy) {
+        aiming = toy && canAim(toy) ? toy : null;
+        refreshHud(frameTime);
+      },
+      floorAt: (x, y) => floorAim(ctx.layout, view.tossCamera(), canvas.getBoundingClientRect(), x, y),
+    } : undefined);
+    loaded = { packs, view, features, detach };
     applied = { quality, reducedMotion };
     applySettings(settings.peek());
     paceState = FRESH_PACE;
@@ -292,11 +305,18 @@ export function createGame(deps: GameDeps): Game {
     deps.onReady(packs);
   }
 
-  /**
-   * Every gesture goes to the sim, and nothing else: a tap on a dog is the dog noticing the player,
-   * and a tap on the floor or a prop is the player pointing somewhere. The UI opens nothing (G3).
-   */
+  function canAim(toy: ToyId): boolean {
+    const state = curr.toys[toy];
+    return ctx.features?.['play.dragToss'] === 'drag' && hud.peek().phase === 'ready' && !hud.peek().closeUp &&
+      !!state && !state.heldBy && !state.inFlight && !state.then && !state.asked && !tosses.pending(toy) &&
+      perchHeightAt(ctx.layout, state.pos) === 0;
+  }
+
   function gesture(intent: Intent): void {
+    if (intent.kind === 'toss-toy') {
+      if (intent.aim && intent.toy === aiming && canAim(aiming)) askForToss(aiming, intent.aim);
+      return;
+    }
     intents.push(intent);
   }
 
@@ -315,7 +335,7 @@ export function createGame(deps: GameDeps): Game {
     paceState = paced.state;
     if (!paced.draw) return;
     // Readiness describes the last draw. A skipped frame must never count as a wider view.
-    view.askTossView(tosses.cameraAsk(tossTime));
+    view.askTossView(tosses.cameraAsk(tossTime, aiming !== null));
     view.render(from, to, alpha, hud.peek().closeUp);
   }
 
@@ -405,11 +425,24 @@ export function createGame(deps: GameDeps): Game {
     return { x, z };
   }
 
+  function askForToss(toy: ToyId, aim?: Vec2): void {
+    if (curr.toys[toy]?.heldBy) return;
+    // Keep the new moment clear for its own caption. Both paths use the same clearance check.
+    caption = null;
+    const view = loaded && hud.peek().phase === 'ready' ? loaded.view : null;
+    const toss = aim ? { toy, to: aim, aim } : { toy, to: tossTarget() };
+    if (view) {
+      tosses.ask(toss, tossTime);
+      sendWaitingTosses(view);
+    } else sendToss(null, toss);
+    refreshHud(frameTime);
+  }
+
   /** Hands a toss to the sim, judged in the view as last drawn (sim TossCamera). */
-  function sendToss(view: GameView | null, toy: ToyId, to: Vec2): void {
+  function sendToss(view: GameView | null, toss: TossRequest): void {
     // Judged in the player's own view: the toy comes up from the bottom of this screen and lands in plain view on it.
     const camera = view && hud.peek().phase === 'ready' ? view.tossCamera() : undefined;
-    intents.push({ kind: 'toss-toy', toy, to, ...(camera ? { camera } : {}) });
+    intents.push({ kind: 'toss-toy', ...toss, ...(camera ? { camera } : {}) });
   }
 
   /**
@@ -417,7 +450,7 @@ export function createGame(deps: GameDeps): Game {
    * view drawn while it flies), or once each has waited its longest (shell/tossQueue.ts).
    */
   function sendWaitingTosses(view: GameView): void {
-    for (const { toy, to } of tosses.due(tossTime, view.tossViewReady(), curr.toys)) sendToss(view, toy, to);
+    for (const toss of tosses.due(tossTime, view.tossViewReady(), curr.toys)) sendToss(view, toss);
   }
 
   /** Progress joined in from elsewhere: dress each dog as the save now says, and redraw the HUD. */
@@ -440,21 +473,7 @@ export function createGame(deps: GameDeps): Game {
       intents.push({ kind: 'serve-water' });
     },
     tossToy(toy: ToyId = DEFAULT_TOY) {
-      if (curr.toys[toy]?.heldBy) return;
-      // A new moment begins: the line about the last one (a dog hoping for a taste as Care opened, a toy set
-      // down, no clear spot for the toy tossed before) gives way at once, so the line never tells of
-      // something no longer on screen while this toy flies and a dog goes after it.
-      caption = null;
-      const view = loaded && hud.peek().phase === 'ready' ? loaded.view : null;
-      if (!view) {
-        sendToss(view, toy, tossTarget());
-        refreshHud(frameTime);
-        return;
-      }
-      // Gate G2: judged in the view the camera stands still in (a short pause at most).
-      tosses.ask({ toy, to: tossTarget() }, tossTime);
-      sendWaitingTosses(view);
-      refreshHud(frameTime);
+      askForToss(toy);
     },
     choosingToy(choosing) {
       pickingToy = choosing;

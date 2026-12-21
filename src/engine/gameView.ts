@@ -323,13 +323,14 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
           const hit = actor.hit(ray, Math.min(TOUCH_SLOP_MAX_M, depth * perPixel * TOUCH_SLOP_PX));
           if (hit && (!best || hit.t < best.hit.t)) best = { actor, hit };
         }
-        const place = home.pick(ray);
-        if (best && dogWins(best.hit.t, place)) {
+        const place = home.pick(ray, perPixel);
+        if (best && (place?.kind === 'toy' || dogWins(best.hit.t, place))) {
           const point = new Vector3(best.hit.point.x, best.hit.point.y, best.hit.point.z);
           hands.set(best.actor.id, { point, at: performance.now() });
           return { kind: 'dog', dog: best.actor.id, region: best.hit.region, at: { x: point.x, z: point.z } };
         }
         if (!place) return { kind: 'none' };
+        if (place.kind === 'toy') return { kind: 'toy', toy: place.toy, at: place.at };
         return place.kind === 'prop' ? { kind: 'prop', prop: place.prop, at: place.at } : { kind: 'floor', at: place.at };
       },
       setQuality(next) {
