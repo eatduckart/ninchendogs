@@ -179,6 +179,8 @@ export interface BodyWorld {
   readonly pack: DogPack;
   readonly layout: HomeLayout;
   readonly neighbours: readonly Neighbour[];
+  /** G22 floor toys only suggest a curve during a walk, never during a hop, turn or back-out. */
+  readonly floor?: readonly LyingToy[];
   readonly holding: boolean;
   /** Time at the end of this step. */
   readonly now: number;
@@ -353,7 +355,7 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
       : route.hop
       ? hop(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, neighbours, SIM_DT, glide, self)
       // (A firm goal held up a moment: on by the way round what holds it, Desire.via.)
-      : steer(f.pos, f.heading, desire.via && route.target === desire.goal ? desire.via : route.target, speed, pack.radius, neighbours, w.layout, SIM_DT, self);
+      : steer(f.pos, f.heading, desire.via && route.target === desire.goal ? desire.via : route.target, speed, pack.radius, neighbours, w.layout, SIM_DT, self, w.floor);
     // Held up and all but still for a while: it stands, rather than walking or trotting on the spot.
     // (Waiting for a toy still in the air to come down, it stands at once.)
     // Held up on the spot a while longer (stepping to and fro within a few centimetres; its routine finds

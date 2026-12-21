@@ -158,8 +158,8 @@ function tossesIn(mode: 'far' | 'follow', seeds: number): Array<{ readonly fligh
  * toy comes on screen to a dog that is not fetching it, at any point of its way, and to the dog fetching
  * it, until it is nearly down (FETCH_SIGHT_U: then it may close in to pick it up).
  */
-function asTheDogsMove(mode: 'far' | 'follow', seeds: number): { readonly others: number; readonly fetcher: number; readonly steps: number; readonly tosses: number } {
-  const ctx = fakeContext(DOG_PACKS);
+function asTheDogsMove(mode: 'far' | 'follow', seeds: number, floor?: 'walk-on'): { readonly others: number; readonly fetcher: number; readonly steps: number; readonly tosses: number } {
+  const ctx = fakeContext(DOG_PACKS, floor ? { features: { 'move.toys': floor } } : {});
   const roster = DOG_PACKS.map((p) => p.id);
   let others = Infinity, fetcher = Infinity, steps = 0, tosses = 0;
   for (let seed = 1; seed <= seeds; seed++) {
@@ -218,11 +218,11 @@ for (const mode of ['far', 'follow'] as const) {
   describe(`a toss as the player sees it (${mode} framing)`, () => {
     const tosses = tossesIn(mode, 6);
 
-    it('is never drawn over or behind a dog that moves while it flies: the dog fetching it closes in only as it comes down', () => {
+    it.each([undefined, 'walk-on'] as const)('stays clear of both moving dogs until the fetcher closes in on landing (floor toys %s)', (floor) => {
       // The review of the toss fixes: judged only against the dogs as they stood when it left, 2 to 5 in
       // every hundred tosses in busy play were still drawn over a dog that moved under them on screen
       // (1.5 to 5.5% of the screen's height deep), the dog fetching a toy among them.
-      const seen = asTheDogsMove(mode, 6);
+      const seen = asTheDogsMove(mode, 6, floor);
       expect(seen.tosses).toBeGreaterThan(80);
       expect(seen.steps).toBeGreaterThan(3000);
       console.info(`${mode}: ${seen.tosses} tosses judged step by step as the dogs moved; nearest on screen to a dog not fetching it ${(seen.others * 100).toFixed(2)}%, to the dog fetching it before it came down ${(seen.fetcher * 100).toFixed(2)}% of the screen height`);

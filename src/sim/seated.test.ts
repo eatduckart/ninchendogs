@@ -254,11 +254,26 @@ describe('a dog sitting at rest', () => {
 });
 
 describe('a dog standing about', () => {
-  it('never stays long with its back to the viewer, idle, sniffing or at play', () => {
+  it('turns all the way to the clear side when the nearer turn has no room', () => {
+    const ctx = fakeContext(fakePacks(), { features: { 'move.toys': 'walk-on' } });
+    // A walk for space ends beside another dog. The short turn would bring their heads together.
+    let facing = 0, held = 0;
+    calmSession(ctx, ['a', 'b', 'c'], 8, 52, false, (w) => {
+      if (w.t < 50) return;
+      const d = w.dogs.b as SimDog;
+      if (d.mind.turnHeldFor > 0) held++;
+      facing = angleDelta(headingTo(d.pos, viewerPoint(HOME)), d.heading) / DEG;
+    });
+    expect(held).toBe(0);
+    expect(facing).toBeCloseTo(-80, 1);
+  });
+
+  it.each([undefined, 'walk-round', 'walk-on'] as const)('never stays long with its back to the viewer, idle, sniffing or at play (floor toys %s)', (mode) => {
     // The toss audit (2026-12-18): a dog stood 4 to 5 s at the toy basket under the window with its back to
     // the room, at play with a toy or sniffing, which reads as turning away or waiting at the window (8.2, 8.4).
     let longest = 0, where = '', standing = 0;
-    for (const { name, ctx, roster } of homes()) {
+    for (const { name, ctx: base, roster } of homes()) {
+      const ctx = mode ? { ...base, features: { 'move.toys': mode } } : base;
       for (let seed = 1; seed <= 8; seed++) {
         const spell: Record<string, number> = {};
         calmSession(ctx, roster, seed, 120, false, (w) => {
@@ -275,7 +290,7 @@ describe('a dog standing about', () => {
             spell[id] = still && away ? (spell[id] ?? 0) + 1 / SIM_HZ : 0;
             if ((spell[id] ?? 0) > longest) {
               longest = spell[id] ?? 0;
-              where = `${name}, seed ${seed}, ${id}, t ${w.t.toFixed(2)}, ${d.mind.routine.kind}`;
+              where = `${name}, seed ${seed}, slot ${roster.indexOf(id) + 1}, t ${w.t.toFixed(2)}, ${d.mind.routine.kind}`;
             }
           }
         });

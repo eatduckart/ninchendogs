@@ -84,7 +84,7 @@ function planRest(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'rest' }>)
     if (r.settledAt === null) {
       d.routine = { ...r, settledAt };
       // touching-nap: told once, as the dog settles against the player.
-      if (r.touching) emit(env, { kind: 'habit', dog: dog.id, habit: 'touching-nap' });
+      if (r.touching && dog.mind.restAside?.until !== r.until) emit(env, { kind: 'habit', dog: dog.id, habit: 'touching-nap' });
     }
     d.wants = easeWant(d.wants, 'rest', REST_EASE[r.posture] * SIM_DT);
     const rested = r.posture === 'nap' && now - settledAt > 12 && d.wants.rest < 0.03;
@@ -121,12 +121,16 @@ function planPlayer(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'player'
     d.routine = { ...r, stage: 'stay', stageUntil: now + (r.called ? 6 : 3 + pack.personality.sociability * 6) };
     return still('stand', 'idle', 'player', 'player');
   }
+  // A short step clear of toys takes travel time, leaving the full stay for the
+  // greeting and posture. A rest farther back is no longer right against the player.
+  const aside = dog.mind.restAside?.kind === 'player' && dog.mind.restAside.until === r.until;
   if (now >= r.stageUntil) finish(d, now);
+  else if (aside && dog.speed > 0) d.routine = { ...r, stageUntil: r.stageUntil + SIM_DT };
   d.wants = easeWant(d.wants, 'attention', 0.01 * SIM_DT);
   // lap-rest: lie right up against the player, as on a lap (told once a stay, as it settles);
   // otherwise sit in front of them.
   if (activeHabit(pack, 'lap-rest')) {
-    if (!r.lapped && d.routine === r && dog.posture === 'lie' && dog.posturePhase === 'hold') {
+    if (!aside && !r.lapped && d.routine === r && dog.posture === 'lie' && dog.posturePhase === 'hold') {
       d.routine = { ...r, lapped: true };
       emit(env, { kind: 'habit', dog: dog.id, habit: 'lap-rest' });
     }

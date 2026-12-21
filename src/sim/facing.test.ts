@@ -161,11 +161,11 @@ describe('a dog setting off after a toss', () => {
     expect(landed).toBeGreaterThan(300);
   });
 
-  it('getting up from sitting or lying to go after it, always has somewhere to look: never left to its clip with its head down', () => {
+  it.each([undefined, 'walk-on'] as const)('looks up while rising to follow the toy (floor toys %s)', (mode) => {
     // The review of the toss fixes: a dog sent after a toss while it sat or lay rose for a second or two
     // with no gaze at all (its way to the toy, or the toy itself past the other dog's head), its head
     // following its rising clip, down and to one side.
-    const ctx = fakeContext(DOG_PACKS);
+    const ctx = fakeContext(DOG_PACKS, mode ? { features: { 'move.toys': mode } } : {});
     const roster = DOG_PACKS.map((p) => p.id);
     let rising = 0;
     for (let seed = 1; seed <= 6; seed++) {
@@ -182,7 +182,7 @@ describe('a dog setting off after a toss', () => {
           const r = d.mind.routine;
           if (r.kind !== 'toy' || r.stage !== 'chase' || d.posture === 'stand' || d.posture === 'nap' || d.mind.body.gesture !== null) continue;
           rising++;
-          expect(d.lookAt, `${id}, seed ${seed}, t ${w.t.toFixed(2)}, ${d.posture} ${d.posturePhase}`).not.toBeNull();
+          expect(d.lookAt, `slot ${roster.indexOf(id) + 1}, seed ${seed}, t ${w.t.toFixed(2)}, ${d.posture} ${d.posturePhase}`).not.toBeNull();
         }
       }
     }

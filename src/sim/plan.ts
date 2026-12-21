@@ -9,6 +9,8 @@ import type { SpotId, ToyId } from '../game/ids';
 import type { HomeLayout } from '../scenes/home/layout';
 import type { BodyClock, Mind, Routine, SimDog } from './state';
 import type { Desire, Gait } from './body';
+import { footprint, FOOTPRINT_GAP_M, footprintReach } from './footprint';
+import type { LyingToy } from './tossPath';
 import { angleDelta, distance, headingTo } from './math';
 import { ALIGN_M, ALIGN_RAD, arrived, mealPoint, reachablePoint, settlePoint, standOff, type Neighbour } from './navigation';
 import type { BowlState, DogState, Posture, SimEvent, ToyState, Vec2 } from './types';
@@ -55,6 +57,7 @@ export interface PlanEnv {
   readonly radiusOf: (id: DogId) => number;
   /** The other dogs' bodies as this dog keeps clear of them (with their heads as drawn, footprint.ts headSpace); none when absent. */
   readonly bodies?: readonly Neighbour[];
+  readonly floor?: readonly LyingToy[];
   readonly scratch: Scratch;
 }
 
@@ -202,7 +205,7 @@ export interface BowlPlaces {
   readonly at: Vec2;
   /** Just outside the bowl's circle, where a dog walks to before gliding in to a meal pose. */
   readonly approach: Vec2;
-  /** `at` is a meal pose, reached exactly and squarely (the pack has a meal fit). */
+  /** Reach `at` exactly and squarely for a meal fit or when a toy is inside the final turn. */
   readonly align: boolean;
   /** Where a dog waits its turn, a body length back toward the room. */
   readonly wait: Vec2;
@@ -226,7 +229,11 @@ export function bowlPlaces(env: PlanEnv, id: Extract<SpotId, 'food-bowl' | 'wate
   const widest = Math.max(pack.radius, ...env.others.map((other) => env.radiusOf(other.id)));
   const clearance = WAIT_GAP_M + BODY_REACH * (pack.radius + widest);
   const wait = settlePoint(toward(at, centre, clearance), pack.radius, layout);
-  return { spot, at, approach, align: pack.meal !== undefined, wait, face: headingTo(at, spot) };
+  // Without a fit a dog normally starts its visit within 5 cm, while turning.
+  // Near a toy, finish that same approach and turn before lowering the head.
+  const align = pack.meal !== undefined || !!env.floor?.some((t) =>
+    distance(at, t.pos) < footprintReach(footprint(pack, false)) + t.reach + FOOTPRINT_GAP_M + 0.05);
+  return { spot, at, approach, align, wait, face: headingTo(at, spot) };
 }
 
 /** At the bowl's stand point: exactly there and square to the bowl for a meal pose, else arrived. */

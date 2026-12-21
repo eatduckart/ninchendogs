@@ -284,11 +284,11 @@ describe('play invitations and play-flee', () => {
   });
 });
 
-describe('touching-nap', () => {
+describe.each([undefined, 'walk-on'] as const)('touching-nap (floor toys %s)', (mode) => {
   /** A sleepy dog, petted (or not) just before; where its first nap happens. */
   function napPlace(habits: readonly Habit[], petted: boolean): { x: number; z: number } | null {
     const pack = dogWith('food-lover', habits, { preferences: { ...fakePack('x').preferences, sunbeamLover: false } });
-    const ctx = fakeContext([pack]);
+    const ctx = fakeContext([pack], mode ? { features: { 'move.toys': mode } } : {});
     for (let seed = 1; seed <= 10; seed++) {
       const world = withDog(createWorld(ctx, { seed, roster: ['a'] }), 'a', (dog) => ({
         ...dog, wants: { ...dog.wants, rest: 0.65 }, mind: { ...dog.mind, petInputAt: petted ? 0.01 : 0 },
@@ -455,10 +455,10 @@ describe('each habit moment is told once', () => {
     expect(habitEvents(called([]).run.events, 'lap-rest')).toHaveLength(0);
   });
 
-  it('a touching nap is told once, as the dog settles against the player', () => {
+  it.each([undefined, 'walk-on'] as const)('a touching nap is told once, as the dog settles against the player (floor toys %s)', (mode) => {
     const nap = (habits: readonly Habit[]): readonly SimEvent[] => {
       const pack = dogWith('food-lover', habits, { preferences: { ...fakePack('x').preferences, sunbeamLover: false } });
-      const ctx = fakeContext([pack]);
+      const ctx = fakeContext([pack], mode ? { features: { 'move.toys': mode } } : {});
       for (let seed = 1; seed <= 10; seed++) {
         const world = withDog(createWorld(ctx, { seed, roster: ['a'] }), 'a', (dog) => ({
           ...dog, wants: { ...dog.wants, rest: 0.65 }, mind: { ...dog.mind, petInputAt: 0.01 },
