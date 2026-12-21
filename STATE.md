@@ -17,6 +17,28 @@ entry of that date records the change.
 
 ## Entries
 
+### 2026-12-21 · The loop after its first-night audit
+
+No game change. A read-only audit of the loop's first night found the merge rule had held on
+every merge and two independent re-reviews agreed with the passes. It also found that routine
+reviews were quick reads, a broken guardrail could not block, nothing reached the owner's
+phone, owner answers travelled twice a day and most scheduled runs found nothing to do. The
+owner approved the changes (decision entries of 2026-12-21): a readiness check with no model
+turn, deeper and evidenced reviews, looks and large changes on the higher-effort review, owner
+notes with defaults, page answers twice an hour and a `PRESCREEN` line. The four saved task
+prompts were replaced the same morning and are printed in `docs/REVIEW-LOOP.md`.
+
+- **Automated** — 28 unit tests of the readiness check, the kit's 72-check self-test, lint;
+  CI `verify` on the pull request.
+- **Emulated** — none; no game change. The readiness check was run from an ordinary session
+  against live data in all three modes.
+- **Real device** — none.
+- **Not checked** — a scheduled run using the new prompts end to end; a notification reaching
+  the owner's phone (it needs Remote Control on for new sessions); `inbox-answers` reading a
+  saved page answer.
+- **Next** — the owner turns on Remote Control for new sessions and asks for one test owner
+  note; Claude reads the first runs under the new prompts.
+
 ### 2026-12-21 · Builder questions answered through the inbox
 
 Docs only. Builders now post a `QUESTION` on the inbox issue and a new `inbox-answers`
