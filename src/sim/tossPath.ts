@@ -34,7 +34,7 @@
 import {
   blendFit, fitFarFraming, fitNearFraming, followFraming, panLimit, projectToScreen, wallReach, type CameraFit, type Vec3,
 } from '../scenes/home/camera';
-import { perchHeightAt, ROOM_HALF_WIDTH, SOFA, type HomeLayout } from '../scenes/home/layout';
+import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import type { ToyId } from '../game/ids';
 import type { DogPack } from '../dogs/types';
 import { arcFloorPoint, arcLift, flightShare, lowSpans, restsAt, type ArcShape } from './tossArc';
@@ -360,7 +360,7 @@ export function tossLaunches(layout: HomeLayout, view: TossView, onFloor = false
           // Along the view, the hand's depth does not depend on its x: slide it to rise in at this share of the width.
           const d = (height - fit.position.y) * forward.y + (z - fit.position.z) * forward.z;
           const x = fit.position.x + (share - 0.5) * 2 * d * t * aspect;
-          if (Math.abs(x) > ROOM_HALF_WIDTH - HAND_WALL_M) continue;
+          if (Math.abs(x) > layout.roomHalfWidth - HAND_WALL_M) continue;
           const at = { x, z };
           if (!hidden(at, height, depth)) continue;
           if (!out.some((h) => distance(h.from, at) < 0.05 && Math.abs(h.height - height) < 1e-9)) out.push({ from: at, height });
@@ -604,7 +604,7 @@ export function lyingToys(toys: Readonly<Partial<Record<ToyId, ToyState>>>, exce
 /**
  * How tall the furniture stands over the floor it takes up (scenes/home/props.ts and sofa.ts draw it;
  * scenes/home/homeScene.test.ts holds these to the shapes drawn): the bowls and the basket, the beds'
- * rims, and the sofa over its whole box (layout SOFA).
+ * rims, and the sofa over its whole box (layout.sofa).
  */
 export const PROP_HEIGHT_M = { bowl: 0.09, basket: 0.22, bed: 0.14 } as const;
 
@@ -626,13 +626,14 @@ export function propVolumes(layout: HomeLayout): readonly PropVolume[] {
     else if (spot === 'toy-basket') out.push({ kind: 'round', at: o, r: o.r + 0.02, height: PROP_HEIGHT_M.basket });
     else if (spot?.startsWith('bed-')) out.push({ kind: 'round', at: o, r: o.r, height: PROP_HEIGHT_M.bed });
   }
-  // The sofa stands against the left wall (layout SOFA): its whole box, whatever circles keep dogs off it.
+  // The sofa stands against the left wall (layout.sofa): its whole box, whatever circles keep dogs off it.
   if (layout.spots.sofa && (layout.perches ?? []).some((p) => p.spot === 'sofa')) {
+    const { centre, depth, length, height } = layout.sofa;
     out.push({
       kind: 'box',
-      minX: SOFA.centre.x - SOFA.depth / 2, maxX: SOFA.centre.x + SOFA.depth / 2,
-      minZ: SOFA.centre.z - SOFA.length / 2, maxZ: SOFA.centre.z + SOFA.length / 2,
-      height: SOFA.height,
+      minX: centre.x - depth / 2, maxX: centre.x + depth / 2,
+      minZ: centre.z - length / 2, maxZ: centre.z + length / 2,
+      height,
     });
   }
   propCache.set(layout, out);
@@ -794,7 +795,7 @@ export function againstFloor(eye: Vec3, p: Vec3, layout: HomeLayout): boolean {
   if (drop <= 1e-6) return false;
   const t = eye.y / drop;
   const x = eye.x + (p.x - eye.x) * t, z = eye.z + (p.z - eye.z) * t;
-  return z >= layout.wallZ + FLOOR_MARGIN_M && Math.abs(x) <= ROOM_HALF_WIDTH - FLOOR_MARGIN_M;
+  return z >= layout.wallZ + FLOOR_MARGIN_M && Math.abs(x) <= layout.roomHalfWidth - FLOOR_MARGIN_M;
 }
 
 /** Everything a toss is judged against, worked out once per toss. */

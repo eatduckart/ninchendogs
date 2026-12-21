@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import type { DogPack } from '../dogs/types';
-import { BED_REACH, HOME, perchHeightAt } from '../scenes/home/layout';
+import { HOME, perchHeightAt } from '../scenes/home/layout';
 import { facesBackWall } from './brain';
 import { distance } from './math';
 import { IN_BED_M } from './routines';
@@ -36,7 +36,7 @@ function restingAcrossARim(world: World, radiusOf: (id: string) => number): stri
     for (const { spot } of BEDS) {
       const d = distance(dog.pos, spot);
       const body = dog.posture === 'sit' ? SIT_REACH_M : radiusOf(id);
-      if (d > IN_BED_M && d < BED_REACH + body - 0.02) found.push(`${id} ${dog.posture} ${d.toFixed(2)} m from a bed`);
+      if (d > IN_BED_M && d < HOME.bedReach + body - 0.02) found.push(`${id} ${dog.posture} ${d.toFixed(2)} m from a bed`);
     }
   }
   return found;
@@ -110,8 +110,8 @@ describe('where dogs rest', () => {
             for (const { id: bed, spot } of BEDS) {
               const d = distance(dog.pos, spot);
               const key = `${id}@${bed}`;
-              if (d < BED_REACH + radiusOf(id) + 0.1) passedClose++;
-              if (d >= BED_REACH + radiusOf(id) - 0.01) {
+              if (d < HOME.bedReach + radiusOf(id) + 0.1) passedClose++;
+              if (d >= HOME.bedReach + radiusOf(id) - 0.01) {
                 inside.delete(key);
                 continue;
               }

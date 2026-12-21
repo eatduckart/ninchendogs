@@ -7,7 +7,7 @@ import { Scene } from '@babylonjs/core/scene';
 import { afterEach, describe, expect, it } from 'vitest';
 import { blendFit, createCameraDirector, fitFarFraming, fitNearFraming, FOLLOW, panLimit, wallReach, type CameraFit } from './camera';
 import { createHomeScene } from './homeScene';
-import { HOME, WINDOW, WINDOW_TOP_Y } from './layout';
+import { HOME } from './layout';
 import { buildOutside, GARDEN_GROUND_Y, OUTSIDE_LOOKS } from './outside';
 import { PARK_PALETTE } from './palette';
 import { silentCanvas } from './silentCanvas';
@@ -23,11 +23,12 @@ function makeScene(): Scene {
 
 /** Rays cover the arched opening, including the edges and between the mullions. */
 function opening(): Vector3[] {
+  const { halfWidth, spring, sill } = HOME.window;
   const out: Vector3[] = [];
   for (let i = 0; i <= 12; i++) {
-    const x = -WINDOW.halfWidth + i * WINDOW.halfWidth / 6;
-    const top = WINDOW.spring + Math.sqrt(Math.max(0, WINDOW.halfWidth ** 2 - x ** 2));
-    for (let j = 0; j <= 8; j++) out.push(new Vector3(x, WINDOW.sill + j * (top - WINDOW.sill) / 8, HOME.wallZ));
+    const x = -halfWidth + i * halfWidth / 6;
+    const top = spring + Math.sqrt(Math.max(0, halfWidth ** 2 - x ** 2));
+    for (let j = 0; j <= 8; j++) out.push(new Vector3(x, sill + j * (top - sill) / 8, HOME.wallZ));
   }
   return out;
 }
@@ -156,6 +157,6 @@ describe('the three-dimensional window garden', () => {
         }
       }
     }
-    expect(points.some((p) => p.y === WINDOW_TOP_Y)).toBe(true);
+    expect(points.some((p) => p.y === HOME.window.spring + HOME.window.halfWidth)).toBe(true);
   }, 30_000);
 });

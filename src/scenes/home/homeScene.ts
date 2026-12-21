@@ -26,7 +26,7 @@ import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
 import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type CameraHud, type FramingSubject } from './camera';
 import { BIRD_PERCH_Z, birdPerchVisible, clearForBird, createBirdSchedule } from './birdSchedule';
 import { buildGardenBird } from './gardenBird';
-import { perchHeightAt, WINDOW, type HomeLayout } from './layout';
+import { perchHeightAt, type HomeLayout } from './layout';
 import { createHomeLighting, type HomeLighting } from './lighting';
 import { createHomeMaterials } from './materials';
 import { buildOutside } from './outside';
@@ -165,8 +165,8 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   const room = buildRoom(scene, layout, materials);
   const visitingBird = features['home.outsideLife'] === 'bird' ? {
     drawing: buildGardenBird(scene, materials.blob),
-    schedule: createBirdSchedule(Math.floor(Math.random() * 0x100000000)),
-    perch: { y: WINDOW.sill, z: layout.wallZ + BIRD_PERCH_Z },
+    schedule: createBirdSchedule(Math.floor(Math.random() * 0x100000000), layout.window),
+    perch: { y: layout.window.sill, z: layout.wallZ + BIRD_PERCH_Z },
   } : null;
   const props = buildProps(scene, layout, materials, features['care.foodLook']);
   const toys = buildToys(scene, materials);
@@ -256,7 +256,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     tossViewReady: () => (toss.widen ? director.widened : director.resting),
     tossCamera: () => tossCameraOf(director, aspect),
     async furnish(sofaBytes, signal) {
-      sofa = await placeSofa(scene, sofaBytes, signal, lighting);
+      sofa = await placeSofa(scene, sofaBytes, signal, lighting, layout.sofa);
     },
     update(frame) {
       const { prev, curr, simTime } = frame;
@@ -268,7 +268,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
           visitingBird.schedule.settle();
         }
         const clear = !reducedMotion && !toss.hold && !toss.widen && !toss.still && !!frame.facesClearForBird
-          && !!currentFit && birdPerchVisible(currentFit, aspect, layout.wallZ, hud)
+          && !!currentFit && birdPerchVisible(currentFit, aspect, layout, hud)
           && clearForBird(prev, layout.wallZ) && clearForBird(curr, layout.wallZ);
         visitingBird.drawing.show(visitingBird.schedule.step(wallDt, clear), visitingBird.perch);
       }
@@ -367,7 +367,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       const t = rayPlaneY(ray, 0);
       if (t === null) return null;
       const point = pointAt(ray, t);
-      const inside = Math.abs(point.x) < ROOM.halfWidth && point.z > layout.wallZ && point.z < ROOM.front;
+      const inside = Math.abs(point.x) < layout.roomHalfWidth && point.z > layout.wallZ && point.z < ROOM.front;
       return inside ? { kind: 'floor', t, at: { x: point.x, z: point.z } } : null;
     },
     setQuality(next) {

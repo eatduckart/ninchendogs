@@ -5,7 +5,7 @@
  */
 import { resolveAction, type DogId, type DogPack } from '../dogs/types';
 import type { ToyId } from '../game/ids';
-import { bedUnder, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
+import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { stepDog } from './brain';
 import { clearance, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headSpace, type Placed } from './footprint';
 import { applyIntent, movementStimuli, noticeStimuli, resumeServings, tryToss, type IntentEnv } from './intents';
@@ -25,7 +25,7 @@ function startPlace(index: number, count: number, pack: DogPack, layout: HomeLay
   const rug = layout.spots.rug;
   let p = settlePoint({ x: rug.x + (index - (count - 1) / 2) * 0.6, z: rug.z - 0.25 }, pack.radius, layout);
   // Never across a bed's rim: a dog at the end of a long row steps in toward the rug's middle.
-  for (let step = 0; step < 12 && bedUnder(layout, p, pack.radius); step++) {
+  for (let step = 0; step < 12 && layout.bedUnder(p, pack.radius); step++) {
     p = settlePoint({ x: p.x + Math.sign(rug.x - p.x) * 0.05, z: p.z }, pack.radius, layout);
   }
   return p;
