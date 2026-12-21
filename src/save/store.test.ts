@@ -107,6 +107,44 @@ describe('openSaveStore round trip', () => {
     expect(later.current().dogs['dog-a']?.plays).toBe(1);
   });
 
+  it.each([
+    ['pet', 'pets'], ['meal', 'meals'], ['drink', 'drinks'],
+  ] as const)('keeps a counted %s through an immediate reopen and after the write', async (what, counter) => {
+    for (const slot of ['main', 'preview'] as const) {
+      const store = await openSaveStore(slot, options({ writeDelayMs: 60_000 }));
+      store.update((s) => markSeen(s, 'hint.care'));
+      store.update((s) => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what }], clockMs));
+      try {
+        expect(store.current().dogs['dog-a']?.[counter]).toBe(1);
+        const reopened = await openSaveStore(slot, options());
+        expect(reopened.current().dogs['dog-a']?.[counter]).toBe(1);
+        expect(reopened.current().seen).toContain('hint.care');
+      } finally {
+        await store.flush();
+      }
+      const later = await openSaveStore(slot, options());
+      expect(later.current().dogs['dog-a']?.[counter]).toBe(1);
+    }
+  });
+
+  it('writes a stroke and a drink together as soon as an earlier write completes', async () => {
+    const { store, writing, finish, writes } = await pausedWrite();
+    store.update(play);
+    await writing;
+    store.update((s) => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'pet' }], clockMs));
+    store.update((s) => applyEvents(s, [{ kind: 'care', dog: 'dog-b', what: 'drink' }], clockMs));
+    finish('commit');
+    try {
+      await vi.waitFor(() => expect(store.status.value).toBe('saved'));
+      expect(writes()).toBe(2);
+      const reopened = await openSaveStore('main', options());
+      expect(reopened.current().dogs['dog-a']).toMatchObject({ plays: 1, pets: 1 });
+      expect(reopened.current().dogs['dog-b']?.drinks).toBe(1);
+    } finally {
+      await store.flush();
+    }
+  });
+
   it('saves a play counted during another write as soon as that write completes', async () => {
     const { store, writing, finish, writes } = await pausedWrite();
     store.update(feed());

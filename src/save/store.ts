@@ -55,7 +55,7 @@ export interface SaveStore {
   /** The save as play sees it now, including changes not yet written. */
   current(): Save;
   /**
-   * Applies a change now. A counted play brings the next write forward. The result is
+   * Applies a change now. Counted care brings the next write forward. The result is
    * joined with the current save, so nothing can go down. A change that throws or returns an
    * invalid save is skipped. `fn` must be pure (capture `now` and events outside it): the store
    * may run it again on top of what another tab stored, which keeps both tabs' counts exact.
@@ -215,11 +215,13 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
 
   function schedule(delay = writeDelay): void {
     if (mode !== 'ready') return;
-    // A reload can follow a set-down before the usual batch timer fires. Start the
-    // device transaction now, including any earlier changes. During a write, check
-    // again against the committed base when it finishes. Keep retry delays intact.
-    if (!saving && failures === 0 && Object.entries(view.dogs).some(([id, dog]) =>
-      dog.plays > (dogEntry(base.dogs, id)?.plays ?? 0))) {
+    // Care can be followed by a reload before the usual batch timer fires. Include
+    // earlier changes, let a write in progress finish and preserve the retry delay.
+    if (!saving && failures === 0 && Object.entries(view.dogs).some(([id, dog]) => {
+      const before = dogEntry(base.dogs, id);
+      return dog.plays > (before?.plays ?? 0) || dog.pets > (before?.pets ?? 0) ||
+        dog.meals > (before?.meals ?? 0) || dog.drinks > (before?.drinks ?? 0);
+    })) {
       void flush();
       return;
     }
