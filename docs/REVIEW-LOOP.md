@@ -812,7 +812,10 @@ touch ~/review-loop/STOP                                         # stop; remove 
   when a changed path matches `config/xhigh-paths.txt` (`REVIEW_MODEL_RISKY`).
 - **Floors:** under 10% of the five-hour window (`REVIEW_MIN_5H`) or 5% of the week
   (`REVIEW_MIN_WEEK`) the loop picks nothing up and sets nothing; risky PRs then go ahead on
-  Claude's review alone, and Claude tells the owner. AI credits stay off. If the reading of
+  Claude's review alone, and Claude tells the owner. Since 2026-12-21 AI credits are on in both
+  session settings files (`useG1Credits`, the owner's ruling), so a review may carry on with
+  credits the owner bought once the plan allowance is used; for that the owner starts the loop
+  with `REVIEW_MIN_WEEK=0` and `REVIEW_MIN_5H=0`, as the floors apply either way. If the reading of
   `agy usage --json` is not recognised, the loop keeps reviewing and logs "allowance could not
   be read" in `logs/loop.log` every cycle; the day-one dry run shows the real shape.
 - **Other settings:** `REVIEW_INTERVAL_MIN` (5), `REVIEW_PRINT_TIMEOUT` (25m),

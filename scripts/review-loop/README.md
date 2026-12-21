@@ -22,7 +22,7 @@ Everything here runs in Git Bash. There is one implementation of the loop (`revi
 | `selftest.sh` | Offline checks of the pure parts with small fixtures in a temp folder. No network, no model, nothing posted |
 | `config/PROMPT.md` | The fixed review prompt. The command line only tells the model to read it |
 | `config/verdict.schema.json` | The JSON schema passed with `--json-schema`; the loop re-checks the verdict itself |
-| `config/review-settings.plan.json` | Per-session `--settings` for plan mode: deny rules `command(*)`, `mcp(*)`, `read_url(*)`, `execute_url(*)`; AI credits off |
+| `config/review-settings.plan.json` | Per-session `--settings` for plan mode: deny rules `command(*)`, `mcp(*)`, `read_url(*)`, `execute_url(*)`; AI credits on since 2026-12-21 (`useG1Credits`, the owner's ruling) |
 | `config/review-settings.default.json` | The same deny rules with `agentMode` pinned to default mode (the fallback) |
 | `config/risky-paths.txt` | The risky-path list (the single source `REVIEW.md` points to) |
 | `config/primary-high-paths.txt` | Looks and binding docs: paths that take Claude's higher-effort primary review, with no second opinion added. This loop does not read it |
