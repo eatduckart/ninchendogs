@@ -138,7 +138,7 @@ each cadence was given as a cron line (the PC is on Eastern time):
 
 | Task | Model and effort | Cron line | State |
 |---|---|---|---|
-| `review-routine` | Sonnet 5.5, medium | `*/30 6-23 * * *` | Held by the session's automated check; waits for the owner's go-ahead |
+| `review-routine` | Sonnet 5.5, medium | `*/30 6-23 * * *` | Saved, after the owner's go-ahead (the session's automated check held the first try) |
 | `review-risky` | Opus 5.5, high | `15,45 6-23 * * *` | Saved |
 | `gate-batch` | Fable 5.2, high | `30 8,17 * * *` | Saved |
 

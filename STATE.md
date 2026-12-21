@@ -29,8 +29,8 @@ live with the game unchanged. Since then:
 - The builder inbox is [issue #55](https://github.com/eatduckart/ninchendogs/issues/55),
   pinned; the labels `contract` and `gate-ready` exist.
 - The reviewer home `~/review-loop` was built from `origin/main` at `e09a186`.
-- Two scheduled tasks are saved, `review-risky` and `gate-batch`; `review-routine` waits for
-  the owner's go-ahead. Their cron lines, quiet hours and mode are in
+- Three scheduled tasks are saved: `review-routine`, `review-risky` and `gate-batch`. Their
+  cron lines, quiet hours and mode are in
   `docs/REVIEW-LOOP.md` step 1.4, "As set up on 2026-12-20".
 
 Checks, by class. **Automated:** the loop's plumbing run (`--no-model --once`, role
