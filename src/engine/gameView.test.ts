@@ -11,11 +11,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { headReach } from '../sim/footprint';
 import { fakePack } from '../sim/testing';
 import type { World } from '../sim/types';
+import type { ActorFrame } from './dogActor';
 import { GameViewError } from './errors';
 
 const engines: FakeEngine[] = [];
 /** The home scene stand-in's camera calls, and whether it reports the toss view ready. */
 const homeCamera = vi.hoisted(() => ({ frames: [] as unknown[][], ready: false }));
+const drawn = vi.hoisted(() => [] as ActorFrame[]);
 let sceneReady: (() => void) | null = null;
 
 class FakeEngine {
@@ -75,7 +77,8 @@ vi.mock('../scenes/home/homeScene', () => ({
 vi.mock('./stats', () => ({ createStatsProbe: () => ({ read: () => ({}), dispose: () => undefined }) }));
 vi.mock('./dogActor', () => ({
   createDogActor: vi.fn(async (_scene: unknown, pack: { id: string }) => ({
-    id: pack.id, root: {}, grip: null, meshes: [], get eyeHeight() { return null; }, update: () => undefined, hide: () => undefined,
+    id: pack.id, root: {}, grip: null, meshes: [], get eyeHeight() { return null; },
+    update: (frame: ActorFrame) => { drawn.push(frame); }, hide: () => undefined,
     hit: () => null, wear: () => undefined, setOutline: () => undefined, debug: {}, dispose: () => undefined,
   })),
 }));
@@ -105,6 +108,7 @@ const MODELS = PACKS.length + 1;
 const options = { quality: 'balanced' as const, reducedMotion: false, timeoutMs: 30_000 };
 
 beforeEach(() => {
+  drawn.length = 0;
   homeCamera.frames.length = 0;
   homeCamera.ready = false;
   engines.length = 0;
@@ -254,11 +258,11 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
   const worldWith = (toys: World['toys']): World => ({ t: 1, dogs: {}, toys } as unknown as World);
   const flagsOfLastFrame = (): unknown => homeCamera.frames.at(-1)?.[3];
 
-  it('forwards the view options and the current camera subject to the scene', async () => {
+  it.each(['room', 'close-up', 'close-up-expressions'] as const)('forwards the camera subject and limits expressions to the selected view with %s', async mode => {
     const { createHomeScene } = await import('../scenes/home/homeScene');
     const { createWorld } = await import('../sim/world');
     const { fakeContext } = await import('../sim/testing');
-    const features = { 'home.closeUp': 'close-up', 'home.outside': 'courtyard' } as const;
+    const features = { 'home.closeUp': mode, 'home.outside': 'courtyard' } as const;
     const lightingTime = () => new Date(2026, 11, 21, 23);
     const canvas = document.createElement('canvas');
     vi.spyOn(canvas, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, 390, 844));
@@ -281,8 +285,11 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
       })));
       expect(frame?.[4]).toEqual({ topPx: 24, bottomPx: 88, heightPx: 844 });
       expect(frame?.[5]).toBe(PACKS[1].id);
+      expect(drawn.filter(f => f.expressions).map(f => f.state.id)).toEqual(mode === 'close-up-expressions' ? [PACKS[1].id] : []);
+      drawn.length = 0;
       view.render(world, world, 1);
       expect(homeCamera.frames.at(-1)?.[5]).toBeNull();
+      expect(drawn.some(f => f.expressions)).toBe(false);
 
       // Stroke details leave the subject and camera choices alone. Only the elapsed time varies.
       const subject = PACKS[1].id;

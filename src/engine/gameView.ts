@@ -297,6 +297,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
           const standingEye = elevation + EYE_SHARE * (heightOf.get(actor.id) ?? 0.5);
           actor.update({
             pose, state, simTime, simDt, wallDt, reducedMotion, elevation,
+            expressions: options.features?.['home.closeUp'] === 'close-up-expressions' && closeUp === actor.id,
             lookTarget: lookTargetFor(state, pose, home.camera.position, curr.toys, simTime, standingEye, actor.eyeHeight),
             camera: home.camera.position,
             hand: state.petting && hand && now - hand.at < HAND_MEMORY_MS ? hand.point : null,

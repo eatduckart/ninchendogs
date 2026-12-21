@@ -30,6 +30,7 @@ import {
 import type { DogState, PetRegion } from '../sim/types';
 import { advancePostureClock, cueFor, type PostureClock } from './clipTiming';
 import { EMPTY_MIX, stepMix, type MixState } from './clipMixer';
+import { greetUpClose, towardHand } from './closeUpExpressions';
 import { applyDogLook, releaseUnused } from './dogMaterials';
 import { asGameViewError, GameViewError } from './errors';
 import { yawForHeading, type DogPose } from './interpolate';
@@ -65,6 +66,8 @@ export interface ActorFrame {
   readonly lookTarget: Vector3 | null;
   /** Last touch point on this dog while it is being petted. */
   readonly hand: Vector3 | null;
+  /** Only the dog in the G8 close view gets the additional answers. */
+  readonly expressions?: boolean;
   /** Height of what the dog stands on (a perch such as the sofa's seat); 0 or absent on the floor. */
   readonly elevation?: number;
   /**
@@ -401,6 +404,7 @@ function build(
   let blink: BlinkState = startBlink(seed);
   let heldClipSeconds = 0;
   let wagPhase = 0;
+  let greetingAge = 0;
   let seat = 0;
   let bouncePhase = (seed % 997) / 997;
   let placed = false;
@@ -501,9 +505,9 @@ function build(
    * the floor comes down no faster than FACE_LOWER_RAD_S. While it looks at the player the face may reach a
    * little further up to meet them gently (eyeContactReach).
    */
-  const aimFace = (frame: ActorFrame, action: ActionId): void => {
+  const aimFace = (frame: ActorFrame, action: ActionId, aim: Vector3 | null): void => {
     if (!faceLevel) {
-      look.apply(frame.lookTarget, frame.wallDt, { reducedMotion: frame.reducedMotion, snap: !placed });
+      look.apply(aim, frame.wallDt, { reducedMotion: frame.reducedMotion, snap: !placed });
       lastFace = look.readout().face;
       return;
     }
@@ -531,7 +535,7 @@ function build(
     const wanted = tier === 'camera' ? faceFloor(headAt, lastFace ?? face, camera) : FACE_LEVEL_MIN_RAD;
     const step = FACE_LOWER_RAD_S * dt;
     floorLevel = !placed || tier === null ? wanted : Math.max(wanted, Math.min(floorLevel, reachUp) - step, Math.min(drawnLevel, reachUp) - step);
-    look.apply(frame.lookTarget, frame.wallDt, {
+    look.apply(aim, frame.wallDt, {
       reducedMotion: frame.reducedMotion,
       snap: !placed,
       minPitch: floorWeight > 1e-3 ? floorLevel : null,
@@ -597,7 +601,13 @@ function build(
       const target = moodChannels(pack.moods[debugMood ?? state.mood] ?? {});
       mood = placed ? dampChannels(mood, target, frame.wallDt) : target;
       updateLean(state, frame.hand, frame.wallDt);
-      const channels = withLean(mood, leanState);
+      const expressive = frame.expressions && !debugPlay && !debugMood;
+      const upright = state.posture === 'stand' || state.posture === 'sit';
+      // On entry give a sleeper time to rise. A later rest never restarts the greeting.
+      if (!expressive) greetingAge = 0;
+      else if (upright || greetingAge > 0) greetingAge += frame.wallDt;
+      const stroked = withLean(mood, leanState);
+      const channels = expressive && upright && !state.holding ? greetUpClose(stroked, greetingAge, leanState.amount) : stroked;
       // While sitting, a pack may soften the added tail height and wag (seatedTailGain); the authored
       // tail and every sign of life carry on. The action, not the sim posture, so Dog lab previews match.
       const seatedNow = timing.action === 'sit';
@@ -617,20 +627,23 @@ function build(
       // on its neck, or its clip swinging it, holds a blink back.)
       const yawBefore = lastYaw;
       const faceBefore = lastFace && yawBefore !== null ? Vector3.TransformNormal(lastFace, Matrix.RotationY(root.rotation.y - yawBefore)) : lastFace;
-      aimFace(frame, timing.action);
+      // Keep the ordinary eye-contact lift. The hand only shifts the aim sideways.
+      const aim = expressive ? towardHand(frame) : frame.lookTarget;
+      aimFace(frame, timing.action, aim);
       lastYaw = root.rotation.y;
       const headSpeed = faceBefore && lastFace && frame.wallDt > 1e-6
         ? Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(lastFace, faceBefore)))) / frame.wallDt
         : 0;
-      noteGaze(frame.lookTarget, pose, frame.wallDt);
+      noteGaze(aim, pose, frame.wallDt);
       const pitch = lastFace ? Math.asin(Math.max(-1, Math.min(1, lastFace.y))) : 0;
       unsettled = placed && headUnsettled(headSpeed, sinceGazeTurn === 0, pitch, floorWeight > 0.5);
       writeVitals(channels, frame.wallDt, pose.speed);
-      shownLast = { action: bindingFor(bindings, timing.action).action, phase: timing.posturePhase, target: frame.lookTarget, channels };
+      shownLast = { action: bindingFor(bindings, timing.action).action, phase: timing.posturePhase, target: aim, channels };
       placed = true;
     },
     hide() {
       root.setEnabled(false);
+      greetingAge = 0;
       placed = false;
       lastFace = null;
       lastYaw = null;
