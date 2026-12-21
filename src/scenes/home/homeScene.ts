@@ -209,12 +209,15 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     camera.position.set(fit.position.x, fit.position.y, fit.position.z);
     camera.setTarget(new Vector3(fit.target.x, fit.target.y, fit.target.z));
   };
+  const roomReady = () => toss.widen ? director.widened : director.resting;
   const step = (dt: number, reducedMotion: boolean): void => {
     if (selected && !closer?.busy) lastRoom = tossCameraOf(director, aspect);
     const follow = director.step({ aspect, layout, subjects, dt, reducedMotion, hud, ...toss });
     const goal = selected ? closeUpFit(selected, layout, hud) : null;
     apply(closer ? closer.step(follow, goal, dt, reducedMotion) : follow);
-    if (!closer?.busy) lastRoom = undefined;
+    // Follow can take over while moving. If a toss asked for the return, keep
+    // the previous room reference until its requested framing is ready too.
+    if (!closer?.busy && ((!toss.widen && !toss.still) || roomReady())) lastRoom = undefined;
   };
   /** Toys rest on whatever is under them: the floor, or the sofa's seat. */
   const groundAt = (at: Vec2): number => perchHeightAt(layout, at);
@@ -247,7 +250,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       lighting.stepTime(dt);
       step(dt, reduced);
     },
-    tossViewReady: () => !closer?.busy && (toss.widen ? director.widened : director.resting),
+    tossViewReady: () => !closer?.busy && roomReady(),
     tossCamera: () => lastRoom ?? tossCameraOf(director, aspect),
     async furnish(sofaBytes, signal) {
       sofa = await placeSofa(scene, sofaBytes, signal, lighting);
