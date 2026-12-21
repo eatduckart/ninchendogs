@@ -11,12 +11,13 @@ import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
-import type { FoodId } from '../../game/ids';
+import { FOOD_IDS, type FoodId } from '../../game/ids';
 import type { BowlState } from '../../sim/types';
 import type { HomeLayout } from './layout';
 import type { HomeMaterials } from './materials';
 import { FOOD_COLOURS } from './palette';
 import { seeded } from './paint';
+import { buildFoodPieces } from './foodPieces';
 
 /** Upright cylinders used for picking the props, metres. */
 export const PROP_SHAPES = {
@@ -109,15 +110,18 @@ function foodHeap(scene: Scene, m: HomeMaterials): Mesh {
   return heap;
 }
 
-export function buildProps(scene: Scene, layout: HomeLayout, m: HomeMaterials): PropMeshes {
+export function buildProps(scene: Scene, layout: HomeLayout, m: HomeMaterials, foodLook: 'heap' | 'pieces' = 'heap'): PropMeshes {
   const spots = layout.spots;
   const water = CreateCylinder('water', { diameter: 1, height: 0.003, tessellation: 36 }, scene);
   water.material = m.water;
-  const food = foodHeap(scene, m);
-  for (const mesh of [water, food]) {
+  const heap = foodLook === 'heap' ? foodHeap(scene, m) : null;
+  const portions = foodLook === 'pieces' ? FOOD_IDS.map((id) => ({ id, pieces: buildFoodPieces(scene, id, m.food) })) : [];
+  for (const mesh of [water, ...(heap ? [heap] : portions.map(({ pieces }) => pieces.mesh))]) {
     mesh.isPickable = false;
     mesh.receiveShadows = true;
   }
+  const foodAt = spots['food-bowl'];
+  for (const { pieces } of portions) pieces.mesh.position.set(foodAt.x, BOWL_INSIDE.floorY, foodAt.z);
   const casters = [
     ...bowl(scene, 'food bowl', spots['food-bowl'], 1, m.foodBowl, m.bowlInside),
     ...bowl(scene, 'water bowl', spots['water-bowl'], 0.93, m.waterBowl, m.bowlInside),
@@ -138,15 +142,17 @@ export function buildProps(scene: Scene, layout: HomeLayout, m: HomeMaterials): 
       water.scaling.set(r * 2, 1, r * 2);
 
       const left = Math.min(1, Math.max(0, bowls.foodLeft));
-      food.setEnabled(bowls.food !== null && left > 0.02);
       if (bowls.food !== null && bowls.food !== lastFood.food) {
         m.food.diffuseColor = Color3.FromHexString(FOOD_COLOURS[bowls.food]);
         m.food.emissiveColor = m.food.diffuseColor.scale(0.08);
         lastFood.food = bowls.food;
       }
-      const foodAt = spots['food-bowl'];
-      food.position.set(foodAt.x, BOWL_INSIDE.floorY, foodAt.z);
-      food.scaling.set(0.6 + 0.4 * left, Math.max(0.05, left), 0.6 + 0.4 * left);
+      if (heap) {
+        heap.setEnabled(bowls.food !== null && left > 0.02);
+        heap.position.set(foodAt.x, BOWL_INSIDE.floorY, foodAt.z);
+        heap.scaling.set(0.6 + 0.4 * left, Math.max(0.05, left), 0.6 + 0.4 * left);
+      }
+      for (const { id, pieces } of portions) pieces.setFraction(bowls.food === id ? left : 0);
     },
   };
 }
