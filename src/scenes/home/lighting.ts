@@ -20,6 +20,7 @@ import type { Quality } from '../../engine/types';
 import type { HomeMaterials } from './materials';
 import { daylightWeightsAt, easeDaylight, mixLighting, mixPark, type DaylightWeights } from './daylight';
 import { paintPark } from './paint';
+import type { OutsideGarden } from './outside';
 
 export interface HomeLighting extends ShadowCasters {
   setQuality(quality: Quality): void;
@@ -31,7 +32,7 @@ export interface HomeLighting extends ShadowCasters {
   stepTime(wallSeconds: number): void;
 }
 
-export function createHomeLighting(scene: Scene, materials: HomeMaterials, quality: Quality, lightingTime?: () => Date | null): HomeLighting {
+export function createHomeLighting(scene: Scene, materials: HomeMaterials, quality: Quality, lightingTime?: () => Date | null, outside?: OutsideGarden): HomeLighting {
   const fill = new HemisphericLight('room fill', new Vector3(0.15, 1, 0.45), scene);
   fill.intensity = 0.74;
   fill.diffuse = Color3.FromHexString('#FFF8EC');
@@ -46,6 +47,10 @@ export function createHomeLighting(scene: Scene, materials: HomeMaterials, quali
   sun.diffuse = Color3.FromHexString('#FFF0D4');
   sun.specular = Color3.Black();
   sun.autoCalcShadowZBounds = true;
+  if (outside) {
+    fill.excludedMeshes = [outside.garden, outside.sky];
+    sun.excludedMeshes = [outside.garden, outside.sky];
+  }
 
   const generator = new ShadowGenerator(SHADOW_MAP_SIZE, sun);
   generator.usePercentageCloserFiltering = true;
@@ -76,11 +81,16 @@ export function createHomeLighting(scene: Scene, materials: HomeMaterials, quali
     if (materials.lamplight) materials.lamplight.alpha = light.lamplight;
   };
   const repaint = (weights: DaylightWeights): void => {
-    const texture = materials.park.diffuseTexture;
-    if (!(texture instanceof DynamicTexture)) return;
-    const { width, height } = texture.getSize();
-    paintPark(texture.getContext() as unknown as CanvasRenderingContext2D, width, height, mixPark(weights), mixLighting(weights).windowLight);
-    texture.update();
+    const palette = mixPark(weights);
+    const windowLight = mixLighting(weights).windowLight;
+    if (outside) outside.setPalette(palette, windowLight);
+    else {
+      const texture = materials.park?.diffuseTexture;
+      if (!(texture instanceof DynamicTexture)) return;
+      const { width, height } = texture.getSize();
+      paintPark(texture.getContext() as unknown as CanvasRenderingContext2D, width, height, palette, windowLight);
+      texture.update();
+    }
     painted = weights;
     sincePaint = 0;
   };
@@ -138,8 +148,8 @@ export function createHomeLighting(scene: Scene, materials: HomeMaterials, quali
         shown = next;
         applyTime(shown);
       }
-      // The light changes each frame; the painted picture needs only occasional uploads while
-      // slowly changing, and one exact paint when it has settled. No repeated texture work.
+      // The light changes each frame; the window palette needs only occasional uploads while
+      // slowly changing, and one exact update when it has settled.
       const settledProfile = same(shown, target) && target.some((value) => value === 1);
       const visibleChange = sincePaint >= 0.8 && shown.some((value, i) => Math.abs(value - painted[i]) >= 0.01);
       if (!same(shown, painted) && (settledProfile || visibleChange)) repaint(shown);
