@@ -16,12 +16,13 @@ import { deriveMood } from './mood';
 import { ALIGN_M, arrived, hopEnd, isFree, propExit, settlePoint, wayRound, type Neighbour } from './navigation';
 import { finish, GIVE_UP_S, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, viewerPoint, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
+import { fetchOdds } from './practice';
 import { chooseRoutine, restPlace, spaceGoal } from './routines';
 import type { Mind, Routine, SimDog } from './state';
 import { floorMotion, lyingToys, TOY_SIZE_M } from './tossPath';
 import { noseMeets, nudgeFlight, nudgeNoseGap } from './toyBodies';
 import { nextRandom } from './rng';
-import { SIM_DT, type LookTarget, type Vec2 } from './types';
+import { SIM_DT, type LookTarget, type SimContext, type Vec2 } from './types';
 import type { ToyId } from '../game/ids';
 import { easeWant, noticeableWant, riseWants } from './wants';
 
@@ -38,6 +39,7 @@ export interface BrainContext {
   readonly scratch: Scratch;
   /** Gate G1's shy and mischievous moments (SimContext.newMoods). */
   readonly newMoods: boolean;
+  readonly features?: SimContext['features'];
 }
 
 /** A dog leaves a toy it has just set down where it is (never noses it aside) at most this long (Mind.setDown). */
@@ -439,7 +441,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     if (nextToy !== null && d.holding === null && !petting) {
       const [v, rng] = nextRandom(d.rng);
       d.rng = rng;
-      d.routine = startToy(now, nextToy, v < 0.4 + pack.personality.sociability * 0.6, null, 'toss');
+      d.routine = startToy(now, nextToy, v < fetchOdds(dog, pack, c.features).bring, null, 'toss');
       glance = { at: { toy: nextToy }, until: now + 1 };
       nextToy = null;
     } else if (d.routine.kind === 'look' && d.routine.then === 'player') {

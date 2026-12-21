@@ -171,6 +171,28 @@ describe('the running game', () => {
     if (devMode) expect(features?.['home.closeUp']).toBe('close-up');
   });
 
+  it('reads practice privately once at the start of a world from that save', async () => {
+    setGateOverride('play.fetchPractice', 'practice');
+    const h = await harness({ devMode: true });
+    const play = { kind: 'care', dog: 'dog-b', what: 'play' } as const;
+    const values = () => vi.mocked(sim.stepWorld).mock.calls.at(-1)?.[2].features?.practice;
+    h.play(0.1);
+    const before = values();
+    h.session.active().update((s) => applyEvents(s, Array(25).fill(play), 100));
+    h.play(0.1);
+    expect(values()).toBe(before);
+    h.game.actions.setWhoIsHome(['dog-b']);
+    h.play(0.1);
+    expect(values()?.['dog-b']).toBeCloseTo(1 - Math.exp(-1), 10);
+    expect(values()).not.toHaveProperty('dog-a');
+    expect(h.hud.value.features).not.toHaveProperty('practice');
+    expect(created[0].features).not.toHaveProperty('practice');
+    h.session.active().update((s) => applyEvents(s, [play], 200));
+    h.play(0.1);
+    expect(values()?.['dog-b']).toBeCloseTo(1 - Math.exp(-1), 10);
+    expect(h.session.active().current().dogs['dog-b'].plays).toBe(26);
+  });
+
   it.each(['close-up', 'close-up-expressions'])('can name and clear the camera subject for %s without pointer input', async (option) => {
     setGateOverride('home.closeUp', option);
     const h = await harness({ devMode: true });
