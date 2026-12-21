@@ -1,0 +1,65 @@
+{
+  "source": "ddcf35c37b9059ecb1d9cdacf8fbe56230db832a",
+  "files": [
+    {
+      "path": "public/audio/RECEIPT.json",
+      "bytes": 1166,
+      "sha256": "e59bc42010d99048343235131f3af83502c77ac7645a6f463c7b928b64a8d061"
+    },
+    {
+      "path": "public/audio/music/home-again-evening.mp3",
+      "bytes": 1153196,
+      "sha256": "7c19ef7b238f32f5e1f480d2b61ce60e5615fd9a42eae0cf753403b32c276ffa"
+    },
+    {
+      "path": "public/audio/music/home-again-midday.mp3",
+      "bytes": 1627820,
+      "sha256": "b279d1d920fdde7b6924bb76c578bee510c60839812c5a7a9ddf16afc0bff0e4"
+    },
+    {
+      "path": "public/audio/music/home-again-morning.mp3",
+      "bytes": 1844396,
+      "sha256": "79b750ee73b74b90617a279309db3319d64368dce07f8ba82a53640cbe2cb506"
+    },
+    {
+      "path": "public/decoders/meshopt_decoder.js",
+      "bytes": 29360,
+      "sha256": "fabafaaa29cbb1cfa367f20e896d7f6e95b86e575e2ea86ddb6f8cca1a87152d"
+    },
+    {
+      "path": "public/dogs/loki/mark.webp",
+      "bytes": 109450,
+      "sha256": "1b6f1914f6460e6b2c362023205979585d834d80154b6af65000ed0cf2118e50"
+    },
+    {
+      "path": "public/dogs/loki/model.glb",
+      "bytes": 2257592,
+      "sha256": "b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559"
+    },
+    {
+      "path": "public/dogs/remy/mark.webp",
+      "bytes": 109268,
+      "sha256": "ee63e8d799d6e8527a54db7af01f030f8843eec8035634e6a7a303111c021b5d"
+    },
+    {
+      "path": "public/dogs/remy/model.glb",
+      "bytes": 2968852,
+      "sha256": "fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160"
+    },
+    {
+      "path": "public/dogs/test-pip/model.glb",
+      "bytes": 787056,
+      "sha256": "afd9a5dc53d3b08a368e9d58a5d717d88165f16eb5c201fa676ce4007c55804f"
+    },
+    {
+      "path": "public/props/RECEIPT.json",
+      "bytes": 1764,
+      "sha256": "8b4de2eb7036c54a76411b8e4d2454be21a0a65c1ceb996c8d81e08bd08bac40"
+    },
+    {
+      "path": "public/props/sofa.glb",
+      "bytes": 139228,
+      "sha256": "6461079f49a1065b1c6e05b4a11bf4cf0c534463b9ea5b2534cdfb60be072da3"
+    }
+  ]
+}
