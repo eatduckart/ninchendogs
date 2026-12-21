@@ -12,7 +12,7 @@ import type { DogChip, HudModel } from '../ui/types';
 /** Attentive is shown as a mark past a threshold; finer steps than this are invisible. */
 const ATTENTIVE_STEP = 0.05;
 
-export const BOOTING_HUD: HudModel = { phase: 'booting', progress: 0, dogs: [], pendingToys: [], roster: [], closeUp: null, caption: null, careMoments: 0 };
+export const BOOTING_HUD: HudModel = { phase: 'booting', progress: 0, dogs: [], pendingToys: [], roster: [], closeUp: null, waterLevel: null, caption: null, careMoments: 0 };
 
 const quantise = (value: number): number => Math.round(value / ATTENTIVE_STEP) * ATTENTIVE_STEP;
 
@@ -68,6 +68,7 @@ export function patchHud(hud: HudModel, patch: Partial<HudModel>): HudModel {
     phase: patch.phase ?? hud.phase,
     features: patch.features ?? hud.features,
     closeUp: patch.closeUp === undefined ? hud.closeUp : patch.closeUp,
+    waterLevel: patch.waterLevel === undefined ? hud.waterLevel : patch.waterLevel,
     progress: patch.progress ?? hud.progress,
     caption: patch.caption === undefined ? hud.caption : patch.caption,
     dogs,
@@ -77,7 +78,7 @@ export function patchHud(hud: HudModel, patch: Partial<HudModel>): HudModel {
     careMoments: patch.careMoments ?? hud.careMoments,
   };
   const same = next.phase === hud.phase && next.progress === hud.progress && next.caption === hud.caption
-    && next.features === hud.features && next.closeUp === hud.closeUp
+    && next.features === hud.features && next.closeUp === hud.closeUp && next.waterLevel === hud.waterLevel
     && next.dogs === hud.dogs && next.roster === hud.roster && next.careMoments === hud.careMoments
     && next.pendingToys === hud.pendingToys && next.tossViewActive === hud.tossViewActive;
   return same ? hud : next;

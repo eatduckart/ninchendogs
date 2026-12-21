@@ -17,7 +17,7 @@ describe('gate switches', () => {
     ['care.pour', 'G25', 'instant', 'pour'],
     ['home.outside', 'G26', 'painted', 'pocket-park', 'cottage-garden', 'courtyard'],
     ['home.outsideLife', 'G26', 'still', 'bird'],
-    ['home.daylight', 'G26', 'daytime', 'local-clock'],
+    ['home.daylight', 'G26', 'daytime', 'local-clock', 'local-clock-lamps'],
     ['economy.wallet', 'G14', 'off', 'on'],
     ['economy.shop', 'G14', 'off', 'on'],
     ['home.room', 'G15', 'today', 'wider'],

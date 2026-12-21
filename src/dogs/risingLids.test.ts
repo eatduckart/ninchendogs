@@ -64,7 +64,7 @@ describe('getting up from a sleepy rest', () => {
   });
 
   for (const pack of DOG_PACKS) {
-    it(`opens its eyes within ${OPEN_WITHIN_S} s (${pack.id})`, async () => {
+    it(`opens its eyes within ${OPEN_WITHIN_S} s (pack ${DOG_PACKS.indexOf(pack) + 1})`, async () => {
       const actor = await createDogActor(scene, pack, await shippedModel(pack), { shadows, signal: new AbortController().signal });
       const fit = fitFarFraming(786 / 1704, HOME);
       const eye = new Vector3(fit.position.x, fit.position.y, fit.position.z);

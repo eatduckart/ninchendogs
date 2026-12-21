@@ -1,4 +1,5 @@
 import type { RefObject } from 'preact';
+import { usesLocalClock } from '../../config/gates';
 import type { QualitySetting, ReducedMotionSetting } from '../../config/settings';
 import { en as s } from '../../strings/en';
 import { useUi } from '../context';
@@ -59,8 +60,8 @@ function SoundSection() {
 }
 
 function DisplaySection() {
-  const { settings } = useUi();
-  const { reducedMotion, quality } = settings.value;
+  const { settings, hud } = useUi();
+  const { reducedMotion, quality, keepDaytime } = settings.value;
   const text = s.settings.display;
   return (
     <section class="nd-section">
@@ -77,6 +78,9 @@ function DisplaySection() {
         options={QUALITIES.map((id) => ({ id, label: text.graphicsOptions[id] }))}
         onChange={(value) => updateSetting(settings, 'quality', value)}
       />
+      {usesLocalClock(hud.value.features?.['home.daylight']) && (
+        <Switch label={text.keepDaytime} checked={keepDaytime} onChange={(on) => updateSetting(settings, 'keepDaytime', on)} />
+      )}
     </section>
   );
 }

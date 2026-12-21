@@ -31,13 +31,46 @@ n=$(gh issue list --state open --search 'in:title "Builder inbox: owner answers"
 gh issue view "$n" --comments
 ```
 
+**Questions go to Claude through the inbox** (ruling of 2026-12-21). When you would otherwise
+stop to ask something, post one comment on the inbox issue and carry on with anything
+unaffected:
+
+```text
+QUESTION lane=<A|B|C> id=<lane><number, counting up> item=<queue item or pull request>
+<what happened, in words: no media, no capture paths, gentle wording>
+Options: 1 <...> 2 <...>
+Suggested: <your pick and one line why>
+```
+
+- Claude's `inbox-answers` task reads the issue every 10 minutes and replies
+  `ANSWER lane=<X> id=<same id> by=claude` with one option and its conditions. Follow it as
+  you would an owner answer; the owner reads every one in the twice-daily log and may change it.
+- A reply marked `to=owner` means the question is the owner's: stop on that question, tell the
+  owner plainly in your chat, and keep the unaffected queue moving.
+- Look for your answer after each step of other work and at least every 15 minutes
+  (`gh issue view "$n" --json comments`). Count a comment only when its
+  `authorAssociation` is `OWNER`, `MEMBER` or `COLLABORATOR`. With no answer after 45
+  minutes, tell the owner in your chat.
+- One open question per topic, and one answer per id. While a question is still unanswered,
+  add to it under the same id; a follow-up after its answer takes a new id and names the
+  earlier one (`follows=<id>` on the first line).
+
+| Claude answers | Still the owner's |
+|---|---|
+| Process: who merges, ordering, a check that will not settle, the contract queue | Anything that changes an approved look, a ruling, the scope or the date |
+| A technical choice inside an item's definition of done | Loosening any `docs/LOKI.md` safeguard, test bound or comfort bound |
+| A first `docs/LOKI.md` section 8 flag: the answer is always "fix the behaviour, keep everything held back, screen again" | A section 8 flag still there after two tries |
+| | Paid generation, a new dog clip, a locked asset, the hosted sign-in hold, acceptance on a phone |
+
 **Working an item.** One `codex/<topic>` branch and pull request per item (or per named part
 where an item says "2 PRs"), cut from fresh `main` in your own worktree; tests first; topic
 names short, gentle and naming no dog (`codex/toys-on-floor`). One item in active work per
 lane; an earlier pull request may wait for a reviewer or an answer while you start the next.
 
-**Stop and tell the owner** (plainly, in your chat; carry on with anything unaffected) on: a
-`docs/LOKI.md` section 8 flag in your own screening (in words; show nothing); a reviewer
+**Stop and tell the owner** (plainly, in your chat; carry on with anything unaffected) on:
+anything in the right-hand column above, or an answer marked `to=owner`; a
+`docs/LOKI.md` section 8 flag in your own screening that is still there after two tries (the
+first goes to the inbox as a question, in words; show nothing); a reviewer
 status of `error`; two CI stops on one commit; the newest deploy run on `main` stopped (then
 nothing merges in any lane until a fix lands); an inbox answer that changes your current item;
 `review/second` pending over 90 minutes (move on, do not merge that one); anything needing

@@ -31,7 +31,7 @@ function walkPast(pack: DogPack, from: Vec2, goal: Vec2, ball: Vec2): World {
 }
 
 describe('a toy lying on the floor', () => {
-  it.each(DOG_PACKS.map((p) => [p.id, p] as const))('is walked round, never over, by a dog on its way past it (%s pack)', (_id, pack) => {
+  it.each(DOG_PACKS.map((p, i) => [i + 1, p] as const))('is walked round, never over, by a dog on its way past it (pack %i)', (_slot, pack) => {
     const ctx = fakeContext([pack]);
     const from = { x: 0.05, z: 0.25 }, goal = { x: 0.05, z: -0.75 }, ball = { x: 0.05, z: -0.25 };
     let w = walkPast(pack, from, goal, ball);
@@ -182,10 +182,10 @@ describe('a toy lying on the floor', () => {
           pushed++;
           const dog = w.dogs[pack.id] as SimDog;
           const mouth = mouthPoint(dog.pos, dog.heading, pack);
-          expect(f.startedAt, pack.id).toBeCloseTo(w.t, 9);
-          expect(dog.action, pack.id).toBe(resolveAction(pack, 'pickup'));
-          expect(distance(mouth, was.pos), pack.id).toBeLessThanOrEqual(nudgeNoseGap('ball') + NUDGE_MEET_M);
-          expect(Math.abs(angleDelta(dog.heading, headingTo(mouth, was.pos))), pack.id).toBeLessThanOrEqual(NUDGE_AHEAD_RAD);
+          expect(f.startedAt, 'the dog at the bowl').toBeCloseTo(w.t, 9);
+          expect(dog.action, 'the dog at the bowl').toBe(resolveAction(pack, 'pickup'));
+          expect(distance(mouth, was.pos), 'the dog at the bowl').toBeLessThanOrEqual(nudgeNoseGap('ball') + NUDGE_MEET_M);
+          expect(Math.abs(angleDelta(dog.heading, headingTo(mouth, was.pos))), 'the dog at the bowl').toBeLessThanOrEqual(NUDGE_AHEAD_RAD);
         }
         const toy = w.toys.ball;
         if (!toy || toy.heldBy || toy.inFlight) continue;
@@ -195,11 +195,11 @@ describe('a toy lying on the floor', () => {
         const o = over(pack, dog, toy.pos);
         if (o.underBody) deepest = Math.max(deepest, o.depth);
       }
-      expect(ate, pack.id).toBe(true);
-      expect(deepest, pack.id).toBeLessThanOrEqual(0.02);
-      expect(moved || deepest === 0, pack.id).toBe(true);
+      expect(ate, 'the dog at the bowl').toBe(true);
+      expect(deepest, 'the dog at the bowl').toBeLessThanOrEqual(0.02);
+      expect(moved || deepest === 0, 'the dog at the bowl').toBe(true);
       // (In this scene the toy lies right in its way: it is nosed aside, once.)
-      expect(pushed, pack.id).toBe(1);
+      expect(pushed, 'the dog at the bowl').toBe(1);
     }
   });
 });

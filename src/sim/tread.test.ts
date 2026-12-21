@@ -70,7 +70,7 @@ function observeMixedPlay() {
         if (d.mind.giveWay && d.mind.giveWay !== a.mind.giveWay) gaveWay++;
         // Count an early end on the way to the bowl only when giving way, excluding a switch to a toy.
         if ((ra.kind === 'food' || ra.kind === 'water') && rb.kind !== ra.kind && rb.kind !== 'toy' && (ra.stage === 'go' || ra.stage === 'wait') && (a.mind.giveWay || d.mind.giveWay)) {
-          left.push(`seed ${seed}, ${id}, t ${w.t.toFixed(2)}, ${ra.kind} at ${ra.stage}`);
+          left.push(`seed ${seed}, dog ${roster.indexOf(id) + 1}, t ${w.t.toFixed(2)}, ${ra.kind} at ${ra.stage}`);
         }
 
         if (seed > 10) continue;
@@ -85,7 +85,7 @@ function observeMixedPlay() {
         run[id] = nowhere ? (run[id] ?? 0) + SIM_DT : 0;
         if ((run[id] ?? 0) > longest) {
           longest = run[id] ?? 0;
-          where = `seed ${seed}, ${id}, t ${w.t.toFixed(2)}, ${d.mind.routine.kind}`;
+          where = `seed ${seed}, dog ${roster.indexOf(id) + 1}, t ${w.t.toFixed(2)}, ${d.mind.routine.kind}`;
         }
       }
     }
