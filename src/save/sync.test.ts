@@ -225,9 +225,14 @@ describe('cloud sync', () => {
     }
   });
 
-  it('leaves an online copy from a newer version exactly as it is, and the device too', async () => {
+  it.each([
+    { schema: 3, aNewField: [1, 2] },
+    { schema: 2, earned: 1, owned: {}, placement: { chosenAt: 2, placed: [], floor: 1 } },
+    { schema: 2, earned: 4, owned: { 'later-piece': { count: 1, paid: 2 } },
+      placement: { chosenAt: 2, placed: [{ piece: 'later-piece', copy: 1, turns: 0, cell: { x: 1, z: 2 } }] } },
+  ])('leaves an online copy from a newer build exactly as it is, and the device too (case %#)', async (fields) => {
     const cloud = new FakeCloud();
-    const future = { ...emptySave('device-b', 'build-9', 0), schema: 3, rev: 12, aNewField: [1, 2] };
+    const future = { ...emptySave('device-b', 'build-9', 0), rev: 12, ...fields };
     cloud.docs.set('main', structuredClone(future));
     const session = device('device-a');
     session.real.update(feed());
@@ -235,7 +240,7 @@ describe('cloud sync', () => {
     const keepAside = vi.spyOn(session.real, 'keepAside');
     const { sync, onPulled } = syncFor(session, cloud);
     await sync.run('sign-in');
-    expect(cloud.docs.get('main')).toEqual(future);
+    expect(JSON.stringify(cloud.docs.get('main'))).toBe(JSON.stringify(future));
     expect(cloud.writes).toHaveLength(0);
     expect(session.real.current()).toBe(before);
     expect(sync.state.value).toBe('held');

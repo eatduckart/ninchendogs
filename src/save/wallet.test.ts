@@ -45,6 +45,45 @@ describe('two readable save shapes', () => {
     expect(isFutureSave({ schema: 3 })).toBe(true);
   });
 
+  it('leaves a whole later arrangement to its writer, even at the same schema number', () => {
+    const own = { ...wallet().owned, 'later-piece': { count: 2, paid: 10 } };
+    const newer = { ...other, piece: 'later-piece', copy: 2 };
+    const record = wallet({ owned: own });
+    expect(isFutureSave(record)).toBe(false);
+    for (const placement of [
+      { chosenAt: 4, placed: [first, newer, { ...newer, copy: 1 }] },
+      { chosenAt: 4, placed: [], floor: 2 },
+      { chosenAt: 4, placed: [{ ...other, pattern: 'plain' }] },
+      { chosenAt: 4, placed: [{ ...first, cell: { ...first.cell, level: 0 } }] },
+    ]) {
+      const raw = { ...record, placement };
+      expect(parseSave(raw)).toBeNull();
+      expect(isFutureSave(raw)).toBe(true);
+      expect(reconcileCloud(bare, raw, { device: 'device-a', build: 'build-1' }, 5)).toEqual({ kind: 'newer' });
+      expect(isFutureSave({ ...raw, earned: -1 })).toBe(false);
+      expect(isFutureSave({ ...raw, pantry: { kibble: 0.5 } })).toBe(false);
+      expect(isFutureSave({ ...raw, extra: true })).toBe(false);
+    }
+  });
+
+  it('still sets aside unreadable counts, repeats and incomplete placements', () => {
+    const owned = { ...wallet().owned, 'later-piece': { count: 12, paid: 3 }, sofa: { count: 1, paid: 1 } };
+    const next = { ...first, piece: 'later-piece' };
+    for (const placed of [
+      [next, next], [next, first, first], [next, { ...first, copy: 3 }], [{ ...next, copy: 0 }],
+      [{ ...next, copy: 13 }], [{ ...next, copy: 1.5 }], [{ ...next, turns: 4 }], [{ ...next, piece: 'sofa' }],
+      [{ ...next, piece: 'not owned' }], [{ ...next, piece: 'elsewhere' }], [{ ...next, piece: 'constructor' }],
+      [{ ...next, cell: { x: 1 } }], [{ ...next, cell: { ...next.cell, x: 1.5 } }], [{ ...next, cell: null }],
+      [next, { ...first, piece: 'rug', copy: 2 }], [first, ...Array.from({ length: 12 }, (_, i) => ({ ...next, copy: i + 1 }))],
+    ]) {
+      const raw = { ...wallet({ owned }), placement: { chosenAt: 4, placed, floor: 2 } };
+      expect(parseSave(raw)).toBeNull();
+      expect(isFutureSave(raw)).toBe(false);
+    }
+    expect(isFutureSave({ ...wallet({ owned }), placement: { chosenAt: -1, placed: [next] } })).toBe(false);
+    expect(isFutureSave({ ...wallet({ owned }), placement: { placed: [next], floor: 2 } })).toBe(false);
+  });
+
   it('checks the envelope as well as its contents', () => {
     for (const save of [bare, wallet()]) {
       const file = JSON.parse(exportText(save, 500));

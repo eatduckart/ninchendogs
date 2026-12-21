@@ -349,6 +349,52 @@ describe('unreadable data', () => {
     expect(await db.get(STORE_NAME, (await asideKeys(db))[0]!)).toBe('garbled');
   });
 
+  it.each([
+    ['current', 'piece'], ['current', 'field'], ['backup', 'piece'], ['backup', 'field'],
+  ])('keeps both copies intact with a later %s copy and an unfamiliar %s', async (slot, extension) => {
+    const db = await testDb();
+    const readable = feed()(emptySave('device-a', 'build-1', 500));
+    const future = {
+      ...withWallet(emptySave('device-b', 'build-2', 600)), earned: 3,
+      owned: { 'later-piece': { count: 1, paid: 1 } },
+      placement: extension === 'field'
+        ? { chosenAt: 700, placed: [], floor: 1 }
+        : { chosenAt: 700, placed: [{ piece: 'later-piece', copy: 1, turns: 1, cell: { x: 1, z: 2 } }] },
+    };
+    const current = slot === 'current' ? future : readable;
+    const backup = slot === 'current' ? readable : future;
+    await db.put(STORE_NAME, current, 'main');
+    await db.put(STORE_NAME, backup, lastGoodKey('main'));
+    const store = await openSaveStore('main', options());
+    expect(store.unavailableReason.value).toBe('newer');
+    expect(mealsOf(store.current())).toBe(1);
+    store.update(feed());
+    expect(await store.flushDurable()).toEqual({ ok: false, reason: 'newer' });
+    expect(await store.retryStorage()).toBe(false);
+    expect(mealsOf(store.current())).toBe(2);
+    expect(JSON.stringify(await db.get(STORE_NAME, 'main'))).toBe(JSON.stringify(current));
+    expect(JSON.stringify(await db.get(STORE_NAME, lastGoodKey('main')))).toBe(JSON.stringify(backup));
+    expect(await asideKeys(db)).toEqual([]);
+  });
+
+  it('sets aside a repeated copy even when a new placement field is present', async () => {
+    const db = await testDb();
+    const piece = { piece: 'later-piece', copy: 1, turns: 1, cell: { x: 1, z: 2 } };
+    const repeated = {
+      ...withWallet(emptySave('device-b', 'build-2', 600)), earned: 3,
+      owned: { 'later-piece': { count: 1, paid: 1 } },
+      placement: { chosenAt: 700, placed: [piece, piece], floor: 1 },
+    };
+    await db.put(STORE_NAME, repeated, 'main');
+    await db.put(STORE_NAME, feed()(emptySave('device-a', 'build-1', 500)), lastGoodKey('main'));
+    const store = await openSaveStore('main', options());
+    expect(store.status.value).toBe('saved');
+    expect(mealsOf(store.current())).toBe(1);
+    const aside = await asideKeys(db);
+    expect(aside).toHaveLength(1);
+    expect(await db.get(STORE_NAME, aside[0]!)).toEqual(repeated);
+  });
+
   it('never overwrites a save from a newer build, and keeps this visit in memory', async () => {
     const db = await testDb();
     const future = { schema: 3, somethingNew: true };

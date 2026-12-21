@@ -9,8 +9,8 @@
  * and a save that knows a dog this build does not is still read and kept whole.
  */
 import type { DogId, OutfitChoice } from '../dogs/types';
-import { FOOD_IDS, isFoodId, type FoodId } from '../game/ids';
-import { isArrangement, isItemId, MAX_OWNED } from '../game/items';
+import { FOOD_IDS, isFoodId, isSpotId, type FoodId } from '../game/ids';
+import { isArrangement, isItemId, ITEM_IDS, MAX_OWNED, MAX_PLACED } from '../game/items';
 import { SAVE_SCHEMA, WALLET_SCHEMA, type DogProgress, type OwnedItem, type Save, type SaveV1, type SaveV2 } from './types';
 import { hasWalletData } from './wallet';
 
@@ -137,9 +137,41 @@ function parseWallet(base: SaveV1, raw: Record<string, unknown>): SaveV2 | null 
   return { ...save, placement: { chosenAt, placed: copies } };
 }
 
+/** A later catalogue or placement may use the same wallet schema. Protect the
+ * whole copy only if every field we understand is still well formed. */
+function laterPlacement(raw: Record<string, unknown>): boolean {
+  const { placement } = raw;
+  if (!isPlainRecord(placement) || !isCount(placement.chosenAt) || !Array.isArray(placement.placed)) return false;
+  const { placed } = placement;
+  if (placed.length > MAX_PLACED) return false;
+  let extended = !hasExactKeys(placement, ['chosenAt', 'placed']);
+  if (!extended && isArrangement(placed)) return false;
+  const save = parseSave({ ...raw, placement: null });
+  if (save?.schema !== WALLET_SCHEMA) return false;
+  const seen = new Set<string>();
+  for (const row of placed) {
+    if (!isPlainRecord(row) || !isPlainRecord(row.cell)) return false;
+    const { piece, copy, turns, cell } = row;
+    if (typeof piece !== 'string' || !isCount(copy)) return false;
+    const original = isSpotId(piece);
+    if (!original && (!Object.hasOwn(save.owned, piece) || save.owned[piece]!.count < copy)) return false;
+    const unfamiliar = !original && !isItemId(piece);
+    // Check the same copy, cell and turn bounds with a known shop id. Keep
+    // the actual id for duplicate detection and never parse a partial list.
+    const known = { piece: unfamiliar ? ITEM_IDS[0] : piece, copy, turns, cell: { x: cell.x, z: cell.z } };
+    const key = `${piece}:${copy}`;
+    if (seen.has(key) || !isArrangement([known])) return false;
+    seen.add(key);
+    extended ||= unfamiliar || !hasExactKeys(row, ['piece', 'copy', 'turns', 'cell']) || !hasExactKeys(cell, ['x', 'z']);
+  }
+  return extended;
+}
+
 /** Written by a newer build: never parsed, overwritten or set aside here, because that build will read it. */
 export function isFutureSave(raw: unknown): boolean {
-  return isPlainRecord(raw) && Number.isSafeInteger(raw.schema) && (raw.schema as number) > WALLET_SCHEMA;
+  if (!isPlainRecord(raw)) return false;
+  if (raw.schema === WALLET_SCHEMA) return laterPlacement(raw);
+  return Number.isSafeInteger(raw.schema) && (raw.schema as number) > WALLET_SCHEMA;
 }
 
 function parseDogs(raw: unknown): Record<DogId, DogProgress> | null {
