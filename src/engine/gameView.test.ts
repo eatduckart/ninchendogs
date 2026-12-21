@@ -284,6 +284,27 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
         view.render(world, world, 1, subject, stroke);
         expect(homeCamera.frames.at(-1)?.slice(2)).toEqual(framing);
       }
+
+      // The supplied floor is level even where the authored plan has a seat.
+      const { createWorld } = await import('../sim/world');
+      const { fakeContext } = await import('../sim/testing');
+      const { createDogActor } = await import('./dogActor');
+      const { calls, results } = vi.mocked(createDogActor).mock;
+      const result = results[calls.findLastIndex(([, pack]) => pack.id === subject)];
+      if (result?.type !== 'return') throw new Error('Waiting for the placed actor');
+      const update = vi.spyOn(await result.value, 'update');
+      const current = createWorld({ ...fakeContext(PACKS), layout }, { seed: 1, roster: PACKS.map((p) => p.id) });
+      const { x, z } = HOME.spots.sofa;
+      const frame = {
+        ...current,
+        dogs: { ...current.dogs, [subject]: { ...current.dogs[subject], pos: { x, z }, lookAt: { toy: 'ball' as const } } },
+        toys: { ball: { pos: { x, z: -0.3 }, heldBy: null, inFlight: null } },
+      };
+      view.render(frame, frame, 1, subject);
+      const placed = update.mock.calls.at(-1)?.[0];
+      expect(placed?.elevation).toBe(0);
+      expect(placed?.lookTarget?.y).toBeCloseTo(0.2);
+      expect(homeCamera.frames.at(-1)?.[0]).toContainEqual(expect.objectContaining({ x, z, y: 0 }));
     } finally {
       view.dispose();
     }
