@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../../dogs/registry';
 import { cameraUpFrom } from '../../engine/faceLevel';
 import { faceHeading } from '../../sim/body';
+import { headReach } from '../../sim/footprint';
 import { createCameraDirector, type CameraFit, type FramingSubject } from './camera';
 import { closeUpFit, createCloseUpCamera } from './closeUp';
 import { HOME, perchHeightAt, ROOM_HALF_WIDTH } from './layout';
 
-const SCREENS = [[390, 844], [360, 780], [412, 1011], [884, 1104], [1280, 800]] as const;
+const SCREENS = [[340, 780], [390, 844], [360, 780], [412, 1011], [884, 1104], [1280, 800]] as const;
 const PLACES = [
   HOME.spots.rug, HOME.spots.sofa, HOME.spots['bed-2'], HOME.spots.sunbeam,
   ...[HOME.floor.minX, HOME.floor.maxX].flatMap((x) => [HOME.floor.minZ, HOME.floor.maxZ].map((z) => ({ x, z }))),
@@ -22,11 +23,12 @@ function onScreen(fit: CameraFit, aspect: number, dog: FramingSubject) {
   const view = Matrix.LookAtRH(new Vector3(fit.position.x, fit.position.y, fit.position.z),
     new Vector3(fit.target.x, fit.target.y, fit.target.z), Vector3.Up());
   const transform = view.multiply(Matrix.PerspectiveFovRH(fit.fov, aspect, 0.1, 60));
-  const at = (lift: number) => {
-    const p = Vector3.TransformCoordinates(new Vector3(dog.x, dog.y + lift, dog.z), transform);
+  const at = (lift: number, ahead = 0, heading = 0) => {
+    const point = new Vector3(dog.x + ahead * Math.sin(heading), dog.y + lift, dog.z + ahead * Math.cos(heading));
+    const p = Vector3.TransformCoordinates(point, transform);
     return { x: (1 + p.x) / 2, y: (1 - p.y) / 2 };
   };
-  return { feet: at(0), head: at(dog.height) };
+  return { feet: at(0), head: at(dog.height), at };
 }
 
 describe('coming closer in the room', () => {
@@ -57,6 +59,80 @@ describe('coming closer in the room', () => {
         expect(cameraUpFrom({ x, y: y + 0.85 * dog.height, z }, fit.position)).toBeLessThanOrEqual(Math.PI / 6);
         expect((fit.position.x - x) * (HOME.player.x - x) + (fit.position.z - z) * (HOME.player.z - z)).toBeGreaterThan(0);
       }
+    }
+  });
+
+  it.each(SCREENS)('keeps the muzzle in frame through a turn at %i × %i', (width, heightPx) => {
+    const aspect = width / heightPx;
+    const hud = { heightPx, topPx: 8, bottomPx: 108 };
+    const dt = 1 / 60;
+    // During the seed 7 stroll the middle stayed centred, but the muzzle reached
+    // the edge. Check both directions with the head reach measured for each pack.
+    for (const pack of DOG_PACKS) for (const sign of [-1, 1]) {
+      const dog = subject({ x: sign * 0.3, z: 0.52 }, pack.model.heightM);
+      const viewer = faceHeading('player', dog, HOME.player)!;
+      const reach = headReach(pack);
+      const camera = createCloseUpCamera();
+      const room = createCameraDirector().step({ aspect, layout: HOME, subjects: [dog], dt, reducedMotion: false, hud });
+      const straight = closeUpFit(dog, HOME, hud);
+      camera.step(room, straight, dt, true);
+      let edge = 1;
+      let centre = 1;
+      for (let i = 0; i < 90; i++) {
+        const heading = viewer + sign * i * dt * 4.5;
+        const turning = { ...dog, heading, reach };
+        const goal = closeUpFit(turning, HOME, hud);
+        expect(goal.position).toEqual(straight.position);
+        const frame = camera.step(room, goal, dt, false);
+        const { head, feet, at } = onScreen(frame, aspect, dog);
+        const nose = at(dog.height * 0.8, reach.reachM, heading);
+        const low = at(dog.height * 0.2, reach.lowReachM, heading);
+        const eye = at(dog.height * 0.85, reach.reachM - reach.halfWidthM / 2, heading);
+        for (const point of [eye, nose, low]) {
+          edge = Math.min(edge, point.x, 1 - point.x, point.y - hud.topPx / heightPx, 1 - hud.bottomPx / heightPx - point.y);
+        }
+        centre = Math.min(centre, feet.x, 1 - feet.x);
+        const share = (feet.y - head.y) * heightPx / (heightPx - hud.topPx - hud.bottomPx);
+        expect(share).toBeGreaterThanOrEqual(0.55);
+        expect(share).toBeLessThanOrEqual(0.65);
+      }
+      expect(edge).toBeGreaterThan(0);
+      expect(centre).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(SCREENS)('tracks the eyes and muzzle on a sideways stroll at %i × %i', (width, heightPx) => {
+    const aspect = width / heightPx;
+    const hud = { heightPx, topPx: 8, bottomPx: 108 };
+    const dt = 1 / 60;
+    for (const pack of DOG_PACKS) for (const sign of [-1, 1]) {
+      const start = subject({ x: -sign * 0.35, z: 0.2 }, pack.model.heightM);
+      const heading = sign * Math.PI / 2;
+      const reach = headReach(pack);
+      const dog = { ...start, heading, reach };
+      const camera = createCloseUpCamera();
+      const room = createCameraDirector().step({ aspect, layout: HOME, subjects: [dog], dt, reducedMotion: false, hud });
+      camera.step(room, closeUpFit(dog, HOME, hud), dt, true);
+      let edge = 1;
+      let change = 0;
+      let velocity = Vector3.Zero();
+      let last = closeUpFit(dog, HOME, hud);
+      for (let i = 1; i <= 120; i++) {
+        const next = { ...dog, x: start.x + sign * pack.walkSpeed * dt * i };
+        const fit = camera.step(room, closeUpFit(next, HOME, hud), dt, false);
+        const speed = new Vector3(fit.position.x - last.position.x,
+          fit.position.y - last.position.y, fit.position.z - last.position.z).scale(1 / dt);
+        change = Math.max(change, speed.subtract(velocity).length());
+        velocity = speed;
+        last = fit;
+        const { at } = onScreen(fit, aspect, next);
+        for (const offset of [reach.reachM, reach.reachM - reach.halfWidthM / 2]) {
+          const point = at(dog.height * 0.85, offset, heading);
+          edge = Math.min(edge, point.x, 1 - point.x, point.y - hud.topPx / heightPx, 1 - hud.bottomPx / heightPx - point.y);
+        }
+      }
+      expect(change).toBeLessThan(0.25);
+      expect(edge).toBeGreaterThan(0);
     }
   });
 

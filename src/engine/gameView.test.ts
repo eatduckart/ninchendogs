@@ -8,6 +8,7 @@
  */
 import { Observable } from '@babylonjs/core/Misc/observable';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { headReach } from '../sim/footprint';
 import { fakePack } from '../sim/testing';
 import type { World } from '../sim/types';
 import { GameViewError } from './errors';
@@ -274,7 +275,10 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
       view.setHudInsets?.({ topPx: 24, bottomPx: 88 });
       view.render(world, world, 1, PACKS[1].id);
       const frame = homeCamera.frames.at(-1);
-      expect(frame?.[0]).toMatchObject(PACKS.map((p) => ({ id: p.id, height: p.model.heightM, ...world.dogs[p.id].pos })));
+      expect(frame?.[0]).toMatchObject(PACKS.map((p) => ({
+        id: p.id, height: p.model.heightM, ...world.dogs[p.id].pos,
+        heading: world.dogs[p.id].heading, reach: headReach(p),
+      })));
       expect(frame?.[4]).toEqual({ topPx: 24, bottomPx: 88, heightPx: 844 });
       expect(frame?.[5]).toBe(PACKS[1].id);
       view.render(world, world, 1);
