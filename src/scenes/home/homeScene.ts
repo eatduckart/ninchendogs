@@ -14,7 +14,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { usesLocalClock, type GameFeatures } from '../../config/gates';
-import type { DogId } from '../../dogs/types';
+import type { DogId, DogPack } from '../../dogs/types';
 import { TOY_IDS, type ToyId } from '../../game/ids';
 import { lerpVec2, safeAlpha } from '../../engine/interpolate';
 import { freshWorldMatrix } from '../../engine/nodes';
@@ -35,6 +35,7 @@ import { buildProps, PROP_SHAPES } from './props';
 import { buildRoom, ROOM } from './room';
 import { buildSideLamps } from './sideLamps';
 import { placeSofa, type Sofa } from './sofa';
+import { buildServePour, clearForPour, createPourSequence, pourReach } from './servePour';
 import { blendPose, floorLift, handoffShare, toyGround, yawOf, type ToyPose } from './toyHandoff';
 import { buildToys } from './toys';
 
@@ -151,7 +152,8 @@ function mergeByMaterial(meshes: readonly Mesh[], role: string, receive: boolean
 /** No toss under way and nothing asked: the camera follows the dogs. */
 const NO_TOSS: TossFrame = { hold: false, widen: false, still: false };
 
-export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality, features: GameFeatures = {}, lightingTime?: () => Date | null): HomeScene {
+export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality, features: GameFeatures = {},
+  lightingTime?: () => Date | null, packs: readonly DogPack[] = []): HomeScene {
   scene.clearColor = Color4.FromHexString(`${HOME_PALETTE.clear}FF`);
   const camera = new TargetCamera('home camera', new Vector3(0, 4, 8), scene);
   camera.minZ = 0.1;
@@ -169,6 +171,11 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     perch: { y: layout.window.sill, z: layout.wallZ + BIRD_PERCH_Z },
   } : null;
   const props = buildProps(scene, layout, materials, features['care.foodLook']);
+  const serving = features['care.pour'] === 'pour' ? {
+    sequence: createPourSequence(),
+    drawing: buildServePour(scene, layout.spots['food-bowl'], materials),
+    reach: new Map(packs.map((pack) => [pack.id, pourReach(pack)])),
+  } : null;
   const toys = buildToys(scene, materials);
   const walls = mergeByMaterial(room.walls, 'walls', false);
   const lamps = features['home.daylight'] === 'local-clock-lamps'
@@ -261,7 +268,18 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     update(frame) {
       const { prev, curr, simTime } = frame;
       const alpha = safeAlpha(frame.alpha);
-      props.setBowls(curr.bowls);
+      if (serving) {
+        // Check the whole space swept between the two sim steps, including the widest reach
+        // possible in any heading. As soon as this space is occupied, the bowl is drawn served.
+        const clear = !reducedMotion && clearForPour(layout.spots['food-bowl'], Object.values(curr.dogs).map((dog) => ({
+          from: prev.dogs[dog.id]?.pos ?? dog.pos,
+          to: dog.pos,
+          reach: serving.reach.get(dog.id) ?? Infinity,
+        })));
+        const drawn = serving.sequence.frame(curr.bowls, wallDt, clear);
+        props.setBowls(drawn.bowls);
+        serving.drawing.show(drawn.pour);
+      } else props.setBowls(curr.bowls);
       if (visitingBird) {
         if (!birdOrder || birdOrder.length !== curr.order.length || birdOrder.some((id, index) => id !== curr.order[index])) {
           birdOrder = curr.order;

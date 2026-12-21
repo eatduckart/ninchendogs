@@ -167,7 +167,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     // Input is ours (src/input/gestures.ts). The scene does not need browser controls.
     scene.detachControl();
     const layout = options.layout ?? HOME;
-    const home = createHomeScene(scene, layout, quality, options.features, options.lightingTime);
+    const home = createHomeScene(scene, layout, quality, options.features, options.lightingTime, packs);
     engine.resize();
     home.fit(engine.getRenderWidth() / Math.max(1, engine.getRenderHeight()));
     const activeScene = scene;
