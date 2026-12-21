@@ -1,5 +1,5 @@
 /**
- * Care (gate G3, the owner's pick): one large labelled button at the bottom of the home opens a
+ * Care (gate G3, the owner's pick): one large button at the bottom of the home opens a
  * small drawer with Food, Water, Toy and Call. Food and Toy show their choices in place of those
  * four, with Back first. The choices share a row at ordinary text size and can wrap when
  * enlarged. Every food is welcome. A toy a dog has in its mouth shows as with that dog
@@ -20,6 +20,7 @@ import { useUi } from '../context';
 import { CARE_ICONS, CARE_OPEN_ICON } from '../icons';
 import type { DogChip } from '../types';
 import { ChoicePicker, type PickerOption } from './ChoicePicker';
+import { SceneGlyphButton } from './SceneGlyphButton';
 
 export type CareChoice = keyof typeof CARE_ICONS;
 type Picker = 'food' | 'toy';
@@ -28,9 +29,10 @@ const DRAWER = 'nd-care-drawer';
 const FOOD_PICKER = 'nd-food-picker';
 const TOY_PICKER = 'nd-toy-picker';
 
-export function Care({ open, onOpenChange }: {
+export function Care({ open, onOpenChange, iconsOnly }: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
+  readonly iconsOnly: boolean;
 }) {
   const { actions, hud } = useUi();
   const [picker, setPicker] = useState<Picker | null>(null);
@@ -76,6 +78,11 @@ export function Care({ open, onOpenChange }: {
   const openPicker = (next: Picker) => {
     setPicker(next);
     if (next === 'food') actions.careOpened();
+  };
+  const toggle = {
+    'aria-expanded': open,
+    'aria-controls': open ? DRAWER : undefined,
+    onClick: () => onOpenChange(!open),
   };
 
   return (
@@ -141,19 +148,21 @@ export function Care({ open, onOpenChange }: {
           )}
         </div>
       )}
-      <button
-        ref={careButton}
-        type="button"
-        class="nd-care-open"
-        data-testid="care-open"
-        aria-expanded={open}
-        aria-controls={open ? DRAWER : undefined}
-        onClick={() => onOpenChange(!open)}
-      >
-        <CARE_OPEN_ICON aria-hidden="true" />
-        <span>{s.care.open}</span>
-        <ChevronUp class="nd-care-chevron" aria-hidden="true" />
-      </button>
+      {iconsOnly ? (
+        <SceneGlyphButton
+          icon={CARE_OPEN_ICON}
+          label={s.care.open}
+          buttonRef={careButton}
+          testId="care-open"
+          {...toggle}
+        />
+      ) : (
+        <button ref={careButton} type="button" class="nd-care-open" data-testid="care-open" {...toggle}>
+          <CARE_OPEN_ICON aria-hidden="true" />
+          <span>{s.care.open}</span>
+          <ChevronUp class="nd-care-chevron" aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }
