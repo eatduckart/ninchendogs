@@ -3,7 +3,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createHomeScene } from './homeScene';
-import { HOME, ROOM_HALF_WIDTH, WINDOW } from './layout';
+import { HOME } from './layout';
 import { buildSideLamps, SIDE_LAMP_ID } from './sideLamps';
 import { silentCanvas } from './silentCanvas';
 
@@ -16,7 +16,7 @@ function study() {
   scene.useRightHandedSystem = true;
   const wall = new Mesh('test wall', scene);
   const floor = new Mesh('test floor', scene);
-  const lamps = buildSideLamps(scene, HOME.wallZ, [wall]);
+  const lamps = buildSideLamps(scene, HOME, [wall]);
   return { scene, wall, floor, lamps };
 }
 
@@ -33,12 +33,12 @@ describe('wall-mounted side lamps', () => {
       expect(bounds.maximumWorld.y).toBeLessThan(1.5);
       expect(bounds.minimumWorld.z).toBeGreaterThanOrEqual(HOME.wallZ - 0.001);
       expect(bounds.maximumWorld.z).toBeLessThan(HOME.floor.minZ);
-      expect(Math.abs(bounds.minimumWorld.x)).toBeLessThan(ROOM_HALF_WIDTH);
-      expect(Math.abs(bounds.maximumWorld.x)).toBeLessThan(ROOM_HALF_WIDTH);
+      expect(Math.abs(bounds.minimumWorld.x)).toBeLessThan(HOME.roomHalfWidth);
+      expect(Math.abs(bounds.maximumWorld.x)).toBeLessThan(HOME.roomHalfWidth);
       // Each mesh is merged by finish across the two wall supports. Check real vertices.
       const positions = mesh.getVerticesData('position')!;
       for (let i = 0; i < positions.length; i += 3) {
-        expect(Math.abs(positions[i])).toBeGreaterThan(WINDOW.halfWidth + 0.04);
+        expect(Math.abs(positions[i])).toBeGreaterThan(HOME.window.halfWidth + 0.04);
       }
       expect(mesh.isPickable).toBe(false);
       expect(mesh.isWorldMatrixFrozen).toBe(true);
@@ -66,6 +66,25 @@ describe('wall-mounted side lamps', () => {
     expect(lamps.lights[0].intensity).toBeLessThanOrEqual(0.35);
     lamps.setAmount(0);
     expect(lamps.lights.every((light) => light.intensity === 0)).toBe(true);
+  });
+
+  it('centres the fixtures in the layout plaster strips when the wall dimensions change', () => {
+    engine = new NullEngine();
+    const scene = new Scene(engine);
+    const wall = new Mesh('test wall', scene);
+    const wider = { ...HOME, roomHalfWidth: 2.05, wallZ: -1.65, window: { ...HOME.window, sill: 0.52 } };
+    const lamps = buildSideLamps(scene, wider, [wall]);
+    for (const light of lamps.lights) {
+      expect(Math.abs(light.position.x)).toBeCloseTo((wider.roomHalfWidth + wider.window.halfWidth) / 2);
+      expect(light.position.y).toBeCloseTo(wider.window.sill + 0.62);
+      expect(light.position.z).toBeCloseTo(wider.wallZ + 0.22);
+    }
+    for (const mesh of lamps.meshes) {
+      const bounds = mesh.getBoundingInfo().boundingBox;
+      expect(bounds.minimumWorld.z).toBeGreaterThanOrEqual(wider.wallZ - 0.001);
+      expect(bounds.maximumWorld.z).toBeLessThan(wider.wallZ + 0.24);
+      expect(Math.abs(bounds.maximumWorld.x)).toBeLessThan(wider.roomHalfWidth);
+    }
   });
 
   it('builds lamps only for their separate choice, with the same room key and daytime preference', () => {

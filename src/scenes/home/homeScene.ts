@@ -172,7 +172,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   const toys = buildToys(scene, materials);
   const walls = mergeByMaterial(room.walls, 'walls', false);
   const lamps = features['home.daylight'] === 'local-clock-lamps'
-    ? buildSideLamps(scene, layout.wallZ, walls.filter((mesh) => mesh.material === materials.plaster)) : undefined;
+    ? buildSideLamps(scene, layout, walls.filter((mesh) => mesh.material === materials.plaster)) : undefined;
   lamps?.setAmount(materials.lamplight?.alpha ?? 0);
   mergeByMaterial(room.floors, 'floor', true);
   for (const mesh of mergeByMaterial(props.casters, 'furniture', true)) lighting.add(mesh);
