@@ -9,6 +9,7 @@
  *   createWorld(ctx, { seed, roster }): World
  *   stepWorld(world, intents, ctx): World      // advances exactly SIM_DT
  */
+import type { GameFeatures } from '../config/gates';
 import type { ActionId, DogId, DogPack, HabitId, MoodId } from '../dogs/types';
 import type { FoodId, ToyId, WantId } from '../game/ids';
 import type { HomeLayout } from '../scenes/home/layout';
@@ -167,6 +168,8 @@ export interface World {
 export type Intent =
   | { readonly kind: 'call'; readonly dog: DogId }
   | { readonly kind: 'tap-dog'; readonly dog: DogId }
+  /** A close-up begins. The usual pet intents carry the hand's movements. */
+  | { readonly kind: 'attend'; readonly dog: DogId }
   | {
       readonly kind: 'pet';
       readonly dog: DogId;
@@ -177,8 +180,16 @@ export type Intent =
     }
   | { readonly kind: 'serve-food'; readonly food: FoodId }
   | { readonly kind: 'serve-water' }
-  /** `camera`: the player's view at the toss (absent: a portrait phone's follow framing on the dogs). */
-  | { readonly kind: 'toss-toy'; readonly toy: ToyId; readonly to: Vec2; readonly camera?: TossCamera }
+  | {
+      readonly kind: 'toss-toy';
+      readonly toy: ToyId;
+      /** The usual button target. */
+      readonly to: Vec2;
+      /** Floor point under a drag release, in metres. The same clear-path checks apply. */
+      readonly aim?: Vec2;
+      /** The player's view at the toss (absent: a portrait phone's follow framing on the dogs). */
+      readonly camera?: TossCamera;
+    }
   | { readonly kind: 'tap-floor'; readonly at: Vec2 }
   /** The player opened the Care menu or the food picker (sent each time either opens). */
   | { readonly kind: 'care-open' };
@@ -205,6 +216,10 @@ export type SimEvent =
 export interface SimContext {
   readonly packs: ReadonlyMap<DogId, DogPack>;
   readonly layout: HomeLayout;
+  readonly features?: GameFeatures & {
+    /** G24. Fetch practice from the start of this visit, 0 to 1 for each dog. */
+    readonly practice?: Readonly<Partial<Record<DogId, number>>>;
+  };
   /**
    * Gate G1 (`dogs.newMoods`): the shy and mischievous moments as proposed in the portrayal contract (4.1),
    * which wait on the owner's confirmation. Off or absent, nothing makes a dog shy or mischievous:

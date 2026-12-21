@@ -253,6 +253,27 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
   const worldWith = (toys: World['toys']): World => ({ t: 1, dogs: {}, toys } as unknown as World);
   const flagsOfLastFrame = (): unknown => homeCamera.frames.at(-1)?.[3];
 
+  it('forwards the view options and the current camera subject to the scene', async () => {
+    const { createHomeScene } = await import('../scenes/home/homeScene');
+    const features = { 'home.closeUp': 'close-up', 'home.outside': 'courtyard' } as const;
+    const ready = createGameView(document.createElement('canvas'), PACKS, { ...options, features });
+    await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
+    finishDownloads();
+    await vi.waitFor(() => expect(sceneReady).not.toBeNull());
+    sceneReady?.();
+    const view = await ready;
+    try {
+      expect(vi.mocked(createHomeScene).mock.calls.at(-1)?.[3]).toBe(features);
+      const world = worldWith({});
+      view.render(world, world, 1, PACKS[0].id);
+      expect(homeCamera.frames.at(-1)?.[5]).toBe(PACKS[0].id);
+      view.render(world, world, 1);
+      expect(homeCamera.frames.at(-1)?.[5]).toBeNull();
+    } finally {
+      view.dispose();
+    }
+  });
+
   it('passes the shell\'s ask and the toss hold to the home camera every frame, and its readiness back', async () => {
     const canvas = document.createElement('canvas');
     let height = 844;

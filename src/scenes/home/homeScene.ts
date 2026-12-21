@@ -13,6 +13,7 @@ import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
+import type { GameFeatures } from '../../config/gates';
 import type { DogId } from '../../dogs/types';
 import { TOY_IDS, type ToyId } from '../../game/ids';
 import { lerpVec2, safeAlpha } from '../../engine/interpolate';
@@ -61,6 +62,7 @@ export interface HomeFrame {
 }
 
 export interface HomeScene {
+  readonly features: GameFeatures;
   readonly camera: TargetCamera;
   readonly lighting: HomeLighting;
   /**
@@ -74,7 +76,7 @@ export interface HomeScene {
    * the toss was judged in; `widen` (gate G2 'home.tossView', 'widen') eases out to the whole floor at
    * its usual calm pace; `still` comes to rest where it is. A hold comes first.
    */
-  frameCamera(subjects: readonly FramingSubject[], dt: number, reducedMotion: boolean, toss?: TossFrame, hud?: CameraHud): void;
+  frameCamera(subjects: readonly FramingSubject[], dt: number, reducedMotion: boolean, toss?: TossFrame, hud?: CameraHud, closeUp?: DogId | null): void;
   /** How the player sees the room now, for a toss (sim TossCamera): the screen's shape and the framing. */
   tossCamera(): TossCamera;
   /**
@@ -143,7 +145,7 @@ function mergeByMaterial(meshes: readonly Mesh[], role: string, receive: boolean
 /** No toss under way and nothing asked: the camera follows the dogs. */
 const NO_TOSS: TossFrame = { hold: false, widen: false, still: false };
 
-export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality): HomeScene {
+export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality, features: GameFeatures = {}): HomeScene {
   scene.clearColor = Color4.FromHexString(`${HOME_PALETTE.clear}FF`);
   const camera = new TargetCamera('home camera', new Vector3(0, 4, 8), scene);
   camera.minZ = 0.1;
@@ -203,6 +205,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   const groundAt = (at: Vec2): number => perchHeightAt(layout, at);
 
   return {
+    features,
     camera,
     lighting,
     fit(next) {

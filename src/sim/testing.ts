@@ -81,8 +81,13 @@ export function mealFitPack(id: string, profile: FakeProfile = 'steady', overrid
 }
 
 /** `newMoods` turns on gate G1's proposed shy and mischievous moments (off, as in the game until the owner confirms). */
-export function fakeContext(packs: readonly DogPack[], options: { readonly newMoods?: boolean } = {}): SimContext {
-  return { packs: new Map(packs.map((p) => [p.id, p])), layout: HOME, ...(options.newMoods ? { newMoods: true } : {}) };
+export function fakeContext(packs: readonly DogPack[], options: Pick<SimContext, 'newMoods' | 'features'> = {}): SimContext {
+  return {
+    packs: new Map(packs.map((p) => [p.id, p])),
+    layout: HOME,
+    ...(options.newMoods ? { newMoods: true } : {}),
+    ...(options.features ? { features: options.features } : {}),
+  };
 }
 
 /** Runs the sim for `seconds`, feeding intents chosen per step, and collects every event. */

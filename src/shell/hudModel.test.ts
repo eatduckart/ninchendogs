@@ -46,6 +46,20 @@ describe('patchHud', () => {
   const chips = chipsFor(world, ctx.packs, () => 'none');
   const ready = patchHud(BOOTING_HUD, { phase: 'ready', dogs: chips });
 
+  it('carries room choices and can clear a close-up without changing the roster', () => {
+    expect(ready.closeUp).toBeNull();
+    const features = { 'home.closeUp': 'close-up' } as const;
+    const close = patchHud(ready, { features, closeUp: 'dog-a' });
+    expect(close.closeUp).toBe('dog-a');
+    expect(close.features).toBe(features);
+    expect(patchHud(close, { features, closeUp: 'dog-a' })).toBe(close);
+    expect(patchHud(close, { caption: 'A line.' }).closeUp).toBe('dog-a');
+    const room = patchHud(close, { closeUp: null });
+    expect(room.closeUp).toBeNull();
+    expect(room.features).toBe(features);
+    expect(room.dogs).toBe(ready.dogs);
+  });
+
   it('hands back the same model when nothing visible changed', () => {
     expect(patchHud(ready, { dogs: chipsFor(world, ctx.packs, () => 'none') })).toBe(ready);
     // Attentive moves continuously; the HUD only sees steps a player could notice.

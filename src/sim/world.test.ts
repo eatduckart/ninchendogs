@@ -30,6 +30,22 @@ const packs = (): DogPack[] => [
   fakePack('c', 'steady', { preferences: { ...fakePack('c').preferences, napSpot: 'sofa' } }),
 ];
 const ROSTER = ['a', 'b', 'c'];
+
+it('keeps room visits and button tosses identical with release options absent or off', () => {
+  const roster = packs();
+  const plain = fakeContext(roster);
+  const features = { 'home.closeUp': 'room', 'play.dragToss': 'button' } as const;
+  const off = fakeContext(roster, { features });
+  expect(plain.features).toBeUndefined();
+  expect(off.features).toBe(features);
+  const start = createWorld(plain, { seed: 7, roster: ROSTER });
+  const button = { kind: 'toss-toy', toy: 'ball', to: { x: 0.1, z: 0 } } as const;
+  for (const ctx of [plain, off]) {
+    expect(stepWorld(start, [{ kind: 'attend', dog: 'a' }], ctx)).toEqual(stepWorld(start, [], plain));
+    expect(stepWorld(start, [{ ...button, aim: { x: 0.3, z: -0.5 } }], ctx)).toEqual(stepWorld(start, [button], plain));
+  }
+});
+
 /** The same three, with the food lover meeting its bowls in a meal pose. */
 const withMealFit = (): DogPack[] =>
   packs().map((p) => (p.id === 'b' ? { ...p, radius: 0.207, walkSpeed: 0.28, meal: { reachM: 0.26, clipAimsHead: true } } : p));

@@ -2,10 +2,10 @@
 import { signal, type Signal } from '@preact/signals';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameAudio } from '../audio';
-import { setGateOverride } from '../config/gates';
+import { gateValue, RELEASE_SWITCHES, setGateOverride } from '../config/gates';
 import { DEFAULT_SETTINGS, type Settings } from '../config/settings';
 import type { DogPack } from '../dogs/types';
-import type { GameView } from '../engine/types';
+import type { GameView, GameViewOptions } from '../engine/types';
 import { applyEvents } from '../save/apply';
 import { exportText, parseExportText } from '../save/exportFile';
 import { emptySave } from '../save/schema';
@@ -24,6 +24,7 @@ const created: {
   canvas: HTMLCanvasElement;
   packs: readonly DogPack[];
   quality: string;
+  features: GameViewOptions['features'];
   contextLost?: () => void;
 }[] = [];
 /** The gesture layer's sink for the latest view: what a tap or stroke on the scene sends. */
@@ -33,7 +34,7 @@ let failNext = false;
 let holdNext: Promise<void> | null = null;
 
 vi.mock('../engine/gameView', () => ({
-  createGameView: vi.fn(async (canvas: HTMLCanvasElement, packs: readonly DogPack[], options: { quality: string; onContextLost?: () => void }) => {
+  createGameView: vi.fn(async (canvas: HTMLCanvasElement, packs: readonly DogPack[], options: GameViewOptions) => {
     const hold = holdNext;
     holdNext = null;
     if (hold) await hold;
@@ -53,10 +54,10 @@ vi.mock('../engine/gameView', () => ({
       tossViewReady: vi.fn(() => true),
       resize: vi.fn(),
       stats: vi.fn(),
-      debug: { play: vi.fn(), mood: vi.fn(), resume: vi.fn() },
+      debug: { play: vi.fn(), mood: vi.fn(), resume: vi.fn(), framing: vi.fn(), probe: vi.fn() },
       dispose: vi.fn(),
-    } as unknown as GameView;
-    created.push({ view, canvas, packs, quality: options.quality, contextLost: options.onContextLost });
+    };
+    created.push({ view, canvas, packs, quality: options.quality, features: options.features, contextLost: options.onContextLost });
     return view;
   }),
 }));
@@ -152,6 +153,54 @@ afterEach(() => {
 });
 
 describe('the running game', () => {
+  it.each([false, true])('shares one set of release options across each view and its worlds, dev mode %s', async (devMode) => {
+    for (const sw of RELEASE_SWITCHES) setGateOverride(sw.key, sw.recommended);
+    const h = await harness({ devMode });
+    h.play(0.1);
+    const features = created[0].features;
+    expect(features).toEqual(Object.fromEntries(RELEASE_SWITCHES.map((sw) => [sw.key, gateValue(sw.key, devMode)])));
+    expect(vi.mocked(sim.stepWorld).mock.calls.at(-1)?.[2].features).toBe(features);
+    expect(h.hud.value.features).toBe(features);
+    // The same view can start a new world. Its options apply until the view is reloaded.
+    setGateOverride('home.closeUp', 'close-up-expressions');
+    h.game.actions.setWhoIsHome(['dog-b']);
+    h.play(0.1);
+    expect(created).toHaveLength(1);
+    expect(vi.mocked(sim.stepWorld).mock.calls.at(-1)?.[2].features).toBe(features);
+    expect(h.hud.value.features).toBe(features);
+    if (devMode) expect(features?.['home.closeUp']).toBe('close-up');
+  });
+
+  it.each(['close-up', 'close-up-expressions'])('can name and clear the camera subject for %s without pointer input', async (option) => {
+    setGateOverride('home.closeUp', option);
+    const h = await harness({ devMode: true });
+    h.game.actions.enterCloseUp('visitor');
+    expect(h.hud.value.closeUp).toBeNull();
+    h.game.actions.enterCloseUp('dog-a');
+    expect(h.hud.value.closeUp).toBe('dog-a');
+    h.play(0.1);
+    expect(vi.mocked(created[0].view.render).mock.calls.at(-1)?.[3]).toBe('dog-a');
+    h.game.actions.leaveCloseUp();
+    expect(h.hud.value.closeUp).toBeNull();
+    h.game.actions.enterCloseUp('dog-a');
+    h.game.actions.setWhoIsHome(['dog-b']);
+    expect(h.hud.value.closeUp).toBeNull();
+  });
+
+  it('keeps the room view and the Pet key with the room choice', async () => {
+    setGateOverride('home.closeUp', 'room');
+    const h = await harness({ devMode: true });
+    h.game.actions.enterCloseUp('dog-a');
+    h.game.actions.pet('dog-a');
+    h.play(0.1);
+    expect(h.hud.value.closeUp).toBeNull();
+    h.game.actions.leaveCloseUp();
+    h.play(1.6);
+    expect(sentIntents().filter((intent) => intent.kind === 'pet').map((i) => i.phase)).toEqual(['start', 'end']);
+    expect(sentIntents().some((i) => i.kind === 'attend')).toBe(false);
+    expect(h.hud.value.closeUp).toBeNull();
+  });
+
   it('binds a copy to its starting record and cancels an import when the player leaves and returns', async () => {
     const { game, session } = await harness();
     await session.selectPlayer('main', 'first');

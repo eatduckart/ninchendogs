@@ -20,6 +20,9 @@ import type { AccountStatus, SyncState } from '../ui/types';
 
 export type { SyncReason, SyncReport } from '../save/sync';
 
+/** Lab previews use only the debug and outfit controls. The shell owns the camera subject. */
+export type DogLabView = Pick<GameView, 'debug' | 'setOutfit'>;
+
 export interface DevHooks {
   /** The latest sim state. */
   world(): World;

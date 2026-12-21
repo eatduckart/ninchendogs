@@ -6,6 +6,7 @@
  * ready" retry. The game never continues with one dog because another failed to load,
  * and never shows a broken, T-posed or partly loaded dog.
  */
+import type { GameFeatures } from '../config/gates';
 import type { ActionId, DogId, DogPack, MoodId, OutfitChoice } from '../dogs/types';
 import type { HudInsets } from '../game/hudInsets';
 import type { ToyId } from '../game/ids';
@@ -28,6 +29,8 @@ export type PickResult =
    */
   | { readonly kind: 'dog'; readonly dog: DogId; readonly region: PetRegion; readonly at: Vec2 }
   | { readonly kind: 'floor'; readonly at: Vec2 }
+  /** A toy resting on the floor. A quick tap keeps the floor's usual response. */
+  | { readonly kind: 'toy'; readonly toy: ToyId; readonly at: Vec2 }
   /** A tap on a prop invites the dogs over: `at` is where it stands (the sofa's is its seat). */
   | { readonly kind: 'prop'; readonly prop: 'food-bowl' | 'water-bowl' | 'toy-basket' | 'sofa'; readonly at: Vec2 }
   | { readonly kind: 'none' };
@@ -112,6 +115,7 @@ export interface ViewProbe {
 }
 
 export interface GameViewOptions {
+  readonly features?: GameFeatures;
   readonly quality: Quality;
   readonly reducedMotion: boolean;
   /** 0..1 while models download and prepare. */
@@ -126,7 +130,7 @@ export interface GameViewOptions {
 
 export interface GameView {
   /** Draws the world interpolated between the last two sim states (alpha 0..1). */
-  render(prev: World, curr: World, alpha: number): void;
+  render(prev: World, curr: World, alpha: number, closeUp?: DogId | null): void;
   /** Maps a pointer position (CSS px, relative to the viewport) to what is under it. */
   pick(clientX: number, clientY: number): PickResult;
   setQuality(quality: Quality): void;
