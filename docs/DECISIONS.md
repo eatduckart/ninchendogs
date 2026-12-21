@@ -153,6 +153,14 @@ paraphrase a ruling about Loki.
 - Supersedes: <earlier entry, or none>
 ```
 
+### 2026-12-21: The second-opinion loop may use AI credits (D34)
+- Asked: the second-opinion loop fell under its weekly allowance floor on 2026-12-21 and its allowance does not renew until after the release, so risky and `claude/` pull requests had no second opinion. Claude set out the choices; the owner asked how to buy credits and have the loop use them, and whether to switch the setting on.
+- Options: run the second opinion on the tool's other model allowance at no cost; go without; buy AI credits and let the loop use them.
+- Chosen: buy credits and use them ("I want to buy some google ai credits"; "yes use g1credits").
+- Source: the owner's words in the Claude session of 2026-12-21.
+- Changes: `useG1Credits` is `true` in the loop's two session settings files (`scripts/review-loop/config/`, and the installed copies), with the deny rules unchanged; `docs/REVIEW-LOOP.md` and the loop's README say so. The floors still apply unless the owner starts the loop with `REVIEW_MIN_WEEK=0` and `REVIEW_MIN_5H=0`. Buying the credits is the owner's own step, with auto-reload the owner's choice. No switch changes.
+- Supersedes: "AI credits stay off" in `docs/REVIEW-LOOP.md` (the floors line). D24, which covers paid generation, is not touched.
+
 ### 2026-12-21: Toys on the floor is on hold (G22, A1)
 - Asked: inbox question A13. After both behaviour tries on A1, the second review of #76 raised three more cases (a wait at the bowl facing away, a seat above a floor toy, an earlier resting place). Should Lane A get one more try limited to those three cases?
 - Options: one more try limited to the three cases (suggested); hold A1.
