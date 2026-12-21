@@ -153,6 +153,25 @@ paraphrase a ruling about Loki.
 - Supersedes: <earlier entry, or none>
 ```
 
+### 2026-12-20: Builder lanes after the Codex mode change (D34)
+- Asked: not asked at a gate; a correction once the owner opened the Codex app and found that
+  `/goal` no longer exists. Persistent is the only mode that keeps a chat working by itself,
+  and its infinity button shows on `gpt-6.3-astra` only.
+- Options: none shown.
+- Chosen: Lane A `gpt-6.3-astra` in Persistent mode, unchanged. Lane B `gpt-6.3-astra` in
+  Persistent mode, open from the start and waiting for F3 by itself. Lane C `gpt-6.2-sol` as
+  an ordinary chat at high effort, opened by the owner once F3 has merged, with "continue"
+  sent each time it stops after a pull request. (Agreed with the owner in a side chat and
+  relayed in summary; the owner's exact words were not passed on.)
+- Source: a side chat of the planning session, 2026-12-20, relayed to the main session.
+- Changes: `docs/REVIEW-LOOP.md` step 2 and `docs/BUILDER-BRIEF.md` section 1 name the new
+  modes. Usage: after Lane A's first two pull requests the owner checks Settings, Usage; if
+  the allowance is draining fast, Lane B is paused, not Lane A. Recovery is the chat's resume
+  button or `codex resume --last`. No switch changes.
+- Supersedes: the lane modes in "The three-agent loop, merging, lanes, review pages and CI"
+  below (Lane B `gpt-6.2-astra` and Lane C `gpt-6.2-sol`, each with `/goal` at high).
+  Everything else in that entry stands.
+
 ### 2026-12-20: Reviewer roles swapped (D34)
 - Asked: not asked at a gate; the owner's own ruling in a side chat after the plan was
   approved, once the trade-off was set out: the Gemini polling loop is a home-made script not

@@ -14,11 +14,13 @@ skeptics' figures (S up to 2 h, M 2 to 6, L 6 to 14, XL more).
 | Lane | Model and mode | Work | Starts |
 |---|---|---|---|
 | A: foundation, then simulation | `gpt-6.3-astra`, Persistent | F1 to F5, A1 to A10 | First |
-| B: touch and HUD | `gpt-6.2-astra`, `/goal` at high | B1 to B5, D1, D2 | When F3 has merged |
-| C: looks | `gpt-6.2-sol`, `/goal` at high | C1, C4a, C2, C3, C5, C4b | When F3 has merged |
+| B: touch and HUD | `gpt-6.3-astra`, Persistent | B1 to B5, D1, D2 | When F3 has merged (the chat is open from the start and waits by itself) |
+| C: looks | `gpt-6.2-sol`, an ordinary chat at high effort | C1, C4a, C2, C3, C5, C4b | When F3 has merged (the owner opens the chat then) |
 
-If B2's first pull request needs more than two review rounds, the owner may move item B2 to
-`gpt-6.3-astra`. If your chat is paused, your lane waits and the owner is told.
+Corrected on 2026-12-20: Codex has no `/goal` any more, and Persistent is offered on
+`gpt-6.3-astra` only. Lane C's chat cannot wake itself: after each pull request it says what
+it is waiting for and stops, and the owner sends "continue". If your chat is paused, your lane
+waits and the owner is told.
 
 **The inbox.** One pinned issue, "Builder inbox: owner answers". Claude posts each owner answer
 there with its switch key, the chosen option and the exact decision-log entry. Read it
