@@ -1,7 +1,8 @@
 import { useSignal } from '@preact/signals';
 import type { RefObject } from 'preact';
 import { useId, useLayoutEffect, useRef } from 'preact/hooks';
-import type { ItemId } from '../../game/ids';
+import { ITEM_IDS, type ItemId } from '../../game/ids';
+import { PIECES } from '../../game/items';
 import { en } from '../../strings/en';
 import { BottomSheet } from '../sheet/BottomSheet';
 
@@ -12,6 +13,13 @@ export interface ShopRow {
   readonly name: string;
   readonly price: number;
   readonly owned: number;
+}
+
+export function shopRows(ownedCount: (id: ItemId) => number): readonly ShopRow[] {
+  return ITEM_IDS.map(id => {
+    const { labelKey, price } = PIECES[id];
+    return { id, name: en.items[labelKey], price, owned: ownedCount(id) };
+  });
 }
 
 interface ShopProps {

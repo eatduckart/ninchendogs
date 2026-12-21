@@ -3,8 +3,9 @@ import { createRef, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, expect, expectTypeOf, test, vi } from 'vitest';
 import { ITEM_IDS, type ItemId } from '../../game/ids';
+import { PIECES } from '../../game/items';
 import { en } from '../../strings/en';
-import { ShopSheet, type ShopRow } from './ShopSheet';
+import { shopRows, ShopSheet, type ShopRow } from './ShopSheet';
 
 vi.mock('../context', () => ({ useUi: () => ({ sheetLive: createRef() }) }));
 
@@ -38,6 +39,30 @@ afterEach(() => {
   host.remove();
   opener.remove();
   vi.clearAllMocks();
+});
+
+test('only shop pieces appear, with catalogue prices, labels and the current count for each id', () => {
+  const counts = new Map(ITEM_IDS.map((id, index) => [id, index]));
+  const ownedCount = (id: ItemId) => counts.get(id) ?? 0;
+  const rows = shopRows(ownedCount);
+  expect(rows.map(row => row.id)).toEqual(ITEM_IDS);
+  const balance = PIECES[ITEM_IDS[0]].price;
+  show(balance, rows);
+  const list = host.querySelectorAll('li');
+  expect(list).toHaveLength(ITEM_IDS.length);
+  for (const [index, id] of ITEM_IDS.entries()) {
+    const { labelKey, price } = PIECES[id];
+    expect(list[index].querySelector('h3')?.textContent).toBe(en.items[labelKey]);
+    expect(list[index].textContent).toContain(en.shop.price(price));
+    expect(list[index].textContent).toContain(en.shop.owned(index));
+    expect(buttons()[index].getAttribute('aria-disabled') === 'true').toBe(price > balance);
+  }
+  click(buttons()[0]);
+  counts.set(ITEM_IDS[0], 2);
+  show(balance, shopRows(ownedCount));
+  expect(list[0].textContent).toContain(en.shop.owned(2));
+  expect(question()).toBeNull();
+  expect(onBuy).not.toHaveBeenCalled();
 });
 
 test('each shop id reaches Buy once even when the rows move before confirmation', () => {
