@@ -3,7 +3,7 @@
  * src/main.ts), so Firebase stays out of the entry chunk, which must fit the service worker's
  * 2 MiB precache limit; ESLint and the post-build bundle guard (scripts/build) enforce both.
  *
- * - Auth starts with its popup and redirect helper up front (RESEARCH 5.1), so the helper frame
+ * - Where sign-in is offered, Auth starts with its popup and redirect helper up front (RESEARCH 5.1), so the helper frame
  *   is loading before the tap and redirect reauthentication works. authDomain is the serving host
  *   on our own hosts, so redirect sign-in stays same-origin.
  * - Google is the only provider, with no extra scopes.
@@ -35,6 +35,7 @@ import {
 import { connectFirestoreEmulator, doc, getFirestore, runTransaction, writeBatch, type Firestore } from 'firebase/firestore/lite';
 import { authDomainFor, EMULATOR_HOSTS, EMULATOR_PROJECT_ID, FIREBASE_CONFIG, signInHostFor } from '../config/firebase';
 import type { CloudSaves, CloudSlot } from '../save/sync';
+import { guestOnlyFor } from './guestPlay';
 import type { AuthUser, FirebaseClient, FirebaseClientOptions } from './types';
 
 /** One client per page: Firebase apps and Auth can be initialised only once. */
@@ -114,7 +115,7 @@ function build({ hostname, emulators }: FirebaseClientOptions): FirebaseClient {
     : initializeApp({ ...FIREBASE_CONFIG, authDomain });
   const auth = initializeAuth(app, {
     persistence: [indexedDBLocalPersistence, browserLocalPersistence],
-    popupRedirectResolver: browserPopupRedirectResolver,
+    popupRedirectResolver: guestOnlyFor(host) ? undefined : browserPopupRedirectResolver,
   });
   if (emulators) connectAuthEmulator(auth, EMULATOR_HOSTS.auth, { disableWarnings: true });
   const provider = new GoogleAuthProvider();

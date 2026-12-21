@@ -258,7 +258,8 @@ Rules:
   the focus-only buttons `dog-pet-<id>` and `dog-call-<id>`, and the Pet button's
   screen-reader description `dog-about-<id>`; settings `open-settings`, its
   Wardrobe section `settings-wardrobe`; version label `version-label`.
-  Sign-in and sync in Settings: the section `account-section` (with `data-status`), and inside it
+  Guest play or Sign-in and sync in Settings uses `account-section` (with `data-status`), with
+  `account-guest` for guest play. Other account states use
   `account-sign-in`, `account-preparing`, `account-waiting`, `account-cancel`,
   `account-try-again`, `account-who`, `account-sync` (with `data-sync`), `account-sign-out`,
   `account-delete-cloud`, `account-delete-account`, the question `account-confirm-panel` (with
@@ -270,13 +271,18 @@ Rules:
   `sign-in-card-waiting`, `sign-in-card-cancel`, `sign-in-card-try-again`,
   `sign-in-card-in-app`, `sign-in-card-copy-link`; and the deletion card `account-step-card`
   with `account-card-reauth`, `account-card-finish-delete` and `account-card-keep-account`.
-- **Sign-in and sync** (D10, D11, G6): Google only, optional, and never in the way. The card
+- **Guest play** (D33). On live and preview, Settings explains how to take a copy to
+  another device. Save a copy and Load a copy work offline. There is no sign-in button
+  or one-time invitation, including in messaging apps. A device already signed in can
+  open its separate progress and sign out. Explain that syncing and online removal are
+  on hold and how to bring a saved file into guest play.
+- **Where sign-in is available** (D10, D11, G6). Google only, optional, and never in the way. The card
   shows once per device after two completed care moments the player started in one visit
   and three quiet seconds. A stroke, the first bite of a serving, the first sip prompted
   by a pour and a completed game after a throw each count once. A dog playing or drinking
   on its own still earns progress. The invitation waits through a throw. Reserve space
   above it for the dogs and keep the caption below it. Let Sign in and Later share a
-  row where they fit. Settings always offers sign-in. Player-facing copy says "online
+  row where they fit. After Later, sign-in stays in Settings. Player-facing copy says "online
   copy". Leave dog marks and cloud pictures out. Use labelled outline buttons for
   removal and explain that progress on this device stays. The app's one live region
   reads out the outcome.

@@ -5,13 +5,15 @@ import { applyEvents } from '../save/apply';
 import { connectSaveDb } from '../save/db';
 import { exportText } from '../save/exportFile';
 import { canonicalJson, emptySave, MAX_SEEN } from '../save/schema';
-import { openMemoryStore, type SaveStoreOptions } from '../save/store';
+import { openMemoryStore, openSaveStore, type SaveStoreOptions } from '../save/store';
 import type { CloudSaves, CloudSlot } from '../save/sync';
 import type { SaveV1 } from '../save/types';
-import { createSaveSession, type SaveSession } from '../shell/saveSession';
+import { createSaveSession, playerKey, type SaveSession } from '../shell/saveSession';
+import { offerable } from '../ui/hints/signInOffer';
 import { copyScope } from '../ui/settings/saveFile';
 import { FakeClock, MemoryStorage } from '../ui/test-fakes';
 import { createAccount, type AccountDeps } from './account';
+import * as guestPlay from './guestPlay';
 import * as markers from './marker';
 import { MARKER_KEY, takeDeleteReturn, takeSignInReturn, writeDeleteReturn } from './marker';
 import type { AuthUser, FirebaseClient } from './types';
@@ -159,6 +161,12 @@ function interruptibleStorage() {
 }
 
 function account(extra: Partial<AccountDeps> = {}) {
+  // Keep exercising hosted sign-in for when the hold is lifted.
+  vi.spyOn(guestPlay, 'guestOnlyFor').mockReturnValue(false);
+  return releaseAccount(extra);
+}
+
+function releaseAccount(extra: Partial<AccountDeps> = {}) {
   const onPulled = vi.fn();
   const made = createAccount({
     hostname: LIVE,
@@ -237,6 +245,214 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+describe('guest play on the release hosts', () => {
+  it.each([LIVE, 'www.ninchendogs.com', 'ninchendogs.web.app', 'ninchendogs.firebaseapp.com', PREVIEW, PREVIEW.replace('web.app', 'firebaseapp.com')])(
+    'keeps sign-in and the one-time card away on %s, even with a return waiting', async (hostname) => {
+      markers.writeMarker(local, { signedIn: false, redirect: { at: clock.now, intent: 'sign-in' } });
+      markers.writeSignInReturn(tab, clock.now);
+      const a = releaseAccount({ hostname, search: '?dev=1&emulators=1', devMode: () => true, standalone: () => true });
+      a.dev.setForcedFlow('redirect');
+      a.resume();
+      a.api.prepare();
+      a.api.signIn();
+      a.pageVisibility(true);
+      a.pageVisibility(false);
+      a.online();
+      await flushPromises();
+      expect(load).not.toHaveBeenCalled();
+      expect(a.view()).toMatchObject({ status: 'unavailable', unavailable: 'guest-only', sync: 'off', returning: false });
+      expect(offerable(a.view())).toBe(false);
+    },
+  );
+
+  it('offers guest play in a messaging app without directing the player to another browser', () => {
+    const a = releaseAccount({ userAgent: WEB_VIEW });
+    expect(a.view().unavailable).toBe('guest-only');
+    expect(offerable(a.view())).toBe(false);
+  });
+
+  it('does not start a restoration from a marker added after a guest visit began', async () => {
+    const a = releaseAccount();
+    a.resume();
+    markers.writeMarker(local, { signedIn: true, redirect: null });
+    a.online();
+    await flushPromises();
+    expect(load).not.toHaveBeenCalled();
+    expect(session.revision).toBe(0);
+  });
+
+  it('leaves local emulator play available on request', async () => {
+    const a = releaseAccount({ hostname: 'localhost', search: '?emulators=1' });
+    a.api.prepare();
+    await flushPromises();
+    expect(load).toHaveBeenCalledWith({ hostname: 'localhost', emulators: true });
+    expect(a.view()).toMatchObject({ status: 'signed-out', unavailable: null });
+    a.api.signIn();
+    expect(client.signInWithPopup).toHaveBeenCalledOnce();
+  });
+
+  it.each([['main', LIVE], ['preview', PREVIEW]] as const)('keeps the %s device record separate through sign-out and a chosen file transfer', async (slot, hostname) => {
+    const writer = { device: 'device-a', build: 'build-1', now: () => clock.now };
+    const key = playerKey(slot, PLAYER.uid);
+    const previous = await openSaveStore(key, writer);
+    previous.update(feed);
+    await previous.flush();
+    const guest = await openSaveStore(slot, writer);
+    guest.update((s) => applyEvents(s, [{ kind: 'care', dog: 'dog-b', what: 'drink' }], clock.now));
+    await guest.flush();
+    const guestBefore = guest.current().dogs;
+    const saves = createSaveSession(guest, writer);
+    const online = vi.spyOn(client, 'saves');
+    markers.writeMarker(local, { signedIn: true, redirect: null });
+    const a = releaseAccount({ hostname, slot, saves: Promise.resolve(saves) });
+    a.resume();
+    a.resume();
+    await flushPromises();
+    expect(load).toHaveBeenCalledOnce();
+    expect(saves.real).toBe(guest);
+    expect(offerable(a.view())).toBe(false);
+    client.emit(PLAYER);
+    await vi.waitFor(() => expect(saves.real.current().dogs).toEqual(previous.current().dogs));
+    expect(a.view()).toMatchObject({ status: 'signed-in', unavailable: 'guest-only', sync: 'off' });
+    expect(a.view().removalWait).toBeUndefined();
+    saves.real.update(feed);
+    const copy = await saves.real.exportBlob().text();
+    const privateProgress = saves.real.current().dogs;
+    expect(privateProgress['dog-a']?.meals).toBe(2);
+    a.api.prepare();
+    a.api.signIn();
+    a.dev.syncNow();
+    a.pageVisibility(true);
+    a.pageVisibility(false);
+    a.online();
+    await a.api.deleteCloudSave();
+    await a.api.deleteAccount();
+    a.api.keepAccount();
+    a.api.confirmWithGoogle();
+    expect(a.view().status).toBe('signed-in');
+    await a.api.signOut();
+    expect(client.signOut).toHaveBeenCalledWith(PLAYER.uid);
+    expect(a.view()).toMatchObject({ status: 'unavailable', unavailable: 'guest-only', label: null, notice: 'signed-out' });
+    expect(offerable(a.view())).toBe(false);
+    await vi.waitFor(() => expect(saves.real.current().dogs).toEqual(guestBefore));
+    expect((await openSaveStore(key, writer)).current().dogs).toEqual(privateProgress);
+    expect(await saves.importText(copy)).toBe(true);
+    expect(saves.real.current().dogs).toEqual({ ...guestBefore, ...privateProgress });
+    expect(online).not.toHaveBeenCalled();
+    expect(client.events).toEqual(['sign out']);
+    expect(marker()).toBeNull();
+  });
+
+  it('only opens the private record after Auth confirms it and retries restoration when back online', async () => {
+    markers.writeMarker(local, { signedIn: true, redirect: null });
+    load.mockRejectedValueOnce(refused('chunk-load'));
+    const a = releaseAccount();
+    a.resume();
+    await flushPromises();
+    expect(offerable(a.view())).toBe(false);
+    expect(session.revision).toBe(0);
+    a.online();
+    await flushPromises();
+    expect(load).toHaveBeenCalledTimes(2);
+    client.emit(null);
+    a.online();
+    client.emit(PLAYER);
+    await flushPromises();
+    expect(marker()).toBeNull();
+    expect(session.revision).toBe(0);
+    expect(a.view().status).toBe('unavailable');
+  });
+
+  it('stays in guest play after sign-out even if Auth sends a later update', async () => {
+    markers.writeMarker(local, { signedIn: true, redirect: null });
+    const a = releaseAccount();
+    a.resume();
+    await flushPromises();
+    client.emit(PLAYER);
+    await flushPromises();
+    await a.api.signOut();
+    const revision = session.revision;
+    client.emit(PLAYER);
+    await flushPromises();
+    expect(a.view()).toMatchObject({ status: 'unavailable', label: null, unavailable: 'guest-only' });
+    expect(session.revision).toBe(revision);
+    expect(marker()).toBeNull();
+  });
+
+  it('can sign out with storage unavailable when this visit has no changes waiting', async () => {
+    markers.writeMarker(local, { signedIn: true, redirect: null });
+    const a = releaseAccount({ saves: Promise.resolve(tabSession(async () => null)) });
+    a.resume();
+    await flushPromises();
+    client.emit(PLAYER);
+    await flushPromises();
+    expect(a.view().removalWait).toBe('device');
+    await a.api.signOut();
+    expect(a.view().status).toBe('unavailable');
+    expect(client.signOut).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a prior removal paused and sign-out available without a Google confirmation', async () => {
+    await prepareDeleteReturn();
+    const online = vi.spyOn(client, 'saves');
+    const a = releaseAccount();
+    a.resume();
+    await flushPromises();
+    client.emit(PLAYER);
+    await flushPromises();
+    expect(a.view()).toMatchObject({ status: 'signed-in', deleteStep: null, busy: false });
+    expect(client.redirectResult).not.toHaveBeenCalled();
+    client.signOut.mockRejectedValueOnce(refused('auth/network-request-failed'));
+    await a.api.signOut();
+    expect(a.view()).toMatchObject({ status: 'signed-in', busy: false, notice: 'sign-out-unconfirmed' });
+    await a.api.signOut();
+    expect(a.view().status).toBe('unavailable');
+    expect(online).not.toHaveBeenCalled();
+    expect(markers.readPause(local, await deriveKey('main', PLAYER.uid))).toBe('confirm:first');
+  });
+
+  it('keeps a private visit available for export while its device write waits, then signs out after a retry', async () => {
+    let available = false;
+    const saves = tabSession((closed) => available ? connectSaveDb(closed) : Promise.resolve(null));
+    markers.writeMarker(local, { signedIn: true, redirect: null });
+    const a = releaseAccount({ saves: Promise.resolve(saves) });
+    a.resume();
+    await flushPromises();
+    client.emit(PLAYER);
+    await flushPromises();
+    saves.real.update(feed);
+    await a.api.signOut();
+    expect(client.signOut).not.toHaveBeenCalled();
+    expect(a.view()).toMatchObject({ status: 'signed-in', busy: false, notice: 'save-not-stored' });
+    expect(await saves.real.exportBlob().text()).toContain('dog-a');
+    available = true;
+    expect(await saves.real.retryStorage()).toBe(true);
+    await a.api.signOut();
+    expect(client.signOut).toHaveBeenCalledWith(PLAYER.uid);
+    expect(a.view().status).toBe('unavailable');
+  });
+
+  it('a sign-out waiting on storage stays with the account that asked', async () => {
+    markers.writeMarker(local, { signedIn: true, redirect: null });
+    const a = releaseAccount();
+    a.resume();
+    await flushPromises();
+    client.emit(PLAYER);
+    await flushPromises();
+    const writing = deferred<{ ok: true }>();
+    const save = vi.spyOn(session.real, 'flushDurable').mockReturnValueOnce(writing.promise);
+    const leaving = a.api.signOut();
+    await Promise.resolve();
+    expect(save).toHaveBeenCalledOnce();
+    client.emit({ ...PLAYER, uid: 'other' });
+    writing.resolve({ ok: true });
+    await leaving;
+    await flushPromises();
+    expect(client.signOut).not.toHaveBeenCalled();
+    expect(a.view()).toMatchObject({ status: 'signed-in', busy: false, session: 2 });
+  });
 });
 
 describe('a guest', () => {

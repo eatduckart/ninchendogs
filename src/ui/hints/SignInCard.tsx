@@ -4,8 +4,8 @@
  * The sign-in card shows once per device, after the first care session and a calm moment
  * (signInOffer.ts has the rules), in the first-run hint slot; the first-run hints wait while it
  * is up. It does not take focus: the live region reads its title. Sign in opens Google's window
- * straight from the tap; Later (or Escape inside the card) puts it away for good, and Settings
- * always offers sign-in. It closes by itself once the player is signed in. In a messaging app's
+ * straight from the tap. Later (or Escape inside the card) puts it away for good. Guest-only
+ * play skips the card. It closes by itself once the player is signed in. In a messaging app's
  * browser it says how to open the game in Safari or Chrome instead, with Copy the link.
  *
  * The deletion card shows whenever an account deletion waits on the player and Settings is

@@ -6,7 +6,9 @@
  *   on screen, so boot never waits on Auth).
  * - Sign-in opens a popup in a browser tab and a redirect in the installed app on our own host;
  *   the popup is opened synchronously inside the tap, before any await, as Safari requires.
- * - While signed in, one CloudSync keeps the real save in step with the online copy. Sign-out,
+ * - During guest-only play, a previously signed-in device can restore its private record
+ *   and sign out. New sign-ins, sync and online changes stay on hold.
+ * - Otherwise one CloudSync keeps the real save in step with the online copy. Sign-out,
  *   deleting the online copy and deleting the account return to a separate guest save.
  * - Logs carry Firebase error codes only: never a name, an email, a uid or the config.
  *
@@ -24,6 +26,7 @@ import { createCloudSync, type CloudSlot, type CloudSync, type SyncReport } from
 import type { SaveSession } from '../shell/saveSession';
 import type { AccountApi, AccountNotice, AccountUnavailable, AccountView } from '../ui/types';
 import { codeOf, isCancelled, isOffline, isPopupUnavailable, noticeFor, RECENT_LOGIN_CODE } from './errors';
+import { guestOnlyFor } from './guestPlay';
 import { accountLabel, maskName, maskEmail, shortUid } from './label';
 import {
   isConfirmation, readMarker, readPause, removalKey, takeDeleteReturn, takeSignInReturn, writeDeleteReturn, writeMarker, writePause, writeSignInReturn,
@@ -115,13 +118,15 @@ export function createAccount(deps: AccountDeps): Account {
   const host: SignInHost = signInHostFor(deps.hostname);
   const slot = cloudSlotFor(deps.hostname, deps.slot);
   const isPreview = slot === 'preview';
-  const canDeleteAccount = !isPreview && (host === 'live' || emulators);
+  const guestOnly = guestOnlyFor(host);
+  const canDeleteAccount = !guestOnly && !isPreview && (host === 'live' || emulators);
   const removableSlots = removableCloudSlotsFor(slot);
-  const unavailable: AccountUnavailable | null = isInAppBrowser(deps.userAgent, deps.standalone())
-    ? 'in-app'
+  const unavailable: AccountUnavailable | null = guestOnly ? 'guest-only'
+    : isInAppBrowser(deps.userAgent, deps.standalone()) ? 'in-app'
     : host === 'local' && !emulators ? 'local' : null;
+  const guestStatus = unavailable ? 'unavailable' : 'signed-out';
   const view = signal<AccountView>({
-    status: unavailable ? 'unavailable' : 'signed-out',
+    status: guestStatus,
     unavailable,
     session: 0,
     preview: isPreview,
@@ -146,7 +151,7 @@ export function createAccount(deps: AccountDeps): Account {
     if (current.status !== 'signed-in') return;
     const status = localProfile.value?.status.value;
     if (!status || status === 'opening' || status === 'unavailable') return 'device';
-    if (!current.syncPaused && syncedSession.value !== current.session) return 'sync';
+    if (!guestOnly && !current.syncPaused && syncedSession.value !== current.session) return 'sync';
   });
   /** Auth can report signed-out before its sign-out or removal promise delivers the outcome. */
   let ending: number | null = null;
@@ -171,6 +176,8 @@ export function createAccount(deps: AccountDeps): Account {
   /** Tracks an in-progress return from Google's page for account deletion until both redirect and Auth settle. */
   let pendingDeleteReturn: PendingDeleteReturn | null = null;
   let resumed = false;
+  /** Guest-only play can follow an existing Auth session until the first sign-out. */
+  let existingSession = false;
   let pageHidden = false;
 
   const patch = (next: Partial<AccountView>): void => {
@@ -200,7 +207,7 @@ export function createAccount(deps: AccountDeps): Account {
       // Detach immediately when play is already open. Never let an earlier queued change
       // select a record after Auth has moved on.
       openingProfile = saves ? select(saves) : deps.saves.then(select);
-      if (next) {
+      if (next && !guestOnly) {
         pausedFor = null;
         pauseKey = null;
         openingKey = removalKey(slot, next.uid);
@@ -231,6 +238,7 @@ export function createAccount(deps: AccountDeps): Account {
 
   function signedOut(notice: AccountNotice | null): void {
     clearSlow();
+    existingSession = false;
     setActiveUser(null);
     pauseKey = null;
     pausedFor = null;
@@ -238,7 +246,7 @@ export function createAccount(deps: AccountDeps): Account {
     holdSync = false;
     pendingDeleteReturn = null;
     askTapAgain = false;
-    patch({ ...SIGNED_OUT, status: unavailable ? 'unavailable' : 'signed-out', session: sessionGen, preview: isPreview, notice });
+    patch({ ...SIGNED_OUT, status: guestStatus, session: sessionGen, preview: isPreview, notice });
   }
 
   // ---- loading Firebase (the lazy chunk) ----
@@ -307,13 +315,15 @@ export function createAccount(deps: AccountDeps): Account {
   }
 
   function onUser(next: AuthUser | null, choice?: SignInReturn | null): void {
+    if (guestOnly && !existingSession) return;
+    if (!next) existingSession = false;
     authSettled = true;
     if (!next && ending !== null) {
       // The home card needs the question and its outcome in consecutive renders. Clear the
       // identity immediately, keeping the question busy until the operation itself settles.
       setActiveUser(null);
       setMarker({ signedIn: false });
-      patch({ ...SIGNED_OUT, status: 'signed-out', session: sessionGen, busy: true, deleteStep: view.peek().deleteStep });
+      patch({ ...SIGNED_OUT, status: guestStatus, session: sessionGen, busy: true, deleteStep: view.peek().deleteStep });
       return;
     }
     const changed = user?.uid !== next?.uid;
@@ -450,7 +460,7 @@ export function createAccount(deps: AccountDeps): Account {
   });
 
   async function startSync(forUser: AuthUser, forGen: number, choice?: SignInReturn): Promise<void> {
-    if (holdSync || sync || !isSameSession(forUser.uid, forGen)) return;
+    if (guestOnly || holdSync || sync || !isSameSession(forUser.uid, forGen)) return;
     const key = await openingKey;
     if (!isSameSession(forUser.uid, forGen) || holdSync || sync || view.peek().busy) return;
     pauseKey = key;
@@ -707,13 +717,20 @@ export function createAccount(deps: AccountDeps): Account {
   }
 
   function resume(): void {
-    if (resumed || unavailable) return;
+    if (resumed || (unavailable && !guestOnly)) return;
     resumed = true;
     const m = marker();
     const deletion = takeDeleteReturn(deps.session, now());
     const returning = takeSignInReturn(deps.session, now(), slot);
     // Consume a shared marker before any await. An older callback must never clear a new one.
     if (m.redirect) setMarker({ redirect: null });
+    if (guestOnly) {
+      // A return cannot start a sign-in, claim guest progress or finish a deletion.
+      // Only the Auth watcher can identify an existing player's device record.
+      existingSession = m.signedIn;
+      if (existingSession) void loadClient();
+      return;
+    }
     if (canDeleteAccount && (deletion || m.redirect?.intent === 'delete-account')) {
       void finishRedirect('delete-account', deletion);
       return;
@@ -768,6 +785,18 @@ export function createAccount(deps: AccountDeps): Account {
     const gen = sessionGen;
     const token = attempt;
     patch({ busy: true, notice: null });
+    if (guestOnly) {
+      // This device is the only place with new progress. Keep an unsaved visit
+      // available for export or a storage retry before leaving the private record.
+      const session = await deps.saves;
+      const saved = await session.real.flushDurable();
+      if (!isSameSession(current.uid, gen) || token !== attempt) return;
+      if (!saved.ok) {
+        patch({ busy: false, notice: 'save-not-stored' });
+        return;
+      }
+      return finishSignOut(c, current.uid, gen, 'signed-out');
+    }
     await stopSync(true);
     const key = await openingKey;
     if (!isSameSession(current.uid, gen) || token !== attempt) return;
@@ -828,7 +857,7 @@ export function createAccount(deps: AccountDeps): Account {
   }
 
   async function deleteCloudSave(): Promise<void> {
-    if (!client || !user || view.peek().busy || holdSync || restorePause()) return;
+    if (guestOnly || !client || !user || view.peek().busy || holdSync || restorePause()) return;
     await removeOnlineCopies(client, user.uid, sessionGen, 'cloud');
   }
 
@@ -940,6 +969,8 @@ export function createAccount(deps: AccountDeps): Account {
   }
 
   function online(): void {
+    // The lazy Auth chunk may have been unavailable on an offline reopen.
+    if (existingSession && !client && marker().signedIn) void loadClient();
     if (sync?.last.peek()?.result === 'not-reached') void sync.run('online');
   }
 

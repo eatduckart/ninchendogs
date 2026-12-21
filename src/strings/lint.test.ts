@@ -116,6 +116,17 @@ describe('the rules themselves', () => {
 });
 
 describe('the privacy note', () => {
+  test('guest play explains device storage, copies and the hold on online removal', () => {
+    const text = en.settings.about.guestPrivacy.join(' ');
+    expect(text).toContain('browser storage');
+    expect(text).toContain('Voice never leaves this device');
+    expect(text).toContain('analytics');
+    expect(text).not.toMatch(/sign[ -]in|syncs|Google/i);
+    expect(en.account.guest).toContain(en.settings.progress.save);
+    expect(en.account.guestAccount).toContain('online copy');
+    expect(en.account.guestAccount).toContain(en.settings.progress.save);
+  });
+
   test('says sign-in is Google only and optional, what syncs, and how to delete, and no longer promises it later', () => {
     const text = en.settings.about.privacy.join(' ');
     expect(text).toContain('Google');

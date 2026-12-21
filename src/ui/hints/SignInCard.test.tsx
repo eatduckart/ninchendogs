@@ -296,7 +296,7 @@ describe('Later', () => {
     expect(event.defaultPrevented).toBe(true);
     expect(card(m)).toBeNull();
     expect(m.account.clearNotice).toHaveBeenCalled();
-    // Focus does not drop to the page: it goes to Settings, where sign-in always is.
+    // Focus returns to Settings, where this player can still sign in.
     expect(document.activeElement).toBe(byTestId(m.host, 'open-settings'));
   });
 });
