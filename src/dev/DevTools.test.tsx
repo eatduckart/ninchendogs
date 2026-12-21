@@ -49,6 +49,7 @@ const testPack: DogPack = {
   sounds: {},
   walkSpeed: 0.6,
   radius: 0.2,
+  body: { rearM: 0.2, halfWidthM: 0.1 },
 };
 
 const testDog: DogState = {

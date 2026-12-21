@@ -119,9 +119,9 @@ builder fixes the exact ids, append-only, in `src/game/ids.ts` when each item la
 | Food shapes in the bowl | Code-built pellets, pieces, shreds and discs in `src/scenes/home/foodPieces.ts`, one merged mesh per existing `FoodId` | `kibble`, `salmon`, `chicken`, `biscuit` (the stable food ids); the visual look is `care.foodLook` | G25, C2 A |
 | Pour containers | A plain paper bag, small prep bowls and a tin, code-built in `src/scenes/home/servePour.ts` | The four existing `FoodId` values and the `care.pour` visual choice | G25, C2 B |
 | Shop pieces | Five simple code-built pieces | `piece-<name>` | G14, G15, D1 |
-| Lamps | Code-built wall, sill or table lamps | `lamp-<kind>` | G26, C4b |
-| Garden pieces | Low-poly code-built trees, beds, paths and far buildings for each look | `garden-<look>-<part>` | G26, C3 |
-| The bird | One plain brown garden bird, code-built | `bird-<kind>` (for example `bird-garden`) | G26, C5 |
+| Lamps | Two code-built ceramic wall shades and brass mounts in `src/scenes/home/sideLamps.ts` | `lamp-wall` | G26, C4b |
+| Garden pieces | Low-poly code-built trees, flowerbeds, paths, stonework and far buildings in `src/scenes/home/outsideRecipes.ts` | `garden-<look>-<part>` from each recipe's stable part ids (for example `garden-pocket-park-front-tree-west-trunk`) | G26, C3 |
+| The bird | One plain brown garden bird, code-built in `src/scenes/home/gardenBird.ts` | `bird-garden`; the common perch is the existing exterior sill | G26, C5 |
 
 ### Set aside, from the throwing item and elsewhere
 

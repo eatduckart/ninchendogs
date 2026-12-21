@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import type { DogPack } from '../dogs/types';
-import { BED_REACH, HOME, perchHeightAt } from '../scenes/home/layout';
+import { HOME, perchHeightAt } from '../scenes/home/layout';
 import { facesBackWall } from './brain';
 import { distance } from './math';
 import { IN_BED_M } from './routines';
@@ -36,7 +36,7 @@ function restingAcrossARim(world: World, radiusOf: (id: string) => number): stri
     for (const { spot } of BEDS) {
       const d = distance(dog.pos, spot);
       const body = dog.posture === 'sit' ? SIT_REACH_M : radiusOf(id);
-      if (d > IN_BED_M && d < BED_REACH + body - 0.02) found.push(`${id} ${dog.posture} ${d.toFixed(2)} m from a bed`);
+      if (d > IN_BED_M && d < HOME.bedReach + body - 0.02) found.push(`dog ${world.order.indexOf(id) + 1} ${dog.posture} ${d.toFixed(2)} m from a bed`);
     }
   }
   return found;
@@ -52,7 +52,7 @@ function backToTheRoom(world: World): string[] {
     const dog = (world as SimWorld).dogs[id];
     if (!dog || dog.posture === 'stand' || dog.posturePhase !== 'hold' || dog.petting) return [];
     const routine = dog.mind.routine;
-    return facesBackWall(dog.heading) ? [`${id} ${dog.posture} in ${routine.kind} at ${dog.pos.x.toFixed(2)}, ${dog.pos.z.toFixed(2)}`] : [];
+    return facesBackWall(dog.heading) ? [`dog ${world.order.indexOf(id) + 1} ${dog.posture} in ${routine.kind} at ${dog.pos.x.toFixed(2)}, ${dog.pos.z.toFixed(2)}`] : [];
   });
 }
 
@@ -110,14 +110,14 @@ describe('where dogs rest', () => {
             for (const { id: bed, spot } of BEDS) {
               const d = distance(dog.pos, spot);
               const key = `${id}@${bed}`;
-              if (d < BED_REACH + radiusOf(id) + 0.1) passedClose++;
-              if (d >= BED_REACH + radiusOf(id) - 0.01) {
+              if (d < HOME.bedReach + radiusOf(id) + 0.1) passedClose++;
+              if (d >= HOME.bedReach + radiusOf(id) - 0.01) {
                 inside.delete(key);
                 continue;
               }
               // Stepping in: allowed only on the way to nap in this very bed; once in, it may stay
               // and step out again the way it came.
-              if (!inside.has(key) && !napsIn(dog.mind.routine, spot)) steppedIn.add(`${name}: ${id} ${d.toFixed(2)} m from ${bed} in ${dog.mind.routine.kind}`);
+              if (!inside.has(key) && !napsIn(dog.mind.routine, spot)) steppedIn.add(`${name}: dog ${next.order.indexOf(id) + 1} ${d.toFixed(2)} m from ${bed} in ${dog.mind.routine.kind}`);
               inside.add(key);
             }
           }
@@ -133,6 +133,7 @@ describe('where dogs rest', () => {
       const pack = fakePack('a', 'steady', { preferences: { ...fakePack('a').preferences, napSpot: bed } });
       const ctx = fakeContext([pack]);
       const spot = ctx.layout.spots[bed];
+      assert.isDefined(spot);
       const start = createWorld(ctx, { seed: 4, roster: ['a'] });
       const sleepy = start.dogs.a as SimDog;
       const world: World = { ...start, dogs: { a: { ...sleepy, wants: { ...sleepy.wants, rest: 0.9 } } } };
