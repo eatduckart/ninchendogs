@@ -5,13 +5,14 @@ import { en } from '../../strings/en';
 import { distance } from '../../sim/math';
 import { isFree, perchEntry } from '../../sim/navigation';
 import { propVolumes } from '../../sim/tossPath';
-import { buildLayout, validate, type Company } from './arrangement';
+import { buildLayout, destinations, validate, type Company } from './arrangement';
 import { boundsOf, centreOf, gridCell } from './grid';
 import { HOME, perchHeightAt, type HomeLayout } from './layout';
 
 const on = { 'home.arrange': 'on' } as const;
 const owned = Object.fromEntries(ITEM_IDS.map((piece) => [piece, { count: 20 }]));
 const room: Company = { owned, radii: [0.2, 0.16] };
+const widerFloor = { ...HOME, floor: { ...HOME.floor, minX: -1.65, maxX: 1.65 }, roomHalfWidth: 2 };
 const place = (piece: PieceId, x: number, z: number, turns: Placement['turns'] = 0, copy = 1): Placement =>
   ({ piece, copy, cell: { x, z }, turns });
 
@@ -65,6 +66,36 @@ describe('the furniture list and 30 cm grid', () => {
 });
 
 describe('a proposed arrangement', () => {
+  it('offers only whole-cell destinations that fit, including on a quarter turn', () => {
+    const company = { owned, radii: [0.22, 0.207] };
+    const counts = (base: HomeLayout, piece: PieceId) => ([0, 1, 2, 3] as const).flatMap((turns) =>
+      destinations(base, { piece, copy: 1, turns }, company)).length;
+    const original = ['bed-1', 'bed-2', 'rug', 'toy-basket'] as const;
+    expect(original.map((piece) => counts(HOME, piece))).toEqual([0, 0, 0, 0]);
+    expect(original.map((piece) => counts(widerFloor, piece))).toEqual([0, 5, 0, 0]);
+    for (const piece of ITEM_IDS) {
+      expect(counts(HOME, piece)).toBeGreaterThan(0);
+      expect(counts(widerFloor, piece)).toBeGreaterThan(0);
+    }
+    expect(en.arrange.noSpace).toBeTruthy();
+  });
+
+  it('offers a move for one copy without disturbing other pieces or the current occupants', () => {
+    const box = place('linen-box', -4, 3);
+    const book = place('book-stack', 4, 3);
+    const current = buildLayout(HOME, [box, book], room, on);
+    expect(current.placed).toHaveLength(2);
+    const pick = { piece: box.piece, copy: 1, turns: box.turns };
+    const company = { ...room, current };
+    const available = destinations(HOME, pick, company);
+    expect(available.length).toBeGreaterThan(0);
+    expect(available).not.toContainEqual(box);
+    for (const p of available) expect(validate(HOME, [p, book], company).ok).toBe(true);
+    const dogs = [{ pos: centreOf(HOME, box), radius: 0.22 }];
+    expect(destinations(HOME, pick, { ...company, dogs })).toEqual([]);
+    expect(destinations(HOME, { ...pick, copy: 2 }, { ...company, owned: { 'linen-box': { count: 1 } } })).toEqual([]);
+  });
+
   it('keeps every authored detail when empty and leaves off or absent visits alone', () => {
     const original = buildLayout(HOME, [], room, on);
     expect(original).toEqual(HOME);
@@ -174,7 +205,7 @@ describe('a proposed arrangement', () => {
   });
 
   it('keeps a bed at the same height until its occupant has stepped off', () => {
-    const base = { ...HOME, floor: { ...HOME.floor, minX: -1.65, maxX: 1.65 }, roomHalfWidth: 2 };
+    const base = widerFloor;
     const p = candidates(base, 'bed-2')[0]!;
     const moved = buildLayout(base, [p], room, on);
     for (const [current, proposal] of [[base, [p]], [moved, []]] as const) {
@@ -189,7 +220,7 @@ describe('a proposed arrangement', () => {
   });
 
   it('checks the original footprint too when a piece goes back to its authored place', () => {
-    const base = { ...HOME, floor: { ...HOME.floor, minX: -1.65, maxX: 1.65 }, roomHalfWidth: 2 };
+    const base = widerFloor;
     const p = candidates(base, 'bed-2')[0]!;
     const current = buildLayout(base, [p], room, on);
     const pos = { x: 0.66, z: 0.15 };
@@ -200,7 +231,7 @@ describe('a proposed arrangement', () => {
   });
 
   it('keeps a moved bed, rim, perch and approach together', () => {
-    const base = { ...HOME, floor: { ...HOME.floor, minX: -1.65, maxX: 1.65 }, roomHalfWidth: 2 };
+    const base = widerFloor;
     const p = candidates(base, 'bed-2')[0]!;
     expect(p).toBeDefined();
     const layout = buildLayout(base, [p], room, on);

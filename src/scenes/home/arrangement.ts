@@ -6,7 +6,7 @@ import { besidePlayer, inFrontOfPlayer } from '../../sim/plan';
 import { lyingToys } from '../../sim/tossPath';
 import type { Vec2, World } from '../../sim/types';
 import { furnish } from './furnish';
-import { boundsOf, overlap, touches, within, type Bounds } from './grid';
+import { boundsOf, gridCell, overlap, touches, within, type Bounds } from './grid';
 import type { HomeLayout } from './layout';
 
 const RADIUS = 0.22;
@@ -138,6 +138,24 @@ export function validate(base: HomeLayout, proposal: unknown, company: Company):
   const layout = furnish(base, proposal);
   if (proposal.length && !reachable(layout, reserved)) return no('reach');
   return { ok: true, layout };
+}
+
+/**
+ * Legal moves for a single copy at its selected turn. An empty list leaves the piece in place.
+ * Check the complete plan again at set-down, as the dogs and toys can move during the edit.
+ */
+export function destinations(base: HomeLayout, pick: Omit<Placement, 'cell'>, company: Company): readonly Placement[] {
+  const before = company.current?.placed ?? [];
+  const others = before.filter((p) => p.piece !== pick.piece || p.copy !== pick.copy);
+  const { minX, maxX, minZ, maxZ } = base.floor;
+  const first = gridCell(base, { x: minX + CELL_M / 2, z: minZ + CELL_M / 2 });
+  const last = gridCell(base, { x: maxX - CELL_M / 2, z: maxZ - CELL_M / 2 });
+  const available: Placement[] = [];
+  for (let z = first.z; z <= last.z; z++) for (let x = first.x; x <= last.x; x++) {
+    const p = { ...pick, cell: { x, z } };
+    if (changed(p, before) && validate(base, [...others, p], company).ok) available.push(p);
+  }
+  return available;
 }
 
 /** A room always opens as a whole. Keep its authored plan if a stored list does not fit. */

@@ -140,6 +140,7 @@ export const en = {
   arrange: {
     limit: 'There’s room for 12 pieces. Put one away to bring out another.',
     inUse: 'This spot is in use for a moment.',
+    noSpace: 'There’s no clear spot for this piece right now. It can stay where it is.',
     elsewhere: 'A little more room here would be lovely.',
   },
 
