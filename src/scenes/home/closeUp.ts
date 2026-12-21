@@ -1,19 +1,26 @@
 /** G20. A closer view alongside Follow. It never changes the room framing used for a toss. */
+import type { HeadReach } from '../../dogs/types';
 import type { CameraFit, CameraHud, FramingSubject, Vec3 } from './camera';
 import type { HomeLayout } from './layout';
 import { viewerPoint } from '../../sim/plan';
 
 const DEG = Math.PI / 180;
 const DISTANCE = 1.65;
-const HEIGHT_SHARE = 0.57;
+// Leave horizontal room for a sideways stroll even on the tallest cover screen.
+const HEIGHT_SHARE = 0.555;
 const MAX_SPEED = 4.8; // metres per second, including Follow's motion
+
+export interface CloseUpSubject extends FramingSubject {
+  readonly heading?: number;
+  readonly reach?: HeadReach;
+}
 
 /**
  * Keep a steady viewpoint above the floor or perch, even while the head follows a hand.
  * At 22° from the feet the angle from the head is gentler still. Stand between the
  * subject and the point it turns to during a stroke. Both are inside the side walls.
  */
-export function closeUpFit(dog: FramingSubject, layout: HomeLayout, hud?: CameraHud): CameraFit {
+export function closeUpFit(dog: CloseUpSubject, layout: HomeLayout, hud?: CameraHud): CameraFit {
   const viewer = viewerPoint(layout);
   const turn = Math.atan2(viewer.x - dog.x, viewer.z - dog.z);
   const rise = DISTANCE * Math.tan(22 * DEG);
@@ -32,7 +39,17 @@ export function closeUpFit(dog: FramingSubject, layout: HomeLayout, hud?: Camera
   const head = Math.atan2(rise - dog.height, DISTANCE);
   const lens = Math.tan((feet - head) / 2) / (HEIGHT_SHARE * free);
   const pitch = (feet + head) / 2 + Math.atan((bottom - top) * lens);
-  const target = { x: dog.x, y: position.y - Math.tan(pitch) * DISTANCE, z: dog.z };
+  // Aim between the centre and the furthest muzzle ray, with a little more room
+  // on the face side. Turning changes only the aim. The eye stays on the player's line.
+  const heading = (dog.heading ?? turn) - turn;
+  const reach = dog.reach?.lowReachM ?? 0;
+  const spread = Math.atan2(reach * Math.sin(heading), DISTANCE - reach * Math.cos(heading));
+  const side = DISTANCE * Math.tan(spread * 0.51);
+  const target = {
+    x: dog.x + side * Math.cos(turn),
+    y: position.y - Math.tan(pitch) * Math.hypot(DISTANCE, side),
+    z: dog.z - side * Math.sin(turn),
+  };
   return { position, target, pitch, fov: 2 * Math.atan(lens) };
 }
 
@@ -94,7 +111,10 @@ export function createCloseUpCamera() {
       const relativeSpeed = length(difference(velocity, pace));
       const travel = distance < 0.001 ? 1 : relativeSpeed * dt / distance;
       const remaining = Math.max(1 - travel, Math.exp(-dt / 0.1));
-      const aim = advance(target, difference(shown.target, priorTarget), remaining);
+      // Once in close, follow a turn promptly enough to keep the muzzle on screen.
+      // Entry, Back and the lens keep the slower ease through the room.
+      const tracking = close && distance < 0.15 && Math.abs(shown.fov - goal.fov) < 0.01;
+      const aim = advance(target, difference(shown.target, priorTarget), tracking ? Math.exp(-dt / 0.025) : remaining);
       const fov = goal.fov + remaining * (shown.fov - from.fov);
       if (distance < 1e-4 && relativeSpeed < 0.002 && length(difference(aim, target)) < 1e-4 && Math.abs(fov - goal.fov) < 1e-4) {
         velocity = pace;

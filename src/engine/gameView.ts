@@ -19,6 +19,7 @@ import type { CameraHud } from '../scenes/home/camera';
 import { HOME, perchHeightAt } from '../scenes/home/layout';
 import { createHomeScene } from '../scenes/home/homeScene';
 import { SOFA_MODEL } from '../scenes/home/sofa';
+import { headReach } from '../sim/footprint';
 import { createDogActor, type ActorHit, type DogActor } from './dogActor';
 import { EYE_SHARE, lookTargetFor } from './gazeTarget';
 import { dogWins } from './pickGeometry';
@@ -188,7 +189,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     await loadTogether(controller, [...tasks, furnishing]);
     const byId = new Map(actors.map((a) => [a.id, a]));
     const heightOf = new Map(packs.map((p) => [p.id, p.model.heightM]));
-    const radiusOf = new Map(packs.map((p) => [p.id, p.radius]));
+    const sizeOf = new Map(packs.map(p => [p.id, { radius: p.radius, reach: headReach(p) }]));
     for (const pack of packs) {
       const actor = byId.get(pack.id);
       if (actor) home.lighting.addBlob(actor.root, 0.62 * pack.model.heightM);
@@ -285,8 +286,10 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
           return [{ actor, state, pose, elevation: perchHeightAt(HOME, pose) }];
         });
         // The camera moves first, so every dog looks at where it is this frame.
-        const subjects = placed.map(({ actor, pose, elevation }) =>
-          ({ id: actor.id, x: pose.x, z: pose.z, y: elevation, height: heightOf.get(actor.id) ?? 0.5, radius: radiusOf.get(actor.id) }));
+        const subjects = placed.map(({ actor, pose, elevation }) => ({
+          id: actor.id, x: pose.x, z: pose.z, y: elevation, heading: pose.heading,
+          height: heightOf.get(actor.id) ?? 0.5, ...sizeOf.get(actor.id),
+        }));
         // A toss is judged in the view as it was thrown (sim/tossPath): the camera holds while one is in the air or waits to go.
         home.frameCamera(subjects, wallDt, reducedMotion, tossFrame(curr, tossAsk), hud, closeUp);
         for (const { actor, state, pose, elevation } of placed) {

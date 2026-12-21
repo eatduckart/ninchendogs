@@ -24,7 +24,7 @@ import type { Quality } from '../../engine/types';
 import { flightPoint } from '../../sim/tossArc';
 import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
 import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type CameraHud, type FramingSubject } from './camera';
-import { closeUpFit, createCloseUpCamera } from './closeUp';
+import { closeUpFit, createCloseUpCamera, type CloseUpSubject } from './closeUp';
 import { perchHeightAt, type HomeLayout } from './layout';
 import { createHomeLighting, type HomeLighting } from './lighting';
 import { createHomeMaterials } from './materials';
@@ -63,7 +63,7 @@ export interface HomeFrame {
   readonly gripOf: (dog: DogId) => TransformNode | null;
 }
 
-type HomeSubject = FramingSubject & { readonly id?: DogId };
+type HomeSubject = CloseUpSubject & { readonly id?: DogId };
 
 export interface HomeScene {
   readonly features: GameFeatures;
