@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import type { DogPack } from '../dogs/types';
 import { HOME, perchHeightAt } from '../scenes/home/layout';
@@ -133,6 +133,7 @@ describe('where dogs rest', () => {
       const pack = fakePack('a', 'steady', { preferences: { ...fakePack('a').preferences, napSpot: bed } });
       const ctx = fakeContext([pack]);
       const spot = ctx.layout.spots[bed];
+      assert.isDefined(spot);
       const start = createWorld(ctx, { seed: 4, roster: ['a'] });
       const sleepy = start.dogs.a as SimDog;
       const world: World = { ...start, dogs: { a: { ...sleepy, wants: { ...sleepy.wants, rest: 0.9 } } } };

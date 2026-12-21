@@ -30,7 +30,7 @@ export interface RoutineEnv {
 }
 
 /** A named place, or the rug when this home has no such place (a layout older than the pack). */
-const spotOf = (layout: HomeLayout, id: SpotId): HomeLayout['spots'][SpotId] =>
+const spotOf = (layout: HomeLayout, id: SpotId) =>
   (Object.hasOwn(layout.spots, id) ? layout.spots[id] : undefined) ?? layout.spots.rug;
 
 /** Seconds scale: 0.4 for the most energetic dog, 1.4 for the calmest. */
@@ -199,7 +199,7 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
       const spot = spotOf(layout, prefs.napSpot);
       // A spot on a perch (the sofa's seat, a bed) is the goal itself: the dog hops up or steps in.
       // Once there it curls up facing the room (the spot's own facing is the way it steps in).
-      const onSeat = layout.perches?.some((perch) => perch.spot === prefs.napSpot) ?? false;
+      const onSeat = !!layout.spots[prefs.napSpot] && (layout.perches?.some((perch) => perch.spot === prefs.napSpot) ?? false);
       const goal = onSeat ? spot : settlePoint(spot, pack.radius, layout);
       return { routine: rest('nap', goal, draw(20, 40), onSeat ? headingTo(spot, viewerFrom(layout.player)) : spot.facing ?? null), rng };
     }
