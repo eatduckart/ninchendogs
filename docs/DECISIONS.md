@@ -153,6 +153,32 @@ paraphrase a ruling about Loki.
 - Supersedes: <earlier entry, or none>
 ```
 
+### 2026-12-21: Builder questions go to Claude through the inbox (D34)
+- Asked: how the builders can keep working and ask Claude when needed, after the owner had
+  relayed three builder questions by hand in one evening
+- Options: questions on the inbox issue answered by a scheduled Claude task (recommended); a
+  builder asking the Claude command-line tool directly (set aside: no shared record, and three
+  lanes could drain the Claude allowance)
+- Chosen: the inbox route ("how do I get codex to work autonomously and if needed ask claude
+  instead of me having to ask claude every time", then "Set it up")
+- Source: the owner's chat messages of 2026-12-21
+- Changes: `docs/BUILDER-BRIEF.md` section 1 (the `QUESTION` format, the table of what Claude
+  may answer, a narrower stop list); `docs/REVIEW-LOOP.md` (the `inbox-answers` task, Opus 5.5
+  at high every 10 minutes, its rules, and the log copy in `gate-batch` step 9). Everything
+  that changes an approved look, a ruling, the scope or the date, loosens a safeguard or bound,
+  or touches paid generation, a locked asset, the sign-in hold or phone acceptance stays the
+  owner's. Lane C still needs the owner's "continue" after each pull request.
+- Supersedes: none; adds to "Reviewer roles swapped (D34)"
+
+### 2026-12-21: Review tasks run round the clock (D34)
+- Asked: whether the two review tasks should keep their midnight to 6 am rest
+- Options: keep the rest; run round the clock
+- Chosen: round the clock ("Keep the review tasks running overnight too")
+- Source: the owner's chat message of 2026-12-21
+- Changes: the hour range came out of the cron lines of `review-routine` and `review-risky`
+  (`docs/REVIEW-LOOP.md` step 1.4); `gate-batch` keeps 8:30 am and 5:30 pm
+- Supersedes: the "paused overnight" line of the usage rules in `docs/REVIEW-LOOP.md`
+
 ### 2026-12-20: Builder lanes after the Codex mode change (D34)
 - Asked: not asked at a gate; a correction once the owner opened the Codex app and found that
   `/goal` no longer exists. Persistent is the only mode that keeps a chat working by itself,

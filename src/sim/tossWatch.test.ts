@@ -87,7 +87,7 @@ describe('the dog not fetching a toss', () => {
             const prev = w.dogs[watcher.id] as SimDog;
             w = stepWorld(w, [], ctx);
             const d = w.dogs[watcher.id] as SimDog;
-            const where = `${watcher.id}, seed ${seed}, t ${w.t.toFixed(2)}`;
+            const where = `the dog watching the toss, seed ${seed}, t ${w.t.toFixed(2)}`;
             // It stays where it is: no walking off (a step or two to finish a turn at most).
             expect(d.speed, where).toBeLessThan(0.02);
             expect(distance(d.pos, before.pos), where).toBeLessThan(0.1);
@@ -160,7 +160,7 @@ describe('the dog not fetching a toss', () => {
             if (busy) continue;
             done ??= { pos: d.pos, away: awayFromPlayer(d) };
             over++;
-            const where = `${watcher.id}, seed ${seed}, t ${w.t.toFixed(2)}`;
+            const where = `the dog watching the toss, seed ${seed}, t ${w.t.toFixed(2)}`;
             // Its own moment over, it stays where it is, never turning further from the player than side-on.
             expect(d.speed, where).toBeLessThan(0.02);
             expect(distance(d.pos, done.pos), where).toBeLessThan(0.1);
