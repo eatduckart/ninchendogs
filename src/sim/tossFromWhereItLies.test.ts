@@ -87,8 +87,13 @@ describe('a toy lying where the player can see any of it', () => {
   };
   const toyAt = { x: 0.45600244998931894, z: 0.22405529022216797 };
 
-  it.each([0, 80])('the fetcher follows the roll and toss at tick %i, even after watching another toy', (at) => {
-    const ctx = fakeContext(DOG_PACKS);
+  it.each([
+    { size: 'today', at: 0, path: 'roll and toss' },
+    { size: 'today', at: 80, path: 'roll and toss' },
+    { size: 'wider', at: 0, path: 'roll and toss' },
+    { size: 'wider', at: 80, path: 'toss from the hand' },
+  ] as const)('the fetcher follows the $path at tick $at in the $size room, even after watching another toy', ({ size, at, path }) => {
+    const ctx = fakeContext(DOG_PACKS, { features: { 'home.room': size } });
     const base = createWorld(ctx, { seed: 3, roster: DOG_PACKS.map((pack) => pack.id) });
     const dogs = Object.fromEntries(base.order.map((id) => [id, { ...base.dogs[id], ...shortRoll[id] }]));
     const rope = { pos: toyAt, heldBy: null, inFlight: null };
@@ -100,7 +105,18 @@ describe('a toy lying where the player can see any of it', () => {
       while (before.tick < at) before = stepWorld(before, [], ctx);
     }
     let w = stepWorld(before, [toss], ctx);
-    const flight = w.toys.rope?.then;
+    // The first fetch in the wider room leaves the rope wholly out of sight behind the fetcher.
+    const direct = path === 'toss from the hand';
+    const bodies = DOG_PACKS.map((p) => tossBody(p, before.dogs[p.id] as SimDog, ctx.layout));
+    const view = tossView(ctx.layout, bodies, camera);
+    expect(before.toys.rope?.pos).toEqual(toyAt);
+    expect(coveredByDog(toyAt, view.fit, view.aspect, bodies, TOY_SIZE_M.rope)).toBe(direct);
+    const flight = direct ? w.toys.rope?.inFlight : w.toys.rope?.then;
+    if (direct) {
+      expect(w.toys.rope?.then).toBeNull();
+      expect(tossLaunches(ctx.layout, view).map((hand) => hand.from)).toContainEqual(flight?.from);
+      expect(flight?.arc).toBeGreaterThan(0);
+    }
     const fetcher = w.order.find((id) => {
       const r = (w.dogs[id] as SimDog).mind.routine;
       return r.kind === 'toy' && r.toy === 'rope' && r.stage === 'chase';
@@ -116,7 +132,8 @@ describe('a toy lying where the player can see any of it', () => {
       else flying++;
       expect(w.dogs[fetcher!].lookAt, `tick ${w.tick}`).toEqual({ toy: 'rope' });
     }
-    expect(rolling).toBeGreaterThan(0);
+    if (direct) expect(rolling).toBe(0);
+    else expect(rolling).toBeGreaterThan(0);
     expect(flying).toBeGreaterThan(0);
     expect((w.dogs[fetcher!] as SimDog).mind.glance).toBeNull();
   });
@@ -179,19 +196,20 @@ describe('where a dog can stand to pick a toy up', () => {
    * rule as its own measure): some side of the spot, a grip's reach away, where a dog's chest (a disc half its
    * radius across) stands on free floor clear of every toy lying out.
    */
-  const standable = (spot: Vec2, toys: readonly { pos: Vec2; reach: number }[]): boolean => {
+  const standable = (spot: Vec2, toys: readonly { pos: Vec2; reach: number }[], layout: typeof HOME): boolean => {
     for (let k = 0; k < 72; k++) {
       const a = (k / 72) * 2 * Math.PI, reach = radius * 1.1;
       const at = { x: spot.x + Math.sin(a) * reach, z: spot.z + Math.cos(a) * reach };
-      if (!isFree(at, radius, HOME)) continue;
+      if (!isFree(at, radius, layout)) continue;
       if (toys.every((t) => distance(at, t.pos) > radius * 0.5 + t.reach + 0.02)) return true;
     }
     return false;
   };
 
-  it('is judged the same by the rule a toss lands by (pickupRoom): never where every side is taken by toys lying round it', () => {
-    // (On the rug, toward the sunbeam: three toys round it, the small one nearest.)
-    const spot = { x: 0.4, z: -0.6 };
+  it.each(['today', 'wider'] as const)('keeps a landing by the bed clear for pickup in the %s room', (size) => {
+    const { layout } = fakeContext(DOG_PACKS, { features: { 'home.room': size } });
+    // Keep the same space by the bed as it moves with the wall. Three toys round it, the small one nearest.
+    const spot = { x: size === 'today' ? 0.4 : 0.7, z: -0.6 };
     const around = (['rope', 'macaron', 'purple-chicken'] as const).map((toy, i) => {
       const a = (i / 3) * 2 * Math.PI, d = toy === 'macaron' ? 0.12 : 0.2;
       return { toy, pos: { x: spot.x + Math.sin(a) * d, z: spot.z + Math.cos(a) * d }, reach: TOY_SIZE_M[toy] };
@@ -199,11 +217,11 @@ describe('where a dog can stand to pick a toy up', () => {
     const toys = Object.fromEntries(around.map((t) => [t.toy, { pos: t.pos, heldBy: null, inFlight: null }])) as World['toys'];
     // (The scene as meant: the spot itself is clear to land on, and no dog could stand to pick a toy up there.)
     for (const t of around) expect(distance(spot, t.pos)).toBeGreaterThan(TOY_SIZE_M.ball + t.reach + 0.03);
-    expect(standable(spot, around)).toBe(false);
-    expect(pickupRoom(spot, radius, HOME, lyingToys(toys, 'ball'))).toBe(false);
+    expect(standable(spot, around, layout)).toBe(false);
+    expect(pickupRoom(spot, radius, layout, lyingToys(toys, 'ball'))).toBe(false);
     // With one of them gone, there is a side again, and the rule says so too.
     const two = around.filter((t) => t.toy !== 'rope');
-    expect(standable(spot, two)).toBe(true);
-    expect(pickupRoom(spot, radius, HOME, lyingToys(Object.fromEntries(two.map((t) => [t.toy, { pos: t.pos, heldBy: null, inFlight: null }])) as World['toys'], 'ball'))).toBe(true);
+    expect(standable(spot, two, layout)).toBe(true);
+    expect(pickupRoom(spot, radius, layout, lyingToys(Object.fromEntries(two.map((t) => [t.toy, { pos: t.pos, heldBy: null, inFlight: null }])) as World['toys'], 'ball'))).toBe(true);
   });
 });

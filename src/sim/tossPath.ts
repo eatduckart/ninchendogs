@@ -34,7 +34,7 @@
 import {
   blendFit, fitFarFraming, fitNearFraming, followFraming, panLimit, projectToScreen, wallReach, type CameraFit, type Vec3,
 } from '../scenes/home/camera';
-import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
+import { HOME, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import type { ToyId } from '../game/ids';
 import type { DogPack } from '../dogs/types';
 import { arcFloorPoint, arcLift, flightShare, lowSpans, restsAt, type ArcShape } from './tossArc';
@@ -1012,9 +1012,10 @@ export function rollBack(from: Vec2, to: Vec2, scene: TossScene): number | null 
  * clear toss scoring best is chosen: never one landing hidden behind a dog while one in plain view is
  * clear, nor one outside the frame while one inside is clear; among the rest, the landing nearest the
  * asked-for spot, preferring floor in front of the dogs, floor no dog turns its back to watch, a lower
- * arc and the middle of the bottom edge. When no toss is clear at all, the toy rolls in along the
- * floor from below the view to clear floor in plain view (`roll`), as clear in every way. Null only
- * when not even that is clear.
+ * arc and the middle of the bottom edge. In the wider room, if a dog needs to turn to watch a toss
+ * from the hand, prefer a roll or low lob into view over a flight that lands outside plain view.
+ * When no toss is clear at all, the toy rolls in along the floor from below the view to clear floor
+ * in plain view (`roll`), as clear in every way. Null only when not even that is clear.
  */
 export function tossPath(requested: Vec2, radius: number, layout: HomeLayout, bodies: readonly TossBody[], options: TossOptions = {}): TossPath | null {
   const scene = tossScene(layout, bodies, options);
@@ -1040,7 +1041,15 @@ export function tossPath(requested: Vec2, radius: number, layout: HomeLayout, bo
     // round it, and hops from there (so a toy in view never just vanishes, nor stays put).
     return rollAside(requested, radius, scene, lying, plain) ?? hop ?? rolled;
   }
-  return chooseToss(requested, radius, scene, launches, true) ?? floorRoll(requested, radius, scene);
+  const flight = chooseToss(requested, radius, scene, launches, true);
+  if (!flight) return floorRoll(requested, radius, scene);
+  // In the wider room an arc to the edge of the frame can keep a dog waiting to turn until the
+  // toy is almost down. A clear path along the floor leaves room to turn and watch it land.
+  if (layout.roomHalfWidth > HOME.roomHalfWidth && !plain(flight) &&
+    bodies.some((b) => b.watches && Math.abs(angleDelta(b.heading, headingTo(b.pos, flight.to))) > WATCH_YAW_RAD)) {
+    return floorRoll(requested, radius, scene) ?? flight;
+  }
+  return flight;
 }
 
 /** How far a toy lying in view may first roll along the floor before it hops from there (rollAside), nearest first. */
