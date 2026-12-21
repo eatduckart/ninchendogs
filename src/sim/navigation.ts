@@ -7,6 +7,7 @@
 import type { HomeLayout, Perch } from '../scenes/home/layout';
 import { clearance, closestPair, contact, FOOTPRINT_GAP_M, footprintReach, pawsOf, pointClearance, spine, surelyApart, type Footprint } from './footprint';
 import { angleDelta, clamp, distance, headingTo, turnToward } from './math';
+import type { LyingToy } from './tossPath';
 import type { Vec2 } from './types';
 
 /** Closer than this to a goal counts as arrived. */
@@ -112,7 +113,7 @@ const SWEEP_STEP_RAD = 0.15;
  * seen from above, -1 clockwise; the long way round when that is not the short way), keeps this
  * dog's footprint clear of every neighbour all the way, step by step as footprintsAllow allows.
  */
-function sweepClear(pos: Vec2, from: number, to: number, dir: number, self: Footprint, neighbours: readonly Neighbour[]): boolean {
+export function sweepClear(pos: Vec2, from: number, to: number, dir: number, self: Footprint, neighbours: readonly Neighbour[]): boolean {
   let span = angleDelta(from, to);
   if (Math.sign(span) !== dir) span += dir * 2 * Math.PI;
   const steps = Math.max(1, Math.ceil(Math.abs(span) / SWEEP_STEP_RAD));
@@ -257,6 +258,31 @@ export interface SteerResult {
 }
 
 /**
+ * Aim just outside the nearest toy on the way to the goal. Only the sideways part changes,
+ * capped at 0.8 of the forward step. Without room for that arc, or with a toy right at the
+ * destination, keep the original step. A toy never holds a turn or enters the way-round grid.
+ */
+function toyBend(pos: Vec2, goal: Vec2, ux: number, uz: number, radius: number, halfWidth: number, layout: HomeLayout, toys: readonly LyingToy[]): number {
+  let nearest = 0.8, bend = 0;
+  for (const { pos: at, reach } of toys) {
+    const x = at.x - pos.x, z = at.z - pos.z;
+    const along = x * ux + z * uz, across = x * uz - z * ux;
+    const room = halfWidth + reach + FOOTPRINT_GAP_M;
+    if (along <= 0 || along >= nearest || Math.abs(across) >= room || distance(at, goal) <= room + radius) continue;
+    // Aim along the tangent, on the side already nearer. Leave room to turn, shoulder clear
+    // of furniture. In a narrow lane even a small toy can simply pass under the body.
+    const side = across > 0 ? -1 : 1;
+    const past = { x: at.x + side * uz * room, z: at.z - side * ux * room };
+    const shoulder = radius + halfWidth;
+    if (!onFloor(past, layout) || !clearLine(pos, past, shoulder, layout) || !clearLine(past, goal, shoulder, layout)) continue;
+    const tangent = Math.asin(Math.min(1, room / Math.hypot(along, across))) - Math.atan2(Math.abs(across), along);
+    bend = side * Math.min(0.8, Math.tan(tangent));
+    nearest = along;
+  }
+  return bend;
+}
+
+/**
  * One fixed step of travel toward `goal`. With the dog's own `footprint`, it also eases away from
  * and round other dogs' long bodies, and never steps or turns its muzzle (or anything else) into one.
  */
@@ -270,6 +296,7 @@ export function steer(
   layout: HomeLayout,
   dt: number,
   footprint?: Footprint,
+  floor?: readonly LyingToy[],
 ): SteerResult {
   const gx = goal.x - pos.x, gz = goal.z - pos.z, dist = Math.hypot(gx, gz);
   if (dist <= ARRIVE_M) return { pos, heading, speed: 0, arrived: true };
@@ -333,6 +360,13 @@ export function steer(
       dx += (c.nx + tx) * share;
       dz += (c.nz + tz) * share;
     }
+  }
+  // A route already bending past a prop, a dog or a toss takes priority.
+  if (floor?.length && footprint && dx === gx / dist && dz === gz / dist) {
+    const turn = toyBend(pos, goal, dx, dz, radius, footprint.halfWidth, layout, floor);
+    const forward = dx;
+    dx += dz * turn;
+    dz -= forward * turn;
   }
   const len = Math.hypot(dx, dz);
   if (len < 1e-6) return { pos, heading, speed: 0, arrived: false };

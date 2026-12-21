@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DogPack } from '../dogs/types';
 import type { SimDog } from './state';
 import { fakeContext, fakePack, randomPlay, runFor } from './testing';
-import type { Intent, World } from './types';
+import type { Intent, SimContext, World } from './types';
 import { createWorld } from './world';
 
 /**
@@ -188,13 +188,14 @@ const seen = (w: World): unknown => ({
 });
 
 function trace(
+  features: SimContext['features'],
   packs: readonly DogPack[],
   seed: number,
   seconds: number,
   intents: (w: World) => readonly Intent[],
   start: (w: World) => World = (w) => w,
 ): string {
-  const ctx = fakeContext(packs);
+  const ctx = fakeContext(packs, { features });
   let running = '';
   let steps = 0, meals = 0, drinks = 0;
   runFor(start(createWorld(ctx, { seed, roster: packs.map((p) => p.id) })), ctx, seconds, intents, (_, next) => {
@@ -227,18 +228,19 @@ const thirsty = (w: World): World => ({
 
 const trio = (): DogPack[] => [fakePack('a', 'picky'), fakePack('b', 'food-lover'), fakePack('c', 'steady')];
 
-const RUNS: Record<string, () => string> = {
-  'a food lover at the bowl, seed 3': () => trace([fakePack('a', 'food-lover')], 3, 16, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
-  'a picky dog sniffs and eats, seed 7': () => trace([fakePack('a', 'picky')], 7, 14, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
+const runs = (features?: SimContext['features']): Record<string, () => string> => ({
+  'a food lover at the bowl, seed 3': () => trace(features, [fakePack('a', 'food-lover')], 3, 16, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
+  'a picky dog sniffs and eats, seed 7': () => trace(features, [fakePack('a', 'picky')], 7, 14, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
   'two food lovers take turns, seed 11': () =>
-    trace([fakePack('a', 'food-lover'), fakePack('b', 'food-lover')], 11, 20, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
-  'fresh water for a dog not yet thirsty, seed 29': () => trace([fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }])),
-  'a thirsty dog drinks, seed 29': () => trace([fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }]), thirsty),
+    trace(features, [fakePack('a', 'food-lover'), fakePack('b', 'food-lover')], 11, 20, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
+  'fresh water for a dog not yet thirsty, seed 29': () => trace(features, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }])),
+  'a thirsty dog drinks, seed 29': () => trace(features, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }]), thirsty),
   'two thirsty dogs take turns, seed 13': () =>
-    trace([fakePack('a', 'steady'), fakePack('b', 'picky')], 13, 20, onFirstStep([{ kind: 'serve-water' }]), thirsty),
-  'three dogs in random play, seed 5': () => trace(trio(), 5, 60, randomPlay(77, ['a', 'b', 'c'])),
-  'three dogs in random play, seed 2': () => trace(trio(), 2, 60, randomPlay(62, ['a', 'b', 'c'])),
-};
+    trace(features, [fakePack('a', 'steady'), fakePack('b', 'picky')], 13, 20, onFirstStep([{ kind: 'serve-water' }]), thirsty),
+  'three dogs in random play, seed 5': () => trace(features, trio(), 5, 60, randomPlay(77, ['a', 'b', 'c'])),
+  'three dogs in random play, seed 2': () => trace(features, trio(), 2, 60, randomPlay(62, ['a', 'b', 'c'])),
+});
+const RUNS = runs();
 
 /** Recorded before the meal fit (again with the footprints, the clear tosses, the toss audit and its review, as above); a pack without one must reproduce these exactly. */
 const RECORDED: Record<string, string> = {
@@ -267,5 +269,37 @@ describe('packs without a meal fit behave exactly as before', () => {
 
   it.each(Object.keys(RUNS))('%s', (name) => {
     expect(RUNS[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'move.toys': 'walk-round' })[name]!(), name).toBe(RECORDED[name]);
+  });
+});
+
+/**
+ * G22, 2026-12-21. With only move.toys on, the first changes are near the basket
+ * (seed 3 at 10.45 s and seed 11 at 0.53 s) and in random play (seed 5 at 17.72 s,
+ * seed 2 at 8.18 s). Seed 2 takes its second serving just beyond the minute.
+ */
+const WALK_ON: Record<string, string> = {
+  ...RECORDED,
+  'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: gh7eq2hgbd',
+  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: yf4xplog4w',
+  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: p13odhqmws',
+  'three dogs in random play, seed 2': '3600 steps, 1 meals, 0 drinks: b5wcuu1pm1',
+};
+
+describe('stepping past toys on the floor', () => {
+  const features = { 'move.toys': 'walk-on' } as const;
+  const enabled = runs(features);
+  it.each(Object.keys(enabled))('%s', (name) => {
+    expect(enabled[name]!(), name).toBe(WALK_ON[name]);
+  });
+
+  it.each([[5, 77], [2, 62]])('finishes the last serving after random play, seed %i', (seed, input) => {
+    const ctx = fakeContext(trio(), { features });
+    const roster = ['a', 'b', 'c'];
+    const minute = runFor(createWorld(ctx, { seed, roster }), ctx, 60, randomPlay(input, roster));
+    expect(minute.world.bowls.food).toBe('kibble');
+    const after = runFor(minute.world, ctx, 12);
+    expect(after.events.filter((e) => e.kind === 'eat')).toHaveLength(1);
+    expect(after.world.bowls.foodLeft).toBe(0);
   });
 });

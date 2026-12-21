@@ -7,6 +7,7 @@ import { resolveAction, type DogId, type DogPack } from '../dogs/types';
 import type { ToyId } from '../game/ids';
 import { bedUnder, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { stepDog } from './brain';
+import { justSetDown } from './clearFloor';
 import { clearance, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headSpace, type Placed } from './footprint';
 import { applyIntent, movementStimuli, noticeStimuli, resumeServings, tryToss, type IntentEnv } from './intents';
 import { distance, headingTo } from './math';
@@ -15,7 +16,7 @@ import { toward, type Scratch } from './plan';
 import { streamSeed } from './rng';
 import { arcFloorPoint, flightShare } from './tossArc';
 import { flightBodies, floorMotion, lyingToys, overLevel, rearsUp, topOf, TOY_SIZE_M } from './tossPath';
-import { beforeMuzzle, besideToy, flightSightBodies, nudgeFlight, nudgeNoseGap, restingToyBodies, sightBodies, TOY_NUDGE_S } from './toyBodies';
+import { beforeMuzzle, besideToy, flightSightBodies, floorToys, nudgeFlight, nudgeNoseGap, restingToyBodies, sightBodies, TOY_NUDGE_S } from './toyBodies';
 import { freshMind, mindOf, type Mind, type SimDog, type SimWorld } from './state';
 import { SIM_HZ, type CreateWorldOptions, type Intent, type SimContext, type ToyState, type Vec2, type World } from './types';
 import { initialWants } from './wants';
@@ -171,15 +172,6 @@ function startNudge(scratch: Scratch, dog: SimDog, pack: DogPack, self: Placed, 
   return null;
 }
 
-/** A dog never noses aside a toy it has just set down until it has stepped this far from where it let go of it (or SET_DOWN_S has passed). */
-const SET_DOWN_CLEAR_M = 0.4;
-
-/** The toy this dog has just set down and is not yet clear of (Mind.setDown), if any. */
-function justSetDown(dog: SimDog, now: number): ToyId | null {
-  const s = dog.mind.setDown;
-  return s && s.until > now && distance(dog.pos, s.at) < SET_DOWN_CLEAR_M ? s.toy : null;
-}
-
 /** Advances exactly SIM_DT. `events` on the result hold only this step's events. */
 export function stepWorld(world: World, intents: readonly Intent[], ctx: SimContext): World {
   const tick = world.tick + 1;
@@ -217,6 +209,7 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
   noticeStimuli(e);
   resumeServings(e);
 
+  const walkOn = ctx.features?.['move.toys'] === 'walk-on';
   const widest = Math.max(0.05, ...order.map((id) => (ctx.packs.get(id) as DogPack).radius));
   order.forEach((id, index) => {
     const others: SimDog[] = [];
@@ -234,7 +227,7 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
       return { pos: o.pos, radius: p.radius, heading: o.heading, footprint: headSpace(p, o.holding !== null, HEAD_DOWN.has(o.action) || (o.mind.body.roomWait ?? 0) > 0), dog: true };
     });
     // Held up beside a toy: it sets out to nose the toy aside (brain.ts) and goes on afresh (its hold is over).
-    const nudge = Math.max(self.mind.stuck?.seconds ?? 0, self.mind.turnHeldFor) >= TOY_NUDGE_S
+    const nudge = !walkOn && Math.max(self.mind.stuck?.seconds ?? 0, self.mind.turnHeldFor) >= TOY_NUDGE_S
       ? startNudge(scratch, self, pack, placedSelf, fetching, otherBodies, widest, ctx.layout, now)
       : null;
     if (nudge) self = { ...self, mind: { ...self.mind, stuck: null, turnHeldFor: 0, nudge } };
@@ -242,7 +235,7 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
     const nosing = self.mind.nudge && self.mind.nudge.stage !== 'done' ? self.mind.nudge.toy : null;
     // Then the toys (tossPath.ts, toyBodies.ts): a toy in the air is a body on the floor wherever it
     // is low enough to meet this dog, so no dog steps, turns or reaches into its way; a toy lying on
-    // the floor is a small one this dog walks round; the floor between a tossed toy and the player's eye
+    // the floor is a body only in walk-round; the floor between a tossed toy and the player's eye
     // stays clear until a little after it lands; and so does the floor where this dog would be seen
     // under, behind or in front of a toy still in the air. Not the toy this dog is fetching (it closes in
     // on that one once it is nearly down), nor one it is nosing aside.
@@ -250,13 +243,14 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
     const neighbours = [
       ...otherBodies,
       ...flightBodies(scratch.toys, now, overLevel(top), ctx.layout),
-      ...restingToyBodies(scratch.toys, [fetching, nosing], fetching !== null),
+      ...(walkOn ? [] : restingToyBodies(scratch.toys, [fetching, nosing], fetching !== null)),
       ...sightBodies(scratch.toys, now, top, fetching, ctx.layout),
       ...flightSightBodies(scratch.toys, now, top, fetching, ctx.layout),
     ];
     dogs[id] = stepDog(self, {
       pack, layout: ctx.layout, now, index, count: order.length, others, neighbours, scratch,
       newMoods: ctx.newMoods === true,
+      floor: walkOn ? floorToys(scratch.toys) : undefined,
     });
   });
 

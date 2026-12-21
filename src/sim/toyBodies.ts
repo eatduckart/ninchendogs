@@ -1,18 +1,17 @@
 /**
- * Toys as bodies on the floor that dogs keep clear of, and the nudge that clears a toy from a dog's
- * way. Pure geometry; no state. stepWorld passes these to each dog's steering along with the other
- * dogs (navigation footprintsAllow): a dog may stand, turn or move beside them, and step back or turn
- * away from one it already touches, but never step further into one.
+ * The shapes of floor toys and the nudge that clears a toy from a dog's way.
  *
- * - A toy lying on the floor is a small body (restingToyBodies) that every dog but the one fetching
- *   it walks round rather than over, the one it has just set down included.
- * - Held up right beside a toy lying in front of its muzzle for TOY_NUDGE_S (a toy lying across its
+ * - With G22's walk-on option, a toy lying on the floor is a steering hint. A dog steps clear
+ *   to settle or makes space with its nose at a bowl or beside the player.
+ * - In walk-round a toy lying on the floor is a small body (restingToyBodies) that every dog but
+ *   the one fetching it walks round, the one it has just set down included.
+ * - In walk-round, held up beside a toy in front of its muzzle for TOY_NUDGE_S (a toy across its
  *   way, by its bowl or in a corner), a dog noses it aside: it steps up to the toy until its nose is just
  *   short of it, lowers its nose to it with its pickup reach-down, and as its nose meets the toy (the
  *   clip's contact) the toy rolls (or slides) a short way along the floor, on from its nose and to the
  *   side, to clear floor off the dog's way (nudgeFlight), never tumbling, as a short flight every dog
  *   keeps clear of (world.ts starts it, brain.ts carries it out). So no dog ever stands, eats or walks
- *   over a toy. A dog never noses aside a toy it has just set down (world.ts), so it never pushes away
+ *   over a toy in that mode. Both modes protect the toy just set down, so a dog never pushes away
  *   what it has just let go of.
  * - A tossed toy stays in the player's sight (sightBodies): from the toss until SIGHT_AFTER_S after
  *   it lands, the floor between it and the camera, as far out as a dog standing there would hide it,
@@ -21,9 +20,9 @@
  *   on screen (flightSightBodies) is a body every dog keeps out of, the one fetching it too until the
  *   toy is nearly down: so a dog that moves during the flight never has the toy drawn over it.
  */
-import type { ToyId } from '../game/ids';
+import { TOY_IDS, type ToyId } from '../game/ids';
 import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
-import { clearance, closestPair, FOOTPRINT_GAP_M, MUZZLE_M, type Footprint, type Placed } from './footprint';
+import { clearance, closestPair, FOOTPRINT_GAP_M, MUZZLE_M, pointClearance, type Footprint, type Placed } from './footprint';
 import { angleDelta, distance, headingTo } from './math';
 import { reachablePoint, type Neighbour } from './navigation';
 import {
@@ -32,6 +31,18 @@ import {
 } from './tossPath';
 import { arcFloorPoint, arcLift, flightShare, restsAt } from './tossArc';
 import type { ToyFlight, ToyState, Vec2, Vec3 } from './types';
+
+/** Only toys at rest. A promised landing is still governed by the flight and sight checks. */
+export interface FloorToy extends LyingToy { readonly id: ToyId }
+
+export function floorToys(toys: Readonly<Partial<Record<ToyId, ToyState>>>): FloorToy[] {
+  const out: FloorToy[] = [];
+  for (const id of TOY_IDS) {
+    const toy = toys[id];
+    if (toy && toy.heldBy === null && !toy.inFlight) out.push({ id, pos: toy.pos, reach: TOY_SIZE_M[id] });
+  }
+  return out;
+}
 
 /** A toy lying on the floor, as a body: as far round as the longest toy reaches. */
 export const RESTING_TOY: Footprint = { front: 0, rear: 0, halfWidth: TOY_REACH_M };
@@ -119,12 +130,12 @@ export function noseMeets(grip: Vec2, heading: number, toy: ToyId, at: Vec2): bo
  * than the step), out of the dog's way ahead, PATH_CLEAR_M clear of every dog and TOY_GAP_M clear of
  * every other toy lying out (`toys`), along a way that never comes nearer the pusher than the toy
  * already is (so never round under its chin or along its flank) and keeps PATH_CLEAR_M from every
- * `other` dog. Null when there is no such spot (the dog's routine then
- * gives up in time, as with any hold).
+ * `other` dog. With `reserve`, the roll makes space for the whole pose at a bowl or beside the
+ * player. Returns null when there is no such spot.
  */
 export function nudgeFlight(
   toy: Vec2, pusher: Placed, way: number, others: readonly Placed[], radius: number, layout: HomeLayout, now: number,
-  motion: 'roll' | 'slide' = 'slide', toys: readonly LyingToy[] = [], reach = TOY_REACH_M,
+  motion: 'roll' | 'slide' = 'slide', toys: readonly LyingToy[] = [], reach = TOY_REACH_M, reserve?: Placed,
 ): ToyFlight | null {
   const fx = Math.sin(way), fz = Math.cos(way);
   const hx = Math.sin(pusher.heading), hz = Math.cos(pusher.heading);
@@ -147,7 +158,7 @@ export function nudgeFlight(
         if ((spot.x - toy.x) * hx + (spot.z - toy.z) * hz < -1e-9) continue;
         const dx = spot.x - pusher.pos.x, dz = spot.z - pusher.pos.z;
         const ahead = dx * fx + dz * fz, across = Math.abs(dx * fz - dz * fx);
-        if (ahead > 0 && across < lane) continue;
+        if (reserve ? pointClearance(spot, reserve) < reach + FOOTPRINT_GAP_M : ahead > 0 && across < lane) continue;
         if (pathClearance(spot, spot, [pusher]) < PATH_CLEAR_M || pathClearance(toy, spot, [pusher]) < now0 - 1e-6) continue;
         if (pathClearance(toy, spot, others) < PATH_CLEAR_M) continue;
         if (toys.some((t) => closestPair(toy, spot, t.pos, t.pos).distance < reach + t.reach + TOY_GAP_M)) continue;

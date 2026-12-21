@@ -5,6 +5,7 @@
  */
 import type { ActionId, DogId, MoodId } from '../dogs/types';
 import type { ToyId, WantId } from '../game/ids';
+import type { Placed } from './footprint';
 import type { DogState, LookTarget, Vec2, World } from './types';
 
 export type RestPosture = 'sit' | 'lie' | 'nap';
@@ -198,6 +199,10 @@ export interface Mind {
    * than set off on something new. Absent reads as none.
    */
   readonly tossWatch?: { readonly toy: ToyId; readonly until: number; readonly after?: boolean } | null;
+  /** While finding a clear approach at a bowl, leave room for the nose and the roll. */
+  readonly bowlToy?: ToyId;
+  /** A nearby clear place for this rest, even if the routine usually aims for a fixed spot. */
+  readonly restAside?: { readonly at: Vec2; readonly kind: Routine['kind']; readonly until: number } | null;
   /**
    * Nosing a toy aside that lies in its way (world.ts starts it, brain.ts carries it out): it steps up
    * to the toy lying at `at` until its grip is just short of it ('approach'), then lowers its nose to it
@@ -211,6 +216,8 @@ export interface Mind {
     readonly stage: 'approach' | 'push' | 'done';
     readonly at: Vec2;
     readonly way: number;
+    /** Approach from a clear side and leave room for the final pose at a bowl or by the player. */
+    readonly place?: { readonly standAt: Vec2; readonly reserve: Placed };
     readonly kind: Routine['kind'];
     readonly routineUntil: number;
     readonly until: number;

@@ -137,8 +137,9 @@ describe('first servings', () => {
     expect(result.world.bowls.foodLeft).toBe(0);
   });
 
-  it('turns in place for a favourite while keeping clear of the small toy behind the bowl', () => {
-    const { ctx, world } = home(DOG_PACKS, 15);
+  it.each([undefined, 'walk-on'] as const)('turns for a favourite with the small toy behind the bowl (floor toys %s)', (mode) => {
+    const { ctx: base, world } = home(DOG_PACKS, 15);
+    const ctx = mode ? { ...base, features: { 'move.toys': mode } } : base;
     const pack = DOG_PACKS[1];
     const food = pack.preferences.favouriteFood;
     const body = footprint(pack, false);
@@ -149,7 +150,7 @@ describe('first servings', () => {
       const dog = next.dogs[pack.id] as SimDog;
       if (dog.mind.routine.kind !== 'food') return;
       held = Math.max(held, dog.mind.turnHeldFor);
-      if (held < 1) return;
+      if (mode ? distance(dog.pos, HOME.spots['food-bowl']) > pack.meal!.reachM + 1e-6 : held < 1) return;
       at ??= dog.pos;
       expect(dog.pos).toEqual(at);
       const macaron = next.toys.macaron!;
@@ -160,7 +161,8 @@ describe('first servings', () => {
         { pos: macaron.pos, heading: 0, footprint: toy },
       ));
     });
-    expect(held).toBeGreaterThanOrEqual(1.5);
+    if (mode) expect(held).toBe(0);
+    else expect(held).toBeGreaterThanOrEqual(1.5);
     expect(largestStep).toBeGreaterThan(0);
     expect(largestStep).toBeLessThanOrEqual(3 / SIM_HZ + 1e-9);
     expect(nearest).toBeGreaterThanOrEqual(FOOTPRINT_GAP_M);

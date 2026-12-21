@@ -208,8 +208,8 @@ describe('stepWorld', () => {
     expect(after!.at - exit!.at).toBeCloseTo(0.45, 1);
   });
 
-  it('steps three dogs in well under 0.2 ms on average', () => {
-    const ctx = fakeContext(packs());
+  it.each([undefined, 'walk-on'] as const)('steps three dogs in well under 0.2 ms on average (floor toys %s)', (mode) => {
+    const ctx = fakeContext(packs(), mode ? { features: { 'move.toys': mode } } : {});
     const input = randomIntents(12);
     let world = runFor(createWorld(ctx, { seed: 8, roster: ROSTER }), ctx, 10, input).world;
     // Only this benchmark reads a timer: Node's monotonic clock, never the sim.

@@ -3,14 +3,14 @@ import { DOG_PACKS } from '../dogs/registry';
 import { resolveAction, type DogPack } from '../dogs/types';
 import { TOY_IDS, type ToyId } from '../game/ids';
 import { HOME } from '../scenes/home/layout';
-import { clearance, footprint, FOOTPRINT_GAP_M, type Placed } from './footprint';
+import { clearance, footprint, FOOTPRINT_GAP_M, pointClearance, type Placed } from './footprint';
 import { mouthPoint } from './fetch';
 import { angleDelta, distance, headingTo } from './math';
 import { nextRandom } from './rng';
 import type { SimDog } from './state';
 import { fakeContext, fakePack } from './testing';
 import { footprintsAllow } from './navigation';
-import { PATH_CLEAR_M, pathClearance, TOY_REACH_M } from './tossPath';
+import { PATH_CLEAR_M, pathClearance, TOY_REACH_M, TOY_SIZE_M } from './tossPath';
 import { besideToy, NUDGE_AHEAD_RAD, NUDGE_MEET_M, NUDGE_S, nudgeFlight, nudgeNoseGap, RESTING_TOY, restingToyBodies } from './toyBodies';
 import type { Intent, Vec2, World } from './types';
 import { createWorld, stepWorld } from './world';
@@ -29,6 +29,9 @@ function walkPast(pack: DogPack, from: Vec2, goal: Vec2, ball: Vec2): World {
     dogs: { [pack.id]: { ...dog, pos: from, heading: Math.PI, mind: { ...dog.mind, routine: { kind: 'wander', goal, then: 'sniff', until: 30 } } } },
   };
 }
+
+const modes = [undefined, 'walk-on'] as const;
+const floorOptions = (mode?: 'walk-on') => mode ? { features: { 'move.toys': mode } } : {};
 
 describe('a toy lying on the floor', () => {
   it.each(DOG_PACKS.map((p) => [p.id, p] as const))('is walked round, never over, by a dog on its way past it (%s pack)', (_id, pack) => {
@@ -50,9 +53,9 @@ describe('a toy lying on the floor', () => {
     expect(w.toys.ball?.pos).toEqual(ball);
   });
 
-  it('is still reached and picked up by the dog fetching it, at the contact cue as before', () => {
+  it.each(modes)('is picked up at the contact cue (floor toys %s)', (mode) => {
     const pack = fakePack('a', 'picky');
-    const ctx = fakeContext([pack]);
+    const ctx = fakeContext([pack], floorOptions(mode));
     let fetches = 0, picks = 0;
     for (let seed = 1; seed <= 12; seed++) {
       let w = createWorld(ctx, { seed, roster: ['a'] });
@@ -97,13 +100,13 @@ describe('a toy lying on the floor', () => {
     return { depth: Math.max(0, -gap), underBody: along < 0 };
   };
 
-  it('is never stood or walked over in busy play by a dog that is not fetching it: at most it lies at the chin of one that set it down', () => {
+  it.each(modes)('keeps resting places clear through busy play (floor toys %s)', (mode) => {
     // A dog that went after a toy (and carried it, or reached for it) may still be over it when it
     // turns to something else: from then on it only ever steps off it, never further on.
     const packs = DOG_PACKS;
-    const ctx = fakeContext(packs);
+    const ctx = fakeContext(packs, floorOptions(mode));
     const roster = packs.map((p) => p.id);
-    let resting = 0, nudged = 0;
+    let resting = 0, nudged = 0, settled = 0;
     for (let seed = 1; seed <= 6; seed++) {
       let w = createWorld(ctx, { seed, roster });
       const wentAfter = new Set<string>();
@@ -127,6 +130,13 @@ describe('a toy lying on the floor', () => {
           resting++;
           for (const pack of packs) {
             const a = w.dogs[pack.id] as SimDog, b = next.dogs[pack.id] as SimDog;
+            if (mode) {
+              if (b.posture !== 'stand' || b.action === resolveAction(pack, 'eat') || b.action === resolveAction(pack, 'drink')) {
+                settled++;
+                expect(pointClearance(after.pos, placedOf(pack, b)), `seed ${seed} at ${next.t}, ${toy}`).toBeGreaterThanOrEqual(TOY_SIZE_M[toy]);
+              }
+              continue;
+            }
             const fetching = (d: SimDog): boolean => d.mind.routine.kind === 'toy' && d.mind.routine.toy === toy;
             // Stepping up to it to nose it aside: its nose comes to the toy (never its body over it, below).
             const nosing = (d: SimDog): boolean => d.mind.nudge?.toy === toy && d.mind.nudge.stage !== 'done';
@@ -158,12 +168,13 @@ describe('a toy lying on the floor', () => {
     }
     expect(resting).toBeGreaterThan(10000);
     // Now and then a dog held up beside a toy noses it aside.
-    expect(nudged).toBeGreaterThan(0);
+    if (mode) expect(settled).toBeGreaterThan(1000);
+    else expect(nudged).toBeGreaterThan(0);
   });
 
-  it('is nosed aside by a dog held up beside it on its way to its meal, which it then eats with the toy clear of it', () => {
+  it.each(modes)('is nosed aside at contact to make room for a meal (floor toys %s)', (mode) => {
     for (const pack of DOG_PACKS) {
-      const ctx = fakeContext([pack]);
+      const ctx = fakeContext([pack], floorOptions(mode));
       let w = createWorld(ctx, { seed: 3, roster: [pack.id] });
       // A toss landed just behind where a dog stands to eat at the food bowl (the scene from the review).
       const ball: Vec2 = { x: -0.05, z: 0.05 };
@@ -191,13 +202,22 @@ describe('a toy lying on the floor', () => {
         if (!toy || toy.heldBy || toy.inFlight) continue;
         if (distance(toy.pos, ball) > 0.1) moved = true;
         const dog = w.dogs[pack.id] as SimDog;
+        if (mode) {
+          if (dog.action === resolveAction(pack, 'eat')) {
+            expect(pointClearance(toy.pos, placedOf(pack, dog))).toBeGreaterThanOrEqual(TOY_SIZE_M.ball + FOOTPRINT_GAP_M - 1e-9);
+          }
+          continue;
+        }
         if (dog.mind.routine.kind === 'toy') continue;
         const o = over(pack, dog, toy.pos);
         if (o.underBody) deepest = Math.max(deepest, o.depth);
       }
       expect(ate, pack.id).toBe(true);
-      expect(deepest, pack.id).toBeLessThanOrEqual(0.02);
-      expect(moved || deepest === 0, pack.id).toBe(true);
+      if (mode) expect(moved).toBe(true);
+      else {
+        expect(deepest, pack.id).toBeLessThanOrEqual(0.02);
+        expect(moved || deepest === 0, pack.id).toBe(true);
+      }
       // (In this scene the toy lies right in its way: it is nosed aside, once.)
       expect(pushed, pack.id).toBe(1);
     }
@@ -235,11 +255,11 @@ describe('a dog noses a toy aside', () => {
 });
 
 describe('a toy already under a dog', () => {
-  it('never holds it there: called, a dog standing with a toy under its hind end is on its way within two seconds', () => {
+  it.each(modes)('lets a dog called away step off the toy (floor toys %s)', (mode) => {
     // The review of the toss fixes (2026-12-18): every way out took the dog's middle nearer a toy already
     // under it, so it stood there for good, through one routine after another.
     const pack = fakePack('a', 'food-lover');
-    const ctx = fakeContext([pack]);
+    const ctx = fakeContext([pack], floorOptions(mode));
     const w0 = createWorld(ctx, { seed: 2, roster: ['a'] });
     const dog = w0.dogs.a as SimDog;
     let w: World = {
@@ -252,6 +272,6 @@ describe('a toy already under a dog', () => {
       w = stepWorld(w, step === 0 ? [{ kind: 'call', dog: 'a' }] : [], ctx);
       if (left === Infinity && distance((w.dogs.a as SimDog).pos, { x: 0.15, z: -0.9 }) > 0.2) left = w.t - w0.t;
     }
-    expect(left, 'seconds until it is 20 cm on its way').toBeLessThanOrEqual(2.2);
+    expect(left, 'seconds until it is 20 cm on its way').toBeLessThanOrEqual(mode ? 1 : 2.2);
   });
 });

@@ -117,8 +117,12 @@ describe('a fresh pour into a full bowl', () => {
     expect(topUp.world.dogs).toEqual(usual.world.dogs);
   });
 
-  it.each([[9, 24, 0], [2, 30, 1]])('keeps a full glance with both dogs home, seed %i', (seed, at, index) => {
-    const home = fakeContext(DOG_PACKS);
+  // The new paths change when each dog is free and facing the bowl.
+  it.each([
+    [9, 24, 0, 'walk-round'], [2, 30, 1, 'walk-round'],
+    [9, 56, 0, 'walk-on'], [2, 71, 1, 'walk-on'],
+  ] as const)('keeps a full glance with both dogs home, seed %i at %i s, slot %i, %s', (seed, at, index, mode) => {
+    const home = fakeContext(DOG_PACKS, { features: { 'move.toys': mode } });
     const roster = DOG_PACKS.map((p) => p.id);
     const start = createWorld(home, { seed, roster });
     let steps = 0;
@@ -132,5 +136,20 @@ describe('a fresh pour into a full bowl', () => {
     expect(run.events.filter((e) => e.kind === 'water-served')).toEqual([answer]);
     expect(run.events.some((e) => e.kind === 'drink')).toBe(false);
     expect(steps).toBe(1.5 * SIM_HZ);
+  });
+
+  it.each([[9, 24, 0], [2, 30, 1]])('leaves a toy chase or a rise alone on the new path, seed %i', (seed, at, index) => {
+    const home = fakeContext(DOG_PACKS, { features: { 'move.toys': 'walk-on' } });
+    const roster = DOG_PACKS.map((p) => p.id);
+    const start = createWorld(home, { seed, roster });
+    const { world } = runFor(start, home, at, ({ tick }) => {
+      if (tick === 0) return roster.map((dog) => ({ kind: 'call', dog }));
+      return tick === (at - 1) * SIM_HZ ? [{ kind: 'care-open' }] : [];
+    });
+    const dog = world.dogs[roster[index]] as SimDog;
+    expect(dog.mind.routine.kind === 'toy' || dog.posturePhase === 'exit').toBe(true);
+    const topped = stepWorld(world, [water], home);
+    expect(topped.events).toContainEqual(answer);
+    expect(topped.dogs[dog.id]).toEqual(stepWorld(world, [], home).dogs[dog.id]);
   });
 });

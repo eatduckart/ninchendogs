@@ -68,8 +68,8 @@ function calmFetch(seed: number): (w: World) => readonly Intent[] {
 }
 
 /** Runs play (busy by default) and checks every toy at every step; returns how much it saw. */
-function watchToys(packs: readonly DogPack[], seeds: number, seconds: number, play: (seed: number, roster: readonly string[]) => (w: World) => readonly Intent[] = busyPlay): Seen {
-  const ctx = fakeContext(packs);
+function watchToys(packs: readonly DogPack[], seeds: number, seconds: number, play: (seed: number, roster: readonly string[]) => (w: World) => readonly Intent[] = busyPlay, mode?: 'walk-on'): Seen {
+  const ctx = fakeContext(packs, mode ? { features: { 'move.toys': mode } } : {});
   const roster = packs.map((p) => p.id);
   const packOf = (id: string): DogPack => ctx.packs.get(id) as DogPack;
   const props = propVolumes(HOME);
@@ -192,8 +192,8 @@ function watchToys(packs: readonly DogPack[], seeds: number, seconds: number, pl
 }
 
 describe('toys among toys and furniture, in busy play', () => {
-  it('never lie or pass into each other or the furniture; a toy set down leaves the mouth forward; a nudge is a short push of the nose (the two dogs)', () => {
-    const seen = watchToys(DOG_PACKS, 6, 90);
+  it.each([undefined, 'walk-on'] as const)('toys stay apart, set-downs are forward and only a nose nudges a toy (floor toys %s)', (mode) => {
+    const seen = watchToys(DOG_PACKS, 6, 90, busyPlay, mode);
     expect(seen.flights).toBeGreaterThan(200);
     // (A new toy every couple of seconds, and a dog after one waits for it to come nearly down before it
     // closes in, so few fetches finish here: the calm fetch below sets toys down at length.)
@@ -208,11 +208,12 @@ describe('toys among toys and furniture, in busy play', () => {
     console.info(`calm fetch: ${seen.flights} toy flights, ${seen.drops} set down (${seen.downs} straight down, facing a wall), ${seen.nudges} nudges (mouth at most ${(seen.farthest * 100).toFixed(1)} cm past a toy's edge)`);
   }, 120_000);
 
-  it('the same with three dogs, a big one among them', () => {
+  it.each([undefined, 'walk-on'] as const)('the same with three dogs, a big one among them (floor toys %s)', (mode) => {
     const packs = [fakePack('a', 'steady', { radius: 0.22, gripReachM: 0.24 }), mealFitPack('b', 'food-lover', { gripReachM: 0.23 }), fakePack('c', 'picky')];
-    const seen = watchToys(packs, 5, 90);
+    const seen = watchToys(packs, 5, 90, busyPlay, mode);
     expect(seen.flights).toBeGreaterThan(150);
-    expect(seen.nudges).toBeGreaterThan(0);
+    if (!mode) expect(seen.nudges).toBeGreaterThan(0);
+    else expect(seen.lyingPairs).toBeGreaterThan(10000);
     console.info(`three dogs: ${seen.flights} toy flights, ${seen.drops} set down (${seen.downs} straight down, facing a wall), ${seen.nudges} nudges (mouth at most ${(seen.farthest * 100).toFixed(1)} cm past a toy's edge)`);
   }, 120_000);
 });
