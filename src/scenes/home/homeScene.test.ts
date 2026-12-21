@@ -3,6 +3,7 @@ import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Scene } from '@babylonjs/core/scene';
 import { afterEach, describe, expect, it } from 'vitest';
+import type { GameFeatures } from '../../config/gates';
 import { flightPoint } from '../../sim/tossArc';
 import { tossView } from '../../sim/tossPath';
 import type { ToyFlight, ToyState, World } from '../../sim/types';
@@ -40,13 +41,18 @@ describe('a tossed toy as the home scene draws it', () => {
     engine = null;
   });
 
-  const build = (): { scene: Scene; home: HomeScene } => {
+  const build = (features?: GameFeatures): { scene: Scene; home: HomeScene } => {
     silentCanvas();
     engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    return { scene, home: createHomeScene(scene, HOME, 'low') };
+    return { scene, home: createHomeScene(scene, HOME, 'low', features) };
   };
+
+  it('keeps the options chosen for this scene', () => {
+    const features = { 'home.daylight': 'daytime', 'home.outside': 'painted' } as const;
+    expect(build(features).home.features).toBe(features);
+  });
 
   /** Plays a world forward frame by frame (four frames to a sim step), giving each toy position drawn. */
   const play = (home: HomeScene, ball: TransformNode, states: readonly World[]): Array<{ x: number; y: number; z: number }> => {

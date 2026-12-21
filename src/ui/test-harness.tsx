@@ -32,7 +32,7 @@ export function dogChip(id: string, name: string, extra: Partial<DogChip> = {}):
 }
 
 export function readyHud(dogs: readonly DogChip[], extra: Partial<HudModel> = {}): HudModel {
-  return { phase: 'ready', progress: 1, dogs, roster: dogs.map(({ id, name, mark }) => ({ id, name, mark })), caption: null, careMoments: 0, ...extra };
+  return { phase: 'ready', progress: 1, dogs, roster: dogs.map(({ id, name, mark }) => ({ id, name, mark })), closeUp: null, caption: null, careMoments: 0, ...extra };
 }
 
 /** Fake actions, each a spy. */
@@ -42,6 +42,8 @@ export function fakeActions() {
     serveWater: vi.fn<GameActions['serveWater']>(),
     tossToy: vi.fn<GameActions['tossToy']>(),
     call: vi.fn<GameActions['call']>(),
+    enterCloseUp: vi.fn<GameActions['enterCloseUp']>(),
+    leaveCloseUp: vi.fn<GameActions['leaveCloseUp']>(),
     pet: vi.fn<GameActions['pet']>(),
     setOutfit: vi.fn<GameActions['setOutfit']>(),
     setWhoIsHome: vi.fn<GameActions['setWhoIsHome']>(),

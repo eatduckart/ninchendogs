@@ -166,7 +166,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     scene.useRightHandedSystem = true;
     // Input is ours (src/input/gestures.ts). The scene does not need browser controls.
     scene.detachControl();
-    const home = createHomeScene(scene, HOME, quality);
+    const home = createHomeScene(scene, HOME, quality, options.features);
     engine.resize();
     home.fit(engine.getRenderWidth() / Math.max(1, engine.getRenderHeight()));
     const activeScene = scene;
@@ -266,7 +266,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     };
 
     const view: GameView = {
-      render(prev, curr, alpha) {
+      render(prev, curr, alpha, closeUp = null) {
         if (disposed) return;
         const now = performance.now();
         const wallDt = Math.min(0.1, Math.max(0, (now - lastWall) / 1000));
@@ -288,7 +288,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         const subjects: FramingSubject[] = placed.map(({ actor, pose, elevation }) =>
           ({ x: pose.x, z: pose.z, y: elevation, height: heightOf.get(actor.id) ?? 0.5, radius: radiusOf.get(actor.id) }));
         // A toss is judged in the view as it was thrown (sim/tossPath): the camera holds while one is in the air or waits to go.
-        home.frameCamera(subjects, wallDt, reducedMotion, tossFrame(curr, tossAsk), hud);
+        home.frameCamera(subjects, wallDt, reducedMotion, tossFrame(curr, tossAsk), hud, closeUp);
         for (const { actor, state, pose, elevation } of placed) {
           const hand = hands.get(actor.id);
           const standingEye = elevation + EYE_SHARE * (heightOf.get(actor.id) ?? 0.5);

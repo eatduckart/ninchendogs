@@ -12,7 +12,7 @@
  */
 import type { Signal } from '@preact/signals';
 import type { GameAudio } from '../audio';
-import { gateValue } from '../config/gates';
+import { gateValue, RELEASE_SWITCHES, type GameFeatures } from '../config/gates';
 import { prefersReducedMotion, type Settings } from '../config/settings';
 import type { DevHooks } from '../dev/types';
 import { rosterFor } from '../dogs/registry';
@@ -87,6 +87,7 @@ export interface Game {
 interface Loaded {
   readonly packs: readonly DogPack[];
   readonly view: GameView;
+  readonly features: GameFeatures;
   readonly detach: () => void;
 }
 
@@ -196,7 +197,7 @@ export function createGame(deps: GameDeps): Game {
   }
 
   /** A fresh session for these dogs: calm, content, and each comes over to say hello. */
-  function startWorld(packs: readonly DogPack[]): void {
+  function startWorld(packs: readonly DogPack[], features: GameFeatures): void {
     if (hudInsets) loaded?.view.setHudInsets?.(hudInsets);
     const devMode = settings.peek().devMode;
     // Gate G1: the shy and mischievous reading and the newer habit lines wait on the owner's
@@ -210,6 +211,7 @@ export function createGame(deps: GameDeps): Game {
     ctx = {
       packs: new Map(packs.map((p) => [p.id, p])),
       layout: HOME,
+      features,
       newMoods: gateValue('dogs.newMoods', devMode) === 'proposed',
     };
     curr = createWorld(ctx, { seed: deps.seed(), roster: packs.map((p) => p.id) });
@@ -230,7 +232,12 @@ export function createGame(deps: GameDeps): Game {
     const token = ++generation;
     teardown();
     applied = null;
-    setHud({ phase: 'loading', progress: 0, dogs: [], caption: null, roster: rosterLabels() });
+    const devMode = settings.peek().devMode;
+    // Read once per view. A change in Gates applies on reload, including after a roster change.
+    const features: GameFeatures = Object.freeze(Object.fromEntries(
+      RELEASE_SWITCHES.map(({ key }) => [key, gateValue(key, devMode)]),
+    ));
+    setHud({ phase: 'loading', progress: 0, dogs: [], caption: null, roster: rosterLabels(), features, closeUp: null });
     const canvas = freshCanvasNext ? deps.freshCanvas() : deps.canvas();
     freshCanvasNext = false;
     // The view is built with these, and they are recorded as applied: anything that changes
@@ -242,6 +249,7 @@ export function createGame(deps: GameDeps): Game {
       view = await createGameView(canvas, packs, {
         quality,
         reducedMotion,
+        features,
         onProgress: (fraction) => {
           if (token === generation) setHud({ progress: Math.round(fraction * 100) / 100 });
         },
@@ -264,14 +272,14 @@ export function createGame(deps: GameDeps): Game {
       return;
     }
     saves = session;
-    loaded = { packs, view, detach: attachGestures(canvas, view, gesture) };
+    loaded = { packs, view, features, detach: attachGestures(canvas, view, gesture) };
     applied = { quality, reducedMotion };
     applySettings(settings.peek());
     paceState = FRESH_PACE;
     petEnds.clear();
     const now = new Date();
     for (const pack of packs) view.setOutfit(pack.id, outfitOf(pack), now);
-    startWorld(packs);
+    startWorld(packs, features);
     setHud({ phase: 'ready', progress: 1 });
     refreshHud(frameTime);
     if (!musicStarted) {
@@ -305,7 +313,7 @@ export function createGame(deps: GameDeps): Game {
     if (!paced.draw) return;
     // Readiness describes the last draw. A skipped frame must never count as a wider view.
     view.askTossView(tosses.cameraAsk(tossTime));
-    view.render(from, to, alpha);
+    view.render(from, to, alpha, hud.peek().closeUp);
   }
 
   function advance(view: GameView, elapsed: number, now: number): void {
@@ -378,7 +386,8 @@ export function createGame(deps: GameDeps): Game {
     const ids = next.map((p) => p.id);
     if (loaded && ids.length === curr.order.length && ids.every((id, i) => curr.order[i] === id)) return;
     if (loaded && hud.peek().phase === 'ready' && next.every((p) => loaded?.packs.includes(p))) {
-      startWorld(next);
+      setHud({ closeUp: null });
+      startWorld(next, loaded.features);
       refreshHud(frameTime);
       return;
     }
@@ -450,6 +459,14 @@ export function createGame(deps: GameDeps): Game {
     },
     call(dog) {
       intents.push({ kind: 'call', dog });
+    },
+    enterCloseUp(dog) {
+      const mode = ctx.features?.['home.closeUp'];
+      if (!mode || mode === 'room' || hud.peek().phase !== 'ready' || !ctx.packs.has(dog)) return;
+      setHud({ closeUp: dog });
+    },
+    leaveCloseUp() {
+      setHud({ closeUp: null });
     },
     pet(dog) {
       if (!ctx.packs.has(dog)) return;

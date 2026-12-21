@@ -3,6 +3,7 @@
  * The UI renders a HudModel and calls GameActions; it never touches the sim or engine.
  */
 import type { ReadonlySignal } from '@preact/signals';
+import type { GameFeatures } from '../config/gates';
 import type { DogId, MoodId, OutfitChoice, OutfitDef } from '../dogs/types';
 import type { HudInsets } from '../game/hudInsets';
 import type { FoodId, ToyId, WantId } from '../game/ids';
@@ -45,6 +46,9 @@ export interface RosterDog {
 
 export interface HudModel {
   readonly phase: Phase;
+  readonly features?: GameFeatures;
+  /** The camera subject, or null for the room. */
+  readonly closeUp: DogId | null;
   /** 0..1 while loading. */
   readonly progress: number;
   readonly dogs: readonly DogChip[];
@@ -68,6 +72,9 @@ export interface GameActions {
   serveWater(): void;
   tossToy(toy?: ToyId): void;
   call(dog: DogId): void;
+  /** Also available to the focus-only Pet key and other controls without a pointer. */
+  enterCloseUp(dog: DogId): void;
+  leaveCloseUp(): void;
   /** One slow stroke along the dog's back: petting without touch (keyboard, switch access). */
   pet(dog: DogId): void;
   setOutfit(dog: DogId, choice: OutfitChoice): void;

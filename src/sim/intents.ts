@@ -152,6 +152,9 @@ function absorbedInMeal(dog: SimDog, pack: DogPack): boolean {
 export function applyIntent(e: IntentEnv, intent: Intent): void {
   const { now, scratch, ctx } = e;
   switch (intent.kind) {
+    case 'attend':
+      // The close-up routine comes with A5. For now this takes no turn or random draw.
+      return;
     case 'call': {
       const dog = e.dogs[intent.dog];
       if (!dog) return;

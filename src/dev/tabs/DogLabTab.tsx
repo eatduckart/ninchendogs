@@ -5,11 +5,10 @@
  */
 import { useState } from 'preact/hooks';
 import { ACTION_IDS, MOOD_IDS, resolveAction, type DogPack } from '../../dogs/types';
-import type { GameView } from '../../engine/types';
 import { devTestPackRequested, setDevTestPackRequested } from '../flags';
 import { packChecks } from '../packCheck';
 import { labDog } from '../state';
-import type { DevHooks } from '../types';
+import type { DevHooks, DogLabView } from '../types';
 import { attempt, Bar, messageOf, Note, num, Rows, Section, Status, usePoll } from '../ui';
 
 export function DogLabTab({ hooks }: { readonly hooks: DevHooks }) {
@@ -21,7 +20,7 @@ export function DogLabTab({ hooks }: { readonly hooks: DevHooks }) {
   const pack = list.find((p) => p.id === labDog.value) ?? list[0];
   const view = viewRead.ok ? viewRead.value : null;
 
-  const preview = (done: string, use: (view: GameView) => void): void => {
+  const preview = (done: string, use: (view: DogLabView) => void): void => {
     if (!view) return;
     try {
       use(view);

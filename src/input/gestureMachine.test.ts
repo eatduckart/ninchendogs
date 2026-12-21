@@ -40,6 +40,15 @@ function play(events: ((state: GestureState) => { state: GestureState; intents: 
 }
 
 describe('gestures', () => {
+  it('treats a quick tap on a floor toy as a floor tap', () => {
+    const toy: PickResult = { kind: 'toy', toy: 'ball', at: { x: 0.1, z: -0.3 } };
+    const { intents } = play([
+      (s) => pointerDown(s, 1, at(0, 0, 0), toy),
+      (s) => pointerUp(s, 1, at(0, 0, 80)),
+    ]);
+    expect(intents).toEqual([{ kind: 'tap-floor', at: toy.at }]);
+  });
+
   it.each([
     { first: back, next: paws, care: 2, counted: [1, 0, 0, 0] },
     { first: paws, next: back, care: 1, counted: [0, 1, 0, 0] },

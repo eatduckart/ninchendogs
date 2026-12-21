@@ -2,7 +2,7 @@
  * Provisional design options waiting on review gates (D7). Gameplay reads gateValue(key):
  * the owner's decided option once recorded here, otherwise the provisional option.
  * In dev mode a per-device override lets the owner flip options on a real phone.
- * When a gate is decided, set `decided` and remove options that will never ship.
+ * For the Dec 24 release, keep the comparisons through the January clean-up.
  */
 export interface GateOption {
   readonly id: string;
@@ -20,6 +20,164 @@ export interface GateSwitch {
   readonly recommended?: string;
   readonly decided?: string;
 }
+
+/** D32. Keep today's option first. Only an answer in the builder inbox sets decided. */
+export const RELEASE_SWITCHES = [
+  {
+    gate: 'G20', key: 'home.closeUp', label: 'Close-up view',
+    options: [
+      { id: 'room', label: 'Stay in the room' },
+      { id: 'close-up', label: 'Come closer' },
+      { id: 'close-up-expressions', label: 'Come closer with new expressions' },
+    ],
+    provisional: 'room', recommended: 'close-up',
+  },
+  {
+    gate: 'G21', key: 'hud.sceneControls', label: 'Controls in the room',
+    options: [
+      { id: 'plates', label: 'Solid plates' },
+      { id: 'plain', label: 'Plain icons' },
+      { id: 'outline', label: 'Outlined icons' },
+      { id: 'outline-scrim', label: 'Outlined icons with soft shading behind them' },
+    ],
+    provisional: 'plates', recommended: 'outline',
+  },
+  {
+    gate: 'G22', key: 'move.toys', label: 'Toys on the floor',
+    options: [
+      { id: 'walk-round', label: 'Walk around toys' },
+      { id: 'walk-on', label: 'Step over toys' },
+    ],
+    provisional: 'walk-round', recommended: 'walk-on',
+  },
+  {
+    gate: 'G22', key: 'move.sideBySide', label: 'Walking side by side',
+    options: [
+      { id: 'today', label: 'Usual space' },
+      { id: 'closer', label: 'A little closer' },
+    ],
+    provisional: 'today', recommended: 'closer',
+  },
+  {
+    gate: 'G22', key: 'rest.beds', label: 'Choosing a bed',
+    options: [
+      { id: 'favourites', label: 'Favourite spots' },
+      { id: 'beds-in-turn', label: 'Beds in turn' },
+    ],
+    provisional: 'favourites', recommended: 'beds-in-turn',
+  },
+  {
+    gate: 'G23', key: 'care.waterBowl', label: 'Water in the bowl',
+    options: [
+      { id: 'steady', label: 'Usual drinking pace' },
+      { id: 'lively', label: 'More frequent refills' },
+    ],
+    provisional: 'steady', recommended: 'lively',
+  },
+  {
+    gate: 'G24', key: 'play.dragToss', label: 'Throwing a toy',
+    options: [
+      { id: 'button', label: 'Use the Toy button' },
+      { id: 'drag', label: 'Use the button or drag a toy' },
+    ],
+    provisional: 'button', recommended: 'drag',
+  },
+  {
+    gate: 'G24', key: 'play.tossFeel', label: 'How a toy lands',
+    options: [
+      { id: 'today', label: 'Usual timing' },
+      { id: 'steady', label: 'Steadier arc' },
+    ],
+    provisional: 'today', recommended: 'steady',
+  },
+  {
+    gate: 'G24', key: 'play.fetchPractice', label: 'Fetch practice',
+    options: [
+      { id: 'today', label: 'Usual play' },
+      { id: 'practice', label: 'Learn through play' },
+    ],
+    provisional: 'today', recommended: 'practice',
+  },
+  {
+    gate: 'G25', key: 'care.foodLook', label: 'Food in the bowl',
+    options: [
+      { id: 'heap', label: 'A small heap' },
+      { id: 'pieces', label: 'Individual pieces' },
+    ],
+    provisional: 'heap', recommended: 'pieces',
+  },
+  {
+    gate: 'G25', key: 'care.pour', label: 'Serving food',
+    options: [
+      { id: 'instant', label: 'Serve at once' },
+      { id: 'pour', label: 'Pour into the bowl' },
+    ],
+    provisional: 'instant', recommended: 'pour',
+  },
+  {
+    gate: 'G26', key: 'home.outside', label: 'Garden view',
+    options: [
+      { id: 'painted', label: 'Painted garden' },
+      { id: 'pocket-park', label: 'Pocket park' },
+      { id: 'cottage-garden', label: 'Cottage garden' },
+      { id: 'courtyard', label: 'Quiet courtyard' },
+    ],
+    provisional: 'painted', recommended: 'pocket-park',
+  },
+  {
+    gate: 'G26', key: 'home.outsideLife', label: 'Garden visitors',
+    options: [
+      { id: 'still', label: 'Still garden' },
+      { id: 'bird', label: 'A visiting bird' },
+    ],
+    provisional: 'still', recommended: 'bird',
+  },
+  {
+    gate: 'G26', key: 'home.daylight', label: 'Light in the room',
+    options: [
+      { id: 'daytime', label: 'Daytime' },
+      { id: 'local-clock', label: 'Follow local time' },
+    ],
+    provisional: 'daytime', recommended: 'local-clock',
+  },
+  {
+    gate: 'G14', key: 'economy.wallet', label: 'Wallet',
+    options: [
+      { id: 'off', label: 'Off' },
+      { id: 'on', label: 'On' },
+    ],
+    provisional: 'off', recommended: 'on',
+  },
+  {
+    gate: 'G14', key: 'economy.shop', label: 'Shop',
+    options: [
+      { id: 'off', label: 'Off' },
+      { id: 'on', label: 'On' },
+    ],
+    provisional: 'off', recommended: 'on',
+  },
+  {
+    gate: 'G15', key: 'home.room', label: 'Room size',
+    options: [
+      { id: 'today', label: 'Usual room' },
+      { id: 'wider', label: 'Wider room' },
+    ],
+    provisional: 'today', recommended: 'wider',
+  },
+  {
+    gate: 'G15', key: 'home.arrange', label: 'Arranging the room',
+    options: [
+      { id: 'off', label: 'Off' },
+      { id: 'on', label: 'On' },
+    ],
+    provisional: 'off', recommended: 'on',
+  },
+] as const satisfies readonly GateSwitch[];
+
+/** A view and its worlds share these choices. A missing choice keeps today's play. */
+export type GameFeatures = {
+  readonly [S in (typeof RELEASE_SWITCHES)[number] as S['key']]?: S['options'][number]['id'];
+};
 
 export const GATE_SWITCHES: readonly GateSwitch[] = [
   {
@@ -96,6 +254,7 @@ export const GATE_SWITCHES: readonly GateSwitch[] = [
     provisional: 'glance-caption',
     decided: 'glance-caption',
   },
+  ...RELEASE_SWITCHES,
 ];
 
 const OVERRIDE_KEY = 'ninchendogs.gates.v1';

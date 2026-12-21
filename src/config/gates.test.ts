@@ -2,6 +2,44 @@ import { describe, expect, test, vi } from 'vitest';
 import { GATE_SWITCHES, gateValue } from './gates';
 
 describe('gate switches', () => {
+  // Dec 24. The first id is today's play, then the recommendation and any other comparisons.
+  test.each([
+    ['home.closeUp', 'G20', 'room', 'close-up', 'close-up-expressions'],
+    ['hud.sceneControls', 'G21', 'plates', 'outline', 'plain', 'outline-scrim'],
+    ['move.toys', 'G22', 'walk-round', 'walk-on'],
+    ['move.sideBySide', 'G22', 'today', 'closer'],
+    ['rest.beds', 'G22', 'favourites', 'beds-in-turn'],
+    ['care.waterBowl', 'G23', 'steady', 'lively'],
+    ['play.dragToss', 'G24', 'button', 'drag'],
+    ['play.tossFeel', 'G24', 'today', 'steady'],
+    ['play.fetchPractice', 'G24', 'today', 'practice'],
+    ['care.foodLook', 'G25', 'heap', 'pieces'],
+    ['care.pour', 'G25', 'instant', 'pour'],
+    ['home.outside', 'G26', 'painted', 'pocket-park', 'cottage-garden', 'courtyard'],
+    ['home.outsideLife', 'G26', 'still', 'bird'],
+    ['home.daylight', 'G26', 'daytime', 'local-clock'],
+    ['economy.wallet', 'G14', 'off', 'on'],
+    ['economy.shop', 'G14', 'off', 'on'],
+    ['home.room', 'G15', 'today', 'wider'],
+    ['home.arrange', 'G15', 'off', 'on'],
+  ])('%s keeps its release choices separate from the recommendation', (key, gate, provisional, recommended, ...others) => {
+    const sw = GATE_SWITCHES.find((s) => s.key === key);
+    expect(sw).toMatchObject({ gate, provisional, recommended });
+    const choices = [provisional, recommended, ...others];
+    expect(sw?.options.map((o) => o.id).sort()).toEqual(choices.sort());
+    expect(sw?.options.every((o) => o.label.trim())).toBe(true);
+    const usual = sw?.decided ?? provisional;
+    try {
+      for (const option of [...choices, 'unlisted']) {
+        vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ [key]: option }) });
+        expect(gateValue(key, true)).toBe(option === 'unlisted' ? usual : option);
+        expect(gateValue(key, false)).toBe(usual);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   test('every key is used once', () => {
     const keys = GATE_SWITCHES.map((sw) => sw.key);
     expect(new Set(keys).size).toBe(keys.length);

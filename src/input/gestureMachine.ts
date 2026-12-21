@@ -138,7 +138,9 @@ export function pointerUp(state: GestureState, pointer: number, sample: PointerS
   if (state.kind === 'ignored' || sample.t - state.start.t > GESTURE.tapMs) return stay(IDLE);
   const target = state.target;
   if (target.kind === 'dog') return { state: IDLE, intents: [{ kind: 'tap-dog', dog: target.dog }] };
-  if (target.kind === 'floor' || target.kind === 'prop') return { state: IDLE, intents: [{ kind: 'tap-floor', at: target.at }] };
+  if (target.kind === 'floor' || target.kind === 'prop' || target.kind === 'toy') {
+    return { state: IDLE, intents: [{ kind: 'tap-floor', at: target.at }] };
+  }
   return { state: IDLE, intents: [] };
 }
 
