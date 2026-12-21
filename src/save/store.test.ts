@@ -7,7 +7,7 @@ import * as deviceDb from './db';
 import { DB_NAME, STORE_NAME, connectSaveDb, lastGoodKey, type SaveDb } from './db';
 import { exportText, parseExportText } from './exportFile';
 import { canonicalJson, emptySave, EMPTY_DOG_PROGRESS, MAX_DOGS, MAX_SEEN, parseSave } from './schema';
-import { openMemoryStore, openSaveStore, type SaveStatus, type SaveStoreOptions } from './store';
+import { beginSaveStore, openMemoryStore, openSaveStore, type SaveStatus, type SaveStoreOptions } from './store';
 import type { Save } from './types';
 import { withWallet } from './wallet';
 import original from './schema1.fixture.json';
@@ -114,17 +114,62 @@ describe('openSaveStore round trip', () => {
       const store = await openSaveStore(slot, options({ writeDelayMs: 60_000 }));
       store.update((s) => markSeen(s, 'hint.care'));
       store.update((s) => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what }], clockMs));
+      const sessions = [store];
       try {
         expect(store.current().dogs['dog-a']?.[counter]).toBe(1);
         const reopened = await openSaveStore(slot, options());
+        sessions.push(reopened);
         expect(reopened.current().dogs['dog-a']?.[counter]).toBe(1);
         expect(reopened.current().seen).toContain('hint.care');
-      } finally {
         await store.flush();
+        const later = await openSaveStore(slot, options());
+        sessions.push(later);
+        expect(later.current().dogs['dog-a']?.[counter]).toBe(1);
+      } finally {
+        await Promise.all(sessions.map((session) => session.flush()));
       }
-      const later = await openSaveStore(slot, options());
-      expect(later.current().dogs['dog-a']?.[counter]).toBe(1);
     }
+  });
+
+  it.each([false, true])('keeps two strokes in the first device write after a slow open, returning %s', async (returning) => {
+    const stroke = (s: Save) => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'pet' }], clockMs);
+    const prior = await openSaveStore('preview', options());
+    const key = prior.guestKey('preview')!;
+    if (returning) prior.update(stroke);
+    await prior.flush();
+    const before = prior.current();
+
+    // A read in another tab holds the opening transaction past the normal start of play.
+    const db = await testDb();
+    const reader = db.transaction(STORE_NAME, 'readonly');
+    let reading = true;
+    const hold = async () => {
+      while (reading) await reader.store.count(key);
+    };
+    const held = hold();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const opening = beginSaveStore('preview', options({ connect: async () => db }));
+    try {
+      await vi.advanceTimersByTimeAsync(8_001);
+      await opening.ready;
+      expect(opening.store.status.value).toBe('opening');
+      opening.store.update(stroke);
+      opening.store.update(stroke);
+      expect(opening.store.current().dogs['dog-a']?.pets).toBe(2);
+      // Read right behind the opening transaction, before a second write can start.
+      const immediate = db.get(STORE_NAME, key);
+      reading = false;
+      await held;
+      expect(await immediate).toMatchObject({ dogs: { 'dog-a': { pets: returning ? 3 : 2 } } });
+      expect(await db.get(STORE_NAME, lastGoodKey(key))).toEqual(before);
+    } finally {
+      reading = false;
+      vi.useRealTimers();
+      await held;
+      await opening.store.flush();
+    }
+    const next = await openSaveStore('preview', options());
+    expect(next.current().dogs['dog-a']?.pets).toBe(returning ? 3 : 2);
   });
 
   it('writes a stroke and a drink together as soon as an earlier write completes', async () => {
@@ -180,7 +225,53 @@ describe('openSaveStore round trip', () => {
     expect((await openSaveStore('main', options())).current().dogs['dog-a']?.plays).toBe(2);
   });
 
-  it('writes shortly after the first change, folding quick changes into one write', async () => {
+  it('batches quick hints on the usual timer without starting an immediate write', async () => {
+    const store = await openSaveStore('main', { device: 'device-a', build: 'build-1', now: () => clockMs });
+    const rev = store.current().rev;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      store.update((s) => markSeen(s, 'hint.feed'));
+      store.update((s) => markSeen(s, 'hint.care'));
+      await vi.advanceTimersByTimeAsync(999);
+      expect(store.status.value).toBe('unsaved');
+      expect(store.current().rev).toBe(rev);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(store.status.value).not.toBe('unsaved');
+    } finally {
+      vi.useRealTimers();
+      await store.flush();
+    }
+    expect(store.current().rev).toBe(rev + 1);
+    expect(store.current().seen).toEqual(['hint.care', 'hint.feed']);
+  });
+
+  it('keeps the retry delay for care counted while the device waits', async () => {
+    const { store, writing, finish, writes } = await pausedWrite();
+    store.update(play);
+    await writing;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      finish('abort');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.writeFailed.value).toBe(true);
+      store.update((s) => applyEvents(s, [
+        { kind: 'care', dog: 'dog-a', what: 'pet' },
+        { kind: 'care', dog: 'dog-a', what: 'meal' },
+        { kind: 'care', dog: 'dog-a', what: 'drink' },
+      ], clockMs));
+      await vi.advanceTimersByTimeAsync(1_999);
+      expect(writes()).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(writes()).toBe(2);
+    } finally {
+      vi.useRealTimers();
+      await store.flush();
+    }
+    const next = await openSaveStore('main', options());
+    expect(next.current().dogs['dog-a']).toMatchObject({ plays: 1, pets: 1, meals: 1, drinks: 1 });
+  });
+
+  it('brings two meals and a hint into one prompt write', async () => {
     const store = await openSaveStore('main', options());
     const rev = store.current().rev;
     const seen: SaveStatus[] = [];
@@ -742,9 +833,9 @@ describe('a previously accepted change that no longer fits alongside another vis
   it('preserves new care even when replay on a full roster would return the same save', async () => {
     const db = await testDb();
     const store = await openSaveStore('main', options({ writeDelayMs: 60_000 }));
-    store.update(feed());
     const record = store.guestKey('main')!;
     await db.put(STORE_NAME, fullRoster, record);
+    store.update(feed());
     expect(await store.flushDurable()).toEqual({ ok: false, reason: 'failed' });
     expect(store.writeFailed.value).toBe(true);
     expect(mealsOf(parseExportText(await store.exportBlob().text())!)).toBe(1);
