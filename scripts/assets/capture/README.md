@@ -149,6 +149,8 @@ and filled by its `setBowls`, so it looks as it does at home.
   metres) nudges it from there.
 - `food`: a food id (`kibble` by default, `salmon`, `chicken`, `biscuit`) or `null` for an empty
   bowl; `foodLeft`: 0 to 1 (default 1, a full heap).
+- `foodLook`: `heap` (default) or `pieces` for the G25 individual shapes, using the same
+  meshes and portion count as the room.
 
 The bowl's rim is 0.085 m high; the food heap tops out a little under 0.07 m.
 
