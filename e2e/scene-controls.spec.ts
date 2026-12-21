@@ -10,6 +10,21 @@ test('scene icons keep the room insets, thumb targets and keyboard focus', async
     localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'install-ios']));
   }, style);
   await page.goto('/?dev=1&seed=7');
+  // The hint lasts seven seconds. Read it in one frame before the other
+  // checks and the viewport change, even on a software-rendered phone.
+  const hint = await page.waitForFunction(() => {
+    const node = document.querySelector('.nd-hint');
+    const box = node?.getBoundingClientRect();
+    if (!node || !box?.height) return null;
+    const hand = node.querySelector('svg');
+    return {
+      text: node.textContent,
+      glyph: hand?.checkVisibility() && hand.getBoundingClientRect().width > 0,
+      belowHeader: box.top >= document.querySelector('.nd-topbar')!.getBoundingClientRect().bottom,
+      aboveRoom: box.bottom < innerHeight / 2,
+    };
+  }, undefined, { timeout: 150_000 });
+  expect(await hint.jsonValue()).toEqual({ text: en.hints.care, glyph: true, belowHeader: true, aboveRoom: true });
   const settings = page.getByTestId('open-settings');
   const care = page.getByTestId('care-open');
   const brand = page.locator('.nd-topbar h1');
@@ -56,14 +71,6 @@ test('scene icons keep the room insets, thumb targets and keyboard focus', async
     expect(bands[1]).toBeGreaterThan(0);
     expect(bands[1]).toBeLessThanOrEqual(108);
   } else expect(bands).toEqual([0, 0]);
-  const hint = page.locator('.nd-hint');
-  await expect(hint).toHaveText(en.hints.care, { timeout: 15_000 });
-  await expect(hint.locator('svg')).toBeVisible();
-  expect(await hint.evaluate((node) => {
-    const box = node.getBoundingClientRect();
-    return box.top >= document.querySelector('.nd-topbar')!.getBoundingClientRect().bottom &&
-      box.bottom < innerHeight / 2;
-  })).toBe(true);
   if (hasTouch) await care.tap();
   else await care.click();
   await expect(page.getByTestId('care-food')).toBeFocused();
