@@ -1,6 +1,6 @@
 /**
  * The sofa against the left wall: the earlier game's sofa (public/props/sofa.glb, built as its
- * RECEIPT.json records), fitted into the layout's SOFA box with its seat facing the room and drawn
+ * RECEIPT.json records), fitted into the layout's sofa box with its seat facing the room and drawn
  * in the room's soft cel style. Its seat is the layout's sofa perch, where a dog curls up.
  */
 import type { AssetContainer } from '@babylonjs/core/assetContainer';
@@ -14,7 +14,7 @@ import type { ShadowCasters } from '../../engine/dogActor';
 import { loadModelContainer } from '../../engine/loadModel';
 import type { Vec3 } from '../../engine/pickGeometry';
 import { SoftCelPlugin } from '../../engine/softCel';
-import { SOFA } from './layout';
+import type { HomeLayout } from './layout';
 
 /** The shipped file. The `v` query is the start of its SHA-256, so caches never serve an old sofa. */
 export const SOFA_MODEL = {
@@ -72,10 +72,12 @@ function restyle(scene: Scene, container: AssetContainer): void {
 
 /**
  * Builds the sofa from its GLB bytes and stands it in the room. The model's seat faces its -Z and
- * its length runs along X; it is scaled into the SOFA box (length along the room's z, depth along
+ * its length runs along X; it is scaled into the sofa box (length along the room's z, depth along
  * x) and turned so the seat faces +X, away from the left wall.
  */
-export async function placeSofa(scene: Scene, bytes: ArrayBufferView, signal: AbortSignal, shadows: ShadowCasters): Promise<Sofa> {
+export async function placeSofa(
+  scene: Scene, bytes: ArrayBufferView, signal: AbortSignal, shadows: ShadowCasters, box: HomeLayout['sofa'],
+): Promise<Sofa> {
   const container = await loadModelContainer(scene, bytes, signal);
   for (const item of [...container.cameras, ...container.lights]) item.dispose();
   container.cameras.length = 0;
@@ -89,7 +91,7 @@ export async function placeSofa(scene: Scene, bytes: ArrayBufferView, signal: Ab
   for (const node of container.rootNodes) node.parent = visual;
   const bounds = visual.getHierarchyBoundingVectors(true);
   const size = bounds.max.subtract(bounds.min);
-  const scale = { x: SOFA.length / size.x, y: SOFA.height / size.y, z: SOFA.depth / size.z };
+  const scale = { x: box.length / size.x, y: box.height / size.y, z: box.depth / size.z };
   visual.scaling.set(scale.x, scale.y, scale.z);
   visual.position.set(
     -((bounds.min.x + bounds.max.x) / 2) * scale.x,
@@ -98,7 +100,7 @@ export async function placeSofa(scene: Scene, bytes: ArrayBufferView, signal: Ab
   );
   // Model -Z (the seat's front) turns to room +X; model X (its length) to room +Z.
   root.rotation.y = -Math.PI / 2;
-  root.position.set(SOFA.centre.x, 0, SOFA.centre.z);
+  root.position.set(box.centre.x, 0, box.centre.z);
 
   const meshes = container.meshes.filter((mesh) => mesh.getTotalVertices() > 0);
   for (const mesh of container.meshes) {

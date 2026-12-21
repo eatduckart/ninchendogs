@@ -40,6 +40,91 @@ prompts were replaced the same morning and are printed in `docs/REVIEW-LOOP.md`.
   `inbox-answers` reading a saved page answer.
 - **Next** — Claude reads the first runs under the new prompts.
 
+### 2026-12-21 · Builder questions Claude answered
+
+Copied from the inbox issue: each `ANSWER ... by=claude` posted since the previous log pull
+request, through 6:12 am Eastern. None was passed on to the owner (`to=owner`).
+
+- Lane C · C1 · whether merged #64 still reaches a review page · option 1: it goes into the next batch with its existing package · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7908765995)
+- Lane A · A1 · a gaze gap while rising in the floor-toy sweep · option 1: compare with the switch off, then use the remaining try on behaviour · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7908766346)
+- Lane A · A2 · a hold near the bowls with closer steering · option 1: correct the route under the same bounds, two tries at most · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7908766694)
+- Lane A · A3 · time facing away on the approach to a bed · option 1: improve the switched route and test both beds under the same bounds · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7908767177)
+- Lane A · A4 · the viewer angle during the close-up stay · option 1: check the baseline, then correct the turn, entry and hand timing · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7908767603)
+- Lane A · A5 · interrupted approaches to the lively bowl · option 1: check with the switch off first, then adjust the approaches · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7908767928)
+- Lane A · A6 · a play tally that read lower after an immediate reload · option 1: check unchanged main first, then correct wherever it comes from · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7908768227)
+- Lane B · B1 · merging #72 before the capture pre-screen · option 1: wait for the pre-screen result in the inbox · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7908768623)
+- Lane A · A7 · how deep the cloud rules go for save shape 2 · option 1: keep the shallow validation with every bound and cover per-id rises in the sync code · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7908769081)
+- Lane C · C2 · merging #70 while the newest deploy run is queued · option 1: wait until that run is itself in progress or green · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7908769395)
+- Lane B · B2 · a touch during a toss with the close-up on · option 1: keep the toss view, answer at once, enter after landing only for a hand still down or the Pet key · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7908941511)
+- Lane B · B3 · the close camera cutting across a face · option 1: fit the whole head in frame now and test again once A5 merges · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7909208102)
+- Lane A · A8 · choosing key-pose stills near a blink · option 1: use open-eyed frames from the same uninterrupted recordings · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7909208377)
+- Lane C · C3 · where the garden visitor perches · option 1: the exterior sill, for the painted view and every garden · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7909208694)
+- Lane C · C4 · a preview still with a turned face · option 1: retake at a clear front-facing moment and keep every candidate held back · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7909424085)
+- Lane C · C5 · whether #73 can proceed after the retakes · option 1: it waits for Claude's capture pre-screen · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7909673565)
+- Lane A · A9 · new differences with closer passing alone · option 1: compare each case unchanged, correct it and replay the whole sweep · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7909673962)
+- Lane B · B4 · the order of the dependent B2 and B3 pull requests · option 1: keep the merges in order and prepare B3 locally · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7909924057)
+- Lane C · C6 · side lamps sharing the daylight key · option 2: a third option under the same key, as its own contract step · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7909924388)
+- Lane A · A10 · opening toy spacing with the third development pack · option 1: a small separate placement fix before A2 · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7909924853)
+- Lane A · A11 · a set-down turn that alternates near the wall · option 1: one turn chosen once and held, with every limit as written · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7910152373)
+- Lane A · A12 · a toss asked on the step its toy is picked up · option 1: the nearest clear spot for the opening fix, and its own small correction for the same-step case · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7910152803)
+
+### 2026-12-21 · Three gardens behind the window ([#74](https://github.com/eatduckart/ninchendogs/pull/74), `85f0068`)
+
+G26 C3 offers three code-built landscapes through the familiar window, provisional at the painted view. The selected landscape uses the local-clock palette if that earlier G26 choice is enabled, with a curved sky and separate scoped light. The two fixed untextured meshes give depth as the home camera changes and replace the painted plane only when selected. The simulation and existing dog assets are unchanged.
+
+- **Automated** — Typecheck, lint, 196 targeted checks and bundle guard green locally. Full CI verify and Hosting preview green.
+- **Emulated** — Twelve balanced phone-size game stills, all three choices at 13:00 and 23:00, in near and whole-floor views. The painted window and wall crop matches C4a with the garden off. Hosted preview walked at all four required sizes with the selected garden and local-clock setting.
+- **Real device** — Not yet.
+
+Not checked: creative direction and device acceptance, and the later garden bird and side lamps. Claude pre-screens the stills in the G26 review batch.
+
+### 2026-12-21 · Define an optional drinking pace in each pack ([#75](https://github.com/eatduckart/ninchendogs/pull/75), `0319e55`)
+
+Added an optional drink fit, bounded it in the pack tests and documented a development example. The home packs and water behavior stay as they are.
+
+- **Automated** — Typecheck, lint, unit, pack, emulator, build and browser checks passed. The separate examples exercised all the bounds.
+- **Emulated** — Preview on Chrome at 390, 340, 360, 884 and 1280 wide and WebKit at 390 wide passed.
+- **Real device** — Not yet.
+- **Not checked** — G23 pacing, appearance and acceptance.
+
+### 2026-12-21 · Ease the camera toward the whole floor on a landscape toss ([#71](https://github.com/eatduckart/ninchendogs/pull/71), `f5a919f`)
+
+The landscape camera now allows for braking as the view widens for a toss. The original desktop replay is below the existing bound, and the tests cover a moving slide toward either wall.
+
+- **Automated** — Typecheck, lint, unit, pack, rules, build, browser and 2,916 synthetic camera checks passed locally.
+- **Emulated** — Preview on Chrome at 390, 340, 360, 884 and 1280 wide and WebKit at 390 wide passed.
+- **Real device** — Not yet.
+- **Not checked** — Physical device timing and G15.
+
+### 2026-12-21 · Measure the space each pack needs on the floor ([#67](https://github.com/eatduckart/ninchendogs/pull/67), `cc7d5b6`)
+
+Measured the full body and outfits for going around each other and added a regression check for both directions of gaze. The existing steering still runs.
+
+- **Automated** — Typecheck, lint, unit, pack, rules, build and browser checks passed. All three packs exercised the full cycles inside the same 15 mm allowance.
+- **Emulated** — Preview on Chrome at 390, 340, 360, 884 and 1280 wide and WebKit at 390 wide passed.
+- **Real device** — Not yet.
+- **Not checked** — Closer steering and G22 acceptance.
+
+### 2026-12-21 · The four food shapes ([#70](https://github.com/eatduckart/ninchendogs/pull/70), `258cf73`)
+
+G25 C2 A offers distinct code-built food portions behind `care.foodLook`, provisional at the original heap. The game uses the familiar choices and care response. Each new food is drawn as one mesh at the usual bowl spot. The shared capture tool can show either look. Container motion follows in C2 B.
+
+- **Automated** — Typecheck, lint, 90 targeted geometry, room, trace, engine, asset lock and shared-code checks, build guard locally. Full CI verify and Hosting preview green.
+- **Emulated** — Both framings for each food, eight balanced phone-size game stills, plus four bowl details. Hosted preview walked at all four required sizes.
+- **Real device** — Not yet.
+
+Not checked: creative acceptance, the phone checks, and container motion. Claude pre-screens the stills for the review batch.
+
+### 2026-12-21 · The room through the day ([#68](https://github.com/eatduckart/ninchendogs/pull/68), `6d62dcd`)
+
+G26 first slice adds local-clock scene lighting and retints the painted window view. Four local time bands gently blend, with warm non-overhead light and a warm patch at the sunbeam spot in the evening or night. Settings can keep the usual daytime room. The gate remains provisional at daytime pending the owner's choices.
+
+- **Automated** — Typecheck, lint, 157 targeted checks, build guard and the static room crop comparison green locally. Full CI verify and Hosting preview green.
+- **Emulated** — Eight balanced Chrome stills, matching near/far views at all four hours. The night control measurements and the Settings daytime return are in the gate checks. Hosted preview walked at all four required sizes with the local-clock choice at 23:00 and the Settings round trip.
+- **Real device** — Not yet.
+
+Not checked: creative approval of the light and its gradual changes, the phone checks, and the later G26 pieces. Claude pre-screens the stills for the review batch, then the owner tries the selected direction.
+
 ### 2026-12-21 · Builder questions answered through the inbox
 
 Docs only. Builders now post a `QUESTION` on the inbox issue and a new `inbox-answers`
@@ -52,6 +137,96 @@ entries of 2026-12-21). The two review tasks now run round the clock at the owne
 - **Real device** — none.
 - **Not checked** — a full question-and-answer round between a builder and the task.
 - **Next** — the owner tells each lane to read the brief again; watch the first round.
+
+### 2026-12-21 · C1 Wardrobe direction studies ([#64](https://github.com/eatduckart/ninchendogs/pull/64), `4d98c3c`)
+
+Prepared G27's three alternatives for the review page with the locked model, plain seasonal fabrics and the clean-neck rule. The two code-built pieces are capture-only; the knit is a flat sketch. The seasonal-default question and a reversible manual choice are included. The wearable waits until the chosen direction is recorded and fitted after the Dec 24 build.
+
+- **Automated** — Typecheck, lint, 20 targeted tests and the package hash checks passed locally; full CI `verify` and hosted preview green.
+- **Emulated** — Fifteen standing engine stills at balanced quality, 390 CSS square at device ratio 2; one four-colour knit sketch. Hosted preview walked at all required sizes with both dogs, Care and guest Settings.
+- **Real device** — Not yet.
+
+Not checked: motion, in-game fitting and real-device acceptance. Claude pre-screens the package and publishes G27 in the review batch.
+
+### 2026-12-21 · Shared daylight preference and view seam ([#65](https://github.com/eatduckart/ninchendogs/pull/65), `3549de5`)
+
+Added a device-local daytime preference and an optional visual time reader on the view's creation options. Neither is used until the C4a feature. All existing behavior remains behind the same gate values.
+
+- **Automated** — Typecheck, lint and 104 targeted tests passed locally; full CI `verify` and preview green.
+- **Emulated** — Hosted preview walked at all required sizes.
+- **Real device** — Not yet.
+
+Not checked: the C4a light, Settings control and phone review. The feature follows this contract step.
+
+### 2026-12-20 · Runtime asset lock ([#62](https://github.com/eatduckart/ninchendogs/pull/62), `7e49f3e`)
+
+F5 pins all twelve shipped and development files across the four D35 directories to the agreed baseline and checks their paths, sizes and hashes in the regular unit job.
+
+- **Automated** — Verified every listed blob against `ddcf35c`, the checkout and production build. Eighteen local fixture checks behaved as expected. Local and CI typecheck, lint, production build, 1,977 unit checks (one skip), 89 rules checks and 34 browser cases (eight skips) passed.
+- **Emulated** — Preview `18e7fbb` reopened offline and kept both dogs available in Chrome at five sizes and WebKit at 390 px.
+- **Real device** — Not yet.
+
+The owner's phone runs are still open.
+
+### 2026-12-20 · Oak across the room and a steady window sill ([#61](https://github.com/eatduckart/ninchendogs/pull/61), `6407cb7`)
+
+F4 continues the board pattern across both axes and gives the sill top one continuous surface.
+
+- **Automated** — Local and CI typecheck, lint, build, 1,956 unit tests (one skip), 89 rules checks and 34 browser checks (eight skips) passed.
+- **Emulated** — At widths of 340, 360, 390, 884 and 1280 px the oak continued across the floor and the sill stayed steady. Both builds used 62 draw calls and had identical motion in 3,500 frame pairs. Hosted preview `133d05c` also reopened offline at all five widths in Chrome and at 340 and 390 px in WebKit.
+- **Real device** — Not yet.
+
+Phone checks and independent capture screening are still open.
+
+### 2026-12-21 · B1 · Scene controls, G21 ([#63](https://github.com/eatduckart/ninchendogs/pull/63), `4dafb0a`)
+
+Added three switchable treatments for the wordmark, Settings and Care, with a matching first-run hand, named controls, guarded hover and keyboard focus return. Plates remain provisional.
+
+- **Automated** — Typecheck, lint, 1,983 unit and pack checks, 89 rules checks, bundle guard and 37 Playwright checks passed locally. One optional source test and eight profile-specific tests were skipped.
+- **Emulated** — The five comparison sizes, narrow 200% text, forced colours, both theme pairs and reduced motion were checked in Chrome. Walked the hosted preview at all five sizes on build `0.1.0 · 782b889` (the GitHub test merge for `7bb2737`). Checked the default plates, all three icon sets, Guest play, Settings, keyboard return, drawer and pickers, 200% text, safe-area spacing, flat edges with reduced transparency and both live actors.
+- **Real device** — Not yet.
+- **Not checked** — Hardware, later lighting and owner acceptance. Plain ink needs more contrast on some backgrounds.
+- **Next** — Claude pre-screen and G21 comparison, then phone acceptance. Lane B continues with B2.
+
+### 2026-12-20 · Release switches and shared options ([#60](https://github.com/eatduckart/ninchendogs/pull/60), `180c0f1`)
+
+F3 adds the 18 switches for G14, G15 and G20 to G26. A close-up with new expressions is its own option. No feature is accepted or switched on. The shell supplies one set of options to the sim, view and HUD. A close-up subject, an attend intent and a floor toy pick and aim are available to the next items.
+
+- **Automated** — Local and CI typecheck, lint, build, 1,956 unit tests with one skip and 89 rules tests passed. Chrome smoke passed 34 cases with eight skips. Both local replays matched the eight recorded traces.
+- **Emulated** — Local Chrome showed the release options at 340, 360, 390, 884 and 1280 px and WebKit at 340 and 390. Hosted preview `425fd30` opened offline at all five sizes in Chrome and at 390 in WebKit. At 340 and desktop the Gates choices persisted through reload and cleared together. With the F2 and F3 deploy bundles served locally, guest progress after Care continued through an update in one tab and in two, then through an offline reopen.
+- **Real device** — Not yet.
+
+Phone and creative acceptance follow the features. Live `180c0f1` matched all 123 archived files, and a fresh guest visit showed the same label in Settings and both dogs available. Lanes B and C can branch from this build.
+
+### 2026-12-20 · Guest play on live and preview ([#59](https://github.com/eatduckart/ninchendogs/pull/59), `4c05e66`)
+
+F2 holds new sign-ins and online sync on both hosts. Guest progress stays on the device and can travel by file. A previously signed-in player can still open separate local progress, save a copy and sign out. Settings, Privacy and DESIGN section 9 describe the hold.
+
+- **Automated** — Local and CI typecheck, lint, build, 1,948 unit tests with one skip, 89 rules tests and 34 browser cases with eight skips passed. A local emulator account synced, reopened and signed out.
+- **Emulated** — Chrome at 340, 360, 390, 884 and 1280 px and WebKit at 390 on hosted preview `09db1f5` reopened offline and copied progress. Chrome and WebKit at double text size kept a simulated returning account's progress separate through sign-out and a chosen file import.
+- **Real device** — Not yet.
+
+Live `4c05e66` matched all 123 files in the deploy archive. Fresh Chrome profiles at 340 and 390 px opened Care and Settings, copied progress, and reopened offline without a sign-in request. Hosted Google sign-in and online removal remain untested and on hold. Next check guest play in all six phone runs.
+
+### 2026-12-20 · A shared reason for guest play ([#58](https://github.com/eatduckart/ninchendogs/pull/58), `1facdb8`)
+
+The account view can distinguish guest-only play from a local copy or an in-app browser. A restored session can retain that reason. No runtime behaviour changes.
+
+- **Automated** — Local types, lint and 110 focused tests passed. CI passed with 1,928 tests and one skip, 89 rules tests, 34 browser cases and eight skips. All 123 runtime files matched the preview.
+- **Emulated** — Chrome walked the hosted preview at 340, 360, 390, 884 and 1280 px. Both dogs, the Care pickers and Settings were present and offline reopening worked.
+- **Real device** — Not yet.
+
+Hosted behaviour and its phone checks follow in F2.
+
+### 2026-12-20 · One verified bundle for each site ([#57](https://github.com/eatduckart/ninchendogs/pull/57), `aa65744`)
+
+F1 splits verification into eight jobs. Three browser projects use the same build that goes to Hosting. The required check keeps the name `verify`.
+
+- **Automated** — Local typecheck, lint, build, workflow checks, 1,927 unit tests with one skip and 89 rules tests passed. The hosted checks matched those totals and passed 34 browser cases with eight skips. The main deployment at `aa65744` passed, publishing rules and indexes before Hosting. All 123 runtime files matched their archives on preview and live.
+- **Emulated** — Chrome and WebKit reopened the downloaded build offline at five sizes. The hosted preview at 340, 360, 390, 884 and 1280 px also reopened offline. In local Chrome, Refresh as the first interaction with music on sometimes asked for more time. The two-tab case also reproduced on an earlier pair of builds. Refresh after Care succeeded in one and two tabs. Offline reopen kept the care choice. Live Settings showed `0.1.0 · aa65744`, matching main.
+- **Real device** — Not yet.
+
+Phone checks and hosted sign-in remain outstanding. Next is guest play under D33.
 
 ### 2026-12-20 · Loop kit on main and the review tasks scheduled
 

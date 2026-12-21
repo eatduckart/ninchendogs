@@ -229,7 +229,7 @@ export function mealPoint(layout: HomeLayout, spot: Vec2 & { readonly facing?: n
 /** On a perch's seat or on the straight line of a hop onto one. */
 function onPerchOrHop(pos: Vec2, radius: number, layout: HomeLayout): boolean {
   if (perchUnder(layout, pos)) return true;
-  return (layout.perches ?? []).some((perch) => nearSegment(pos, perchEntry(layout, perch, radius), layout.spots[perch.spot]));
+  return (layout.perches ?? []).some((perch) => hopAt(pos, layout, perch, radius) !== null);
 }
 
 /**
@@ -430,13 +430,19 @@ export const isFree = (p: Vec2, radius: number, layout: HomeLayout): boolean =>
 
 /** The perch whose seat holds this point, if any. */
 function perchUnder(layout: HomeLayout, p: Vec2): Perch | undefined {
-  return layout.perches?.find((r) => p.x >= r.minX && p.x <= r.maxX && p.z >= r.minZ && p.z <= r.maxZ);
+  return layout.perches?.find((r) => layout.spots[r.spot] && p.x >= r.minX && p.x <= r.maxX && p.z >= r.minZ && p.z <= r.maxZ);
 }
 
 /** Where a dog stands to hop onto a perch: just in front of the perch's spot. */
-export function perchEntry(layout: HomeLayout, perch: Perch, radius: number): Vec2 {
+export function perchEntry(layout: HomeLayout, perch: Perch, radius: number): Vec2 | null {
   const spot = layout.spots[perch.spot];
-  return standOff(layout, spot, radius, spot);
+  return spot ? standOff(layout, spot, radius, spot) : null;
+}
+
+function hopAt(pos: Vec2, layout: HomeLayout, perch: Perch, radius: number) {
+  const spot = layout.spots[perch.spot];
+  const entry = perchEntry(layout, perch, radius);
+  return spot && entry && nearSegment(pos, entry, spot) ? { entry, spot } : null;
 }
 
 /** How far from the straight line between a perch's entry and its spot (or a glide's) still counts as on it. */
@@ -456,9 +462,9 @@ function nearSegment(p: Vec2, a: Vec2, b: Vec2): boolean {
 export function hopEnd(pos: Vec2, radius: number, layout: HomeLayout): Vec2 | null {
   if (isFree(pos, radius, layout) || perchUnder(layout, pos)) return null;
   for (const perch of layout.perches ?? []) {
-    const entry = perchEntry(layout, perch, radius);
-    const spot = layout.spots[perch.spot];
-    if (!nearSegment(pos, entry, spot)) continue;
+    const hop = hopAt(pos, layout, perch, radius);
+    if (!hop) continue;
+    const { entry, spot } = hop;
     return distance(pos, entry) <= distance(pos, spot) ? entry : spot;
   }
   return null;
@@ -484,16 +490,15 @@ export function perchRoute(pos: Vec2, goal: Vec2, radius: number, layout: HomeLa
   const goalPerch = perchUnder(layout, goal);
   if (!isFree(pos, radius, layout)) {
     for (const perch of perches) {
-      const entry = perchEntry(layout, perch, radius);
-      if (!nearSegment(pos, entry, layout.spots[perch.spot])) continue;
-      return perch === goalPerch ? { target: goal, hop: true } : { target: entry, hop: true };
+      const hop = hopAt(pos, layout, perch, radius);
+      if (hop) return { target: perch === goalPerch ? goal : hop.entry, hop: true };
     }
     // Inside a prop's circle (a dog that has been in a meal pose): straight back out first.
     const out = exitProps ? propExit(pos, radius, layout) : null;
     if (out) return { target: out, hop: true, exit: true };
   }
-  if (goalPerch) {
-    const entry = perchEntry(layout, goalPerch, radius);
+  const entry = goalPerch && perchEntry(layout, goalPerch, radius);
+  if (entry) {
     if (arrived(pos, entry)) return { target: goal, hop: true };
     // The entry sits right against the props round the seat; with a clear line, walk straight to it.
     return { target: entry, hop: clearLine(pos, entry, radius, layout) };

@@ -1,6 +1,6 @@
 /**
  * The shipped sofa (public/props/sofa.glb) as the home draws it, in a NullEngine: the file is the one
- * its receipt and SOFA_MODEL record, it fills the layout's SOFA box against the left wall with its
+ * its receipt and SOFA_MODEL record, it fills the layout's sofa box against the left wall with its
  * seat facing the room, and the layout's seat perch matches the cushion a dog curls up on.
  */
 import { NodeIO } from '@gltf-transform/core';
@@ -11,7 +11,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HOME, SOFA } from './layout';
+import { HOME } from './layout';
 import { placeSofa, SOFA_MODEL, type Sofa } from './sofa';
 
 // Node's types are not part of the app's typecheck (see src/audio/tracks.test.ts), so fs comes in this way.
@@ -49,7 +49,7 @@ beforeAll(async () => {
   engine = new NullEngine();
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
-  sofa = await placeSofa(scene, await decoded(), new AbortController().signal, { add: () => undefined, remove: () => undefined });
+  sofa = await placeSofa(scene, await decoded(), new AbortController().signal, { add: () => undefined, remove: () => undefined }, HOME.sofa);
   const triangles: Vector3[][] = [];
   for (const mesh of sofa.meshes) {
     const positions = mesh.getVerticesData(VertexBuffer.PositionKind);
@@ -88,19 +88,19 @@ describe('the sofa', () => {
     expect(receipt.files.find((f) => f.path === 'sofa.glb')).toMatchObject({ sha256: sha, bytes: bytes.byteLength });
   });
 
-  it('fills the SOFA box against the left wall', () => {
-    expect(sofa.min.x).toBeCloseTo(SOFA.centre.x - SOFA.depth / 2, 2);
-    expect(sofa.max.x).toBeCloseTo(SOFA.centre.x + SOFA.depth / 2, 2);
-    expect(sofa.min.z).toBeCloseTo(SOFA.centre.z - SOFA.length / 2, 2);
-    expect(sofa.max.z).toBeCloseTo(SOFA.centre.z + SOFA.length / 2, 2);
+  it('fills the sofa box against the left wall', () => {
+    expect(sofa.min.x).toBeCloseTo(HOME.sofa.centre.x - HOME.sofa.depth / 2, 2);
+    expect(sofa.max.x).toBeCloseTo(HOME.sofa.centre.x + HOME.sofa.depth / 2, 2);
+    expect(sofa.min.z).toBeCloseTo(HOME.sofa.centre.z - HOME.sofa.length / 2, 2);
+    expect(sofa.max.z).toBeCloseTo(HOME.sofa.centre.z + HOME.sofa.length / 2, 2);
     expect(sofa.min.y).toBeCloseTo(0, 2);
-    expect(sofa.max.y).toBeCloseTo(SOFA.height, 2);
+    expect(sofa.max.y).toBeCloseTo(HOME.sofa.height, 2);
   });
 
   it('faces the room: its back rises along the wall, its seat is low toward the room', () => {
     const z = HOME.spots.sofa.z;
-    expect(topAt(SOFA.centre.x - SOFA.depth / 2 + 0.08, z) ?? 0).toBeGreaterThan(0.55);
-    expect(topAt(SOFA.centre.x + SOFA.depth / 2 - 0.08, z) ?? 1).toBeLessThan(0.4);
+    expect(topAt(HOME.sofa.centre.x - HOME.sofa.depth / 2 + 0.08, z) ?? 0).toBeGreaterThan(0.55);
+    expect(topAt(HOME.sofa.centre.x + HOME.sofa.depth / 2 - 0.08, z) ?? 1).toBeLessThan(0.4);
   });
 
   it('has its seat cushion where the layout puts the perch, at the perch height', () => {

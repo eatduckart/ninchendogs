@@ -897,7 +897,7 @@ describe('the player\'s view of a toss', () => {
               // (tossPath rearsUp), so the floor it keeps out of grows at once: one already on that floor may only step out of it.
               if (rearsUp(next.dogs[id] as SimDog) !== rearsUp(w.dogs[id] as SimDog)) sight.exempt.add(id);
               if (sight.exempt.has(id)) return;
-              expect(hiddenBehindDog(at, view.fit, view.aspect, [standing[i] as TossBody]), `seed ${seed}, t ${next.t.toFixed(2)}, ${toy}, ${id}`).toBe(false);
+              expect(hiddenBehindDog(at, view.fit, view.aspect, [standing[i] as TossBody]), `seed ${seed}, t ${next.t.toFixed(2)}, ${toy}, dog ${i + 1}`).toBe(false);
             });
           }
           w = next;

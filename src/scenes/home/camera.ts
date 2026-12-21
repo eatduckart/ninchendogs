@@ -29,7 +29,7 @@
  * Pure: the same numbers drive the Babylon camera and the tests.
  */
 import type { HudInsets } from '../../game/hudInsets';
-import { ROOM_HALF_WIDTH, WINDOW_TOP_Y, type HomeLayout } from './layout';
+import type { HomeLayout } from './layout';
 
 export interface Vec3 {
   readonly x: number;
@@ -198,7 +198,7 @@ function throughTwoLines(pitch: number, fov: number, T: Vec3, yT: number, F: Vec
 /** The near framing: the window's arch at the top line and the front of the floor at the front line. */
 export function fitNearFraming(aspect: number, layout: HomeLayout, options: NearOptions = NEAR_FIT): CameraFit {
   const a = safeAspect(aspect);
-  const top: Vec3 = { x: 0, y: WINDOW_TOP_Y, z: layout.wallZ };
+  const top: Vec3 = { x: 0, y: layout.window.spring + layout.window.halfWidth, z: layout.wallZ };
   const front: Vec3 = { x: 0, y: 0, z: layout.floor.maxZ };
   const topLine = options.topLine - options.topLineSlope * Math.max(0, a - 1);
   return throughTwoLines(options.pitch, options.fov, top, topLine, front, options.frontLine);
@@ -270,7 +270,7 @@ const SIDE_WALL_GLIMPSE = 0.3;
  * little past what the far framing itself shows (on a tall phone it sees a strip of each side wall).
  */
 export function wallReach(far: CameraFit, aspect: number, layout: HomeLayout): number {
-  return Math.max(ROOM_HALF_WIDTH, halfSeenAtWall(far, aspect, layout) + SIDE_WALL_GLIMPSE);
+  return Math.max(layout.roomHalfWidth, halfSeenAtWall(far, aspect, layout) + SIDE_WALL_GLIMPSE);
 }
 
 /**
@@ -278,7 +278,7 @@ export function wallReach(far: CameraFit, aspect: number, layout: HomeLayout): n
  * wall, reaches `reach` (the side walls, by default; see `wallReach`). Measured before the camera
  * rises (see `lowLine`); a risen camera sees a few centimetres more.
  */
-export function panLimit(fit: CameraFit, aspect: number, layout: HomeLayout, reach = ROOM_HALF_WIDTH): number {
+export function panLimit(fit: CameraFit, aspect: number, layout: HomeLayout, reach = layout.roomHalfWidth): number {
   const halfSeen = halfSeenAtWall(fit, aspect, layout);
   // The last of the room eases away rather than stopping short, so a slide never halts with a jolt.
   const room = reach - halfSeen;
@@ -629,7 +629,7 @@ export function roomSubjects(layout: HomeLayout): FramingSubject[] {
   }
   for (const perch of layout.perches ?? []) {
     const spot = layout.spots[perch.spot];
-    subjects.push({ x: spot.x, z: spot.z, y: perch.height, height: ROOM_DOG_M });
+    if (spot) subjects.push({ x: spot.x, z: spot.z, y: perch.height, height: ROOM_DOG_M });
   }
   return subjects;
 }

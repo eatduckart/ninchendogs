@@ -3,7 +3,7 @@ import { DOG_PACKS } from '../dogs/registry';
 import type { DogPack } from '../dogs/types';
 import { TOY_IDS, type ToyId } from '../game/ids';
 import { blendFit, fitFarFraming, fitNearFraming, followFraming, projectToScreen, type CameraFit } from '../scenes/home/camera';
-import { HOME, perchHeightAt, ROOM_HALF_WIDTH } from '../scenes/home/layout';
+import { HOME, perchHeightAt } from '../scenes/home/layout';
 import { footprint, spine } from './footprint';
 import { distance } from './math';
 import { nextRandom } from './rng';
@@ -84,7 +84,7 @@ function againstFloor(eye: { x: number; y: number; z: number }, p: { x: number; 
   if (eye.y - p.y <= 1e-6) return false;
   const t = eye.y / (eye.y - p.y);
   const x = eye.x + (p.x - eye.x) * t, z = eye.z + (p.z - eye.z) * t;
-  return z >= HOME.wallZ && Math.abs(x) <= ROOM_HALF_WIDTH;
+  return z >= HOME.wallZ && Math.abs(x) <= HOME.roomHalfWidth;
 }
 
 const seeded = (seed: number): (() => number) => {
@@ -205,7 +205,7 @@ function asTheDogsMove(mode: 'far' | 'follow', seeds: number): { readonly others
           const g = gap(outline(live.fit, VIEW_ASPECT, packOf(id), dog), d.c, d.r);
           if (after) fetcher = Math.min(fetcher, g);
           else others = Math.min(others, g);
-          expect(g, `${mode}, seed ${seed}, t ${next.t.toFixed(2)}: ${toy} ${(share * 100).toFixed(0)}% of its way, over ${after ? 'the dog fetching it' : id}`).toBeGreaterThanOrEqual(0);
+          expect(g, `${mode}, seed ${seed}, t ${next.t.toFixed(2)}: ${toy} ${(share * 100).toFixed(0)}% of its way, over ${after ? 'the dog fetching it' : 'another dog'}`).toBeGreaterThanOrEqual(0);
         }
       }
       w = next;
