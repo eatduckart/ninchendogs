@@ -56,7 +56,8 @@ Relative paths resolve from the repo root.
 }
 ```
 
-Top level: `outDir` (required), `fps` (30), `size` (720, square), `quality` (`low`, `balanced`,
+Top level: `outDir` (required), `fps` (30), `size` (720 CSS pixels, square), `deviceScaleFactor`
+(1 by default; the selected game tier caps the render pixel ratio), `quality` (`low`, `balanced`,
 `high`: the game's tiers; `balanced` is what phones start on), `transition` (default for shots),
 `wallDistanceM` (default for shots).
 
@@ -106,6 +107,11 @@ A shot:
   `transition`, `wallDistanceM`.
 - `props`: optional context for the shot, a list of the props below. A shot without `props` draws
   exactly as it did before props existed.
+- `outfitPreview`: for standing stills only, a temporary code-built garment placed over the
+  posed coat. Choose `piece` (`ear-bow` or `back-kerchief`) and `season` (`everyday`, `halloween`,
+  `christmas`, `winter`). The ear bow reads the rig's right ear and the kerchief samples the
+  upper back. These fitting studies do not enter the game or change the model. The sidecar
+  records the piece and fabric swatches. Review a fitted wearable and its motion separately.
 
 ## Props
 
@@ -143,6 +149,8 @@ and filled by its `setBowls`, so it looks as it does at home.
   metres) nudges it from there.
 - `food`: a food id (`kibble` by default, `salmon`, `chicken`, `biscuit`) or `null` for an empty
   bowl; `foodLeft`: 0 to 1 (default 1, a full heap).
+- `foodLook`: `heap` (default) or `pieces` for the G25 individual shapes, using the same
+  meshes and portion count as the room.
 
 The bowl's rim is 0.085 m high; the food heap tops out a little under 0.07 m.
 
@@ -245,7 +253,8 @@ turns to face the camera's azimuth (the camera always looks along -Z, so the roo
 light the dog from the same side of the picture as in the game). The background: the room's oak
 floor and plaster wall with its baseboard, not the furnished room; the floor texture repeats here
 (the room's painted textures clamp at their edge, so in the room the planks show over the first
-2 m only). One render pixel per CSS pixel at 720 px; a phone renders more pixels per dog.
+2 m only). One render pixel per CSS pixel at 720 px by default. Setting a phone device ratio
+uses the selected tier's game scaling; choose a rendered square with an even side for H.264.
 No look-at target (the gaze rests), no petting, no other dog. Props are the home's food bowl and a
 block in its bed fabric, placed against the dog rather than at the room's spots.
 

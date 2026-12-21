@@ -40,7 +40,7 @@ import { createMoodRig, dampChannels, easeSeat, MOOD_RANGE, moodChannels, NEUTRA
 import { freshPosition, freshWorldMatrix } from './nodes';
 import { classifyPetRegion, hitDogParts, type Ray, type Vec3 } from './pickGeometry';
 import { createPoseSampler } from './poseSampler';
-import { companionsOf, eyeLayout, shownEyes, stepPose } from './eyelids';
+import { companionsOf, eyeLayout, poseClosure, shownEyes, stepPose } from './eyelids';
 import { BREATH_HZ, blinkClosure, blinkProgress, breathValue, openMaxSeconds, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState } from './vitals';
 import type { DogProbe } from './types';
 import { createWardrobe, garmentNames, resolveOutfit } from './wardrobe';
@@ -336,6 +336,9 @@ function build(
   const eyes = eyeLayout(lidSteps, companions);
   const eyeTargets = eyes.names.map((name) => byName.get(name) ?? []);
   const authoredEyes = (frame: number): number[] => eyes.names.map((name) => Number(blinkTracks.get(name)?.evaluate(frame) ?? 0));
+  const blinkPose = (progress: number, companions: readonly number[]) => blinkCurves.length && blinkGroup
+    ? authoredEyes(blinkGroup.from + progress * blinkSeconds * blinkFps)
+    : stepPose(eyes, blinkClosure(progress), companions);
 
   // Measure the rig before any clip writes to it: the bind pose is the reference for every axis.
   const moodRig = createMoodRig(root, { earL, earR, neck, head, tail });
@@ -396,6 +399,7 @@ function build(
   let leanState: Lean = { amount: 0, side: 0, region: null };
   let breathPhase = (seed % 1000) / 1000;
   let blink: BlinkState = startBlink(seed);
+  let heldClipSeconds = 0;
   let wagPhase = 0;
   let seat = 0;
   let bouncePhase = (seed % 997) / 997;
@@ -469,17 +473,21 @@ function build(
     // expression's and the ambient blink's. The most closed one shows as it is, so two closures
     // never add up. The expression lowers the lids only, keeping the clip's other eye shapes; the
     // authored blink brings its own.
-    const clipEyes = eyeTargets.map((targets) => targets[0]?.influence ?? 0);
+    const sampled = eyeTargets.map((targets) => targets[0]?.influence ?? 0);
+    // A clip can have its own blink. If its clock stands still, let the opening half
+    // of the same blink lift its lids within one blink length. Only open further,
+    // and keep the eye surfaces together with the lids. Ambient blinks keep their clock.
+    let clipEyes = sampled;
+    if (heldClipSeconds > blinkSeconds / 2 && poseClosure(eyes, sampled) > 0) {
+      const opening = blinkPose(Math.min(1, heldClipSeconds / blinkSeconds), []);
+      if (poseClosure(eyes, opening) < poseClosure(eyes, sampled)) clipEyes = opening;
+    }
     const clipCompanions = companionsOf(eyes, clipEyes);
     const expression = channels.lidClose > 0 ? stepPose(eyes, channels.lidClose, clipCompanions) : null;
     const progress = blinkProgress(blink, blinkSeconds);
-    const blinking = progress === null
-      ? null
-      : blinkCurves.length && blinkGroup
-        ? authoredEyes(blinkGroup.from + progress * blinkSeconds * blinkFps)
-        : stepPose(eyes, blinkClosure(progress), clipCompanions);
-    const shown = shownEyes(eyes, clipEyes, expression, blinking);
-    if (!shown) return;
+    const blinking = progress === null ? null : blinkPose(progress, clipCompanions);
+    const shown = shownEyes(eyes, clipEyes, expression, blinking) ?? clipEyes;
+    if (shown === sampled) return;
     eyeTargets.forEach((targets, i) => {
       for (const target of targets) target.influence = shown[i];
     });
@@ -581,7 +589,9 @@ function build(
       clock = advancePostureClock(clock, timing, timing.time);
       const speed = debugPlay && binding.kind === 'loop' ? binding.metresPerSecond ?? 0 : pose.speed;
       const cue = cueFor(binding, clock, timing.time, speed);
-      mix = stepMix(mix, cue, { simDt: debugPlay ? frame.wallDt : frame.simDt, wallDt: frame.wallDt, durationOf: sampler.duration });
+      const clipDt = debugPlay ? frame.wallDt : frame.simDt;
+      heldClipSeconds = placed && clipDt === 0 ? heldClipSeconds + frame.wallDt : 0;
+      mix = stepMix(mix, cue, { simDt: clipDt, wallDt: frame.wallDt, durationOf: sampler.duration });
       sampler.apply(mix.sources);
 
       const target = moodChannels(pack.moods[debugMood ?? state.mood] ?? {});
