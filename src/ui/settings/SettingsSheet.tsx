@@ -59,8 +59,8 @@ function SoundSection() {
 }
 
 function DisplaySection() {
-  const { settings } = useUi();
-  const { reducedMotion, quality } = settings.value;
+  const { settings, hud } = useUi();
+  const { reducedMotion, quality, keepDaytime } = settings.value;
   const text = s.settings.display;
   return (
     <section class="nd-section">
@@ -77,6 +77,9 @@ function DisplaySection() {
         options={QUALITIES.map((id) => ({ id, label: text.graphicsOptions[id] }))}
         onChange={(value) => updateSetting(settings, 'quality', value)}
       />
+      {hud.value.features?.['home.daylight'] === 'local-clock' && (
+        <Switch label={text.keepDaytime} checked={keepDaytime} onChange={(on) => updateSetting(settings, 'keepDaytime', on)} />
+      )}
     </section>
   );
 }

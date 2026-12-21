@@ -144,7 +144,7 @@ describe('container and food geometry', () => {
     const approaching = { ...full, dogs: { ...full.dogs, [roster[0]]: {
       ...full.dogs[roster[0]], pos: { x: -0.17, z: 0.1 },
     } } };
-    const home = createHomeScene(scene, HOME, 'low', { 'care.foodLook': 'pieces', 'care.pour': 'pour' }, DOG_PACKS);
+    const home = createHomeScene(scene, HOME, 'low', { 'care.foodLook': 'pieces', 'care.pour': 'pour' }, undefined, DOG_PACKS);
     const frame = (prev: World, curr: World, reduced: boolean) => {
       home.frameCamera([], 0.1, reduced);
       home.update({ prev, curr, alpha: 1, simTime: curr.t, gripOf: () => null });
@@ -165,7 +165,7 @@ describe('container and food geometry', () => {
     expect(shadow.isEnabled()).toBe(false);
     expect(food.subMeshes[0].indexCount).toBe(food.getTotalIndices());
     const ordinary = new Scene(engine);
-    createHomeScene(ordinary, HOME, 'low', {}, DOG_PACKS);
+    createHomeScene(ordinary, HOME, 'low', {}, undefined, DOG_PACKS);
     expect(ordinary.getMeshByName('serving shadow')).toBeNull();
   });
 });

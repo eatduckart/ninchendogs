@@ -146,14 +146,16 @@ function mergeByMaterial(meshes: readonly Mesh[], role: string, receive: boolean
 /** No toss under way and nothing asked: the camera follows the dogs. */
 const NO_TOSS: TossFrame = { hold: false, widen: false, still: false };
 
-export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality, features: GameFeatures = {}, packs: readonly DogPack[] = []): HomeScene {
+export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality, features: GameFeatures = {},
+  lightingTime?: () => Date | null, packs: readonly DogPack[] = []): HomeScene {
   scene.clearColor = Color4.FromHexString(`${HOME_PALETTE.clear}FF`);
   const camera = new TargetCamera('home camera', new Vector3(0, 4, 8), scene);
   camera.minZ = 0.1;
   camera.maxZ = 60;
 
-  const materials = createHomeMaterials(scene);
-  const lighting = createHomeLighting(scene, materials, quality);
+  const localClock = features['home.daylight'] === 'local-clock';
+  const materials = createHomeMaterials(scene, localClock);
+  const lighting = createHomeLighting(scene, materials, quality, localClock ? lightingTime ?? (() => new Date()) : undefined);
   const room = buildRoom(scene, layout, materials);
   const props = buildProps(scene, layout, materials, features['care.foodLook']);
   const serving = features['care.pour'] === 'pour' ? {
@@ -235,6 +237,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       reducedMotion = reduced;
       wallDt = dt;
       toss = flags;
+      lighting.stepTime(dt);
       step(dt, reduced);
     },
     tossViewReady: () => (toss.widen ? director.widened : director.resting),

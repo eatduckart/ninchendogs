@@ -172,10 +172,19 @@ export function buildRoom(scene: Scene, layout: HomeLayout, m: HomeMaterials): R
   sunbeam.rotation.y = -0.22;
   sunbeam.material = m.sunbeam;
   park.material = m.park;
+  const decals = [park, sunbeam];
+  if (m.lamplight) {
+    const lamp = CreateGround('lamplight patch', { width: 1.7, height: 1.25 }, scene);
+    lamp.position.copyFrom(sunbeam.position);
+    lamp.position.y += 0.001;
+    lamp.rotation.copyFrom(sunbeam.rotation);
+    lamp.material = m.lamplight;
+    decals.push(lamp);
+  }
 
   return {
     walls: [backWall, reveal, leftWall, rightWall, frame, ...mullions, sillBoard],
     floors: [...boards, floor, rug],
-    decals: [park, sunbeam],
+    decals,
   };
 }
