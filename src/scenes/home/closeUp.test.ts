@@ -109,6 +109,26 @@ describe('coming closer in the room', () => {
     expect(camera.busy).toBe(false);
   });
 
+  it('keeps the lens easing when a quick Back reverses near the new subject', () => {
+    const camera = createCloseUpCamera();
+    const dt = 1 / 60;
+    const hud = { heightPx: 780, topPx: 52, bottomPx: 108 };
+    const corner = subject({ x: HOME.floor.maxX, z: HOME.floor.maxZ }, 0.375);
+    const rug = subject(HOME.spots.rug, 0.5);
+    const room = createCameraDirector().step({
+      layout: HOME, aspect: 340 / 780, subjects: [corner, rug], dt, reducedMotion: false, hud,
+    });
+    const close = closeUpFit(corner, HOME, hud);
+    let previous = camera.step(room, closeUpFit(rug, HOME, hud), dt, true);
+    for (let i = 0; i < 180; i++) {
+      const frame = camera.step(room, i >= 17 && i < 27 ? null : close, dt, false);
+      expect(Math.abs(frame.fov - previous.fov)).toBeLessThan(2 * dt);
+      expect(Math.abs(frame.pitch - previous.pitch)).toBeLessThan(2 * dt);
+      previous = frame;
+    }
+    expect(previous).toEqual(close);
+  });
+
   it.each([30, 60, 120])('keeps a gentle pace through a first fit, a fold and a change of subject at %i Hz', (hz) => {
     const camera = createCloseUpCamera();
     const director = createCameraDirector();

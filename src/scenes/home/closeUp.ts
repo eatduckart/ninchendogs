@@ -78,10 +78,11 @@ export function createCloseUpCamera() {
       velocity = advance(velocity, change, Math.min(1, accel * dt / Math.max(1e-9, length(change))));
       const position = advance(shown.position, velocity, dt);
 
-      // The aim and lens travel with the camera. They can still adjust on their own
-      // when a taller bar changes only the free part of the screen.
+      // Travel with the camera, but never finish the whole turn in one frame when
+      // reversing near the goal. A change of insets alone still eases the lens.
       const target = close?.target ?? roomTarget(room, shown.target.z);
-      const fraction = Math.min(1, distance < 0.001 ? dt / 0.08 : length(velocity) * dt / distance);
+      const travel = distance < 0.001 ? 1 : length(velocity) * dt / distance;
+      const fraction = Math.min(travel, 1 - Math.exp(-dt / 0.1));
       const aim = advance(shown.target, difference(target, shown.target), fraction);
       const fov = shown.fov + fraction * (goal.fov - shown.fov);
       if (distance < 1e-4 && length(velocity) < 0.002 && length(difference(aim, target)) < 1e-4 && Math.abs(fov - goal.fov) < 1e-4) {
