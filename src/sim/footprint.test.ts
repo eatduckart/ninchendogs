@@ -56,6 +56,20 @@ describe('a footprint comes from the pack data alone', () => {
     }
   });
 
+  it('uses the longer reach when the nose or carried toy extends beyond the head segment', () => {
+    const pack = fakePack('a', 'steady', {
+      gripReachM: 0.24, body: { rearM: 0.31, halfWidthM: 0.14 },
+      head: { reachM: 0.27, lowReachM: 0.34, halfWidthM: 0.16 },
+    });
+    for (const holding of [true, false]) {
+      const space = passingSpace(pack, holding, false);
+      expect(space.front).toBeGreaterThan(space.head!.front);
+      expect(space.front + space.halfWidth).toBeCloseTo(0.24 + (holding ? CARRY_M : MUZZLE_M), 12);
+      const low = passingSpace(pack, holding, true);
+      expect(low.front).toBe(low.head!.front);
+    }
+  });
+
   it('falls back to the default grip reach, the same one the body uses', () => {
     const pack = fakePack('a', 'steady', { radius: 0.2 });
     expect(gripReach(pack)).toBeCloseTo(0.22, 12);

@@ -26,6 +26,7 @@ import type { MorphTarget } from '@babylonjs/core/Morph/morphTarget';
 import { Scene } from '@babylonjs/core/scene';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { afterEach, describe, expect, it } from 'vitest';
+import { BLEND_SECONDS } from '../engine/clipMixer';
 import { createDogActor, type ActorFrame, type DogActor } from '../engine/dogActor';
 import { lookTargetFor, TOY_MIDDLE_M } from '../engine/gazeTarget';
 import { freshPosition } from '../engine/nodes';
@@ -697,7 +698,7 @@ describe.each(PACKS)('the %s pack in the engine', (_id, pack) => {
     }
   }, 60_000);
 
-  it('keeps the full drawn coat, tail and outfit in the space for passing', async () => {
+  it('keeps the full drawn coat, tail and outfit in the space for going around each other', async () => {
     const { dog } = await build();
     const space = passingSpace(pack, false, false);
     const outfits = new Set(['none', ...pack.outfits.map((o) => o.id)]);
@@ -707,6 +708,12 @@ describe.each(PACKS)('the %s pack in the engine', (_id, pack) => {
       for (const [mood, look] of [
         ['content', null], ['excited', new Vector3(3, 0.4, 0.75)], ['bored', new Vector3(-3, 0.4, 0.75)],
       ] as const) {
+        // Allow the full side-to-side look and mood change to settle before measuring.
+        const calm = state(pack.id, { actionStartedAt: t, mood, lookAt: look ? 'player' : null });
+        for (let i = 0; i < 120; i++) {
+          dog.update(frame(calm, t, 1 / 60, 1 / 60, false, look));
+          t += 1 / 60;
+        }
         for (const requested of ['idle', 'walk', 'trot', 'sit', 'lie'] as const) {
           const action = resolveAction(pack, requested);
           const binding = pack.actions[action]!;
@@ -719,12 +726,21 @@ describe.each(PACKS)('the %s pack in the engine', (_id, pack) => {
             const pose = state(pack.id, { action, actionStartedAt, speed, posture, posturePhase: phase, mood, lookAt: look ? 'player' : null });
             const samples = Math.max(12, Math.ceil(clip.seconds * 10));
             const dt = clip.seconds / samples;
+            const looping = binding.kind === 'loop' || phase === 'hold';
+            // Keep all transition samples, then measure a whole unblended cycle at the same cadence.
+            const blend = looping ? Math.ceil(BLEND_SECONDS / dt) : 0;
+            let full = 0;
             let worst = -Infinity;
-            for (let i = 0; i < samples; i++) {
+            for (let i = 0; i < blend + samples; i++) {
               dog.update(frame(pose, t, dt, dt, false, look));
               worst = Math.max(worst, outermostPoint(dog, space));
+              if (looping && i >= blend) {
+                const clips = dog.debug.probe()!.clips;
+                if (clips.some((c) => c.clip === clip.clip && c.loop && c.weight === 1)) full++;
+              }
               t += dt;
             }
+            if (looping) expect(full, 'a whole cycle at full weight').toBe(samples);
             // Half of the gap belongs to each dog.
             expect(worst, `${action} ${phase ?? 'loop'}, ${mood}, ${choice}`).toBeLessThanOrEqual(FOOTPRINT_GAP_M / 2);
           }
