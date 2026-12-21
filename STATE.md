@@ -17,6 +17,34 @@ entry of that date records the change.
 
 ## Entries
 
+### 2026-12-20 · Loop kit on main and the review tasks scheduled
+
+The loop kit merged as [PR #54](https://github.com/eatduckart/ninchendogs/pull/54) (merge
+commit `e09a186`), and its
+[deploy run](https://github.com/eatduckart/ninchendogs/actions/runs/50684515246) reached
+live with the game unchanged. Since then:
+
+- The owner added the permission block to their Claude settings; read back, the file parses
+  and holds 16 allow and 7 deny rules.
+- The builder inbox is [issue #55](https://github.com/eatduckart/ninchendogs/issues/55),
+  pinned; the labels `contract` and `gate-ready` exist.
+- The reviewer home `~/review-loop` was built from `origin/main` at `e09a186`.
+- Two scheduled tasks are saved, `review-risky` and `gate-batch`; `review-routine` waits for
+  the owner's go-ahead. Their cron lines, quiet hours and mode are in
+  `docs/REVIEW-LOOP.md` step 1.4, "As set up on 2026-12-20".
+
+Checks, by class. **Automated:** the loop's plumbing run (`--no-model --once`, role
+`second`) ended with exit 0 and nothing posted, with no pull request open. **Emulated:**
+none in this step. **Real device:** none.
+
+Not checked: any run of a scheduled task; any Gemini model turn; the build label in the live
+site's Settings; the Codex picker's handling of a goal on each model.
+
+Next: the owner's one sitting (Codex settings, the builder chats, the Gemini loop). This
+docs pull request doubles as the loop's rehearsal: it is a `claude/` head, so it should
+collect `verify`, `review/primary` from a scheduled Claude session and `review/second` from
+the Gemini loop before it merges.
+
 ### 2026-12-20 · Handoff verified and the Dec 24 plan
 
 The Codex handoff written today asked for an independent check against `origin/main`. It was

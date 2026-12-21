@@ -133,6 +133,30 @@ hourly, so after creating `review-routine` and `review-risky`, ask Claude in a s
 each to every 30 minutes (documented, not tried on this PC yet). Set `gate-batch` to 8:30 am and
 5:30 pm in the PC's local time (cron `30 8,17 * * *` if the PC is on Eastern time).
 
+**As set up on 2026-12-20.** Claude created the tasks from a session instead of the form, so
+each cadence was given as a cron line (the PC is on Eastern time):
+
+| Task | Model and effort | Cron line | State |
+|---|---|---|---|
+| `review-routine` | Sonnet 5.5, medium | `*/30 6-23 * * *` | Held by the session's automated check; waits for the owner's go-ahead |
+| `review-risky` | Opus 5.5, high | `15,45 6-23 * * *` | Saved |
+| `gate-batch` | Fable 5.2, high | `30 8,17 * * *` | Saved |
+
+- **Quiet hours:** the two review tasks rest from midnight to 6 am, which is the owner's
+  "paused overnight" rule written into the schedule. Ask Claude to widen the hours when a
+  builder lane works through the night.
+- **Mode:** the saved tasks are in Auto mode, the mode of the session that created them, not
+  Manual. An automated check screens each action in place of a prompt, and the deny rules
+  above still apply. The owner can change the mode with Edit on each task.
+- **Worktree:** the form's Worktree switch cannot be set from a session, so each saved prompt
+  carries the rule instead: no branch switch and no file change in the folder a run starts in,
+  and `gate-batch` makes its own worktree
+  (`git worktree add ../ninchendogs-log-<date> -b claude/log-<date> origin/main`) for the docs
+  branch.
+- **Small differences from the text below:** the saved prompts name the inbox as issue 55, end
+  a run early when no pull request is open and ready, and open no log pull request when there
+  is nothing to copy.
+
 Prompt for **`review-routine`** (Sonnet 5.5, every 30 minutes):
 
 ```text
@@ -582,7 +606,8 @@ The live build label recorded after the Dec 23 evening pass is the fallback.
   (the day-one dry run shows the real shape).
 - How the Codex picker treats a goal on each model, and whether a Persistent goal resumes by
   itself after a usage limit resets.
-- A scheduled task cadence faster than hourly set from a session; `/code-review <number>`
+- A run of a scheduled task at the 30-minute cadence (the scheduler accepted the cron lines on
+  2026-12-20; no run had been observed when this was written); `/code-review <number>`
   inside a scheduled task, and whether that session can read the review's findings for its
   later steps; reading the allowance with `/usage` from a scheduled session.
 - The status write and the allow rules on a real PR: test both on the first PR before trusting
