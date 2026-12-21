@@ -385,9 +385,9 @@ Where you work: never switch branches, commit or change files in the folder you 
 7. End with a short summary: each question id, the answer given or that it went to the owner, and anything the owner must do.
 ```
 
-The saved `gate-batch` prompt gains the "Also copy each inbox comment" sentence of step 9
-above only when the owner asks Claude to update that task; until then the interactive session
-copies the answers into the log pull request by hand.
+The saved `gate-batch` prompt carries the "Also copy each inbox comment" sentence of step 9
+above since 2026-12-21, added at the owner's request, and counts such answers alone as reason
+enough to open the log pull request.
 
 **1.5 Keep it running.** Click Run now on each task once and approve its first prompts with
 "always allow" only when the command is in the block above (or the optional `gate-batch`
