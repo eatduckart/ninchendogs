@@ -2,6 +2,7 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { describe, expect, it } from 'vitest';
 import { ITEM_IDS, PIECES, type Placement } from '../../game/items';
+import { buildLayout } from './arrangement';
 import { boundsOf, centreOf } from './grid';
 import { HOME } from './layout';
 import { createHomeMaterials } from './materials';
@@ -48,10 +49,12 @@ describe('room pieces on the floor', () => {
     silentCanvas();
     const engine = new NullEngine();
     const scene = new Scene(engine);
-    const p: Placement = { piece: 'bed-2', copy: 1, cell: { x: 1, z: 0 }, turns: 1 };
+    const p: Placement = { piece: 'bed-2', copy: 1, cell: { x: 2, z: 1 }, turns: 1 };
     const at = centreOf(HOME, p);
     try {
-      const layout = { ...HOME, spots: { ...HOME.spots, 'bed-2': at }, placed: [p] };
+      const layout = buildLayout(HOME, [p], { radii: [0.22] }, { 'home.arrange': 'on' });
+      expect(HOME.spots['bed-2'].facing).toBeCloseTo(Math.PI / 2);
+      expect(layout.spots['bed-2']?.facing).toBeCloseTo(Math.PI);
       const props = buildProps(scene, layout, createHomeMaterials(scene));
       const pad = props.casters.find((m) => m.name === 'bed 2 cushion')!;
       expect(pad.position.x).toBeCloseTo(at.x);
