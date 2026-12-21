@@ -27,6 +27,7 @@ import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type 
 import { perchHeightAt, type HomeLayout } from './layout';
 import { createHomeLighting, type HomeLighting } from './lighting';
 import { createHomeMaterials } from './materials';
+import { buildOutside } from './outside';
 import { HOME_PALETTE } from './palette';
 import { buildProps, PROP_SHAPES } from './props';
 import { buildRoom, ROOM } from './room';
@@ -152,8 +153,10 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   camera.maxZ = 60;
 
   const localClock = features['home.daylight'] === 'local-clock';
-  const materials = createHomeMaterials(scene, localClock);
-  const lighting = createHomeLighting(scene, materials, quality, localClock ? lightingTime ?? (() => new Date()) : undefined);
+  const look = features['home.outside'];
+  const outside = look && look !== 'painted' ? buildOutside(scene, layout.wallZ, look) : undefined;
+  const materials = createHomeMaterials(scene, localClock, !outside);
+  const lighting = createHomeLighting(scene, materials, quality, localClock ? lightingTime ?? (() => new Date()) : undefined, outside);
   const room = buildRoom(scene, layout, materials);
   const props = buildProps(scene, layout, materials, features['care.foodLook']);
   const toys = buildToys(scene, materials);
