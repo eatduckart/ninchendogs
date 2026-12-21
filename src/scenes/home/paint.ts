@@ -44,36 +44,43 @@ export const paintPlaster: Paint = (ctx, w, h) => {
   speckle(ctx, w, h, rand, Math.round((w * h) / 300), '#5F4E36', 0.03);
 };
 
+function paintBoard(ctx: CanvasRenderingContext2D, left: number, y: number, width: number, length: number, seed: number): void {
+  const rand = seeded(seed);
+  const tone = 0.88 + rand() * 0.2;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(left, y, width, length);
+  ctx.fillStyle = rgba('#7A5232', Math.max(0, (1 - tone) * 0.9 + 0.02));
+  ctx.fillRect(left, y, width, length);
+  for (let g = 0; g < 7; g++) {
+    const x = left + rand() * width;
+    ctx.strokeStyle = rgba('#6A4827', 0.04 + rand() * 0.06);
+    ctx.lineWidth = 0.6 + rand();
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x + rand() * 6 - 3, y + length * 0.3, x + rand() * 6 - 3, y + length * 0.7, x + rand() * 4 - 2, y + length);
+    ctx.stroke();
+  }
+  ctx.fillStyle = rgba(P.oakSeam, 0.55);
+  ctx.fillRect(left, y + length - 2, width, 2);
+}
+
 /** Oak planks running toward the window, with staggered ends and quiet grain. */
 export const paintPlanks: Paint = (ctx, w, h) => {
-  const rand = seeded(71);
+  // This pattern separates adjacent joints by at least a board's width, even between tiles.
+  const rand = seeded(756);
   const planks = 14;
-  const plank = w / planks;
+  const width = w / planks;
+  ctx.globalAlpha = 1;
   for (let i = 0; i < planks; i++) {
-    let y = -rand() * h * 0.6;
-    while (y < h) {
-      const length = h * (0.45 + rand() * 0.4);
-      const tone = 0.88 + rand() * 0.2;
-      ctx.fillStyle = '#ffffff';
-      ctx.globalAlpha = 1;
-      ctx.fillRect(i * plank, y, plank, length);
-      ctx.fillStyle = rgba('#7A5232', (1 - tone) * 0.9 + 0.02);
-      ctx.fillRect(i * plank, y, plank, length);
-      for (let g = 0; g < 7; g++) {
-        const x = i * plank + rand() * plank;
-        ctx.strokeStyle = rgba('#6A4827', 0.04 + rand() * 0.06);
-        ctx.lineWidth = 0.6 + rand();
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.bezierCurveTo(x + rand() * 6 - 3, y + length * 0.3, x + rand() * 6 - 3, y + length * 0.7, x + rand() * 4 - 2, y + length);
-        ctx.stroke();
-      }
-      ctx.fillStyle = rgba(P.oakSeam, 0.55);
-      ctx.fillRect(i * plank, y + length - 2, plank, 2);
-      y += length;
-    }
+    // Two lengths fill one repeat. Redraw the first board one tile down with the same grain.
+    const left = i * width;
+    const length = h * (0.45 + rand() * 0.1);
+    const start = -length * (0.08 + rand() * 0.84);
+    paintBoard(ctx, left, start, width, length, 2 * i);
+    paintBoard(ctx, left, start + length, width, h - length, 2 * i + 1);
+    paintBoard(ctx, left, start + h, width, length, 2 * i);
     ctx.fillStyle = rgba(P.oakSeam, 0.6);
-    ctx.fillRect(i * plank, 0, 2, h);
+    ctx.fillRect(left, 0, 2, h);
   }
 };
 

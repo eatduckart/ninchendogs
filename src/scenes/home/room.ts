@@ -103,12 +103,11 @@ export function buildRoom(scene: Scene, layout: HomeLayout, m: HomeMaterials): R
   const backWall = quads('back wall', scene, faces, [0, 0, 1], 'x');
   backWall.material = m.plaster;
 
-  // The wall's thickness inside the opening, so the window reads as set into plaster.
+  // Plaster lines the sides and arch. The sill itself covers the bottom of the opening.
   const outline = windowOutline(z);
-  outline.push(outline[0].clone());
   const reveal = CreateRibbon('window reveal', {
     pathArray: [outline, outline.map((p) => new Vector3(p.x, p.y, z - depth))],
-    sideOrientation: Mesh.DOUBLESIDE,
+    sideOrientation: Mesh.FRONTSIDE,
   }, scene);
   reveal.material = m.plaster;
 
@@ -127,10 +126,10 @@ export function buildRoom(scene: Scene, layout: HomeLayout, m: HomeMaterials): R
   const frame = tube('window frame', windowOutline(frameZ, ROOM.window.frame));
   const mullions = ROOM.mullions.map((x, i) => {
     const top = spring + Math.sqrt(Math.max(0, a * a - x * x)) - ROOM.window.frame;
-    return tube(`window mullion ${i + 1}`, [new Vector3(x, sill, frameZ), new Vector3(x, top, frameZ)]);
+    return tube(`window mullion ${i + 1}`, [new Vector3(x, sill - 0.02, frameZ), new Vector3(x, top, frameZ)]);
   });
-  const sillBoard = CreateBox('window sill', { width: a * 2 + 0.16, height: 0.05, depth: 0.24 }, scene);
-  sillBoard.position.set(0, sill - 0.025, z + 0.02);
+  const sillBoard = CreateBox('window sill', { width: a * 2 + 0.16, height: 0.05, depth: 0.30 }, scene);
+  sillBoard.position.set(0, sill - 0.025, z - 0.01);
   sillBoard.material = m.frame;
 
   const boards = [
@@ -149,6 +148,8 @@ export function buildRoom(scene: Scene, layout: HomeLayout, m: HomeMaterials): R
   floor.material = m.floor;
   const planks = m.floor.diffuseTexture;
   if (planks instanceof Texture) {
+    planks.wrapU = Texture.WRAP_ADDRESSMODE;
+    planks.wrapV = Texture.WRAP_ADDRESSMODE;
     planks.uScale = R;
     planks.vScale = (front - z) / 2;
   }
