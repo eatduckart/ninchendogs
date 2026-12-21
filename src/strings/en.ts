@@ -262,6 +262,11 @@ export const en = {
       title: 'About',
       body: 'ninchendogs is a small, gentle dog-care game for family and friends.',
       privacyTitle: 'Privacy',
+      guestPrivacy: [
+        'Progress is saved on this device when browser storage is available. The game does not send progress online.',
+        'Voice never leaves this device. There are no ads, analytics or tracking.',
+      ],
+      restoredPrivacy: 'Google confirms the existing account. Its name or email address is used only to show who is signed in.',
       /** Short paragraphs, in this order: where progress lives, what syncs, what sign-in shares, how to delete. */
       privacy: [
         'Progress is saved on this device when browser storage is available. You can also save a copy. Signing in with Google is optional and keeps progress in step across devices.',
@@ -278,6 +283,11 @@ export const en = {
    * "cloud". No line names a dog, and the account UI shows no dog mark.
    */
   account: {
+    guestTitle: 'Guest play',
+    guest: 'Use Save a copy to take your progress to another device.',
+    restoredTitle: 'Account on this device',
+    guestAccount: 'Sync and removal of the online copy are on hold. Save a copy before signing out to use this progress in guest play.',
+    guestSignedOut: 'Signed out. You are playing as a guest. Use Load a copy to bring in a saved file.',
     title: 'Sign-in and sync',
     intro: 'Sign in with Google to keep progress in step across devices. New guest progress can join the account you choose. Each account has its own progress here when storage is available.',
     signIn: 'Sign in with Google',

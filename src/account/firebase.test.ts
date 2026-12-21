@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFirebaseClient, firestoreSaves } from './firebase';
 
 const sdk = vi.hoisted(() => ({
+  init: vi.fn(),
   auth: { currentUser: { uid: 'player-a' } as { uid: string } | null },
   remove: vi.fn(),
   signOut: vi.fn(),
@@ -14,7 +15,10 @@ const sdk = vi.hoisted(() => ({
 // No Firebase initialization or requests. Exercise the real adapter at the SDK boundary.
 vi.mock('firebase/app', () => ({ initializeApp: () => ({}) }));
 vi.mock('firebase/auth', () => ({
-  initializeAuth: () => sdk.auth,
+  initializeAuth: (_app: unknown, options: unknown) => {
+    sdk.init(options);
+    return sdk.auth;
+  },
   indexedDBLocalPersistence: {},
   browserLocalPersistence: {},
   browserPopupRedirectResolver: {},
@@ -43,6 +47,14 @@ beforeEach(() => {
 });
 
 describe('the Firebase adapter', () => {
+  it('restores existing hosted sessions without a popup or redirect helper', async () => {
+    vi.resetModules();
+    const adapter = await import('./firebase');
+    await adapter.createFirebaseClient({ hostname: 'ninchendogs.com', emulators: false });
+    expect(sdk.init).toHaveBeenCalledOnce();
+    expect(sdk.init.mock.calls[0][0].popupRedirectResolver).toBeUndefined();
+  });
+
   it('keeps removals and sign-out bound to the expected player even before Auth notifies the controller', async () => {
     const client = await createFirebaseClient({ hostname: 'ninchendogs.com', emulators: false });
     const saves = client.saves('player-a', active);

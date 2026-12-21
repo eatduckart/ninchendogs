@@ -3,9 +3,10 @@
  * only way to sign in, and signing in is optional. Removing an online copy leaves current
  * play and any progress stored on this device alone.
  *
- * - Signed out: a line about what signing in does, and Sign in with Google. Sign-in gets ready
- *   (the lazy Firebase chunk and Google's helper frame) once the section is in view, so the tap
- *   can open Google's window at once; it stays focusable with aria-disabled until then.
+ * - Guest-only play (D33): a note about save copies. A restored account can still sign out.
+ * - Where sign-in is offered: a short explanation and Sign in with Google. The lazy Firebase
+ *   chunk and Google's helper frame load once the section is in view, so a tap can open
+ *   Google's window at once. The button stays focusable with aria-disabled until then.
  * - Signing in: a calm waiting line and the app's own Cancel; after about a minute, Try again.
  * - Signed in: who is signed in (a name, or a masked email at most), a calm sync line, Sign out,
  *   Delete the online copy and Delete account. Each deletion asks first, in place of the three
@@ -20,8 +21,10 @@
  * outline buttons with words.
  */
 import { Download, LogIn, LogOut } from 'lucide-preact';
+import type { VNode } from 'preact';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { en as s } from '../../strings/en';
+import { accountNotice } from '../accountAnnounce';
 import { useUi } from '../context';
 import type { AccountApi, AccountView } from '../types';
 import { AccountButton, onEscape, SignInWaiting, useKeepFocus } from './accountParts';
@@ -49,27 +52,42 @@ export function AccountSection() {
   const view = account.view.value;
   const section = useRef<HTMLElement>(null);
   const titleId = useId();
+  const guestOnly = view.unavailable === 'guest-only';
+  const title = guestOnly ? (view.status === 'signed-in' ? s.account.restoredTitle : s.account.guestTitle) : s.account.title;
 
   // A line from an earlier visit to Settings is old news next time.
   useEffect(() => () => account.clearNotice(), [account]);
   // 'preparing' counts too, so a load that does not finish (back to signed out) does not start
   // another one by itself: the next try comes from the player's tap.
-  usePrepareInView(section, account, view.status === 'signed-out' || view.status === 'preparing');
+  usePrepareInView(section, account, !guestOnly && (view.status === 'signed-out' || view.status === 'preparing'));
   useKeepFocus(section, `${view.status}:${view.slow}:${questionKey(view)}`);
 
   return (
     <section ref={section} class="nd-section" aria-labelledby={titleId} aria-busy={view.busy} data-testid="account-section" data-status={view.status}>
-      <h3 id={titleId} class="nd-subtitle">{s.account.title}</h3>
+      <h3 id={titleId} class="nd-subtitle">{title}</h3>
       <AccountBody view={view} account={account} />
-      <p class="nd-status" data-testid="account-notice">{view.notice ? s.account.notices[view.notice] : ''}</p>
+      <p class="nd-status" data-testid="account-notice">{accountNotice(view)}</p>
     </section>
   );
+}
+
+function unavailableNote(reason: AccountView['unavailable']): VNode | null {
+  switch (reason) {
+    case 'guest-only':
+      return <p data-testid="account-guest" tabIndex={-1} data-focus-target="">{s.account.guest}</p>;
+    case 'in-app':
+      return <InAppNote prefix="account" />;
+    case 'local':
+      return <p data-testid="account-local">{s.account.local}</p>;
+    case null:
+      return null;
+  }
 }
 
 function AccountBody({ view, account }: { readonly view: AccountView; readonly account: AccountApi }) {
   switch (view.status) {
     case 'unavailable':
-      return view.unavailable === 'in-app' ? <InAppNote prefix="account" /> : <p data-testid="account-local">{s.account.local}</p>;
+      return unavailableNote(view.unavailable);
     case 'signed-out':
     case 'preparing':
       return (
@@ -93,6 +111,7 @@ function AccountBody({ view, account }: { readonly view: AccountView; readonly a
 
 function SignedIn({ view, account }: { readonly view: AccountView; readonly account: AccountApi }) {
   const isPreview = view.preview === true;
+  const guestOnly = view.unavailable === 'guest-only';
   const paused = view.deleteStep !== null || view.syncPaused === true || view.needsSignIn === true;
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const opener = useRef<Confirm | null>(null);
@@ -109,9 +128,26 @@ function SignedIn({ view, account }: { readonly view: AccountView; readonly acco
     setConfirm(which);
   };
 
+  const who = <p data-testid="account-who">{view.label ? s.account.signedInAs(view.label) : s.account.signedIn}</p>;
+  const signOut = (
+    <AccountButton testId="account-sign-out" variant="outline" waiting={view.busy} onPress={() => { if (canAct(account, view)) void account.signOut(); }}>
+      <LogOut aria-hidden="true" />
+      {s.account.signOut}
+    </AccountButton>
+  );
+  if (guestOnly) {
+    return (
+      <>
+        {who}
+        <p class="nd-helper">{s.account.guestAccount}</p>
+        <div class="nd-actions">{signOut}</div>
+        <BusyLine busy={view.busy} prefix="account" />
+      </>
+    );
+  }
   return (
     <>
-      <p data-testid="account-who">{view.label ? s.account.signedInAs(view.label) : s.account.signedIn}</p>
+      {who}
       <p class="nd-helper" data-testid="account-sync" data-sync={paused ? 'paused' : view.sync}>
         {view.deleteStep !== null ? s.account.syncPaused
           : !paused ? s.account.sync[view.sync]
@@ -136,10 +172,7 @@ function SignedIn({ view, account }: { readonly view: AccountView; readonly acco
       ) : (
         <>
           <div ref={actions} class="nd-actions">
-            <AccountButton testId="account-sign-out" variant="outline" waiting={view.busy} onPress={() => { if (canAct(account, view)) void account.signOut(); }}>
-              <LogOut aria-hidden="true" />
-              {s.account.signOut}
-            </AccountButton>
+            {signOut}
             {view.needsSignIn ? null : paused ? (
               <AccountButton
                 testId="account-resume-sync"

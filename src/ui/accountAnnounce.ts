@@ -14,6 +14,12 @@ type Settled = Extract<SyncState, 'synced' | 'waiting' | 'held'>;
 
 const settled = (sync: SyncState): sync is Settled => sync === 'synced' || sync === 'waiting' || sync === 'held';
 
+/** The line in Settings and the live region should agree after signing out. */
+export function accountNotice(view: AccountView): string {
+  if (view.notice === 'signed-out' && view.unavailable === 'guest-only') return s.account.guestSignedOut;
+  return view.notice ? s.account.notices[view.notice] : '';
+}
+
 export function createAccountAnnouncer(announce: (text: string) => void): (view: AccountView) => void {
   let notice: AccountView['notice'] = null;
   let slow = false;
@@ -21,7 +27,7 @@ export function createAccountAnnouncer(announce: (text: string) => void): (view:
   return (view) => {
     if (view.notice !== notice) {
       notice = view.notice;
-      if (notice) announce(s.account.notices[notice]);
+      if (notice) announce(accountNotice(view));
     }
     const nowSlow = view.status === 'signing-in' && view.slow;
     if (nowSlow && !slow) announce(s.account.slow);

@@ -436,6 +436,32 @@ describe('where sign-in cannot start', () => {
     expect(m.account.prepare).not.toHaveBeenCalled();
     expect(query(m, 'account-sign-in')).toBeNull();
     expect(query(m, 'account-copy-link')).toBeNull();
+    expect(section(m).textContent).toContain(en.account.guest);
+    expect(section(m).querySelectorAll('button')).toHaveLength(0);
+    expect(m.host.textContent).not.toMatch(/sign[ -]in|Google/i);
+    expect(m.host.textContent).toContain(en.settings.progress.save);
+    expect(m.host.textContent).toContain(en.settings.progress.load);
+    for (const line of en.settings.about.guestPrivacy) expect(m.host.textContent).toContain(line);
+  });
+
+  test('a restored session during guest play offers only sign-out and keeps focus on the outcome', async () => {
+    const m = openSettings({ ...signedIn, sync: 'off', unavailable: 'guest-only' });
+    FakeObserver.show();
+    expect(m.account.prepare).not.toHaveBeenCalled();
+    expect(section(m).textContent).toContain(en.account.signedInAs('Avery'));
+    expect(section(m).textContent).toContain(en.account.guestAccount);
+    expect(section(m).textContent).not.toContain(en.account.sync.off);
+    expect(section(m).querySelectorAll('button')).toHaveLength(1);
+    const signOut = byTestId(m.host, 'account-sign-out');
+    signOut.focus();
+    click(signOut);
+    expect(m.account.signOut).toHaveBeenCalledOnce();
+    await settle(() => setView(m, { status: 'unavailable', label: null, notice: 'signed-out' }));
+    expect(section(m).contains(document.activeElement)).toBe(true);
+    expect(section(m).textContent).not.toContain('Avery');
+    expect(m.host.textContent).not.toMatch(/sign[ -]in|Google/i);
+    expect(liveRegion(m)).toBe(en.account.guestSignedOut);
+    expect(byTestId(m.host, 'account-notice').textContent).toBe(en.account.guestSignedOut);
   });
 
   test('in a messaging app it suggests Safari or Chrome and copies the link', async () => {

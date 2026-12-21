@@ -108,6 +108,8 @@ describe('the sign-in card', () => {
     expect(offerable({ status: 'signed-out', unavailable: null })).toBe(true);
     expect(offerable({ status: 'unavailable', unavailable: 'in-app' })).toBe(true);
     expect(offerable({ status: 'unavailable', unavailable: 'local' })).toBe(false);
+    expect(offerable({ status: 'unavailable', unavailable: 'guest-only' })).toBe(false);
+    expect(offerable({ status: 'signed-in', unavailable: 'guest-only' })).toBe(false);
     expect(offerable({ status: 'preparing', unavailable: null })).toBe(false);
     expect(offerable({ status: 'signing-in', unavailable: null })).toBe(false);
     expect(offerable({ status: 'signed-in', unavailable: null })).toBe(false);

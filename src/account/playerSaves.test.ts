@@ -13,6 +13,9 @@ import { createAccount } from './account';
 import { writeMarker } from './marker';
 import type { AuthUser, FirebaseClient } from './types';
 
+// These are the sign-in and sync paths for when hosted sign-in is available.
+vi.mock('./guestPlay', () => ({ guestOnlyFor: () => false }));
+
 const clock = new FakeClock();
 const writer = { device: 'device-a', build: 'build-1', now: clock.read, writeDelayMs: 5 };
 const first: AuthUser = { uid: 'first', displayName: 'Player', email: null, providers: [] };

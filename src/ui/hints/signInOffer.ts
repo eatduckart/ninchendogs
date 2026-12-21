@@ -6,9 +6,9 @@
  * Care and Settings closed, no throw under way, the page visible and the phone upright,
  * for SIGN_IN_CALM_MS in a row. It shows once per device: its id goes into the same per-device
  * store as the first-run hints when it shows, so neither Later nor a reload ever brings it back.
- * Settings always offers sign-in. It is offered only to a device that is signed out, or that is
- * in a messaging app's browser (where it says how to open the game in Safari or Chrome); never
- * to a local copy, a device restoring its session or a signed-in player.
+ * Where sign-in is available, a signed-out player can also find it in Settings. In a messaging
+ * app's browser the card explains how to open the game in Safari or Chrome. Guest-only play
+ * takes precedence over both offers.
  */
 import type { AccountStatus, AccountUnavailable } from '../types';
 import type { OnceStore } from '../storage';

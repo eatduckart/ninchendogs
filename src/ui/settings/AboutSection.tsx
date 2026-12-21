@@ -12,7 +12,10 @@ import { createTapCounter } from './devTaps';
 import { updateSetting } from './update';
 
 export function AboutSection() {
-  const { settings, version, devModeChanged, pwa, env } = useUi();
+  const { settings, version, devModeChanged, pwa, env, account } = useUi();
+  const view = account.view.value;
+  const guestOnly = view.unavailable === 'guest-only';
+  const privacy = guestOnly ? s.settings.about.guestPrivacy : s.settings.about.privacy;
   const [tap] = useState(() => createTapCounter(env.now));
   const [notice, setNotice] = useState('');
 
@@ -29,7 +32,8 @@ export function AboutSection() {
       <h3 class="nd-subtitle">{s.settings.about.title}</h3>
       <p>{s.settings.about.body}</p>
       <h4 class="nd-minor">{s.settings.about.privacyTitle}</h4>
-      {s.settings.about.privacy.map((line) => <p key={line}>{line}</p>)}
+      {privacy.map((line) => <p key={line}>{line}</p>)}
+      {guestOnly && view.status === 'signed-in' && <p>{s.settings.about.restoredPrivacy}</p>}
       {pwa.isIos() && !pwa.isStandalone() ? <HomeScreenHelp /> : pwa.installAvailable.value && (
         <button type="button" class="nd-button" data-variant="outline" data-testid="install" onClick={() => void pwa.promptInstall()}>
           <SquarePlus />
