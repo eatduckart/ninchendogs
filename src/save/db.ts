@@ -12,7 +12,8 @@ import { openDB, type DBSchema, type IDBPDatabase, type IDBPObjectStore } from '
 import { joinChange, mergeSaves, stampSave } from './merge';
 import { canonicalJson, emptySave, hasProgress, isFutureSave, isoTime, parseSave } from './schema';
 import type { CloudSlot } from './slot';
-import type { SaveKey, SaveV1 } from './types';
+import type { Save, SaveKey } from './types';
+import { wireSave } from './wallet';
 
 export const DB_NAME = 'ninchendogs';
 export const STORE_NAME = 'saves';
@@ -23,7 +24,7 @@ interface SaveDbSchema extends DBSchema {
 }
 
 export type SaveDb = IDBPDatabase<SaveDbSchema>;
-export type SaveChange = (save: SaveV1) => SaveV1;
+export type SaveChange = (save: Save) => Save;
 type SavesStore = IDBPObjectStore<SaveDbSchema, ['saves'], 'saves', 'readwrite'>;
 
 /** Why the browser closed the database connection. */
@@ -91,29 +92,29 @@ export interface CommitRequest {
   readonly guest?: CloudSlot;
   readonly openingGuest?: boolean;
   /** What this session already holds (null when opening). */
-  readonly base: SaveV1 | null;
+  readonly base: Save | null;
   /** Local changes made since `base`, replayed in order on top of what is stored. */
   readonly changes: readonly SaveChange[];
   /** The progress play already saw from these changes, before any newer device record arrived. */
-  readonly accepted: SaveV1 | null;
+  readonly accepted: Save | null;
   readonly device: string;
   readonly build: string;
   readonly now: number;
 }
 
 export type CommitResult =
-  | { readonly kind: 'stored'; readonly save: SaveV1; readonly key: SaveKey }
+  | { readonly kind: 'stored'; readonly save: Save; readonly key: SaveKey }
   /** Another tab claimed this guest. Pending changes belong to neither its player nor the next guest. */
   | { readonly kind: 'separate' }
   /** A newer build wrote this slot; nothing was written. `readable` is whatever this build could still read. */
-  | { readonly kind: 'newer'; readonly readable: SaveV1 | null };
+  | { readonly kind: 'newer'; readonly readable: Save | null };
 
 /**
  * Reapply a visit's changes to the latest record. A change can be valid in isolation but no
  * longer fit alongside another visit. Some changes even return their input at a schema limit.
  * Join the accepted progress back in *after* replaying increments, then check the whole result.
  */
-export function replayChanges(known: SaveV1, changes: readonly SaveChange[], accepted: SaveV1 | null): SaveV1 | null {
+export function replayChanges(known: Save, changes: readonly SaveChange[], accepted: Save | null): Save | null {
   let next = known;
   for (const change of changes) {
     const joined = joinChange(next, change);
@@ -148,7 +149,7 @@ export async function commitSave(db: SaveDb, request: CommitRequest): Promise<Co
 export function claimGuest(
   db: SaveDb, slot: CloudSlot, guest: GuestKey, player: SaveKey,
   writer: Pick<CommitRequest, 'device' | 'build' | 'now'>, current: () => boolean,
-): Promise<SaveV1 | 'claimed-elsewhere' | null> {
+): Promise<Save | 'claimed-elsewhere' | null> {
   return withSaveTransaction(db, async (store) => {
     const active = await currentGuest(store, slot);
     if (!active || !player.startsWith(`${slot}:player:`) || !current()) return null;
@@ -162,7 +163,7 @@ export function claimGuest(
     // the source guest stops being selectable on this device.
     const verified = parseSave(await store.get(player));
     if (!verified) throw new Error('save: the new profile could not be read yet');
-    await store.put(verified, lastGoodKey(player));
+    await store.put(wireSave(verified), lastGoodKey(player));
     await store.put(newGuest(slot), guestPointer(slot));
     if (!current()) throw new Error('save: this sign-in changed while the guest copy was opening');
     return claimed.save;
@@ -197,22 +198,23 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Com
   if (rawLastGood !== undefined && !lastGood) await setAside(store, lastGoodKey(slot), rawLastGood, now);
 
   const known = joinAll([main, lastGood, request.base]) ?? emptySave(request.device, request.build, now);
-  const next = replayChanges(known, request.changes, request.accepted);
-  if (!next) throw new Error('save: the combined progress needs more room, so the device copy is unchanged');
+  const joined = replayChanges(known, request.changes, request.accepted);
+  if (!joined) throw new Error('save: the combined progress needs more room, so the device copy is unchanged');
+  const next = wireSave(joined);
   if (main && canonicalJson(next) === canonicalJson(main)) {
-    if (!lastGood) await store.put(main, lastGoodKey(slot));
+    if (!lastGood) await store.put(wireSave(main), lastGoodKey(slot));
     return { kind: 'stored', save: main, key: slot };
   }
   const written = stampSave(next, request, now);
   // Never write anything that would not read back: a merge that falls outside the schema is a bug, not a save.
   if (!parseSave(written)) throw new Error('save: the merged save did not validate, so nothing was written');
   await store.put(written, slot);
-  await store.put(main ?? written, lastGoodKey(slot));
+  await store.put(wireSave(main ?? written), lastGoodKey(slot));
   return { kind: 'stored', save: written, key: slot };
 }
 
-function joinAll(saves: readonly (SaveV1 | null)[]): SaveV1 | null {
-  return saves.reduce<SaveV1 | null>((joined, save) => (save ? (joined ? mergeSaves(joined, save) : save) : joined), null);
+function joinAll(saves: readonly (Save | null)[]): Save | null {
+  return saves.reduce<Save | null>((joined, save) => (save ? (joined ? mergeSaves(joined, save) : save) : joined), null);
 }
 
 /** Keeps an unreadable record under a dated key before its own key is rewritten. Nothing here is ever deleted. */

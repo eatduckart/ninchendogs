@@ -2,8 +2,10 @@ rules_version = '2';
 
 // Cloud saves are owner-only. The shape check is deliberately shallow: the app parses every
 // save strictly and joins device and cloud copies additively (src/save), so these rules only
-// keep each document owned, well-formed at the top level and small. That keeps every write
-// far below Firestore's 1,000-expression budget, however large a save grows.
+// keep each document owned, well-formed at the top level and small. Direct writes must
+// keep all owned ids, keep earned at least as high and bound each count. Within the
+// 1,000-expression budget for 128 ids, the app checks payments and joins each count
+// and payment by maximum. A direct write can still reduce those individual amounts.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -23,13 +25,66 @@ service cloud.firestore {
               'dogs', 'pantry', 'seen'];
     }
 
+    // Rules have no loop. Pad the map's values with valid sentinels and check every
+    // count in one membership test. The emulator exercises create and update at capacity.
+    function validCounts(owned) {
+      let pad = { 'count': 1 };
+      let eight = [pad, pad, pad, pad, pad, pad, pad, pad];
+      let sixteen = eight.concat(eight);
+      let thirtyTwo = sixteen.concat(sixteen);
+      let sixtyFour = thirtyTwo.concat(thirtyTwo);
+      let v = owned.values().concat(sixtyFour).concat(sixtyFour);
+      return [
+        v[0].count, v[1].count, v[2].count, v[3].count, v[4].count, v[5].count, v[6].count, v[7].count,
+        v[8].count, v[9].count, v[10].count, v[11].count, v[12].count, v[13].count, v[14].count, v[15].count,
+        v[16].count, v[17].count, v[18].count, v[19].count, v[20].count, v[21].count, v[22].count, v[23].count,
+        v[24].count, v[25].count, v[26].count, v[27].count, v[28].count, v[29].count, v[30].count, v[31].count,
+        v[32].count, v[33].count, v[34].count, v[35].count, v[36].count, v[37].count, v[38].count, v[39].count,
+        v[40].count, v[41].count, v[42].count, v[43].count, v[44].count, v[45].count, v[46].count, v[47].count,
+        v[48].count, v[49].count, v[50].count, v[51].count, v[52].count, v[53].count, v[54].count, v[55].count,
+        v[56].count, v[57].count, v[58].count, v[59].count, v[60].count, v[61].count, v[62].count, v[63].count,
+        v[64].count, v[65].count, v[66].count, v[67].count, v[68].count, v[69].count, v[70].count, v[71].count,
+        v[72].count, v[73].count, v[74].count, v[75].count, v[76].count, v[77].count, v[78].count, v[79].count,
+        v[80].count, v[81].count, v[82].count, v[83].count, v[84].count, v[85].count, v[86].count, v[87].count,
+        v[88].count, v[89].count, v[90].count, v[91].count, v[92].count, v[93].count, v[94].count, v[95].count,
+        v[96].count, v[97].count, v[98].count, v[99].count, v[100].count, v[101].count, v[102].count, v[103].count,
+        v[104].count, v[105].count, v[106].count, v[107].count, v[108].count, v[109].count, v[110].count, v[111].count,
+        v[112].count, v[113].count, v[114].count, v[115].count, v[116].count, v[117].count, v[118].count, v[119].count,
+        v[120].count, v[121].count, v[122].count, v[123].count, v[124].count, v[125].count, v[126].count, v[127].count
+      ].hasOnly([
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+        21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
+        41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60,
+        61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80,
+        81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99
+      ]);
+    }
+
+    function validPlacement(p) {
+      return p == null || (p is map && p.keys().hasOnly(['chosenAt', 'placed'])
+        && p.chosenAt is int && p.chosenAt >= 0 && p.placed is list && p.placed.size() <= 12);
+    }
+
+    function validShape(d) {
+      return d.keys().hasAll(saveFields()) && d.schema is int
+        && ((d.schema == 1 && d.keys().hasOnly(saveFields()))
+          || (d.schema == 2 && d.keys().hasOnly(saveFields().concat(['earned', 'owned', 'placement']))
+            && d.earned is int && d.earned >= 0 && d.earned <= 9007199254740991
+            && d.owned is map && d.owned.size() <= 128 && validPlacement(d.placement)
+            && validCounts(d.owned)));
+    }
+
+    function advances(before, after) {
+      return after.rev > before.rev && after.schema >= before.schema
+        && (before.schema == 1 || (after.earned >= before.earned && after.owned.keys().hasAll(before.owned.keys())));
+    }
+
     // The limits are never tighter than the device's own parser (src/save/schema.ts: labels
     // of up to 64 characters, MAX_DOGS, MAX_SEEN, one pantry entry per food). Its bounds only
     // ever widen, and a save the device accepts must always be able to reach the cloud;
     // tests/rules checks the two stay in step.
     function validSave(d) {
-      return d.keys().hasOnly(saveFields()) && d.keys().hasAll(saveFields())
-        && d.schema == 1
+      return validShape(d)
         && d.rev is int && d.rev >= 0
         && d.updatedAt is int && d.updatedAt >= 0
         && d.createdAt is int && d.createdAt >= 0
@@ -50,7 +105,7 @@ service cloud.firestore {
       // Every write raises rev, so a device holding an older copy can never overwrite a newer
       // one; it reads, merges and writes again instead.
       allow update: if signedInAs(uid) && cloudSlot(slot) && validSave(request.resource.data)
-        && request.resource.data.rev > resource.data.rev;
+        && advances(resource.data, request.resource.data);
     }
 
     // Everything else stays closed. Rules only ever grant access, so this simply states the

@@ -6,12 +6,12 @@ import { applyEvents } from '../save/apply';
 import { connectSaveDb, lastGoodKey, STORE_NAME, type SaveDb } from '../save/db';
 import { parseExportText } from '../save/exportFile';
 import { openSaveStore, type SaveStoreOptions } from '../save/store';
-import type { SaveV1 } from '../save/types';
+import type { Save } from '../save/types';
 import { createSaveSession, playerKey } from './saveSession';
 
 const writer = { device: 'device-a', build: 'build-1', now: () => 1_000 };
-const feed = (s: SaveV1): SaveV1 => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 1_000);
-const meals = (s: SaveV1): number => s.dogs['dog-a']?.meals ?? 0;
+const feed = (s: Save): Save => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 1_000);
+const meals = (s: Save): number => s.dogs['dog-a']?.meals ?? 0;
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
@@ -264,7 +264,7 @@ describe('one local record per player', () => {
     expect(await first.claimGuest('main', 'a', key, () => allowed-- > 0)).toBe('none');
     expect(meals((await openSaveStore(playerKey('main', 'a'), writer)).current())).toBe(0);
     const db = (await connectSaveDb(() => undefined))!;
-    const future = { schema: 2, newer: true };
+    const future = { schema: 3, newer: true };
     await db.put(STORE_NAME, future, lastGoodKey(playerKey('main', 'b')));
     await first.selectPlayer('main', 'b');
     expect(await first.claimGuest('main', 'b', key, () => true)).toBe('kept');

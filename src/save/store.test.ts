@@ -8,7 +8,9 @@ import { DB_NAME, STORE_NAME, connectSaveDb, lastGoodKey, type SaveDb } from './
 import { exportText, parseExportText } from './exportFile';
 import { canonicalJson, emptySave, EMPTY_DOG_PROGRESS, MAX_DOGS, MAX_SEEN, parseSave } from './schema';
 import { openMemoryStore, openSaveStore, type SaveStatus, type SaveStoreOptions } from './store';
-import type { SaveV1 } from './types';
+import type { Save } from './types';
+import { withWallet } from './wallet';
+import original from './schema1.fixture.json';
 
 let clockMs = 1_000;
 const options = (extra: Partial<SaveStoreOptions> = {}): SaveStoreOptions => ({
@@ -18,9 +20,9 @@ const options = (extra: Partial<SaveStoreOptions> = {}): SaveStoreOptions => ({
   writeDelayMs: 5,
   ...extra,
 });
-const feed = (dog = 'dog-a') => (s: SaveV1): SaveV1 => applyEvents(s, [{ kind: 'care', dog, what: 'meal' }], clockMs);
-const play = (s: SaveV1): SaveV1 => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'play' }], clockMs);
-const mealsOf = (save: SaveV1, dog = 'dog-a'): number => save.dogs[dog]?.meals ?? 0;
+const feed = (dog = 'dog-a') => (s: Save): Save => applyEvents(s, [{ kind: 'care', dog, what: 'meal' }], clockMs);
+const play = (s: Save): Save => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'play' }], clockMs);
+const mealsOf = (save: Save, dog = 'dog-a'): number => save.dogs[dog]?.meals ?? 0;
 
 async function testDb(): Promise<SaveDb> {
   const db = await connectSaveDb(() => undefined);
@@ -218,6 +220,93 @@ describe('changes only add', () => {
   });
 });
 
+describe('wallet compatibility on the device', () => {
+  it('keeps a pending wallet change with a counted play on an immediate reopen', async () => {
+    const store = await openSaveStore('main', options({ writeDelayMs: 60_000 }));
+    store.update((s) => ({ ...withWallet(s), earned: 5, owned: { 'linen-box': { count: 1, paid: 4 } } }));
+    store.update(play);
+    try {
+      const next = await openSaveStore('main', options());
+      expect(next.current()).toMatchObject({
+        schema: 2, earned: 5, owned: { 'linen-box': { count: 1, paid: 4 } }, dogs: { 'dog-a': { plays: 1 } },
+      });
+    } finally {
+      await store.flush();
+    }
+  });
+
+  it('keeps the original shape in both copies until wallet data is actually written', async () => {
+    const db = await testDb();
+    const key = 'main:player:first';
+    const backup = lastGoodKey(key);
+    await db.put(STORE_NAME, original, key);
+    const visit = await openSaveStore(key, options());
+    expect(visit.current()).toEqual(original);
+    expect(await db.get(STORE_NAME, key)).toEqual(original);
+    expect(await db.get(STORE_NAME, backup)).toEqual(original);
+    visit.update((s) => withWallet(feed()(s)));
+    await visit.flush();
+    expect(await db.get(STORE_NAME, key)).toMatchObject({ schema: 1, dogs: { 'dog-a': { meals: 5 } } });
+    expect(await db.get(STORE_NAME, backup)).toEqual(original);
+    visit.update((s) => ({ ...withWallet(s), earned: 5 }));
+    await visit.flush();
+    expect(await db.get(STORE_NAME, key)).toMatchObject({ schema: 2, earned: 5 });
+    expect(await db.get(STORE_NAME, backup)).toMatchObject({ schema: 1, dogs: { 'dog-a': { meals: 5 } } });
+    visit.update(feed());
+    await visit.flush();
+    expect(await db.get(STORE_NAME, backup)).toMatchObject({ schema: 2, earned: 5 });
+    const again = await openSaveStore(key, options());
+    expect(again.current()).toMatchObject({ schema: 2, earned: 5, dogs: { 'dog-a': { meals: 6 } } });
+    expect(await again.importText(exportText(parseSave(original)!, 123))).toBe(true);
+    expect(again.current()).toMatchObject({ schema: 2, earned: 5, dogs: { 'dog-a': { meals: 6 } } });
+    db.close();
+  });
+
+  it.each([1, 2])('copies a guest and its backup into a profile with schema %i', async (schema) => {
+    const db = await testDb();
+    const key = 'main:player:joined';
+    const profile = parseSave(original)!;
+    await db.put(STORE_NAME, profile, key);
+    const guest = await openSaveStore('main', options());
+    const generation = guest.guestKey('main');
+    expect(generation).not.toBeNull();
+    guest.update(feed('dog-c'));
+    guest.update((save) => {
+      const wallet = withWallet(save);
+      return schema === 1 ? wallet : { ...wallet, earned: 16, owned: { 'book-stack': { count: 2, paid: 6 } } };
+    });
+    const joined = await guest.claimFor('main', key, () => true);
+    expect(joined).toMatchObject({ schema, dogs: { 'dog-a': { meals: 4 }, 'dog-c': { meals: 1 } } });
+    if (schema === 2) expect(joined).toMatchObject({ earned: 16, owned: { 'book-stack': { count: 2, paid: 6 } } });
+    expect(await db.get(STORE_NAME, key)).toEqual(joined);
+    expect(await db.get(STORE_NAME, lastGoodKey(key))).toEqual(joined);
+    const next = await openSaveStore('main', options());
+    expect(next.guestKey('main')).not.toBe(generation);
+    expect(next.current()).toMatchObject({ schema: 1, dogs: {} });
+    db.close();
+  });
+
+  it('replays each local increment once across simultaneous writes and repeated imports', async () => {
+    const a = await openSaveStore('main', options());
+    const b = await openSaveStore('main', options({ device: 'device-b' }));
+    for (const visit of [a, b]) {
+      visit.update((s) => {
+        const before = withWallet(s);
+        return { ...before, earned: before.earned + 3 };
+      });
+    }
+    await Promise.all([a.flush(), b.flush()]);
+    const later = await openSaveStore('main', options());
+    expect(later.current()).toMatchObject({ schema: 2, earned: 6 });
+    const copy = exportText({ ...withWallet(later.current()), owned: { 'linen-box': { count: 2, paid: 5 } } }, 321);
+    for (let i = 0; i < 2; i++) expect(await later.importText(copy)).toBe(true);
+    await later.flush();
+    expect((await openSaveStore('main', options())).current()).toMatchObject({
+      schema: 2, earned: 6, owned: { 'linen-box': { count: 2, paid: 5 } },
+    });
+  });
+});
+
 describe('two tabs', () => {
   it('keeps both tabs’ progress when they write at the same time', async () => {
     const a = await openSaveStore('main', options({ device: 'device-a' }));
@@ -262,7 +351,7 @@ describe('unreadable data', () => {
 
   it('never overwrites a save from a newer build, and keeps this visit in memory', async () => {
     const db = await testDb();
-    const future = { schema: 2, somethingNew: true };
+    const future = { schema: 3, somethingNew: true };
     const older = applyEvents(emptySave('device-a', 'build-1', 500), [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 600);
     await db.put(STORE_NAME, future, 'main');
     await db.put(STORE_NAME, older, lastGoodKey('main'));
@@ -505,7 +594,7 @@ describe('when IndexedDB is unavailable', () => {
 
   it('keeps a newer record untouched when retry finds it, including changes in the export', async () => {
     const db = await testDb();
-    const future = { schema: 2, different: true };
+    const future = { schema: 3, different: true };
     await db.put(STORE_NAME, future, 'main');
     await db.put(STORE_NAME, feed()(emptySave('device-a', 'build-1', 500)), lastGoodKey('main'));
     const connect = vi.fn<NonNullable<SaveStoreOptions['connect']>>()
@@ -545,7 +634,7 @@ describe('a previously accepted change that no longer fits alongside another vis
 
   it.each(['current', 'newer'] as const)('keeps the imported meal exportable alongside a full history from a %s build', async (version) => {
     const db = await testDb();
-    const prior = version === 'current' ? fullSeen : { schema: 2, newer: true };
+    const prior = version === 'current' ? fullSeen : { schema: 3, newer: true };
     await db.put(STORE_NAME, prior, 'main');
     await db.put(STORE_NAME, fullSeen, lastGoodKey('main'));
     const connect = vi.fn<NonNullable<SaveStoreOptions['connect']>>()

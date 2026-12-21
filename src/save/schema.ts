@@ -10,22 +10,25 @@
  */
 import type { DogId, OutfitChoice } from '../dogs/types';
 import { FOOD_IDS, isFoodId, type FoodId } from '../game/ids';
-import { SAVE_SCHEMA, type DogProgress, type SaveV1 } from './types';
+import { isArrangement, isItemId, MAX_OWNED } from '../game/items';
+import { SAVE_SCHEMA, WALLET_SCHEMA, type DogProgress, type OwnedItem, type Save, type SaveV1, type SaveV2 } from './types';
+import { hasWalletData } from './wallet';
 
 /** Far above anything the game writes; they only stop a damaged or hand-made file from growing without end. */
 export const MAX_DOGS = 64;
 export const MAX_SEEN = 1024;
+export const MAX_ITEM_IDS = 128;
 /** Longest device id, build sha or household id; the Firestore rules test reads it from here. */
 export const LABEL_MAX = 64;
 
 // Ids start with a letter or digit, so '__proto__' can never become a key.
-const DOG_KEY = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+const RECORD_KEY = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const OUTFIT = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
 const SEEN_ID = /^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,95}$/;
 const LABEL = new RegExp(`^[A-Za-z0-9._:-]{1,${LABEL_MAX}}$`);
 
 /** Every pack id must satisfy this for its progress to be saved (the dogs contract test checks it). */
-export const isDogKey = (v: unknown): v is DogId => typeof v === 'string' && DOG_KEY.test(v);
+export const isDogKey = (v: unknown): v is DogId => typeof v === 'string' && RECORD_KEY.test(v);
 export const isOutfitChoice = (v: unknown): v is OutfitChoice => typeof v === 'string' && OUTFIT.test(v);
 /** Hint and milestone ids kept in `seen`. */
 export const isSeenId = (v: unknown): v is string => typeof v === 'string' && SEEN_ID.test(v);
@@ -70,8 +73,8 @@ export function dogEntry(dogs: Readonly<Record<DogId, DogProgress>>, dog: DogId)
   return Object.hasOwn(dogs, dog) ? dogs[dog] : undefined;
 }
 
-export function hasProgress(save: SaveV1): boolean {
-  return save.householdId !== null || Object.keys(save.dogs).length > 0 || Object.keys(save.pantry).length > 0 || save.seen.length > 0;
+export function hasProgress(save: Save): boolean {
+  return hasWalletData(save) || save.householdId !== null || Object.keys(save.dogs).length > 0 || Object.keys(save.pantry).length > 0 || save.seen.length > 0;
 }
 
 export function emptySave(device: string, build: string, now: number): SaveV1 {
@@ -91,11 +94,13 @@ export function emptySave(device: string, build: string, now: number): SaveV1 {
 }
 
 const SAVE_KEYS = ['schema', 'rev', 'updatedAt', 'createdAt', 'device', 'build', 'householdId', 'dogs', 'pantry', 'seen'] as const;
+const WALLET_KEYS = [...SAVE_KEYS, 'earned', 'owned', 'placement'];
 const DOG_KEYS = ['bond', 'meals', 'drinks', 'pets', 'plays', 'outfit', 'outfitChosenAt'] as const;
 
 /** The save in canonical form (dogs and seen sorted, pantry in FOOD_IDS order), or null if anything is off. */
-export function parseSave(raw: unknown): SaveV1 | null {
-  if (!isPlainRecord(raw) || !hasExactKeys(raw, SAVE_KEYS) || raw.schema !== SAVE_SCHEMA) return null;
+export function parseSave(raw: unknown): Save | null {
+  if (!isPlainRecord(raw) || (raw.schema !== SAVE_SCHEMA && raw.schema !== WALLET_SCHEMA)) return null;
+  if (!hasExactKeys(raw, raw.schema === SAVE_SCHEMA ? SAVE_KEYS : WALLET_KEYS)) return null;
   const { rev, updatedAt, createdAt, device, build, householdId } = raw;
   if (!isCount(rev) || !isCount(updatedAt) || !isCount(createdAt)) return null;
   if (!isLabel(device) || !isLabel(build) || !(householdId === null || isLabel(householdId))) return null;
@@ -103,12 +108,38 @@ export function parseSave(raw: unknown): SaveV1 | null {
   const pantry = parsePantry(raw.pantry);
   const seen = parseSeen(raw.seen);
   if (!dogs || !pantry || !seen) return null;
-  return { schema: SAVE_SCHEMA, rev, updatedAt, createdAt, device, build, householdId, dogs, pantry, seen };
+  const base: SaveV1 = { schema: SAVE_SCHEMA, rev, updatedAt, createdAt, device, build, householdId, dogs, pantry, seen };
+  return raw.schema === SAVE_SCHEMA ? base : parseWallet(base, raw);
+}
+
+function parseWallet(base: SaveV1, raw: Record<string, unknown>): SaveV2 | null {
+  const { earned, owned: items, placement } = raw;
+  if (!isCount(earned) || !isPlainRecord(items)) return null;
+  const ids = Object.keys(items).sort();
+  if (ids.length > MAX_ITEM_IDS) return null;
+  const owned: Record<string, OwnedItem> = {};
+  for (const id of ids) {
+    const item = items[id];
+    if (!RECORD_KEY.test(id) || !isPlainRecord(item) || !hasExactKeys(item, ['count', 'paid'])) return null;
+    const { count, paid } = item;
+    if (!isCount(count) || count < 1 || count > MAX_OWNED || !isCount(paid)) return null;
+    owned[id] = { count, paid };
+  }
+  const save: SaveV2 = { ...base, schema: WALLET_SCHEMA, earned, owned, placement: null };
+  if (placement === null) return save;
+  if (!isPlainRecord(placement) || !hasExactKeys(placement, ['chosenAt', 'placed'])) return null;
+  const { chosenAt, placed } = placement;
+  if (!isCount(chosenAt) || !isArrangement(placed)) return null;
+  for (const { piece, copy } of placed) {
+    if (isItemId(piece) && (owned[piece]?.count ?? 0) < copy) return null;
+  }
+  const copies = placed.map(({ piece, copy, turns, cell }) => ({ piece, copy, turns, cell: { x: cell.x, z: cell.z } }));
+  return { ...save, placement: { chosenAt, placed: copies } };
 }
 
 /** Written by a newer build: never parsed, overwritten or set aside here, because that build will read it. */
 export function isFutureSave(raw: unknown): boolean {
-  return isPlainRecord(raw) && Number.isSafeInteger(raw.schema) && (raw.schema as number) > SAVE_SCHEMA;
+  return isPlainRecord(raw) && Number.isSafeInteger(raw.schema) && (raw.schema as number) > WALLET_SCHEMA;
 }
 
 function parseDogs(raw: unknown): Record<DogId, DogProgress> | null {
@@ -154,11 +185,11 @@ function parseSeen(raw: unknown): string[] | null {
 }
 
 /** Equal saves give equal text: object keys are sorted and `seen` is compared as the set it is. */
-export function canonicalJson(save: SaveV1): string {
+export function canonicalJson(save: Save): string {
   return stableJson({ ...save, seen: [...new Set(save.seen)].sort() });
 }
 
-function stableJson(value: unknown): string {
+export function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map((item: unknown) => stableJson(item)).join(',')}]`;
   if (typeof value === 'object' && value !== null) {
     const record = value as Record<string, unknown>;

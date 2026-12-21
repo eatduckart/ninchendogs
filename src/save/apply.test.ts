@@ -3,9 +3,9 @@ import type { SimEvent } from '../sim/types';
 import { applyEvents, chooseOutfit, markSeen, outfitChoice } from './apply';
 import { COUNTER_KEYS, randomEvents, randomSave, seeded, upTo } from './fixtures';
 import { canonicalJson, dogEntry, emptySave, parseSave } from './schema';
-import type { SaveV1 } from './types';
+import type { Save } from './types';
 
-const start = (): SaveV1 => emptySave('device-a', 'build-1', 1_000);
+const start = (): Save => emptySave('device-a', 'build-1', 1_000);
 const care = (dog: string, what: 'meal' | 'drink' | 'pet' | 'play'): SimEvent => ({ kind: 'care', dog, what });
 
 describe('applyEvents', () => {

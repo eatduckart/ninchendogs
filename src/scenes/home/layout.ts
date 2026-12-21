@@ -13,6 +13,7 @@
  * whose nap spot it is steps in, over the rim, from the room side.
  */
 import type { SpotId } from '../../game/ids';
+import type { Arrangement } from '../../game/items';
 import type { Vec2 } from '../../sim/types';
 
 /**
@@ -38,6 +39,8 @@ type Spot = Vec2 & { readonly facing?: number };
 type HomeSpots = Readonly<Record<Exclude<SpotId, BedId>, Spot> & Partial<Record<BedId, Spot>>>;
 
 export interface HomeLayout {
+  /** Grid placements. When absent, the whole room is as authored. */
+  readonly placed?: Arrangement;
   /** Side walls at ±roomHalfWidth, independent of the walkable margins. */
   readonly roomHalfWidth: number;
   /** Arch over the back wall opening. Its top is at spring + halfWidth. */
