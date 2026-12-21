@@ -33,6 +33,7 @@ import { buildOutside } from './outside';
 import { HOME_PALETTE } from './palette';
 import { buildProps, PROP_SHAPES } from './props';
 import { buildRoom, ROOM } from './room';
+import { buildSideLamps } from './sideLamps';
 import { placeSofa, type Sofa } from './sofa';
 import { blendPose, floorLift, handoffShare, toyGround, yawOf, type ToyPose } from './toyHandoff';
 import { buildToys } from './toys';
@@ -169,7 +170,10 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   } : null;
   const props = buildProps(scene, layout, materials, features['care.foodLook']);
   const toys = buildToys(scene, materials);
-  mergeByMaterial(room.walls, 'walls', false);
+  const walls = mergeByMaterial(room.walls, 'walls', false);
+  const lamps = features['home.daylight'] === 'local-clock-lamps'
+    ? buildSideLamps(scene, layout, walls.filter((mesh) => mesh.material === materials.plaster)) : undefined;
+  lamps?.setAmount(materials.lamplight?.alpha ?? 0);
   mergeByMaterial(room.floors, 'floor', true);
   for (const mesh of mergeByMaterial(props.casters, 'furniture', true)) lighting.add(mesh);
   for (const decal of room.decals) {
@@ -246,6 +250,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       wallDt = dt;
       toss = flags;
       lighting.stepTime(dt);
+      lamps?.setAmount(materials.lamplight?.alpha ?? 0);
       step(dt, reduced);
     },
     tossViewReady: () => (toss.widen ? director.widened : director.resting),
