@@ -299,6 +299,13 @@ describe.each(PACKS)('%s pack', (_id, pack) => {
     expect(Number.isFinite(pack.model.visualYaw)).toBe(true);
   });
 
+  it('keeps room for the body from the centre back to the tail', () => {
+    const { rearM, halfWidthM } = pack.body;
+    expect(Number.isFinite(rearM) && Number.isFinite(halfWidthM)).toBe(true);
+    expect(halfWidthM).toBeGreaterThanOrEqual(pack.radius / 2);
+    expect(rearM).toBeGreaterThanOrEqual(Math.max(pack.radius, halfWidthM));
+  });
+
   it('has a gentle pose for exactly the allowed moods', () => {
     expect(Object.keys(pack.moods).sort()).toEqual([...MOOD_IDS].sort());
     const problems: string[] = [];

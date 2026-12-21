@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gripReach as bodyGripReach } from './body';
 import {
-  CARRY_M, clearance, closestPair, contact, footprint, FOOTPRINT_GAP_M, gripReach, HALF_WIDTH_SHARE, MUZZLE_M, noseTip, spine,
+  CARRY_M, clearance, closestPair, contact, footprint, FOOTPRINT_GAP_M, gripReach, HALF_WIDTH_SHARE, headSpace, MUZZLE_M, noseTip, passingSpace, spine,
   type Footprint, type Placed,
 } from './footprint';
 import { distance } from './math';
@@ -37,6 +37,23 @@ describe('a footprint comes from the pack data alone', () => {
     expect(carrying.front - free.front).toBeLessThan(FOOTPRINT_GAP_M);
     expect(carrying.rear).toBe(free.rear);
     expect(carrying.halfWidth).toBe(free.halfWidth);
+  });
+
+  it('keeps at least the usual nose reach and the same head, with measured room at the sides and back', () => {
+    const body = { rearM: 0.34, halfWidthM: 0.14 };
+    const pack = fakePack('a', 'steady', { radius: 0.21, body });
+    for (const holding of [true, false]) {
+      for (const low of [true, false]) {
+        const usual = headSpace(pack, holding, low);
+        const passing = passingSpace(pack, holding, low);
+        expect(passing.head).toEqual(usual.head);
+        expect(passing.front + passing.halfWidth).toBeGreaterThanOrEqual(usual.front + usual.halfWidth - 1e-12);
+        expect(passing.front).toBeGreaterThanOrEqual(usual.head!.front);
+        expect(passing.rear + passing.halfWidth).toBeCloseTo(body.rearM, 12);
+        expect(passing.halfWidth).toBe(body.halfWidthM);
+        expect(usual.rear + usual.halfWidth).toBeCloseTo(pack.radius, 12);
+      }
+    }
   });
 
   it('falls back to the default grip reach, the same one the body uses', () => {

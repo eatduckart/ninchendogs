@@ -345,6 +345,14 @@ export interface HeadReach {
   readonly halfWidthM: number;
 }
 
+/** G22. The body capsule seen from above, in metres, including the coat, tail and outfit. */
+export interface BodyReach {
+  /** Distance from the dog's centre to the back of the capsule, including its rounded end. */
+  readonly rearM: number;
+  /** Distance to either side of the centre line. */
+  readonly halfWidthM: number;
+}
+
 export interface DogPack {
   readonly id: DogId;
   readonly name: string;
@@ -366,6 +374,8 @@ export interface DogPack {
   readonly walkSpeed: number;
   /** Navigation radius in metres. */
   readonly radius: number;
+  /** Space for close passing, measured separately from the navigation radius and the head. */
+  readonly body: BodyReach;
   /**
    * How far ahead of the dog's centre, on the floor plane in metres, its carry grip sits at the
    * contact moment of its pickup and drop (measured from the model, as

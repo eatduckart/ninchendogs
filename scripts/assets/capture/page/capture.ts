@@ -383,6 +383,7 @@ function capturePack(model: ModelSetup, slots: ShotPlan['slots'], mood: MoodId |
     sounds: {},
     walkSpeed: base?.walkSpeed ?? 0.3,
     radius: base?.radius ?? 0.2,
+    body: base?.body ?? { rearM: 0.2, halfWidthM: 0.1 },
   };
 }
 
