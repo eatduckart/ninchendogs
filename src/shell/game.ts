@@ -33,6 +33,7 @@ import { stepCaption, type StepCaption } from '../strings/captions';
 import type { GameActions, HudModel } from '../ui/types';
 import { MAX_FRAME_MS, tickClock } from './clock';
 import { chipsFor, patchHud, pendingToysFor } from './hudModel';
+import { lightingTime } from './lightingTime';
 import { FRESH_PACE, pace, type PaceState } from './pacing';
 import { withPractice } from './practice';
 import type { SaveSession } from './saveSession';
@@ -245,12 +246,14 @@ export function createGame(deps: GameDeps): Game {
     // while the home loads is applied once it is ready.
     const quality = deps.quality();
     const reducedMotion = prefersReducedMotion(settings.peek().reducedMotion);
+    const search = typeof location === 'undefined' ? '' : location.search;
     let view: GameView;
     try {
       view = await createGameView(canvas, packs, {
         quality,
         reducedMotion,
         features,
+        lightingTime: () => lightingTime(settings.peek().keepDaytime, settings.peek().devMode, search),
         onProgress: (fraction) => {
           if (token === generation) setHud({ progress: Math.round(fraction * 100) / 100 });
         },

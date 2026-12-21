@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, loadSettings, parseSettings, SETTINGS_KEY } from './settings';
+import { DEFAULT_SETTINGS, loadSettings, parseSettings, saveSettings, SETTINGS_KEY } from './settings';
 
 describe('parseSettings', () => {
   it('keeps the defaults for anything missing or unreadable', () => {
@@ -31,5 +31,14 @@ describe('parseSettings', () => {
     const stored = JSON.stringify({ ...DEFAULT_SETTINGS, dogSounds: false });
     expect(loadSettings({ getItem: (key) => (key === SETTINGS_KEY ? stored : null) }).dogSounds).toBe(false);
     expect(loadSettings({ getItem: () => '{not json' })).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('reads and stores the room daylight preference independently of other settings', () => {
+    expect(parseSettings({}).keepDaytime).toBe(false);
+    expect(parseSettings({ keepDaytime: 'yes' }).keepDaytime).toBe(false);
+    const settings = parseSettings({ keepDaytime: true, music: false });
+    let text = '';
+    expect(saveSettings(settings, { setItem: (_key, value) => { text = value; } })).toBe(true);
+    expect(loadSettings({ getItem: () => text })).toMatchObject({ keepDaytime: true, music: false });
   });
 });
