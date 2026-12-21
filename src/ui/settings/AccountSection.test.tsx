@@ -430,6 +430,14 @@ describe('deleting', () => {
 });
 
 describe('where sign-in cannot start', () => {
+  test('guest play never prepares a sign-in when Settings comes into view', () => {
+    const m = openSettings({ status: 'unavailable', unavailable: 'guest-only' });
+    FakeObserver.show();
+    expect(m.account.prepare).not.toHaveBeenCalled();
+    expect(query(m, 'account-sign-in')).toBeNull();
+    expect(query(m, 'account-copy-link')).toBeNull();
+  });
+
   test('in a messaging app it suggests Safari or Chrome and copies the link', async () => {
     const m = openSettings({ status: 'unavailable', unavailable: 'in-app' });
     expect(byTestId(m.host, 'account-in-app').textContent).toBe(en.account.inApp);
