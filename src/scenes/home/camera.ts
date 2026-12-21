@@ -1050,6 +1050,7 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         const widening = goal.zoom >= zoom.value || zoom.velocity > 0;
         // Widening for a toss settles more briskly (the speed and gathering bounds stay), so a toss waits less.
         const forToss = !!frame.widen && goal === room;
+        const landscapeToss = forToss && a > 1;
         const settle = forToss ? options.widenSettle : options.settleTime;
         const brakeShare = forToss ? options.widenBrakeShare : undefined;
         const h = widening ? hurry : 0;
@@ -1058,12 +1059,26 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         const { way, growth } = zoomRates(near, far, a, frame.layout, zoom.value);
         const scaleRate = widening ? lerp(options.maxScaleRate, options.hurryScaleRate, h) : options.maxCloserRate;
         const accel = lerp(options.maxAccel, options.hurryAccel, h);
+        const beforeZoom = zoom;
         zoom = easeToward(zoom.value, goal.zoom, zoom.velocity, {
           maxSpeed: Math.min(lerp(options.maxZoomSpeed, options.hurryZoomSpeed, h) / way, scaleRate / Math.max(1e-6, growth)),
           maxAccel: accel / way,
           settleTime: lerp(settle, options.hurrySettle, h),
           brakeShare,
         }, dt);
+        // Widening narrows the span of a landscape slide. Check where both axes
+        // would stop before the wall forces a sudden step back toward centre.
+        const step = accel * dt / way;
+        if (landscapeToss && zoom.velocity > step) {
+          const ahead = Math.min(1, zoom.value + brakingReach(zoom.velocity, accel / way));
+          const limit = panLimit(blendFit(near, far, ahead), a, frame.layout, reach);
+          const outward = Math.max(0, Math.sign(slide.value) * slide.velocity);
+          if (Math.abs(slide.value) + brakingReach(outward, accel) > limit) {
+            // Keep a step from rest available even if the slide needs the full width.
+            const velocity = Math.max(step, beforeZoom.velocity - step);
+            zoom = { value: beforeZoom.value + velocity * dt, velocity };
+          }
+        }
         // Never past the near or the far framing.
         if (zoom.value < 0 || zoom.value > 1) zoom = { value: clamp(zoom.value, 0, 1), velocity: 0 };
         // Widening for a toss, the rise keeps pace with the zoom (the same share of its way as the zoom
@@ -1086,7 +1101,8 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         slide = easeToward(slide.value, clamp(panGoal, -limit, limit), slide.velocity, {
           maxSpeed: lerp(options.maxPanSpeed, options.hurryPanSpeed, hurry),
           maxAccel: lerp(options.maxAccel, options.hurryAccel, hurry),
-          settleTime: lerp(settle, options.hurrySettle, hurry),
+          // Once the whole width is available, finish the slide at the usual toss pace.
+          settleTime: landscapeToss && share === 1 ? settle : lerp(settle, options.hurrySettle, hurry),
           brakeShare,
         }, dt);
         if (Math.abs(slide.value) > limit) {
@@ -1095,7 +1111,8 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         }
         // The lift: coming down (more room below the dogs) may hurry; rising is always calm.
         const lowering = liftGoal <= rise.value || rise.velocity < 0;
-        const hl = lowering ? hurry : 0;
+        // Keep vertical acceleration calm while the other two axes ease together.
+        const hl = lowering && !landscapeToss ? hurry : 0;
         // Ease clear of a growing drawer, braking early so the view settles without reversing.
         const clearing = clearingHud && lowering;
         // As the zoom gathers speed too, keep the rise within the usual calm acceleration.
