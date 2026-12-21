@@ -1,0 +1,128 @@
+{
+  "outDir": "artifacts/c2/held-back",
+  "fps": 30,
+  "size": 640,
+  "quality": "balanced",
+  "models": {
+    "candidate": {
+      "glb": "public/dogs/remy/model.glb",
+      "pack": "remy",
+      "outfit": "none"
+    }
+  },
+  "shots": [
+    {
+      "name": "detail-kibble",
+      "model": "candidate",
+      "camera": "side",
+      "cameraOverrides": {
+        "azimuthDeg": 75,
+        "elevationDeg": 34,
+        "fill": 0.5
+      },
+      "mood": "content",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "props": [
+        {
+          "type": "bowl",
+          "position": [
+            0.05,
+            0,
+            0.42
+          ],
+          "food": "kibble",
+          "foodLeft": 1,
+          "foodLook": "pieces"
+        }
+      ]
+    },
+    {
+      "name": "detail-salmon",
+      "model": "candidate",
+      "camera": "side",
+      "cameraOverrides": {
+        "azimuthDeg": 75,
+        "elevationDeg": 34,
+        "fill": 0.5
+      },
+      "mood": "content",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "props": [
+        {
+          "type": "bowl",
+          "position": [
+            0.05,
+            0,
+            0.42
+          ],
+          "food": "salmon",
+          "foodLeft": 1,
+          "foodLook": "pieces"
+        }
+      ]
+    },
+    {
+      "name": "detail-chicken",
+      "model": "candidate",
+      "camera": "side",
+      "cameraOverrides": {
+        "azimuthDeg": 75,
+        "elevationDeg": 34,
+        "fill": 0.5
+      },
+      "mood": "content",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "props": [
+        {
+          "type": "bowl",
+          "position": [
+            0.05,
+            0,
+            0.42
+          ],
+          "food": "chicken",
+          "foodLeft": 1,
+          "foodLook": "pieces"
+        }
+      ]
+    },
+    {
+      "name": "detail-biscuit",
+      "model": "candidate",
+      "camera": "side",
+      "cameraOverrides": {
+        "azimuthDeg": 75,
+        "elevationDeg": 34,
+        "fill": 0.5
+      },
+      "mood": "content",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "props": [
+        {
+          "type": "bowl",
+          "position": [
+            0.05,
+            0,
+            0.42
+          ],
+          "food": "biscuit",
+          "foodLeft": 1,
+          "foodLook": "pieces"
+        }
+      ]
+    }
+  ],
+  "deviceScaleFactor": 2
+}

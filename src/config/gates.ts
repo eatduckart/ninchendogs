@@ -137,6 +137,7 @@ export const RELEASE_SWITCHES = [
     options: [
       { id: 'daytime', label: 'Daytime' },
       { id: 'local-clock', label: 'Follow local time' },
+      { id: 'local-clock-lamps', label: 'Follow local time, with side lamps' },
     ],
     provisional: 'daytime', recommended: 'local-clock',
   },
@@ -178,6 +179,11 @@ export const RELEASE_SWITCHES = [
 export type GameFeatures = {
   readonly [S in (typeof RELEASE_SWITCHES)[number] as S['key']]?: S['options'][number]['id'];
 };
+
+/** Both local-time choices use the same clock and Keep daytime preference. */
+export function usesLocalClock(choice: GameFeatures['home.daylight']): boolean {
+  return choice === 'local-clock' || choice === 'local-clock-lamps';
+}
 
 export const GATE_SWITCHES: readonly GateSwitch[] = [
   {

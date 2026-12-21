@@ -4,6 +4,7 @@
  * Deterministic (seeded), so every device and every load shows the same room.
  */
 import { HOME_PALETTE as P, PARK_PALETTE as PARK } from './palette';
+import type { ParkPalette } from './daylight';
 
 export type Paint = (ctx: CanvasRenderingContext2D, width: number, height: number) => void;
 
@@ -121,7 +122,7 @@ export const paintWicker: Paint = (ctx, w, h) => {
 };
 
 /** A soft canopy: overlapping blobs, lit from the upper left, darker beneath. */
-function canopy(ctx: CanvasRenderingContext2D, rand: () => number, cx: number, cy: number, radius: number): void {
+function canopy(ctx: CanvasRenderingContext2D, rand: () => number, cx: number, cy: number, radius: number, park: ParkPalette): void {
   const blobs = 26;
   for (let layer = 0; layer < 3; layer++) {
     for (let i = 0; i < blobs; i++) {
@@ -131,7 +132,7 @@ function canopy(ctx: CanvasRenderingContext2D, rand: () => number, cx: number, c
       const y = cy + Math.sin(angle) * distance * 0.85 - layer * radius * 0.08;
       const lit = (cx - x + (cy - y)) / (radius * 2);
       const shade = layer === 0 ? 3 : lit > 0.1 ? (rand() < 0.5 ? 4 : 2) : rand() < 0.5 ? 0 : 1;
-      ctx.fillStyle = rgba(PARK.leaf[shade], 0.55 + rand() * 0.35);
+      ctx.fillStyle = rgba(park.leaf[shade], 0.55 + rand() * 0.35);
       ctx.beginPath();
       ctx.arc(x, y, radius * (0.16 + rand() * 0.16), 0, Math.PI * 2);
       ctx.fill();
@@ -139,15 +140,15 @@ function canopy(ctx: CanvasRenderingContext2D, rand: () => number, cx: number, c
   }
 }
 
-function hydrangeaBush(ctx: CanvasRenderingContext2D, rand: () => number, cx: number, cy: number, width: number): void {
-  ctx.fillStyle = rgba(PARK.leaf[3], 0.85);
+function hydrangeaBush(ctx: CanvasRenderingContext2D, rand: () => number, cx: number, cy: number, width: number, park: ParkPalette): void {
+  ctx.fillStyle = rgba(park.leaf[3], 0.85);
   ctx.beginPath();
   ctx.ellipse(cx, cy, width / 2, width * 0.28, 0, Math.PI, 0);
   ctx.fill();
   for (let i = 0; i < 18; i++) {
     const x = cx + (rand() - 0.5) * width * 0.85;
     const y = cy - rand() * width * 0.25;
-    ctx.fillStyle = rgba(PARK.leaf[rand() < 0.5 ? 1 : 0], 0.8);
+    ctx.fillStyle = rgba(park.leaf[rand() < 0.5 ? 1 : 0], 0.8);
     ctx.beginPath();
     ctx.arc(x, y, width * 0.07, 0, Math.PI * 2);
     ctx.fill();
@@ -155,7 +156,7 @@ function hydrangeaBush(ctx: CanvasRenderingContext2D, rand: () => number, cx: nu
   for (let i = 0; i < 9; i++) {
     const x = cx + (rand() - 0.5) * width * 0.8;
     const y = cy - width * 0.06 - rand() * width * 0.2;
-    const colour = PARK.hydrangea[Math.floor(rand() * PARK.hydrangea.length)];
+    const colour = park.hydrangea[Math.floor(rand() * park.hydrangea.length)];
     for (let d = 0; d < 14; d++) {
       ctx.fillStyle = rgba(colour, 0.55 + rand() * 0.4);
       ctx.beginPath();
@@ -170,13 +171,13 @@ function hydrangeaBush(ctx: CanvasRenderingContext2D, rand: () => number, cx: nu
  * framing both sides, a lawn with a winding brick path and hydrangea beds in front. The window
  * shows roughly the middle two thirds of this canvas, so the picture is composed for that.
  */
-export const paintPark: Paint = (ctx, w, h) => {
+export function paintPark(ctx: CanvasRenderingContext2D, w: number, h: number, park: ParkPalette = PARK, windowLight = 0): void {
   const rand = seeded(19);
   const base = h * 0.56;
   const sky = ctx.createLinearGradient(0, 0, 0, base);
-  sky.addColorStop(0, PARK.skyTop);
-  sky.addColorStop(0.65, PARK.skyHaze);
-  sky.addColorStop(1, PARK.horizon);
+  sky.addColorStop(0, park.skyTop);
+  sky.addColorStop(0.65, park.skyHaze);
+  sky.addColorStop(1, park.horizon);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
   // Brownstones, far and soft, in the middle of the view.
@@ -184,37 +185,42 @@ export const paintPark: Paint = (ctx, w, h) => {
     const bw = w * (0.09 + rand() * 0.04);
     const x = w * (0.3 + i * 0.085) + (rand() - 0.5) * w * 0.02;
     const bh = h * (0.13 + rand() * 0.08);
-    ctx.fillStyle = PARK.building[i % PARK.building.length];
+    ctx.fillStyle = park.building[i % park.building.length];
     ctx.fillRect(x, base - bh, bw, bh);
-    ctx.fillStyle = rgba(PARK.buildingWindow, 0.7);
     for (let row = 0; row < 4; row++) {
       for (let col = 0; col < 3; col++) {
-        ctx.fillRect(x + bw * (0.14 + col * 0.28), base - bh + bh * (0.1 + row * 0.21), bw * 0.14, bh * 0.1);
+        const wx = x + bw * (0.14 + col * 0.28), wy = base - bh + bh * (0.1 + row * 0.21);
+        ctx.fillStyle = rgba(park.buildingWindow, 0.7);
+        ctx.fillRect(wx, wy, bw * 0.14, bh * 0.1);
+        if (windowLight > 0 && (i * 7 + row * 3 + col * 5) % 11 === 0) {
+          ctx.fillStyle = rgba('#EBC28B', 0.85 * windowLight);
+          ctx.fillRect(wx, wy, bw * 0.14, bh * 0.1);
+        }
       }
     }
   }
   // Haze over the far buildings keeps them quiet behind the trees.
   const haze = ctx.createLinearGradient(0, base - h * 0.25, 0, base);
-  haze.addColorStop(0, rgba(PARK.horizon, 0));
-  haze.addColorStop(1, rgba(PARK.horizon, 0.45));
+  haze.addColorStop(0, rgba(park.horizon, 0));
+  haze.addColorStop(1, rgba(park.horizon, 0.45));
   ctx.fillStyle = haze;
   ctx.fillRect(0, base - h * 0.25, w, h * 0.25);
   // Lawn, with soft patches so it reads as grass rather than paint.
   const lawn = ctx.createLinearGradient(0, base, 0, h);
-  lawn.addColorStop(0, PARK.lawn);
-  lawn.addColorStop(1, PARK.lawnShade);
+  lawn.addColorStop(0, park.lawn);
+  lawn.addColorStop(1, park.lawnShade);
   ctx.fillStyle = lawn;
   ctx.fillRect(0, base, w, h - base);
   for (let i = 0; i < 90; i++) {
     const y = base + rand() * (h - base);
-    ctx.fillStyle = rgba(rand() < 0.5 ? PARK.lawnShade : PARK.leaf[4], 0.18);
+    ctx.fillStyle = rgba(rand() < 0.5 ? park.lawnShade : park.leaf[4], 0.18);
     ctx.beginPath();
     ctx.ellipse(rand() * w, y, w * (0.03 + rand() * 0.06), h * 0.01 * (1 + (y - base) / (h - base)), 0, 0, Math.PI * 2);
     ctx.fill();
   }
   // A winding brick path from the foreground toward the brownstones.
-  ctx.fillStyle = PARK.path;
-  ctx.strokeStyle = PARK.pathEdge;
+  ctx.fillStyle = park.path;
+  ctx.strokeStyle = park.pathEdge;
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(w * 0.4, h);
@@ -226,18 +232,18 @@ export const paintPark: Paint = (ctx, w, h) => {
   ctx.stroke();
   for (let i = 0; i < 220; i++) {
     const t = rand();
-    ctx.fillStyle = rgba(PARK.pathEdge, 0.2);
+    ctx.fillStyle = rgba(park.pathEdge, 0.2);
     ctx.fillRect(w * (0.46 + 0.14 * rand()), base + 8 + t * (h - base), 4 + t * 9, 1.5 + t);
   }
   // Soft shade under the trees, then trunks, then canopies framing both sides.
   for (const x of [0.2, 0.8]) {
-    ctx.fillStyle = rgba(PARK.lawnShade, 0.5);
+    ctx.fillStyle = rgba(park.lawnShade, 0.5);
     ctx.beginPath();
     ctx.ellipse(w * x, base + h * 0.05, w * 0.16, h * 0.03, 0, 0, Math.PI * 2);
     ctx.fill();
   }
   for (const [x, top, width] of [[0.2, 0.3, 0.024], [0.33, 0.4, 0.014], [0.8, 0.28, 0.024], [0.68, 0.42, 0.014]] as const) {
-    ctx.strokeStyle = PARK.trunk;
+    ctx.strokeStyle = park.trunk;
     ctx.lineWidth = w * width;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -246,13 +252,13 @@ export const paintPark: Paint = (ctx, w, h) => {
     ctx.stroke();
   }
   for (const [x, y, r] of [[0.34, 0.34, 0.08], [0.67, 0.36, 0.08], [0.18, 0.22, 0.15], [0.06, 0.36, 0.12], [0.3, 0.16, 0.1], [0.82, 0.2, 0.15], [0.95, 0.36, 0.12], [0.7, 0.14, 0.1]] as const) {
-    canopy(ctx, rand, w * x, h * y, w * r);
+    canopy(ctx, rand, w * x, h * y, w * r, park);
   }
   // Hydrangea beds either side of the path.
   for (const [x, y, s] of [[0.24, 0.66, 0.2], [0.12, 0.76, 0.26], [0.33, 0.8, 0.18], [0.77, 0.66, 0.2], [0.89, 0.76, 0.26], [0.71, 0.82, 0.18]] as const) {
-    hydrangeaBush(ctx, rand, w * x, h * y, w * s);
+    hydrangeaBush(ctx, rand, w * x, h * y, w * s, park);
   }
-};
+}
 
 /** Three window panes of light, skewed across the floor, with soft edges. */
 export const paintSunbeam: Paint = (ctx, w, h) => {
@@ -274,6 +280,17 @@ export const paintSunbeam: Paint = (ctx, w, h) => {
       ctx.fill();
     }
   }
+};
+
+/** A quiet patch of reflected warm light at floor level, with no hard rays or halo. */
+export const paintLamplight: Paint = (ctx, w, h) => {
+  ctx.clearRect(0, 0, w, h);
+  const patch = ctx.createRadialGradient(w * 0.5, h * 0.5, 0, w * 0.5, h * 0.5, w * 0.48);
+  patch.addColorStop(0, rgba('#FFE6B0', 0.55));
+  patch.addColorStop(0.45, rgba('#FFE6B0', 0.36));
+  patch.addColorStop(1, rgba('#FFE6B0', 0));
+  ctx.fillStyle = patch;
+  ctx.fillRect(0, 0, w, h);
 };
 
 export const paintBlob: Paint = (ctx, w, h) => {

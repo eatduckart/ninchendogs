@@ -5,6 +5,7 @@ import { distance } from '../../sim/math';
 import { hopEnd, isFree, perchEntry, perchRoute } from '../../sim/navigation';
 import type { SimDog } from '../../sim/state';
 import { fakeContext, fakePack, runFor } from '../../sim/testing';
+import { propVolumes } from '../../sim/tossPath';
 import { createWorld } from '../../sim/world';
 import { roomSubjects } from './camera';
 import { HOME, perchHeightAt, type HomeLayout } from './layout';
@@ -18,7 +19,7 @@ const plan: HomeLayout = {
   perches: HOME.perches?.filter((p) => p.spot !== 'bed-1'),
 };
 
-describe('a floor plan with one bed', () => {
+describe('bed spots on a floor plan', () => {
   it('draws just the bed on the plan, with the same bowls and basket', () => {
     silentCanvas();
     const engine = new NullEngine();
@@ -45,6 +46,23 @@ describe('a floor plan with one bed', () => {
     expect(perchRoute(spots.rug, at, 0.22, layout)).toEqual({ target: at, hop: false });
     expect(roomSubjects(layout)).toEqual(roomSubjects(plan));
     expect(roomSubjects(plan)).toHaveLength(roomSubjects(HOME).length - 1);
+    expect(propVolumes(layout)).toEqual(propVolumes(HOME).filter((p) => p.kind !== 'round' || distance(p.at, at) > 0));
+  });
+
+  it('leaves the sofa available to movement, framing and tosses with both beds put away', () => {
+    const { 'bed-2': second, ...rest } = spots;
+    const layout: HomeLayout = {
+      ...plan, spots: rest, obstacles: plan.obstacles.filter((o) => distance(o, second) > 0),
+      perches: plan.perches?.filter((p) => p.spot !== 'bed-2'),
+    };
+    for (const centre of [at, second]) {
+      expect(layout.bedUnder(centre, 0.22)).toBeNull();
+      expect(isFree(centre, 0.22, layout)).toBe(true);
+    }
+    expect(roomSubjects(layout)).toHaveLength(roomSubjects(HOME).length - 2);
+    expect(propVolumes(layout)).toEqual(propVolumes(plan).filter((p) => p.kind !== 'round' || distance(p.at, second) > 0));
+    expect(perchHeightAt(layout, rest.sofa)).toBeGreaterThan(0);
+    expect(perchHeightAt(layout, rest.sofa)).toBe(perchHeightAt(HOME, rest.sofa));
   });
 
   it('keeps the rug available when a preferred bed is elsewhere', () => {

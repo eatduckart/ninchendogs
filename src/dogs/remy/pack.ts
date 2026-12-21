@@ -107,6 +107,7 @@ export const pack: DogPack = {
   sounds: { greet: 'huff', snuffle: 'snuffle', happy: 'huff', bark: 'bark', grumble: 'huff' },
   walkSpeed: 0.32,
   radius: 0.22,
+  body: { rearM: 0.38, halfWidthM: 0.145 },
   // His carry grip at contact sits this far ahead of his centre (scripts/assets/meshy/check-grip.mjs).
   gripReachM: 0.239,
   // His head as drawn, ears and coat included, at its furthest in any clip (src/dogs/engine.test.ts measures

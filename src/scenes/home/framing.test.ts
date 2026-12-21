@@ -20,7 +20,7 @@ import { createTossQueue } from '../../shell/tossQueue';
 import { createCameraDirector, fitFarFraming, FOLLOW, projectToScreen, tossCameraOf, type CameraFit, type FramingSubject } from './camera';
 import { HOME, perchHeightAt } from './layout';
 
-const SCREENS = [[390, 844], [884, 1104], [360, 780], [412, 1011]] as const;
+const SCREENS = [[390, 844], [884, 1104], [360, 780], [412, 1011], [1280, 800]] as const;
 const ctx = fakeContext(DOG_PACKS);
 const ROSTER = DOG_PACKS.map((p) => p.id);
 const heightOf = new Map(DOG_PACKS.map((p) => [p.id, p.model.heightM]));

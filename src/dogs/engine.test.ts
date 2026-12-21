@@ -26,17 +26,18 @@ import type { MorphTarget } from '@babylonjs/core/Morph/morphTarget';
 import { Scene } from '@babylonjs/core/scene';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { afterEach, describe, expect, it } from 'vitest';
+import { BLEND_SECONDS } from '../engine/clipMixer';
 import { createDogActor, type ActorFrame, type DogActor } from '../engine/dogActor';
 import { lookTargetFor, TOY_MIDDLE_M } from '../engine/gazeTarget';
 import { freshPosition } from '../engine/nodes';
 import { BOWL_INSIDE } from '../scenes/home/props';
 import { gripReach } from '../sim/body';
-import { FOOTPRINT_GAP_M, HEAD_DOWN, headReach, headSpace, pointClearance } from '../sim/footprint';
+import { FOOTPRINT_GAP_M, HEAD_DOWN, headReach, headSpace, passingSpace, pointClearance, type Footprint } from '../sim/footprint';
 import { flightPoint } from '../sim/tossArc';
 import { REAR_SHARE, STAND_SHARE } from '../sim/tossPath';
 import type { DogState, ToyFlight } from '../sim/types';
 import { devPacks } from './registry';
-import { MOOD_IDS, type ActionId, type DogPack } from './types';
+import { MOOD_IDS, resolveAction, type ActionId, type DogPack } from './types';
 
 const REPO = new URL('../../', import.meta.url);
 /** A filesystem path from a file: URL (a Windows drive path loses its leading slash). */
@@ -127,6 +128,31 @@ function headPoints(scene: Scene, dog: DogActor, pack: DogPack, stride = 3): { x
     }
   }
   return points;
+}
+
+/** Furthest signed distance over every skinned and dressed vertex, with the dog at the origin facing +z. */
+function outermostPoint(dog: DogActor, space: Footprint): number {
+  const head = space.head!;
+  let worst = -Infinity;
+  for (const mesh of dog.meshes) {
+    if (!mesh.isEnabled() || !mesh.isVisible || !mesh.getTotalVertices()) continue;
+    mesh.skeleton?.prepare(true);
+    const m = mesh.computeWorldMatrix(true).m;
+    const points = mesh.getPositionData(true, true)!;
+    for (let j = 0; j < points.length; j += 3) {
+      const px = points[j], py = points[j + 1], pz = points[j + 2];
+      const x = px * m[0] + py * m[4] + pz * m[8] + m[12];
+      const z = px * m[2] + py * m[6] + pz * m[10] + m[14];
+      // Project onto each capsule along +z. Stay in numbers here, over millions of vertices.
+      const bodyDz = Math.max(0, -space.rear - z, z - space.front);
+      const headDz = Math.max(0, head.back - z, z - head.front);
+      const bodyGap = Math.sqrt(x * x + bodyDz * bodyDz) - space.halfWidth;
+      const headGap = Math.sqrt(x * x + headDz * headDz) - head.halfWidth;
+      worst = Math.max(worst, Math.min(bodyGap, headGap));
+    }
+  }
+  expect(Number.isFinite(worst)).toBe(true);
+  return worst;
 }
 
 const shadows = { add: () => undefined, remove: () => undefined };
@@ -671,6 +697,57 @@ describe.each(PACKS)('the %s pack in the engine', (_id, pack) => {
       expect(at.y, `${action} grip height`).toBeLessThan(0.06);
     }
   }, 60_000);
+
+  it('keeps the full drawn coat, tail and outfit in the space for going around each other', async () => {
+    const { dog } = await build();
+    const space = passingSpace(pack, false, false);
+    const outfits = new Set(['none', ...pack.outfits.map((o) => o.id)]);
+    let t = 0;
+    for (const choice of outfits) {
+      dog.wear(choice, new Date(2026, 11, 21));
+      for (const [mood, look] of [
+        ['content', null], ['excited', new Vector3(3, 0.4, 0.75)], ['bored', new Vector3(-3, 0.4, 0.75)],
+      ] as const) {
+        // Allow the full side-to-side look and mood change to settle before measuring.
+        const calm = state(pack.id, { actionStartedAt: t, mood, lookAt: look ? 'player' : null });
+        for (let i = 0; i < 120; i++) {
+          dog.update(frame(calm, t, 1 / 60, 1 / 60, false, look));
+          t += 1 / 60;
+        }
+        for (const requested of ['idle', 'walk', 'trot', 'sit', 'lie'] as const) {
+          const action = resolveAction(pack, requested);
+          const binding = pack.actions[action]!;
+          const phases = binding.kind === 'posture' ? ['enter', 'hold', 'exit'] as const : [null] as const;
+          const speed = binding.kind === 'loop' ? binding.metresPerSecond ?? 0 : 0;
+          const posture = action === 'sit' || action === 'lie' ? action : 'stand';
+          const actionStartedAt = t;
+          for (const phase of phases) {
+            const clip = binding.kind === 'posture' ? binding[phase!] : binding.clip;
+            const pose = state(pack.id, { action, actionStartedAt, speed, posture, posturePhase: phase, mood, lookAt: look ? 'player' : null });
+            const samples = Math.max(12, Math.ceil(clip.seconds * 10));
+            const dt = clip.seconds / samples;
+            const looping = binding.kind === 'loop' || phase === 'hold';
+            // Keep all transition samples, then measure a whole unblended cycle at the same cadence.
+            const blend = looping ? Math.ceil(BLEND_SECONDS / dt) : 0;
+            let full = 0;
+            let worst = -Infinity;
+            for (let i = 0; i < blend + samples; i++) {
+              dog.update(frame(pose, t, dt, dt, false, look));
+              worst = Math.max(worst, outermostPoint(dog, space));
+              if (looping && i >= blend) {
+                const clips = dog.debug.probe()!.clips;
+                if (clips.some((c) => c.clip === clip.clip && c.loop && c.weight === 1)) full++;
+              }
+              t += dt;
+            }
+            if (looping) expect(full, 'a whole cycle at full weight').toBe(samples);
+            // Half of the gap belongs to each dog.
+            expect(worst, `${action} ${phase ?? 'loop'}, ${mood}, ${choice}`).toBeLessThanOrEqual(FOOTPRINT_GAP_M / 2);
+          }
+        }
+      }
+    }
+  }, 180_000);
 
   it('keeps its head as drawn inside the room two dogs keep for it (DogPack.head, sim/footprint headSpace), in every clip, mood and look', async () => {
     // Two dogs keep FOOTPRINT_GAP_M between their head spaces, so a drawn head never more than half of
