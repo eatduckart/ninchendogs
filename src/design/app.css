@@ -3,7 +3,7 @@
  * metrics, so the families, corners, depth and the focus ring are app values here, as in the
  * design system's own app stylesheet. Bottom-sheet and button shapes follow its layout sheet.
  *
- * House rules: no glows, no backdrop blur, no gradients; state is never shown by colour
+ * House rules: no glows, no backdrop blur, no decorative gradients. State is never shown by colour
  * alone; every control is at least 44px; focus is always visible, forced colours included.
  */
 @import "./tokens.css";
@@ -241,19 +241,11 @@ svg { flex: none; }
   transition-duration: 150ms;
 }
 
-/* Keep each solid background in browsers without colour mixing. */
-@supports (background: color-mix(in srgb, black, white)) {
-  .nd-button:hover:not(:disabled),
-  .nd-care-open:hover { background: color-mix(in srgb, var(--primary) 92%, var(--foreground)); }
-}
-
 .nd-button[data-variant="outline"] {
   border-color: var(--border);
   background: var(--card);
   color: var(--card-foreground);
 }
-
-.nd-button[data-variant="outline"]:hover:not(:disabled) { background: var(--muted); }
 
 .nd-button[data-variant="quiet"] {
   background: transparent;
@@ -262,14 +254,10 @@ svg { flex: none; }
   text-underline-offset: 0.2em;
 }
 
-.nd-button[data-variant="quiet"]:hover:not(:disabled) { background: var(--muted); }
 .nd-button:disabled { opacity: 0.55; }
 
 /* Busy or waiting: still focusable (DESIGN 11), drawn like disabled; a line nearby says why. */
 .nd-button[aria-disabled="true"] { opacity: 0.55; cursor: default; }
-.nd-button[aria-disabled="true"]:hover { background: var(--primary); }
-.nd-button[data-variant="outline"][aria-disabled="true"]:hover { background: var(--card); }
-.nd-button[data-variant="quiet"][aria-disabled="true"]:hover { background: transparent; }
 .nd-button svg { width: 1.25rem; height: 1.25rem; }
 
 .nd-icon-button {
@@ -292,7 +280,6 @@ svg { flex: none; }
 }
 
 .nd-icon-button[data-variant="plain"] { border-color: transparent; box-shadow: none; }
-.nd-icon-button:hover { background: var(--muted); }
 .nd-icon-button svg { width: 1.375rem; height: 1.375rem; }
 .nd-icon-button:focus-visible { box-shadow: var(--focus-ring); }
 
@@ -365,6 +352,81 @@ svg { flex: none; }
 .nd-topbar .nd-icon-button svg { width: 22px; height: 22px; }
 .nd-topbar .nd-icon-button:focus-visible { box-shadow: var(--focus-ring-scene); }
 
+/* G21. The wordmark stays live text. Its paper edge is eight hard offsets. */
+[data-scene-controls]:not([data-scene-controls="plates"]) .nd-wordmark {
+  background: transparent;
+  padding: 0;
+}
+
+.nd-hud[data-scene-controls^="outline"] .nd-wordmark {
+  --edge: 1px;
+  --opposite: calc(-1 * var(--edge));
+  text-shadow:
+    var(--opposite) var(--opposite) 0 var(--card), 0 var(--opposite) 0 var(--card),
+    var(--edge) var(--opposite) 0 var(--card), var(--edge) 0 0 var(--card),
+    var(--edge) var(--edge) 0 var(--card), 0 var(--edge) 0 var(--card),
+    var(--opposite) var(--edge) 0 var(--card), var(--opposite) 0 0 var(--card);
+}
+
+/* Fixed CSS pixels keep the touch areas and the camera's edges steady as text grows. */
+.nd-scene-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--foreground);
+  background: transparent;
+}
+
+.nd-care-area > .nd-scene-button {
+  width: 72px;
+  height: 56px;
+  border-radius: var(--radius-card);
+}
+
+.nd-scene-button svg { grid-area: 1 / 1; width: 26px; height: 26px; overflow: visible; }
+.nd-care-area > .nd-scene-button svg { width: 34px; height: 34px; }
+.nd-scene-keyline { color: var(--card); stroke-width: 4; }
+[data-scene-controls="plain"] .nd-scene-keyline { display: none; }
+.nd-scene-button[aria-expanded="true"] { background: var(--card); border-color: currentColor; }
+.nd-scene-button:focus-visible { box-shadow: var(--focus-ring-scene); }
+
+/* The optional edge shading stops inside the Follow view's 6% and 14% clear bands.
+   Stay behind notices and controls, even in the wider desktop view. */
+.nd-hud[data-scene-controls="outline-scrim"]::before,
+.nd-hud[data-scene-controls="outline-scrim"]::after {
+  content: "";
+  position: fixed;
+  inset-inline: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.55;
+  background: linear-gradient(var(--card), transparent);
+}
+.nd-hud[data-scene-controls="outline-scrim"]::before {
+  top: 0;
+  height: min(5vh, 52px + var(--safe-top));
+  height: min(5dvh, 52px + var(--safe-top));
+}
+.nd-hud[data-scene-controls="outline-scrim"]::after {
+  bottom: 0;
+  height: min(12vh, 68px + var(--safe-bottom));
+  height: min(12dvh, 68px + var(--safe-bottom));
+  background-image: linear-gradient(to top, var(--card), transparent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .nd-hud[data-scene-controls="outline-scrim"]::before,
+  .nd-hud[data-scene-controls="outline-scrim"]::after {
+    background: var(--card);
+    opacity: 1;
+  }
+}
+
 /* Pet and Call for each dog, for keyboard, switch and screen-reader players. The home shows
    nothing about the dogs (gate G3), so the row is hidden until one of its buttons has focus,
    then shows near the top with full-size targets and the two-tone focus ring. */
@@ -421,6 +483,14 @@ svg { flex: none; }
   align-items: center;
   min-height: 0;
 }
+
+/* Keep short hints under the header, clear of the floor and caption. Cards stay below. */
+.nd-hud:not([data-scene-controls="plates"]) > :is(.nd-topbar, .nd-dog-keys, .nd-hint-slot:has(.nd-hint)) {
+  order: -1;
+}
+
+.nd-hint:has(svg) { display: flex; align-items: center; gap: 8px; text-align: start; }
+.nd-hint svg { flex: none; width: 26px; height: 26px; }
 
 .nd-hint {
   max-width: 22rem;
@@ -555,7 +625,6 @@ svg { flex: none; }
   overflow-wrap: anywhere;
 }
 
-.nd-care:hover { background: var(--muted); }
 .nd-care:focus-visible { position: relative; box-shadow: var(--focus-ring); }
 .nd-care svg { width: 28px; height: 28px; color: var(--primary); }
 
@@ -584,7 +653,6 @@ svg { flex: none; }
   color: var(--muted-foreground);
   border-style: dashed;
 }
-.nd-picker > .nd-care[aria-disabled="true"]:hover { background: var(--card); }
 /* Stack possible notes under the live copy in the same grid cell. The font
    and wrapping set the size even before a pickup. Only the live copy is read. */
 .nd-picker-sized {
@@ -1020,7 +1088,6 @@ svg { flex: none; }
   .nd-choice:focus-within { box-shadow: var(--focus-ring); }
 }
 
-.nd-choice:hover { background: var(--muted); }
 .nd-choice svg { width: 1.125rem; height: 1.125rem; }
 
 .nd-choice[data-checked] {
@@ -1130,15 +1197,30 @@ svg { flex: none; }
   transition: none !important;
 }
 
+/* A touch should never keep a hover treatment after the finger lifts. */
+@media (hover: hover) {
+  @supports (background: color-mix(in srgb, black, white)) {
+    .nd-button:not([data-variant]):hover:not(:disabled, [aria-disabled="true"]),
+    .nd-care-open:hover { background: color-mix(in srgb, var(--primary) 92%, var(--foreground)); }
+  }
+  .nd-button:is([data-variant="outline"], [data-variant="quiet"]):hover:not(:disabled, [aria-disabled="true"]),
+  .nd-icon-button:hover, .nd-care:hover:not([aria-disabled="true"]),
+  .nd-choice:hover:not([data-checked], [data-disabled]) { background: var(--muted); }
+  .nd-scene-button:hover { border-color: currentColor; }
+}
+
 /* ---------- Forced colours ---------- */
 
 @media (forced-colors: active) {
-  :is(.nd-care, .nd-care-open, .nd-care-drawer, .nd-card, .nd-picker, .nd-hint, .nd-update, .nd-choice, .nd-icon-button, .nd-caption > span, .nd-account-confirm) {
+  :is(.nd-care, .nd-care-open, .nd-scene-button, .nd-care-drawer, .nd-card, .nd-picker, .nd-hint, .nd-update, .nd-choice, .nd-icon-button, .nd-caption > span, .nd-account-confirm) {
     border: 1px solid CanvasText;
   }
+  .nd-scene-button { background: ButtonFace; color: ButtonText; }
+  .nd-scene-keyline { display: none; }
+  .nd-hud[data-scene-controls] .nd-wordmark { background: Canvas; text-shadow: none; }
 
   /* A double edge marks an open picker; the outline stays free for focus. */
-  .nd-care[aria-expanded="true"] { border: 3px double CanvasText; }
+  .nd-care[aria-expanded="true"], .nd-scene-button[aria-expanded="true"] { border: 3px double CanvasText; }
 
   /* These opt out of forced colours, so their focus outline is given a colour explicitly. */
   .nd-switch input:focus-visible + .nd-switch-track,

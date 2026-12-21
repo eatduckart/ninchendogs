@@ -45,6 +45,8 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
   const tossing = useComputed(() => hud.value.tossViewActive === true);
   const dogs = useComputed(() => hud.value.dogs);
   const caption = useComputed(() => hud.value.caption);
+  const controls = useComputed(() => hud.value.features?.['hud.sceneControls'] ?? 'plates');
+  const iconsOnly = controls.value !== 'plates';
 
   const offer = useSignInOffer(!waiting && !tossing.value && hints.current === null);
   // Keep the same invitation pending while another control needs the space. The original
@@ -56,8 +58,8 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
   useEffect(() => setAccountCardUp(cardUp), [cardUp]);
 
   return (
-    <div class="nd-hud" ref={overlay}>
-      <TopBar settingsButton={settingsButton} onOpenSettings={() => setSettingsOpen(true)} />
+    <div class="nd-hud" ref={overlay} data-scene-controls={controls.value}>
+      <TopBar iconsOnly={iconsOnly} settingsButton={settingsButton} onOpenSettings={() => setSettingsOpen(true)} />
       <DogKeys
         dogs={dogs.value}
         onPet={(dog) => {
@@ -72,10 +74,11 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
       ) : showOffer ? (
         <div class="nd-hint-slot nd-offer"><SignInCard onLater={offer.dismiss} returnFocus={settingsButton} /></div>
       ) : (
-        <HintSlot current={covered ? null : hints.current} onDone={done} returnFocus={settingsButton} />
+        <HintSlot current={covered ? null : hints.current} onDone={done} returnFocus={settingsButton} iconsOnly={iconsOnly} />
       )}
       <CaptionLine text={caption.value} />
       <Care
+        iconsOnly={iconsOnly}
         open={careOpen}
         onOpenChange={(open) => {
           if (open) done('care');

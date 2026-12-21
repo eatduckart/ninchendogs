@@ -2,6 +2,7 @@ import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { en as s } from '../../strings/en';
 import { useUi } from '../context';
+import { CARE_OPEN_ICON } from '../icons';
 import type { PwaApi } from '../pwa';
 import { createOnceStore } from '../storage';
 import { InstallHelp } from './InstallHelp';
@@ -50,10 +51,11 @@ export function useFirstRunHints(paused: boolean): FirstRunHints {
   return { current, done: sequence.done };
 }
 
-export function HintSlot({ current, onDone, returnFocus }: {
+export function HintSlot({ current, onDone, returnFocus, iconsOnly }: {
   readonly current: HintId | null;
   readonly onDone: (id: HintId) => void;
   readonly returnFocus: RefObject<HTMLElement>;
+  readonly iconsOnly: boolean;
 }) {
   // An empty slot would still reserve a row gap above Care at large text sizes.
   if (current === null) return null;
@@ -62,7 +64,10 @@ export function HintSlot({ current, onDone, returnFocus }: {
       {current === INSTALL_CARD ? (
         <InstallHelp onDismiss={() => onDone(INSTALL_CARD)} returnFocus={returnFocus} />
       ) : (
-        <p class="nd-hint" aria-hidden="true">{s.hints[current]}</p>
+        <p class="nd-hint" aria-hidden="true">
+          {iconsOnly && current === 'care' && <CARE_OPEN_ICON aria-hidden="true" />}
+          {s.hints[current]}
+        </p>
       )}
     </div>
   );

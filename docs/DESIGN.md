@@ -35,8 +35,8 @@ in `docs/RESEARCH.md`, section 6 (design system) and section 7 (UI references).
 - No bones, paws, hydrants or pet clip-art; no substitute or generic dogs; no realistic or
   pencil-sketch rendering.
 - No emoji (as icons, bullets or decoration); no all-caps systems; mixed, sentence-case copy.
-- No coral; no purple gradients; no decorative gradients or texture; no glows; no backdrop
-  blur; overlays are a flat scrim.
+- No coral, purple gradients, decorative gradients, texture, glows or backdrop blur.
+  Use a flat scrim for overlays. G21 compares a narrow edge gradient for legibility only.
 - State is never carried by colour alone: a word, an icon and an outline or shape together.
 - 44 px minimum touch targets; one visible focus ring; visible, logical keyboard focus.
 - Flat tonal surfaces; hierarchy from type, grouping and visible borders; the paper lift is
@@ -56,11 +56,12 @@ in `docs/RESEARCH.md`, section 6 (design system) and section 7 (UI references).
 
 **Lifted because the brief requires them:** inventory, commerce, and more than one dog.
 
-*2026-12-20:* the owner ruled an icon-only, plate-free policy for controls drawn on the room
-(the wordmark, Settings, Care, and Back and Wardrobe in the close-up), logged as G21 in
-`docs/DECISIONS.md`. The full rule text lands with queue item B1; until the three-way review
-page is answered the plates and labels stay as shipped. Drawer buttons, pickers, sheets,
-cards and the caption keep words and plates.
+**Controls on the room (G21).** Give the scene as much space as possible. Keep the
+wordmark as live text without a fill. Show Settings and Care as icons on transparent
+targets, and use the same policy for Back and Wardrobe in the close-up. This applies
+only to controls drawn directly on the room. Keep words and plates in the drawer,
+pickers, sheets, cards, keyboard controls and caption. The existing plates and labels
+remain the default until the owner accepts a treatment.
 
 ## 3. Colour
 
@@ -93,6 +94,12 @@ overlay, because WebGL paints over box shadows.
 Near any dog: no red, empty or flashing meters, no greyed-out or desaturated portraits (use
 an outline for "not selected"), no warning triangles. See `docs/LOKI.md` section 8.1.
 
+G21 compares plain ink, a thin paper outline (recommended) and the same outline with
+soft shading at the screen edges. Use `--foreground` for ink and `--card` for paper.
+Place a wider paper stroke directly under each ink stroke. Give the wordmark a paper
+keyline with eight zero-blur offsets. Check both theme pairs, then check the lightest
+and darkest areas behind the controls in the game. Repeat for each new time of day.
+
 ## 4. Type
 
 - **Display:** Fraunces Variable (soft, wonky cut: SOFT 60 WONK 1 for titles, SOFT 80
@@ -123,6 +130,11 @@ Mixed case only. No all-caps, no letter-spaced capitals, no handwriting face.
   between sections, 32 desktop gutter. These are app values, not source tokens; define them
   once in `src/design/app.css`.
 - **Targets:** at least 44 px on every interactive element (2.75rem).
+- **Scene icons.** Settings occupies 44 × 44 CSS px. The Care target is 72 × 56 CSS px,
+  centred under the caption. Keep these sizes as text grows. At 390 × 844 with ordinary
+  text, a quiet caption and no extra safe area, reserve 52 px above and 108 px below.
+  Keep optional shading inside the clear space at the top and bottom of the view,
+  away from the dogs. It takes no taps and becomes flat with reduced transparency.
 - **Portrait first.** Phone content capped at 36rem and centred. On desktop and the
   unfolded Fold the stage is a centred portrait column. Lay out with the safe-area insets
   (`env(safe-area-inset-*)`) on every edge; bottom bars add the bottom inset.
@@ -153,8 +165,8 @@ Mixed case only. No all-caps, no letter-spaced capitals, no handwriting face.
 
 - **Lucide** (ISC) through `lucide-preact`: inline SVG, `currentColor`, 2 px stroke, round
   caps.
-- An icon sits beside a visible text label and is `aria-hidden`; an icon never replaces
-  useful state text.
+- Place icons beside visible labels except on the room (G21). Hide the SVGs from
+  assistive technology. Keep useful state text.
 - Sizes: 24 px in tabs, 16 px inside buttons, 14 px in stamps, 20 px in result lines.
 - **Never:** `bone`, `paw-print`, `dog` and other pet clip-art; and never near a dog:
   skull, heart-crack, thermometer, bandage, warning triangles, or hearts that drain.
@@ -162,11 +174,9 @@ Mixed case only. No all-caps, no letter-spaced capitals, no handwriting face.
   shower-head or bath (washing, January), disc-3 (disc), trophy, medal or ribbon (contests),
   shopping-bag or store (shop), coins (currency, named at G14), gift, map or route (walks),
   settings.
-- *2026-12-20:* for controls drawn on the room (the wordmark, Settings, Care, and Back and
-  Wardrobe in the close-up) the owner ruled icons alone, without plates (G21 in
-  `docs/DECISIONS.md`); the full rule text lands with queue item B1, and until the three-way
-  review page is answered the plates and labels stay as shipped. Drawer buttons, pickers,
-  sheets, cards and the caption keep words and plates.
+- On the room use `SceneGlyphButton` with a 26 px Settings gear and a 34 px helping
+  hand for Care. Give each button an accessible name and matching title from
+  `src/strings/en.ts`. In the first-run Care hint, show the same hand beside the words.
 
 ## 8. Artwork: the background anchor
 
@@ -205,13 +215,11 @@ The owner's own picks (`docs/DECISIONS.md`); switches `hud.status` and `hud.care
 immersion"). A tap on a dog keeps the room in view. The owner confirmed Wardrobe in
 Settings on 2026-12-19.
 
-*2026-12-20:* the owner ruled an icon-only, plate-free policy for controls drawn on the room
-(the wordmark, Settings, Care, and Back and Wardrobe in the close-up), logged as G21 in
-`docs/DECISIONS.md`. The full rule text lands with queue item B1; until the three-way review
-page is answered the plates and labels stay as shipped. Drawer buttons, pickers, sheets,
-cards and the caption keep words and plates. Once F2 lands and G20 is accepted, Wardrobe
-moves to the close-up (G20) and sign-in is not offered on the live and preview hosts for
-Dec 24 (D33); this section is updated then.
+The G21 comparison uses `hud.sceneControls`. The provisional `plates` keeps today's
+labels and fills. The three alternatives are `plain`, `outline` and `outline-scrim`
+(section 3). While Care is open, give the hand a flat paper plate with an ink edge.
+Keep the Food, Water, Toy and Call labels and each picker's Back label. Limit hover
+styles to devices with hover. The place for Wardrobe is a separate choice in G20.
 
 | Question | Decided |
 |---|---|
@@ -308,6 +316,11 @@ Rules:
 ## 11. Accessibility
 
 - 44 px targets, visible focus, logical focus order.
+- Scene controls keep a two-tone focus ring, a transparent 1 px border at rest and a
+  visible system border in forced colours. Mark open Care with a double edge in forced
+  colours. Keep `aria-expanded` in step with the drawer and `aria-controls` pointing to
+  it while open. Return focus to Care after a choice or Escape, and to Settings after
+  closing its sheet. Check names, focus, target centres and the wordmark at 200% text.
 - Dialogs and sheets trap and restore focus, close with Escape and a visible close button,
   and add no history entry.
 - Persistent labels (placeholders never replace labels); errors tied to their fields.
