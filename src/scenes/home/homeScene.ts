@@ -27,6 +27,7 @@ import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type 
 import { perchHeightAt, type HomeLayout } from './layout';
 import { createHomeLighting, type HomeLighting } from './lighting';
 import { createHomeMaterials } from './materials';
+import { buildOutside } from './outside';
 import { HOME_PALETTE } from './palette';
 import { buildProps, PROP_SHAPES } from './props';
 import { buildRoom, ROOM } from './room';
@@ -145,16 +146,19 @@ function mergeByMaterial(meshes: readonly Mesh[], role: string, receive: boolean
 /** No toss under way and nothing asked: the camera follows the dogs. */
 const NO_TOSS: TossFrame = { hold: false, widen: false, still: false };
 
-export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality, features: GameFeatures = {}): HomeScene {
+export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality, features: GameFeatures = {}, lightingTime?: () => Date | null): HomeScene {
   scene.clearColor = Color4.FromHexString(`${HOME_PALETTE.clear}FF`);
   const camera = new TargetCamera('home camera', new Vector3(0, 4, 8), scene);
   camera.minZ = 0.1;
   camera.maxZ = 60;
 
-  const materials = createHomeMaterials(scene);
-  const lighting = createHomeLighting(scene, materials, quality);
+  const localClock = features['home.daylight'] === 'local-clock';
+  const look = features['home.outside'];
+  const outside = look && look !== 'painted' ? buildOutside(scene, layout.wallZ, look) : undefined;
+  const materials = createHomeMaterials(scene, localClock, !outside);
+  const lighting = createHomeLighting(scene, materials, quality, localClock ? lightingTime ?? (() => new Date()) : undefined, outside);
   const room = buildRoom(scene, layout, materials);
-  const props = buildProps(scene, layout, materials);
+  const props = buildProps(scene, layout, materials, features['care.foodLook']);
   const toys = buildToys(scene, materials);
   mergeByMaterial(room.walls, 'walls', false);
   mergeByMaterial(room.floors, 'floor', true);
@@ -227,6 +231,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       subjects = next;
       reducedMotion = reduced;
       toss = flags;
+      lighting.stepTime(dt);
       step(dt, reduced);
     },
     tossViewReady: () => (toss.widen ? director.widened : director.resting),

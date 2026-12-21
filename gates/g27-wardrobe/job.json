@@ -1,0 +1,251 @@
+{
+  "outDir": "artifacts/c1/held-back",
+  "fps": 30,
+  "size": 390,
+  "deviceScaleFactor": 2,
+  "quality": "balanced",
+  "models": {
+    "candidate": {
+      "glb": "public/dogs/remy/model.glb",
+      "pack": "remy",
+      "outfit": "none"
+    }
+  },
+  "shots": [
+    {
+      "name": "bow-everyday-three-quarter",
+      "model": "candidate",
+      "camera": "three-quarter",
+      "mood": "content",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "outfitPreview": {
+        "piece": "ear-bow",
+        "season": "everyday"
+      }
+    },
+    {
+      "name": "bow-everyday-side",
+      "model": "candidate",
+      "camera": "side",
+      "mood": "content",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "outfitPreview": {
+        "piece": "ear-bow",
+        "season": "everyday"
+      }
+    },
+    {
+      "name": "bow-everyday-portrait",
+      "model": "candidate",
+      "camera": "portrait",
+      "mood": "content",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "outfitPreview": {
+        "piece": "ear-bow",
+        "season": "everyday"
+      }
+    },
+    {
+      "name": "bow-everyday-home-angle",
+      "model": "candidate",
+      "camera": "three-quarter",
+      "mood": "content",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "outfitPreview": {
+        "piece": "ear-bow",
+        "season": "everyday"
+      },
+      "cameraOverrides": {
+        "elevationDeg": 28,
+        "azimuthDeg": 55
+      }
+    },
+    {
+      "name": "bow-halloween",
+      "model": "candidate",
+      "camera": "three-quarter",
+      "mood": "content",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "outfitPreview": {
+        "piece": "ear-bow",
+        "season": "halloween"
+      }
+    },
+    {
+      "name": "bow-christmas",
+      "model": "candidate",
+      "camera": "three-quarter",
+      "mood": "content",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "outfitPreview": {
+        "piece": "ear-bow",
+        "season": "christmas"
+      }
+    },
+    {
+      "name": "bow-winter",
+      "model": "candidate",
+      "camera": "three-quarter",
+      "mood": "content",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "outfitPreview": {
+        "piece": "ear-bow",
+        "season": "winter"
+      }
+    },
+    {
+      "name": "kerchief-everyday-three-quarter",
+      "model": "candidate",
+      "camera": "three-quarter",
+      "mood": "content",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "outfitPreview": {
+        "piece": "back-kerchief",
+        "season": "everyday"
+      }
+    },
+    {
+      "name": "kerchief-everyday-side",
+      "model": "candidate",
+      "camera": "side",
+      "mood": "content",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "outfitPreview": {
+        "piece": "back-kerchief",
+        "season": "everyday"
+      }
+    },
+    {
+      "name": "kerchief-everyday-portrait",
+      "model": "candidate",
+      "camera": "portrait",
+      "mood": "content",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "outfitPreview": {
+        "piece": "back-kerchief",
+        "season": "everyday"
+      },
+      "cameraOverrides": {
+        "distanceHeights": 3.1,
+        "azimuthDeg": 55,
+        "elevationDeg": 14
+      }
+    },
+    {
+      "name": "kerchief-everyday-home-angle",
+      "model": "candidate",
+      "camera": "three-quarter",
+      "mood": "content",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "outfitPreview": {
+        "piece": "back-kerchief",
+        "season": "everyday"
+      },
+      "cameraOverrides": {
+        "elevationDeg": 28,
+        "azimuthDeg": 55
+      }
+    },
+    {
+      "name": "kerchief-halloween",
+      "model": "candidate",
+      "camera": "three-quarter",
+      "mood": "content",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "outfitPreview": {
+        "piece": "back-kerchief",
+        "season": "halloween"
+      },
+      "cameraOverrides": {
+        "elevationDeg": 28,
+        "azimuthDeg": 55
+      }
+    },
+    {
+      "name": "kerchief-christmas",
+      "model": "candidate",
+      "camera": "three-quarter",
+      "mood": "content",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "outfitPreview": {
+        "piece": "back-kerchief",
+        "season": "christmas"
+      },
+      "cameraOverrides": {
+        "elevationDeg": 28,
+        "azimuthDeg": 55
+      }
+    },
+    {
+      "name": "kerchief-winter",
+      "model": "candidate",
+      "camera": "three-quarter",
+      "mood": "content",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "outfitPreview": {
+        "piece": "back-kerchief",
+        "season": "winter"
+      },
+      "cameraOverrides": {
+        "elevationDeg": 28,
+        "azimuthDeg": 55
+      }
+    },
+    {
+      "name": "bow-ear-raised",
+      "model": "candidate",
+      "camera": "portrait",
+      "mood": "curious",
+      "still": {
+        "clip": "carried_idle",
+        "atSeconds": 1.0
+      },
+      "outfitPreview": {
+        "piece": "ear-bow",
+        "season": "everyday"
+      }
+    }
+  ]
+}

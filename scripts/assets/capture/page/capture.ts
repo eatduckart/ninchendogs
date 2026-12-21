@@ -35,9 +35,9 @@ import { BLEND_SECONDS } from '../../../../src/engine/clipMixer';
 import { createDogActor, type DogActor } from '../../../../src/engine/dogActor';
 import { createEngine } from '../../../../src/engine/gameView';
 import { fetchModelBytes } from '../../../../src/engine/loadModel';
-import { QUALITY_PROFILES } from '../../../../src/engine/quality';
+import { hardwareScalingLevel, QUALITY_PROFILES } from '../../../../src/engine/quality';
 import type { Quality } from '../../../../src/engine/types';
-import { followNode } from '../../../../src/engine/nodes';
+import { followNode, freshPosition } from '../../../../src/engine/nodes';
 import { buildToys } from '../../../../src/scenes/home/toys';
 import { isToyId, FOOD_IDS, SPOT_IDS, WANT_IDS, isFoodId, type FoodId } from '../../../../src/game/ids';
 import type { HomeLayout } from '../../../../src/scenes/home/layout';
@@ -46,6 +46,7 @@ import { createHomeMaterials, type HomeMaterials } from '../../../../src/scenes/
 import { HOME_PALETTE } from '../../../../src/scenes/home/palette';
 import { buildProps } from '../../../../src/scenes/home/props';
 import type { DogState, Posture } from '../../../../src/sim/types';
+import { bowAnchor, buildBow, buildKerchief, type CoatTriangle, type OutfitPreview } from './outfitPreview';
 
 type Triple = [number, number, number];
 
@@ -118,6 +119,8 @@ export interface ShotPlan {
   readonly wallDistanceM: number;
   /** Context props, placed in the dog frame. Absent or empty: the shot draws exactly as before. */
   readonly props?: readonly PropPlan[];
+  /** A fitting study placed over the posed coat for a still. */
+  readonly outfitPreview?: OutfitPreview;
 }
 
 /** The bed fabrics a ledge can be covered in (the home's soft materials). */
@@ -131,7 +134,7 @@ export type LedgeMaterial = (typeof LEDGE_MATERIALS)[number];
  */
 export type PropPlan =
   | { readonly type: 'carry'; readonly toy: string }
-  | { readonly type: 'bowl'; readonly position: Triple; readonly food: FoodId | null; readonly foodLeft: number }
+  | { readonly type: 'bowl'; readonly position: Triple; readonly food: FoodId | null; readonly foodLeft: number; readonly foodLook?: 'heap' | 'pieces' }
   | {
     readonly type: 'ledge'; readonly heightM: number; readonly distanceM: number;
     readonly widthM: number; readonly depthM: number; readonly material: LedgeMaterial;
@@ -187,7 +190,7 @@ export interface PackInfo {
   readonly clipModes: Readonly<Record<string, 'once' | 'loop'>>;
 }
 
-export interface CaptureInfo { readonly babylon: string; readonly renderer: string; readonly webgl: number; readonly actionIds: readonly string[] }
+export interface CaptureInfo { readonly babylon: string; readonly renderer: string; readonly webgl: number; readonly actionIds: readonly string[]; readonly renderSize: readonly [number, number] }
 
 interface CaptureApi {
   setup(options: { quality: Quality; size: number }): CaptureInfo;
@@ -236,6 +239,7 @@ interface Running {
   /** The shot's props, one node each (disposed with the shot). */
   props: TransformNode[];
   carried?: TransformNode;
+  preview?: TransformNode;
 }
 let running: Running | null = null;
 
@@ -249,8 +253,7 @@ function setup(options: { quality: Quality; size: number }): CaptureInfo {
   canvas.style.width = `${options.size}px`;
   canvas.style.height = `${options.size}px`;
   const engine = createEngine(canvas);
-  // One render pixel per CSS pixel, as the game draws at a device pixel ratio of 1.
-  engine.setHardwareScalingLevel(1);
+  engine.setHardwareScalingLevel(hardwareScalingLevel(options.quality, window.devicePixelRatio));
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
   scene.detachControl();
@@ -295,7 +298,7 @@ function setup(options: { quality: Quality; size: number }): CaptureInfo {
   engine.resize();
   stage = { engine, scene, materials, lighting, quality: options.quality, floor, wall, baseboard, camera };
   const gl = engine.getGlInfo();
-  return { babylon: Engine.Version, renderer: gl.renderer, webgl: engine.webGLVersion, actionIds: [...ACTION_IDS] };
+  return { babylon: Engine.Version, renderer: gl.renderer, webgl: engine.webGLVersion, actionIds: [...ACTION_IDS], renderSize: [canvas.width, canvas.height] };
 }
 
 function need(): Stage {
@@ -383,6 +386,7 @@ function capturePack(model: ModelSetup, slots: ShotPlan['slots'], mood: MoodId |
     sounds: {},
     walkSpeed: base?.walkSpeed ?? 0.3,
     radius: base?.radius ?? 0.2,
+    body: base?.body ?? { rearM: 0.2, halfWidthM: 0.1 },
   };
 }
 
@@ -772,6 +776,11 @@ async function still(plan: ShotPlan, atSeconds: number): Promise<{ png: string; 
       shown = placeCamera(plan, eyeCentre(run.actor, plan.model.blink, run.heading));
       await settle(run.actor);
     }
+    if (plan.outfitPreview) {
+      render(); // The skin must be posed before sampling the surface.
+      run.preview = fitOutfitPreview(run, plan.outfitPreview);
+      await settle(run.actor);
+    }
     const png = draw();
     first ??= { png, eyesClosed, camera: shown };
     if (!eyesClosed) return { png, prerollFrames: preroll, eyesClosed, camera: shown };
@@ -781,6 +790,10 @@ async function still(plan: ShotPlan, atSeconds: number): Promise<{ png: string; 
 }
 
 function endShot(): void {
+  if (running?.preview) {
+    for (const mesh of running.preview.getChildMeshes(false)) need().lighting.remove(mesh);
+    running.preview.dispose(false, true);
+  }
   for (const node of running?.props ?? []) {
     for (const mesh of node.getChildMeshes(false)) need().lighting.remove(mesh);
     node.dispose(false, false);
@@ -814,7 +827,7 @@ function placeBowl(prop: Extract<PropPlan, { type: 'bowl' }>, heading: number): 
   const spots = Object.fromEntries(SPOT_IDS.map((id) => [id, id === 'food-bowl' ? { x: 0, z: 0 } : { x: AWAY, z: AWAY }]));
   const layout = { spots } as unknown as HomeLayout;
   const before = new Set(scene.meshes);
-  const built = buildProps(scene, layout, materials);
+  const built = buildProps(scene, layout, materials, prop.foodLook);
   built.setBowls({ food: prop.food, foodLeft: prop.foodLeft, water: 0 });
   const made = scene.meshes.filter((mesh) => !before.has(mesh));
   const atBowl = (mesh: AbstractMesh): boolean => Math.hypot(mesh.position.x, mesh.position.z) < 0.01;
@@ -882,6 +895,45 @@ function drawnVertices(actor: DogActor, bone: string | null, below: boolean): { 
     }
   }
   return drawn;
+}
+
+/** The study samples the actual pose, including the mood-driven ear and breathing layers. */
+function fitOutfitPreview(run: Running, preview: OutfitPreview): TransformNode {
+  const { actor, plan, heading } = run;
+  const { scene } = need();
+  const bone = (name: string | undefined): TransformNode => {
+    const node = actor.root.getDescendants(false).find((n) => n.name === name);
+    if (!(node instanceof TransformNode)) throw new Error('The fitting anchor is not ready.');
+    return node;
+  };
+  const world = (p: Triple): Vector3 => toWorld(p, heading);
+  const local = (p: Vector3): Triple => toDogFrame(p, heading);
+  const height = plan.model.heightM;
+  let root: TransformNode;
+  if (preview.piece === 'ear-bow') {
+    const ear = bone(plan.model.bones.earR);
+    const vertices = drawnVertices(actor, ear.name, true).filter((v) => v.weight >= 0.35).map((v) => local(v.at));
+    root = buildBow(scene, preview, bowAnchor(local(freshPosition(ear)), vertices, height), height, world);
+  } else {
+    const neck = bone(plan.model.bones.neck);
+    const shoulder = local(freshPosition(neck));
+    const coat: CoatTriangle[] = [];
+    for (const mesh of actor.meshes) {
+      if (!mesh.isEnabled() || mesh.getTotalVertices() === 0) continue;
+      const positions = mesh.getPositionData(true, true);
+      const indices = mesh.getIndices();
+      if (!positions || !indices) continue;
+      const matrix = mesh.getWorldMatrix();
+      const points: Triple[] = [];
+      for (let i = 0; i < positions.length; i += 3) {
+        points.push(local(Vector3.TransformCoordinates(Vector3.FromArray(positions, i), matrix)));
+      }
+      for (let i = 0; i < indices.length; i += 3) coat.push([points[indices[i]], points[indices[i + 1]], points[indices[i + 2]]]);
+    }
+    root = buildKerchief(scene, preview, coat, shoulder, height, world);
+  }
+  asFurniture(root.getChildMeshes(false), root, true);
+  return root;
 }
 
 /** How far forward (dog frame) any drawn vertex lower than `y` reaches, or null when none is. */

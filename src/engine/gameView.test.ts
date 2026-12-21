@@ -256,7 +256,8 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
   it('forwards the view options and the current camera subject to the scene', async () => {
     const { createHomeScene } = await import('../scenes/home/homeScene');
     const features = { 'home.closeUp': 'close-up', 'home.outside': 'courtyard' } as const;
-    const ready = createGameView(document.createElement('canvas'), PACKS, { ...options, features });
+    const lightingTime = () => new Date(2026, 11, 21, 23);
+    const ready = createGameView(document.createElement('canvas'), PACKS, { ...options, features, lightingTime });
     await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
     finishDownloads();
     await vi.waitFor(() => expect(sceneReady).not.toBeNull());
@@ -264,6 +265,7 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
     const view = await ready;
     try {
       expect(vi.mocked(createHomeScene).mock.calls.at(-1)?.[3]).toBe(features);
+      expect(vi.mocked(createHomeScene).mock.calls.at(-1)?.[4]).toBe(lightingTime);
       const world = worldWith({});
       view.render(world, world, 1, PACKS[0].id);
       expect(homeCamera.frames.at(-1)?.[5]).toBe(PACKS[0].id);

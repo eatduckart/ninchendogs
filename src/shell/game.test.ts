@@ -25,6 +25,7 @@ const created: {
   packs: readonly DogPack[];
   quality: string;
   features: GameViewOptions['features'];
+  lightingTime: GameViewOptions['lightingTime'];
   contextLost?: () => void;
 }[] = [];
 /** The gesture layer's sink for the latest view: what a tap or stroke on the scene sends. */
@@ -57,7 +58,7 @@ vi.mock('../engine/gameView', () => ({
       debug: { play: vi.fn(), mood: vi.fn(), resume: vi.fn(), framing: vi.fn(), probe: vi.fn() },
       dispose: vi.fn(),
     };
-    created.push({ view, canvas, packs, quality: options.quality, features: options.features, contextLost: options.onContextLost });
+    created.push({ view, canvas, packs, quality: options.quality, features: options.features, lightingTime: options.lightingTime, contextLost: options.onContextLost });
     return view;
   }),
 }));
@@ -169,6 +170,17 @@ describe('the running game', () => {
     expect(vi.mocked(sim.stepWorld).mock.calls.at(-1)?.[2].features).toBe(features);
     expect(h.hud.value.features).toBe(features);
     if (devMode) expect(features?.['home.closeUp']).toBe('close-up');
+  });
+
+  it('reads the current daylight preference without rebuilding the view or passing time to the sim', async () => {
+    const h = await harness({ devMode: true });
+    const read = created[0].lightingTime!;
+    expect(read()).toBeInstanceOf(Date);
+    h.settings.value = { ...h.settings.value, keepDaytime: true };
+    expect(read()).toBeNull();
+    h.play(0.1);
+    expect(created).toHaveLength(1);
+    expect(vi.mocked(sim.stepWorld).mock.calls.at(-1)?.[2]).not.toHaveProperty('lightingTime');
   });
 
   it.each(['close-up', 'close-up-expressions'])('can name and clear the camera subject for %s without pointer input', async (option) => {

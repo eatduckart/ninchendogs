@@ -216,6 +216,7 @@ export const en = {
         off: 'Off',
       } satisfies Record<ReducedMotionSetting, string>,
       graphics: 'Graphics',
+      keepDaytime: 'Keep daytime',
       graphicsOptions: {
         auto: 'Automatic',
         low: 'Low',

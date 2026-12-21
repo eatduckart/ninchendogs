@@ -49,6 +49,8 @@ export interface HudModel {
   readonly features?: GameFeatures;
   /** The camera subject, or null for the room. */
   readonly closeUp: DogId | null;
+  /** G23. Water button description on focus only. Null keeps the ordinary button. */
+  readonly waterLevel: 'full' | 'partway' | 'low' | null;
   /** 0..1 while loading. */
   readonly progress: number;
   readonly dogs: readonly DogChip[];

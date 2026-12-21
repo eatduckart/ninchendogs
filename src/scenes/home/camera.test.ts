@@ -756,6 +756,35 @@ describe('the camera while a toss is in the air', () => {
 });
 
 describe('the camera widening for a toss (gate G2 home.tossView)', () => {
+  // A toss can start mid-slide. The side wall approaches as the frame widens.
+  it.each([[1.5, 1.15, 0.45, 12], [1.6, 1.35, 0.75, 18], [1.9, 1.35, 0.95, 0], [2.2, 1.35, 0.45, 30]] as const)(
+    'finishes a landscape toss calmly from either side at aspect %f',
+    (aspect, x, z, lead) => {
+      for (const side of [-1, 1]) {
+        const camera = createCameraDirector();
+        const frame = (dx: number, dz: number, widen: boolean) => camera.step({
+          aspect, layout: HOME, dt: 1 / 60, reducedMotion: false, widen,
+          subjects: [
+            { x: side * dx, z: dz, y: 0, height: 0.5, radius: 0.22 },
+            { x: side * dx * 0.65, z: dz - 0.2, y: 0, height: 0.375, radius: 0.185 },
+          ],
+        });
+        let previous = frame(lead ? 0 : x, lead ? 0 : z, false).position;
+        let velocity = [0, 0, 0];
+        let jolt = 0;
+        for (let i = -lead; i < 4.5 * 60 && !camera.widened; i++) {
+          const now = frame(x, z, i >= 0).position;
+          const next = (['x', 'y', 'z'] as const).map((k) => (now[k] - previous[k]) * 60);
+          if (i >= 0) jolt = Math.max(jolt, Math.hypot(...next.map((v, k) => v - velocity[k]!)));
+          previous = now;
+          velocity = next;
+        }
+        expect(camera.widened).toBe(true);
+        expect(jolt).toBeLessThan(0.25);
+      }
+    },
+  );
+
   /** How tall a half-metre dog on the rug shows, as a share of the screen: the picture's scale. */
   const rugScale = (fit: CameraFit, aspect: number): number => {
     const { x, z } = HOME.spots.rug;
