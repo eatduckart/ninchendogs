@@ -255,9 +255,13 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
 
   it('forwards the view options and the current camera subject to the scene', async () => {
     const { createHomeScene } = await import('../scenes/home/homeScene');
+    const { createWorld } = await import('../sim/world');
+    const { fakeContext } = await import('../sim/testing');
     const features = { 'home.closeUp': 'close-up', 'home.outside': 'courtyard' } as const;
     const lightingTime = () => new Date(2026, 11, 21, 23);
-    const ready = createGameView(document.createElement('canvas'), PACKS, { ...options, features, lightingTime });
+    const canvas = document.createElement('canvas');
+    vi.spyOn(canvas, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, 390, 844));
+    const ready = createGameView(canvas, PACKS, { ...options, features, lightingTime });
     await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
     finishDownloads();
     await vi.waitFor(() => expect(sceneReady).not.toBeNull());
@@ -266,9 +270,13 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
     try {
       expect(vi.mocked(createHomeScene).mock.calls.at(-1)?.[3]).toBe(features);
       expect(vi.mocked(createHomeScene).mock.calls.at(-1)?.[4]).toBe(lightingTime);
-      const world = worldWith({});
-      view.render(world, world, 1, PACKS[0].id);
-      expect(homeCamera.frames.at(-1)?.[5]).toBe(PACKS[0].id);
+      const world = createWorld(fakeContext(PACKS), { seed: 1, roster: PACKS.map((p) => p.id) });
+      view.setHudInsets?.({ topPx: 24, bottomPx: 88 });
+      view.render(world, world, 1, PACKS[1].id);
+      const frame = homeCamera.frames.at(-1);
+      expect(frame?.[0]).toMatchObject(PACKS.map((p) => ({ id: p.id, height: p.model.heightM, ...world.dogs[p.id].pos })));
+      expect(frame?.[4]).toEqual({ topPx: 24, bottomPx: 88, heightPx: 844 });
+      expect(frame?.[5]).toBe(PACKS[1].id);
       view.render(world, world, 1);
       expect(homeCamera.frames.at(-1)?.[5]).toBeNull();
     } finally {

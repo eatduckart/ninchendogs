@@ -15,7 +15,7 @@ import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Viewport } from '@babylonjs/core/Maths/math.viewport';
 import { Scene } from '@babylonjs/core/scene';
 import type { DogId, DogPack } from '../dogs/types';
-import type { CameraHud, FramingSubject } from '../scenes/home/camera';
+import type { CameraHud } from '../scenes/home/camera';
 import { HOME, perchHeightAt } from '../scenes/home/layout';
 import { createHomeScene } from '../scenes/home/homeScene';
 import { SOFA_MODEL } from '../scenes/home/sofa';
@@ -285,8 +285,8 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
           return [{ actor, state, pose, elevation: perchHeightAt(HOME, pose) }];
         });
         // The camera moves first, so every dog looks at where it is this frame.
-        const subjects: FramingSubject[] = placed.map(({ actor, pose, elevation }) =>
-          ({ x: pose.x, z: pose.z, y: elevation, height: heightOf.get(actor.id) ?? 0.5, radius: radiusOf.get(actor.id) }));
+        const subjects = placed.map(({ actor, pose, elevation }) =>
+          ({ id: actor.id, x: pose.x, z: pose.z, y: elevation, height: heightOf.get(actor.id) ?? 0.5, radius: radiusOf.get(actor.id) }));
         // A toss is judged in the view as it was thrown (sim/tossPath): the camera holds while one is in the air or waits to go.
         home.frameCamera(subjects, wallDt, reducedMotion, tossFrame(curr, tossAsk), hud, closeUp);
         for (const { actor, state, pose, elevation } of placed) {

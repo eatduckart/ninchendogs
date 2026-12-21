@@ -8,6 +8,7 @@ import { flightPoint } from '../../sim/tossArc';
 import { tossView } from '../../sim/tossPath';
 import type { ToyFlight, ToyState, World } from '../../sim/types';
 import { blendFit, fitFarFraming, fitNearFraming, projectToScreen, roomFraming } from './camera';
+import { closeUpFit } from './closeUp';
 import { createHomeScene, type HomeScene } from './homeScene';
 import { HOME } from './layout';
 import { silentCanvas } from './silentCanvas';
@@ -104,6 +105,69 @@ describe('the player\'s view, as a toss is sent with it', () => {
   afterEach(() => {
     engine?.dispose();
     engine = null;
+  });
+
+  it.each(['close-up', 'close-up-expressions', 'room', undefined] as const)(
+    'uses the selected subject only in a closer view (%s) and keeps a toss in the room', (mode) => {
+      silentCanvas();
+      engine = new NullEngine();
+      const scene = new Scene(engine);
+      scene.useRightHandedSystem = true;
+      const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': mode });
+      const hud = { topPx: 52, bottomPx: 108, heightPx: 844 };
+      const subjects = [{ id: 'a', x: -0.25, z: 0.4, y: 0, height: 0.5 }, { id: 'b', x: 0.55, z: -0.3, y: 0, height: 0.375 }];
+      const selected = subjects[1];
+      home.fit(390 / 844);
+      home.frameCamera(subjects, 1 / 60, true, undefined, hud);
+      const room = home.camera.position.clone();
+      const camera = home.tossCamera();
+      home.frameCamera(subjects, 1 / 60, true, undefined, hud, selected.id);
+      if (!mode || mode === 'room') {
+        expect(home.camera.position).toEqual(room);
+        expect(home.tossViewReady()).toBe(true);
+        return;
+      }
+      const close = closeUpFit(selected, HOME, hud);
+      expect(home.camera.position).toMatchObject(close.position);
+      expect(home.camera.fov).toBeCloseTo(close.fov);
+      expect(home.tossViewReady()).toBe(false);
+      expect(home.tossCamera()).toEqual(camera);
+      home.frameCamera(subjects, 1 / 60, true, undefined, hud, 'another');
+      expect(home.camera.position).toEqual(room);
+      for (const flags of [toss(true), toss(false, true), toss(false, false, true)]) {
+        home.frameCamera(subjects, 1 / 60, true, flags, hud, selected.id);
+        expect(home.camera.position).toEqual(room);
+        expect(home.tossViewReady()).toBe(true);
+      }
+    },
+  );
+
+  it('holds the room reference through a close view and a fold until the camera eases all the way back', () => {
+    silentCanvas();
+    engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' });
+    const subjects = [{ id: 'a', x: 0.25, z: 0.3, y: 0, height: 0.5 }];
+    home.fit(390 / 844);
+    for (let i = 0; i < 300; i++) home.frameCamera(subjects, 1 / 60, false);
+    const room = home.tossCamera();
+    for (let i = 0; i < 210; i++) home.frameCamera(subjects, 1 / 60, false, undefined, undefined, 'a');
+    const near = home.camera.position.clone();
+    expect(home.tossViewReady()).toBe(false);
+    home.fit(884 / 1104);
+    expect(home.camera.position).toEqual(near);
+    let frames = 0;
+    while (!home.tossViewReady() && frames < 360) {
+      expect(home.tossCamera()).toEqual(room);
+      home.frameCamera(subjects, 1 / 60, false, toss(false, true));
+      frames++;
+    }
+    expect(frames).toBeGreaterThan(20);
+    expect(home.tossViewReady()).toBe(true);
+    const sent = home.tossCamera();
+    expect(sent.aspect).toBeCloseTo(884 / 1104);
+    expect(home.camera.position).toMatchObject(tossView(HOME, [], sent).fit.position);
   });
 
   it('is the screen\'s shape and the very framing drawn, with where it is easing to only while it still eases', () => {
