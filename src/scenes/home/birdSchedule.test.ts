@@ -5,7 +5,7 @@ import type { Intent, World } from '../../sim/types';
 import { createWorld, stepWorld } from '../../sim/world';
 import { BIRD_VISIT_SECONDS, birdMomentAt, birdPerchVisible, clearForBird, createBirdSchedule } from './birdSchedule';
 import { blendFit, fitFarFraming, fitNearFraming, FOLLOW, panLimit, wallReach } from './camera';
-import { HOME, WINDOW } from './layout';
+import { HOME } from './layout';
 
 const ctx = fakeContext(DOG_PACKS);
 const roster = DOG_PACKS.map((p) => p.id);
@@ -50,14 +50,23 @@ describe('a quiet garden visit', () => {
     expect(clock.step(1, true)).not.toBeNull();
   });
 
+  it('uses the room opening for the route and the visible perch', () => {
+    const opening = { ...HOME.window, halfWidth: 1.6, sill: 8 };
+    const view = fitNearFraming(390 / 844, HOME);
+    expect(birdMomentAt(0, 1, opening).x).toBeLessThan(-opening.halfWidth);
+    expect(birdMomentAt(BIRD_VISIT_SECONDS, 1, opening).x).toBeGreaterThan(opening.halfWidth);
+    expect(birdPerchVisible(view, 390 / 844, { ...HOME, window: opening })).toBe(false);
+    expect(birdPerchVisible(view, 390 / 844, HOME)).toBe(true);
+  });
+
   it('uses a continuous horizontal route with a still perch for several seconds', () => {
     for (const direction of [-1, 1] as const) {
       const first = birdMomentAt(0, direction), middle = birdMomentAt(BIRD_VISIT_SECONDS / 2, direction);
       const end = birdMomentAt(BIRD_VISIT_SECONDS, direction);
-      expect(first.x * direction).toBeLessThan(-WINDOW.halfWidth);
+      expect(first.x * direction).toBeLessThan(-HOME.window.halfWidth);
       expect(middle.x).toBe(0);
       expect(middle.flying).toBe(false);
-      expect(end.x * direction).toBeGreaterThan(WINDOW.halfWidth);
+      expect(end.x * direction).toBeGreaterThan(HOME.window.halfWidth);
       let x = first.x * direction;
       for (let i = 1; i <= 100; i++) {
         const moment = birdMomentAt(i * BIRD_VISIT_SECONDS / 100, direction);
@@ -72,21 +81,21 @@ describe('a garden visit with the room clear', () => {
   it('requires the complete perch to be visible within the actual shape and HUD', () => {
     for (const aspect of [340 / 844, 360 / 844, 390 / 844, 884 / 1104, 1, 1280 / 900, 1920 / 1080]) {
       const near = fitNearFraming(aspect, HOME), far = fitFarFraming(aspect, HOME);
-      expect(birdPerchVisible(near, aspect, HOME.wallZ)).toBe(true);
-      expect(birdPerchVisible(far, aspect, HOME.wallZ)).toBe(true);
+      expect(birdPerchVisible(near, aspect, HOME)).toBe(true);
+      expect(birdPerchVisible(far, aspect, HOME)).toBe(true);
       for (const zoom of [0, 0.25, 0.5, 0.75, 1]) {
         const base = blendFit(near, far, zoom);
         const limit = panLimit(base, aspect, HOME, wallReach(far, aspect, HOME));
         for (const pan of [-limit, 0, limit]) for (const lift of [0.65 - base.position.y, 0, FOLLOW.maxLift]) {
           const fit = blendFit(near, far, zoom, pan, lift);
           // The same fit with a covered window must decline the visit.
-          expect(birdPerchVisible(fit, aspect, HOME.wallZ, { heightPx: 844, topPx: 600, bottomPx: 244 })).toBe(false);
+          expect(birdPerchVisible(fit, aspect, HOME, { heightPx: 844, topPx: 600, bottomPx: 244 })).toBe(false);
         }
       }
     }
     const wide = fitNearFraming(1.6, HOME);
     const out = { ...wide, position: { ...wide.position, x: 10 }, target: { ...wide.target, x: 10 } };
-    expect(birdPerchVisible(out, 1.6, HOME.wallZ)).toBe(false);
+    expect(birdPerchVisible(out, 1.6, HOME)).toBe(false);
   });
 
   it('skips any nearby or back-facing dog, a look toward the back wall, and a toss', () => {

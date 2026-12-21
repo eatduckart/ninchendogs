@@ -3,7 +3,7 @@ import { DOG_PACKS } from '../dogs/registry';
 import type { DogPack } from '../dogs/types';
 import { TOY_IDS, type ToyId } from '../game/ids';
 import { blendFit, fitFarFraming, fitNearFraming, followFraming, projectToScreen, type CameraFit } from '../scenes/home/camera';
-import { HOME, perchHeightAt, ROOM_HALF_WIDTH } from '../scenes/home/layout';
+import { HOME, perchHeightAt } from '../scenes/home/layout';
 import { footprint, spine } from './footprint';
 import { distance } from './math';
 import { nextRandom } from './rng';
@@ -84,7 +84,7 @@ function againstFloor(eye: { x: number; y: number; z: number }, p: { x: number; 
   if (eye.y - p.y <= 1e-6) return false;
   const t = eye.y / (eye.y - p.y);
   const x = eye.x + (p.x - eye.x) * t, z = eye.z + (p.z - eye.z) * t;
-  return z >= HOME.wallZ && Math.abs(x) <= ROOM_HALF_WIDTH;
+  return z >= HOME.wallZ && Math.abs(x) <= HOME.roomHalfWidth;
 }
 
 const seeded = (seed: number): (() => number) => {
