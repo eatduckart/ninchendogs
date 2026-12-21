@@ -141,6 +141,7 @@ export const en = {
 
   hud: {
     openSettings: 'Settings',
+    closeUpHint: 'Tap a dog for a closer look, or stroke slowly to pet them.',
     /** The focus-only Pet and Call buttons for each dog, for players not using touch. */
     dogs: 'Dogs at home',
   },

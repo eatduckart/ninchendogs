@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { FOOD_IDS, TOY_IDS } from '../src/game/ids';
 import { en } from '../src/strings/en';
+import { petFromRoom } from './petFromRoom';
 
 /** First load downloads every dog's model, and CI renders WebGL in software. */
 const LOAD_TIMEOUT = 150_000;
@@ -93,7 +94,7 @@ async function size(target: Locator): Promise<{ width: number; height: number }>
   });
 }
 
-test('pets and calls a dog from the keyboard through focus-only buttons, and nothing opens', async ({ page }) => {
+test('pets and calls a dog from the keyboard through focus-only buttons without a menu', async ({ page }) => {
   const errors = collectErrors(page);
   await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios'])));
   await page.goto('/');
@@ -122,8 +123,7 @@ test('pets and calls a dog from the keyboard through focus-only buttons, and not
     (window as unknown as { heard: string[] }).heard = heard;
     new MutationObserver(() => heard.push(region.textContent ?? '')).observe(region, { childList: true, characterData: true, subtree: true });
   });
-  await page.keyboard.press('Enter');
-  await expect(pet).toBeFocused();
+  await petFromRoom(pet);
   // The pet reaches the dog, and its line reaches screen readers.
   await expect.poll(() => page.evaluate(() => (window as unknown as { heard: string[] }).heard.join(' | ')))
     .toContain(en.captions.petted.back(name));
@@ -153,11 +153,12 @@ async function readFraming(page: Page): Promise<Framing[]> {
   return raw ? (JSON.parse(raw) as Framing[]) : [];
 }
 
-test("a tap on a dog in the scene opens nothing over it, and the camera keeps every dog in view", async ({ page, hasTouch }) => {
-  const errors = collectErrors(page);
-  // First-run hints already seen, so only the home shows (the storage key the UI reads).
-  await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios'])));
-  await page.goto('/?dev=1');
+async function openFraming(page: Page, hasTouch: boolean, option: 'room' | 'close-up') {
+  await page.addInitScript((choice) => {
+    localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios']));
+    localStorage.setItem('ninchendogs.gates.v1', JSON.stringify({ 'home.closeUp': choice }));
+  }, option);
+  await page.goto('/?dev=1&seed=7');
   await expectHome(page);
   await press(page.getByTestId('dev-toggle'), hasTouch);
   await press(page.getByTestId('dev-tab-gates'), hasTouch);
@@ -167,20 +168,27 @@ test("a tap on a dog in the scene opens nothing over it, and the camera keeps ev
   await page.addStyleTag({ content: '#dev-tools, .dev-panel, .dev-toggle { visibility: hidden !important; }' });
 
   const stage = await page.locator('canvas#stage').boundingBox();
-  expect(stage).not.toBeNull();
+  if (!stage) throw new Error('The home needs a visible stage.');
+  return stage;
+}
+
+test('with the room choice a tap keeps all dogs in view without a menu', async ({ page, hasTouch }) => {
+  const errors = collectErrors(page);
+  const stage = await openFraming(page, hasTouch, 'room');
   const hud = page.locator('.nd-hud');
   const parts = await hud.evaluate((el) => el.childElementCount);
   // A tap on each dog where it stands: the dog notices (the sim hears it, as the unit tests show),
   // and the home stays as it was, with nothing opened over the scene.
   let tapped = 0;
   for (const target of await readFraming(page)) {
-    const x = stage!.x + (target.box.left + target.box.right) / 2;
-    const y = stage!.y + (target.box.top * 0.4 + target.box.bottom * 0.6);
+    const x = stage.x + (target.box.left + target.box.right) / 2;
+    const y = stage.y + (target.box.top * 0.4 + target.box.bottom * 0.6);
     if (hasTouch) await page.touchscreen.tap(x, y);
     else await page.mouse.click(x, y);
     tapped += 1;
     await page.waitForTimeout(800);
     await expect(page.locator(PANEL)).toHaveCount(0);
+    await expect(page.getByTestId('close-up-back')).toHaveCount(0);
     expect(await hud.evaluate((el) => el.childElementCount)).toBe(parts);
   }
   expect(tapped, 'the framing line lists the dogs at home').toBeGreaterThan(0);
@@ -193,10 +201,88 @@ test("a tap on a dog in the scene opens nothing over it, and the camera keeps ev
     const middle = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
     expect(heightPx, dog).toBeGreaterThan(0);
     expect(middle.x, dog).toBeGreaterThan(0);
-    expect(middle.x, dog).toBeLessThan(stage!.width);
+    expect(middle.x, dog).toBeLessThan(stage.width);
     expect(middle.y, dog).toBeGreaterThan(0);
-    expect(middle.y, dog).toBeLessThan(stage!.height);
+    expect(middle.y, dog).toBeLessThan(stage.height);
   }
+  expect(errors).toEqual([]);
+});
+
+async function readyForContact(page: Page, hasTouch: boolean) {
+  const stage = await openFraming(page, hasTouch, 'close-up');
+  // Wait for the greeting and one new framing reading. The clock keeps running.
+  await page.waitForFunction(() => {
+    const dev = (window as Window & { ninchendogsDev?: { snapshot(): { simTime: number } } }).ninchendogsDev;
+    return (dev?.snapshot().simTime ?? 0) >= 6;
+  });
+  await page.waitForTimeout(1100);
+  const dogs = await readFraming(page);
+  expect(dogs.length).toBeGreaterThanOrEqual(2);
+  const { box } = dogs[0];
+  const x = stage.x + (box.left + box.right) / 2;
+  const y = stage.y + box.top * 0.45 + box.bottom * 0.55;
+  return { x, y, dogs };
+}
+
+test('a scene tap comes closer, Back restores Care and keyboard Pet returns through Escape', async ({ page, hasTouch }) => {
+  const errors = collectErrors(page);
+  const { x, y, dogs } = await readyForContact(page, hasTouch);
+  const { dog } = dogs[0];
+  if (hasTouch) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  const back = page.getByTestId('close-up-back');
+  const care = page.getByTestId('care-open');
+  await expect(back).toHaveAccessibleName(en.care.back);
+  await expect(care).toHaveCount(0);
+  await expect(page.locator(PANEL)).toHaveCount(0);
+  await expect(page.locator('[data-testid^="dog-pet-"]')).toHaveCount(1);
+  await expect(page.getByTestId(`dog-pet-${dog}`)).toHaveCount(1);
+  const target = await size(back);
+  expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+  await expect.poll(async () => {
+    const height = (await readFraming(page)).find(row => row.dog === dog)?.heightPx ?? 0;
+    const free = await page.locator('.nd-hud').evaluate(el =>
+      el.querySelector('.nd-caption')!.getBoundingClientRect().top - el.getBoundingClientRect().top);
+    const share = height / free;
+    return share >= 0.55 && share <= 0.65;
+  }, { timeout: 15_000 }).toBe(true);
+  await press(back, hasTouch);
+  await expect(care).toBeVisible();
+  const pet = page.getByTestId(`dog-pet-${dogs[1].dog}`);
+  const name = ((await pet.textContent()) ?? '').trim().slice(en.dogKeys.pet('').length);
+  await pet.press('Enter');
+  await expect(back).toBeFocused();
+  await expect(page.locator('.nd-caption > span')).toHaveText(en.captions.petted.back(name));
+  await page.keyboard.press('Escape');
+  await expect(pet).toBeFocused();
+  await expect(care).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('one stroke starts in the room and continues through the reduced-motion cut until the hand lifts', async ({ page, hasTouch }, info) => {
+  test.skip(info.project.name !== 'desktop');
+  const errors = collectErrors(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const { x, y, dogs } = await readyForContact(page, hasTouch);
+  const inContact = () => page.evaluate(() => {
+    const dev = (window as Window & { ninchendogsDev?: { snapshot(): { dogs: { id: string; petting: unknown }[] } } }).ninchendogsDev;
+    return dev?.snapshot().dogs.filter(d => d.petting).map(d => d.id);
+  });
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  try {
+    await page.mouse.move(x, y + 24, { steps: 4 });
+    await expect(page.getByTestId('close-up-back')).toBeVisible();
+    await expect.poll(inContact).toEqual([dogs[0].dog]);
+    await page.mouse.move(x + 30, y + 60, { steps: 6 });
+    await expect.poll(inContact).toEqual([dogs[0].dog]);
+  } finally {
+    await page.mouse.up();
+  }
+  await expect.poll(inContact).toEqual([]);
+  await expect(page.getByTestId('close-up-back')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('care-open')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

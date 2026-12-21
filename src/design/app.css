@@ -382,14 +382,21 @@ svg { flex: none; }
   background: transparent;
 }
 
-.nd-care-area > .nd-scene-button {
+.nd-close-bar {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  gap: 12px;
+}
+
+:is(.nd-care-area, .nd-close-bar) > .nd-scene-button {
   width: 72px;
   height: 56px;
   border-radius: var(--radius-card);
 }
 
 .nd-scene-button svg { grid-area: 1 / 1; width: 26px; height: 26px; overflow: visible; }
-.nd-care-area > .nd-scene-button svg { width: 34px; height: 34px; }
+:is(.nd-care-area, .nd-close-bar) > .nd-scene-button svg { width: 34px; height: 34px; }
 .nd-scene-keyline { color: var(--card); stroke-width: 4; }
 [data-scene-controls="plain"] .nd-scene-keyline { display: none; }
 .nd-scene-button[aria-expanded="true"] { background: var(--card); border-color: currentColor; }

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FOOD_IDS, TOY_IDS } from '../src/game/ids';
 import { en } from '../src/strings/en';
+import { petFromRoom } from './petFromRoom';
 import { pressStill } from './pressStill';
 
 // A fresh local guest. Allow the emulator setting, block off-origin traffic and never press Sign in.
@@ -44,7 +45,7 @@ test('at double text size the invitation makes room for Care and Later remains r
   await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
   const pets = page.locator('[data-testid^="dog-pet-"]');
   await expect(pets).toHaveCount(2);
-  for (const pet of await pets.all()) await pet.press('Enter');
+  for (const pet of await pets.all()) await petFromRoom(pet);
   await care.focus();
   const card = page.getByTestId('sign-in-card');
   const covered = () => coveredButtons(page);
@@ -59,7 +60,7 @@ test('at double text size the invitation makes room for Care and Later remains r
     await page.setViewportSize({ width: 320, height });
     const pet = pets.nth(index);
     const name = ((await pet.textContent()) ?? '').trim().slice(en.dogKeys.pet('').length);
-    await pet.press('Enter');
+    await petFromRoom(pet);
     await expect(page.locator('.nd-caption > span')).toHaveText(en.captions.petted.back(name));
     // A keyboard or switch user can stay on Pet with the caption and invitation present.
     const dogKeys = page.locator('.nd-dog-keys button');
@@ -146,7 +147,7 @@ test('both pickers stay reachable alongside storage and update notices', async (
     if (kind === 'update') {
       // Give this visit a change to keep. A waiting update now has all three
       // actions, without relying on the dogs starting to play during the test.
-      await page.locator('[data-testid^="dog-pet-"]').first().press('Enter');
+      await petFromRoom(page.locator('[data-testid^="dog-pet-"]').first());
       await care.focus();
       await page.evaluate(() => document.dispatchEvent(new Event('version-ready')));
       await expect(notice).toContainText(en.update.blockedUnavailable);

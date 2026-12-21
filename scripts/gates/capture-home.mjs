@@ -20,7 +20,12 @@
  * Usage, with the build served on a free port in 5320 to 5399:
  *   npm run build
  *   npx vite preview --host 127.0.0.1 --port 5360 --strictPort
- *   node scripts/gates/capture-home.mjs --base http://127.0.0.1:5360 --out artifacts
+ *   node scripts/gates/capture-home.mjs --base http://127.0.0.1:5360 --out artifacts/b2/held-back/home
+ *   node scripts/gates/capture-home.mjs --close-up
+ *
+ * With --close-up take only the G20 controls after a tap on each dog, returning through
+ * Back each time. Without it the G2 and G3 comparisons use the room choice throughout.
+ * Every still uses the balanced tier and an advancing sim clock.
  *
  * Writes <out>/g2/<option>-<size>-<moment>.png, <out>/g2/INDEX.json, <out>/g3/*.png and
  * <out>/g3/INDEX.json. A new run overwrites the decided framing's shots and rewrites g2/INDEX.json;
@@ -28,10 +33,10 @@
  * decided) stay on disk and stay listed, under `earlier` in the index. Nothing here names a dog:
  * dogs are found through the page's shared selectors and the framing line, by their ids.
  */
-/* global document -- the page functions below run in the browser */
+/* global document, window -- the page functions below run in the browser */
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { GATE_SWITCHES } from '../../src/config/gates.ts';
@@ -39,7 +44,8 @@ import { GATE_SWITCHES } from '../../src/config/gates.ts';
 const { values: args } = parseArgs({
   options: {
     base: { type: 'string', default: 'http://127.0.0.1:5360' },
-    out: { type: 'string', default: 'artifacts' },
+    out: { type: 'string', default: 'artifacts/b2/held-back/home' },
+    'close-up': { type: 'boolean' },
     food: { type: 'string', default: 'salmon' },
     scale: { type: 'string', default: '2' },
   },
@@ -47,6 +53,9 @@ const { values: args } = parseArgs({
 
 const BASE = args.base.replace(/\/$/, '');
 const OUT = resolve(args.out);
+const [item, folder] = relative(resolve(import.meta.dirname, '../../artifacts'), OUT).split(sep);
+if (!/^[a-z0-9-]+$/.test(item) || folder !== 'held-back') throw new Error('Choose artifacts/<item>/held-back/ for captures.');
+const CLOSE = args['close-up'] === true;
 /** A special food, so even a particular eater comes over for it. */
 const FOOD = args.food;
 const SCALE = Number(args.scale);
@@ -114,11 +123,14 @@ async function waitUntilSettled(page) {
 /** Opens a fresh page in dev mode (the camera option chosen while G2 is open) and waits for the home. */
 async function openHome(context, option) {
   const page = await context.newPage();
-  await page.addInitScript(({ gatesKey, hintsKey, camera, hints }) => {
-    localStorage.setItem(gatesKey, JSON.stringify(camera ? { 'home.camera': camera } : {}));
+  await page.addInitScript(({ gatesKey, hintsKey, camera, hints, close }) => {
+    const overrides = { 'home.closeUp': close ? 'close-up' : 'room' };
+    if (camera) overrides['home.camera'] = camera;
+    localStorage.setItem(gatesKey, JSON.stringify(overrides));
+    localStorage.setItem('ninchendogs.settings.v1', JSON.stringify({ quality: 'balanced', music: false, sound: false, dogSounds: false }));
     localStorage.setItem(hintsKey, JSON.stringify(hints));
-  }, { gatesKey: GATES_KEY, hintsKey: HINTS_KEY, camera: CAMERA.decided ? null : option, hints: SEEN_HINTS });
-  await page.goto(`${BASE}/?dev=1`);
+  }, { gatesKey: GATES_KEY, hintsKey: HINTS_KEY, camera: CAMERA.decided ? null : option, hints: SEEN_HINTS, close: CLOSE });
+  await page.goto(`${BASE}/?dev=1${CLOSE ? '&seed=7' : ''}`);
   const app = page.locator('#app');
   await app.waitFor({ state: 'attached' });
   await page.waitForFunction(() => ['ready', 'retry'].includes(document.querySelector('#app')?.getAttribute('data-phase') ?? ''), null, { timeout: LOAD_TIMEOUT });
@@ -132,8 +144,14 @@ async function openHome(context, option) {
 }
 
 async function shoot(page, file) {
+  // Check either side of the still. Only write it when the drawn clock advanced.
+  const clock = () => page.evaluate(() => window.ninchendogsDev.snapshot().drawnSimTime);
+  const before = await clock();
+  const bytes = await page.screenshot();
+  const after = await clock();
+  if (before === null || !(after > before)) throw new Error('Wait for a running view before taking a still.');
   await mkdir(join(file, '..'), { recursive: true });
-  await page.screenshot({ path: file });
+  await writeFile(file, bytes);
   return readFraming(page);
 }
 
@@ -201,7 +219,7 @@ async function captureG3(context) {
   const settle = await waitUntilSettled(page);
   const dogs = await readFraming(page);
   const size = '390x844';
-  for (const { dog } of dogs) {
+  for (const [index, { dog }] of dogs.entries()) {
     // A real tap on the dog where it stands: the gesture layer sends it to the dogs, and nothing
     // opens over the scene. The shot is a moment later, as the dog notices.
     const now = (await readFraming(page)).find((row) => row.dog === dog);
@@ -210,7 +228,7 @@ async function captureG3(context) {
     await page.touchscreen.tap(x, y);
     await sleep(900);
     const panels = await page.locator('#app [role="dialog"], #app dialog[open]').count();
-    const name = `tap-${dog}-${size}.png`;
+    const name = `tap-${index + 1}-${size}.png`;
     shots.push({ file: `g3/${name}`, moment: 'a moment after a tap on the dog (nothing opens)', dog, panelsOpen: panels, framing: await shoot(page, join(OUT, 'g3', name)), settle });
   }
 
@@ -240,6 +258,38 @@ async function captureG3(context) {
   return shots;
 }
 
+/** A fresh running greeting for each subject so the same tap can be checked again. */
+async function captureCloseUp(context) {
+  const shots = [];
+  let count = 1;
+  for (let i = 0; i < count; i++) {
+    const page = await openHome(context, G3_OPTION);
+    await page.waitForFunction(() => window.ninchendogsDev.snapshot().simTime >= 6);
+    await sleep(READ_MS);
+    // The framing rows follow model load order, which can change on a fresh visit.
+    const order = await page.evaluate(() => window.ninchendogsDev.snapshot().order);
+    if (!i) count = order.length;
+    const subject = (await readFraming(page)).find(row => row.dog === order[i]);
+    if (count < 2 || order.length !== count || !subject) throw new Error('Wait for the full home before capturing.');
+    const { dog, box } = subject;
+    await page.touchscreen.tap(centre(box).x, box.top * 0.45 + box.bottom * 0.55);
+    const back = page.getByTestId('close-up-back');
+    await back.waitFor({ timeout: 5000 });
+    await page.getByTestId(`dog-pet-${dog}`).waitFor({ state: 'attached', timeout: 5000 });
+    await sleep(2500);
+    await page.waitForFunction(() => window.ninchendogsDev.snapshot().dogs.every(({ drawn }) =>
+      drawn && drawn.blink === null && drawn.eyesOpen.seconds > 0.3));
+    const file = `g20/entry-${i + 1}.png`;
+    shots.push({ file, subject: i + 1, framing: await shoot(page, join(OUT, file)) });
+    await back.tap();
+    await page.getByTestId('care-open').waitFor({ timeout: 5000 });
+    await page.close();
+  }
+  await writeFile(join(OUT, 'g20', 'INDEX.json'), JSON.stringify({
+    gate: 'G20', size: '390x844', scale: SCALE, quality: 'balanced', seed: 7, shots,
+  }, null, 2) + '\n');
+}
+
 async function main() {
   const profile = await mkdtemp(join(tmpdir(), 'ninchendogs-capture-'));
   const shots = [];
@@ -258,6 +308,7 @@ async function main() {
       });
       browserVersion ??= context.browser()?.version() ?? null;
       try {
+        if (CLOSE) return await captureCloseUp(context);
         for (const option of OPTIONS) {
           const page = await openHome(context, option);
           renderer ??= await page.evaluate(() => {
@@ -324,7 +375,7 @@ async function main() {
         ? `Dev mode on (?dev=1) for the framing line; the home.camera gate is decided (${CAMERA.decided}), the only framing the game has.`
         : 'Dev mode on (?dev=1); the home.camera gate override set per shot, as on the owner\'s phone.',
       'First-run hints marked as seen, and the Dev button and panel hidden, so only the home shows.',
-      'Quality setting left on auto.',
+      'Balanced quality, running clock, room choice.',
     ],
   };
   const g2Index = join(OUT, 'g2', 'INDEX.json');

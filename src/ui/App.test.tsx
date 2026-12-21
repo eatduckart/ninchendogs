@@ -78,6 +78,87 @@ describe('phases', () => {
   });
 });
 
+describe('a closer look', () => {
+  const room = readyHud([dogChip('a', 'Nova'), dogChip('b', 'Juniper')], { features: { 'home.closeUp': 'close-up' } });
+  const close = { ...room, closeUp: 'b' };
+
+  test('Back replaces room controls, with the selected Pet key and captions still available', () => {
+    const m = mount({ hud: { ...close, caption: 'A soft sound.' } });
+    expect(m.host.querySelector('.nd-topbar, .nd-care-area, .nd-hint-slot')).toBeNull();
+    expect(m.host.querySelector('.nd-caption')?.textContent).toBe('A soft sound.');
+    expect(Array.from(m.host.querySelectorAll('.nd-hud button'), el => el.getAttribute('data-testid')))
+      .toEqual(['dog-pet-b', 'close-up-back']);
+    const back = byTestId(m.host, 'close-up-back');
+    expect(back.textContent).toBe('');
+    expect(back.getAttribute('aria-label')).toBe(en.care.back);
+    expect(back.querySelectorAll('svg[aria-hidden=true]')).toHaveLength(2);
+    click(byTestId(m.host, 'dog-pet-b'));
+    expect(m.actions.pet).toHaveBeenCalledExactlyOnceWith('b');
+    click(back);
+    expect(m.actions.leaveCloseUp).toHaveBeenCalledOnce();
+  });
+
+  test('the keyboard goes from Pet to Back and returns to that same dog after Escape', () => {
+    const m = mount({ hud: room });
+    const pet = byTestId(m.host, 'dog-pet-b');
+    pet.focus();
+    m.actions.pet.mockImplementation(() => { m.hud.value = close; });
+    m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
+    click(pet);
+    const back = byTestId(m.host, 'close-up-back');
+    expect(document.activeElement).toBe(back);
+    const escape = () => new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    const handled = escape();
+    handled.preventDefault();
+    act(() => { back.dispatchEvent(handled); });
+    expect(m.actions.leaveCloseUp).not.toHaveBeenCalled();
+    act(() => { back.dispatchEvent(escape()); });
+    expect(m.actions.leaveCloseUp).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(byTestId(m.host, 'dog-pet-b'));
+    expect(byTestId(m.host, 'care-open')).toBeTruthy();
+  });
+
+  test('a floor touch leaves the new hint up, entry completes it and the next hint waits for Back', () => {
+    const m = mount({ hud: room });
+    m.advance(HINT_FIRST_MS);
+    const line = () => m.host.querySelector('.nd-hint')?.textContent;
+    expect(line()).toMatch(/^Tap a dog .*stroke slowly/);
+    touchStage();
+    expect(line()).toBe(en.hud.closeUpHint);
+    act(() => { m.hud.value = close; });
+    m.advance(HINT_SHOWN_MS * 4);
+    expect(line()).toBeUndefined();
+    act(() => { m.hud.value = room; });
+    m.advance(HINT_GAP_MS);
+    expect(line()).toBe(en.hints.care);
+  });
+
+  test('an update and storage reminder wait for Back and remember Later', () => {
+    const m = mount({ hud: close, saveStorage: { status: 'unavailable', unavailableReason: 'unavailable' } });
+    expect(m.host.querySelector('.nd-update')).toBeNull();
+    act(() => { m.pwa.updateReady.value = true; });
+    expect(m.host.querySelector('.nd-update')).toBeNull();
+    act(() => { m.hud.value = room; });
+    click(byTestId(m.host, 'update-dismiss'));
+    expect(byTestId(m.host, 'storage-notice')).toBeTruthy();
+    act(() => { m.hud.value = close; });
+    expect(m.host.querySelector('.nd-update')).toBeNull();
+    act(() => { m.hud.value = room; });
+    expect(byTestId(m.host, 'storage-notice')).toBeTruthy();
+    expect(m.host.querySelector('[data-testid="update-notice"]')).toBeNull();
+  });
+
+  test('Escape cancels a Pet key waiting for the toss view', () => {
+    const m = mount({ hud: { ...room, tossViewActive: true } });
+    const pet = byTestId(m.host, 'dog-pet-a');
+    pet.focus();
+    click(pet);
+    act(() => { pet.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    expect(m.actions.leaveCloseUp).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(pet);
+  });
+});
+
 describe('the home screen', () => {
   test('shows only the wordmark, Settings and Care: no chip, name, panel or want on screen', () => {
     const m = mount({ hud: readyHud([dogChip('a', 'Nova'), dogChip('b', 'Juniper')]) });

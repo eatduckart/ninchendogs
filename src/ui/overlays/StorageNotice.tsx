@@ -2,6 +2,7 @@
  * Storage and updates share one compact row of actions. A player can always keep playing,
  * and a copy includes changes still waiting for the device.
  */
+import { useComputed } from '@preact/signals';
 import { Download, RefreshCw } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { en } from '../../strings/en';
@@ -26,17 +27,23 @@ export function SaveNotice({ kind, message, canCopy, action, dismiss }: NoticePr
   const [note, setNote] = useState<CopyNote | null>(null);
   const busyRef = useRef(false);
   const update = kind === 'update';
+  const waiting = useComputed(() => ui.hud.value.closeUp !== null).value;
 
   useEffect(() => {
     setNote(null);
-    announce(message);
-  }, [message, announce]);
+  }, [message]);
   useEffect(() => {
-    if (!note) return;
+    if (!waiting) announce(message);
+  }, [message, announce, waiting]);
+  useEffect(() => {
+    if (!note || waiting) return;
     announce(text[note]);
     const timer = env.setTimeout(() => setNote(null), 3500);
     return () => env.clearTimeout(timer);
-  }, [note, announce, env]);
+  }, [note, announce, env, waiting]);
+
+  // Let a pending copy or refresh finish, and keep its result until Back.
+  if (waiting) return null;
 
   async function run(task: () => Promise<void>) {
     if (busyRef.current) return;

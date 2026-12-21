@@ -213,6 +213,25 @@ describe('the running game', () => {
     expect(h.hud.value.closeUp).toBeNull();
   });
 
+  it.each(['close-up', 'close-up-expressions'])('a tap enters %s, reaches the dog and keeps the room quiet until Back', async (option) => {
+    setGateOverride('home.closeUp', option);
+    const h = await harness({ devMode: true });
+    const tap = { kind: 'tap-dog', dog: 'dog-b' } as const;
+    const floor = { kind: 'tap-floor', at: { x: 0.1, z: 0.2 } } as const;
+    gestureSink?.(tap);
+    expect(h.hud.value.closeUp).toBe(tap.dog);
+    gestureSink?.(floor);
+    gestureSink?.({ kind: 'tap-dog', dog: 'dog-a' });
+    h.play(0.1);
+    expect(vi.mocked(created[0].view.render).mock.calls.at(-1)?.[3]).toBe(tap.dog);
+    expect(sentIntents().filter((i) => i.kind !== 'call')).toEqual([tap, { kind: 'attend', dog: tap.dog }]);
+    h.game.actions.leaveCloseUp();
+    gestureSink?.(floor);
+    h.play(0.1);
+    expect(h.hud.value.closeUp).toBeNull();
+    expect(sentIntents().at(-1)).toEqual(floor);
+  });
+
   it('binds a copy to its starting record and cancels an import when the player leaves and returns', async () => {
     const { game, session } = await harness();
     await session.selectPlayer('main', 'first');
@@ -513,6 +532,105 @@ describe('the running game', () => {
   describe('the view for a toss (gate G2 home.tossView)', () => {
     const tosses = (): Intent[] => sentIntents().filter((intent) => intent.kind === 'toss-toy');
     const asked = (view: GameView): string | undefined => vi.mocked(view.askTossView).mock.calls.at(-1)?.[0];
+
+    describe('coming closer during a toss', () => {
+      const tap = { kind: 'tap-dog', dog: 'dog-a' } as const;
+      const hand = { kind: 'pet', dog: tap.dog, region: 'head', phase: 'start', strokeSpeed: 80 } as const;
+      const answers = () => sentIntents().filter(i => ['tap-dog', 'attend', 'pet'].includes(i.kind));
+      async function inFlight() {
+        setGateOverride('home.closeUp', 'close-up');
+        setGateOverride('home.tossView', 'stay');
+        const h = await harness({ devMode: true });
+        h.game.actions.tossToy('ball');
+        h.play(0.1);
+        expect(h.hud.value.tossViewActive).toBe(true);
+        return h;
+      }
+
+      it.each(['tap', 'short stroke'])('answers a %s at once with no later camera move', async input => {
+        const h = await inFlight();
+        gestureSink?.(input === 'tap' ? tap : hand);
+        h.play(0.05);
+        expect(answers()).toEqual([tap]);
+        if (input !== 'tap') gestureSink?.({ ...hand, phase: 'end' });
+        h.play(4);
+        expect(h.hud.value.closeUp).toBeNull();
+        expect(answers()).toEqual([tap]);
+      });
+
+      it('enters for a continuing hand once the flight and camera are ready, keeping the latest stroke', async () => {
+        const h = await inFlight();
+        const ready = vi.mocked(created[0].view.tossViewReady);
+        ready.mockReturnValue(false);
+        gestureSink?.(hand);
+        const move = { ...hand, region: 'back', phase: 'move', strokeSpeed: 60 } as const;
+        gestureSink?.(move);
+        h.play(4);
+        expect(h.hud.value.closeUp).toBeNull();
+        expect(answers()).toEqual([tap]);
+        ready.mockReturnValue(true);
+        h.play(0.1);
+        expect(h.hud.value.closeUp).toBe(hand.dog);
+        expect(answers()).toEqual([tap, { kind: 'attend', dog: hand.dog }, { ...move, phase: 'start' }]);
+        gestureSink?.({ ...move, phase: 'end' });
+        h.play(0.1);
+        expect(answers().at(-1)).toEqual({ ...move, phase: 'end' });
+      });
+
+      it('gives a waiting Pet key one full slow stroke after landing', async () => {
+        const h = await inFlight();
+        h.game.actions.pet(tap.dog);
+        h.play(0.05);
+        expect(answers()).toEqual([]);
+        expect(h.hud.value.closeUp).toBeNull();
+        h.play(5);
+        expect(h.hud.value.closeUp).toBe(tap.dog);
+        expect(answers()).toEqual([
+          { kind: 'attend', dog: tap.dog },
+          { kind: 'pet', dog: tap.dog, phase: 'start', region: 'back', strokeSpeed: 120 },
+          { kind: 'pet', dog: tap.dog, phase: 'end', region: 'back', strokeSpeed: 120 },
+        ]);
+      });
+
+      it.each(['another toss', 'a new roster', 'Escape'])('%s clears a waiting hand or key', async action => {
+        const h = await inFlight();
+        if (action === 'Escape') h.game.actions.pet(tap.dog);
+        else gestureSink?.(hand);
+        h.play(0.05);
+        if (action === 'Escape') h.game.actions.leaveCloseUp();
+        else if (action === 'another toss') h.game.actions.tossToy('rope');
+        else h.game.actions.setWhoIsHome([tap.dog]);
+        gestureSink?.({ ...hand, phase: 'move' });
+        h.play(6);
+        expect(h.hud.value.closeUp).toBeNull();
+        expect(answers()).toEqual(action === 'Escape' ? [] : [tap]);
+      });
+    });
+
+    it.each(['stay', 'widen'])('a waiting toss leaves the close view and uses only the returned room (%s)', async (option) => {
+      setGateOverride('home.closeUp', 'close-up');
+      setGateOverride('home.tossView', option);
+      const h = await harness({ devMode: true });
+      const view = created[0].view;
+      h.game.actions.enterCloseUp('dog-a');
+      vi.mocked(view.tossViewReady).mockReturnValue(false);
+      h.play(0.1);
+      h.game.actions.tossToy('ball');
+      expect(h.hud.value.closeUp).toBeNull();
+      h.game.actions.enterCloseUp('dog-b');
+      h.play(TOSS_STILL_WAIT_MS / 1000 + 0.4);
+      expect(asked(view)).toBe(option === 'stay' ? 'still' : 'widen');
+      expect(h.hud.value.closeUp).toBeNull();
+      expect(view.tossCamera).not.toHaveBeenCalled();
+      expect(tosses()).toEqual([]);
+      vi.mocked(view.tossViewReady).mockReturnValue(true);
+      h.play(0.1);
+      expect(tosses()).toHaveLength(1);
+      expect(view.tossCamera).toHaveBeenCalledTimes(1);
+      h.play(4);
+      h.game.actions.enterCloseUp('dog-b');
+      expect(h.hud.value.closeUp).toBe('dog-b');
+    });
 
     it('widens while the toy picker is open, and a toss waits until the camera stands in that view, then goes judged in it', async () => {
       const h = await harness();
@@ -834,8 +952,67 @@ describe('the running game', () => {
     expect(sentIntents().filter((intent) => intent.kind === 'care-open')).toHaveLength(2);
   });
 
-  it('sends every tap and stroke in the scene straight to the dogs, in order, with nothing held back', async () => {
-    const h = await harness();
+  it('starts a room stroke at once, keeps it with the subject and ends it on Back', async () => {
+    setGateOverride('home.closeUp', 'close-up');
+    const h = await harness({ devMode: true });
+    const start = { kind: 'pet', dog: 'dog-a', region: 'head', phase: 'start', strokeSpeed: 0 } as const;
+    const move = { ...start, phase: 'move', region: 'back', strokeSpeed: 80 } as const;
+    gestureSink?.(start);
+    expect(h.hud.value.closeUp).toBe(start.dog);
+    h.play(0.1);
+    expect(h.game.dev.world().dogs[start.dog].petting?.region).toBe('head');
+    gestureSink?.({ ...start, dog: 'dog-b' });
+    gestureSink?.(move);
+    h.play(0.1);
+    expect(h.game.dev.world().dogs[start.dog].petting?.region).toBe('back');
+    h.game.actions.leaveCloseUp();
+    gestureSink?.(move);
+    gestureSink?.({ ...move, phase: 'end' });
+    h.play(0.1);
+    expect(h.game.dev.world().dogs[start.dog].petting).toBeNull();
+    expect(h.hud.value.closeUp).toBeNull();
+    expect(sentIntents().filter((i) => i.kind !== 'call')).toEqual([
+      { kind: 'attend', dog: start.dog }, start, move, { ...move, phase: 'end' },
+    ]);
+  });
+
+  it('the Pet key comes closer for one slow stroke and keeps the camera there', async () => {
+    setGateOverride('home.closeUp', 'close-up-expressions');
+    const h = await harness({ devMode: true });
+    h.game.actions.pet('dog-b');
+    expect(h.hud.value.closeUp).toBe('dog-b');
+    h.play(1.6);
+    expect(sentIntents().filter((i) => i.kind !== 'call')).toEqual([
+      { kind: 'attend', dog: 'dog-b' },
+      { kind: 'pet', dog: 'dog-b', phase: 'start', region: 'back', strokeSpeed: 120 },
+      { kind: 'pet', dog: 'dog-b', phase: 'end', region: 'back', strokeSpeed: 120 },
+    ]);
+    expect(h.hud.value.closeUp).toBe('dog-b');
+    h.game.actions.pet('dog-b');
+    h.game.actions.leaveCloseUp();
+    h.play(1.6);
+    expect(sentIntents().filter((i) => i.kind === 'pet').map((i) => i.phase)).toEqual(['start', 'end', 'start', 'end']);
+  });
+
+  it('a continuing hand takes over a keyboard stroke without a second start or an early end', async () => {
+    setGateOverride('home.closeUp', 'close-up');
+    const h = await harness({ devMode: true });
+    const start = { kind: 'pet', dog: 'dog-a', region: 'head', phase: 'start', strokeSpeed: 0 } as const;
+    h.game.actions.pet(start.dog);
+    h.play(0.2);
+    gestureSink?.(start);
+    h.game.actions.pet('dog-b');
+    h.play(1.6);
+    expect(h.hud.value.closeUp).toBe(start.dog);
+    expect(sentIntents().filter((i) => i.kind === 'pet').map((i) => i.phase)).toEqual(['start', 'move']);
+    gestureSink?.({ ...start, phase: 'end' });
+    h.play(0.1);
+    expect(sentIntents().at(-1)).toEqual({ ...start, phase: 'end' });
+  });
+
+  it('with the room choice sends every tap and stroke straight to the dogs, in order', async () => {
+    setGateOverride('home.closeUp', 'room');
+    const h = await harness({ devMode: true });
     gestureSink?.({ kind: 'tap-floor', at: { x: 0.1, z: 0.1 } });
     gestureSink?.({ kind: 'tap-dog', dog: 'dog-b' });
     gestureSink?.({ kind: 'tap-floor', at: { x: 0.2, z: 0.2 } });

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { FOOD_IDS, TOY_IDS } from '../src/game/ids';
 import { en } from '../src/strings/en';
+import { petFromRoom } from './petFromRoom';
 import { pressStill } from './pressStill';
 
 test.use({ serviceWorkers: 'block', trace: 'off', screenshot: 'off' });
@@ -17,7 +18,7 @@ test('narrow Care choices share a row and reflow at double text size', async ({ 
   // A real line wraps and grows with the rest of the controls.
   await page.setViewportSize({ width: 320, height: 844 });
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
-  await page.locator('[data-testid^="dog-pet-"]').first().press('Enter');
+  await petFromRoom(page.locator('[data-testid^="dog-pet-"]').first());
   await care.focus();
   const line = page.locator('.nd-caption > span');
   await expect(line).toHaveCSS('font-size', '28px');

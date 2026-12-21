@@ -17,7 +17,7 @@ function heightAtWidth(care: Element, copy: HTMLElement, width: number): number 
 }
 
 /** Measure only the edges of the overlay. The stage and #app share the same viewport. */
-export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: boolean, showOffer: boolean) {
+export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: boolean, showOffer: boolean, close: boolean) {
   const overlay = useRef<HTMLDivElement>(null);
   const view = useRef({ careOpen, tossing });
   const update = useRef<(() => void) | null>(null);
@@ -32,10 +32,10 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
     if (!root) return;
     const app = root.closest('#app');
     const column = root.parentElement;
-    const bar = root.querySelector('.nd-topbar');
+    const bar = close ? root : root.querySelector('.nd-topbar');
     const keys = root.querySelector('.nd-dog-keys');
     const caption = root.querySelector('.nd-caption');
-    const care = root.querySelector('.nd-care-area');
+    const care = root.querySelector(close ? '.nd-close-bar' : '.nd-care-area');
     if (!app || !column || !bar || !caption || !care) return;
 
     // Keep the height of the open tray while the camera widens and the toy flies.
@@ -112,7 +112,7 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
       const lowerEdge = Math.min(caption.getBoundingClientRect().top, area.top, offer?.getBoundingClientRect().top ?? Infinity);
       // The Pet and Call row occupies one clipped pixel until a key has focus.
       const row = keys?.getBoundingClientRect();
-      const edge = bar.getBoundingClientRect().bottom;
+      const edge = close ? root.getBoundingClientRect().top : bar.getBoundingClientRect().bottom;
       const barBottom = (row && row.height > 1 ? Math.max(edge, row.bottom) : edge) - viewport.top;
       let topPx = Math.ceil(barBottom);
       const measured = Math.ceil(viewport.bottom - lowerEdge);
@@ -183,6 +183,6 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
       window.removeEventListener('resize', measure);
       window.visualViewport?.removeEventListener('resize', measure);
     };
-  }, [actions]);
+  }, [actions, close]);
   return overlay;
 }
