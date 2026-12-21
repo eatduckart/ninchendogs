@@ -153,6 +153,34 @@ paraphrase a ruling about Loki.
 - Supersedes: <earlier entry, or none>
 ```
 
+### 2026-12-21: Builder questions go to Claude through the inbox (D34)
+
+The owner had relayed three builder questions to Claude by hand in one evening and asked:
+"how do I get codex to work autonomously and if needed ask claude instead of me having to ask
+claude every time", then, on the proposal below, "Set it up".
+
+- A builder posts `QUESTION lane=... id=...` on the inbox issue and carries on with unaffected
+  work; Claude's `inbox-answers` task (Opus 5.5 at high, every 10 minutes) replies
+  `ANSWER ... by=claude`.
+- Claude answers process questions, technical choices inside an item's definition of done,
+  and a first section 8 flag (always: fix the behaviour, keep everything held back, screen
+  again). Everything that changes an approved look, a ruling, the scope or the date, loosens a
+  safeguard or bound, or touches paid generation, a locked asset, the sign-in hold or phone
+  acceptance stays the owner's.
+- Every answer is copied into the twice-daily log; the owner may change any of them.
+- Lane C is an ordinary chat and still needs the owner's "continue" after each pull request.
+- Set aside for now: a builder asking the Claude command-line tool directly (quicker, but it
+  keeps no shared record and three lanes could drain the Claude allowance).
+
+Adds to "Reviewer roles swapped (D34)"; the stop list in `docs/BUILDER-BRIEF.md` section 1 is
+narrowed to match.
+
+### 2026-12-21: Review tasks run round the clock (D34)
+
+The owner: "Keep the review tasks running overnight too". The midnight to 6 am rest came out
+of `review-routine` and `review-risky`; `gate-batch` keeps 8:30 am and 5:30 pm. Replaces the
+"paused overnight" part of the usage settings of 2026-12-20.
+
 ### 2026-12-20: Builder lanes after the Codex mode change (D34)
 - Asked: not asked at a gate; a correction once the owner opened the Codex app and found that
   `/goal` no longer exists. Persistent is the only mode that keeps a chat working by itself,
