@@ -12,13 +12,13 @@ import { HOME, perchHeightAt, type HomeLayout } from './layout';
 const on = { 'home.arrange': 'on' } as const;
 const owned = Object.fromEntries(ITEM_IDS.map((piece) => [piece, { count: 20 }]));
 const room: Company = { owned, radii: [0.2, 0.16] };
-const widerFloor = { ...HOME, floor: { ...HOME.floor, minX: -1.65, maxX: 1.65 }, roomHalfWidth: 2 };
+const single: Company = { radii: [0.22] };
 const place = (piece: PieceId, x: number, z: number, turns: Placement['turns'] = 0, copy = 1): Placement =>
   ({ piece, copy, cell: { x, z }, turns });
 
 function candidates(layout: HomeLayout, piece: PieceId, company = room) {
   const found: Placement[] = [];
-  for (const turns of [0, 1] as const) for (let z = -3; z <= 3; z++) for (let x = -5; x <= 5; x++) {
+  for (const turns of [0, 1] as const) for (let z = -3; z <= 3; z++) for (let x = -4; x <= 4; x++) {
     const p = place(piece, x, z, turns);
     if (validate(layout, [p], company).ok) found.push(p);
   }
@@ -56,8 +56,8 @@ describe('the furniture list and 30 cm grid', () => {
     expect(b.maxZ - b.minZ).toBeCloseTo(0.6);
     expect(b.minX).toBeCloseTo(a.minX);
     expect(b.minZ).toBeCloseTo(a.minZ);
-    const wide = { ...HOME, floor: { ...HOME.floor, minX: -1.65, maxX: 1.65 } };
-    expect(centreOf(wide, shelf)).toEqual(centreOf(HOME, shelf));
+    expect(centreOf(HOME, shelf).x).toBeCloseTo(-0.75);
+    expect(centreOf(HOME, turned).x).toBeCloseTo(-0.9);
     for (let x = -4; x <= 4; x++) for (let z = -3; z <= 3; z++) {
       const p = place('linen-box', x, z);
       expect(gridCell(HOME, centreOf(HOME, p))).toEqual({ x, z });
@@ -68,15 +68,12 @@ describe('the furniture list and 30 cm grid', () => {
 describe('a proposed arrangement', () => {
   it('offers only whole-cell destinations that fit, including on a quarter turn', () => {
     const company = { owned, radii: [0.22, 0.207] };
-    const counts = (base: HomeLayout, piece: PieceId) => ([0, 1, 2, 3] as const).flatMap((turns) =>
-      destinations(base, { piece, copy: 1, turns }, company)).length;
+    const counts = (piece: PieceId, roster: Company = company) => ([0, 1, 2, 3] as const).flatMap((turns) =>
+      destinations(HOME, { piece, copy: 1, turns }, roster)).length;
     const original = ['bed-1', 'bed-2', 'rug', 'toy-basket'] as const;
-    expect(original.map((piece) => counts(HOME, piece))).toEqual([0, 0, 0, 0]);
-    expect(original.map((piece) => counts(widerFloor, piece))).toEqual([0, 5, 0, 0]);
-    for (const piece of ITEM_IDS) {
-      expect(counts(HOME, piece)).toBeGreaterThan(0);
-      expect(counts(widerFloor, piece)).toBeGreaterThan(0);
-    }
+    expect(original.map((piece) => counts(piece))).toEqual([0, 0, 0, 0]);
+    expect(original.map((piece) => counts(piece, single))).toEqual([0, 6, 0, 0]);
+    expect(ITEM_IDS.map((piece) => counts(piece))).toEqual([16, 16, 4, 4, 16]);
     expect(en.arrange.noSpace).toBeTruthy();
   });
 
@@ -205,12 +202,12 @@ describe('a proposed arrangement', () => {
   });
 
   it('keeps a bed at the same height until its occupant has stepped off', () => {
-    const base = widerFloor;
-    const p = candidates(base, 'bed-2')[0]!;
-    const moved = buildLayout(base, [p], room, on);
+    const base = HOME;
+    const p = place('bed-2', 2, 1);
+    const moved = buildLayout(base, [p], single, on);
     for (const [current, proposal] of [[base, [p]], [moved, []]] as const) {
       const pos = current.spots['bed-2']!;
-      const company = { ...room, current, dogs: [{ pos, radius: 0.22 }] };
+      const company = { ...single, current, dogs: [{ pos, radius: 0.22 }] };
       expect(validate(base, proposal, company)).toMatchObject({ ok: false, reason: 'in-use' });
       const waiting = buildLayout(base, proposal, company, on);
       expect(waiting).toBe(current);
@@ -220,21 +217,23 @@ describe('a proposed arrangement', () => {
   });
 
   it('checks the original footprint too when a piece goes back to its authored place', () => {
-    const base = widerFloor;
-    const p = candidates(base, 'bed-2')[0]!;
-    const current = buildLayout(base, [p], room, on);
-    const pos = { x: 0.66, z: 0.15 };
+    const base = HOME;
+    const p = place('bed-2', 2, 1);
+    const current = buildLayout(base, [p], single, on);
+    const pos = { x: 1, z: -0.2 };
+    expect(pos.z + 0.22).toBeLessThan(boundsOf(base, p).minZ);
     const toys = { ball: { pos, heldBy: null, inFlight: null } };
-    expect(validate(base, [], { ...room, current, toys })).toMatchObject({ ok: false, reason: 'toy' });
-    const dogs = [{ pos, radius: 0.08 }];
-    expect(validate(base, [], { ...room, current, dogs }).ok).toBe(false);
+    expect(validate(base, [], { ...single, current, toys })).toMatchObject({ ok: false, reason: 'toy' });
+    const dogs = [{ pos, radius: 0.22 }];
+    expect(validate(base, [], { ...single, current, dogs })).toMatchObject({ ok: false, reason: 'company' });
   });
 
   it('keeps a moved bed, rim, perch and approach together', () => {
-    const base = widerFloor;
-    const p = candidates(base, 'bed-2')[0]!;
-    expect(p).toBeDefined();
-    const layout = buildLayout(base, [p], room, on);
+    const base = HOME;
+    const p = place('bed-2', 2, 1);
+    expect(validate(base, [p], single).ok).toBe(true);
+    expect(buildLayout(base, [p], room, on)).toBe(HOME);
+    const layout = buildLayout(base, [p], single, on);
     const spot = layout.spots['bed-2']!;
     expect(spot).toMatchObject(centreOf(base, p));
     expect(distance(spot, HOME.spots['bed-2'])).toBeGreaterThan(0.01);

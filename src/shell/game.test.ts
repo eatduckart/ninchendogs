@@ -179,6 +179,25 @@ describe('the running game', () => {
     expect(ctx()?.layout).toBe(plan);
     expect(created).toHaveLength(1);
   });
+
+  it('restores the authored floor when a bed would cover the second place by the player', async () => {
+    setGateOverride('home.arrange', 'on');
+    const bed = { piece: 'bed-2', copy: 1, cell: { x: 2, z: 1 }, turns: 0 } as const;
+    const saved = { placed: [bed], owned: {} };
+    const arrangement = () => saved;
+    const h = await harness({ devMode: true, whoIsHome: ['dog-b'] }, { arrangement });
+    expect(created[0].layout?.placed).toEqual([bed]);
+
+    h.game.actions.setWhoIsHome('all');
+    await vi.waitFor(() => expect(h.hud.value.dogs).toHaveLength(2));
+    h.play(0.1);
+    const plan = created[1].layout;
+    expect(plan).toBeDefined();
+    expect(plan?.placed).toBeUndefined();
+    expect(vi.mocked(sim.stepWorld).mock.calls.at(-1)?.[2].layout).toBe(plan);
+    expect(saved.placed).toEqual([bed]);
+  });
+
   it.each([false, true])('shares one set of release options across each view and its worlds, dev mode %s', async (devMode) => {
     for (const sw of RELEASE_SWITCHES) setGateOverride(sw.key, sw.recommended);
     const h = await harness({ devMode });
