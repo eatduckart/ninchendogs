@@ -282,9 +282,19 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
         toMemory('unavailable');
         return;
       }
-      // Check queued changes in the same transaction as the read, before updating either copy.
+      // The first read can outlast the wait at startup. Take the queue inside its
+      // transaction once the stored record and backup are available. Keep a
+      // returning connection bound to its original guest and its original batch.
       const request = snapshot(restoreBase ? base : null);
-      const result = await commitSave(connection, request);
+      let taken = request.changes.length;
+      const result = await commitSave(connection, {
+        ...request,
+        openingChanges: record === null ? () => {
+          if (token !== generation) throw new Error('save: the visit has changed');
+          taken = queue.length;
+          return { changes: queue.slice(), accepted: taken ? view : null };
+        } : undefined,
+      });
       if (token !== generation) return;
       if (result.kind === 'separate') return keepSeparate();
       if (result.kind === 'newer') {
@@ -296,7 +306,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
         return;
       }
       record = result.key;
-      acceptStored(result.save, request.changes.length);
+      acceptStored(result.save, taken);
       db = connection;
       mode = 'ready';
       if (queue.length > 0) schedule();

@@ -96,6 +96,8 @@ export interface CommitRequest {
   readonly changes: readonly SaveChange[];
   /** The progress play already saw from these changes, before any newer device record arrived. */
   readonly accepted: SaveV1 | null;
+  /** On first open, take in care counted while another tab held the store. */
+  readonly openingChanges?: () => Pick<CommitRequest, 'changes' | 'accepted'>;
   readonly device: string;
   readonly build: string;
   readonly now: number;
@@ -197,7 +199,8 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Com
   if (rawLastGood !== undefined && !lastGood) await setAside(store, lastGoodKey(slot), rawLastGood, now);
 
   const known = joinAll([main, lastGood, request.base]) ?? emptySave(request.device, request.build, now);
-  const next = replayChanges(known, request.changes, request.accepted);
+  const { changes, accepted } = request.openingChanges?.() ?? request;
+  const next = replayChanges(known, changes, accepted);
   if (!next) throw new Error('save: the combined progress needs more room, so the device copy is unchanged');
   if (main && canonicalJson(next) === canonicalJson(main)) {
     if (!lastGood) await store.put(main, lastGoodKey(slot));
