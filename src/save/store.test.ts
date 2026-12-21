@@ -698,9 +698,9 @@ describe('a previously accepted change that no longer fits alongside another vis
   it('preserves new care even when replay on a full roster would return the same save', async () => {
     const db = await testDb();
     const store = await openSaveStore('main', options({ writeDelayMs: 60_000 }));
-    store.update(feed());
     const record = store.guestKey('main')!;
     await db.put(STORE_NAME, fullRoster, record);
+    store.update(feed());
     expect(await store.flushDurable()).toEqual({ ok: false, reason: 'failed' });
     expect(store.writeFailed.value).toBe(true);
     expect(mealsOf(parseExportText(await store.exportBlob().text())!)).toBe(1);

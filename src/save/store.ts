@@ -1,6 +1,6 @@
 /**
  * The session's save. Boot opens one store. It batches updates for about a second, starting
- * the read-merge-write transaction (db.ts) promptly when a play has just been counted.
+ * the read-merge-write transaction (db.ts) promptly when care has just been counted.
  * Nothing here throws to callers: while IndexedDB is still opening, status is 'opening' and
  * changes queue up; when IndexedDB is missing or refuses, play goes on with the progress held in
  * memory and status 'unavailable'.
