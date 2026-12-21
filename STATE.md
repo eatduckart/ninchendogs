@@ -17,6 +17,19 @@ entry of that date records the change.
 
 ## Entries
 
+### 2026-12-21 · Builder questions answered through the inbox
+
+Docs only. Builders now post a `QUESTION` on the inbox issue and a new `inbox-answers`
+scheduled task replies for Claude, so the owner no longer relays each one
+(`docs/BUILDER-BRIEF.md` section 1, `docs/REVIEW-LOOP.md` "Builder questions", decision
+entries of 2026-12-21). The two review tasks now run round the clock at the owner's request.
+
+- **Automated** — CI `verify` on the docs pull request.
+- **Emulated** — none; no game change.
+- **Real device** — none.
+- **Not checked** — a full question-and-answer round between a builder and the task.
+- **Next** — the owner tells each lane to read the brief again; watch the first round.
+
 ### 2026-12-20 · Loop kit on main and the review tasks scheduled
 
 The loop kit merged as [PR #54](https://github.com/eatduckart/ninchendogs/pull/54) (merge
