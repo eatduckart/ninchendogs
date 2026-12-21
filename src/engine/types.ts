@@ -116,6 +116,8 @@ export interface ViewProbe {
 
 export interface GameViewOptions {
   readonly features?: GameFeatures;
+  /** Local time for the room's visual lighting only; null keeps the usual daytime light. */
+  readonly lightingTime?: () => Date | null;
   readonly quality: Quality;
   readonly reducedMotion: boolean;
   /** 0..1 while models download and prepare. */
