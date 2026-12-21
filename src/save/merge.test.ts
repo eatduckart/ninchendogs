@@ -3,12 +3,12 @@ import { FOOD_IDS } from '../game/ids';
 import { COUNTER_KEYS, randomSave, seeded } from './fixtures';
 import { joinChange, mergeSaves, sameProgress, stampSave } from './merge';
 import { canonicalJson, dogEntry, emptySave, parseSave } from './schema';
-import type { SaveV1 } from './types';
+import type { Save } from './types';
 
 const ROUNDS = 400;
-const same = (a: SaveV1, b: SaveV1): boolean => canonicalJson(a) === canonicalJson(b);
+const same = (a: Save, b: Save): boolean => canonicalJson(a) === canonicalJson(b);
 
-function triples(seed: number): [SaveV1, SaveV1, SaveV1][] {
+function triples(seed: number): [Save, Save, Save][] {
   const r = seeded(seed);
   return Array.from({ length: ROUNDS }, () => [randomSave(r), randomSave(r), randomSave(r)]);
 }
@@ -68,7 +68,7 @@ describe('mergeSaves laws', () => {
 
 describe('mergeSaves choices', () => {
   const base = emptySave('device-a', 'build-1', 100);
-  const withOutfit = (outfit: string, outfitChosenAt: number): SaveV1 => ({
+  const withOutfit = (outfit: string, outfitChosenAt: number): Save => ({
     ...base,
     dogs: { 'dog-a': { bond: 0, meals: 0, drinks: 0, pets: 0, plays: 0, outfit, outfitChosenAt } },
   });
@@ -105,7 +105,7 @@ describe('joinChange', () => {
   });
 
   it('never lets a change take progress away', () => {
-    const fed: SaveV1 = { ...start, dogs: { 'dog-a': { bond: 5, meals: 5, drinks: 0, pets: 0, plays: 0, outfit: 'seasonal', outfitChosenAt: 0 } } };
+    const fed: Save = { ...start, dogs: { 'dog-a': { bond: 5, meals: 5, drinks: 0, pets: 0, plays: 0, outfit: 'seasonal', outfitChosenAt: 0 } } };
     const next = joinChange(fed, (s) => ({ ...s, dogs: {}, seen: [] }));
     expect(next && same(next, fed)).toBe(true);
   });
@@ -131,7 +131,7 @@ describe('stampSave', () => {
 
 describe('sameProgress', () => {
   const base = emptySave('device-a', 'build-1', 10);
-  const fed: SaveV1 = { ...base, dogs: { 'dog-a': { bond: 1, meals: 1, drinks: 0, pets: 0, plays: 0, outfit: 'seasonal', outfitChosenAt: 0 } } };
+  const fed: Save = { ...base, dogs: { 'dog-a': { bond: 1, meals: 1, drinks: 0, pets: 0, plays: 0, outfit: 'seasonal', outfitChosenAt: 0 } } };
 
   it('ignores rev, updatedAt, device and build', () => {
     expect(sameProgress(fed, { ...fed, rev: 9, updatedAt: 99, device: 'device-b', build: 'build-2' })).toBe(true);

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "rev": 28,
+  "updatedAt": 1765700300000,
+  "createdAt": 1765700000000,
+  "device": "device-a",
+  "build": "build-1",
+  "householdId": "home-1",
+  "dogs": {
+    "dog-a": { "bond": 23, "meals": 4, "drinks": 5, "pets": 8, "plays": 6, "outfit": "scarf", "outfitChosenAt": 1765700100000 },
+    "dog-b": { "bond": 12, "meals": 3, "drinks": 3, "pets": 4, "plays": 2, "outfit": "seasonal", "outfitChosenAt": 0 },
+    "other-pack": { "bond": 8, "meals": 1, "drinks": 1, "pets": 1, "plays": 5, "outfit": "other-style", "outfitChosenAt": 1765700200000 }
+  },
+  "pantry": { "kibble": 2, "salmon": 1, "chicken": 5, "biscuit": 0 },
+  "seen": ["first-care", "hint.feed", "hint.pet"]
+}

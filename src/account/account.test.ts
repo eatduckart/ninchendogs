@@ -7,7 +7,7 @@ import { exportText } from '../save/exportFile';
 import { canonicalJson, emptySave, MAX_SEEN } from '../save/schema';
 import { openMemoryStore, openSaveStore, type SaveStoreOptions } from '../save/store';
 import type { CloudSaves, CloudSlot } from '../save/sync';
-import type { SaveV1 } from '../save/types';
+import type { Save } from '../save/types';
 import { createSaveSession, playerKey, type SaveSession } from '../shell/saveSession';
 import { offerable } from '../ui/hints/signInOffer';
 import { copyScope } from '../ui/settings/saveFile';
@@ -31,7 +31,7 @@ const PLAYER: AuthUser = {
   providers: ['google.com'],
 };
 
-const feed = (s: SaveV1): SaveV1 => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 1_000);
+const feed = (s: Save): Save => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 1_000);
 const deriveKey = markers.removalKey;
 const settling: Promise<unknown>[] = [];
 const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -57,13 +57,13 @@ function deferred<T>() {
 const refused = (code: string) => Object.assign(new Error('did not finish'), { code });
 
 class FakeCloud implements CloudSaves {
-  readonly docs = new Map<CloudSlot, SaveV1>();
+  readonly docs = new Map<CloudSlot, Save>();
   readonly asked: CloudSlot[] = [];
   hold: Promise<void> | null = null;
   failRemove: unknown = null;
   constructor(private readonly events: string[]) {}
 
-  async exchange(slot: CloudSlot, decide: (raw: unknown) => SaveV1 | null): Promise<void> {
+  async exchange(slot: CloudSlot, decide: (raw: unknown) => Save | null): Promise<void> {
     this.asked.push(slot);
     this.events.push(`sync ${slot}`);
     if (this.hold) await this.hold;
@@ -830,7 +830,7 @@ describe('syncing while signed in', () => {
   it.each(['waiting', 'held'] as const)('waits for the first successful load after an online copy was %s', async (state) => {
     const exchange = vi.spyOn(client.cloud, 'exchange');
     if (state === 'waiting') exchange.mockRejectedValueOnce(refused('unavailable'));
-    else exchange.mockImplementationOnce(async (_slot, decide) => { decide({ schema: 2 }); });
+    else exchange.mockImplementationOnce(async (_slot, decide) => { decide({ schema: 3 }); });
     const a = await signedInAccount();
     expect(a.view()).toMatchObject({ sync: state, removalWait: 'sync' });
     await a.api.deleteAccount();
@@ -857,7 +857,7 @@ describe('syncing while signed in', () => {
   });
 
   it.each([
-    ['deleteCloudSave', 'held-newer', { schema: 2 }],
+    ['deleteCloudSave', 'held-newer', { schema: 3 }],
     ['deleteAccount', 'held-unreadable', { schema: 1 }],
   ] as const)('rechecks an open %s question after a later %s result', async (action, result, raw) => {
     const a = await signedInAccount();
@@ -947,7 +947,7 @@ describe('syncing while signed in', () => {
     const reading = deferred<void>();
     vi.spyOn(client.cloud, 'exchange').mockImplementation(async (_slot, decide) => {
       await reading.promise;
-      decide({ schema: 2 });
+      decide({ schema: 3 });
     });
     a.dev.syncNow();
     expect(a.view().sync).toBe('syncing');

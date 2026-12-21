@@ -8,7 +8,8 @@ import type { RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, runTransaction, setDoc, updateDoc } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FOOD_IDS } from '../../src/game/ids';
-import { LABEL_MAX, MAX_DOGS, MAX_SEEN, parseSave } from '../../src/save/schema';
+import { ITEM_IDS, MAX_OWNED } from '../../src/game/items';
+import { LABEL_MAX, MAX_DOGS, MAX_ITEM_IDS, MAX_SEEN, parseSave } from '../../src/save/schema';
 import type { DogProgress, SaveV1 } from '../../src/save/types';
 
 const PROJECT_ID = 'demo-ninchendogs';
@@ -83,7 +84,7 @@ const listOf = (count: number): string[] => Array.from({ length: count }, (_, n)
 const BAD_SHAPES: readonly (readonly [string, (save: Data) => Data])[] = [
   ['an unknown field', (s) => ({ ...s, extra: true })],
   ...Object.keys(validSave()).map((key) => [`a missing ${key}`, (s: Data) => without(s, key)] as const),
-  ['schema 2', (s) => ({ ...s, schema: 2 })],
+  ['schema 2 without wallet fields', (s) => ({ ...s, schema: 2 })],
   ['schema as text', (s) => ({ ...s, schema: '1' })],
   ['a negative rev', (s) => ({ ...s, rev: -1 })],
   ['a fractional rev', (s) => ({ ...s, rev: 2.5 })],
@@ -103,6 +104,90 @@ const BAD_SHAPES: readonly (readonly [string, (save: Data) => Data])[] = [
   ['seen as a map', (s) => ({ ...s, seen: { welcome: true } })],
   [`more than ${MAX_SEEN} seen entries`, (s) => ({ ...s, seen: listOf(MAX_SEEN + 1) })],
 ];
+
+const walletSave = (changes: Data = {}): Data =>
+  validSave({ schema: 2, earned: 33, owned: { 'linen-box': { count: 1, paid: 7 } }, placement: null, ...changes });
+
+describe('wallet records', () => {
+  it.each(['main', 'preview'])('takes the first record and a larger one on %s, then refuses a lower schema even at a higher revision', async (slot) => {
+    const ref = doc(signedIn(OWNER), savePath(OWNER, slot));
+    await assertSucceeds(setDoc(ref, validSave()));
+    await assertSucceeds(setDoc(ref, walletSave({ rev: 2 })));
+    await assertFails(setDoc(ref, validSave({ rev: 3 })));
+    await assertFails(setDoc(ref, walletSave({ rev: 3, earned: 30 })));
+    await assertFails(setDoc(ref, walletSave({ rev: 3, owned: {} })));
+    await assertSucceeds(setDoc(ref, walletSave({ rev: 3, earned: 36, placement: { chosenAt: 7, placed: [] } })));
+    expect((await getDoc(ref)).data()).toMatchObject({ schema: 2, rev: 3, earned: 36 });
+  });
+
+  it('fits both a create and an update at every upper bound', async () => {
+    const ref = doc(signedIn(OWNER), savePath(OWNER));
+    const owned = mapOf(MAX_ITEM_IDS - ITEM_IDS.length, { count: MAX_OWNED, paid: 12 });
+    for (const id of ITEM_IDS) owned[id] = { count: MAX_OWNED, paid: 44 };
+    const placed = Array.from({ length: 12 }, (_, i) => ({ piece: 'linen-box', cell: { x: i, z: 0 }, turns: 0, copy: i + 1 }));
+    const full = walletSave({
+      earned: Number.MAX_SAFE_INTEGER, owned,
+      dogs: mapOf(MAX_DOGS, progress), seen: listOf(MAX_SEEN), placement: { chosenAt: 44, placed },
+    });
+    expect(parseSave(full)).not.toBeNull();
+    await assertSucceeds(setDoc(ref, full));
+    await assertSucceeds(setDoc(ref, { ...full, rev: 2 }));
+  });
+
+  it('retains every owned id and bounds its count, including ids beyond this catalogue', async () => {
+    const ref = doc(signedIn(OWNER), savePath(OWNER));
+    const ids = [...ITEM_IDS, 'future-item'];
+    const owned = Object.fromEntries(ids.map((id) => [id, { count: 4, paid: 15 }]));
+    await assertSucceeds(setDoc(ref, walletSave({ owned })));
+    for (const id of ids) {
+      await assertFails(updateDoc(ref, { rev: 2, owned: without(owned, id) }));
+      for (const count of [0, MAX_OWNED + 1, 2.5]) {
+        await assertFails(updateDoc(ref, { rev: 2, ['owned.' + id + '.count']: count }));
+      }
+    }
+    await assertSucceeds(updateDoc(ref, { rev: 2, 'owned.linen-box': { count: 5, paid: 20 } }));
+  });
+
+  it('keeps the per-id checks in step with the shared bounds', () => {
+    const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
+    const indices = [...rules.matchAll(/v\[(\d+)\]\.count/g)].map((match) => Number(match[1]));
+    expect(indices).toEqual(Array.from({ length: MAX_ITEM_IDS }, (_, index) => index));
+    const counts = rules.match(/\]\.hasOnly\(\[([\d,\s]+)\]\)/)?.[1]?.split(',').map(Number);
+    expect(counts).toEqual(Array.from({ length: MAX_OWNED }, (_, index) => index + 1));
+  });
+
+  it('applies the same owner and slot rules to the second schema', async () => {
+    await assertFails(setDoc(doc(visitor(), savePath(OWNER)), walletSave()));
+    await assertFails(setDoc(doc(signedIn(OTHER), savePath(OWNER)), walletSave()));
+    await assertFails(setDoc(doc(signedIn(OWNER), savePath(OWNER, 'sandbox')), walletSave()));
+    await assertSucceeds(setDoc(doc(signedIn(OWNER), savePath(OWNER)), walletSave()));
+  });
+
+  it('refuses malformed or oversized wallet fields and a stored balance', async () => {
+    const ref = doc(signedIn(OWNER), savePath(OWNER));
+    const examples = [
+      { earned: -1 }, { earned: 1.5 }, { earned: '2' }, { balance: 4 }, { owned: [] }, { owned: null },
+      { owned: mapOf(129, { count: 1, paid: 0 }) }, { placement: 1 }, { placement: { chosenAt: -1, placed: [] } },
+      { placement: { chosenAt: 1, placed: {} } }, { placement: { chosenAt: 1, placed: listOf(13) } },
+      { placement: { chosenAt: 1, placed: [], extra: 1 } },
+    ];
+    for (const patch of examples) await assertFails(setDoc(ref, walletSave(patch)));
+    for (const key of ['earned', 'owned', 'placement']) await assertFails(setDoc(ref, without(walletSave(), key)));
+  });
+
+  it('checks the count on a single id and throughout a full map', async () => {
+    const ref = doc(signedIn(OWNER), savePath(OWNER));
+    for (const count of [0, -1, 100, 1.5, '1', null]) {
+      await assertFails(setDoc(ref, walletSave({ owned: { item: { count, paid: 0 } } })));
+    }
+    const full = mapOf(128, { count: 1, paid: 0 });
+    for (const index of [0, 45, 99, 127]) {
+      await assertFails(setDoc(ref, walletSave({ owned: { ...full, ['key-' + index]: { count: 100, paid: 0 } } })));
+    }
+    await assertSucceeds(setDoc(ref, walletSave({ owned: full })));
+    await assertFails(updateDoc(ref, { 'owned.key-68.count': 100, rev: 2 }));
+  });
+});
 
 describe('cloud saves', () => {
   it('uses saves the game itself would read', () => {

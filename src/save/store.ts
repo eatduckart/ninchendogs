@@ -31,7 +31,7 @@ import { exportText, parseExportText } from './exportFile';
 import { joinChange, mergeSaves } from './merge';
 import { canonicalJson, emptySave, hasProgress } from './schema';
 import type { CloudSlot } from './slot';
-import type { SaveKey, SaveV1 } from './types';
+import type { SaveKey, Save } from './types';
 
 export type SaveStatus = 'opening' | 'saved' | 'saving' | 'unsaved' | 'unavailable';
 
@@ -53,14 +53,14 @@ export interface SaveStore {
   /** A deliberate sign-in can claim a durable guest record once. No memory-only fallback. */
   claimFor(slot: CloudSlot, player: SaveKey, current: () => boolean): ReturnType<typeof claimGuest>;
   /** The save as play sees it now, including changes not yet written. */
-  current(): SaveV1;
+  current(): Save;
   /**
    * Applies a change now and writes it about a second later. Changes only add: the result is
    * joined with the current save, so nothing can go down. A change that throws or returns an
    * invalid save is skipped. `fn` must be pure (capture `now` and events outside it): the store
    * may run it again on top of what another tab stored, which keeps both tabs' counts exact.
    */
-  update(fn: (s: SaveV1) => SaveV1): void;
+  update(fn: (s: Save) => Save): void;
   /** Writes every change made so far. Resolves, never rejects, once that attempt is over. */
   flush(): Promise<void>;
   /**
@@ -131,7 +131,7 @@ export function beginSaveStore(slot: SaveKey, opts: SaveStoreOptions): { store: 
  * device's saves. The dev sandbox uses it, so cheats can never reach a real save. Status stays
  * 'unavailable' (nothing is written anywhere).
  */
-export function openMemoryStore(seed: SaveV1, opts: Pick<SaveStoreOptions, 'device' | 'build' | 'now'>): SaveStore {
+export function openMemoryStore(seed: Save, opts: Pick<SaveStoreOptions, 'device' | 'build' | 'now'>): SaveStore {
   const session = createSession('sandbox', opts, seed);
   session.toMemory('sandbox');
   return session.store;
@@ -149,7 +149,7 @@ function within(promise: Promise<unknown>, ms: number): Promise<void> {
   });
 }
 
-function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
+function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
   let record: SaveKey | null = null;
   const writeDelay = opts.writeDelayMs ?? WRITE_DELAY_MS;
   const openTimeout = opts.openTimeoutMs ?? OPEN_TIMEOUT_MS;
@@ -175,7 +175,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
   let openPromise: Promise<void> = Promise.resolve();
   let generation = 0;
 
-  function snapshot(known: SaveV1 | null): CommitRequest {
+  function snapshot(known: Save | null): CommitRequest {
     return {
       slot: record ?? slot, guest: slot === 'main' || slot === 'preview' ? slot : undefined, openingGuest: record === null,
       base: known, changes: queue.slice(), accepted: queue.length ? view : null,
@@ -183,7 +183,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
     };
   }
 
-  function acceptStored(save: SaveV1, committed: number): void {
+  function acceptStored(save: Save, committed: number): void {
     base = save;
     restoreBase = false;
     queue.splice(0, committed);

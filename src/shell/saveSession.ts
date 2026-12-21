@@ -10,7 +10,7 @@ import { mergeSaves, sameProgress } from '../save/merge';
 import { hasProgress } from '../save/schema';
 import type { CloudSlot } from '../save/slot';
 import { beginSaveStore, openMemoryStore, type DurableSaveResult, type SaveStore, type SaveStoreOptions } from '../save/store';
-import type { SaveKey, SaveV1 } from '../save/types';
+import type { SaveKey, Save } from '../save/types';
 
 export interface SaveSession {
   /** The save play reads and writes now: the real one, or the sandbox after a cheat. */
@@ -37,13 +37,13 @@ export interface SaveSession {
    * Joins a save that arrived from elsewhere (the online copy) into the real save, and into the
    * sandbox when one is in use. Writes nothing when it adds nothing. True when progress changed.
    */
-  mergeIn(save: SaveV1): boolean;
+  mergeIn(save: Save): boolean;
 }
 
 /** Delimiters in a provider ID cannot address another player's backup or recovery records. */
 export const playerKey = (slot: CloudSlot, uid: string): SaveKey => `${slot}:player:${encodeURIComponent(uid)}`;
 
-function joinInto(store: SaveStore, save: SaveV1): boolean {
+function joinInto(store: SaveStore, save: Save): boolean {
   const cur = store.current();
   if (sameProgress(mergeSaves(cur, save), cur)) return false;
   store.update((s) => mergeSaves(s, save));

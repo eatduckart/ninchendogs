@@ -8,11 +8,11 @@ import { mergeSaves } from './merge';
 import { canonicalJson, emptySave, parseSave } from './schema';
 import { openMemoryStore } from './store';
 import { UnwritableJoin, codeOf, createCloudSync, reconcileCloud, type CloudSaves, type CloudSlot, type CloudSyncDeps } from './sync';
-import type { SaveV1 } from './types';
+import type { Save } from './types';
 
-const feed = (dog = 'dog-a') => (s: SaveV1): SaveV1 => applyEvents(s, [{ kind: 'care', dog, what: 'meal' }], 1_000);
-const meals = (s: SaveV1 | null | undefined, dog = 'dog-a'): number => s?.dogs[dog]?.meals ?? 0;
-const withPantry = (s: SaveV1, count: number): SaveV1 => ({ ...s, pantry: { ...s.pantry, [FOOD_IDS[1]]: count } });
+const feed = (dog = 'dog-a') => (s: Save): Save => applyEvents(s, [{ kind: 'care', dog, what: 'meal' }], 1_000);
+const meals = (s: Save | null | undefined, dog = 'dog-a'): number => s?.dogs[dog]?.meals ?? 0;
+const withPantry = (s: Save, count: number): Save => ({ ...s, pantry: { ...s.pantry, [FOOD_IDS[1]]: count } });
 
 /**
  * One doc per slot, with firestore.rules' semantics: a create must be a save the game can read,
@@ -22,14 +22,14 @@ const withPantry = (s: SaveV1, count: number): SaveV1 => ({ ...s, pantry: { ...s
  */
 class FakeCloud implements CloudSaves {
   readonly docs = new Map<CloudSlot, unknown>();
-  readonly writes: { readonly slot: CloudSlot; readonly save: SaveV1 }[] = [];
+  readonly writes: { readonly slot: CloudSlot; readonly save: Save }[] = [];
   readonly slotsAsked: CloudSlot[] = [];
   failures: unknown[] = [];
   interfere: ((slot: CloudSlot) => void) | null = null;
   /** When set, exchange waits for it before reading. */
   hold: Promise<void> | null = null;
 
-  async exchange(slot: CloudSlot, decide: (raw: unknown) => SaveV1 | null): Promise<void> {
+  async exchange(slot: CloudSlot, decide: (raw: unknown) => Save | null): Promise<void> {
     this.slotsAsked.push(slot);
     if (this.hold) await this.hold;
     await Promise.resolve();
@@ -51,10 +51,10 @@ class FakeCloud implements CloudSaves {
   }
 
   /** A write as the rules allow it (another device's, too). */
-  put(slot: CloudSlot, save: SaveV1): void {
+  put(slot: CloudSlot, save: Save): void {
     const stored = this.docs.get(slot);
     if (!parseSave(save)) throw Object.assign(new Error('refused'), { code: 'permission-denied' });
-    if (stored !== undefined && !(save.rev > (stored as SaveV1).rev)) throw Object.assign(new Error('refused'), { code: 'permission-denied' });
+    if (stored !== undefined && !(save.rev > (stored as Save).rev)) throw Object.assign(new Error('refused'), { code: 'permission-denied' });
     this.docs.set(slot, structuredClone(save));
     this.writes.push({ slot, save });
   }
@@ -63,8 +63,8 @@ class FakeCloud implements CloudSaves {
     for (const slot of slots) this.docs.delete(slot);
   }
 
-  doc(slot: CloudSlot = 'main'): SaveV1 | undefined {
-    return this.docs.get(slot) as SaveV1 | undefined;
+  doc(slot: CloudSlot = 'main'): Save | undefined {
+    return this.docs.get(slot) as Save | undefined;
   }
 }
 
@@ -72,7 +72,7 @@ const offline = () => Object.assign(new Error('offline'), { code: 'unavailable' 
 
 let clock: FakeClock;
 
-function device(name: string, seed?: SaveV1): SaveSession {
+function device(name: string, seed?: Save): SaveSession {
   const writer = { device: name, build: 'build-1', now: () => clock.now };
   return createSaveSession(openMemoryStore(seed ?? emptySave(name, 'build-1', 0), writer), writer);
 }
@@ -120,7 +120,7 @@ describe('reconcileCloud', () => {
 
   it('leaves a newer schema and an unreadable doc alone', () => {
     const local = emptySave('device-a', 'build-1', 0);
-    expect(reconcileCloud(local, { ...local, schema: 2, rev: 4 }, writer, 5)).toEqual({ kind: 'newer' });
+    expect(reconcileCloud(local, { ...local, schema: 3, rev: 4 }, writer, 5)).toEqual({ kind: 'newer' });
     expect(reconcileCloud(local, { ...local, pantry: { 'a-food-from-later': 1 } }, writer, 5)).toEqual({ kind: 'unreadable' });
     expect(reconcileCloud(local, 'not a save', writer, 5)).toEqual({ kind: 'unreadable' });
   });
@@ -227,7 +227,7 @@ describe('cloud sync', () => {
 
   it('leaves an online copy from a newer version exactly as it is, and the device too', async () => {
     const cloud = new FakeCloud();
-    const future = { ...emptySave('device-b', 'build-9', 0), schema: 2, rev: 12, aNewField: [1, 2] };
+    const future = { ...emptySave('device-b', 'build-9', 0), schema: 3, rev: 12, aNewField: [1, 2] };
     cloud.docs.set('main', structuredClone(future));
     const session = device('device-a');
     session.real.update(feed());
@@ -472,7 +472,7 @@ describe('cloud sync', () => {
       session.real.update(feed());
       const remote = feed('dog-b')(emptySave('device-b', 'build-1', 0));
       let current = true;
-      let proposed: SaveV1 | null = null;
+      let proposed: Save | null = null;
       vi.spyOn(cloud, 'exchange').mockImplementation(async (_slot, decide) => {
         if (moment === 'before') current = false;
         proposed = decide(remote);
@@ -493,7 +493,7 @@ describe('cloud sync', () => {
 
   it('does not reread on periodic local changes while held, while preserving explicit retry', async () => {
     for (const [label, heldDoc] of [
-      ['newer schema', { ...emptySave('device-b', 'build-9', 0), schema: 2, rev: 12 }],
+      ['newer schema', { ...emptySave('device-b', 'build-9', 0), schema: 3, rev: 12 }],
       ['unreadable copy', { ...emptySave('device-b', 'build-9', 0), rev: 3, pantry: { 'a-food-from-later': 2 } }],
     ] as const) {
       const cloud = new FakeCloud();
@@ -533,7 +533,7 @@ describe('cloud sync', () => {
       const session = device('device-a', local);
       const { sync } = syncFor(session, cloud);
       await sync.run('sign-in');
-      const online = cloud.doc() as SaveV1;
+      const online = cloud.doc() as Save;
       const here = session.real.current();
       expect(parseSave(online)).not.toBeNull();
       for (const save of [online, here]) {

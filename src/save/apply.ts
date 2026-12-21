@@ -7,7 +7,7 @@
 import type { DogId, OutfitChoice } from '../dogs/types';
 import type { SimEvent } from '../sim/types';
 import { EMPTY_DOG_PROGRESS, MAX_DOGS, MAX_SEEN, bump, clock, dogEntry, isDogKey, isOutfitChoice, isSeenId } from './schema';
-import type { DogProgress, SaveV1 } from './types';
+import type { DogProgress, Save } from './types';
 
 type CareEvent = Extract<SimEvent, { readonly kind: 'care' }>;
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
@@ -24,7 +24,7 @@ const COUNTER_FOR: Readonly<Record<CareEvent['what'], 'meals' | 'drinks' | 'pets
  * dog's bond by one step. A dog's entry is created on its first care, so a new pack needs no
  * save changes. Every other event is for the UI and audio and is ignored here.
  */
-export function applyEvents(save: SaveV1, events: readonly SimEvent[], now: number): SaveV1 {
+export function applyEvents(save: Save, events: readonly SimEvent[], now: number): Save {
   let dogs: Record<DogId, DogProgress> | null = null;
   for (const event of events) {
     if (event.kind !== 'care' || !isDogKey(event.dog)) continue;
@@ -42,7 +42,7 @@ export function applyEvents(save: SaveV1, events: readonly SimEvent[], now: numb
 }
 
 /** Remembers that a first-run hint or milestone was shown. Unknown-shaped ids are ignored. */
-export function markSeen(save: SaveV1, id: string): SaveV1 {
+export function markSeen(save: Save, id: string): Save {
   if (!isSeenId(id) || save.seen.includes(id) || save.seen.length >= MAX_SEEN) return save;
   return { ...save, seen: [...save.seen, id].sort() };
 }
@@ -51,7 +51,7 @@ export function markSeen(save: SaveV1, id: string): SaveV1 {
  * Records a player's outfit choice. The stamp is always later than the previous choice, even
  * when the device clock went back, so the merge keeps this choice rather than the older one.
  */
-export function chooseOutfit(save: SaveV1, dog: DogId, choice: OutfitChoice, now: number): SaveV1 {
+export function chooseOutfit(save: Save, dog: DogId, choice: OutfitChoice, now: number): Save {
   if (!isDogKey(dog) || !isOutfitChoice(choice)) return save;
   const before = dogEntry(save.dogs, dog);
   if (before && before.outfitChosenAt > 0 && before.outfit === choice) return save;
@@ -66,7 +66,7 @@ export function chooseOutfit(save: SaveV1, dog: DogId, choice: OutfitChoice, now
 }
 
 /** The outfit to show: the player's choice once one was made, otherwise the pack's default. */
-export function outfitChoice(save: SaveV1, dog: DogId, packDefault: OutfitChoice): OutfitChoice {
+export function outfitChoice(save: Save, dog: DogId, packDefault: OutfitChoice): OutfitChoice {
   const entry = dogEntry(save.dogs, dog);
   return entry && entry.outfitChosenAt > 0 ? entry.outfit : packDefault;
 }
