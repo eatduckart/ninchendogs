@@ -28,6 +28,7 @@ import { createServer } from 'vite';
 import { createIO } from '../glb-io.mjs';
 import { clipSeconds } from '../glb-summary.mjs';
 import { optimizeModel } from '../optimize-glb.mjs';
+import { resolveOutfitPreview } from './outfit-preview.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../../..');
@@ -484,6 +485,8 @@ async function main() {
   const outDir = fromRepo(job.outDir);
   const fps = job.fps ?? 30;
   const size = job.size ?? 720;
+  const deviceScaleFactor = job.deviceScaleFactor ?? 1;
+  if (!(typeof deviceScaleFactor === 'number' && Number.isFinite(deviceScaleFactor) && deviceScaleFactor >= 1)) throw new Error('deviceScaleFactor must be at least 1.');
   const quality = job.quality ?? 'balanced';
   const defaults = { transition: job.transition ?? 'blend', wallDistanceM: job.wallDistanceM ?? 1.5 };
   const shots = (job.shots ?? []).filter((s) => !args.only || args.only.has(s.name));
@@ -516,7 +519,7 @@ async function main() {
   try {
     const launched = await launchChrome(args);
     browser = launched.browser;
-    const page = await browser.newPage({ viewport: { width: size, height: size }, deviceScaleFactor: 1 });
+    const page = await browser.newPage({ viewport: { width: size, height: size }, deviceScaleFactor });
     const notes = [];
     page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') notes.push(m.text()); });
     page.on('pageerror', (e) => notes.push(e.message));
@@ -554,6 +557,8 @@ async function main() {
       const model = models.get(shot.model);
       const file = files.get(shot.model);
       const { plan, clips, seconds } = planShot(shot, model, file.glb, packs.get(shot.model), fps, info.actionIds, defaults);
+      const outfitPreview = resolveOutfitPreview(shot);
+      if (outfitPreview) plan.outfitPreview = outfitPreview;
       const framing = await measureOf(shot.model);
       plan.frame = framing.measure;
       const locateAt = async (clip, atSeconds, bone, how, clearThrough) => {
@@ -602,7 +607,9 @@ async function main() {
         },
         clips,
         fps,
-        size: [size, size],
+        size: info.renderSize,
+        cssSize: [size, size],
+        deviceScaleFactor,
         transition: plan.transition,
         floorSpeedMps: plan.floorSpeed,
         posture: plan.posture,
@@ -621,6 +628,7 @@ async function main() {
       if (placed.notes.length) {
         sidecar.props = { about: '[right, up, forward] metres in the dog frame, root at the origin; framing ignores props', items: placed.notes };
       }
+      if (outfitPreview) sidecar.outfitPreview = outfitPreview;
 
       if (shot.still) {
         const at = shot.still.atSeconds ?? 0;
@@ -675,7 +683,7 @@ async function main() {
         camera,
       });
       const out = path.join(outDir, `${shot.name}.mp4`);
-      if (args.video) encodes.push({ frames: framePaths, out, size, fps, ...encoder });
+      if (args.video) encodes.push({ frames: framePaths, out, size: info.renderSize[0], fps, ...encoder });
       pending.push({ sidecar, out, framesDir, keep });
       console.log(`[capture] ${shot.name}: ${framePaths.length} frames (${clips.map((c) => `${c.clip} x${c.repeat}`).join(', ')}), ${camera.kind} camera`);
     }
