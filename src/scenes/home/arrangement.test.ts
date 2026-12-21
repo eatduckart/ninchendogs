@@ -158,6 +158,27 @@ describe('a proposed arrangement', () => {
     expect(validate(HOME, [], { ...room, current, dogs: [] }).ok).toBe(true);
   });
 
+  it('leaves a piece in place while a toy rests on it', () => {
+    const runner = place('striped-runner', -4, 3);
+    const current = buildLayout(HOME, [runner], room, on);
+    const ball = { pos: centreOf(HOME, runner), heldBy: null, inFlight: null };
+    const company = { ...room, current, toys: { ball } };
+    expect(current.placed).toEqual([runner]);
+    expect(validate(HOME, [runner], company).ok).toBe(true);
+    expect(validate(HOME, [], company)).toEqual({ ok: false, reason: 'toy' });
+    expect(buildLayout(HOME, [], company, on)).toBe(current);
+    expect(validate(HOME, [], { ...company, toys: { ball: { ...ball, heldBy: 'dog-a' } } }).ok).toBe(true);
+  });
+
+  it('checks the original spot for a toy before moving a bed to another cell', () => {
+    const bed = place('bed-2', 2, 1);
+    const ball = { pos: { x: 1, z: -0.16 }, heldBy: null, inFlight: null };
+    expect(distance(ball.pos, HOME.spots['bed-2'])).toBeLessThan(HOME.bedReach);
+    expect(ball.pos.z + 0.2).toBeLessThan(boundsOf(HOME, bed).minZ);
+    expect(validate(HOME, [bed], single).ok).toBe(true);
+    expect(validate(HOME, [bed], { ...single, toys: { ball } })).toEqual({ ok: false, reason: 'toy' });
+  });
+
   it('finds a place for each shop piece and keeps its walking and toss footprints together', () => {
     for (const id of ITEM_IDS) {
       const found = candidates(HOME, id);

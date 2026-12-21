@@ -76,10 +76,12 @@ function movement(base: HomeLayout, proposed: Arrangement, company: Company): Re
   const before = company.current?.placed ?? [];
   const toys = lyingToys(company.toys ?? {}, null);
   const busy = (b: Bounds) => company.dogs?.some((d) => touches(b, d.pos, d.radius));
-  const check = (b: Bounds) => busy(b) ? 'company' : toys.some((t) => touches(b, t.pos, t.reach)) ? 'toy' : null;
+  const check = (b: Bounds, reason: 'company' | 'in-use' = 'company') =>
+    busy(b) ? reason : toys.some((t) => touches(b, t.pos, t.reach)) ? 'toy' : null;
   for (const p of before) {
     if (!changed(p, proposed)) continue;
-    if (busy(boundsOf(base, p))) return 'in-use';
+    const occupied = check(boundsOf(base, p), 'in-use');
+    if (occupied) return occupied;
     const original = authored(base, p);
     if (original && !proposed.some((q) => q.piece === p.piece)) {
       const reason = check(original);
@@ -89,7 +91,10 @@ function movement(base: HomeLayout, proposed: Arrangement, company: Company): Re
   for (const p of proposed) {
     if (!changed(p, before)) continue;
     const original = authored(base, p);
-    if (original && !before.some((q) => q.piece === p.piece) && busy(original)) return 'in-use';
+    if (original && !before.some((q) => q.piece === p.piece)) {
+      const occupied = check(original, 'in-use');
+      if (occupied) return occupied;
+    }
     const reason = check(boundsOf(base, p));
     if (reason) return reason;
   }
