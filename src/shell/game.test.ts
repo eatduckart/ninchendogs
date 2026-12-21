@@ -44,7 +44,7 @@ vi.mock('../engine/gameView', () => ({
       throw new Error('a model did not arrive');
     }
     const view: GameView = {
-      render: vi.fn(),
+      render: vi.fn<GameView['render']>(),
       pick: () => ({ kind: 'none' }),
       setQuality: vi.fn(),
       setReducedMotion: vi.fn(),

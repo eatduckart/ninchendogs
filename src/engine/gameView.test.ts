@@ -271,6 +271,15 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
       expect(homeCamera.frames.at(-1)?.[5]).toBe(PACKS[0].id);
       view.render(world, world, 1);
       expect(homeCamera.frames.at(-1)?.[5]).toBeNull();
+
+      // Stroke details leave the subject and camera choices alone. Only the elapsed time varies.
+      const subject = PACKS[1].id;
+      view.render(world, world, 1, subject);
+      const framing = homeCamera.frames.at(-1)?.slice(2);
+      for (const stroke of [{ source: 'pointer', strokeSpeed: 45 }, { source: 'key', strokeSpeed: 120 }, null] as const) {
+        view.render(world, world, 1, subject, stroke);
+        expect(homeCamera.frames.at(-1)?.slice(2)).toEqual(framing);
+      }
     } finally {
       view.dispose();
     }

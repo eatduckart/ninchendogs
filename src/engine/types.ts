@@ -130,9 +130,16 @@ export interface GameViewOptions {
   readonly signal?: AbortSignal;
 }
 
+/** The current stroke on the close-up subject. The Pet key has no hand position. */
+export interface CloseUpStroke {
+  /** Speed in CSS pixels per second, supplied by the shell. */
+  readonly strokeSpeed: number;
+  readonly source: 'pointer' | 'key';
+}
+
 export interface GameView {
-  /** Draws the world interpolated between the last two sim states (alpha 0..1). */
-  render(prev: World, curr: World, alpha: number, closeUp?: DogId | null): void;
+  /** Interpolates the world (alpha 0..1). Omit the stroke or pass null when there is no contact. */
+  render(prev: World, curr: World, alpha: number, closeUp?: DogId | null, stroke?: CloseUpStroke | null): void;
   /** Maps a pointer position (CSS px, relative to the viewport) to what is under it. */
   pick(clientX: number, clientY: number): PickResult;
   setQuality(quality: Quality): void;
