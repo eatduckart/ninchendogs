@@ -145,14 +145,15 @@ function mergeByMaterial(meshes: readonly Mesh[], role: string, receive: boolean
 /** No toss under way and nothing asked: the camera follows the dogs. */
 const NO_TOSS: TossFrame = { hold: false, widen: false, still: false };
 
-export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality, features: GameFeatures = {}): HomeScene {
+export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality, features: GameFeatures = {}, lightingTime?: () => Date | null): HomeScene {
   scene.clearColor = Color4.FromHexString(`${HOME_PALETTE.clear}FF`);
   const camera = new TargetCamera('home camera', new Vector3(0, 4, 8), scene);
   camera.minZ = 0.1;
   camera.maxZ = 60;
 
-  const materials = createHomeMaterials(scene);
-  const lighting = createHomeLighting(scene, materials, quality);
+  const localClock = features['home.daylight'] === 'local-clock';
+  const materials = createHomeMaterials(scene, localClock);
+  const lighting = createHomeLighting(scene, materials, quality, localClock ? lightingTime ?? (() => new Date()) : undefined);
   const room = buildRoom(scene, layout, materials);
   const props = buildProps(scene, layout, materials);
   const toys = buildToys(scene, materials);
@@ -227,6 +228,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       subjects = next;
       reducedMotion = reduced;
       toss = flags;
+      lighting.stepTime(dt);
       step(dt, reduced);
     },
     tossViewReady: () => (toss.widen ? director.widened : director.resting),
