@@ -61,6 +61,10 @@ export interface SaveStore {
    * may run it again on top of what another tab stored, which keeps both tabs' counts exact.
    */
   update(fn: (s: Save) => Save): void;
+  /** Before replay on first open, prepare a change using the stored progress.
+   * It stays inside that transaction. If the read already ran or never comes,
+   * the caller settles its waiting actions when status leaves 'opening'. */
+  prepareOnOpen(prepare: (known: Save) => SaveChange | undefined): void;
   /** Writes every change made so far. Resolves, never rejects, once that attempt is over. */
   flush(): Promise<void>;
   /**
@@ -164,6 +168,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
   let base = seed ?? emptySave(opts.device, opts.build, opts.now());
   /** Changes since `base`, kept as functions so they can be replayed on whatever another tab stored. */
   const queue: SaveChange[] = [];
+  const onOpen: ((known: Save) => SaveChange | undefined)[] = [];
   /** `base` with `queue` applied: what current() returns. */
   let view = base;
   /** A prior device record may need restoring as well as the pending changes. */
@@ -247,6 +252,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
   function toMemory(reason: SaveUnavailableReason, terminated = false): void {
     generation += 1;
     mode = 'memory';
+    onOpen.length = 0;
     db?.close();
     db = null;
     if (terminated && hasProgress(base)) restoreBase = true;
@@ -289,10 +295,17 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
       let taken = request.changes.length;
       const result = await commitSave(connection, {
         ...request,
-        openingChanges: record === null ? () => {
+        openingChanges: record === null ? (known) => {
           if (token !== generation) throw new Error('save: the visit has changed');
           taken = queue.length;
-          return { changes: queue.slice(), accepted: taken ? view : null };
+          const changes = queue.slice();
+          // A prepared change belongs to this write only. It is never visible
+          // in the live view or queued for retry before the write completes.
+          for (const prepare of onOpen) {
+            const extra = prepare(known);
+            if (extra) changes.push(extra);
+          }
+          return { changes, accepted: taken ? view : null };
         } : undefined,
       });
       if (token !== generation) return;
@@ -305,6 +318,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
         toMemory('newer');
         return;
       }
+      onOpen.length = 0;
       record = result.key;
       acceptStored(result.save, taken);
       db = connection;
@@ -438,6 +452,9 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
       }
     },
     current: () => view,
+    prepareOnOpen(prepare) {
+      if (mode === 'opening' && record === null) onOpen.push(prepare);
+    },
     update(fn) {
       if (!change(fn)) console.warn('save: skipped an update that did not produce a valid save');
     },

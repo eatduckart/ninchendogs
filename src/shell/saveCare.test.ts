@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
 import { applyEvents } from '../save/apply';
-import { replayChanges } from '../save/db';
+import { connectSaveDb, lastGoodKey, replayChanges, STORE_NAME } from '../save/db';
 import { emptySave } from '../save/schema';
 import { beginSaveStore, openMemoryStore, openSaveStore, type SaveStore } from '../save/store';
 import { withWallet } from '../save/wallet';
@@ -103,6 +103,128 @@ describe('saving each step of care', () => {
     step(store, { events: [water], playerCareKinds: [water] });
     step(store, { events: [pet('a')], playerCareKinds: [pet('a')] });
     expect(store.current()).toMatchObject({ earned: 2, dogs: { a: { pets: 2, drinks: 1 } } });
+  });
+
+  it.each([false, true])('keeps the earned strokes in the opening transaction, returning %s', async (returning) => {
+    const key = `preview:guest:blocked-${returning}` as const;
+    const first = await openSaveStore(key, writer);
+    if (returning) first.update((s) => ({ ...withWallet(applyEvents(s, [pet('a')], 400)), earned: 7 }));
+    await first.flush();
+    const db = await connectSaveDb(() => undefined);
+    if (!db) throw new Error('the test store is not ready');
+    const before = await db.get(STORE_NAME, key);
+    const reader = db.transaction(STORE_NAME, 'readonly');
+    let reading = true;
+    const hold = async () => {
+      while (reading) await reader.store.count(key);
+    };
+    const held = hold();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const { store, ready } = beginSaveStore(key, { ...writer, connect: async () => db });
+    const progress = { earned: returning ? 8 : 2, dogs: { a: { pets: returning ? 2 : 1 }, b: { pets: 1 } } };
+    try {
+      await vi.advanceTimersByTimeAsync(8_001);
+      await ready;
+      expect(store.status.peek()).toBe('opening');
+      const step = createCareWriter();
+      for (const dog of ['a', 'b']) step(store, { events: [pet(dog)], playerCareKinds: [pet(dog)] });
+      expect(store.current()).toMatchObject({ schema: 1, dogs: { a: { pets: 1 }, b: { pets: 1 } } });
+      const immediate = db.get(STORE_NAME, key);
+      reading = false;
+      await held;
+      expect(await immediate).toMatchObject(progress);
+    } finally {
+      reading = false;
+      vi.useRealTimers();
+      await held;
+      await store.flush();
+    }
+    expect(await db.get(STORE_NAME, lastGoodKey(key))).toEqual(before);
+    const next = await openSaveStore(key, writer);
+    expect(next.current()).toMatchObject(progress);
+    expect(await db.get(STORE_NAME, key)).toEqual(next.current());
+    db.close();
+  });
+
+  it.each([false, true])('keeps both device copies and counts once through an interrupted opening write, returning %s', async (returning) => {
+    const key = `preview:guest:retry-${returning}` as const;
+    const first = await openSaveStore(key, writer);
+    if (returning) first.update((s) => ({ ...withWallet(applyEvents(s, [pet('a')], 400)), earned: 7 }));
+    await first.flush();
+    const db = await connectSaveDb(() => undefined);
+    if (!db) throw new Error('the test store is not ready');
+    const before = await db.get(STORE_NAME, key);
+    const backup = await db.get(STORE_NAME, lastGoodKey(key));
+    const original = IDBObjectStore.prototype.put;
+    let attempted: unknown;
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, where) {
+      if (where === key) attempted = value;
+      if (where === lastGoodKey(key)) {
+        this.transaction.abort();
+        throw new DOMException('The transaction was interrupted', 'AbortError');
+      }
+      return original.call(this, value, where);
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { store, ready } = beginSaveStore(key, writer);
+    const step = createCareWriter();
+    const stroke = { events: [pet('a')], playerCareKinds: [pet('a')] };
+    try {
+      step(store, stroke);
+      play(step, store, 20 * SIM_HZ - 1);
+      step(store, stroke);
+      await ready;
+    } finally {
+      put.mockRestore();
+      warn.mockRestore();
+    }
+    const pets = returning ? 3 : 2;
+    expect(attempted).toMatchObject({ earned: returning ? 8 : 2, dogs: { a: { pets } } });
+    expect(store.status.peek()).toBe('unavailable');
+    expect(await db.get(STORE_NAME, key)).toEqual(before);
+    expect(await db.get(STORE_NAME, lastGoodKey(key))).toEqual(backup);
+    // Without a completed open only the stroke after twenty seconds earns.
+    expect(store.current()).toMatchObject({ earned: 1, dogs: { a: { pets: 2 } } });
+    expect(await store.retryStorage()).toBe(true);
+    const earned = returning ? 8 : 1;
+    const joined = { earned, dogs: { a: { pets } } };
+    expect(store.current()).toMatchObject(joined);
+    expect(await db.get(STORE_NAME, key)).toMatchObject(joined);
+    expect(await db.get(STORE_NAME, lastGoodKey(key))).toEqual(before);
+    await store.flush();
+    expect((await openSaveStore(key, writer)).current()).toMatchObject(joined);
+    step(store, stroke);
+    await store.flush();
+    expect(store.current()).toMatchObject({ earned, dogs: { a: { pets: pets + 1 } } });
+    db.close();
+  });
+
+  it('keeps later care separate from the strokes already in the opening write', async () => {
+    const key = 'preview:guest:late';
+    const { store, ready } = beginSaveStore(key, writer);
+    const step = createCareWriter();
+    const original = IDBObjectStore.prototype.put;
+    let opening: unknown;
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, where) {
+      if (where === key && !opening) {
+        opening = value;
+        const pair = [pet('a'), pet('b')];
+        step(store, { events: pair, playerCareKinds: pair });
+      }
+      return original.call(this, value, where);
+    });
+    try {
+      step(store, { events: [pet('a')], playerCareKinds: [pet('a')] });
+      await ready;
+      await store.flush();
+    } finally {
+      put.mockRestore();
+    }
+    expect(opening).toMatchObject({ earned: 1, dogs: { a: { pets: 1 } } });
+    const all = { earned: 2, dogs: { a: { pets: 2 }, b: { pets: 1 } } };
+    expect(store.current()).toMatchObject(all);
+    const next = await openSaveStore(key, writer);
+    expect(next.current()).toMatchObject(all);
   });
 
   it('respects earlier strokes even while the device record opens', async () => {
