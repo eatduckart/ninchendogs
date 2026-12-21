@@ -142,33 +142,42 @@ describe('the player\'s view, as a toss is sent with it', () => {
     },
   );
 
-  it('holds the room reference through a close view and a fold until the camera eases all the way back', () => {
-    silentCanvas();
-    engine = new NullEngine();
-    const scene = new Scene(engine);
-    scene.useRightHandedSystem = true;
-    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' });
-    const subjects = [{ id: 'a', x: 0.25, z: 0.3, y: 0, height: 0.5 }];
-    home.fit(390 / 844);
-    for (let i = 0; i < 300; i++) home.frameCamera(subjects, 1 / 60, false);
-    const room = home.tossCamera();
-    for (let i = 0; i < 210; i++) home.frameCamera(subjects, 1 / 60, false, undefined, undefined, 'a');
-    const near = home.camera.position.clone();
-    expect(home.tossViewReady()).toBe(false);
-    home.fit(884 / 1104);
-    expect(home.camera.position).toEqual(near);
-    let frames = 0;
-    while (!home.tossViewReady() && frames < 360) {
-      expect(home.tossCamera()).toEqual(room);
-      home.frameCamera(subjects, 1 / 60, false, toss(false, true));
-      frames++;
-    }
-    expect(frames).toBeGreaterThan(20);
-    expect(home.tossViewReady()).toBe(true);
-    const sent = home.tossCamera();
-    expect(sent.aspect).toBeCloseTo(884 / 1104);
-    expect(home.camera.position).toMatchObject(tossView(HOME, [], sent).fit.position);
-  });
+  it.each([[884, 1104, true], [1280, 800, true], [340, 780, false]] as const)(
+    'holds the room reference through a close view and a resize to %i × %i (widen %s)', (width, height, widen) => {
+      silentCanvas();
+      engine = new NullEngine();
+      const scene = new Scene(engine);
+      scene.useRightHandedSystem = true;
+      const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' });
+      const subjects = [{ id: 'a', x: 0.25, z: 0.3, y: 0, height: 0.5 }];
+      home.fit(390 / 844);
+      for (let i = 0; i < 300; i++) home.frameCamera(subjects, 1 / 60, false);
+      const room = home.tossCamera();
+      for (let i = 0; i < 210; i++) home.frameCamera(subjects, 1 / 60, false, undefined, undefined, 'a');
+      const near = home.camera.position.clone();
+      expect(home.tossViewReady()).toBe(false);
+      home.fit(width / height);
+      expect(home.camera.position).toEqual(near);
+      const request = toss(false, widen, !widen);
+      let previous = near;
+      let velocity = Vector3.Zero();
+      let frames = 0;
+      while (!home.tossViewReady() && frames < 360) {
+        expect(home.tossCamera()).toEqual(room);
+        home.frameCamera(subjects, 1 / 60, false, request);
+        const speed = home.camera.position.subtract(previous).scale(60);
+        expect(speed.subtract(velocity).length()).toBeLessThan(0.25);
+        previous = home.camera.position.clone();
+        velocity = speed;
+        frames++;
+      }
+      expect(frames).toBeGreaterThan(20);
+      expect(home.tossViewReady()).toBe(true);
+      const sent = home.tossCamera();
+      expect(sent.aspect).toBeCloseTo(width / height);
+      expect(home.camera.position).toMatchObject(tossView(HOME, [], sent).fit.position);
+    },
+  );
 
   it('is the screen\'s shape and the very framing drawn, with where it is easing to only while it still eases', () => {
     silentCanvas();
