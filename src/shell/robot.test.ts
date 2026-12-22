@@ -23,7 +23,7 @@ import { emptySave } from '../save/schema';
 import { openSaveStore } from '../save/store';
 import type { SaveV1 } from '../save/types';
 import type * as Sim from '../sim';
-import { draws, earnedFell, report, robotPlayer, switchesFor, watchRules, type Play } from '../sim/robot';
+import { draws, earnedFell, report, robotPlayer, SINGLES, switchesFor, watchRules, type Play } from '../sim/robot';
 import type { SimWorld } from '../sim/state';
 import type { Intent, SimContext, World } from '../sim/types';
 import type { HudModel } from '../ui/types';
@@ -88,6 +88,8 @@ const FRAME_MS = 1000 / 60;
 
 let frame: FrameRequestCallback = () => undefined;
 let clock = 0;
+let warned = '';
+const hiddenListeners: EventListener[] = [];
 
 beforeEach(() => {
   localStorage.clear();
@@ -96,13 +98,28 @@ beforeEach(() => {
     frame = cb;
     return 1;
   });
-  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  // A frame that cannot finish says why here; a finding repeats it (without a dog's id).
+  warned = '';
+  vi.spyOn(console, 'warn').mockImplementation((...words: unknown[]) => { warned = words.map(String).join(' '); });
+  // Each visit's game listens for the page being hidden; a finished visit stops listening (endVisit).
+  const add = document.addEventListener.bind(document);
+  vi.spyOn(document, 'addEventListener').mockImplementation((type: string, listener: unknown) => {
+    if (type === 'visibilitychange') hiddenListeners.push(listener as EventListener);
+    add(type, listener as EventListener);
+  });
 });
+const endVisit = (): void => {
+  for (const listener of hiddenListeners.splice(0)) document.removeEventListener('visibilitychange', listener);
+};
 afterEach(() => {
+  endVisit();
   onStep = () => undefined;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+/** A warning as a finding shows it: short, and with no dog's id. */
+const quiet = (text: string): string => DOG_PACKS.reduce((t, pack) => t.replaceAll(pack.id, 'a dog'), text).slice(0, 160);
 
 /** The browser's other work between frames: a device write goes on, a load moves along. */
 const breathe = () => new Promise<void>((resolve) => { node.setImmediate(resolve); });
@@ -303,7 +320,7 @@ async function playSeed(seed: number, switches: string, seconds: number, twist?:
         await ready();
       }
       const home = rosterFor(settings.value.whoIsHome).length;
-      if (hud.value.phase !== 'ready' || hud.value.dogs.length !== home || game.dev.world().order.length !== home) tell(`${hud.value.dogs.length} of ${home} at home, showing ${hud.value.phase}`);
+      if (hud.value.phase !== 'ready' || hud.value.dogs.length !== home || game.dev.world().order.length !== home) tell(`${hud.value.dogs.length} of ${home} at home, showing ${hud.value.phase}${warned ? ` (${quiet(warned)})` : ''}`);
       if (/undefined|null|NaN|\[object/.test(hud.value.caption ?? '')) tell('a caption with something missing');
       counted('during play');
     }
@@ -313,8 +330,10 @@ async function playSeed(seed: number, switches: string, seconds: number, twist?:
     void session.real.flush();
     onStep = () => undefined;
     frame = () => undefined;
-    // The few turns of the event loop a closing page still has: a write already under way needs about five.
-    for (let i = 0; i < 8; i++) await breathe();
+    // The few turns of the event loop a closing page still has: a write already under way needs about five,
+    // and two moments of care right at the end can need two writes, one after the other.
+    for (let i = 0; i < 16; i++) await breathe();
+    endVisit();
     if (twist === 'another device') vi.stubGlobal('indexedDB', new IDBFactory());
   }
   return { lines: [...new Set(lines)], kept };
@@ -355,7 +374,10 @@ describe.runIf(ROBOT_SEED !== undefined)('a long run through the shell', () => {
     const found: string[] = [];
     let sessions = 0;
     do {
-      found.push(...(await playSeed(first + sessions, sets[sessions % sets.length] as string, Number(ROBOT_SESSION))).lines);
+      const set = sets[sessions % sets.length] as string;
+      // One switch at a time takes its turn by its own count, so every one comes round whatever sits beside it.
+      const switches = set === 'each' ? SINGLES[(first + Math.floor(sessions / sets.length)) % SINGLES.length] as string : set;
+      found.push(...(await playSeed(first + sessions, switches, Number(ROBOT_SESSION))).lines);
       sessions++;
     } while (performance.now() < until);
     console.info([
