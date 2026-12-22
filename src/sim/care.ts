@@ -6,6 +6,7 @@
  */
 import { activeHabit, resolveAction } from '../dogs/types';
 import type { Desire } from './body';
+import { distance } from './math';
 import {
   atBowl, atBowlStill, bowlPlaces, emit, finish, GIVE_UP_S, near, recordCare, still, stablePosture, stuckTime, travel, type Draft,
   type PlanEnv,
@@ -124,7 +125,9 @@ export function planFood(env: PlanEnv, d: Draft, r: FoodRoutine): Desire {
 export function planWater(env: PlanEnv, d: Draft, r: WaterRoutine): Desire {
   const { scratch, now, pack, dog } = env;
   const place = bowlPlaces(env, 'water-bowl');
-  const someoneElseDrinking = scratch.drinker !== null && scratch.drinker !== dog.id;
+  // Someone is drinking, or stands or rests right where this dog would drink: it waits its turn.
+  const bowlTaken = (scratch.drinker !== null && scratch.drinker !== dog.id) || env.others.some((o) =>
+    o.mind.routine.kind !== 'water' && distance(o.pos, place.at) < pack.radius + env.radiusOf(o.id));
   // A drink shown through the eat clip that aims the head itself is drunk without the gaze layer too.
   const drinkLook = pack.meal?.clipAimsHead && resolveAction(pack, 'drink') === resolveAction(pack, 'eat') ? null : place.spot;
   if (scratch.bowls.water <= 0.05) {
@@ -135,7 +138,7 @@ export function planWater(env: PlanEnv, d: Draft, r: WaterRoutine): Desire {
   switch (r.stage) {
     case 'go':
     case 'wait': {
-      if (someoneElseDrinking) {
+      if (bowlTaken) {
         if (r.stage === 'go') d.routine = { ...r, stage: 'wait' };
         return travel(place.wait, 'walk', place.spot, 'sit', place.spot);
       }

@@ -645,9 +645,9 @@ export function noticeStimuli(e: IntentEnv): void {
         continue;
       }
       const [u, rng] = nextRandom(dog.rng);
-      // Notice the movement as usual without leaving a serving to watch the other dog walk,
+      // Notice the movement as usual without leaving a serving or a drink to watch the other dog walk,
       // and notice anything at all without turning back from the opening hello.
-      if (u >= chance || (s.kind === 'move' && r.kind === 'food') || comingToSayHello(dog)) {
+      if (u >= chance || (s.kind === 'move' && (r.kind === 'food' || r.kind === 'water')) || comingToSayHello(dog)) {
         update(e, id, { rng }, glance);
         continue;
       }
