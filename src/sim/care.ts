@@ -7,8 +7,8 @@
 import { activeHabit, resolveAction } from '../dogs/types';
 import type { Desire } from './body';
 import {
-  atBowl, atBowlStill, bowlPlaces, emit, finish, GIVE_UP_S, near, recordCare, still, stablePosture, stuckTime, travel, type Draft,
-  type PlanEnv,
+  atBowl, atBowlStill, bowlPlaces, emit, finish, GIVE_UP_S, inPlaceAtWater, near, recordCare, still, stablePosture, stuckTime,
+  travel, type Draft, type PlanEnv,
 } from './plan';
 import { randomRange } from './rng';
 import type { Routine } from './state';
@@ -147,7 +147,9 @@ export function planWater(env: PlanEnv, d: Draft, r: WaterRoutine): Desire {
         d.routine = { ...r, stage: 'drink', stageUntil: now + seconds };
         return atBowlStill(place, 'drink', drinkLook);
       }
-      if (stuckTime(dog, place.at) > GIVE_UP_S) finish(d, now);
+      // The other dog has sat or lain down there meanwhile: the water is let be for now, and this dog does something else.
+      const there = inPlaceAtWater(dog, pack, env.layout, env.others, env.radiusOf);
+      if ((there && stablePosture(there) !== 'stand') || stuckTime(dog, place.at) > GIVE_UP_S) finish(d, now);
       return travel(place.at, 'walk', place.face, 'stand', null, 'idle', place.align);
     }
     case 'drink': {
