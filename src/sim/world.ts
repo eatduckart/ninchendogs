@@ -243,6 +243,10 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
     const others: SimDog[] = [];
     for (const o of order) if (o !== id) others.push(dogs[o]);
     let self = dogs[id];
+    // A close visit just begun turns to the player afresh: how long an earlier turn had waited is no part of it.
+    if (self.mind.turnHeldFor > 0 && self.mind.routine.kind === 'attend' && (world.dogs[id] as SimDog).mind.routine.kind !== 'attend') {
+      self = { ...self, mind: { ...self.mind, turnHeldFor: 0 } };
+    }
     const pack = ctx.packs.get(id) as DogPack;
     const r = self.mind.routine;
     const fetching = r.kind === 'toy' ? r.toy : null;
