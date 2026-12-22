@@ -5,12 +5,17 @@
  */
 import type { LucideIcon } from 'lucide-preact';
 import { Droplet, Hand, HandHeart, HandHelping, Soup, Volleyball } from 'lucide-preact';
+import { h } from 'preact';
 
 /** Beside the focus-only Pet button for each dog. */
 export const PET_ICON: LucideIcon = HandHeart;
 
 /** On the Care button and beside its first-run hint for the scene icon options. */
-export const CARE_OPEN_ICON: LucideIcon = HandHelping;
+export const CARE_OPEN_ICON: LucideIcon = props =>
+  h(HandHelping, props,
+    // Only the paper layer has a fill. Close the palm between the two open curves there.
+    h('path', { stroke: 'none', d: 'M3 14 11 11 15 11 14 13 7 18Z' }),
+  );
 
 /** Inside the Care drawer; Call also sits beside the focus-only Call button for each dog. */
 export const CARE_ICONS = {
