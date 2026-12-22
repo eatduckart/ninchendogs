@@ -8,6 +8,7 @@ import { flightPoint } from '../../sim/tossArc';
 import { tossView } from '../../sim/tossPath';
 import type { ToyFlight, ToyState, World } from '../../sim/types';
 import { blendFit, fitFarFraming, fitNearFraming, projectToScreen, roomFraming } from './camera';
+import { closeUpFit } from './closeUp';
 import { createHomeScene, type HomeScene } from './homeScene';
 import { HOME } from './layout';
 import { silentCanvas } from './silentCanvas';
@@ -34,6 +35,57 @@ describe('a tossed toy as the home scene draws it', () => {
   it('keeps the options chosen for this scene', () => {
     const features = { 'home.daylight': 'daytime', 'home.outside': 'painted' } as const;
     expect(build(features).home.features).toBe(features);
+  });
+
+  describe('touching a toy on the floor', () => {
+    const pos = { x: 0, z: 0.05 };
+    const resting = { pos, heldBy: null, inFlight: null };
+    const ray = (at = pos) => ({ origin: { ...at, y: 3 }, direction: { x: 0, y: -1, z: 0 } });
+    const draw = (home: HomeScene, curr: World, prev = curr) =>
+      home.update({ prev, curr, simTime: curr.t, alpha: 1, gripOf: () => null });
+
+    it.each([undefined, 'button', 'drag'] as const)('picks the drawn toy only for drag, with option %s', option => {
+      const { home } = build(option ? { 'play.dragToss': option } : undefined);
+      draw(home, world(1, resting));
+      const hit = option === 'drag' ? { kind: 'toy', toy: 'ball' } : { kind: 'floor' };
+      expect(home.pick(ray())).toMatchObject({ ...hit, at: pos });
+      // A small ball still has 44 CSS pixels of room for the finger.
+      const edge = { ...pos, x: 0.08 };
+      expect(home.pick(ray(edge), 0.0014)).toMatchObject({ ...hit, at: edge });
+      expect(home.pick(ray({ ...pos, x: 0.2 }), 0.0014)?.kind).toBe('floor');
+    });
+
+    it('picks the nearer centre when two touch areas overlap', () => {
+      const { home } = build({ 'play.dragToss': 'drag' });
+      const rope = { ...resting, pos: { ...pos, x: 0.26 } };
+      draw(home, { ...world(1, resting), toys: { ball: resting, rope } });
+      const at = (x: number) => home.pick(ray({ ...pos, x }), 0.003);
+      expect(at(0.1)).toMatchObject({ kind: 'toy', toy: 'ball' });
+      expect(at(0.16)).toMatchObject({ kind: 'toy', toy: 'rope' });
+    });
+
+    it('offers only a settled toy, never a grip, handoff, request, flight, landing step or perch', () => {
+      const { home } = build({ 'play.dragToss': 'drag' });
+      const held = world(1, { ...resting, heldBy: 'dog-a' });
+      const down = world(2, resting);
+      const flight = world(4, { ...resting, inFlight: { from: pos, to: pos, startedAt: 4, duration: 0.5, height: 0, arc: 0.3 } });
+      draw(home, held);
+      expect(home.pick(ray())?.kind).toBe('floor');
+      draw(home, down, held);
+      expect(home.pick(ray())?.kind).toBe('floor');
+      draw(home, world(3, resting), down);
+      expect(home.pick(ray())?.kind).toBe('toy');
+      draw(home, world(3.1, { ...resting, asked: { to: pos, camera: null, tryAt: 3.2, until: null } }));
+      expect(home.pick(ray())?.kind).toBe('floor');
+      draw(home, flight);
+      expect(home.pick(ray())?.kind).toBe('floor');
+      draw(home, world(4.5, resting), flight);
+      expect(home.pick(ray())?.kind).toBe('floor');
+      draw(home, world(5, { ...resting, pos: HOME.spots.sofa }));
+      expect(home.pick(ray(HOME.spots.sofa))?.kind).not.toBe('toy');
+      draw(home, { ...world(6, resting), toys: {} });
+      expect(home.pick(ray())?.kind).toBe('floor');
+    });
   });
 
   /** Plays a world forward frame by frame (four frames to a sim step), giving each toy position drawn. */
@@ -105,6 +157,114 @@ describe('the player\'s view, as a toss is sent with it', () => {
     engine?.dispose();
     engine = null;
   });
+
+  it.each(['close-up', 'close-up-expressions', 'room', undefined] as const)(
+    'uses the selected subject only in a closer view (%s) and keeps a toss in the room', (mode) => {
+      silentCanvas();
+      engine = new NullEngine();
+      const scene = new Scene(engine);
+      scene.useRightHandedSystem = true;
+      const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': mode });
+      const hud = { topPx: 52, bottomPx: 108, heightPx: 844 };
+      const subjects = [{ id: 'a', x: -0.25, z: 0.4, y: 0, height: 0.5 }, { id: 'b', x: 0.55, z: -0.3, y: 0, height: 0.375 }];
+      const selected = subjects[1];
+      home.fit(390 / 844);
+      home.frameCamera(subjects, 1 / 60, true, undefined, hud);
+      const room = home.camera.position.clone();
+      const camera = home.tossCamera();
+      home.frameCamera(subjects, 1 / 60, true, undefined, hud, selected.id);
+      if (!mode || mode === 'room') {
+        expect(home.camera.position).toEqual(room);
+        expect(home.tossViewReady()).toBe(true);
+        return;
+      }
+      const close = closeUpFit(selected, HOME, hud);
+      expect(home.camera.position).toMatchObject(close.position);
+      expect(home.camera.fov).toBeCloseTo(close.fov);
+      expect(home.tossViewReady()).toBe(false);
+      expect(home.tossCamera()).toEqual(camera);
+      home.frameCamera(subjects, 1 / 60, true, undefined, hud, subjects[0].id);
+      expect(home.camera.position).toMatchObject(closeUpFit(subjects[0], HOME, hud).position);
+      home.frameCamera(subjects, 1 / 60, true, undefined, hud, 'another');
+      expect(home.camera.position).toEqual(room);
+      for (const flags of [toss(true), toss(false, true), toss(false, false, true)]) {
+        home.frameCamera(subjects, 1 / 60, true, flags, hud, selected.id);
+        expect(home.camera.position).toEqual(room);
+        expect(home.tossViewReady()).toBe(true);
+      }
+    },
+  );
+
+  it.each([true, false])('frames the pose just drawn through a greeting and Back (reduced %s)', (reduced) => {
+    silentCanvas();
+    engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' });
+    const hud = { heightPx: 844, topPx: 8, bottomPx: 108 };
+    const subject = { id: 'a', x: 0.291, y: 0, z: 0.535, height: 0.375, heading: -0.674 };
+    const head = { x: 0.371, y: 0.527, z: 0.4 };
+    const state = world(3.8, { pos: { x: 0, z: 0 }, heldBy: null, inFlight: null });
+    const frame = { prev: state, curr: state, alpha: 1, simTime: state.t, gripOf: () => null, closeHead: head };
+    home.fit(390 / 844);
+    const draw = (id?: string) => {
+      home.frameCamera([subject], 1 / 60, reduced, undefined, hud, id);
+      const position = home.camera.position.clone();
+      home.update(frame);
+      expect(home.camera.position).toEqual(position);
+      home.camera.getViewMatrix(true);
+      return home.camera.getTarget().clone();
+    };
+    const room = draw();
+    let last = room;
+    for (let i = 0; i < (reduced ? 1 : 180); i++) last = draw(subject.id);
+    const standing = closeUpFit(subject, HOME, hud);
+    expect(last.y).toBeGreaterThan(standing.target.y + 0.08);
+    expect(last.x).toBeGreaterThan(standing.target.x);
+    const back = draw();
+    if (reduced) expect(back).toEqual(room);
+    else expect(Vector3.Distance(back, last)).toBeLessThan(0.05);
+    for (let i = 0; i < 240; i++) last = draw();
+    expect(last).toEqual(room);
+    expect(home.tossViewReady()).toBe(true);
+  });
+
+  it.each([[884, 1104, true], [1280, 800, true], [340, 780, false]] as const)(
+    'holds the room reference through a close view and a resize to %i × %i (widen %s)', (width, height, widen) => {
+      silentCanvas();
+      engine = new NullEngine();
+      const scene = new Scene(engine);
+      scene.useRightHandedSystem = true;
+      const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' });
+      const subjects = [{ id: 'a', x: 0.25, z: 0.3, y: 0, height: 0.5 }];
+      home.fit(390 / 844);
+      for (let i = 0; i < 300; i++) home.frameCamera(subjects, 1 / 60, false);
+      const room = home.tossCamera();
+      for (let i = 0; i < 210; i++) home.frameCamera(subjects, 1 / 60, false, undefined, undefined, 'a');
+      const near = home.camera.position.clone();
+      expect(home.tossViewReady()).toBe(false);
+      home.fit(width / height);
+      expect(home.camera.position).toEqual(near);
+      const request = toss(false, widen, !widen);
+      let previous = near;
+      let velocity = Vector3.Zero();
+      let frames = 0;
+      while (!home.tossViewReady() && frames < 360) {
+        expect(home.tossCamera()).toEqual(room);
+        home.frameCamera(subjects, 1 / 60, false, request);
+        const speed = home.camera.position.subtract(previous).scale(60);
+        expect(speed.subtract(velocity).length()).toBeLessThan(0.25);
+        previous = home.camera.position.clone();
+        velocity = speed;
+        frames++;
+      }
+      expect(frames).toBeGreaterThan(20);
+      expect(home.tossViewReady()).toBe(true);
+      const sent = home.tossCamera();
+      expect(sent.aspect).toBeCloseTo(width / height);
+      expect(home.camera.position).toMatchObject(tossView(HOME, [], sent).fit.position);
+    },
+  );
 
   it('is the screen\'s shape and the very framing drawn, with where it is easing to only while it still eases', () => {
     silentCanvas();

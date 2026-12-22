@@ -1,0 +1,179 @@
+/** G20. A closer view alongside Follow. It never changes the room framing used for a toss. */
+import type { DogId, HeadReach } from '../../dogs/types';
+import type { CameraFit, CameraHud, FramingSubject, Vec3 } from './camera';
+import type { HomeLayout } from './layout';
+import { viewerPoint } from '../../sim/plan';
+
+const DEG = Math.PI / 180;
+const DISTANCE = 1.65;
+// Leave horizontal room for a sideways stroll even on the tallest cover screen.
+const HEIGHT_SHARE = 0.555;
+const MAX_SPEED = 4.8; // metres per second, including Follow's motion
+
+export interface CloseUpSubject extends FramingSubject {
+  readonly heading?: number;
+  readonly reach?: HeadReach;
+}
+
+/**
+ * Keep a steady viewpoint above the floor or perch, even while the head follows a hand.
+ * At 22° from the feet the angle from the head is gentler still. Stand between the
+ * subject and the point it turns to during a stroke. Both are inside the side walls.
+ */
+export function closeUpFit(dog: CloseUpSubject, layout: HomeLayout, hud?: CameraHud, headAt?: Vec3): CameraFit {
+  const viewer = viewerPoint(layout);
+  const turn = Math.atan2(viewer.x - dog.x, viewer.z - dog.z);
+  const rise = DISTANCE * Math.tan(22 * DEG);
+  const position = {
+    x: dog.x + DISTANCE * Math.sin(turn),
+    y: dog.y + rise,
+    z: dog.z + DISTANCE * Math.cos(turn),
+  };
+
+  // The two rays to the crown and the floor define the dog's angular height. Size
+  // the lens to the free part of the screen and tilt to its centre, including safe areas.
+  const top = hud && hud.heightPx > 0 ? hud.topPx / hud.heightPx : 0;
+  const bottom = hud && hud.heightPx > 0 ? hud.bottomPx / hud.heightPx : 0;
+  const free = Math.max(0.2, 1 - top - bottom);
+  const feet = Math.atan2(rise, DISTANCE);
+  const head = Math.atan2(rise - dog.height, DISTANCE);
+  const lens = Math.tan((feet - head) / 2) / (HEIGHT_SHARE * free);
+  let pitch = (feet + head) / 2 + Math.atan((bottom - top) * lens);
+  // Aim halfway along the horizontal reach. This leaves room on the near side
+  // when the gaze returns to the player before the body finishes turning.
+  const heading = (dog.heading ?? turn) - turn;
+  const reach = dog.reach?.lowReachM ?? 0;
+  const across = reach * Math.sin(heading);
+  // In perspective the lowered muzzle can project further out. Keep it within
+  // half its widest arc, with a small margin for easing. Only the aim turns.
+  const spread = Math.atan2(Math.abs(across), DISTANCE - reach * Math.cos(heading));
+  const allowance = 0.495 * Math.asin(reach / DISTANCE);
+  let side = Math.sign(across) * Math.max(Math.abs(across) / 2, DISTANCE * Math.tan(spread - allowance));
+  if (headAt && headAt.y > dog.y + dog.height) {
+    // In a tall greeting the head moves back over the feet. Ease the aim from
+    // the standing reach to the head's actual ray as it rises by a quarter height.
+    const dx = headAt.x - dog.x, dz = headAt.z - dog.z;
+    const depth = DISTANCE - dx * Math.sin(turn) - dz * Math.cos(turn);
+    const offset = dx * Math.cos(turn) - dz * Math.sin(turn);
+    const lift = Math.min(1, 4 * ((headAt.y - dog.y) / dog.height - 1));
+    side += (offset * DISTANCE / depth - side) * lift * lift * (3 - 2 * lift);
+
+    // Leave a quarter standing height above the head bone for the crown and
+    // coat. The opposite edge must still leave space under the feet.
+    const crown = Math.atan2(position.y - headAt.y - dog.height / 4, Math.hypot(depth, offset));
+    const high = crown + Math.atan((1 - 2 * top) * lens);
+    const low = feet - Math.atan((1 - 2 * bottom - 0.04 * free) * lens);
+    pitch = Math.max(low, Math.min(pitch, high));
+  }
+  const target = {
+    x: dog.x + side * Math.cos(turn),
+    y: position.y - Math.tan(pitch) * Math.hypot(DISTANCE, side),
+    z: dog.z - side * Math.sin(turn),
+  };
+  return { position, target, pitch, fov: 2 * Math.atan(lens) };
+}
+
+const zero: Vec3 = { x: 0, y: 0, z: 0 };
+const difference = (to: Vec3, from: Vec3): Vec3 => ({ x: to.x - from.x, y: to.y - from.y, z: to.z - from.z });
+const length = (v: Vec3): number => Math.hypot(v.x, v.y, v.z);
+const advance = (p: Vec3, v: Vec3, t: number): Vec3 => ({ x: p.x + t * v.x, y: p.y + t * v.y, z: p.z + t * v.z });
+
+function aimed(position: Vec3, target: Vec3, fov: number): CameraFit {
+  const pitch = Math.atan2(position.y - target.y, Math.hypot(position.x - target.x, position.z - target.z));
+  return { position, target, pitch, fov };
+}
+
+// Follow aims straight into the room. Bring its target onto the same plane as
+// the close view before blending, so the lens turns around the subject.
+function roomTarget(room: CameraFit, z: number): Vec3 {
+  const { position, pitch } = room;
+  return { x: position.x, y: position.y - (position.z - z) * Math.tan(pitch), z };
+}
+
+/** Follow continues behind this layer. A toss waits until the drawn view is its own again. */
+export function createCloseUpCamera() {
+  let shown: CameraFit | undefined;
+  let lastFollow: CameraFit | undefined;
+  let lastClose: CameraFit | null = null;
+  let lastSubject: DogId | undefined;
+  let wasReduced = false;
+  let velocity = zero;
+  let busy = false;
+  let aimWeight = 0;
+  return {
+    get busy() { return busy; },
+    // The actors need this frame's camera position to pose. Once they have,
+    // finish just the aim with the same ease, keeping it for the next step or Back.
+    followHead(close: CameraFit): CameraFit | undefined {
+      if (!shown || !lastClose || !aimWeight) return;
+      const correction = difference(close.target, lastClose.target);
+      const target = advance(shown.target, correction, aimWeight);
+      aimWeight = 0;
+      return shown = aimed(shown.position, target, shown.fov);
+    },
+    step(room: CameraFit, close: CameraFit | null, dt: number, reducedMotion: boolean, subject?: DogId): CameraFit {
+      // Cut on entering, switching subjects or going Back. Between cuts even
+      // reduced motion needs the velocity bound when the subject turns.
+      const cut = reducedMotion && (!wasReduced || !close || !lastClose || subject !== lastSubject);
+      lastSubject = subject;
+      wasReduced = reducedMotion;
+      aimWeight = cut ? 1 : 0;
+      const goal = close ?? room;
+      const prior = close ? lastClose : lastFollow;
+      lastClose = close;
+      lastFollow = room;
+      if (cut || (!close && !busy)) {
+        // Inherit Follow's pace, never the displacement of its first placement or a refit.
+        const pace = shown && dt > 0 ? advance(zero, difference(room.position, shown.position), 1 / dt) : zero;
+        velocity = !reducedMotion && length(difference(pace, velocity)) < 0.25 ? pace : zero;
+        busy = !!close;
+        return shown = goal;
+      }
+      shown ??= room;
+      if (!busy && close) shown = { ...shown, target: roomTarget(shown, close.target.z) };
+      busy = true;
+      if (dt <= 0) return shown;
+
+      // Match the subject's motion while close, then Follow's pan on return.
+      // Ease the distance still to travel. A refit is not a velocity.
+      const moving = prior && length(difference(goal.position, prior.position)) < MAX_SPEED * dt;
+      const from = moving ? prior : goal;
+      const pace = advance(zero, difference(goal.position, from.position), 1 / dt);
+      const delta = difference(from.position, shown.position);
+      const distance = length(delta);
+      // Bound the whole velocity vector, including on a turn, a fold and a quick Back.
+      const accel = Math.min(12, 0.22 / dt);
+      const speed = Math.min(MAX_SPEED - length(pace), distance / 0.08, Math.sqrt(1.3 * accel * distance));
+      const wanted = distance ? advance(pace, delta, speed / distance) : pace;
+      const change = difference(wanted, velocity);
+      velocity = advance(velocity, change, Math.min(1, accel * dt / Math.max(1e-9, length(change))));
+      const position = advance(shown.position, velocity, dt);
+      if (reducedMotion) {
+        aimWeight = 1;
+        return shown = aimed(position, goal.target, goal.fov);
+      }
+
+      // Travel with the camera, but never finish the whole turn in one frame when
+      // reversing near the goal. A change of insets alone still eases the lens.
+      const target = close?.target ?? roomTarget(room, shown.target.z);
+      const priorTarget = close?.target ?? roomTarget(from, shown.target.z);
+      const relativeSpeed = length(difference(velocity, pace));
+      const travel = distance < 0.001 ? 1 : relativeSpeed * dt / distance;
+      const remaining = Math.max(1 - travel, Math.exp(-dt / 0.1));
+      // Once in close, follow a turn promptly enough to keep the muzzle on screen.
+      // Entry, Back and the lens keep the slower ease through the room.
+      const tracking = close && distance < 0.15 && Math.abs(shown.fov - goal.fov) < 0.01;
+      const retain = tracking ? Math.exp(-dt / 0.008) : remaining;
+      aimWeight = 1 - retain;
+      const aim = advance(target, difference(shown.target, priorTarget), retain);
+      const fov = goal.fov + remaining * (shown.fov - (close ? goal.fov : from.fov));
+      if (distance < 1e-4 && relativeSpeed < 0.002 && length(difference(aim, target)) < 1e-4 && Math.abs(fov - goal.fov) < 1e-4) {
+        velocity = pace;
+        busy = !!close;
+        aimWeight = 1;
+        return shown = goal;
+      }
+      return shown = aimed(position, aim, fov);
+    },
+  };
+}

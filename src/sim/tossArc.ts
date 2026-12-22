@@ -22,8 +22,17 @@ export type ArcShape = Pick<ToyFlight, 'from' | 'to' | 'height' | 'arc'>;
 export const SPIN_FROM = 0.1;
 export const SPIN_TO = 0.65;
 
-/** How long a toss of `span` metres over the floor takes, in seconds. */
-export const flightSeconds = (span: number): number => 0.4 + 0.22 * Math.max(0, span);
+const STEADY_PULL = 4; // metres per second squared
+
+/**
+ * Seconds for a toss of `span` metres. G24 optionally times it by the selected arc's rise
+ * above the straight line. A constant downward pull gives arc = g × seconds² / 8 even with
+ * different start and end heights. Bound very short hops and high lobs for a gentle pace.
+ */
+export const flightSeconds = (span: number, steadyArc?: number): number =>
+  steadyArc === undefined
+    ? 0.4 + 0.22 * Math.max(0, span)
+    : clamp(Math.sqrt(8 * Math.max(0, steadyArc) / STEADY_PULL), 0.45, 1.1);
 /** How long a toy takes to roll `span` metres along the floor back to the player's hand, in seconds. */
 export const rollSeconds = (span: number): number => 0.2 + Math.max(0, span) / 3;
 
