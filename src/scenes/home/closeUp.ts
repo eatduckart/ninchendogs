@@ -109,6 +109,14 @@ function aimed(position: Vec3, target: Vec3, fov: number): CameraFit {
   return { position, target, pitch, fov };
 }
 
+// A late draw can leave the camera a little farther away while its speed
+// catches up. Keep the same span at the subject without moving the camera.
+function trackingFov(position: Vec3, goal: CameraFit): number {
+  const range = length(difference(goal.target, goal.position));
+  const actual = length(difference(goal.target, position));
+  return actual > range ? 2 * Math.atan(Math.tan(goal.fov / 2) * range / actual) : goal.fov;
+}
+
 // Follow aims straight into the room. Bring its target onto the same plane as
 // the close view before blending, so the lens turns around the subject.
 function roomTarget(room: CameraFit, z: number): Vec3 {
@@ -125,6 +133,7 @@ export function createCloseUpCamera() {
   let wasReduced = false;
   let velocity = zero;
   let busy = false;
+  let settled = false;
   let aimWeight = 0;
   return {
     get busy() { return busy; },
@@ -141,6 +150,7 @@ export function createCloseUpCamera() {
       // Cut on entering, switching subjects or going Back. Between cuts even
       // reduced motion needs the velocity bound when the subject turns.
       const cut = reducedMotion && (!wasReduced || !close || !lastClose || subject !== lastSubject);
+      if (!close || subject !== lastSubject) settled = false;
       lastSubject = subject;
       wasReduced = reducedMotion;
       aimWeight = cut ? 1 : 0;
@@ -153,6 +163,7 @@ export function createCloseUpCamera() {
         const pace = shown && dt > 0 ? advance(zero, difference(room.position, shown.position), 1 / dt) : zero;
         velocity = !reducedMotion && length(difference(pace, velocity)) < 0.25 ? pace : zero;
         busy = !!close;
+        settled = !!close;
         return shown = goal;
       }
       shown ??= room;
@@ -176,7 +187,7 @@ export function createCloseUpCamera() {
       const position = advance(shown.position, velocity, dt);
       if (reducedMotion) {
         aimWeight = 1;
-        return shown = aimed(position, goal.target, goal.fov);
+        return shown = aimed(position, goal.target, trackingFov(position, goal));
       }
 
       // Travel with the camera, but never finish the whole turn in one frame when
@@ -192,7 +203,14 @@ export function createCloseUpCamera() {
       const retain = tracking ? Math.exp(-dt / 0.008) : remaining;
       aimWeight = 1 - retain;
       const aim = advance(target, difference(shown.target, priorTarget), retain);
-      const fov = goal.fov + remaining * (shown.fov - (close ? goal.fov : from.fov));
+      let fov = goal.fov + remaining * (shown.fov - (close ? goal.fov : from.fov));
+      // Leave entry and Back alone. Once alongside, take up the extra range
+      // at most one radian per second and ease back on the usual curve.
+      if (tracking && distance < 0.001) settled = true;
+      if (tracking && settled) {
+        const held = trackingFov(position, goal);
+        if (held < goal.fov) fov = Math.min(fov, Math.max(shown.fov - dt, held));
+      }
       if (distance < 1e-4 && relativeSpeed < 0.002 && length(difference(aim, target)) < 1e-4 && Math.abs(fov - goal.fov) < 1e-4) {
         velocity = pace;
         busy = !!close;
