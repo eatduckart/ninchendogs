@@ -27,6 +27,47 @@ describe('the tosses on their way to the sim (gate G2 home.tossView)', () => {
     expect(q.first('ball')).toBeUndefined();
   });
 
+  it('lets the picker and a different toy widen as usual beside a drag waiting just for a usable view', () => {
+    const drag = { ...ball, aim: { x: 0.5, z: -0.3 } };
+    const q = createTossQueue<typeof drag | typeof ball | typeof rope>('widen');
+    const later = TOSS_VIEW_WAIT_MS + TOSS_STILL_WAIT_MS;
+    const button = (request: typeof drag | typeof ball | typeof rope) => request !== drag;
+    q.ask(drag, 0);
+    expect(q.cameraAsk(1)).toBe('widen');
+    expect(q.due(2, true, {}, button)).toEqual([]);
+    expect(q.cameraAsk(later)).toBe('still');
+    q.choosing(true);
+    expect(q.cameraAsk(later + 1)).toBe('widen');
+    q.choosing(false);
+    q.ask(rope, later + 2);
+    expect(q.due(later + 3, false, {}, button)).toEqual([]);
+    expect(q.cameraAsk(later + 4)).toBe('widen');
+    expect(q.due(later + 5, true, {}, button)).toEqual([rope]);
+    q.stepped();
+    expect(q.cameraAsk(later + 6)).toBe('still');
+    expect(q.due(later + 7, false, {}, () => true)).toEqual([drag]);
+    q.stepped();
+    expect(q.due(later + 8, true)).toEqual([]);
+  });
+
+  it('keeps a held toy ahead of its own later request without delaying a different toy', () => {
+    const drag = { ...ball, aim: { x: 0.5, z: -0.3 } };
+    const q = createTossQueue<typeof drag | typeof ball | typeof rope>('widen');
+    const later = TOSS_VIEW_WAIT_MS + TOSS_STILL_WAIT_MS;
+    q.ask(drag, 0);
+    q.ask(ball, 1);
+    q.cameraAsk(2);
+    expect(q.due(3, true, {}, request => request !== drag)).toEqual([]);
+    expect(q.cameraAsk(later, true)).toBe('widen');
+    q.ask(rope, later + 1);
+    expect(q.cameraAsk(later + 2)).toBe('widen');
+    expect(q.due(later + 3, true, {}, request => request !== drag)).toEqual([rope]);
+    q.stepped();
+    expect(q.due(later + 4, false, {}, () => true)).toEqual([drag]);
+    q.stepped();
+    expect(q.due(later + 5, false, {}, () => true)).toEqual([ball]);
+  });
+
   it('widen: asks for the wider view while the picker is open, and lets a toss go once the camera stands in it', () => {
     const q = createTossQueue('widen');
     expect(q.cameraAsk(0)).toBe('follow');

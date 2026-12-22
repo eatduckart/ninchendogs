@@ -685,6 +685,36 @@ describe('the running game', () => {
         expect(tosses().slice(1)).toEqual([{ ...lift, camera }]);
       });
 
+      it('gives a later button choice its usual view even while a fold keeps a drag in hand', async () => {
+        const h = await start();
+        const { view, toyInHand } = created[0];
+        drag()!.aiming('ball');
+        h.play(0.1);
+        vi.mocked(view.tossViewReady).mockReturnValue(false);
+        gestureSink?.(lift);
+        drag()!.aiming(null);
+        vi.mocked(view.tossCamera).mockReturnValue({ aspect: 0.1, zoom: 1, pan: 0, goal: null });
+        h.play((TOSS_VIEW_WAIT_MS + TOSS_STILL_WAIT_MS) / 1000 + 0.2);
+        expect(asked(view)).toBe('still');
+        h.game.actions.choosingToy(true);
+        h.play(0.1);
+        expect(asked(view)).toBe('widen');
+        h.game.actions.choosingToy(false);
+        h.game.actions.tossToy('rope');
+        h.play(0.1);
+        expect(asked(view)).toBe('widen');
+        expect(tosses()).toEqual([]);
+        vi.mocked(view.tossViewReady).mockReturnValue(true);
+        h.play(0.1);
+        expect(tosses()).toEqual([expect.objectContaining({ toy: 'rope' })]);
+        expect(toyInHand!('ball')).toBe(true);
+        vi.mocked(view.tossViewReady).mockReturnValue(false);
+        const camera = { aspect: 0.6, zoom: 0.8, pan: 0, goal: null };
+        vi.mocked(view.tossCamera).mockReturnValue(camera);
+        h.play(0.2);
+        expect(tosses().slice(1)).toEqual([{ ...lift, camera }]);
+      });
+
       it.each(['pickup', 'new home'])('lets %s clear a released drag while the view is unavailable', async action => {
         const h = await start();
         const { view, toyInHand } = created[0];
