@@ -205,6 +205,27 @@ describe('gesture wiring', () => {
       expect(floorAt).toHaveBeenCalledWith(134, 100, { dx: 34, dy: 0, metres: 0.6 });
     });
 
+    it('reads a flick that starts gently inside the tap area and speeds up', () => {
+      for (const [t, x] of [[16, 103], [33, 108], [50, 120], [66, 140], [83, 165]]) {
+        vi.advanceTimersByTime(t - performance.now());
+        canvas.dispatchEvent(pointer('pointermove', x));
+        if (x <= 110) expect(aiming).not.toHaveBeenCalled();
+      }
+      canvas.dispatchEvent(pointer('pointerup', 165));
+      expect(aiming.mock.calls).toEqual([['ball'], [null]]);
+      expect(floorAt).toHaveBeenCalledWith(165, 100, { dx: 65, dy: 0, metres: expect.any(Number) });
+      expect(floorAt.mock.calls[0][2]!.metres).toBeCloseTo(0.6 * (65000 / 83 - 300) / 800, 7);
+    });
+
+    it.each([49, 50, 66, 80])('keeps the press in a flick that first crosses the tap area at %i ms', t => {
+      vi.advanceTimersByTime(t);
+      canvas.dispatchEvent(pointer('pointermove', 120));
+      vi.advanceTimersByTime(20);
+      canvas.dispatchEvent(pointer('pointerup', 165));
+      expect(floorAt).toHaveBeenCalledWith(165, 100, { dx: 65, dy: 0, metres: expect.any(Number) });
+      expect(floorAt.mock.calls[0][2]!.metres).toBeCloseTo(0.6 * (65000 / (t + 20) - 300) / 800, 7);
+    });
+
     it.each([30, 60, 120, 240, 500, 1000])('keeps a steady flick at the same strength at %i samples per second', hz => {
       for (let i = 1; i <= hz / 10; i++) {
         const t = Math.round(i * 1000 / hz);
