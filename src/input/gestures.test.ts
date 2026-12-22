@@ -165,7 +165,7 @@ describe('gesture wiring', () => {
     it.each([
       [80, 8, 80, false], [80, 8, 10, false], [100, 34, 10, false],
       [200, 34, 200, false], [200, 34, 10, false], [200, 35, 10, true], [200, 35, 200, true],
-    ] as const)('counts only movement after a %i ms pause for a %i ms restart with %i ms samples', (gap, span, step, flick) => {
+    ] as const)('reads a pause of %i ms then movement of %i ms with %i ms samples', (gap, span, step, flick) => {
       vi.advanceTimersByTime(100);
       canvas.dispatchEvent(pointer('pointermove', 200));
       // Some browsers keep reporting the resting position.
@@ -181,6 +181,20 @@ describe('gesture wiring', () => {
       canvas.dispatchEvent(pointer('pointerup', 253));
       if (flick) expect(floorAt).toHaveBeenCalledWith(253, 100, { dx: 50, dy: 0, metres: 0.6 });
       else expect(floorAt.mock.calls).toEqual([[253, 100]]);
+    });
+
+    it('recognises a pause that began before the movement window', () => {
+      vi.advanceTimersByTime(100);
+      canvas.dispatchEvent(pointer('pointermove', 200));
+      for (const gap of [33, 33]) {
+        vi.advanceTimersByTime(gap);
+        canvas.dispatchEvent(pointer('pointermove', 200));
+      }
+      vi.advanceTimersByTime(9);
+      canvas.dispatchEvent(pointer('pointermove', 203));
+      vi.advanceTimersByTime(28);
+      canvas.dispatchEvent(pointer('pointerup', 293));
+      expect(floorAt.mock.calls).toEqual([[293, 100]]);
     });
 
     it('still reads a short flick straight from the press', () => {
