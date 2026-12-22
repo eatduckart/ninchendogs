@@ -95,10 +95,16 @@ Near any dog: no red, empty or flashing meters, no greyed-out or desaturated por
 an outline for "not selected"), no warning triangles. See `docs/LOKI.md` section 8.1.
 
 G21 compares plain ink, a thin paper outline (recommended) and the same outline with
-soft shading at the screen edges. Use `--foreground` for ink and `--card` for paper.
-Place a wider paper stroke directly under each ink stroke. Give the wordmark a paper
-keyline with eight zero-blur offsets. Check both theme pairs, then check the lightest
-and darkest areas behind the controls in the game. Repeat for each new time of day.
+soft shading at the screen edges. The `outline` option fills the Settings gear and Care
+hand with paper beneath the ink lines. The button around each symbol stays transparent
+until Care opens on a paper plate. The wordmark uses a second copy of the live letters
+at zero offset under the ink, inside the same eight zero-blur paper offsets.
+
+In this option keep the ink dark and the paper light in both themes. Use `--foreground`
+and `--card` respectively in light mode and reverse the pair in dark mode. The two-tone
+focus ring and the thin border on hover use the same pair. Forced colours use the
+system palette. Check both theme pairs, then check the lightest and darkest areas
+behind the controls in the game. Repeat for each new time of day.
 
 ## 4. Type
 

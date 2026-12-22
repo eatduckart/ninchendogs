@@ -6,10 +6,11 @@ type Props = Pick<JSX.ButtonHTMLAttributes<HTMLButtonElement>, 'onClick' | 'aria
   readonly label: string;
   readonly testId: string;
   readonly buttonRef?: Ref<HTMLButtonElement>;
+  readonly paperFill?: JSX.Element;
 };
 
 /** Only for controls on the room. The drawer and sheets keep their visible labels. */
-export function SceneGlyphButton({ icon: Icon, label, testId, buttonRef, ...button }: Props) {
+export function SceneGlyphButton({ icon: Icon, label, testId, buttonRef, paperFill, ...button }: Props) {
   return (
     <button
       ref={buttonRef}
@@ -20,7 +21,7 @@ export function SceneGlyphButton({ icon: Icon, label, testId, buttonRef, ...butt
       title={label}
       {...button}
     >
-      <Icon class="nd-scene-keyline" aria-hidden="true" />
+      <Icon class="nd-scene-keyline" aria-hidden="true">{paperFill}</Icon>
       <Icon aria-hidden="true" />
     </button>
   );
