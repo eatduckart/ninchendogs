@@ -4,6 +4,7 @@ import { TOY_IDS } from '../game/ids';
 import { distance } from './math';
 import { fakeContext } from './testing';
 import { flightPoint, flightSeconds, rollSeconds } from './tossArc';
+import { SIGHT_AFTER_S } from './toyBodies';
 import { FLOOR_LOBS_M, MAX_ARC_M } from './tossPath';
 import type { Intent, ToyFlight } from './types';
 import { createWorld, stepWorld } from './world';
@@ -20,6 +21,36 @@ describe('a steadier landing', () => {
       expect(flightSeconds(span, 0.05)).toBe(0.45);
       expect(flightSeconds(span, MAX_ARC_M)).toBe(1.1);
     }
+  });
+
+  it.each([
+    [1, 120, 'ball', 'roll', false],
+    [4, 90, 'purple-chicken', 'slide', true],
+    [5, 720, 'purple-chicken', 'lob', true],
+  ] as const)('keeps the path and times each leg and the view for seed %i at step %i', (seed, at, toy, first, twoLegs) => {
+    const usual = fakeContext(DOG_PACKS);
+    const steady = fakeContext(DOG_PACKS, { features: { 'play.tossFeel': 'steady' } });
+    let w = createWorld(usual, { seed, roster: DOG_PACKS.map((p) => p.id) });
+    while (w.tick < at) w = stepWorld(w, [], usual);
+    const toss: Intent = { kind: 'toss-toy', toy, to: { x: 0, z: -0.3 } };
+    const a = stepWorld(w, [toss], usual).toys[toy]!;
+    const b = stepWorld(w, [toss], steady).toys[toy]!;
+    expect(b.inFlight!.motion ?? 'lob').toBe(first);
+    expect(Boolean(b.then)).toBe(twoLegs);
+    expect(Boolean(a.then)).toBe(twoLegs);
+    expect(b.inFlight!.startedAt).toBe(a.inFlight!.startedAt);
+    let time = a.inFlight!.startedAt;
+    for (const part of twoLegs ? ['inFlight', 'then'] as const : ['inFlight'] as const) {
+      const before = a[part]!, after = b[part]!;
+      const span = distance(before.from, before.to);
+      const airborne = part === 'then' || first === 'lob';
+      if (airborne) expect(before.arc).toBeGreaterThan(0);
+      else expect(before.arc).toBe(0);
+      const duration = airborne ? flightSeconds(span, before.arc) : rollSeconds(span);
+      expect(after).toEqual({ ...before, startedAt: time, duration });
+      time += duration;
+    }
+    expect(b.sight).toEqual({ eye: a.sight!.eye, until: time + SIGHT_AFTER_S });
   });
 
   it('changes only timing on the selected path, including a toy already on the floor', () => {

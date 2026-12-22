@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import { MOOD_IDS, type DogPack } from '../dogs/types';
 import { WANT_IDS } from '../game/ids';
+import { noticeStimuli } from './intents';
 import { fetchOdds } from './practice';
 import { nextRandom } from './rng';
 import type { SimDog } from './state';
-import { fakeContext, runFor } from './testing';
+import { fakeContext, fakePack, runFor } from './testing';
 import { WANT_CAP, type Intent, type SimContext, type World } from './types';
 import { createWorld, stepWorld } from './world';
 
@@ -56,6 +57,30 @@ describe('fetch practice', () => {
     }
   });
 
+  it('uses one draw for noticing a toy and choosing the ending', () => {
+    const pack = fakePack('a', 'steady');
+    const rng = 51;
+    const [draw, next] = nextRandom(rng);
+    // With this focus the toy attracts attention on 20% of draws. This draw
+    // lies between the two return thresholds within that share.
+    const w = single(pack, rng, 0);
+    const start = w.dogs.a as SimDog;
+    const usual = play(pack), learned = play(pack, 1);
+    const chance = (1 - pack.personality.focus) ** 2 * 0.8;
+    expect(draw).toBeGreaterThan(chance * fetchOdds(start, pack, usual.features).bring);
+    expect(draw).toBeLessThan(chance * fetchOdds(start, pack, learned.features).bring);
+    for (const [ctx, toPlayer] of [[usual, false], [learned, true]] as const) {
+      const dogs = { a: start };
+      noticeStimuli({
+        ctx, now: w.t, order: w.order, dogs,
+        scratch: { bowls: w.bowls, toys: {}, events: [], eater: null, drinker: null },
+        stimuli: [{ kind: 'toy', toy: 'ball', source: null, at: { x: 0.25, z: -0.5 } }],
+      });
+      expect(dogs.a.rng).toBe(next);
+      expect(dogs.a.mind.routine).toMatchObject({ kind: 'toy', toy: 'ball', tossed: true, toPlayer });
+    }
+  });
+
   it.each([false, true])('uses the same draw and keeps both endings for each pack, queued %s', (queued) => {
     for (const pack of DOG_PACKS) {
       const ordinary = play(pack);
@@ -83,11 +108,11 @@ describe('fetch practice', () => {
     }
   }, 60_000);
 
-  it('keeps moods and wants in bounds at both ends of practice', () => {
+  it.each(['today', 'steady'] as const)('keeps moods and wants in bounds at both ends of practice with %s timing', (timing) => {
     const roster = DOG_PACKS.map((p) => p.id);
     for (const practice of [0, 1]) {
       const ctx = fakeContext(DOG_PACKS, { features: {
-        'play.fetchPractice': 'practice', practice: Object.fromEntries(roster.map((id) => [id, practice])),
+        'play.fetchPractice': 'practice', 'play.tossFeel': timing, practice: Object.fromEntries(roster.map((id) => [id, practice])),
       } });
       for (let seed = 1; seed <= 3; seed++) {
         const start = createWorld(ctx, { seed, roster });
