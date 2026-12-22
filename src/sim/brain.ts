@@ -28,7 +28,6 @@ import type { ToyId } from '../game/ids';
 import { easeWant, noticeableWant, riseWants } from './wants';
 
 export interface BrainContext {
-  readonly bedsInTurn?: boolean;
   readonly pack: DogPack;
   readonly layout: HomeLayout;
   /** Sim time at the end of this step. */
@@ -382,11 +381,12 @@ function pushToy(nudge: NonNullable<Mind['nudge']>, pos: Vec2, heading: number, 
 
 export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   const { pack, now, scratch } = c;
+  const bedsInTurn = c.features?.['rest.beds'] === 'beds-in-turn';
   const m = dog.mind;
   // Watching a toss it is not fetching (intents noticeStimuli): it stays where it is, facing the room.
   const tossWatch = m.tossWatch && m.tossWatch.until > now ? m.tossWatch : null;
   const env: PlanEnv = {
-    dog, pack, layout: c.layout, bedsInTurn: c.bedsInTurn, now, index: c.index, count: c.count, others: c.others, scratch,
+    dog, pack, layout: c.layout, bedsInTurn, now, index: c.index, count: c.count, others: c.others, scratch,
     radiusOf: (id) => c.neighbours[c.others.findIndex((other) => other.id === id)]?.radius ?? pack.radius,
     bodies: c.neighbours.filter((n) => n.dog === true),
   };
@@ -419,7 +419,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     d.routine.kind === 'space' && now < d.routine.until && (!other || distance(other.pos, dog.pos) >= comfortRadius(pack))) {
     d.routine = startLook(now, 'player', TURN_BACK_S);
   }
-  const place = c.bedsInTurn && other && d.routine.kind === 'rest' ? besideBed(dog, other, c.layout) : null;
+  const place = bedsInTurn && other && d.routine.kind === 'rest' ? besideBed(dog, other, c.layout) : null;
   const restingOnPad = place === 'sun' ? other?.mind.routine : d.routine;
   const bothResting = place !== null && restingOnPad?.kind === 'rest' && bedFor(c.layout, restingOnPad.goal) === 'bed-1';
   const crowded = !bothResting && !crowdExempt(d, petting !== null) && other !== null && distance(other.pos, dog.pos) < comfortRadius(pack);
@@ -473,7 +473,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       asks = m.asks + 1;
     } else {
       const next = chooseRoutine({ ...dog, wants: d.wants, rng: d.rng }, {
-        pack, layout: c.layout, bedsInTurn: c.bedsInTurn, now, bowls: scratch.bowls, toys: scratch.toys, others: c.others, index: c.index, count: c.count,
+        pack, layout: c.layout, bedsInTurn, now, bowls: scratch.bowls, toys: scratch.toys, others: c.others, index: c.index, count: c.count,
       });
       d.routine = next.routine;
       d.rng = next.rng;
@@ -746,7 +746,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     mind: {
       ...m,
       routine: d.routine,
-      ...(c.bedsInTurn && d.routine.kind === 'rest' && res.posturePhase === 'hold' && res.posture === d.routine.posture &&
+      ...(bedsInTurn && d.routine.kind === 'rest' && res.posturePhase === 'hold' && res.posture === d.routine.posture &&
         (dog.posturePhase !== 'hold' || d.routine.settledAt !== null)
         ? restMemory(d.routine, res.pos, c.layout, c.layout.spots[pack.preferences.napSpot]) : {}),
       body: d.body,

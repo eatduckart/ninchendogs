@@ -200,7 +200,6 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
   const tick = world.tick + 1;
   // Derived from the tick so long sessions never accumulate rounding drift.
   const now = tick / SIM_HZ;
-  const bedsInTurn = ctx.features?.['rest.beds'] === 'beds-in-turn';
   const order = world.order.filter((id) => world.dogs[id] !== undefined && ctx.packs.has(id));
   const dogs: Record<DogId, SimDog> = {};
   for (const id of order) {
@@ -271,7 +270,7 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
       ...flightSightBodies(scratch.toys, now, top, fetching, ctx.layout),
     ];
     dogs[id] = stepDog(self, {
-      pack, layout: ctx.layout, bedsInTurn, now, index, count: order.length, others, neighbours, scratch,
+      pack, layout: ctx.layout, now, index, count: order.length, others, neighbours, scratch,
       newMoods: ctx.newMoods === true, features: ctx.features,
     });
   });

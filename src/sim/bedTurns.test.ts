@@ -1,6 +1,6 @@
 import { assert, describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
-import { HOME, perchHeightAt } from '../scenes/home/layout';
+import { HOME, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { facesBackWall } from './brain';
 import { angleDelta, distance, headingTo } from './math';
 import { perchEntry } from './navigation';
@@ -111,6 +111,31 @@ describe('beds in turn', () => {
       seen++;
     }
     expect(seen).toBeGreaterThan(5);
+  });
+
+  it('uses the remaining bed or the floor when a bed has been put away', () => {
+    const { 'bed-2': second, ...one } = spots;
+    const { 'bed-1': first, ...none } = one;
+    const w = pairAt({ x: 0, z: 0.5 }, { x: -0.6, z: 0.65 });
+    const a = byIndex(w, 0);
+    const env = { pack: pair[0]!, now: 5, bowls: w.bowls, toys: w.toys, others: [], index: 0, count: 1, bedsInTurn: true };
+    for (const available of [one, none]) {
+      const layout: HomeLayout = {
+        ...HOME, spots: available,
+        obstacles: HOME.obstacles.filter((o) => distance(o, second) > 0 && (available === one || distance(o, first) > 0)),
+        perches: HOME.perches?.filter((p) => p.spot !== 'bed-2' && (available === one || p.spot !== 'bed-1')),
+      };
+      let turns = 0;
+      for (let rng = 1; rng <= 120; rng++) {
+        const dog = { ...a, rng, mind: { ...a.mind, lastRest: 'floor' as const, lastBed: 'bed-1' as const } };
+        const r = chooseRoutine(dog, { ...env, layout }).routine;
+        if (r.kind !== 'rest') continue;
+        expect(bedAt(r.goal), 'only an available pad').toBe(available === one ? 'bed-1' : undefined);
+        if (available === none && r.goal) expect(distance(r.goal, spots.rug)).toBeLessThan(0.42);
+        turns++;
+      }
+      expect(turns).toBeGreaterThan(0);
+    }
   });
 
   it('curls up when tired and passes a companion at the first step without a wait', () => {
