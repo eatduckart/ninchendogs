@@ -152,8 +152,6 @@ export function Care({ open, onOpenChange, iconsOnly }: {
       {iconsOnly ? (
         <SceneGlyphButton
           icon={CARE_OPEN_ICON}
-          // Close the gap between the hand's two open curves under the ink.
-          paperFill={<path stroke="none" d="M3 14 11 11 15 11 14 13 7 18Z" />}
           label={s.care.open}
           buttonRef={careButton}
           testId="care-open"
