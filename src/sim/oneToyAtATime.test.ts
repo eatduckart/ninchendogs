@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import type { ToyId } from '../game/ids';
 import { startToy } from './plan';
+import { report, robotRun, switchesFor } from './robot';
 import type { SimDog } from './state';
 import { fakeContext, runFor } from './testing';
-import type { World } from './types';
-import { createWorld } from './world';
+import type { Intent, World } from './types';
+import { createWorld, stepWorld } from './world';
 
 /** A dog carries one toy at a time: it sets down what it has before it goes after another. */
 const ctx = fakeContext(DOG_PACKS);
@@ -33,5 +34,34 @@ describe('a dog that goes after another toy with one still in its mouth', () => 
     expect(order.slice(0, 2)).toEqual(['drop ball', 'pickup macaron']);
     // The first toy lies on the floor again, for anyone to toss or pick up.
     expect(world.toys.ball?.heldBy === null || (world.dogs[id] as SimDog).holding === 'ball').toBe(true);
+  });
+
+  // Sessions of the robot player on today's switches, where a toy was still marked as with the dog after 21.6 and 42.8 s.
+  it.each([[1381, 30], [1749, 50]])('leaves no toy out of reach in a played session (seed %i)', (seed, seconds) => {
+    expect(report(robotRun({ seed, switches: 'today', seconds }))).toEqual([]);
+  });
+
+  // A close-up visit, then the ball: the toss is answered after the visit, and another toy takes the dog's fancy 11 s later.
+  it.each(['close-up', 'close-up-expressions'])('sets the ball down after a close-up visit too (%s)', (option) => {
+    const close = { ...ctx, features: switchesFor(`home.closeUp=${option}`, 139).values };
+    const roster = DOG_PACKS.map((p) => p.id), dog = roster[0]!;
+    const stroke = { kind: 'pet', dog, region: 'head', strokeSpeed: 0 } as const;
+    const at: Readonly<Record<number, readonly Intent[]>> = {
+      1: roster.map((id) => ({ kind: 'call', dog: id })),
+      300: [{ kind: 'serve-food', food: 'kibble' }],
+      594: [{ kind: 'attend', dog }, { ...stroke, phase: 'start' }],
+      595: [{ ...stroke, phase: 'end' }],
+      597: [{ kind: 'toss-toy', toy: 'ball', to: { x: 0, z: -0.1375 }, camera: { aspect: 0.5, zoom: 1, pan: 0, goal: null } }],
+    };
+    let w = createWorld(close, { seed: 139, roster });
+    let most = 0;
+    const order: string[] = [];
+    for (let tick = 1; tick <= 595 + 2600; tick++) {
+      w = stepWorld(w, at[tick] ?? [], close);
+      most = Math.max(most, heldBy(w, dog).length);
+      for (const e of w.events) if ((e.kind === 'drop' || e.kind === 'pickup') && e.dog === dog) order.push(`${e.kind} ${e.toy}`);
+    }
+    expect(most).toBe(1);
+    expect(order).toEqual(['pickup ball', 'drop ball', 'pickup purple-chicken', 'drop purple-chicken']);
   });
 });
