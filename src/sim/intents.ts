@@ -414,6 +414,7 @@ function launchToss(e: IntentEnv, toy: ToyId, requested: Vec2, camera: TossCamer
   const bodies = e.order.map((id) => ({ ...tossBody(packOf(e, id), e.dogs[id], ctx.layout, rearsUp(e.dogs[id])), watches: turnsToWatch(e.dogs[id]) }));
   const lying = scratch.toys[toy]?.pos ?? null;
   const path = tossPath(requested, largestRadius(e), ctx.layout, bodies, { camera, lying, dragged, toy, toys: lyingToys(scratch.toys, toy) });
+  // A drag searches only for flights. Keep the same safeguard here at launch.
   if (!path || (dragged && path.roll)) return false;
   const { from, to, height, arc, eye, back } = path;
   const motion = floorMotion(toy);

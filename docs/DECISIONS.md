@@ -113,12 +113,12 @@ by the freeze ships switched off and may follow on Jan 3 (D37).
 
 | Gate | Cards (what the owner will be asked) | Status | Switches |
 |---|---|---|---|
-| G20 Close-up view | The view easing in on one dog after a tap or the start of a stroke, with only Back and Wardrobe icons and petting only there; the Wardrobe picker inside it; the stay: the dog settles while touched, returns to its own plans about 20 s after the hand lifts, and the camera goes with it until Back | Open; switch provisional at today's behaviour. One more try each for the camera and the stay (2026-12-21), and one more correction for the companion's turn (2026-12-22, logs below) | `home.closeUp` |
-| G21 Scene controls | The icon-only wordmark, Settings and Care in three treatments side by side: plain ink, a thin paper outline [recommended], the outline plus an edge gradient. Drawer buttons keep their words | **Look approved 2026-12-21** (log below): the thin paper outline. Phone acceptance open; switch provisional at today's behaviour (plates and labels as shipped) | `hud.sceneControls` (`plates` today; `plain`, `outline`, `outline-scrim`) |
+| G20 Close-up view | The view easing in on one dog after a tap or the start of a stroke, with only Back and Wardrobe icons and petting only there; the Wardrobe picker inside it; the stay: the dog settles while touched, returns to its own plans about 20 s after the hand lifts, and the camera goes with it until Back | Open; switch provisional at today's behaviour. One more try each for the camera and the stay (2026-12-21), and one more correction for the companion's turn (2026-12-22, logs below). Round 1 (key-pose stills) **answered with feedback 2026-12-22** (log below): the smaller dog's distance stands and the taller dog comes nearer in proportion; one more camera correction approved the same day; round 2 open | `home.closeUp` |
+| G21 Scene controls | The icon-only wordmark, Settings and Care in three treatments side by side: plain ink, a thin paper outline [recommended], the outline plus an edge gradient. Drawer buttons keep their words | **Look approved 2026-12-21** (log below): the thin paper outline. Round 2 (the phone card) **answered with feedback 2026-12-22** (log below): a white fill in the icons and a dark inner fill in the wordmark; round 3 open. Phone acceptance open; switch provisional at today's behaviour (plates and labels as shipped) | `hud.sceneControls` (`plates` today; `plain`, `outline`, `outline-scrim`) |
 | G22 Sharing the room | Before-and-after clips: toys on the floor no longer hold the dogs up; the dogs going around each other more closely, a brief brush allowed, heads apart; both dogs resting in either bed in turn, with the couch and sunbeam still favourites | Open; switches provisional at today's behaviour. Toys on the floor (`move.toys`) **on hold 2026-12-21** at the owner's word; `move.sideBySide` stays on today's behaviour and waits for Jan 3; the beds are screened again under the facing rule (logs below) | `move.toys`, `move.sideBySide`, `rest.beds` |
 | G23 Water bowl | The bowl lowering over about 5 minutes of play: short, frequent sips for the smaller dog and rare, long drinks for the larger; a little water kept in the bowl; a glance as the only cue | Open; switch provisional at today's behaviour | `care.waterBowl` (`steady` today, `lively` recommended) |
-| G24 Throwing and fetch | Dragging a toy lying on the floor and letting go: a gravity arc to the nearest clear floor, no aim mark, the Toy button kept; a steadier landing; invisible practice that only rises, with both fetch endings kept | Open; switches provisional at today's behaviour. First of the new features for Dec 24; play with a toy by the window is fine; a dragged toy is picked up at once and thrown from the hand, with flick speed, while bounce, roll and softer furniture contact move to Jan 3 (2026-12-21, logs below) | `play.dragToss`, `play.tossFeel`, `play.fetchPractice` |
-| G25 Food looks and pour | Four distinct food shapes in the bowl, then a one-second pour from a matching container | **Shapes and pour approved 2026-12-21** (logs below). Phone acceptance open for both; the pour is shown in the room first; switches provisional at today's behaviour | `care.foodLook`, `care.pour` |
+| G24 Throwing and fetch | Dragging a toy lying on the floor and letting go: a gravity arc to the nearest clear floor, no aim mark, the Toy button kept; a steadier landing; invisible practice that only rises, with both fetch endings kept | Open; switches provisional at today's behaviour. First of the new features for Dec 24; play with a toy by the window is fine; a dragged toy is picked up at once and thrown from the hand, with flick speed, while bounce, roll and softer furniture contact move to Jan 3 (2026-12-21, logs below). Round 1 (fetch and the toss) **answered with feedback 2026-12-22** (log below): usual play and the steadier arc picked, with a nearer view during fetch; round 2 open | `play.dragToss`, `play.tossFeel`, `play.fetchPractice` |
+| G25 Food looks and pour | Four distinct food shapes in the bowl, then a one-second pour from a matching container | **Shapes and pour approved 2026-12-21** (logs below). **Shapes accepted on a phone 2026-12-22** (log below): `care.foodLook` decided as `pieces`. The pour is shown in the room first, then its phone step; `care.pour` provisional at today's behaviour | `care.foodLook`, `care.pour` |
 | G26 Outside the window, day and night | First a small step: the light follows the local clock, a lamplight patch at night, no stars or moon, a Settings choice to keep daytime. Then a 3D storybook garden in three looks on one page; one plain garden bird, held until approved; side lamps | **Stills approved 2026-12-21** (log below): follow local time from the start, pocket park. Rounds 3 and 4 **answered with feedback 2026-12-21** (log below): the evening lit by lamps alone, and the visiting bird as the pick. A fresh lamps round, the motion page and phone acceptance open; switches provisional at today's behaviour | `home.daylight`, `home.outside`, `home.outsideLife` |
 | G27 A second wardrobe | An options page for the dog with no outfits yet: the kind of piece (a bow by one ear, a kerchief over the upper back, or a knit), four seasonal colourways, and whether to follow the seasons by default | Round 1 **answered with feedback 2026-12-21** (log below): the open-neck knit in the four fabrics, following the seasons, matched to the existing sweaters. Round 2 open; the wearable piece follows the release | |
 | G28 Optional food prep | An always-optional "Prepare first" step on its own review page | **January** | |
@@ -166,6 +166,60 @@ paraphrase a ruling about Loki.
 - Changes: <switches set in src/config/gates.ts, files and docs updated>
 - Supersedes: <earlier entry, or none>
 ```
+
+### 2026-12-22: One small step at the bowl when a toy holds the turn (G4)
+- Asked: may a dog held by a toy at its full bowl take one small step so it can turn and eat, in place of the step aside approved earlier the same day?
+- Options: one small step, with the step aside built only if two dogs still wait on each other (recommended); keep the step aside.
+- Chosen: the recommended option ("Yes dog may take a small step")
+- Source: the owner's reply in a Claude session of 2026-12-22; on the inbox as id=S10
+  (https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7940455409).
+- Changes: a correction of today's game, on at merge, after its pre-screen.
+- Supersedes: "2026-12-22: One dog steps aside when both wait by a full bowl (G4)" as the first remedy; that one is now built only if still needed.
+
+### 2026-12-22: Four foods, four shapes, accepted (G25)
+- Asked: after trying it on a phone, should each food show its own shape in the bowl for everyone?
+- Options: Individual pieces (recommended); A small heap.
+- Chosen: approved, "Individual pieces".
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-22 1am" (decisions/g25), 2026-12-22, 1:22 am Eastern. The card said that approving is the owner's acceptance on a phone. On the inbox at
+  https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7939685389.
+- Changes: `care.foodLook` is decided as `pieces`. Gate row: shapes decided; the pour's phone step open.
+- Supersedes: the small heap for every food.
+
+### 2026-12-22: Fetch, the toss and a nearer view (G24 round 1)
+- Asked: should fetch grow with play, and which timing reads better for a tossed toy, shown as short clips of the whole floor.
+- Options: practice: Learn through play (recommended), Usual play. Landing: Steadier arc (recommended), Usual timing.
+- Chosen: feedback. "Usual play", "Steadier arc", and "Let's reduce the zoom out during fetch, the current zoom out is too far which makes it hard to read the dogs and makes the objects even harder to read especially on phone".
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-22 1am" (decisions/g24), 2026-12-22, 1:22 am Eastern. On the inbox at
+  https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7939685059.
+- Changes: a nearer view during fetch, on a fresh page. `play.fetchPractice` and `play.tossFeel` stay provisional at today's behaviour; `home.tossView` stays `widen` meanwhile. Gate row: round 1 answered with feedback; round 2 open.
+- Supersedes: the distance of the `widen` view decided 2026-12-19 (G2), once the owner accepts the nearer one on a phone.
+
+### 2026-12-22: Scene controls, filled icons and a dark wordmark (G21 round 2)
+- Asked: after trying it on a phone, should the outlined icons become the room controls for everyone?
+- Options: Outlined icons (recommended); Solid plates.
+- Chosen: feedback. "Outlined icons", and "In addition to outlines give the icons a white fill and for the nintendogs logo give it a dark inner fill to contrast with the white outline".
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-22 1am" (decisions/g21), 2026-12-22, 1:20 am Eastern. On the inbox at
+  https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7939684502.
+- Changes: the outline stays, with a white fill in the icons and a dark inner fill in the wordmark, on a fresh page. `hud.sceneControls` stays provisional at `plates`. Gate row: round 2 answered with feedback; round 3 open.
+- Supersedes: the unfilled icons and wordmark of "2026-12-21: Scene controls, the look (G21 round 1)".
+
+### 2026-12-22: How near the close-up comes (G20 round 1)
+- Asked: does the close-up distance feel right, shown as four key-pose stills at phone size.
+- Options: Come closer (recommended); Stay in the room.
+- Chosen: feedback. "Come closer", and "Loki is a good close up distance but Remy doesnt have an equivalent closeness, make it more proportional to loki's distance".
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-22 1am" (decisions/g20), 2026-12-22, 1:17 am Eastern. On the inbox at
+  https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7939684082.
+- Changes: the smaller dog's distance stands; the taller dog's view comes nearer in proportion, on a fresh page. `home.closeUp` stays provisional at `room`. Gate row: round 1 answered with feedback; round 2 open.
+- Supersedes: for the taller dog only, the 55 to 65% height share of item B2, once the owner confirms the new figure.
+
+### 2026-12-22: One more correction for the close-up camera (G20)
+- Asked: may the close-up camera have one more correction, covering the raised view past the other dog (B29) and the low sniff, close pairs and tall greeting (B30)?
+- Options: approve it (recommended); keep it held.
+- Chosen: "Approve it".
+- Source: the owner's reply in a Claude session of 2026-12-22; on the inbox as id=B29 and id=B30
+  (https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7939682982).
+- Changes: item B2, `home.closeUp`, which stays undecided until the phone check.
+- Supersedes: B21's limit of one camera correction, for these cases only.
 
 ### 2026-12-22: One dog steps aside when both wait by a full bowl (G4)
 - Asked: when both dogs wait on each other by a full bowl, may one calmly step aside so that the other eats first?
