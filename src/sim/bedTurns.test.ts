@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import { HOME, perchHeightAt } from '../scenes/home/layout';
 import { facesBackWall } from './brain';
@@ -74,6 +74,7 @@ describe('beds in turn', () => {
     // longer available for play, which would otherwise change the draw itself.
     const first = spots['bed-1'], second = spots['bed-2'];
     const entrance = perchEntry(HOME, HOME.perches!.find((p) => p.spot === 'bed-2')!, pair[1]!.radius);
+    assert.isNotNull(entrance);
     const w = pairAt({ x: 0, z: 0.5 }, { x: -0.6, z: 0.65 });
     const a = byIndex(w, 0), b = byIndex(w, 1);
     const env = { pack: pair[0]!, layout: HOME, now: 5, bowls: w.bowls, toys: w.toys, others: [b], index: 0, count: 2 };
@@ -106,6 +107,7 @@ describe('beds in turn', () => {
   it('curls up when tired and passes a companion at the first step without a wait', () => {
     const place = spots['bed-1'];
     const entrance = perchEntry(HOME, HOME.perches!.find((p) => p.spot === 'bed-1')!, pair[0]!.radius);
+    assert.isNotNull(entrance);
     const w = pairAt({ x: 0, z: 0.2 }, entrance, wait, rest(entrance));
     const a = byIndex(w, 0), companion = byIndex(w, 1);
     const env = { pack: pair[0]!, layout: HOME, now: 5, bowls: w.bowls, toys: w.toys, others: [companion], index: 0, count: 2 };

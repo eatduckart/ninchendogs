@@ -3,7 +3,11 @@
 The one checklist every reviewer of this repository follows: Claude's `/code-review` (the
 primary review, status `review/primary`) and the Gemini loop (the second opinion, status
 `review/second`). Reviewers read this file, `AGENTS.md` and `docs/LOKI.md` as they stand on
-`main`, never the copies a pull request edits. The loop itself is described in
+`main`, never the copies a pull request edits. Every review of a head by Claude reads, from
+`main` and in full: this file, `docs/LOKI.md` section 8, the house rules and the copy rules in
+`docs/DESIGN.md` (sections 2 and 10) and the wording watchlist; and it reads the whole diff,
+test files included, never a shortened one (the Gemini loop's inputs are listed in
+`scripts/review-loop/README.md`). The loop itself is described in
 `docs/REVIEW-LOOP.md`.
 
 Review the change, not the repository: judge only what the diff adds or alters, against the
@@ -13,7 +17,12 @@ check, not as settled.
 
 ## What blocks a merge
 
-Any one of these makes the verdict `changes` (for `/code-review`, an Important finding):
+Any one of these makes the verdict `changes`. The verdict is decided by these rules, not by
+the grade a tool gives a finding: `/code-review` grades a broken project rule as a nit by
+design, and a finding about something this change adds that meets a rule below blocks whatever its
+grade. When a rule can only be settled by a ruling, the reviewer does not pass: its comment
+carries `verdict=changes` and a line "Rule question for the owner: ...", its status is `error`
+instead of `failure`, the question goes to the owner, and it does not count as a round.
 
 1. **A defect the change adds:** wrong behaviour, a broken test, a crash, a type hole, a
    race, a leak, a lost or doubled save write, or a path that can leave a dog half drawn.
@@ -55,7 +64,9 @@ Any one of these makes the verdict `changes` (for `/code-review`, an Important f
 - Taste: naming style, structure you would have written differently, comment density.
 - Anything already on `main` before this change. Mention it once under "Noted, not
   blocking" if it matters; it is never a reason for `changes`.
-- Nits, and findings `/code-review` marks Pre-existing or Nit.
+- Nits, and findings `/code-review` grades Nit, unless the finding is about something this
+  change adds and meets a rule under "What blocks a merge": then the rule decides, not the
+  grade. Findings marked Pre-existing never block.
 - Work the brief schedules for a later item, or a feature that is switched off as planned.
 
 ## Risky paths
@@ -74,6 +85,14 @@ src/engine/loaders.ts    src/engine/loadModel.ts  firestore.rules       firestor
 pwa.config.ts            docs/LOKI.md             AGENTS.md             REVIEW.md
 ```
 
+**Looks, binding docs and large changes** take Claude's higher-effort primary review too,
+with no second opinion added: anything under `src/engine/` or `src/scenes/home/` (what draws
+a dog and the room around it), `docs/DESIGN.md`, `docs/DECISIONS.md`,
+`docs/BUILDER-BRIEF.md`, `docs/REVIEW-LOOP.md`, any head labelled `gate-ready`, and any head
+with more than 400 changed lines or more than 12 changed files. The single source is
+`scripts/review-loop/config/primary-high-paths.txt`; the size limits live in
+`scripts/review-loop/claude-ready.mjs`.
+
 The XHigh subset, where the Gemini loop uses `gemini-4-neon-xhigh` (single source
 `scripts/review-loop/config/xhigh-paths.txt`): `src/sim/`, `src/save/`, `.github/`,
 `src/pwa/`, `firestore.rules`, `pwa.config.ts`, `src/engine/loaders.ts`,
@@ -86,8 +105,16 @@ The XHigh subset, where the Gemini loop uses `gemini-4-neon-xhigh` (single sourc
   - second opinion: `REVIEW second head=<full sha> verdict=<pass|changes>`
   - the Gemini loop covering as primary adds ` by=gemini`; a verdict carried to a head that
     differs only by merging `main` adds ` carried=<earlier sha>`.
+- **Then, in a primary review by Claude, three evidence lines** (a carried verdict is the marker line
+  alone):
+  - `Reviewed with /code-review <level> by <model>; diff read in full: <n> files, <n> lines.`
+  - `Rules checked: <the rule numbers this change could meet, with a few words each>`
+  - `Section 8: <clear|flag> for <the dog-facing surfaces touched>`, or
+    `Section 8: no dog-facing surface`
 - **Then the body:** each blocking finding with its file and line, the rule it meets (the
-  number in the list above) and what would settle it; then "Noted, not blocking" if needed.
+  number in the list above) and what would settle it; then "Noted, not blocking": every other
+  finding worth the builder's time, including ones a tool graded as nits, so nothing stays
+  hidden.
 - **Then the status** on the same head: `review/primary` or `review/second`, `success` for
   pass and `failure` for changes, with a short neutral description. A reviewer sets only its
   own context, and pending only while it is reviewing.

@@ -161,9 +161,9 @@ function outermostPoint(dog: DogActor, space: Footprint): number {
 }
 
 const shadows = { add: () => undefined, remove: () => undefined };
-const PACKS = devPacks().map((pack) => [pack.id, pack] as const);
+const PACKS = devPacks().map((pack, i) => [i + 1, pack] as const);
 
-describe.each(PACKS)('the %s pack in the engine', (_id, pack) => {
+describe.each(PACKS)('pack %i in the engine', (_slot, pack) => {
   let engine: NullEngine | null = null;
   let actor: DogActor | null = null;
   // Decode the shipped bytes once per pack. Each scene gets its own copy, actor and engine.

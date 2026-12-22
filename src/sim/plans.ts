@@ -101,10 +101,10 @@ function planRest(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'rest' }>)
   if (bed && r.goal) {
     const { layout, pack } = env;
     const perch = layout.perches?.find((p) => p.spot === bed);
-    if (perch && !r.across && r.goal.z < layout.spots.rug.z && isFree(dog.pos, pack.radius, layout)) {
+    const entry = perch && perchEntry(layout, perch, pack.radius);
+    if (entry && !r.across && r.goal.z < layout.spots.rug.z && isFree(dog.pos, pack.radius, layout)) {
       // Cross in front of the basket to the regular step-in point. Coming
       // straight from the front would make one long walk away from the room.
-      const entry = perchEntry(layout, perch, pack.radius);
       const corner = settlePoint({ x: layout.spots.rug.x, z: entry.z }, pack.radius, layout);
       if (dog.pos.z > corner.z + 0.08 && !arrived(dog.pos, entry)) {
         return { ...travel(corner, 'trot', null), firm: true };

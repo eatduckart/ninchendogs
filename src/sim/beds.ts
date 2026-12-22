@@ -23,6 +23,7 @@ function freeBed(id: Bed, env: RoutineEnv): boolean {
   const bed = layout.spots[id], perch = layout.perches?.find((p) => p.spot === id);
   if (!bed || !perch) return false;
   const entry = perchEntry(layout, perch, pack.radius);
+  if (!entry) return false;
   return others.every((o) => {
     const r = o.mind.routine;
     if (distance(o.pos, bed) < distance(entry, bed)) return false;

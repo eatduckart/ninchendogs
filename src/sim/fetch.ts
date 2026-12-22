@@ -5,7 +5,7 @@
  * toy ends on the floor, reachable, whatever interrupts the game.
  */
 import type { DogPack } from '../dogs/types';
-import { perchHeightAt, ROOM_HALF_WIDTH, type HomeLayout } from '../scenes/home/layout';
+import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { contactCue, gripReach, queueGesture, type Desire } from './body';
 import type { ToyId } from '../game/ids';
 import { clearance, footprint, FOOTPRINT_GAP_M, headSpace, MUZZLE_M, pawsOf } from './footprint';
@@ -308,7 +308,7 @@ function setDownSearch(pos: Vec2, heading: number, pack: DogPack, toy: ToyId, en
  */
 function belowMouth(mouth: Vec2, layout: HomeLayout): Vec2 {
   // (The floor runs on toward the camera past the edge dogs stand on: a head reaching out over that edge sets it down right there too.)
-  const inRoom = Math.abs(mouth.x) <= ROOM_HALF_WIDTH - TOY_RADIUS && mouth.z >= layout.wallZ + TOY_RADIUS;
+  const inRoom = Math.abs(mouth.x) <= layout.roomHalfWidth - TOY_RADIUS && mouth.z >= layout.wallZ + TOY_RADIUS;
   const clear = layout.obstacles.every((o) => distance(mouth, o) >= o.r + TOY_RADIUS);
   return inRoom && clear ? mouth : settlePoint(mouth, TOY_RADIUS, layout);
 }

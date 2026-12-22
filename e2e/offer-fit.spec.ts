@@ -70,7 +70,9 @@ test('at double text size the invitation makes room for Care and Later remains r
         expect.poll(() => key.evaluate((button) => {
           const b = button.getBoundingClientRect();
           const keys = button.closest('.nd-dog-keys')!.getBoundingClientRect();
-          const offer = document.querySelector('.nd-offer')!.getBoundingClientRect();
+          // A storage notice can take this space briefly. Measure only with the invitation present.
+          const offer = document.querySelector('.nd-offer')?.getBoundingClientRect();
+          if (!offer) return false;
           return b.width >= 44 && b.height >= 44 && offer.top - keys.bottom >= 150 &&
             button.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
         })).toBe(true),

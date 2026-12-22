@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { distance } from './math';
 import type { SimDog } from './state';
 import { fakeContext, fakePack, runFor } from './testing';
@@ -141,6 +141,7 @@ describe('the brain responds to the player', () => {
   it('a called dog arrives within a few seconds, from a nap, and greets only once per session', () => {
     const ctx = fakeContext([fakePack('a')]);
     const bed = ctx.layout.spots['bed-1'];
+    assert.isDefined(bed);
     let world = withDog(createWorld(ctx, { seed: 5, roster: ['a'] }), 'a', (dog) => ({
       ...dog,
       pos: { x: bed.x, z: bed.z + 0.1 },
