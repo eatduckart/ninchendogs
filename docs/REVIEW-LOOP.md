@@ -257,7 +257,7 @@ do not carry from one command to the next: set S at the start of every command t
    owner. Then go to Wait.
 
 Wait (after every pass, and when a pass had nothing to do). When fewer than 20 minutes have
-passed since this run began, run this with the Bash tool and run_in_background set to true,
+passed since the timed run began, run this with the Bash tool and run_in_background set to true,
 with <m> the whole minutes left until 27 minutes after the start, then end your message with
 one short line:
    node "<S>/claude-ready.mjs" watch --only review-routine --for <m>
@@ -433,7 +433,7 @@ do not carry from one command to the next: set S at the start of every command t
    the owner. Then go to Wait.
 
 Wait (after every pass, and when a pass had nothing to do). When fewer than 20 minutes have
-passed since this run began, run this with the Bash tool and run_in_background set to true,
+passed since the timed run began, run this with the Bash tool and run_in_background set to true,
 with <m> the whole minutes left until 27 minutes after the start, then end your message with
 one short line:
    node "<S>/claude-ready.mjs" watch --only review-risky --for <m>
@@ -591,7 +591,7 @@ do not carry from one command to the next: set S at the start of every command t
    Wait.
 
 Wait (after every pass, and when a pass had nothing to do). When fewer than 20 minutes have
-passed since this run began, run this with the Bash tool and run_in_background set to true,
+passed since the timed run began, run this with the Bash tool and run_in_background set to true,
 with <m> the whole minutes left until 27 minutes after the start, then end your message with
 one short line:
    node "<S>/claude-ready.mjs" watch --only review-second --for <m>
@@ -754,7 +754,7 @@ Part B. Packages and pages.
    Just before publishing, read each pull request's labels and draft state and the inbox once
    more, and take off anything that was withdrawn meanwhile.
    Publish the page (it starts private) with a title beginning "ninchendogs review <date>
-   <label>". With nothing to put on a page, publish none; when pageRequested is true, post the
+   <label>". With nothing to put on a page, publish none and post the
    single line "Review page <date> <label>: nothing new to show" on issue 55 instead.
 7. Post the page on the inbox issue as one comment:
    Review page <date> <label>
@@ -837,7 +837,7 @@ Part D. Every run that goes past step 0.
     comparison, and anything for the owner.
 
 Wait (after every pass, and when a pass had nothing to do). When fewer than 163 minutes have
-passed since this run began, run this with the Bash tool and run_in_background set to true,
+passed since the timed run began, run this with the Bash tool and run_in_background set to true,
 with <m> the whole minutes left until 170 minutes after the start, then end your message with
 one short line:
    node "<S>/claude-ready.mjs" watch --only gate-batch --for <m> --every 120
@@ -874,7 +874,7 @@ Where you work: never switch branches, commit or change files in the folder you 
    (b) it only brings back behaviour the owner has approved: name the decision or the written rule;
    (c) it changes no bound, safeguard, locked asset, save shape or switch;
    (d) it is its own small pull request;
-   (e) when it changes how a dog looks or moves (the camera's view of it included), it merges only after `PRESCREEN pr=<n> head=<sha> result=pass`.
+   (e) when it changes a dog's look, pose, motion, expression or sound, a line about a dog, or the camera's view of one, it merges only after `PRESCREEN pr=<n> head=<sha> result=pass`.
    Then add `correction=approved` to the ANSWER line and say how each condition is met. When one is not clearly met, the correction is the owner's.
    The owner answers (reply with `to=owner`): anything else that changes an approved look, a ruling, the scope or the date; loosening any `docs/LOKI.md` safeguard, test bound or comfort bound; a section 8 flag still there after two tries with no measured gain; paid generation, a new dog clip, a locked asset, the hosted sign-in hold, acceptance on a phone; anything the owner has put on hold; a merge outside the merge rule; anything you are unsure belongs to you.
 
@@ -907,7 +907,7 @@ Where you work: never switch branches, commit or change files in the folder you 
 
 11. End with a short summary: each question id and the answer given or that it went to the owner; waiting owner questions settled, with the line used; corrections approved; page answers posted; notes sent, with the push result; and anything the owner must do. Then go to Wait.
 
-Wait (after every pass, and when a pass had nothing to do). When fewer than 20 minutes have passed since this run began, run this with the Bash tool and run_in_background set to true, with <m> the whole minutes left until 27 minutes after the start, then end your message with one short line:
+Wait (after every pass, and when a pass had nothing to do). When fewer than 20 minutes have passed since the timed run began, run this with the Bash tool and run_in_background set to true, with <m> the whole minutes left until 27 minutes after the start, then end your message with one short line:
    node "<S>/claude-ready.mjs" watch --only inbox-answers --for <m>
 It looks at GitHub once a minute without using you, and you are called again when it ends. When the JSON line it prints has an entry in start, begin a new pass at step 1: that step's own JSON says what to do, and "this run" in the steps below it means this pass. Documents read earlier in the run still stand unless origin/main has moved since. When start is empty, or there is no JSON line, stop with the summary; the next timed run carries on. Never start, change or switch off a task. In a run that begins between 9 and 10 pm Eastern, whether or not it had work, before the summary that ends it, run ToolSearch with the query select:mcp__ccd_session_mgmt__get_usage, call it once and add percentUsed of "Weekly · all models" and "Weekly · Fable" to that summary.
 ```
@@ -1117,10 +1117,12 @@ always goes alone.
    is there, it must be success.
 3. The newest deploy run on `main` is green or still running. If it stopped, nothing merges
    until a fix lands.
-4. A correction that is on at merge and changes how a dog looks or moves (the camera's view of
-   it included) also has `PRESCREEN pr=<n> head=<the same sha> result=pass` in the inbox; a
-   head that differs from that one only by merging `main` keeps its line. Work that is switched
-   off does not wait for the line: a pre-screen holds its switch, not its merge.
+4. A correction that is on at merge and changes a dog's look, pose, motion, expression or sound,
+   a line about a dog, or the camera's view of one also has
+   `PRESCREEN pr=<n> head=<the same sha> result=pass` in the inbox; a head that differs from that
+   one only by merging `main` keeps its line. One that changes none of these says so in its body.
+   Work that is switched off does not wait for the line: a pre-screen holds its switch, not its
+   merge.
 5. From noon on Dec 24 nothing merges to `main` except small fixes the owner asks for (until
    3 pm) and the deploy change itself. Other merges start again once the deploy change is on
    `main` and its first run has reached the test address.
@@ -1229,9 +1231,9 @@ owner. A page holds at most four gates; the others wait for the next one.
 **Previews.** GitHub previews use one of 50 Hosting channels each. A channel goes when its pull
 request is merged or closed. `live`, the separate test channel, open pull requests, `gate-ready`
 ones and any with a line `KEEP-PREVIEW pr=<n> until=<YYYY-MM-DD>` whose date has not passed are
-kept. That line is a comment of its own, one per preview; `gate-batch` posts it for every preview a
-page or a phone run links to. The clean-up workflow is a separate pull request; until it is on
-`main`, Lane A clears channels in batches by exact id.
+kept. Such lines open a comment, one line per preview; `gate-batch` posts them for every preview a page or a
+phone run links to. `.github/workflows/preview-cleanup.yml` clears the rest when a pull request
+closes, and once a day.
 
 **Releases and freezes** (D37). Noon on Dec 24 and noon on Jan 3, for every kind of change. For
 Dec 24: owner answers by 10 am, last push about 11 am, last merge at noon, the release pass from

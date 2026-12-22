@@ -32,8 +32,8 @@ binding and outranks every other goal**.
 - **Loki is healthy, loved and simply present.** No dedication and no mention of his passing,
   anywhere. Tired or bored is fine; he is never ill, hurt, in pain, scared, scolded,
   humiliated or limp. Every asset or change involving him passes the red-flag checklist and
-  an owner gate (a small approved correction instead follows `docs/LOKI.md` section 11, its last
-  sentence); drafts where he looks wrong or unwell are held back.
+  an owner gate (a small approved correction instead follows `docs/LOKI.md` section 11,
+  step 3); drafts where he looks wrong or unwell are held back.
 - **Gentle rules for every dog alike**, Remy and any dog added later: moods only from
   `MOOD_IDS`; wants rise only during active play and cap at `WANT_CAP`; time away changes
   nothing; earned things never go down; the game never reaches out (no notifications,
@@ -89,10 +89,12 @@ binding and outranks every other goal**.
      is there, it must be success.
   3. The newest deploy run on `main` is green or still running. If it stopped, nothing merges
      until a fix lands.
-  4. A correction that is on at merge and changes how a dog looks or moves (the camera's view of
-     it included) also has `PRESCREEN pr=<n> head=<the same sha> result=pass` in the inbox; a
-     head that differs from that one only by merging `main` keeps its line. Work that is switched
-     off does not wait for the line: a pre-screen holds its switch, not its merge.
+  4. A correction that is on at merge and changes a dog's look, pose, motion, expression or sound,
+     a line about a dog, or the camera's view of one also has
+     `PRESCREEN pr=<n> head=<the same sha> result=pass` in the inbox; a head that differs from that
+     one only by merging `main` keeps its line. One that changes none of these says so in its body.
+     Work that is switched off does not wait for the line: a pre-screen holds its switch, not its
+     merge.
   5. From noon on Dec 24 nothing merges to `main` except small fixes the owner asks for (until
      3 pm) and the deploy change itself. Other merges start again once the deploy change is on
      `main` and its first run has reached the test address.

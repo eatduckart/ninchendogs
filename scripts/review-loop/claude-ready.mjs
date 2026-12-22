@@ -405,6 +405,7 @@ export const READS = {
 /**
  * The inbox for a task that waits: whole on the first look, then only what changed since.
  * `fetchSince(time)` gives the REST comments changed at or after a time, or all of them for null.
+ * One removed meanwhile stays until the wait ends; each task's own first step reads afresh.
  */
 export function inboxReader(fetchSince) {
   const rows = new Map();
@@ -578,10 +579,13 @@ function main(argv) {
     const until = Date.now() + Math.min(LIMITS.waitMin, number('for', 25)) * 60000;
     const every = Math.max(30, number('every', 60)) * 1000;
     const tasks = (only.length ? only : Object.keys(READS)).filter((name) => READS[name] && skill(name) !== null);
+    // A name that is no saved task would wait its whole time and see nothing.
+    if (tasks.length === 0 || (argv.includes('--only') && only.length === 0)) throw new Error('watch: --only names no saved task');
     const reads = new Set(tasks.flatMap((name) => READS[name]));
     // The REST list: it can give only what changed, and it draws on another hourly budget than gh pr list.
     const inbox = inboxReader((since) => gh(['api', `repos/${repo}/issues/${opt('issue', '55')}/comments?per_page=100${since ? `&since=${since}` : ''}`, '--paginate', '--slurp']).flat());
-    const seen = { readyAt, notes: () => ownerNoteIds(inbox()) };
+    // While the notes cannot be read, a new one counts as already there, so ready heads still show.
+    const seen = { readyAt, notes: () => { try { return ownerNoteIds(inbox()); } catch { return { has: () => true }; } } };
     let unread = 0;
     let why = '';
     for (let look = 0; ; look += 1) {

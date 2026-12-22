@@ -101,8 +101,8 @@ right without a review page when all of this holds:
 2. it only brings back behaviour the owner has approved;
 3. it changes no bound, safeguard, locked asset, save shape or switch;
 4. it is its own small pull request;
-5. when it changes how a dog looks or moves (the camera's view of it included), it passes
-   Claude's pre-screen.
+5. when it changes a dog's look, pose, motion, expression or sound, a line about a dog, or the
+   camera's view of one, it passes Claude's pre-screen.
 
 Ask on the inbox first; approval is the `ANSWER` line with `correction=approved`, unless the
 owner's answer or D38 already names the correction. It is on at merge, with no switch. Under
@@ -260,10 +260,12 @@ gh pr view <n> --json comments --jq ".comments[] | select(.body | startswith(\"R
    is there, it must be success.
 3. The newest deploy run on `main` is green or still running. If it stopped, nothing merges
    until a fix lands.
-4. A correction that is on at merge and changes how a dog looks or moves (the camera's view of
-   it included) also has `PRESCREEN pr=<n> head=<the same sha> result=pass` in the inbox; a
-   head that differs from that one only by merging `main` keeps its line. Work that is switched
-   off does not wait for the line: a pre-screen holds its switch, not its merge.
+4. A correction that is on at merge and changes a dog's look, pose, motion, expression or sound,
+   a line about a dog, or the camera's view of one also has
+   `PRESCREEN pr=<n> head=<the same sha> result=pass` in the inbox; a head that differs from that
+   one only by merging `main` keeps its line. One that changes none of these says so in its body.
+   Work that is switched off does not wait for the line: a pre-screen holds its switch, not its
+   merge.
 5. From noon on Dec 24 nothing merges to `main` except small fixes the owner asks for (until
    3 pm) and the deploy change itself. Other merges start again once the deploy change is on
    `main` and its first run has reached the test address.
