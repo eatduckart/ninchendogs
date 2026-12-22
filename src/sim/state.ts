@@ -89,7 +89,13 @@ export type Routine =
       readonly stageUntil: number;
       readonly until: number;
     }
-  | { readonly kind: 'watch'; readonly target: DogId | null; readonly until: number }
+  | {
+      readonly kind: 'watch';
+      readonly target: DogId | null;
+      readonly until: number;
+      /** Finishing a look around by turning toward the viewer on the way to a close visitor. */
+      readonly viaViewer?: true;
+    }
   | { readonly kind: 'space'; readonly goal: Vec2; readonly until: number; readonly facing?: number }
   /** attention-bark: turn to the player, one soft bark and a gesture, then a hopeful wait. */
   | { readonly kind: 'ask'; readonly stage: 'face' | 'wait'; readonly stageUntil: number; readonly until: number }

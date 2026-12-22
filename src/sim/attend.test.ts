@@ -293,6 +293,42 @@ describe('settling with the player in close-up', () => {
     expect(longest).toBeLessThanOrEqual(3.5 * SIM_HZ);
   });
 
+  it.each(views.flatMap((view) => [
+    { view, seed: 7, visit: 3, moment: 'giving room' },
+    { view, seed: 4, visit: 4, moment: 'watching the visitor' },
+  ]))('keeps the companion in view through a look around and $moment in $view', ({ view, seed, visit }) => {
+    const ctx = close(DOG_PACKS, view), roster = DOG_PACKS.map((p) => p.id);
+    const index = visit - 1, start = (5 + index * 36) * SIM_HZ, viewer = viewerPoint(ctx.layout);
+    const visitor = roster[1]!;
+    let w = createWorld(ctx, { seed, roster });
+    let contact = 0, looking = 0, away = 0, longest = 0, beside = false, watching = false;
+    while (w.tick <= start + 26 * SIM_HZ) {
+      const current = Math.floor((w.tick - 5 * SIM_HZ) / (36 * SIM_HZ));
+      const t = w.tick - (5 + current * 36) * SIM_HZ;
+      const dog = roster[(seed + current) % roster.length]!;
+      w = stepWorld(w, current < 0 ? [] : visitInputs(dog, current, t), ctx);
+      if (current !== index) continue;
+      const d = w.dogs[visitor] as SimDog;
+      if (d.petting) contact++;
+      if (t === 6 * SIM_HZ) expect(d.mind.closeUntil).toBeCloseTo(w.t + 20, 6);
+      const companion = first(w);
+      if (companion.mind.body.gesture === 'look_around') {
+        looking++;
+        beside ||= d.mind.routine.kind === 'space';
+        watching ||= companion.mind.routine.kind === 'watch' && companion.mind.routine.target === visitor;
+      }
+      // Include every idle step on either side of the complete gesture.
+      const walking = companion.action === 'walk' || companion.action === 'trot' || companion.action === 'run';
+      const off = Math.abs(angleDelta(headingTo(companion.pos, viewer), companion.heading));
+      away = !walking && off > 110 * Math.PI / 180 ? away + 1 : 0;
+      longest = Math.max(longest, away);
+    }
+    expect(contact).toBe(6 * SIM_HZ);
+    expect(looking).toBe(3 * SIM_HZ);
+    expect(visit === 3 ? beside : watching).toBe(true);
+    expect(longest).toBeLessThanOrEqual(3.5 * SIM_HZ);
+  });
+
   it.each(views)('the companion finds a clear place to rest on the fifth visit in %s', (view) => {
     const ctx = close(DOG_PACKS, view), roster = DOG_PACKS.map((p) => p.id);
     const gap = comfortRadius(DOG_PACKS[1]!);

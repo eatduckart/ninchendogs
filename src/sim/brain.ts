@@ -13,7 +13,7 @@ import { answerInvite, askReady, startAsk } from './habits';
 import { clearance, closestPair, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headReach, headSpace, withHead } from './footprint';
 import { ahead, angleDelta, distance, forwardOf, headingTo } from './math';
 import { deriveMood } from './mood';
-import { ALIGN_M, ALIGN_RAD, arrived, clearLine, footprintsAllow, hopEnd, isFree, propExit, settlePoint, wayRound, type Neighbour } from './navigation';
+import { ALIGN_M, ALIGN_RAD, arrived, clearLine, footprintsAllow, hopEnd, isFree, propExit, settlePoint, sweepClear, wayRound, type Neighbour } from './navigation';
 import { finish, GIVE_UP_S, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, viewerPoint, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { fetchOdds } from './practice';
@@ -213,12 +213,17 @@ const SIDE_ON_RAD = (80 * Math.PI) / 180;
 
 /** Arriving in idle, the companion has already been standing a while. Turn
  * side-on before the full look around, which keeps its heading throughout. */
-function beforeLookAround({ dog, pack, layout, others, now }: PlanEnv, d: Draft): Desire | null {
+function beforeLookAround(dog: SimDog, { pack, layout, others, now, neighbours }: BrainContext, d: Draft): Desire | null {
   const r = d.routine;
-  if (r.kind !== 'wander' || r.then !== 'look' || !reached(dog, r.goal) ||
-    !others.some((o) => o.mind.routine.kind === 'attend' && o.mind.routine.until > now)) return null;
+  if (r.kind !== 'wander' || r.then !== 'look' || !reached(dog, r.goal)) return null;
   const toViewer = headingTo(dog.pos, viewerPoint(layout));
   const off = angleDelta(toViewer, dog.heading);
+  const side = angleDelta(0, toViewer + Math.sign(off) * SIDE_ON_RAD);
+  if (!others.some((o) => o.mind.routine.kind === 'attend' && o.mind.routine.until > now)) {
+    // A step for room is part of the same visit. Finish a clear turn already under way.
+    if (!r.turningForLook || !others.some((o) => o.mind.routine.kind === 'space' && (o.mind.closeUntil ?? 0) > now) ||
+      !sweepClear(dog.pos, dog.heading, side, -Math.sign(off), withHead(pack, false, HEAD_DOWN.has(dog.action)), neighbours)) return null;
+  }
   if (r.turningForLook) {
     if (Math.abs(off) <= SIDE_ON_RAD + ALIGN_RAD) return null;
   } else {
@@ -226,7 +231,7 @@ function beforeLookAround({ dog, pack, layout, others, now }: PlanEnv, d: Draft)
     // A walk can finish short of its goal. Keep this spot while turning.
     d.routine = { ...r, goal: dog.pos, turningForLook: true };
   }
-  return still('stand', 'idle', angleDelta(0, toViewer + Math.sign(off) * SIDE_ON_RAD));
+  return still('stand', 'idle', side);
 }
 
 /** Whether `other` (at `at` among the others) comes before this dog in the roster (the others keep roster order, this dog left out). */
@@ -549,7 +554,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   }
 
   const beforeVisit = scratch.bowls;
-  const turn = !petting && !tossWatch && !close && d.holding === null ? beforeLookAround(env, d) : null;
+  const turn = !petting && !tossWatch && !close && d.holding === null ? beforeLookAround(dog, c, d) : null;
   let desire: Desire = turn ?? planRoutine(env, d);
   // A dog can already be taking food or water while its last little turn waits
   // for room. Count only this dog's progress, leaving real obstructions timed.
@@ -706,7 +711,24 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     const toViewer = headingTo(dog.pos, viewerPoint(c.layout));
     const wanted = faceHeading(desire.face, dog.pos, c.layout.player);
     const off = wanted === null ? 0 : angleDelta(toViewer, wanted);
-    if (Math.abs(off) > BACK_TO_VIEWER_RAD) desire = { ...desire, face: angleDelta(0, toViewer + Math.sign(off) * SIDE_ON_RAD) };
+    const aim = Math.abs(off) > BACK_TO_VIEWER_RAD ? Math.sign(off) * SIDE_ON_RAD : off;
+    if (aim !== off) desire = { ...desire, face: angleDelta(0, toViewer + aim) };
+    // After a full look around, the shorter turn to watch a visitor can lead
+    // further away. Come round through the front while that whole arc is clear.
+    const r = d.routine;
+    if (r.kind === 'watch' && !tossWatch && !close && d.holding === null &&
+      (r.viaViewer || (m.body.gesture === 'look_around' && m.body.until <= now))) {
+      const from = angleDelta(toViewer, dog.heading);
+      const across = aim - from;
+      if ((r.viaViewer || Math.abs(from) > BACK_TO_VIEWER_RAD) && Math.abs(across) > Math.PI &&
+        c.others.some((o) => o.id === r.target && o.mind.routine.kind === 'attend' && o.mind.routine.until > now) &&
+        sweepClear(dog.pos, dog.heading, toViewer + aim, Math.sign(across), withHead(pack, false, HEAD_DOWN.has(dog.action)), c.neighbours)) {
+        if (!r.viaViewer) d.routine = { ...r, viaViewer: true };
+        desire = { ...desire, face: toViewer };
+      } else if (r.viaViewer) {
+        d.routine = { kind: 'watch', target: r.target, until: r.until };
+      }
+    }
   }
   // A dog sitting or lying down always faces the room: never with its back to it, facing the window
   // wall (the portrayal red flags, 8.2 turning away and 8.4 waiting at a window); a sitting one faces out
