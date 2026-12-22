@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-/** The sim, its tests and the two scene helpers it runs to judge a toss. */
+/** The sim, its tests, placement data and the scene helpers it runs to judge a toss. */
 const sources = Object.entries(import.meta.glob<string>([
-  './*.ts', '../scenes/home/camera.ts', '../scenes/home/layout.ts',
+  './*.ts', '../scenes/home/camera.ts', '../scenes/home/layout.ts', '../game/items.ts',
+  '../scenes/home/arrangement.ts', '../scenes/home/grid.ts', '../scenes/home/furnish.ts',
 ], { query: '?raw', import: 'default', eager: true }))
   .map(([file, text]) => ({ file: file.startsWith('./') ? file.slice(2) : file, text }));
 
@@ -12,7 +13,8 @@ const banned = (parts: readonly string[], flags = ''): RegExp => new RegExp(part
 describe('src/sim stays pure and deterministic', () => {
   it('scans the sim and the camera and layout math used by tosses', () => {
     expect(sources.map((s) => s.file)).toEqual(expect.arrayContaining([
-      'world.ts', 'brain.ts', 'body.ts', 'world.test.ts', '../scenes/home/camera.ts', '../scenes/home/layout.ts',
+      'world.ts', 'brain.ts', 'body.ts', 'world.test.ts', '../scenes/home/camera.ts', '../scenes/home/layout.ts', '../game/items.ts',
+      '../scenes/home/arrangement.ts', '../scenes/home/grid.ts', '../scenes/home/furnish.ts',
     ]));
   });
 

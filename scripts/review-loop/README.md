@@ -17,6 +17,7 @@ Everything here runs in Git Bash. There is one implementation of the loop (`revi
 | `review-loop.sh` | The loop. Lists open pull requests, picks the heads it should review, builds a scratch worktree per head in the mirror clone, runs one `agy -p` turn, screens the wording, posts one comment and sets one status |
 | `review-loop.ps1` | Thin Windows PowerShell 5.1 launcher: finds Git Bash and forwards every argument to `review-loop.sh` |
 | `review-lib.mjs` | Node helpers the loop and the self-test share: path matching, comment rendering, the wording screen, the allowance check |
+| `claude-ready.mjs` | The no-model readiness check for Claude's scheduled tasks: one command that prints, as JSON, the heads each review task takes, the merge audit, the deploy run, the second-opinion watch and the inbox's open work. It only reads. Its pure parts are tested in `claude-ready.test.mjs` (Vitest) |
 | `install.sh` | Builds or refreshes the reviewer home (`~/review-loop`): folders, the mirror clone, the scripts and config. Idempotent; never removes state or logs |
 | `selftest.sh` | Offline checks of the pure parts with small fixtures in a temp folder. No network, no model, nothing posted |
 | `config/PROMPT.md` | The fixed review prompt. The command line only tells the model to read it |
@@ -24,6 +25,7 @@ Everything here runs in Git Bash. There is one implementation of the loop (`revi
 | `config/review-settings.plan.json` | Per-session `--settings` for plan mode: deny rules `command(*)`, `mcp(*)`, `read_url(*)`, `execute_url(*)`; AI credits off |
 | `config/review-settings.default.json` | The same deny rules with `agentMode` pinned to default mode (the fallback) |
 | `config/risky-paths.txt` | The risky-path list (the single source `REVIEW.md` points to) |
+| `config/primary-high-paths.txt` | Looks and binding docs: paths that take Claude's higher-effort primary review, with no second opinion added. This loop does not read it |
 | `config/xhigh-paths.txt` | The subset that gets the higher-effort model |
 | `config/wording-watchlist.txt` | The copy word watchlist of `docs/LOKI.md` section 8.6, without any dog name |
 | `config/binding-docs.txt` | The rule files copied from the base branch into every review (`AGENTS.md`, `docs/LOKI.md`, `REVIEW.md`) |

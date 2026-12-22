@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fitNearFraming, fitFarFraming } from '../scenes/home/camera';
-import { HOME, SOFA } from '../scenes/home/layout';
+import { HOME } from '../scenes/home/layout';
 import {
   classifyPetRegion,
   closestOnSegment,
@@ -145,8 +145,8 @@ describe('a dog\'s parts', () => {
 
 describe('a dog curled on the sofa', () => {
   /** The sofa as the scene tests it: one box over its whole footprint, up to its back. */
-  const sofaMin = { x: SOFA.centre.x - SOFA.depth / 2, y: 0, z: SOFA.centre.z - SOFA.length / 2 };
-  const sofaMax = { x: SOFA.centre.x + SOFA.depth / 2, y: SOFA.height, z: SOFA.centre.z + SOFA.length / 2 };
+  const sofaMin = { x: HOME.sofa.centre.x - HOME.sofa.depth / 2, y: 0, z: HOME.sofa.centre.z - HOME.sofa.length / 2 };
+  const sofaMax = { x: HOME.sofa.centre.x + HOME.sofa.depth / 2, y: HOME.sofa.height, z: HOME.sofa.centre.z + HOME.sofa.length / 2 };
   const seat = HOME.spots.sofa;
   const seatY = HOME.perches?.find((p) => p.spot === 'sofa')?.height ?? 0.35;
   /** A curled dog: a body capsule just above the seat, along it. */

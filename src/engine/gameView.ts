@@ -166,7 +166,8 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     scene.useRightHandedSystem = true;
     // Input is ours (src/input/gestures.ts). The scene does not need browser controls.
     scene.detachControl();
-    const home = createHomeScene(scene, HOME, quality, options.features, options.lightingTime);
+    const layout = options.layout ?? HOME;
+    const home = createHomeScene(scene, layout, quality, options.features, options.lightingTime, packs);
     engine.resize();
     home.fit(engine.getRenderWidth() / Math.max(1, engine.getRenderHeight()));
     const activeScene = scene;
@@ -266,7 +267,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     };
 
     const view: GameView = {
-      render(prev, curr, alpha, closeUp = null) {
+      render(prev, curr, alpha, closeUp = null, _stroke = null) {
         if (disposed) return;
         const now = performance.now();
         const wallDt = Math.min(0.1, Math.max(0, (now - lastWall) / 1000));
@@ -282,7 +283,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
             return [];
           }
           const pose = interpolateDog(prev.dogs[actor.id], state, a);
-          return [{ actor, state, pose, elevation: perchHeightAt(HOME, pose) }];
+          return [{ actor, state, pose, elevation: perchHeightAt(layout, pose) }];
         });
         // The camera moves first, so every dog looks at where it is this frame.
         const subjects: FramingSubject[] = placed.map(({ actor, pose, elevation }) =>
@@ -294,7 +295,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
           const standingEye = elevation + EYE_SHARE * (heightOf.get(actor.id) ?? 0.5);
           actor.update({
             pose, state, simTime, simDt, wallDt, reducedMotion, elevation,
-            lookTarget: lookTargetFor(state, pose, home.camera.position, curr.toys, simTime, standingEye, actor.eyeHeight),
+            lookTarget: lookTargetFor(state, pose, home.camera.position, curr.toys, simTime, standingEye, actor.eyeHeight, layout),
             camera: home.camera.position,
             hand: state.petting && hand && now - hand.at < HAND_MEMORY_MS ? hand.point : null,
           });

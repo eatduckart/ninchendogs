@@ -10,7 +10,7 @@ import { createWorld } from '../../sim/world';
 import { BIRD_PERCH_Z, BIRD_VISIT_SECONDS, birdMomentAt } from './birdSchedule';
 import { buildGardenBird } from './gardenBird';
 import { createHomeScene } from './homeScene';
-import { HOME, WINDOW } from './layout';
+import { HOME } from './layout';
 import { ROOM } from './room';
 import { silentCanvas } from './silentCanvas';
 
@@ -26,7 +26,7 @@ describe('the small code-built garden bird', () => {
     expect(scene.meshes.reduce((sum, mesh) => sum + mesh.getTotalIndices() / 3, 0)).toBeLessThan(500);
     expect(scene.meshes.every((mesh) => !mesh.isEnabled())).toBe(true);
     expect(scene.meshes.every((mesh) => !mesh.isPickable && !mesh.receiveShadows)).toBe(true);
-    const at = { y: WINDOW.sill, z: HOME.wallZ + BIRD_PERCH_Z };
+    const at = { y: HOME.window.sill, z: HOME.wallZ + BIRD_PERCH_Z };
     const mullionBack = HOME.wallZ - ROOM.window.depth * 0.45 - ROOM.window.frame;
     for (const direction of [-1, 1] as const) {
       for (let i = 0; i <= Math.ceil(BIRD_VISIT_SECONDS * 24); i++) {
@@ -41,7 +41,7 @@ describe('the small code-built garden bird', () => {
           for (const x of ROOM.mullions) if (min.x <= x + ROOM.window.frame && max.x >= x - ROOM.window.frame) {
             expect(max.z).toBeLessThan(mullionBack);
           }
-          if (Math.max(Math.abs(max.x), Math.abs(min.x)) >= WINDOW.halfWidth - ROOM.window.frame) {
+          if (Math.max(Math.abs(max.x), Math.abs(min.x)) >= HOME.window.halfWidth - ROOM.window.frame) {
             expect(max.z).toBeLessThan(HOME.wallZ - ROOM.window.depth);
           }
         }
@@ -56,7 +56,7 @@ describe('the small code-built garden bird', () => {
       const point = Vector3.TransformCoordinates(Vector3.FromArray(xyz, i), world);
       expect(point.z).toBeGreaterThanOrEqual(HOME.wallZ - 0.16 - 0.001);
       expect(point.z).toBeLessThan(HOME.wallZ + 0.14);
-      expect(Math.abs(point.x)).toBeLessThan(WINDOW.halfWidth);
+      expect(Math.abs(point.x)).toBeLessThan(HOME.window.halfWidth);
       foot++;
     }
     expect(foot).toBeGreaterThan(0);

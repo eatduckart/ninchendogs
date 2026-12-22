@@ -8,6 +8,7 @@
  */
 import { Observable } from '@babylonjs/core/Misc/observable';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { HOME } from '../scenes/home/layout';
 import { fakePack } from '../sim/testing';
 import type { World } from '../sim/types';
 import { GameViewError } from './errors';
@@ -183,6 +184,7 @@ describe('getting the room ready', () => {
     sceneReady?.();
     const view = await ready;
     expect(createHomeScene).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(createHomeScene).mock.calls[0]?.[1]).toBe(HOME);
     expect(createDogActor).toHaveBeenCalledTimes(PACKS.length);
     expect(startDecoder).toHaveBeenCalledTimes(1);
     expect(startDecoder).toHaveBeenCalledBefore(vi.mocked(createHomeScene));
@@ -256,14 +258,16 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
   it('forwards the view options and the current camera subject to the scene', async () => {
     const { createHomeScene } = await import('../scenes/home/homeScene');
     const features = { 'home.closeUp': 'close-up', 'home.outside': 'courtyard' } as const;
+    const layout = { ...HOME, perches: [] };
     const lightingTime = () => new Date(2026, 11, 21, 23);
-    const ready = createGameView(document.createElement('canvas'), PACKS, { ...options, features, lightingTime });
+    const ready = createGameView(document.createElement('canvas'), PACKS, { ...options, features, layout, lightingTime });
     await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
     finishDownloads();
     await vi.waitFor(() => expect(sceneReady).not.toBeNull());
     sceneReady?.();
     const view = await ready;
     try {
+      expect(vi.mocked(createHomeScene).mock.calls.at(-1)?.[1]).toBe(layout);
       expect(vi.mocked(createHomeScene).mock.calls.at(-1)?.[3]).toBe(features);
       expect(vi.mocked(createHomeScene).mock.calls.at(-1)?.[4]).toBe(lightingTime);
       const world = worldWith({});
@@ -271,6 +275,36 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
       expect(homeCamera.frames.at(-1)?.[5]).toBe(PACKS[0].id);
       view.render(world, world, 1);
       expect(homeCamera.frames.at(-1)?.[5]).toBeNull();
+
+      // Stroke details leave the subject and camera choices alone. Only the elapsed time varies.
+      const subject = PACKS[1].id;
+      view.render(world, world, 1, subject);
+      const framing = homeCamera.frames.at(-1)?.slice(2);
+      for (const stroke of [{ source: 'pointer', strokeSpeed: 45 }, { source: 'key', strokeSpeed: 120 }, null] as const) {
+        view.render(world, world, 1, subject, stroke);
+        expect(homeCamera.frames.at(-1)?.slice(2)).toEqual(framing);
+      }
+
+      // The supplied floor is level even where the authored plan has a seat.
+      const { createWorld } = await import('../sim/world');
+      const { fakeContext } = await import('../sim/testing');
+      const { createDogActor } = await import('./dogActor');
+      const { calls, results } = vi.mocked(createDogActor).mock;
+      const result = results[calls.findLastIndex(([, pack]) => pack.id === subject)];
+      if (result?.type !== 'return') throw new Error('Waiting for the placed actor');
+      const update = vi.spyOn(await result.value, 'update');
+      const current = createWorld({ ...fakeContext(PACKS), layout }, { seed: 1, roster: PACKS.map((p) => p.id) });
+      const { x, z } = HOME.spots.sofa;
+      const frame = {
+        ...current,
+        dogs: { ...current.dogs, [subject]: { ...current.dogs[subject], pos: { x, z }, lookAt: { toy: 'ball' as const } } },
+        toys: { ball: { pos: { x, z: -0.3 }, heldBy: null, inFlight: null } },
+      };
+      view.render(frame, frame, 1, subject);
+      const placed = update.mock.calls.at(-1)?.[0];
+      expect(placed?.elevation).toBe(0);
+      expect(placed?.lookTarget?.y).toBeCloseTo(0.2);
+      expect(homeCamera.frames.at(-1)?.[0]).toContainEqual(expect.objectContaining({ x, z, y: 0 }));
     } finally {
       view.dispose();
     }

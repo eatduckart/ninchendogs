@@ -37,6 +37,14 @@ describe('where a dog looks', () => {
     }
   });
 
+  it('uses the selected plan when a toy rests where a perch used to be', () => {
+    const layout = { ...HOME, perches: [] };
+    const toys: World['toys'] = { ball: { pos: HOME.spots.sofa, heldBy: null, inFlight: null } };
+    const at = lookTargetFor(dog({ toy: 'ball' }), pose, camera, toys, 0, EYE, null, layout)!;
+    expect(at.y).toBeCloseTo(0.2);
+    expect(at.y).toBeLessThan(lookTargetFor(dog({ toy: 'ball' }), pose, camera, toys, 0, EYE)!.y);
+  });
+
   it('looks at a toy lying on the floor as at a spot on the floor a little above it, never above its own eyes', () => {
     const resting: World['toys'] = { ball: { pos: { x: 0.2, z: 0.3 }, heldBy: null, inFlight: null } };
     const atToy = lookTargetFor(dog({ toy: 'ball' }), pose, camera, resting, 0, EYE)!;

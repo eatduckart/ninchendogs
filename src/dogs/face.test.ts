@@ -283,7 +283,7 @@ const beggingWorld = (): ReturnType<typeof routineWorld> => routineWorld(() => s
 const framesOf = (steps: readonly World[], pack: DogPack): Frame[] => steps.map((w) => ({ state: w.dogs[pack.id] as DogState, toys: w.toys, t: w.t }));
 const range = (xs: readonly number[]): number => Math.max(...xs) - Math.min(...xs);
 
-describe.each(DOG_PACKS.map((p) => [p.id, p] as const))('the %s pack, its face as drawn from the home camera', (_id, pack) => {
+describe.each(DOG_PACKS.map((p, i) => [i + 1, p] as const))('pack %i, its face as drawn from the home camera', (_slot, pack) => {
   let engine: NullEngine;
   let rig: Rig;
   /** The same dog drawn with the gaze as it was (the actor's faceLevel option off), in its own scene. */

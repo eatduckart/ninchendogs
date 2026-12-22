@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import type { DogPack, Habit } from '../dogs/types';
 import { perchHeightAt } from '../scenes/home/layout';
 import { distance } from './math';
@@ -223,6 +223,7 @@ describe('begging', () => {
 
     const napCtx = fakeContext([beggar()]);
     const bed = napCtx.layout.spots['bed-1'];
+    assert.isDefined(bed);
     const napping = withDog(createWorld(napCtx, { seed: 3, roster: ['a'] }), 'a', (dog) => routineOf({
       ...dog, pos: { x: bed.x, z: bed.z + 0.25 }, posture: 'nap', posturePhase: 'hold', action: 'lie',
     }, { kind: 'rest', posture: 'nap', goal: null, facing: null, hold: 60, settledAt: 0, until: 999 }));
@@ -311,6 +312,7 @@ describe('touching-nap', () => {
     expect(distance(touching!, ctx.layout.player)).toBeLessThan(0.3);
     // Not petted lately, or without the habit: its usual nap spot.
     const bed = ctx.layout.spots['bed-1'];
+    assert.isDefined(bed);
     expect(distance(napPlace([{ kind: 'touching-nap' }], false)!, bed)).toBeLessThan(0.5);
     expect(distance(napPlace([], true)!, bed)).toBeLessThan(0.5);
   });

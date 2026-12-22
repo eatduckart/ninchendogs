@@ -135,12 +135,12 @@ describe('two dogs as they are drawn', () => {
         const r = b.mind.routine;
         if (leftAt < 0 && (r.kind !== 'toy' || r.stage !== 'chase')) leftAt = w.t;
       }
-      expect(least, fetcher.id).toBeGreaterThanOrEqual(-0.001);
-      expect(across, fetcher.id).toBe(0);
+      expect(least, 'the dog fetching the toy').toBeGreaterThanOrEqual(-0.001);
+      expect(across, 'the dog fetching the toy').toBe(0);
       // It tries the toy from each other side in turn (fetch.ts pickupStand; here the bed's rim, the bowls
       // and the other dog close every way round), then lets it be: picked up, or let be, within the scene.
-      expect(leftAt, fetcher.id).toBeGreaterThan(0);
-      expect(leftAt, fetcher.id).toBeLessThan(10);
+      expect(leftAt, 'the dog fetching the toy').toBeGreaterThan(0);
+      expect(leftAt, 'the dog fetching the toy').toBeLessThan(10);
     }
   });
 
@@ -160,7 +160,7 @@ describe('two dogs as they are drawn', () => {
         const a = w.dogs[carrier.id] as SimDog, b = w.dogs[other.id] as SimDog;
         least = Math.min(least, headGap(a, carrier, b, other));
       }
-      expect(least, carrier.id).toBeGreaterThanOrEqual(-0.001);
+      expect(least, 'the dog carrying the toy').toBeGreaterThanOrEqual(-0.001);
       // The ball is set down somewhere (on the way, or at the player's feet), never inside either dog.
       expect(w.toys.ball?.heldBy ?? null).toBeNull();
     }
