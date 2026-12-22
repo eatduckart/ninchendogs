@@ -20,7 +20,7 @@ import { lerpVec2, safeAlpha } from '../../engine/interpolate';
 import { freshWorldMatrix } from '../../engine/nodes';
 import { pointAt, rayBox, rayCylinder, rayPlaneY, type Ray } from '../../engine/pickGeometry';
 import type { TossFrame } from '../../engine/tossFrame';
-import type { Quality } from '../../engine/types';
+import type { GameViewOptions, Quality } from '../../engine/types';
 import { flightPoint } from '../../sim/tossArc';
 import { TOY_SIZE_M } from '../../sim/tossPath';
 import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
@@ -67,8 +67,8 @@ export interface HomeFrame {
   readonly simTime: number;
   /** Where a toy held by this dog goes; null when the dog's rig has no carry socket. */
   readonly gripOf: (dog: DogId) => TransformNode | null;
-  /** A loose toy held for a drag, including while a clear way opens up. */
-  readonly toyInHand?: (toy: ToyId) => boolean;
+  /** Read on every draw, even between sim steps. A dog taking the toy always shows it. */
+  readonly toyInHand?: GameViewOptions['toyInHand'];
   /** The faces just drawn all look into the room, clear of the window. */
   readonly facesClearForBird?: boolean;
   /** The selected head in this frame's pose, after looking at the camera. */

@@ -64,22 +64,30 @@ describe('a tossed toy as the home scene draws it', () => {
       expect(at(0.16)).toMatchObject({ kind: 'toy', toy: 'rope' });
     });
 
-    it.each(['button', 'drag'] as const)('takes only the loose toy, its shadow and its touch area into the hand for %s', option => {
+    it.each(['button', 'drag'] as const)('checks the hand separately for each loose toy on each draw with %s', option => {
       const { scene, home } = build({ 'play.dragToss': option });
       const ball = scene.getTransformNodeByName('toy ball')!;
       const disc = scene.getMeshByName('soft shadow under toy ball')!;
       const rope = { ...resting, pos: { ...pos, x: 0.5 } };
       const curr = { ...world(1, resting), toys: { ball: resting, rope } };
       draw(home, curr);
+      expect(ball.isEnabled() && disc.isEnabled()).toBe(true);
       const at = ball.position.clone();
-      for (const inHand of [true, false]) {
-        home.update({ prev: curr, curr, alpha: 1, simTime: curr.t, gripOf: () => null, toyInHand: id => id === 'ball' && inHand });
-        const visible = option === 'button' || !inHand;
+      const hand = new Set<string>();
+      const toyInHand = (id: string) => hand.has(id);
+      // The hand changes between draws of the very same sim step.
+      for (const held of [['ball'], ['ball', 'rope'], ['rope'], []]) {
+        hand.clear();
+        for (const id of held) hand.add(id);
+        home.update({ prev: curr, curr, alpha: 1, simTime: curr.t, gripOf: () => null, toyInHand });
+        const visible = option === 'button' || !held.includes('ball');
         expect(ball.isEnabled()).toBe(visible);
         expect(disc.isEnabled()).toBe(visible);
         expect(home.pick(ray())?.kind).toBe(option === 'drag' && visible ? 'toy' : 'floor');
-        expect(scene.getTransformNodeByName('toy rope')!.isEnabled()).toBe(true);
-        expect(scene.getMeshByName('soft shadow under toy rope')!.isEnabled()).toBe(true);
+        const ropeVisible = option === 'button' || !held.includes('rope');
+        expect(scene.getTransformNodeByName('toy rope')!.isEnabled()).toBe(ropeVisible);
+        expect(scene.getMeshByName('soft shadow under toy rope')!.isEnabled()).toBe(ropeVisible);
+        expect(home.pick(ray(rope.pos))?.kind).toBe(option === 'drag' && ropeVisible ? 'toy' : 'floor');
         if (visible) expect(ball.position).toEqual(at);
       }
     });
