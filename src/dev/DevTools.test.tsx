@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { signal } from '@preact/signals';
 import { act } from 'preact/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { GATE_SWITCHES, gateValue } from '../config/gates';
 import { DEFAULT_SETTINGS, type Settings } from '../config/settings';
 import { MOOD_IDS, type DogPack, type MoodId, type MoodPose } from '../dogs/types';
@@ -9,6 +9,7 @@ import { WANT_IDS, type WantId } from '../game/ids';
 import { WANT_CAP, type DogState, type World } from '../sim/types';
 import { allWants } from './cheats';
 import { closeDevTools, openDevTools } from './index';
+import { RELEASE_SET } from './releaseSet';
 import { activeTab, sandboxInUse, TAB_IDS, timeScale } from './state';
 import type { GameView } from '../engine/types';
 import type { AccountDevHooks, AccountDevInfo, DevHooks } from './types';
@@ -292,5 +293,44 @@ describe('dev tools', () => {
     expect(document.getElementById('dev-tabpanel')?.textContent).toContain('redirect (forced)');
     await act(() => button('Automatic').click());
     expect(fake.accountCalls).toContain('flow automatic');
+  });
+
+  it('tries the Dec 24 set and goes back to today, each with one tap and one reload', async () => {
+    const inForce = () => Object.fromEntries(GATE_SWITCHES.map((sw) => [sw.key, gateValue(sw.key, true)]));
+    const today = inForce();
+    // What the next load would read, noted at the moment of each reload.
+    const loads: Record<string, string>[] = [];
+    vi.spyOn(location, 'reload').mockImplementation(() => void loads.push(inForce()));
+    await openPanel();
+    await showTab('gates');
+    const line = () => byTestId('dev-release-state')?.textContent;
+    expect(line()).toBe("This device is set to today's game.");
+
+    const unrelated = GATE_SWITCHES.find((sw) => !(sw.key in RELEASE_SET) && sw.options.length > 1)!;
+    const other = unrelated.options.find((o) => o.id !== today[unrelated.key])!;
+    await act(() => document.querySelector<HTMLInputElement>(`input[name="dev-gate-${unrelated.key}"][value="${other.id}"]`)!.click());
+    expect(line()).toBe("This device is set to a mix: neither today's game nor the Dec 24 set.");
+    expect(loads).toEqual([]);
+
+    await act(() => button('Try the Dec 24 set').click());
+    expect(loads).toEqual([{ ...today, ...RELEASE_SET }]);
+    expect(line()).toBe('This device is set to the Dec 24 set.');
+    await act(() => button('Back to today').click());
+    expect(loads.slice(1)).toEqual([today]);
+    expect(line()).toBe("This device is set to today's game.");
+
+    // The same storage, still readable, that now refuses every write.
+    const stored = localStorage;
+    onTestFinished(() => void vi.unstubAllGlobals());
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => stored.getItem(key),
+      setItem: () => {
+        throw new Error('storage is full');
+      },
+    });
+    await act(() => button('Try the Dec 24 set').click());
+    expect(loads).toHaveLength(2);
+    expect(line()).toBe("This device is set to today's game.");
+    expect(document.querySelector('#dev-tabpanel [role="status"]')?.textContent).toContain('could not keep that change');
   });
 });
