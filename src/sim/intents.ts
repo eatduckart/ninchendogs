@@ -395,8 +395,8 @@ function launchToss(e: IntentEnv, toy: ToyId, requested: Vec2, camera: TossCamer
   // drawn over or behind one, and never landing out of sight behind one, all as the player's own view
   // shows it; and clear of the furniture and every other toy lying out.
   const bodies = e.order.map((id) => ({ ...tossBody(packOf(e, id), e.dogs[id], ctx.layout, rearsUp(e.dogs[id])), watches: turnsToWatch(e.dogs[id]) }));
-  const lying = dragged ? null : scratch.toys[toy]?.pos ?? null;
-  const path = tossPath(requested, largestRadius(e), ctx.layout, bodies, { camera, lying, toy, toys: lyingToys(scratch.toys, toy) });
+  const lying = scratch.toys[toy]?.pos ?? null;
+  const path = tossPath(requested, largestRadius(e), ctx.layout, bodies, { camera, lying, dragged, toy, toys: lyingToys(scratch.toys, toy) });
   if (!path || (dragged && path.roll)) return false;
   const { from, to, height, arc, eye, back } = path;
   const motion = floorMotion(toy);

@@ -3,7 +3,7 @@ import { DOG_PACKS } from '../dogs/registry';
 import { ASK_WAIT_S } from './intents';
 import type { SimDog } from './state';
 import { fakeContext, fakePack, runFor } from './testing';
-import { FLOOR_LOBS_M, VIEW_ASPECT } from './tossPath';
+import { flightShows, FLOOR_LOBS_M, tossLaunches, tossView, VIEW_ASPECT } from './tossPath';
 import { SIM_HZ, type Intent, type World } from './types';
 import { createWorld, stepWorld } from './world';
 
@@ -41,7 +41,7 @@ describe('waiting for a clear throw from the hand', () => {
     expect(stepWorld(loose, [{ ...button, aim }], ctx).toys.ball?.inFlight).toEqual(reference);
   });
 
-  it('keeps a soft toy’s low flight when only a roll would fit for the ball', () => {
+  it('keeps a soft toy’s low flight from the hand', () => {
     const next = stepWorld(start, [{ ...drag, toy: 'purple-chicken' }], ctx);
     const toy = next.toys['purple-chicken']!;
     expect(toy.then).toBeFalsy();
@@ -50,16 +50,43 @@ describe('waiting for a clear throw from the hand', () => {
     expect(toy.inFlight?.from).not.toEqual(start.toys['purple-chicken']?.pos);
   });
 
-  it('keeps the aim on each retry and through promotion, leaving the ball on its spot for the line', () => {
+  it.each(['today', 'steady'] as const)('lobs a dragged ball into a partway view where the button rolls it in (%s)', (feel) => {
+    const context = fakeContext(DOG_PACKS, { features: { 'play.dragToss': 'drag', 'play.tossFeel': feel } });
+    const partway = { ...camera, aspect: 884 / 1104, zoom: 0.1 };
+    const button = { kind: 'toss-toy', toy: 'ball', to, camera: partway } as const;
+    const fromHand = { ...base, dogs };
+    const ordinary = stepWorld(fromHand, [button], context);
+    expect(ordinary.toys.ball?.inFlight?.motion).toBe('roll');
+    expect(stepWorld(fromHand, [button], fakeContext(DOG_PACKS, { features: { 'play.tossFeel': feel } }))).toEqual(ordinary);
+    const w = stepWorld(start, [{ ...button, aim: to }], context);
+    const flight = w.toys.ball!.inFlight!;
+    expect(launched(w)).toBe(true);
+    expect(w.toys.ball?.then).toBeFalsy();
+    expect(flight.height).toBe(0);
+    expect(flight.motion).toBeUndefined();
+    expect(FLOOR_LOBS_M).toContain(flight.arc);
+    const view = tossView(ctx.layout, [], partway);
+    expect(tossLaunches(ctx.layout, view, true).map(h => h.from)).toContainEqual(flight.from);
+    expect(flightShows(flight, 0, view, true)).toBe(true);
+  });
+
+  // The closer partway framing from seed 3 at 16 s, with both subjects still near the hand.
+  const close = { ...start, dogs: Object.fromEntries(base.order.map((id, i) => [
+    id, { ...dogs[id], pos: i ? { x: 0.205, z: 0.565 } : { x: -0.452, z: 0.491 }, heading: i ? 2.028 : -0.02 },
+  ])) };
+  const partway = { ...camera, zoom: 0.13, lift: 0.2 };
+  const waiting = { ...drag, camera: partway };
+
+  it('keeps the aim through retries and promotion when even a low lob has no room', () => {
     const wide = { to, aim: to, camera: { ...camera, zoom: 1 } };
     const later = { to: { x: 0.3, z: -0.45 }, camera };
     const button = { kind: 'toss-toy', toy: 'ball', ...later } as const;
     const fromHand = stepWorld({ ...base, dogs }, [{ ...button, to }], ctx);
     expect(fromHand.toys.ball?.inFlight?.motion).toBe('roll');
-    let w = stepWorld(start, [drag, { ...drag, ...wide }, button], ctx);
+    let w = stepWorld(close, [waiting, { ...drag, ...wide }, button], ctx);
     const until = w.t + ASK_WAIT_S;
     for (let i = 0; i < ASK_WAIT_S * SIM_HZ; i++) {
-      expect(w.toys.ball?.asked).toMatchObject({ to, aim: to, camera, until, more: [wide, later] });
+      expect(w.toys.ball?.asked).toMatchObject({ to, aim: to, camera: partway, until, more: [wide, later] });
       expect(w.toys.ball?.pos).toEqual(spot);
       expect(launched(w) || answered(w)).toBe(false);
       w = stepWorld(w, [], ctx);
@@ -75,13 +102,13 @@ describe('waiting for a clear throw from the hand', () => {
   });
 
   it('waits through a nudge during a retry and gives one answer at the new spot', () => {
-    const first = stepWorld(start, [drag], ctx);
+    const first = stepWorld(close, [waiting], ctx);
     const nudged = { x: 0.68, z: 0.45 };
     const inFlight = { from: spot, to: nudged, motion: 'roll' as const, startedAt: first.t, duration: 0.35, height: 0, arc: 0 };
     const moving = { ...first.toys.ball!, inFlight, sight: null };
     const w = { ...first, toys: { ...first.toys, ball: moving } };
     const result = runFor(w, ctx, ASK_WAIT_S + 0.25, () => [], (_, next) => {
-      if (next.t < first.t + ASK_WAIT_S) expect(next.toys.ball?.asked).toMatchObject({ aim: to, camera });
+      if (next.t < first.t + ASK_WAIT_S) expect(next.toys.ball?.asked).toMatchObject({ aim: to, camera: partway });
     });
     expect(result.events.filter(e => e.kind === 'no-room' || (e.kind === 'cue' && e.cue === 'squeak')))
       .toEqual([{ kind: 'no-room', toy: 'ball' }]);

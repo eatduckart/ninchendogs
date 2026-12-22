@@ -939,6 +939,8 @@ function lowestClearArc(from: Vec2, to: Vec2, start: number, scene: TossScene, f
 export interface TossOptions {
   /** The player's view at the toss (absent: a portrait phone's follow framing on the dogs). */
   readonly camera?: TossCamera | null;
+  /** A drag has already lifted the toy. The ball may take a low lob from the hand. */
+  readonly dragged?: boolean;
   /** Where the toy lies on the floor now, if it does: lying where the player can see it, it is tossed from there. */
   readonly lying?: Vec2 | null;
   /** Which toy, for its size (TOY_SIZE_M); absent, the longest toy's. */
@@ -1008,7 +1010,8 @@ export function rollBack(from: Vec2, to: Vec2, scene: TossScene): number | null 
  * clear of every dog in three dimensions and on screen (seenClear: never drawn over or behind a dog,
  * always against the floor), of the furniture and of every other toy lying out. It leaves the
  * player's hand (tossLaunches: from under the camera, or slid along the bottom edge of the view when
- * that is clear and the middle is not); a toy lying where the player can see it (in the frame and
+ * that is clear and the middle is not). A drag has already lifted the toy into the hand.
+ * For the Toy button a toy lying where the player can see it (in the frame and
  * hidden behind no dog) hops from the spot it lies on instead, or, when no hop from there is clear (a
  * dog right beside it, as after bringing it back), first rolls along the floor back to the player,
  * below the view, away from that dog (`back`), and is tossed from the hand. So a toy never vanishes
@@ -1019,15 +1022,16 @@ export function rollBack(from: Vec2, to: Vec2, scene: TossScene): number | null 
  * clear toss scoring best is chosen: never one landing hidden behind a dog while one in plain view is
  * clear, nor one outside the frame while one inside is clear; among the rest, the landing nearest the
  * asked-for spot, preferring floor in front of the dogs, floor no dog turns its back to watch, a lower
- * arc and the middle of the bottom edge. When no toss is clear at all, the toy rolls in along the
- * floor from below the view to clear floor in plain view (`roll`), as clear in every way. Null only
- * when not even that is clear.
+ * arc and the middle of the bottom edge. When none is clear, floorRoll can still find a low lob
+ * or a path along the floor from below the view to clear floor in plain view (`roll`). The button
+ * can use either. A dragged ball tries only the lobs. A drag never launches a flat roll or slide
+ * (launchToss). Null when no way is clear.
  */
 export function tossPath(requested: Vec2, radius: number, layout: HomeLayout, bodies: readonly TossBody[], options: TossOptions = {}): TossPath | null {
   const scene = tossScene(layout, bodies, options);
   const { view } = scene;
   const launches = tossLaunches(layout, view);
-  const lyingAt = options.lying ?? null;
+  const lyingAt = options.dragged ? null : options.lying ?? null;
   // Lying where the player can see it: on screen, and not wholly hidden behind a dog (one wholly hidden is tossed from the hand, unseen).
   const ground = lyingAt ? perchHeightAt(layout, lyingAt) : 0;
   const lying = lyingAt && onScreen(lyingAt, view, ground) && !coveredByDog(lyingAt, view.fit, view.aspect, bodies, scene.reach, ground) ? lyingAt : null;
@@ -1047,7 +1051,9 @@ export function tossPath(requested: Vec2, radius: number, layout: HomeLayout, bo
     // round it, and hops from there (so a toy in view never just vanishes, nor stays put).
     return rollAside(requested, radius, scene, lying, plain) ?? hop ?? rolled;
   }
-  return chooseToss(requested, radius, scene, launches, true) ?? floorRoll(requested, radius, scene);
+  // Only the dragged ball trades its roll for the same checked lobs as a soft toy.
+  const rises = options.dragged && options.toy === 'ball' ? FLOOR_LOBS_M : undefined;
+  return chooseToss(requested, radius, scene, launches, true) ?? floorRoll(requested, radius, scene, undefined, rises);
 }
 
 /** How far a toy lying in view may first roll along the floor before it hops from there (rollAside), nearest first. */
@@ -1173,13 +1179,17 @@ function rollSpots(layout: HomeLayout, radius: number): readonly Vec2[] {
 }
 
 /**
- * The last way a toss can go when no toss through the air is clear: the toy rolls in along the floor
+ * The last way a toss can go when no usual flight is clear: a low lob or a roll along the floor
  * from just below the bottom edge of the view (from under the camera, or slid along the edge) to clear
  * floor in plain view, nearest the asked-for spot, keeping clear of every dog, the furniture and every
  * other toy (PATH_CLEAR_M from every dog, as a toss low enough to meet them keeps), and touching no
  * dog's outline on screen. Null when not even that is clear.
  */
-function floorRoll(requested: Vec2, radius: number, scene: TossScene, starts: readonly Hand[] = tossLaunches(scene.layout, scene.view, true)): TossPath | null {
+function floorRoll(
+  requested: Vec2, radius: number, scene: TossScene,
+  starts: readonly Hand[] = tossLaunches(scene.layout, scene.view, true),
+  rises: readonly number[] = scene.lobs ? [...FLOOR_LOBS_M, 0] : [0],
+): TossPath | null {
   const { layout, view, bodies } = scene;
   const asked = reachablePoint(requested, radius, layout);
   const spots = rollSpots(layout, radius)
@@ -1187,8 +1197,8 @@ function floorRoll(requested: Vec2, radius: number, scene: TossScene, starts: re
       scene.toys.every((t) => distance(spot, t.pos) >= scene.reach + t.reach + TOY_GAP_M) && pickupRoom(spot, radius, layout, scene.toys))
     .sort((a, b) => distance(a, asked) - distance(b, asked));
   for (const to of spots) {
-    // (A soft toy comes in a low lob from the hand at the floor, from any start, before it would slide; a round one rolls in.)
-    for (const arc of scene.lobs ? [...FLOOR_LOBS_M, 0] : [0]) {
+    // Zero gives the button its roll or slide. Every positive rise also has to show as a flight.
+    for (const arc of rises) {
       for (const start of starts) {
         const roll = { from: start.from, to, height: 0, arc };
         if (clearArc(roll, bodies, 0) && clearOfProps(roll, 0, scene.reach, scene.props) && clearOfToys(roll, 0, scene.reach, scene.toys) &&
