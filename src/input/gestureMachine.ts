@@ -31,6 +31,7 @@ export const GESTURE = {
   flickWindowMs: 100,
   flickSpanMs: 35,
   flickRestMs: 50,
+  flickRestPx: 1,
   flickSamples: 160,
   flickStart: 300,
   flickFull: 1100,
@@ -53,8 +54,16 @@ export interface PointerSample {
 
 interface DragSample extends PointerSample {
   readonly press?: true;
-  /** First report of the same position, even if it predates the movement window. */
-  readonly stillSince?: number;
+  /** Reports inside tap slop can establish duration without changing the measured direction. */
+  readonly movingSince?: number;
+  /** Centre and start time of a rest, even when it began before the movement window. */
+  readonly stillFrom?: PointerSample;
+}
+
+interface ToyStart {
+  /** The press, or the first moving report after a pause inside the tap area. */
+  readonly first: DragSample;
+  readonly last: DragSample;
 }
 
 /** Direction in the drawn view and the extra distance to aim along the floor. */
@@ -66,7 +75,13 @@ export interface Flick {
 
 export type GestureState =
   | { readonly kind: 'idle' }
-  | { readonly kind: 'pressed'; readonly pointer: number; readonly start: PointerSample; readonly target: PickResult }
+  | {
+      readonly kind: 'pressed';
+      readonly pointer: number;
+      readonly start: PointerSample;
+      readonly target: PickResult;
+      readonly toyStart?: ToyStart;
+    }
   | { readonly kind: 'aiming'; readonly pointer: number; readonly toy: ToyId; readonly samples: readonly DragSample[] }
   | {
       readonly kind: 'petting';
@@ -88,23 +103,41 @@ export interface GestureStep {
 
 const stay = (state: GestureState): GestureStep => ({ state, intents: [] });
 
-function recentDrag(samples: readonly DragSample[], next: PointerSample): DragSample[] {
+function trackRest(previous: DragSample, next: PointerSample): DragSample {
+  // Measure from a fixed centre so a succession of small steps can leave it.
+  const centre = previous.stillFrom ?? previous;
+  // A diagonal at exactly one pixel can round up when added to canvas coordinates.
+  const rounding = Number.EPSILON * (1 + Math.abs(centre.x) + Math.abs(centre.y));
+  return Math.hypot(next.x - centre.x, next.y - centre.y) <= GESTURE.flickRestPx + rounding
+    ? { ...next, stillFrom: centre }
+    : next;
+}
+
+/** Remember a rest before pickup without starting a drag or shifting the press. */
+function toyStart(press: PointerSample, prior: ToyStart | undefined, sample: PointerSample): ToyStart {
+  const first: DragSample = prior?.first ?? { ...press, press: true };
+  const previous = prior?.last ?? first;
+  const next = trackRest(previous, sample);
+  const gap = next.t >= (previous.stillFrom ?? previous).t + GESTURE.flickRestMs;
+  if (prior && gap && !next.stillFrom) return { first: next, last: next };
+  const last = prior && !gap ? { ...next, movingSince: previous.movingSince ?? previous.t } : next;
+  return { first, last };
+}
+
+function recentDrag(samples: readonly DragSample[], next: DragSample): DragSample[] {
   // Keep the whole movement window through a short delay before lift, even if the
   // browser repeats a stationary touch. Bound the count for events sharing a timestamp.
   const keepMs = GESTURE.flickWindowMs + GESTURE.flickRestMs;
   const recent = samples.filter(p => next.t - p.t <= keepMs);
   if (recent.length === GESTURE.flickSamples) recent.shift();
-  const previous = samples[samples.length - 1];
-  recent.push(previous.x === next.x && previous.y === next.y
-    ? { ...next, stillSince: previous.stillSince ?? previous.t }
-    : next);
+  recent.push(next);
   return recent;
 }
 
 /** A new flick after a pause needs a full span of movement, even with a delayed lift. */
 function shortRestart(recent: readonly DragSample[], end: PointerSample): boolean {
-  const cutoff = end.t - GESTURE.flickSpanMs;
-  if (recent[0].t > cutoff && !recent[0].press) return true;
+  const first = recent[0];
+  if (!first.press && end.t < (first.movingSince ?? first.t) + GESTURE.flickSpanMs) return true;
   for (let j = 1; j < recent.length; j++) {
     const a = recent[j - 1], b = recent[j];
     // The first step includes any movement inside tap slop. Its time already
@@ -112,8 +145,8 @@ function shortRestart(recent: readonly DragSample[], end: PointerSample): boolea
     if (a.press || (a.x === b.x && a.y === b.y)) continue;
     // A single step into the lift can itself be a fast movement. Repeated
     // touches in place before that step tell us the hand was resting.
-    if (b === end && a.stillSince === undefined) break;
-    if (b.t > cutoff && b.t - (a.stillSince ?? a.t) >= GESTURE.flickRestMs) return true;
+    if (b === end && !a.stillFrom) break;
+    if (end.t < b.t + GESTURE.flickSpanMs && b.t >= (a.stillFrom ?? a).t + GESTURE.flickRestMs) return true;
   }
   return false;
 }
@@ -122,17 +155,20 @@ function shortRestart(recent: readonly DragSample[], end: PointerSample): boolea
 export function flickAtLift(samples: readonly DragSample[], up: PointerSample): Flick | undefined {
   // End the window at the last movement. A lift at the same point a draw later
   // should neither change the speed nor push a turn back out of the window.
-  const i = samples.findLastIndex(p => p.x !== up.x || p.y !== up.y);
+  let i = samples.length - 1;
+  while (i >= 0 && samples[i].x === up.x && samples[i].y === up.y) i--;
   if (i < 0) return;
   const last = samples[i], end = samples[i + 1] ?? up;
-  if (up.t - end.t >= GESTURE.flickRestMs) return;
+  if (up.t >= end.t + GESTURE.flickRestMs) return;
   // If the sample cap could have hidden a turn inside the window, aim under the finger.
   if (samples.length >= GESTURE.flickSamples && end.t - samples[0].t <= GESTURE.flickWindowMs) return;
   const recent = [...samples.filter(p => end.t - p.t <= GESTURE.flickWindowMs), up];
   if (shortRestart(recent, end)) return;
   // If the hand slowed to a drag, earlier speed should not carry it past the finger.
   if (1000 * Math.hypot(up.x - last.x, up.y - last.y) <= GESTURE.flickStart * (end.t - last.t)) return;
-  const start = recent.findLast(p => end.t - p.t >= GESTURE.flickSpanMs) ?? recent[0];
+  let from = recent.length - 1;
+  while (from > 0 && end.t < recent[from].t + GESTURE.flickSpanMs) from--;
+  const start = recent[from];
   const dx = up.x - start.x, dy = up.y - start.y;
   const distance = Math.hypot(dx, dy);
   const speed = 1000 * distance / (end.t - start.t);
@@ -175,18 +211,23 @@ export function pointerDown(state: GestureState, pointer: number, sample: Pointe
 /** `target` is what lies under the pointer now (the stroke may slide from head to back). */
 export function pointerMove(state: GestureState, pointer: number, sample: PointerSample, target: PickResult): GestureStep {
   if (state.kind === 'pressed' && state.pointer === pointer) {
-    if (Math.hypot(sample.x - state.start.x, sample.y - state.start.y) <= GESTURE.slopPx) return stay(state);
+    const inTap = Math.hypot(sample.x - state.start.x, sample.y - state.start.y) <= GESTURE.slopPx;
     if (state.target.kind === 'toy') {
-      const press = { ...state.start, press: true } as const;
-      return stay({ kind: 'aiming', pointer, toy: state.target.toy, samples: recentDrag([press], sample) });
+      const lead = toyStart(state.start, state.toyStart, sample);
+      if (inTap) return stay({ ...state, toyStart: lead });
+      const { first, last } = lead;
+      const samples = first === last ? [last] : recentDrag([first], last);
+      return stay({ kind: 'aiming', pointer, toy: state.target.toy, samples });
     }
+    if (inTap) return stay(state);
     if (state.target.kind === 'dog') return startPetting(pointer, state.target.dog, state.target.region, [state.start, sample]);
     // Pressed just beside a dog and stroking onto it (it moved a little under the hand): that is a stroke too.
     if (target.kind === 'dog') return startPetting(pointer, target.dog, target.region, [state.start, sample]);
     return stay({ kind: 'ignored', pointer });
   }
   if (state.kind === 'aiming' && state.pointer === pointer) {
-    return stay({ ...state, samples: recentDrag(state.samples, sample) });
+    const next = trackRest(state.samples[state.samples.length - 1], sample);
+    return stay({ ...state, samples: recentDrag(state.samples, next) });
   }
   // A hand that began off the dogs and slides onto one strokes it: a dog under a stroking hand always
   // answers it (the calm audit, 2026-12-18, saw a stroke over a dog that missed its first touch go unanswered).
