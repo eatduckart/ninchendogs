@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import {
   auditMerges, classify, comparePrompts, daytimeMinutes, deployState, dueWork, easternHalfDay, gatesState, headState, inboxState,
-  needsSecond, ownerNoteIds, parseList, pickStarts, printedPrompts, reviewQueue, secondQueue, secondWatch, settleStarts,
+  needsSecond, ownerNoteIds, parseList, pickStarts, printedPrompts, readMemory, reviewQueue, secondQueue, secondWatch, settleStarts,
 } from './claude-ready.mjs';
 
 const NOW = Date.parse('2026-12-21T12:00:00Z');
@@ -264,6 +264,7 @@ describe('inboxState', () => {
     expect(ids([asked('A1', 4), row('Answer lane=A id=A1 item=x (owner): yes', 1)])).toEqual([]);
     expect(ids([asked('A1', 4), row('Answer lane=A id=loop item=x (owner): rulings\nThese answer id=A15, A16.', 1)])).toEqual(['A1']);
     expect(ids([asked('A1', 4), row('Answer lane=A id=loop item=x (owner): rulings\nThese answer id=A15, A1.', 1)])).toEqual([]);
+    expect(ids([asked('A1', 4), row('Answer lane=A id=A13 item=A1 (owner): hold A15\nThe next is item A1.', 1)])).toEqual(['A1']);
     expect(ids([asked('A1', 4), row('WAITS lane=A id=A1 by=claude', 1)])).toEqual([]);
     expect(ids([asked('A1', 4), row('WAITS lane=B id=A1 by=claude', 1)])).toEqual(['A1']);
   });
@@ -360,7 +361,7 @@ describe('the watcher', () => {
   });
   it('names a stopped deploy run once, and a requested page', () => {
     const seen = { open: [], merged: [], runs: [{ headSha: SHA, status: 'completed', conclusion: 'failure', databaseId: 1 }], comments: [c('PAGE REQUEST', 5)] };
-    expect(dueWork(seen, lists, NOW).map((d) => d.key)).toEqual(['deploy-aaaaaaa', 'page-request']);
+    expect(dueWork(seen, lists, NOW).map((d) => d.key)).toEqual(['deploy-aaaaaaa', `page-${ago(5)}`]);
     const told = [c('OWNER id=deploy-aaaaaaa kind=deploy', 5), c('NOTIFIED id=deploy-aaaaaaa push=sent', 4)];
     expect(dueWork({ ...seen, comments: told }, lists, NOW)).toEqual([]);
   });
@@ -387,6 +388,28 @@ describe('the watcher', () => {
     memory = settleStarts(memory, [], ['review-risky'], NOW + 4 * 60000);
     expect(pickStarts(work, memory, NOW + 8 * 60000).start).toEqual([]);
     expect(settleStarts(memory, ['review-risky'], [], NOW).refused).toEqual({});
+  });
+  it('counts work from the moment it is offered, even when no watcher reports back', () => {
+    let memory = {};
+    let offers = 0;
+    for (let hour = 0; hour < 24; hour += 1) {
+      const p = pickStarts(work, settleStarts(memory, [], [], NOW + hour * 3600000), NOW + hour * 3600000);
+      offers += p.start.length;
+      memory = p.memory;
+    }
+    expect(offers).toBe(3);
+  });
+  it('forgets refusals after a day, and reads a memory file of another shape as empty', () => {
+    let memory = {};
+    for (let i = 0; i < 6; i += 1) memory = settleStarts(memory, [], ['review-risky'], NOW);
+    const later = settleStarts(memory, [], ['review-risky'], NOW + 2 * 86400000);
+    expect(later.refused['review-risky'].times).toBe(1);
+    const empty = { keys: {}, refused: {}, offered: {} };
+    for (const odd of [null, [], 3, { keys: { a: null }, refused: { b: 1 }, offered: { c: [null] } }]) expect(readMemory(odd)).toEqual(empty);
+  });
+  it('takes a question posted twice under one id as one piece of work', () => {
+    const p = pickStarts([...work, ...work], {}, NOW);
+    expect(p.memory.keys['review-risky a'].tries).toBe(1);
   });
   it('counts only the heads one review run takes, so the next ones start as soon as it ends', () => {
     const four = ['a', 'b', 'c', 'd'].map((key) => ({ task: 'review-routine', key, why: key }));

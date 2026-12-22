@@ -17,7 +17,7 @@
 // (default 25), --every <seconds> (default 60), --state <file> (its own small memory, the only
 // file it writes), --started <tasks> and --refused <tasks> (what became of its earlier answer),
 // --only <tasks> (the tasks it may name; default every task saved on this PC). For inbox:
-// --pages looks for saved page answers whatever the minute.
+// --pages looks for saved page answers whatever the minute, and counts overdue as work.
 // Run it from a clone that has just fetched: the lists are read from <base>, never from the
 // working tree. Exit 0 with JSON on stdout, or 2 with a message on stderr.
 import { execFileSync } from 'node:child_process';
@@ -261,9 +261,10 @@ export function inboxState(comments, now = Date.now(), limits = LIMITS) {
       const lane = field(r.first, 'lane'); const id = field(r.first, 'id');
       if (!lane || !id || minutesBetween(r.at, now) > limits.pageHours * 60) return;
       const word = new RegExp(`(^|[^\\w-])${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^\\w-]|$)`);
+      // "item A1" and item=A1 name a queue item, never a question: the two numberings differ.
       const settled = rows.slice(i + 1).some((x) =>
         (/^(ANSWER|WAITS)\b/.test(x.first) && field(x.first, 'lane') === lane && field(x.first, 'id') === id)
-        || (x.first.startsWith(`Answer lane=${lane} `) && x.first.includes('(owner)') && word.test(x.body)));
+        || (x.first.startsWith(`Answer lane=${lane} `) && x.first.includes('(owner)') && word.test(x.body.replace(/\bitem[= ]\S+/gi, ' '))));
       if (!settled && daytimeMinutes(Date.parse(r.at), now) >= limits.ownerWaitMin) overdue.push({ lane, id, at: r.at });
     } else if (r.first.startsWith('OWNER id=')) {
       const id = field(r.first, 'id');
@@ -357,8 +358,8 @@ export function gatesState(open, merged, comments, now, limits = LIMITS) {
   const slot = at >= 500 && at < 720 ? 'am' : at >= 1040 && at < 1320 ? 'pm' : null;
   const posted = slot && rows.some((r) => r.first.startsWith(`Review page ${e.date} ${slot}`));
   const lastPage = rows.findLastIndex((r) => r.first.startsWith('Review page '));
-  const pageRequested = rows.some((r, i) => i > lastPage && r.first.startsWith('PAGE REQUEST') && minutesBetween(r.at, now) <= limits.requestHours * 60);
-  return { packages, waiting, pageDue: Boolean(slot && !posted) || pageRequested, pageRequested };
+  const asked = rows.findLast((r, i) => i > lastPage && r.first.startsWith('PAGE REQUEST') && minutesBetween(r.at, now) <= limits.requestHours * 60);
+  return { packages, waiting, pageDue: Boolean(slot && !posted) || Boolean(asked), pageRequested: asked ? asked.at : null };
 }
 
 /** The prompts docs/REVIEW-LOOP.md prints: task id to text. */
@@ -406,49 +407,75 @@ export function dueWork(seen, lists, now, limits = LIMITS) {
   if (seen.merged) {
     const g = gatesState(seen.open, seen.merged, seen.comments, now, limits);
     for (const p of g.packages) add('gate-batch', `${p.pr}@${p.sha}`, `package #${p.pr}`);
-    if (g.pageRequested) add('gate-batch', 'page-request', 'a page was asked for');
+    if (g.pageRequested) add('gate-batch', `page-${g.pageRequested}`, 'a page was asked for');
   }
   return due;
 }
 
-/** The watcher's memory after it hears what became of its earlier answer. */
+const DAY = 86400000;
+const plain = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+
+/** The watcher's memory from its file's parsed content: anything of another shape is dropped. */
+export function readMemory(value) {
+  const v = plain(value);
+  const keep = (part, fits) => Object.fromEntries(Object.entries(plain(part)).filter(([, x]) => fits(x)));
+  return {
+    keys: keep(v.keys, (x) => x && Number.isFinite(x.at) && Number.isFinite(x.tries)),
+    refused: keep(v.refused, (x) => x && Number.isFinite(x.until) && Number.isFinite(x.times)),
+    offered: keep(v.offered, (x) => Array.isArray(x) && x.every((k) => typeof k === 'string')),
+  };
+}
+
+/**
+ * The watcher's memory after it hears what became of its earlier answer. Work counts as started
+ * from the moment it is offered, so a watcher that stops without reporting back loses nothing;
+ * a refused start takes the try back and makes that task wait. A day later all is forgotten.
+ */
 export function settleStarts(memory, started, refused, now, limits = LIMITS) {
-  const next = { keys: {}, refused: { ...(memory.refused || {}) }, offered: {} };
-  for (const [k, v] of Object.entries(memory.keys || {})) if (now - v.at < 86400000) next.keys[k] = v;
-  for (const task of started) {
-    delete next.refused[task];
-    for (const key of (memory.offered || {})[task] || []) {
-      const k = `${task} ${key}`;
-      next.keys[k] = { at: now, tries: (next.keys[k] ? next.keys[k].tries : 0) + 1 };
-    }
-  }
+  const m = readMemory(memory);
+  const next = {
+    keys: Object.fromEntries(Object.entries(m.keys).filter(([, v]) => now - v.at < DAY)),
+    refused: Object.fromEntries(Object.entries(m.refused).filter(([, v]) => now - v.until < DAY)),
+    offered: { ...m.offered },
+  };
+  for (const task of started) { delete next.refused[task]; delete next.offered[task]; }
   for (const task of refused) {
+    for (const key of next.offered[task] || []) {
+      const k = `${task} ${key}`;
+      const was = next.keys[k];
+      if (was && was.tries > 1) next.keys[k] = { at: now - limits.retryMin * 60000, tries: was.tries - 1 };
+      else delete next.keys[k];
+    }
+    delete next.offered[task];
     const times = (next.refused[task] ? next.refused[task].times : 0) + 1;
     next.refused[task] = { times, until: now + Math.min(60, limits.refusedMin * 2 ** (times - 1)) * 60000 };
   }
   return next;
 }
 
-/** The tasks to start now, and the memory of what was offered for each. */
+/** The tasks to start now, and the memory with each piece of work counted as offered. */
 export function pickStarts(due, memory, now, limits = LIMITS) {
+  const m = readMemory(memory);
   const start = [];
   const offered = {};
+  const keys = { ...m.keys };
   for (const { task, key, why } of due) {
-    const held = (memory.refused || {})[task];
-    if (held && held.until > now) continue;
-    const seen = (memory.keys || {})[`${task} ${key}`];
+    if (m.refused[task] && m.refused[task].until > now) continue;
+    const k = `${task} ${key}`;
+    const seen = m.keys[k];
     if (seen && (seen.tries >= limits.tries || now - seen.at < limits.retryMin * 60000)) continue;
     if (!offered[task]) { offered[task] = []; start.push({ task, why: [] }); }
-    if (task.startsWith('review-') && offered[task].length >= limits.perRun) continue;
+    if (offered[task].includes(key) || (task.startsWith('review-') && offered[task].length >= limits.perRun)) continue;
     offered[task].push(key);
+    keys[k] = { at: now, tries: (seen ? seen.tries : 0) + 1 };
     start.find((s) => s.task === task).why.push(why);
   }
-  return { start, memory: { ...memory, offered } };
+  return { start, memory: { ...m, keys, offered: { ...m.offered, ...offered } } };
 }
 
 // --- Reading GitHub and the clone ---------------------------------------------------------------
 
-const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 60000, stdio: ['ignore', 'pipe', 'pipe'] });
 const gh = (args) => JSON.parse(run('gh', args));
 const fromBase = (base, file) => { try { return run('git', ['show', `${base}:${file}`]); } catch { return null; } };
 
@@ -505,8 +532,9 @@ function main(argv) {
   if (mode === 'inbox') {
     Object.assign(out, inboxState(inboxComments(), now));
     // Saved page answers are read by a model turn, so they are looked for twice an hour, or when asked.
-    out.pagesDue = argv.includes('--pages') || new Date(now).getUTCMinutes() % 30 < 10;
-    out.nothing = out.questions.length === 0 && out.notes.length === 0 && out.overdue.length === 0 && (out.pages.length === 0 || !out.pagesDue);
+    const whole = argv.includes('--pages');
+    out.pagesDue = whole || new Date(now).getUTCMinutes() % 30 < 10;
+    out.nothing = out.questions.length === 0 && out.notes.length === 0 && (!whole || out.overdue.length === 0) && (out.pages.length === 0 || !out.pagesDue);
     console.log(JSON.stringify(out));
     return 0;
   }
@@ -529,36 +557,40 @@ function main(argv) {
     const file = opt('state', path.join(os.homedir(), '.ninchendogs-watch.json'));
     const names = (name) => opt(name, '').split(',').filter(Boolean);
     const only = names('only');
-    let memory = {};
-    try { memory = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* a first run has no memory */ }
-    const save = () => fs.writeFileSync(file, JSON.stringify(memory));
-    memory = settleStarts(memory, names('started'), names('refused'), Date.now());
-    save();
-    const until = Date.now() + Number(opt('for', '25')) * 60000;
-    const every = Math.max(30, Number(opt('every', '60'))) * 1000;
+    const load = () => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return {}; /* a first run has no memory */ } };
+    const save = (memory) => fs.writeFileSync(file, JSON.stringify(memory));
+    const number = (name, fallback) => { const n = Number(opt(name, fallback)); return Number.isFinite(n) ? n : fallback; };
+    save(settleStarts(load(), names('started'), names('refused'), Date.now()));
+    const until = Date.now() + Math.min(60, number('for', 25)) * 60000;
+    const every = Math.max(30, number('every', 60)) * 1000;
     let unread = 0;
+    let why = '';
     for (let look = 0; ; look += 1) {
       try {
         const seen = { open: openPrs(), comments: inboxComments() };
         // The deploy run and the merged packages change slowly: every fifth look is enough.
-        if (look % 5 === 0) { seen.runs = gh(DEPLOY_RUNS(repo)); seen.merged = mergedPackages(); }
+        // They are read apart, so one that cannot be read does not hide the rest.
+        if (look % 5 === 0) {
+          try { seen.runs = gh(DEPLOY_RUNS(repo)); } catch { /* read again on a later look */ }
+          try { seen.merged = mergedPackages(); } catch { /* read again on a later look */ }
+        }
         const due = dueWork(seen, lists, Date.now()).filter((d) => skill(d.task) !== null && (!only.length || only.includes(d.task)));
-        const picked = pickStarts(due, memory, Date.now());
+        const picked = pickStarts(due, load(), Date.now());
         unread = 0;
         if (picked.start.length) {
-          memory = picked.memory;
-          save();
+          save(picked.memory);
           console.log(JSON.stringify({ ...out, looks: look + 1, start: picked.start }));
           return 0;
         }
       } catch (e) {
         unread += 1;
-        if (unread >= 5) { console.log(JSON.stringify({ ...out, looks: look + 1, start: [], unread: String((e && e.message) || e).split('\n')[0].slice(0, 200) })); return 0; }
+        why = String((e && e.message) || e).split('\n')[0].slice(0, 200);
+        if (unread >= 5) break;
       }
       if (Date.now() + every > until) break;
       sleep(every);
     }
-    console.log(JSON.stringify({ ...out, start: [] }));
+    console.log(JSON.stringify({ ...out, start: [], ...(unread ? { unread: why } : {}) }));
     return 0;
   }
 
