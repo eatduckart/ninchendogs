@@ -256,8 +256,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
     settle(reason);
   }
 
-  /** Another tab adopted the old guest while this one was playing. Replay only this tab's
-   * pending edits into an isolated, exportable visit. The old base stays with its player. */
+  /** Another guest is now current. Keep just this tab's pending edits in a separate, exportable visit. */
   function keepSeparate(): void {
     const own = replayChanges(emptySave(opts.device, opts.build, opts.now()), queue, null);
     if (!own) throw new Error('save: the separate guest copy is not ready');
@@ -285,6 +284,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
       // The first read can outlast the wait at startup. Take the queue inside its
       // transaction once the stored record and backup are available. Keep a
       // returning connection bound to its original guest and its original batch.
+      // On a retry, edits during the read need the next write if the guest is the same.
       const request = snapshot(restoreBase ? base : null);
       let taken = request.changes.length;
       const result = await commitSave(connection, {
@@ -296,10 +296,11 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
         } : undefined,
       });
       if (token !== generation) return;
-      if (result.kind === 'separate') return keepSeparate();
+      // Even a retry with no edits at the snapshot can have some by the time the read completes.
+      if (result.kind === 'separate' || (result.movedGuest && queue.length > 0)) return keepSeparate();
       if (result.kind === 'newer') {
         if (result.readable) {
-          const known = restoreBase ? mergeSaves(base, result.readable) : result.readable;
+          const known = restoreBase && !result.movedGuest ? mergeSaves(base, result.readable) : result.readable;
           view = replayChanges(known, queue, queue.length ? view : null) ?? view;
         }
         toMemory('newer');
