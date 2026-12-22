@@ -152,6 +152,8 @@ export interface Mind {
   readonly stuck: { readonly goal: Vec2; readonly seconds: number; readonly from: Vec2; readonly best?: number } | null;
   /** Seconds a turn on the spot has been held without a break, because it would swing into another dog's body. */
   readonly turnHeldFor: number;
+  /** Seconds it has stood in one place with its back to the viewer, whatever it shows meanwhile. Absent reads as none. */
+  readonly backTurnedFor?: number;
   /** Last pet input (start or move), so a lost pointer-up still ends petting. */
   readonly petInputAt: number;
   /** The current stroke has counted toward the offer, even if the dog tucks a paw. */
@@ -215,6 +217,11 @@ export interface Mind {
     readonly routineUntil: number;
     readonly until: number;
   } | null;
+  /**
+   * The toys it has lowered its nose to in this routine (told by its `kind` and `until`), and where each lay:
+   * one still lying there did not move, and is let be until the routine ends. Absent reads as none.
+   */
+  readonly nosed?: { readonly kind: Routine['kind']; readonly routineUntil: number; readonly toys: readonly { readonly toy: ToyId; readonly at: Vec2 }[] } | null;
   /**
    * A toy it has just set down: it never noses that toy aside until it has stepped about a body length
    * from `at` or `until` has passed (world.ts), so it never pushes away what it has just let go of

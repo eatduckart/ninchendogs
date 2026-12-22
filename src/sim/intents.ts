@@ -19,7 +19,7 @@ import type { Mind, Routine, SimDog } from './state';
 import { flightSeconds, rollSeconds } from './tossArc';
 import { floorMotion, lyingToys, rearsUp, tossBody, tossPath } from './tossPath';
 import { SIGHT_AFTER_S } from './toyBodies';
-import type { Intent, LookTarget, SimContext, TossCamera, ToyState, Vec2 } from './types';
+import { SIM_HZ, type Intent, type LookTarget, type SimContext, type TossCamera, type ToyState, type Vec2 } from './types';
 
 export interface Stimulus {
   readonly kind: 'toy' | 'call' | 'move';
@@ -39,6 +39,8 @@ export interface IntentEnv {
 }
 
 const TAP_BOOST = 0.03;
+/** The game opens by calling every dog over in its first step (shell/game.ts startWorld). */
+const OPENING_STEP_S = 1 / SIM_HZ;
 /** paw-grumble: the paw stays tucked away this long, so the stroke that found it gets one grumble. */
 const PAW_TUCK_S = 6;
 /**
@@ -85,6 +87,11 @@ function update(e: IntentEnv, id: DogId, patch: Partial<Omit<SimDog, 'mind'>>, m
 function engaged(dog: SimDog): boolean {
   const r = dog.mind.routine;
   return dog.petting !== null || dog.holding !== null || (r.kind === 'player' && r.called && r.stage === 'go') || r.kind === 'dodge';
+}
+
+/** On its way over for the opening hello, called in the first step and not reached out to again since. */
+function comingToSayHello({ mind: { routine: r, attendedAt } }: SimDog): boolean {
+  return r.kind === 'player' && r.called && r.stage === 'go' && attendedAt <= OPENING_STEP_S;
 }
 
 /** A new serving replaces the previous one, including any interest held through a greeting. */
@@ -638,8 +645,9 @@ export function noticeStimuli(e: IntentEnv): void {
         continue;
       }
       const [u, rng] = nextRandom(dog.rng);
-      // Notice the movement as usual without leaving a serving to watch the other dog walk.
-      if (u >= chance || (s.kind === 'move' && r.kind === 'food')) {
+      // Notice the movement as usual without leaving a serving to watch the other dog walk,
+      // and notice anything at all without turning back from the opening hello.
+      if (u >= chance || (s.kind === 'move' && r.kind === 'food') || comingToSayHello(dog)) {
         update(e, id, { rng }, glance);
         continue;
       }
