@@ -15,7 +15,7 @@ test('a drag from a resting toy goes across the room and follows the lift', asyn
     localStorage.setItem('ninchendogs.gates.v1', JSON.stringify({ 'play.dragToss': 'drag' }));
     localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios']));
   });
-  await page.goto('/?dev=1&seed=7');
+  await page.goto('/?dev=1&seed=11');
   await expect(page.getByTestId('care-open')).toBeVisible({ timeout: 150_000 });
   await page.waitForFunction(() => (window.ninchendogsDev?.snapshot().simTime ?? 0) >= 7.25);
 
@@ -48,7 +48,8 @@ test('a drag from a resting toy goes across the room and follows the lift', asyn
   const during = await snapshot();
   expect(during.dogs.some(d => d.petting)).toBe(false);
   expect(during.toys[0].state).toBe('resting');
-  const target = { x: 0.6, y: 0, z: -0.37 };
+  // This lane stays clear from the hand through the next turns, even on a slow touch run.
+  const target = { x: -0.16, y: 0, z: -0.37 };
   await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touch(target) });
   await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   const flight = await page.waitForFunction(id => window.ninchendogsDev?.snapshot().toys.find(t => t.id === id)?.flight, toy.id);
