@@ -163,6 +163,8 @@ export interface World {
   readonly events: readonly SimEvent[];
   /** Player actions that reached a care moment this step, once per action. Absent means zero. */
   readonly playerCare?: number;
+  /** G14. The corresponding care events in order, for this step only. Absent before the first step or when disabled. */
+  readonly playerCareKinds?: readonly Extract<SimEvent, { kind: 'care' }>[];
 }
 
 export type Intent =

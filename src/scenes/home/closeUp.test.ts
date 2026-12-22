@@ -6,7 +6,7 @@ import { faceHeading } from '../../sim/body';
 import { headReach } from '../../sim/footprint';
 import { createCameraDirector, type CameraFit, type FramingSubject } from './camera';
 import { closeUpFit, createCloseUpCamera } from './closeUp';
-import { HOME, perchHeightAt, ROOM_HALF_WIDTH } from './layout';
+import { HOME, perchHeightAt } from './layout';
 
 const SCREENS = [[340, 780], [390, 844], [360, 780], [412, 1011], [884, 1104], [1280, 800]] as const;
 const PLACES = [
@@ -53,7 +53,7 @@ describe('coming closer in the room', () => {
         expect(feet.y * heightPx).toBeLessThan(heightPx - bottomPx);
         expect(head.x).toBeCloseTo(0.5);
         expect(feet.x).toBeCloseTo(0.5);
-        expect(Math.abs(fit.position.x)).toBeLessThan(ROOM_HALF_WIDTH);
+        expect(Math.abs(fit.position.x)).toBeLessThan(HOME.roomHalfWidth);
         expect(fit.position.z).toBeGreaterThan(Math.max(HOME.wallZ, dog.z));
         const { x, y, z } = dog;
         expect(cameraUpFrom({ x, y: y + 0.85 * dog.height, z }, fit.position)).toBeLessThanOrEqual(Math.PI / 6);
@@ -206,7 +206,7 @@ describe('coming closer in the room', () => {
             fit.position.y - previous.position.y, fit.position.z - previous.position.z).scale(1 / dt);
           change = Math.max(change, speed.subtract(velocity).length());
           const { head, feet } = onScreen(fit, aspect, dog);
-          margin = Math.min(margin, head.x, 1 - head.x, head.y, 1 - feet.y, ROOM_HALF_WIDTH - Math.abs(fit.position.x));
+          margin = Math.min(margin, head.x, 1 - head.x, head.y, 1 - feet.y, HOME.roomHalfWidth - Math.abs(fit.position.x));
           velocity = speed;
           previous = fit;
         }
@@ -302,7 +302,7 @@ describe('coming closer in the room', () => {
       previous = fit;
     }
     expect(change).toBeLessThan(0.25);
-    expect(widest).toBeLessThan(ROOM_HALF_WIDTH);
+    expect(widest).toBeLessThan(HOME.roomHalfWidth);
     expect(camera.busy).toBe(false);
   });
 });

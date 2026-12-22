@@ -1,6 +1,6 @@
 /**
- * The session's save. Boot opens one store; play changes it with update(), and the store writes
- * about a second after the first unsaved change, in one read-merge-write transaction (db.ts).
+ * The session's save. Boot opens one store. It batches updates for about a second, starting
+ * the read-merge-write transaction (db.ts) promptly when a play has just been counted.
  * Nothing here throws to callers: while IndexedDB is still opening, status is 'opening' and
  * changes queue up; when IndexedDB is missing or refuses, play goes on with the progress held in
  * memory and status 'unavailable'.
@@ -29,7 +29,7 @@ import {
 } from './db';
 import { exportText, parseExportText } from './exportFile';
 import { joinChange, mergeSaves } from './merge';
-import { canonicalJson, emptySave, hasProgress } from './schema';
+import { canonicalJson, dogEntry, emptySave, hasProgress } from './schema';
 import type { CloudSlot } from './slot';
 import type { SaveKey, SaveV1 } from './types';
 
@@ -55,7 +55,7 @@ export interface SaveStore {
   /** The save as play sees it now, including changes not yet written. */
   current(): SaveV1;
   /**
-   * Applies a change now and writes it about a second later. Changes only add: the result is
+   * Applies a change now. A counted play brings the next write forward. The result is
    * joined with the current save, so nothing can go down. A change that throws or returns an
    * invalid save is skipped. `fn` must be pure (capture `now` and events outside it): the store
    * may run it again on top of what another tab stored, which keeps both tabs' counts exact.
@@ -172,6 +172,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
   let failures = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let chain: Promise<void> = Promise.resolve();
+  let queuedFor: number | null = null;
   let openPromise: Promise<void> = Promise.resolve();
   let generation = 0;
 
@@ -213,7 +214,16 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
   }
 
   function schedule(delay = writeDelay): void {
-    if (timer !== undefined || mode !== 'ready') return;
+    if (mode !== 'ready') return;
+    // A reload can follow a set-down before the usual batch timer fires. Start the
+    // device transaction now, including any earlier changes. During a write, check
+    // again against the committed base when it finishes. Keep retry delays intact.
+    if (!saving && failures === 0 && Object.entries(view.dogs).some(([id, dog]) =>
+      dog.plays > (dogEntry(base.dogs, id)?.plays ?? 0))) {
+      void flush();
+      return;
+    }
+    if (timer !== undefined) return;
     timer = setTimeout(() => {
       timer = undefined;
       void enqueue();
@@ -223,6 +233,10 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
   /** Commits run one after another; each takes every change queued when it starts. */
   function enqueue(): Promise<void> {
     const token = generation;
+    // Before the snapshot, one transaction covers the whole batch. A second
+    // queued attempt would otherwise bypass the retry delay on an interruption.
+    if (queuedFor === token) return chain;
+    queuedFor = token;
     chain = chain.then(() => commitOnce(token)).catch(() => undefined);
     return chain;
   }
@@ -302,6 +316,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
   }
 
   async function commitOnce(token: number): Promise<void> {
+    if (queuedFor === token) queuedFor = null;
     if (token !== generation || mode !== 'ready' || !db || queue.length === 0) return;
     // Keep the whole queue until tx.done. Changes made while the transaction runs follow it.
     try {

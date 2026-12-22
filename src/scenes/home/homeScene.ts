@@ -13,8 +13,8 @@ import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
-import type { GameFeatures } from '../../config/gates';
-import type { DogId } from '../../dogs/types';
+import { usesLocalClock, type GameFeatures } from '../../config/gates';
+import type { DogId, DogPack } from '../../dogs/types';
 import { TOY_IDS, type ToyId } from '../../game/ids';
 import { lerpVec2, safeAlpha } from '../../engine/interpolate';
 import { freshWorldMatrix } from '../../engine/nodes';
@@ -24,7 +24,9 @@ import type { Quality } from '../../engine/types';
 import { flightPoint } from '../../sim/tossArc';
 import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
 import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type CameraHud, type FramingSubject } from './camera';
+import { BIRD_PERCH_Z, birdPerchVisible, clearForBird, createBirdSchedule } from './birdSchedule';
 import { closeUpFit, createCloseUpCamera, type CloseUpSubject } from './closeUp';
+import { buildGardenBird } from './gardenBird';
 import { perchHeightAt, type HomeLayout } from './layout';
 import { createHomeLighting, type HomeLighting } from './lighting';
 import { createHomeMaterials } from './materials';
@@ -32,7 +34,9 @@ import { buildOutside } from './outside';
 import { HOME_PALETTE } from './palette';
 import { buildProps, PROP_SHAPES } from './props';
 import { buildRoom, ROOM } from './room';
+import { buildSideLamps } from './sideLamps';
 import { placeSofa, type Sofa } from './sofa';
+import { buildServePour, clearForPour, createPourSequence, pourReach } from './servePour';
 import { blendPose, floorLift, handoffShare, toyGround, yawOf, type ToyPose } from './toyHandoff';
 import { buildToys } from './toys';
 
@@ -61,6 +65,8 @@ export interface HomeFrame {
   readonly simTime: number;
   /** Where a toy held by this dog goes; null when the dog's rig has no carry socket. */
   readonly gripOf: (dog: DogId) => TransformNode | null;
+  /** The faces just drawn all look into the room, clear of the window. */
+  readonly facesClearForBird?: boolean;
 }
 
 type HomeSubject = CloseUpSubject & { readonly id?: DogId };
@@ -149,21 +155,35 @@ function mergeByMaterial(meshes: readonly Mesh[], role: string, receive: boolean
 /** No toss under way and nothing asked: the camera follows the dogs. */
 const NO_TOSS: TossFrame = { hold: false, widen: false, still: false };
 
-export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality, features: GameFeatures = {}, lightingTime?: () => Date | null): HomeScene {
+export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality, features: GameFeatures = {},
+  lightingTime?: () => Date | null, packs: readonly DogPack[] = []): HomeScene {
   scene.clearColor = Color4.FromHexString(`${HOME_PALETTE.clear}FF`);
   const camera = new TargetCamera('home camera', new Vector3(0, 4, 8), scene);
   camera.minZ = 0.1;
   camera.maxZ = 60;
 
-  const localClock = features['home.daylight'] === 'local-clock';
+  const localClock = usesLocalClock(features['home.daylight']);
   const look = features['home.outside'];
   const outside = look && look !== 'painted' ? buildOutside(scene, layout.wallZ, look) : undefined;
   const materials = createHomeMaterials(scene, localClock, !outside);
   const lighting = createHomeLighting(scene, materials, quality, localClock ? lightingTime ?? (() => new Date()) : undefined, outside);
   const room = buildRoom(scene, layout, materials);
+  const visitingBird = features['home.outsideLife'] === 'bird' ? {
+    drawing: buildGardenBird(scene, materials.blob),
+    schedule: createBirdSchedule(Math.floor(Math.random() * 0x100000000), layout.window),
+    perch: { y: layout.window.sill, z: layout.wallZ + BIRD_PERCH_Z },
+  } : null;
   const props = buildProps(scene, layout, materials, features['care.foodLook']);
+  const serving = features['care.pour'] === 'pour' ? {
+    sequence: createPourSequence(),
+    drawing: buildServePour(scene, layout.spots['food-bowl'], materials),
+    reach: new Map(packs.map((pack) => [pack.id, pourReach(pack)])),
+  } : null;
   const toys = buildToys(scene, materials);
-  mergeByMaterial(room.walls, 'walls', false);
+  const walls = mergeByMaterial(room.walls, 'walls', false);
+  const lamps = features['home.daylight'] === 'local-clock-lamps'
+    ? buildSideLamps(scene, layout, walls.filter((mesh) => mesh.material === materials.plaster)) : undefined;
+  lamps?.setAmount(materials.lamplight?.alpha ?? 0);
   mergeByMaterial(room.floors, 'floor', true);
   for (const mesh of mergeByMaterial(props.casters, 'furniture', true)) lighting.add(mesh);
   for (const decal of room.decals) {
@@ -197,6 +217,9 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   let aspect = 0.5;
   let fittedAspect: number | null = null;
   let reducedMotion = false;
+  let wallDt = 0;
+  let birdOrder: readonly DogId[] | null = null;
+  let currentFit: CameraFit | null = null;
   let subjects: readonly FramingSubject[] = [];
   /** The last frame's toss flags (kept for a refit between frames: a fold while a toss flies cuts to the whole floor). */
   let toss: TossFrame = NO_TOSS;
@@ -205,6 +228,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   let sofa: Sofa | null = null;
 
   const apply = (fit: CameraFit): void => {
+    currentFit = fit;
     camera.fov = fit.fov;
     camera.position.set(fit.position.x, fit.position.y, fit.position.z);
     camera.setTarget(new Vector3(fit.target.x, fit.target.y, fit.target.z));
@@ -246,19 +270,42 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       selected = closer && closeUp && !flags.hold && !flags.widen && !flags.still
         ? next.find((dog) => dog.id === closeUp) : undefined;
       reducedMotion = reduced;
+      wallDt = dt;
       toss = flags;
       lighting.stepTime(dt);
+      lamps?.setAmount(materials.lamplight?.alpha ?? 0);
       step(dt, reduced);
     },
     tossViewReady: () => !closer?.busy && roomReady(),
     tossCamera: () => lastRoom ?? tossCameraOf(director, aspect),
     async furnish(sofaBytes, signal) {
-      sofa = await placeSofa(scene, sofaBytes, signal, lighting);
+      sofa = await placeSofa(scene, sofaBytes, signal, lighting, layout.sofa);
     },
     update(frame) {
       const { prev, curr, simTime } = frame;
       const alpha = safeAlpha(frame.alpha);
-      props.setBowls(curr.bowls);
+      if (serving) {
+        // Check the whole space swept between the two sim steps, including the widest reach
+        // possible in any heading. As soon as this space is occupied, the bowl is drawn served.
+        const clear = !reducedMotion && clearForPour(layout.spots['food-bowl'], Object.values(curr.dogs).map((dog) => ({
+          from: prev.dogs[dog.id]?.pos ?? dog.pos,
+          to: dog.pos,
+          reach: serving.reach.get(dog.id) ?? Infinity,
+        })));
+        const drawn = serving.sequence.frame(curr.bowls, wallDt, clear);
+        props.setBowls(drawn.bowls);
+        serving.drawing.show(drawn.pour);
+      } else props.setBowls(curr.bowls);
+      if (visitingBird) {
+        if (!birdOrder || birdOrder.length !== curr.order.length || birdOrder.some((id, index) => id !== curr.order[index])) {
+          birdOrder = curr.order;
+          visitingBird.schedule.settle();
+        }
+        const clear = !reducedMotion && !toss.hold && !toss.widen && !toss.still && !!frame.facesClearForBird
+          && !!currentFit && birdPerchVisible(currentFit, aspect, layout, hud)
+          && clearForBird(prev, layout.wallZ) && clearForBird(curr, layout.wallZ);
+        visitingBird.drawing.show(visitingBird.schedule.step(wallDt, clear), visitingBird.perch);
+      }
       for (const id of TOY_IDS) {
         const toy = toys.get(id);
         if (!toy) continue;
@@ -354,7 +401,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       const t = rayPlaneY(ray, 0);
       if (t === null) return null;
       const point = pointAt(ray, t);
-      const inside = Math.abs(point.x) < ROOM.halfWidth && point.z > layout.wallZ && point.z < ROOM.front;
+      const inside = Math.abs(point.x) < layout.roomHalfWidth && point.z > layout.wallZ && point.z < ROOM.front;
       return inside ? { kind: 'floor', t, at: { x: point.x, z: point.z } } : null;
     },
     setQuality(next) {

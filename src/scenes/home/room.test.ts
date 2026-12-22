@@ -5,7 +5,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
 import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
-import { HOME, ROOM_HALF_WIDTH } from './layout';
+import { HOME } from './layout';
 import { createHomeMaterials, type HomeMaterials } from './materials';
 import { buildRoom, ROOM, type RoomMeshes } from './room';
 import { silentCanvas } from './silentCanvas';
@@ -81,10 +81,50 @@ describe('the oak floor and window', () => {
   });
   afterAll(() => engine.dispose());
 
+  it('builds side walls, window and rug from the supplied floor plan', () => {
+    const scene = new Scene(engine);
+    try {
+      const m = createHomeMaterials(scene);
+      const layout = {
+        ...HOME, roomHalfWidth: 1.95,
+        window: { halfWidth: 1, sill: 0.51, spring: 1.25 }, rug: { width: 1.4, depth: 1.1 },
+      };
+      const built = buildRoom(scene, layout, m);
+      const boards = bounds(built.floors.find((mesh) => mesh.material === m.floor)!);
+      expect(boards.min.x).toBeCloseTo(-layout.roomHalfWidth, 5);
+      expect(boards.max.x).toBeCloseTo(layout.roomHalfWidth, 5);
+      const rug = bounds(built.floors.find((mesh) => mesh.material === m.rug)!);
+      expect(rug.max.x - rug.min.x).toBeCloseTo(layout.rug.width, 5);
+      expect(rug.max.z - rug.min.z).toBeCloseTo(layout.rug.depth, 5);
+      expect(bounds(built.walls.find((mesh) => mesh.name === 'window sill')!).max.y).toBeCloseTo(layout.window.sill, 5);
+      const arch = bounds(built.walls.find((mesh) => mesh.name === 'window frame')!);
+      expect(arch.max.y).toBeCloseTo(layout.window.spring + layout.window.halfWidth, 2);
+    } finally {
+      scene.dispose();
+    }
+  });
+
+  it('turns the rug with its placed footprint', () => {
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    try {
+      const m = createHomeMaterials(scene);
+      const placed = [{ piece: 'rug', copy: 1, cell: { x: 0, z: 0 }, turns: 1 }] as const;
+      const built = buildRoom(scene, { ...HOME, placed }, m);
+      const rug = built.floors.find((mesh) => mesh.material === m.rug)!;
+      expect(rug.rotation.y).toBeCloseTo(Math.PI / 2);
+      const { min, max } = bounds(rug);
+      expect(max.x - min.x).toBeCloseTo(HOME.rug.depth, 5);
+      expect(max.z - min.z).toBeCloseTo(HOME.rug.width, 5);
+    } finally {
+      scene.dispose();
+    }
+  });
+
   it('fits a single floor between both side walls from the back wall to the front', () => {
     const { min, max } = bounds(floor);
-    expect(min.x).toBeCloseTo(-ROOM_HALF_WIDTH, 5);
-    expect(max.x).toBeCloseTo(ROOM_HALF_WIDTH, 5);
+    expect(min.x).toBeCloseTo(-HOME.roomHalfWidth, 5);
+    expect(max.x).toBeCloseTo(HOME.roomHalfWidth, 5);
     expect(min.z).toBeCloseTo(HOME.wallZ, 5);
     expect(max.z).toBeCloseTo(ROOM.front, 5);
   });
@@ -107,9 +147,9 @@ describe('the oak floor and window', () => {
 
   it('covers the opening and the full depth of the reveal with the sill', () => {
     const { min, max } = bounds(sill);
-    expect(max.y).toBeCloseTo(ROOM.window.sill, 5);
-    expect(min.x).toBeLessThan(-ROOM.window.halfWidth);
-    expect(max.x).toBeGreaterThan(ROOM.window.halfWidth);
+    expect(max.y).toBeCloseTo(HOME.window.sill, 5);
+    expect(min.x).toBeLessThan(-HOME.window.halfWidth);
+    expect(max.x).toBeGreaterThan(HOME.window.halfWidth);
     expect(min.z).toBeLessThanOrEqual(HOME.wallZ - ROOM.window.depth + 1e-6);
     expect(max.z).toBeCloseTo(HOME.wallZ + 0.14, 5);
   });
