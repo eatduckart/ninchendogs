@@ -126,6 +126,7 @@ describe('the second opinion', () => {
   it('is needed when a list or the file list could not be read whole', () => {
     expect(needsSecond(pr({ headRefName: 'claude/log', files: logFiles }), { ...lists, logs: null })).toBe(true);
     expect(needsSecond(pr({ headRefName: 'claude/log', files: logFiles, changedFiles: 9 }), lists)).toBe(true);
+    expect(needsSecond(pr({ changedFiles: 140 }), lists)).toBe(true);
     expect(needsSecond(pr(), { ...lists, risky: null })).toBe(true);
   });
   it('queues ready heads that have none, takes over a stale one and leaves a head already sent back', () => {
@@ -158,6 +159,20 @@ describe('the second opinion', () => {
     expect(w.flags.map((x) => x.pr)).toEqual([1, 3]);
     expect(w.paused).toBe(true);
     expect(secondWatch([], lists, NOW).paused).toBe(false);
+  });
+  it('counts from when a head left draft, when that came after verify', () => {
+    const long = pr({ files: riskyFiles, statusCheckRollup: [{ ...check('verify'), completedAt: ago(250) }] });
+    const notes = (readyAt) => secondWatch([long], lists, NOW, undefined, readyAt).flags.map((x) => x.note);
+    expect(notes(() => ago(5))).toEqual([]);
+    expect(notes(() => ago(61))).toEqual(['no review/second 61 minutes after it was marked ready']);
+    expect(notes(() => ago(300))).toEqual(['no review/second 250 minutes after verify']);
+    expect(notes(() => null)).toEqual(['no review/second 250 minutes after verify']);
+    expect(notes(() => { throw new Error('not reachable'); })).toEqual([]);
+  });
+  it('asks when a head left draft only for one that would be late', () => {
+    const asked = [];
+    secondWatch([pr({ files: riskyFiles })], lists, NOW, undefined, (n) => { asked.push(n); return null; });
+    expect(asked).toEqual([]);
   });
 });
 
@@ -265,6 +280,7 @@ describe('inboxState', () => {
     expect(ids([asked('A1', 4), row('Answer lane=A id=loop item=x (owner): rulings\nThese answer id=A15, A16.', 1)])).toEqual(['A1']);
     expect(ids([asked('A1', 4), row('Answer lane=A id=loop item=x (owner): rulings\nThese answer id=A15, A1.', 1)])).toEqual([]);
     expect(ids([asked('A1', 4), row('Answer lane=A id=A13 item=A1 (owner): hold A15\nThe next is item A1.', 1)])).toEqual(['A1']);
+    expect(ids([asked('A1', 4), row('Answer lane=A id=A1 (no gate): yes', 1)])).toEqual([]);
     expect(ids([asked('A1', 4), row('WAITS lane=A id=A1 by=claude', 1)])).toEqual([]);
     expect(ids([asked('A1', 4), row('WAITS lane=B id=A1 by=claude', 1)])).toEqual(['A1']);
   });
@@ -321,6 +337,9 @@ describe('gatesState', () => {
   it('says a page is due in its half day until one is posted, or on request', () => {
     const due = (iso, rows = []) => gatesState([], [], rows, Date.parse(iso)).pageDue;
     expect(due('2026-12-21T13:30:00Z')).toBe(true); // 8:30 am
+    expect(due('2026-12-21T13:29:00Z')).toBe(false);
+    expect(due('2026-12-21T22:29:00Z')).toBe(false);
+    expect(due('2026-12-21T22:30:00Z')).toBe(true); // 5:30 pm
     expect(due('2026-12-21T12:30:00Z')).toBe(false); // 7:30 am
     expect(due('2026-12-21T19:00:00Z')).toBe(false); // 2 pm
     expect(due('2026-12-21T22:30:00Z')).toBe(true); // 5:30 pm

@@ -82,14 +82,14 @@ export function classify(pr, lists, limits = LIMITS) {
 
 /**
  * Whether a pull request merges only with a second opinion: any head on a risky path, and any
- * claude/ head beyond the shared logs. An unread list counts as needing one.
+ * claude/ head beyond the shared logs. A list that was not read whole counts as needing one.
  */
 export function needsSecond(pr, lists, limits = LIMITS) {
   if (classify(pr, lists, limits).risky) return true;
-  if (!String(pr.headRefName).startsWith('claude/')) return false;
   const paths = (pr.files || []).map((f) => f.path);
-  const whole = paths.length > 0 && paths.length >= (pr.changedFiles || 0);
-  return !whole || !lists.logs || matchPaths(lists.logs, paths).length < paths.length;
+  if (paths.length === 0 || paths.length < (pr.changedFiles || 0)) return true;
+  if (!String(pr.headRefName).startsWith('claude/')) return false;
+  return !lists.logs || matchPaths(lists.logs, paths).length < paths.length;
 }
 
 /**
@@ -168,8 +168,12 @@ export function secondQueue(prs, lists, now, limits = LIMITS) {
   return review;
 }
 
-/** Ready heads whose second opinion is late. */
-export function secondWatch(prs, lists, now, limits = LIMITS) {
+/**
+ * Ready heads whose second opinion is late. A head with none is counted from the end of verify or
+ * from when it left draft, whichever came later: `readyAt` gives that time for a pull request
+ * number, or null when it was opened ready. While it cannot be read, the head is not called late.
+ */
+export function secondWatch(prs, lists, now, limits = LIMITS, readyAt = () => null) {
   const flags = [];
   for (const pr of prs) {
     if (!ours(pr) || pr.isDraft || !needsSecond(pr, lists, limits)) continue;
@@ -180,8 +184,12 @@ export function secondWatch(prs, lists, now, limits = LIMITS) {
       const m = minutesBetween(s.second.at, now);
       if (m > limits.secondPendingMin) flags.push({ ...base, note: `review/second pending for ${m} minutes` });
     } else if (!s.second && s.verifyAt) {
-      const m = minutesBetween(s.verifyAt, now);
-      if (m > limits.secondAbsentMin) flags.push({ ...base, note: `no review/second ${m} minutes after verify` });
+      const late = (at) => minutesBetween(at, now) > limits.secondAbsentMin;
+      if (!late(s.verifyAt)) continue;
+      let ready;
+      try { ready = readyAt(pr.number); } catch { continue; }
+      const from = ready && Date.parse(ready) > Date.parse(s.verifyAt) ? ready : s.verifyAt;
+      if (late(from)) flags.push({ ...base, note: `no review/second ${minutesBetween(from, now)} minutes after ${from === ready ? 'it was marked ready' : 'verify'}` });
     }
   }
   return { flags, paused: flags.length > 0 };
@@ -264,7 +272,7 @@ export function inboxState(comments, now = Date.now(), limits = LIMITS) {
       // "item A1" and item=A1 name a queue item, never a question: the two numberings differ.
       const settled = rows.slice(i + 1).some((x) =>
         (/^(ANSWER|WAITS)\b/.test(x.first) && field(x.first, 'lane') === lane && field(x.first, 'id') === id)
-        || (x.first.startsWith(`Answer lane=${lane} `) && x.first.includes('(owner)') && word.test(x.body.replace(/\bitem[= ]\S+/gi, ' '))));
+        || (x.first.startsWith(`Answer lane=${lane} `) && /\((owner|no gate)\)/.test(x.first) && word.test(x.body.replace(/\bitem[= ]\S+/gi, ' '))));
       if (!settled && daytimeMinutes(Date.parse(r.at), now) >= limits.ownerWaitMin) overdue.push({ lane, id, at: r.at });
     } else if (r.first.startsWith('OWNER id=')) {
       const id = field(r.first, 'id');
@@ -355,7 +363,7 @@ export function gatesState(open, merged, comments, now, limits = LIMITS) {
   }
   const e = eastern(now);
   const at = e.hour * 60 + e.minute;
-  const slot = at >= 500 && at < 720 ? 'am' : at >= 1040 && at < 1320 ? 'pm' : null;
+  const slot = at >= 510 && at < 720 ? 'am' : at >= 1050 && at < 1320 ? 'pm' : null;
   const posted = slot && rows.some((r) => r.first.startsWith(`Review page ${e.date} ${slot}`));
   const lastPage = rows.findLastIndex((r) => r.first.startsWith('Review page '));
   const asked = rows.findLast((r, i) => i > lastPage && r.first.startsWith('PAGE REQUEST') && minutesBetween(r.at, now) <= limits.requestHours * 60);
@@ -395,7 +403,7 @@ export function dueWork(seen, lists, now, limits = LIMITS) {
   for (const r of secondQueue(seen.open, lists, now, limits)) add('review-second', `${r.pr}@${r.sha}`, `#${r.pr}`);
   const noted = ownerNoteIds(seen.comments);
   const late = `second-${easternHalfDay(now)}`;
-  if (secondWatch(seen.open, lists, now, limits).paused && !noted.has(late)) add('review-risky', late, 'a late second opinion');
+  if (secondWatch(seen.open, lists, now, limits, seen.readyAt).paused && !noted.has(late)) add('review-risky', late, 'a late second opinion');
   if (seen.runs) {
     const d = deployState(seen.runs, null);
     if (!d.ok && !noted.has(`deploy-${d.newest.sha7}`)) add('review-routine', `deploy-${d.newest.sha7}`, 'the newest deploy run stopped');
@@ -528,6 +536,13 @@ function main(argv) {
 
   const inboxComments = () => gh(['issue', 'view', opt('issue', '55'), '--repo', repo, '--json', 'comments']).comments || [];
   const openPrs = () => gh(['pr', 'list', '--repo', repo, '--state', 'open', '--limit', '60', '--json', PR_FIELDS]);
+  // The newest time a pull request left draft; null when it never was one.
+  const readyAt = (number) => {
+    const [owner, name] = repo.split('/');
+    const query = 'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){timelineItems(last:1,itemTypes:READY_FOR_REVIEW_EVENT){nodes{...on ReadyForReviewEvent{createdAt}}}}}}';
+    const node = gh(['api', 'graphql', '-f', `query=${query}`, '-f', `owner=${owner}`, '-f', `name=${name}`, '-F', `number=${number}`]).data.repository.pullRequest.timelineItems.nodes[0];
+    return node ? node.createdAt : null;
+  };
   const mergedPackages = () => gh(['pr', 'list', '--repo', repo, '--state', 'merged', '--label', 'gate-ready', '--limit', '30', '--json', 'number,headRefName,headRefOid,isCrossRepository,labels,mergedAt,comments']);
   if (mode === 'inbox') {
     Object.assign(out, inboxState(inboxComments(), now));
@@ -567,7 +582,7 @@ function main(argv) {
     let why = '';
     for (let look = 0; ; look += 1) {
       try {
-        const seen = { open: openPrs(), comments: inboxComments() };
+        const seen = { open: openPrs(), comments: inboxComments(), readyAt };
         // The deploy run and the merged packages change slowly: every fifth look is enough.
         // They are read apart, so one that cannot be read does not hide the rest.
         if (look % 5 === 0) {
@@ -623,7 +638,7 @@ function main(argv) {
     out.deploy.noted = noted.has(out.deploy.noteId);
     out.nothing = out.review.length === 0 && out.audit.every((a) => a.noted) && (out.deploy.ok || out.deploy.noted);
   } else {
-    out.second = secondWatch(open, lists, now);
+    out.second = secondWatch(open, lists, now, LIMITS, readyAt);
     out.second.noteId = `second-${easternHalfDay(now)}`;
     out.second.noted = noted.has(out.second.noteId);
     out.nothing = out.review.length === 0 && (!out.second.paused || out.second.noted);
