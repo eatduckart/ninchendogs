@@ -130,7 +130,7 @@ function recentDrag(samples: readonly DragSample[], next: DragSample): DragSampl
   // Keep the whole movement window through a short delay before lift, even if the
   // browser repeats a stationary touch. Bound the count for events sharing a timestamp.
   const keepMs = GESTURE.flickWindowMs + GESTURE.flickRestMs;
-  const recent = samples.filter(p => next.t - p.t <= keepMs);
+  const recent = samples.filter(p => next.t <= p.t + keepMs);
   if (recent.length === GESTURE.flickSamples) recent.shift();
   recent.push(next);
   return recent;
@@ -183,7 +183,7 @@ function turnsBack(history: readonly DragSample[], dx: number, dy: number): bool
 /** A diagonal exactly at the speed boundary can round up at canvas coordinates. */
 function atDragSpeed(from: PointerSample, to: PointerSample, distance = Math.hypot(to.x - from.x, to.y - from.y)): boolean {
   const rounding = Number.EPSILON * (1 + Math.abs(from.x) + Math.abs(from.y) + Math.abs(to.x) + Math.abs(to.y));
-  return distance <= GESTURE.flickStart * (to.t - from.t) / 1000 + rounding;
+  return to.t >= from.t + 1000 * (distance - rounding) / GESTURE.flickStart;
 }
 
 /** A short, consistent movement as the hand lifts. Pausing or turning back keeps the precise aim. */
@@ -196,8 +196,10 @@ export function flickAtLift(samples: readonly DragSample[], up: PointerSample): 
   const last = samples[i], end = samples[i + 1] ?? up;
   if (up.t >= end.t + GESTURE.flickRestMs) return;
   // If the sample cap could have hidden a turn inside the window, aim under the finger.
-  if (samples.length >= GESTURE.flickSamples && end.t - samples[0].t <= GESTURE.flickWindowMs) return;
-  const history: DragSample[] = [...samples.filter(p => end.t - p.t <= GESTURE.flickWindowMs), up];
+  // Compare clock readings directly so a turn exactly on the boundary stays in view.
+  const inWindow = (p: PointerSample) => end.t <= p.t + GESTURE.flickWindowMs;
+  if (samples.length >= GESTURE.flickSamples && inWindow(samples[0])) return;
+  const history: DragSample[] = [...samples.filter(inWindow), up];
   const recent = history.filter(p => !p.inTap);
   if (shortRestart(recent, end)) return;
   // If the hand slowed to a drag, earlier speed should not carry it past the finger.
@@ -209,7 +211,7 @@ export function flickAtLift(samples: readonly DragSample[], up: PointerSample): 
   const base = recent[from];
   const start = base.movingFrom && end.t < base.t + GESTURE.flickSpanMs ? base.movingFrom : base;
   // A single late lift with no movement beyond the tap area before it stays precise.
-  if (base === end && end.t > start.t + GESTURE.flickWindowMs) return;
+  if (base === end && !inWindow(start)) return;
   const dx = up.x - start.x, dy = up.y - start.y;
   const distance = Math.hypot(dx, dy);
   const speed = 1000 * distance / (end.t - start.t);
