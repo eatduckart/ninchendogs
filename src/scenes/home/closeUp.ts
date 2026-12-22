@@ -15,29 +15,55 @@ export interface CloseUpSubject extends FramingSubject {
   readonly reach?: HeadReach;
 }
 
-/**
- * Keep a steady viewpoint above the floor or perch, even while the head follows a hand.
- * At 22° from the feet the angle from the head is gentler still. Stand between the
- * subject and the point it turns to during a stroke. Both are inside the side walls.
- */
-export function closeUpFit(dog: CloseUpSubject, layout: HomeLayout, hud?: CameraHud, headAt?: Vec3): CameraFit {
+const USUAL_ANGLE = 22 * DEG;
+
+// Look over a companion in the foreground. Use the floor gap between the two
+// footprints and the nearer back (about 85% of standing height). Ease in from the
+// sides so walking across the sightline never flips the view from left to right.
+function angleToFeet(dog: CloseUpSubject, turn: number, subjects: readonly FramingSubject[]): number {
+  let angle = USUAL_ANGLE;
+  const front = dog.radius ?? dog.height / 2;
+  const sin = Math.sin(turn), cos = Math.cos(turn);
+  for (const other of subjects) {
+    const dx = other.x - dog.x, dz = other.z - dog.z;
+    const along = dx * sin + dz * cos;
+    const side = Math.abs(dx * cos - dz * sin);
+    const radius = other.radius ?? other.height / 2;
+    const width = front + radius;
+    if (along <= 0 || radius <= 0 || along >= DISTANCE + radius || side >= width) continue;
+
+    // Full clearance within half a radius of the line. Taper at either end too.
+    const weight = Math.min(1, along / width, (width - side) / (width - radius / 2), (DISTANCE + radius - along) / radius);
+    const over = Math.atan2(other.y + 0.85 * other.height - dog.y, Math.max(0, along - width));
+    const lift = Math.min(30 * DEG, over) - USUAL_ANGLE;
+    angle = Math.max(angle, USUAL_ANGLE + lift * weight * weight * (3 - 2 * weight));
+  }
+  return angle;
+}
+
+/** Stay between the subject and the point it turns to during a stroke, inside the walls. */
+export function closeUpFit(
+  dog: CloseUpSubject, layout: HomeLayout, hud?: CameraHud, headAt?: Vec3, subjects: readonly FramingSubject[] = [],
+): CameraFit {
   const viewer = viewerPoint(layout);
   const turn = Math.atan2(viewer.x - dog.x, viewer.z - dog.z);
-  const rise = DISTANCE * Math.tan(22 * DEG);
+  const feet = angleToFeet(dog, turn, subjects);
+  // As the view rises, come a little nearer on the same line. Keep the angle
+  // between the rays to the crown and the floor constant, so the lens stays still.
+  const span = USUAL_ANGLE - Math.atan2(DISTANCE * Math.tan(USUAL_ANGLE) - dog.height, DISTANCE);
+  const head = feet - span;
+  const distance = feet === USUAL_ANGLE ? DISTANCE : dog.height / (Math.tan(feet) - Math.tan(head));
   const position = {
-    x: dog.x + DISTANCE * Math.sin(turn),
-    y: dog.y + rise,
-    z: dog.z + DISTANCE * Math.cos(turn),
+    x: dog.x + distance * Math.sin(turn),
+    y: dog.y + distance * Math.tan(feet),
+    z: dog.z + distance * Math.cos(turn),
   };
 
-  // The two rays to the crown and the floor define the dog's angular height. Size
-  // the lens to the free part of the screen and tilt to its centre, including safe areas.
+  // Size the lens and tilt to the centre of the free space, including safe areas.
   const top = hud && hud.heightPx > 0 ? hud.topPx / hud.heightPx : 0;
   const bottom = hud && hud.heightPx > 0 ? hud.bottomPx / hud.heightPx : 0;
   const free = Math.max(0.2, 1 - top - bottom);
-  const feet = Math.atan2(rise, DISTANCE);
-  const head = Math.atan2(rise - dog.height, DISTANCE);
-  const lens = Math.tan((feet - head) / 2) / (HEIGHT_SHARE * free);
+  const lens = Math.tan(span / 2) / (HEIGHT_SHARE * free);
   let pitch = (feet + head) / 2 + Math.atan((bottom - top) * lens);
   // Aim halfway along the horizontal reach. This leaves room on the near side
   // when the gaze returns to the player before the body finishes turning.
@@ -46,17 +72,17 @@ export function closeUpFit(dog: CloseUpSubject, layout: HomeLayout, hud?: Camera
   const across = reach * Math.sin(heading);
   // In perspective the lowered muzzle can project further out. Keep it within
   // half its widest arc, with a small margin for easing. Only the aim turns.
-  const spread = Math.atan2(Math.abs(across), DISTANCE - reach * Math.cos(heading));
-  const allowance = 0.495 * Math.asin(reach / DISTANCE);
-  let side = Math.sign(across) * Math.max(Math.abs(across) / 2, DISTANCE * Math.tan(spread - allowance));
+  const spread = Math.atan2(Math.abs(across), distance - reach * Math.cos(heading));
+  const allowance = 0.495 * Math.asin(reach / distance);
+  let side = Math.sign(across) * Math.max(Math.abs(across) / 2, distance * Math.tan(spread - allowance));
   if (headAt && headAt.y > dog.y + dog.height) {
     // In a tall greeting the head moves back over the feet. Ease the aim from
     // the standing reach to the head's actual ray as it rises by a quarter height.
     const dx = headAt.x - dog.x, dz = headAt.z - dog.z;
-    const depth = DISTANCE - dx * Math.sin(turn) - dz * Math.cos(turn);
+    const depth = distance - dx * Math.sin(turn) - dz * Math.cos(turn);
     const offset = dx * Math.cos(turn) - dz * Math.sin(turn);
     const lift = Math.min(1, 4 * ((headAt.y - dog.y) / dog.height - 1));
-    side += (offset * DISTANCE / depth - side) * lift * lift * (3 - 2 * lift);
+    side += (offset * distance / depth - side) * lift * lift * (3 - 2 * lift);
 
     // Leave a quarter standing height above the head bone for the crown and
     // coat. The opposite edge must still leave space under the feet.
@@ -67,7 +93,7 @@ export function closeUpFit(dog: CloseUpSubject, layout: HomeLayout, hud?: Camera
   }
   const target = {
     x: dog.x + side * Math.cos(turn),
-    y: position.y - Math.tan(pitch) * Math.hypot(DISTANCE, side),
+    y: position.y - Math.tan(pitch) * Math.hypot(distance, side),
     z: dog.z - side * Math.sin(turn),
   };
   return { position, target, pitch, fov: 2 * Math.atan(lens) };
@@ -81,6 +107,14 @@ const advance = (p: Vec3, v: Vec3, t: number): Vec3 => ({ x: p.x + t * v.x, y: p
 function aimed(position: Vec3, target: Vec3, fov: number): CameraFit {
   const pitch = Math.atan2(position.y - target.y, Math.hypot(position.x - target.x, position.z - target.z));
   return { position, target, pitch, fov };
+}
+
+// A late draw can leave the camera a little farther away while its speed
+// catches up. Keep the same span at the subject without moving the camera.
+function trackingFov(position: Vec3, goal: CameraFit): number {
+  const range = length(difference(goal.target, goal.position));
+  const actual = length(difference(goal.target, position));
+  return actual > range ? 2 * Math.atan(Math.tan(goal.fov / 2) * range / actual) : goal.fov;
 }
 
 // Follow aims straight into the room. Bring its target onto the same plane as
@@ -99,6 +133,7 @@ export function createCloseUpCamera() {
   let wasReduced = false;
   let velocity = zero;
   let busy = false;
+  let settled = false;
   let aimWeight = 0;
   return {
     get busy() { return busy; },
@@ -115,6 +150,7 @@ export function createCloseUpCamera() {
       // Cut on entering, switching subjects or going Back. Between cuts even
       // reduced motion needs the velocity bound when the subject turns.
       const cut = reducedMotion && (!wasReduced || !close || !lastClose || subject !== lastSubject);
+      if (!close || subject !== lastSubject) settled = false;
       lastSubject = subject;
       wasReduced = reducedMotion;
       aimWeight = cut ? 1 : 0;
@@ -127,6 +163,7 @@ export function createCloseUpCamera() {
         const pace = shown && dt > 0 ? advance(zero, difference(room.position, shown.position), 1 / dt) : zero;
         velocity = !reducedMotion && length(difference(pace, velocity)) < 0.25 ? pace : zero;
         busy = !!close;
+        settled = !!close;
         return shown = goal;
       }
       shown ??= room;
@@ -150,7 +187,7 @@ export function createCloseUpCamera() {
       const position = advance(shown.position, velocity, dt);
       if (reducedMotion) {
         aimWeight = 1;
-        return shown = aimed(position, goal.target, goal.fov);
+        return shown = aimed(position, goal.target, trackingFov(position, goal));
       }
 
       // Travel with the camera, but never finish the whole turn in one frame when
@@ -166,7 +203,14 @@ export function createCloseUpCamera() {
       const retain = tracking ? Math.exp(-dt / 0.008) : remaining;
       aimWeight = 1 - retain;
       const aim = advance(target, difference(shown.target, priorTarget), retain);
-      const fov = goal.fov + remaining * (shown.fov - (close ? goal.fov : from.fov));
+      let fov = goal.fov + remaining * (shown.fov - (close ? goal.fov : from.fov));
+      // Leave entry and Back alone. Once alongside, take up the extra range
+      // at most one radian per second and ease back on the usual curve.
+      if (tracking && distance < 0.001) settled = true;
+      if (tracking && settled) {
+        const held = trackingFov(position, goal);
+        if (held < goal.fov) fov = Math.min(fov, Math.max(shown.fov - dt, held));
+      }
       if (distance < 1e-4 && relativeSpeed < 0.002 && length(difference(aim, target)) < 1e-4 && Math.abs(fov - goal.fov) < 1e-4) {
         velocity = pace;
         busy = !!close;
