@@ -20,7 +20,7 @@ export interface CloseUpSubject extends FramingSubject {
  * At 22° from the feet the angle from the head is gentler still. Stand between the
  * subject and the point it turns to during a stroke. Both are inside the side walls.
  */
-export function closeUpFit(dog: CloseUpSubject, layout: HomeLayout, hud?: CameraHud): CameraFit {
+export function closeUpFit(dog: CloseUpSubject, layout: HomeLayout, hud?: CameraHud, headAt?: Vec3): CameraFit {
   const viewer = viewerPoint(layout);
   const turn = Math.atan2(viewer.x - dog.x, viewer.z - dog.z);
   const rise = DISTANCE * Math.tan(22 * DEG);
@@ -38,7 +38,7 @@ export function closeUpFit(dog: CloseUpSubject, layout: HomeLayout, hud?: Camera
   const feet = Math.atan2(rise, DISTANCE);
   const head = Math.atan2(rise - dog.height, DISTANCE);
   const lens = Math.tan((feet - head) / 2) / (HEIGHT_SHARE * free);
-  const pitch = (feet + head) / 2 + Math.atan((bottom - top) * lens);
+  let pitch = (feet + head) / 2 + Math.atan((bottom - top) * lens);
   // Aim halfway along the horizontal reach. This leaves room on the near side
   // when the gaze returns to the player before the body finishes turning.
   const heading = (dog.heading ?? turn) - turn;
@@ -48,7 +48,23 @@ export function closeUpFit(dog: CloseUpSubject, layout: HomeLayout, hud?: Camera
   // half its widest arc, with a small margin for easing. Only the aim turns.
   const spread = Math.atan2(Math.abs(across), DISTANCE - reach * Math.cos(heading));
   const allowance = 0.495 * Math.asin(reach / DISTANCE);
-  const side = Math.sign(across) * Math.max(Math.abs(across) / 2, DISTANCE * Math.tan(spread - allowance));
+  let side = Math.sign(across) * Math.max(Math.abs(across) / 2, DISTANCE * Math.tan(spread - allowance));
+  if (headAt && headAt.y > dog.y + dog.height) {
+    // In a tall greeting the head moves back over the feet. Ease the aim from
+    // the standing reach to the head's actual ray as it rises by a quarter height.
+    const dx = headAt.x - dog.x, dz = headAt.z - dog.z;
+    const depth = DISTANCE - dx * Math.sin(turn) - dz * Math.cos(turn);
+    const offset = dx * Math.cos(turn) - dz * Math.sin(turn);
+    const lift = Math.min(1, 4 * ((headAt.y - dog.y) / dog.height - 1));
+    side += (offset * DISTANCE / depth - side) * lift * lift * (3 - 2 * lift);
+
+    // Leave a quarter standing height above the head bone for the crown and
+    // coat. The opposite edge must still leave space under the feet.
+    const crown = Math.atan2(position.y - headAt.y - dog.height / 4, Math.hypot(depth, offset));
+    const high = crown + Math.atan((1 - 2 * top) * lens);
+    const low = feet - Math.atan((1 - 2 * bottom - 0.04 * free) * lens);
+    pitch = Math.max(low, Math.min(pitch, high));
+  }
   const target = {
     x: dog.x + side * Math.cos(turn),
     y: position.y - Math.tan(pitch) * Math.hypot(DISTANCE, side),
@@ -61,6 +77,12 @@ const zero: Vec3 = { x: 0, y: 0, z: 0 };
 const difference = (to: Vec3, from: Vec3): Vec3 => ({ x: to.x - from.x, y: to.y - from.y, z: to.z - from.z });
 const length = (v: Vec3): number => Math.hypot(v.x, v.y, v.z);
 const advance = (p: Vec3, v: Vec3, t: number): Vec3 => ({ x: p.x + t * v.x, y: p.y + t * v.y, z: p.z + t * v.z });
+
+function aimed(fit: CameraFit, target: Vec3): CameraFit {
+  const { position } = fit;
+  const pitch = Math.atan2(position.y - target.y, Math.hypot(position.x - target.x, position.z - target.z));
+  return { ...fit, target, pitch };
+}
 
 // Follow aims straight into the room. Bring its target onto the same plane as
 // the close view before blending, so the lens turns around the subject.
@@ -76,9 +98,18 @@ export function createCloseUpCamera() {
   let lastClose: CameraFit | null = null;
   let velocity = zero;
   let busy = false;
+  let aimWeight = 0;
   return {
     get busy() { return busy; },
+    // The actors need this frame's camera position to pose. Once they have,
+    // finish just the aim with the same ease, keeping it for the next step or Back.
+    followHead(close: CameraFit): CameraFit | undefined {
+      if (!shown || !lastClose || !aimWeight) return;
+      const correction = difference(close.target, lastClose.target);
+      return shown = aimed(shown, advance(shown.target, correction, aimWeight));
+    },
     step(room: CameraFit, close: CameraFit | null, dt: number, reducedMotion: boolean): CameraFit {
+      aimWeight = reducedMotion ? 1 : 0;
       const goal = close ?? room;
       const prior = close ? lastClose : lastFollow;
       lastClose = close;
@@ -120,15 +151,17 @@ export function createCloseUpCamera() {
       // Once in close, follow a turn promptly enough to keep the muzzle on screen.
       // Entry, Back and the lens keep the slower ease through the room.
       const tracking = close && distance < 0.15 && Math.abs(shown.fov - goal.fov) < 0.01;
-      const aim = advance(target, difference(shown.target, priorTarget), tracking ? Math.exp(-dt / 0.008) : remaining);
+      const retain = tracking ? Math.exp(-dt / 0.008) : remaining;
+      aimWeight = 1 - retain;
+      const aim = advance(target, difference(shown.target, priorTarget), retain);
       const fov = goal.fov + remaining * (shown.fov - (close ? goal.fov : from.fov));
       if (distance < 1e-4 && relativeSpeed < 0.002 && length(difference(aim, target)) < 1e-4 && Math.abs(fov - goal.fov) < 1e-4) {
         velocity = pace;
         busy = !!close;
+        aimWeight = 1;
         return shown = goal;
       }
-      const pitch = Math.atan2(position.y - aim.y, Math.hypot(position.x - aim.x, position.z - aim.z));
-      return shown = { position, target: aim, pitch, fov };
+      return shown = aimed({ ...goal, position, fov }, aim);
     },
   };
 }

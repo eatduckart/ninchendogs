@@ -305,7 +305,9 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         }
         const facesClearForBird = options.features?.['home.outsideLife'] === 'bird'
           && placed.every(({ actor }) => (actor.debug.face()?.face.z ?? -1) > 0.1);
-        home.update({ prev, curr, alpha: a, simTime, gripOf: (dog) => byId.get(dog)?.grip ?? null, facesClearForBird });
+        const mode = options.features?.['home.closeUp'];
+        const closeHead = closeUp && mode && mode !== 'room' ? byId.get(closeUp)?.debug.face()?.headAt : undefined;
+        home.update({ prev, curr, alpha: a, simTime, gripOf: (dog) => byId.get(dog)?.grip ?? null, facesClearForBird, closeHead });
         if (contextLost) return;
         readyEngine.beginFrame();
         readyScene.render();

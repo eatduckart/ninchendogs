@@ -307,7 +307,7 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
       const update = vi.spyOn(actor, 'update');
       const { Vector3 } = await import('@babylonjs/core/Maths/math.vector');
       const headAt = new Vector3(0.371, 0.527, 0.4);
-      const face = vi.mocked(actor.debug.face).mockReturnValue({ headAt, face: Vector3.Forward() });
+      const face = vi.mocked(actor.debug.face).mockClear().mockReturnValue({ headAt, face: Vector3.Forward() });
       const { x, z } = HOME.spots.sofa;
       const seated = {
         ...world,

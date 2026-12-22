@@ -23,7 +23,7 @@ import type { TossFrame } from '../../engine/tossFrame';
 import type { Quality } from '../../engine/types';
 import { flightPoint } from '../../sim/tossArc';
 import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
-import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type CameraHud, type FramingSubject } from './camera';
+import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type CameraHud, type FramingSubject, type Vec3 } from './camera';
 import { BIRD_PERCH_Z, birdPerchVisible, clearForBird, createBirdSchedule } from './birdSchedule';
 import { closeUpFit, createCloseUpCamera, type CloseUpSubject } from './closeUp';
 import { buildGardenBird } from './gardenBird';
@@ -67,6 +67,8 @@ export interface HomeFrame {
   readonly gripOf: (dog: DogId) => TransformNode | null;
   /** The faces just drawn all look into the room, clear of the window. */
   readonly facesClearForBird?: boolean;
+  /** The selected head in this frame's pose, after looking at the camera. */
+  readonly closeHead?: Vec3;
 }
 
 type HomeSubject = CloseUpSubject & { readonly id?: DogId };
@@ -284,6 +286,10 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     update(frame) {
       const { prev, curr, simTime } = frame;
       const alpha = safeAlpha(frame.alpha);
+      if (closer && selected && frame.closeHead && frame.closeHead.y > selected.y + selected.height) {
+        const fit = closer.followHead(closeUpFit(selected, layout, hud, frame.closeHead));
+        if (fit) apply(fit);
+      }
       if (serving) {
         // Check the whole space swept between the two sim steps, including the widest reach
         // possible in any heading. As soon as this space is occupied, the bowl is drawn served.
