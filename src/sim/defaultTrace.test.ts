@@ -166,6 +166,9 @@ import { createWorld } from './world';
  * Recorded again on purpose (2026-12-21, turning round). The time a dog stands with its back to the
  * viewer now counts across clips (brain.ts Mind.backTurnedFor). Compared step by step, only random play
  * seed 2 changes, first at 51.50 s, where a dog that has been sniffing turns round a little sooner.
+ *
+ * Recorded again on purpose (2026-12-21, one try at a toy that does not move, from one place: world.ts
+ * NOSED_PLACE_M). Only random play seed 2 changes, first at 21.57 s: a dog going to the player lets a toy be.
  */
 
 /** A small, stable 53-bit string hash (cyrb53), enough to tell two traces apart. */
@@ -261,7 +264,8 @@ const RECORDED: Record<string, string> = {
   'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 27hh6gtpkuy',
   'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 2dyasccz8f3',
   // 2026-12-21, turning round. Before: '3600 steps, 2 meals, 0 drinks: 2cbzc4r3g1f'.
-  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 1rq6pequz4p',
+  // 2026-12-21, one try at a toy from one place. Before: '3600 steps, 2 meals, 0 drinks: 1rq6pequz4p'.
+  'three dogs in random play, seed 2': '3600 steps, 3 meals, 0 drinks: 202hktno40u',
 };
 
 describe('packs without a meal fit behave exactly as before', () => {

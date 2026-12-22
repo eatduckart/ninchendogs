@@ -337,12 +337,6 @@ function nudgeUnderWay(was: Mind['nudge'], d: Draft, scratch: Scratch, now: numb
   return lying && ready && now < was.until ? was : { ...was, stage: 'done', until: now + NUDGE_AGAIN_S };
 }
 
-/** The toys its nose has come down to in this routine (Mind.nosed), with the one of `nudge`, just over. */
-function withNosed(was: Mind['nosed'], { toy, at, kind, routineUntil }: NonNullable<Mind['nudge']>): NonNullable<Mind['nosed']> {
-  const before = was && was.kind === kind && was.routineUntil === routineUntil ? was.toys : [];
-  return { kind, routineUntil, toys: [...before.filter((n) => n.toy !== toy), { toy, at }] };
-}
-
 /**
  * What a dog nosing a toy aside would like this step (Mind.nudge): a short walk up to it, facing it,
  * until its grip is nudgeNoseGap short of it (toyBodies; the toy is not a body it walks round meanwhile,
@@ -760,7 +754,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
           : m.onSpot && distance(res.pos, m.onSpot.at) < HOLD_M ? { at: m.onSpot.at, seconds: m.onSpot.seconds + SIM_DT } : { at: res.pos, seconds: 0 }
         : null,
       nudge: nudge && nudge.until > now ? nudge : null,
-      nosed: nudge?.stage === 'done' && m.nudge?.stage === 'push' ? withNosed(m.nosed ?? null, nudge) : m.nosed ?? null,
+      nosed: nudge?.stage === 'done' && m.nudge?.stage === 'push'
+        ? [...(m.nosed ?? []).filter((n) => n.toy !== nudge.toy), { toy: nudge.toy, at: nudge.at, from: res.pos }] : m.nosed ?? [],
       moodHold: d.moodHold && d.moodHold.until > now ? d.moodHold : null,
       wagUntil: d.wagUntil,
       ateServing: d.ateServing,

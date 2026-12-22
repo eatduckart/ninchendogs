@@ -143,6 +143,9 @@ function flyToys(scratch: Scratch, now: number): void {
   }
 }
 
+/** A toy its nose came down to without moving it is let be until the dog stands this far from where it tried. */
+const NOSED_PLACE_M = 0.2;
+
 /** How long a dog has to step up to a toy it sets out to nose aside before it lets it be (held up by another dog meanwhile). */
 const NUDGE_APPROACH_S = 1.5;
 
@@ -150,7 +153,7 @@ const NUDGE_APPROACH_S = 1.5;
  * A dog held up right beside a toy for TOY_NUDGE_S sets out to nose it aside (Mind.nudge, carried out in
  * brain.ts): the first toy lying beside it in front of its muzzle (toyBodies beforeMuzzle), except the
  * one it is fetching, the one it has just set down, one it has just tried to, one its nose has already come
- * down to in this routine without moving it (Mind.nosed) and one the player is still watching land, which it
+ * down to from about here without moving it (Mind.nosed) and one the player is still watching land, which it
  * can step up to with its nose just short of it (clear of the other dogs and the furniture) and which will
  * then have clear floor to roll to off its way (toyBodies nudgeFlight).
  * Standing, its mouth empty and no one-shot playing or waiting: so the nudge is always its own nose
@@ -168,13 +171,11 @@ function startNudge(scratch: Scratch, dog: SimDog, pack: DogPack, self: Placed, 
   const way = goal && distance(goal, dog.pos) > 0.05 ? headingTo(dog.pos, goal) : dog.heading;
   const setDown = justSetDown(dog, now);
   const tried = was && was.until > now ? was.toy : null;
-  const r = dog.mind.routine, nosed = dog.mind.nosed;
-  const letBe = nosed && nosed.kind === r.kind && nosed.routineUntil === r.until ? nosed.toys : [];
   const ground = perchHeightAt(layout, dog.pos);
   for (const key of Object.keys(scratch.toys).sort() as ToyId[]) {
     const toy = scratch.toys[key];
     if (!toy || toy.heldBy !== null || toy.inFlight || key === fetching || key === setDown || key === tried || !besideToy(self, toy.pos) || !beforeMuzzle(self, toy.pos)) continue;
-    if (letBe.some((n) => n.toy === key && n.at.x === toy.pos.x && n.at.z === toy.pos.z)) continue;
+    if (dog.mind.nosed?.some((n) => n.toy === key && n.at.x === toy.pos.x && n.at.z === toy.pos.z && distance(n.from, dog.pos) < NOSED_PLACE_M)) continue;
     // Not one the player is still watching land (ToyState.sight): stepping up to it would come between them.
     if (toy.sight && toy.sight.until > now) continue;
     // Where it stands to put its nose to the toy: a short step on, facing it, on the same floor, clear of
