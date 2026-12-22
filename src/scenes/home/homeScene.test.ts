@@ -37,6 +37,57 @@ describe('a tossed toy as the home scene draws it', () => {
     expect(build(features).home.features).toBe(features);
   });
 
+  describe('touching a toy on the floor', () => {
+    const pos = { x: 0, z: 0.05 };
+    const resting = { pos, heldBy: null, inFlight: null };
+    const ray = (at = pos) => ({ origin: { ...at, y: 3 }, direction: { x: 0, y: -1, z: 0 } });
+    const draw = (home: HomeScene, curr: World, prev = curr) =>
+      home.update({ prev, curr, simTime: curr.t, alpha: 1, gripOf: () => null });
+
+    it.each([undefined, 'button', 'drag'] as const)('picks the drawn toy only for drag, with option %s', option => {
+      const { home } = build(option ? { 'play.dragToss': option } : undefined);
+      draw(home, world(1, resting));
+      const hit = option === 'drag' ? { kind: 'toy', toy: 'ball' } : { kind: 'floor' };
+      expect(home.pick(ray())).toMatchObject({ ...hit, at: pos });
+      // A small ball still has 44 CSS pixels of room for the finger.
+      const edge = { ...pos, x: 0.08 };
+      expect(home.pick(ray(edge), 0.0014)).toMatchObject({ ...hit, at: edge });
+      expect(home.pick(ray({ ...pos, x: 0.2 }), 0.0014)?.kind).toBe('floor');
+    });
+
+    it('picks the nearer centre when two touch areas overlap', () => {
+      const { home } = build({ 'play.dragToss': 'drag' });
+      const rope = { ...resting, pos: { ...pos, x: 0.26 } };
+      draw(home, { ...world(1, resting), toys: { ball: resting, rope } });
+      const at = (x: number) => home.pick(ray({ ...pos, x }), 0.003);
+      expect(at(0.1)).toMatchObject({ kind: 'toy', toy: 'ball' });
+      expect(at(0.16)).toMatchObject({ kind: 'toy', toy: 'rope' });
+    });
+
+    it('offers only a settled toy, never a grip, handoff, request, flight, landing step or perch', () => {
+      const { home } = build({ 'play.dragToss': 'drag' });
+      const held = world(1, { ...resting, heldBy: 'dog-a' });
+      const down = world(2, resting);
+      const flight = world(4, { ...resting, inFlight: { from: pos, to: pos, startedAt: 4, duration: 0.5, height: 0, arc: 0.3 } });
+      draw(home, held);
+      expect(home.pick(ray())?.kind).toBe('floor');
+      draw(home, down, held);
+      expect(home.pick(ray())?.kind).toBe('floor');
+      draw(home, world(3, resting), down);
+      expect(home.pick(ray())?.kind).toBe('toy');
+      draw(home, world(3.1, { ...resting, asked: { to: pos, camera: null, tryAt: 3.2, until: null } }));
+      expect(home.pick(ray())?.kind).toBe('floor');
+      draw(home, flight);
+      expect(home.pick(ray())?.kind).toBe('floor');
+      draw(home, world(4.5, resting), flight);
+      expect(home.pick(ray())?.kind).toBe('floor');
+      draw(home, world(5, { ...resting, pos: HOME.spots.sofa }));
+      expect(home.pick(ray(HOME.spots.sofa))?.kind).not.toBe('toy');
+      draw(home, { ...world(6, resting), toys: {} });
+      expect(home.pick(ray())?.kind).toBe('floor');
+    });
+  });
+
   /** Plays a world forward frame by frame (four frames to a sim step), giving each toy position drawn. */
   const play = (home: HomeScene, ball: TransformNode, states: readonly World[]): Array<{ x: number; y: number; z: number }> => {
     const drawn: Array<{ x: number; y: number; z: number }> = [];

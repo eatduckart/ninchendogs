@@ -96,17 +96,23 @@ export interface CommitRequest {
   readonly changes: readonly SaveChange[];
   /** The progress play already saw from these changes, before any newer device record arrived. */
   readonly accepted: SaveV1 | null;
+  /** On first open, include every change queued by the time both stored copies have been read. */
+  readonly openingChanges?: () => Pick<CommitRequest, 'changes' | 'accepted'>;
   readonly device: string;
   readonly build: string;
   readonly now: number;
 }
 
-export type CommitResult =
+type ReadResult =
   | { readonly kind: 'stored'; readonly save: SaveV1; readonly key: SaveKey }
-  /** Another tab claimed this guest. Pending changes belong to neither its player nor the next guest. */
-  | { readonly kind: 'separate' }
   /** A newer build wrote this slot; nothing was written. `readable` is whatever this build could still read. */
   | { readonly kind: 'newer'; readonly readable: SaveV1 | null };
+
+export type CommitResult =
+  /** The guest can change after a retry has taken its snapshot, even an empty one. */
+  | (ReadResult & { readonly movedGuest?: true })
+  /** Pending changes belong to neither a player who claimed the guest nor the next guest. */
+  | { readonly kind: 'separate' };
 
 /**
  * Reapply a visit's changes to the latest record. A change can be valid in isolation but no
@@ -137,7 +143,8 @@ export async function commitSave(db: SaveDb, request: CommitRequest): Promise<Co
     const key = await currentGuest(store, request.guest) ?? request.guest;
     if (!request.openingGuest && request.slot !== key) {
       if (request.changes.length) return { kind: 'separate' };
-      return reconcile(store, { ...request, slot: key, base: null });
+      const result = await reconcile(store, { ...request, slot: key, base: null });
+      return { ...result, movedGuest: true };
     }
     return reconcile(store, { ...request, slot: key });
   });
@@ -186,7 +193,7 @@ async function withSaveTransaction<T>(db: SaveDb, work: (store: SavesStore) => P
   }
 }
 
-async function reconcile(store: SavesStore, request: CommitRequest): Promise<CommitResult> {
+async function reconcile(store: SavesStore, request: CommitRequest): Promise<ReadResult> {
   const { slot, now } = request;
   const rawMain: unknown = await store.get(slot);
   const rawLastGood: unknown = await store.get(lastGoodKey(slot));
@@ -197,7 +204,8 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Com
   if (rawLastGood !== undefined && !lastGood) await setAside(store, lastGoodKey(slot), rawLastGood, now);
 
   const known = joinAll([main, lastGood, request.base]) ?? emptySave(request.device, request.build, now);
-  const next = replayChanges(known, request.changes, request.accepted);
+  const { changes, accepted } = request.openingChanges?.() ?? request;
+  const next = replayChanges(known, changes, accepted);
   if (!next) throw new Error('save: the combined progress needs more room, so the device copy is unchanged');
   if (main && canonicalJson(next) === canonicalJson(main)) {
     if (!lastGood) await store.put(main, lastGoodKey(slot));

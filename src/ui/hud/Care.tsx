@@ -60,7 +60,8 @@ export function Care({ open, onOpenChange, iconsOnly }: {
     return () => actions.choosingToy(false);
   }, [choosingToy, actions]);
 
-  useEffect(() => {
+  // Before paint too, so focus is never between the picker and its opener.
+  useLayoutEffect(() => {
     if (picker !== null || returnTo.current === null) return;
     (returnTo.current === 'food' ? foodButton : toyButton).current?.focus();
     returnTo.current = null;

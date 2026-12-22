@@ -48,6 +48,70 @@ describe('gesture wiring', () => {
 
   const pets = (): string[] => intents.map((i) => (i.kind === 'pet' ? `${i.phase}:${i.strokeSpeed}` : i.kind));
 
+  describe('a touch that starts on a floor toy', () => {
+    const aiming = vi.fn();
+    const at = { x: 0.26, z: -0.42 };
+    const floorAt = vi.fn(() => at);
+    beforeEach(() => {
+      detach();
+      aiming.mockClear();
+      floorAt.mockClear();
+      pick.mockReturnValueOnce({ kind: 'toy', toy: 'ball', at: floor.at });
+      detach = attachGestures(canvas, { pick }, i => intents.push(i), { aiming, floorAt });
+      canvas.dispatchEvent(pointer('pointerdown', 100));
+    });
+
+    it('uses the point under the lifting finger and keeps the hand off the dogs', () => {
+      canvas.dispatchEvent(pointer('pointermove', 110));
+      expect(aiming).not.toHaveBeenCalled();
+      canvas.dispatchEvent(pointer('pointermove', 130));
+      canvas.dispatchEvent(pointer('pointermove', 155));
+      canvas.dispatchEvent(pointer('pointerdown', 160, 100, 2));
+      canvas.dispatchEvent(pointer('pointerup', 160, 100, 2));
+      expect(aiming.mock.calls).toEqual([['ball']]);
+      expect(intents).toEqual([]);
+      vi.advanceTimersByTime(1500);
+      canvas.dispatchEvent(pointer('pointerup', 183, 219));
+      canvas.dispatchEvent(pointer('lostpointercapture'));
+      expect(aiming.mock.calls).toEqual([['ball'], [null]]);
+      expect(floorAt.mock.calls).toEqual([[183, 219]]);
+      expect(pick).toHaveBeenCalledTimes(1);
+      expect(intents).toEqual([{ kind: 'toss-toy', toy: 'ball', aim: at, to: at }]);
+    });
+
+    it('reads a short flick even when the browser delivers its movement with the lift', () => {
+      canvas.dispatchEvent(pointer('pointerup', 114, 105));
+      expect(intents).toEqual([{ kind: 'toss-toy', toy: 'ball', aim: at, to: at }]);
+      expect(aiming.mock.calls).toEqual([['ball'], [null]]);
+    });
+
+    it('keeps a quick tap on the floor', () => {
+      canvas.dispatchEvent(pointer('pointerup', 105));
+      expect(intents).toEqual([{ kind: 'tap-floor', at: floor.at }]);
+      expect(aiming).not.toHaveBeenCalled();
+    });
+
+    it.each(['pointercancel', 'lostpointercapture', 'blur', 'hidden', 'fold', 'detach'])('ends the aim on %s with no toss', action => {
+      canvas.dispatchEvent(pointer('pointermove', 138));
+      if (action === 'blur') window.dispatchEvent(new Event('blur'));
+      else if (action === 'hidden') {
+        const visible = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+        document.dispatchEvent(new Event('visibilitychange'));
+        visible.mockRestore();
+      } else if (action === 'fold') {
+        const width = window.innerWidth;
+        window.innerWidth = width / 2;
+        window.dispatchEvent(new Event('resize'));
+        window.innerWidth = width;
+      } else if (action === 'detach') detach();
+      else canvas.dispatchEvent(pointer(action));
+      canvas.dispatchEvent(pointer('pointerup', 150));
+      expect(aiming.mock.calls).toEqual([['ball'], [null]]);
+      expect(intents).toEqual([]);
+      expect(floorAt).not.toHaveBeenCalled();
+    });
+  });
+
   it('keeps the petting alive while the finger rests, never leaving a gap near the sim timeout', () => {
     canvas.dispatchEvent(pointer('pointerdown'));
     vi.advanceTimersByTime(GESTURE.holdMs);
