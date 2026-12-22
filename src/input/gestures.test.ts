@@ -181,6 +181,26 @@ describe('gesture wiring', () => {
       }
     });
 
+    it.each([[0, 0], [34, 0], [49, 34]])('keeps a turn back in view when the lift arrives %i ms later', (gap, repeat) => {
+      // A touch moved up past the intended point and came back down 34 px in one draw.
+      vi.advanceTimersByTime(300);
+      canvas.dispatchEvent(pointer('pointermove', 195, 679));
+      vi.advanceTimersByTime(31);
+      canvas.dispatchEvent(pointer('pointermove', 195, 622));
+      vi.advanceTimersByTime(34);
+      canvas.dispatchEvent(pointer('pointermove', 195, 506));
+      vi.advanceTimersByTime(33);
+      canvas.dispatchEvent(pointer('pointermove', 195, 540));
+      if (repeat) {
+        vi.advanceTimersByTime(repeat);
+        canvas.dispatchEvent(pointer('pointermove', 195, 540));
+      }
+      vi.advanceTimersByTime(gap - repeat);
+      canvas.dispatchEvent(pointer('pointerup', 195, 540));
+      expect(floorAt.mock.calls).toEqual([[195, 540]]);
+      expect(intents).toEqual([{ kind: 'toss-toy', toy: 'ball', aim: at, to: at }]);
+    });
+
     it('lets a change of direction settle even when the last movement alone would be fast', () => {
       vi.advanceTimersByTime(30);
       canvas.dispatchEvent(pointer('pointermove', 162));
