@@ -342,8 +342,9 @@ export function gatesState(open, merged, comments, now, limits = LIMITS) {
   const gate = (pr) => ours(pr) && (pr.labels || []).some((l) => l.name === 'gate-ready');
   const packages = [];
   const waiting = [];
+  const screensOf = (pr) => screens.filter((r) => field(r.first, 'pr') === String(pr.number));
   const add = (pr, state) => {
-    const mine = screens.filter((r) => field(r.first, 'pr') === String(pr.number));
+    const mine = screensOf(pr);
     if (mine.some((r) => field(r.first, 'head') === pr.headRefOid)) return;
     const before = mine.at(-1);
     packages.push({ pr: pr.number, sha: pr.headRefOid, state, earlier: before ? { head: field(before.first, 'head'), result: field(before.first, 'result') } : null });
@@ -357,8 +358,9 @@ export function gatesState(open, merged, comments, now, limits = LIMITS) {
   }
   for (const pr of [...merged].sort((a, b) => a.number - b.number)) {
     if (!gate(pr) || !pr.mergedAt || minutesBetween(pr.mergedAt, now) > limits.packageDays * 1440) continue;
-    // Pages from before the PRESCREEN line existed left this comment on the pull request.
-    if ((pr.comments || []).some((c) => isTrusted(c) && firstLine(c).startsWith('Included in review page'))) continue;
+    // A package from before the PRESCREEN line existed has only this comment. With a line, the
+    // line decides: one for an earlier head leaves the merged head still to screen.
+    if (screensOf(pr).length === 0 && (pr.comments || []).some((c) => isTrusted(c) && firstLine(c).startsWith('Included in review page'))) continue;
     add(pr, 'merged');
   }
   const e = eastern(now);
