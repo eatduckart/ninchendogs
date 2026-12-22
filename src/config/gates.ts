@@ -285,6 +285,15 @@ function readOverrides(): Record<string, string> {
   }
 }
 
+/** Whether this device has ever stored a choice. Going back to today counts: it leaves an empty list. Unreadable storage counts too. */
+export function gatesEverChosen(): boolean {
+  try {
+    return typeof localStorage === 'undefined' || localStorage.getItem(OVERRIDE_KEY) !== null;
+  } catch {
+    return true;
+  }
+}
+
 /** The option in force for a gate switch. Overrides apply only when devMode is true. */
 export function gateValue(key: string, devMode: boolean): string {
   const sw = GATE_SWITCHES.find((g) => g.key === key);
