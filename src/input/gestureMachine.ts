@@ -51,6 +51,12 @@ export interface PointerSample {
   readonly t: number;
 }
 
+interface DragSample extends PointerSample {
+  readonly press?: true;
+  /** First report of the same position, even if it predates the movement window. */
+  readonly stillSince?: number;
+}
+
 /** Direction in the drawn view and the extra distance to aim along the floor. */
 export interface Flick {
   readonly dx: number;
@@ -61,7 +67,7 @@ export interface Flick {
 export type GestureState =
   | { readonly kind: 'idle' }
   | { readonly kind: 'pressed'; readonly pointer: number; readonly start: PointerSample; readonly target: PickResult }
-  | { readonly kind: 'aiming'; readonly pointer: number; readonly toy: ToyId; readonly samples: readonly PointerSample[] }
+  | { readonly kind: 'aiming'; readonly pointer: number; readonly toy: ToyId; readonly samples: readonly DragSample[] }
   | {
       readonly kind: 'petting';
       readonly pointer: number;
@@ -82,18 +88,36 @@ export interface GestureStep {
 
 const stay = (state: GestureState): GestureStep => ({ state, intents: [] });
 
-function recentDrag(samples: readonly PointerSample[], next: PointerSample): PointerSample[] {
+function recentDrag(samples: readonly DragSample[], next: PointerSample): DragSample[] {
   // Keep the whole movement window through a short delay before lift, even if the
   // browser repeats a stationary touch. Bound the count for events sharing a timestamp.
   const keepMs = GESTURE.flickWindowMs + GESTURE.flickRestMs;
   const recent = samples.filter(p => next.t - p.t <= keepMs);
   if (recent.length === GESTURE.flickSamples) recent.shift();
-  recent.push(next);
+  const previous = samples[samples.length - 1];
+  recent.push(previous.x === next.x && previous.y === next.y
+    ? { ...next, stillSince: previous.stillSince ?? previous.t }
+    : next);
   return recent;
 }
 
+/** A new flick after a pause needs a full span of movement, even with a delayed lift. */
+function shortRestart(recent: readonly DragSample[], end: PointerSample): boolean {
+  const cutoff = end.t - GESTURE.flickSpanMs;
+  if (recent[0].t > cutoff && !recent[0].press) return true;
+  for (let j = 1; j < recent.length; j++) {
+    const a = recent[j - 1], b = recent[j];
+    if (a.x === b.x && a.y === b.y) continue;
+    // A single step into the lift can itself be a fast movement. Repeated
+    // touches in place before that step tell us the hand was resting.
+    if (b === end && a.stillSince === undefined) break;
+    if (b.t > cutoff && b.t - (a.stillSince ?? a.t) >= GESTURE.flickRestMs) return true;
+  }
+  return false;
+}
+
 /** A short, consistent movement as the hand lifts. Pausing or turning back keeps the precise aim. */
-export function flickAtLift(samples: readonly PointerSample[], up: PointerSample): Flick | undefined {
+export function flickAtLift(samples: readonly DragSample[], up: PointerSample): Flick | undefined {
   // End the window at the last movement. A lift at the same point a draw later
   // should neither change the speed nor push a turn back out of the window.
   const i = samples.findLastIndex(p => p.x !== up.x || p.y !== up.y);
@@ -103,6 +127,7 @@ export function flickAtLift(samples: readonly PointerSample[], up: PointerSample
   // If the sample cap could have hidden a turn inside the window, aim under the finger.
   if (samples.length >= GESTURE.flickSamples && end.t - samples[0].t <= GESTURE.flickWindowMs) return;
   const recent = [...samples.filter(p => end.t - p.t <= GESTURE.flickWindowMs), up];
+  if (shortRestart(recent, end)) return;
   // If the hand slowed to a drag, earlier speed should not carry it past the finger.
   if (1000 * Math.hypot(up.x - last.x, up.y - last.y) <= GESTURE.flickStart * (end.t - last.t)) return;
   const start = recent.findLast(p => end.t - p.t >= GESTURE.flickSpanMs) ?? recent[0];
@@ -150,7 +175,8 @@ export function pointerMove(state: GestureState, pointer: number, sample: Pointe
   if (state.kind === 'pressed' && state.pointer === pointer) {
     if (Math.hypot(sample.x - state.start.x, sample.y - state.start.y) <= GESTURE.slopPx) return stay(state);
     if (state.target.kind === 'toy') {
-      return stay({ kind: 'aiming', pointer, toy: state.target.toy, samples: recentDrag([state.start], sample) });
+      const press = { ...state.start, press: true } as const;
+      return stay({ kind: 'aiming', pointer, toy: state.target.toy, samples: recentDrag([press], sample) });
     }
     if (state.target.kind === 'dog') return startPetting(pointer, state.target.dog, state.target.region, [state.start, sample]);
     // Pressed just beside a dog and stroking onto it (it moved a little under the hand): that is a stroke too.
