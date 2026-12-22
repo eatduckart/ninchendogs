@@ -107,7 +107,9 @@ function shortRestart(recent: readonly DragSample[], end: PointerSample): boolea
   if (recent[0].t > cutoff && !recent[0].press) return true;
   for (let j = 1; j < recent.length; j++) {
     const a = recent[j - 1], b = recent[j];
-    if (a.x === b.x && a.y === b.y) continue;
+    // The first step includes any movement inside tap slop. Its time already
+    // counts towards speed from the press. Look for pauses once dragging.
+    if (a.press || (a.x === b.x && a.y === b.y)) continue;
     // A single step into the lift can itself be a fast movement. Repeated
     // touches in place before that step tell us the hand was resting.
     if (b === end && a.stillSince === undefined) break;
