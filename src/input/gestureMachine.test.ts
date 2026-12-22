@@ -87,6 +87,19 @@ describe('gestures', () => {
     expect(flickAtLift(rest, at(160, 100, 101.1))).toBeUndefined();
   });
 
+  it('keeps a diagonal at 300 CSS px per second precise across the speed span', () => {
+    const path = [at(170, 370, 0), at(171.8, 372.4, 20)];
+    // 7.2 px across and 9.6 down is 12 px in 40 ms. The last step alone is faster.
+    expect(flickAtLift(path, at(177.2, 379.6, 40))).toBeUndefined();
+    expect(flickAtLift(path, at(177.2001, 379.6, 40))?.metres).toBeGreaterThan(0);
+  });
+
+  it('keeps a final diagonal at 300 CSS px per second precise after a quicker step', () => {
+    const path = [at(170, 370, 40), at(182, 386, 76)];
+    expect(flickAtLift(path, at(185.6, 390.8, 96))).toBeUndefined();
+    expect(flickAtLift(path, at(185.6001, 390.8, 96))?.metres).toBeGreaterThan(0);
+  });
+
   it('puts the aim away quietly on a cancellation or a lift beyond the canvas', () => {
     const toy: PickResult = { kind: 'toy', toy: 'rope', at: { x: 0.42, z: 0 } };
     const press = pointerDown(IDLE, 1, at(0, 0, 0), toy);

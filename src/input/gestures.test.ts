@@ -276,6 +276,12 @@ describe('gesture wiring', () => {
       expect(floorAt.mock.calls).toEqual([[100, 75]]);
     });
 
+    it('keeps the exact point when the only move beyond the tap area is a late lift', () => {
+      moveAt(80, 108);
+      liftAt(115, 140);
+      expect(floorAt.mock.calls).toEqual([[140, 100]]);
+    });
+
     it('reads the full moving start when only 34 ms of aiming remain', () => {
       moveAt(40, 101.01);
       moveAt(76, 114.01);
@@ -319,6 +325,14 @@ describe('gesture wiring', () => {
       moveAt(60, 112);
       liftAt(100, 162);
       expect(floorAt).toHaveBeenCalledWith(162, 100, { dx: 50, dy: 0, metres: 0.6 });
+    });
+
+    it('recognises a turn just outside the resting circle before pickup', () => {
+      moveAt(20, 98.99);
+      moveAt(50, 100);
+      moveAt(60, 112);
+      liftAt(100, 162);
+      expect(floorAt.mock.calls).toEqual([[162, 100]]);
     });
 
     it('reads a fresh flick once a turn in the tap area is outside the movement window', () => {
