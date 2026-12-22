@@ -480,8 +480,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       if (next.routine.kind === 'invite') invitedAt = now;
     }
   }
-  // A toy is only ever carried during toy play; anything else sets it down first.
-  if (d.holding !== null && d.routine.kind !== 'toy') d.body = queueGesture(d.body, 'drop');
+  // A toy is only ever carried during play with that toy; anything else, another toy included, sets it down first.
+  if (d.holding !== null && (d.routine.kind !== 'toy' || d.routine.toy !== d.holding)) d.body = queueGesture(d.body, 'drop');
 
   const beforeVisit = scratch.bowls;
   let desire: Desire = planRoutine(env, d);
