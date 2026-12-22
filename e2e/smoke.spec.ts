@@ -153,10 +153,36 @@ async function readFraming(page: Page): Promise<Framing[]> {
   return raw ? (JSON.parse(raw) as Framing[]) : [];
 }
 
+test('the dev mode link starts on the Dec 24 set, and going back to today is kept', async ({ page, hasTouch }, info) => {
+  test.skip(info.project.name !== 'phone', 'One phone covers the link.');
+  const errors = collectErrors(page);
+  await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios'])));
+  const openGates = async () => {
+    await expectHome(page);
+    await press(page.getByTestId('dev-toggle'), hasTouch);
+    await press(page.getByTestId('dev-tab-gates'), hasTouch);
+  };
+  const state = page.getByTestId('dev-release-state');
+  await page.goto('/?dev=1');
+  await openGates();
+  await expect(state).toHaveText('This device is set to the Dec 24 set.');
+  const reloaded = page.waitForEvent('load');
+  await press(page.getByRole('button', { name: 'Back to today' }), hasTouch);
+  await reloaded;
+  await page.goto('/?dev=0');
+  await expectHome(page);
+  await page.goto('/?dev=1');
+  await openGates();
+  await expect(state).toHaveText("This device is set to today's game.");
+  expect(errors).toEqual([]);
+});
+
 test("a tap on a dog in the scene opens nothing over it, and the camera keeps every dog in view", async ({ page, hasTouch }) => {
   const errors = collectErrors(page);
   // First-run hints already seen, so only the home shows (the storage key the UI reads).
   await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios'])));
+  // Today's switches: dev mode otherwise starts on the Dec 24 set.
+  await page.addInitScript(() => localStorage.setItem('ninchendogs.gates.v1', '{}'));
   await page.goto('/?dev=1');
   await expectHome(page);
   await press(page.getByTestId('dev-toggle'), hasTouch);

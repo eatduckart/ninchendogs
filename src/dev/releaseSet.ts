@@ -1,4 +1,4 @@
-import type { GameFeatures } from '../config/gates';
+import { gatesEverChosen, setGateOverride, type GameFeatures } from '../config/gates';
 
 /**
  * The switches that are candidates for the Dec 24 release: one tap in the Gates tab turns on
@@ -17,3 +17,13 @@ export const RELEASE_SET = {
   'care.foodLook': 'pieces',
   'care.pour': 'pour',
 } as const satisfies GameFeatures;
+
+/**
+ * Entering dev mode starts a device on the set, unless it has stored a choice of its own before
+ * ("Back to today" is one). Returns whether the set was turned on. The game reads it as it loads.
+ */
+export function startWithReleaseSet(): boolean {
+  if (gatesEverChosen()) return false;
+  for (const [key, option] of Object.entries(RELEASE_SET)) setGateOverride(key, option);
+  return gatesEverChosen();
+}

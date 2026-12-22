@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GATE_SWITCHES, gateValue, setGateOverride, type GateSwitch } from '../config/gates';
-import { RELEASE_SET } from './releaseSet';
+import { RELEASE_SET, startWithReleaseSet } from './releaseSet';
 import { applyChoices, stateOfDevice } from './tabs/GatesTab';
 
 function memoryStorage(): Storage {
@@ -128,6 +128,28 @@ describe('the Dec 24 set', () => {
     expect(inForce()).toEqual({ ...today, ...RELEASE_SET });
     expect(applyChoices({})).toBe(true);
     expect(inForce()).toEqual(today);
+  });
+
+  it('is on by default on a device that has stored no choice', () => {
+    expect(startWithReleaseSet()).toBe(true);
+    expect(stateOfDevice()).toBe('set');
+    expect(startWithReleaseSet()).toBe(false);
+    for (const sw of GATE_SWITCHES) expect(gateValue(sw.key, false), sw.key).toBe(fallback(sw));
+  });
+
+  it('leaves a stored choice as it is when dev mode is entered again, today included', () => {
+    applyChoices({});
+    expect(startWithReleaseSet()).toBe(false);
+    expect(stateOfDevice()).toBe('today');
+    setGateOverride(unrelated.key, another(unrelated));
+    expect(startWithReleaseSet()).toBe(false);
+    expect(inForce()).toEqual({ ...today, [unrelated.key]: another(unrelated) });
+  });
+
+  it('stays on today when storage is not available', () => {
+    vi.stubGlobal('localStorage', { ...memoryStorage(), setItem: () => { throw new Error('storage is full'); } });
+    expect(startWithReleaseSet()).toBe(false);
+    expect(stateOfDevice()).toBe('today');
   });
 
   it('changes nothing while dev mode is off', () => {
