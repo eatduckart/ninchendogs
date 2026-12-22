@@ -23,8 +23,9 @@ import type { TossFrame } from '../../engine/tossFrame';
 import type { Quality } from '../../engine/types';
 import { flightPoint } from '../../sim/tossArc';
 import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
-import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type CameraHud, type FramingSubject } from './camera';
+import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type CameraHud, type FramingSubject, type Vec3 } from './camera';
 import { BIRD_PERCH_Z, birdPerchVisible, clearForBird, createBirdSchedule } from './birdSchedule';
+import { closeUpFit, createCloseUpCamera, type CloseUpSubject } from './closeUp';
 import { buildGardenBird } from './gardenBird';
 import { perchHeightAt, type HomeLayout } from './layout';
 import { createHomeLighting, type HomeLighting } from './lighting';
@@ -66,7 +67,11 @@ export interface HomeFrame {
   readonly gripOf: (dog: DogId) => TransformNode | null;
   /** The faces just drawn all look into the room, clear of the window. */
   readonly facesClearForBird?: boolean;
+  /** The selected head in this frame's pose, after looking at the camera. */
+  readonly closeHead?: Vec3;
 }
+
+type HomeSubject = CloseUpSubject & { readonly id?: DogId };
 
 export interface HomeScene {
   readonly features: GameFeatures;
@@ -83,8 +88,8 @@ export interface HomeScene {
    * the toss was judged in; `widen` (gate G2 'home.tossView', 'widen') eases out to the whole floor at
    * its usual calm pace; `still` comes to rest where it is. A hold comes first.
    */
-  frameCamera(subjects: readonly FramingSubject[], dt: number, reducedMotion: boolean, toss?: TossFrame, hud?: CameraHud, closeUp?: DogId | null): void;
-  /** How the player sees the room now, for a toss (sim TossCamera): the screen's shape and the framing. */
+  frameCamera(subjects: readonly HomeSubject[], dt: number, reducedMotion: boolean, toss?: TossFrame, hud?: CameraHud, closeUp?: DogId | null): void;
+  /** The last room view drawn. It can be used for a toss only once tossViewReady is true. */
   tossCamera(): TossCamera;
   /**
    * Whether the camera stands still as last asked: in the whole-floor framing when asked to widen,
@@ -213,6 +218,10 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   const target = { pos: new Vector3(), rot: new Quaternion() };
   const blended = { pos: new Vector3(), rot: new Quaternion() };
   const director = createCameraDirector();
+  const mode = features['home.closeUp'];
+  const closer = mode && mode !== 'room' ? createCloseUpCamera() : null;
+  let selected: HomeSubject | undefined;
+  let lastRoom: TossCamera | undefined;
   let aspect = 0.5;
   let fittedAspect: number | null = null;
   let reducedMotion = false;
@@ -232,8 +241,15 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     camera.position.set(fit.position.x, fit.position.y, fit.position.z);
     camera.setTarget(new Vector3(fit.target.x, fit.target.y, fit.target.z));
   };
+  const roomReady = () => toss.widen ? director.widened : director.resting;
   const step = (dt: number, reducedMotion: boolean): void => {
-    apply(director.step({ aspect, layout, subjects, dt, reducedMotion, hud, ...toss }));
+    if (selected && !closer?.busy) lastRoom = tossCameraOf(director, aspect);
+    const follow = director.step({ aspect, layout, subjects, dt, reducedMotion, hud, ...toss });
+    const goal = selected ? closeUpFit(selected, layout, hud) : null;
+    apply(closer ? closer.step(follow, goal, dt, reducedMotion, selected?.id) : follow);
+    // Follow can take over while moving. If a toss asked for the return, keep
+    // the previous room reference until its requested framing is ready too.
+    if (!closer?.busy && ((!toss.widen && !toss.still) || roomReady())) lastRoom = undefined;
   };
   /** Toys rest on whatever is under them: the floor, or the sofa's seat. */
   const groundAt = (at: Vec2): number => perchHeightAt(layout, at);
@@ -251,7 +267,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       aspect = next;
       step(0, reducedMotion);
     },
-    frameCamera(next, dt, reduced, flags = NO_TOSS, nextHud) {
+    frameCamera(next, dt, reduced, flags = NO_TOSS, nextHud, closeUp) {
       // A fold can arrive just before the HUD reports its new size. Finish the cut
       // with that measurement on the first draw, then hold the view through landing.
       if (shapePending && (flags.hold || flags.widen) && nextHud && (nextHud.heightPx !== hud?.heightPx
@@ -259,20 +275,26 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       shapePending = false;
       hud = nextHud;
       subjects = next;
+      selected = closer && closeUp && !flags.hold && !flags.widen && !flags.still
+        ? next.find((dog) => dog.id === closeUp) : undefined;
       reducedMotion = reduced;
       wallDt = dt;
       toss = flags;
       lighting.stepTime(dt);
       step(dt, reduced);
     },
-    tossViewReady: () => (toss.widen ? director.widened : director.resting),
-    tossCamera: () => tossCameraOf(director, aspect),
+    tossViewReady: () => !closer?.busy && roomReady(),
+    tossCamera: () => lastRoom ?? tossCameraOf(director, aspect),
     async furnish(sofaBytes, signal) {
       sofa = await placeSofa(scene, sofaBytes, signal, lighting, layout.sofa);
     },
     update(frame) {
       const { prev, curr, simTime } = frame;
       const alpha = safeAlpha(frame.alpha);
+      if (closer && selected && frame.closeHead && frame.closeHead.y > selected.y + selected.height) {
+        const fit = closer.followHead(closeUpFit(selected, layout, hud, frame.closeHead));
+        if (fit) apply(fit);
+      }
       if (serving) {
         // Check the whole space swept between the two sim steps, including the widest reach
         // possible in any heading. As soon as this space is occupied, the bowl is drawn served.
