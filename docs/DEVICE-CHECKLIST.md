@@ -269,6 +269,50 @@ Copied from the "Checklist rows" of each merged pull request, newest first. A ro
 gate applies once that gate's choice is accepted; until then the switch stays at today's
 behaviour.
 
+### Start dev mode on the Dec 24 set ([#137](https://github.com/eatduckart/ninchendogs/pull/137), `4e3f087`)
+
+- On a device with dev mode off that has never stored a choice in Gates, open `https://ninchendogs.com/?dev=1`. The Gates tab says the device is set to the Dec 24 set.
+- Tap "Back to today", then open the same link again. It stays on today's game.
+- On another such device, tap the version label in Settings seven times. The game reloads once and the Gates tab says the device is set to the Dec 24 set.
+
+With these rows (inbox answer A132): tap "Back to today" before baseline readings or single comparisons; tap "Try the Dec 24 set" to move an earlier six-option device to the five; confirm "Still garden" before checking the set.
+
+### Turning to the player with toys beside it, and fewer long stands ([#123](https://github.com/eatduckart/ninchendogs/pull/123), `9d85230`)
+
+- Stroke a dog that has its back to you with a toy beside it: it takes a small step or turns the other way, and faces you within about three seconds.
+- Watch its feet as it does: it is a short shuffle, and it does not stand on the toy.
+- Open the game and watch for half a minute: a dog that goes to a toy picks it up, and does not stop and start beside it.
+- Call a dog with several toys about: it comes, or turns and looks at you. Note any that stays on one spot for long.
+- Watch the two dogs side by side: one that has its back to you turns round once the other walks off.
+- With the close view on, visit a dog that has toys beside it: it comes round to you within about three seconds, and the other dog does not stay turned away.
+
+### Study the four lamps and an evening visit on the sill ([#136](https://github.com/eatduckart/ninchendogs/pull/136), `5b8637e`)
+
+For each Fold6 cover, Fold6 unfolded and iPhone run in both browser and installed modes, record date, OS and browser version, Settings build label and channel, and the owner's notes. Model hashes in roster order are `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160` and `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`.
+
+- After motion acceptance, compare 19:00 and 23:00 by lamplight with midday and ordinary local time. Try Keep daytime both ways, and check dusk and dawn at ordinary speed. Look for two clear, warm faces, two soft shadows, gentle changes in the park and clear controls in Follow and reduced motion. Compare frame pacing, heat and battery.
+- After the separate visitor choice, watch a full approach, perch and departure during ordinary play. Check for a level flight, a steady sill, no sound or caption, no response from either dog and no visitor with reduced motion or a toss. Return to the ordinary settings.
+
+### Read whether this device has a stored gate choice ([#138](https://github.com/eatduckart/ninchendogs/pull/138), `49517df`)
+
+None. The dev-mode entry checks belong with #137.
+
+### Aim a little further with a flick ([#133](https://github.com/eatduckart/ninchendogs/pull/133), `5d611fd`)
+
+For each Fold6 cover, unfolded Fold6 and iPhone run, note the date, tab or installed mode, OS, browser and version, Settings channel and build, and the owner's words. Try each preview in a disposable guest after the pre-screen. The models in #129 and #133 have the same SHA-256 values. Record them with the Settings build in roster order.
+
+1. `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160`
+2. `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`
+
+- In separate fresh visits try the first throw from Care, Toy and the first drag. Note any pause when the view opens, the toy starts moving, or a throw waits for space. Repeat with a little room and with the room busy.
+- Keep Widen and the usual timing. Use the same lift point once with a slow drag and again with a short quick flick. Try the centre, the side and a diagonal. Compare pickup alone in #129 with pickup plus a flick here. Does the change feel useful? Is a landing at the same spot or nearer clear?
+- Pause at the end or turn back just before letting go. Check for precise aim. Cross a subject, tap a toy and then cancel a drag. Check toy and shadow together, no stray stroke, hint or throw. Try a second finger. Fold before lifting, then again after release.
+- Start slowly through the first few pixels and then speed up. Try the same slow start with just a small slide at lift. Turn back before the toy leaves the floor. Compare with a flick after a hold. During a pause, let the finger shift slightly along the throw or to one side, then slide a little at lift. Does a resting hand keep its aim? Repeat with a small step back, a very slight shift at lift and a slower finish. Try again after holding still without moving at all.
+- After a slow start, compare a short, quick finish with a slightly longer one. Does the distance change abruptly? Repeat after a hold with a slight wobble backwards. Try lifting with a tiny shift along the throw. Compare the same movement on both phones.
+- Try a short turn and then flick the other way. Vary the pause between them. Try a quick lift while the view is starting to widen, then repeat it after the view settles.
+- Try a quick drag with a gap in the middle, then one with a single movement at lift. A 60 px step over 60 ms without intermediate reports can give the exact point if only a short movement follows. Try a press and lift with no move in between. At the far edge, flick sideways tilted a little toward the wall and then into the room. Try a downward flick over the wall. Record whether each difference feels clear.
+- Choose a different toy while waiting. The second choice can go ahead when the view allows it. Try the Toy button, keyboard, reduced motion and the steadier arc with ordinary play. Look for both subjects moving, breathing and blinking throughout. Record any approach toward an empty-looking spot, long wait, no-room line or interruption.
+
 ### Shorten the wait to save counted care before a quick reload ([#134](https://github.com/eatduckart/ninchendogs/pull/134), `dfa1086`)
 
 No phone result yet. Use a disposable guest on a preview in each phone mode. Check that care and bond are still present after a quick reload. Record the build, channel, model hashes, date, OS and browser with each result.
@@ -440,6 +484,14 @@ For each of the six runs (Fold6 cover and unfolded, and iPhone, each in the brow
 
 - [ ] Choose a toy as the view comes nearer. The camera should ease out, keep both dogs in frame and settle for the toss.
 - [ ] Repeat with reduced motion and check that the view stays still.
+
+### Let fetch learn through play and time a toss by its arc ([#66](https://github.com/eatduckart/ninchendogs/pull/66), `2df8729`)
+
+For each Fold6 cover and unfolded run and iPhone portrait run, tab and installed, record date, OS, browser, version label, channel and notes. The builder adds both model hashes for the recorded build. Only try new options after the earlier G24 review.
+
+- [ ] With usual play and timing, toss from Care. Both dogs stay in view through landing and the game responds to each request.
+- [ ] Try the accepted timing in a separate visit. Toss near and far and check the path, pickup and camera on a phone.
+- [ ] With the accepted practice option, play and give care, then come back for another visit. Check that play feels natural and remains free of levels, counts or comparisons. Both endings are possible, with no requirement to see a particular one in a short visit.
 
 ### Keep counted care through a quick return ([#94](https://github.com/eatduckart/ninchendogs/pull/94), `1b2cd12`)
 
