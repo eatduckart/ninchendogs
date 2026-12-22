@@ -176,7 +176,10 @@ export function seatedHeading(heading: number, pos: Vec2, layout: HomeLayout): n
   return angleDelta(0, toViewer + Math.sign(off) * SEATED_VIEW_RAD);
 }
 
-/** Standing about this long in one of these loops with its back to the viewer (further round than BACK_TO_VIEWER_RAD), a dog turns to be side-on (SIDE_ON_RAD). */
+/**
+ * Standing about this long with its back to the viewer (further round than BACK_TO_VIEWER_RAD), whatever
+ * it has shown meanwhile (Mind.backTurnedFor), a dog in one of these loops turns to be side-on (SIDE_ON_RAD).
+ */
 const BACK_TURN_S = 1.5;
 const BACK_TURN_LOOPS: ReadonlySet<Desire['loop']> = new Set<Desire['loop']>(['idle', 'wag', 'play_bounce', 'sniff']);
 const BACK_TO_VIEWER_RAD = (110 * Math.PI) / 180;
@@ -610,7 +613,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // left with its back to the viewer, which reads as turning away or waiting at the window (the portrayal
   // checklist 8.2 and 8.4). It turns calmly until it is no more than side-on.
   if (!petting && desire.goal === null && desire.posture === 'stand' && desire.face === null && stablePosture(dog) === 'stand' &&
-    BACK_TURN_LOOPS.has(desire.loop) && dog.action === resolveAction(pack, desire.loop) && now - dog.actionStartedAt >= BACK_TURN_S) {
+    BACK_TURN_LOOPS.has(desire.loop) && (m.backTurnedFor ?? 0) >= BACK_TURN_S) {
     const toViewer = headingTo(dog.pos, viewerPoint(c.layout));
     const off = angleDelta(toViewer, dog.heading);
     if (Math.abs(off) > BACK_TO_VIEWER_RAD) desire = { ...desire, face: angleDelta(0, toViewer + Math.sign(off) * SIDE_ON_RAD) };
@@ -658,9 +661,10 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     posturePhase: dog.posturePhase, posture: dog.posture, body: d.body,
   };
   const res = stepBody(frame, desire, { pack, layout: c.layout, neighbours: c.neighbours, holding: d.holding !== null, now, heldFor: Math.max(heldShort?.seconds ?? 0, m.onSpot?.seconds ?? 0),
-    bowlTurn: atCare && (desire.align || desire.loop === 'sniff' || desire.loop === 'eat' || desire.loop === 'drink') &&
+    turnHeldFor, backTurned: (m.backTurnedFor ?? 0) > 0,
+    bowlToys: atCare && (desire.align || desire.loop === 'sniff' || desire.loop === 'eat' || desire.loop === 'drink') &&
       (!desire.goal || arrived(dog.pos, desire.goal))
-      ? { heldFor: turnHeldFor, toys: lyingToys(scratch.toys, null) }
+      ? lyingToys(scratch.toys, null)
       : undefined,
     // (Waiting for a toy still in the air, any time on one spot counts: it is not yet held up on its way.)
     heldHere: firm === 'waiting' ? m.onSpot?.seconds ?? 0 : Math.min(m.onSpot?.seconds ?? 0, heldShort?.seconds ?? 0) });
@@ -700,6 +704,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     lookAt = ways.find((at) => !acrossAHead(at, res.pos, res.heading, pack, c)) ?? null;
   }
   const shownWant = noticeableWant({ wants: d.wants });
+  const backTurned = res.posture === 'stand' && res.speed < MOVING_MPS &&
+    Math.abs(angleDelta(headingTo(res.pos, viewerPoint(c.layout)), res.heading)) > BACK_TO_VIEWER_RAD;
   // A bowl visit starts walking only after the dog finishes getting up.
   const changingPostureForBowl = atCare && (res.posturePhase === 'enter' || res.posturePhase === 'exit');
   const next: SimDog = {
@@ -734,6 +740,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
         ? res.body.gesture !== null || changingPostureForBowl || (nudge && nudge.stage !== 'done') ? heldShort : holdShortOf(heldShort, heldGoal, res.pos, res.speed)
         : null,
       turnHeldFor: res.held && !takingMouthful ? turnHeldFor + SIM_DT : 0,
+      backTurnedFor: backTurned ? (m.backTurnedFor ?? 0) + SIM_DT : 0,
       glance,
       tossWatch,
       setDown,

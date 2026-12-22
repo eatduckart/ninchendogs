@@ -54,7 +54,7 @@ export interface Neighbour {
 }
 
 /** This dog's footprint as it keeps clear of `n`: with its head as drawn (Footprint.headed) from another dog, and only its paws and body where `n` asks for that (Neighbour.paws). */
-const selfFor = (self: Footprint, n: Neighbour): Footprint => (n.dog ? self.headed ?? self : n.paws ? pawsOf(self) : self);
+export const selfFor = (self: Footprint, n: Neighbour): Footprint => (n.dog ? self.headed ?? self : n.paws ? pawsOf(self) : self);
 
 /** Where a body stands and which way it faces. */
 export interface Pose {

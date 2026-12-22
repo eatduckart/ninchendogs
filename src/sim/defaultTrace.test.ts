@@ -162,6 +162,10 @@ import { createWorld } from './world';
  * seed 5 changes, first at 37.48 s when a second request for the ball waits behind the first.
  * The second toss takes a clear path at 41.28 s. The fourth meal now begins at 63.98 s, just
  * beyond the minute recorded here. The extra twelve seconds below cover the end of that meal.
+ *
+ * Recorded again on purpose (2026-12-21, turning round). The time a dog stands with its back to the
+ * viewer now counts across clips (brain.ts Mind.backTurnedFor). Compared step by step, only random play
+ * seed 2 changes, first at 51.50 s, where a dog that has been sniffing turns round a little sooner.
  */
 
 /** A small, stable 53-bit string hash (cyrb53), enough to tell two traces apart. */
@@ -256,7 +260,8 @@ const RECORDED: Record<string, string> = {
   'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 1e8qgu65l38',
   'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 27hh6gtpkuy',
   'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 2dyasccz8f3',
-  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 2cbzc4r3g1f',
+  // 2026-12-21, turning round. Before: '3600 steps, 2 meals, 0 drinks: 2cbzc4r3g1f'.
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 1rq6pequz4p',
 };
 
 describe('packs without a meal fit behave exactly as before', () => {
@@ -282,11 +287,18 @@ describe('packs without a meal fit behave exactly as before', () => {
 // In seed 11 the two dogs making room first take a different step at 10.63 s. The play runs
 // first part at a wander at 7.65 s (seed 5) and a toss at 9.77 s (seed 2). Seed 5's last
 // serving starts at 77.22 s and finishes at 84.22 s, beyond the recorded minute, covered below.
+//
+// 2026-12-21, turning round (as above). Only the two play runs change: seed 5 first at 43.78 s, as a dog
+// on its way to the bowl stands with its back to the viewer, and seed 2 at 17.98 s, as one stands idle.
+// Each turns round a little sooner. The dogs are then elsewhere as food is served, so the meals differ:
+// seed 5's last serving starts at 57.68 s and finishes at 64.68 s.
 const ARRANGED: Record<string, string> = {
   ...RECORDED,
   'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: em9k5vwfub',
-  'three dogs in random play, seed 5': '3600 steps, 0 meals, 0 drinks: x8repbrk45',
-  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 21efgejq8b9',
+  // 2026-12-21, turning round. Before: '3600 steps, 0 meals, 0 drinks: x8repbrk45'.
+  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 2a055l5cz4c',
+  // 2026-12-21, turning round. Before: '3600 steps, 2 meals, 0 drinks: 21efgejq8b9'.
+  'three dogs in random play, seed 2': '3600 steps, 1 meals, 0 drinks: ujzj1208d4',
 };
 describe('a room with a linen box', () => {
   it('finishes the last serving after a busy minute in seed 5', () => {
@@ -299,11 +311,11 @@ describe('a room with a linen box', () => {
     const roster = packs.map((p) => p.id);
     const minute = runFor(createWorld(ctx, { seed: 5, roster }), ctx, 60, randomPlay(77, roster));
     expect(minute.world.bowls.food).toBe('kibble');
-    const first = runFor(minute.world, ctx, 18);
-    expect(first.events.filter((e) => e.kind === 'eat')).toHaveLength(1);
-    expect(first.world.bowls.foodLeft).toBeGreaterThan(0);
-    expect(first.world.bowls.foodLeft).toBeLessThan(1);
-    const after = runFor(first.world, ctx, 7);
+    // (Until 2026-12-21 it began 17 s after the minute; now it is under way as the minute ends.)
+    expect(minute.events.filter((e) => e.kind === 'eat')).toHaveLength(3);
+    expect(minute.world.bowls.foodLeft).toBeGreaterThan(0);
+    expect(minute.world.bowls.foodLeft).toBeLessThan(1);
+    const after = runFor(minute.world, ctx, 7);
     expect(after.world.bowls.food).toBeNull();
     expect(after.world.bowls.foodLeft).toBe(0);
   });
