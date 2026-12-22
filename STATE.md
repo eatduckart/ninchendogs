@@ -17,6 +17,146 @@ entry of that date records the change.
 
 ## Entries
 
+### 2026-12-21 · Builder questions Claude answered
+
+Copied from the inbox issue: each `ANSWER ... by=claude` posted since the previous log pull
+request was opened, through 3:11 pm Eastern (37 answers). Four were passed on to the owner
+(`to=owner`): A26, A42, A44 and A50.
+
+- Lane A · A23 · two floor toys a little close after play with the wider room and steady timing together · option 1: trace both paths in all four settings and correct the placement under the unchanged spacing bound, two tries at most · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7914534802)
+- Lane A · A24 · a camera hold a little quicker than its bound with the wider room and steady timing together · option 1: trace all four combinations and correct the hold under the unchanged camera bounds · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7914535233)
+- Lane A · A25 · turns away from the viewer in the fetch clips held at the pre-screen · option 1: re-check all ten setups on unchanged main and on the head before any change · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7914535753)
+- Lane A · A26 · the same turns show on main with every switch off · option 1: they join the A16 referral for the owner and #66 stays held on its head · to=owner · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7914831748)
+- Lane A · A27 · the camera's settling step on high-refresh screens on main · option 1: a separate small correction on main, test first, bounds unchanged, two tries at most · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7915206265)
+- Lane A · A28 · one 60 Hz hold just over its bound at one phone size · option 1: it joins the A27 correction and shares its two tries · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7915560249)
+- Lane A · A29 · two shorter starts changed by the first correction · option 1: at 60 Hz they stay identical; this is the second of the two tries · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7915850013)
+- Lane A · A30 · pieces with no other place to go on the grid · option 1: keep every check, offer only places that fit, and let a piece stay where it is with a calm line · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7916416380)
+- Lane A · A31 · one CI stop in the invitation fit check on #91 · option 1, tightened: keep #91 in draft and repeat that check locally on the head and on main · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7917052228)
+- Lane A · A32 · how the 20 s stroke interval begins after a cold start · option 1: a save that already shows strokes and earnings needs 20 s of active play first; a fresh save earns on the first stroke · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7917351948)
+- Lane A · A33 · keeping the A9 and A10 reviews apart · option 1: every pull request stays based on main; A9 opens as its own draft and A10 stays local until A9 has merged · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7917352448)
+- Lane A · A34 · an earning not kept through a sandbox reset and a prompt reload · option 1: compare immediate and delayed reloads on unchanged main first, then make earned care durable where the gap sits · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7917927233)
+- Lane B · B12 · how far the shop sheet follows the item contracts · option 1: type its rows with the shared item ids once #92 is on main and read only what the catalogue provides · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7917927625)
+- Lane A · A35 · the same invitation check stopping again on a rerun · option 1: a separate local look at the unchanged invitation on main, with #91 held in draft · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7917928053)
+- Lane A · A36 · whether A8 goes ahead while A7 waits for the camera · option 1: A8 goes ahead against main behind `home.arrange` at `off` · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7918205701)
+- Lane A · A37 · a slow-save notice taking the invitation's place during the keyboard measurement · option 1: a separate test-only pull request on main, where an absent invitation never counts as in place · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7918519839)
+- Lane A · A38 · two edge cases of the stroke interval at the start of a visit · option 1: seed the interval from the record at visit start and hold only the wallet credits until the record is known · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7918880248)
+- Lane A · A39 · two earnings shown after a slow device read in one browser · option 1: keep A10 local and held back, find where the gap sits and fix it there · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7919157562)
+- Lane A · A40 · a save holding a piece id an earlier build does not know · option 1: keep the strict reader and treat such a record as written by a newer build, so nothing is set aside · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7919433354)
+- Lane A · A41 · care counted during the slow read · option 1: #94 keeps only its tested store correction and A10 applies waiting credits inside the opening transaction (attempt two under A39) · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7919705093)
+- Lane C · C10 · the merge order for #73 after bringing in main · option 1: #73 takes the first merge opening once ready and freshly reviewed, on that exact head · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7920271914)
+- Lane A · C10-A · work for Lane A that follows C10 · hold Lane A merges until #73 has merged, or for 30 minutes at most · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7920272426)
+- Lane B · C10-B · work for Lane B that follows C10 · hold Lane B merges until #73 has merged, or for 30 minutes at most · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7920273042)
+- Lane A · A42 · whether the camera settling correction (#91) is on at merge · option 2: hold #91 and carry on with other work; Claude's answers are not owner rulings · to=owner · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7921168950)
+- Lane A · A43 · a reconnect case found beside #94 · option 2: keep #94 to its tested correction and note the case for the January sign-in work · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7921169415)
+- Lane C · C11 · how to offer the G26 light-motion round · option 1: a fresh capture-only pull request with its own package and `gate-ready` label · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7921169961)
+- Lane A · A44 · a second route to the copy case on the #94 preview · interim: hold #94 and check unchanged main, tests only; the scope question goes to the owner · to=owner · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7921423148)
+- Lane A · A45 · #97 with no second-opinion status yet · option 1: a head on the risky-path list waits for `review/second` success · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7921957715)
+- Lane A · A46 · a first section 8.9 note on two floor textiles in #98 · option 1: lower them to the rug's height, tests first, keep everything held back and screen again · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7922485490)
+- Lane A · A47 · how the corrected #98 reaches the pre-screen · option 1: mark it ready with a `gate-ready` package once its own checks are clear; no drafts are taken · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7922749944)
+- Lane A · A48 · #97 still without a second-opinion status after 90 minutes · the loop was at its weekly allowance floor, so an absent status counts and #97 may merge on its head under the merge rule · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7923005434)
+- Lane A · A49 · a second opinion that then started on #97 · option 1: holding was right; once it reads success #97 may merge on that head · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7923248084)
+- Lane A · A50 · the preview channel limit reached on #101 · option 2: every preview channel stays as it is; freeing a slot is the owner's call · to=owner · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7923758243)
+- Lane A · A51 · one stroke earning twice across two open tabs · option 1: inside the device write a stroke earns only when no other visit has counted one for that dog since the known record · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7924267025)
+- Lane A · A52 · two histories that end in the same record · option 1: when both the stroke count and the earned total have risen, treat the dog as recently credited and restart its 20 s · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7924531961)
+- Lane A · A53 · several eligible strokes sharing one device write · option 1: the first stays immediate and the transaction alone chooses the others' credits · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7924827123)
+- Lane A · A54 · a second stroke arriving before the first write confirms · option 1: at most one stroke credit stays unconfirmed at a time · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7925103820)
+
+### 2026-12-21 · Define the second save shape for the home ([#97](https://github.com/eatduckart/ninchendogs/pull/97), `9e82878`)
+
+Defined the optional schema 2 save alongside schema 1, sharing the room placement list. Current saves keep their shape.
+
+- **Automated** — Local typecheck, lint, unit and pack, rules emulator, build and browser checks passed.
+- **Emulated** — Preview on Chrome at 390, 340, 360, 884 and 1280 wide and WebKit at 390 wide passed.
+- **Real device** — Not yet.
+- **Not checked** — Migration, sync with the new shape, earning and placement.
+
+### 2026-12-21 · A little serving pour ([#73](https://github.com/eatduckart/ninchendogs/pull/73), `0953e54`)
+
+G25 C2 B adds code-built bag, prep bowls and tin and an optional short serving motion, provisional at the usual instant serving. The bowl is served and the existing care response begins immediately in the simulation. The motion draws only when the swept route and bowl are clear and the device permits motion. It shows the true served bowl immediately if a dog approaches. No audio changes.
+
+- **Automated** — Typecheck, lint, 97 targeted checks and production bundle guard green locally. Another 49 targeted checks plus typecheck, lint and bundle guard passed on the combined branch. Full CI verify and preview passed on b5a51b6; primary review pending.
+- **Emulated** — Four balanced Chrome close studies, with every decoded frame checked locally. Full CI verify and Hosting preview green, all four required sizes walked. One earlier greeting still held back, with clear-eye retakes at every size awaiting Claude's pre-screen before merge.
+- **Real device** — Not yet.
+
+Not checked: shape and motion decisions, in-room creative review, phone checks. The second G25 page follows the first-round shape choice and includes the unseen-hand question.
+
+### 2026-12-21 · Measure the invitation when it is in place ([#95](https://github.com/eatduckart/ninchendogs/pull/95), `3317bc2`)
+
+The invitation test now waits within its original deadline when a slow-save notice temporarily uses the same space. The invitation still has to return in time for all the measurements.
+
+- **Automated** — Typecheck, lint and the phone checks passed. A separate negative check confirmed a continuing absence still stops the poll.
+- **Emulated** — Preview on Chrome at 390, 340, 360, 884 and 1280 wide and WebKit at 390 wide passed.
+- **Real device** — Not yet.
+- **Not checked** — Hosted sign-in and phone hardware.
+
+### 2026-12-21 · Let the view share the floor plan for a visit ([#96](https://github.com/eatduckart/ninchendogs/pull/96), `e6eba37`)
+
+The view can receive the simulation's floor plan for a visit. Omission keeps the original room for drawing, elevation and toy gaze.
+
+- **Automated** — Local typecheck, lint, unit, pack, emulator, build and browser checks passed.
+- **Emulated** — Preview on Chrome at 390, 340, 360, 884 and 1280 wide and WebKit at 390 wide passed.
+- **Real device** — Not yet.
+- **Not checked** — Arrangement and room-size trials.
+
+### 2026-12-21 · Define the movable pieces on a floor plan ([#93](https://github.com/eatduckart/ninchendogs/pull/93), `d774d15`)
+
+Added a checked list of pieces, copies, grid cells and turns to the home layout. The original home has no placements.
+
+- **Automated** — Local typecheck, lint, unit and pack, emulator, build and browser checks passed.
+- **Emulated** — Preview on Chrome at 390, 340, 360, 884 and 1280 wide and WebKit at 390 wide passed.
+- **Real device** — Not yet.
+- **Not checked** — Placement, storage and shop flow.
+
+### 2026-12-21 · Define shared ids for the five room pieces ([#92](https://github.com/eatduckart/ninchendogs/pull/92), `30ccff5`)
+
+Added five room item ids and a reader to the shared vocabulary, ahead of placement and the shop.
+
+- **Automated** — Local typecheck, lint, unit and pack, emulator, build and browser checks passed.
+- **Emulated** — Preview on Chrome at 390, 340, 360, 884 and 1280 wide and WebKit at 390 wide passed.
+- **Real device** — Not yet.
+- **Not checked** — Placement, shop, wallet and phone acceptance.
+
+### 2026-12-21 · Account for bed positions on a floor plan ([#90](https://github.com/eatduckart/ninchendogs/pull/90), `93a3101`)
+
+The layout can describe a bed elsewhere. Only present beds are drawn and counted for rest, height, hops, framing and tosses. The authored home still supplies all spots.
+
+- **Automated** — Local typecheck, lint, unit, pack, emulator, build and browser checks passed.
+- **Emulated** — Preview on Chrome at 390, 340, 360, 884 and 1280 wide and WebKit at 390 wide passed.
+- **Real device** — Not yet.
+- **Not checked** — The arranging controls and G15.
+
+### 2026-12-21 · Small wall lamps ([#87](https://github.com/eatduckart/ninchendogs/pull/87), `31f0161`)
+
+G26 C4b adds two low ceramic wall lamps behind the separate local-clock lamp choice,
+while the earlier local-clock and fixed daytime room pictures stay the same. The light
+is warm and reaches plaster only; existing room side lighting and shadows are kept.
+No change to the floor plan, simulation or locked assets.
+
+- **Automated** — Geometry, light scope, clock/preference, room, trace and asset checks.
+- **Emulated** — Fixed-wall crops of both earlier choices match before and after; eight
+  near/far comparative stills by evening and night.
+- **Real device** — Not yet.
+
+Pending: pre-screen, lamp-look and phone acceptance.
+
+### 2026-12-21 · B4 contract · A stroke in the close view ([#88](https://github.com/eatduckart/ninchendogs/pull/88), `78a692b`)
+
+Added optional speed and input source to GameView.render and typed the shell test double against it. Existing callers keep drawing the same frames.
+
+- **Automated** — Typecheck, lint and production build passed. Vitest passed 2,072 with one skip. The rules emulator passed 89 tests. Built-game Playwright passed 37 with eight skips.
+- **Emulated** — Local Chrome at six sizes. The hosted preview passed at the same six sizes. Its build 85282ee is GitHub’s test merge of 82f2f27 onto 0b78bec. Both the preview and the PR head have the same Git tree. Walked Settings and guest play, Care → Toy → Back, focus return, tap or click and the Pet key, and checked the room targets at 200% text. Both dogs kept breathing. Both blinked in the longer 390 × 844 run. The longest open interval across the 1,072 hosted samples was 4.94 s.
+- **Real device** — Not yet.
+- **Not checked** — Phone hardware and the later expression feature.
+
+### 2026-12-21 · Describe roles in shared test reports ([#86](https://github.com/eatduckart/ninchendogs/pull/86), `aa2787a`)
+
+Shared test diagnostics describe roles and use roster positions. The checks and the game are unchanged.
+
+- **Automated** — Matching unit results before and after. Typecheck, lint, emulator, build and browser checks passed.
+- **Emulated** — Preview on Chrome at 390, 340, 360, 884 and 1280 wide and WebKit at 390 wide passed.
+- **Real device** — Not yet.
+- **Not checked** — No new device behaviour. A7 stays separate.
+
 ### 2026-12-21 · The loop after its first-night audit
 
 No game change. A read-only audit of the loop's first night found the merge rule had held on
@@ -39,6 +179,103 @@ prompts were replaced the same morning and are printed in `docs/REVIEW-LOOP.md`.
 - **Not checked** — the review tasks' first runs under the new prompts, read end to end;
   `inbox-answers` reading a saved page answer.
 - **Next** — Claude reads the first runs under the new prompts.
+
+### 2026-12-21 · Builder questions Claude answered
+
+Copied from the inbox issue: each `ANSWER ... by=claude` posted since the previous log pull
+request (#80), from 6:23 am through 8:41 am Eastern. Six were passed on to the owner (`to=owner`).
+
+- Lane A · A13 · a wait at the bowl facing away in the floor-toy change (#76), after both tries · passed to the owner, suggesting one more try limited to the three review setups · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7910422197) · `to=owner`
+- Lane C · C7 · when the lamp-choice contract may open · option 1: Lane C takes the next contract slot once #78 has merged · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7910422493)
+- Lane A · A14 · a toss asked at the instant of a pickup, on unchanged main · option 2: hold the response correction and carry on over the placement fix (#79) · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7910422860)
+- Lane B · B5 · a picker still where the dog looks well to the side · option 1: compare with the picker open, closed and in the room view before correcting B3 · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7910637885)
+- Lane A · B5-A (follows B5) · work for A5 arising from B5 · add two seed 7 cases to A5's tests once Lane B's comparison is posted · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7910638170)
+- Lane B · B6 · what to take next while B3 waits for A5 · option 1: the B2 camera pull request first, then the controls, one active item at a time · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7910860780)
+- Lane A · A15 · closer passing still short of two bounds after the second sweep · passed to the owner, suggesting A2 stays held back with `move.sideBySide` on `today` · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7911110187) · `to=owner`
+- Lane B · B7 · where the close-up reads stroke speed from · option 1: one shell source, passed through a small contract pull request ahead of B4 · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7911110557)
+- Lane C · C8 · the contract slot already taken by #84 · option 1: #84 stays open and Lane C holds the next slot · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7911338544)
+- Lane B · C8-B (follows C8) · the contract order for B7 · Lane C's lamp-choice contract goes first, then Lane B's · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7911338846)
+- Lane A · C8-A (follows C8) · the contract order after #84 · the next two slots are promised to Lanes C and B · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7911339239)
+- Lane B · B8 · part of a face above the top inset in the close camera, after two tries · passed to the owner; #83 stays in draft with every capture held back · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7911341199) · `to=owner`
+- Lane C · C9 · a merge opening for #77 · option 1: #77 takes the next opening on head `f85e78f`, for 30 minutes · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7911609363)
+- Lane A · C9-A (follows C9) · the same merge opening · Lane A holds its merges until #77 has merged or 30 minutes pass · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7911609866)
+- Lane B · C9-B (follows C9) · the same merge opening · Lane B holds its merges until #77 has merged or 30 minutes pass · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7911610276)
+- Lane A · A16 · a standing turn away during a touch that also shows on unchanged main · passed to the owner, suggesting a test-first correction with dated new recordings · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7911610591) · `to=owner`
+- Lane B · B9 · a face turned sideways before and after a long stroke in the B4 check · option 1: hold the B4 key poses for A5 and the owner's B8 decision · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7911843632)
+- Lane A · B9-A (follows B9) · work for A5 arising from B9 · add one seed 80 case beside the B5-A cases · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7911843969)
+- Lane A · A17 · how to mark the A5 package for pre-screen · option 1: technical review only, with no `gate-ready` label, once A18 is settled · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7912322824)
+- Lane A · A18 · a companion's repeated route to an occupied resting place, after both tries · passed to the owner, suggesting a test-first correction of how it chooses a resting place · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7912323161) · `to=owner`
+- Lane A · A19 · bowl approaches ending before a sip, also on unchanged main · passed to the owner, suggesting a test-first correction in its own small pull request before A4 · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7912595249) · `to=owner`
+- Lane B · B10 · what to build while B5 waits · option 1: D1's sheet locally and unmounted, with test data · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7912595746)
+- Lane A · A20 · a pack id written into a test message · option 2: a wording-only correction in its own small pull request first · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7913137599)
+- Lane A · A21 · a shorter gaze on a toss behind a watcher in the wider room · option 1: a first section 8.2 flag, so correct the behaviour, keep everything held back and screen again · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7913138007)
+- Lane B · B11 · preparing the B5 package for G24 · option 1: once #66 is on main, prepare a held-back package locally · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7913692458)
+- Lane A · A22 · whether #66 waits for the pre-screen line before merging · option 1: keep #66 open on head `7f8a991` until `PRESCREEN pr=66` reads pass · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7913974051)
+
+### 2026-12-21 · C4b contract: Reserve the side lamp lighting choice ([#85](https://github.com/eatduckart/ninchendogs/pull/85), `0b78bec`)
+
+C4b's ahead contract reserves the third G26 local-time option as an alias while the separate lamp feature is in preparation. Daytime remains provisional and the local-clock comparison remains recommended. The preceding clock, controls and simulation remain the same.
+
+### 2026-12-21 · Read room dimensions and bed reach from the layout ([#84](https://github.com/eatduckart/ninchendogs/pull/84), `6f85325`)
+
+The default home now supplies its room, sofa and bed dimensions and bed lookup through the shared layout. The capture bowl uses the same complete contract.
+
+- **Automated** — Typecheck, lint, unit and pack, emulator, build and browser checks passed. The layout comparison matched all camera and simulation samples.
+- **Emulated** — Preview on Chrome at 390, 340, 360, 884 and 1280 wide and WebKit at 390 wide passed.
+- **Real device** — Not yet.
+- **Not checked** — The wider room and G15.
+
+### 2026-12-21 · Keep a counted play through a quick reload ([#82](https://github.com/eatduckart/ninchendogs/pull/82), `6c8befd`)
+
+A counted play brings the next device write forward, including if another write is underway. One snapshot covers quick changes together. The normal merge and retry rules stay in place.
+
+- **Automated** — Immediate reopen in each guest slot, completed writes, interrupted and overlapping batches, unit checks, emulator, build and browser checks passed.
+- **Emulated** — Preview on Chrome at 390, 340, 360, 884 and 1280 wide and WebKit at 390 wide passed.
+- **Real device** — Not yet.
+- **Not checked** — Termination during a write, unavailable phone storage and the later G24 options.
+
+### 2026-12-21 · A quiet garden visitor ([#77](https://github.com/eatduckart/ninchendogs/pull/77), `a7cc0bf`)
+
+G26 C5 adds a small plain brown garden bird at the familiar sill behind the
+separate outside-life switch, provisional at the still view. It uses a quiet
+independent clock, shows only when the room is clear and the full perch is in view,
+and leaves sideways. The simulation, the dogs, their shadows and the locked assets
+remain unchanged.
+
+- **Automated** — 197 targeted schedule, geometry, room integration, trace and asset-lock checks, typecheck, lint and bundle guard.
+- **Emulated** — Two prop-only day/night motion clips, 320 decoded frames screened.
+- **Real device** — Not yet.
+
+Pending: Claude's pre-screen, G26 motion and in-room review and phone
+acceptance.
+
+### 2026-12-21 · Give each opening toy its own clear place by the basket ([#79](https://github.com/eatduckart/ninchendogs/pull/79), `ce35394`)
+
+The third development toy gets the nearest clear floor landing when settling by a bed would put it into another toy. The ordinary two-pack start is unchanged.
+
+- **Automated** — Both opening rosters, original toss and trace checks, typecheck, lint, unit, emulator, build and browser checks passed.
+- **Emulated** — Preview on Chrome at 390, 340, 360, 884 and 1280 wide and WebKit at 390 wide passed.
+- **Real device** — Not yet.
+- **Not checked** — Combined A2 passing behavior.
+
+### 2026-12-21 · Carry a water level for the Care control ([#78](https://github.com/eatduckart/ninchendogs/pull/78), `14e92aa`)
+
+The HUD model can carry a quiet water-level description. It starts and stays unset until a later feature supplies a value.
+
+- **Automated** — HUD identity, caption isolation, typecheck, lint, unit, emulator, build and browser checks passed.
+- **Emulated** — Preview on Chrome at 390, 340, 360, 884 and 1280 wide and WebKit at 390 wide passed.
+- **Real device** — Not yet.
+- **Not checked** — Screen-reader output and G23 acceptance.
+
+### 2026-12-21 · B2 prerequisite · Lids ease open on a still clock ([#72](https://github.com/eatduckart/ninchendogs/pull/72), `0fd88ca`)
+
+When a clip pauses partway through its own blink, the actor now draws the opening part of the existing blink on elapsed time. Running samples, breathing and ambient timing are unchanged. On at merge after Claude’s pre-screen per the inbox ruling.
+
+- **Automated** — Typecheck, lint, 2,002 unit and pack checks, 89 rules checks, production build and 37 browser checks passed. One optional source check and eight profile-specific checks skipped. The 7,200 running-frame readings matched.
+- **Emulated** — Local Chrome, 390 × 844 at 2×. Original standing pose opens between ambient blinks in the room and local close-up. Hosted preview 50f1c5a passed at 390 × 844, 340 × 780, 360 × 844, 884 × 1104 and 1280 × 800. Checked guest Settings, Care and pickers, focus return, all scene-control options, safe areas and 200% text. At 390 × 844 the 625 running samples over 10.4 seconds showed both dogs breathing and blinking. State offered the five positive speeds and the public readout had only version and snapshot.
+- **Real device** — Not yet.
+- **Not checked** — Hardware and phone installation. No new owner gate.
+- **Next** — Lane B bases the G20 close-up camera on the merged correction.
 
 ### 2026-12-21 · Builder questions Claude answered
 

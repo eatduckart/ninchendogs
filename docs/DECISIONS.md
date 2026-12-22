@@ -100,13 +100,13 @@ pre-screens every capture against `docs/LOKI.md` section 8 and publishes batched
 | Gate | Cards (what the owner will be asked) | Status | Switches |
 |---|---|---|---|
 | G20 Close-up view | The view easing in on one dog after a tap or the start of a stroke, with only Back and Wardrobe icons and petting only there; the Wardrobe picker inside it; the stay: the dog settles while touched, returns to its own plans about 20 s after the hand lifts, and the camera goes with it until Back | Open; switch provisional at today's behaviour | `home.closeUp` |
-| G21 Scene controls | The icon-only wordmark, Settings and Care in three treatments side by side: plain ink, a thin paper outline [recommended], the outline plus an edge gradient. Drawer buttons keep their words | Open; switch provisional at today's behaviour (plates and labels as shipped) | `hud.sceneControls` (`plates` today; `plain`, `outline`, `outline-scrim`) |
-| G22 Sharing the room | Before-and-after clips: toys on the floor no longer hold the dogs up; the dogs going around each other more closely, a brief brush allowed, heads apart; both dogs resting in either bed in turn, with the couch and sunbeam still favourites | Open; switches provisional at today's behaviour | `move.toys`, `move.sideBySide`, `rest.beds` |
+| G21 Scene controls | The icon-only wordmark, Settings and Care in three treatments side by side: plain ink, a thin paper outline [recommended], the outline plus an edge gradient. Drawer buttons keep their words | **Look approved 2026-12-21** (log below): the thin paper outline. Phone acceptance open; switch provisional at today's behaviour (plates and labels as shipped) | `hud.sceneControls` (`plates` today; `plain`, `outline`, `outline-scrim`) |
+| G22 Sharing the room | Before-and-after clips: toys on the floor no longer hold the dogs up; the dogs going around each other more closely, a brief brush allowed, heads apart; both dogs resting in either bed in turn, with the couch and sunbeam still favourites | Open; switches provisional at today's behaviour. Toys on the floor (`move.toys`) **on hold 2026-12-21** at the owner's word (log below) | `move.toys`, `move.sideBySide`, `rest.beds` |
 | G23 Water bowl | The bowl lowering over about 5 minutes of play: short, frequent sips for the smaller dog and rare, long drinks for the larger; a little water kept in the bowl; a glance as the only cue | Open; switch provisional at today's behaviour | `care.waterBowl` (`steady` today, `lively` recommended) |
 | G24 Throwing and fetch | Dragging a toy lying on the floor and letting go: a gravity arc to the nearest clear floor, no aim mark, the Toy button kept; a steadier landing; invisible practice that only rises, with both fetch endings kept | Open; switches provisional at today's behaviour | `play.dragToss`, `play.tossFeel`, `play.fetchPractice` |
-| G25 Food looks and pour | Four distinct food shapes in the bowl, then a one-second pour from a matching container | Open; switches provisional at today's behaviour | `care.foodLook`, `care.pour` |
-| G26 Outside the window, day and night | First a small step: the light follows the local clock, a lamplight patch at night, no stars or moon, a Settings choice to keep daytime. Then a 3D storybook garden in three looks on one page; one plain garden bird, held until approved; side lamps | Open; switches provisional at today's behaviour | `home.daylight`, `home.outside`, `home.outsideLife` |
-| G27 A second wardrobe | An options page for the dog with no outfits yet: the kind of piece (a bow by one ear, a kerchief over the upper back, or a knit), four seasonal colourways, and whether to follow the seasons by default | Open; options page only (first review batch); the wearable piece follows the release | |
+| G25 Food looks and pour | Four distinct food shapes in the bowl, then a one-second pour from a matching container | **Shapes approved 2026-12-21** (log below). Phone acceptance open; pour page open; switches provisional at today's behaviour | `care.foodLook`, `care.pour` |
+| G26 Outside the window, day and night | First a small step: the light follows the local clock, a lamplight patch at night, no stars or moon, a Settings choice to keep daytime. Then a 3D storybook garden in three looks on one page; one plain garden bird, held until approved; side lamps | **Stills approved 2026-12-21** (log below): follow local time from the start, pocket park. Motion page and phone acceptance open; bird and side lamps open; switches provisional at today's behaviour | `home.daylight`, `home.outside`, `home.outsideLife` |
+| G27 A second wardrobe | An options page for the dog with no outfits yet: the kind of piece (a bow by one ear, a kerchief over the upper back, or a knit), four seasonal colourways, and whether to follow the seasons by default | Round 1 **answered with feedback 2026-12-21** (log below): the open-neck knit in the four fabrics, following the seasons, matched to the existing sweaters. Round 2 open; the wearable piece follows the release | |
 | G28 Optional food prep | An always-optional "Prepare first" step on its own review page | **January** | |
 | G14 Economy and shop (pulled forward) | A wallet that fills only from care the player starts and never shows on the home screen; a small shop sheet with five simple placeholder pieces; the currency name and the shop look on their own page | Open; switches provisional at today's behaviour | `economy.wallet`, `economy.shop` |
 | G15 Interiors (pulled forward) | The room 30 cm wider on each side; arranging on a 30 cm grid with Turn, Put away and Bring out; at most 12 placed pieces until both phones are measured; the bowls, window, sunbeam and sofa stay fixed | Open; switches provisional at today's behaviour | `home.room`, `home.arrange` |
@@ -152,6 +152,75 @@ paraphrase a ruling about Loki.
 - Changes: <switches set in src/config/gates.ts, files and docs updated>
 - Supersedes: <earlier entry, or none>
 ```
+
+### 2026-12-21: The second-opinion loop may use AI credits (D34)
+- Asked: the second-opinion loop fell under its weekly allowance floor on 2026-12-21 and its allowance does not renew until after the release, so risky and `claude/` pull requests had no second opinion. Claude set out the choices; the owner asked how to buy credits and have the loop use them, and whether to switch the setting on.
+- Options: run the second opinion on the tool's other model allowance at no cost; go without; buy AI credits and let the loop use them.
+- Chosen: buy credits and use them ("I want to buy some google ai credits"; "yes use g1credits").
+- Source: the owner's words in the Claude session of 2026-12-21.
+- Changes: `useG1Credits` is `true` in the loop's two session settings files (`scripts/review-loop/config/`, and the installed copies), with the deny rules unchanged; `docs/REVIEW-LOOP.md` and the loop's README say so. The floors still apply unless the owner starts the loop with `REVIEW_MIN_WEEK=0` and `REVIEW_MIN_5H=0`. Buying the credits is the owner's own step, with auto-reload the owner's choice. No switch changes.
+- Supersedes: "AI credits stay off" in `docs/REVIEW-LOOP.md` (the floors line). D24, which covers paid generation, is not touched.
+
+### 2026-12-21: Toys on the floor is on hold (G22, A1)
+- Asked: inbox question A13. After both behaviour tries on A1, the second review of #76 raised three more cases (a wait at the bowl facing away, a seat above a floor toy, an earlier resting place). Should Lane A get one more try limited to those three cases?
+- Options: one more try limited to the three cases (suggested); hold A1.
+- Chosen: "Hold A1".
+- Source: the owner's words in the Claude session of 2026-12-21, posted to the inbox: https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7919664144
+- Changes: A1 is on hold: no third try and no further source change on its branch. #76 stays in draft with its captures held back. `move.toys` stays provisional at `walk-round` and is not offered on a review page. Picking A1 up again is the owner's call. Lane A carries on with the rest of its queue.
+- Supersedes: none. "2026-12-20: Sharing the room (G22)" stands; its floor-toy part waits.
+
+### 2026-12-21: Four foods, four shapes (G25 round 1)
+
+- Asked: should each food have its own shape in the bowl (round kibble pellets, chunky salmon pieces, pale shredded chicken, flat round biscuits), shown close in the bowl and in the room.
+- Options: Individual food shapes (recommended); The current heap.
+- Chosen: approved, "Individual food shapes".
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-21 am" (decisions/g25), 2026-12-21, 11:00 am Eastern.
+- Changes: the bowl look is the four individual shapes. `care.foodLook` stays provisional at `heap`; `decided` becomes `pieces` only once the owner accepts it on a phone (D32). The containers and the pour go to their own page (round 2). Gate row: shapes approved, phone acceptance open; pour page open.
+- Supersedes: none. It answers the open look for shapes in "2026-12-20: Food looks and the pour (G25)".
+
+### 2026-12-21: Light through the day and the garden look (G26 rounds 1 and 2)
+
+- Asked: should the light in the room follow the local clock (four times of day, near and whole floor); if so, how a first visit begins; and which garden in depth sits behind the arched window, each by day and at night.
+- Options: light: Follow local time (recommended), Keep daytime. Start: Follow local time from the start (recommended), Start in daytime. Garden: Pocket park (recommended), Cottage garden, Quiet courtyard.
+- Chosen: approved, "Follow local time", "Follow local time from the start", "Pocket park".
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-21 am" (decisions/g26), 2026-12-21, 10:59 am Eastern.
+- Changes: the stills for the clock-following light and the pocket park are approved. Next is a motion page for the light changing, then both on a phone. `home.daylight` stays provisional at `daytime` and `home.outside` at `painted`; `decided` becomes `local-clock` and `pocket-park` only once the owner accepts them on a phone (D32). With the light on, a first visit follows local time and Settings keeps the daytime choice. Gate row: stills approved; motion page and phone acceptance open; bird and side lamps open.
+- Supersedes: none. It answers the open looks for C4a and C3 in "2026-12-20: Outside the window, day and night (G26)".
+
+### 2026-12-21: A first wardrobe, the piece and its fit (G27 round 1)
+
+- Asked: which kind of piece the first wardrobe is built around, whether the four seasonal fabrics stand, and whether the outfit follows the seasons.
+- Options: piece: Bow by one ear (recommended), Upper-back kerchief, Open-neck knit. Colours: Use these four (recommended), Adjust one or more. Season: Follow the seasons (recommended), Choose by hand.
+- Chosen: feedback. "Open-neck knit", "Use these four", "Follow the seasons", and "Try to match Loki's sweaters for the 3d model and fit".
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-21 am" (decisions/g27), 2026-12-21, 10:58 am Eastern.
+- Changes: the direction is an open-neck knit in the four fabrics, following the seasons, with its 3D shape and fit matched to the existing sweaters. A fresh round 2 page shows the fitted knit in key poses before anything reaches the game. The existing sweater meshes stay untouched. No switch yet. Gate row: round 1 answered with feedback; round 2 open.
+- Supersedes: none. It answers the open direction in "2026-12-20: A second wardrobe (G27)"; the wearable piece still follows the release.
+
+### 2026-12-21: Scene controls, the look (G21 round 1)
+
+- Asked: which treatment makes the wordmark, the gear and the Care hand easiest to find while leaving the room clear, shown side by side at five screen sizes with the first hint and the open drawer.
+- Options: Plain ink; Thin paper outline (recommended); Outline with edge shading. An optional line-thickness field with a finer-line sample.
+- Chosen: approved, "Thin paper outline". Line thickness empty.
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-21 am" (decisions/g21), 2026-12-21, 10:57 am Eastern.
+- Changes: the look for controls drawn on the room is the thin paper outline at the thickness drawn. `hud.sceneControls` stays provisional at `plates`; `decided` becomes `outline` only once the owner accepts it on a phone (D32). Gate row: look approved, phone acceptance open.
+- Supersedes: none. It answers the open look in "2026-12-20: Scene controls (G21)".
+
+### 2026-12-21: The serving pour may merge while the greeting-angle question waits (G25)
+
+- Asked: should the serving-pour pull request (#73) go ahead while the greeting-angle question waits? Claude's pre-screen found #73's own captures clear and held back one earlier preview still, from the ordinary greeting already on main, in which a turned face's near eye reads partly narrowed while the lids measured open (docs/LOKI.md 8.3). Inbox answers C4 (point 5) and C5 (point 4) made #73 wait for the owner's word.
+- Options: let it go ahead (recommended); hold it for now.
+- Chosen: let it go ahead ("Let it go ahead")
+- Source: the owner's reply in the Claude session of 2026-12-21, to the morning gate-batch summary.
+- Changes: #73 may merge under the merge rule on its reviewed head. `care.pour` stays provisional at `instant` and is offered only after the G25 pages are answered. The greeting-angle observation stays the owner's own open question: its still stays held back, and nothing about the greeting, the lids or the models changes.
+- Supersedes: for #73 only, point 5 of inbox answer C4 and point 4 of inbox answer C5. Everything else in those answers stands.
+
+### 2026-12-21: Lids ease open on a still clock, no review page
+- Asked: Lane B's screening of B2 found, on unchanged `main`, that a clip's own lid pose can hold while the sim clock stands still. Claude asked the owner whether to see the correction on a review page first.
+- Options: a review page first; treat it as a correction that goes in on Claude's pre-screen.
+- Chosen: "Treat it like F4, no review page needed".
+- Source: the owner's words in the Claude session of 2026-12-21, posted to the inbox at 09:28 UTC: https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7907638225
+- Changes: a correction, not a new look, handled like F4 under D36: on at merge, on Claude's pre-screen of the held-back captures (#72). The approved blink is unchanged while the clock runs. No switch.
+- Supersedes: none.
 
 ### 2026-12-21: The loop after its first-night audit (D34)
 - Asked: an audit of the builder and reviewer loop so far, with improvements where needed

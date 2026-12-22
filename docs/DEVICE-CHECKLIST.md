@@ -269,6 +269,114 @@ Copied from the "Checklist rows" of each merged pull request, newest first. A ro
 gate applies once that gate's choice is accepted; until then the switch stays at today's
 behaviour.
 
+### Define the second save shape for the home ([#97](https://github.com/eatduckart/ninchendogs/pull/97), `9e82878`)
+
+No new device action for types. Progress and export checks belong to the save implementation.
+
+### A little serving pour ([#73](https://github.com/eatduckart/ninchendogs/pull/73), `0953e54`)
+
+- After the G25 shape and motion choices, serve each of the four foods while both dogs are comfortably clear of the bowl and observe the short container motion, soft shadow and portion placement where space permits.
+- Serve with a dog near the bowl and under reduced motion. The meal appears at once. If one approaches part-way through a pour, the served bowl appears immediately and every portion and container clears the dog's space.
+- Check both dogs' normal care response and the same room controls. Record build label, channel, model hashes and device/mode notes for all six runs in the existing format.
+
+### Measure the invitation when it is in place ([#95](https://github.com/eatduckart/ninchendogs/pull/95), `3317bc2`)
+
+No new device step. The change covers the local invitation check only.
+
+### Let the view share the floor plan for a visit ([#96](https://github.com/eatduckart/ninchendogs/pull/96), `e6eba37`)
+
+Keep the existing phone runs. G15 covers the new floor plans in the feature trials.
+
+### Define the movable pieces on a floor plan ([#93](https://github.com/eatduckart/ninchendogs/pull/93), `d774d15`)
+
+No new device step. The player controls have their own G14 and G15 rows.
+
+### Define shared ids for the five room pieces ([#92](https://github.com/eatduckart/ninchendogs/pull/92), `30ccff5`)
+
+No additional device step for ids. G14 and G15 have separate phone checks.
+
+### Account for bed positions on a floor plan ([#90](https://github.com/eatduckart/ninchendogs/pull/90), `93a3101`)
+
+No additional device row for the type change. Arranging has its own G15 pass.
+
+### Small wall lamps ([#87](https://github.com/eatduckart/ninchendogs/pull/87), `31f0161`)
+
+- Compare the three room-light options at 19:00 and 23:00 on the owner's phones.
+  Check the whole-floor camera for both fixtures and the near camera for both dogs,
+  their faces, coats and floor shadows. Check the light remains soft and warm.
+- Toggle Keep daytime on and off with the lamp choice. The wall light eases off/on
+  with the room's original clock profile. Confirm no care, greeting or movement change.
+- Record build label, channel, both locked model hashes, device/mode notes and any
+  performance observation in the existing checklist format.
+
+### B4 contract · A stroke in the close view ([#88](https://github.com/eatduckart/ninchendogs/pull/88), `78a692b`)
+
+Proposed owner checks only. Record the actual build, OS, browser and date for each run. Both model SHA-256 values below are from this branch in roster order. Recheck them against the tested build if it changes.
+
+1. `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160`
+2. `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`
+
+| Run (device, screen, mode) | Date | OS and browser | Build id & channel | Model hashes in roster order (builder) | Result | Notes |
+|---|---|---|---|---|---|---|
+| Fold6 cover, Chrome tab | — | — | Version 0.1.0 · 85282ee · preview | 1, 2 above | Not yet | Check that ordinary touch and Care still work. |
+| Fold6 cover, installed | — | — | Version 0.1.0 · 85282ee · preview | 1, 2 above | Not yet | Check a stroke after reopening. |
+| Fold6 unfolded, Chrome tab | — | — | Version 0.1.0 · 85282ee · preview | 1, 2 above | Not yet | Check that unfolding keeps the usual room view. |
+| Fold6 unfolded, installed | — | — | Version 0.1.0 · 85282ee · preview | 1, 2 above | Not yet | Check the Toy button and an ordinary stroke. |
+| iPhone portrait, Safari tab | — | — | Version 0.1.0 · 85282ee · preview | 1, 2 above | Not yet | Check tap and hold in the ordinary room. |
+| iPhone portrait, Home Screen | — | — | Version 0.1.0 · 85282ee · preview | 1, 2 above | Not yet | Check breathing and blinking on reopen. |
+
+### Describe roles in shared test reports ([#86](https://github.com/eatduckart/ninchendogs/pull/86), `aa2787a`)
+
+No new phone step for test wording.
+
+### C4b contract: Reserve the side lamp lighting choice ([#85](https://github.com/eatduckart/ninchendogs/pull/85), `0b78bec`)
+
+- Once C4b reaches its own gate, the existing daytime and local-clock choices are compared to the new side-lamp choice. Check Keep daytime under either local clock choice. No owner acceptance is sought on this contract alone.
+
+### Read room dimensions and bed reach from the layout ([#84](https://github.com/eatduckart/ninchendogs/pull/84), `6f85325`)
+
+No new device step for this contract. The two room sizes have their own G15 review before the phone pass.
+
+### Keep a counted play through a quick reload ([#82](https://github.com/eatduckart/ninchendogs/pull/82), `6c8befd`)
+
+For each Fold6 cover, unfolded or iPhone run, tab and installed, record the date, OS, browser version, build id and channel, and notes. The builder adds the two model hashes.
+
+- [ ] In a disposable preview guest, let a game of fetch finish. Save a copy and immediately reload. Save another copy. Check both copies privately for the same or higher play tally. Repeat after letting the write finish. Leave real profiles untouched.
+
+### A quiet garden visitor ([#77](https://github.com/eatduckart/ninchendogs/pull/77), `a7cc0bf`)
+
+- With the G26 look and visitor choice enabled, play ordinarily for several minutes
+  with the room clear. A visit is optional; if one occurs, check its sideways arrival,
+  grounded perch and sideways departure. Confirm no sound, caption or dog response.
+- Check the first minute, toss, reduced motion, roster change and covered or out-of-shot
+  window stay quiet. Confirm both dogs retain their usual faces, poses and shadows.
+- Record build label, channel, both locked model hashes, device/mode notes and any
+  frame-rate observation in the existing checklist format.
+
+### Give each opening toy its own clear place by the basket ([#79](https://github.com/eatduckart/ninchendogs/pull/79), `ce35394`)
+
+No separate phone action for the development roster.
+
+### Carry a water level for the Care control ([#78](https://github.com/eatduckart/ninchendogs/pull/78), `14e92aa`)
+
+No new device action for the contract. The focus description goes with the feature after G23 review.
+
+### B2 prerequisite · Lids ease open on a still clock ([#72](https://github.com/eatduckart/ninchendogs/pull/72), `0fd88ca`)
+
+Proposed owner checks only. Record the actual build, OS, browser and date for each run. Both model SHA-256 values below are main's locked models in roster order. Recheck them against the tested build if it changes.
+
+1. `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160`
+2. `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`
+
+| Run (device, screen, mode) | Date | OS and browser | Build id & channel | Model hashes in roster order (builder) | Result | Notes |
+|---|---|---|---|---|---|---|
+| Fold6 cover, Chrome tab | — | — | 0.1.0 · 50f1c5a · preview | 1, 2 above | Not yet | Observe a standing blink in ordinary play. |
+| Fold6 cover, installed | — | — | 0.1.0 · 50f1c5a · preview | 1, 2 above | Not yet | Check breathing on return from the home screen. |
+| Fold6 unfolded, Chrome tab | — | — | 0.1.0 · 50f1c5a · preview | 1, 2 above | Not yet | Check both dogs while the camera settles. |
+| Fold6 unfolded, installed | — | — | 0.1.0 · 50f1c5a · preview | 1, 2 above | Not yet | Fold and unfold, then check blinking. |
+| iPhone portrait, Safari tab | — | — | 0.1.0 · 50f1c5a · preview | 1, 2 above | Not yet | Check breathing and blinking with reduced motion. |
+| iPhone portrait, Home Screen | — | — | 0.1.0 · 50f1c5a · preview | 1, 2 above | Not yet | Check both faces after returning to the app. |
+
 ### Three gardens behind the window ([#74](https://github.com/eatduckart/ninchendogs/pull/74), `85f0068`)
 
 - Each of the six runs uses the accepted G26 garden at 13:00 and 23:00. Check the window view as the room follows the dogs, in the whole-floor view, with larger controls open, and in reduced motion. Check both dogs' faces, coats and own floor shadows, the view through the arch and the existing controls.
