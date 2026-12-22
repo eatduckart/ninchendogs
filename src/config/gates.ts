@@ -173,6 +173,14 @@ export const RELEASE_SWITCHES = [
     ],
     provisional: 'off', recommended: 'on',
   },
+  {
+    gate: 'G29', key: 'captions.variety', label: 'Caption wording',
+    options: [
+      { id: 'today', label: 'Current wording' },
+      { id: 'varied', label: 'More varied wording' },
+    ],
+    provisional: 'today', recommended: 'varied',
+  },
 ] as const satisfies readonly GateSwitch[];
 
 /** A view and its worlds share these choices. A missing choice keeps today's play. */
