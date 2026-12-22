@@ -272,6 +272,13 @@ describe('gesture wiring', () => {
       expect(floorAt).toHaveBeenCalledWith(153, 100, { dx: 50, dy: 0, metres: 0.6 });
     });
 
+    it('recognises a gap after an early movement inside the tap area', () => {
+      moveAt(16, 103);
+      moveAt(66, 120);
+      liftAt(82, 165);
+      expect(floorAt.mock.calls).toEqual([[165, 100]]);
+    });
+
     it.each([50, 60])('keeps the exact point after a %i ms gap and a brief restart', gap => {
       moveAt(100, 200);
       moveAt(100 + gap, 260);
