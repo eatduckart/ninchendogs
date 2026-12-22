@@ -359,14 +359,12 @@ describe.each([
 // 2026-12-21, turning beside a lying toy (as above). Only play seed 2 changes, first at 48.62 s: a dog with the
 // player makes a held turn.
 //
-// 2026-12-21, no stalled chase (as above): seed 2 changes first at 2.80 s. Seed 5 changes first at 43.78 s: a dog
-// on its way to the bowl no longer counts as standing with its back to the viewer, so it keeps facing its way.
+// 2026-12-21, no stalled chase (as above): seed 2 changes first at 2.80 s.
 const ARRANGED: Record<string, string> = {
   ...RECORDED,
   'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: em9k5vwfub',
   // 2026-12-21, turning round. Before: '3600 steps, 0 meals, 0 drinks: x8repbrk45'.
-  // 2026-12-21, facing its bowl. Before: '3600 steps, 3 meals, 0 drinks: qbmi0m4161'.
-  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 8vzcw8nbz',
+  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: qbmi0m4161',
   // 2026-12-21, turning round. Before: '3600 steps, 2 meals, 0 drinks: 21efgejq8b9'.
   // 2026-12-21, turning beside a lying toy. Before: '3600 steps, 1 meals, 0 drinks: ujzj1208d4'.
   // 2026-12-21, no stalled chase. Before: '3600 steps, 1 meals, 0 drinks: d7g800ac83'.

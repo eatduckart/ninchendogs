@@ -932,8 +932,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     lookAt = ways.find((at) => !acrossAHead(at, res.pos, res.heading, pack, c)) ?? null;
   }
   const shownWant = noticeableWant({ wants: d.wants });
-  // (At its bowl, or waiting its turn there, it faces the bowl.)
-  const backTurned = !atCare && res.posture === 'stand' && res.speed < MOVING_MPS &&
+  const backTurned = res.posture === 'stand' && res.speed < MOVING_MPS &&
     Math.abs(angleDelta(headingTo(res.pos, viewerPoint(c.layout)), res.heading)) > BACK_TO_VIEWER_RAD;
   // A bowl visit starts walking only after the dog finishes getting up.
   const changingPostureForBowl = atCare && (res.posturePhase === 'enter' || res.posturePhase === 'exit');
