@@ -67,3 +67,46 @@ jobs:
             grep '^robot:' robot.log | sed -E 's/^robot: ?//; s/^seed /- seed /' ||
               echo 'The run ended before its summary.'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # The built game in real browser engines (playwright.night.config.ts). Each job id is a project there.
+  chromium: &engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps "$GITHUB_JOB"
+      - name: Play
+        env:
+          NINCHENDOGS_NIGHT_MINUTES: '20'
+        run: npx playwright test -c playwright.night.config.ts --project="$GITHUB_JOB" 2>&1 | tee night.log
+      - name: Summary
+        if: always()
+        run: |
+          {
+            grep -E '^ +[0-9]+ (passed|failed|flaky|skipped|did not run|interrupted)' night.log | sed -E 's/^ +/- /' ||
+              echo 'The run ended before its summary.'
+            sed -n 's/^night: /- /p' night.log
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the report when something did not pass
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: night-report-${{ github.job }}
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+  webkit: *engine
