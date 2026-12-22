@@ -159,6 +159,8 @@ const TURN_SPOT_M = 0.4;
 const TURN_SPOT_STEP_M = 0.05;
 /** The ways it may step, off the way it faces: straight back or on, else more and more to either side of that. */
 const TURN_SPOT_WAYS_RAD: readonly number[] = [0, 30, 60].flatMap((off) => [180 - off, off - 180, off, -off]).map((deg) => (deg * Math.PI) / 180);
+/** No step of TURN_SPOT_M takes longer than this. */
+const TURN_SPOT_WALK_S = 5;
 /** A step ends this little past its spot at the most: its turn keeps that much more room from the toys (and that little over a rim is only touching it). */
 const TURN_SPOT_SLACK_M = 0.003;
 
@@ -170,10 +172,11 @@ const TURN_SPOT_SLACK_M = 0.003;
  * head passes over them) comes no nearer the bowls, the basket and the beds' rims than touching. `want`
  * gives the heading it turns to from a spot. The goal returned lies ARRIVE_M past the spot, so a step that
  * counts as arrived has reached it (null right here). Null when there is no such spot, or no toy holds the turn.
+ * A dog still inside a bowl's circle backs straight out to `out` first; no step is given that would stop on its way.
  */
 export function turnSpot(
   pos: Vec2, heading: number, want: (at: Vec2) => number, self: Footprint, body: Footprint, toys: readonly Neighbour[], others: readonly Neighbour[],
-  pack: { readonly radius: number; readonly walkSpeed: number }, layout: HomeLayout,
+  pack: { readonly radius: number; readonly walkSpeed: number }, layout: HomeLayout, out: Vec2 | null = null,
 ): { readonly to: Vec2 | null; readonly round: number } | null {
   // (The same fields in the same order as the bodies a dog steers by, toyBodies restingToyBodies: another layout
   // slows every distance the sim measures from then on, a quarter more for each step in world.test.ts.)
@@ -192,24 +195,37 @@ export function turnSpot(
     const goal = want(at), dir = Math.sign(angleDelta(heading, goal)) || 1;
     return roomy(at, goal, dir) ? dir : roomy(at, goal, -dir) ? -dir : null;
   };
+  /** Whether it gets all the way to `goal`, taken step by step as body.ts takes it: out of the bowl's circle, then straight there. */
+  const reaches = (goal: Vec2): boolean => {
+    let at = pos;
+    for (let i = 0; i < TURN_SPOT_WALK_S / SIM_DT; i++) {
+      const exit = out && propExit(at, radius, layout);
+      if (!exit && arrived(at, goal)) return true;
+      const step = exit ? backOut(at, heading, exit, walkSpeed, radius, all, SIM_DT, self) : stepStraight(at, heading, goal, walkSpeed, radius, all, layout, SIM_DT, self);
+      if (step.speed === 0 || step.heading !== heading) return false;
+      at = step.pos;
+    }
+    return false;
+  };
+  // (What it backs out counts toward the step.)
+  const base = out ?? pos, most = TURN_SPOT_M - distance(pos, base);
   // Only a turn a toy holds: one another dog's body holds waits for that dog.
-  const first = want(pos);
-  if (sweepClear(pos, heading, first, Math.sign(angleDelta(heading, first)) || 1, self, toys)) return null;
-  const here = way(pos);
-  if (here !== null) return { to: null, round: here };
-  const ways = TURN_SPOT_WAYS_RAD.map((off) => ({ dir: forwardOf(heading + off), at: pos, open: true }));
-  for (let by = TURN_SPOT_STEP_M; by <= TURN_SPOT_M + 1e-9; by += TURN_SPOT_STEP_M) {
+  const first = want(base);
+  if (sweepClear(base, heading, first, Math.sign(angleDelta(heading, first)) || 1, self, toys)) return null;
+  const here = way(base);
+  if (here !== null && (!out || reaches(out))) return { to: out, round: here };
+  const ways = TURN_SPOT_WAYS_RAD.map((off) => ({ dir: forwardOf(heading + off), at: base, open: true }));
+  for (let by = TURN_SPOT_STEP_M; by <= most + 1e-9; by += TURN_SPOT_STEP_M) {
     for (const w of ways) {
       if (!w.open) continue;
-      const on = (m: number): Vec2 => ({ x: pos.x + w.dir.x * m, z: pos.z + w.dir.z * m });
+      const on = (m: number): Vec2 => ({ x: base.x + w.dir.x * m, z: base.z + w.dir.z * m });
       const at = on(by), from = { pos: w.at, heading }, to = { pos: at, heading };
       w.open = isFree(at, radius, layout) && footprintsAllow(from, to, self, all) && footprintsAllow(from, to, body, props);
       w.at = at;
       const round = w.open ? way(at) : null;
       if (round === null) continue;
-      // (Only a step that sets off: pushed out of a prop's circle at its first step, it would stay where it is.)
       const goal = on(by + ARRIVE_M);
-      if (stepStraight(pos, heading, goal, walkSpeed, radius, all, layout, SIM_DT, self).speed > 0) return { to: goal, round };
+      if (reaches(goal)) return { to: goal, round };
     }
   }
   return null;

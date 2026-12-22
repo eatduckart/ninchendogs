@@ -21,6 +21,8 @@ import { createWorld, stepWorld } from './world';
 
 const DEG = Math.PI / 180;
 const BACK = 110 * DEG;
+/** The longest step to where it can turn (navigation TURN_SPOT_M, and the last of a step). */
+const LONGEST_STEP_M = 0.4 + 0.005;
 const AT: Vec2 = { x: 0.2, z: -0.4 };
 const toViewer = headingTo(AT, viewerPoint(HOME));
 const roster = DOG_PACKS.map((p) => p.id);
@@ -66,7 +68,7 @@ describe('a turn on the spot beside a lying toy', () => {
       w = next;
     }
     expect(faced, 'facing the viewer').toBeLessThanOrEqual(3.5);
-    expect(distance((w.dogs[pack.id] as SimDog).pos, AT), 'how far it stepped').toBeLessThanOrEqual(0.4 + 0.003);
+    expect(distance((w.dogs[pack.id] as SimDog).pos, AT), 'how far it stepped').toBeLessThanOrEqual(LONGEST_STEP_M);
     expect(w.toys[toy]?.pos).toEqual(at);
   });
 
@@ -86,6 +88,22 @@ describe('a turn on the spot beside a lying toy', () => {
       }
     }
     expect(longest).toBeLessThanOrEqual(3.5);
+  });
+
+  it('is not begun by a bowl when a toy beside the dog blocks its way out', () => {
+    // A played session (seed 9, 88 s): stroked at the food bowl with the ball beside it, it set off six times in 4 s and never moved.
+    const pack = DOG_PACKS[1]!;
+    const { home, w: start } = turnedAway(pack, { routine: { kind: 'idle', until: 60 } }, { ball: { pos: { x: -0.235, z: 0.308 }, heldBy: null, inFlight: null } });
+    let w: World = { ...start, dogs: { [pack.id]: { ...start.dogs[pack.id]!, pos: { x: -0.241, z: 0.1 }, heading: -87 * DEG } as SimDog } };
+    let starts = 0, moved = 0;
+    for (let i = 0; i < 5 * SIM_HZ; i++) {
+      const was = w.dogs[pack.id] as SimDog;
+      w = stepWorld(w, stroke(pack.id, i), home);
+      const d = w.dogs[pack.id] as SimDog;
+      if (d.mind.turnStep && !was.mind.turnStep) starts++;
+      moved = Math.max(moved, distance(d.pos, { x: -0.241, z: 0.1 }));
+    }
+    expect(starts === 0 || (starts === 1 && moved > 0.05), `${starts} starts, ${(moved * 100).toFixed(1)} cm`).toBe(true);
   });
 
   it('still waits for another dog', () => {

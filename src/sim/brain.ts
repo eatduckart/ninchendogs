@@ -131,9 +131,8 @@ function turnRoom(dog: SimDog, face: NonNullable<Desire['face']>, c: BrainContex
   const self = withHead(pack, holding, HEAD_DOWN.has(dog.action)), drawn = passingSpace(pack, holding, false);
   // (Still inside a bowl's circle after its meal, it backs straight out first.)
   const out = pack.meal ? propExit(dog.pos, pack.radius, layout) : null;
-  const spot = turnSpot(out ?? dog.pos, dog.heading, (at) => faceHeading(face, at, layout.player) ?? dog.heading,
-    self, { front: pawsOf(self).front, rear: drawn.rear, halfWidth: drawn.halfWidth }, toys, c.neighbours.filter((n) => !n.toy), pack, layout);
-  return spot && { to: spot.to ?? out, round: spot.round };
+  return turnSpot(dog.pos, dog.heading, (at) => faceHeading(face, at, layout.player) ?? dog.heading,
+    self, { front: pawsOf(self).front, rear: drawn.rear, halfWidth: drawn.halfWidth }, toys, c.neighbours.filter((n) => !n.toy), pack, layout, out);
 }
 
 /** Whether the toys lying about leave a dog room to turn to the player from where it is: at once, or as turnRoom has it. */
@@ -691,13 +690,14 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // (Not while it noses a toy aside, no body it keeps clear of meanwhile (world.ts), nor while a toy is in the air.)
   const mayTurn = (turnHeldFor > 0 || m.turnStep != null) && free && !atCare && (!nudge || nudge.stage === 'done') && Object.values(scratch.toys).every((t) => !t?.inFlight);
   // (Begun where it settled short of a place, it is not drawn back there before it is done.)
-  const sameStay = m.turnStep && (goal === null ? m.turnStep.stay === null : m.turnStep.stay !== null && distance(goal, m.turnStep.stay) < SAME_GOAL_M);
+  // (A hand laid on it meanwhile leaves it to finish; a dog after a toy has its own ways round, fetch.ts.)
+  const sameStay = m.turnStep && (petting !== null || (goal === null ? m.turnStep.stay === null : m.turnStep.stay !== null && distance(goal, m.turnStep.stay) < SAME_GOAL_M));
   let turnStep = mayTurn && sameStay && m.turnStep && m.turnStep.until > now ? m.turnStep : null;
   // (A step that gets nowhere ends at once, as when giving way.)
   if (turnStep?.to && turnStep.until - now < TURN_STEP_MAX_S - PRESS_ROUND_S && dog.speed < MOVING_MPS) turnStep = null;
   const heldSteps = Math.round(turnHeldFor / SIM_DT);
   if (!turnStep && heldSteps > 0 && heldSteps % Math.round(TURN_STEP_S / SIM_DT) === 0 && mayTurn && desire.goal === null && desire.face !== null &&
-    (petting || d.routine.kind === 'player' || (m.backTurnedFor ?? 0) > 0)) {
+    (petting || d.routine.kind === 'player' || (d.routine.kind !== 'toy' && (m.backTurnedFor ?? 0) > 0))) {
     const spot = turnRoom(dog, desire.face, c);
     if (spot) turnStep = { ...spot, face: desire.face, stay: goal, until: now + TURN_STEP_MAX_S };
   }
