@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import { TOY_IDS, type ToyId } from '../game/ids';
 import { fitFarFraming, fitNearFraming, followFraming } from '../scenes/home/camera';
@@ -7,7 +7,7 @@ import { nextRandom } from './rng';
 import type { SimDog } from './state';
 import { fakeContext } from './testing';
 import { VIEW_ASPECT } from './tossPath';
-import type { Intent, TossCamera, World } from './types';
+import type { Intent, TossCamera, ToyState, World } from './types';
 import { createWorld, stepWorld } from './world';
 
 /**
@@ -19,6 +19,23 @@ import { createWorld, stepWorld } from './world';
  */
 const WAIT_S = 2;
 const SLACK_S = 0.3;
+
+it('allows the same optional drag aim on each waiting toss and omits it for the Toy button', () => {
+  type Waiting = NonNullable<ToyState['asked']>;
+  type Next = NonNullable<Waiting['more']>[number];
+  type Aim = Pick<Extract<Intent, { kind: 'toss-toy' }>, 'aim'>;
+  expectTypeOf<Pick<Waiting, 'aim'>>().toEqualTypeOf<Aim>();
+  expectTypeOf<Pick<Next, 'aim'>>().toEqualTypeOf<Aim>();
+
+  const ctx = fakeContext(DOG_PACKS, { features: { 'play.dragToss': 'drag' } });
+  const start = createWorld(ctx, { seed: 4, roster: DOG_PACKS.map(p => p.id) });
+  const button = { kind: 'toss-toy', toy: 'ball', to: { x: 0, z: -0.3 } } as const;
+  const { asked } = stepWorld(start, [button, button, button], ctx).toys.ball!;
+  expect(asked).toBeDefined();
+  expect(asked).not.toHaveProperty('aim');
+  expect(asked!.more).toHaveLength(1);
+  expect(asked!.more![0]).not.toHaveProperty('aim');
+});
 
 const seeded = (seed: number): (() => number) => {
   let s = seed >>> 0 || 1;
