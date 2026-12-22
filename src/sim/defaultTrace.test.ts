@@ -280,13 +280,27 @@ describe('packs without a meal fit behave exactly as before', () => {
 
   it.each(Object.keys(RUNS))('%s', (name) => {
     expect(RUNS[name]!(), name).toBe(RECORDED[name]);
-    const off = { 'play.fetchPractice': 'today', 'play.tossFeel': 'today', practice: { a: 1, b: 1, c: 1 } } as const;
+    const off = { 'play.fetchPractice': 'today', 'play.tossFeel': 'today', 'play.dragToss': 'button', practice: { a: 1, b: 1, c: 1 } } as const;
     expect(runs(off)[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'play.dragToss': 'drag' })[name]!(), name).toBe(RECORDED[name]);
     expect(runs({ 'home.arrange': 'off' })[name]!(), name).toBe(RECORDED[name]);
     expect(runs({ 'home.closeUp': 'room' })[name]!(), name).toBe(RECORDED[name]);
     expect(runs({ 'home.closeUp': 'close-up' })[name]!(), name).toBe(RECORDED[name]);
     expect(runs({ 'home.closeUp': 'close-up-expressions' })[name]!(), name).toBe(RECORDED[name]);
   });
+});
+
+// 2026-12-22, G24. A drag goes straight from the hand. Ordinary button runs stay as recorded.
+it('records a lift from the floor with three dogs', () => {
+  const features = { 'play.dragToss': 'drag' } as const;
+  const to = { x: -0.6, z: 0.05 };
+  const camera = { aspect: 390 / 844, zoom: 1, pan: 0, goal: null };
+  const toss = { kind: 'toss-toy', toy: 'ball', to, camera } as const;
+  // Recorded with the button from the hand, before a visible ball could be dragged.
+  const fromHand = '360 steps, 0 meals, 0 drinks: 1lirwd4d8d5';
+  const lift = onFirstStep([{ ...toss, aim: to }]);
+  const ball = { pos: { x: 0.55, z: 0.32 }, inFlight: null, heldBy: null };
+  expect(trace(features, trio(), 7, 6, lift, w => ({ ...w, toys: { ball } }))).toBe(fromHand);
 });
 
 // 2026-12-21, G24. Fully practised, steady timing, then both together.

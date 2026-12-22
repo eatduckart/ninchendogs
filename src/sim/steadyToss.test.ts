@@ -55,6 +55,27 @@ describe('a steadier landing', () => {
     expect(b.sight).toEqual({ eye: a.sight!.eye, until: time + SIGHT_AFTER_S });
   });
 
+  it.each([[4, 90], [5, 720]])('takes a dragged toy straight from the hand in place of two legs at seed %i step %i', (seed, tick) => {
+    const plain = fakeContext(DOG_PACKS);
+    let w = createWorld(plain, { seed, roster: DOG_PACKS.map((p) => p.id) });
+    while (w.tick < tick) w = stepWorld(w, [], plain);
+    const button = { kind: 'toss-toy', toy: 'purple-chicken', to: { x: 0, z: -0.3 } } as const;
+    const drag = { ...button, aim: button.to };
+    const otherToys = { ...w.toys };
+    delete otherToys[button.toy];
+    for (const timing of ['today', 'steady'] as const) {
+      const off = fakeContext(DOG_PACKS, { features: { 'play.tossFeel': timing } });
+      const on = fakeContext(DOG_PACKS, { features: { 'play.tossFeel': timing, 'play.dragToss': 'drag' } });
+      const familiar = stepWorld(w, [button], off);
+      expect(familiar.toys[button.toy]?.then).toBeTruthy();
+      expect(stepWorld(w, [button], on)).toEqual(familiar);
+      expect(stepWorld(w, [drag], off)).toEqual(familiar);
+      const hand = stepWorld({ ...w, toys: otherToys }, [button], off).toys[button.toy]!;
+      expect(hand.inFlight!.arc).toBeGreaterThan(0);
+      expect(stepWorld(w, [drag], on).toys[button.toy]).toEqual(hand);
+    }
+  });
+
   it.each(['today', 'steady'] as const)('keeps the companion turned into the room at pickup after a low return with %s timing', (timing) => {
     const ctx = fakeContext(DOG_PACKS, { features: { 'play.tossFeel': timing, 'play.fetchPractice': 'today' } });
     const roster = DOG_PACKS.map((p) => p.id);
