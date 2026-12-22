@@ -163,7 +163,6 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   const look = features['home.outside'];
   const outside = look && look !== 'painted' ? buildOutside(scene, layout.wallZ, look) : undefined;
   const materials = createHomeMaterials(scene, localClock, !outside);
-  const lighting = createHomeLighting(scene, materials, quality, localClock ? lightingTime ?? (() => new Date()) : undefined, outside);
   const room = buildRoom(scene, layout, materials);
   const visitingBird = features['home.outsideLife'] === 'bird' ? {
     drawing: buildGardenBird(scene, materials.blob),
@@ -178,13 +177,20 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   } : null;
   const toys = buildToys(scene, materials);
   const walls = mergeByMaterial(room.walls, 'walls', false);
-  const lamps = features['home.daylight'] === 'local-clock-lamps'
-    ? buildSideLamps(scene, layout, walls.filter((mesh) => mesh.material === materials.plaster)) : undefined;
-  lamps?.setAmount(materials.lamplight?.alpha ?? 0);
-  mergeByMaterial(room.floors, 'floor', true);
+  const floors = mergeByMaterial(room.floors, 'floor', true);
+  const lamps = features['home.daylight'] === 'local-clock-lamps' ? buildSideLamps(scene, layout, {
+    plaster: walls.filter((mesh) => mesh.material === materials.plaster),
+    floor: floors.filter((mesh) => mesh.material === materials.floor || mesh.material === materials.rug),
+    outside: outside ? [outside.garden, outside.sky] : [],
+  }) : undefined;
+  // Only these two surfaces catch both pairs of lamps as well as daylight.
+  if (lamps) materials.floor.maxSimultaneousLights = materials.rug.maxSimultaneousLights = 6;
+  const lighting = createHomeLighting(scene, materials, quality, localClock ? lightingTime ?? (() => new Date()) : undefined, outside, lamps);
   for (const mesh of mergeByMaterial(props.casters, 'furniture', true)) lighting.add(mesh);
   for (const decal of room.decals) {
     decal.isPickable = false;
+    // Let contact shadows sit over the light on the floor.
+    if (lamps && decal.material === materials.lamplight) decal.alphaIndex = 0;
     decal.freezeWorldMatrix();
   }
   // A toy never casts into the sun's shadow map (high in a toss, its shadow would land far from it on the
@@ -257,7 +263,6 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       wallDt = dt;
       toss = flags;
       lighting.stepTime(dt);
-      lamps?.setAmount(materials.lamplight?.alpha ?? 0);
       step(dt, reduced);
     },
     tossViewReady: () => (toss.widen ? director.widened : director.resting),
