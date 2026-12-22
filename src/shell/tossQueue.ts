@@ -7,8 +7,8 @@
  *   where it is instead.
  * - 'stay': the camera follows the dogs while the player chooses, and a toss waits only for it to come
  *   to rest where it is (at once when it already stands still).
- * Either way, past TOSS_STILL_WAIT_MS more the toss goes as things are (the hold then brings the
- * camera to rest calmly). Pure, so the shell and the tests share it.
+ * Either way, past TOSS_STILL_WAIT_MS more the toss can go even in a moving view. A released
+ * drag still needs a usable view and waits for it without a time limit.
  */
 import type { TossViewAsk } from '../engine/types';
 import type { ToyId } from '../game/ids';
@@ -103,8 +103,15 @@ export function createTossQueue<T extends { readonly toy: ToyId }>(option: TossV
       sentAsk = null;
     },
     cameraAsk(now, aiming = false) {
-      const oldest = waiting[0];
-      lastAsk = sentAsk ?? (oldest ? waitAsk(oldest.since, now) : option === 'widen' && (picking || aiming) ? 'widen' : 'follow');
+      const choosing = picking || aiming;
+      const front = waiting[0];
+      // A drag waiting only for a usable view keeps its hold when alone. Let the picker
+      // or the first request for another toy ask for its own view in the meantime.
+      const next = front?.viewDue
+        ? waiting.find(w => !w.viewDue && first(w.toss.toy) === w.toss)
+        : front;
+      const request = next ?? (choosing ? undefined : front);
+      lastAsk = sentAsk ?? (request ? waitAsk(request.since, now) : option === 'widen' && choosing ? 'widen' : 'follow');
       return lastAsk;
     },
     clear() {
