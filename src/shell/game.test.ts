@@ -778,6 +778,28 @@ describe('the running game', () => {
         expect(tosses()[0]).not.toHaveProperty('aim');
       });
 
+      it('ends the drag when the keyboard chooses the same toy before the lift', async () => {
+        const h = await start();
+        const { toyInHand, view } = created[0];
+        vi.mocked(view.tossViewReady).mockReturnValue(false);
+        drag()!.aiming('ball');
+        h.game.actions.tossToy('rope');
+        expect(toyInHand!('ball')).toBe(true);
+        h.game.actions.tossToy('ball');
+        expect(toyInHand!('ball')).toBe(false);
+        vi.mocked(view.tossViewReady).mockReturnValue(true);
+        h.play(3);
+        expect(toyInHand!('ball')).toBe(false);
+        gestureSink?.(lift);
+        drag()!.aiming(null);
+        h.play(0.2);
+        expect(tosses()).toEqual([
+          expect.objectContaining({ toy: 'rope' }),
+          expect.objectContaining({ toy: 'ball' }),
+        ]);
+        for (const toss of tosses()) expect(toss).not.toHaveProperty('aim');
+      });
+
       it('keeps a pickup during the drag even if the toy comes back to the floor', async () => {
         const h = await start();
         nextRopeContact(false);

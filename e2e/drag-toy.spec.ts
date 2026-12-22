@@ -36,6 +36,8 @@ test('a drag from a resting toy goes across the room and follows the lift', asyn
   const start = touch(toy.drawn!);
   await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: start });
   await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...start[0], x: start[0].x + 9 }] });
+  const movedAt = (await snapshot()).drawnSimTime;
+  await page.waitForFunction(t => (window.ninchendogsDev?.snapshot().drawnSimTime ?? 0) > t, movedAt);
   expect((await snapshot()).toys[0].drawn).toEqual(toy.drawn);
   await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...start[0], x: start[0].x + 20 }] });
   await inHand();

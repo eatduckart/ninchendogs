@@ -50,6 +50,32 @@ describe('waiting for a clear throw from the hand', () => {
     expect(toy.inFlight?.from).not.toEqual(start.toys['purple-chicken']?.pos);
   });
 
+  it('looks past the nearest slide for a soft toy that can fly on the first try', () => {
+    const view = { ...camera, aspect: 1.6, pan: -0.13, lift: 0.15 };
+    const placed = { ...base, dogs: Object.fromEntries(base.order.map((id, i) => [
+      id, { ...dogs[id], pos: i ? { x: -0.29, z: -0.02 } : { x: 0.43, z: 0.27 }, heading: i ? -1.57 : 2.35 },
+    ])), toys: {} };
+    const toy = 'purple-chicken';
+    const button = { kind: 'toss-toy', toy, to, camera: view } as const;
+    const usual = stepWorld(placed, [button], ctx);
+    const slide = usual.toys[toy]!.inFlight!;
+    expect(slide.motion).toBe('slide');
+    expect(slide.to.z).toBeCloseTo(0.45);
+    expect(stepWorld(placed, [button], fakeContext(DOG_PACKS))).toEqual(usual);
+
+    // The same hand can reach the next clear patch with a low flight.
+    const loose = { ...placed, toys: { [toy]: ball } };
+    const w = stepWorld(loose, [{ ...button, aim: to }], ctx);
+    const lifted = w.toys[toy]!;
+    expect(lifted.asked).toBeFalsy();
+    expect(lifted.then).toBeFalsy();
+    expect(lifted.inFlight?.motion).toBeUndefined();
+    expect(lifted.inFlight?.height).toBe(0);
+    expect(FLOOR_LOBS_M).toContain(lifted.inFlight?.arc);
+    expect(lifted.inFlight!.to.z).toBeGreaterThan(slide.to.z);
+    expect(flightShows(lifted.inFlight!, 0, tossView(ctx.layout, [], view), true)).toBe(true);
+  });
+
   it.each(['today', 'steady'] as const)('lobs a dragged ball into a partway view where the button rolls it in (%s)', (feel) => {
     const context = fakeContext(DOG_PACKS, { features: { 'play.dragToss': 'drag', 'play.tossFeel': feel } });
     const partway = { ...camera, aspect: 884 / 1104, zoom: 0.1 };
