@@ -330,7 +330,7 @@ describe('settling with the player in close-up', () => {
   });
 
   // Loose toys lie beside the companion in each of these. A dog carrying a toy off is walking too.
-  it.each(views.flatMap((view) => [{ view, seed: 2, visit: 2 }, { view, seed: 4, visit: 1 }, { view, seed: 6, visit: 2 }]))(
+  it.each(views.flatMap((view) => [{ view, seed: 2, visit: 2 }, { view, seed: 4, visit: 1 }, { view, seed: 6, visit: 2 }, { view, seed: 12, visit: 4 }]))(
     'the companion soon turns from a toy beside it in session $seed, visit $visit in $view', ({ view, seed, visit }) => {
       const ctx = close(DOG_PACKS, view), roster = DOG_PACKS.map((p) => p.id), viewer = viewerPoint(ctx.layout);
       const walks: ReadonlySet<string> = new Set(['walk', 'trot', 'run', 'carry']);

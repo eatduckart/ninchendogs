@@ -14,12 +14,12 @@ import { clearance, closestPair, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOW
 import { ahead, angleDelta, distance, forwardOf, headingTo } from './math';
 import { deriveMood } from './mood';
 import {
-  ALIGN_M, ALIGN_RAD, arrived, clearLine, footprintsAllow, hopEnd, isFree, propExit, settlePoint, sweepClear, turnClear, turnSpot, wayRound, type Neighbour,
+  ALIGN_M, ALIGN_RAD, arrived, clearLine, footprintsAllow, hopEnd, isFree, propExit, settlePoint, steer, sweepClear, turnClear, turnSpot, wayRound, type Neighbour,
 } from './navigation';
 import { finish, GIVE_UP_S, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, viewerPoint, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { fetchOdds } from './practice';
-import { chooseRoutine, restPlace, spaceGoal } from './routines';
+import { chooseRoutine, restPlace, spaceGoal, wanderPoint } from './routines';
 import type { Mind, Routine, SimDog } from './state';
 import { floorMotion, lyingToys, TOY_SIZE_M } from './tossPath';
 import { noseMeets, nudgeFlight, nudgeNoseGap, restingToyBodies } from './toyBodies';
@@ -146,6 +146,28 @@ function turnRoom(dog: SimDog, face: NonNullable<Desire['face']>, c: BrainContex
 /** Whether the toys lying about leave a dog room to turn to the player from where it is: at once, or as turnRoom has it. */
 const canFacePlayer = (dog: SimDog, c: BrainContext): boolean =>
   turnClear(dog.pos, dog.heading, faceHeading('player', dog.pos, c.layout.player) ?? dog.heading, withHead(c.pack, dog.holding !== null), c.neighbours.filter((n) => n.toy)) || turnRoom(dog, 'player', c) !== null;
+
+/** A walk is looked over ahead in steps this long, this far at the most; held within HOLD_M for HELD_AHEAD_S, it ends there. */
+const LOOK_OVER_S = 4 * SIM_DT;
+const LOOK_OVER_MAX_S = 15;
+const HELD_AHEAD_S = 1.5;
+/** Places a companion draws during a close visit before it stays where it is. */
+const VISIT_PLACES = 6;
+
+/**
+ * Whether a walk to `goal` ends where the dog can turn to the player: there, or where something on the floor
+ * holds it up on its way (it settles there, plan.ts reached), with the heading it comes with.
+ */
+function endsWithRoom(dog: SimDog, goal: Vec2, c: BrainContext): boolean {
+  const { pack, layout } = c, self = withHead(pack, false);
+  let { pos, heading } = dog, from = pos, held = 0;
+  for (let t = 0; t < LOOK_OVER_MAX_S && !arrived(pos, goal) && held < HELD_AHEAD_S; t += LOOK_OVER_S) {
+    ({ pos, heading } = steer(pos, heading, goal, pack.walkSpeed, pack.radius, c.neighbours, layout, LOOK_OVER_S, self));
+    if (distance(pos, from) > HOLD_M) { from = pos; held = 0; } else held += LOOK_OVER_S;
+  }
+  const off = angleDelta(headingTo(pos, viewerPoint(layout)), heading);
+  return Math.abs(off) <= BACK_TO_VIEWER_RAD || canFacePlayer({ ...dog, pos, heading }, c);
+}
 
 /** A short, straight step for room during a visit. Face the player's side.
  * Only consider a clear turn and a step that starts by opening the gap. */
@@ -581,6 +603,13 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
         }
       }
       d.rng = next.rng;
+      // During another dog's close visit it goes only where it can turn to the player once there; else it
+      // draws another place, or stays here and looks at the player.
+      if (d.routine.kind === 'wander' && visitOn(dog, c)) {
+        let { goal } = d.routine, places = 1;
+        while (!endsWithRoom(dog, goal, c) && places++ < VISIT_PLACES) [goal, d.rng] = wanderPoint(d.rng, pack.radius, c.layout);
+        d.routine = places > VISIT_PLACES ? startLook(now, 'player', LET_BE_LOOK_S) : { ...d.routine, goal };
+      }
       if (next.routine.kind === 'invite') invitedAt = now;
     }
   }

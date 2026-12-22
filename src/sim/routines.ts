@@ -83,7 +83,7 @@ function randomFloorPoint(rng: number, radius: number, layout: HomeLayout): read
 }
 
 /** A random floor point that does not leave the dog standing across a bed's rim (a few draws). */
-function wanderPoint(rng: number, radius: number, layout: HomeLayout): readonly [Vec2, number] {
+export function wanderPoint(rng: number, radius: number, layout: HomeLayout): readonly [Vec2, number] {
   let [goal, next] = randomFloorPoint(rng, radius, layout);
   for (let tries = 0; tries < 6 && layout.bedUnder(goal, radius); tries++) [goal, next] = randomFloorPoint(next, radius, layout);
   return [goal, next];
