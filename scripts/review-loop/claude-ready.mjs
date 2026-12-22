@@ -393,29 +393,59 @@ export function comparePrompts(printed, saved) {
   });
 }
 
+/** What a look reads for each task, so a waiting task asks GitHub only for its own part. */
+export const READS = {
+  'review-routine': ['open', 'runs'],
+  'review-risky': ['open'],
+  'review-second': ['open'],
+  'inbox-answers': ['comments'],
+  'gate-batch': ['open', 'comments', 'merged'],
+};
+
+/**
+ * The inbox for a task that waits: whole on the first look, then only what changed since.
+ * `fetchSince(time)` gives the REST comments changed at or after a time, or all of them for null.
+ */
+export function inboxReader(fetchSince) {
+  const rows = new Map();
+  let newest = null;
+  return () => {
+    for (const c of fetchSince(newest)) {
+      rows.set(c.id, { createdAt: c.created_at, body: c.body, authorAssociation: c.author_association });
+      if (newest === null || c.updated_at > newest) newest = c.updated_at;
+    }
+    return [...rows.values()];
+  };
+}
+
 /**
  * Which tasks have work, as { task, key, why }: one key per piece of work, so the same piece is
- * not offered twice. Parts of `seen` that were not read this time are left out.
+ * not offered twice. Parts of `seen` that were not read are left out. `seen.notes` gives the ids
+ * of the owner notes already posted, and is asked only when a new one would be due.
  */
-export function dueWork(seen, lists, now, limits = LIMITS) {
+export function dueWork(seen, lists, now, limits = LIMITS, tasks = Object.keys(READS)) {
   const due = [];
-  const add = (task, key, why) => due.push({ task, key, why });
-  for (const r of reviewQueue(seen.open, lists, 'routine', now, limits).review) add('review-routine', `${r.pr}@${r.sha}`, `#${r.pr}`);
-  for (const r of reviewQueue(seen.open, lists, 'risky', now, limits).review) add('review-risky', `${r.pr}@${r.sha}`, `#${r.pr}`);
-  for (const r of secondQueue(seen.open, lists, now, limits)) add('review-second', `${r.pr}@${r.sha}`, `#${r.pr}`);
-  const noted = ownerNoteIds(seen.comments);
-  const late = `second-${easternHalfDay(now)}`;
-  if (secondWatch(seen.open, lists, now, limits, seen.readyAt).paused && !noted.has(late)) add('review-risky', late, 'a late second opinion');
+  const add = (task, key, why) => { if (tasks.includes(task)) due.push({ task, key, why }); };
+  const noted = (id) => (seen.notes ? seen.notes() : ownerNoteIds(seen.comments || [])).has(id);
+  if (seen.open) {
+    for (const r of reviewQueue(seen.open, lists, 'routine', now, limits).review) add('review-routine', `${r.pr}@${r.sha}`, `#${r.pr}`);
+    for (const r of reviewQueue(seen.open, lists, 'risky', now, limits).review) add('review-risky', `${r.pr}@${r.sha}`, `#${r.pr}`);
+    for (const r of secondQueue(seen.open, lists, now, limits)) add('review-second', `${r.pr}@${r.sha}`, `#${r.pr}`);
+    const late = `second-${easternHalfDay(now)}`;
+    if (tasks.includes('review-risky') && secondWatch(seen.open, lists, now, limits, seen.readyAt).paused && !noted(late)) add('review-risky', late, 'a late second opinion');
+  }
   if (seen.runs) {
     const d = deployState(seen.runs, null);
-    if (!d.ok && !noted.has(`deploy-${d.newest.sha7}`)) add('review-routine', `deploy-${d.newest.sha7}`, 'the newest deploy run stopped');
+    if (!d.ok && !noted(`deploy-${d.newest.sha7}`)) add('review-routine', `deploy-${d.newest.sha7}`, 'the newest deploy run stopped');
   }
-  const box = inboxState(seen.comments, now, limits);
-  for (const q of box.questions) add('inbox-answers', `q-${q.lane}-${q.id}`, `question ${q.id}`);
-  for (const n of box.notes) add('inbox-answers', `note-${n.id}`, `note ${n.id}`);
-  for (const o of box.overdue) add('inbox-answers', `overdue-${o.lane}-${o.id}`, `owner question ${o.id} has waited`);
-  if (seen.merged) {
-    const g = gatesState(seen.open, seen.merged, seen.comments, now, limits);
+  if (seen.comments) {
+    const box = inboxState(seen.comments, now, limits);
+    for (const q of box.questions) add('inbox-answers', `q-${q.lane}-${q.id}`, `question ${q.id}`);
+    for (const n of box.notes) add('inbox-answers', `note-${n.id}`, `note ${n.id}`);
+    for (const o of box.overdue) add('inbox-answers', `overdue-${o.lane}-${o.id}`, `owner question ${o.id} has waited`);
+  }
+  if (seen.comments && seen.open) {
+    const g = gatesState(seen.open, seen.merged || [], seen.comments, now, limits);
     for (const p of g.packages) add('gate-batch', `${p.pr}@${p.sha}`, `package #${p.pr}`);
     if (g.pageRequested) add('gate-batch', `page-${g.pageRequested}`, 'a page was asked for');
   }
@@ -547,19 +577,24 @@ function main(argv) {
     const number = (name, fallback) => { const n = Number(opt(name, fallback)); return Number.isFinite(n) ? n : fallback; };
     const until = Date.now() + Math.min(LIMITS.waitMin, number('for', 25)) * 60000;
     const every = Math.max(30, number('every', 60)) * 1000;
+    const tasks = (only.length ? only : Object.keys(READS)).filter((name) => READS[name] && skill(name) !== null);
+    const reads = new Set(tasks.flatMap((name) => READS[name]));
+    // The REST list: it can give only what changed, and it draws on another hourly budget than gh pr list.
+    const inbox = inboxReader((since) => gh(['api', `repos/${repo}/issues/${opt('issue', '55')}/comments?per_page=100${since ? `&since=${since}` : ''}`, '--paginate', '--slurp']).flat());
+    const seen = { readyAt, notes: () => ownerNoteIds(inbox()) };
     let unread = 0;
     let why = '';
     for (let look = 0; ; look += 1) {
       try {
-        const seen = { open: openPrs(), comments: inboxComments(), readyAt };
+        if (reads.has('open')) seen.open = openPrs();
+        if (reads.has('comments')) seen.comments = inbox();
         // The deploy run and the merged packages change slowly: every fifth look is enough.
         // They are read apart, so one that cannot be read does not hide the rest.
         if (look % 5 === 0) {
-          try { seen.runs = gh(DEPLOY_RUNS(repo)); } catch { /* read again on a later look */ }
-          try { seen.merged = mergedPackages(); } catch { /* read again on a later look */ }
+          if (reads.has('runs')) try { seen.runs = gh(DEPLOY_RUNS(repo)); } catch { /* read again on a later look */ }
+          if (reads.has('merged')) try { seen.merged = mergedPackages(); } catch { /* read again on a later look */ }
         }
-        const due = dueWork(seen, lists, Date.now()).filter((d) => skill(d.task) !== null && (!only.length || only.includes(d.task)));
-        const picked = pickWork(due, load(), Date.now());
+        const picked = pickWork(dueWork(seen, lists, Date.now(), LIMITS, tasks), load(), Date.now());
         unread = 0;
         if (picked.start.length) {
           save(picked.memory);

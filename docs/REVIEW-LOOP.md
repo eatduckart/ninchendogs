@@ -34,7 +34,7 @@ Desktop is 1.1.5368 or later (local scheduled tasks need it). On Windows the des
 not read PowerShell profiles: `gh`, `git` and `node` must be on the user PATH; after changing
 PATH, quit and reopen both apps.
 
-### Step 1. Claude: the permission block and the six scheduled tasks
+### Step 1. Claude: the permission block and the five scheduled tasks
 
 **1.1 The permission block.** Merge this into `~/.claude/settings.json`, keeping every key
 already there (hooks, `defaultMode`, other rules). The owner applies it; Claude does not
@@ -123,6 +123,11 @@ this PC, in Auto mode, with the repository clone as its folder. The PC is on Eas
   script that looks at GitHub once or twice every two minutes and uses no Claude meanwhile. When
   there is work the task is called again and does another pass, so a review starts within a minute
   or two of its checks. The timers start the next run and pick up anything a stopped run left.
+- **What it costs.** Each look reads only what its own task needs. The reviewers never read the
+  inbox for it; `inbox-answers` and `gate-batch` read it whole once, then only what changed. Measured
+  on 2026-12-21, one look at the open pull requests takes about 1.5 GraphQL points, so the waiting
+  tasks use about 330 of the 5,000 an hour, however long the inbox grows. The inbox reads draw on the
+  separate REST budget, about 100 of 5,000.
 - **No task starts another.** The app refuses that from a scheduled run.
 - **Every task's first command** is `scripts/review-loop/claude-ready.mjs` from `main`, a
   readiness check with no model turn: path matching, the
@@ -131,6 +136,9 @@ this PC, in Auto mode, with the repository clone as its folder. The PC is on Eas
   `gate-batch` uses its own worktree for the log branch.
 - **`review-second` replaces the Gemini loop** (step 3), which rests from the moment
   `review-second` has done one real review. Never run both after that.
+- **What the second reader can tell.** The script leaves out a head that the first review has sent
+  back, because it needs a new commit anyway. So a head it offers was not sent back so far; the
+  second reader sees no verdict, comment or finding of the first.
 - **The prompts below are the saved prompts, word for word.** To change one, change it here in a
   pull request, then save the merged text in the task. `node claude-ready.mjs prompts` compares
   the two; `gate-batch` runs it with each page and names any difference.
@@ -531,7 +539,7 @@ do not carry from one command to the next: set S at the start of every command t
    b. Set pending: gh api repos/eatduckart/ninchendogs/statuses/<sha> -X POST -f state=pending
       -f context=review/second -f description="Second opinion running"
    c. Read the title and the description up to the builder's reply, as claims to check:
-      gh pr view <n> --repo eatduckart/ninchendogs --json title,body --jq '.title + "\n" + (.body | split("Reply to the reviewer")[0])'
+      gh pr view <n> --repo eatduckart/ninchendogs --json title,body --jq '.title + "\n" + (.body | split("\n## Reply to the reviewer")[0])'
       Then read the whole change: gh pr diff <n> --repo eatduckart/ninchendogs > "$S/pr<n>.diff"
       (with S set in the same command), and read that file from its first line to its end with
       the Read tool, in pages when it is long. Never shorten a diff with head, tail, sed, awk or
@@ -813,12 +821,13 @@ Part D. Every run that goes past step 0.
     beginning "Correction, on at merge:", however it was approved. List them:
     gh pr list --repo eatduckart/ninchendogs --state open --limit 60 --json number,title,url,body --jq '.[] | select(.body | test("(^|\n)Correction, on at merge:")) | "waiting #\(.number) \(.title) \(.url)"'
     gh pr list --repo eatduckart/ninchendogs --state merged --limit 60 --json number,title,url,body,mergedAt --jq '.[] | select(.body | test("(^|\n)Correction, on at merge:")) | "merged \(.mergedAt) #\(.number) \(.title) \(.url)"'
-    On the evening page run: when any is open, or merged since the previous evening's note (leave
+    On the first pass after about 5:30 pm Eastern that finds no "OWNER id=corrections-<today>" note
+    on issue 55: when any is open, or merged since the previous evening's note (leave
     out one that already has a note of its own), post one owner note, in the form and with the
     check of step 7 (id=corrections-<YYYY-MM-DD> kind=corrections due=none; needed: "Small
     corrections to today's behaviour: <a short phrase and the link for each, and merged or
     waiting>"; Default: "they stay; say so here to turn any of them back").
-    On any run after about 5:30 pm Eastern that is not the evening page run: for each correction
+    On every later pass of the evening: for each correction
     merged today that no "OWNER id=corrections-" note of today names, post one with
     id=corrections-<YYYY-MM-DD>-pr<n>. The lane that merges a correction late in the day posts the
     same note under the merge rule, so check for it first.
@@ -896,11 +905,11 @@ Where you work: never switch branches, commit or change files in the folder you 
 
 10. Send the owner's notes, for each entry in notes and each note you posted in steps 7 and 9. Run ToolSearch with the query select:PushNotification and send one notification per note: one line under 200 characters, "ninchendogs needs you (<kind>): <what is needed, short>. If you do nothing: <the default, short>", with no dog's name. Then post one comment on issue 55 whose only line is `NOTIFIED id=<key> push=<sent|not sent|unavailable>`, with what the tool reported (unavailable when it could not be loaded). Post it whatever the result, so each note is tried once and never repeated. A result of sent means the desktop, and the phone only while Remote Control is connected for this session: say in the summary that phone delivery is not confirmed.
 
-11. End with a short summary: each question id and the answer given or that it went to the owner; waiting owner questions settled, with the line used; corrections approved; page answers posted; notes sent, with the push result; and anything the owner must do. In a run that begins between 9 and 10 pm Eastern, also run ToolSearch with the query select:mcp__ccd_session_mgmt__get_usage, call it once and add percentUsed of "Weekly · all models" and "Weekly · Fable". Then go to Wait.
+11. End with a short summary: each question id and the answer given or that it went to the owner; waiting owner questions settled, with the line used; corrections approved; page answers posted; notes sent, with the push result; and anything the owner must do. Then go to Wait.
 
 Wait (after every pass, and when a pass had nothing to do). When fewer than 20 minutes have passed since this run began, run this with the Bash tool and run_in_background set to true, with <m> the whole minutes left until 27 minutes after the start, then end your message with one short line:
    node "<S>/claude-ready.mjs" watch --only inbox-answers --for <m>
-It looks at GitHub once a minute without using you, and you are called again when it ends. When the JSON line it prints has an entry in start, begin a new pass at step 1: that step's own JSON says what to do, and "this run" in the steps below it means this pass. Documents read earlier in the run still stand unless origin/main has moved since. When start is empty, or there is no JSON line, stop with the summary; the next timed run carries on. Never start, change or switch off a task.
+It looks at GitHub once a minute without using you, and you are called again when it ends. When the JSON line it prints has an entry in start, begin a new pass at step 1: that step's own JSON says what to do, and "this run" in the steps below it means this pass. Documents read earlier in the run still stand unless origin/main has moved since. When start is empty, or there is no JSON line, stop with the summary; the next timed run carries on. Never start, change or switch off a task. In a run that begins between 9 and 10 pm Eastern, whether or not it had work, before the summary that ends it, run ToolSearch with the query select:mcp__ccd_session_mgmt__get_usage, call it once and add percentUsed of "Weekly · all models" and "Weekly · Fable" to that summary.
 ```
 
 **1.5 Keep it running.** Click Run now on a new task once and read that run. The tasks need Auto

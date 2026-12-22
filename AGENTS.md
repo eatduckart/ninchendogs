@@ -32,7 +32,8 @@ binding and outranks every other goal**.
 - **Loki is healthy, loved and simply present.** No dedication and no mention of his passing,
   anywhere. Tired or bored is fine; he is never ill, hurt, in pain, scared, scolded,
   humiliated or limp. Every asset or change involving him passes the red-flag checklist and
-  an owner gate; drafts where he looks wrong or unwell are held back.
+  an owner gate (a small approved correction instead follows `docs/LOKI.md` section 11, its last
+  sentence); drafts where he looks wrong or unwell are held back.
 - **Gentle rules for every dog alike**, Remy and any dog added later: moods only from
   `MOOD_IDS`; wants rise only during active play and cap at `WANT_CAP`; time away changes
   nothing; earned things never go down; the game never reaches out (no notifications,

@@ -110,8 +110,9 @@ owner's answer or D38 already names the correction. It is on at merge, with no s
 the link to the approval: reviewers and the owner's daily list read it. Each evening Claude lists
 the open and the merged ones for the owner; one that merges after that and is not on the list gets
 a note of its own from the lane that merges it (the merge rule, section 3): three lines, with
-"they stay; say so here to turn any of them back" as the default. When it moves recorded runs, add
-dated new recordings and list the earlier values in the body.
+"they stay; say so here to turn any of them back" as the default. When it moves recorded runs, the
+values it moves, the eight in `RECORDED` included, are replaced by dated new ones, and the body
+lists the earlier values.
 
 **Working an item.** One `codex/<topic>` branch and pull request per item (or per named part
 where an item says "2 PRs"), cut from fresh `main` in your own worktree; tests first; topic
@@ -361,8 +362,8 @@ Corrections to everyday behaviour come first, then fetch and drag-to-throw, then
   own switch.
 - **Lane C:** evening light from the lamps alone, with more lamps on the side walls if that is too
   dim (key-pose stills first, as a fresh G26 package); then more varied captions, behind a switch.
-- **Lane S:** corrections that share files merge in this order: the opening hello, fetch (#66,
-  Lane A's), the water visits, the turns.
+- **Lane S:** corrections that share files merge in this order: the opening hello with
+  the turns counted across clips, the blocked turns, the water visits.
 
 The owner sees clips of the shared serving and the wag before anything else happens with them.
 Toys on the floor (A1, #76) and side by side (A2, `move.sideBySide`) wait: the first on the owner's
@@ -1083,8 +1084,8 @@ warm, non-overhead light; no glow and no bright rim on the dogs; shadows kept.
 |---|---|
 | Corrections to everyday behaviour, then fetch and drag-to-throw, then whatever else is steady and accepted on a phone | The wider room, the shop and the wallet; the shared serving, the wag as the hand lifts and more varied captions; side by side; everything Dec 24 did not take |
 
-The cut-off times are in the calendar (section 2). Work that aims at Jan 3 may merge outside a
-freeze and the Dec 24 hold (merge rule, point 5), with its switch at today's behaviour. "On" needs
+The cut-off times are in the calendar (section 2). Work that aims at Jan 3 may merge before a freeze, or
+once the Dec 24 hold has ended (merge rule, point 5), with its switch at today's behaviour. "On" needs
 a page, an answer and a flip, so the practical cut for Dec 24 is the Dec 23 evening page.
 
 ## 7. After the release

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import {
-  auditMerges, classify, comparePrompts, daytimeMinutes, deployState, dueWork, easternHalfDay, gatesState, headState, inboxState,
-  needsSecond, ownerNoteIds, parseList, pickWork, printedPrompts, readMemory, reviewQueue, secondQueue, secondWatch,
+  auditMerges, classify, comparePrompts, daytimeMinutes, deployState, dueWork, easternHalfDay, gatesState, headState, inboxReader, inboxState,
+  needsSecond, ownerNoteIds, parseList, pickWork, printedPrompts, READS, readMemory, reviewQueue, secondQueue, secondWatch,
 } from './claude-ready.mjs';
 
 const NOW = Date.parse('2026-12-21T12:00:00Z');
@@ -380,6 +380,33 @@ describe('waiting for work', () => {
       ['inbox-answers', 'q-A-A1'], ['inbox-answers', 'note-n1'],
     ]);
     expect(dueWork({ open: [], comments: [] }, lists, NOW)).toEqual([]);
+  });
+  it('reads for each task only its own part, and the inbox for no reviewer', () => {
+    expect(Object.keys(READS).filter((task) => READS[task].includes('comments'))).toEqual(['inbox-answers', 'gate-batch']);
+    const risky = pr({ files: [{ path: 'src/sim/world.ts' }] });
+    let asked = 0;
+    const notes = () => { asked += 1; return new Set(); };
+    expect(dueWork({ open: [risky], notes }, lists, NOW, undefined, ['review-second']).map((d) => d.task)).toEqual(['review-second']);
+    expect(dueWork({ open: [pr()], notes }, lists, NOW, undefined, ['review-routine']).map((d) => d.task)).toEqual(['review-routine']);
+    expect(asked).toBe(0);
+    // Only when a note would be due does a reviewer ask which ones are already there.
+    const waited = pr({ files: risky.files, statusCheckRollup: [{ ...check('verify'), completedAt: ago(90) }, status('review/primary', 'SUCCESS')] });
+    expect(dueWork({ open: [waited], notes }, lists, NOW, undefined, ['review-risky']).map((d) => d.why)).toEqual(['a late second opinion']);
+    expect(asked).toBe(1);
+  });
+  it('sees an open package on every look, before the merged ones are read', () => {
+    const open = [pr({ labels: [{ name: 'gate-ready' }], statusCheckRollup: [check('verify'), status('review/primary', 'SUCCESS')] })];
+    expect(dueWork({ open, comments: [] }, lists, NOW, undefined, ['gate-batch']).map((d) => d.key)).toEqual([`10@${SHA}`]);
+  });
+  it('reads the inbox whole once, then only what changed', () => {
+    const rest = (id, body, minutes, updated = minutes) => ({ id, body, created_at: ago(minutes), updated_at: ago(updated), author_association: 'MEMBER' });
+    const asked = [];
+    const answers = [[rest(1, 'one', 60), rest(2, 'two', 50)], [rest(2, 'two', 50), rest(3, 'three', 5)], [rest(1, 'one, edited', 60, 1), rest(3, 'three', 5)]];
+    const read = inboxReader((since) => { asked.push(since); return answers.shift(); });
+    expect(read().map((r) => r.body)).toEqual(['one', 'two']);
+    expect(read().map((r) => r.body)).toEqual(['one', 'two', 'three']);
+    expect(read().map((r) => r.body)).toEqual(['one, edited', 'two', 'three']);
+    expect(asked).toEqual([null, ago(50), ago(5)]);
   });
   it('names a stopped deploy run once, and a requested page', () => {
     const seen = { open: [], merged: [], runs: [{ headSha: SHA, status: 'completed', conclusion: 'failure', databaseId: 1 }], comments: [c('PAGE REQUEST', 5)] };
