@@ -492,6 +492,15 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
         pack, layout: c.layout, now, bowls: scratch.bowls, toys: scratch.toys, others: c.others, index: c.index, count: c.count,
       });
       d.routine = next.routine;
+      // A close visit can occupy a favourite resting place. Keep the companion's
+      // chosen rest and duration here instead of walking back into the same space.
+      if (d.routine.kind === 'rest' && d.routine.goal) {
+        const spot = d.routine.goal;
+        if (c.others.some((o) => o.mind.routine.kind === 'attend' && o.mind.routine.until > now &&
+          distance(o.pos, spot) < comfortRadius(pack))) {
+          d.routine = { ...d.routine, goal: null, facing: headingTo(dog.pos, viewerPoint(c.layout)), touching: false };
+        }
+      }
       d.rng = next.rng;
       if (next.routine.kind === 'invite') invitedAt = now;
     }

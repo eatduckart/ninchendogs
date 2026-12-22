@@ -21,6 +21,19 @@ const attend = (dog: string): Intent => ({ kind: 'attend', dog });
 const stroke = (dog: string, phase: 'start' | 'move' | 'end'): Intent =>
   ({ kind: 'pet', dog, phase, region: 'head', strokeSpeed: 90 });
 
+function visitInputs(dog: string, index: number, t: number): Intent[] {
+  const inputs: Intent[] = [];
+  if (t === 0) {
+    inputs.push(attend(dog));
+    if (index % 2 === 0) inputs.push({ kind: 'tap-dog', dog });
+  }
+  if (t <= 6 * SIM_HZ && t % 15 === 0) {
+    inputs.push({ kind: 'pet', dog, phase: t === 0 ? 'start' : t === 6 * SIM_HZ ? 'end' : 'move',
+      region: index % 2 ? 'back' : 'head', strokeSpeed: index % 2 ? 0 : 80 });
+  }
+  return inputs;
+}
+
 function visiting(packs: readonly DogPack[], routine: Routine = { kind: 'idle', until: 1 }): World {
   const w = createWorld(close(packs), { seed: 7, roster: packs.map((p) => p.id) });
   const dog = first(w);
@@ -189,16 +202,7 @@ describe('settling with the player in close-up', () => {
         const reaching = (w.dogs[dog] as SimDog).mind.body.gesture === 'pickup' && !w.dogs[dog]!.holding;
         let away = 0, picked = false, placed = false;
         for (let t = 0; t <= 26 * SIM_HZ; t++) {
-          const inputs: Intent[] = [];
-          if (t === 0) {
-            inputs.push(attend(dog));
-            if (index % 2 === 0) inputs.push({ kind: 'tap-dog', dog });
-          }
-          if (t <= 6 * SIM_HZ && t % 15 === 0) {
-            inputs.push({ kind: 'pet', dog, phase: t === 0 ? 'start' : t === 6 * SIM_HZ ? 'end' : 'move',
-              region: index % 2 ? 'back' : 'head', strokeSpeed: index % 2 ? 0 : 80 });
-          }
-          w = stepWorld(w, inputs, ctx);
+          w = stepWorld(w, visitInputs(dog, index, t), ctx);
           const d = w.dogs[dog] as SimDog;
           picked ||= w.events.some((e) => e.kind === 'pickup' && e.dog === dog);
           placed ||= w.events.some((e) => e.kind === 'drop' && e.dog === dog);
@@ -223,6 +227,40 @@ describe('settling with the player in close-up', () => {
     expect(visits).toBe(60);
     expect(pickups).toBeGreaterThan(0);
   }, 45_000);
+
+  it.each(views)('the companion finds a clear place to rest on the fifth visit in %s', (view) => {
+    const ctx = close(DOG_PACKS, view), roster = DOG_PACKS.map((p) => p.id);
+    // Seed 12. A visit starts while the companion is already heading for the sunbeam.
+    // After stepping aside it still wants to rest, with the same place now occupied.
+    const seed = 12, gap = comfortRadius(DOG_PACKS[1]!);
+    let w = createWorld(ctx, { seed, roster });
+    let stepsAside = 0, choices = 0, settled = false;
+    const occupied: number[] = [];
+    for (let index = 0; index < 5; index++) {
+      const dog = roster[(seed + index) % roster.length]!;
+      const start = (5 + 36 * index) * SIM_HZ;
+      while (w.tick < start) w = stepWorld(w, [], ctx);
+      for (let t = 0; t < 26 * SIM_HZ; t++) {
+        const before = (w.dogs[roster[1]!] as SimDog).mind.routine;
+        w = stepWorld(w, visitInputs(dog, index, t), ctx);
+        const visitor = w.dogs[dog] as SimDog;
+        if (index !== 4 || visitor.mind.routine.kind !== 'attend') continue;
+        const companion = w.dogs[roster[1]!] as SimDog;
+        const rest = companion.mind.routine;
+        if (rest.kind === 'space' && before.kind === 'rest') stepsAside++;
+        if (rest.kind !== 'rest' || stepsAside === 0) continue;
+        if (before.kind !== 'rest') {
+          choices++;
+          if (rest.goal && distance(rest.goal, visitor.pos) < gap) occupied.push(w.tick);
+        }
+        if (rest.settledAt !== null && distance(companion.pos, visitor.pos) >= gap) settled = true;
+      }
+    }
+    expect(choices).toBeGreaterThan(0);
+    expect(occupied).toEqual([]);
+    expect(stepsAside).toBe(1);
+    expect(settled).toBe(true);
+  });
 
   it.each(views)('turns beside a resting toy on a second touch in %s', (view) => {
     const ctx = close(DOG_PACKS, view), roster = DOG_PACKS.map((p) => p.id);
