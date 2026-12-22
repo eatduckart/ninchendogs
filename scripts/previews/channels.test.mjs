@@ -9,7 +9,7 @@ const closed = (hours, over = {}) => ({ state: 'closed', merged_at: null, closed
 const merged = (hours, over = {}) => closed(hours, { merged_at: hoursAgo(hours), ...over });
 const open = { state: 'open', merged_at: null, closed_at: null, labels: [] };
 const gateReady = { labels: [{ name: 'contract' }, { name: 'gate-ready' }] };
-const comment = (body, association = 'OWNER') => ({ body, author_association: association });
+const comment = (body, association = 'OWNER', login = 'visitor') => ({ body, author_association: association, user: { login } });
 
 /** The made-up inventory: every kind of channel the sweep can meet, with what should happen. */
 const INVENTORY = [
@@ -62,6 +62,7 @@ describe('chooseChannels', () => {
     const one = (pull) => choose({ channels: [channel('pr30-topic')], pulls: new Map([[30, pull]]) })[0].action;
     expect(one({})).toBe('keep');
     expect(one({ ...closed(1), closed_at: null, ...gateReady })).toBe('keep');
+    expect(one({ ...merged(90), labels: undefined })).toBe('keep');
   });
   it('honours a keep line through the end of its day in New York, in winter and in summer', () => {
     const at = (until, now) => choose({ channels: [channel('pr15-codex-kept')], keepLines: [{ pr: 15, until }], now: Date.parse(now) })[0].action;
@@ -84,7 +85,7 @@ describe('easternDate', () => {
 
 describe('run', () => {
   /** Stands in for gh and firebase-tools, and notes what was asked of them. */
-  const world = ({ staying = [], unreadable = [] } = {}) => {
+  const world = ({ staying = [], unreadable = [], comments = [COMMENTS.slice(0, 2), COMMENTS.slice(2)], permission = () => 'read' } = {}) => {
     const asked = [];
     const removed = [];
     const lines = [];
@@ -93,10 +94,12 @@ describe('run', () => {
       log: (line) => lines.push(line),
       gh: (args) => {
         asked.push(args[1]);
+        const who = /\/collaborators\/([^/]+)\/permission$/.exec(args[1]);
+        if (who) return { permission: permission(who[1]) };
         const pr = /\/pulls\/(\d+)$/.exec(args[1]);
         if (!pr) {
           if (unreadable.includes('comments')) throw new Error('not reachable');
-          return [COMMENTS.slice(0, 2), COMMENTS.slice(2)];
+          return comments;
         }
         if (!pulls.has(Number(pr[1]))) throw new Error('not reachable');
         return pulls.get(Number(pr[1]));
@@ -140,6 +143,31 @@ describe('run', () => {
     for (const argv of [['--delete', '--pr', ''], ['--delete', '--pr', '1x'], ['--delete', '--pull=10']]) {
       const w = world();
       expect(() => run(argv, w.tools)).toThrow();
+      expect(w.removed).toEqual([]);
+    }
+  });
+  it('trusts a keep line by someone who may write here, whatever association GitHub shows', () => {
+    // A private member reads as CONTRIBUTOR to the workflow's own token.
+    const line = [[comment('KEEP-PREVIEW pr=10 until=2026-12-30', 'CONTRIBUTOR', 'someone')]];
+    const removedWith = (permission) => {
+      const w = world({ comments: line, permission });
+      run(['--delete', '--pr', '10'], w.tools);
+      return w.removed;
+    };
+    for (const p of ['admin', 'maintain', 'write']) expect(removedWith(() => p), p).toEqual([]);
+    for (const p of ['read', 'none']) expect(removedWith(() => p), p).toHaveLength(2);
+    expect(removedWith(() => { throw new Error('not reachable'); })).toEqual([]);
+  });
+  it('asks about an author once, and only for a valid keep line', () => {
+    const keep = comment('KEEP-PREVIEW pr=10 until=2026-12-30', 'CONTRIBUTOR', 'someone');
+    const w = world({ comments: [[keep, keep, comment('A plain note', 'NONE', 'visitor')]] });
+    run([], w.tools);
+    expect(w.asked.filter((path) => path.includes('/collaborators/'))).toHaveLength(1);
+  });
+  it('removes nothing when the comments come back in another shape', () => {
+    for (const comments of [{ message: 'x' }, [{ message: 'x' }]]) {
+      const w = world({ comments });
+      expect(() => run(['--delete'], w.tools)).toThrow('could not be read');
       expect(w.removed).toEqual([]);
     }
   });

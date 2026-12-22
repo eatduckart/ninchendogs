@@ -42,13 +42,17 @@ const isDay = (text) => {
   return !Number.isNaN(at) && new Date(at).toISOString().startsWith(text);
 };
 
-/** The keep lines by trusted authors: the repository is public, so anyone can comment. */
-export function parseKeepLines(comments) {
+/**
+ * The keep lines by trusted authors: the repository is public, so anyone can comment. GitHub
+ * shows a member whose membership is private as CONTRIBUTOR to the workflow's own token, so
+ * `mayWrite` is asked about the author of a keep line the association alone does not settle.
+ */
+export function parseKeepLines(comments, mayWrite = () => false) {
   const lines = [];
   for (const c of comments) {
-    if (!TRUSTED.has(c.author_association)) continue;
     const m = /^KEEP-PREVIEW pr=(\d+) until=(\d{4}-\d{2}-\d{2})$/.exec(String(c.body || '').split(/\r?\n/)[0]);
-    if (m && isDay(m[2])) lines.push({ pr: Number(m[1]), until: m[2] });
+    if (!m || !isDay(m[2])) continue;
+    if (TRUSTED.has(c.author_association) || mayWrite(c.user?.login)) lines.push({ pr: Number(m[1]), until: m[2] });
   }
   return lines;
 }
@@ -67,12 +71,12 @@ export function chooseChannels({ channels, pulls, keepLines, now }) {
     if (pr === null) return keep('not a pull request preview');
     const pull = pulls.get(pr);
     if (pull?.state === 'open') return keep('its pull request is open');
-    if (pull?.state !== 'closed') return keep('its pull request could not be read');
+    if (pull?.state !== 'closed' || !Array.isArray(pull.labels)) return keep('its pull request could not be read');
     const until = keepLines.filter((l) => l.pr === pr).map((l) => l.until).sort().pop();
     if (until && today <= until) return keep(`a keep line through ${until}`);
     // Written so that a closing time that cannot be read keeps the preview too.
     const twoDaysOn = now - Date.parse(pull.closed_at) >= GATE_READY_MS;
-    if ((pull.labels || []).some((l) => l.name === 'gate-ready') && !twoDaysOn) return keep('gate-ready, closed less than two days ago');
+    if (pull.labels.some((l) => l.name === 'gate-ready') && !twoDaysOn) return keep('gate-ready, closed less than two days ago');
     return { id, action: 'remove', reason: pull.merged_at ? 'its pull request is merged' : 'its pull request is closed without merging' };
   });
 }
@@ -107,7 +111,20 @@ export function run(argv, tools = {}) {
 
   const listed = t.firebase(['hosting:channel:list', '--site', SITE]).channels;
   const channels = values.pr ? listed.filter((c) => prOfChannel(channelId(c)) === Number(values.pr)) : listed;
-  const keepLines = parseKeepLines(t.gh(['api', `repos/${repo}/issues/${KEEP_ISSUE}/comments?per_page=100`, '--paginate', '--slurp']).flat());
+  const pages = t.gh(['api', `repos/${repo}/issues/${KEEP_ISSUE}/comments?per_page=100`, '--paginate', '--slurp']);
+  if (!Array.isArray(pages) || !pages.every(Array.isArray)) throw new Error('the keep lines could not be read');
+  const answers = new Map();
+  // An answer that cannot be read counts as yes: keeping a preview a little longer is harmless.
+  const mayWrite = (login) => {
+    if (!login) return true;
+    if (!answers.has(login)) {
+      let yes = true;
+      try { yes = ['admin', 'maintain', 'write'].includes(t.gh(['api', `repos/${repo}/collaborators/${encodeURIComponent(login)}/permission`]).permission); } catch { /* unread */ }
+      answers.set(login, yes);
+    }
+    return answers.get(login);
+  };
+  const keepLines = parseKeepLines(pages.flat(), mayWrite);
   const pulls = new Map();
   for (const pr of new Set(channels.map((c) => prOfChannel(channelId(c))))) {
     if (pr === null) continue;
