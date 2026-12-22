@@ -214,8 +214,8 @@ export function turnSpot(
   // (What it backs out counts toward the step.)
   const base = out ?? pos, most = TURN_SPOT_M - distance(pos, base);
   // Only a turn a toy holds: one another dog's body holds waits for that dog.
-  const first = want(base);
-  if (sweepClear(base, heading, first, Math.sign(angleDelta(heading, first)) || 1, self, toys)) return null;
+  const first = want(pos);
+  if (sweepClear(pos, heading, first, Math.sign(angleDelta(heading, first)) || 1, self, toys)) return null;
   const here = way(base);
   if (here !== null && (!out || reaches(out))) return { to: out, round: here };
   const ways = TURN_SPOT_WAYS_RAD.map((off) => ({ dir: forwardOf(heading + off), at: base, open: true }));

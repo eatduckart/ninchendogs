@@ -152,6 +152,21 @@ describe('a turn on the spot beside a lying toy', () => {
     expect(starts === 0 || (starts === 1 && moved > 0.05), `${starts} starts, ${(moved * 100).toFixed(1)} cm`).toBe(true);
   });
 
+  it('is made by backing out of a bowl when that alone gives it room', () => {
+    const pack = DOG_PACKS.find((p) => p.meal)!, bowl = HOME.spots['food-bowl'], pos = { x: bowl.x + pack.meal!.reachM, z: bowl.z };
+    const home = { ...fakeContext([pack]), newMoods: false }, start = createWorld(home, { seed: 1, roster: [pack.id] }), dog = start.dogs[pack.id] as SimDog;
+    let faced = Infinity;
+    let w: World = {
+      ...start, toys: { ball: { pos: { x: pos.x + 0.3 * Math.sin(210 * DEG), z: pos.z + 0.3 * Math.cos(210 * DEG) }, heldBy: null, inFlight: null } },
+      dogs: { [pack.id]: { ...dog, pos, heading: -90 * DEG, mind: { ...dog.mind, greeted: true, routine: { kind: 'idle', until: 60 } } } as SimDog },
+    };
+    for (let i = 0; i < 6 * SIM_HZ; i++) {
+      w = stepWorld(w, stroke(pack.id, i), home);
+      if (offViewer(w.dogs[pack.id] as SimDog) < 5 * DEG) faced = Math.min(faced, w.t);
+    }
+    expect(faced).toBeLessThanOrEqual(3.5);
+  });
+
   it('never goes round past its back to the player when the turn is a small one', () => {
     // A played session (seed 84, 181 s): stroked about 60 degrees off, it went the other 300 degrees round.
     const pack = DOG_PACKS[1]!;
