@@ -55,6 +55,55 @@ test('scene icons keep the room insets, thumb targets and keyboard focus', async
     }
   }
 
+  if (style === 'outline') {
+    for (const theme of ['light', 'dark']) {
+      const colours = await page.evaluate((value) => {
+        const root = document.documentElement;
+        root.dataset.theme = value;
+        const sample = document.createElement('span');
+        document.body.append(sample);
+        const read = (token: string) => {
+          sample.style.color = `var(--${token})`;
+          return getComputedStyle(sample).color;
+        };
+        const ink = read(value === 'light' ? 'foreground' : 'card');
+        const paper = read(value === 'light' ? 'card' : 'foreground');
+        sample.remove();
+        return { ink, paper };
+      }, theme);
+      const word = await brand.evaluate(el => {
+        const { color, textShadow } = getComputedStyle(el);
+        return { color, textShadow };
+      });
+      expect.soft(word.color).toBe(colours.ink);
+      expect.soft(word.textShadow).toContain(colours.paper);
+      expect.soft(word.textShadow).toContain(colours.ink);
+      // Sample the inside of the gear and the middle of the palm in the
+      // glyph's 24-unit view box. The open curves alone leave the palm clear.
+      for (const [button, x, y] of [[settings, 12, 6], [care, 8, 14]] as const) {
+        const keyline = button.locator('.nd-scene-keyline');
+        expect.soft(await button.evaluate(el => getComputedStyle(el).color)).toBe(colours.ink);
+        expect.soft(await keyline.evaluate(el => getComputedStyle(el).stroke)).toBe(colours.paper);
+        const covered = await keyline.evaluate((svg, { x, y, paper }) =>
+          Array.from(svg.children).some(part => part instanceof SVGGeometryElement &&
+            getComputedStyle(part).fill === paper && part.isPointInFill(new DOMPoint(x, y))), { x, y, paper: colours.paper });
+        expect.soft(covered).toBe(true);
+      }
+      await care.press('Enter');
+      await expect(care).toHaveCSS('background-color', colours.paper);
+      await page.keyboard.press('Escape');
+      await expect(care).toBeFocused();
+      const ring = await care.evaluate(el => getComputedStyle(el).boxShadow);
+      expect(ring).toContain(colours.ink);
+      expect(ring).toContain(colours.paper);
+    }
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+  } else {
+    for (const button of [settings, care]) {
+      await expect(button.locator('svg').first()).toHaveCSS('fill', 'none');
+    }
+  }
+
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => [
     Math.ceil(document.querySelector('.nd-topbar')!.getBoundingClientRect().bottom),
