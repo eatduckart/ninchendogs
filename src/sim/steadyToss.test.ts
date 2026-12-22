@@ -28,7 +28,11 @@ describe('a steadier landing', () => {
   it.each([
     [1, 120, 'ball', 'roll', false],
     [4, 90, 'purple-chicken', 'slide', true],
-    [5, 720, 'purple-chicken', 'lob', true],
+    // (Three seconds in, before either dog has chosen anything much, so nothing they do later moves it. Until 2026-12-21 this was
+    // seed 5 at step 720, where a dog now stands elsewhere and the toss waits its turn.)
+    [7, 180, 'purple-chicken', 'lob', true],
+    // (Both dogs have moved about by now.)
+    [11, 1680, 'purple-chicken', 'lob', true],
   ] as const)('keeps the path and times each leg and the view for seed %i at step %i', (seed, at, toy, first, twoLegs) => {
     const usual = fakeContext(DOG_PACKS);
     const steady = fakeContext(DOG_PACKS, { features: { 'play.tossFeel': 'steady' } });
@@ -55,7 +59,8 @@ describe('a steadier landing', () => {
     expect(b.sight).toEqual({ eye: a.sight!.eye, until: time + SIGHT_AFTER_S });
   });
 
-  it.each([[4, 90], [5, 720]])('takes a dragged toy straight from the hand in place of two legs at seed %i step %i', (seed, tick) => {
+  // (Until 2026-12-22 also seed 5 at step 720, where a dog now walks by the toy and the toss waits its turn.)
+  it.each([[4, 90], [7, 180], [11, 1680]])('takes a dragged toy straight from the hand in place of two legs at seed %i step %i', (seed, tick) => {
     const plain = fakeContext(DOG_PACKS);
     let w = createWorld(plain, { seed, roster: DOG_PACKS.map((p) => p.id) });
     while (w.tick < tick) w = stepWorld(w, [], plain);

@@ -77,6 +77,8 @@ export type Routine =
       readonly blocked?: readonly number[];
       /** Chasing: the side of the toy it is coming to (a heading from the toy), kept while it stays clear. Absent reads as none. */
       readonly side?: number;
+      /** Chasing: it reaches for the toy from where it stands (fetch.ts withinStretch), so it turns to it and does not set off again. Absent reads as no. */
+      readonly reaching?: boolean;
       readonly stageUntil: number;
       readonly until: number;
     }
@@ -171,8 +173,15 @@ export interface Mind {
   readonly stuck: { readonly goal: Vec2; readonly seconds: number; readonly from: Vec2; readonly best?: number } | null;
   /** Seconds a turn on the spot has been held without a break, because it would swing into another dog's body. */
   readonly turnHeldFor: number;
-  /** Seconds it has stood in one place with its back to the viewer, whatever it shows meanwhile. Absent reads as none. */
+  /** Seconds it has stood in one place with its back to the viewer, whatever it shows meanwhile, but for a visit to a bowl. Absent reads as none. */
   readonly backTurnedFor?: number;
+  /**
+   * A turn a lying toy held, now being made where there is room for it (brain.ts TURN_STEP_S): a small step
+   * `to` there first, without turning (null once it is there), then round to `face`, the way `round` goes
+   * (navigation turnSpot; null once that is the short way). `stay` is the place it was settling short of, if any.
+   * Over by `until`. Absent reads as none.
+   */
+  readonly turnStep?: { readonly to: Vec2 | null; readonly face: Vec2 | 'player' | number; readonly round: number | null; readonly stay: Vec2 | null; readonly until: number } | null;
   /** Last pet input (start or move), so a lost pointer-up still ends petting. */
   readonly petInputAt: number;
   /** Set by a close-up entry. Later strokes renew the stay even after the dog has set off. */
@@ -276,10 +285,11 @@ export interface Mind {
   /**
    * Giving way to another dog it was pressed up against (brain.ts): a short, calm step to `to`, made
    * without turning, from `since` until `until`. Until `keep`, the goal it was pressing toward (`goal`)
-   * counts as reached where it is (plan reached), and a turn it was waiting to make (`turn`) is let be.
+   * counts as reached where it is (plan reached), and a turn it was waiting to make (`turn`) is let be
+   * (`from`: where its last step for that began; `rest`: with no further step to take, it waits quietly until then).
    * Absent reads as none.
    */
-  readonly giveWay?: { readonly goal: Vec2 | null; readonly to: Vec2; readonly since: number; readonly until: number; readonly keep: number; readonly turn: boolean } | null;
+  readonly giveWay?: { readonly goal: Vec2 | null; readonly to: Vec2; readonly since: number; readonly until: number; readonly keep: number; readonly turn: boolean; readonly from?: Vec2; readonly rest?: number } | null;
 }
 
 export interface SimDog extends DogState {

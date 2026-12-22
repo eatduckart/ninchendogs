@@ -204,7 +204,11 @@ describe('a toy lying on the floor', () => {
   });
 
   // A scene from a played session (2026-12-21): two toys side by side, and its nose comes down short of the nearer one.
-  it('has a dog on its way to the player lower its nose to it only once when it does not move', () => {
+  it.each([
+    ['only once when it does not move', [], 1],
+    // The owner's answer (S1, 2026-12-21): it lets the toy be until it does something else, such as when it is called again.
+    ['once more when it is called again', [4], 2],
+  ] as const)('has a dog on its way to the player lower its nose to it %s', (_, calls, times) => {
     const lying = { macaron: { x: 0.026, z: 0.497 }, ball: { x: 0.05, z: 0.65 }, rope: { x: -0.288, z: 0.257 } };
     const [pack, other] = DOG_PACKS;
     const ctx = fakeContext(DOG_PACKS);
@@ -222,14 +226,14 @@ describe('a toy lying on the floor', () => {
     const lowered: Partial<Record<ToyId, number>> = {};
     for (let step = 0; step < 60 * 25; step++) {
       const was = (w.dogs[pack!.id] as SimDog).mind.nudge;
-      w = stepWorld(w, [], ctx);
+      w = stepWorld(w, calls.some((s) => step === 60 * s) ? [{ kind: 'call', dog: pack!.id }] : [], ctx);
       const { nudge, routine: r } = (w.dogs[pack!.id] as SimDog).mind;
       if (r.kind !== 'player') break;
       if (nudge?.stage === 'push' && was?.stage !== 'push' && w.toys[nudge.toy]?.pos.x === lying[nudge.toy as keyof typeof lying].x) {
         lowered[nudge.toy] = (lowered[nudge.toy] ?? 0) + 1;
       }
     }
-    expect(lowered).toEqual({ macaron: 1 });
+    expect(lowered).toEqual({ macaron: times });
   });
 });
 

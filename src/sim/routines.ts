@@ -24,6 +24,12 @@ export function tuckedDuringVisit({ mind }: SimDog, now: number): boolean {
   return mind.tuckedTouch === true && (mind.closeUntil ?? 0) > now;
 }
 
+/** Sitting with its paw tucked, the hand still there or lifted: the sit is part of the visit until the stay is over. */
+export function sitsDuringVisit(dog: SimDog, now: number): boolean {
+  const r = dog.mind.routine;
+  return tuckedDuringVisit(dog, now) || (r.kind === 'rest' && r.posture === 'sit' && (dog.mind.closeUntil ?? 0) > now);
+}
+
 /** The lift dates the rest of a visit without replacing a newer call, toss or step for room. */
 export function liftHand(dog: SimDog, now: number): Partial<Mind> {
   return dog.mind.routine.kind === 'attend' ? settleWithPlayer(dog, now) : { closeUntil: now + CLOSE_STAY_S };
@@ -88,7 +94,7 @@ function randomFloorPoint(rng: number, radius: number, layout: HomeLayout): read
 }
 
 /** A random floor point that does not leave the dog standing across a bed's rim (a few draws). */
-function wanderPoint(rng: number, radius: number, layout: HomeLayout): readonly [Vec2, number] {
+export function wanderPoint(rng: number, radius: number, layout: HomeLayout): readonly [Vec2, number] {
   let [goal, next] = randomFloorPoint(rng, radius, layout);
   for (let tries = 0; tries < 6 && layout.bedUnder(goal, radius); tries++) [goal, next] = randomFloorPoint(next, radius, layout);
   return [goal, next];

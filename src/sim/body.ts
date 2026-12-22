@@ -189,6 +189,8 @@ export interface BodyWorld {
    * or turning one way and back, on the spot: Mind.onSpot); absent reads as none.
    */
   readonly heldHere?: number;
+  /** A turn on the spot goes this way round (+1 or -1) though it is the long way (Mind.turnStep); absent, the short way. */
+  readonly round?: number | null;
   /** A final turn at a bowl or toward the player, with the sizes of the toys lying nearby. */
   readonly stillTurn?: { readonly visit: boolean; readonly heldFor: number; readonly toys: readonly LyingToy[] };
 }
@@ -410,7 +412,7 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
   const target = faceHeading(desire.face, f.pos, w.layout.player);
   const facing = target === null || Math.abs(angleDelta(f.heading, target)) < FACE_TOLERANCE;
   // A turn on the spot that would swing its muzzle or hind end into another dog's body waits until it is clear.
-  let turned = target === null ? f.heading : turnToward(f.heading, target, STILL_TURN_RATE * SIM_DT);
+  let turned = target === null ? f.heading : w.round ? angleDelta(0, f.heading + w.round * STILL_TURN_RATE * SIM_DT) : turnToward(f.heading, target, STILL_TURN_RATE * SIM_DT);
   let heading = f.heading;
   if (turned !== heading) {
     const self = withHead(pack, w.holding, HEAD_DOWN.has(f.action));

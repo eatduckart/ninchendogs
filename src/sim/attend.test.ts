@@ -221,6 +221,32 @@ describe('settling with the player in close-up', () => {
       expect(distance(other(chosen).pos, guest(chosen).pos)).toBeGreaterThan(comfortRadius(companion));
     });
 
+    it.each(views)('keeps the sit as part of the visit after the hand lifts in %s', (view) => {
+      const { ctx, world } = seated(view, { kind: 'wander', goal: { x: 0, z: 0.7 }, then: 'sniff', until: 10 });
+      const lifted = stepWorld(world, [{ kind: 'pet', dog: visitor.id, phase: 'end', region: 'paws', strokeSpeed: 0 }], ctx);
+      expect(guest(lifted).mind.tuckedTouch).toBe(false);
+      expect(other(lifted).mind.startedMovingAt).toBe(lifted.t);
+      const together = runFor(lifted, ctx, 1).world;
+      expect(guest(together).mind.routine.kind).toBe('rest');
+      expect(guest(together).posture).toBe('sit');
+      expect(guest(together).rng).toBe(guest(world).rng);
+      // The stay itself is dated by the lift, and by nothing after it.
+      expect(guest(together).mind.closeUntil).toBeCloseTo(lifted.t + 20, 6);
+    });
+
+    it.each(views)('turns side-on before the companion looks around after the hand lifts in %s', (view) => {
+      const { ctx, world } = seated(view, { kind: 'wander', goal: here, then: 'look', until: 10 }, Math.PI);
+      const lifted = stepWorld(world, [{ kind: 'pet', dog: visitor.id, phase: 'end', region: 'paws', strokeSpeed: 0 }], ctx);
+      let looking = 0;
+      runFor(lifted, ctx, 4, undefined, (_, w) => {
+        const dog = other(w);
+        if (dog.mind.body.gesture !== 'look_around') return;
+        const off = angleDelta(headingTo(dog.pos, viewerPoint(ctx.layout)), dog.heading);
+        if (looking++ === 0) expect(Math.abs(off)).toBeLessThanOrEqual(80 * Math.PI / 180 + ALIGN_RAD);
+      });
+      expect(looking).toBeGreaterThan(0);
+    });
+
     it.each(views)('answers a fresh toss during the sit in %s', (view) => {
       const { ctx, world } = seated(view, { kind: 'idle', until: 60 });
       const toss = stepWorld(world, [{ kind: 'toss-toy', toy: 'ball', to: { x: 0.84, z: 0.48 } }], ctx);
@@ -463,6 +489,26 @@ describe('settling with the player in close-up', () => {
     expect(visit === 3 ? beside : watching).toBe(true);
     expect(longest).toBeLessThanOrEqual(3.5 * SIM_HZ);
   });
+
+  // Loose toys lie beside the companion in each of these. A dog carrying a toy off is walking too.
+  it.each(views.flatMap((view) => [{ view, seed: 2, visit: 2 }, { view, seed: 4, visit: 1 }, { view, seed: 6, visit: 2 }, { view, seed: 12, visit: 4 }]))(
+    'the companion soon turns from a toy beside it in session $seed, visit $visit in $view', ({ view, seed, visit }) => {
+      const ctx = close(DOG_PACKS, view), roster = DOG_PACKS.map((p) => p.id), viewer = viewerPoint(ctx.layout);
+      const walks: ReadonlySet<string> = new Set(['walk', 'trot', 'run', 'carry']);
+      let w = createWorld(ctx, { seed, roster });
+      let away = 0, longest = 0;
+      while (w.tick <= (5 + 36 * (visit - 1) + 26) * SIM_HZ) {
+        const index = Math.floor((w.tick - 5 * SIM_HZ) / (36 * SIM_HZ));
+        const t = w.tick - (5 + index * 36) * SIM_HZ;
+        w = stepWorld(w, index < 0 ? [] : visitInputs(roster[(seed + index) % roster.length]!, index, t), ctx);
+        if (index !== visit - 1) continue;
+        const d = w.dogs[roster[(seed + visit) % roster.length]!]!;
+        const off = Math.abs(angleDelta(headingTo(d.pos, viewer), d.heading));
+        away = !walks.has(d.action) && off > 110 * Math.PI / 180 ? away + 1 : 0;
+        longest = Math.max(longest, away);
+      }
+      expect(longest).toBeLessThanOrEqual(3.5 * SIM_HZ);
+    });
 
   it.each(views)('the companion finds a clear place to rest on the fifth visit in %s', (view) => {
     const ctx = close(DOG_PACKS, view), roster = DOG_PACKS.map((p) => p.id);
