@@ -195,11 +195,17 @@ export function secondWatch(prs, lists, now, limits = LIMITS, readyAt = () => nu
   return { flags, paused: flags.length > 0 };
 }
 
-/** Each recent merge against the merge rule. `departures` is empty when the rule held. */
-export function auditMerges(merged, lists, now, minutes, limits = LIMITS) {
+/**
+ * Each recent merge against the merge rule. `departures` is empty when the rule held. `listsAt`
+ * gives the path lists in force when a pull request merged, or null when they cannot be read:
+ * `today`, the lists of now, then judge it and the entry says so (`lists: 'today'`).
+ */
+export function auditMerges(merged, today, now, minutes, limits = LIMITS, listsAt = () => null) {
   const out = [];
   for (const pr of merged) {
     if (!pr.mergedAt || minutesBetween(pr.mergedAt, now) > minutes) continue;
+    const then = listsAt(pr);
+    const lists = then ?? today;
     const s = headState(pr);
     const c = classify(pr, lists, limits);
     const departures = [];
@@ -217,6 +223,7 @@ export function auditMerges(merged, lists, now, minutes, limits = LIMITS) {
       evidence: Boolean(marker && (/ carried=/.test(marker.split('\n')[0]) || /^Reviewed with /m.test(marker))),
       departures,
       noted: bodies.some((b) => b.startsWith('Merge audit:')),
+      ...(then ? {} : { lists: 'today' }),
     });
   }
   return out;
@@ -635,8 +642,13 @@ function main(argv) {
     const minutes = Number(opt('audit-minutes', '180'));
     // By merge time, not by creation: a long-lived pull request is audited when it merges.
     const since = new Date(now - minutes * 60000).toISOString().replace(/\.\d+Z$/, 'Z');
-    const merged = gh(['pr', 'list', '--repo', repo, '--state', 'merged', '--search', `merged:>=${since}`, '--limit', '60', '--json', `${PR_FIELDS},mergedAt,comments`]);
-    const audit = auditMerges(merged, lists, now, minutes);
+    const merged = gh(['pr', 'list', '--repo', repo, '--state', 'merged', '--search', `merged:>=${since}`, '--limit', '60', '--json', `${PR_FIELDS},mergedAt,mergeCommit,comments`]);
+    // The lists as they stood on main just before each merge: its first parent.
+    const listsAt = (pr) => {
+      const then = pr.mergeCommit ? readLists(`${pr.mergeCommit.oid}^1`) : null;
+      return then && then.risky !== null ? { ...then, logs: then.logs ?? lists.logs } : null;
+    };
+    const audit = auditMerges(merged, lists, now, minutes, LIMITS, listsAt);
     out.audit = audit.filter((a) => a.departures.length > 0);
     out.audited = audit.length;
     let mainSha = null;

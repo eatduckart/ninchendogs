@@ -167,6 +167,162 @@ paraphrase a ruling about Loki.
 - Supersedes: <earlier entry, or none>
 ```
 
+### 2026-12-21: The close-up's motion clips may be made early (G20)
+- Asked: whether the close-up's motion clips may be prepared while the owner reviews its stills.
+- Options: allow it for the close-up until Thursday (recommended); keep the usual order.
+- Chosen: allow it ("Pass it on", to "Should I pass on the early motion work for the close-up?")
+- Source: the owner's reply in a Claude session of 2026-12-21, late evening; on the inbox as
+  id=thursday-early-motion.
+- Changes: motion clips may be built and filmed before the stills are answered, and are made again
+  if the stills change. The order of the owner's approvals, every check and the switch stay as they
+  are.
+- Supersedes: "stills before motion" for the making of the clips only, and only for this item.
+
+### 2026-12-21: The close-up and drag-to-throw make Dec 24, and what gives way (G20, G24)
+- Asked: how the close-up petting view, and then drag-to-throw as well, can make the Thursday
+  release; whether to put the close-up first with one more correction each for its stay (A83) and
+  its camera (B21); whether to approve the cuts, with Lane C taking the instant pickup.
+- Options: approve both corrections and put the close-up first, with an exception to the Dec 22 noon
+  cut-off; approve the cuts.
+- Chosen: "we need this in the thursday release", then "Approve, close-up first"; "drag-to-throw
+  needs to make Thursday too, what can we drop to make this happen", then "Approve the cuts".
+- Source: the owner's replies in a Claude session of 2026-12-21, late evening; on the inbox as
+  id=A83, id=B21 and id=thursday-cuts for each lane.
+- Changes: Lane A finishes the close-up stay only, Lane B the close-up camera, stills and controls,
+  Lane C the instant pickup. Flick speed joins only if the pickup is in review by the evening of Dec
+  22. Bounce and roll, softer furniture contact, toys resting on a bed or the couch, the close-up
+  expressions, the wag, the shop sheet, bed choice, the wider room, the new save format and varied
+  captions move to Jan 3. What is not ready stays off.
+- Supersedes: the Dec 22 noon cut-off, for the close-up only; and the timing in the entries below on
+  flick speed, on bounce, roll and furniture contact, and on toys resting on a bed or the couch (G24).
+
+### 2026-12-21: A dragged toy goes into the hand as the drag starts (G24)
+- Asked: when a toy is dragged, should it always disappear into the player's hand as the drag starts
+  and be thrown from there, even when it could hop straight from where it lies?
+- Options: on every drag (recommended); leave the toy in place until a safe throw starts, keeping a
+  clear direct hop.
+- Chosen: on every drag ("Yes to all three", said of B21, B23 and A83 together)
+- Source: the owner's reply in a Claude session of 2026-12-21, evening.
+- Changes: item B5, `play.dragToss`; settles the first open point of G24-drag-1. The switch stays
+  undecided until the phone check.
+- Supersedes: for a dragged toss only, the rule that a toy never vanishes from a spot in view.
+
+### 2026-12-21: Toys may rest on a bed or the couch (G24)
+- Asked: when a throw meets a dog bed or the couch, should toys always roll off onto the floor?
+- Options: always roll off (recommended); let them rest there.
+- Chosen: let them rest there ("Let them rest there")
+- Source: the owner's reply in a Claude session of 2026-12-21, evening.
+- Changes: step 4 of the throwing work (G24-drag-3): a toy may come to rest on a bed or the couch
+  where a dog can fetch it.
+- Supersedes: none.
+
+### 2026-12-21: Bounce, roll and softer furniture contact join the throwing work now (G24)
+- Asked: the owner raised it, after trying drag-to-throw on a phone.
+- Chosen: "add bounce and roll now too, and make the collision more realistic with other furntiure
+  and objects, for example the dog beds and couch completely block the throw paths of the toys"
+- Source: the owner's message in a Claude session of 2026-12-21, evening.
+- Changes: after the instant pick-up and flick speed, a landing toy bounces and rolls, and furniture
+  is met softly and no longer rules a throw out. How it looks is not decided: clips, then the phone.
+- Supersedes: in "2026-12-20: Throwing and fetch (G24)", the part that set the ball's bounce and
+  roll aside until after the release.
+
+### 2026-12-21: Flick speed joins drag-to-throw now (G24)
+- Asked: should flick speed wait until after Dec 24, as planned?
+- Options: wait until after Dec 24 (recommended); add it now.
+- Chosen: add it now ("Add it now")
+- Source: the owner's reply in a Claude session of 2026-12-21, evening, after trying the drag on a
+  phone.
+- Changes: item B5, `play.dragToss`: the speed of the flick shapes the throw, after the instant
+  pick-up of G24-drag-1.
+- Supersedes: in "2026-12-20: Throwing and fetch (G24)", only the part that set flick-speed throws
+  aside until after the release.
+
+### 2026-12-21: A dragged toy is picked up at once (G24)
+- Asked: the owner raised it, after trying drag-to-throw on a phone and seeing the toy sometimes
+  roll toward the camera first.
+- Chosen: "I think the toy moving towards me is the unrealistic part, it just needs to instantly
+  disappear from view as if grabbed by the user and immediately thrown to match the
+  flicking/dragging motion"
+- Source: the owner's message in a Claude session of 2026-12-21, evening; on the inbox as
+  id=G24-drag-1.
+- Changes: item B5, `play.dragToss`: a dragged toss leaves out the visible roll toward the player;
+  the throw starts from the hand at once. The Toy button keeps today's behaviour. This is feedback,
+  not an acceptance: the switch stays on `button`.
+- Supersedes: for a dragged toss only, the rule that a toy never vanishes from a spot in view.
+
+### 2026-12-21: One more try for two dogs resting on a wide screen (G22)
+- Asked: on a wide screen a dog resting in one bed can cover the other's face; may the beds work
+  (item A3) have one more try?
+- Options: one further test-first try for the wide view, all other views kept (recommended); leave
+  it held.
+- Chosen: one more try ("give lane A another try")
+- Source: the owner's answer in a Claude session of 2026-12-21, evening; on the inbox as id=A78.
+- Changes: one more try for Jan 3. `rest.beds` stays on today's value and every bound stays.
+- Supersedes: none.
+
+### 2026-12-21: One try at a toy that does not move (G22)
+- Asked: a dog lowers its nose to push a toy out of its way, and sometimes the toy does not move;
+  today it can try again every few seconds. Is it okay for a dog to leave a toy alone after one try,
+  as part of the hello?
+- Options: yes, one try (recommended); keep today's repeated tries.
+- Chosen: one try ("Yes, one try")
+- Source: the owner's reply in the Claude session of 2026-12-21, evening.
+- Changes: `Mind.nosed` in the simulation, on at merge in #111. A new call or another activity
+  allows one more try.
+- Supersedes: none.
+
+### 2026-12-21: The opening hello goes live before the long stand is corrected (G4)
+- Asked: the pre-screen held two of the eleven clips of #111, because a called dog can stay beside a
+  toy for about 20 seconds; today's game does this about as often. Should the opening hello go live
+  first, with the long stand beside a toy following in its own fix?
+- Options: yes, the hello first (recommended); hold the hello until both are ready.
+- Chosen: the hello first ("Hello goes first")
+- Source: the owner's reply in the Claude session of 2026-12-21, evening.
+- Changes: #111 may merge once its reviews and its pre-screen pass, with the long stand left to the
+  change for blocked turns.
+- Supersedes: none.
+
+### 2026-12-21: Two floor textiles (G15 round 1)
+- Asked: do the corrected runner and the woven round mat look settled, shown with both dogs standing
+  on them.
+- Options: Keep this look for testing (recommended); Another round.
+- Chosen: feedback. "Keep this look for testing", and "floor textiles lok good but the round one is
+  too small, make it bigger to fit Remy's size".
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-21 pm"
+  (decisions/g15), 2026-12-21, 6:27 pm Eastern.
+- Changes: the textiles keep their look; the round mat grows to fit the larger dog, and a fresh page
+  shows it. `home.arrange` stays `off`. Gate row: round 1 answered with feedback; round 2 open.
+- Supersedes: none.
+
+### 2026-12-21: A garden visitor and lamps for the evening (G26 rounds 3 and 4)
+- Asked: a quiet visitor on the outer sill by day and at night, with no dog in frame; and the
+  evening and night room with and without two wall lamps, as key-pose stills.
+- Options: visitor: A visiting bird (recommended), Keep it still. Lamps: With the two wall lamps
+  (recommended), Without the lamps.
+- Chosen: feedback. "A visiting bird", "With the two wall lamps", and "The room is too well lit for
+  only two lamps, adjust the lighting effects so that the lamps are the sole light sources, add more
+  lamps to the side walls if it is too dimly lit".
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-21 pm"
+  (decisions/g26), 2026-12-21, 6:26 pm Eastern.
+- Changes: the direction is lamp-only light in the evening and night bands, with more lamps on the
+  side walls if needed; a fresh page shows it as key-pose stills. The bird is the owner's visitor
+  pick, to be confirmed on that page. `home.daylight` stays provisional at `daytime` and
+  `home.outsideLife` at `still`. Gate row: rounds 3 and 4 answered with feedback; a fresh lamps
+  round open.
+- Supersedes: none.
+
+### 2026-12-21: Serving with a pour (G25 round 2)
+- Asked: should serving show the food container tipping and the pieces pouring into the bowl over
+  about a second, shown as close studies of the four containers with no dog in frame.
+- Options: Pour into the bowl (recommended); Serve instantly.
+- Chosen: approved, "Pour into the bowl".
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-21 pm"
+  (decisions/g25), 2026-12-21, 6:25 pm Eastern.
+- Changes: the serving look is the one-second pour from the four containers (PR 73). `care.pour`
+  stays provisional at `instant`; `decided` becomes `pour` only once the owner accepts it on a phone
+  (D32). Gate row: shapes and pour approved; phone acceptance open for both.
+- Supersedes: none. It answers the open pour look in "2026-12-20: Food looks and the pour (G25)".
+
 ### 2026-12-21: Review pages carry switch cards for the phone step (D34)
 - Asked: the evening review page kept every card look-only, so nothing recorded that a look had been
   accepted on a phone. Should the next page carry switch cards for looks the owner has tried on a
