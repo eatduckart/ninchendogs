@@ -59,7 +59,8 @@ describe('a steadier landing', () => {
     expect(b.sight).toEqual({ eye: a.sight!.eye, until: time + SIGHT_AFTER_S });
   });
 
-  it.each([[4, 90], [5, 720]])('takes a dragged toy straight from the hand in place of two legs at seed %i step %i', (seed, tick) => {
+  // (Until 2026-12-22 also seed 5 at step 720, where a dog now walks by the toy and the toss waits its turn.)
+  it.each([[4, 90], [7, 180], [11, 1680]])('takes a dragged toy straight from the hand in place of two legs at seed %i step %i', (seed, tick) => {
     const plain = fakeContext(DOG_PACKS);
     let w = createWorld(plain, { seed, roster: DOG_PACKS.map((p) => p.id) });
     while (w.tick < tick) w = stepWorld(w, [], plain);
