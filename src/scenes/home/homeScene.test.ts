@@ -195,6 +195,41 @@ describe('the player\'s view, as a toss is sent with it', () => {
     },
   );
 
+  it.each([true, false])('keeps the selected view clear as a companion crosses it (reduced %s)', (reduced) => {
+    silentCanvas();
+    engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' });
+    const hud = { heightPx: 844, topPx: 8, bottomPx: 108 };
+    const subject = { id: 'a', ...HOME.spots.sunbeam, y: 0, height: 0.375, radius: 0.207 };
+    const clear = closeUpFit(subject, HOME, hud);
+    const dt = 1 / 60;
+    home.fit(390 / 844);
+    let previous: Vector3 | undefined;
+    let velocity = Vector3.Zero();
+    for (let i = 0; i <= 480; i++) {
+      const x = Math.min(0.95, Math.max(-0.25, 0.35 + (i - 240) * dt * 0.6));
+      const other = { id: 'b', x, z: 0.56, y: 0, height: 0.5, radius: 0.22 };
+      home.frameCamera([other, subject], dt, reduced, undefined, hud, subject.id);
+      const position = home.camera.position.clone();
+      if (i >= 130 && previous) {
+        const view = home.camera.getViewMatrix(true).multiply(home.camera.getProjectionMatrix(true));
+        const edge = (y: number) => Vector3.TransformCoordinates(new Vector3(subject.x, y, subject.z), view).y;
+        const free = hud.heightPx - hud.topPx - hud.bottomPx;
+        const share = (edge(subject.height) - edge(0)) * hud.heightPx / (2 * free);
+        expect(share).toBeGreaterThanOrEqual(0.55);
+        expect(share).toBeLessThanOrEqual(0.65);
+        const speed = position.subtract(previous).scale(1 / dt);
+        expect(speed.subtract(velocity).length()).toBeLessThan(0.25);
+        velocity = speed;
+      }
+      previous = position;
+      if (i === 240) expect(position.y).toBeGreaterThan(0.857);
+      if (i === 480) expect(position).toMatchObject(clear.position);
+    }
+  });
+
   it.each([true, false])('frames the pose just drawn through a greeting and Back (reduced %s)', (reduced) => {
     silentCanvas();
     engine = new NullEngine();
