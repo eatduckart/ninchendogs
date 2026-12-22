@@ -240,7 +240,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     if (selected && !closer?.busy) lastRoom = tossCameraOf(director, aspect);
     const follow = director.step({ aspect, layout, subjects, dt, reducedMotion, hud, ...toss });
     const goal = selected ? closeUpFit(selected, layout, hud) : null;
-    apply(closer ? closer.step(follow, goal, dt, reducedMotion) : follow);
+    apply(closer ? closer.step(follow, goal, dt, reducedMotion, selected?.id) : follow);
     // Follow can take over while moving. If a toss asked for the return, keep
     // the previous room reference until its requested framing is ready too.
     if (!closer?.busy && ((!toss.widen && !toss.still) || roomReady())) lastRoom = undefined;

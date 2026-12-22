@@ -1,5 +1,5 @@
 /** G20. A closer view alongside Follow. It never changes the room framing used for a toss. */
-import type { HeadReach } from '../../dogs/types';
+import type { DogId, HeadReach } from '../../dogs/types';
 import type { CameraFit, CameraHud, FramingSubject, Vec3 } from './camera';
 import type { HomeLayout } from './layout';
 import { viewerPoint } from '../../sim/plan';
@@ -78,10 +78,9 @@ const difference = (to: Vec3, from: Vec3): Vec3 => ({ x: to.x - from.x, y: to.y 
 const length = (v: Vec3): number => Math.hypot(v.x, v.y, v.z);
 const advance = (p: Vec3, v: Vec3, t: number): Vec3 => ({ x: p.x + t * v.x, y: p.y + t * v.y, z: p.z + t * v.z });
 
-function aimed(fit: CameraFit, target: Vec3): CameraFit {
-  const { position } = fit;
+function aimed(position: Vec3, target: Vec3, fov: number): CameraFit {
   const pitch = Math.atan2(position.y - target.y, Math.hypot(position.x - target.x, position.z - target.z));
-  return { ...fit, target, pitch };
+  return { position, target, pitch, fov };
 }
 
 // Follow aims straight into the room. Bring its target onto the same plane as
@@ -96,6 +95,8 @@ export function createCloseUpCamera() {
   let shown: CameraFit | undefined;
   let lastFollow: CameraFit | undefined;
   let lastClose: CameraFit | null = null;
+  let lastSubject: DogId | undefined;
+  let wasReduced = false;
   let velocity = zero;
   let busy = false;
   let aimWeight = 0;
@@ -106,15 +107,22 @@ export function createCloseUpCamera() {
     followHead(close: CameraFit): CameraFit | undefined {
       if (!shown || !lastClose || !aimWeight) return;
       const correction = difference(close.target, lastClose.target);
-      return shown = aimed(shown, advance(shown.target, correction, aimWeight));
+      const target = advance(shown.target, correction, aimWeight);
+      aimWeight = 0;
+      return shown = aimed(shown.position, target, shown.fov);
     },
-    step(room: CameraFit, close: CameraFit | null, dt: number, reducedMotion: boolean): CameraFit {
-      aimWeight = reducedMotion ? 1 : 0;
+    step(room: CameraFit, close: CameraFit | null, dt: number, reducedMotion: boolean, subject?: DogId): CameraFit {
+      // Cut on entering, switching subjects or going Back. Between cuts even
+      // reduced motion needs the velocity bound when the subject turns.
+      const cut = reducedMotion && (!wasReduced || !close || !lastClose || subject !== lastSubject);
+      lastSubject = subject;
+      wasReduced = reducedMotion;
+      aimWeight = cut ? 1 : 0;
       const goal = close ?? room;
       const prior = close ? lastClose : lastFollow;
       lastClose = close;
       lastFollow = room;
-      if (reducedMotion || (!close && !busy)) {
+      if (cut || (!close && !busy)) {
         // Inherit Follow's pace, never the displacement of its first placement or a refit.
         const pace = shown && dt > 0 ? advance(zero, difference(room.position, shown.position), 1 / dt) : zero;
         velocity = !reducedMotion && length(difference(pace, velocity)) < 0.25 ? pace : zero;
@@ -140,6 +148,10 @@ export function createCloseUpCamera() {
       const change = difference(wanted, velocity);
       velocity = advance(velocity, change, Math.min(1, accel * dt / Math.max(1e-9, length(change))));
       const position = advance(shown.position, velocity, dt);
+      if (reducedMotion) {
+        aimWeight = 1;
+        return shown = aimed(position, goal.target, goal.fov);
+      }
 
       // Travel with the camera, but never finish the whole turn in one frame when
       // reversing near the goal. A change of insets alone still eases the lens.
@@ -161,7 +173,7 @@ export function createCloseUpCamera() {
         aimWeight = 1;
         return shown = goal;
       }
-      return shown = aimed({ ...goal, position, fov }, aim);
+      return shown = aimed(position, aim, fov);
     },
   };
 }
