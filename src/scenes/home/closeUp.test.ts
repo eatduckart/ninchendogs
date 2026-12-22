@@ -244,6 +244,43 @@ describe('coming closer in the room', () => {
     }
   });
 
+  // Seed 7, second subject at 11.395 s. The world advances 83.53 ms as the
+  // camera gets 11.70 ms, just after its 100 ms step. Keep both clocks as read.
+  it.each([true, false])('keeps the walking subject at size through a late draw (reduced motion %s)', (reduced) => {
+    const aspect = 1280 / 800;
+    const hud = { heightPx: 800, topPx: 8, bottomPx: 108 };
+    const reach = headReach(DOG_PACKS.find(p => p.model.heightM === 0.375)!);
+    // Camera seconds, interpolated x and z, heading.
+    const steps = [
+      [0.015700000047683717, 0.3412801928990817, 0.14063539268551958, 3.0053941002149243],
+      [0.016299999952316284, 0.34191511731726265, 0.13606210104817984, 3.0036535043937302],
+      [0.016800000071525573, 0.3425694733431493, 0.1314066621984686, 3.0019408139822588],
+      [0.1, 0.3438849743599731, 0.12220949218447688, 2.9987443992454823],
+      [0.011699999928474427, 0.347311112143304, 0.09908374955883464, 2.9919318641293984],
+      [0.014600000023841857, 0.3480174648828495, 0.09443496140014068, 2.9907963783471683],
+      [0.01660000002384186, 0.34872448155349456, 0.08981444735462041, 2.989752075574014],
+    ].map(([dt, x, z, heading]) => ({ dt, dog: { ...subject({ x, z }, 0.375), heading, reach } }));
+    const camera = createCloseUpCamera();
+    const first = steps[0].dog;
+    const room = createCameraDirector().step({ aspect, layout: HOME, subjects: [first], dt: 1 / 60, reducedMotion: reduced, hud });
+    const entry = closeUpFit(first, HOME, hud);
+    let last = camera.step(room, entry, 1 / 60, true, 'a');
+    let speed = Vector3.Zero();
+    for (const { dt, dog } of steps.slice(1)) {
+      const fit = camera.step(room, closeUpFit(dog, HOME, hud), dt, reduced, 'a');
+      const { feet, head } = onScreen(fit, aspect, dog);
+      const share = (feet.y - head.y) * 800 / (800 - hud.topPx - hud.bottomPx);
+      expect(share).toBeGreaterThanOrEqual(0.55);
+      expect(share).toBeLessThanOrEqual(0.65);
+      const pace = new Vector3(fit.position.x - last.position.x, fit.position.y - last.position.y,
+        fit.position.z - last.position.z).scale(1 / dt);
+      expect(pace.subtract(speed).length()).toBeLessThan(0.25);
+      expect(Math.abs(fit.fov - last.fov)).toBeLessThan(2 * dt);
+      speed = pace;
+      last = fit;
+    }
+  });
+
   it('keeps the standing height steady while a trot carries on into the room', () => {
     const aspect = 390 / 844;
     const hud = { heightPx: 844, topPx: 8, bottomPx: 108 };
