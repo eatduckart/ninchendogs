@@ -2,8 +2,8 @@
 /* global window, document */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
@@ -18,6 +18,11 @@ const views = [
   { width: 390, height: 844 },
   { width: 884, height: 1104 },
 ];
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+const head = git('rev-parse', 'HEAD');
+const clean = git('status', '--porcelain') === '';
+const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', dateStyle: 'short' }).format(new Date());
+const series = randomUUID();
 await mkdir(output, { recursive: true });
 const server = await createServer({
   root, configFile: false, publicDir: resolve('public'), logLevel: 'warn',
@@ -31,6 +36,7 @@ try {
   await server.listen();
   browser = await chromium.launch({ channel: 'chrome' });
   const rows = [];
+  const stills = [];
   for (const { width, height } of views) {
     const page = await browser.newPage({
       viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block',
@@ -52,8 +58,8 @@ try {
       assert.equal(result.margin.length, 2);
       assert.ok(result.margin.every(mm => mm > 0));
       const bytes = Buffer.from(result.image, 'base64');
-      const file = `study-0${rows.length + 1}.png`;
-      await writeFile(resolve(output, file), bytes);
+      const file = `study-0${rows.length + 1}-${series}.png`;
+      stills.push({ file, bytes });
       rows.push({
         file, kind: 'still', sha256: createHash('sha256').update(bytes).digest('hex'),
         lookFor: 'A clear woven border around each standing pose, with a shadow on each mat.',
@@ -65,16 +71,23 @@ try {
     }
     await page.close();
   }
-  await writeFile(resolve(output, 'index.json'), JSON.stringify({
-    schemaVersion: 1, gate: 'G15', round: 2, date: new Date().toISOString().slice(0, 10),
+  assert.equal(git('rev-parse', 'HEAD'), head);
+  const workingTreeClean = clean && git('status', '--porcelain') === '';
+  // New names for every run. The previous index keeps pointing at its own
+  // complete set until all four new files and the new index are on disk.
+  for (const { file, bytes } of stills) await writeFile(resolve(output, file), bytes, { flag: 'wx' });
+  const pending = resolve(output, `index-${series}.tmp`);
+  await writeFile(pending, JSON.stringify({
+    schemaVersion: 1, gate: 'G15', round: 2, date,
     about: 'Two 58 cm samples on bare boards. The larger size has no placement under the current clearances.',
-    head: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+    head, workingTreeClean,
     setup: { tool: 'scripts/gates/capture-weave.mjs', renderer: browser.version(), fps, frames,
       size: views.map(v => [v.width, v.height]), deviceScaleFactor: 2, quality: ['balanced', 'low'],
       outfit: 'Plain coats for this size study only.',
       cameras: 'Home follow camera. Both face forward, each standing on a sample.' },
     rows, notRendered: [{ reason: 'This is a size study only. The regular rug and room plan stay in play.' }],
-  }, null, 2) + '\n');
+  }, null, 2) + '\n', { flag: 'wx' });
+  await rename(pending, resolve(output, 'index.json'));
 } finally {
   await browser?.close();
   await server.close();

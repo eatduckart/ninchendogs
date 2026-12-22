@@ -7,7 +7,7 @@ import { PIECES } from '../../../src/game/items';
 import { destinations } from '../../../src/scenes/home/arrangement';
 import { furniture } from '../../../src/scenes/home/furniture';
 import { HOME } from '../../../src/scenes/home/layout';
-import { weaveSample } from './page/weave-study.mjs';
+import { settleStudy, openEyes, weaveSample } from './page/weave-study';
 
 it('enlarges the woven bands on the study floor only and stays below the contact plane', () => {
   const engine = new NullEngine();
@@ -26,7 +26,7 @@ it('enlarges the woven bands on the study floor only and stays below the contact
       return Math.round(2000 * m.getBoundingInfo().boundingBox.extendSizeWorld.x);
     });
     const original = widths(regular());
-    const sample = weaveSample(scene, { x: 0.36, z: 0.53 });
+    const sample = weaveSample(scene, { x: 0.36, z: 0.53 }, fibre);
     expect(sample.map(m => m.material.name)).toEqual(['sage', 'linen', 'sage']);
     expect(widths(sample)).toEqual([580, 493, 406]);
     for (const [i, m] of sample.entries()) {
@@ -46,4 +46,38 @@ it('enlarges the woven bands on the study floor only and stays below the contact
   } finally {
     engine.dispose();
   }
+});
+
+it('keeps the study clock still while an outline is preparing', async () => {
+  const face = { part: 1 }, coat = { part: 2 };
+  let renders = 0;
+  const requested = [];
+  const scene = {
+    meshes: [
+      { isEnabled: () => false, renderOutline: true, subMeshes: [{}] },
+      { isEnabled: () => true, renderOutline: false, subMeshes: [{}] },
+      { isEnabled: () => true, renderOutline: true, subMeshes: [face, coat] },
+    ],
+    whenReadyAsync: async (checkTargets) => { expect(checkTargets).toBe(true); },
+    getOutlineRenderer: () => ({
+      isReady(part, instances) {
+        expect(instances).toBe(false);
+        requested.push(part);
+        return part === face || (part === coat && renders === 3);
+      },
+    }),
+  };
+  await settleStudy(scene, () => { renders++; });
+  expect(renders).toBe(3);
+  expect(requested).toEqual([face, coat, face, coat, face, coat]);
+});
+
+it('checks the authored lids as well as the procedural blink at the still', () => {
+  const shapes = { blink: ['a', 'b'], lids: ['c'] };
+  const pose = { blink: null, morphs: { a: 0, b: 0, c: 0 } };
+  expect(openEyes(pose, shapes)).toBe(true);
+  expect(openEyes({ ...pose, blink: 0.5 }, shapes)).toBe(false);
+  expect(openEyes({ ...pose, morphs: { ...pose.morphs, b: 1 } }, shapes)).toBe(false);
+  expect(openEyes({ ...pose, morphs: { ...pose.morphs, c: 0.1 } }, shapes)).toBe(false);
+  expect(openEyes({ ...pose, morphs: { a: 0, b: 0 } }, shapes)).toBe(false);
 });
