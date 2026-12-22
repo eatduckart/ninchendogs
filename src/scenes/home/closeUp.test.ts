@@ -271,6 +271,39 @@ describe('coming closer in the room', () => {
     expect(camera.busy).toBe(false);
   });
 
+  // The two bends after the seed 7 tap at 7.1 s. Keep the measured positions
+  // here so the camera still exercises them once the stay changes the walk.
+  it.each([
+    { at: 15.8, height: 0.5, path: [
+      [0.05969, -0.71729], [0.05915, -0.71481], [0.05879, -0.71231], [0.05478, -0.71806], [0.05434, -0.71557],
+    ] },
+    { at: 13.55, height: 0.375, path: [
+      [0.46508, -0.45053], [0.46868, -0.45344], [0.47234, -0.45629], [0.47119, -0.45648], [0.4748, -0.45919],
+    ] },
+  ])('bounds tracking between reduced-motion cuts through the bend at $at s', ({ path, height }) => {
+    const camera = createCloseUpCamera();
+    const dt = 1 / 60;
+    const dogs = path.map(([x, z]) => subject({ x, z }, height));
+    const room = createCameraDirector().step({ layout: HOME, aspect: 412 / 1011, subjects: [dogs[0]], dt, reducedMotion: true });
+    expect(camera.step(room, null, dt, true)).toBe(room);
+    const entry = closeUpFit(dogs[0], HOME);
+    let last = camera.step(room, entry, dt, true, 'a');
+    expect(last).toBe(entry);
+    let speed = Vector3.Zero();
+    for (const next of dogs.slice(1)) {
+      const frame = camera.step(room, closeUpFit(next, HOME), dt, true, 'a');
+      const pace = new Vector3(frame.position.x - last.position.x,
+        frame.position.y - last.position.y, frame.position.z - last.position.z).scale(1 / dt);
+      expect(pace.subtract(speed).length()).toBeLessThan(0.25);
+      speed = pace;
+      last = frame;
+    }
+    const other = closeUpFit(subject(HOME.spots.sofa, height), HOME);
+    expect(camera.step(room, other, dt, true, 'b')).toBe(other);
+    expect(camera.step(room, null, dt, true)).toBe(room);
+    expect(camera.busy).toBe(false);
+  });
+
   it('keeps the lens easing when a quick Back reverses near the new subject', () => {
     const camera = createCloseUpCamera();
     const dt = 1 / 60;

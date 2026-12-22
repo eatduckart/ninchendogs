@@ -132,6 +132,8 @@ describe('the player\'s view, as a toss is sent with it', () => {
       expect(home.camera.fov).toBeCloseTo(close.fov);
       expect(home.tossViewReady()).toBe(false);
       expect(home.tossCamera()).toEqual(camera);
+      home.frameCamera(subjects, 1 / 60, true, undefined, hud, subjects[0].id);
+      expect(home.camera.position).toMatchObject(closeUpFit(subjects[0], HOME, hud).position);
       home.frameCamera(subjects, 1 / 60, true, undefined, hud, 'another');
       expect(home.camera.position).toEqual(room);
       for (const flags of [toss(true), toss(false, true), toss(false, false, true)]) {
