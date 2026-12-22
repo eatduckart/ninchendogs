@@ -64,9 +64,9 @@ const holdGrew = (before: SimDog, after: SimDog): boolean =>
   ((after.mind.stuck?.seconds ?? 0) > (before.mind.stuck?.seconds ?? 0) || after.mind.turnHeldFor > before.mind.turnHeldFor);
 
 describe('two dogs as they are drawn', () => {
-  it('never put a head into the other dog, in busy toss play and in random play, and never stay pressed up against each other for more than a moment', () => {
+  it.each([undefined, 'closer'] as const)('keeps heads clear and makes room promptly in toss and random play (room %s)', (route) => {
     const roster = DOG_PACKS.map((p) => p.id);
-    const ctx = fakeContext(DOG_PACKS);
+    const ctx = fakeContext(DOG_PACKS, route ? { features: { 'move.sideBySide': route } } : {});
     let least = Infinity, steps = 0, longestPress = 0, where = '';
     const problems: string[] = [];
     for (const [mode, play] of [['toss', tossPlay], ['random', randomPlay]] as const) {

@@ -73,11 +73,19 @@ export function headSpace(pack: DogPack, holding: boolean, low: boolean): Footpr
 
 /** G22. Give the flanks and tail their measured room, keeping the head as it is. */
 export function passingSpace(pack: DogPack, holding: boolean, low: boolean): Footprint {
+  const kept = spaces(pack), at = 8 + (holding ? 2 : 0) + (low ? 1 : 0);
+  const known = kept[at];
+  if (known) return known;
   const space = headSpace(pack, holding, low);
   const { halfWidthM: halfWidth, rearM } = pack.body;
   // A wide coat can reach to either side on a sideways look, all the way along the head segment.
   const front = Math.max(space.front + space.halfWidth - halfWidth, space.head?.front ?? 0);
-  return { front, rear: rearM - halfWidth, halfWidth, head: space.head };
+  return (kept[at] = { front, rear: rearM - halfWidth, halfWidth, head: space.head });
+}
+
+/** The same choice for every step, turn, reach and planned place between dogs. */
+export function dogSpace(pack: DogPack, holding: boolean, low: boolean, closer = false): Footprint {
+  return closer ? passingSpace(pack, holding, low) : headSpace(pack, holding, low);
 }
 
 /** Each pack's head spaces and steering footprints (holding or not, head up or down), worked out once: they are asked for every step. */
@@ -106,9 +114,9 @@ function segmentDistance(p: Vec2, a: Vec2, b: Vec2): number {
 }
 
 /** The footprint with its head (headSpace) for keeping clear of other dogs: what a dog steers by. */
-export function withHead(pack: DogPack, holding: boolean, low = false): Footprint {
-  const kept = spaces(pack), at = 4 + (holding ? 2 : 0) + (low ? 1 : 0);
-  return kept[at] ?? (kept[at] = { ...footprint(pack, holding), headed: headSpace(pack, holding, low) });
+export function withHead(pack: DogPack, holding: boolean, low = false, closer = false): Footprint {
+  const kept = spaces(pack), at = (closer ? 12 : 4) + (holding ? 2 : 0) + (low ? 1 : 0);
+  return kept[at] ?? (kept[at] = { ...footprint(pack, holding), headed: dogSpace(pack, holding, low, closer) });
 }
 
 /**

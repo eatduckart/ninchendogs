@@ -7,14 +7,14 @@ import { resolveAction, type DogId, type DogPack } from '../dogs/types';
 import type { ToyId } from '../game/ids';
 import { bedUnder, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { stepDog } from './brain';
-import { clearance, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headSpace, type Placed } from './footprint';
+import { clearance, dogSpace, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, type Placed } from './footprint';
 import { applyIntent, movementStimuli, noticeStimuli, resumeServings, tryToss, type IntentEnv } from './intents';
 import { distance, headingTo } from './math';
 import { isFree, settlePoint, type Neighbour } from './navigation';
 import { toward, type Scratch } from './plan';
 import { streamSeed } from './rng';
 import { arcFloorPoint, flightShare } from './tossArc';
-import { flightBodies, floorMotion, lyingToys, overLevel, rearsUp, topOf, TOY_SIZE_M } from './tossPath';
+import { flightBodies, floorMotion, landingSpots, lyingToys, overLevel, rearsUp, topOf, TOY_GAP_M, TOY_SIZE_M } from './tossPath';
 import { beforeMuzzle, besideToy, flightSightBodies, nudgeFlight, nudgeNoseGap, restingToyBodies, sightBodies, TOY_NUDGE_S } from './toyBodies';
 import { freshMind, mindOf, type Mind, type SimDog, type SimWorld } from './state';
 import { SIM_HZ, type CreateWorldOptions, type Intent, type SimContext, type ToyState, type Vec2, type World } from './types';
@@ -45,10 +45,25 @@ function startToys(roster: readonly DogId[], ctx: SimContext): Partial<Record<To
   for (const id of roster) {
     const toy = (ctx.packs.get(id) as DogPack).preferences.favouriteToy;
     if (toys[toy]) continue;
-    // Far enough apart that no two toys lie into each other (tossPath TOY_SIZE_M, TOY_GAP_M).
-    const pos = settlePoint({ x: basket.x + 0.3 + n * START_TOY_GAP_M, z: basket.z + 0.08 }, 0.06, ctx.layout);
-    toys[toy] = { pos, heldBy: null, inFlight: null };
+    const want = { x: basket.x + 0.3 + n * START_TOY_GAP_M, z: basket.z + 0.08 };
     n += 1;
+    let pos = settlePoint(want, 0.06, ctx.layout);
+    // A bed can push a later toy back along the row. Only that toy needs
+    // another place. Keep the earlier ones exactly where they settled.
+    const others = lyingToys(toys, toy);
+    const reach = TOY_SIZE_M[toy];
+    if (others.some((t) => distance(t.pos, pos) < reach + t.reach)) {
+      const widest = Math.max(reach, ...roster.map((key) => (ctx.packs.get(key) as DogPack).radius));
+      let nearest = Infinity;
+      for (const p of landingSpots(ctx.layout, widest)) {
+        const d = distance(want, p);
+        if (d >= nearest || perchHeightAt(ctx.layout, p) !== 0) continue;
+        if (others.some((t) => distance(t.pos, p) < reach + t.reach + TOY_GAP_M)) continue;
+        pos = p;
+        nearest = d;
+      }
+    }
+    toys[toy] = { pos, heldBy: null, inFlight: null };
   }
   return toys;
 }
@@ -141,7 +156,7 @@ const NUDGE_APPROACH_S = 1.5;
  * meeting the toy, never a kick in mid-step or a push with a toy already in its mouth. Null when there
  * is no such toy.
  */
-function startNudge(scratch: Scratch, dog: SimDog, pack: DogPack, self: Placed, fetching: ToyId | null, others: readonly Neighbour[], radius: number, layout: HomeLayout, now: number): NonNullable<Mind['nudge']> | null {
+function startNudge(scratch: Scratch, dog: SimDog, pack: DogPack, self: Placed, fetching: ToyId | null, others: readonly Neighbour[], radius: number, layout: HomeLayout, now: number, closer: boolean): NonNullable<Mind['nudge']> | null {
   if (dog.posture !== 'stand' || dog.posturePhase !== null || dog.holding !== null || dog.mind.body.gesture !== null || dog.mind.body.queue.length > 0) return null;
   const was = dog.mind.nudge ?? null;
   if (was && was.stage !== 'done') return null;
@@ -163,7 +178,7 @@ function startNudge(scratch: Scratch, dog: SimDog, pack: DogPack, self: Placed, 
     const standAt = toward(toy.pos, dog.pos, gripReach(pack) + nudgeNoseGap(key));
     const there: Placed = { pos: standAt, heading: headingTo(standAt, toy.pos), footprint: self.footprint };
     if (!isFree(standAt, pack.radius, layout) || Math.abs(perchHeightAt(layout, standAt) - ground) > 1e-6) continue;
-    if (others.some((n) => clearance({ ...there, footprint: headSpace(pack, false, true) }, n) < FOOTPRINT_GAP_M)) continue;
+    if (others.some((n) => clearance({ ...there, footprint: dogSpace(pack, false, true, closer) }, n) < FOOTPRINT_GAP_M)) continue;
     // And from there, floor clear for the toy to roll to off its way.
     if (!nudgeFlight(toy.pos, there, way, others, radius, layout, now, floorMotion(key), lyingToys(scratch.toys, key), TOY_SIZE_M[key])) continue;
     return { toy: key, stage: 'approach', at: toy.pos, way, kind: dog.mind.routine.kind, routineUntil: dog.mind.routine.until, until: now + NUDGE_APPROACH_S };
@@ -217,6 +232,7 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
   noticeStimuli(e);
   resumeServings(e);
 
+  const closer = ctx.features?.['move.sideBySide'] === 'closer';
   const widest = Math.max(0.05, ...order.map((id) => (ctx.packs.get(id) as DogPack).radius));
   order.forEach((id, index) => {
     const others: SimDog[] = [];
@@ -231,11 +247,11 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
     // too while it waits for room to put its head down (body.ts waitForRoom): the room it needs is kept clear.
     const otherBodies = others.map((o) => {
       const p = ctx.packs.get(o.id) as DogPack;
-      return { pos: o.pos, radius: p.radius, heading: o.heading, footprint: headSpace(p, o.holding !== null, HEAD_DOWN.has(o.action) || (o.mind.body.roomWait ?? 0) > 0), dog: true };
+      return { pos: o.pos, radius: p.radius, heading: o.heading, footprint: dogSpace(p, o.holding !== null, HEAD_DOWN.has(o.action) || (o.mind.body.roomWait ?? 0) > 0, closer), dog: true };
     });
     // Held up beside a toy: it sets out to nose the toy aside (brain.ts) and goes on afresh (its hold is over).
     const nudge = Math.max(self.mind.stuck?.seconds ?? 0, self.mind.turnHeldFor) >= TOY_NUDGE_S
-      ? startNudge(scratch, self, pack, placedSelf, fetching, otherBodies, widest, ctx.layout, now)
+      ? startNudge(scratch, self, pack, placedSelf, fetching, otherBodies, widest, ctx.layout, now, closer)
       : null;
     if (nudge) self = { ...self, mind: { ...self.mind, stuck: null, turnHeldFor: 0, nudge } };
     // The toy it is nosing aside it steps up to, as it does to the toy it is fetching.
@@ -256,7 +272,7 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
     ];
     dogs[id] = stepDog(self, {
       pack, layout: ctx.layout, now, index, count: order.length, others, neighbours, scratch,
-      newMoods: ctx.newMoods === true,
+      newMoods: ctx.newMoods === true, closer,
     });
   });
 

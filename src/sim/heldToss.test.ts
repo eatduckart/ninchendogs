@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { angleDelta } from './math';
+import type { SimDog } from './state';
 import { fakeContext, fakePack } from './testing';
 import type { Intent, World } from './types';
 import { createWorld, stepWorld } from './world';
@@ -17,6 +19,34 @@ function holdingBall(seed: number): World | null {
 }
 
 describe('a toss of a toy a dog is holding', () => {
+  it.each(['today', 'closer'] as const)('sets one toy down after play without reversing the turn (%s)', (mode) => {
+    const home = fakeContext([fakePack('a', 'picky')], { features: { 'move.sideBySide': mode } });
+    let w = stepWorld(createWorld(home, { seed: 2, roster: ['a'] }), [toss()], home);
+    for (let i = 0; i < 25 * 60 && !w.dogs.a.holding; i++) w = stepWorld(w, [], home);
+    expect(w.toys.ball?.heldBy).toBe('a');
+    const picked = w.tick;
+    let turn = 0, reversals = 0, playing = 0;
+    while (w.toys.ball?.heldBy && w.tick - picked < 30 * 60) {
+      const d = w.dogs.a as SimDog;
+      const next = stepWorld(w, w.tick === picked ? [toss({ x: -0.5, z: -0.4 })] : [], home);
+      const routine = d.mind.routine;
+      if (routine.kind === 'toy' && routine.stage === 'play' && routine.stageUntil > 0 && next.t >= routine.stageUntil) {
+        playing++;
+        const delta = angleDelta(d.heading, next.dogs.a.heading);
+        if (Math.abs(delta) > 1e-8) {
+          if (turn && Math.sign(delta) !== turn) reversals++;
+          turn = Math.sign(delta);
+        }
+      }
+      w = next;
+    }
+    expect(playing).toBeGreaterThan(0);
+    expect(reversals).toBe(0);
+    expect(w.toys.ball?.heldBy).toBeNull();
+    expect(w.events.some((e) => e.kind === 'drop' && e.toy === 'ball')).toBe(true);
+    console.info('After solo play (%s), set down after %s s', mode, ((w.tick - picked) / 60).toFixed(2));
+  });
+
   it('leaves the toy with that dog: no flight, no squeak, the game goes on', () => {
     let checked = 0;
     for (let seed = 1; seed <= 6; seed++) {

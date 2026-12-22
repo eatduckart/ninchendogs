@@ -8,10 +8,10 @@ import type { DogPack } from '../dogs/types';
 import { perchHeightAt, ROOM_HALF_WIDTH, type HomeLayout } from '../scenes/home/layout';
 import { contactCue, gripReach, queueGesture, type Desire } from './body';
 import type { ToyId } from '../game/ids';
-import { clearance, footprint, FOOTPRINT_GAP_M, headSpace, MUZZLE_M, pawsOf } from './footprint';
+import { clearance, dogSpace, footprint, FOOTPRINT_GAP_M, MUZZLE_M, pawsOf, withHead } from './footprint';
 import { lyingToys, STAND_SHIFT_M, TOY_GAP_M, TOY_SIZE_M } from './tossPath';
 import { ahead, angleDelta, distance, headingTo } from './math';
-import { arrived, settlePoint } from './navigation';
+import { arrived, settlePoint, sweepClear } from './navigation';
 import { slipPoint } from './habits';
 import { emit, finish, GIVE_UP_S, playerSlot, reached, recordCare, still, stablePosture, stuckTime, travel, type Draft, type PlanEnv } from './plan';
 import { randomRange } from './rng';
@@ -89,7 +89,7 @@ export function pickupStand(env: PlanEnv, target: Vec2, toy: ToyId, blocked: rea
   const reach = gripReach(pack);
   const from = distance(dog.pos, target) > 1e-6 ? headingTo(target, dog.pos) : dog.heading + Math.PI;
   // (Its head down to the toy there, kept clear of the other dogs.)
-  const mine = headSpace(pack, false, true);
+  const mine = dogSpace(pack, false, true, env.closer);
   const floor = perchHeightAt(layout, target);
   // The side it is already coming to, while that stays clear, then the nearest sides first; a side clear of
   // the other toys too before one with a toy by it (which it noses aside on its way, world.ts startNudge).
@@ -125,6 +125,25 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
     d.routine = next;
   };
 
+  const placeToDrop = (): number => {
+    const { pos, heading, holding } = dog;
+    if (!holding || stablePosture(dog) !== 'stand') return heading;
+    if (!env.closer) return setDownHeading(pos, heading, pack, holding, env);
+    // Beside a wall, straight down from the mouth is an ordinary end to solo
+    // play. A turn is needed only if that place crowds another toy.
+    const here = setDownSearch(pos, heading, pack, holding, env);
+    if (r.dropHeading === undefined && r.stage === 'play' && lyingToys(scratch.toys, holding).every((other) =>
+      distance(here.at, other.pos) >= TOY_SIZE_M[holding] + other.reach + TOY_GAP_M)) return heading;
+    const reachable = (face: number): boolean =>
+      setDownSearch(pos, face, pack, holding, env).clear &&
+      sweepClear(pos, heading, face, Math.sign(angleDelta(heading, face)), withHead(pack, true, false, true), env.neighbours ?? []);
+    const kept = r.dropHeading;
+    const face = kept !== undefined && reachable(kept) ? kept :
+      SET_DOWN_TURNS.map((turn) => angleDelta(0, heading + turn)).find(reachable) ?? heading;
+    if (face !== heading && face !== kept) set({ ...r, dropHeading: face });
+    return Math.abs(angleDelta(heading, face)) <= SET_DOWN_FACE_RAD && here.clear ? heading : face;
+  };
+
   switch (r.stage) {
     case 'chase': {
       // A distractible dog's sniff on the way, unless it is held up on its way there: then it goes
@@ -147,7 +166,10 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
         set({ ...r, blocked });
         stand = pickupStand(env, target, start.toy, blocked);
       }
-      const look: LookTarget = flying ? { toy: start.toy } : target;
+      // A neighbour later in the step may start a roll at nose contact.
+      // Follow that toy through the contact too, from its resting point.
+      const movingNext = env.closer && env.others.some((o) => o.mind.nudge?.toy === start.toy && o.mind.nudge.stage === 'push');
+      const look: LookTarget = flying || movingNext ? { toy: start.toy } : target;
       // Already within a stretch of it (held a little short of where it would stand, or with no side clear
       // just now): it reaches for it from here.
       const stretch = !flying && (!stand || stuckTime(dog, stand.at) > STRETCH_AFTER_S) && withinStretch(dog.pos, target, pack);
@@ -211,8 +233,8 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
       const slot = playerSlot(env);
       if (reached(dog, slot)) {
         // Turned a little, if it must, so there is room ahead of its muzzle to set the toy down (setDownHeading).
-        const toward = dog.holding !== null && stablePosture(dog) === 'stand' ? setDownHeading(dog.pos, dog.heading, pack, dog.holding, env) : dog.heading;
-        if (Math.abs(angleDelta(dog.heading, toward)) > SET_DOWN_FACE_RAD) return still('stand', 'idle', toward, 'player');
+        const toward = placeToDrop();
+        if (Math.abs(angleDelta(dog.heading, toward)) > (env.closer ? 1e-8 : SET_DOWN_FACE_RAD)) return still('stand', 'idle', toward, 'player');
         d.body = queueGesture(d.body, 'drop');
         set({ ...r, stage: 'drop' });
         return still('stand', 'idle', toward === dog.heading ? 'player' : toward, 'player');
@@ -232,6 +254,11 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
         set({ ...r, stageUntil: now + seconds });
       }
       if (now >= r.stageUntil) {
+        // At play near a bed, give the toy the same clear landing as on a return to the player.
+        if (env.closer) {
+          const toward = placeToDrop();
+          if (Math.abs(angleDelta(dog.heading, toward)) > 1e-8) return still('stand', 'idle', toward);
+        }
         d.body = queueGesture(d.body, 'drop');
         set({ ...r, stage: 'drop' });
       }

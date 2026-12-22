@@ -254,11 +254,12 @@ describe('a dog sitting at rest', () => {
 });
 
 describe('a dog standing about', () => {
-  it('never stays long with its back to the viewer, idle, sniffing or at play', () => {
+  it.each([undefined, 'closer'] as const)('turns back toward the viewer in time while idle, sniffing or at play (room %s)', (route) => {
     // The toss audit (2026-12-18): a dog stood 4 to 5 s at the toy basket under the window with its back to
     // the room, at play with a toy or sniffing, which reads as turning away or waiting at the window (8.2, 8.4).
     let longest = 0, where = '', standing = 0;
-    for (const { name, ctx, roster } of homes()) {
+    for (const { name, ctx: original, roster } of homes()) {
+      const ctx = route ? { ...original, features: { ...original.features, 'move.sideBySide': route } } : original;
       for (let seed = 1; seed <= 8; seed++) {
         const spell: Record<string, number> = {};
         calmSession(ctx, roster, seed, 120, false, (w) => {

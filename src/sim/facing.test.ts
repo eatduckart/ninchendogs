@@ -38,17 +38,17 @@ function expectFacingViewer(dogs: readonly SimDog[]): void {
   }
 }
 
-function startWith(packs: readonly DogPack[], seed: number, routine: () => Routine): { ctx: ReturnType<typeof fakeContext>; w: World } {
-  const ctx = fakeContext(packs);
+function startWith(packs: readonly DogPack[], seed: number, routine: () => Routine, route?: 'closer'): { ctx: ReturnType<typeof fakeContext>; w: World } {
+  const ctx = fakeContext(packs, route ? { features: { 'move.sideBySide': route } } : {});
   const w = createWorld(ctx, { seed, roster: packs.map((p) => p.id) });
   const dogs = Object.fromEntries(Object.entries(w.dogs).map(([id, d]) => [id, { ...(d as SimDog), mind: { ...(d as SimDog).mind, routine: routine() } }]));
   return { ctx, w: { ...w, dogs } };
 }
 
-describe('a dog at the player\'s feet faces out toward the viewer', () => {
-  it('begging, with 2 at home', () => {
+describe('a greeting at the player\'s feet faces the viewer', () => {
+  it.each([undefined, 'closer'] as const)('asking for attention with 2 at home (room %s)', (route) => {
     const packs = ['a', 'b'].map((id) => fakePack(id, 'food-lover', { habits: [{ kind: 'begging' }] }));
-    const start = startWith(packs, 5, () => startBeg(0));
+    const start = startWith(packs, 5, () => startBeg(0), route);
     let w = start.w;
     for (let i = 0; i < 60 * 8; i++) w = stepWorld(w, [], start.ctx);
     const dogs = Object.values(w.dogs) as SimDog[];
@@ -56,9 +56,9 @@ describe('a dog at the player\'s feet faces out toward the viewer', () => {
     expectFacingViewer(dogs);
   });
 
-  it('called over, sitting with the player after the greeting, with 2 at home', () => {
+  it.each([undefined, 'closer'] as const)('called over, sitting with the player after the greeting, with 2 at home (room %s)', (route) => {
     const packs = ['a', 'b'].map((id) => fakePack(id, 'steady'));
-    const start = startWith(packs, 9, () => startPlayer(0, true));
+    const start = startWith(packs, 9, () => startPlayer(0, true), route);
     let w = start.w;
     let sat: SimDog[] | null = null;
     for (let i = 0; i < 60 * 14 && !sat; i++) {
@@ -129,8 +129,8 @@ const seeded = (seed: number): (() => number) => {
 };
 
 describe('a dog setting off after a toss', () => {
-  it('follows the toy itself up its arc while it flies, never looking down at the spot it will land on until it is down', () => {
-    const ctx = fakeContext(DOG_PACKS);
+  it.each([undefined, 'closer'] as const)('follows the toy itself up its arc while it flies, never looking down at the spot it will land on until it is down (room %s)', (route) => {
+    const ctx = fakeContext(DOG_PACKS, route ? { features: { 'move.sideBySide': route } } : {});
     const roster = DOG_PACKS.map((p) => p.id);
     let flying = 0, landed = 0;
     for (let seed = 1; seed <= 10; seed++) {

@@ -64,6 +64,10 @@ export interface Pose {
 
 /** How far beyond the footprint gap a dog starts easing away from another dog's body. */
 const BODY_AVOID_M = 0.25;
+/** G22. Ease round a dog's measured shape nearer to it. Toys and sight lines keep their usual margin. */
+const PASS_AVOID_M = 0.18;
+/** Steer fully alongside before reaching the gap, so there is still room to straighten both strides. */
+const PASS_TURN_M = 0.04;
 /**
  * Choosing a way round another body: the weight of the side of it the dog already stands on, the
  * goal's weight when the lean is even, and a wall's.
@@ -112,7 +116,7 @@ const SWEEP_STEP_RAD = 0.15;
  * seen from above, -1 clockwise; the long way round when that is not the short way), keeps this
  * dog's footprint clear of every neighbour all the way, step by step as footprintsAllow allows.
  */
-function sweepClear(pos: Vec2, from: number, to: number, dir: number, self: Footprint, neighbours: readonly Neighbour[]): boolean {
+export function sweepClear(pos: Vec2, from: number, to: number, dir: number, self: Footprint, neighbours: readonly Neighbour[]): boolean {
   let span = angleDelta(from, to);
   if (Math.sign(span) !== dir) span += dir * 2 * Math.PI;
   const steps = Math.max(1, Math.ceil(Math.abs(span) / SWEEP_STEP_RAD));
@@ -248,6 +252,49 @@ export function propExit(pos: Vec2, radius: number, layout: HomeLayout): Vec2 | 
   return settlePoint({ x: inside.x + nx * reach, z: inside.z + nz * reach }, radius, layout);
 }
 
+/**
+ * A straight way past the edge of a low prop. Both ends need room to turn at
+ * the full radius. Along the way, check both ends of the body at its walking
+ * width and reserve the whole line past the rim before taking the first step.
+ */
+export function flankExit(pos: Vec2, heading: number, goal: Vec2, radius: number, self: Footprint, layout: HomeLayout, neighbours: readonly Neighbour[], dt: number): Vec2 | undefined {
+  const span = distance(pos, goal), along = headingTo(pos, goal);
+  if (span <= ARRIVE_M || Math.abs(angleDelta(heading, along)) > TURN_RATE * dt ||
+      !isFree(pos, radius, layout) || !isFree(goal, radius, layout)) return;
+  const dx = (goal.x - pos.x) / span, dz = (goal.z - pos.z) / span;
+  let exit = 0;
+  for (const prop of layout.obstacles) {
+    const x = prop.x - pos.x, z = prop.z - pos.z;
+    const projection = dx * x + dz * z;
+    if (projection <= 0 || projection >= span) continue;
+    const side = Math.abs(x * dz - z * dx), reach = prop.r + radius;
+    if (side >= reach) continue;
+    if (side < prop.r + self.halfWidth - 1e-9) return;
+    // The sofa and other tall furniture keep the whole turning circle.
+    const low = (['food-bowl', 'water-bowl', 'toy-basket', 'bed-1', 'bed-2'] as const)
+      .some((id) => distance(layout.spots[id], prop) < 1e-6);
+    if (!low) return;
+    exit = Math.max(exit, projection + Math.sqrt(reach * reach - side * side));
+  }
+  if (!exit) return;
+  const length = Math.min(exit + 0.01, span);
+  const end = { x: pos.x + dx * length, z: pos.z + dz * length };
+  if (!isFree(end, radius, layout)) return;
+  const strip = { pos, heading: along, footprint: { ...self, front: self.front + length } };
+  if (layout.obstacles.some((prop) => pointClearance(prop, strip) < prop.r - 1e-9)) return;
+  for (const n of neighbours) {
+    const body = selfFor(self, n);
+    const swept = { ...body, front: body.front + length, head: body.head && { ...body.head, front: body.head.front + length } };
+    if (clearance({ pos, heading: along, footprint: swept }, n) < FOOTPRINT_GAP_M) return;
+  }
+  return end;
+}
+
+/** A straight, level stride. A neighbour that arrives during it still has the full head and body check. */
+export function passAlong(pos: Vec2, heading: number, exit: Vec2, speed: number, radius: number, neighbours: readonly Neighbour[], dt: number, self: Footprint): SteerResult {
+  return hopStep(pos, heading, exit, speed, radius, neighbours, dt, false, self, true);
+}
+
 export interface SteerResult {
   readonly pos: Vec2;
   readonly heading: number;
@@ -270,6 +317,7 @@ export function steer(
   layout: HomeLayout,
   dt: number,
   footprint?: Footprint,
+  closer = false,
 ): SteerResult {
   const gx = goal.x - pos.x, gz = goal.z - pos.z, dist = Math.hypot(gx, gz);
   if (dist <= ARRIVE_M) return { pos, heading, speed: 0, arrived: true };
@@ -280,6 +328,12 @@ export function steer(
     if (d < 1e-6 || d > clear + AVOID_MARGIN) continue;
     const towardProp = -(ox * dx + oz * dz) / d;
     if (towardProp <= 0) continue;
+    // With a straight way past the full circle, keep that line instead of
+    // curving into the other lane. A closer route needs the flankExit check.
+    if (closer && footprint) {
+      const along = -(ox * gx + oz * gz) / dist;
+      if (along > 0 && along < dist && Math.abs(ox * gz - oz * gx) >= clear * dist) continue;
+    }
     const w = ((clear + AVOID_MARGIN - d) / AVOID_MARGIN) * towardProp * 1.5;
     // Slide round the prop on the side nearer the goal direction, unless that side runs into
     // the room's edge (a prop close to a wall leaves only one way round).
@@ -291,6 +345,8 @@ export function steer(
     dz += tz * w;
   }
   for (const n of neighbours) {
+    // With measured bodies, only ease round a dog we are heading into, below.
+    if (closer && footprint && n.dog) continue;
     const nx = pos.x - n.pos.x, nz = pos.z - n.pos.z, d = Math.hypot(nx, nz), keep = radius + n.radius + DOG_GAP;
     if (d < 1e-6 || d > keep + 0.25) continue;
     // Another dog's circle eases it away whichever side it is on; a toy's body (radius 0, lying, flying
@@ -314,12 +370,15 @@ export function steer(
       // heads in is taken, never more, so it is never pushed back the way it came: it slows and goes
       // round, or stops and waits.
       const placed = { pos, heading: along, footprint: selfFor(footprint, n) };
-      if (surelyApart(placed, n, FOOTPRINT_GAP_M + BODY_AVOID_M)) continue;
+      const passing = closer && n.dog;
+      const margin = passing ? PASS_AVOID_M : BODY_AVOID_M;
+      if (surelyApart(placed, n, FOOTPRINT_GAP_M + margin)) continue;
       const c = contact(placed, n);
-      if (c.clearance > FOOTPRINT_GAP_M + BODY_AVOID_M) continue;
+      if (c.clearance > FOOTPRINT_GAP_M + margin) continue;
       const into = -(c.nx * dx + c.nz * dz);
       if (into <= 0) continue;
-      const share = Math.min(1, (FOOTPRINT_GAP_M + BODY_AVOID_M - c.clearance) / BODY_AVOID_M) * into;
+      const easing = passing ? margin - PASS_TURN_M : margin;
+      const share = Math.min(1, (FOOTPRINT_GAP_M + margin - c.clearance) / easing) * into;
       // Round on the side it already leans to: its way so far (which already rounds any prop), then
       // the side of the other dog it already stands on. Neither depends on its heading, so a small
       // turn never swaps the side (that rocked the heading to and fro), and going round only moves
@@ -349,7 +408,7 @@ export function steer(
   let next = settlePoint({ x: pos.x + dx * travel, z: pos.z + dz * travel }, radius, layout);
   // Never step into another dog's body; sliding along it is fine, closing in is not.
   for (const n of neighbours) {
-    if (n.radius <= 0) continue;
+    if (n.radius <= 0 || (closer && footprint && n.dog)) continue;
     const keep = radius + n.radius;
     const d = distance(next, n.pos);
     if (d < keep && d < distance(pos, n.pos)) next = pos;
@@ -644,6 +703,12 @@ export function clearLine(a: Vec2, b: Vec2, radius: number, layout: HomeLayout):
     const t = len2 > 0 ? clamp(((o.x - a.x) * abx + (o.z - a.z) * abz) / len2, 0, 1) : 0;
     return distance(o, { x: a.x + abx * t, z: a.z + abz * t }) >= o.r + radius - 1e-3;
   });
+}
+
+/** Is another dog in the strip of floor needed to walk straight to a goal? */
+export function dogInWay(pos: Vec2, goal: Vec2, halfWidth: number, dogs: readonly Neighbour[]): boolean {
+  const strip = { pos, heading: headingTo(pos, goal), footprint: { rear: 0, front: distance(pos, goal), halfWidth } };
+  return dogs.some((n) => n.dog && clearance(strip, n) < FOOTPRINT_GAP_M);
 }
 
 /** The way-round grid's cell (metres). */

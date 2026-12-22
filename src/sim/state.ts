@@ -66,6 +66,8 @@ export type Routine =
       readonly blocked?: readonly number[];
       /** Chasing: the side of the toy it is coming to (a heading from the toy), kept while it stays clear. Absent reads as none. */
       readonly side?: number;
+      /** Keep one clear turn to a landing while carrying the toy. */
+      readonly dropHeading?: number;
       readonly stageUntil: number;
       readonly until: number;
     }
@@ -102,6 +104,8 @@ export type Routine =
 
 /** The posture machine's timing. One-shots and posture phases always run to their end. */
 export interface BodyClock {
+  /** Walk straight to this clear point before turning beside low furniture. */
+  readonly flankExit?: Vec2;
   /** Sim time the running phase or one-shot ends; 0 when nothing timed is running. */
   readonly until: number;
   /** Sim time the running one-shot makes contact (a pickup closing on a toy, a drop letting go); 0 when none is pending. */

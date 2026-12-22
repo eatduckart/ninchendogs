@@ -578,8 +578,8 @@ describe('where a toss lands', () => {
 describe.each([['the two dogs at home', DOG_PACKS, 0.2], ['three dogs at home', devPacks(), 0.35]] as const)('%s', (_name, packs, noRoomShare) => {
   const radius = widest(packs);
 
-  it('every toss in busy play goes, waits its turn, or is said to have no room, never nothing; each that goes is clear of every dog', () => {
-    const ctx = fakeContext(packs);
+  it.each([undefined, 'closer'] as const)('every busy toss launches, joins the queue or gets a guide response, with a clear path on launch (room %s)', (route) => {
+    const ctx = fakeContext(packs, route ? { features: { 'move.sideBySide': route } } : {});
     const roster = packs.map((p) => p.id);
     let asked = 0, launched = 0, waitedThenWent = 0, rolled = 0, noRoom = 0, queued = 0, picked = 0;
     for (let seed = 1; seed <= 4; seed++) {

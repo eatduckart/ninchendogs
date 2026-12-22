@@ -55,6 +55,9 @@ export interface PlanEnv {
   readonly radiusOf: (id: DogId) => number;
   /** The other dogs' bodies as this dog keeps clear of them (with their heads as drawn, footprint.ts headSpace); none when absent. */
   readonly bodies?: readonly Neighbour[];
+  /** Include the toys and sight lines when checking a turn before setting down. */
+  readonly neighbours?: readonly Neighbour[];
+  readonly closer?: boolean;
   readonly scratch: Scratch;
 }
 

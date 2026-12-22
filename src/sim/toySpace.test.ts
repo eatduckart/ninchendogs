@@ -68,8 +68,8 @@ function calmFetch(seed: number): (w: World) => readonly Intent[] {
 }
 
 /** Runs play (busy by default) and checks every toy at every step; returns how much it saw. */
-function watchToys(packs: readonly DogPack[], seeds: number, seconds: number, play: (seed: number, roster: readonly string[]) => (w: World) => readonly Intent[] = busyPlay): Seen {
-  const ctx = fakeContext(packs);
+function watchToys(packs: readonly DogPack[], seeds: number, seconds: number, play: (seed: number, roster: readonly string[]) => (w: World) => readonly Intent[] = busyPlay, route?: 'closer'): Seen {
+  const ctx = fakeContext(packs, route ? { features: { 'move.sideBySide': route } } : {});
   const roster = packs.map((p) => p.id);
   const packOf = (id: string): DogPack => ctx.packs.get(id) as DogPack;
   const props = propVolumes(HOME);
@@ -202,8 +202,8 @@ describe('toys among toys and furniture, in busy play', () => {
     console.info(`two dogs: ${seen.flights} toy flights, ${seen.drops} set down (${seen.downs} straight down, facing a wall), ${seen.nudges} nudges (mouth at most ${(seen.farthest * 100).toFixed(1)} cm past a toy's edge), ${seen.lyingPairs} pairs of toys lying out checked`);
   }, 120_000);
 
-  it('the same in calm fetch, toy after toy brought back and set down', () => {
-    const seen = watchToys(DOG_PACKS, 6, 90, calmFetch);
+  it.each([undefined, 'closer'] as const)('the same in calm fetch, toy after toy brought back and set down (room %s)', (route) => {
+    const seen = watchToys(DOG_PACKS, 6, 90, calmFetch, route);
     expect(seen.drops).toBeGreaterThan(30);
     console.info(`calm fetch: ${seen.flights} toy flights, ${seen.drops} set down (${seen.downs} straight down, facing a wall), ${seen.nudges} nudges (mouth at most ${(seen.farthest * 100).toFixed(1)} cm past a toy's edge)`);
   }, 120_000);
