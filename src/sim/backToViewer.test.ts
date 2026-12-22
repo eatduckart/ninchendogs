@@ -160,7 +160,7 @@ describe('a dog standing with its back to the viewer', () => {
     // The limit of seated.test.ts. As there, a look around (which always plays to its end) is not counted in the
     // longest spell; how often a spell passes the limit is counted with it.
     const most = 3.5;
-    let longest = 0, where = '', standing = 0, long = 0, longestInAll = 0, waits = 0, made = 0, over = 0, brushed = 0;
+    let longest = 0, where = '', standing = 0, long = 0, longestInAll = 0, waits = 0, made = 0, dropped = 0, over = 0, brushed = 0;
     // How far it is over a toy lying out, and over the rim of a bowl, the basket or a bed (its legs, hind end and tail).
     const overToy = (d: SimDog, w: World): number => Math.max(0, ...TOY_IDS.map((id) => w.toys[id]).flatMap((t) => !t || t.heldBy || t.inFlight ? [] :
       [-clearance({ ...d, footprint: footprint(packOf(d.id), d.holding !== null) }, { pos: t.pos, heading: 0, footprint: RESTING_TOY })]));
@@ -172,7 +172,7 @@ describe('a dog standing with its back to the viewer', () => {
       for (let seed = 1; seed <= 30; seed++) {
         const act = company(seed);
         const spell: Record<string, number> = {}, inAll: Record<string, number> = {}, wait: Record<string, number> = {};
-        const from: Record<string, { readonly toy: number; readonly rim: number } | null> = {};
+        const from: Record<string, { readonly toy: number; readonly rim: number; readonly d: SimDog } | null> = {};
         let w = createWorld(ctx, { seed, roster });
         for (let i = 0; i < 150 * SIM_HZ; i++) {
           w = stepWorld(w, i === 0 ? roster.map((dog) => ({ kind: 'call', dog })) : played ? act(w) : [], ctx);
@@ -188,11 +188,13 @@ describe('a dog standing with its back to the viewer', () => {
             wait[id] = waiting ? (wait[id] ?? 0) + 1 / SIM_HZ : 0;
             if (Math.abs(wait[id]! - most) < 0.5 / SIM_HZ) waits++;
             if (d.mind.turnStep) {
-              const at = { toy: overToy(d, w), rim: overRim(d) }, start = (from[id] ??= at);
+              const at = { toy: overToy(d, w), rim: overRim(d), d }, start = (from[id] ??= at);
               over = Math.max(over, at.toy - start.toy);
               brushed = Math.max(brushed, at.rim - start.rim);
             } else if (from[id]) {
-              made++;
+              const { d: was } = from[id]!;
+              if (distance(was.pos, d.pos) < 0.01 && Math.abs(angleDelta(was.heading, d.heading)) < 5 * DEG) dropped++;
+              else made++;
               from[id] = null;
             }
             inAll[id] = away ? (inAll[id] ?? 0) + 1 / SIM_HZ : 0;
@@ -208,8 +210,9 @@ describe('a dog standing with its back to the viewer', () => {
       }
     }
     console.info(`its back to the viewer for at most ${longest.toFixed(2)} s (${where}), ${longestInAll.toFixed(2)} s with a look around; over ${most} s ${long} times in 60 sessions`);
-    console.info(`${made} turns made with a step or the other way round; ${waits} waited over ${most} s; at most ${(over * 100).toFixed(1)} cm further over a toy and ${(brushed * 100).toFixed(1)} cm over a rim`);
+    console.info(`${made} turns made with a step or the other way round, ${dropped} begun and dropped at once; ${waits} waited over ${most} s; at most ${(over * 100).toFixed(1)} cm further over a toy and ${(brushed * 100).toFixed(1)} cm over a rim`);
     expect(made).toBeGreaterThan(50);
+    expect(dropped, 'begun and dropped at once, a start and stop on the spot').toBeLessThanOrEqual(5);
     // (8 before it stepped clear or went the other way round.)
     expect(waits, 'turns that wait over the limit').toBeLessThanOrEqual(2);
     expect(over, 'further over a toy than it stood').toBeLessThanOrEqual(0.005);

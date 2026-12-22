@@ -655,13 +655,14 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   }
   // A lying toy holds its turn: it makes it the other way round, or a small step from here, where there is room.
   // (Not while it noses a toy aside, no body it keeps clear of meanwhile (world.ts), nor while a toy is in the air.)
-  const mayTurn = free && !atCare && desire.goal === null && (!nudge || nudge.stage === 'done') &&
-    Object.values(scratch.toys).every((t) => !t?.inFlight);
-  let turnStep = mayTurn && m.turnStep && m.turnStep.until > now ? m.turnStep : null;
+  const mayTurn = free && !atCare && (!nudge || nudge.stage === 'done') && Object.values(scratch.toys).every((t) => !t?.inFlight);
+  // (Begun where it settled short of a place, it is not drawn back there before it is done.)
+  const sameStay = m.turnStep && (goal === null ? m.turnStep.stay === null : m.turnStep.stay !== null && distance(goal, m.turnStep.stay) < SAME_GOAL_M);
+  let turnStep = mayTurn && sameStay && m.turnStep && m.turnStep.until > now ? m.turnStep : null;
   // (A step that gets nowhere ends at once, as when giving way.)
   if (turnStep?.to && turnStep.until - now < TURN_STEP_MAX_S - PRESS_ROUND_S && dog.speed < MOVING_MPS) turnStep = null;
   const heldSteps = Math.round(turnHeldFor / SIM_DT);
-  if (!turnStep && heldSteps > 0 && heldSteps % Math.round(TURN_STEP_S / SIM_DT) === 0 && mayTurn && desire.face !== null &&
+  if (!turnStep && heldSteps > 0 && heldSteps % Math.round(TURN_STEP_S / SIM_DT) === 0 && mayTurn && desire.goal === null && desire.face !== null &&
     (petting || d.routine.kind === 'player' || (m.backTurnedFor ?? 0) > 0)) {
     const face = desire.face, toys = restingToyBodies(scratch.toys, null);
     const self = withHead(pack, d.holding !== null, HEAD_DOWN.has(dog.action)), drawn = passingSpace(pack, d.holding !== null, false);
@@ -669,7 +670,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     const out = pack.meal ? propExit(dog.pos, pack.radius, c.layout) : null;
     const spot = toys.length === 0 ? null : turnSpot(out ?? dog.pos, dog.heading, (at) => faceHeading(face, at, c.layout.player) ?? dog.heading,
       self, { front: pawsOf(self).front, rear: drawn.rear, halfWidth: drawn.halfWidth }, toys, c.neighbours.filter((n) => !n.toy), pack, c.layout);
-    if (spot) turnStep = { to: spot.to ?? out, round: spot.round, face, until: now + TURN_STEP_MAX_S };
+    if (spot) turnStep = { to: spot.to ?? out, round: spot.round, face, stay: goal, until: now + TURN_STEP_MAX_S };
   }
   if (turnStep) {
     const inside = pack.meal !== undefined && propExit(dog.pos, pack.radius, c.layout) !== null;
@@ -681,7 +682,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     else if (Math.abs(left) < TURNED_RAD) turnStep = null;
     else {
       if (turnStep.round !== null && Math.sign(left) === turnStep.round) turnStep = { ...turnStep, round: null };
-      desire = { ...desire, face };
+      desire = { ...desire, goal: null, face };
     }
   }
   // A reach down to pick a toy up waits in the queue only while something still wants it (its fetch at the
