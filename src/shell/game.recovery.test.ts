@@ -128,3 +128,27 @@ describe('a graphics context that goes away while the save opens', () => {
     expect(h.hud.value.dogs.map((dog) => dog.id)).toEqual(['dog-a', 'dog-b']);
   });
 });
+
+describe('a fold or a resize while the home loads', () => {
+  it('draws the finished home at the size the screen has now', async () => {
+    let finish!: () => void;
+    holdNext = new Promise((resolve) => { finish = resolve; });
+    const h = start();
+    h.game.resize();
+    finish();
+    await phase(h, 'ready');
+    expect(created[0].view.resize).toHaveBeenCalledTimes(1);
+    h.game.resize();
+    expect(created[0].view.resize).toHaveBeenCalledTimes(2);
+  });
+
+  it('also covers a change while the save is still opening', async () => {
+    let open!: (session: SaveSession) => void;
+    const h = start(new Promise((resolve) => { open = resolve; }));
+    await vi.waitFor(() => expect(created).toHaveLength(1));
+    h.game.resize();
+    open(openSession());
+    await phase(h, 'ready');
+    expect(created[0].view.resize).toHaveBeenCalledTimes(1);
+  });
+});

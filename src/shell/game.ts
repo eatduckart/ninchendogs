@@ -287,6 +287,8 @@ export function createGame(deps: GameDeps): Game {
     loaded = { packs, view, features, layout, detach: attachGestures(canvas, view, gesture) };
     applied = { quality, reducedMotion };
     applySettings(settings.peek());
+    // A fold or a resize while the home was loading had no view to reach.
+    view.resize();
     paceState = FRESH_PACE;
     petEnds.clear();
     const now = new Date();
