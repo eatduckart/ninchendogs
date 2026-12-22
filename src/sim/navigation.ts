@@ -154,8 +154,11 @@ export function turnRound(pos: Vec2, heading: number, want: number, maxStep: num
 export const turnClear = (pos: Vec2, heading: number, want: number, self: Footprint, neighbours: readonly Neighbour[]): boolean =>
   sweepClear(pos, heading, want, Math.sign(angleDelta(heading, want)) || 1, self, neighbours);
 
-/** How far a dog steps, at the most, to where a turn is clear, and the steps it is looked for in. */
-const TURN_SPOT_M = 0.4;
+/**
+ * How far a dog steps, at the most, to where a turn is clear, and the steps it is looked for in. Its walk plays
+ * forward while it goes back or to a side, so its paws slide about as far as it steps: a short shuffle, never more.
+ */
+const TURN_SPOT_M = 0.2;
 const TURN_SPOT_STEP_M = 0.05;
 /** The ways it may step, off the way it faces: straight back or on, else more and more to either side of that. */
 const TURN_SPOT_WAYS_RAD: readonly number[] = [0, 30, 60].flatMap((off) => [180 - off, off - 180, off, -off]).map((deg) => (deg * Math.PI) / 180);

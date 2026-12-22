@@ -22,7 +22,7 @@ import { createWorld, stepWorld } from './world';
 const DEG = Math.PI / 180;
 const BACK = 110 * DEG;
 /** The longest step to where it can turn (navigation TURN_SPOT_M, and the last of a step). */
-const LONGEST_STEP_M = 0.4 + 0.005;
+const LONGEST_STEP_M = 0.2 + 0.005;
 const AT: Vec2 = { x: 0.2, z: -0.4 };
 const toViewer = headingTo(AT, viewerPoint(HOME));
 const roster = DOG_PACKS.map((p) => p.id);
@@ -178,7 +178,7 @@ describe('a dog standing with its back to the viewer', () => {
     // The limit of seated.test.ts. As there, a look around (which always plays to its end) is not counted in the
     // longest spell; how often a spell passes the limit is counted with it.
     const most = 3.5;
-    let longest = 0, where = '', standing = 0, long = 0, longestInAll = 0, waits = 0, made = 0, dropped = 0, over = 0, brushed = 0;
+    let longest = 0, where = '', standing = 0, long = 0, longestInAll = 0, waits = 0, made = 0, dropped = 0, over = 0, brushed = 0, farthest = 0;
     // How far it is over a toy lying out, and over the rim of a bowl, the basket or a bed (its legs, hind end and tail).
     const overToy = (d: SimDog, w: World): number => Math.max(0, ...TOY_IDS.map((id) => w.toys[id]).flatMap((t) => !t || t.heldBy || t.inFlight ? [] :
       [-clearance({ ...d, footprint: footprint(packOf(d.id), d.holding !== null) }, { pos: t.pos, heading: 0, footprint: RESTING_TOY })]));
@@ -211,6 +211,7 @@ describe('a dog standing with its back to the viewer', () => {
               brushed = Math.max(brushed, at.rim - start.rim);
             } else if (from[id]) {
               const { d: was } = from[id]!;
+              farthest = Math.max(farthest, distance(was.pos, d.pos));
               if (distance(was.pos, d.pos) < 0.01 && Math.abs(angleDelta(was.heading, d.heading)) < 5 * DEG) dropped++;
               else made++;
               from[id] = null;
@@ -230,6 +231,8 @@ describe('a dog standing with its back to the viewer', () => {
     console.info(`its back to the viewer for at most ${longest.toFixed(2)} s (${where}), ${longestInAll.toFixed(2)} s with a look around; over ${most} s ${long} times in 60 sessions`);
     console.info(`${made} turns made with a step or the other way round, ${dropped} begun and dropped at once; ${waits} waited over ${most} s; at most ${(over * 100).toFixed(1)} cm further over a toy and ${(brushed * 100).toFixed(1)} cm over a rim`);
     expect(made).toBeGreaterThan(50);
+    // (Its walk plays forward while it steps back, so a long step slides its paws: navigation TURN_SPOT_M.)
+    expect(farthest, 'the longest step').toBeLessThanOrEqual(LONGEST_STEP_M);
     expect(dropped, 'begun and dropped at once, a start and stop on the spot').toBeLessThanOrEqual(5);
     // (8 before it stepped clear or went the other way round.)
     expect(waits, 'turns that wait over the limit').toBeLessThanOrEqual(2);
