@@ -14,6 +14,7 @@ import { viewerFrom, wakeSeconds } from './body';
 import { ahead, angleDelta, clamp, distance, forwardOf, headingTo, isFiniteVec } from './math';
 import { reachablePoint, settlePoint, standOff } from './navigation';
 import { recordCare, stablePosture, startFood, startLook, startPlayer, startToy, startWater, toward, TURN_BACK_S, WATCH_YAW_RAD, withinWatch, type Scratch } from './plan';
+import { fetchOdds } from './practice';
 import { nextRandom } from './rng';
 import type { Mind, Routine, SimDog } from './state';
 import { flightSeconds, rollSeconds } from './tossArc';
@@ -391,12 +392,18 @@ function launchToss(e: IntentEnv, toy: ToyId, requested: Vec2, camera: TossCamer
   const { from, to, height, arc, eye, back } = path;
   const motion = floorMotion(toy);
   // Rolled in along the floor (nothing through the air was clear), or tossed through the air.
-  const duration = path.roll ? rollSeconds(distance(from, to)) : flightSeconds(distance(from, to));
+  const steady = ctx.features?.['play.tossFeel'] === 'steady';
+  const duration = path.roll ? rollSeconds(distance(from, to)) : flightSeconds(distance(from, to), steady ? arc : undefined);
   // A toy lying in view right beside a dog first rolls along the floor back to the player's hand, straight away from that dog.
   // (A low hop over another toy lying on that way, when rolling along the floor would meet it.)
-  const roll = back
-    ? { from: back.from, to: back.to, startedAt: now, duration: back.arc > 0 ? flightSeconds(distance(back.from, back.to)) : rollSeconds(distance(back.from, back.to)), height: perchHeightAt(ctx.layout, back.from), arc: back.arc, ...(back.arc > 0 ? {} : { motion }) }
-    : null;
+  const roll = back ? {
+    from: back.from, to: back.to, startedAt: now,
+    duration: back.arc > 0
+      ? flightSeconds(distance(back.from, back.to), steady ? back.arc : undefined)
+      : rollSeconds(distance(back.from, back.to)),
+    height: perchHeightAt(ctx.layout, back.from), arc: back.arc,
+    ...(back.arc > 0 ? {} : { motion }),
+  } : null;
   const toss = { from, to, startedAt: now + (roll?.duration ?? 0), duration, height, arc, ...(path.roll ? { motion } : {}) };
   // Until a little after it lands, every dog but the one fetching it keeps out of the player's line of sight to it.
   const landing = toss.startedAt + toss.duration;
@@ -449,16 +456,18 @@ function launchToss(e: IntentEnv, toy: ToyId, requested: Vec2, camera: TossCamer
     return true;
   }
   if (goer) {
-    const p = packOf(e, goer.id).personality;
+    const pack = packOf(e, goer.id);
+    const odds = fetchOdds(goer, pack, ctx.features);
     const [v, r2] = nextRandom(goer.rng);
     const [w, r3] = nextRandom(r2);
     const sideways = forwardOf(headingTo(goer.pos, to) + Math.PI / 2);
     const mid = toward(goer.pos, to, distance(goer.pos, to) / 2);
-    const detour = w < (1 - p.focus) * 0.5
-      ? settlePoint({ x: mid.x + sideways.x * 0.4, z: mid.z + sideways.z * 0.4 }, packOf(e, goer.id).radius, ctx.layout)
+    const toPlayer = v < odds.bring;
+    const detour = w < (toPlayer ? odds.detour : odds.soloDetour)
+      ? settlePoint({ x: mid.x + sideways.x * 0.4, z: mid.z + sideways.z * 0.4 }, pack.radius, ctx.layout)
       : null;
     // It watches the toy fly (where it can see it without turning away) as it sets off after it.
-    update(e, goer.id, { rng: r3 }, { routine: startToy(now, toy, v < 0.4 + p.sociability * 0.6, detour, 'toss'), glance: { at: { toy }, until: landing }, nextToy: null, ...attended(now) });
+    update(e, goer.id, { rng: r3 }, { routine: startToy(now, toy, toPlayer, detour, 'toss'), glance: { at: { toy }, until: landing }, nextToy: null, ...attended(now) });
     return true;
   }
   // Every dog that would fetch it busy with a toy or just starting a meal: the keenest
@@ -643,7 +652,7 @@ export function noticeStimuli(e: IntentEnv): void {
         continue;
       }
       const routine = s.kind === 'toy' && s.toy && p.playfulness >= 0.5
-        ? startToy(now, s.toy, u < chance * (0.4 + p.sociability * 0.6), null, 'toss')
+        ? startToy(now, s.toy, u < chance * fetchOdds(dog, pack, e.ctx.features).bring, null, 'toss')
         : s.kind === 'call'
           ? startPlayer(now, false)
           : s.kind === 'move' && s.source

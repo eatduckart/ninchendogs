@@ -190,7 +190,8 @@ const seen = (w: World): unknown => ({
 });
 
 function trace(
-  features: SimContext['features'], packs: readonly DogPack[],
+  features: SimContext['features'],
+  packs: readonly DogPack[],
   seed: number,
   seconds: number,
   intents: (w: World) => readonly Intent[],
@@ -275,7 +276,33 @@ describe('packs without a meal fit behave exactly as before', () => {
 
   it.each(Object.keys(RUNS))('%s', (name) => {
     expect(RUNS[name]!(), name).toBe(RECORDED[name]);
+    const off = { 'play.fetchPractice': 'today', 'play.tossFeel': 'today', practice: { a: 1, b: 1, c: 1 } } as const;
+    expect(runs(off)[name]!(), name).toBe(RECORDED[name]);
     expect(runs({ 'home.arrange': 'off' })[name]!(), name).toBe(RECORDED[name]);
+  });
+});
+
+// 2026-12-21, G24. Fully practised, steady timing, then both together.
+const practice = { 'play.fetchPractice': 'practice', practice: { a: 1, b: 1, c: 1 } } as const;
+const steady = { 'play.tossFeel': 'steady' } as const;
+describe.each([
+  ['practice', practice, {
+    ...RECORDED,
+    'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 1i9qnw8cny2',
+  }],
+  ['steady', steady, {
+    ...RECORDED,
+    'three dogs in random play, seed 5': '3600 steps, 4 meals, 0 drinks: attb0lscxv',
+    'three dogs in random play, seed 2': '3600 steps, 3 meals, 0 drinks: 1jctjmywxin',
+  }],
+  ['both', { ...practice, ...steady }, {
+    ...RECORDED,
+    'three dogs in random play, seed 5': '3600 steps, 4 meals, 0 drinks: 1e2cyebj83j',
+    'three dogs in random play, seed 2': '3600 steps, 3 meals, 0 drinks: 7l00ud1qxx',
+  }],
+] as const)('fetch and landing with %s', (_, features, recorded) => {
+  it.each(Object.keys(RUNS))('%s', (name) => {
+    expect(runs(features)[name]!(), name).toBe((recorded as Record<string, string>)[name]);
   });
 });
 

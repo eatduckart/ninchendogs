@@ -7,7 +7,7 @@ import * as deviceDb from './db';
 import { DB_NAME, STORE_NAME, connectSaveDb, lastGoodKey, type SaveDb } from './db';
 import { exportText, parseExportText } from './exportFile';
 import { canonicalJson, emptySave, EMPTY_DOG_PROGRESS, MAX_DOGS, MAX_SEEN, parseSave } from './schema';
-import { openMemoryStore, openSaveStore, type SaveStatus, type SaveStoreOptions } from './store';
+import { beginSaveStore, openMemoryStore, openSaveStore, type SaveStatus, type SaveStoreOptions } from './store';
 import type { SaveV1 } from './types';
 
 let clockMs = 1_000;
@@ -105,6 +105,120 @@ describe('openSaveStore round trip', () => {
     expect(later.current().dogs['dog-a']?.plays).toBe(1);
   });
 
+  it.each([
+    ['pet', 'pets'], ['meal', 'meals'], ['drink', 'drinks'],
+  ] as const)('keeps a counted %s through an immediate reopen and after the write', async (what, counter) => {
+    for (const slot of ['main', 'preview'] as const) {
+      const store = await openSaveStore(slot, options({ writeDelayMs: 60_000 }));
+      store.update((s) => markSeen(s, 'hint.care'));
+      store.update((s) => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what }], clockMs));
+      const sessions = [store];
+      try {
+        expect(store.current().dogs['dog-a']?.[counter]).toBe(1);
+        const reopened = await openSaveStore(slot, options());
+        sessions.push(reopened);
+        expect(reopened.current().dogs['dog-a']?.[counter]).toBe(1);
+        expect(reopened.current().seen).toContain('hint.care');
+        await store.flush();
+        const later = await openSaveStore(slot, options());
+        sessions.push(later);
+        expect(later.current().dogs['dog-a']?.[counter]).toBe(1);
+      } finally {
+        await Promise.all(sessions.map((session) => session.flush()));
+      }
+    }
+  });
+
+  it.each([false, true])('keeps two strokes in the first device write after a slow open, returning %s', async (returning) => {
+    const stroke = (s: SaveV1) => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'pet' }], clockMs);
+    const prior = await openSaveStore('preview', options());
+    const key = prior.guestKey('preview')!;
+    if (returning) prior.update(stroke);
+    await prior.flush();
+    const before = prior.current();
+
+    // A read in another tab holds the opening transaction past the normal start of play.
+    const db = await testDb();
+    const reader = db.transaction(STORE_NAME, 'readonly');
+    let reading = true;
+    const hold = async () => {
+      while (reading) await reader.store.count(key);
+    };
+    const held = hold();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const opening = beginSaveStore('preview', options({ connect: async () => db }));
+    try {
+      await vi.advanceTimersByTimeAsync(8_001);
+      await opening.ready;
+      expect(opening.store.status.value).toBe('opening');
+      opening.store.update(stroke);
+      opening.store.update(stroke);
+      expect(opening.store.current().dogs['dog-a']?.pets).toBe(2);
+      // Read right behind the opening transaction, before a second write can start.
+      const immediate = db.get(STORE_NAME, key);
+      reading = false;
+      await held;
+      expect(await immediate).toMatchObject({ dogs: { 'dog-a': { pets: returning ? 3 : 2 } } });
+      expect(await db.get(STORE_NAME, lastGoodKey(key))).toEqual(before);
+    } finally {
+      reading = false;
+      vi.useRealTimers();
+      await held;
+      await opening.store.flush();
+    }
+    const next = await openSaveStore('preview', options());
+    expect(next.current().dogs['dog-a']?.pets).toBe(returning ? 3 : 2);
+  });
+
+  it('writes care counted just after the opening batch once in the next transaction', async () => {
+    const commit = deviceDb.commitSave;
+    const writes = vi.spyOn(deviceDb, 'commitSave').mockImplementationOnce((db, request) => commit(db, {
+      ...request,
+      openingChanges: () => {
+        const batch = request.openingChanges!();
+        opening.store.update(feed());
+        return batch;
+      },
+    }));
+    const opening = beginSaveStore('preview', options({ writeDelayMs: 60_000 }));
+    opening.store.update(feed());
+    try {
+      await opening.ready;
+      await vi.waitFor(() => expect(opening.store.status.value).toBe('saved'));
+      expect(writes).toHaveBeenCalledTimes(2);
+      expect(writes.mock.calls[1]![1].changes).toHaveLength(1);
+      expect(mealsOf(opening.store.current())).toBe(2);
+      const key = opening.store.guestKey('preview')!;
+      const db = await testDb();
+      try {
+        expect(await db.get(STORE_NAME, lastGoodKey(key))).toMatchObject({ dogs: { 'dog-a': { meals: 1 } } });
+        expect(await db.get(STORE_NAME, key)).toMatchObject({ dogs: { 'dog-a': { meals: 2 } } });
+      } finally {
+        db.close();
+      }
+    } finally {
+      await opening.store.flush();
+    }
+  });
+
+  it('writes a stroke and a drink together as soon as an earlier write completes', async () => {
+    const { store, writing, finish, writes } = await pausedWrite();
+    store.update(play);
+    await writing;
+    store.update((s) => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'pet' }], clockMs));
+    store.update((s) => applyEvents(s, [{ kind: 'care', dog: 'dog-b', what: 'drink' }], clockMs));
+    finish('commit');
+    try {
+      await vi.waitFor(() => expect(store.status.value).toBe('saved'));
+      expect(writes()).toBe(2);
+      const reopened = await openSaveStore('main', options());
+      expect(reopened.current().dogs['dog-a']).toMatchObject({ plays: 1, pets: 1 });
+      expect(reopened.current().dogs['dog-b']?.drinks).toBe(1);
+    } finally {
+      await store.flush();
+    }
+  });
+
   it('saves a play counted during another write as soon as that write completes', async () => {
     const { store, writing, finish, writes } = await pausedWrite();
     store.update(feed());
@@ -140,7 +254,53 @@ describe('openSaveStore round trip', () => {
     expect((await openSaveStore('main', options())).current().dogs['dog-a']?.plays).toBe(2);
   });
 
-  it('writes shortly after the first change, folding quick changes into one write', async () => {
+  it('batches quick hints on the usual timer without starting an immediate write', async () => {
+    const store = await openSaveStore('main', { device: 'device-a', build: 'build-1', now: () => clockMs });
+    const rev = store.current().rev;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      store.update((s) => markSeen(s, 'hint.feed'));
+      store.update((s) => markSeen(s, 'hint.care'));
+      await vi.advanceTimersByTimeAsync(999);
+      expect(store.status.value).toBe('unsaved');
+      expect(store.current().rev).toBe(rev);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(store.status.value).not.toBe('unsaved');
+    } finally {
+      vi.useRealTimers();
+      await store.flush();
+    }
+    expect(store.current().rev).toBe(rev + 1);
+    expect(store.current().seen).toEqual(['hint.care', 'hint.feed']);
+  });
+
+  it('keeps the retry delay for care counted while the device waits', async () => {
+    const { store, writing, finish, writes } = await pausedWrite();
+    store.update(play);
+    await writing;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      finish('abort');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.writeFailed.value).toBe(true);
+      store.update((s) => applyEvents(s, [
+        { kind: 'care', dog: 'dog-a', what: 'pet' },
+        { kind: 'care', dog: 'dog-a', what: 'meal' },
+        { kind: 'care', dog: 'dog-a', what: 'drink' },
+      ], clockMs));
+      await vi.advanceTimersByTimeAsync(1_999);
+      expect(writes()).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(writes()).toBe(2);
+    } finally {
+      vi.useRealTimers();
+      await store.flush();
+    }
+    const next = await openSaveStore('main', options());
+    expect(next.current().dogs['dog-a']).toMatchObject({ plays: 1, pets: 1, meals: 1, drinks: 1 });
+  });
+
+  it('brings two meals and a hint into one prompt write', async () => {
     const store = await openSaveStore('main', options());
     const rev = store.current().rev;
     const seen: SaveStatus[] = [];
@@ -521,6 +681,138 @@ describe('when IndexedDB is unavailable', () => {
   });
 });
 
+describe('edits during a guest retry', () => {
+  const stroke = (s: SaveV1) => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'pet' }], clockMs);
+  const strokes = (s: SaveV1) => s.dogs['dog-a']?.pets ?? 0;
+
+  async function returning(slot: 'main' | 'preview') {
+    const connect = vi.fn(connectSaveDb);
+    const store = await openSaveStore(slot, options({ connect }));
+    store.update(stroke);
+    expect(await store.flushDurable()).toEqual({ ok: true });
+    const key = store.guestKey(slot)!;
+    connect.mock.calls[0]![0]('terminated');
+    return { store, key };
+  }
+
+  // Pause after the opening snapshot, with the real guest lookup and transaction still to come.
+  async function duringRetry(store: Awaited<ReturnType<typeof openSaveStore>>, edit: () => void | Promise<void>) {
+    const commit = deviceDb.commitSave;
+    const started = deferred<deviceDb.CommitRequest>();
+    const read = deferred<void>();
+    vi.spyOn(deviceDb, 'commitSave').mockImplementationOnce(async (db, request) => {
+      started.resolve(request);
+      await read.promise;
+      return commit(db, request);
+    });
+    const retry = store.retryStorage();
+    try {
+      const request = await started.promise;
+      expect(request.changes).toHaveLength(0);
+      expect(request.openingChanges).toBeUndefined();
+      expect(store.status.value).toBe('opening');
+      await edit();
+    } finally {
+      read.resolve();
+    }
+    return retry;
+  }
+
+  it.each(['main', 'preview'] as const)('keeps a stroke in its own visit when a new guest has opened on %s', async (slot) => {
+    const { store, key } = await returning(slot);
+    globalThis.indexedDB = new IDBFactory();
+    const next = await openSaveStore(slot, options());
+    const fresh = next.guestKey(slot)!;
+    expect(fresh).not.toBe(key);
+    next.update(feed());
+    await next.flush();
+    const db = await testDb();
+    const copies = () => Promise.all([db.get(STORE_NAME, fresh), db.get(STORE_NAME, lastGoodKey(fresh))]);
+    const before = await copies();
+    const ready = await duringRetry(store, () => {
+      store.update(stroke);
+      store.update(s => markSeen(s, 'hint.care'));
+    });
+    expect(await copies()).toEqual(before);
+    expect(ready).toBe(false);
+    expect(store.unavailableReason.value).toBe('separate');
+    expect(store.guestKey(slot)).toBeNull();
+    expect(await store.retryStorage()).toBe(false);
+    const copy = parseExportText(await store.exportBlob().text())!;
+    expect(strokes(copy)).toBe(1);
+    expect(copy.seen).toContain('hint.care');
+    expect(mealsOf(copy)).toBe(0);
+    expect((await openSaveStore(slot, options())).current()).toEqual(next.current());
+    db.close();
+  });
+
+  it('keeps new edits separate from a newer guest record and its readable backup', async () => {
+    const { store } = await returning('main');
+    globalThis.indexedDB = new IDBFactory();
+    const fresh = (await openSaveStore('main', options())).guestKey('main')!;
+    const db = await testDb();
+    const newer = { schema: 99 };
+    const backup = feed()(emptySave('device-b', 'build-1', 0));
+    await db.put(STORE_NAME, newer, fresh);
+    await db.put(STORE_NAME, backup, lastGoodKey(fresh));
+    expect(await duringRetry(store, () => store.update(stroke))).toBe(false);
+    expect(store.unavailableReason.value).toBe('separate');
+    expect(strokes(store.current())).toBe(1);
+    expect(mealsOf(store.current())).toBe(0);
+    expect(await db.get(STORE_NAME, fresh)).toEqual(newer);
+    expect(await db.get(STORE_NAME, lastGoodKey(fresh))).toEqual(backup);
+    db.close();
+  });
+
+  it('keeps a stroke separate when another tab adopts a guest', async () => {
+    const { store, key } = await returning('main');
+    const other = await openSaveStore('main', options());
+    expect(other.guestKey('main')).toBe(key);
+    const player = 'main:player:a';
+    const ready = await duringRetry(store, async () => {
+      expect(await other.claimFor('main', player, () => true)).toBeTruthy();
+      store.update(stroke);
+    });
+    expect(ready).toBe(false);
+    expect(store.unavailableReason.value).toBe('separate');
+    expect(strokes(parseExportText(await store.exportBlob().text())!)).toBe(1);
+    expect(strokes((await openSaveStore('main', options())).current())).toBe(0);
+    expect(strokes((await openSaveStore(player, options())).current())).toBe(1);
+  });
+
+  it('reads a different guest’s newer copy on its own when there are no pending edits', async () => {
+    const { store } = await returning('main');
+    globalThis.indexedDB = new IDBFactory();
+    const fresh = (await openSaveStore('main', options())).guestKey('main')!;
+    const db = await testDb();
+    const backup = feed()(emptySave('device-b', 'build-1', 0));
+    await db.put(STORE_NAME, { schema: 99 }, fresh);
+    await db.put(STORE_NAME, backup, lastGoodKey(fresh));
+    expect(await duringRetry(store, () => undefined)).toBe(false);
+    expect(store.unavailableReason.value).toBe('newer');
+    expect(store.current()).toEqual(backup);
+    db.close();
+  });
+
+  it.each([false, true])('keeps both strokes with the same visit, browser storage renewed %s', async (renewed) => {
+    const { store, key } = await returning('main');
+    if (renewed) globalThis.indexedDB = new IDBFactory();
+    expect(await duringRetry(store, () => store.update(stroke))).toBe(true);
+    const reopened = await openSaveStore('main', options());
+    expect(reopened.guestKey('main')).toBe(renewed ? null : key);
+    expect(strokes(reopened.current())).toBe(2);
+  });
+
+  it('opens the current guest normally when the earlier visit makes no edits', async () => {
+    const { store } = await returning('preview');
+    globalThis.indexedDB = new IDBFactory();
+    const next = await openSaveStore('preview', options());
+    expect(await duringRetry(store, () => undefined)).toBe(true);
+    expect(store.guestKey('preview')).toBe(next.guestKey('preview'));
+    expect(store.current()).toEqual(next.current());
+  });
+});
+
 describe('a previously accepted change that no longer fits alongside another visit', () => {
   const fullSeen = {
     ...emptySave('device-b', 'build-1', 0),
@@ -569,9 +861,9 @@ describe('a previously accepted change that no longer fits alongside another vis
   it('preserves new care even when replay on a full roster would return the same save', async () => {
     const db = await testDb();
     const store = await openSaveStore('main', options({ writeDelayMs: 60_000 }));
-    store.update(feed());
     const record = store.guestKey('main')!;
     await db.put(STORE_NAME, fullRoster, record);
+    store.update(feed());
     expect(await store.flushDurable()).toEqual({ ok: false, reason: 'failed' });
     expect(store.writeFailed.value).toBe(true);
     expect(mealsOf(parseExportText(await store.exportBlob().text())!)).toBe(1);
