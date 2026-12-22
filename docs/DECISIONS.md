@@ -167,6 +167,20 @@ paraphrase a ruling about Loki.
 - Supersedes: <earlier entry, or none>
 ```
 
+### 2026-12-21: Review pages carry switch cards for the phone step (D34)
+- Asked: the evening review page kept every card look-only, so nothing recorded that a look had been
+  accepted on a phone. Should the next page carry switch cards for looks the owner has tried on a
+  phone?
+- Options: yes, add them (recommended); the owner tells Claude directly.
+- Chosen: yes ("Yes, add them")
+- Source: the owner's reply in the Claude session of 2026-12-21, to the evening gate-batch summary.
+- Changes: from the next batch, a look that is approved and on `main` gets a card keyed by its
+  switch, with the option ids of `src/config/gates.ts`, asking the owner to try it in dev mode under
+  Gates first. An approval of such a card is the phone acceptance: it is posted as `Answer <gate id>
+  <switch key>=<value>` and Lane A sets `decided` from it. First: `hud.sceneControls` (G21) and
+  `care.foodLook` (G25). Cards that only show a look stay as they are and flip nothing.
+- Supersedes: none. It adds to D32 and to "2026-12-21: The loop after its first-night audit (D34)".
+
 ### 2026-12-21: Two releases, and what leads each (D37)
 - Asked: how to use the extra room until Jan 3; whether the family's site should change only when
   the owner releases; which new feature comes first for Dec 24, after the corrections to everyday
@@ -235,7 +249,7 @@ paraphrase a ruling about Loki.
   `review/second`, and the Gemini loop rests once that task has done one real review. Risky heads,
   and `claude/` heads beyond the shared logs, merge only with `review/second` success. Three Codex
   lanes keep going; the Codex credits already on the account are used only if the week runs out,
-  and none are bought. Working details settled with the plan: `loop-watch` starts the tasks; two
+  and none are bought. Working details settled with the plan: each task waits for its own work; two
   contract pull requests may be open when they share no file; three ready ones that share no file
   may merge back to back; switched-off work does not wait for a pre-screen. The merge rule is
   printed in `AGENTS.md`, `docs/BUILDER-BRIEF.md` and `docs/REVIEW-LOOP.md`.

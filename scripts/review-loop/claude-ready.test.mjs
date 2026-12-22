@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import {
   auditMerges, classify, comparePrompts, daytimeMinutes, deployState, dueWork, easternHalfDay, gatesState, headState, inboxState,
-  needsSecond, ownerNoteIds, parseList, pickStarts, printedPrompts, readMemory, reviewQueue, secondQueue, secondWatch, settleStarts,
+  needsSecond, ownerNoteIds, parseList, pickWork, printedPrompts, readMemory, reviewQueue, secondQueue, secondWatch,
 } from './claude-ready.mjs';
 
 const NOW = Date.parse('2026-12-21T12:00:00Z');
@@ -365,7 +365,7 @@ describe('the saved prompts', () => {
   });
 });
 
-describe('the watcher', () => {
+describe('waiting for work', () => {
   const c = (body, minutes) => ({ body, createdAt: ago(minutes), authorAssociation: 'MEMBER' });
   it('names each task with work, one key per piece', () => {
     const due = dueWork({
@@ -387,54 +387,25 @@ describe('the watcher', () => {
   const work = [{ task: 'review-risky', key: 'a', why: 'a' }];
   it('does not offer the same work again until half an hour has passed, and three times a day at most', () => {
     let memory = {};
-    const offer = (now) => { const p = pickStarts(work, memory, now); memory = p.memory; return p.start.length; };
+    const offer = (now) => { const p = pickWork(work, memory, now); memory = p.memory; return p.start.length; };
     expect(offer(NOW)).toBe(1);
-    memory = settleStarts(memory, ['review-risky'], [], NOW);
     expect(offer(NOW + 10 * 60000)).toBe(0);
-    for (const n of [1, 2]) {
-      expect(offer(NOW + n * 31 * 60000)).toBe(1);
-      memory = settleStarts(memory, ['review-risky'], [], NOW + n * 31 * 60000);
-    }
+    for (const n of [1, 2]) expect(offer(NOW + n * 31 * 60000)).toBe(1);
     expect(offer(NOW + 5 * 3600000)).toBe(0);
-    memory = settleStarts(memory, [], [], NOW + 30 * 3600000);
     expect(offer(NOW + 30 * 3600000)).toBe(1);
   });
-  it('waits a little longer after each refused start, without counting it as a try', () => {
-    let memory = pickStarts(work, {}, NOW).memory;
-    memory = settleStarts(memory, [], ['review-risky'], NOW);
-    expect(pickStarts(work, memory, NOW + 2 * 60000).start).toEqual([]);
-    expect(pickStarts(work, memory, NOW + 4 * 60000).start).toHaveLength(1);
-    memory = settleStarts(memory, [], ['review-risky'], NOW + 4 * 60000);
-    expect(pickStarts(work, memory, NOW + 8 * 60000).start).toEqual([]);
-    expect(settleStarts(memory, ['review-risky'], [], NOW).refused).toEqual({});
-  });
-  it('counts work from the moment it is offered, even when no watcher reports back', () => {
-    let memory = {};
-    let offers = 0;
-    for (let hour = 0; hour < 24; hour += 1) {
-      const p = pickStarts(work, settleStarts(memory, [], [], NOW + hour * 3600000), NOW + hour * 3600000);
-      offers += p.start.length;
-      memory = p.memory;
-    }
-    expect(offers).toBe(3);
-  });
-  it('forgets refusals after a day, and reads a memory file of another shape as empty', () => {
-    let memory = {};
-    for (let i = 0; i < 6; i += 1) memory = settleStarts(memory, [], ['review-risky'], NOW);
-    const later = settleStarts(memory, [], ['review-risky'], NOW + 2 * 86400000);
-    expect(later.refused['review-risky'].times).toBe(1);
-    const empty = { keys: {}, refused: {}, offered: {} };
-    for (const odd of [null, [], 3, { keys: { a: null }, refused: { b: 1 }, offered: { c: [null] } }]) expect(readMemory(odd)).toEqual(empty);
+  it('reads a memory file of another shape as empty, and drops what is over a day old', () => {
+    for (const odd of [null, [], 3, { keys: { a: null } }, { keys: { a: { at: 'x', tries: 1 } } }]) expect(readMemory(odd, NOW)).toEqual({ keys: {} });
+    expect(readMemory({ keys: { a: { at: NOW - 86400001, tries: 1 }, b: { at: NOW, tries: 1 } } }, NOW).keys).toEqual({ b: { at: NOW, tries: 1 } });
   });
   it('takes a question posted twice under one id as one piece of work', () => {
-    const p = pickStarts([...work, ...work], {}, NOW);
+    const p = pickWork([...work, ...work], {}, NOW);
     expect(p.memory.keys['review-risky a'].tries).toBe(1);
   });
-  it('counts only the heads one review run takes, so the next ones start as soon as it ends', () => {
+  it('counts only the heads one review pass takes, so the next ones are offered straight after', () => {
     const four = ['a', 'b', 'c', 'd'].map((key) => ({ task: 'review-routine', key, why: key }));
-    const first = pickStarts(four, {}, NOW);
+    const first = pickWork(four, {}, NOW);
     expect(first.start[0].why).toEqual(['a', 'b', 'c']);
-    const memory = settleStarts(first.memory, ['review-routine'], [], NOW);
-    expect(pickStarts(four, memory, NOW + 60000).start[0].why).toEqual(['d']);
+    expect(pickWork(four, first.memory, NOW + 60000).start[0].why).toEqual(['d']);
   });
 });

@@ -332,7 +332,9 @@ four gates each, oldest first. The owner can have one sooner: any Claude session
 phone run links to.
 
 **Decided flips.** An answer that reads "look approved" covers the look only: nothing flips until
-the phone check. For each batch of answers with a switch value, Lane A opens one small pull
+the phone check. Once a gate's looks are approved and on `main`, the next review page has a card
+for its switch; the owner tries it in dev mode first, and an approval of that card is the phone
+acceptance. For each batch of answers with a switch value, Lane A opens one small pull
 request setting the matching `decided` lines (a risky path). Options and off-paths stay until the
 January clean-up. The other lanes do not flip switches.
 
