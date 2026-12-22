@@ -284,6 +284,9 @@ describe('packs without a meal fit behave exactly as before', () => {
     expect(runs(off)[name]!(), name).toBe(RECORDED[name]);
     expect(runs({ 'play.dragToss': 'drag' })[name]!(), name).toBe(RECORDED[name]);
     expect(runs({ 'home.arrange': 'off' })[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'home.closeUp': 'room' })[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'home.closeUp': 'close-up' })[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'home.closeUp': 'close-up-expressions' })[name]!(), name).toBe(RECORDED[name]);
   });
 });
 
@@ -366,4 +369,19 @@ describe('a room with a linen box', () => {
   it.each(Object.keys(RUNS))('%s', (name) => {
     expect(runs({ 'home.arrange': 'on' })[name]!(), name).toBe(ARRANGED[name]);
   });
+});
+
+// G20, 2026-12-21. The nine random inputs above do not enter close-up. This visit
+// enters by a tap, renews with a stroke, then includes the return to ordinary play.
+it.each(['close-up', 'close-up-expressions'] as const)('records a stay with a companion in %s', (view) => {
+  const visit = trace({ 'home.closeUp': view }, trio().slice(0, 2), 4, 32, ({ tick }) => {
+    if (tick === 0) return [{ kind: 'attend', dog: 'a' }, { kind: 'tap-dog', dog: 'a' }];
+    if (tick < 180 || tick > 360 || tick % 15 !== 0) return [];
+    const phase = tick === 180 ? 'start' : tick === 360 ? 'end' : 'move';
+    return [{ kind: 'pet', dog: 'a', region: 'head', phase, strokeSpeed: 85 }];
+  });
+  // Recorded again 2026-12-21 after #111 (was 2fpqs8nmo39). Step 1866, 31.10 s,
+  // is the first change. The standing time now carries across clips, so the
+  // first dog starts turning as its look around ends, after the stay.
+  expect(visit).toBe('1920 steps, 0 meals, 0 drinks: vimoh4lpvf');
 });

@@ -500,6 +500,7 @@ export function createGame(deps: GameDeps): Game {
   /**
    * Gate G2: tosses go once the camera stands still in the view each needs (so each is judged in the
    * view drawn while it flies), or once each has waited its longest (shell/tossQueue.ts).
+   * A released drag still waits for the first usable view, however long that takes.
    */
   function sendWaitingTosses(view: GameView): void {
     // A fold after release can briefly leave no usable view. Only a drag needs to
