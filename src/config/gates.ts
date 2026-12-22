@@ -105,6 +105,7 @@ export const RELEASE_SWITCHES = [
       { id: 'pieces', label: 'Individual pieces' },
     ],
     provisional: 'heap', recommended: 'pieces',
+    decided: 'pieces',
   },
   {
     gate: 'G25', key: 'care.pour', label: 'Serving food',

@@ -15,7 +15,7 @@ test('a drag from a resting toy goes across the room and follows the lift', asyn
     localStorage.setItem('ninchendogs.gates.v1', JSON.stringify({ 'play.dragToss': 'drag' }));
     localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios']));
   });
-  await page.goto('/?dev=1&seed=7');
+  await page.goto('/?dev=1&seed=11');
   await expect(page.getByTestId('care-open')).toBeVisible({ timeout: 150_000 });
   await page.waitForFunction(() => (window.ninchendogsDev?.snapshot().simTime ?? 0) >= 7.25);
 
@@ -31,17 +31,33 @@ test('a drag from a resting toy goes across the room and follows the lift', asyn
   const before = await snapshot();
   const toy = before.toys[0];
   expect(toy.state).toBe('resting');
+  const inHand = () => page.waitForFunction(id =>
+    window.ninchendogsDev?.snapshot().toys.find(t => t.id === id)?.drawn === null, toy.id, { timeout: 8_000 });
+  const start = touch(toy.drawn!);
+  await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: start });
+  await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...start[0], x: start[0].x + 9 }] });
+  const movedAt = (await snapshot()).drawnSimTime;
+  expect(movedAt).not.toBeNull();
+  await page.waitForFunction(t => (window.ninchendogsDev?.snapshot().drawnSimTime ?? 0) > t, movedAt!);
+  expect((await snapshot()).toys[0].drawn).toEqual(toy.drawn);
+  await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...start[0], x: start[0].x + 20 }] });
+  await inHand();
+  await input.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+  await page.waitForFunction(id => window.ninchendogsDev?.snapshot().toys.find(t => t.id === id)?.drawn, toy.id, { timeout: 8_000 });
+  expect((await snapshot()).toys[0].drawn).toEqual(toy.drawn);
   await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touch(toy.drawn!) });
   await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touch(before.dogs[0].drawn!.gaze.headAt) });
+  await inHand();
   const during = await snapshot();
   expect(during.dogs.some(d => d.petting)).toBe(false);
   expect(during.toys[0].state).toBe('resting');
-  const target = { x: 0.6, y: 0, z: -0.37 };
+  // This lane stays clear from the hand through the next turns, even on a slow touch run.
+  const target = { x: -0.16, y: 0, z: -0.37 };
   await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touch(target) });
   await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   const flight = await page.waitForFunction(id => window.ninchendogsDev?.snapshot().toys.find(t => t.id === id)?.flight, toy.id);
   const arc = (await flight.jsonValue())!;
-  expect(arc.from).toEqual(toy.pos);
+  expect(projectToScreen(fit, aspect, { ...arc.from, y: arc.height }).y).toBeGreaterThanOrEqual(1);
   expect(arc.arc).toBeGreaterThan(0);
   expect(arc.to.x).toBeCloseTo(target.x, 2);
   expect(arc.to.z).toBeCloseTo(target.z, 2);

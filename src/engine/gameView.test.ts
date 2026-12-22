@@ -264,9 +264,10 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
     const features = { 'home.closeUp': 'close-up', 'home.outside': 'courtyard' } as const;
     const layout = { ...HOME, perches: [] };
     const lightingTime = () => new Date(2026, 11, 21, 23);
+    const toyInHand = () => false;
     const canvas = document.createElement('canvas');
     vi.spyOn(canvas, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, 390, 844));
-    const ready = createGameView(canvas, PACKS, { ...options, features, layout, lightingTime });
+    const ready = createGameView(canvas, PACKS, { ...options, features, layout, lightingTime, toyInHand });
     await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
     finishDownloads();
     await vi.waitFor(() => expect(sceneReady).not.toBeNull());
@@ -279,6 +280,7 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
       const world = createWorld({ ...fakeContext(PACKS), layout }, { seed: 1, roster: PACKS.map((p) => p.id) });
       view.setHudInsets?.({ topPx: 24, bottomPx: 88 });
       view.render(world, world, 1, PACKS[1].id);
+      expect(homeCamera.update.mock.calls.at(-1)?.[0].toyInHand).toBe(toyInHand);
       const frame = homeCamera.frames.at(-1);
       expect(frame?.[0]).toMatchObject(PACKS.map((p) => ({
         id: p.id, height: p.model.heightM, ...world.dogs[p.id].pos,

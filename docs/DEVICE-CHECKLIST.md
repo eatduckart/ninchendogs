@@ -269,6 +269,166 @@ Copied from the "Checklist rows" of each merged pull request, newest first. A ro
 gate applies once that gate's choice is accepted; until then the switch stays at today's
 behaviour.
 
+### Keep the close view clear past a companion by the player ([#120](https://github.com/eatduckart/ninchendogs/pull/120), `0f5826c`)
+
+Proposed owner checks only. Record the actual build, OS, browser and date for each run. Both model SHA-256 values below are from this branch in roster order. Recheck them against the tested build if it changes.
+
+1. `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160`
+2. `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`
+
+| Run (device, screen, mode) | Date | OS and browser | Build id & channel | Model hashes in roster order (builder) | Result | Notes |
+|---|---|---|---|---|---|---|
+| Fold6 cover, Chrome tab | — | — | 754b330 · PR preview | 1, 2 above | Not yet | After G20 pose and motion approval, check the eyes and muzzle on both sides of a turn. |
+| Fold6 cover, installed | — | — | 754b330 · PR preview | 1, 2 above | Not yet | Wait for the companion to pass in front. Check the feet, face and caption stay clear. |
+| Fold6 unfolded, Chrome tab | — | — | 754b330 · PR preview | 1, 2 above | Not yet | Check the angle on the rug and by the player with the companion in front. |
+| Fold6 unfolded, installed | — | — | 754b330 · PR preview | 1, 2 above | Not yet | Fold and open again while close, then return to the room. |
+| iPhone portrait, Safari tab | — | — | 754b330 · PR preview | 1, 2 above | Not yet | Check breathing, blinking and the coat outline at the closer distance. |
+| iPhone portrait, Home Screen | — | — | 754b330 · PR preview | 1, 2 above | Not yet | Check the reduced-motion cut and the first toss after Back. |
+
+### A per-toy question for the view ([#118](https://github.com/eatduckart/ninchendogs/pull/118), `e73a563`)
+
+For each Fold6 cover, Fold6 unfolded and iPhone run, record tab or installed mode, date, OS and browser version, Settings build id and channel, and notes in the owner's words. Use a disposable guest for the preview. Builder model hashes in roster order are `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160` and `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`.
+
+- Check that Care, Toy still offers the same choices and a button throw completes in a fresh guest at default settings. The drag preview in this contract is the earlier version. Hold the pickup phone check for the next build.
+
+### The merge audit reads the lists of the day ([#117](https://github.com/eatduckart/ninchendogs/pull/117), `7fd9e2c`)
+
+None.
+
+### B5 contract · A waiting drag ([#115](https://github.com/eatduckart/ninchendogs/pull/115), `2ebea8e`)
+
+Proposed checks only. Record the build actually used. Model SHA-256 values in roster order.
+
+1. `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160`
+2. `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`
+
+| Run (device, screen, mode) | Date | OS and browser | Build id & channel | Model hashes in roster order (builder) | Result | Notes |
+|---|---|---|---|---|---|---|
+| Fold6 cover, Chrome tab | — | — | Version 0.1.0 · 1f46ded · preview | 1, 2 above | Not yet | Choose Toy with Care. |
+| Fold6 cover, installed | — | — | Version 0.1.0 · 1f46ded · preview | 1, 2 above | Not yet | Reopen and try a second throw. |
+| Fold6 unfolded, Chrome tab | — | — | Version 0.1.0 · 1f46ded · preview | 1, 2 above | Not yet | Check Toy by keyboard. |
+| Fold6 unfolded, installed | — | — | Version 0.1.0 · 1f46ded · preview | 1, 2 above | Not yet | Check the view after unfolding. |
+| iPhone portrait, Safari tab | — | — | Version 0.1.0 · 1f46ded · preview | 1, 2 above | Not yet | Check Care and the Toy picker. |
+| iPhone portrait, Home Screen | — | — | Version 0.1.0 · 1f46ded · preview | 1, 2 above | Not yet | Reopen and check both actors. |
+
+### Working rules for the Dec 24 and Jan 3 releases ([#106](https://github.com/eatduckart/ninchendogs/pull/106), `5941eae`)
+
+None.
+
+### A separate wording choice for January ([#109](https://github.com/eatduckart/ninchendogs/pull/109), `301ea91`)
+
+For each Fold6 cover, Fold6 unfolded and iPhone run, record tab or installed mode, date, OS and browser version, Settings build id and channel, and notes in the owner's words. Use a disposable guest for the preview. Builder model hashes in roster order are `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160` and `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`.
+
+- In dev Gates, check that Caption wording opens on Current wording. Select More varied wording, reload and check the selection is remembered locally. Restore Current wording. The contract alone keeps the room's existing captions for both choices.
+- After text approval, check word wrapping, the live region, care responses and repeated play in the separate feature build.
+
+### Getting the home back on screen ([#107](https://github.com/eatduckart/ninchendogs/pull/107), `7e2eef3`)
+
+- [ ] Fold6: open the game on the cover screen and unfold it while it is loading. The home fills the screen and nothing looks stretched.
+- [ ] Fold6 and iPhone: keep the game open in the background for a long time while using other apps, then return. Both dogs are there, either at once or after a short loading view.
+- [ ] On a weak mobile connection, first visit: the loading bar keeps moving and the home opens without Try again.
+
+### A quick Escape in Care ([#112](https://github.com/eatduckart/ninchendogs/pull/112), `eddf220`)
+
+None.
+
+### Opening hello and turning round ([#111](https://github.com/eatduckart/ninchendogs/pull/111), `9c0c9ae`)
+
+- Open the game ten times: both dogs come over and greet each time.
+- Open the game and toss a ball straight away: both dogs say hello first, then one goes for the ball.
+- Watch for two minutes without touching anything: a dog with clear floor round it does not stand with its back to you for long.
+
+### Let the review loop's script find all waiting work, and wait for it ([#103](https://github.com/eatduckart/ninchendogs/pull/103), `eb6ea9b`)
+
+No phone step.
+
+### B5 · Drag from a floor toy ([#113](https://github.com/eatduckart/ninchendogs/pull/113), `7a45ee3`)
+
+Proposed owner checks only. Record the actual build, OS, browser and date for each run. Both model SHA-256 values below are from this branch in roster order. Recheck them against the tested build if it changes.
+
+1. `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160`
+2. `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`
+
+| Run (device, screen, mode) | Date | OS and browser | Build id & channel | Model hashes in roster order (builder) | Result | Notes |
+|---|---|---|---|---|---|---|
+| Fold6 cover, Chrome tab | — | — | 0.1.0 · 0441c4d, PR 113 preview | 1, 2 above | Not yet | After G24, drag from a loose toy, across a dog and into open floor. Check the flight and the clear landing. |
+| Fold6 cover, installed | — | — | 0.1.0 · 0441c4d, PR 113 preview | 1, 2 above | Not yet | Switch apps while dragging, then return. Check the toy stays down and the room view returns. |
+| Fold6 unfolded, Chrome tab | — | — | 0.1.0 · 0441c4d, PR 113 preview | 1, 2 above | Not yet | Choose Toy with the keyboard. Repeat with a drag near the side of the room. |
+| Fold6 unfolded, installed | — | — | 0.1.0 · 0441c4d, PR 113 preview | 1, 2 above | Not yet | Unfold during the drag. Check that the view returns with no throw. |
+| iPhone portrait, Safari tab | — | — | 0.1.0 · 0441c4d, PR 113 preview | 1, 2 above | Not yet | Tap the toy, then drag it past the same place. Check the difference with reduced motion on. |
+| iPhone portrait, Home Screen | — | — | 0.1.0 · 0441c4d, PR 113 preview | 1, 2 above | Not yet | Try both toys and timings. Check a touch near a foot and the basket edge. Check hints and the install card wait. |
+
+### Study a larger woven mat for both standing poses ([#110](https://github.com/eatduckart/ninchendogs/pull/110), `09c7309`)
+
+For each run on Fold6 cover, Fold6 unfolded and iPhone in browser and installed modes, record date, OS, browser version, build id, channel and notes. The builder supplies both model hashes.
+
+- [ ] On the review page once cleared, compare the woven edge around each standing pose. Record whether the size gives enough space.
+- [ ] In the usual home, confirm the regular rug and seasonal settings remain. This study supplies no new placement.
+
+### Ease the camera into a steady view for a toss ([#91](https://github.com/eatduckart/ninchendogs/pull/91), `f07c42b`)
+
+For each of the six runs (Fold6 cover and unfolded, and iPhone, each in the browser and installed), record date, OS, browser version, build id, channel and notes. The builder supplies both model hashes for that build.
+
+- [ ] Choose a toy as the view comes nearer. The camera should ease out, keep both dogs in frame and settle for the toss.
+- [ ] Repeat with reduced motion and check that the view stays still.
+
+### Keep counted care through a quick return ([#94](https://github.com/eatduckart/ninchendogs/pull/94), `1b2cd12`)
+
+Use a disposable preview guest for each run. Record Fold6 cover, Fold6 unfolded or iPhone, tab or installed, date, OS, browser version, Settings build id, channel and notes. The builder adds both model hashes in roster order.
+
+- [ ] Count one stroke, reload promptly and compare the count in a saved copy. Repeat for a completed meal and drink, then reopen again. Each count remains.
+- [ ] Try the sandbox in that preview, reset only the sandbox and reopen. The guest counts remain. Leave real progress alone.
+- [ ] In a longer petting visit, compare responsiveness, temperature and battery use with the usual guest session. Reopen and compare counted care.
+- [ ] Where device storage takes time to open, count two strokes during that wait. After it settles, reopen promptly and check that both were added to the earlier count.
+- [ ] In a disposable preview profile only, if a new guest is already open in another tab, count a stroke in the first tab during Try again. Check that the first tab offers its separate copy and the new guest's counts stay unchanged after reload.
+
+### B2 part 1 · A closer view in the room ([#83](https://github.com/eatduckart/ninchendogs/pull/83), `d73249c`)
+
+Proposed owner checks only. Record the actual build, OS, browser and date for each run. Both model SHA-256 values below are from this branch in roster order. Recheck them against the tested build if it changes.
+
+1. `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160`
+2. `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`
+
+| Run (device, screen, mode) | Date | OS and browser | Build id & channel | Model hashes in roster order (builder) | Result | Notes |
+|---|---|---|---|---|---|---|
+| Fold6 cover, Chrome tab | — | — | 3f4bd22 · preview | 1, 2 above | Not yet | After G20 pose and motion approval, check the eyes and muzzle on both sides of a turn. |
+| Fold6 cover, installed | — | — | 3f4bd22 · preview | 1, 2 above | Not yet | Check the space between the safe areas, face and caption. |
+| Fold6 unfolded, Chrome tab | — | — | 3f4bd22 · preview | 1, 2 above | Not yet | Check the angle from the sofa and the rug. |
+| Fold6 unfolded, installed | — | — | 3f4bd22 · preview | 1, 2 above | Not yet | Fold and open again while close, then return to the room. |
+| iPhone portrait, Safari tab | — | — | 3f4bd22 · preview | 1, 2 above | Not yet | Check breathing, blinking and the coat outline at the closer distance. |
+| iPhone portrait, Home Screen | — | — | 3f4bd22 · preview | 1, 2 above | Not yet | Check the reduced-motion cut and the first toss after Back. |
+
+### One tap for the Dec 24 set ([#105](https://github.com/eatduckart/ninchendogs/pull/105), `06162b1`)
+
+- [ ] With dev mode on, open Dev, then Gates, and tap "Try the Dec 24 set". The game reloads once, and the Gates tab then says the device is set to the Dec 24 set.
+- [ ] Tap "Back to today". The game reloads once, and the Gates tab then says the device is set to today's game.
+
+### G26 evening and night by lamplight ([#108](https://github.com/eatduckart/ninchendogs/pull/108), `5371f4c`)
+
+For each Fold6 cover, Fold6 unfolded and iPhone run, record tab or installed mode, date, OS and browser version, Settings build id and channel, and notes in the owner's words. Use a disposable guest for the preview. Builder model hashes in roster order are `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160` and `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`.
+
+- After the still and motion reviews, check 19:00 and 23:00 with the lamp choice and pocket park. In both follow and reduced-motion views check both sets of eyes, coat markings and a separate shadow under each dog. Watch for warm falloff at the arch and a soft pool on the floor.
+- Toggle Keep daytime on and off. Check that the room settles gently in both directions, the controls stay readable and the shadows follow on the rug and sofa. Compare frame pacing, heat and battery with ordinary local time at midday and at night. After the combined motion check, watch the bird approach and perch against the garden in lamplight. Return to the ordinary settings.
+
+### Preview channels tidy themselves ([#104](https://github.com/eatduckart/ninchendogs/pull/104), `8bba6fe`)
+
+None.
+
+### Gradual room light with the pocket park (G26 motion) ([#99](https://github.com/eatduckart/ninchendogs/pull/99), `7e944ff`)
+
+- After G26 motion approval, select Follow local time and Pocket park in the Gates tab, open a fresh guest visit during the local day or evening and check the room and both dogs' familiar care response. Toggle Keep daytime in Settings, return to the clock choice, and observe that both show normal breathing and blinking.
+- Record the build label, channel, model hashes and device/mode notes on each of the six required runs. The side lamps and garden visitor are separate choices.
+
+### Name the care a player starts on each step ([#101](https://github.com/eatduckart/ninchendogs/pull/101), `45dd67b`)
+
+No device action for an optional field. The wallet checks follow with A10.
+
+### Check each piece against the available floor ([#98](https://github.com/eatduckart/ninchendogs/pull/98), `1660500`)
+
+- [ ] Use disposable preview guests. For each Fold6 cover, Fold6 unfolded and iPhone run, tab and installed, record date, OS, browser, channel, Settings version and notes. The builder adds the two model hashes in roster order.
+- [ ] Compare the original room with arranging off and on, with no arrangement supplied. Check both at home, including breathing and blinking with reduced motion. Try a call, both bowls, a toss and returning after a reload. Nothing moves on its own because the switch changed.
+- [ ] Once the separate editor is ready, check the unavailable original destinations and the plain explanation when no cell fits. Both the old and new spots must be clear. Each purchased copy stays available.
+
 ### Define the second save shape for the home ([#97](https://github.com/eatduckart/ninchendogs/pull/97), `9e82878`)
 
 No new device action for types. Progress and export checks belong to the save implementation.
