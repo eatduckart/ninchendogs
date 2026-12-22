@@ -27,7 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
-      # Each home is worth its own answer.
+      # Each home is worth its own answer. The Dec 24 set is all looks so far, which the simulation does
+      # not read: lane 1 plays the same game as lane 0 with other seeds until a feature there changes play.
       fail-fast: false
       matrix:
         include:
@@ -56,6 +57,8 @@ jobs:
           ROBOT_SWITCHES: ${{ matrix.switches }}
           ROBOT_SESSION: ${{ matrix.session }}
           ROBOT_MINUTES: ${{ inputs.minutes || '60' }}
+          # On GitHub the test runner colours its output, and a colour code would hide the report's first line.
+          NO_COLOR: '1'
         # Room for ten thousand sessions in each job before any seed comes round again.
         run: |
           export ROBOT_SEED=$(( GITHUB_RUN_NUMBER * 100000 + LANE * 10000 ))
