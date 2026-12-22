@@ -64,6 +64,67 @@ describe('a tossed toy as the home scene draws it', () => {
       expect(at(0.16)).toMatchObject({ kind: 'toy', toy: 'rope' });
     });
 
+    it.each(['button', 'drag'] as const)('takes only the loose toy, its shadow and its touch area into the hand for %s', option => {
+      const { scene, home } = build({ 'play.dragToss': option });
+      const ball = scene.getTransformNodeByName('toy ball')!;
+      const disc = scene.getMeshByName('soft shadow under toy ball')!;
+      const rope = { ...resting, pos: { ...pos, x: 0.5 } };
+      const curr = { ...world(1, resting), toys: { ball: resting, rope } };
+      draw(home, curr);
+      const at = ball.position.clone();
+      for (const inHand of [true, false]) {
+        home.update({ prev: curr, curr, alpha: 1, simTime: curr.t, gripOf: () => null, toyInHand: id => id === 'ball' && inHand });
+        const visible = option === 'button' || !inHand;
+        expect(ball.isEnabled()).toBe(visible);
+        expect(disc.isEnabled()).toBe(visible);
+        expect(home.pick(ray())?.kind).toBe(option === 'drag' && visible ? 'toy' : 'floor');
+        expect(scene.getTransformNodeByName('toy rope')!.isEnabled()).toBe(true);
+        expect(scene.getMeshByName('soft shadow under toy rope')!.isEnabled()).toBe(true);
+        if (visible) expect(ball.position).toEqual(at);
+      }
+    });
+
+    it('shows the launch and a toy being taken even if the gesture is still present', () => {
+      const { scene, home } = build({ 'play.dragToss': 'drag' });
+      const ball = scene.getTransformNodeByName('toy ball')!;
+      const grip = new TransformNode('front grip', scene);
+      grip.position.set(0.1, 0.25, 0.2);
+      const frame = (prev: World, curr: World) => {
+        home.update({ prev, curr, simTime: curr.t, alpha: 1, gripOf: () => grip, toyInHand: () => true });
+        return ball.isEnabled();
+      };
+      const down = world(1, resting);
+      draw(home, down);
+      expect(frame(down, down)).toBe(false);
+      const flight = { from: { x: 0, z: 2.7 }, to: pos, startedAt: 1.1, duration: 0.6, height: 0.6, arc: 0.3 };
+      const sight = { eye: { x: 0, y: 2, z: 4 }, until: 3 };
+      expect(frame(down, world(1.1, { ...resting, inFlight: flight, sight }))).toBe(true);
+      expect(ball.position.z).toBe(flight.from.z);
+      draw(home, down);
+      expect(frame(down, down)).toBe(false);
+      const held = { ...resting, heldBy: 'dog-a' };
+      expect(frame(down, world(1.2, held))).toBe(true);
+      expect(frame(world(1.2, held), world(1.6, held))).toBe(true);
+      expect(ball.position.z).toBeCloseTo(grip.position.z);
+    });
+
+    it('keeps a nudge in the hand until cancellation, then shows its current position and shadow', () => {
+      const { scene, home } = build({ 'play.dragToss': 'drag' });
+      const ball = scene.getTransformNodeByName('toy ball')!;
+      const disc = scene.getMeshByName('soft shadow under toy ball')!;
+      const inFlight: ToyFlight = { from: pos, to: { ...pos, x: 0.24 }, startedAt: 1, duration: 0.5, height: 0, arc: 0, motion: 'roll' };
+      const curr = world(1.25, { ...resting, inFlight, sight: null });
+      const frame = { prev: curr, curr, simTime: curr.t, alpha: 1, gripOf: () => null };
+      home.update({ ...frame, toyInHand: () => true });
+      expect(ball.isEnabled()).toBe(false);
+      expect(disc.isEnabled()).toBe(false);
+      home.update({ ...frame, toyInHand: () => false });
+      expect(ball.isEnabled()).toBe(true);
+      expect(disc.isEnabled()).toBe(true);
+      expect(ball.position.x).toBeGreaterThan(pos.x);
+      expect(ball.position.x).toBeLessThan(inFlight.to.x);
+    });
+
     it('offers only a settled toy, never a grip, handoff, request, flight, landing step or perch', () => {
       const { home } = build({ 'play.dragToss': 'drag' });
       const held = world(1, { ...resting, heldBy: 'dog-a' });

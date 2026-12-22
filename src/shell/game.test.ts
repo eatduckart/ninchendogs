@@ -28,6 +28,7 @@ const created: {
   features: GameViewOptions['features'];
   layout: GameViewOptions['layout'];
   lightingTime: GameViewOptions['lightingTime'];
+  toyInHand: GameViewOptions['toyInHand'];
   contextLost?: () => void;
 }[] = [];
 /** The gesture layer's sink for the latest view: what a tap or stroke on the scene sends. */
@@ -62,7 +63,7 @@ vi.mock('../engine/gameView', () => ({
     };
     created.push({
       view, canvas, packs, quality: options.quality, features: options.features, layout: options.layout,
-      lightingTime: options.lightingTime, contextLost: options.onContextLost,
+      lightingTime: options.lightingTime, toyInHand: options.toyInHand, contextLost: options.onContextLost,
     });
     return view;
   }),
@@ -595,6 +596,7 @@ describe('the running game', () => {
       it('keeps the ordinary room on the button path only', async () => {
         const h = await harness();
         expect(drag()).toBeUndefined();
+        expect(created[0].toyInHand).toBeUndefined();
         gestureSink?.(lift);
         h.play(0.1);
         expect(tosses()).toEqual([]);
@@ -603,11 +605,14 @@ describe('the running game', () => {
 
       it('keeps aiming as Care closes and sends one target once the wide view is ready', async () => {
         const h = await start();
-        const { view, canvas } = created[0];
+        const { view, canvas, toyInHand } = created[0];
         vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 780));
         vi.mocked(view.tossViewReady).mockReturnValue(false);
         h.game.actions.choosingToy(true);
+        expect(toyInHand!('ball')).toBe(false);
         drag()!.aiming('ball');
+        expect(toyInHand!('ball')).toBe(true);
+        expect(toyInHand!('rope')).toBe(false);
         h.game.actions.choosingToy(false);
         h.play(0.2);
         expect(asked(view)).toBe('widen');
@@ -616,12 +621,71 @@ describe('the running game', () => {
         expect(drag()!.floorAt(195, 10)).toMatchObject({ x: 0, z: -0.9 });
         gestureSink?.(lift);
         drag()!.aiming(null);
+        expect(toyInHand!('ball')).toBe(true);
         h.play(0.2);
         expect(tosses()).toEqual([]);
         expect(h.hud.value.pendingToys).toEqual(['ball']);
         expect(asked(view)).toBe('widen');
+        expect(toyInHand!('ball')).toBe(true);
+        h.game.dev.setTimeScale(0);
         vi.mocked(view.tossViewReady).mockReturnValue(true);
+        h.play(0.05);
+        expect(view.tossCamera).toHaveBeenCalledTimes(1);
+        expect(toyInHand!('ball')).toBe(true);
+        h.game.dev.setTimeScale(1);
         h.play(0.2);
+        expect(tosses()).toEqual([{ ...lift, camera: view.tossCamera() }]);
+        expect(toyInHand!('ball')).toBe(false);
+      });
+
+      it('keeps only the dragged toy out of view through retries and gives it back for the no-room line', async () => {
+        const h = await start();
+        const { toyInHand } = created[0];
+        drag()!.aiming('ball');
+        h.play(0.1);
+        gestureSink?.(lift);
+        drag()!.aiming(null);
+        h.game.actions.tossToy('rope');
+        expect(toyInHand!('rope')).toBe(false);
+        for (let i = 0; i <= 3; i++) {
+          vi.mocked(sim.stepWorld).mockImplementationOnce(w => ({
+            ...w,
+            toys: {
+              ...w.toys,
+              ball: { ...w.toys.ball!, asked: i < 3 ? { to: aim, aim, camera: null, tryAt: 1 + i * 0.2, until: 3 } : null },
+              rope: { pos: aim, heldBy: null, inFlight: null, asked: { to: aim, camera: null, tryAt: 1, until: 3 } },
+            },
+            events: i < 3 ? [] : [{ kind: 'no-room', toy: 'ball' }],
+          }));
+          h.play(1 / 60);
+          expect(toyInHand!('ball')).toBe(i < 3);
+          expect(toyInHand!('rope')).toBe(false);
+        }
+      });
+
+      it.each(['before lift', 'while waiting for the camera'] as const)('keeps one release through a nudge %s', async when => {
+        const h = await start();
+        const { view, toyInHand } = created[0];
+        vi.mocked(view.tossViewReady).mockReturnValue(false);
+        const release = () => {
+          gestureSink?.(lift);
+          drag()!.aiming(null);
+        };
+        drag()!.aiming('ball');
+        h.play(0.05);
+        if (when === 'while waiting for the camera') release();
+        vi.mocked(sim.stepWorld).mockImplementationOnce(w => {
+          const ball = w.toys.ball!;
+          const inFlight = { from: ball.pos, to: { x: 0.4, z: -0.7 }, motion: 'roll' as const, startedAt: w.t, duration: 0.4, height: 0, arc: 0 };
+          return { ...w, toys: { ...w.toys, ball: { ...ball, inFlight, sight: null } } };
+        });
+        h.play(0.05);
+        if (when === 'before lift') release();
+        vi.mocked(view.tossViewReady).mockReturnValue(true);
+        h.play(0.15);
+        expect(toyInHand!('ball')).toBe(true);
+        expect(tosses()).toHaveLength(0);
+        h.play(0.4);
         expect(tosses()).toEqual([{ ...lift, camera: view.tossCamera() }]);
       });
 
@@ -631,12 +695,14 @@ describe('the running game', () => {
         h.play(0.1);
         expect(asked(created[0].view)).toBe('widen');
         drag()!.aiming(null);
+        expect(created[0].toyInHand!('ball')).toBe(false);
         gestureSink?.(lift);
         h.play(0.1);
         expect(asked(created[0].view)).toBe('follow');
         expect(h.hud.value.tossViewActive).toBe(false);
         expect(tosses()).toEqual([]);
         h.game.actions.tossToy('ball');
+        expect(created[0].toyInHand!('ball')).toBe(false);
         h.play(0.2);
         expect(tosses()).toHaveLength(1);
         expect(tosses()[0]).not.toHaveProperty('aim');
@@ -648,10 +714,12 @@ describe('the running game', () => {
         h.play(0.02);
         drag()!.aiming('rope');
         h.play(0.05);
+        expect(created[0].toyInHand!('rope')).toBe(true);
         expect(asked(created[0].view)).toBe('widen');
         nextRopeContact(true);
         nextRopeContact(false);
         h.play(0.1);
+        expect(created[0].toyInHand!('rope')).toBe(false);
         gestureSink?.({ ...lift, toy: 'rope' });
         drag()!.aiming(null);
         h.play(0.1);

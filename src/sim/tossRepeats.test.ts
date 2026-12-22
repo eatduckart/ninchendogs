@@ -3,7 +3,7 @@ import { DOG_PACKS } from '../dogs/registry';
 import { ASK_WAIT_S } from './intents';
 import type { SimDog } from './state';
 import { fakeContext, fakePack, runFor } from './testing';
-import { VIEW_ASPECT } from './tossPath';
+import { FLOOR_LOBS_M, VIEW_ASPECT } from './tossPath';
 import { SIM_HZ, type Intent, type World } from './types';
 import { createWorld, stepWorld } from './world';
 
@@ -14,6 +14,80 @@ const toss = (request: ReturnType<typeof target>): Intent => ({ kind: 'toss-toy'
 const targets = [target(-0.45, -0.45), target(0.85, -0.45), target(-0.1, 0.15), target(0.54, -0.77)];
 const launched = (w: World) => w.events.some((e) => e.kind === 'cue' && e.cue === 'squeak');
 const answered = (w: World) => w.events.some((e) => e.kind === 'no-room' && e.toy === 'ball');
+
+describe('waiting for a clear throw from the hand', () => {
+  const ctx = fakeContext(DOG_PACKS, { features: { 'play.dragToss': 'drag' } });
+  const base = createWorld(ctx, { seed: 1, roster: DOG_PACKS.map(p => p.id) });
+  const dogs = Object.fromEntries(base.order.map((id, i) => {
+    const dog = base.dogs[id] as SimDog;
+    return [id, { ...dog, pos: i ? { x: 0.3, z: -0.3 } : { x: -0.2, z: 0 }, mind: { ...dog.mind, routine: { kind: 'idle', until: 60 } } }];
+  }));
+  const spot = { x: 0.5, z: 0.4 };
+  const ball = { pos: spot, heldBy: null, inFlight: null };
+  const start = { ...base, dogs, toys: { ...base.toys, ball } };
+  const to = { x: 0, z: -0.3 };
+  const camera = { aspect: 390 / 844, zoom: 0, pan: 0, goal: null };
+  const drag = { kind: 'toss-toy', toy: 'ball', to, aim: to, camera } as const;
+
+  it('keeps a soft toy’s low flight when only a roll would fit for the ball', () => {
+    const next = stepWorld(start, [{ ...drag, toy: 'purple-chicken' }], ctx);
+    const toy = next.toys['purple-chicken']!;
+    expect(toy.then).toBeFalsy();
+    expect(toy.inFlight?.height).toBe(0);
+    expect(FLOOR_LOBS_M).toContain(toy.inFlight?.arc);
+    expect(toy.inFlight?.from).not.toEqual(start.toys['purple-chicken']?.pos);
+  });
+
+  it('keeps the aim on each retry and through promotion, leaving the ball on its spot for the line', () => {
+    const wide = { to, aim: to, camera: { ...camera, zoom: 1 } };
+    const later = { to: { x: 0.3, z: -0.45 }, camera };
+    const button = { kind: 'toss-toy', toy: 'ball', ...later } as const;
+    const fromHand = stepWorld({ ...base, dogs }, [{ ...button, to }], ctx);
+    expect(fromHand.toys.ball?.inFlight?.motion).toBe('roll');
+    let w = stepWorld(start, [drag, { ...drag, ...wide }, button], ctx);
+    const until = w.t + ASK_WAIT_S;
+    for (let i = 0; i < ASK_WAIT_S * SIM_HZ; i++) {
+      expect(w.toys.ball?.asked).toMatchObject({ to, aim: to, camera, until, more: [wide, later] });
+      expect(w.toys.ball?.pos).toEqual(spot);
+      expect(launched(w) || answered(w)).toBe(false);
+      w = stepWorld(w, [], ctx);
+    }
+    expect(answered(w)).toBe(true);
+    expect(w.toys.ball?.pos).toEqual(spot);
+    expect(w.toys.ball?.asked).toEqual({ ...wide, tryAt: 0, until: null, more: [later] });
+    w = stepWorld(w, [], ctx);
+    expect(launched(w)).toBe(true);
+    expect(w.toys.ball?.inFlight?.arc).toBeGreaterThan(0);
+    expect(w.toys.ball?.then).toBeFalsy();
+    expect(w.toys.ball?.asked).toEqual({ ...later, tryAt: 0, until: null });
+  });
+
+  it('waits through a nudge during a retry and gives one answer at the new spot', () => {
+    const first = stepWorld(start, [drag], ctx);
+    const nudged = { x: 0.68, z: 0.45 };
+    const inFlight = { from: spot, to: nudged, motion: 'roll' as const, startedAt: first.t, duration: 0.35, height: 0, arc: 0 };
+    const moving = { ...first.toys.ball!, inFlight, sight: null };
+    const w = { ...first, toys: { ...first.toys, ball: moving } };
+    const result = runFor(w, ctx, ASK_WAIT_S + 0.25, () => [], (_, next) => {
+      if (next.t < first.t + ASK_WAIT_S) expect(next.toys.ball?.asked).toMatchObject({ aim: to, camera });
+    });
+    expect(result.events.filter(e => e.kind === 'no-room' || (e.kind === 'cue' && e.cue === 'squeak')))
+      .toEqual([{ kind: 'no-room', toy: 'ball' }]);
+    expect(result.world.toys.ball).toMatchObject({ pos: nudged, inFlight: null, asked: null });
+  });
+
+  it('keeps a drag through an earlier flight and leaves a button request alone', () => {
+    const wide = { ...drag, camera: { ...camera, zoom: 1 } };
+    const rolling = stepWorld({ ...base, dogs }, [{ kind: 'toss-toy', toy: 'ball', to, camera }], ctx);
+    const next = stepWorld(rolling, [wide], ctx);
+    expect(next.toys.ball?.inFlight).toEqual(rolling.toys.ball?.inFlight);
+    expect(next.toys.ball?.asked).toEqual({ to, aim: to, camera: wide.camera, tryAt: 0, until: null });
+    const off = fakeContext(DOG_PACKS);
+    const button = { kind: 'toss-toy', toy: 'ball', to, camera: wide.camera } as const;
+    expect(stepWorld(rolling, [wide], off)).toEqual(stepWorld(rolling, [button], ctx));
+    expect(stepWorld(rolling, [{ ...wide, aim: { x: NaN, z: 0 } }], ctx)).toEqual(stepWorld(rolling, [button], ctx));
+  });
+});
 
 describe('successive toy requests', () => {
   it.each([1, 2, 3, 4])('preserves the order of %i selection(s) arriving on one step', (count) => {
