@@ -154,6 +154,12 @@ export interface Mind {
   readonly turnHeldFor: number;
   /** Seconds it has stood in one place with its back to the viewer, whatever it shows meanwhile. Absent reads as none. */
   readonly backTurnedFor?: number;
+  /**
+   * A turn a lying toy held, now being made where there is room for it (brain.ts TURN_STEP_S): a small step
+   * `to` there first, without turning (null once it is there), then round to `face`, the way `round` goes
+   * (navigation turnSpot; null once that is the short way). Over by `until`. Absent reads as none.
+   */
+  readonly turnStep?: { readonly to: Vec2 | null; readonly face: Vec2 | 'player' | number; readonly round: number | null; readonly until: number } | null;
   /** Last pet input (start or move), so a lost pointer-up still ends petting. */
   readonly petInputAt: number;
   /** The current stroke has counted toward the offer, even if the dog tucks a paw. */

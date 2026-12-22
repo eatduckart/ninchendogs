@@ -6,8 +6,8 @@
  */
 import type { HomeLayout, Perch } from '../scenes/home/layout';
 import { clearance, closestPair, contact, FOOTPRINT_GAP_M, footprintReach, pawsOf, pointClearance, spine, surelyApart, type Footprint } from './footprint';
-import { angleDelta, clamp, distance, headingTo, turnToward } from './math';
-import type { Vec2 } from './types';
+import { angleDelta, clamp, distance, forwardOf, headingTo, turnToward } from './math';
+import { SIM_DT, type Vec2 } from './types';
 
 /** Closer than this to a goal counts as arrived. */
 const ARRIVE_M = 0.05;
@@ -142,6 +142,65 @@ export function turnRound(pos: Vec2, heading: number, want: number, maxStep: num
   const dir = Math.sign(delta) || 1;
   if (sweepClear(pos, heading, want, dir, self, neighbours) || !sweepClear(pos, heading, want, -dir, self, neighbours)) return short;
   return angleDelta(0, heading - dir * maxStep);
+}
+
+/** How far a dog steps, at the most, to where a turn is clear, and the steps it is looked for in. */
+const TURN_SPOT_M = 0.4;
+const TURN_SPOT_STEP_M = 0.05;
+/** The ways it may step, off the way it faces: straight back or on, else more and more to either side of that. */
+const TURN_SPOT_WAYS_RAD: readonly number[] = [0, 30, 60].flatMap((off) => [180 - off, off - 180, off, -off]).map((deg) => (deg * Math.PI) / 180);
+/** A step ends this little past its spot at the most: its turn keeps that much more room from the toys (and that little over a rim is only touching it). */
+const TURN_SPOT_SLACK_M = 0.003;
+
+/**
+ * Where a dog whose turn on the spot is held by a toy lying out can make it, and which way round (+1 or -1,
+ * as sweepClear): right here the other way round, or at the nearest spot a short step back or on, clear all
+ * the way there without turning. All the way round it keeps the full gap from the `toys` lying out, stays
+ * clear of every other neighbour, and its `body` (its legs and hind end as drawn, tail and all; its raised
+ * head passes over them) comes no nearer the bowls, the basket and the beds' rims than touching. `want`
+ * gives the heading it turns to from a spot. The goal returned lies ARRIVE_M past the spot, so a step that
+ * counts as arrived has reached it (null right here). Null when there is no such spot, or no toy holds the turn.
+ */
+export function turnSpot(
+  pos: Vec2, heading: number, want: (at: Vec2) => number, self: Footprint, body: Footprint, toys: readonly Neighbour[], others: readonly Neighbour[],
+  pack: { readonly radius: number; readonly walkSpeed: number }, layout: HomeLayout,
+): { readonly to: Vec2 | null; readonly round: number } | null {
+  const props: Neighbour[] = layout.obstacles.map((o) => ({ pos: o, radius: o.r, heading: 0, footprint: { front: 0, rear: 0, halfWidth: o.r - FOOTPRINT_GAP_M - TURN_SPOT_SLACK_M } }));
+  const all = [...others, ...toys], { radius, walkSpeed } = pack;
+  const roomy = (at: Vec2, goal: number, dir: number): boolean => {
+    const short = angleDelta(heading, goal), span = short !== 0 && Math.sign(short) !== dir ? short + dir * 2 * Math.PI : short;
+    const steps = Math.max(1, Math.ceil(Math.abs(span) / SWEEP_STEP_RAD));
+    for (let i = 0; i <= steps; i++) {
+      const pose = { pos: at, heading: heading + (span * i) / steps };
+      if (toys.some((n) => clearance({ ...pose, footprint: self }, n) < FOOTPRINT_GAP_M + TURN_SPOT_SLACK_M)) return false;
+    }
+    return sweepClear(at, heading, goal, dir, self, others) && sweepClear(at, heading, goal, dir, body, props);
+  };
+  const way = (at: Vec2): number | null => {
+    const goal = want(at), dir = Math.sign(angleDelta(heading, goal)) || 1;
+    return roomy(at, goal, dir) ? dir : roomy(at, goal, -dir) ? -dir : null;
+  };
+  // Only a turn a toy holds: one another dog's body holds waits for that dog.
+  const first = want(pos);
+  if (sweepClear(pos, heading, first, Math.sign(angleDelta(heading, first)) || 1, self, toys)) return null;
+  const here = way(pos);
+  if (here !== null) return { to: null, round: here };
+  const ways = TURN_SPOT_WAYS_RAD.map((off) => ({ dir: forwardOf(heading + off), at: pos, open: true }));
+  for (let by = TURN_SPOT_STEP_M; by <= TURN_SPOT_M + 1e-9; by += TURN_SPOT_STEP_M) {
+    for (const w of ways) {
+      if (!w.open) continue;
+      const on = (m: number): Vec2 => ({ x: pos.x + w.dir.x * m, z: pos.z + w.dir.z * m });
+      const at = on(by), from = { pos: w.at, heading }, to = { pos: at, heading };
+      w.open = isFree(at, radius, layout) && footprintsAllow(from, to, self, all) && footprintsAllow(from, to, body, props);
+      w.at = at;
+      const round = w.open ? way(at) : null;
+      if (round === null) continue;
+      // (Only a step that sets off: pushed out of a prop's circle at its first step, it would stay where it is.)
+      const goal = on(by + ARRIVE_M);
+      if (stepStraight(pos, heading, goal, walkSpeed, radius, all, layout, SIM_DT, self).speed > 0) return { to: goal, round };
+    }
+  }
+  return null;
 }
 
 /**

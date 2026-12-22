@@ -10,16 +10,16 @@ import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { faceHeading, gestureSeconds, queueGesture, stepBody, type Desire } from './body';
 import { mouthPoint, REACH_FACE_TOLERANCE, toyContact } from './fetch';
 import { answerInvite, askReady, startAsk } from './habits';
-import { clearance, closestPair, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headReach, headSpace } from './footprint';
+import { clearance, closestPair, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headReach, headSpace, passingSpace, pawsOf, withHead } from './footprint';
 import { ahead, angleDelta, distance, forwardOf, headingTo } from './math';
 import { deriveMood } from './mood';
-import { ALIGN_M, arrived, hopEnd, isFree, propExit, settlePoint, wayRound, type Neighbour } from './navigation';
+import { ALIGN_M, arrived, hopEnd, isFree, propExit, settlePoint, turnSpot, wayRound, type Neighbour } from './navigation';
 import { finish, GIVE_UP_S, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, viewerPoint, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { chooseRoutine, restPlace, spaceGoal } from './routines';
 import type { Mind, Routine, SimDog } from './state';
 import { floorMotion, lyingToys, TOY_SIZE_M } from './tossPath';
-import { noseMeets, nudgeFlight, nudgeNoseGap } from './toyBodies';
+import { noseMeets, nudgeFlight, nudgeNoseGap, restingToyBodies } from './toyBodies';
 import { nextRandom } from './rng';
 import { SIM_DT, type LookTarget, type Vec2 } from './types';
 import type { ToyId } from '../game/ids';
@@ -110,6 +110,17 @@ function giveWayStep(dog: SimDog, self: Neighbour['footprint'], c: BrainContext)
   }
   return best && room >= now + 0.01 ? best : null;
 }
+
+/**
+ * A turn on the spot a lying toy has held this long, for a dog that is stroked, is with the player or has its back
+ * to the viewer: it makes the turn where there is room for it (navigation turnSpot, Mind.turnStep). That comes
+ * before nosing the toy aside (toyBodies TOY_NUDGE_S), and is looked for again this often while the turn is held.
+ */
+const TURN_STEP_S = 0.5;
+/** The longest that step and turn take. */
+const TURN_STEP_MAX_S = 5;
+/** It is over once the dog faces this near the way it turns to (as near as body.ts counts as facing it). */
+const TURNED_RAD = 0.2;
 
 /** Moving about, a dog has got somewhere once it is HOLD_M from where it was held up and this much nearer its goal than it was then. */
 const PROGRESS_M = 0.05;
@@ -642,6 +653,37 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     if (wanted === null && d.routine.kind === 'rest' && d.routine.facing === null) d.routine = { ...d.routine, facing: heading };
     if (wanted === null || heading !== wanted) desire = { ...desire, face: heading };
   }
+  // A lying toy holds its turn: it makes it the other way round, or a small step from here, where there is room.
+  // (Not while it noses a toy aside, no body it keeps clear of meanwhile (world.ts), nor while a toy is in the air.)
+  const mayTurn = free && !atCare && desire.goal === null && (!nudge || nudge.stage === 'done') &&
+    Object.values(scratch.toys).every((t) => !t?.inFlight);
+  let turnStep = mayTurn && m.turnStep && m.turnStep.until > now ? m.turnStep : null;
+  // (A step that gets nowhere ends at once, as when giving way.)
+  if (turnStep?.to && turnStep.until - now < TURN_STEP_MAX_S - PRESS_ROUND_S && dog.speed < MOVING_MPS) turnStep = null;
+  const heldSteps = Math.round(turnHeldFor / SIM_DT);
+  if (!turnStep && heldSteps > 0 && heldSteps % Math.round(TURN_STEP_S / SIM_DT) === 0 && mayTurn && desire.face !== null &&
+    (petting || d.routine.kind === 'player' || (m.backTurnedFor ?? 0) > 0)) {
+    const face = desire.face, toys = restingToyBodies(scratch.toys, null);
+    const self = withHead(pack, d.holding !== null, HEAD_DOWN.has(dog.action)), drawn = passingSpace(pack, d.holding !== null, false);
+    // (Still inside a bowl's circle after its meal, it backs straight out first.)
+    const out = pack.meal ? propExit(dog.pos, pack.radius, c.layout) : null;
+    const spot = toys.length === 0 ? null : turnSpot(out ?? dog.pos, dog.heading, (at) => faceHeading(face, at, c.layout.player) ?? dog.heading,
+      self, { front: pawsOf(self).front, rear: drawn.rear, halfWidth: drawn.halfWidth }, toys, c.neighbours.filter((n) => !n.toy), pack, c.layout);
+    if (spot) turnStep = { to: spot.to ?? out, round: spot.round, face, until: now + TURN_STEP_MAX_S };
+  }
+  if (turnStep) {
+    const inside = pack.meal !== undefined && propExit(dog.pos, pack.radius, c.layout) !== null;
+    if (turnStep.to && !inside && arrived(dog.pos, turnStep.to)) turnStep = { ...turnStep, to: null };
+    // (It finishes the turn it found room for, whatever it would like to face meanwhile.)
+    const face = turnStep.face;
+    const left = angleDelta(dog.heading, faceHeading(face, dog.pos, c.layout.player) ?? dog.heading);
+    if (turnStep.to) desire = { ...desire, posture: 'stand', goal: turnStep.to, gait: 'walk', face: null, loop: 'idle', ...(inside ? {} : { back: true }) };
+    else if (Math.abs(left) < TURNED_RAD) turnStep = null;
+    else {
+      if (turnStep.round !== null && Math.sign(left) === turnStep.round) turnStep = { ...turnStep, round: null };
+      desire = { ...desire, face };
+    }
+  }
   // A reach down to pick a toy up waits in the queue only while something still wants it (its fetch at the
   // pickup, or a nudge's push), and a set-down only while it carries a toy: a dog called away meanwhile
   // never puts its head down at nothing later (the toss audit saw a pickup at nothing; the heads check
@@ -660,7 +702,9 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     pos: dog.pos, heading: dog.heading, speed: dog.speed, action: dog.action, actionStartedAt: dog.actionStartedAt,
     posturePhase: dog.posturePhase, posture: dog.posture, body: d.body,
   };
-  const res = stepBody(frame, desire, { pack, layout: c.layout, neighbours: c.neighbours, holding: d.holding !== null, now, heldFor: Math.max(heldShort?.seconds ?? 0, m.onSpot?.seconds ?? 0),
+  const res = stepBody(frame, desire, { pack, layout: c.layout, neighbours: c.neighbours, holding: d.holding !== null, now, round: turnStep?.to === null ? turnStep.round : null,
+    // (Its step to where it can turn keeps clear of every toy, however long it stood here first.)
+    heldFor: turnStep?.to ? 0 : Math.max(heldShort?.seconds ?? 0, m.onSpot?.seconds ?? 0),
     bowlTurn: atCare && (desire.align || desire.loop === 'sniff' || desire.loop === 'eat' || desire.loop === 'drink') &&
       (!desire.goal || arrived(dog.pos, desire.goal))
       ? { heldFor: turnHeldFor, toys: lyingToys(scratch.toys, null) }
@@ -739,6 +783,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
         ? res.body.gesture !== null || changingPostureForBowl || (nudge && nudge.stage !== 'done') ? heldShort : holdShortOf(heldShort, heldGoal, res.pos, res.speed)
         : null,
       turnHeldFor: res.held && !takingMouthful ? turnHeldFor + SIM_DT : 0,
+      turnStep,
       backTurnedFor: backTurned ? (m.backTurnedFor ?? 0) + SIM_DT : 0,
       glance,
       tossWatch,

@@ -1,18 +1,21 @@
 /**
  * A dog that is stroked or called, stands about or rests never stays with its back to the viewer while it
  * has room to turn, which reads as turning away or waiting at the window (the portrayal checklist, 8.2 and
- * 8.4). Walking, eating, drinking and playing are free. A turn another dog or a lying toy holds still waits.
+ * 8.4). Walking, eating, drinking and playing are free. A lying toy that holds its turn it steps clear of
+ * first; a turn another dog holds still waits.
  */
 import { describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import { TOY_IDS } from '../game/ids';
 import { HOME } from '../scenes/home/layout';
 import { gestureSeconds } from './body';
-import { angleDelta, headingTo } from './math';
+import { clearance, footprint, FOOTPRINT_GAP_M, passingSpace, pawsOf } from './footprint';
+import { angleDelta, distance, headingTo } from './math';
 import { viewerPoint } from './plan';
 import { nextRandom } from './rng';
 import type { Mind, SimDog } from './state';
 import { fakeContext } from './testing';
+import { RESTING_TOY } from './toyBodies';
 import { SIM_HZ, type Intent, type Vec2, type World } from './types';
 import { createWorld, stepWorld } from './world';
 
@@ -23,16 +26,92 @@ const toViewer = headingTo(AT, viewerPoint(HOME));
 const roster = DOG_PACKS.map((p) => p.id);
 const ctx = { ...fakeContext(DOG_PACKS), newMoods: false };
 const offViewer = (d: SimDog): number => Math.abs(angleDelta(headingTo(d.pos, viewerPoint(HOME)), d.heading));
+const packOf = (id: string) => DOG_PACKS.find((p) => p.id === id)!;
 const each = DOG_PACKS.map((p, i) => [i + 1, p] as const);
+const sides = each.flatMap(([slot, p]) => (['ball', 'rope'] as const).flatMap((toy) => [[slot, toy, 'left', -1, p], [slot, toy, 'right', 1, p]] as const));
+const stroke = (dog: string, i: number): readonly Intent[] =>
+  i % 12 === 0 ? [{ kind: 'pet', dog, region: 'back', phase: i ? 'move' : 'start', strokeSpeed: 80 }] : [];
 
 /** One dog at home, standing at AT with its back to the viewer. */
-function turnedAway(pack: (typeof DOG_PACKS)[number], mind: Partial<Mind>): { readonly home: typeof ctx; readonly w: World } {
+function turnedAway(pack: (typeof DOG_PACKS)[number], mind: Partial<Mind>, toys: World['toys'] = {}): { readonly home: typeof ctx; readonly w: World } {
   const home = { ...fakeContext([pack]), newMoods: false };
   const w = createWorld(home, { seed: 1, roster: [pack.id] });
   const dog = w.dogs[pack.id] as SimDog;
   const heading = angleDelta(0, toViewer + 170 * DEG);
-  return { home, w: { ...w, toys: {}, dogs: { [pack.id]: { ...dog, pos: AT, heading, mind: { ...dog.mind, ...mind } } as SimDog } } };
+  return { home, w: { ...w, toys, dogs: { [pack.id]: { ...dog, pos: AT, heading, mind: { ...dog.mind, ...mind } } as SimDog } } };
 }
+
+describe('a turn on the spot beside a lying toy', () => {
+  /** Where a toy lies right by its hind end, to the left (-1) or right (1) of it. */
+  const beside = (pack: (typeof DOG_PACKS)[number], side: number): Vec2 => {
+    const heading = angleDelta(0, toViewer + 170 * DEG), fp = footprint(pack, false);
+    const out = side * (fp.halfWidth + RESTING_TOY.halfWidth + FOOTPRINT_GAP_M + 0.002), back = -fp.rear;
+    return { x: AT.x + Math.cos(heading) * out + Math.sin(heading) * back, z: AT.z - Math.sin(heading) * out + Math.cos(heading) * back };
+  };
+
+  it.each(sides)('is made with room to spare while the dog is stroked (pack %i, the %s to its %s)', (_slot, toy, _name, side, pack) => {
+    const at = beside(pack, side);
+    const { home, w: start } = turnedAway(pack, { routine: { kind: 'idle', until: 60 } }, { [toy]: { pos: at, heldBy: null, inFlight: null } });
+    const lying = { pos: at, heading: 0, footprint: RESTING_TOY };
+    const gap = (d: SimDog): number => clearance({ ...d, footprint: footprint(pack, false) }, lying);
+    let w = start, faced = Infinity;
+    for (let i = 0; i < 6 * SIM_HZ; i++) {
+      const next = stepWorld(w, stroke(pack.id, i), home);
+      const a = w.dogs[pack.id] as SimDog, b = next.dogs[pack.id] as SimDog;
+      expect(Math.abs(angleDelta(a.heading, b.heading))).toBeLessThanOrEqual(3 / SIM_HZ + 1e-9);
+      // It steps without turning, and turns without stepping.
+      expect(a.heading === b.heading || distance(a.pos, b.pos) < 1e-9).toBe(true);
+      expect(gap(b), 'its room from the toy').toBeGreaterThanOrEqual(FOOTPRINT_GAP_M - 1e-6);
+      if (offViewer(b) < 5 * DEG) faced = Math.min(faced, next.t);
+      w = next;
+    }
+    expect(faced, 'facing the viewer').toBeLessThanOrEqual(3.5);
+    expect(distance((w.dogs[pack.id] as SimDog).pos, AT), 'how far it stepped').toBeLessThanOrEqual(0.4 + 0.003);
+    expect(w.toys[toy]?.pos).toEqual(at);
+  });
+
+  it('is made while the dog is stroked again later, with its toys lying about it', () => {
+    // A played session (seed 8): the first dog stroked at 5 s, the other at 41 s. It stood 23 s with its back to the viewer.
+    let w = createWorld(ctx, { seed: 8, roster }), longest = 0;
+    const spell: Record<string, number> = {};
+    for (let i = 0; i < 120 * SIM_HZ; i++) {
+      const [dog, k] = i < 24 * SIM_HZ ? [roster[0]!, i - 5 * SIM_HZ] : [roster[1]!, i - 41 * SIM_HZ];
+      const end: Intent = { kind: 'pet', dog, region: 'back', phase: 'end', strokeSpeed: 80 };
+      w = stepWorld(w, k === 6 * SIM_HZ ? [end] : k >= 0 && k < 6 * SIM_HZ ? stroke(dog, k) : [], ctx);
+      for (const id of roster) {
+        const d = w.dogs[id] as SimDog;
+        const still = d.posture === 'stand' && d.speed < 0.02 && !d.mind.stuck;
+        spell[id] = still && offViewer(d) > BACK ? (spell[id] ?? 0) + 1 / SIM_HZ : 0;
+        longest = Math.max(longest, spell[id]!);
+      }
+    }
+    expect(longest).toBeLessThanOrEqual(3.5);
+  });
+
+  it('still waits for another dog', () => {
+    const [pack, other] = DOG_PACKS;
+    const { w: alone } = turnedAway(pack!, { routine: { kind: 'idle', until: 60 } });
+    const both = createWorld(ctx, { seed: 1, roster });
+    const idle = both.dogs[other!.id] as SimDog;
+    let w: World = {
+      ...both, toys: { ball: { pos: { x: AT.x - 0.24, z: AT.z }, heldBy: null, inFlight: null } },
+      dogs: {
+        [pack!.id]: alone.dogs[pack!.id]!,
+        [other!.id]: { ...idle, pos: { x: AT.x + 0.32, z: AT.z }, heading: toViewer, posture: 'lie', posturePhase: 'hold', action: 'lie',
+          mind: { ...idle.mind, routine: { kind: 'rest', posture: 'lie', goal: null, facing: toViewer, hold: 60, settledAt: 0, until: 60 } } } as SimDog,
+      },
+    };
+    const gap = (v: World): number => {
+      const d = v.dogs[pack!.id] as SimDog, o = v.dogs[other!.id] as SimDog;
+      return clearance({ ...d, footprint: footprint(pack!, false) }, { ...o, footprint: footprint(other!, false) });
+    };
+    const from = gap(w);
+    for (let i = 0; i < 6 * SIM_HZ; i++) {
+      w = stepWorld(w, stroke(pack!.id, i), ctx);
+      expect(gap(w)).toBeGreaterThanOrEqual(Math.min(from, FOOTPRINT_GAP_M) - 1e-6);
+    }
+  });
+});
 
 describe('a dog standing with its back to the viewer', () => {
   it.each(each)('turns round in good time when a look around leads into a sniff (pack %i)', (_slot, pack) => {
@@ -81,11 +160,19 @@ describe('a dog standing with its back to the viewer', () => {
     // The limit of seated.test.ts. As there, a look around (which always plays to its end) is not counted in the
     // longest spell; how often a spell passes the limit is counted with it.
     const most = 3.5;
-    let longest = 0, where = '', standing = 0, long = 0, longestInAll = 0;
+    let longest = 0, where = '', standing = 0, long = 0, longestInAll = 0, waits = 0, made = 0, over = 0, brushed = 0;
+    // How far it is over a toy lying out, and over the rim of a bowl, the basket or a bed (its legs, hind end and tail).
+    const overToy = (d: SimDog, w: World): number => Math.max(0, ...TOY_IDS.map((id) => w.toys[id]).flatMap((t) => !t || t.heldBy || t.inFlight ? [] :
+      [-clearance({ ...d, footprint: footprint(packOf(d.id), d.holding !== null) }, { pos: t.pos, heading: 0, footprint: RESTING_TOY })]));
+    const overRim = (d: SimDog): number => {
+      const drawn = passingSpace(packOf(d.id), false, false), legs = { front: pawsOf(footprint(packOf(d.id), false)).front, rear: drawn.rear, halfWidth: drawn.halfWidth };
+      return Math.max(0, ...HOME.obstacles.map((o) => -clearance({ ...d, footprint: legs }, { pos: o, heading: 0, footprint: { front: 0, rear: 0, halfWidth: o.r } })));
+    };
     for (const played of [true, false]) {
       for (let seed = 1; seed <= 30; seed++) {
         const act = company(seed);
-        const spell: Record<string, number> = {}, inAll: Record<string, number> = {};
+        const spell: Record<string, number> = {}, inAll: Record<string, number> = {}, wait: Record<string, number> = {};
+        const from: Record<string, { readonly toy: number; readonly rim: number } | null> = {};
         let w = createWorld(ctx, { seed, roster });
         for (let i = 0; i < 150 * SIM_HZ; i++) {
           w = stepWorld(w, i === 0 ? roster.map((dog) => ({ kind: 'call', dog })) : played ? act(w) : [], ctx);
@@ -96,6 +183,18 @@ describe('a dog standing with its back to the viewer', () => {
               (d.petting !== null || (r !== 'toy' && r !== 'food' && r !== 'water'));
             if (still) standing++;
             const away = still && offViewer(d) > BACK;
+            // A turn that waits, and one made with a step or the other way round (Mind.turnStep) from start to end.
+            const waiting = d.posture === 'stand' && d.speed < 0.02 && !d.mind.stuck && d.mind.turnHeldFor > 0 && offViewer(d) > BACK && r !== 'toy' && r !== 'food' && r !== 'water';
+            wait[id] = waiting ? (wait[id] ?? 0) + 1 / SIM_HZ : 0;
+            if (Math.abs(wait[id]! - most) < 0.5 / SIM_HZ) waits++;
+            if (d.mind.turnStep) {
+              const at = { toy: overToy(d, w), rim: overRim(d) }, start = (from[id] ??= at);
+              over = Math.max(over, at.toy - start.toy);
+              brushed = Math.max(brushed, at.rim - start.rim);
+            } else if (from[id]) {
+              made++;
+              from[id] = null;
+            }
             inAll[id] = away ? (inAll[id] ?? 0) + 1 / SIM_HZ : 0;
             spell[id] = away && d.mind.body.gesture === null ? (spell[id] ?? 0) + 1 / SIM_HZ : 0;
             longestInAll = Math.max(longestInAll, inAll[id]!);
@@ -109,6 +208,12 @@ describe('a dog standing with its back to the viewer', () => {
       }
     }
     console.info(`its back to the viewer for at most ${longest.toFixed(2)} s (${where}), ${longestInAll.toFixed(2)} s with a look around; over ${most} s ${long} times in 60 sessions`);
+    console.info(`${made} turns made with a step or the other way round; ${waits} waited over ${most} s; at most ${(over * 100).toFixed(1)} cm further over a toy and ${(brushed * 100).toFixed(1)} cm over a rim`);
+    expect(made).toBeGreaterThan(50);
+    // (8 before it stepped clear or went the other way round.)
+    expect(waits, 'turns that wait over the limit').toBeLessThanOrEqual(2);
+    expect(over, 'further over a toy than it stood').toBeLessThanOrEqual(0.005);
+    expect(brushed, 'further over a rim than it stood').toBeLessThanOrEqual(0.005);
     expect(standing).toBeGreaterThan(5000);
     expect(longest, where).toBeLessThanOrEqual(most);
     // (With the look around counted in: 16 times and 4.77 s before the time was counted across clips, 4 and 3.68 s after.)
