@@ -4,6 +4,8 @@
  */
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
+import { GATE_SWITCHES } from '../src/config/gates';
+import { RELEASE_SET } from '../src/dev/releaseSet';
 import { FOOD_IDS, TOY_IDS } from '../src/game/ids';
 import { en } from '../src/strings/en';
 
@@ -153,6 +155,24 @@ async function readFraming(page: Page): Promise<Framing[]> {
   return raw ? (JSON.parse(raw) as Framing[]) : [];
 }
 
+/** Read every checked option, including those outside the set. A set equal to today reads as today. */
+async function expectGateChoices(page: Page, target: 'set' | 'today'): Promise<void> {
+  const today = Object.fromEntries(GATE_SWITCHES.map((sw) => [sw.key, sw.decided ?? sw.provisional]));
+  const wanted: Record<string, string> = target === 'set' ? { ...today, ...RELEASE_SET } : today;
+  const same = Object.entries(today).every(([key, value]) => wanted[key] === value);
+  await expect(page.getByTestId('dev-release-state')).toHaveText(
+    same ? "This device is set to today's game." : 'This device is set to the Dec 24 set.',
+  );
+  const checked = await page.locator('input[name^="dev-gate-"]:checked').evaluateAll((inputs: HTMLInputElement[]) =>
+    Object.fromEntries(inputs.map(({ name, value }) => [name.slice('dev-gate-'.length), value])),
+  );
+  expect(checked).toEqual(wanted);
+  // Even when both look the same, Back to today leaves a choice for the next visit.
+  const saved = await page.evaluate(() => localStorage.getItem('ninchendogs.gates.v1'));
+  expect(saved).not.toBeNull();
+  if (target === 'today') expect(JSON.parse(saved!)).toEqual({});
+}
+
 test('the dev mode link starts on the Dec 24 set, and going back to today is kept', async ({ page, hasTouch }, info) => {
   test.skip(info.project.name !== 'phone', 'One phone covers the link.');
   const errors = collectErrors(page);
@@ -162,13 +182,12 @@ test('the dev mode link starts on the Dec 24 set, and going back to today is kep
     await press(page.getByTestId('dev-toggle'), hasTouch);
     await press(page.getByTestId('dev-tab-gates'), hasTouch);
   };
-  const state = page.getByTestId('dev-release-state');
   await page.goto('/?dev=1');
   await expectHome(page);
   // The room itself was loaded on the set, not only the line in the panel.
   await expect(page.locator('[data-scene-controls="outline"]').first()).toBeAttached();
   await openGates();
-  await expect(state).toHaveText('This device is set to the Dec 24 set.');
+  await expectGateChoices(page, 'set');
   const reloaded = page.waitForEvent('load');
   await press(page.getByRole('button', { name: 'Back to today' }), hasTouch);
   await reloaded;
@@ -177,7 +196,7 @@ test('the dev mode link starts on the Dec 24 set, and going back to today is kep
   await expectHome(page);
   await page.goto('/?dev=1');
   await openGates();
-  await expect(state).toHaveText("This device is set to today's game.");
+  await expectGateChoices(page, 'today');
   expect(errors).toEqual([]);
 });
 
@@ -200,7 +219,7 @@ for (const address of ['/', '/?dev=0']) {
     await expectHome(page);
     await press(page.getByTestId('dev-toggle'), hasTouch);
     await press(page.getByTestId('dev-tab-gates'), hasTouch);
-    await expect(page.getByTestId('dev-release-state')).toHaveText('This device is set to the Dec 24 set.');
+    await expectGateChoices(page, 'set');
     expect(loads).toBe(1);
     expect(errors).toEqual([]);
   });
