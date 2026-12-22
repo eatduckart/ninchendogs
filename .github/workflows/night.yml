@@ -1,0 +1,69 @@
+name: night
+
+# The robot player (src/sim/robot.ts) for about an hour in each home, with new seeds every night.
+# It only reads the repository and writes a job summary: no issue, no comment, no secret.
+on:
+  # A little after two in the morning in New York.
+  schedule:
+    - cron: '15 7 * * *'
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Minutes of play in each job
+        type: choice
+        options: ['5', '20', '60', '75']
+        default: '20'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: night
+  cancel-in-progress: false
+
+jobs:
+  robot:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      # Each home is worth its own answer.
+      fail-fast: false
+      matrix:
+        include:
+          - { lane: 0, name: today, switches: today, session: 600, file: src/sim/robot.test.ts }
+          - { lane: 1, name: the Dec 24 set, switches: dec24, session: 600, file: src/sim/robot.test.ts }
+          - { lane: 2, name: every release switch, switches: all, session: 600, file: src/sim/robot.test.ts }
+          - { lane: 3, name: one switch at a time, switches: each, session: 600, file: src/sim/robot.test.ts }
+          - { lane: 4, name: four hours at a time, switches: 'today,dec24,all', session: 14400, file: src/sim/robot.test.ts }
+          - { lane: 5, name: through the shell, switches: 'today,dec24,all,each', session: 600, file: src/shell/robot.test.ts }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Play
+        env:
+          LANE: ${{ matrix.lane }}
+          FILE: ${{ matrix.file }}
+          ROBOT_SWITCHES: ${{ matrix.switches }}
+          ROBOT_SESSION: ${{ matrix.session }}
+          ROBOT_MINUTES: ${{ inputs.minutes || '60' }}
+        # Room for ten thousand sessions in each job before any seed comes round again.
+        run: |
+          export ROBOT_SEED=$(( GITHUB_RUN_NUMBER * 100000 + LANE * 10000 ))
+          npx vitest run "$FILE" --reporter=verbose 2>&1 | tee robot.log
+      - name: Summary
+        if: always()
+        run: |
+          {
+            grep '^robot:' robot.log | sed -E 's/^robot: ?//; s/^seed /- seed /' ||
+              echo 'The run ended before its summary.'
+          } >> "$GITHUB_STEP_SUMMARY"
