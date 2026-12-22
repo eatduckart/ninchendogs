@@ -41,6 +41,23 @@ describe('gate switches', () => {
     }
   });
 
+  test('the nearer toss option keeps the wider view as the usual choice', () => {
+    const key = 'home.tossView';
+    const sw = GATE_SWITCHES.find((s) => s.key === key);
+    expect(sw).toMatchObject({ gate: 'G2', provisional: 'widen', decided: 'widen' });
+    expect(sw?.recommended).toBeUndefined();
+    expect(sw?.options.map((o) => o.id)).toEqual(['widen', 'stay', 'nearer']);
+    try {
+      for (const choice of ['widen', 'stay', 'nearer', 'unlisted']) {
+        vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ [key]: choice }) });
+        expect(gateValue(key, true)).toBe(choice === 'unlisted' ? 'widen' : choice);
+        expect(gateValue(key, false)).toBe('widen');
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   test('every key is used once', () => {
     const keys = GATE_SWITCHES.map((sw) => sw.key);
     expect(new Set(keys).size).toBe(keys.length);
