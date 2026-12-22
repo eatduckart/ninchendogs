@@ -80,6 +80,7 @@ covers every `types.ts` under `src/`); if this copy and the file ever differ, th
 ```text
 src/sim/                 src/save/                src/account/          src/dogs/
 src/config/              src/pwa/                 .github/              scripts/review-loop/
+src/shell/               src/input/
 src/**/types.ts          src/scenes/home/layout.ts                      src/game/ids.ts
 src/engine/loaders.ts    src/engine/loadModel.ts  firestore.rules       firestore.indexes.json
 pwa.config.ts            docs/LOKI.md             AGENTS.md             REVIEW.md
@@ -87,15 +88,15 @@ pwa.config.ts            docs/LOKI.md             AGENTS.md             REVIEW.m
 
 **Looks, binding docs and large changes** take Claude's higher-effort primary review too,
 with no second opinion added: anything under `src/engine/` or `src/scenes/home/` (what draws
-a dog and the room around it), `docs/DESIGN.md`, `docs/DECISIONS.md`,
+a dog and the room around it), `src/ui/` or `src/audio/`, `docs/DESIGN.md`, `docs/DECISIONS.md`,
 `docs/BUILDER-BRIEF.md`, `docs/REVIEW-LOOP.md`, any head labelled `gate-ready`, and any head
 with more than 400 changed lines or more than 12 changed files. The single source is
 `scripts/review-loop/config/primary-high-paths.txt`; the size limits live in
 `scripts/review-loop/claude-ready.mjs`.
 
 The XHigh subset, where the Gemini loop uses `gemini-4-neon-xhigh` (single source
-`scripts/review-loop/config/xhigh-paths.txt`): `src/sim/`, `src/save/`, `.github/`,
-`src/pwa/`, `firestore.rules`, `pwa.config.ts`, `src/engine/loaders.ts`,
+`scripts/review-loop/config/xhigh-paths.txt`): `src/sim/`, `src/save/`, `src/shell/`,
+`src/input/`, `.github/`, `src/pwa/`, `firestore.rules`, `pwa.config.ts`, `src/engine/loaders.ts`,
 `src/engine/loadModel.ts`.
 
 ## How a verdict is written

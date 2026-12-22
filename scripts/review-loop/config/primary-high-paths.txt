@@ -9,6 +9,9 @@
 # materials, shading, clips, gaze, wardrobe, the camera, the light.
 src/engine/
 src/scenes/home/
+# What the family touches and hears.
+src/ui/
+src/audio/
 # The documents every agent works from.
 docs/DESIGN.md
 docs/DECISIONS.md

@@ -15,10 +15,11 @@ import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Viewport } from '@babylonjs/core/Maths/math.viewport';
 import { Scene } from '@babylonjs/core/scene';
 import type { DogId, DogPack } from '../dogs/types';
-import type { CameraHud, FramingSubject } from '../scenes/home/camera';
+import type { CameraHud } from '../scenes/home/camera';
 import { HOME, perchHeightAt } from '../scenes/home/layout';
 import { createHomeScene } from '../scenes/home/homeScene';
 import { SOFA_MODEL } from '../scenes/home/sofa';
+import { headReach } from '../sim/footprint';
 import { createDogActor, type ActorHit, type DogActor } from './dogActor';
 import { EYE_SHARE, lookTargetFor } from './gazeTarget';
 import { dogWins } from './pickGeometry';
@@ -189,7 +190,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     await loadTogether(controller, [...tasks, furnishing]);
     const byId = new Map(actors.map((a) => [a.id, a]));
     const heightOf = new Map(packs.map((p) => [p.id, p.model.heightM]));
-    const radiusOf = new Map(packs.map((p) => [p.id, p.radius]));
+    const sizeOf = new Map(packs.map(p => [p.id, { radius: p.radius, reach: headReach(p) }]));
     for (const pack of packs) {
       const actor = byId.get(pack.id);
       if (actor) home.lighting.addBlob(actor.root, 0.62 * pack.model.heightM);
@@ -286,8 +287,10 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
           return [{ actor, state, pose, elevation: perchHeightAt(layout, pose) }];
         });
         // The camera moves first, so every dog looks at where it is this frame.
-        const subjects: FramingSubject[] = placed.map(({ actor, pose, elevation }) =>
-          ({ x: pose.x, z: pose.z, y: elevation, height: heightOf.get(actor.id) ?? 0.5, radius: radiusOf.get(actor.id) }));
+        const subjects = placed.map(({ actor, pose, elevation }) => ({
+          id: actor.id, x: pose.x, z: pose.z, y: elevation, heading: pose.heading,
+          height: heightOf.get(actor.id) ?? 0.5, ...sizeOf.get(actor.id),
+        }));
         // A toss is judged in the view as it was thrown (sim/tossPath): the camera holds while one is in the air or waits to go.
         home.frameCamera(subjects, wallDt, reducedMotion, tossFrame(curr, tossAsk), hud, closeUp);
         for (const { actor, state, pose, elevation } of placed) {
@@ -302,7 +305,9 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         }
         const facesClearForBird = options.features?.['home.outsideLife'] === 'bird'
           && placed.every(({ actor }) => (actor.debug.face()?.face.z ?? -1) > 0.1);
-        home.update({ prev, curr, alpha: a, simTime, gripOf: (dog) => byId.get(dog)?.grip ?? null, facesClearForBird });
+        const mode = options.features?.['home.closeUp'];
+        const closeHead = closeUp && mode && mode !== 'room' ? byId.get(closeUp)?.debug.face()?.headAt : undefined;
+        home.update({ prev, curr, alpha: a, simTime, gripOf: (dog) => byId.get(dog)?.grip ?? null, facesClearForBird, closeHead });
         if (contextLost) return;
         readyEngine.beginFrame();
         readyScene.render();
@@ -324,13 +329,14 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
           const hit = actor.hit(ray, Math.min(TOUCH_SLOP_MAX_M, depth * perPixel * TOUCH_SLOP_PX));
           if (hit && (!best || hit.t < best.hit.t)) best = { actor, hit };
         }
-        const place = home.pick(ray);
-        if (best && dogWins(best.hit.t, place)) {
+        const place = home.pick(ray, perPixel);
+        if (best && (place?.kind === 'toy' || dogWins(best.hit.t, place))) {
           const point = new Vector3(best.hit.point.x, best.hit.point.y, best.hit.point.z);
           hands.set(best.actor.id, { point, at: performance.now() });
           return { kind: 'dog', dog: best.actor.id, region: best.hit.region, at: { x: point.x, z: point.z } };
         }
         if (!place) return { kind: 'none' };
+        if (place.kind === 'toy') return { kind: 'toy', toy: place.toy, at: place.at };
         return place.kind === 'prop' ? { kind: 'prop', prop: place.prop, at: place.at } : { kind: 'floor', at: place.at };
       },
       setQuality(next) {
