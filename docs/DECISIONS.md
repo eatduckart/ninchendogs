@@ -67,7 +67,7 @@ plan that carries them (log entries below).
 | # | Decision | Replaces |
 |---|---|---|
 | D37 | **Two releases:** Dec 24 at noon Eastern, then a second one by **Jan 3**, frozen at noon that day and led by the wider room, the shop and the wallet. From the Dec 24 release on, the family site changes only by a release the owner approves; new work goes to a test address. No build that can write save shape 2 ships on Dec 24 | D32's single release and freeze; the direct path from `main` to the family site once the deploy change lands |
-| D38 | **Claude has a stability lane** (tests, a robot player, CI and loop tooling, small corrections that start with a test); every feature stays with Codex. A correction of today's behaviour that starts with a test, only brings back approved behaviour, changes no bound, safeguard, locked asset, save shape or switch, and passes the pre-screen may go live without its own page; the owner gets a list the same day. *(Which corrections need one, in the builder's wording the owner accepted: see the D38 entry)* | Codex building everything, and Claude only reviewing, in D34 |
+| D38 | **Claude has a stability lane** (tests, a robot player, CI and loop tooling, small corrections that start with a test); every feature stays with Codex. A correction of today's behaviour that starts with a test, only brings back approved behaviour, changes no bound, safeguard, locked asset, save shape or switch, and passes the pre-screen may go live without its own page; the owner gets a list the same day. *(One that changes nothing dog-facing needs none: see the entry)* | Codex building everything, and Claude only reviewing, in D34 |
 | D39 | **Usage, the second reader and merging:** no usage stop and no paid use, one note near 95%, then the owner presses the reset; a second Claude model that does not see the first verdict gives the second opinion, and risky changes and any `claude/` change beyond the shared logs wait for it; any awake Codex lane may merge whatever meets the merge rule | The 85% floor, the Gemini second opinion, "absent or success" on risky paths, and each lane merging only its own (D34) |
 | D40 | **When the owner is away:** after 3 hours without a reply, counted 8 am to 11 pm Eastern, Claude's suggested option goes ahead, only for work that is switched off and easy to undo. Never for how the dogs look or move, what the family sees, spending, or something the owner has on hold | Waiting without a limit on every `to=owner` question |
 
@@ -216,9 +216,12 @@ paraphrase a ruling about Loki.
   water ending in a drink, both dogs coming to the opening hello).
 - Options: a stability lane (recommended), stability plus features, or reviewer only; these and ones
   like them (recommended), only these three, or not before Dec 24.
-- Chosen: "Yes, a stability lane (Recommended)"; "Yes, these and ones like them (Recommended)".
+- Chosen: "Yes, a stability lane (Recommended)"; "Yes, these and ones like them (Recommended)". Asked
+  later that evening whether small fixes that change nothing in how a dog looks, moves or sounds, what
+  is written about a dog, or how the camera shows one can skip the clip screening: "Yes, they can skip".
 - Source: the owner's selections in the Claude session of 2026-12-21, evening, and the plan approved
-  there, which also holds the new sentence for `docs/LOKI.md` section 11 word for word.
+  there, which also holds the new sentence for `docs/LOKI.md` section 11 word for word. On the inbox:
+  id=plan-1221 (the plan's words) and id=S6 (https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7936793553).
 - Changes: `docs/LOKI.md` section 11 gains that one sentence. The conditions are in
   `docs/BUILDER-BRIEF.md` section 1; `inbox-answers` may approve a correction that meets them all
   (`correction=approved`). `gate-batch` lists the open and the merged ones for the owner each
