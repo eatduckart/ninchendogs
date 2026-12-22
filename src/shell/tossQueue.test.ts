@@ -7,6 +7,101 @@ const rope = { toy: 'rope' } as const;
 const macaron = { toy: 'macaron' } as const;
 
 describe('the tosses on their way to the sim (gate G2 home.tossView)', () => {
+  it('keeps the first request for each toy through dispatch, until a step or pickup', () => {
+    const drag = { ...ball, aim: { x: 0.5, z: -0.3 } };
+    const q = createTossQueue<typeof drag | typeof ball | typeof rope>('stay');
+    q.ask(drag, 1);
+    q.ask(rope, 2);
+    q.ask(ball, 3);
+    expect(q.first('ball')).toBe(drag);
+    // An unavailable view can keep just the drag waiting. No later choice of that toy passes it.
+    expect(q.due(4, true, {}, request => request !== drag)).toEqual([rope]);
+    expect(q.due(5, true)).toEqual([drag]);
+    expect(q.first('ball')).toBe(drag);
+    expect(q.first('rope')).toBe(rope);
+    q.pickedUp('rope');
+    expect(q.first('rope')).toBeUndefined();
+    q.stepped();
+    expect(q.first('ball')).toBe(ball);
+    q.clear();
+    expect(q.first('ball')).toBeUndefined();
+  });
+
+  it.each(['widen', 'stay'] as const)('gives the picker and a different toy their usual view beside a held drag in %s', mode => {
+    const drag = { ...ball, aim: { x: 0.5, z: -0.3 } };
+    const q = createTossQueue<typeof drag | typeof ball | typeof rope>(mode);
+    const toyView = mode === 'widen' ? 'widen' : 'still';
+    const later = TOSS_VIEW_WAIT_MS + TOSS_STILL_WAIT_MS;
+    const button = (request: typeof drag | typeof ball | typeof rope) => request !== drag;
+    q.ask(drag, 0);
+    expect(q.cameraAsk(1)).toBe(toyView);
+    expect(q.due(2, true, {}, button)).toEqual([]);
+    expect(q.cameraAsk(later)).toBe('still');
+    q.choosing(true);
+    expect(q.cameraAsk(later + 1)).toBe(mode === 'widen' ? 'widen' : 'follow');
+    q.choosing(false);
+    q.ask(rope, later + 2);
+    expect(q.due(later + 3, false, {}, button)).toEqual([]);
+    expect(q.cameraAsk(later + 4)).toBe(toyView);
+    expect(q.due(later + 5, true, {}, button)).toEqual([rope]);
+    q.stepped();
+    expect(q.cameraAsk(later + 6)).toBe('still');
+    expect(q.due(later + 7, false, {}, () => true)).toEqual([drag]);
+    q.stepped();
+    expect(q.due(later + 8, true)).toEqual([]);
+  });
+
+  it('keeps the first camera wait through its closing two seconds before giving the next toy its own view', () => {
+    const drag = { ...ball, aim: { x: 0.5, z: -0.3 } };
+    const q = createTossQueue<typeof drag | typeof rope>('widen');
+    const end = TOSS_VIEW_WAIT_MS + TOSS_STILL_WAIT_MS;
+    const button = (request: typeof drag | typeof rope) => request !== drag;
+    q.ask(drag, 0);
+    q.ask(rope, TOSS_VIEW_WAIT_MS);
+    expect(q.cameraAsk(TOSS_VIEW_WAIT_MS)).toBe('still');
+    expect(q.due(end - 1, false, {}, button)).toEqual([]);
+    expect(q.cameraAsk(end - 1)).toBe('still');
+    expect(q.due(end, false, {}, button)).toEqual([]);
+    expect(q.cameraAsk(end)).toBe('widen');
+    expect(q.due(end + 1, true, {}, button)).toEqual([rope]);
+  });
+
+  it('can give a new choice its view while two drags wait, then send both once in order', () => {
+    const first = { ...ball, aim: { x: 0.5, z: -0.3 } };
+    const next = { ...rope, aim: { x: -0.1, z: -0.2 } };
+    const q = createTossQueue<typeof first | typeof next | typeof macaron>('widen');
+    const later = TOSS_VIEW_WAIT_MS + TOSS_STILL_WAIT_MS + 1;
+    q.ask(first, 0);
+    q.ask(next, 1);
+    expect(q.due(later, false, {}, () => false)).toEqual([]);
+    expect(q.cameraAsk(later)).toBe('still');
+    q.ask(macaron, later + 1);
+    expect(q.cameraAsk(later + 1)).toBe('widen');
+    expect(q.due(later + 2, true, {}, request => request === macaron)).toEqual([macaron]);
+    q.stepped();
+    expect(q.due(later + 3, false, {}, () => true)).toEqual([first, next]);
+    q.stepped();
+    expect(q.due(later + 4, true)).toEqual([]);
+  });
+
+  it('keeps a held toy ahead of its own later request without delaying a different toy', () => {
+    const drag = { ...ball, aim: { x: 0.5, z: -0.3 } };
+    const q = createTossQueue<typeof drag | typeof ball | typeof rope>('widen');
+    const later = TOSS_VIEW_WAIT_MS + TOSS_STILL_WAIT_MS;
+    q.ask(drag, 0);
+    q.ask(ball, 1);
+    q.cameraAsk(2);
+    expect(q.due(3, true, {}, request => request !== drag)).toEqual([]);
+    expect(q.cameraAsk(later, true)).toBe('widen');
+    q.ask(rope, later + 1);
+    expect(q.cameraAsk(later + 2)).toBe('widen');
+    expect(q.due(later + 3, true, {}, request => request !== drag)).toEqual([rope]);
+    q.stepped();
+    expect(q.due(later + 4, false, {}, () => true)).toEqual([drag]);
+    q.stepped();
+    expect(q.due(later + 5, false, {}, () => true)).toEqual([ball]);
+  });
+
   it('widen: asks for the wider view while the picker is open, and lets a toss go once the camera stands in it', () => {
     const q = createTossQueue('widen');
     expect(q.cameraAsk(0)).toBe('follow');

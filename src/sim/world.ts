@@ -158,6 +158,7 @@ const NUDGE_APPROACH_S = 1.5;
  * is no such toy.
  */
 function startNudge(scratch: Scratch, dog: SimDog, pack: DogPack, self: Placed, fetching: ToyId | null, others: readonly Neighbour[], radius: number, layout: HomeLayout, now: number): NonNullable<Mind['nudge']> | null {
+  if (dog.mind.routine.kind === 'attend') return null;
   if (dog.posture !== 'stand' || dog.posturePhase !== null || dog.holding !== null || dog.mind.body.gesture !== null || dog.mind.body.queue.length > 0) return null;
   const was = dog.mind.nudge ?? null;
   if (was && was.stage !== 'done') return null;
@@ -241,6 +242,10 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
     const others: SimDog[] = [];
     for (const o of order) if (o !== id) others.push(dogs[o]);
     let self = dogs[id];
+    // A close visit just begun turns to the player afresh: how long an earlier turn had waited is no part of it.
+    if (self.mind.turnHeldFor > 0 && self.mind.routine.kind === 'attend' && (world.dogs[id] as SimDog).mind.routine.kind !== 'attend') {
+      self = { ...self, mind: { ...self.mind, turnHeldFor: 0 } };
+    }
     const pack = ctx.packs.get(id) as DogPack;
     const r = self.mind.routine;
     const fetching = r.kind === 'toy' ? r.toy : null;

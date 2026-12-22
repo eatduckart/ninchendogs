@@ -1,5 +1,29 @@
-import { describe, expect, test, vi } from 'vitest';
-import { GATE_SWITCHES, gateValue } from './gates';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { GATE_SWITCHES, gatesEverChosen, gateValue } from './gates';
+
+describe('stored gate choices', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  test.each([
+    ['no choice yet', null, false],
+    ['back to today', '{}', true],
+    ['a saved option', '{"home.daylight":"local-clock"}', true],
+  ] as const)('%s', (_, stored, chosen) => {
+    const getItem = vi.fn(() => stored);
+    const setItem = vi.fn();
+    vi.stubGlobal('localStorage', { getItem, setItem });
+    expect(gatesEverChosen()).toBe(chosen);
+    expect(getItem).toHaveBeenCalledWith('ninchendogs.gates.v1');
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  test('keeps earlier choices when storage is unavailable', () => {
+    vi.stubGlobal('localStorage', undefined);
+    expect(gatesEverChosen()).toBe(true);
+    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('Storage is unavailable'); } });
+    expect(gatesEverChosen()).toBe(true);
+  });
+});
 
 describe('gate switches', () => {
   // The first id is today's play, then the recommendation and any other comparisons.
@@ -35,6 +59,23 @@ describe('gate switches', () => {
         vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ [key]: option }) });
         expect(gateValue(key, true)).toBe(option === 'unlisted' ? usual : option);
         expect(gateValue(key, false)).toBe(usual);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('the nearer toss option keeps the wider view as the usual choice', () => {
+    const key = 'home.tossView';
+    const sw = GATE_SWITCHES.find((s) => s.key === key);
+    expect(sw).toMatchObject({ gate: 'G2', provisional: 'widen', decided: 'widen' });
+    expect(sw?.recommended).toBeUndefined();
+    expect(sw?.options.map((o) => o.id)).toEqual(['widen', 'stay', 'nearer']);
+    try {
+      for (const choice of ['widen', 'stay', 'nearer', 'unlisted']) {
+        vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ [key]: choice }) });
+        expect(gateValue(key, true)).toBe(choice === 'unlisted' ? 'widen' : choice);
+        expect(gateValue(key, false)).toBe('widen');
       }
     } finally {
       vi.unstubAllGlobals();

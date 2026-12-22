@@ -166,6 +166,16 @@ import { createWorld } from './world';
  * Recorded again on purpose (2026-12-21, turning round). The time a dog stands with its back to the
  * viewer now counts across clips (brain.ts Mind.backTurnedFor). Compared step by step, only random play
  * seed 2 changes, first at 51.50 s, where a dog that has been sniffing turns round a little sooner.
+ *
+ * Recorded again on purpose (2026-12-21, one try at a toy that does not move, for each activity or new call:
+ * state.ts Mind.nosed). Only random play seed 2 changes, first at 21.57 s: a dog going to the player lets a toy be.
+ *
+ * Recorded again on purpose (2026-12-21, turning beside a lying toy: brain.ts TURN_STEP_S). A dog whose turn a
+ * toy holds makes it where there is room. Only the two play runs change, each first where a stroked dog's turn
+ * is held: seed 5 at 26.95 s and seed 2 at 13.37 s. Seed 5's last serving now starts at 64.15 s and ends at 71.15 s.
+ *
+ * Recorded again on purpose (2026-12-21, no stalled chase: fetch.ts `reaching`). Only random play seed 2 changes,
+ * first at 2.80 s, where a dog within a stretch of its toy turns to it instead of setting off again.
  */
 
 /** A small, stable 53-bit string hash (cyrb53), enough to tell two traces apart. */
@@ -260,9 +270,13 @@ const RECORDED: Record<string, string> = {
   'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 2ble9mthcxt',
   'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 1e8qgu65l38',
   'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 27hh6gtpkuy',
-  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 2dyasccz8f3',
+  // 2026-12-21, turning beside a lying toy. Before: '3600 steps, 3 meals, 0 drinks: 2dyasccz8f3'.
+  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 11n911i9dsw',
   // 2026-12-21, turning round. Before: '3600 steps, 2 meals, 0 drinks: 2cbzc4r3g1f'.
-  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 1rq6pequz4p',
+  // 2026-12-21, one try at a toy that does not move. Before: '3600 steps, 2 meals, 0 drinks: 1rq6pequz4p'.
+  // 2026-12-21, turning beside a lying toy. Before: '3600 steps, 3 meals, 0 drinks: 202hktno40u'.
+  // 2026-12-21, no stalled chase. Before: '3600 steps, 3 meals, 0 drinks: 1xx3532quf1'.
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 1ljv7zkcf6k',
 };
 
 describe('packs without a meal fit behave exactly as before', () => {
@@ -280,10 +294,27 @@ describe('packs without a meal fit behave exactly as before', () => {
 
   it.each(Object.keys(RUNS))('%s', (name) => {
     expect(RUNS[name]!(), name).toBe(RECORDED[name]);
-    const off = { 'play.fetchPractice': 'today', 'play.tossFeel': 'today', practice: { a: 1, b: 1, c: 1 } } as const;
+    const off = { 'play.fetchPractice': 'today', 'play.tossFeel': 'today', 'play.dragToss': 'button', practice: { a: 1, b: 1, c: 1 } } as const;
     expect(runs(off)[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'play.dragToss': 'drag' })[name]!(), name).toBe(RECORDED[name]);
     expect(runs({ 'home.arrange': 'off' })[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'home.closeUp': 'room' })[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'home.closeUp': 'close-up' })[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'home.closeUp': 'close-up-expressions' })[name]!(), name).toBe(RECORDED[name]);
   });
+});
+
+// 2026-12-22, G24. A drag goes straight from the hand. Ordinary button runs stay as recorded.
+it('records a lift from the floor with three dogs', () => {
+  const features = { 'play.dragToss': 'drag' } as const;
+  const to = { x: -0.6, z: 0.05 };
+  const camera = { aspect: 390 / 844, zoom: 1, pan: 0, goal: null };
+  const toss = { kind: 'toss-toy', toy: 'ball', to, camera } as const;
+  // Recorded with the button from the hand, before a visible ball could be dragged.
+  const fromHand = '360 steps, 0 meals, 0 drinks: 1lirwd4d8d5';
+  const lift = onFirstStep([{ ...toss, aim: to }]);
+  const ball = { pos: { x: 0.55, z: 0.32 }, inFlight: null, heldBy: null };
+  expect(trace(features, trio(), 7, 6, lift, w => ({ ...w, toys: { ball } }))).toBe(fromHand);
 });
 
 // 2026-12-21, G24. Fully practised, steady timing, then both together.
@@ -292,19 +323,22 @@ const steady = { 'play.tossFeel': 'steady' } as const;
 describe.each([
   ['practice', practice, {
     ...RECORDED,
-    'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 1i9qnw8cny2',
+    // 2026-12-21, turning beside a lying toy (first at 26.95 s, as with the switches off). Before: '3600 steps, 3 meals, 0 drinks: 1i9qnw8cny2'.
+    'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 6ud7ju5874',
   }],
   ['steady', steady, {
     ...RECORDED,
     'three dogs in random play, seed 5': '3600 steps, 4 meals, 0 drinks: attb0lscxv',
     // 2026-12-21, turning round. Before: '3600 steps, 3 meals, 0 drinks: 1jctjmywxin'.
-    'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: n87zaylenr',
+    // 2026-12-21, turning beside a lying toy (first at 12.62 s) and no stalled chase (2.58 s). Before: '3600 steps, 2 meals, 0 drinks: n87zaylenr'.
+    'three dogs in random play, seed 2': '3600 steps, 3 meals, 0 drinks: i2e3isho9l',
   }],
   ['both', { ...practice, ...steady }, {
     ...RECORDED,
     'three dogs in random play, seed 5': '3600 steps, 4 meals, 0 drinks: 1e2cyebj83j',
     // 2026-12-21, turning round. Before: '3600 steps, 3 meals, 0 drinks: 7l00ud1qxx'.
-    'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: n87zaylenr',
+    // 2026-12-21, turning beside a lying toy (first at 12.62 s) and no stalled chase (2.58 s). Before: '3600 steps, 2 meals, 0 drinks: n87zaylenr'.
+    'three dogs in random play, seed 2': '3600 steps, 3 meals, 0 drinks: i2e3isho9l',
   }],
 ] as const)('fetch and landing with %s', (_, features, recorded) => {
   it.each(Object.keys(RUNS))('%s', (name) => {
@@ -321,13 +355,20 @@ describe.each([
 // on its way to the bowl stands with its back to the viewer, and seed 2 at 17.98 s, as one stands idle.
 // Each turns round a little sooner. The dogs are then elsewhere as food is served, so the meals differ:
 // seed 5's last serving starts at 57.68 s and finishes at 64.68 s.
+//
+// 2026-12-21, turning beside a lying toy (as above). Only play seed 2 changes, first at 48.62 s: a dog with the
+// player makes a held turn.
+//
+// 2026-12-21, no stalled chase (as above): seed 2 changes first at 2.80 s.
 const ARRANGED: Record<string, string> = {
   ...RECORDED,
   'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: em9k5vwfub',
   // 2026-12-21, turning round. Before: '3600 steps, 0 meals, 0 drinks: x8repbrk45'.
   'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: qbmi0m4161',
   // 2026-12-21, turning round. Before: '3600 steps, 2 meals, 0 drinks: 21efgejq8b9'.
-  'three dogs in random play, seed 2': '3600 steps, 1 meals, 0 drinks: ujzj1208d4',
+  // 2026-12-21, turning beside a lying toy. Before: '3600 steps, 1 meals, 0 drinks: ujzj1208d4'.
+  // 2026-12-21, no stalled chase. Before: '3600 steps, 1 meals, 0 drinks: d7g800ac83'.
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 147ivtt5nd5',
 };
 describe('a room with a linen box', () => {
   it('finishes the last serving after a busy minute in seed 5', () => {
@@ -352,4 +393,19 @@ describe('a room with a linen box', () => {
   it.each(Object.keys(RUNS))('%s', (name) => {
     expect(runs({ 'home.arrange': 'on' })[name]!(), name).toBe(ARRANGED[name]);
   });
+});
+
+// G20, 2026-12-21. The nine random inputs above do not enter close-up. This visit
+// enters by a tap, renews with a stroke, then includes the return to ordinary play.
+it.each(['close-up', 'close-up-expressions'] as const)('records a stay with a companion in %s', (view) => {
+  const visit = trace({ 'home.closeUp': view }, trio().slice(0, 2), 4, 32, ({ tick }) => {
+    if (tick === 0) return [{ kind: 'attend', dog: 'a' }, { kind: 'tap-dog', dog: 'a' }];
+    if (tick < 180 || tick > 360 || tick % 15 !== 0) return [];
+    const phase = tick === 180 ? 'start' : tick === 360 ? 'end' : 'move';
+    return [{ kind: 'pet', dog: 'a', region: 'head', phase, strokeSpeed: 85 }];
+  });
+  // Recorded again 2026-12-21 after #111 (was 2fpqs8nmo39). Step 1866, 31.10 s,
+  // is the first change. The standing time now carries across clips, so the
+  // first dog starts turning as its look around ends, after the stay.
+  expect(visit).toBe('1920 steps, 0 meals, 0 drinks: vimoh4lpvf');
 });

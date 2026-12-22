@@ -11,12 +11,14 @@ import type { Intent, Vec2 } from '../sim/types';
 import {
   GESTURE,
   IDLE,
+  flickAtLift,
   pointerCancel,
   pointerDown,
   pointerHeld,
   pointerMove,
   pointerStill,
   pointerUp,
+  type Flick,
   type GestureState,
   type GestureStep,
   type PointerSample,
@@ -25,7 +27,7 @@ import { isFoldOrRotate, readViewport } from './viewport';
 
 export interface ToyDrag {
   aiming(toy: ToyId | null): void;
-  floorAt(x: number, y: number): Vec2 | null;
+  floorAt(x: number, y: number, flick?: Flick): Vec2 | null;
 }
 
 export function attachGestures(
@@ -97,7 +99,11 @@ export function attachGestures(
     if (state.kind === 'pressed' && state.target.kind === 'toy') {
       apply(pointerMove(state, event.pointerId, point, { kind: 'none' }));
     }
-    const aim = state.kind === 'aiming' ? drag?.floorAt(point.x, point.y) : null;
+    let aim: Vec2 | null = null;
+    if (state.kind === 'aiming' && drag) {
+      const flick = flickAtLift(state.samples, point);
+      aim = flick ? drag.floorAt(point.x, point.y, flick) : drag.floorAt(point.x, point.y);
+    }
     apply(pointerUp(state, event.pointerId, point, aim));
   };
   const onCancel = (event: PointerEvent): void => apply(pointerCancel(state, event.pointerId));
