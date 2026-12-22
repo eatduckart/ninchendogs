@@ -66,6 +66,8 @@ export type Routine =
       readonly blocked?: readonly number[];
       /** Chasing: the side of the toy it is coming to (a heading from the toy), kept while it stays clear. Absent reads as none. */
       readonly side?: number;
+      /** Chasing: it reaches for the toy from where it stands (fetch.ts withinStretch), so it turns to it and does not set off again. Absent reads as no. */
+      readonly reaching?: boolean;
       readonly stageUntil: number;
       readonly until: number;
     }
@@ -152,7 +154,7 @@ export interface Mind {
   readonly stuck: { readonly goal: Vec2; readonly seconds: number; readonly from: Vec2; readonly best?: number } | null;
   /** Seconds a turn on the spot has been held without a break, because it would swing into another dog's body. */
   readonly turnHeldFor: number;
-  /** Seconds it has stood in one place with its back to the viewer, whatever it shows meanwhile. Absent reads as none. */
+  /** Seconds it has stood in one place with its back to the viewer, whatever it shows meanwhile, but for a visit to a bowl. Absent reads as none. */
   readonly backTurnedFor?: number;
   /**
    * A turn a lying toy held, now being made where there is room for it (brain.ts TURN_STEP_S): a small step

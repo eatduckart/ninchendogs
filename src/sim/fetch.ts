@@ -148,10 +148,18 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
         stand = pickupStand(env, target, start.toy, blocked);
       }
       const look: LookTarget = flying ? { toy: start.toy } : target;
+      // There, and its turn to the toy let be for another dog right by it (Mind.giveWay): it lets the toy be, as one
+      // held up on its way does (brain.ts), rather than try the turn again and again.
+      if (!flying && dog.mind.giveWay?.turn && (r.reaching || (stand && arrived(dog.pos, stand.at)))) {
+        finish(d, now);
+        return still('stand', 'idle', null, target);
+      }
       // Already within a stretch of it (held a little short of where it would stand, or with no side clear
       // just now): it reaches for it from here.
-      const stretch = !flying && (!stand || stuckTime(dog, stand.at) > STRETCH_AFTER_S) && withinStretch(dog.pos, target, pack);
+      // (Once it does, it stays with that: a turn on the spot is no hold, so its hold would start afresh and it would set off again.)
+      const stretch = !flying && (r.reaching === true || !stand || stuckTime(dog, stand.at) > STRETCH_AFTER_S) && withinStretch(dog.pos, target, pack);
       if (stretch) {
+        if (!r.reaching) set({ ...r, reaching: true });
         const tolerance = contactCue(pack, 'pickup') === null ? FACE_TOLERANCE : REACH_FACE_TOLERANCE;
         if (Math.abs(angleDelta(dog.heading, headingTo(dog.pos, target))) > tolerance) return still('stand', 'idle', target, target);
         d.body = queueGesture(d.body, 'pickup');

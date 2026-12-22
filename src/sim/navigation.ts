@@ -144,6 +144,10 @@ export function turnRound(pos: Vec2, heading: number, want: number, maxStep: num
   return angleDelta(0, heading - dir * maxStep);
 }
 
+/** Whether a dog can turn on the spot to `want`, the short way, clear of every neighbour. */
+export const turnClear = (pos: Vec2, heading: number, want: number, self: Footprint, neighbours: readonly Neighbour[]): boolean =>
+  sweepClear(pos, heading, want, Math.sign(angleDelta(heading, want)) || 1, self, neighbours);
+
 /** How far a dog steps, at the most, to where a turn is clear, and the steps it is looked for in. */
 const TURN_SPOT_M = 0.4;
 const TURN_SPOT_STEP_M = 0.05;
