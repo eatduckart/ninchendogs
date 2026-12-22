@@ -180,6 +180,12 @@ function turnsBack(history: readonly DragSample[], dx: number, dy: number): bool
   return false;
 }
 
+/** A diagonal exactly at the speed boundary can round up at canvas coordinates. */
+function atDragSpeed(from: PointerSample, to: PointerSample, distance = Math.hypot(to.x - from.x, to.y - from.y)): boolean {
+  const rounding = Number.EPSILON * (1 + Math.abs(from.x) + Math.abs(from.y) + Math.abs(to.x) + Math.abs(to.y));
+  return distance <= GESTURE.flickStart * (to.t - from.t) / 1000 + rounding;
+}
+
 /** A short, consistent movement as the hand lifts. Pausing or turning back keeps the precise aim. */
 export function flickAtLift(samples: readonly DragSample[], up: PointerSample): Flick | undefined {
   // End the window at the last movement. A lift at the same point a draw later
@@ -195,17 +201,19 @@ export function flickAtLift(samples: readonly DragSample[], up: PointerSample): 
   const recent = history.filter(p => !p.inTap);
   if (shortRestart(recent, end)) return;
   // If the hand slowed to a drag, earlier speed should not carry it past the finger.
-  if (1000 * Math.hypot(up.x - last.x, up.y - last.y) <= GESTURE.flickStart * (end.t - last.t)) return;
+  if (atDragSpeed(last, end)) return;
   let from = recent.length - 1;
   while (from > 0 && end.t < recent[from].t + GESTURE.flickSpanMs) from--;
   // The tap area may have taken most of the movement. If the aimed part is
   // short, read the whole start, even when the press has left the turn window.
   const base = recent[from];
   const start = base.movingFrom && end.t < base.t + GESTURE.flickSpanMs ? base.movingFrom : base;
+  // A single late lift with no movement beyond the tap area before it stays precise.
+  if (base === end && end.t > start.t + GESTURE.flickWindowMs) return;
   const dx = up.x - start.x, dy = up.y - start.y;
   const distance = Math.hypot(dx, dy);
   const speed = 1000 * distance / (end.t - start.t);
-  if (!Number.isFinite(speed) || speed <= GESTURE.flickStart || distance <= GESTURE.slopPx) return;
+  if (!Number.isFinite(speed) || atDragSpeed(start, end, distance) || distance <= GESTURE.slopPx) return;
   if (turnsBack(history, dx, dy)) return;
   const strength = (speed - GESTURE.flickStart) / (GESTURE.flickFull - GESTURE.flickStart);
   return { dx, dy, metres: GESTURE.flickMaxM * Math.min(1, strength) };
