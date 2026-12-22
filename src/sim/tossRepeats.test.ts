@@ -29,6 +29,18 @@ describe('waiting for a clear throw from the hand', () => {
   const camera = { aspect: 390 / 844, zoom: 0, pan: 0, goal: null };
   const drag = { kind: 'toss-toy', toy: 'ball', to, aim: to, camera } as const;
 
+  it('follows the point under the hand even when the button target is elsewhere', () => {
+    const camera = { aspect: 390 / 844, zoom: 1, pan: 0, goal: null };
+    const button = { kind: 'toss-toy', toy: 'ball', to: { x: -0.7, z: -0.5 }, camera } as const;
+    const aim = { x: 0.65, z: -0.25 };
+    const fromHand = { ...base, toys: {} };
+    const reference = stepWorld(fromHand, [{ ...button, to: aim }], ctx).toys.ball!.inFlight!;
+    expect(reference.arc).toBeGreaterThan(0);
+    expect(stepWorld(fromHand, [button], ctx).toys.ball?.inFlight?.to).not.toEqual(reference.to);
+    const loose = { ...base, toys: { ball } };
+    expect(stepWorld(loose, [{ ...button, aim }], ctx).toys.ball?.inFlight).toEqual(reference);
+  });
+
   it('keeps a soft toy’s low flight when only a roll would fit for the ball', () => {
     const next = stepWorld(start, [{ ...drag, toy: 'purple-chicken' }], ctx);
     const toy = next.toys['purple-chicken']!;

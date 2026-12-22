@@ -722,7 +722,7 @@ describe('the running game', () => {
             ...w,
             toys: {
               ...w.toys,
-              ball: { ...w.toys.ball!, asked: i < 3 ? { to: aim, aim, camera: null, tryAt: 1 + i * 0.2, until: 3 } : null },
+              ball: { ...w.toys.ball!, asked: i < 3 ? { to: aim, aim, camera: created[0].view.tossCamera(), tryAt: 1 + i * 0.2, until: 3 } : null },
               rope: { pos: aim, heldBy: null, inFlight: null, asked: { to: aim, camera: null, tryAt: 1, until: 3 } },
             },
             events: i < 3 ? [] : [{ kind: 'no-room', toy: 'ball' }],

@@ -348,7 +348,7 @@ export function createGame(deps: GameDeps): Game {
   }
 
   function toyInHand(toy: ToyId): boolean {
-    return aiming === toy || !!tosses.first(toy)?.aim;
+    return aiming === toy || !!tosses.first(toy)?.aim || !!curr.toys[toy]?.asked?.aim;
   }
 
   // Begin only from rest. If the toy is nosed aside during a drag, accept the lift
