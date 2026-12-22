@@ -149,6 +149,24 @@ describe('the Dec 24 set', () => {
     expect(stateOfDevice()).toBe('mix');
   });
 
+  it('puts the earlier choices back when storage refuses part of the way through', () => {
+    const storage = memoryStorage();
+    vi.stubGlobal('localStorage', storage);
+    setGateOverride(unrelated.key, another(unrelated));
+    const earlier = inForce();
+    for (const room of [40, 80, 120]) {
+      vi.stubGlobal('localStorage', {
+        ...storage,
+        setItem: (key: string, value: string) => {
+          if (value.length > room) throw new Error('storage is full');
+          storage.setItem(key, value);
+        },
+      });
+      expect(applyChoices(RELEASE_SET), String(room)).toBe(false);
+      expect(inForce(), String(room)).toEqual(earlier);
+    }
+  });
+
   it('says when the device did not keep the choices', () => {
     const refuse = () => {
       throw new Error('storage is full');

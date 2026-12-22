@@ -56,17 +56,26 @@ const STATE_TEXT = {
   mix: "This device is set to a mix: neither today's game nor the Dec 24 set.",
 } as const;
 
-/**
- * Clears every override, then stores these choices. setGateOverride stays quiet when storage
- * refuses a write, so the switches are read back: false means the device did not keep them all.
- */
-export function applyChoices(choices: Choices): boolean {
+/** Clears every override, then stores these choices. */
+function storeChoices(choices: Choices): void {
   for (const sw of GATE_SWITCHES) setGateOverride(sw.key, null);
   for (const sw of GATE_SWITCHES) {
     const option = choices[sw.key];
     if (option && option !== defaultOption(sw)) setGateOverride(sw.key, option);
   }
-  return deviceMatches(choices);
+}
+
+/**
+ * Moves the device to exactly these choices. setGateOverride stays quiet when storage refuses a
+ * write, so the switches are read back: false means the device did not keep them all, and the
+ * earlier choices are put back.
+ */
+export function applyChoices(choices: Choices): boolean {
+  const before = Object.fromEntries(GATE_SWITCHES.map((sw) => [sw.key, gateValue(sw.key, true)]));
+  storeChoices(choices);
+  if (deviceMatches(choices)) return true;
+  storeChoices(before);
+  return false;
 }
 
 export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
