@@ -175,14 +175,16 @@ export function turnSpot(
   pos: Vec2, heading: number, want: (at: Vec2) => number, self: Footprint, body: Footprint, toys: readonly Neighbour[], others: readonly Neighbour[],
   pack: { readonly radius: number; readonly walkSpeed: number }, layout: HomeLayout,
 ): { readonly to: Vec2 | null; readonly round: number } | null {
-  const props: Neighbour[] = layout.obstacles.map((o) => ({ pos: o, radius: o.r, heading: 0, footprint: { front: 0, rear: 0, halfWidth: o.r - FOOTPRINT_GAP_M - TURN_SPOT_SLACK_M } }));
+  // (The same fields in the same order as the bodies a dog steers by, toyBodies restingToyBodies: another layout
+  // slows every distance the sim measures from then on, a quarter more for each step in world.test.ts.)
+  const props: Neighbour[] = layout.obstacles.map((o) => ({ pos: { x: o.x, z: o.z }, radius: 0, heading: 0, footprint: { front: 0, rear: 0, halfWidth: o.r - FOOTPRINT_GAP_M - TURN_SPOT_SLACK_M }, toy: false }));
   const all = [...others, ...toys], { radius, walkSpeed } = pack;
   const roomy = (at: Vec2, goal: number, dir: number): boolean => {
     const short = angleDelta(heading, goal), span = short !== 0 && Math.sign(short) !== dir ? short + dir * 2 * Math.PI : short;
     const steps = Math.max(1, Math.ceil(Math.abs(span) / SWEEP_STEP_RAD));
     for (let i = 0; i <= steps; i++) {
-      const pose = { pos: at, heading: heading + (span * i) / steps };
-      if (toys.some((n) => clearance({ ...pose, footprint: self }, n) < FOOTPRINT_GAP_M + TURN_SPOT_SLACK_M)) return false;
+      const pose: Placed = { pos: at, heading: heading + (span * i) / steps, footprint: self };
+      if (toys.some((n) => clearance(pose, n) < FOOTPRINT_GAP_M + TURN_SPOT_SLACK_M)) return false;
     }
     return sweepClear(at, heading, goal, dir, self, others) && sweepClear(at, heading, goal, dir, body, props);
   };
