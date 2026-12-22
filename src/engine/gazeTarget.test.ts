@@ -1,7 +1,7 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { describe, expect, it } from 'vitest';
 import { HOME, perchHeightAt } from '../scenes/home/layout';
-import { flightPoint } from '../sim/tossArc';
+import { flightPoint, flightSeconds } from '../sim/tossArc';
 import type { DogState, ToyFlight, World } from '../sim/types';
 import { lookTargetFor, TOY_MIDDLE_M } from './gazeTarget';
 import type { DogPose } from './interpolate';
@@ -22,10 +22,14 @@ describe('where a dog looks', () => {
   const flight: ToyFlight = { from: { x: 0, z: 2.7 }, to: { x: 0.4, z: -0.6 }, startedAt: 1, duration: 1.2, height: 0.6, arc: 0.5 };
   const toys: World['toys'] = { ball: { pos: { x: 0, z: 2.7 }, heldBy: null, inFlight: flight } };
 
-  it('follows a toy in the air along the very arc it is drawn on', () => {
-    for (let t = 1; t <= 2.2; t += 0.05) {
-      const target = lookTargetFor(dog({ toy: 'ball' }), pose, camera, toys, t, EYE);
-      const p = flightPoint(flight, t);
+  const span = Math.hypot(flight.to.x - flight.from.x, flight.to.z - flight.from.z);
+  it.each([flight.duration, flightSeconds(span), flightSeconds(span, flight.arc)])('follows the drawn arc throughout a %s s flight', (duration) => {
+    const timed = { ...flight, duration };
+    const inAir = { ball: { pos: timed.from, heldBy: null, inFlight: timed } };
+    for (let i = 0; i <= 24; i++) {
+      const t = timed.startedAt + duration * i / 24;
+      const target = lookTargetFor(dog({ toy: 'ball' }), pose, camera, inAir, t, EYE);
+      const p = flightPoint(timed, t);
       expect(target).not.toBeNull();
       expect(target!.x).toBeCloseTo(p.x);
       expect(target!.z).toBeCloseTo(p.z);
