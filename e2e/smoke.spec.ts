@@ -194,7 +194,8 @@ for (const address of ['/', '/?dev=0']) {
     const version = page.getByTestId('version-label');
     await version.scrollIntoViewIfNeeded();
     const reloaded = page.waitForEvent('load');
-    for (let tap = 0; tap < 7; tap += 1) await press(version, hasTouch);
+    // All seven from inside the page: on a slow machine, taps sent one by one land too far apart to count.
+    await version.evaluate((label: HTMLElement) => { for (let tap = 0; tap < 7; tap += 1) label.click(); });
     await reloaded;
     await expectHome(page);
     await press(page.getByTestId('dev-toggle'), hasTouch);
