@@ -247,6 +247,27 @@ describe('gesture wiring', () => {
       expect(floorAt.mock.calls).toEqual([[x + 63, y]]);
     });
 
+    it.each([99, 100, 101])('keeps a short slow drag precise when the hand lifts at %i ms', end => {
+      for (const [ms, x] of [[20, 102], [40, 104], [60, 106], [80, 108]]) moveAt(ms, x);
+      expect(aiming).not.toHaveBeenCalled();
+      moveAt(90, 111);
+      liftAt(end, 123);
+      expect(floorAt.mock.calls).toEqual([[123, 100]]);
+    });
+
+    it.each([0, 42])('keeps a slow 60 Hz start through a quick last step and a %i ms lift delay', delay => {
+      for (const [ms, x] of [[17, 102], [33, 104], [50, 106], [67, 108], [83, 109.5], [100, 111]]) moveAt(ms, x);
+      if (delay) moveAt(116, 123);
+      liftAt(116 + delay, 123);
+      expect(floorAt.mock.calls).toEqual([[123, 100]]);
+    });
+
+    it('keeps a slow start precise when the tap area takes longer to cross', () => {
+      for (const [ms, y] of [[40, 98], [80, 96], [120, 94], [160, 92], [180, 88]]) moveAt(ms, 100, y);
+      liftAt(199, 100, 75);
+      expect(floorAt.mock.calls).toEqual([[100, 75]]);
+    });
+
     it('remembers a moving start inside the tap area when the press leaves the last 100 ms', () => {
       moveAt(40, 101.01);
       moveAt(76, 114.01);
