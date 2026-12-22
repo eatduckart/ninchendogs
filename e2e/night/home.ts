@@ -135,7 +135,9 @@ export const test = base.extend<{ site: Site; context: BrowserContext }>({
     await context.addInitScript(nightPage);
     await context.addInitScript((seen) => localStorage.setItem('ninchendogs.hints.v1', seen), SEEN);
     // Today's switches: dev mode otherwise starts on the Dec 24 set.
-    await context.addInitScript(() => localStorage.setItem('ninchendogs.gates.v1', '{}'));
+    await context.addInitScript(() => {
+      if (localStorage.getItem('ninchendogs.gates.v1') === null) localStorage.setItem('ninchendogs.gates.v1', '{}');
+    });
     await use(context);
   },
 });

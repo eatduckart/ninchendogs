@@ -472,11 +472,6 @@ Proposed owner checks only. Record the actual build, OS, browser and date for ea
 - [ ] With dev mode on, open Dev, then Gates, and tap "Try the Dec 24 set". The game reloads once, and the Gates tab then says the device is set to the Dec 24 set.
 - [ ] Tap "Back to today". The game reloads once, and the Gates tab then says the device is set to today's game.
 
-### Dev mode starts on the Dec 24 set
-
-- [ ] On a device that has never used the Gates tab, open `https://ninchendogs.com/?dev=1`. The Gates tab says the device is set to the Dec 24 set.
-- [ ] Tap "Back to today", then open the same link again. It stays on today's game.
-
 ### G26 evening and night by lamplight ([#108](https://github.com/eatduckart/ninchendogs/pull/108), `5371f4c`)
 
 For each Fold6 cover, Fold6 unfolded and iPhone run, record tab or installed mode, date, OS and browser version, Settings build id and channel, and notes in the owner's words. Use a disposable guest for the preview. Builder model hashes in roster order are `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160` and `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`.

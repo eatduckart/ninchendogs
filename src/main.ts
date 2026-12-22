@@ -35,6 +35,13 @@ function devModeFromUrl(settings: Settings): Settings {
   return flag === '1' || flag === '0' ? { ...settings, devMode: flag === '1' } : settings;
 }
 
+/** Takes the dev flag out of the address, so a choice made by the version taps outlives a reload. */
+function forgetDevFlag(): void {
+  const url = new URL(location.href);
+  url.searchParams.delete('dev');
+  history.replaceState(history.state, '', url);
+}
+
 function stageCanvas(): HTMLCanvasElement {
   const canvas = document.getElementById('stage');
   if (!(canvas instanceof HTMLCanvasElement)) throw new Error('index.html has no canvas#stage.');
@@ -174,6 +181,7 @@ async function boot(): Promise<void> {
     if (!devMode.value) return;
     // Entered by the version taps: the set applies as the game loads, so load it again, once.
     if (entered && startWithReleaseSet()) {
+      forgetDevFlag();
       location.reload();
       return;
     }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GATE_SWITCHES, gateValue, setGateOverride, type GateSwitch } from '../config/gates';
+import { GATE_SWITCHES, gatesEverChosen, gateValue, setGateOverride, type GateSwitch } from '../config/gates';
 import { RELEASE_SET, startWithReleaseSet } from './releaseSet';
 import { applyChoices, stateOfDevice } from './tabs/GatesTab';
 
@@ -144,6 +144,25 @@ describe('the Dec 24 set', () => {
     setGateOverride(unrelated.key, another(unrelated));
     expect(startWithReleaseSet()).toBe(false);
     expect(inForce()).toEqual({ ...today, [unrelated.key]: another(unrelated) });
+  });
+
+  it('keeps today when storage takes only part of the set, and starts on the set once there is room', () => {
+    const storage = memoryStorage();
+    for (const room of [20, 45, 80, 120]) {
+      vi.stubGlobal('localStorage', {
+        ...storage,
+        setItem: (key: string, value: string) => {
+          if (value.length > room) throw new Error('storage is full');
+          storage.setItem(key, value);
+        },
+      });
+      expect(startWithReleaseSet(), String(room)).toBe(false);
+      expect(stateOfDevice(), String(room)).toBe('today');
+      expect(gatesEverChosen(), String(room)).toBe(false);
+    }
+    vi.stubGlobal('localStorage', storage);
+    expect(startWithReleaseSet()).toBe(true);
+    expect(stateOfDevice()).toBe('set');
   });
 
   it('stays on today when storage is not available', () => {

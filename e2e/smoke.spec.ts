@@ -164,11 +164,15 @@ test('the dev mode link starts on the Dec 24 set, and going back to today is kep
   };
   const state = page.getByTestId('dev-release-state');
   await page.goto('/?dev=1');
+  await expectHome(page);
+  // The room itself was loaded on the set, not only the line in the panel.
+  await expect(page.locator('[data-scene-controls="outline"]').first()).toBeAttached();
   await openGates();
   await expect(state).toHaveText('This device is set to the Dec 24 set.');
   const reloaded = page.waitForEvent('load');
   await press(page.getByRole('button', { name: 'Back to today' }), hasTouch);
   await reloaded;
+  await expectHome(page);
   await page.goto('/?dev=0');
   await expectHome(page);
   await page.goto('/?dev=1');
@@ -176,6 +180,30 @@ test('the dev mode link starts on the Dec 24 set, and going back to today is kep
   await expect(state).toHaveText("This device is set to today's game.");
   expect(errors).toEqual([]);
 });
+
+for (const address of ['/', '/?dev=0']) {
+  test(`seven taps on the version at ${address} load the Dec 24 set once, with dev mode on`, async ({ page, hasTouch }, info) => {
+    test.skip(info.project.name !== 'phone', 'One phone covers the taps.');
+    const errors = collectErrors(page);
+    await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios'])));
+    await page.goto(address);
+    await expectHome(page);
+    let loads = 0;
+    page.on('load', () => { loads += 1; });
+    await press(page.getByTestId('open-settings'), hasTouch);
+    const version = page.getByTestId('version-label');
+    await version.scrollIntoViewIfNeeded();
+    const reloaded = page.waitForEvent('load');
+    for (let tap = 0; tap < 7; tap += 1) await press(version, hasTouch);
+    await reloaded;
+    await expectHome(page);
+    await press(page.getByTestId('dev-toggle'), hasTouch);
+    await press(page.getByTestId('dev-tab-gates'), hasTouch);
+    await expect(page.getByTestId('dev-release-state')).toHaveText('This device is set to the Dec 24 set.');
+    expect(loads).toBe(1);
+    expect(errors).toEqual([]);
+  });
+}
 
 test("a tap on a dog in the scene opens nothing over it, and the camera keeps every dog in view", async ({ page, hasTouch }) => {
   const errors = collectErrors(page);

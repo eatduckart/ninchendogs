@@ -1,4 +1,4 @@
-import { gatesEverChosen, setGateOverride, type GameFeatures } from '../config/gates';
+import { gatesEverChosen, gateValue, setGateOverride, type GameFeatures } from '../config/gates';
 
 /**
  * The switches that are candidates for the Dec 24 release: one tap in the Gates tab turns on
@@ -18,12 +18,24 @@ export const RELEASE_SET = {
   'care.pour': 'pour',
 } as const satisfies GameFeatures;
 
+/** Where config/gates.ts keeps a device's choices. */
+const CHOICES_KEY = 'ninchendogs.gates.v1';
+
 /**
  * Entering dev mode starts a device on the set, unless it has stored a choice of its own before
- * ("Back to today" is one). Returns whether the set was turned on. The game reads it as it loads.
+ * ("Back to today" is one). Returns whether the whole set was turned on: when storage keeps only
+ * part of it, none stays, and the next entry tries again. The game reads it as it loads. A device
+ * started here keeps this list; "Try the Dec 24 set" brings it up to a later one.
  */
 export function startWithReleaseSet(): boolean {
   if (gatesEverChosen()) return false;
-  for (const [key, option] of Object.entries(RELEASE_SET)) setGateOverride(key, option);
-  return gatesEverChosen();
+  const set = Object.entries(RELEASE_SET);
+  for (const [key, option] of set) setGateOverride(key, option);
+  if (set.every(([key, option]) => gateValue(key, true) === option)) return true;
+  try {
+    localStorage.removeItem(CHOICES_KEY);
+  } catch {
+    // Storage unavailable: nothing was kept either.
+  }
+  return false;
 }
