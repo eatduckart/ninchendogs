@@ -82,19 +82,21 @@ export interface GestureStep {
 const stay = (state: GestureState): GestureStep => ({ state, intents: [] });
 
 function recentDrag(samples: readonly PointerSample[], next: PointerSample): PointerSample[] {
-  // Bound the history even when the browser delivers many events with the same timestamp.
-  return [...samples.filter(p => next.t - p.t <= GESTURE.flickWindowMs).slice(-31), next];
+  // Keep the whole movement window through a short delay before lift, even if the
+  // browser repeats a stationary touch. Bound the count for events sharing a timestamp.
+  const keepMs = GESTURE.flickWindowMs + GESTURE.flickRestMs;
+  return [...samples.filter(p => next.t - p.t <= keepMs).slice(-31), next];
 }
 
 /** A short, consistent movement as the hand lifts. Pausing or turning back keeps the precise aim. */
 export function flickAtLift(samples: readonly PointerSample[], up: PointerSample): Flick | undefined {
-  const recent = recentDrag(samples, up);
-  // A touch can lift at the very same point one draw after the last move. Measure the
-  // movement up to its own timestamp, allowing that gap but respecting a rest.
-  const i = recent.findLastIndex(p => p.x !== up.x || p.y !== up.y);
+  // End the window at the last movement. A lift at the same point a draw later
+  // should neither change the speed nor push a turn back out of the window.
+  const i = samples.findLastIndex(p => p.x !== up.x || p.y !== up.y);
   if (i < 0) return;
-  const last = recent[i], end = recent[i + 1];
+  const last = samples[i], end = samples[i + 1] ?? up;
   if (up.t - end.t >= GESTURE.flickRestMs) return;
+  const recent = [...samples.filter(p => end.t - p.t <= GESTURE.flickWindowMs), up];
   // If the hand slowed to a drag, earlier speed should not carry it past the finger.
   if (1000 * Math.hypot(up.x - last.x, up.y - last.y) <= GESTURE.flickStart * (end.t - last.t)) return;
   const start = recent.findLast(p => end.t - p.t >= GESTURE.flickSpanMs) ?? recent[0];
