@@ -1,5 +1,5 @@
 import { ChevronLeft } from 'lucide-preact';
-import { useEffect, useId, useRef } from 'preact/hooks';
+import { useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { en as s } from '../../strings/en';
 
 export interface PickerOption<T extends string> {
@@ -31,7 +31,8 @@ export function ChoicePicker<T extends string>({ id, testIdPrefix, title, option
 }) {
   const titleId = useId();
   const first = useRef<HTMLButtonElement>(null);
-  useEffect(() => first.current?.focus(), []);
+  // Before paint, so a key pressed straight away already reaches the picker.
+  useLayoutEffect(() => first.current?.focus(), []);
   return (
     <div id={id} class="nd-picker" role="group" aria-labelledby={titleId}>
       <p id={titleId} class="nd-sr-only">{title}</p>
