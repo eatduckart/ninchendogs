@@ -1,10 +1,15 @@
 # Review loop (Gemini Neon second opinion)
 
+**Resting since D39 (2026-12-21).** Claude's saved task `review-second` gives the second opinion now.
+Once it has done one real review, a file `~/review-loop/STOP` keeps this loop at rest; never run
+both. AI credits stay off. In use today from this folder: `claude-ready.mjs`, `review-lib.mjs` and
+the path lists in `config/`. What follows describes the resting loop.
+
 A polling loop on the owner's PC that asks Gemini Neon, through the Antigravity CLI (`agy -p`),
 for one read-only review of each ready head commit that needs it, then posts the verdict as one
 pull request comment and one commit status. It is the second opinion on risky pull requests and
-on every `claude/` pull request, and it can cover as primary reviewer (`REVIEW_ROLE=cover`) when
-Claude's allowance is at its floor. The protocol, the merge rule and the setup order are in
+on every `claude/` pull request; its cover role (`REVIEW_ROLE=cover`, first reviews too) is no longer
+used. The protocol, the merge rule and the setup order are in
 `docs/REVIEW-LOOP.md`; the shared checklist and the risky-path list are in `REVIEW.md`.
 
 Everything here runs in Git Bash. There is one implementation of the loop (`review-loop.sh`);

@@ -6,7 +6,8 @@ close friends (D2). The loop is Care, Train, Compete, Reinvest. The first build 
 **Dec 24** as a switch-gated train (D32): the Care core plus each of the 15 backlog items
 (D36) that the owner has accepted on a phone by the freeze, guest-only (D33), built and
 reviewed by the three-agent loop (D34) with the current 3D assets locked (D35). Training,
-walks, contests and the rest follow in January.
+walks, contests and the rest follow in January. A second release follows by **Jan 3** (D37),
+led by the shop, the wallet and the wider room.
 
 The game is partly a way for the family to spend time with Loki, so **`docs/LOKI.md` is
 binding and outranks every other goal**.
@@ -17,7 +18,7 @@ binding and outranks every other goal**.
 |---|---|
 | `docs/LOKI.md` | Before touching anything a dog appears in: screens, clips, sounds, strings, generated media, logs, tests |
 | `STATE.md` | At the start of every session; add an entry when a step lands |
-| `docs/DECISIONS.md` | Before any design choice: what is decided (D1 to D36), which gates are open |
+| `docs/DECISIONS.md` | Before any design choice: what is decided (D1 to D40), which gates are open |
 | `docs/BUILDER-BRIEF.md` | Builders: before each item (lanes, working order, definition of done) |
 | `REVIEW.md` | Reviewers, and builders before marking a PR ready: what blocks a merge |
 | `docs/REVIEW-LOOP.md` | Reviewers and the owner: loop setup, statuses, markers, the merge rule |
@@ -56,42 +57,66 @@ binding and outranks every other goal**.
 
 ## How work is done
 
-- **The Dec 24 loop** (D34, replacing D4 and D26 for this push; they return to force after
-  the release unless the owner rules otherwise). Codex builds every code change in three
-  lanes (`docs/BUILDER-BRIEF.md`); Claude is the primary reviewer, pre-screens every capture
-  and publishes the review pages; Gemini Neon gives a second opinion on risky PRs and on
-  every `claude/` PR; the owner accepts features on a phone. Setup and the full protocol are
-  in `docs/REVIEW-LOOP.md`, the shared checklist in `REVIEW.md`.
+- **The loop for both releases** (D34, D37 to D39, replacing D4 and D26 for now; they return to
+  force after the Jan 3 release unless the owner rules otherwise). Codex builds every feature in
+  three lanes (`docs/BUILDER-BRIEF.md`). Claude is the primary reviewer, pre-screens every
+  capture and publishes the review pages; a second Claude model, which never sees the first
+  verdict, gives the second opinion on risky PRs; Claude's stability lane (D38) builds tests, a
+  robot player, CI and loop tooling, and small corrections that start with a test. The owner
+  accepts features on a phone. Setup and the full protocol are in `docs/REVIEW-LOOP.md`, the
+  shared checklist in `REVIEW.md`.
 - **Branches.** One branch per PR, merged with a merge commit: `codex/<topic>` for the
-  builder lanes, `claude/<topic>` for Claude's docs PRs. `main` is protected: PRs only, and
-  the `verify` check must pass (D27).
+  builder lanes, `claude/<topic>` for Claude's docs and stability PRs. `main` is protected:
+  PRs only, and the `verify` check must pass (D27).
 - **PR flow.** Open as a draft; CI runs `verify` (typecheck, lint, Vitest, Firestore rules
   tests in the emulator, build, Playwright smoke on the built bundle) and then `preview` (a
   7-day Hosting channel). Mark the PR ready only once `verify` is green and the preview has
   been walked at 390 x 844, 340 and 360 wide and desktop; drafts are not reviewed. On the
   head commit: the check run `verify` (CI; read with `gh pr checks`, not the status endpoint)
   and the commit statuses `review/primary` (Claude, every ready head) and `review/second`
-  (the Gemini loop, ready heads that touch `scripts/review-loop/config/risky-paths.txt` and
-  every `claude/` PR). Verdict comments
+  (the second reader, where the merge rule asks for one). Verdict comments
   begin with a marker line (`REVIEW.md`). A merge to `main` deploys Firestore rules and
   indexes, then Hosting live (`deploy.yml`).
-- **Merge rule.** On the same head commit: `verify` success and `review/primary` success;
-  `review/second` absent or success, never pending or failure (pending over 90 minutes: the
-  builder moves on and the owner is told); the newest deploy run on `main` green or still
-  running (if it stopped, nothing merges until a fix lands). On a `claude/` PR, while the
-  Gemini loop runs, `review/second` must be success. Then
-  `gh pr merge <n> --merge --match-head-commit <sha>`. The builder merges its own PRs by this
-  rule, Claude its `claude/` docs PRs; Claude audits every merge.
+- **Merge rule.** On the same head commit:
+
+  1. `verify` success and `review/primary` success.
+  2. `review/second` success, when the pull request touches the risky-path list
+     (`scripts/review-loop/config/risky-paths.txt`) or is a `claude/` one that changes anything
+     beyond the shared logs (`scripts/review-loop/config/log-paths.txt`). An absent status then
+     counts as pending, whatever the reason. On any other pull request it may be absent; when it
+     is there, it must be success.
+  3. The newest deploy run on `main` is green or still running. If it stopped, nothing merges
+     until a fix lands.
+  4. A correction that is on at merge and changes how a dog looks or moves (the camera's view of
+     it included) also has `PRESCREEN pr=<n> head=<the same sha> result=pass` in the inbox; a
+     head that differs from that one only by merging `main` keeps its line. Work that is switched
+     off does not wait for the line: a pre-screen holds its switch, not its merge.
+
+  Then `gh pr merge <n> --merge --match-head-commit <sha>`. Any awake Codex lane may merge any
+  pull request that meets the rule, `claude/` ones included. Merge one at a time and let each
+  merge reach a deploy run before the next; when the newest deploy run is green, up to three
+  ready pull requests that share no file may merge back to back. Claude merges nothing and
+  audits every merge.
 - **Captures are held back.** Every capture goes to the ignored `artifacts/<item>/held-back/`;
   nothing showing a dog is committed, attached to a PR or linked until both the builder's
   screening and Claude's pre-screen pass. A flag is described in words, with neutral names.
-- **Review pages and answers.** Claude publishes batched review pages twice a day (ready
-  about 9 am and 6 pm Eastern) and posts each answer with its decision-log entry to the
-  pinned issue "Builder inbox: owner answers". The builder reads it before each item and
-  after each merge; Lane A flips the matching `decided` lines in one small PR per batch.
+- **Review pages and answers.** Claude pre-screens a package as soon as it is ready and
+  publishes batched review pages twice a day (with the 8:30 am and 5:30 pm Eastern runs), or when
+  one is asked for. Each answer goes with its decision-log entry to the pinned issue "Builder inbox:
+  owner answers". The builder reads it before each item and after each merge; Lane A flips the
+  matching `decided` lines in one small PR per batch.
+- **When the owner is away** (D40): a question passed to the owner with no reply after 3 hours,
+  counted 8 am to 11 pm Eastern, goes ahead with Claude's suggested option, only when the work
+  is switched off and easy to undo. Never for how the dogs look or move, what the family sees,
+  spending, or something the owner has on hold.
+- **Previews** go when their PR is merged or closed. One that a review page or a phone run links
+  to stays while the inbox holds a `KEEP-PREVIEW` line for it.
 - **Freeze:** noon Eastern on Dec 24 for every kind of change (last push about 11 am, last
   merge at noon); after it, only small fixes the owner asks for, until 3 pm. The live build
-  label recorded after the Dec 23 evening pass is the fallback.
+  label recorded after the Dec 23 evening pass is the fallback. Work then goes on for the Jan 3
+  release under the same rules, with its own freeze at noon Eastern on Jan 3. Planned from after
+  3 pm on Dec 24: `main` deploys to a fixed test address, and the family site moves only by a
+  release run the owner approves (D37).
 - **Review gates** (D1, D7, D28): every design or visual direction is a numbered gate in
   `docs/DECISIONS.md`. Each round is a **fresh artifact** built with `gates/kit/` (up to three
   cards; options side by side; the recommended one pre-selected; trade-offs; what happens
@@ -105,9 +130,10 @@ binding and outranks every other goal**.
   new one; `decided` changes only after the owner's answer is recorded.
 - **Contracts change deliberately:** the shared types listed in the code map are the seams
   every module codes against. Change one in its own small step, updating every implementer in
-  the same PR. In the Dec 24 loop the builder owns them: each contract change is its own
-  small PR ahead of the feature, and only one contract PR is open at a time across lanes.
-  Outside the Dec 24 loop, in a multi-agent run the orchestrator owns them and agents send a
+  the same PR. In this loop the builder owns them: each contract change is its own small PR
+  ahead of the feature. Two contract PRs may be open at once, across all lanes, when they share
+  no file; the second re-runs its checks after the first merges. `src/save/types.ts` always goes
+  alone. Outside this loop, in a multi-agent run the orchestrator owns them and agents send a
   change request instead.
 - **Several agents in one checkout:** work only in the paths you own, leave other agents'
   files untouched, and run `git status --short` before committing.
