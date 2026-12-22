@@ -77,6 +77,15 @@ describe('gestures', () => {
     expect(flickAtLift(state.samples, at(230, 100, 401))?.metres).toBe(0.6);
   });
 
+  it('includes the 35 ms movement and 50 ms rest boundaries on a fractional event clock', () => {
+    const restart = [at(200, 100, 0), at(203, 100, 50.1)];
+    expect(flickAtLift(restart, at(253, 100, 85.099))).toBeUndefined();
+    expect(flickAtLift(restart, at(253, 100, 85.1))).toEqual({ dx: 50, dy: 0, metres: 0.6 });
+    const rest = [at(100, 100, 10), at(160, 100, 51.1)];
+    expect(flickAtLift(rest, at(160, 100, 101.099))?.metres).toBe(0.6);
+    expect(flickAtLift(rest, at(160, 100, 101.1))).toBeUndefined();
+  });
+
   it('puts the aim away quietly on a cancellation or a lift beyond the canvas', () => {
     const toy: PickResult = { kind: 'toy', toy: 'rope', at: { x: 0.42, z: 0 } };
     const press = pointerDown(IDLE, 1, at(0, 0, 0), toy);

@@ -84,6 +84,13 @@ describe('the place the finger points to on the floor', () => {
     expect(floorAim(HOME, camera, rect, NaN, 100)).toBeNull();
   });
 
+  it('starts a flick toward the room from the nearest edge when lifting beyond the floor', () => {
+    const rect = { left: 0, top: 0, width: 390, height: 844 };
+    const camera = { aspect: 390 / 844, zoom: 1, pan: 0, goal: null };
+    expect(floorAim(HOME, camera, rect, 195, 3, { dx: 0, dy: 60, metres: 0.6 })?.z).toBeCloseTo(-0.3, 8);
+    expect(floorAim(HOME, camera, rect, 195, 840, { dx: 0, dy: -60, metres: 0.6 })?.z).toBeCloseTo(-0.5, 8);
+  });
+
   it('fits and bounds the point in the same room as the toss', () => {
     const rect = { left: 0, top: 0, width: 1280, height: 800 };
     const camera = { aspect: 1.6, zoom: 1, pan: 0, goal: null };

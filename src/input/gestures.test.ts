@@ -197,6 +197,78 @@ describe('gesture wiring', () => {
       expect(floorAt.mock.calls).toEqual([[293, 100]]);
     });
 
+    function moveAt(ms: number, x: number, y = 100): void {
+      vi.advanceTimersByTime(ms - performance.now());
+      canvas.dispatchEvent(pointer('pointermove', x, y));
+    }
+
+    function liftAt(ms: number, x: number, y = 100): void {
+      vi.advanceTimersByTime(ms - performance.now());
+      canvas.dispatchEvent(pointer('pointerup', x, y));
+    }
+
+    it.each([
+      [0.2, 0], [0.5, 0], [1, 0], [0, 0.2], [0, 0.5], [0, 1], [0.6, 0.8], [0.8, 0.6],
+    ] as const)('keeps the exact point after a resting drift of (%s, %s) px', (dx, dy) => {
+      moveAt(100, 200);
+      moveAt(130, 200 + dx * 0.6, 100 + dy * 0.6);
+      moveAt(160, 200 + dx, 100 + dy);
+      moveAt(176, 212, 100 + dy);
+      moveAt(184, 226, 100 + dy);
+      liftAt(192, 226, 100 + dy);
+      expect(floorAt.mock.calls).toEqual([[226, 100 + dy]]);
+    });
+
+    it.each([[1, false], [1.01, true]] as const)('measures %s px from the first resting point', (drift, flick) => {
+      moveAt(100, 200);
+      moveAt(140, 200 + drift);
+      moveAt(176, 213);
+      moveAt(184, 226);
+      liftAt(192, 226);
+      if (flick) expect(floorAt.mock.calls[0][2]?.metres).toBeGreaterThan(0);
+      else expect(floorAt.mock.calls).toEqual([[226, 100]]);
+    });
+
+    it('lets a moving hand leave the first resting point in two small steps', () => {
+      moveAt(100, 200);
+      moveAt(120, 200.6);
+      moveAt(140, 201.2);
+      moveAt(176, 213);
+      liftAt(184, 226);
+      expect(floorAt.mock.calls[0][2]?.metres).toBeGreaterThan(0);
+    });
+
+    it.each([[0, 8], [0.5, 34], [1, 35]] as const)('reads a rest of %s px at the press then %i ms of movement', (drift, span) => {
+      moveAt(50, 100 + drift);
+      expect(aiming).not.toHaveBeenCalled();
+      moveAt(60, 112);
+      liftAt(60 + span, 162);
+      if (span === 35) expect(floorAt).toHaveBeenCalledWith(162, 100, { dx: 50, dy: 0, metres: 0.6 });
+      else expect(floorAt.mock.calls).toEqual([[162, 100]]);
+    });
+
+    it('gives a restart its full time when it begins inside the tap area', () => {
+      moveAt(60, 100.2);
+      moveAt(80, 103);
+      expect(aiming).not.toHaveBeenCalled();
+      moveAt(98, 128);
+      liftAt(115, 153);
+      expect(floorAt).toHaveBeenCalledWith(153, 100, { dx: 50, dy: 0, metres: 0.6 });
+    });
+
+    it.each([50, 60])('keeps the exact point after a %i ms gap and a brief restart', gap => {
+      moveAt(100, 200);
+      moveAt(100 + gap, 260);
+      liftAt(120 + gap, 280);
+      expect(floorAt.mock.calls).toEqual([[280, 100]]);
+    });
+
+    it('reads a single step into the lift when nothing reports a rest', () => {
+      moveAt(100, 200);
+      liftAt(160, 253);
+      expect(floorAt.mock.calls[0][2]?.metres).toBeCloseTo(0.4375, 7);
+    });
+
     it('still reads a short flick straight from the press', () => {
       vi.advanceTimersByTime(10);
       canvas.dispatchEvent(pointer('pointermove', 120));
