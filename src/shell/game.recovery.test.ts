@@ -152,3 +152,104 @@ describe('a fold or a resize while the home loads', () => {
     expect(created[0].view.resize).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('one automatic retry after the graphics context goes away', () => {
+  let now = 0;
+  beforeEach(() => {
+    now = 1_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+  });
+
+  it('loads the whole home again by itself, on a fresh canvas', async () => {
+    const h = start();
+    await phase(h, 'ready');
+    created[0].contextLost();
+    expect(h.hud.value.phase).toBe('retry');
+    await vi.waitFor(() => expect(created).toHaveLength(2));
+    await phase(h, 'ready');
+    expect(h.fresh).toHaveBeenCalledTimes(1);
+    expect(created[0].view.dispose).toHaveBeenCalledTimes(1);
+    expect(created[1].packs).toEqual(PACKS);
+    expect(h.hud.value.dogs.map((dog) => dog.id)).toEqual(['dog-a', 'dog-b']);
+  });
+
+  it('stays with the calm retry the second time within a minute, and helps again after that', async () => {
+    const h = start();
+    await phase(h, 'ready');
+    created[0].contextLost();
+    await vi.waitFor(() => expect(created).toHaveLength(2));
+    await phase(h, 'ready');
+
+    now += 59_000;
+    created[1].contextLost();
+    await settle();
+    expect(h.hud.value.phase).toBe('retry');
+    expect(created).toHaveLength(2);
+    // Time alone starts nothing: the player's own Try again does, as ever.
+    now += 60_000;
+    setHidden(true);
+    setHidden(false);
+    await settle();
+    expect(created).toHaveLength(2);
+    h.game.actions.retryLoad();
+    await phase(h, 'ready');
+
+    created[2].contextLost();
+    await vi.waitFor(() => expect(created).toHaveLength(4));
+    await phase(h, 'ready');
+  });
+
+  it('waits until the page can be seen, then loads once', async () => {
+    const h = start();
+    await phase(h, 'ready');
+    setHidden(true);
+    created[0].contextLost();
+    await settle();
+    expect(h.hud.value.phase).toBe('retry');
+    expect(created).toHaveLength(1);
+
+    setHidden(false);
+    await phase(h, 'ready');
+    setHidden(true);
+    setHidden(false);
+    await settle();
+    expect(created).toHaveLength(2);
+  });
+
+  it('steps aside when the home is already loading again', async () => {
+    const h = start();
+    await phase(h, 'ready');
+    setHidden(true);
+    created[0].contextLost();
+    h.game.actions.retryLoad();
+    setHidden(false);
+    await phase(h, 'ready');
+    await settle();
+    expect(created).toHaveLength(2);
+  });
+
+  it('shows the calm retry when the automatic load does not finish either', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const h = start();
+    await phase(h, 'ready');
+    holdNext = Promise.reject(new Error('a model did not arrive'));
+    created[0].contextLost();
+    await vi.waitFor(() => expect(h.fresh).toHaveBeenCalledTimes(1));
+    await phase(h, 'retry');
+    await settle();
+    expect(h.hud.value.phase).toBe('retry');
+    expect(created).toHaveLength(1);
+  });
+
+  it('covers a context that goes away while the save opens: one home, on the fresh canvas', async () => {
+    let open!: (session: SaveSession) => void;
+    const h = start(new Promise((resolve) => { open = resolve; }));
+    await vi.waitFor(() => expect(created).toHaveLength(1));
+    created[0].contextLost();
+    await vi.waitFor(() => expect(created).toHaveLength(2));
+    open(openSession());
+    await phase(h, 'ready');
+    expect(created[0].view.dispose).toHaveBeenCalledTimes(1);
+    expect(created[1].view.dispose).not.toHaveBeenCalled();
+  });
+});
