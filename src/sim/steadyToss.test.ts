@@ -28,7 +28,9 @@ describe('a steadier landing', () => {
   it.each([
     [1, 120, 'ball', 'roll', false],
     [4, 90, 'purple-chicken', 'slide', true],
-    [5, 720, 'purple-chicken', 'lob', true],
+    // (Three seconds in, while both dogs still say hello, so nothing they choose later moves it. Until 2026-12-21 this was
+    // seed 5 at step 720, where a dog now stands elsewhere and the toss waits its turn.)
+    [7, 180, 'purple-chicken', 'lob', true],
   ] as const)('keeps the path and times each leg and the view for seed %i at step %i', (seed, at, toy, first, twoLegs) => {
     const usual = fakeContext(DOG_PACKS);
     const steady = fakeContext(DOG_PACKS, { features: { 'play.tossFeel': 'steady' } });
