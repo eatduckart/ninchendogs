@@ -6,6 +6,7 @@ import { HOME } from '../../../../src/scenes/home/layout';
 import { SIDE_LAMP_ID } from '../../../../src/scenes/home/sideLamps';
 import { createWorld } from '../../../../src/sim/world';
 import type { GameFeatures } from '../../../../src/config/gates';
+import { lampClock } from './lamp-clock';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#study')!;
 const query = new URLSearchParams(location.search);
@@ -19,29 +20,46 @@ const features: GameFeatures = {
 };
 const ctx = { layout: HOME, packs: new Map(DOG_PACKS.map((pack) => [pack.id, pack])), features };
 const world = createWorld(ctx, { seed: 42, roster: DOG_PACKS.map((pack) => pack.id) });
+// Anchor the lamp study before the view takes its first wall reading.
+const origin = performance.now();
+let wallMs = origin;
+const useStudyTime = () => Object.defineProperty(performance, 'now', { configurable: true, value: () => wallMs });
+if (lamps) useStudyTime();
 const view = await createGameView(canvas, DOG_PACKS, { layout: HOME, features, quality: 'balanced', reducedMotion: lamps && wholeFloor, lightingTime: () => localTime, timeoutMs: 120_000 });
 for (const pack of DOG_PACKS) view.setOutfit(pack.id, pack.defaultOutfit, localTime);
 if (!lamps && wholeFloor) view.askTossView('widen');
 // A manually stepped capture clock controls view wall seconds, not the game clock.
 // Hold the ordinary starting idle scene, letting the existing idle, gaze and vitals advance.
-let wallMs = performance.now();
-Object.defineProperty(performance, 'now', { configurable: true, value: () => wallMs });
+if (!lamps) {
+  wallMs = performance.now();
+  useStudyTime();
+}
 let elapsed = 0;
 const output = document.createElement('canvas');
 output.width = Math.round(canvas.clientWidth * devicePixelRatio);
 output.height = Math.round(canvas.clientHeight * devicePixelRatio);
 const painter = output.getContext('2d')!;
 const fps = 24;
-function draw() {
-  wallMs += 1000 / fps;
-  elapsed += 1 / fps;
+function render() {
   const current = { ...world, t: elapsed, tick: Math.round(elapsed * 60) };
   view.render(current, current, 0);
+}
+const bird = EngineStore.LastCreatedScene!.getTransformNodeByName('bird-garden');
+const clock = lamps ? lampClock((seconds) => {
+  elapsed = seconds;
+  wallMs = origin + seconds * 1000;
+  render();
+  return { dogs: view.debug.probe().dogs, visitor: !!bird?.isEnabled() };
+}) : null;
+function draw() {
+  if (clock) return clock.frame();
+  wallMs += 1000 / fps;
+  elapsed += 1 / fps;
+  render();
 }
 // Observe the actual scene. The visitor's own clock, direction and visibility checks stay in charge.
 function readRoom() {
   const scene = EngineStore.LastCreatedScene!;
-  const bird = scene.getTransformNodeByName('bird-garden');
   // The floor receives both pairs of lamps. The garden has its own, separate lights.
   const active = scene.getMeshByName('floor: honey oak floor')!.lightSources.filter((light) => light.isEnabled());
   return {
@@ -60,6 +78,7 @@ function readRoom() {
 for (let n = 0; n < 120; n++) draw();
 Object.assign(window, { lightStudy: {
   fps,
+  timing: () => clock?.report(),
   subjects: DOG_PACKS.map((pack) => ({ id: pack.id, breath: pack.morphs.breath })),
   // Draw one ordinary second at a time during the quiet lead-in, without encoding it.
   waitSecond() {

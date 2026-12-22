@@ -1,4 +1,4 @@
-/** G26 round 7. All hours here are local visual time. One rendered step is always 1/24 s. */
+/** G26 round 7. All hours here are local visual time. Each saved picture covers five view steps. */
 export const lampStudies = [
   { id: 'dusk', start: 16, boundary: 17, camera: 'near', lookFor: 'The light passes from the window to the four shades. Watch the two floor shadows.' },
   { id: 'evening', start: 19, camera: 'far', lookFor: 'Both dogs and their shadows by lamplight. The two shades at the arch are in view.' },
@@ -14,7 +14,8 @@ export function lampMinute({ start, boundary }, seconds) {
 }
 
 function eyesOpen({ probe }) {
-  return probe.dogs.length === 2 && probe.dogs.every((dog) => dog.blink === null && dog.eyesOpen.seconds > 0.2);
+  return probe.dogs.length === 2 && probe.dogs.every((dog) => dog.blink === null && dog.eyesOpen.seconds > 0.2
+    && Object.entries(dog.morphs).every(([name, value]) => /breath/i.test(name) || value < 0.05));
 }
 
 /** Keep a short rolling lead-in. Never place the bird, reset its timer or skip a rendered step. */
@@ -53,7 +54,7 @@ export async function* lampSequence(shot, fps, read, waitSecond) {
 }
 
 /** Check the live view readbacks, including the frames on either side of the visit. */
-export function auditLampStudy(shot, frames, fps) {
+export function auditLampStudy(shot, frames, fps, clock) {
   const first = frames[0];
   if (![first, frames.at(-1)].every(eyesOpen)) throw new Error('Choose open eyes at both ends.');
   let lampsOnly = 0;
@@ -81,13 +82,19 @@ export function auditLampStudy(shot, frames, fps) {
   })) throw new Error('Check the direction of the light across dawn or dusk.');
   const visit = frames.filter(({ room }) => room.visitor);
   if (!shot.visitor) {
-    if (visit.length) throw new Error('Keep the sill still for the lamp card.');
+    if (visit.length || clock.visitSteps) throw new Error('Keep the sill still for the lamp card.');
     return { lampsOnly };
   }
   const start = frames.indexOf(visit[0]);
   const perchFrames = visit.filter(({ room }) => room.visitor.perched).length;
-  if (start < fps || start + visit.length > frames.length - fps || visit.length !== Math.ceil(6.6 * fps)
-    || !(visit[0].probe.simTime >= 150) || Math.abs(perchFrames / fps - 3.6) > 1 / fps) {
+  // Arrival can fall between two output pictures. Count every view step and match the
+  // start and end to the exact subset the encoder sees.
+  const { hz, firstVisit, visitSteps } = clock;
+  if (start < fps || start + visit.length > frames.length - fps || visitSteps !== 6.6 * hz
+    || firstVisit < 150 * hz || Math.abs(perchFrames / fps - 3.6) > 1 / fps || frames.some(({ probe, room }) => {
+      const offset = Math.round(probe.simTime * hz) - firstVisit;
+      return !!room.visitor !== (offset >= 0 && offset < visitSteps);
+    })) {
     throw new Error('Check the natural wait, full visit and quiet time at both ends.');
   }
   const entry = visit[0].room.visitor;
@@ -97,5 +104,5 @@ export function auditLampStudy(shot, frames, fps) {
     return frames[start + i] === frame && y === entry.y && (!perched || x === 0)
       && (!i || direction * (x - visit[i - 1].room.visitor.x) >= 0);
   })) throw new Error('Check one uninterrupted level crossing and a settled perch.');
-  return { lampsOnly, visitFrames: visit.length, perchFrames, visitAt: visit[0].probe.simTime, firstFrame: start };
+  return { lampsOnly, visitFrames: visit.length, perchFrames, visitAt: firstVisit / hz, firstFrame: start };
 }

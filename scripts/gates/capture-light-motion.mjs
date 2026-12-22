@@ -11,7 +11,7 @@ import { auditLampStudy, lampSequence, lampStudies } from './lamp-motion.mjs';
 // Pass --lamps for round 7. The earlier light study keeps its own shots and directory.
 const lamps = process.argv.includes('--lamps');
 const port = Number(process.argv.slice(2).find((arg) => /^\d+$/.test(arg)) ?? 5372);
-const out = resolve(lamps ? 'artifacts/g26-lamp-motion/held-back' : 'artifacts/g26-motion/held-back');
+const out = resolve(lamps ? 'artifacts/g26-lamp-motion-fine/held-back' : 'artifacts/g26-motion/held-back');
 const root = resolve('scripts/assets/capture/page');
 const pagePath = 'scripts/assets/capture/page/light-motion.html';
 const viewport = { width: 390, height: 844 };
@@ -69,7 +69,8 @@ try {
       }
       const frames = audit.length;
       const seconds = frames / fps;
-      const checks = lamps ? auditLampStudy(shot, audit, fps) : undefined;
+      const clock = lamps ? await page.evaluate(() => window.lightStudy.timing()) : undefined;
+      const checks = lamps ? auditLampStudy(shot, audit, fps, clock) : undefined;
       if (reports.length) throw new Error('The room capture has a page report.');
       const models = [];
       const subjects = roster.map(({ id }) => audit[0].probe.dogs.find((entry) => entry.dog === id));
@@ -106,7 +107,7 @@ try {
       await writeFile(resolve(out, `${shot.id}-audit.json`), JSON.stringify({ framing, vitals, audit }, null, 2) + '\n');
       rows.push({ id: shot.id, kind: 'video', file, sha256: sha(await readFile(resolve(out, file))),
         lookFor: shot.lookFor ?? `The pocket park and room light blend around the ${shot.boundary}:00 boundary, with both dogs in their existing idle, ${shot.camera} framing.`,
-        checks,
+        checks, clock,
         clips: subjects.map((subject) => subject.clips), posture: 'stand', camera: shot.camera, seconds, modelSha256: models, frameFolder: `${shot.id}-frames`,
         audit: `${shot.id}-audit.json`, size: [viewport.width * ratio, viewport.height * ratio], vitals });
       console.log(`${shot.id}: ${frames} frames, vitals ${JSON.stringify(vitals)}`);
@@ -118,7 +119,7 @@ try {
     setup: { tool: 'scripts/gates/capture-light-motion.mjs', args: lamps ? ['--lamps'] : undefined, page: pagePath, size: [viewport.width * ratio, viewport.height * ratio],
       cssSize: [viewport.width, viewport.height], fps, deviceScaleFactor: ratio, renderer: `Chrome ${browser.version()}`, quality: 'balanced', seed: 42,
       cameras: lamps ? 'Follow and reduced-motion whole floor, ordinary starting idle scene' : 'Follow and whole-floor view, ordinary starting idle scene',
-      timing: lamps ? 'Steady at 19 or 23. For dusk, later and dawn, only the visual clock crosses 62 minutes in eight seconds.' : undefined,
+      timing: lamps ? '120 view steps per second throughout. Save every fifth step. Steady at 19 or 23. For dusk, later and dawn, only the visual clock crosses 62 minutes in eight seconds.' : undefined,
       sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim() },
     rows, notRendered: [{ reason: lamps ? 'The visitor appears only on its own card. The phone checks follow the motion choices.'
       : 'Side lamps and garden visitor are kept off for this separately approved light and garden round. Phone acceptance follows.' }] }, null, 2) + '\n');
