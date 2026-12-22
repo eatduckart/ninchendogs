@@ -117,7 +117,7 @@ this PC, in Auto mode, with the repository clone as its folder. The PC is on Eas
 | `review-risky` | every 30 minutes, `15,45 * * * *` | 27 minutes |
 | `review-second` | every 30 minutes, `5,35 * * * *` | 27 minutes |
 | `inbox-answers` | every 30 minutes, `10,40 * * * *` | 27 minutes |
-| `gate-batch` | every 3 hours, `30 2,5,8,11,14,17,20,23 * * *`; pages at 8:30 am and 5:30 pm | 170 minutes |
+| `gate-batch` | five times a day, `30 8,11,14,17,20 * * *`; pages at 8:30 am and 5:30 pm | 170 minutes, so about 8:30 am to 11:20 pm in all |
 
 - **How the waiting works.** After each pass a task runs `claude-ready.mjs watch` for itself: a
   script that looks at GitHub once or twice every two minutes and uses no Claude meanwhile. When
