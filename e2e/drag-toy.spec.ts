@@ -54,6 +54,10 @@ test('a drag from a resting toy goes across the room and follows the lift', asyn
   // This lane stays clear from the hand through the next turns, even on a slow touch run.
   const target = { x: -0.16, y: 0, z: -0.37 };
   await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touch(target) });
+  // Let the finger settle here so this checks a precise lift, independent of the speed of the drag.
+  const settledAt = (await snapshot()).drawnSimTime;
+  expect(settledAt).not.toBeNull();
+  await page.waitForFunction(t => (window.ninchendogsDev?.snapshot().drawnSimTime ?? 0) >= t + 0.15, settledAt!);
   await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   const flight = await page.waitForFunction(id => window.ninchendogsDev?.snapshot().toys.find(t => t.id === id)?.flight, toy.id);
   const arc = (await flight.jsonValue())!;

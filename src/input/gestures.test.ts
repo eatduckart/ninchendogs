@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PickResult } from '../engine/types';
 import type { Intent } from '../sim/types';
 import { GESTURE } from './gestureMachine';
-import { attachGestures } from './gestures';
+import { attachGestures, type ToyDrag } from './gestures';
 
 const head: PickResult = { kind: 'dog', dog: 'a', region: 'head', at: { x: 0, z: 0 } };
 const back: PickResult = { kind: 'dog', dog: 'a', region: 'back', at: { x: 0, z: 0.1 } };
@@ -51,7 +51,7 @@ describe('gesture wiring', () => {
   describe('a touch that starts on a floor toy', () => {
     const aiming = vi.fn();
     const at = { x: 0.26, z: -0.42 };
-    const floorAt = vi.fn(() => at);
+    const floorAt = vi.fn<ToyDrag['floorAt']>(() => at);
     beforeEach(() => {
       detach();
       aiming.mockClear();
@@ -83,6 +83,94 @@ describe('gesture wiring', () => {
       canvas.dispatchEvent(pointer('pointerup', 114, 105));
       expect(intents).toEqual([{ kind: 'toss-toy', toy: 'ball', aim: at, to: at }]);
       expect(aiming.mock.calls).toEqual([['ball'], [null]]);
+    });
+
+    it('uses the moving hand at lift for one aim and ignores a second touch', () => {
+      vi.advanceTimersByTime(20);
+      canvas.dispatchEvent(pointer('pointermove', 120, 90));
+      canvas.dispatchEvent(pointer('pointermove', 240, 190, 2));
+      canvas.dispatchEvent(pointer('pointerup', 220, 180, 2));
+      vi.advanceTimersByTime(30);
+      canvas.dispatchEvent(pointer('pointerup', 170, 65));
+      expect(floorAt).toHaveBeenCalledTimes(1);
+      expect(floorAt).toHaveBeenCalledWith(170, 65, { dx: 70, dy: -35, metres: 0.6 });
+      expect(intents).toEqual([{ kind: 'toss-toy', toy: 'ball', to: at, aim: at }]);
+      expect(aiming.mock.calls).toEqual([['ball'], [null]]);
+    });
+
+    it('reads a quick single movement even when the first change arrives with the lift', () => {
+      vi.advanceTimersByTime(50);
+      canvas.dispatchEvent(pointer('pointerup', 130));
+      expect(floorAt).toHaveBeenCalledWith(130, 100, { dx: 30, dy: 0, metres: expect.any(Number) });
+      const extra = floorAt.mock.calls[0][2]!.metres;
+      expect(extra).toBeGreaterThan(0);
+      expect(extra).toBeLessThan(0.6);
+    });
+
+    it.each([
+      ['a slow drag', 60, 112, 30, 118],
+      ['a slow finish on a short drag', 20, 138, 30, 143],
+      ['a rest', 30, 175, 80, 175],
+      ['a slow finish', 30, 175, 50, 178],
+      ['a turn back', 30, 175, 30, 155],
+      ['a turn back past the starting point', 30, 140, 30, 55],
+      ['a small last movement after a hold', 200, 160, 20, 168],
+      ['equal timestamps', 0, 150, 0, 200],
+    ] as const)('keeps the point under the finger after %s', (_, first, mid, second, end) => {
+      vi.advanceTimersByTime(first);
+      canvas.dispatchEvent(pointer('pointermove', mid));
+      vi.advanceTimersByTime(second);
+      canvas.dispatchEvent(pointer('pointerup', end));
+      expect(floorAt.mock.calls).toEqual([[end, 100]]);
+      expect(intents).toEqual([{ kind: 'toss-toy', toy: 'ball', aim: at, to: at }]);
+    });
+
+    it('sets a quick movement aside on cancellation before the next drag', () => {
+      vi.advanceTimersByTime(25);
+      canvas.dispatchEvent(pointer('pointermove', 185));
+      canvas.dispatchEvent(pointer('pointercancel', 185));
+      canvas.dispatchEvent(pointer('pointerup', 190));
+      expect(floorAt).not.toHaveBeenCalled();
+      expect(intents).toEqual([]);
+      pick.mockReturnValueOnce({ kind: 'toy', toy: 'ball', at: floor.at });
+      canvas.dispatchEvent(pointer('pointerdown', 190));
+      vi.advanceTimersByTime(60);
+      canvas.dispatchEvent(pointer('pointerup', 202));
+      expect(floorAt.mock.calls).toEqual([[202, 100]]);
+      expect(intents).toEqual([{ kind: 'toss-toy', toy: 'ball', aim: at, to: at }]);
+    });
+
+    it('reads the last movement after a long hold, including the last move before lifting in place', () => {
+      vi.advanceTimersByTime(500);
+      canvas.dispatchEvent(pointer('pointermove', 140));
+      vi.advanceTimersByTime(60);
+      canvas.dispatchEvent(pointer('pointermove', 230));
+      vi.advanceTimersByTime(12);
+      canvas.dispatchEvent(pointer('pointerup', 230));
+      expect(floorAt).toHaveBeenCalledWith(230, 100, { dx: 90, dy: 0, metres: 0.6 });
+    });
+
+    it.each([30, 60, 120, 240])('keeps a steady flick at the same strength at %i samples per second', hz => {
+      for (let i = 1; i <= hz / 10; i++) {
+        const t = Math.round(i * 1000 / hz);
+        vi.advanceTimersByTime(t - performance.now());
+        canvas.dispatchEvent(pointer('pointermove', 100 + t * 0.7));
+      }
+      canvas.dispatchEvent(pointer('pointerup', 170));
+      const flick = floorAt.mock.calls[0][2]!;
+      expect(flick.metres).toBeCloseTo(0.3, 7);
+      expect(flick.dx).toBeGreaterThan(0);
+      expect(flick.dy).toBe(0);
+    });
+
+    it('lets a change of direction settle even when the last movement alone would be fast', () => {
+      vi.advanceTimersByTime(30);
+      canvas.dispatchEvent(pointer('pointermove', 162));
+      vi.advanceTimersByTime(30);
+      canvas.dispatchEvent(pointer('pointermove', 136));
+      vi.advanceTimersByTime(22);
+      canvas.dispatchEvent(pointer('pointerup', 81));
+      expect(floorAt.mock.calls).toEqual([[81, 100]]);
     });
 
     it('keeps a quick tap on the floor', () => {

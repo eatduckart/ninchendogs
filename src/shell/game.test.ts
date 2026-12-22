@@ -604,6 +604,29 @@ describe('the running game', () => {
         expect(asked(created[0].view)).toBe('follow');
       });
 
+      it('keeps the flick aim through widening and a fold without adding distance again', async () => {
+        const h = await start();
+        const { view, canvas } = created[0];
+        vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 780));
+        vi.mocked(view.tossViewReady).mockReturnValue(false);
+        drag()!.aiming('ball');
+        h.play(0.2);
+        const target = drag()!.floorAt(195, 420, { dx: 55, dy: 0, metres: 0.4 })!;
+        expect(target.x).toBeCloseTo(0.4);
+        expect(target.z).toBe(drag()!.floorAt(195, 420)!.z);
+        gestureSink?.({ ...lift, to: target, aim: target });
+        drag()!.aiming(null);
+        h.play(0.2);
+        vi.mocked(view.tossCamera).mockReturnValue({ aspect: 0, zoom: 1, pan: 0, goal: null });
+        vi.mocked(view.tossViewReady).mockReturnValue(true);
+        h.play(0.15);
+        expect(tosses()).toEqual([]);
+        const camera = { aspect: 0.8, zoom: 0, pan: 0.08, goal: null };
+        vi.mocked(view.tossCamera).mockReturnValue(camera);
+        h.play(0.3);
+        expect(tosses()).toEqual([{ ...lift, to: target, aim: target, camera }]);
+      });
+
       it('keeps aiming as Care closes and sends one target once the wide view is ready', async () => {
         const h = await start();
         const { view, canvas, toyInHand } = created[0];
