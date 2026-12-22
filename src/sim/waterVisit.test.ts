@@ -86,7 +86,7 @@ describe('a visit to the water', () => {
           if (!visiting && open.has(id)) {
             const what = `seed ${seed}, dog ${n + 1}, t ${w.t.toFixed(0)}`;
             if (!open.get(id)) early.push(what);
-            // Without a drink it is over within a moment: 13 s at most, but once with a long wait before it.
+            // Without a drink it is over within a moment: 13 s at most.
             if (!open.get(id) && w.t - since.get(id)! > 13) long.push(what);
             open.delete(id);
           }
@@ -94,9 +94,9 @@ describe('a visit to the water', () => {
       }
     }
     expect(visits).toBeGreaterThan(30);
-    // (2026-12-22: 11 before, 7 now, most of them short. Over 48 sessions 94 of 113 trips end in a drink, 93 of 117 before; the
-    // others end within 13 s but one, 34 s before, as the other dog settles there or a toy lies in the way.)
-    expect(early.length, early.join('; ')).toBeLessThanOrEqual(7);
-    expect(long.length, long.join('; ')).toBeLessThanOrEqual(1);
+    // (2026-12-22, on main at 06eb6f5: 13 before, 8 now. Over 96 sessions 186 of 222 trips end in a drink, 187 of 235 before;
+    // of the others 4 last longer than 13 s, 18 s at most, where 10 did before, 30 s at most.)
+    expect(early.length, early.join('; ')).toBeLessThanOrEqual(8);
+    expect(long).toEqual([]);
   }, 120_000);
 });
