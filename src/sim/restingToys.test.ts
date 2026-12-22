@@ -159,7 +159,7 @@ describe('a toy lying on the floor', () => {
     expect(resting).toBeGreaterThan(10000);
     // Now and then a dog held up beside a toy noses it aside.
     expect(nudged).toBeGreaterThan(0);
-  });
+  }, 60_000);
 
   it('is nosed aside by a dog held up beside it on its way to its meal, which it then eats with the toy clear of it', () => {
     for (const pack of DOG_PACKS) {

@@ -42,12 +42,14 @@ function cameraFor(mode: 'far' | 'follow', w: World): TossCamera {
   return { aspect: VIEW_ASPECT, zoom: f.zoom, pan: f.pan, lift: f.lift, goal: null };
 }
 
-describe.each(['far', 'follow'] as const)('a toss the player asks for (%s framing)', (mode) => {
+// The follow framing leaves less room, and the share that goes swings from 70% to 82% between groups of six
+// sessions, so it is measured over 44 (2026-12-21: 79.9% over 60 sessions before the turn-round correction, 78.7% with it).
+describe.each([['far', 6], ['follow', 44]] as const)('a toss the player asks for (%s framing)', (mode, sessions) => {
   it('goes, waits and then goes, or is said to have no room: never nothing', () => {
     const ctx = fakeContext(DOG_PACKS);
     const roster = DOG_PACKS.map((p) => p.id);
     let asked = 0, went = 0, said = 0, picked = 0;
-    for (let seed = 1; seed <= 6; seed++) {
+    for (let seed = 1; seed <= sessions; seed++) {
       let w = createWorld(ctx, { seed, roster });
       const draw = seeded(seed * 6007);
       /** Each toss not yet answered: the toy, and when it was asked for. */
@@ -95,9 +97,9 @@ describe.each(['far', 'follow'] as const)('a toss the player asks for (%s framin
         w = next;
       }
     }
-    expect(asked).toBeGreaterThan(150);
+    expect(asked).toBeGreaterThan(sessions * 25);
     // (2026-12-18: in the tuned follow framing, nearer and lower on the dogs, 186 of 233 went: 0.75, was 0.8.)
     expect(went).toBeGreaterThan(asked * 0.75);
     console.info(`${mode}: ${asked} tosses asked for: ${went} went, ${said} said to have no room, ${picked} picked up by a dog first`);
-  }, 60_000);
+  }, 120_000);
 });
