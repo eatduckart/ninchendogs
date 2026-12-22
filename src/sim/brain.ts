@@ -608,7 +608,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     pressedFor = 0;
   } else if ((pressedFor >= PRESS_S || (pressed && newGoal)) && (!giveWay || giveWay.until <= now)) {
     // (A turn already let be, but still wanted, is made as soon as there is room. Until then it steps on only
-    // further the way it went, never back and forth.)
+    // further the way it went, never back and forth; with no such step it rests a moment between its tries, not leaning on the other dog.)
     const again = giveWay?.turn === true && desire.goal === null, from = giveWay?.from ?? dog.pos;
     const step = petting ? null : giveWayStep(dog, selfSpace, c);
     const to = step && (!again || distance(step, from) >= distance(dog.pos, from)) ? step : null;
@@ -617,7 +617,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
         goal: petting ? null : desire.goal, to: to ?? dog.pos, since: now, until: to ? now + GIVE_STEP_S : now, keep: now + GIVE_KEEP_S,
         turn: turnHeldFor > 0 || giveWay?.turn === true, from: dog.pos,
       };
-    }
+    } else if (giveWay) giveWay = { ...giveWay, rest: now + PRESS_S };
     pressedFor = 0;
   }
   if (giveWay) {
@@ -672,7 +672,10 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     BACK_TURN_LOOPS.has(desire.loop) && (m.backTurnedFor ?? 0) >= BACK_TURN_S) {
     const toViewer = headingTo(dog.pos, viewerPoint(c.layout));
     const off = angleDelta(toViewer, dog.heading);
-    if (Math.abs(off) > BACK_TO_VIEWER_RAD) desire = { ...desire, face: angleDelta(0, toViewer + Math.sign(off) * SIDE_ON_RAD) };
+    const side = angleDelta(0, toViewer + Math.sign(off) * SIDE_ON_RAD);
+    const rests = (giveWay?.rest ?? 0) > now && turnLetBe(dog, giveWay, selfSpace, dogs) &&
+      !turnClear(dog.pos, dog.heading, side, withHead(pack, d.holding !== null, HEAD_DOWN.has(dog.action)), c.neighbours);
+    if (Math.abs(off) > BACK_TO_VIEWER_RAD && !rests) desire = { ...desire, face: side };
   }
   // Standing to watch something, or to look at it, behind it: it turns no further than side-on to the viewer
   // and watches with a turn of its head, never its back to the room for long (the same checklist).

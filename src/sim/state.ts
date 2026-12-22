@@ -263,10 +263,10 @@ export interface Mind {
    * Giving way to another dog it was pressed up against (brain.ts): a short, calm step to `to`, made
    * without turning, from `since` until `until`. Until `keep`, the goal it was pressing toward (`goal`)
    * counts as reached where it is (plan reached), and a turn it was waiting to make (`turn`) is let be
-   * (`from`: where its last step for that began).
+   * (`from`: where its last step for that began; `rest`: with no further step to take, it waits quietly until then).
    * Absent reads as none.
    */
-  readonly giveWay?: { readonly goal: Vec2 | null; readonly to: Vec2; readonly since: number; readonly until: number; readonly keep: number; readonly turn: boolean; readonly from?: Vec2 } | null;
+  readonly giveWay?: { readonly goal: Vec2 | null; readonly to: Vec2; readonly since: number; readonly until: number; readonly keep: number; readonly turn: boolean; readonly from?: Vec2; readonly rest?: number } | null;
 }
 
 export interface SimDog extends DogState {
