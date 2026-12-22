@@ -199,6 +199,23 @@ describe('one automatic retry after the graphics context goes away', () => {
     await phase(h, 'ready');
   });
 
+  it('helps at most three times while the page stays open, and Try again always works', async () => {
+    const h = start();
+    await phase(h, 'ready');
+    for (let n = 0; n < 3; n++) {
+      created[n].contextLost();
+      await vi.waitFor(() => expect(created).toHaveLength(n + 2));
+      await phase(h, 'ready');
+      now += 61_000;
+    }
+    created[3].contextLost();
+    await settle();
+    expect(h.hud.value.phase).toBe('retry');
+    expect(created).toHaveLength(4);
+    h.game.actions.retryLoad();
+    await phase(h, 'ready');
+  });
+
   it('waits until the page can be seen, then loads once', async () => {
     const h = start();
     await phase(h, 'ready');

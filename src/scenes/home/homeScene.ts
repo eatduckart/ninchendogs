@@ -22,9 +22,11 @@ import { pointAt, rayBox, rayCylinder, rayPlaneY, type Ray } from '../../engine/
 import type { TossFrame } from '../../engine/tossFrame';
 import type { Quality } from '../../engine/types';
 import { flightPoint } from '../../sim/tossArc';
+import { TOY_SIZE_M } from '../../sim/tossPath';
 import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
-import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type CameraHud, type FramingSubject } from './camera';
+import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type CameraHud, type FramingSubject, type Vec3 } from './camera';
 import { BIRD_PERCH_Z, birdPerchVisible, clearForBird, createBirdSchedule } from './birdSchedule';
+import { closeUpFit, createCloseUpCamera, type CloseUpSubject } from './closeUp';
 import { buildGardenBird } from './gardenBird';
 import { perchHeightAt, type HomeLayout } from './layout';
 import { createHomeLighting, type HomeLighting } from './lighting';
@@ -53,7 +55,8 @@ export type HomePick =
        */
       readonly holdsDogs: boolean;
     }
-  | { readonly kind: 'floor'; readonly t: number; readonly at: Vec2 };
+  | { readonly kind: 'floor'; readonly t: number; readonly at: Vec2 }
+  | { readonly kind: 'toy'; readonly toy: ToyId; readonly t: number; readonly at: Vec2 };
 
 
 export interface HomeFrame {
@@ -66,7 +69,11 @@ export interface HomeFrame {
   readonly gripOf: (dog: DogId) => TransformNode | null;
   /** The faces just drawn all look into the room, clear of the window. */
   readonly facesClearForBird?: boolean;
+  /** The selected head in this frame's pose, after looking at the camera. */
+  readonly closeHead?: Vec3;
 }
+
+type HomeSubject = CloseUpSubject & { readonly id?: DogId };
 
 export interface HomeScene {
   readonly features: GameFeatures;
@@ -83,8 +90,8 @@ export interface HomeScene {
    * the toss was judged in; `widen` (gate G2 'home.tossView', 'widen') eases out to the whole floor at
    * its usual calm pace; `still` comes to rest where it is. A hold comes first.
    */
-  frameCamera(subjects: readonly FramingSubject[], dt: number, reducedMotion: boolean, toss?: TossFrame, hud?: CameraHud, closeUp?: DogId | null): void;
-  /** How the player sees the room now, for a toss (sim TossCamera): the screen's shape and the framing. */
+  frameCamera(subjects: readonly HomeSubject[], dt: number, reducedMotion: boolean, toss?: TossFrame, hud?: CameraHud, closeUp?: DogId | null): void;
+  /** The last room view drawn. It can be used for a toss only once tossViewReady is true. */
   tossCamera(): TossCamera;
   /**
    * Whether the camera stands still as last asked: in the whole-floor framing when asked to widen,
@@ -96,8 +103,8 @@ export interface HomeScene {
   update(frame: HomeFrame): void;
   /** Dev tools only: each toy in the room where it was last drawn. */
   toyPoses(): Partial<Record<ToyId, { readonly x: number; readonly y: number; readonly z: number }>>;
-  /** Bowls, basket, sofa or floor under a ray (dogs are tested by their actors). */
-  pick(ray: Ray): HomePick | null;
+  /** Props, open floor or a settled toy. The optional scale is metres per CSS pixel at one metre. */
+  pick(ray: Ray, perPixel?: number): HomePick | null;
   setQuality(quality: Quality): void;
 }
 
@@ -163,7 +170,6 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   const look = features['home.outside'];
   const outside = look && look !== 'painted' ? buildOutside(scene, layout.wallZ, look) : undefined;
   const materials = createHomeMaterials(scene, localClock, !outside);
-  const lighting = createHomeLighting(scene, materials, quality, localClock ? lightingTime ?? (() => new Date()) : undefined, outside);
   const room = buildRoom(scene, layout, materials);
   const visitingBird = features['home.outsideLife'] === 'bird' ? {
     drawing: buildGardenBird(scene, materials.blob),
@@ -177,14 +183,22 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     reach: new Map(packs.map((pack) => [pack.id, pourReach(pack)])),
   } : null;
   const toys = buildToys(scene, materials);
+  const floorToys = features['play.dragToss'] === 'drag' ? new Set<ToyId>() : null;
   const walls = mergeByMaterial(room.walls, 'walls', false);
-  const lamps = features['home.daylight'] === 'local-clock-lamps'
-    ? buildSideLamps(scene, layout, walls.filter((mesh) => mesh.material === materials.plaster)) : undefined;
-  lamps?.setAmount(materials.lamplight?.alpha ?? 0);
-  mergeByMaterial(room.floors, 'floor', true);
+  const floors = mergeByMaterial(room.floors, 'floor', true);
+  const lamps = features['home.daylight'] === 'local-clock-lamps' ? buildSideLamps(scene, layout, {
+    plaster: walls.filter((mesh) => mesh.material === materials.plaster),
+    floor: floors.filter((mesh) => mesh.material === materials.floor || mesh.material === materials.rug),
+    outside: outside ? [outside.garden, outside.sky] : [],
+  }) : undefined;
+  // Only these two surfaces catch both pairs of lamps as well as daylight.
+  if (lamps) materials.floor.maxSimultaneousLights = materials.rug.maxSimultaneousLights = 6;
+  const lighting = createHomeLighting(scene, materials, quality, localClock ? lightingTime ?? (() => new Date()) : undefined, outside, lamps);
   for (const mesh of mergeByMaterial(props.casters, 'furniture', true)) lighting.add(mesh);
   for (const decal of room.decals) {
     decal.isPickable = false;
+    // Let contact shadows sit over the light on the floor.
+    if (lamps && decal.material === materials.lamplight) decal.alphaIndex = 0;
     decal.freezeWorldMatrix();
   }
   // A toy never casts into the sun's shadow map (high in a toss, its shadow would land far from it on the
@@ -207,6 +221,10 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   const target = { pos: new Vector3(), rot: new Quaternion() };
   const blended = { pos: new Vector3(), rot: new Quaternion() };
   const director = createCameraDirector();
+  const mode = features['home.closeUp'];
+  const closer = mode && mode !== 'room' ? createCloseUpCamera() : null;
+  let selected: HomeSubject | undefined;
+  let lastRoom: TossCamera | undefined;
   let aspect = 0.5;
   let fittedAspect: number | null = null;
   let reducedMotion = false;
@@ -226,8 +244,15 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     camera.position.set(fit.position.x, fit.position.y, fit.position.z);
     camera.setTarget(new Vector3(fit.target.x, fit.target.y, fit.target.z));
   };
+  const roomReady = () => toss.widen ? director.widened : director.resting;
   const step = (dt: number, reducedMotion: boolean): void => {
-    apply(director.step({ aspect, layout, subjects, dt, reducedMotion, hud, ...toss }));
+    if (selected && !closer?.busy) lastRoom = tossCameraOf(director, aspect);
+    const follow = director.step({ aspect, layout, subjects, dt, reducedMotion, hud, ...toss });
+    const goal = selected ? closeUpFit(selected, layout, hud) : null;
+    apply(closer ? closer.step(follow, goal, dt, reducedMotion, selected?.id) : follow);
+    // Follow can take over while moving. If a toss asked for the return, keep
+    // the previous room reference until its requested framing is ready too.
+    if (!closer?.busy && ((!toss.widen && !toss.still) || roomReady())) lastRoom = undefined;
   };
   /** Toys rest on whatever is under them: the floor, or the sofa's seat. */
   const groundAt = (at: Vec2): number => perchHeightAt(layout, at);
@@ -245,7 +270,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       aspect = next;
       step(0, reducedMotion);
     },
-    frameCamera(next, dt, reduced, flags = NO_TOSS, nextHud) {
+    frameCamera(next, dt, reduced, flags = NO_TOSS, nextHud, closeUp) {
       // A fold can arrive just before the HUD reports its new size. Finish the cut
       // with that measurement on the first draw, then hold the view through landing.
       if (shapePending && (flags.hold || flags.widen) && nextHud && (nextHud.heightPx !== hud?.heightPx
@@ -253,21 +278,26 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       shapePending = false;
       hud = nextHud;
       subjects = next;
+      selected = closer && closeUp && !flags.hold && !flags.widen && !flags.still
+        ? next.find((dog) => dog.id === closeUp) : undefined;
       reducedMotion = reduced;
       wallDt = dt;
       toss = flags;
       lighting.stepTime(dt);
-      lamps?.setAmount(materials.lamplight?.alpha ?? 0);
       step(dt, reduced);
     },
-    tossViewReady: () => (toss.widen ? director.widened : director.resting),
-    tossCamera: () => tossCameraOf(director, aspect),
+    tossViewReady: () => !closer?.busy && roomReady(),
+    tossCamera: () => lastRoom ?? tossCameraOf(director, aspect),
     async furnish(sofaBytes, signal) {
       sofa = await placeSofa(scene, sofaBytes, signal, lighting, layout.sofa);
     },
     update(frame) {
       const { prev, curr, simTime } = frame;
       const alpha = safeAlpha(frame.alpha);
+      if (closer && selected && frame.closeHead && frame.closeHead.y > selected.y + selected.height) {
+        const fit = closer.followHead(closeUpFit(selected, layout, hud, frame.closeHead));
+        if (fit) apply(fit);
+      }
       if (serving) {
         // Check the whole space swept between the two sim steps, including the widest reach
         // possible in any heading. As soon as this space is occupied, the bowl is drawn served.
@@ -290,6 +320,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
           && clearForBird(prev, layout.wallZ) && clearForBird(curr, layout.wallZ);
         visitingBird.drawing.show(visitingBird.schedule.step(wallDt, clear), visitingBird.perch);
       }
+      floorToys?.clear();
       for (const id of TOY_IDS) {
         const toy = toys.get(id);
         if (!toy) continue;
@@ -343,6 +374,9 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
           p.y += floorLift(toy.support, rot, p.y, toyGround(layout, { x: p.x, z: p.z }, holderAt));
         }
         toy.root.scaling.setAll(1);
+        // On the landing step the drawing can still be part way along the arc.
+        if (floorToys && !heldBy && !shown.handoff && !now.inFlight && !prev.toys[id]?.inFlight &&
+            !now.then && !now.asked && pose.pos.y === toy.restHeight) floorToys.add(id);
         // Its shadow: a soft disc on the floor (or seat) right under it, wider and fainter the higher it is.
         // In a dog's mouth it has none of its own (the dog's shadow is there); as a dog takes it up from the
         // floor, the disc fades out with the handoff rather than vanishing while the toy is still down.
@@ -368,7 +402,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       }
       return poses;
     },
-    pick(ray) {
+    pick(ray, perPixel = 0) {
       let best: HomePick | null = null;
       for (const prop of Object.keys(PROP_SHAPES) as (keyof typeof PROP_SHAPES)[]) {
         const spot = layout.spots[prop];
@@ -386,7 +420,25 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       if (t === null) return null;
       const point = pointAt(ray, t);
       const inside = Math.abs(point.x) < layout.roomHalfWidth && point.z > layout.wallZ && point.z < ROOM.front;
-      return inside ? { kind: 'floor', t, at: { x: point.x, z: point.z } } : null;
+      if (!inside) return null;
+      const at = { x: point.x, z: point.z };
+      // Keep the original floor point for a tap. Where two finger targets overlap,
+      // take the centre nearest the touch in the view, regardless of toy size.
+      let nearest: ToyId | undefined;
+      let gap = Infinity;
+      if (floorToys) for (const id of floorToys) {
+        const p = toys.get(id)!.root.position;
+        const x = p.x - ray.origin.x, y = p.y - ray.origin.y, z = p.z - ray.origin.z;
+        const d = ray.direction;
+        const depth = x * d.x + y * d.y + z * d.z;
+        if (depth <= 0) continue;
+        const offset = Math.hypot(x - depth * d.x, y - depth * d.y, z - depth * d.z) / depth;
+        if (offset <= Math.max(22 * perPixel, TOY_SIZE_M[id] / depth) && offset < gap) {
+          nearest = id;
+          gap = offset;
+        }
+      }
+      return nearest ? { kind: 'toy', toy: nearest, t, at } : { kind: 'floor', t, at };
     },
     setQuality(next) {
       lighting.setQuality(next);

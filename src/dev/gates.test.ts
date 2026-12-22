@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GATE_SWITCHES, gateValue, setGateOverride, type GateSwitch } from '../config/gates';
+import { RELEASE_SET } from './releaseSet';
+import { applyChoices, stateOfDevice } from './tabs/GatesTab';
 
 function memoryStorage(): Storage {
   const map = new Map<string, string>();
@@ -104,5 +106,80 @@ describe('gate overrides', () => {
 
   it('names an unknown switch key instead of guessing', () => {
     expect(() => gateValue('no.such.switch', true)).toThrow(/no\.such\.switch/);
+  });
+});
+
+describe('the Dec 24 set', () => {
+  const inForce = () => Object.fromEntries(GATE_SWITCHES.map((sw) => [sw.key, gateValue(sw.key, true)]));
+  const today = Object.fromEntries(GATE_SWITCHES.map((sw) => [sw.key, fallback(sw)]));
+  const unrelated = GATE_SWITCHES.find((sw) => !(sw.key in RELEASE_SET) && sw.options.length > 1)!;
+
+  it('lists only switches and options that exist, each one different from today', () => {
+    for (const [key, option] of Object.entries(RELEASE_SET)) {
+      const sw = GATE_SWITCHES.find((g) => g.key === key);
+      expect(sw?.options.map((o) => o.id), key).toContain(option);
+      expect(sw?.provisional, key).not.toBe(option);
+    }
+  });
+
+  it('sets exactly its own switches, and an earlier unrelated choice makes way', () => {
+    setGateOverride(unrelated.key, another(unrelated));
+    expect(applyChoices(RELEASE_SET)).toBe(true);
+    expect(inForce()).toEqual({ ...today, ...RELEASE_SET });
+    expect(applyChoices({})).toBe(true);
+    expect(inForce()).toEqual(today);
+  });
+
+  it('changes nothing while dev mode is off', () => {
+    applyChoices(RELEASE_SET);
+    for (const sw of GATE_SWITCHES) expect(gateValue(sw.key, false), sw.key).toBe(fallback(sw));
+  });
+
+  it('tells today, the set and a mix apart by the options in force', () => {
+    expect(stateOfDevice()).toBe('today');
+    applyChoices(RELEASE_SET);
+    expect(stateOfDevice()).toBe('set');
+    // A stored option that no longer exists is not in force, so it does not count.
+    setGateOverride(unrelated.key, 'an-option-that-does-not-exist');
+    expect(stateOfDevice()).toBe('set');
+    setGateOverride(unrelated.key, another(unrelated));
+    expect(stateOfDevice()).toBe('mix');
+    applyChoices(RELEASE_SET);
+    setGateOverride(Object.keys(RELEASE_SET)[0]!, null);
+    expect(stateOfDevice()).toBe('mix');
+  });
+
+  it('puts the earlier choices back when storage refuses part of the way through', () => {
+    const storage = memoryStorage();
+    vi.stubGlobal('localStorage', storage);
+    setGateOverride(unrelated.key, another(unrelated));
+    const earlier = inForce();
+    for (const room of [40, 80, 120]) {
+      vi.stubGlobal('localStorage', {
+        ...storage,
+        setItem: (key: string, value: string) => {
+          if (value.length > room) throw new Error('storage is full');
+          storage.setItem(key, value);
+        },
+      });
+      expect(applyChoices(RELEASE_SET), String(room)).toBe(false);
+      expect(inForce(), String(room)).toEqual(earlier);
+    }
+  });
+
+  it('says when the device did not keep the choices', () => {
+    const refuse = () => {
+      throw new Error('storage is full');
+    };
+    const storage = memoryStorage();
+    vi.stubGlobal('localStorage', { ...storage, setItem: refuse });
+    expect(applyChoices(RELEASE_SET)).toBe(false);
+    expect(stateOfDevice()).toBe('today');
+
+    vi.stubGlobal('localStorage', storage);
+    applyChoices(RELEASE_SET);
+    vi.stubGlobal('localStorage', { ...storage, setItem: refuse });
+    expect(applyChoices({})).toBe(false);
+    expect(stateOfDevice()).toBe('set');
   });
 });
