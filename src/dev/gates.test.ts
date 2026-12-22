@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GATE_SWITCHES, gatesEverChosen, gateValue, setGateOverride, type GateSwitch } from '../config/gates';
 import { RELEASE_SET, startWithReleaseSet } from './releaseSet';
+import { differentSets, setCases, useSetDefaults } from './setFixtures';
 import { applyChoices, stateOfDevice } from './tabs/GatesTab';
 
 function memoryStorage(): Storage {
@@ -19,6 +20,16 @@ function memoryStorage(): Storage {
       map.set(key, String(value));
     },
   };
+}
+
+function limitStorage(storage: Storage, room: number): void {
+  vi.stubGlobal('localStorage', {
+    ...storage,
+    setItem: (key: string, value: string) => {
+      if (value.length > room) throw new Error('storage is full');
+      storage.setItem(key, value);
+    },
+  });
 }
 
 const fallback = (sw: GateSwitch) => sw.decided ?? sw.provisional;
@@ -114,7 +125,7 @@ describe('the Dec 24 set', () => {
   const today = Object.fromEntries(GATE_SWITCHES.map((sw) => [sw.key, fallback(sw)]));
   const unrelated = GATE_SWITCHES.find((sw) => !(sw.key in RELEASE_SET) && sw.options.length > 1)!;
 
-  it('lists only switches and options that exist, each one different from today', () => {
+  it('lists existing options distinct from their provisional values', () => {
     for (const [key, option] of Object.entries(RELEASE_SET)) {
       const sw = GATE_SWITCHES.find((g) => g.key === key);
       expect(sw?.options.map((o) => o.id), key).toContain(option);
@@ -144,9 +155,11 @@ describe('the Dec 24 set', () => {
     expect(inForce()).toEqual(today);
   });
 
-  it('is on by default on a device that has stored no choice', () => {
+  it.each(setCases)('starts a fresh device on the $name set', ({ defaults, status }) => {
+    useSetDefaults(defaults);
     expect(startWithReleaseSet()).toBe(true);
-    expect(stateOfDevice()).toBe('set');
+    expect(inForce()).toEqual({ ...today, ...RELEASE_SET });
+    expect(stateOfDevice()).toBe(status);
     expect(startWithReleaseSet()).toBe(false);
     for (const sw of GATE_SWITCHES) expect(gateValue(sw.key, false), sw.key).toBe(fallback(sw));
   });
@@ -160,18 +173,13 @@ describe('the Dec 24 set', () => {
     expect(inForce()).toEqual({ ...today, [unrelated.key]: another(unrelated) });
   });
 
-  it('keeps today when storage takes only part of the set, and starts on the set once there is room', () => {
+  it.each(differentSets)('keeps today if part of the $name set is missing, then starts once there is room', ({ defaults }) => {
+    useSetDefaults(defaults);
     const storage = memoryStorage();
     // From room for one choice to one character short of the whole set.
     const whole = JSON.stringify(RELEASE_SET).length;
     for (const room of [40, Math.floor(whole / 2), whole - 1]) {
-      vi.stubGlobal('localStorage', {
-        ...storage,
-        setItem: (key: string, value: string) => {
-          if (value.length > room) throw new Error('storage is full');
-          storage.setItem(key, value);
-        },
-      });
+      limitStorage(storage, room);
       expect(startWithReleaseSet(), String(room)).toBe(false);
       expect(stateOfDevice(), String(room)).toBe('today');
       expect(gatesEverChosen(), String(room)).toBe(false);
@@ -181,7 +189,38 @@ describe('the Dec 24 set', () => {
     expect(stateOfDevice()).toBe('set');
   });
 
-  it('stays on today when storage is not available', () => {
+  it('starts on the whole set when only a choice already in force did not fit', () => {
+    const storage = memoryStorage();
+    const [key, option] = Object.entries(RELEASE_SET).at(-1)!;
+    useSetDefaults({ [key]: option });
+    const room = JSON.stringify(RELEASE_SET).length - 1;
+    limitStorage(storage, room);
+    expect(startWithReleaseSet()).toBe(true);
+    expect(JSON.parse(storage.getItem(storage.key(0)!)!)).not.toHaveProperty([key]);
+    expect(inForce()).toEqual({ ...today, ...RELEASE_SET });
+    expect(stateOfDevice()).toBe('set');
+  });
+
+  it('keeps the set when clearing a choice already in force', () => {
+    useSetDefaults({ 'hud.sceneControls': 'outline' });
+    expect(startWithReleaseSet()).toBe(true);
+    setGateOverride('hud.sceneControls', null);
+    expect(inForce()).toEqual({ ...today, ...RELEASE_SET });
+    expect(stateOfDevice()).toBe('set');
+  });
+
+  it('fits the button in 40 characters when only one short choice differs', () => {
+    useSetDefaults({ ...RELEASE_SET, 'care.pour': 'instant' });
+    limitStorage(memoryStorage(), 40);
+    expect(applyChoices(RELEASE_SET)).toBe(true);
+    expect(inForce()).toEqual({ ...today, ...RELEASE_SET });
+    expect(stateOfDevice()).toBe('set');
+    setGateOverride('care.pour', null);
+    expect(stateOfDevice()).toBe('today');
+  });
+
+  it.each(differentSets)('stays on today without storage for the $name set', ({ defaults }) => {
+    useSetDefaults(defaults);
     vi.stubGlobal('localStorage', { ...memoryStorage(), setItem: () => { throw new Error('storage is full'); } });
     expect(startWithReleaseSet()).toBe(false);
     expect(stateOfDevice()).toBe('today');
@@ -192,7 +231,8 @@ describe('the Dec 24 set', () => {
     for (const sw of GATE_SWITCHES) expect(gateValue(sw.key, false), sw.key).toBe(fallback(sw));
   });
 
-  it('tells today, the set and a mix apart by the options in force', () => {
+  it.each(differentSets)('tells today, the $name set and a mix apart by the options in force', ({ defaults }) => {
+    useSetDefaults(defaults);
     expect(stateOfDevice()).toBe('today');
     applyChoices(RELEASE_SET);
     expect(stateOfDevice()).toBe('set');
@@ -206,7 +246,8 @@ describe('the Dec 24 set', () => {
     expect(stateOfDevice()).toBe('mix');
   });
 
-  it('puts the earlier choices back when storage refuses part of the way through', () => {
+  it.each(differentSets)('restores earlier choices when storage takes only part of the $name set', ({ defaults }) => {
+    useSetDefaults(defaults);
     const storage = memoryStorage();
     vi.stubGlobal('localStorage', storage);
     // The last size is one character short of what the button stores for the whole set.
@@ -216,19 +257,14 @@ describe('the Dec 24 set', () => {
     setGateOverride(unrelated.key, another(unrelated));
     const earlier = inForce();
     for (const room of [40, Math.floor(whole / 2), whole - 1]) {
-      vi.stubGlobal('localStorage', {
-        ...storage,
-        setItem: (key: string, value: string) => {
-          if (value.length > room) throw new Error('storage is full');
-          storage.setItem(key, value);
-        },
-      });
+      limitStorage(storage, room);
       expect(applyChoices(RELEASE_SET), String(room)).toBe(false);
       expect(inForce(), String(room)).toEqual(earlier);
     }
   });
 
-  it('says when the device did not keep the choices', () => {
+  it.each(differentSets)('says when the device did not keep the $name set or the return to today', ({ defaults }) => {
+    useSetDefaults(defaults);
     const refuse = () => {
       throw new Error('storage is full');
     };
