@@ -6,6 +6,7 @@
 import type { DogPack } from '../dogs/types';
 import { TOY_IDS, type SpotId, type ToyId } from '../game/ids';
 import { BED_REACH, bedUnder, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
+import { restTurn } from './beds';
 import { viewerFrom } from './body';
 import { inviteTarget, napsTouching } from './habits';
 import { angleDelta, distance, forwardOf, headingTo } from './math';
@@ -18,6 +19,7 @@ import { SLEEPY_AT } from './mood';
 import { NOTICE_AT } from './wants';
 
 export interface RoutineEnv {
+  readonly bedsInTurn?: boolean;
   readonly pack: DogPack;
   readonly layout: HomeLayout;
   readonly now: number;
@@ -103,8 +105,7 @@ function clearOfSmallProps(pos: Vec2, radius: number, layout: HomeLayout): Vec2 
  * Where a dog about to sit or lie down where it stands should settle instead: null when right here
  * is fine (clear of every bed, or already in the middle of one, and clear of the bowls and the basket),
  * else just clear of the bed it would lie across, or of the small prop it is right against. A bed is
- * only a resting place for a dog whose nap spot it is, since a dog longer than the bed would hang over
- * its rim.
+ * entered only on an explicit rest turn.
  */
 export function restPlace(pos: Vec2, posture: Posture, radius: number, layout: HomeLayout): Vec2 | null {
   const reach = posture === 'sit' ? SIT_REACH_M : radius;
@@ -165,8 +166,10 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
     rng = next;
     return v;
   };
-  const rest = (posture: 'sit' | 'lie' | 'nap', goal: Vec2 | null, hold: number, facing: number | null = null, touching = false): Routine =>
-    ({ kind: 'rest', posture, goal, facing, hold, settledAt: null, ...(touching ? { touching } : {}), until: now + TRAVEL_S + hold });
+  const rest = (posture: 'sit' | 'lie' | 'nap', goal: Vec2 | null, hold: number, facing: number | null = null, touching = false): Routine => {
+    const choice: Routine = { kind: 'rest', posture, goal, facing, hold, settledAt: null, ...(touching ? { touching } : {}), until: now + TRAVEL_S + hold };
+    return env.bedsInTurn ? restTurn(dog, env, choice, tired) : choice;
+  };
 
   switch (choice) {
     case 'wander': {

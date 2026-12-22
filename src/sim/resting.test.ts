@@ -18,9 +18,9 @@ const fakePacks = (): DogPack[] => [
 ];
 
 /** The fake dogs, and the real dogs at home together. */
-const homes = (): { name: string; ctx: SimContext; roster: string[] }[] => [
-  { name: 'fake dogs', ctx: fakeContext(fakePacks()), roster: ['a', 'b', 'c'] },
-  { name: 'the real dogs', ctx: fakeContext(DOG_PACKS), roster: DOG_PACKS.map((p) => p.id) },
+const homes = (bedsInTurn: boolean): { name: string; ctx: SimContext; roster: string[] }[] => [
+  { name: 'fake dogs', ctx: fakeContext(fakePacks(), bedsInTurn ? { features: { 'rest.beds': 'beds-in-turn' } } : {}), roster: ['a', 'b', 'c'] },
+  { name: 'the real dogs', ctx: fakeContext(DOG_PACKS, bedsInTurn ? { features: { 'rest.beds': 'beds-in-turn' } } : {}), roster: DOG_PACKS.map((p) => p.id) },
 ];
 
 const BEDS = Object.entries(HOME.spots).filter(([id]) => id.startsWith('bed-')).map(([id, spot]) => ({ id, spot }));
@@ -56,13 +56,13 @@ function backToTheRoom(world: World): string[] {
   });
 }
 
-/** A nap routine whose goal is this bed: the only reason to step into one. */
-const napsIn = (routine: Routine, bed: { x: number; z: number }): boolean =>
-  routine.kind === 'rest' && routine.posture === 'nap' && routine.goal !== null && distance(routine.goal, bed) < 0.05;
+/** Only an intentional rest on this pad permits stepping inside its rim. */
+const restsIn = (routine: Routine, bed: { x: number; z: number }, bedsInTurn: boolean): boolean =>
+  routine.kind === 'rest' && (routine.posture === 'nap' || (bedsInTurn && routine.posture === 'lie')) && routine.goal !== null && distance(routine.goal, bed) < 0.05;
 
-describe('where dogs rest', () => {
+describe.each([false, true])('where dogs rest with beds in turn set to %s', (bedsInTurn) => {
   it('never settles with its back to the room, the real dogs and the fake ones alike', () => {
-    for (const { name, ctx, roster } of homes()) {
+    for (const { name, ctx, roster } of homes(bedsInTurn)) {
       const found = new Set<string>();
       let settled = 0;
       const runs: [number, boolean][] = [[11, false], [12, false], [13, false], [14, true], [15, true], [16, true]];
@@ -80,7 +80,7 @@ describe('where dogs rest', () => {
 
   it('a dog never sits or lies across a bed rim, with or without a player about', () => {
     expect(BEDS.length).toBeGreaterThan(0);
-    for (const { name, ctx, roster } of homes()) {
+    for (const { name, ctx, roster } of homes(bedsInTurn)) {
       const radiusOf = (id: string): number => ctx.packs.get(id)?.radius ?? 0.2;
       const across = new Set<string>();
       let rested = 0;
@@ -97,8 +97,8 @@ describe('where dogs rest', () => {
     }
   });
 
-  it('no dog walks through a bed: only a dog on its way to nap in that bed ever steps inside its rim', () => {
-    for (const { name, ctx, roster } of homes()) {
+  it('steps inside a rim only on the way to rest on that pad', () => {
+    for (const { name, ctx, roster } of homes(bedsInTurn)) {
       const radiusOf = (id: string): number => ctx.packs.get(id)?.radius ?? 0.2;
       const steppedIn = new Set<string>();
       let passedClose = 0;
@@ -115,9 +115,9 @@ describe('where dogs rest', () => {
                 inside.delete(key);
                 continue;
               }
-              // Stepping in: allowed only on the way to nap in this very bed; once in, it may stay
+              // Stepping in: allowed only on the way to rest in this very bed; once in, it may stay
               // and step out again the way it came.
-              if (!inside.has(key) && !napsIn(dog.mind.routine, spot)) steppedIn.add(`${name}: ${id} ${d.toFixed(2)} m from ${bed} in ${dog.mind.routine.kind}`);
+              if (!inside.has(key) && !restsIn(dog.mind.routine, spot, bedsInTurn)) steppedIn.add(`${name}: ${id} ${d.toFixed(2)} m from ${bed} in ${dog.mind.routine.kind}`);
               inside.add(key);
             }
           }
@@ -131,7 +131,7 @@ describe('where dogs rest', () => {
   it('a dog whose nap spot is a bed steps in from the room, naps on its pad facing the room, and steps out when called', () => {
     for (const bed of ['bed-1', 'bed-2'] as const) {
       const pack = fakePack('a', 'steady', { preferences: { ...fakePack('a').preferences, napSpot: bed } });
-      const ctx = fakeContext([pack]);
+      const ctx = fakeContext([pack], bedsInTurn ? { features: { 'rest.beds': 'beds-in-turn' } } : {});
       const spot = ctx.layout.spots[bed];
       const start = createWorld(ctx, { seed: 4, roster: ['a'] });
       const sleepy = start.dogs.a as SimDog;

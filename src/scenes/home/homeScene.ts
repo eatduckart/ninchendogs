@@ -158,7 +158,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   const materials = createHomeMaterials(scene, localClock, !outside);
   const lighting = createHomeLighting(scene, materials, quality, localClock ? lightingTime ?? (() => new Date()) : undefined, outside);
   const room = buildRoom(scene, layout, materials);
-  const props = buildProps(scene, layout, materials, features['care.foodLook']);
+  const props = buildProps(scene, layout, materials, features['care.foodLook'], features['rest.beds'] === 'beds-in-turn');
   const toys = buildToys(scene, materials);
   mergeByMaterial(room.walls, 'walls', false);
   mergeByMaterial(room.floors, 'floor', true);

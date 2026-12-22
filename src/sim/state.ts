@@ -21,6 +21,10 @@ export type Routine =
       readonly posture: RestPosture;
       readonly goal: Vec2 | null;
       readonly facing: number | null;
+      /** A sideways approach to a bed, with a look back on a long walk. */
+      readonly across?: true;
+      readonly awaySince?: number;
+      readonly glance?: { readonly face: number; readonly until: number };
       /** Seconds to stay once settled. */
       readonly hold: number;
       readonly settledAt: number | null;
@@ -139,6 +143,9 @@ export interface BodyClock {
 
 export interface Mind {
   readonly routine: Routine;
+  /** Only a rest the dog settled into counts. Remember its last pad across other rests. */
+  readonly lastRest?: 'floor' | 'bed' | 'favourite';
+  readonly lastBed?: 'bed-1' | 'bed-2';
   readonly body: BodyClock;
   /** Greets once per session; later calls get a sit and a look. */
   readonly greeted: boolean;

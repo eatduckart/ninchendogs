@@ -128,14 +128,16 @@ describe('stepWorld', () => {
     expect(w0.bowls.food).toBeNull();
   });
 
-  it.each(ROSTERS)('keeps every dog inside the gentle rules through minutes of random play, with %s', (_, roster) => {
+  const visits = ROSTERS.flatMap(([name, roster]) => [false, true].map((bedsInTurn) => ({ name, roster, bedsInTurn })));
+  it.each(visits)('keeps the gentle rules during random play with $name and beds in turn set to $bedsInTurn', ({ roster, bedsInTurn }) => {
     const problems = new Set<string>();
     const check = (ok: boolean, what: string): void => {
       if (!ok) problems.add(what);
     };
     for (let seed = 1; seed <= 6; seed++) {
-      const ctx = fakeContext(roster());
+      const ctx = fakeContext(roster(), bedsInTurn ? { features: { 'rest.beds': 'beds-in-turn' } } : {});
       const { floor } = ctx.layout;
+      const pads = { ...ctx.layout, perches: ctx.layout.perches?.filter((p) => p.spot.startsWith('bed-')) };
       const sounds = new Map<string, number>();
       runFor(createWorld(ctx, { seed, roster: ROSTER }), ctx, 150, randomIntents(seed * 31), (prev, next) => {
         check(next.events.length < 40, 'events are only this step');
@@ -154,7 +156,8 @@ describe('stepWorld', () => {
           // settlePoint sets a centre a micrometre clear of a prop's rim, so a step that slides round one can
           // come out up to a micrometre longer than the trot allows (as keepApart.test.ts allows).
           check(distance(a.pos, b.pos) <= pack.walkSpeed * 1.9 * SIM_DT + 1e-6, 'moves no faster than a trot');
-          check(pack.preferences.napSpot === 'sofa' || perchHeightAt(ctx.layout, b.pos) === 0, 'only its nap goer is on the seat');
+          const overPad = bedsInTurn && perchHeightAt(pads, b.pos) > 0;
+          check(pack.preferences.napSpot === 'sofa' || overPad || perchHeightAt(ctx.layout, b.pos) === 0, 'only a rest spot or hop is elevated');
           check((MOOD_IDS as readonly string[]).includes(b.mood), `mood ${b.mood}`);
           for (const w of WANT_IDS) check(b.wants[w] >= 0 && b.wants[w] <= WANT_CAP, `want ${w} in range`);
           check(b.attentive >= 0 && b.attentive <= 1, 'attentive in range');

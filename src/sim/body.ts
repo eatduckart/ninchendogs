@@ -45,6 +45,8 @@ export interface Desire {
    * (the toy it is after is still in the air, and it keeps out of the player's view of it meanwhile).
    */
   readonly firm?: true | 'waiting';
+  /** Reach the pad centre precisely by a regular hop, keeping both circles. */
+  readonly pad?: true;
   /**
    * Where to head first on the way to the goal: the way round what holds a dog up (navigation wayRound,
    * brain.ts). Absent, it heads straight for the goal.
@@ -317,7 +319,7 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
 
   const goalDist = desire.goal ? distance(f.pos, desire.goal) : 0;
   if (f.posture !== 'stand') {
-    const mustMove = desire.goal !== null && goalDist > SETTLED_SLACK_M;
+    const mustMove = desire.goal !== null && goalDist > (desire.pad ? ALIGN_M : SETTLED_SLACK_M);
     if (mustMove || desire.posture !== f.posture) return exit();
     return { ...f, speed: 0, finished, contact, settled: f.posturePhase === 'hold', held: false };
   }
@@ -327,7 +329,7 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
   const align = desire.align === true;
   const exitProps = pack.meal !== undefined;
   const there = (goal: Vec2): boolean =>
-    align ? distance(f.pos, goal) <= ALIGN_M : arrived(f.pos, goal) && !(exitProps && propExit(f.pos, pack.radius, w.layout));
+    align || desire.pad ? distance(f.pos, goal) <= ALIGN_M : arrived(f.pos, goal) && !(exitProps && propExit(f.pos, pack.radius, w.layout));
   if (desire.goal && !there(desire.goal)) {
     const speed = desire.gait === 'trot' ? pack.walkSpeed * TROT_FACTOR : pack.walkSpeed;
     // Onto or off a raised seat only by a straight hop from just in front of it (see perchRoute).
@@ -335,6 +337,7 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
       ? alignRoute(f.pos, desire.goal, pack.radius, w.layout)
       : perchRoute(f.pos, desire.goal, pack.radius, w.layout, exitProps);
     const glide = align && route.target === desire.goal;
+    const approachingPad = desire.pad && route.target !== desire.goal && isFree(f.pos, pack.radius, w.layout);
     // Every move keeps this dog's long body (footprint.ts) clear of the others'.
     const self = withHead(pack, w.holding);
     // Held up a while by a toy lying out right by it, or already under it (its hind end or its chin over it):
@@ -351,7 +354,7 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
       : route.exit
       ? backOut(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, neighbours, SIM_DT, self)
       : route.hop
-      ? hop(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, neighbours, SIM_DT, glide, self)
+      ? hop(f.pos, f.heading, route.target, approachingPad ? speed : pack.walkSpeed, pack.radius, neighbours, SIM_DT, glide, self)
       // (A firm goal held up a moment: on by the way round what holds it, Desire.via.)
       : steer(f.pos, f.heading, desire.via && route.target === desire.goal ? desire.via : route.target, speed, pack.radius, neighbours, w.layout, SIM_DT, self);
     // Held up and all but still for a while: it stands, rather than walking or trotting on the spot.
@@ -374,7 +377,7 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
     // to the entry, even close to the bowl, or backing out of it, a hold still counts.
     const tread = (!route.hop || route.exit === true) && treading;
     const standing = still || (!getting && (held || tread));
-    const gaitAction: ActionId = standing ? 'idle' : w.holding ? 'carry' : desire.gait;
+    const gaitAction: ActionId = standing ? 'idle' : w.holding ? 'carry' : desire.pad && route.hop && !approachingPad ? 'walk' : desire.gait;
     const moving = show(f, resolveAction(pack, gaitAction), now, null, { body: { ...f.body, slow, trail, drift } });
     return { ...moving, pos: s.pos, heading: s.heading, speed: s.speed, finished, contact, settled: false, held: false };
   }
@@ -382,7 +385,7 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
   // A final pose ends exactly on its point (at most a millimetre away, too small to see).
   if (align && desire.goal && (f.pos.x !== desire.goal.x || f.pos.z !== desire.goal.z)) f = { ...f, pos: desire.goal };
   const target = faceHeading(desire.face, f.pos, w.layout.player);
-  const facing = target === null || Math.abs(angleDelta(f.heading, target)) < FACE_TOLERANCE;
+  const facing = target === null || Math.abs(angleDelta(f.heading, target)) < (desire.pad ? ALIGN_RAD : FACE_TOLERANCE);
   // A turn on the spot that would swing its muzzle or hind end into another dog's body waits until it is clear.
   const turned = target === null ? f.heading : turnToward(f.heading, target, STILL_TURN_RATE * SIM_DT);
   let heading = f.heading;

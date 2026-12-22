@@ -58,11 +58,14 @@ function bowl(scene: Scene, name: string, at: { x: number; z: number }, scale: n
   return [outer, inner];
 }
 
-function bed(scene: Scene, name: string, at: { x: number; z: number }, yaw: number, rim: HomeMaterials['linen'], cushion: HomeMaterials['linen'], base: HomeMaterials['linen']): Mesh[] {
-  const ring = CreateTorus(`${name} rim`, { diameter: 0.52, thickness: 0.13, tessellation: 32 }, scene);
-  ring.position.set(0, 0.07, 0);
+function bed(scene: Scene, name: string, at: { x: number; z: number }, yaw: number, rim: HomeMaterials['linen'], cushion: HomeMaterials['linen'], base: HomeMaterials['linen'], bedsInTurn: boolean): Mesh[] {
+  // The same oval base and pad height. On a bed turn the cushion reaches the
+  // low piping, leaving the full length of the oval for stretching and curling.
+  const edge = bedsInTurn ? { diameter: 0.634, thickness: 0.026 } : { diameter: 0.52, thickness: 0.13 };
+  const ring = CreateTorus(`${name} rim`, { ...edge, tessellation: 32 }, scene);
+  ring.position.set(0, bedsInTurn ? 0.064 : 0.07, 0);
   ring.material = rim;
-  const pad = CreateCylinder(`${name} cushion`, { diameter: 0.5, height: 0.05, tessellation: 32 }, scene);
+  const pad = CreateCylinder(`${name} cushion`, { diameter: bedsInTurn ? 0.634 : 0.5, height: 0.05, tessellation: 32 }, scene);
   pad.position.set(0, 0.035, 0);
   pad.material = cushion;
   const foot = CreateCylinder(`${name} base`, { diameter: 0.66, height: 0.024, tessellation: 32 }, scene);
@@ -73,7 +76,7 @@ function bed(scene: Scene, name: string, at: { x: number; z: number }, yaw: numb
     // An oval bed, turned a little toward the middle of the room.
     const local = part.position.clone();
     part.scaling.set(1.2, 1, 1);
-    part.rotation.y = yaw;
+    part.rotation.y = bedsInTurn ? Math.PI / 2 : yaw;
     part.position.set(at.x + local.x, local.y, at.z + local.z);
   }
   return parts;
@@ -110,7 +113,7 @@ function foodHeap(scene: Scene, m: HomeMaterials): Mesh {
   return heap;
 }
 
-export function buildProps(scene: Scene, layout: HomeLayout, m: HomeMaterials, foodLook: 'heap' | 'pieces' = 'heap'): PropMeshes {
+export function buildProps(scene: Scene, layout: HomeLayout, m: HomeMaterials, foodLook: 'heap' | 'pieces' = 'heap', bedsInTurn = false): PropMeshes {
   const spots = layout.spots;
   const water = CreateCylinder('water', { diameter: 1, height: 0.003, tessellation: 36 }, scene);
   water.material = m.water;
@@ -125,9 +128,9 @@ export function buildProps(scene: Scene, layout: HomeLayout, m: HomeMaterials, f
   const casters = [
     ...bowl(scene, 'food bowl', spots['food-bowl'], 1, m.foodBowl, m.bowlInside),
     ...bowl(scene, 'water bowl', spots['water-bowl'], 0.93, m.waterBowl, m.bowlInside),
-    ...bed(scene, 'bed 1', spots['bed-1'], -0.35, m.linen, m.chambray, m.cushion),
+    ...bed(scene, 'bed 1', spots['bed-1'], -0.35, m.linen, m.chambray, m.cushion, bedsInTurn),
     // Along the right wall, turned a little toward the room.
-    ...bed(scene, 'bed 2', spots['bed-2'], 1.25, m.sage, m.cushion, m.sageDark),
+    ...bed(scene, 'bed 2', spots['bed-2'], 1.25, m.sage, m.cushion, m.sageDark, bedsInTurn),
     ...basket(scene, spots['toy-basket'], m),
   ];
   const lastFood: { food: FoodId | null } = { food: null };

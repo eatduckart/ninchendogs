@@ -30,7 +30,12 @@ import { BLEND_SECONDS } from '../engine/clipMixer';
 import { createDogActor, type ActorFrame, type DogActor } from '../engine/dogActor';
 import { lookTargetFor, TOY_MIDDLE_M } from '../engine/gazeTarget';
 import { freshPosition } from '../engine/nodes';
-import { BOWL_INSIDE } from '../scenes/home/props';
+import { HOME, perchHeightAt } from '../scenes/home/layout';
+import { createHomeMaterials } from '../scenes/home/materials';
+import { BOWL_INSIDE, buildProps } from '../scenes/home/props';
+import { silentCanvas } from '../scenes/home/silentCanvas';
+import { headingTo } from '../sim/math';
+import { viewerPoint } from '../sim/plan';
 import { gripReach } from '../sim/body';
 import { FOOTPRINT_GAP_M, HEAD_DOWN, headReach, headSpace, passingSpace, pointClearance, type Footprint } from '../sim/footprint';
 import { flightPoint } from '../sim/tossArc';
@@ -610,6 +615,62 @@ describe.each(PACKS)('the %s pack in the engine', (_id, pack) => {
     // An authored tail may rest on the floor in the sit; the mood layer must not press it through.
     expect(lowest).toBeGreaterThanOrEqual(-0.002);
   }, 180_000);
+
+  it('has room for the lie and curl on both numbered pads', async () => {
+    silentCanvas();
+    const { scene, dog } = await build();
+    const { casters } = buildProps(scene, HOME, createHomeMaterials(scene), 'heap', true);
+    let t = 0;
+    for (const id of ['bed-1', 'bed-2'] as const) {
+      const spot = HOME.spots[id], name = id.replace('-', ' ');
+      const rim = casters.find((m) => m.name === name + ' rim')!;
+      const pad = casters.find((m) => m.name === name + ' cushion')!;
+      const intoRim = rim.computeWorldMatrix(true).clone().invert();
+      const ring = rim.getVerticesData('position')!;
+      let inside = Infinity, top = -Infinity;
+      for (let i = 0; i < ring.length; i += 3) {
+        inside = Math.min(inside, Math.hypot(ring[i], ring[i + 2]));
+        top = Math.max(top, ring[i + 1]);
+      }
+      // The middle of each straight edge is a little closer than the 32 corners.
+      inside *= Math.cos(Math.PI / 32);
+      const elevation = perchHeightAt(HOME, spot);
+      pad.computeWorldMatrix(true);
+      expect(pad.getBoundingInfo().boundingBox.maximumWorld.y).toBeCloseTo(elevation, 5);
+      const heading = headingTo(spot, viewerPoint(HOME));
+      for (const choice of ['none', ...pack.outfits.map((o) => o.id)]) {
+        dog.wear(choice, new Date(2026, 11, 21));
+        for (const posture of ['lie', 'nap'] as const) {
+          const action = resolveAction(pack, posture), pose = pack.actions[action];
+          if (pose?.kind !== 'posture') throw Error('Expected a settling pose');
+          let reach = 0;
+          const actionStartedAt = t;
+          for (const posturePhase of ['enter', 'hold', 'exit'] as const) {
+            const seconds = pose[posturePhase].seconds;
+            const samples = Math.max(12, Math.ceil(seconds * 12)), dt = seconds / samples;
+            const resting = state(pack.id, { pos: spot, heading, action, actionStartedAt, posture, posturePhase,
+              mood: posture === 'nap' ? 'sleepy' : 'content' });
+            for (let k = 0; k < samples; k++, t += dt) {
+              dog.update({ ...frame(resting, t, dt, dt), elevation });
+              for (const mesh of dog.meshes) {
+                if (!mesh.isEnabled() || !mesh.isVisible || !mesh.getTotalVertices()) continue;
+                mesh.skeleton?.prepare(true);
+                const m = mesh.computeWorldMatrix(true).multiply(intoRim).m;
+                const v = mesh.getPositionData(true, true)!;
+                for (let j = 0; j < v.length; j += 3) {
+                  const x = v[j], y = v[j + 1], z = v[j + 2];
+                  if (x * m[1] + y * m[5] + z * m[9] + m[13] > top) continue;
+                  reach = Math.max(reach, Math.hypot(x * m[0] + y * m[4] + z * m[8] + m[12], x * m[2] + y * m[6] + z * m[10] + m[14]));
+                }
+              }
+            }
+          }
+          expect(reach, id).toBeGreaterThan(0);
+          expect(inside - reach, id).toBeGreaterThan(0.001);
+        }
+      }
+    }
+  }, 120_000);
 
   it('dresses in every outfit it lists', async () => {
     const { dog } = await build();

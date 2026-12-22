@@ -41,6 +41,7 @@ export interface Scratch {
 }
 
 export interface PlanEnv {
+  readonly bedsInTurn?: boolean;
   /** This dog at the start of the step. */
   readonly dog: SimDog;
   readonly pack: DogPack;

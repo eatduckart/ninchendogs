@@ -3,11 +3,13 @@
  * pack habits have their own modules; the quieter routines live here.
  */
 import { activeHabit } from '../dogs/types';
+import { bedFor } from './beds';
 import { queueGesture, type Desire } from './body';
 import { planFood, planWater } from './care';
 import { planToy } from './fetch';
 import { planApproach, planAsk, planBeg, planDodge, planInvite, planRomp } from './habits';
-import { distance } from './math';
+import { distance, headingTo } from './math';
+import { ALIGN_M, arrived, isFree, perchEntry, settlePoint } from './navigation';
 import {
   besidePlayer, emit, finish, playerSlot, reached, still, stablePosture, travel, viewerPoint, withinWatch, type Draft, type PlanEnv,
 } from './plan';
@@ -78,7 +80,9 @@ function planWander(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'wander'
 
 function planRest(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'rest' }>): Desire {
   const { dog, now } = env;
-  const settled = dog.posture === r.posture && dog.posturePhase === 'hold';
+  const bed = env.bedsInTurn && bedFor(env.layout, r.goal);
+  const settled = dog.posture === r.posture && dog.posturePhase === 'hold' &&
+    (!env.bedsInTurn || !r.goal || distance(dog.pos, r.goal) <= (bed ? ALIGN_M : 0.1));
   if (settled) {
     const settledAt = r.settledAt ?? now;
     if (r.settledAt === null) {
@@ -93,6 +97,21 @@ function planRest(env: PlanEnv, d: Draft, r: Extract<Routine, { kind: 'rest' }>)
       // Waking from a nap ends with a stretch once standing; it is queued, never forced.
       if (r.posture === 'nap') d.body = queueGesture(d.body, 'stretch');
     }
+  }
+  if (bed && r.goal) {
+    const { layout, pack } = env;
+    const perch = layout.perches?.find((p) => p.spot === bed);
+    if (perch && !r.across && r.goal.z < layout.spots.rug.z && isFree(dog.pos, pack.radius, layout)) {
+      // Cross in front of the basket to the regular step-in point. Coming
+      // straight from the front would make one long walk away from the room.
+      const entry = perchEntry(layout, perch, pack.radius);
+      const corner = settlePoint({ x: layout.spots.rug.x, z: entry.z }, pack.radius, layout);
+      if (dog.pos.z > corner.z + 0.08 && !arrived(dog.pos, entry)) {
+        return { ...travel(corner, 'trot', null), firm: true };
+      }
+      d.routine = { ...r, across: true };
+    }
+    return { ...travel(r.goal, 'trot', headingTo(r.goal, viewerPoint(layout)), r.posture), firm: true, pad: true };
   }
   return r.goal ? travel(r.goal, 'walk', r.facing, r.posture) : still(r.posture, 'idle', r.facing);
 }
