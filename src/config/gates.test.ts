@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { GATE_SWITCHES, gateValue } from './gates';
 
 describe('gate switches', () => {
-  // Dec 24. The first id is today's play, then the recommendation and any other comparisons.
+  // The first id is today's play, then the recommendation and any other comparisons.
   test.each([
     ['home.closeUp', 'G20', 'room', 'close-up', 'close-up-expressions'],
     ['hud.sceneControls', 'G21', 'plates', 'outline', 'plain', 'outline-scrim'],
@@ -22,6 +22,7 @@ describe('gate switches', () => {
     ['economy.shop', 'G14', 'off', 'on'],
     ['home.room', 'G15', 'today', 'wider'],
     ['home.arrange', 'G15', 'off', 'on'],
+    ['captions.variety', 'G29', 'today', 'varied'],
   ])('%s keeps its release choices separate from the recommendation', (key, gate, provisional, recommended, ...others) => {
     const sw = GATE_SWITCHES.find((s) => s.key === key);
     expect(sw).toMatchObject({ gate, provisional, recommended });
