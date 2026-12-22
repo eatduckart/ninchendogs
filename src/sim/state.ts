@@ -135,8 +135,6 @@ export interface BodyClock {
    * along; one rocking to and fro nets next to nothing.
    */
   readonly drift?: { readonly at: number; readonly vx: number; readonly vz: number };
-  /** The latest step of a turn away from its back to the viewer that goes on past a toy, having waited (body.ts TOY_UNDER_ESCAPE_S). */
-  readonly turnedPast?: number;
 }
 
 export interface Mind {

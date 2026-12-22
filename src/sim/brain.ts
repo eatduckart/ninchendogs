@@ -661,10 +661,9 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     posturePhase: dog.posturePhase, posture: dog.posture, body: d.body,
   };
   const res = stepBody(frame, desire, { pack, layout: c.layout, neighbours: c.neighbours, holding: d.holding !== null, now, heldFor: Math.max(heldShort?.seconds ?? 0, m.onSpot?.seconds ?? 0),
-    turnHeldFor, backTurned: (m.backTurnedFor ?? 0) > 0,
-    bowlToys: atCare && (desire.align || desire.loop === 'sniff' || desire.loop === 'eat' || desire.loop === 'drink') &&
+    bowlTurn: atCare && (desire.align || desire.loop === 'sniff' || desire.loop === 'eat' || desire.loop === 'drink') &&
       (!desire.goal || arrived(dog.pos, desire.goal))
-      ? lyingToys(scratch.toys, null)
+      ? { heldFor: turnHeldFor, toys: lyingToys(scratch.toys, null) }
       : undefined,
     // (Waiting for a toy still in the air, any time on one spot counts: it is not yet held up on its way.)
     heldHere: firm === 'waiting' ? m.onSpot?.seconds ?? 0 : Math.min(m.onSpot?.seconds ?? 0, heldShort?.seconds ?? 0) });

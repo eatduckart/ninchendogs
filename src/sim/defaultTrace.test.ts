@@ -296,7 +296,7 @@ const ARRANGED: Record<string, string> = {
   ...RECORDED,
   'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: em9k5vwfub',
   // 2026-12-21, turning round. Before: '3600 steps, 0 meals, 0 drinks: x8repbrk45'.
-  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 2a055l5cz4c',
+  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: qbmi0m4161',
   // 2026-12-21, turning round. Before: '3600 steps, 2 meals, 0 drinks: 21efgejq8b9'.
   'three dogs in random play, seed 2': '3600 steps, 1 meals, 0 drinks: ujzj1208d4',
 };
