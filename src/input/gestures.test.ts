@@ -238,6 +238,22 @@ describe('gesture wiring', () => {
       expect(floorAt.mock.calls[0][2]?.metres).toBeGreaterThan(0);
     });
 
+    it('counts a diagonal step of one pixel as resting at any position on the canvas', () => {
+      const angle = Math.PI / 90;
+      const x = 100 + Math.cos(angle), y = 100 + Math.sin(angle);
+      moveAt(40, x, y);
+      moveAt(76, x + 13, y);
+      liftAt(84, x + 63, y);
+      expect(floorAt.mock.calls).toEqual([[x + 63, y]]);
+    });
+
+    it('remembers a moving start inside the tap area when the press leaves the last 100 ms', () => {
+      moveAt(40, 101.01);
+      moveAt(76, 114.01);
+      liftAt(110, 164.01);
+      expect(floorAt).toHaveBeenCalledWith(164.01, 100, { dx: expect.closeTo(50), dy: 0, metres: 0.6 });
+    });
+
     it.each([[0, 8], [0.5, 34], [1, 35]] as const)('reads a rest of %s px at the press then %i ms of movement', (drift, span) => {
       moveAt(50, 100 + drift);
       expect(aiming).not.toHaveBeenCalled();

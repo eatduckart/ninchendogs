@@ -48,12 +48,13 @@ describe('gestures', () => {
     expect(edge.state.kind).toBe('pressed');
     expect(pointerHeld(edge.state, 500).state).toEqual(edge.state);
     const aiming = pointerMove(edge.state, 1, at(106, 129, 520), head);
+    const pastEdge = { ...at(106, 129, 520), stillFrom: at(106, 128, 10) };
     expect(aiming).toEqual({
-      state: { kind: 'aiming', pointer: 1, toy: 'ball', samples: [at(106, 129, 520)] },
+      state: { kind: 'aiming', pointer: 1, toy: 'ball', samples: [pastEdge] },
       intents: [],
     });
     expect(pointerMove(aiming.state, 1, at(199, 165, 620), other)).toEqual({
-      state: { kind: 'aiming', pointer: 1, toy: 'ball', samples: [at(106, 129, 520), at(199, 165, 620)] },
+      state: { kind: 'aiming', pointer: 1, toy: 'ball', samples: [pastEdge, at(199, 165, 620)] },
       intents: [],
     });
     expect(pointerMove(aiming.state, 2, at(120, 130, 550), other)).toEqual(aiming);
