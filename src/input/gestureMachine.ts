@@ -31,6 +31,7 @@ export const GESTURE = {
   flickWindowMs: 100,
   flickSpanMs: 35,
   flickRestMs: 50,
+  flickSamples: 160,
   flickStart: 300,
   flickFull: 1100,
   flickMaxM: 0.6,
@@ -85,7 +86,10 @@ function recentDrag(samples: readonly PointerSample[], next: PointerSample): Poi
   // Keep the whole movement window through a short delay before lift, even if the
   // browser repeats a stationary touch. Bound the count for events sharing a timestamp.
   const keepMs = GESTURE.flickWindowMs + GESTURE.flickRestMs;
-  return [...samples.filter(p => next.t - p.t <= keepMs).slice(-31), next];
+  const recent = samples.filter(p => next.t - p.t <= keepMs);
+  if (recent.length === GESTURE.flickSamples) recent.shift();
+  recent.push(next);
+  return recent;
 }
 
 /** A short, consistent movement as the hand lifts. Pausing or turning back keeps the precise aim. */
@@ -96,6 +100,8 @@ export function flickAtLift(samples: readonly PointerSample[], up: PointerSample
   if (i < 0) return;
   const last = samples[i], end = samples[i + 1] ?? up;
   if (up.t - end.t >= GESTURE.flickRestMs) return;
+  // If the sample cap could have hidden a turn inside the window, aim under the finger.
+  if (samples.length >= GESTURE.flickSamples && end.t - samples[0].t <= GESTURE.flickWindowMs) return;
   const recent = [...samples.filter(p => end.t - p.t <= GESTURE.flickWindowMs), up];
   // If the hand slowed to a drag, earlier speed should not carry it past the finger.
   if (1000 * Math.hypot(up.x - last.x, up.y - last.y) <= GESTURE.flickStart * (end.t - last.t)) return;
