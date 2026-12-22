@@ -32,10 +32,12 @@ export interface TossQueue<T> {
   choosing(open: boolean): void;
   /** A choice waiting for the camera or handed over for the next sim step. */
   pending(toy: ToyId): boolean;
+  /** The request at the front for this toy, including the interval before its first step. */
+  first(toy: ToyId): T | undefined;
   /** A dog picked it up while it waited. Setting it down later never revives an earlier choice. */
   pickedUp(toy: ToyId): void;
   /** Oldest first, one per free toy. An earlier flight or request keeps that toy's place. */
-  due(now: number, ready: boolean, toys?: World['toys']): T[];
+  due(now: number, ready: boolean, toys?: World['toys'], canSend?: (toss: T) => boolean): T[];
   /** A sim step has taken every toss handed over. */
   stepped(): void;
   /** What to ask of the camera for this draw. Call only on frames actually drawn. */
@@ -45,10 +47,11 @@ export interface TossQueue<T> {
 }
 
 export function createTossQueue<T extends { readonly toy: ToyId }>(option: TossViewOption): TossQueue<T> {
-  let waiting: { readonly toss: T; readonly since: number }[] = [];
+  let waiting: { readonly toss: T; readonly since: number; viewDue?: boolean }[] = [];
   let picking = false;
   /** Handed to the sim and not yet stepped: the camera keeps the view the tosses are judged in. */
-  const sent = new Set<ToyId>();
+  const sent = new Map<ToyId, T>();
+  const first = (toy: ToyId) => sent.get(toy) ?? waiting.find(w => w.toss.toy === toy)?.toss;
   let sentAsk: TossViewAsk | null = null;
   /** The last ask drawn by the camera (what `ready` reports on). */
   let lastAsk: TossViewAsk = 'follow';
@@ -63,26 +66,33 @@ export function createTossQueue<T extends { readonly toy: ToyId }>(option: TossV
     choosing(open) {
       picking = open;
     },
-    pending(toy) {
-      return sent.has(toy) || waiting.some((w) => w.toss.toy === toy);
-    },
+    first,
+    pending: toy => first(toy) !== undefined,
     pickedUp(toy) {
       waiting = waiting.filter((w) => w.toss.toy !== toy);
       if (sent.delete(toy) && sent.size === 0) sentAsk = null;
     },
-    due(now, ready, toys = {}) {
+    due(now, ready, toys = {}, canSend) {
       if (!waiting.length) return [];
       const going: T[] = [];
-      waiting = waiting.filter(({ toss, since }) => {
+      waiting = waiting.filter(request => {
+        const { toss, since } = request;
         const state = toys[toss.toy];
         if (state?.heldBy) return false;
         if (sent.has(toss.toy) || state?.inFlight || state?.asked) return true;
         // Each choice gets its own wait. An older toy still in flight cannot shorten it.
         const wanted = waitAsk(since, now);
         const stands = ready && (wanted !== 'widen' || lastAsk === 'widen');
-        if (!stands && now - since < longest) return true;
+        if (!request.viewDue && !stands && now - since < longest) return true;
+        if (canSend && first(toss.toy) !== toss) return true;
+        // The camera wait has already finished. After a fold, use the first
+        // usable view even if it is still moving toward its resting place.
+        if (canSend && !canSend(toss)) {
+          request.viewDue = true;
+          return true;
+        }
         sentAsk ??= wanted;
-        sent.add(toss.toy);
+        sent.set(toss.toy, toss);
         going.push(toss);
         return false;
       });

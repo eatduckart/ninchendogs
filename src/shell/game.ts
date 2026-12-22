@@ -31,7 +31,8 @@ import { buildLayout, type Company } from '../scenes/home/arrangement';
 import type { Arrangement } from '../game/items';
 import { createWorld, SIM_HZ, stepWorld } from '../sim';
 import { mindReadout } from '../sim/readout';
-import type { Intent, SimContext, Vec2, World } from '../sim/types';
+import { usableCamera } from '../sim/tossPath';
+import type { Intent, SimContext, TossCamera, Vec2, World } from '../sim/types';
 import { stepCaption, type StepCaption } from '../strings/captions';
 import type { GameActions, HudModel } from '../ui/types';
 import { MAX_FRAME_MS, tickClock } from './clock';
@@ -277,6 +278,7 @@ export function createGame(deps: GameDeps): Game {
         features,
         layout,
         lightingTime: () => lightingTime(settings.peek().keepDaytime, settings.peek().devMode, search),
+        toyInHand: features['play.dragToss'] === 'drag' ? toyInHand : undefined,
         onProgress: (fraction) => {
           if (token === generation) setHud({ progress: Math.round(fraction * 100) / 100 });
         },
@@ -345,10 +347,16 @@ export function createGame(deps: GameDeps): Game {
     void load(packsAtHome());
   }
 
-  function canAim(toy: ToyId): boolean {
+  function toyInHand(toy: ToyId): boolean {
+    return aiming === toy || !!tosses.first(toy)?.aim || !!curr.toys[toy]?.asked?.aim;
+  }
+
+  // Begin only from rest. If the toy is nosed aside during a drag, accept the lift
+  // and let the queue wait for it to settle. A throw already in sight keeps its turn.
+  function canAim(toy: ToyId, lifting = false): boolean {
     const state = curr.toys[toy];
     return ctx.features?.['play.dragToss'] === 'drag' && hud.peek().phase === 'ready' && !hud.peek().closeUp &&
-      !!state && !state.heldBy && !state.inFlight && !state.then && !state.asked && !tosses.pending(toy) &&
+      !!state && !state.heldBy && (!state.inFlight || (lifting && !state.sight)) && !state.then && !state.asked && !tosses.pending(toy) &&
       perchHeightAt(ctx.layout, state.pos) === 0;
   }
 
@@ -358,7 +366,7 @@ export function createGame(deps: GameDeps): Game {
    */
   function gesture(intent: Intent): void {
     if (intent.kind === 'toss-toy') {
-      if (intent.aim && intent.toy === aiming && canAim(aiming)) askForToss(aiming, intent.aim);
+      if (intent.aim && intent.toy === aiming && canAim(aiming, true)) askForToss(aiming, intent.aim);
       return;
     }
     intents.push(intent);
@@ -471,6 +479,8 @@ export function createGame(deps: GameDeps): Game {
 
   function askForToss(toy: ToyId, aim?: Vec2): void {
     if (curr.toys[toy]?.heldBy) return;
+    // A keyboard choice can arrive while the pointer is still down on this toy.
+    if (!aim && aiming === toy) aiming = null;
     // Keep the new moment clear for its own caption. Both paths use the same clearance check.
     caption = null;
     const view = loaded && hud.peek().phase === 'ready' ? loaded.view : null;
@@ -478,14 +488,12 @@ export function createGame(deps: GameDeps): Game {
     if (view) {
       tosses.ask(toss, tossTime);
       sendWaitingTosses(view);
-    } else sendToss(null, toss);
+    } else if (!aim) sendToss(toss);
     refreshHud(frameTime);
   }
 
   /** Hands a toss to the sim, judged in the view as last drawn (sim TossCamera). */
-  function sendToss(view: GameView | null, toss: TossRequest): void {
-    // Judged in the player's own view: the toy comes up from the bottom of this screen and lands in plain view on it.
-    const camera = view && hud.peek().phase === 'ready' ? view.tossCamera() : undefined;
+  function sendToss(toss: TossRequest, camera?: TossCamera): void {
     intents.push({ kind: 'toss-toy', ...toss, ...(camera ? { camera } : {}) });
   }
 
@@ -494,7 +502,12 @@ export function createGame(deps: GameDeps): Game {
    * view drawn while it flies), or once each has waited its longest (shell/tossQueue.ts).
    */
   function sendWaitingTosses(view: GameView): void {
-    for (const toss of tosses.due(tossTime, view.tossViewReady(), curr.toys)) sendToss(view, toss);
+    // A fold after release can briefly leave no usable view. Only a drag needs to
+    // wait for it. Judge the throw in the very view that passed the check.
+    let sampled: TossCamera | undefined;
+    const camera = () => hud.peek().phase === 'ready' ? (sampled ??= view.tossCamera()) : undefined;
+    const due = tosses.due(tossTime, view.tossViewReady(), curr.toys, toss => !toss.aim || usableCamera(camera()));
+    for (const toss of due) sendToss(toss, camera());
   }
 
   /** Progress joined in from elsewhere: dress each dog as the save now says, and redraw the HUD. */
