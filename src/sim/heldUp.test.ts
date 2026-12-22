@@ -47,6 +47,19 @@ describe('a dog held up on its way', () => {
     expect(w.t).toBeLessThan(5);
   });
 
+  it('picks up the toy it stands facing, though it let an earlier turn be a moment ago', () => {
+    // It lets a toy be when its turn to it is held by the other dog; facing the toy already, there is no turn to let be.
+    let w = scene({ ball: { x: 0.1, z: 0.1 } }, { x: -0.5, z: 0.5 }, 2.2, { routine: { kind: 'toy', stage: 'chase', toy: 'ball', detour: null, toPlayer: true, stageUntil: 0, points: [], leg: 0, teased: false, until: 60 } });
+    let before = w;
+    const stage = (at: World): string => { const r = (at.dogs[roster[0]!] as SimDog).mind.routine; return r.kind === 'toy' ? r.stage : r.kind; };
+    for (let t = 0; t < 10 * SIM_HZ && stage(w) === 'chase'; t++) { before = w; w = stepWorld(w, [], ctx); }
+    expect(stage(w)).toBe('pickup');
+    const dog = before.dogs[roster[0]!] as SimDog;
+    const letBe = { goal: null, to: dog.pos, since: before.t - 1, until: before.t - 0.5, keep: before.t + 2, turn: true };
+    const next = stepWorld({ ...before, dogs: { ...before.dogs, [dog.id]: { ...dog, mind: { ...dog.mind, giveWay: letBe } } as SimDog } }, [], ctx);
+    expect(stage(next)).toBe('pickup');
+  });
+
   it('never idles beside the toy it goes after with its back to the viewer (seed 7, no input after the opening)', () => {
     // It drew idle here from 15.9 to 22.0 s, up to 149 degrees from the viewer and going nowhere. An idle pose is standing about, whatever its routine.
     const idle = resolveAction(DOG_PACKS[0]!, 'idle');
@@ -84,7 +97,7 @@ describe('a dog held up on its way', () => {
     while (w.t < 0.5) w = stepWorld(w, [], ctx);
     const { nudge: after, nosed } = (w.dogs[roster[0]!] as SimDog).mind;
     expect(after?.stage).toBe('done');
-    expect(nosed ?? []).toEqual([]);
+    expect(nosed?.toys ?? []).toEqual([]);
   });
 
   it('at a bowl keeps facing it while it waits its turn, its back to the viewer or not', () => {
