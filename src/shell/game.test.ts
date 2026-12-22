@@ -1056,6 +1056,22 @@ describe('the running game', () => {
       expect(tosses()).toEqual([]);
     });
 
+    it('uses the wider view for the nearer toss option while the camera is unchanged', async () => {
+      setGateOverride('home.tossView', 'nearer');
+      expect(gateValue('home.tossView', true)).toBe('nearer');
+      const h = await harness({ devMode: true });
+      const view = created[0]!.view;
+      vi.mocked(view.tossViewReady).mockReturnValue(false);
+      h.game.actions.choosingToy(true);
+      h.play(0.1);
+      expect(asked(view)).toBe('widen');
+      h.game.actions.tossToy('ball');
+      h.game.actions.choosingToy(false);
+      h.play(0.1);
+      expect(asked(view)).toBe('widen');
+      expect(tosses()).toEqual([]);
+    });
+
     it('lets the picker be put away without a toss: the view is no longer asked to widen', async () => {
       const h = await harness();
       const view = created[0]!.view;
