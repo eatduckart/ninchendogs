@@ -186,6 +186,8 @@ export interface Mind {
   readonly petInputAt: number;
   /** Set by a close-up entry. Later strokes renew the stay even after the dog has set off. */
   readonly closeUntil?: number;
+  /** During a visit the hand can still be resting by a tucked paw, without another pet. */
+  readonly tuckedTouch?: boolean;
   /** The current stroke has counted toward the offer, even if the dog tucks a paw. */
   readonly strokeCounted: boolean;
   /** 0..1 how pleasant the current strokes are (slow strokes are best). */
