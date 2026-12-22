@@ -90,7 +90,9 @@ jobs:
       - run: npx playwright install --with-deps "$GITHUB_JOB"
       - name: Play
         env:
+          # The long stay is always 20 minutes, whatever a run by hand asks of the robot player.
           NINCHENDOGS_NIGHT_MINUTES: '20'
+          NO_COLOR: '1'
         run: npx playwright test -c playwright.night.config.ts --project="$GITHUB_JOB" 2>&1 | tee night.log
       - name: Summary
         if: always()

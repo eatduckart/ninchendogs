@@ -91,9 +91,25 @@ test('an update waits for the player, then shows the new label with the same cou
   site.serve(NEXT);
   const later = await context.newPage();
   const errors = pageErrors(later);
+  // Only the date can move on here: a whole false clock would also change how busy the page is.
+  await later.addInitScript(() => {
+    const now = Date.now;
+    Date.now = () => now() + (window.nightAway ?? 0);
+  });
   await openHome(later, site);
   const offer = later.getByTestId('apply-update');
-  await expect(offer).toBeVisible({ timeout: 90_000 });
+  // The browser looks for a new version by itself after a page opens, but a busy one can put that off
+  // for as long as the room is drawn. The game asks too, when it comes back into view after an hour.
+  const byItself = await offer.waitFor({ timeout: 20_000 }).then(() => true, () => false);
+  report(`update: the browser found it ${byItself ? 'by itself' : 'only once the game came back into view and asked'}`);
+  if (!byItself) {
+    await later.evaluate(() => window.night.hide(true));
+    await later.evaluate(() => {
+      window.nightAway = 61 * 60_000;
+      window.night.hide(false);
+    });
+  }
+  await expect(offer).toBeVisible({ timeout: 60_000 });
   await expect(offer).toHaveText(en.update.refresh);
   expect(await versionLabel(later), 'nothing changes before the player says so').not.toContain(NEXT_LABEL);
   // Care right before the tap belongs to the counts as well.

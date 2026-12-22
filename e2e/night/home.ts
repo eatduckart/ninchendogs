@@ -37,6 +37,8 @@ declare global {
     night: NightPage;
     /** Set on a page about to reload. */
     nightLeaving?: boolean;
+    /** How far the date has moved on, in ms (network.night.ts). */
+    nightAway?: number;
     /** Frame lengths in ms since they were last read (stay.night.ts). */
     nightFrames?: number[];
   }
@@ -241,12 +243,15 @@ export async function toss(page: Page): Promise<void> {
   await page.getByTestId(`toy-${TOY_IDS[0]}`).tap();
 }
 
-/** Care, the column that counts it, and the minutes of play before a dog is ready for it. */
+/**
+ * Care, the column that counts it, and the seconds of play to begin with. A dog is ready for a drink
+ * after 280 s (src/sim/wants.ts and the packs' rates), and any earlier none has had one by itself.
+ */
 export const CARE = [
-  { name: 'a stroke', column: 0, give: stroke, minutes: 0 },
-  { name: 'a meal', column: 1, give: meal, minutes: 0 },
-  { name: 'a drink', column: 2, give: drink, minutes: 5 },
-  { name: 'a toss', column: 3, give: toss, minutes: 0 },
+  { name: 'a stroke', column: 0, give: stroke, playFirst: 0 },
+  { name: 'a meal', column: 1, give: meal, playFirst: 0 },
+  { name: 'a drink', column: 2, give: drink, playFirst: 278 },
+  { name: 'a toss', column: 3, give: toss, playFirst: 0 },
 ] as const;
 export const [STROKE, MEAL] = CARE;
 
