@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { auditMerges, classify, deployState, easternHalfDay, headState, inboxState, loopRunning, ownerNoteIds, parseList, reviewQueue, secondWatch } from './claude-ready.mjs';
+import fs from 'node:fs';
+import {
+  auditMerges, classify, comparePrompts, daytimeMinutes, deployState, dueWork, easternHalfDay, gatesState, headState, inboxState,
+  needsSecond, ownerNoteIds, parseList, pickStarts, printedPrompts, readMemory, reviewQueue, secondQueue, secondWatch, settleStarts,
+} from './claude-ready.mjs';
 
 const NOW = Date.parse('2026-12-21T12:00:00Z');
 const ago = (minutes) => new Date(NOW - minutes * 60000).toISOString();
@@ -9,6 +13,7 @@ const lists = {
   risky: parseList('# risky\nsrc/sim/\nsrc/**/types.ts\nREVIEW.md\n'),
   high: parseList('src/engine/\nsrc/scenes/home/   # looks\ndocs/DESIGN.md\n'),
   xhigh: parseList('src/sim/\n'),
+  logs: parseList('STATE.md\ndocs/DECISIONS.md\n'),
 };
 
 const check = (name, conclusion = 'SUCCESS', status = 'COMPLETED') =>
@@ -108,28 +113,66 @@ describe('reviewQueue', () => {
   });
 });
 
-describe('secondWatch', () => {
+describe('the second opinion', () => {
   const riskyFiles = [{ path: 'src/sim/world.ts' }];
-  it('stays quiet while the second opinion is recent and the loop is writing its heartbeat', () => {
-    const w = secondWatch([pr({ files: riskyFiles, statusCheckRollup: [check('verify'), status('review/second', 'PENDING', 20)] })], lists, NOW, { installed: true, stop: false, heartbeatMin: 3 });
-    expect(w.paused).toBe(false);
+  const logFiles = [{ path: 'STATE.md' }, { path: 'docs/DECISIONS.md' }];
+  it('is needed on a risky path and on a claude/ head beyond the shared logs', () => {
+    expect(needsSecond(pr(), lists)).toBe(false);
+    expect(needsSecond(pr({ files: riskyFiles }), lists)).toBe(true);
+    expect(needsSecond(pr({ headRefName: 'claude/topic' }), lists)).toBe(true);
+    expect(needsSecond(pr({ headRefName: 'claude/log', files: logFiles }), lists)).toBe(false);
+    expect(needsSecond(pr({ headRefName: 'claude/log', files: [...logFiles, { path: 'src/ui/Sheet.tsx' }] }), lists)).toBe(true);
   });
-  it('flags a second opinion pending past its limit', () => {
-    const w = secondWatch([pr({ files: riskyFiles, statusCheckRollup: [check('verify'), status('review/second', 'PENDING', 95)] })], lists, NOW, null);
-    expect(w.flags).toHaveLength(1);
-    expect(w.paused).toBe(true);
+  it('is needed when a list or the file list could not be read whole', () => {
+    expect(needsSecond(pr({ headRefName: 'claude/log', files: logFiles }), { ...lists, logs: null })).toBe(true);
+    expect(needsSecond(pr({ headRefName: 'claude/log', files: logFiles, changedFiles: 9 }), lists)).toBe(true);
+    expect(needsSecond(pr({ changedFiles: 140 }), lists)).toBe(true);
+    expect(needsSecond(pr(), { ...lists, risky: null })).toBe(true);
   });
-  it('flags a claude/ head with no second opinion an hour after verify, and not a codex/ routine head', () => {
+  it('queues ready heads that have none, takes over a stale one and leaves a head already sent back', () => {
+    const roll = (...extra) => ({ files: riskyFiles, statusCheckRollup: [check('verify'), ...extra] });
+    const q = secondQueue([
+      pr({ number: 9, ...roll() }),
+      pr({ number: 1, ...roll(status('review/second', 'PENDING', 20)) }),
+      pr({ number: 2, ...roll(status('review/second', 'PENDING', 130)) }),
+      pr({ number: 3, ...roll(status('review/second', 'SUCCESS')) }),
+      pr({ number: 4, ...roll(status('review/primary', 'FAILURE')) }),
+      pr({ number: 5, ...roll(status('review/primary', 'SUCCESS')) }),
+      pr({ number: 6, ...roll(), isDraft: true }),
+      pr({ number: 7, ...roll(), isCrossRepository: true }),
+      pr({ number: 8 }),
+    ], lists, NOW);
+    expect(q.map((r) => r.pr)).toEqual([2, 5, 9]);
+    expect(q[0].takeover).toBe(true);
+    expect(JSON.stringify(q)).not.toContain('primary');
+  });
+  it('is late when pending past its limit, or absent an hour after verify', () => {
     const old = { ...check('verify'), completedAt: ago(70) };
-    const w = secondWatch([pr({ number: 1, headRefName: 'claude/log', statusCheckRollup: [old] }), pr({ number: 2, statusCheckRollup: [old] })], lists, NOW, null);
-    expect(w.flags.map((f) => f.pr)).toEqual([1]);
-    expect(secondWatch([pr({ headRefName: 'claude/log', isCrossRepository: true, statusCheckRollup: [old] })], lists, NOW, null).flags).toEqual([]);
+    const w = secondWatch([
+      pr({ number: 1, files: riskyFiles, statusCheckRollup: [check('verify'), status('review/second', 'PENDING', 95)] }),
+      pr({ number: 2, files: riskyFiles, statusCheckRollup: [check('verify'), status('review/second', 'PENDING', 20)] }),
+      pr({ number: 3, headRefName: 'claude/topic', statusCheckRollup: [old] }),
+      pr({ number: 4, headRefName: 'claude/log', files: logFiles, statusCheckRollup: [old] }),
+      pr({ number: 5, statusCheckRollup: [old] }),
+      pr({ number: 6, files: riskyFiles, statusCheckRollup: [old, status('review/primary', 'FAILURE')] }),
+    ], lists, NOW);
+    expect(w.flags.map((x) => x.pr)).toEqual([1, 3]);
+    expect(w.paused).toBe(true);
+    expect(secondWatch([], lists, NOW).paused).toBe(false);
   });
-  it('notes a resting loop: a STOP file or a heartbeat that has gone quiet', () => {
-    expect(secondWatch([], lists, NOW, { installed: true, stop: true, heartbeatMin: 2 }).loopNotes).toHaveLength(1);
-    expect(secondWatch([], lists, NOW, { installed: true, stop: false, heartbeatMin: 55 }).paused).toBe(true);
-    expect(secondWatch([], lists, NOW, { installed: true, stop: false, heartbeatMin: 30 }).paused).toBe(false);
-    expect(secondWatch([], lists, NOW, { installed: false, stop: false, heartbeatMin: null }).paused).toBe(false);
+  it('counts from when a head left draft, when that came after verify', () => {
+    const long = pr({ files: riskyFiles, statusCheckRollup: [{ ...check('verify'), completedAt: ago(250) }] });
+    const notes = (readyAt) => secondWatch([long], lists, NOW, undefined, readyAt).flags.map((x) => x.note);
+    expect(notes(() => ago(5))).toEqual([]);
+    expect(notes(() => ago(61))).toEqual(['no review/second 61 minutes after it was marked ready']);
+    expect(notes(() => ago(300))).toEqual(['no review/second 250 minutes after verify']);
+    expect(notes(() => null)).toEqual(['no review/second 250 minutes after verify']);
+    expect(notes(() => { throw new Error('not reachable'); })).toEqual([]);
+  });
+  it('asks when a head left draft only for one that would be late', () => {
+    const asked = [];
+    secondWatch([pr({ files: riskyFiles })], lists, NOW, undefined, (n) => { asked.push(n); return null; });
+    expect(asked).toEqual([]);
   });
 });
 
@@ -146,12 +189,11 @@ describe('auditMerges', () => {
     const [a] = auditMerges([merged({ comments: [], statusCheckRollup: [check('verify')] })], lists, NOW, 180);
     expect(a.departures).toHaveLength(2);
   });
-  it('reports a claude/ head merged without a second opinion only while the loop runs, and a second opinion that asked for changes', () => {
-    const running = { installed: true, stop: false, heartbeatMin: 4 };
-    expect(loopRunning(running)).toBe(true);
-    expect(auditMerges([merged({ headRefName: 'claude/log' })], lists, NOW, 180, running)[0].departures).toHaveLength(1);
-    expect(auditMerges([merged({ headRefName: 'claude/log' })], lists, NOW, 180, { ...running, stop: true })[0].departures).toEqual([]);
-    expect(auditMerges([merged({ headRefName: 'claude/log' })], lists, NOW, 180)[0].departures).toEqual([]);
+  it('reports a change merged without the second opinion it needs, and one that asked for changes', () => {
+    const missing = ['merged without the second opinion this change needs'];
+    expect(auditMerges([merged({ headRefName: 'claude/topic' })], lists, NOW, 180)[0].departures).toEqual(missing);
+    expect(auditMerges([merged({ files: [{ path: 'src/sim/world.ts' }] })], lists, NOW, 180)[0].departures).toEqual(missing);
+    expect(auditMerges([merged({ headRefName: 'claude/log', files: [{ path: 'STATE.md' }], changedFiles: 1 })], lists, NOW, 180)[0].departures).toEqual([]);
     const withSecond = merged({ statusCheckRollup: [check('verify'), status('review/primary', 'SUCCESS'), status('review/second', 'FAILURE')] });
     expect(auditMerges([withSecond], lists, NOW, 180)[0].departures).toEqual(['review/second was failure']);
   });
@@ -228,13 +270,27 @@ describe('inboxState', () => {
     expect(s.pages.map((p) => [p.slug, p.gates])).toEqual([['aaaa', ['G21']], ['bbbb', ['G25']]]);
     expect(inboxState([c('Review page 2026-12-17 am\ngates=G21 slug=aaaa', 73 * 60)], NOW).pages).toEqual([]);
   });
+  it('offers an owner question again after three daytime hours, until it is settled', () => {
+    const at = Date.parse('2026-12-21T20:00:00Z'); // 3 pm Eastern
+    const row = (body, hoursBefore) => ({ body, createdAt: new Date(at - hoursBefore * 3600000).toISOString(), authorAssociation: 'MEMBER' });
+    const asked = (id, h) => row(`ANSWER lane=A id=${id} by=claude to=owner\nwords`, h);
+    const ids = (rows) => inboxState(rows, at).overdue.map((o) => o.id);
+    expect(ids([asked('A1', 4), asked('A2', 2)])).toEqual(['A1']);
+    expect(ids([asked('A1', 4), row('Answer lane=A id=A1 item=x (owner): yes', 1)])).toEqual([]);
+    expect(ids([asked('A1', 4), row('Answer lane=A id=loop item=x (owner): rulings\nThese answer id=A15, A16.', 1)])).toEqual(['A1']);
+    expect(ids([asked('A1', 4), row('Answer lane=A id=loop item=x (owner): rulings\nThese answer id=A15, A1.', 1)])).toEqual([]);
+    expect(ids([asked('A1', 4), row('Answer lane=A id=A13 item=A1 (owner): hold A15\nThe next is item A1.', 1)])).toEqual(['A1']);
+    expect(ids([asked('A1', 4), row('Answer lane=A id=A1 (no gate): yes', 1)])).toEqual([]);
+    expect(ids([asked('A1', 4), row('WAITS lane=A id=A1 by=claude', 1)])).toEqual([]);
+    expect(ids([asked('A1', 4), row('WAITS lane=B id=A1 by=claude', 1)])).toEqual(['A1']);
+  });
   it('collects the ids of owner notes already posted, from trusted authors only', () => {
     const ids = ownerNoteIds([c('OWNER id=deploy-abc1234 kind=deploy', 9), c('OWNER id=second-2026-12-21-am kind=second', 8, 'NONE'), c('ANSWER lane=A id=A1', 7)]);
     expect([...ids]).toEqual(['deploy-abc1234']);
   });
   it('skips a marker line whose id or lane is empty', () => {
     const rows = [c('QUESTION lane= id=A1', 9), c('QUESTION lane=A id= item=A1', 8), c('OWNER id= kind=deploy', 7)];
-    expect(inboxState(rows, NOW)).toEqual({ questions: [], notes: [], pages: [] });
+    expect(inboxState(rows, NOW)).toEqual({ questions: [], notes: [], pages: [], overdue: [] });
     expect(ownerNoteIds(rows).size).toBe(0);
   });
 });
@@ -244,5 +300,144 @@ describe('easternHalfDay', () => {
     expect(easternHalfDay(Date.parse('2026-12-21T12:00:00Z'))).toBe('2026-12-21-am');
     expect(easternHalfDay(Date.parse('2026-12-21T17:00:00Z'))).toBe('2026-12-21-pm');
     expect(easternHalfDay(Date.parse('2026-12-22T03:30:00Z'))).toBe('2026-12-21-pm');
+  });
+});
+
+describe('daytimeMinutes', () => {
+  it('counts only 8 am to 11 pm Eastern', () => {
+    expect(daytimeMinutes(Date.parse('2026-12-21T17:00:00Z'), Date.parse('2026-12-21T20:00:00Z'))).toBe(180);
+    // 10 pm to 9 am holds one hour of each day.
+    expect(daytimeMinutes(Date.parse('2026-12-22T03:00:00Z'), Date.parse('2026-12-22T14:00:00Z'))).toBe(120);
+  });
+});
+
+describe('gatesState', () => {
+  const at = Date.parse('2026-12-21T16:00:00Z'); // 11 am Eastern
+  const c = (body, minutes, authorAssociation = 'MEMBER') => ({ body, createdAt: new Date(at - minutes * 60000).toISOString(), authorAssociation });
+  const passed = [check('verify'), status('review/primary', 'SUCCESS')];
+  const pack = (over = {}) => pr({ labels: [{ name: 'gate-ready' }], statusCheckRollup: passed, ...over });
+  it('offers a package once its checks and first review have passed and it has no line at its head', () => {
+    const g = gatesState([
+      pack({ number: 1 }), pack({ number: 2, statusCheckRollup: [check('verify')] }), pack({ number: 3, isDraft: true }),
+      pack({ number: 4 }), pack({ number: 5 }), pr({ number: 6, statusCheckRollup: passed }),
+    ], [], [
+      c(`PRESCREEN pr=4 head=${SHA} result=held`, 30),
+      c(`PRESCREEN pr=5 head=${'b'.repeat(40)} result=pass`, 30),
+      c(`PRESCREEN pr=1 head=${SHA} result=pass`, 30, 'NONE'),
+    ], at);
+    expect(g.packages.map((p) => p.pr)).toEqual([1, 5]);
+    expect(g.packages[1].earlier).toEqual({ head: 'b'.repeat(40), result: 'pass' });
+    expect(g.waiting.map((w) => w.pr)).toEqual([2, 3]);
+  });
+  it('keeps offering a merged package for five days, unless a page already carried it', () => {
+    const merged = (n, days, comments = []) => pack({ number: n, mergedAt: new Date(at - days * 86400000).toISOString(), comments });
+    const g = gatesState([], [merged(1, 1), merged(2, 6), merged(3, 1, [c('Included in review page 2026-12-20 pm', 60)])], [], at);
+    expect(g.packages.map((p) => [p.pr, p.state])).toEqual([[1, 'merged']]);
+    const paged = [merged(3, 1, [c('Included in review page 2026-12-20 pm', 60)])];
+    const later = gatesState([], paged, [c(`PRESCREEN pr=3 head=${'b'.repeat(40)} result=pass`, 70)], at);
+    expect(later.packages).toEqual([{ pr: 3, sha: SHA, state: 'merged', earlier: { head: 'b'.repeat(40), result: 'pass' } }]);
+    expect(gatesState([], paged, [c(`PRESCREEN pr=3 head=${SHA} result=pass`, 70)], at).packages).toEqual([]);
+  });
+  it('says a page is due in its half day until one is posted, or on request', () => {
+    const due = (iso, rows = []) => gatesState([], [], rows, Date.parse(iso)).pageDue;
+    expect(due('2026-12-21T13:30:00Z')).toBe(true); // 8:30 am
+    expect(due('2026-12-21T13:29:00Z')).toBe(false);
+    expect(due('2026-12-21T22:29:00Z')).toBe(false);
+    expect(due('2026-12-21T22:30:00Z')).toBe(true); // 5:30 pm
+    expect(due('2026-12-21T12:30:00Z')).toBe(false); // 7:30 am
+    expect(due('2026-12-21T19:00:00Z')).toBe(false); // 2 pm
+    expect(due('2026-12-21T16:00:00Z', [c('Review page 2026-12-21 am', 60)])).toBe(false);
+    expect(due('2026-12-21T16:00:00Z', [c('Review page 2026-12-21 am', 60), c('PAGE REQUEST', 5)])).toBe(true);
+    expect(due('2026-12-21T16:00:00Z', [c('PAGE REQUEST', 65), c('Review page 2026-12-21 am', 60)])).toBe(false);
+  });
+});
+
+describe('the saved prompts', () => {
+  const doc = 'Prompt for **`one`** (a model), as saved:\n\n```text\nfirst\nsecond\n```\n\nPrompt for **`two`** (a model),\non two lines:\n\n```text\nonly\n```\n';
+  it('reads each printed prompt and names the first line that differs', () => {
+    const printed = printedPrompts(doc);
+    expect(printed).toEqual({ one: 'first\nsecond', two: 'only' });
+    const skill = (body) => `---\nname: x\ndescription: y\n---\n\n${body}\n`;
+    expect(comparePrompts(printed, { one: skill('first\nsecond').replaceAll('\n', '\r\n'), two: skill('other') }))
+      .toEqual([{ task: 'one', state: 'same' }, { task: 'two', state: 'different', line: 1 }]);
+    expect(comparePrompts(printed, {})[0]).toEqual({ task: 'one', state: 'absent' });
+  });
+  it('finds the prompts this repository prints', () => {
+    const real = printedPrompts(fs.readFileSync(new URL('../../docs/REVIEW-LOOP.md', import.meta.url), 'utf8'));
+    expect(Object.keys(real)).toEqual(expect.arrayContaining(['review-routine', 'review-risky', 'gate-batch', 'inbox-answers']));
+  });
+});
+
+describe('the watcher', () => {
+  const c = (body, minutes) => ({ body, createdAt: ago(minutes), authorAssociation: 'MEMBER' });
+  it('names each task with work, one key per piece', () => {
+    const due = dueWork({
+      open: [pr({ number: 1 }), pr({ number: 2, files: [{ path: 'src/sim/world.ts' }] })],
+      comments: [c('QUESTION lane=A id=A1 item=x', 5), c('OWNER id=n1 kind=page due=none', 5)],
+    }, lists, NOW);
+    expect(due.map((d) => [d.task, d.key])).toEqual([
+      ['review-routine', `1@${SHA}`], ['review-risky', `2@${SHA}`], ['review-second', `2@${SHA}`],
+      ['inbox-answers', 'q-A-A1'], ['inbox-answers', 'note-n1'],
+    ]);
+    expect(dueWork({ open: [], comments: [] }, lists, NOW)).toEqual([]);
+  });
+  it('names a stopped deploy run once, and a requested page', () => {
+    const seen = { open: [], merged: [], runs: [{ headSha: SHA, status: 'completed', conclusion: 'failure', databaseId: 1 }], comments: [c('PAGE REQUEST', 5)] };
+    expect(dueWork(seen, lists, NOW).map((d) => d.key)).toEqual(['deploy-aaaaaaa', `page-${ago(5)}`]);
+    const told = [c('OWNER id=deploy-aaaaaaa kind=deploy', 5), c('NOTIFIED id=deploy-aaaaaaa push=sent', 4)];
+    expect(dueWork({ ...seen, comments: told }, lists, NOW)).toEqual([]);
+  });
+  const work = [{ task: 'review-risky', key: 'a', why: 'a' }];
+  it('does not offer the same work again until half an hour has passed, and three times a day at most', () => {
+    let memory = {};
+    const offer = (now) => { const p = pickStarts(work, memory, now); memory = p.memory; return p.start.length; };
+    expect(offer(NOW)).toBe(1);
+    memory = settleStarts(memory, ['review-risky'], [], NOW);
+    expect(offer(NOW + 10 * 60000)).toBe(0);
+    for (const n of [1, 2]) {
+      expect(offer(NOW + n * 31 * 60000)).toBe(1);
+      memory = settleStarts(memory, ['review-risky'], [], NOW + n * 31 * 60000);
+    }
+    expect(offer(NOW + 5 * 3600000)).toBe(0);
+    memory = settleStarts(memory, [], [], NOW + 30 * 3600000);
+    expect(offer(NOW + 30 * 3600000)).toBe(1);
+  });
+  it('waits a little longer after each refused start, without counting it as a try', () => {
+    let memory = pickStarts(work, {}, NOW).memory;
+    memory = settleStarts(memory, [], ['review-risky'], NOW);
+    expect(pickStarts(work, memory, NOW + 2 * 60000).start).toEqual([]);
+    expect(pickStarts(work, memory, NOW + 4 * 60000).start).toHaveLength(1);
+    memory = settleStarts(memory, [], ['review-risky'], NOW + 4 * 60000);
+    expect(pickStarts(work, memory, NOW + 8 * 60000).start).toEqual([]);
+    expect(settleStarts(memory, ['review-risky'], [], NOW).refused).toEqual({});
+  });
+  it('counts work from the moment it is offered, even when no watcher reports back', () => {
+    let memory = {};
+    let offers = 0;
+    for (let hour = 0; hour < 24; hour += 1) {
+      const p = pickStarts(work, settleStarts(memory, [], [], NOW + hour * 3600000), NOW + hour * 3600000);
+      offers += p.start.length;
+      memory = p.memory;
+    }
+    expect(offers).toBe(3);
+  });
+  it('forgets refusals after a day, and reads a memory file of another shape as empty', () => {
+    let memory = {};
+    for (let i = 0; i < 6; i += 1) memory = settleStarts(memory, [], ['review-risky'], NOW);
+    const later = settleStarts(memory, [], ['review-risky'], NOW + 2 * 86400000);
+    expect(later.refused['review-risky'].times).toBe(1);
+    const empty = { keys: {}, refused: {}, offered: {} };
+    for (const odd of [null, [], 3, { keys: { a: null }, refused: { b: 1 }, offered: { c: [null] } }]) expect(readMemory(odd)).toEqual(empty);
+  });
+  it('takes a question posted twice under one id as one piece of work', () => {
+    const p = pickStarts([...work, ...work], {}, NOW);
+    expect(p.memory.keys['review-risky a'].tries).toBe(1);
+  });
+  it('counts only the heads one review run takes, so the next ones start as soon as it ends', () => {
+    const four = ['a', 'b', 'c', 'd'].map((key) => ({ task: 'review-routine', key, why: key }));
+    const first = pickStarts(four, {}, NOW);
+    expect(first.start[0].why).toEqual(['a', 'b', 'c']);
+    const memory = settleStarts(first.memory, ['review-routine'], [], NOW);
+    expect(pickStarts(four, memory, NOW + 60000).start[0].why).toEqual(['d']);
   });
 });
