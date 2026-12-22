@@ -167,8 +167,8 @@ import { createWorld } from './world';
  * viewer now counts across clips (brain.ts Mind.backTurnedFor). Compared step by step, only random play
  * seed 2 changes, first at 51.50 s, where a dog that has been sniffing turns round a little sooner.
  *
- * Recorded again on purpose (2026-12-21, one try at a toy that does not move, from one place: world.ts
- * NOSED_PLACE_M). Only random play seed 2 changes, first at 21.57 s: a dog going to the player lets a toy be.
+ * Recorded again on purpose (2026-12-21, one try at a toy that does not move, for each activity or new call:
+ * state.ts Mind.nosed). Only random play seed 2 changes, first at 21.57 s: a dog going to the player lets a toy be.
  *
  * Recorded again on purpose (2026-12-21, turning beside a lying toy: brain.ts TURN_STEP_S). A dog whose turn a
  * toy holds makes it where there is room. Only the two play runs change, each first where a stroked dog's turn
@@ -273,7 +273,7 @@ const RECORDED: Record<string, string> = {
   // 2026-12-21, turning beside a lying toy. Before: '3600 steps, 3 meals, 0 drinks: 2dyasccz8f3'.
   'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 11n911i9dsw',
   // 2026-12-21, turning round. Before: '3600 steps, 2 meals, 0 drinks: 2cbzc4r3g1f'.
-  // 2026-12-21, one try at a toy from one place. Before: '3600 steps, 2 meals, 0 drinks: 1rq6pequz4p'.
+  // 2026-12-21, one try at a toy that does not move. Before: '3600 steps, 2 meals, 0 drinks: 1rq6pequz4p'.
   // 2026-12-21, turning beside a lying toy. Before: '3600 steps, 3 meals, 0 drinks: 202hktno40u'.
   // 2026-12-21, no stalled chase. Before: '3600 steps, 3 meals, 0 drinks: 1xx3532quf1'.
   'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 1ljv7zkcf6k',

@@ -47,6 +47,30 @@ describe('a dog held up on its way', () => {
     expect(w.t).toBeLessThan(5);
   });
 
+  it.each(['elsewhere', 'here, for a dog that has gone'])('turns to its toy and picks it up, though a moment ago it let a turn be %s', (where) => {
+    const pos = { x: -0.1, z: 0.1 }, to = where === 'elsewhere' ? { x: -0.7, z: 0.6 } : pos;
+    let w = scene({ ball: { x: 0.1, z: 0.1 } }, pos, -90 * DEG, {
+      routine: { kind: 'toy', stage: 'chase', toy: 'ball', detour: null, toPlayer: true, stageUntil: 0, points: [], leg: 0, teased: false, reaching: true, until: 60 },
+      giveWay: { goal: null, to, from: to, since: 0, until: 0, keep: 3, turn: true },
+    });
+    while (w.t < 5 && w.dogs[roster[0]!]!.holding === null) w = stepWorld(w, [], ctx);
+    expect(w.dogs[roster[0]!]!.holding).toBe('ball');
+  });
+
+  it('comes to its toy afresh once that is tossed again', () => {
+    const chase = { kind: 'toy', stage: 'chase', toy: 'ball', detour: null, toPlayer: true, stageUntil: 0, points: [], leg: 0, teased: false, reaching: true, until: 60 } as const;
+    let w = scene({ ball: { x: 0.1, z: 0.1 } }, { x: -0.1, z: 0.1 }, -90 * DEG, { routine: chase });
+    const reaching = (at: World): boolean => { const r = (at.dogs[roster[0]!] as SimDog).mind.routine; return r.kind === 'toy' && r.reaching === true; };
+    w = stepWorld(w, [], ctx);
+    expect(reaching(w)).toBe(true);
+    w = stepWorld(w, [{ kind: 'toss-toy', toy: 'ball', to: { x: 0.7, z: -0.4 } }], ctx);
+    for (let t = 0; t < 3 * SIM_HZ && !w.toys.ball?.inFlight; t++) w = stepWorld(w, [], ctx);
+    expect(w.toys.ball?.inFlight).toBeTruthy();
+    w = stepWorld(w, [], ctx);
+    expect((w.dogs[roster[0]!] as SimDog).mind.routine.kind).toBe('toy');
+    expect(reaching(w)).toBe(false);
+  });
+
   it('picks up the toy it stands facing, though it let an earlier turn be a moment ago', () => {
     // It lets a toy be when its turn to it is held by the other dog; facing the toy already, there is no turn to let be.
     let w = scene({ ball: { x: 0.1, z: 0.1 } }, { x: -0.5, z: 0.5 }, 2.2, { routine: { kind: 'toy', stage: 'chase', toy: 'ball', detour: null, toPlayer: true, stageUntil: 0, points: [], leg: 0, teased: false, until: 60 } });
