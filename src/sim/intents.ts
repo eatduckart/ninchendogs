@@ -15,7 +15,7 @@ import { reachablePoint, settlePoint, standOff } from './navigation';
 import { recordCare, stablePosture, startFood, startLook, startPlayer, startToy, startWater, toward, TURN_BACK_S, WATCH_YAW_RAD, withinWatch, type Scratch } from './plan';
 import { fetchOdds } from './practice';
 import { nextRandom } from './rng';
-import { liftHand, settleWithPlayer } from './routines';
+import { liftHand, settleWithPlayer, tuckedDuringVisit } from './routines';
 import type { Mind, Routine, SimDog } from './state';
 import { flightSeconds, rollSeconds } from './tossArc';
 import { floorMotion, lyingToys, rearsUp, tossBody, tossPath } from './tossPath';
@@ -222,7 +222,7 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
       const dog = e.dogs[intent.dog];
       if (!dog) return;
       const close = dog.mind.closeUntil !== undefined && closeUp(ctx);
-      const tucked = dog.mind.tuckedTouch && (dog.mind.closeUntil ?? 0) > now;
+      const tucked = tuckedDuringVisit(dog, now);
       const clearTuck = dog.mind.tuckedTouch ? { tuckedTouch: false } : {};
       if (intent.phase === 'end') {
         // A trailing pointer-up alone cannot start a stay or replace a new request.
@@ -618,7 +618,8 @@ export function noticeStimuli(e: IntentEnv): void {
       // now: it watches the toss like any other.)
       // During a stay, a companion setting off or being called need not draw this dog away.
       // A fresh toss still gets its usual watch when someone else fetches it.
-      if (dog.petting || (r.kind === 'attend' && !thrown) || (s.kind !== 'move' && beforeFirstBite(dog)) ||
+      const visiting = r.kind === 'attend' || tuckedDuringVisit(dog, now);
+      if (dog.petting || (visiting && !thrown) || (s.kind !== 'move' && beforeFirstBite(dog)) ||
           (r.kind === 'toy' && (r.stage === 'chase' || (r.stage === 'pickup' && r.toy !== thrown)))) continue;
       // Watching a toss: the fetcher setting off is only glanced at, never turned to watch.
       if (s.kind === 'move' && dog.mind.tossWatch && dog.mind.tossWatch.until > now) continue;
@@ -629,7 +630,7 @@ export function noticeStimuli(e: IntentEnv): void {
       if (r.kind === 'food' && r.stage === 'eat') chance = p.foodDrive >= 0.7 ? 0 : chance * (1 - p.foodDrive);
       if (r.kind === 'player' && r.called) chance *= 0.3;
       if (napping) chance *= 0.2;
-      if (dog.holding !== null || r.kind === 'dodge' || r.kind === 'attend') chance = 0;
+      if (dog.holding !== null || r.kind === 'dodge' || visiting) chance = 0;
       // A toy another dog is already fetching: watch it, never chase it too (two dogs at one toy meet nose to nose).
       const fetched = thrown !== null && e.order.some((other) => {
         const o = e.dogs[other].mind.routine;

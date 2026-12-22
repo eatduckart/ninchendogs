@@ -19,6 +19,11 @@ import { NOTICE_AT } from './wants';
 
 const CLOSE_STAY_S = 20;
 
+/** A hand at the tucked paw is still part of the visit while the dog sits. */
+export function tuckedDuringVisit({ mind }: SimDog, now: number): boolean {
+  return mind.tuckedTouch === true && (mind.closeUntil ?? 0) > now;
+}
+
 /** The lift dates the rest of a visit without replacing a newer call, toss or step for room. */
 export function liftHand(dog: SimDog, now: number): Partial<Mind> {
   return dog.mind.routine.kind === 'attend' ? settleWithPlayer(dog, now) : { closeUntil: now + CLOSE_STAY_S };

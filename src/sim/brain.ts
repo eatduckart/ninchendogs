@@ -17,7 +17,7 @@ import { ALIGN_M, ALIGN_RAD, arrived, clearLine, footprintsAllow, hopEnd, isFree
 import { finish, GIVE_UP_S, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, viewerPoint, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { fetchOdds } from './practice';
-import { chooseRoutine, restPlace, spaceGoal } from './routines';
+import { chooseRoutine, restPlace, spaceGoal, tuckedDuringVisit } from './routines';
 import type { Mind, Routine, SimDog } from './state';
 import { floorMotion, lyingToys, TOY_SIZE_M } from './tossPath';
 import { noseMeets, nudgeFlight, nudgeNoseGap } from './toyBodies';
@@ -114,7 +114,7 @@ function giveWayStep(dog: SimDog, self: Neighbour['footprint'], c: BrainContext)
 }
 
 /** A short, straight step for room during a visit. Face the player's side.
- * Only consider a clear turn and a step that starts by opening the gap. */
+ * Check the footprints at each end of the turn and start the step by opening the gap. */
 function spaceDuringVisit(dog: SimDog, other: SimDog, c: BrainContext, until: number): Routine | null {
   const { layout, pack, neighbours } = c;
   if (perchHeightAt(layout, dog.pos) || hopEnd(dog.pos, pack.radius, layout)) return null;
@@ -211,6 +211,11 @@ const BACK_TURN_LOOPS: ReadonlySet<Desire['loop']> = new Set<Desire['loop']>(['i
 const BACK_TO_VIEWER_RAD = (110 * Math.PI) / 180;
 const SIDE_ON_RAD = (80 * Math.PI) / 180;
 
+function visiting(dog: SimDog, now: number): boolean {
+  const r = dog.mind.routine;
+  return (r.kind === 'attend' && r.until > now) || tuckedDuringVisit(dog, now);
+}
+
 /** Arriving in idle, the companion has already been standing a while. Turn
  * side-on before the full look around, which keeps its heading throughout. */
 function beforeLookAround(dog: SimDog, { pack, layout, others, now, neighbours }: BrainContext, d: Draft): Desire | null {
@@ -219,7 +224,7 @@ function beforeLookAround(dog: SimDog, { pack, layout, others, now, neighbours }
   const toViewer = headingTo(dog.pos, viewerPoint(layout));
   const off = angleDelta(toViewer, dog.heading);
   const side = angleDelta(0, toViewer + Math.sign(off) * SIDE_ON_RAD);
-  if (!others.some((o) => o.mind.routine.kind === 'attend' && o.mind.routine.until > now)) {
+  if (!others.some((o) => visiting(o, now))) {
     // A step for room is part of the same visit. Finish a clear turn already under way.
     if (!r.turningForLook || !others.some((o) => o.mind.routine.kind === 'space' && (o.mind.closeUntil ?? 0) > now) ||
       !sweepClear(dog.pos, dog.heading, side, -Math.sign(off), withHead(pack, false, HEAD_DOWN.has(dog.action)), neighbours)) return null;
@@ -536,8 +541,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       // chosen rest and duration here instead of walking back into the same space.
       if (d.routine.kind === 'rest' && d.routine.goal) {
         const spot = d.routine.goal;
-        if (c.others.some((o) => o.mind.routine.kind === 'attend' && o.mind.routine.until > now &&
-          distance(o.pos, spot) < comfortRadius(pack))) {
+        if (c.others.some((o) => visiting(o, now) && distance(o.pos, spot) < comfortRadius(pack))) {
           d.routine = { ...d.routine, goal: null, facing: headingTo(dog.pos, viewerPoint(c.layout)), touching: false };
         }
       }
@@ -721,7 +725,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       const from = angleDelta(toViewer, dog.heading);
       const across = aim - from;
       if ((r.viaViewer || Math.abs(from) > BACK_TO_VIEWER_RAD) && Math.abs(across) > Math.PI &&
-        c.others.some((o) => o.id === r.target && o.mind.routine.kind === 'attend' && o.mind.routine.until > now) &&
+        c.others.some((o) => o.id === r.target && visiting(o, now)) &&
         sweepClear(dog.pos, dog.heading, toViewer + aim, Math.sign(across), withHead(pack, false, HEAD_DOWN.has(dog.action)), c.neighbours)) {
         if (!r.viaViewer) d.routine = { ...r, viaViewer: true };
         desire = { ...desire, face: toViewer };
