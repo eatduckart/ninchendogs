@@ -1,0 +1,130 @@
+name: release
+
+# Puts one chosen commit of main on ninchendogs.com. Only the owner decides when: nothing else
+# moves the family site. Running it again with an earlier commit is the way back.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The full 40-character commit of main to release
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# One release at a time, and never cut short.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # The commit has to be on main, with its own checks passed and its build already on the test address.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      commit: ${{ steps.commit.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Look at the commit
+        id: commit
+        env:
+          COMMIT: ${{ inputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::Please give the full 40-character commit."; exit 1; fi
+          if ! git merge-base --is-ancestor "$COMMIT" HEAD; then echo "::error::That commit is not on main."; exit 1; fi
+          state() { gh api "repos/$GITHUB_REPOSITORY/commits/$COMMIT/check-runs?check_name=$1&filter=latest" --jq '[.check_runs[].conclusion] | first // "missing"'; }
+          verify=$(state verify); published=$(state next)
+          # A commit from before the test address was published by the job named deploy.
+          if [ "$published" = missing ]; then published=$(state deploy); fi
+          echo "verify: $verify, published: $published"
+          if [ "$verify" != success ] || [ "$published" != success ]; then echo "::error::That commit has not passed its own checks and deploy on main."; exit 1; fi
+          echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
+          git log -1 --format='Releasing %h, %s (%cd)' "$COMMIT" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - &checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.commit }}
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - &install
+        run: npm ci
+      - name: Build and check the bundle
+        env:
+          NINCHENDOGS_CHANNEL: live
+        run: npm run build:bundle
+      - run: npx playwright install --with-deps chromium
+      - name: Smoke-test the bundle that goes live
+        env:
+          NINCHENDOGS_E2E_PREBUILT: '1'
+        run: npm run e2e -- --project=phone
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+
+  live:
+    name: live
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The owner can add required reviewers to this environment in the repository's settings.
+    environment:
+      name: family-site
+      url: https://ninchendogs.com
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.commit }}
+          persist-credentials: false
+      - *node
+      # Dependency install scripts run here, before the key is written anywhere.
+      - *install
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist
+      - name: Write the deploy key to a private file
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "::error::The deploy key is not set."; exit 1; fi
+          umask 077
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-deploy-key.json"
+      # Rules go first: a site that relies on new rules must never go live before them.
+      - name: Deploy Firestore rules and indexes
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-deploy-key.json
+        run: npx firebase-tools deploy --only firestore:rules,firestore:indexes --project ninchendogs --non-interactive
+      - name: Deploy the family site
+        # Pinned to a reviewed commit (the v0 tag on 2026-12-15): it receives the deploy key.
+        uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS }}
+          projectId: ninchendogs
+          channelId: live
+      - name: Remove the deploy key file
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/firebase-deploy-key.json"
