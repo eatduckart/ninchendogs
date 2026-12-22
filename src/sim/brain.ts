@@ -134,7 +134,7 @@ function turnRoom(dog: SimDog, face: NonNullable<Desire['face']>, c: BrainContex
   // (Still inside a bowl's circle after its meal, it backs straight out first.)
   const out = pack.meal ? propExit(dog.pos, pack.radius, layout) : null;
   return turnSpot(dog.pos, dog.heading, (at) => faceHeading(face, at, layout.player) ?? dog.heading,
-    self, { front: pawsOf(self).front, rear: drawn.rear, halfWidth: drawn.halfWidth }, toys, c.neighbours.filter((n) => !n.toy), pack, layout, out);
+    self, { front: pawsOf(self).front, rear: drawn.rear, halfWidth: drawn.halfWidth }, toys, c.neighbours.filter((n) => !n.toy), pack, layout, out, dog.mind.routine.kind === 'attend');
 }
 
 /** Whether the toys lying about leave a dog room to turn to the player from where it is: at once, or as turnRoom has it. */
@@ -788,7 +788,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   if (turnStep?.to && turnStep.until - now < TURN_STEP_MAX_S - PRESS_ROUND_S && dog.speed < MOVING_MPS) turnStep = null;
   const heldSteps = Math.round(turnHeldFor / SIM_DT);
   if (!turnStep && heldSteps > 0 && heldSteps % Math.round(TURN_STEP_S / SIM_DT) === 0 && mayTurn && desire.goal === null && desire.face !== null &&
-    (petting || d.routine.kind === 'player' || d.routine.kind === 'attend' || (d.routine.kind !== 'toy' && (m.backTurnedFor ?? 0) > 0))) {
+    (petting || d.routine.kind === 'player' || (d.routine.kind !== 'toy' && (m.backTurnedFor ?? 0) > 0))) {
     const spot = turnRoom(dog, desire.face, c);
     if (spot) turnStep = { ...spot, face: desire.face, stay: goal, until: now + TURN_STEP_MAX_S };
   }
