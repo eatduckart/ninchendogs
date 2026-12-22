@@ -939,7 +939,7 @@ function lowestClearArc(from: Vec2, to: Vec2, start: number, scene: TossScene, f
 export interface TossOptions {
   /** The player's view at the toss (absent: a portrait phone's follow framing on the dogs). */
   readonly camera?: TossCamera | null;
-  /** A drag has already lifted the toy. The ball may take a low lob from the hand. */
+  /** A drag has already lifted the toy. Only flights from the hand count. */
   readonly dragged?: boolean;
   /** Where the toy lies on the floor now, if it does: lying where the player can see it, it is tossed from there. */
   readonly lying?: Vec2 | null;
@@ -1024,8 +1024,8 @@ export function rollBack(from: Vec2, to: Vec2, scene: TossScene): number | null 
  * asked-for spot, preferring floor in front of the dogs, floor no dog turns its back to watch, a lower
  * arc and the middle of the bottom edge. When none is clear, floorRoll can still find a low lob
  * or a path along the floor from below the view to clear floor in plain view (`roll`). The button
- * can use either. A dragged ball tries only the lobs. A drag never launches a flat roll or slide
- * (launchToss). Null when no way is clear.
+ * can use either. For a drag, keep looking for a lob even if a nearer spot allows a roll
+ * or slide. Null when no way is clear.
  */
 export function tossPath(requested: Vec2, radius: number, layout: HomeLayout, bodies: readonly TossBody[], options: TossOptions = {}): TossPath | null {
   const scene = tossScene(layout, bodies, options);
@@ -1051,8 +1051,7 @@ export function tossPath(requested: Vec2, radius: number, layout: HomeLayout, bo
     // round it, and hops from there (so a toy in view never just vanishes, nor stays put).
     return rollAside(requested, radius, scene, lying, plain) ?? hop ?? rolled;
   }
-  // Only the dragged ball trades its roll for the same checked lobs as a soft toy.
-  const rises = options.dragged && options.toy === 'ball' ? FLOOR_LOBS_M : undefined;
+  const rises = options.dragged ? FLOOR_LOBS_M : undefined;
   return chooseToss(requested, radius, scene, launches, true) ?? floorRoll(requested, radius, scene, undefined, rises);
 }
 

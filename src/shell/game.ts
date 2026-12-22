@@ -479,6 +479,8 @@ export function createGame(deps: GameDeps): Game {
 
   function askForToss(toy: ToyId, aim?: Vec2): void {
     if (curr.toys[toy]?.heldBy) return;
+    // A keyboard choice can arrive while the pointer is still down on this toy.
+    if (!aim && aiming === toy) aiming = null;
     // Keep the new moment clear for its own caption. Both paths use the same clearance check.
     caption = null;
     const view = loaded && hud.peek().phase === 'ready' ? loaded.view : null;
