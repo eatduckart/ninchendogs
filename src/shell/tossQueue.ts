@@ -1,14 +1,15 @@
 /**
  * The tosses the player asks for, on their way to the sim (gate G2 'home.tossView'). A toss is judged
  * in the view the player has (sim TossCamera) and the camera holds that view while the toy flies, so
- * a toss goes only once the camera stands still:
+ * a toss normally waits for the camera to stand still:
  * - 'widen': the camera eases out to the whole floor while the player chooses a toy, and a toss waits
  *   until it stands there; should it still be on its way after TOSS_VIEW_WAIT_MS, it comes to rest
  *   where it is instead.
  * - 'stay': the camera follows the dogs while the player chooses, and a toss waits only for it to come
  *   to rest where it is (at once when it already stands still).
  * Either way, past TOSS_STILL_WAIT_MS more the toss can go even in a moving view. A released
- * drag still needs a usable view and waits for it without a time limit.
+ * drag still needs a usable view and waits for it without a time limit. If the view is moving
+ * when the toss goes, the hold brings it calmly to rest. The shell and tests share this pure queue.
  */
 import type { TossViewAsk } from '../engine/types';
 import type { ToyId } from '../game/ids';

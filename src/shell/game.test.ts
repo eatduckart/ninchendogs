@@ -685,6 +685,29 @@ describe('the running game', () => {
         expect(tosses().slice(1)).toEqual([{ ...lift, camera }]);
       });
 
+      it('sends the held aim once if the view comes back while the picker is still open', async () => {
+        const h = await start();
+        const { view } = created[0];
+        drag()!.aiming('ball');
+        h.play(0.1);
+        vi.mocked(view.tossCamera).mockReturnValue({ aspect: 0.1, zoom: 1, pan: 0, goal: null });
+        vi.mocked(view.tossViewReady).mockReturnValue(false);
+        gestureSink?.(lift);
+        drag()!.aiming(null);
+        h.play((TOSS_VIEW_WAIT_MS + TOSS_STILL_WAIT_MS) / 1000 + 0.2);
+        h.game.actions.choosingToy(true);
+        h.play(0.1);
+        expect(asked(view)).toBe('widen');
+        expect(tosses()).toEqual([]);
+        const camera = { aspect: 0.6, zoom: 0.8, pan: 0, goal: { zoom: 1, pan: 0 } };
+        vi.mocked(view.tossCamera).mockReturnValue(camera);
+        h.play(0.1);
+        expect(tosses()).toEqual([{ ...lift, camera }]);
+        h.game.actions.choosingToy(false);
+        h.play(0.1);
+        expect(tosses()).toHaveLength(1);
+      });
+
       it('gives a later button choice its usual view even while a fold keeps a drag in hand', async () => {
         const h = await start();
         const { view, toyInHand } = created[0];
