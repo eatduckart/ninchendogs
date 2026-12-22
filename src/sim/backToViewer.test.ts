@@ -106,6 +106,23 @@ describe('a turn on the spot beside a lying toy', () => {
     expect(starts === 0 || (starts === 1 && moved > 0.05), `${starts} starts, ${(moved * 100).toFixed(1)} cm`).toBe(true);
   });
 
+  it('never goes round past its back to the player when the turn is a small one', () => {
+    // A played session (seed 84, 181 s): stroked about 60 degrees off, it went the other 300 degrees round.
+    const pack = DOG_PACKS[1]!;
+    const toys = Object.fromEntries(([['ball', { x: -0.211, z: 0.551 }], ['macaron', { x: -0.522, z: 0.703 }], ['purple-chicken', { x: -0.059, z: 0.95 }]] as const)
+      .map(([toy, pos]) => [toy, { pos, heldBy: null, inFlight: null }]));
+    const { home, w: start } = turnedAway(pack, { routine: { kind: 'idle', until: 60 } }, toys);
+    let w: World = { ...start, dogs: { [pack.id]: { ...start.dogs[pack.id]!, pos: { x: -0.258, z: 0.287 }, heading: -0.978 } as SimDog } };
+    const from = offViewer(w.dogs[pack.id] as SimDog);
+    let most = 0;
+    for (let i = 0; i < 6 * SIM_HZ; i++) {
+      w = stepWorld(w, stroke(pack.id, i), home);
+      most = Math.max(most, offViewer(w.dogs[pack.id] as SimDog));
+    }
+    expect(from).toBeLessThan(75 * DEG);
+    expect(most / DEG, 'degrees from the viewer').toBeLessThanOrEqual(from / DEG + 5);
+  });
+
   it('still waits for another dog', () => {
     const [pack, other] = DOG_PACKS;
     const { w: alone } = turnedAway(pack!, { routine: { kind: 'idle', until: 60 } });

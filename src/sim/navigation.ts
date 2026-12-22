@@ -102,7 +102,7 @@ function middleGap(p: Vec2, n: Neighbour): number {
   return closestPair(p, p, a, b).distance;
 }
 
-/** Turns this large or larger (radians) on the spot are checked the whole way round before they start (turnRound). */
+/** Turns this large or larger (radians) on the spot are checked the whole way round before they start, and may go the long way (turnRound, turnSpot). */
 const ROUND_RAD = 1.4;
 /** The step a turn is checked in, all the way round. */
 const SWEEP_STEP_RAD = 0.15;
@@ -196,7 +196,8 @@ export function turnSpot(
   };
   const way = (at: Vec2): number | null => {
     const goal = want(at), dir = Math.sign(angleDelta(heading, goal)) || 1;
-    return roomy(at, goal, dir) ? dir : roomy(at, goal, -dir) ? -dir : null;
+    // (The other way round only for a large turn, as when walking (turnRound): never past its back for a small one.)
+    return roomy(at, goal, dir) ? dir : Math.abs(angleDelta(heading, goal)) >= ROUND_RAD && roomy(at, goal, -dir) ? -dir : null;
   };
   /** Whether it gets all the way to `goal`, taken step by step as body.ts takes it: out of the bowl's circle, then straight there. */
   const reaches = (goal: Vec2): boolean => {
