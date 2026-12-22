@@ -112,7 +112,7 @@ const SWEEP_STEP_RAD = 0.15;
  * seen from above, -1 clockwise; the long way round when that is not the short way), keeps this
  * dog's footprint clear of every neighbour all the way, step by step as footprintsAllow allows.
  */
-function sweepClear(pos: Vec2, from: number, to: number, dir: number, self: Footprint, neighbours: readonly Neighbour[]): boolean {
+export function sweepClear(pos: Vec2, from: number, to: number, dir: number, self: Footprint, neighbours: readonly Neighbour[]): boolean {
   let span = angleDelta(from, to);
   if (Math.sign(span) !== dir) span += dir * 2 * Math.PI;
   const steps = Math.max(1, Math.ceil(Math.abs(span) / SWEEP_STEP_RAD));
