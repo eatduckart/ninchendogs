@@ -8,12 +8,12 @@ import type { DogPack } from '../dogs/types';
 import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { contactCue, gripReach, queueGesture, type Desire } from './body';
 import type { ToyId } from '../game/ids';
-import { clearance, footprint, FOOTPRINT_GAP_M, headSpace, MUZZLE_M, pawsOf } from './footprint';
+import { clearance, footprint, FOOTPRINT_GAP_M, HEAD_DOWN, headSpace, MUZZLE_M, pawsOf, withHead } from './footprint';
 import { lyingToys, STAND_SHIFT_M, TOY_GAP_M, TOY_SIZE_M } from './tossPath';
 import { ahead, angleDelta, distance, headingTo } from './math';
-import { arrived, settlePoint } from './navigation';
+import { arrived, settlePoint, turnClear } from './navigation';
 import { slipPoint } from './habits';
-import { emit, finish, GIVE_UP_S, playerSlot, reached, recordCare, still, stablePosture, stuckTime, travel, type Draft, type PlanEnv } from './plan';
+import { emit, finish, GIVE_UP_S, playerSlot, reached, recordCare, still, stablePosture, stuckTime, travel, turnLetBe, type Draft, type PlanEnv } from './plan';
 import { randomRange } from './rng';
 import { restsAt } from './tossArc';
 import type { Routine } from './state';
@@ -139,6 +139,8 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
       const target = restsAt(toy);
       // While the toy is still in the air (or waits to be tossed), the dog only gets ready: it is not yet held up on its way.
       const flying = toy.inFlight !== null || (toy.then ?? null) !== null;
+      // (Tossed again as it reached for it, the toy is a new one to come to.)
+      if (flying && r.reaching) set({ ...r, reaching: false });
       let stand = pickupStand(env, target, start.toy, r.blocked, r.side ?? null);
       // Held up on its way there (another dog, a toy or the furniture in the way, and stepping round it
       // gets it no nearer): it comes to the toy from another side, never treading on the spot.
@@ -148,11 +150,14 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
         stand = pickupStand(env, target, start.toy, blocked);
       }
       const look: LookTarget = flying ? { toy: start.toy } : target;
-      // There, and its turn to the toy let be for another dog right by it (Mind.giveWay): it lets the toy be, as one
-      // held up on its way does (brain.ts), rather than try the turn again and again. (Facing it already, it picks it up.)
+      // There, and its turn to the toy let be for another dog still right by it (plan turnLetBe): it lets the toy be, as
+      // one held up on its way does (brain.ts), rather than try the turn again and again. (Facing it already, or with room
+      // to turn to it now, it picks it up. Under the player's hand it is another turn it lets be.)
       const reachTolerance = contactCue(pack, 'pickup') === null ? FACE_TOLERANCE : REACH_FACE_TOLERANCE;
       const facing = Math.abs(angleDelta(dog.heading, headingTo(dog.pos, target))) <= reachTolerance;
-      if (!flying && !facing && dog.mind.giveWay?.turn && (r.reaching || (stand && arrived(dog.pos, stand.at)))) {
+      const self = headSpace(pack, false, HEAD_DOWN.has(dog.action)), bodies = env.bodies ?? [];
+      if (!flying && !facing && !dog.petting && (r.reaching || (stand && arrived(dog.pos, stand.at))) &&
+        turnLetBe(dog, dog.mind.giveWay, self, bodies) && !turnClear(dog.pos, dog.heading, headingTo(dog.pos, target), withHead(pack, false), bodies)) {
         finish(d, now);
         return still('stand', 'idle', null, target);
       }
