@@ -158,6 +158,10 @@ describe('run', () => {
     for (const p of ['read', 'none']) expect(removedWith(() => p), p).toHaveLength(2);
     expect(removedWith(() => { throw new Error('not reachable'); })).toEqual([]);
   });
+  it('reads several keep lines from the top of one comment, and none after another line', () => {
+    const body = ['KEEP-PREVIEW pr=10 until=2026-12-30', 'KEEP-PREVIEW pr=11 until=2026-12-30', 'For the phone check.', 'KEEP-PREVIEW pr=14 until=2026-12-30'].join('\n');
+    expect(parseKeepLines([comment(body)]).map((l) => l.pr)).toEqual([10, 11]);
+  });
   it('asks about an author once, and only for a valid keep line', () => {
     const keep = comment('KEEP-PREVIEW pr=10 until=2026-12-30', 'CONTRIBUTOR', 'someone');
     const w = world({ comments: [[keep, keep, comment('A plain note', 'NONE', 'visitor')]] });

@@ -8,7 +8,8 @@
 //
 // A preview stays while its pull request is open or could not be read, for two days after closing
 // when labelled gate-ready (a review page may still link to it), and through the day named by a
-// comment on issue 55 whose first line is exactly "KEEP-PREVIEW pr=<number> until=<YYYY-MM-DD>".
+// comment on issue 55 that starts with "KEEP-PREVIEW pr=<number> until=<YYYY-MM-DD>", one such line
+// for each preview.
 // Needs gh and firebase-tools signed in. Exit 0 when all went well, 1 when a removal did not
 // succeed, 2 when the facts could not be gathered (nothing is removed then).
 import { execFileSync } from 'node:child_process';
@@ -43,16 +44,20 @@ const isDay = (text) => {
 };
 
 /**
- * The keep lines by trusted authors: the repository is public, so anyone can comment. GitHub
+ * The keep lines by trusted authors, from the top of each comment to its first other line: the repository is public, so anyone can comment. GitHub
  * shows a member whose membership is private as CONTRIBUTOR to the workflow's own token, so
  * `mayWrite` is asked about the author of a keep line the association alone does not settle.
  */
 export function parseKeepLines(comments, mayWrite = () => false) {
   const lines = [];
   for (const c of comments) {
-    const m = /^KEEP-PREVIEW pr=(\d+) until=(\d{4}-\d{2}-\d{2})$/.exec(String(c.body || '').split(/\r?\n/)[0]);
-    if (!m || !isDay(m[2])) continue;
-    if (TRUSTED.has(c.author_association) || mayWrite(c.user?.login)) lines.push({ pr: Number(m[1]), until: m[2] });
+    const kept = [];
+    for (const line of String(c.body || '').split(/\r?\n/)) {
+      const m = /^KEEP-PREVIEW pr=(\d+) until=(\d{4}-\d{2}-\d{2})$/.exec(line);
+      if (!m) break;
+      if (isDay(m[2])) kept.push({ pr: Number(m[1]), until: m[2] });
+    }
+    if (kept.length && (TRUSTED.has(c.author_association) || mayWrite(c.user?.login))) lines.push(...kept);
   }
   return lines;
 }
