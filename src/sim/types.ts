@@ -75,6 +75,8 @@ export interface BowlState {
 
 interface TossTarget {
   readonly to: Vec2;
+  /** G24. The floor point of a drag, kept while this toss waits. The Toy button omits it. */
+  readonly aim?: Vec2;
   readonly camera: TossCamera | null;
 }
 
