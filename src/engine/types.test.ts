@@ -7,3 +7,9 @@ it('lets the view ask about one toy at a time and leaves the question optional',
     readonly toyInHand?: (toy: ToyId) => boolean;
   }>();
 });
+
+it('lets a home choose the nearer toss view and keeps the choice optional', () => {
+  expectTypeOf<Pick<GameViewOptions, 'nearerToss'>>().toEqualTypeOf<{
+    readonly nearerToss?: boolean;
+  }>();
+});
