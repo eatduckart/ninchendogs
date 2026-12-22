@@ -112,7 +112,7 @@ const SWEEP_STEP_RAD = 0.15;
  * seen from above, -1 clockwise; the long way round when that is not the short way), keeps this
  * dog's footprint clear of every neighbour all the way, step by step as footprintsAllow allows.
  */
-function sweepClear(pos: Vec2, from: number, to: number, dir: number, self: Footprint, neighbours: readonly Neighbour[]): boolean {
+export function sweepClear(pos: Vec2, from: number, to: number, dir: number, self: Footprint, neighbours: readonly Neighbour[]): boolean {
   let span = angleDelta(from, to);
   if (Math.sign(span) !== dir) span += dir * 2 * Math.PI;
   const steps = Math.max(1, Math.ceil(Math.abs(span) / SWEEP_STEP_RAD));
@@ -161,7 +161,11 @@ export const turnClear = (pos: Vec2, heading: number, want: number, self: Footpr
 const TURN_SPOT_M = 0.2;
 const TURN_SPOT_STEP_M = 0.05;
 /** The ways it may step, off the way it faces: straight back or on, else more and more to either side of that. */
-const TURN_SPOT_WAYS_RAD: readonly number[] = [0, 30, 60].flatMap((off) => [180 - off, off - 180, off, -off]).map((deg) => (deg * Math.PI) / 180);
+const waysOff = (degrees: readonly number[]): readonly number[] => degrees.flatMap((off) => [180 - off, off - 180, off, -off]).map((deg) => (deg * Math.PI) / 180);
+const TURN_SPOT_WAYS_RAD = waysOff([0, 30, 60]);
+/** The dog of a close visit is seen from near: it may step a little further, and more ways are tried. */
+const VISIT_SPOT_M = 0.25;
+const VISIT_SPOT_WAYS_RAD = waysOff([0, 15, 30, 45, 60]);
 /** No step of TURN_SPOT_M takes longer than this. */
 const TURN_SPOT_WALK_S = 5;
 /** A step ends this little past its spot at the most: its turn keeps that much more room from the toys (and that little over a rim is only touching it). */
@@ -179,7 +183,7 @@ const TURN_SPOT_SLACK_M = 0.003;
  */
 export function turnSpot(
   pos: Vec2, heading: number, want: (at: Vec2) => number, self: Footprint, body: Footprint, toys: readonly Neighbour[], others: readonly Neighbour[],
-  pack: { readonly radius: number; readonly walkSpeed: number }, layout: HomeLayout, out: Vec2 | null = null,
+  pack: { readonly radius: number; readonly walkSpeed: number }, layout: HomeLayout, out: Vec2 | null = null, visit = false,
 ): { readonly to: Vec2 | null; readonly round: number } | null {
   // (The same fields in the same order as the bodies a dog steers by, toyBodies restingToyBodies: another layout
   // slows every distance the sim measures from then on, a quarter more for each step in world.test.ts.)
@@ -212,13 +216,13 @@ export function turnSpot(
     return false;
   };
   // (What it backs out counts toward the step.)
-  const base = out ?? pos, most = TURN_SPOT_M - distance(pos, base);
+  const base = out ?? pos, most = (visit ? VISIT_SPOT_M : TURN_SPOT_M) - distance(pos, base);
   // Only a turn a toy holds: one another dog's body holds waits for that dog.
   const first = want(pos);
   if (sweepClear(pos, heading, first, Math.sign(angleDelta(heading, first)) || 1, self, toys)) return null;
   const here = way(base);
   if (here !== null && (!out || reaches(out))) return { to: out, round: here };
-  const ways = TURN_SPOT_WAYS_RAD.map((off) => ({ dir: forwardOf(heading + off), at: base, open: true }));
+  const ways = (visit ? VISIT_SPOT_WAYS_RAD : TURN_SPOT_WAYS_RAD).map((off) => ({ dir: forwardOf(heading + off), at: base, open: true }));
   for (let by = TURN_SPOT_STEP_M; by <= most + 1e-9; by += TURN_SPOT_STEP_M) {
     for (const w of ways) {
       if (!w.open) continue;
