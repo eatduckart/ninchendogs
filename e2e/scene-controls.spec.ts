@@ -148,3 +148,22 @@ test('scene icons keep the room insets, thumb targets and keyboard focus', async
   await expect(care).toHaveCSS('border-style', 'double');
   expect(await sizes()).toEqual(targets);
 });
+
+test('outlined room controls keep a paper edge around the hover line', async ({ page, hasTouch }) => {
+  test.skip(hasTouch, 'Mouse hover');
+  await page.addInitScript(() => {
+    localStorage.setItem('ninchendogs.gates.v1', JSON.stringify({ 'hud.sceneControls': 'outline' }));
+  });
+  await page.goto('/?dev=1&seed=7');
+  for (const id of ['open-settings', 'care-open']) {
+    const button = page.getByTestId(id);
+    await button.hover({ timeout: 150_000 });
+    const { color, borderColor, boxShadow } = await button.evaluate(el => {
+      const { color, borderColor, boxShadow } = getComputedStyle(el);
+      return { color, borderColor, boxShadow };
+    });
+    const paper = await button.locator('.nd-scene-keyline').evaluate(el => getComputedStyle(el).stroke);
+    expect(borderColor).toBe(color);
+    expect(boxShadow).toContain(paper);
+  }
+});
