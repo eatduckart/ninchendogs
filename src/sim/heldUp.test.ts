@@ -8,6 +8,7 @@ import { DOG_PACKS } from '../dogs/registry';
 import { resolveAction } from '../dogs/types';
 import type { ToyId } from '../game/ids';
 import { HOME } from '../scenes/home/layout';
+import { gestureSeconds } from './body';
 import { angleDelta, headingTo } from './math';
 import { viewerPoint } from './plan';
 import type { Mind, SimDog } from './state';
@@ -47,7 +48,7 @@ describe('a dog held up on its way', () => {
     expect(w.t).toBeLessThan(5);
   });
 
-  it.each(['elsewhere', 'here, for a dog that has gone'])('turns to its toy and picks it up, though a moment ago it let a turn be %s', (where) => {
+  it.each(['elsewhere', 'here, for a dog that has walked off'])('turns to its toy and picks it up, though a moment ago it let a turn be %s', (where) => {
     const pos = { x: -0.1, z: 0.1 }, to = where === 'elsewhere' ? { x: -0.7, z: 0.6 } : pos;
     let w = scene({ ball: { x: 0.1, z: 0.1 } }, pos, -90 * DEG, {
       routine: { kind: 'toy', stage: 'chase', toy: 'ball', detour: null, toPlayer: true, stageUntil: 0, points: [], leg: 0, teased: false, reaching: true, until: 60 },
@@ -114,7 +115,31 @@ describe('a dog held up on its way', () => {
     expect((w.dogs[second!] as SimDog).mind.routine).toMatchObject({ kind: 'look', at: 'player' });
   });
 
-  it('lets a toy be only once its nose has come down to it, not when it ran out of time waiting for room', () => {
+  it('notes its one try when its nose comes down a moment late, once it has room', () => {
+    // The second pack: its reach is still under way as the time for the push is over.
+    const pack = DOG_PACKS[1]!, ball = { x: 0.1, z: 0.2 }, until = gestureSeconds(pack, 'pickup') + 0.5;
+    const nudge = { toy: 'ball', stage: 'push', at: ball, way: 0, kind: 'idle', routineUntil: 60, until } as const;
+    const w0 = scene({ ball }, { x: 0.1, z: 0.4 }, 0, {});
+    const [first, second] = roster.map((id) => w0.dogs[id] as SimDog) as [SimDog, SimDog];
+    // (The other dog lies just past the ball for a second, then somewhere else.)
+    let w: World = { ...w0, dogs: {
+      [second.id]: { ...second, pos: { x: 0.1, z: -0.1 }, heading: 0, posture: 'stand', posturePhase: null, action: 'idle',
+        mind: { ...first.mind, routine: { kind: 'idle', until: 60 }, nudge, body: { until: 0, contactAt: 0, gesture: null, queue: ['pickup'] } } } as SimDog,
+      [first.id]: { ...first, posture: 'lie', posturePhase: 'hold', action: 'lie', mind: second.mind } as SimDog,
+    } };
+    let began = 0;
+    while (w.t < 3) {
+      if (w.tick === SIM_HZ) w = { ...w, dogs: { ...w.dogs, [first.id]: { ...w.dogs[first.id]!, pos: { x: -0.9, z: -0.6 } } } };
+      w = stepWorld(w, [], ctx);
+      if (!began && (w.dogs[second.id] as SimDog).mind.body.gesture === 'pickup') began = w.t;
+    }
+    expect(began).toBeGreaterThan(0.9);
+    expect(began).toBeLessThan(until);
+    expect(w.toys.ball!.pos).toEqual(ball);
+    expect((w.dogs[second.id] as SimDog).mind.nosed?.toys.map((n) => n.toy)).toEqual(['ball']);
+  });
+
+  it('lets a toy be only once its nose has come down to it, not while it still looks for room', () => {
     const ball = { x: 0.1, z: 0.2 };
     const nudge = { toy: 'ball', stage: 'push', at: ball, way: 0, kind: 'idle', routineUntil: 60, until: 0.2 } as const;
     let w = scene({ ball }, { x: 0.1, z: -0.1 }, 0, { routine: { kind: 'idle', until: 60 }, nudge });
@@ -124,14 +149,22 @@ describe('a dog held up on its way', () => {
     expect(nosed?.toys ?? []).toEqual([]);
   });
 
-  it('at a bowl keeps facing it while it waits its turn, its back to the viewer or not', () => {
-    const at = HOME.spots['food-bowl'], pos = { x: at.x, z: at.z + 0.4 };
-    let w = scene({}, pos, Math.PI, { routine: { kind: 'food', stage: 'wait', stageUntil: 0, until: 60 } });
-    w = { ...w, bowls: { food: 'kibble', foodLeft: 1, water: 1 } };
-    for (let i = 0; i < 4 * SIM_HZ; i++) {
+  it('held up on its way to a bowl keeps facing it, its back to the viewer or not', () => {
+    // The second dog on its way, the first resting by the bowl.
+    const at = HOME.spots['food-bowl'], pos = { x: at.x + 0.25, z: at.z + 0.5 }, w0 = scene({}, pos, headingTo(pos, at), {}, { x: -0.2, z: 0.1 });
+    const [first, second] = roster.map((id) => w0.dogs[id] as SimDog) as [SimDog, SimDog];
+    let w: World = { ...w0, bowls: { food: 'kibble', foodLeft: 1, water: 1 }, dogs: {
+      [second.id]: { ...second, pos, heading: headingTo(pos, at), posture: 'stand', posturePhase: null, action: 'idle',
+        mind: { ...first.mind, routine: { kind: 'food', stage: 'go', stageUntil: 0, until: 60 } } } as SimDog,
+      [first.id]: { ...first, pos: second.pos, heading: 0, posture: 'lie', posturePhase: 'hold', action: 'lie', mind: second.mind } as SimDog,
+    } };
+    for (let step = 0; step < 3.5 * SIM_HZ; step++) {
       w = stepWorld(w, [], ctx);
-      if ((w.dogs[roster[0]!] as SimDog).mind.routine.kind !== 'food') break;
-      expect((w.dogs[roster[0]!] as SimDog).mind.backTurnedFor ?? 0).toBe(0);
+      const d = w.dogs[second.id] as SimDog;
+      expect(d.mind.routine).toMatchObject({ kind: 'food', stage: 'go' });
+      expect(Math.abs(angleDelta(headingTo(d.pos, viewerPoint(HOME)), d.heading))).toBeGreaterThan(110 * DEG);
+      expect(Math.abs(angleDelta(headingTo(d.pos, at), d.heading))).toBeLessThan(45 * DEG);
+      expect(d.mind.backTurnedFor ?? 0).toBe(0);
     }
   });
 });

@@ -59,15 +59,15 @@ describe('a turn on the spot let be for the other dog', () => {
   };
   const scenes = [[130, 30, 0.05], [170, 30, 0.05], [-170, 330, 0.032]] as const;
 
-  it.each(scenes)('is made in good time once the other has left (turned %i degrees, the other at %i)', (turn, way, gap) => {
+  it.each(scenes)('is made in good time once the other has walked off (turned %i degrees, the other at %i)', (turn, way, gap) => {
     let w = pair(turn, way, gap), letBe = Infinity, away = 0, longest = 0;
     for (let i = 0; i < 8 * SIM_HZ; i++) {
-      const gone = w.t >= letBe + 0.5;
-      if (gone && w.dogs[other!.id]!.petting) {
+      const off = w.t >= letBe + 0.5;
+      if (off && w.dogs[other!.id]!.petting) {
         const b = w.dogs[other!.id] as SimDog, goal = { x: AT.x + (b.pos.x - AT.x) * 4, z: AT.z + (b.pos.z - AT.z) * 4 };
         w = { ...w, dogs: { ...w.dogs, [b.id]: { ...b, petting: null, mind: { ...b.mind, routine: { kind: 'wander', goal, then: 'look', until: 60 } } } as SimDog } };
       }
-      w = stepWorld(w, gone ? [] : stroke(other!.id, i), ctx);
+      w = stepWorld(w, off ? [] : stroke(other!.id, i), ctx);
       const d = w.dogs[pack!.id] as SimDog;
       if (d.mind.giveWay?.turn) letBe = Math.min(letBe, w.t);
       away = offViewer(d) > BACK ? away + 1 : 0;
@@ -136,7 +136,7 @@ describe('a turn on the spot beside a lying toy', () => {
     expect(longest).toBeLessThanOrEqual(3.5);
   });
 
-  it('is not begun by a bowl when a toy beside the dog blocks its way out', () => {
+  it('is not begun by a bowl when a toy beside the dog is in its way back', () => {
     // A played session (seed 9, 88 s): stroked at the food bowl with the ball beside it, it set off six times in 4 s and never moved.
     const pack = DOG_PACKS[1]!;
     const { home, w: start } = turnedAway(pack, { routine: { kind: 'idle', until: 60 } }, { ball: { pos: { x: -0.235, z: 0.308 }, heldBy: null, inFlight: null } });
@@ -152,7 +152,7 @@ describe('a turn on the spot beside a lying toy', () => {
     expect(starts === 0 || (starts === 1 && moved > 0.05), `${starts} starts, ${(moved * 100).toFixed(1)} cm`).toBe(true);
   });
 
-  it('is made by backing out of a bowl when that alone gives it room', () => {
+  it('is made by stepping back from a bowl when that gives it room', () => {
     const pack = DOG_PACKS.find((p) => p.meal)!, bowl = HOME.spots['food-bowl'], pos = { x: bowl.x + pack.meal!.reachM, z: bowl.z };
     const home = { ...fakeContext([pack]), newMoods: false }, start = createWorld(home, { seed: 1, roster: [pack.id] }), dog = start.dogs[pack.id] as SimDog;
     let faced = Infinity;
@@ -186,13 +186,13 @@ describe('a turn on the spot beside a lying toy', () => {
 
   it('still waits for another dog', () => {
     const [pack, other] = DOG_PACKS;
-    const { w: alone } = turnedAway(pack!, { routine: { kind: 'idle', until: 60 } });
+    const { w: single } = turnedAway(pack!, { routine: { kind: 'idle', until: 60 } });
     const both = createWorld(ctx, { seed: 1, roster });
     const idle = both.dogs[other!.id] as SimDog;
     let w: World = {
       ...both, toys: { ball: { pos: { x: AT.x - 0.24, z: AT.z }, heldBy: null, inFlight: null } },
       dogs: {
-        [pack!.id]: alone.dogs[pack!.id]!,
+        [pack!.id]: single.dogs[pack!.id]!,
         [other!.id]: { ...idle, pos: { x: AT.x + 0.32, z: AT.z }, heading: toViewer, posture: 'lie', posturePhase: 'hold', action: 'lie',
           mind: { ...idle.mind, routine: { kind: 'rest', posture: 'lie', goal: null, facing: toViewer, hold: 60, settledAt: 0, until: 60 } } } as SimDog,
       },

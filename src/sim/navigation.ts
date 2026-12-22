@@ -203,25 +203,26 @@ export function turnSpot(
     // (The other way round only for a large turn, as when walking (turnRound): never past its back for a small one.)
     return roomy(at, goal, dir) ? dir : Math.abs(angleDelta(heading, goal)) >= ROUND_RAD && roomy(at, goal, -dir) ? -dir : null;
   };
-  /** Whether it gets all the way to `goal`, taken step by step as body.ts takes it: out of the bowl's circle, then straight there. */
-  const reaches = (goal: Vec2): boolean => {
+  /** Where its step to `goal` ends, taken step by step as body.ts takes it: out of the bowl's circle, then straight there; null when it does not get there. */
+  const endOf = (goal: Vec2): Vec2 | null => {
     let at = pos;
     for (let i = 0; i < TURN_SPOT_WALK_S / SIM_DT; i++) {
       const exit = out && propExit(at, radius, layout);
-      if (!exit && arrived(at, goal)) return true;
+      if (!exit && arrived(at, goal)) return at;
       const step = exit ? backOut(at, heading, exit, walkSpeed, radius, all, SIM_DT, self) : stepStraight(at, heading, goal, walkSpeed, radius, all, layout, SIM_DT, self);
-      if (step.speed === 0 || step.heading !== heading) return false;
+      if (step.speed === 0 || step.heading !== heading) return null;
       at = step.pos;
     }
-    return false;
+    return null;
   };
   // (What it backs out counts toward the step.)
   const base = out ?? pos, most = (visit ? VISIT_SPOT_M : TURN_SPOT_M) - distance(pos, base);
   // Only a turn a toy holds: one another dog's body holds waits for that dog.
   const first = want(pos);
   if (sweepClear(pos, heading, first, Math.sign(angleDelta(heading, first)) || 1, self, toys)) return null;
-  const here = way(base);
-  if (here !== null && (!out || reaches(out))) return { to: out, round: here };
+  // (Backing out, it stops as soon as it is clear of the bowl: the turn has its room there.)
+  const stop = out ? endOf(out) : pos, here = stop && way(stop);
+  if (here !== null) return { to: out, round: here };
   const ways = (visit ? VISIT_SPOT_WAYS_RAD : TURN_SPOT_WAYS_RAD).map((off) => ({ dir: forwardOf(heading + off), at: base, open: true }));
   for (let by = TURN_SPOT_STEP_M; by <= most + 1e-9; by += TURN_SPOT_STEP_M) {
     for (const w of ways) {
@@ -233,7 +234,7 @@ export function turnSpot(
       const round = w.open ? way(at) : null;
       if (round === null) continue;
       const goal = on(by + ARRIVE_M);
-      if (reaches(goal)) return { to: goal, round };
+      if (endOf(goal)) return { to: goal, round };
     }
   }
   return null;

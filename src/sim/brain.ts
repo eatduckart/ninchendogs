@@ -711,6 +711,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // (the other makes room for it, below), and tries again once the step back is over. Turning from the bowl
   // reads as refusing food (the portrayal checklist 8.2) and two dogs giving up a meal at once as tension over it (8.12).
   const atCare = d.routine.kind === 'food' || d.routine.kind === 'water';
+  // (A held turn has first looked for a spot with room, below, each TURN_STEP_S: it gives way a step after that at the soonest.)
+  const pressedLong = Math.round(pressedFor / SIM_DT) > Math.round((turnHeldFor > 0 ? Math.max(PRESS_S, TURN_STEP_S) : PRESS_S) / SIM_DT);
   if (pressed && giveWay && giveWay.until <= now && giveWay.since < now && atCare && sameGoal) {
     desire = { ...desire, goal: null, posture: stablePosture(dog) };
   } else if (pressed && giveWay && giveWay.until <= now && giveWay.since < now && (sameGoal || bothFetching)) {
@@ -719,7 +721,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     const look = desire.lookAt;
     desire = { ...desire, goal: null, face: null, posture: stablePosture(dog), lookAt: look !== null && look !== 'player' && 'toy' in look ? watched(look, dog, scratch, d.routine) : look };
     pressedFor = 0;
-  } else if ((pressedFor >= PRESS_S || (pressed && newGoal)) && (!giveWay || giveWay.until <= now)) {
+  } else if ((pressedLong || (pressed && newGoal)) && (!giveWay || giveWay.until <= now)) {
     // (A turn already let be, but still wanted, is made as soon as there is room. Until then it steps on only
     // further the way it went, never back and forth; with no such step it rests a moment between its tries, not leaning on the other dog.)
     const again = giveWay?.turn === true && desire.goal === null, from = giveWay?.from ?? dog.pos;
@@ -894,6 +896,9 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // the same reach still gets its go.
   const carried = d.holding;
   let nosed = m.nosed ?? null;
+  // (Its reach waited for room, so its nose is still coming down as the time for the push is over: that is its one try too.)
+  const late = m.nudge?.stage === 'push' && nudge?.stage === 'done' && now >= m.nudge.until && dog.mind.body.gesture === 'pickup' ? m.nudge : null;
+  if (late) nosed = withNosed(nosed, late);
   if (res.contact === 'pickup' && nudge?.stage === 'push') {
     const pushed = pushToy(nudge, res.pos, res.heading, env, c);
     if (pushed) glance = pushed;
