@@ -237,6 +237,7 @@ export const GATE_SWITCHES: readonly GateSwitch[] = [
     options: [
       { id: 'widen', label: 'Widen: the camera eases out to the whole floor for a toss' },
       { id: 'stay', label: 'Stay: the camera holds the follow view it has' },
+      { id: 'nearer', label: 'Nearer view (same as Widen for now)' },
     ],
     provisional: 'widen',
     decided: 'widen',
