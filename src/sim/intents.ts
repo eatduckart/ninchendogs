@@ -222,10 +222,12 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
       const dog = e.dogs[intent.dog];
       if (!dog) return;
       const close = dog.mind.closeUntil !== undefined && closeUp(ctx);
+      const tucked = dog.mind.tuckedTouch && (dog.mind.closeUntil ?? 0) > now;
+      const clearTuck = dog.mind.tuckedTouch ? { tuckedTouch: false } : {};
       if (intent.phase === 'end') {
         // A trailing pointer-up alone cannot start a stay or replace a new request.
-        const lift = close && dog.petting;
-        update(e, dog.id, { petting: null }, { strokeCounted: false, ...(lift ? liftHand(dog, now) : {}) });
+        const lift = close && (dog.petting || tucked);
+        update(e, dog.id, { petting: null }, { strokeCounted: false, ...clearTuck, ...(lift ? liftHand(dog, now) : {}) });
         return;
       }
       // An uninterrupted stroke can pause at a tucked paw, then continue along the back.
@@ -234,17 +236,20 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
       let region = intent.region;
       if (region === 'paws' && activeHabit(packOf(e, dog.id), 'paw-grumble')) {
         const at = dog.mind.pawGrumbledAt;
-        // The rest of the stroke that found the paw: it is tucked away, so there is nothing to answer.
-        if (at >= 0 && now - at < PAW_TUCK_S && dog.petting === null && intent.phase === 'move') return;
+        // Keep the visit going without interrupting the sit or counting another stroke.
+        if (at >= 0 && now - at < PAW_TUCK_S && dog.petting === null && intent.phase === 'move') {
+          if (close && tucked) update(e, dog.id, {}, liftHand(dog, now));
+          return;
+        }
         const posture = stablePosture(dog);
         if ((at < 0 || now - at >= PAW_GRUMBLE_GAP_S) && (posture === 'stand' || posture === 'sit')) {
-          pawGrumble(e, dog, counted);
+          pawGrumble(e, dog, counted, close);
           return;
         }
         region = 'back';
       }
       const quality = strokeQuality(intent.strokeSpeed);
-      const touch = { ...warmed(dog, now), ...(close ? settleWithPlayer(dog, now) : {}) };
+      const touch = { ...warmed(dog, now), ...clearTuck, ...(close ? settleWithPlayer(dog, now) : {}) };
       if (dog.petting === null) {
         update(e, dog.id, { petting: { region, since: now } }, {
           ...touch, petInputAt: now, strokeQuality: quality, strokeCounted: true, ...attended(now),
@@ -317,19 +322,21 @@ function keepAway(e: IntentEnv, dog: SimDog): void {
  * sits down, which tucks its back paws under it). It is content again at once; the next stroke there
  * is a stroke along the back, and the grumble is told at most once in PAW_GRUMBLE_GAP_S.
  */
-function pawGrumble(e: IntentEnv, dog: SimDog, strokeCounted: boolean): void {
+function pawGrumble(e: IntentEnv, dog: SimDog, strokeCounted: boolean, close: boolean): void {
   const { now, scratch, ctx } = e;
   const cue = packOf(e, dog.id).sounds.grumble;
   if (cue) scratch.events.push({ kind: 'cue', dog: dog.id, cue });
   scratch.events.push({ kind: 'habit', dog: dog.id, habit: 'paw-grumble' });
-  const r = dog.mind.routine;
-  const atEase = r.kind === 'idle' || r.kind === 'sniff' || r.kind === 'look' || r.kind === 'watch' || (r.kind === 'player' && r.stage === 'stay');
+  const visit: Partial<Mind> = close ? { ...settleWithPlayer(dog, now), tuckedTouch: true } : {};
+  const r = visit.routine ?? dog.mind.routine;
+  const atEase = r.kind === 'idle' || r.kind === 'sniff' || r.kind === 'look' || r.kind === 'watch' ||
+    r.kind === 'attend' || (r.kind === 'player' && r.stage === 'stay');
   const tuck: Partial<Mind> = atEase && stablePosture(dog) === 'stand'
     ? { routine: { kind: 'rest', posture: 'sit', goal: null, facing: headingTo(dog.pos, viewerFrom(ctx.layout.player)), hold: 4, settledAt: null, until: now + 8 } satisfies Routine }
     : {};
   update(e, dog.id, { petting: null }, {
     pawGrumbledAt: now, moodHold: { mood: 'content', until: now + 2.5 }, glance: { at: 'player', until: now + 1.5 },
-    ...tuck, strokeCounted, ...attended(now),
+    ...visit, ...tuck, strokeCounted, ...attended(now),
   });
 }
 

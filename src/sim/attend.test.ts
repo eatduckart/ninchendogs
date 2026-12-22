@@ -94,6 +94,69 @@ describe('settling with the player in close-up', () => {
     }
   });
 
+  describe('a hand resting by a tucked paw', () => {
+    const pack = fakePack('a', 'steady', {
+      habits: [{ kind: 'paw-grumble' }], sounds: { greet: 'huff', grumble: 'huff' },
+    });
+    const paw = (phase: 'start' | 'move' | 'end'): Intent =>
+      ({ kind: 'pet', dog: pack.id, phase, region: 'paws', strokeSpeed: 0 });
+    function atFifteen(view: 'room' | typeof views[number]) {
+      const ctx = fakeContext([pack], { features: { 'home.closeUp': view } });
+      const w = visiting([pack], { kind: 'idle', until: 90 });
+      const tap: Intent = { kind: 'tap-dog', dog: pack.id };
+      const start = stepWorld(w, [attend(pack.id), tap], ctx);
+      // First contact 15 seconds after entry, then one move a second for a resting hand.
+      const ready = runFor(start, ctx, 15 - SIM_DT).world;
+      const hold = (seconds: number) => runFor(ready, ctx, seconds, (w) =>
+        w === ready ? [paw('start')] : (w.tick - ready.tick) % SIM_HZ === 0 ? [paw('move')] : []);
+      return { ctx, ready, hold };
+    }
+
+    it.each(['room', ...views] as const)('sits with one soft cue and keeps the next stroke in %s', (view) => {
+      const { ctx, hold } = atFifteen(view);
+      const held = hold(3);
+      expect(held.events.filter((e) => e.kind === 'cue' && e.cue === 'huff')).toHaveLength(1);
+      expect(held.events.filter((e) => e.kind === 'habit' && e.habit === 'paw-grumble')).toHaveLength(1);
+      expect(held.events.some((e) => e.kind === 'petted' || e.kind === 'care')).toBe(false);
+      expect(first(held.world).posture).toBe('sit');
+      expect(first(held.world).mind.routine.kind).toBe('rest');
+      const lifted = stepWorld(held.world, [paw('end')], ctx);
+      if (view === 'room') expect(first(lifted).mind.closeUntil).toBeUndefined();
+      const next = stepWorld(lifted, [paw('start')], ctx);
+      expect(first(next).petting?.region).toBe('back');
+      expect(next.playerCare).toBe(1);
+      expect(next.events.some((e) => e.kind === 'habit')).toBe(false);
+    });
+
+    it.each(views)('dates the rest of the stay from a lift at 19 seconds in %s', (view) => {
+      const { ctx, ready, hold } = atFifteen(view);
+      const start = hold(SIM_DT).world;
+      expect.soft(first(start).mind.closeUntil).toBeCloseTo(start.t + 20, 6);
+      const held = hold(4);
+      const lifted = stepWorld(held.world, [paw('end')], ctx);
+      expect(first(lifted).petting).toBeNull();
+      expect(first(lifted).mind.closeUntil).toBeCloseTo(lifted.t + 20, 6);
+      const trailing = stepWorld(lifted, [paw('end')], ctx);
+      expect(first(trailing).mind.closeUntil).toBe(first(lifted).mind.closeUntil);
+      const stay = runFor(lifted, ctx, 19.95).world;
+      expect(first(stay).mind.routine.kind).toBe('attend');
+      expect(first(stay).pos).toEqual(first(ready).pos);
+      expect(first(runFor(stay, ctx, 0.1).world).mind.routine.kind).not.toBe('attend');
+    });
+
+    it.each(views)('keeps a quiet hand from second 15 past second 20 in %s', (view) => {
+      const { ctx, ready, hold } = atFifteen(view);
+      const held = hold(5.5);
+      const dog = first(held.world);
+      expect(dog.mind.closeUntil).toBeCloseTo(ready.t + SIM_DT + 5 + 20, 6);
+      expect(dog.pos).toEqual(first(ready).pos);
+      expect(dog.posture).toBe('sit');
+      expect(held.events.some((e) => e.kind === 'care')).toBe(false);
+      const lifted = stepWorld(held.world, [paw('end')], ctx);
+      expect(first(lifted).mind.closeUntil).toBeCloseTo(lifted.t + 20, 6);
+    });
+  });
+
   it('wakes brightly on a tap or the start of a stroke and finishes getting up in place', () => {
     for (const pack of DOG_PACKS) {
       const ctx = close([pack]), id = pack.id;
