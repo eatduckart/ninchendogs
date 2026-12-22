@@ -202,6 +202,35 @@ describe('a toy lying on the floor', () => {
       expect(pushed, 'the dog at the bowl').toBe(1);
     }
   });
+
+  // A scene from a played session (2026-12-21): two toys side by side, and its nose comes down short of the nearer one.
+  it('has a dog on its way to the player lower its nose to it only once when it does not move', () => {
+    const lying = { macaron: { x: 0.026, z: 0.497 }, ball: { x: 0.05, z: 0.65 }, rope: { x: -0.288, z: 0.257 } };
+    const [pack, other] = DOG_PACKS;
+    const ctx = fakeContext(DOG_PACKS);
+    const start = createWorld(ctx, { seed: 9, roster: DOG_PACKS.map((p) => p.id) });
+    const dog = start.dogs[pack!.id] as SimDog, second = start.dogs[other!.id] as SimDog;
+    const routine = { kind: 'player', stage: 'go', called: true, stageUntil: 0, until: 32 } as const;
+    let w: World = {
+      ...start,
+      toys: Object.fromEntries(Object.entries(lying).map(([toy, at]) => [toy, { pos: at, heldBy: null, inFlight: null }])),
+      dogs: {
+        [pack!.id]: { ...dog, pos: { x: -0.174, z: 0.473 }, heading: 1.283, mind: { ...dog.mind, greeted: true, routine } },
+        [other!.id]: { ...second, pos: { x: 0.526, z: 0.595 }, heading: 1.34, mind: { ...second.mind, greeted: true, routine: { kind: 'idle', until: 60 } } },
+      },
+    };
+    const lowered: Partial<Record<ToyId, number>> = {};
+    for (let step = 0; step < 60 * 25; step++) {
+      const was = (w.dogs[pack!.id] as SimDog).mind.nudge;
+      w = stepWorld(w, [], ctx);
+      const { nudge, routine: r } = (w.dogs[pack!.id] as SimDog).mind;
+      if (r.kind !== 'player') break;
+      if (nudge?.stage === 'push' && was?.stage !== 'push' && w.toys[nudge.toy]?.pos.x === lying[nudge.toy as keyof typeof lying].x) {
+        lowered[nudge.toy] = (lowered[nudge.toy] ?? 0) + 1;
+      }
+    }
+    expect(lowered).toEqual({ macaron: 1 });
+  });
 });
 
 describe('a dog noses a toy aside', () => {

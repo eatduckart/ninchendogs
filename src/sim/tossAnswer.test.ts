@@ -43,7 +43,7 @@ function cameraFor(mode: 'far' | 'follow', w: World): TossCamera {
 }
 
 // The follow framing leaves less room, and the share that goes swings from 70% to 82% between groups of six
-// sessions, so it is measured over 44 (2026-12-21: 79.9% over 60 sessions before the turn-round correction, 78.7% with it).
+// sessions, so it is measured over 44 (2026-12-21: 79.9% over 60 sessions before the turn-round correction, 79.7% with it).
 describe.each([['far', 6], ['follow', 44]] as const)('a toss the player asks for (%s framing)', (mode, sessions) => {
   it('goes, waits and then goes, or is said to have no room: never nothing', () => {
     const ctx = fakeContext(DOG_PACKS);

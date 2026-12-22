@@ -218,6 +218,11 @@ export interface Mind {
     readonly until: number;
   } | null;
   /**
+   * The toys it has lowered its nose to in this routine (told by its `kind` and `until`), and where each lay:
+   * one still lying there did not move, and is let be until the routine ends. Absent reads as none.
+   */
+  readonly nosed?: { readonly kind: Routine['kind']; readonly routineUntil: number; readonly toys: readonly { readonly toy: ToyId; readonly at: Vec2 }[] } | null;
+  /**
    * A toy it has just set down: it never noses that toy aside until it has stepped about a body length
    * from `at` or `until` has passed (world.ts), so it never pushes away what it has just let go of
    * (the toy is still a body it walks round). Absent reads as none.
