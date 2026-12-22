@@ -21,6 +21,7 @@ import {
   type FramingSubject,
 } from './camera';
 import { HOME } from './layout';
+import { homeFor } from './roomSize';
 
 /** Portrait phone, Fold cover screen, unfolded Fold, tablet portrait, desktop. */
 const ASPECTS = [390 / 844, 0.42, 0.89, 0.75, 1440 / 900, 16 / 9];
@@ -756,6 +757,36 @@ describe('the camera while a toss is in the air', () => {
 });
 
 describe('the camera widening for a toss (gate G2 home.tossView)', () => {
+  // At step 1020 of the sixth Toy-button run the view has come closer for 37 frames.
+  // The two subjects can stay here throughout. Check the last step into the hold in metres.
+  it.each([30, 60, 90, 120])('settles before holding a wider-room toss at %i Hz', (hz) => {
+    const camera = createCameraDirector();
+    const dt = 1 / hz;
+    const frame = {
+      layout: homeFor({ 'home.room': 'wider' }), aspect: 390 / 844, dt, reducedMotion: false,
+      subjects: [
+        { x: -0.29821232030863176, z: 0.48223373153807003, y: 0, height: 0.5, radius: 0.22 },
+        { x: -0.049139878041049384, z: 0.95, y: 0, height: 0.375, radius: 0.207 },
+      ],
+    };
+    camera.step({ ...frame, widen: true });
+    const wide = camera.framing.zoom;
+    for (let i = 0; i < 4 * hz && camera.framing.zoom === wide; i++) camera.step(frame);
+    expect(camera.framing.zoom).toBeLessThan(wide);
+    for (let i = 0; i < 0.6 * hz; i++) camera.step(frame);
+    let now = camera.step({ ...frame, widen: true }).position;
+    let last = now;
+    expect(camera.widened).toBe(false);
+    for (let i = 1; i < 5 * hz && !camera.widened; i++) {
+      last = now;
+      now = camera.step({ ...frame, widen: true }).position;
+    }
+    expect(camera.widened).toBe(true);
+    expect(camera.step({ ...frame, hold: true }).position).toEqual(now);
+    const speed = Math.hypot(now.x - last.x, now.y - last.y, now.z - last.z) / dt;
+    expect(speed / dt).toBeLessThanOrEqual(FOLLOW.maxAccel);
+  });
+
   // A toss can start mid-slide. The side wall approaches as the frame widens.
   it.each([[1.5, 1.15, 0.45, 12], [1.6, 1.35, 0.75, 18], [1.9, 1.35, 0.95, 0], [2.2, 1.35, 0.45, 30]] as const)(
     'finishes a landscape toss calmly from either side at aspect %f',
