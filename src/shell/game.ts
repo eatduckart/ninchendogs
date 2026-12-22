@@ -310,7 +310,7 @@ export function createGame(deps: GameDeps): Game {
         aiming = toy && canAim(toy) ? toy : null;
         refreshHud(frameTime);
       },
-      floorAt: (x, y) => floorAim(ctx.layout, view.tossCamera(), canvas.getBoundingClientRect(), x, y),
+      floorAt: (x, y, flick) => floorAim(ctx.layout, view.tossCamera(), canvas.getBoundingClientRect(), x, y, flick),
     } : undefined);
     loaded = { packs, view, features, layout, detach };
     applied = { quality, reducedMotion };

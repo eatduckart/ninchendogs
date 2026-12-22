@@ -27,6 +27,12 @@ export const GESTURE = {
   tapMs: 450,
   /** Stroke speed is measured over this recent window. */
   speedWindowMs: 120,
+  /** Remember the last part of a toy drag. Read speed near the lift, in CSS px/s. */
+  flickWindowMs: 100,
+  flickSpanMs: 35,
+  flickStart: 300,
+  flickFull: 1100,
+  flickMaxM: 0.6,
   /** At most one pet move per this many ms (the sim reads intents at 60 Hz). */
   moveIntervalMs: 16,
   /**
@@ -43,10 +49,17 @@ export interface PointerSample {
   readonly t: number;
 }
 
+/** Direction in the drawn view and the extra distance to aim along the floor. */
+export interface Flick {
+  readonly dx: number;
+  readonly dy: number;
+  readonly metres: number;
+}
+
 export type GestureState =
   | { readonly kind: 'idle' }
   | { readonly kind: 'pressed'; readonly pointer: number; readonly start: PointerSample; readonly target: PickResult }
-  | { readonly kind: 'aiming'; readonly pointer: number; readonly toy: ToyId }
+  | { readonly kind: 'aiming'; readonly pointer: number; readonly toy: ToyId; readonly samples: readonly PointerSample[] }
   | {
       readonly kind: 'petting';
       readonly pointer: number;
@@ -66,6 +79,32 @@ export interface GestureStep {
 }
 
 const stay = (state: GestureState): GestureStep => ({ state, intents: [] });
+
+function recentDrag(samples: readonly PointerSample[], next: PointerSample): PointerSample[] {
+  // Bound the history even when the browser delivers many events with the same timestamp.
+  return [...samples.filter(p => next.t - p.t <= GESTURE.flickWindowMs).slice(-31), next];
+}
+
+/** A short, consistent movement as the hand lifts. Pausing or turning back keeps the precise aim. */
+export function flickAtLift(samples: readonly PointerSample[], up: PointerSample): Flick | undefined {
+  const recent = recentDrag(samples, up);
+  // A touch can lift at the very same point as the last move. Look back by time, not event count.
+  const start = recent.findLast(p => up.t - p.t >= GESTURE.flickSpanMs) ?? recent[0];
+  const dx = up.x - start.x, dy = up.y - start.y;
+  const distance = Math.hypot(dx, dy);
+  const speed = 1000 * distance / (up.t - start.t);
+  if (!Number.isFinite(speed) || speed <= GESTURE.flickStart || distance <= GESTURE.slopPx) return;
+  for (let i = 1; i < recent.length; i++) {
+    const a = recent[i - 1], b = recent[i];
+    if (b.t < a.t || (b.x - a.x) * dx + (b.y - a.y) * dy < 0) return;
+  }
+  // If the last move slowed to a drag, earlier speed should not carry it past the finger.
+  const i = recent.findLastIndex(p => p.x !== up.x || p.y !== up.y);
+  const last = recent[i], end = recent[i + 1];
+  if (1000 * Math.hypot(up.x - last.x, up.y - last.y) <= GESTURE.flickStart * (end.t - last.t)) return;
+  const strength = (speed - GESTURE.flickStart) / (GESTURE.flickFull - GESTURE.flickStart);
+  return { dx, dy, metres: GESTURE.flickMaxM * Math.min(1, strength) };
+}
 
 /** Path length over time across the recent samples, CSS px per second. */
 export function strokeSpeed(samples: readonly PointerSample[], now: number): number {
@@ -98,11 +137,16 @@ export function pointerDown(state: GestureState, pointer: number, sample: Pointe
 export function pointerMove(state: GestureState, pointer: number, sample: PointerSample, target: PickResult): GestureStep {
   if (state.kind === 'pressed' && state.pointer === pointer) {
     if (Math.hypot(sample.x - state.start.x, sample.y - state.start.y) <= GESTURE.slopPx) return stay(state);
-    if (state.target.kind === 'toy') return stay({ kind: 'aiming', pointer, toy: state.target.toy });
+    if (state.target.kind === 'toy') {
+      return stay({ kind: 'aiming', pointer, toy: state.target.toy, samples: recentDrag([state.start], sample) });
+    }
     if (state.target.kind === 'dog') return startPetting(pointer, state.target.dog, state.target.region, [state.start, sample]);
     // Pressed just beside a dog and stroking onto it (it moved a little under the hand): that is a stroke too.
     if (target.kind === 'dog') return startPetting(pointer, target.dog, target.region, [state.start, sample]);
     return stay({ kind: 'ignored', pointer });
+  }
+  if (state.kind === 'aiming' && state.pointer === pointer) {
+    return stay({ ...state, samples: recentDrag(state.samples, sample) });
   }
   // A hand that began off the dogs and slides onto one strokes it: a dog under a stroking hand always
   // answers it (the calm audit, 2026-12-18, saw a stroke over a dog that missed its first touch go unanswered).
