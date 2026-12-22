@@ -886,7 +886,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     heldFor: turnStep?.to ? 0 : Math.max(heldShort?.seconds ?? 0, m.onSpot?.seconds ?? 0),
     stillTurn: d.routine.kind === 'attend' || (atCare && (desire.align || desire.loop === 'sniff' || desire.loop === 'eat' || desire.loop === 'drink') &&
       (!desire.goal || arrived(dog.pos, desire.goal)))
-      ? { visit: d.routine.kind === 'attend', heldFor: turnHeldFor, toys: lyingToys(scratch.toys, null) }
+      ? { visit: d.routine.kind === 'attend', meal: d.routine.kind === 'food', heldFor: turnHeldFor, toys: lyingToys(scratch.toys, null) }
       : undefined,
     // (Waiting for a toy still in the air, any time on one spot counts: it is not yet held up on its way.)
     heldHere: firm === 'waiting' ? m.onSpot?.seconds ?? 0 : Math.min(m.onSpot?.seconds ?? 0, heldShort?.seconds ?? 0) });

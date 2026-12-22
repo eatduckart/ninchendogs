@@ -9,7 +9,7 @@ import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { clearance, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headSpace, withHead } from './footprint';
 import { ahead, angleDelta, clamp, distance, forwardOf, headingTo, turnToward } from './math';
 import {
-  ALIGN_M, ALIGN_RAD, alignRoute, arrived, backOut, clearPose, footprintsAllow, hop, isFree, perchRoute, propExit, settlePoint, steer, stepStraight, sweepClear, turnRound, type Neighbour,
+  ALIGN_M, ALIGN_RAD, alignRoute, arrived, backOut, clearPose, footprintsAllow, hop, isFree, perchRoute, propExit, settlePoint, steer, stepStraight, sweepClear, turnKeepsOff, turnRound, type Neighbour,
 } from './navigation';
 import { VIEWER_BEYOND_M } from './plan';
 import type { BodyClock, SimDog } from './state';
@@ -191,8 +191,8 @@ export interface BodyWorld {
   readonly heldHere?: number;
   /** A turn on the spot goes this way round (+1 or -1) though it is the long way (Mind.turnStep); absent, the short way. */
   readonly round?: number | null;
-  /** A final turn at a bowl or toward the player, with the sizes of the toys lying nearby. */
-  readonly stillTurn?: { readonly visit: boolean; readonly heldFor: number; readonly toys: readonly LyingToy[] };
+  /** A final turn at a bowl or toward the player, with the sizes of the toys lying nearby. `meal`: it is at its food. */
+  readonly stillTurn?: { readonly visit: boolean; readonly meal?: boolean; readonly heldFor: number; readonly toys: readonly LyingToy[] };
 }
 
 const show = (f: BodyFrame, action: ActionId, now: number, phase: DogState['posturePhase'], extra: Partial<BodyFrame> = {}): BodyFrame => ({
@@ -420,12 +420,18 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
     // Use each toy's size for the whole arc toward the player. At a bowl,
     // use it only after the usual wait inside the extra walking margin.
     // Both keep the full footprint gap, muzzle and every other neighbour.
-    const neighbours = !turn ? w.neighbours : w.neighbours.map((n) => {
-      if (!n.toy || n.dog) return n;
+    // Only the last turn to its food, on its place there, may then come nearer to a toy than that gap
+    // (the owner, 2026-12-22): never over it at any point of the turn. A toy it would pass over holds it as before.
+    const lastTurn = turn?.meal ? target : null;
+    const neighbours = !turn ? w.neighbours : w.neighbours.flatMap((n) => {
+      if (!n.toy || n.dog) return [n];
       const gap = clearance({ pos: f.pos, heading, footprint: self }, n);
-      if (!turn.visit && (gap >= 2 * FOOTPRINT_GAP_M || (gap >= FOOTPRINT_GAP_M && turn.heldFor < TOY_UNDER_ESCAPE_S))) return n;
+      if (!turn.visit && (gap >= 2 * FOOTPRINT_GAP_M || (gap >= FOOTPRINT_GAP_M && turn.heldFor < TOY_UNDER_ESCAPE_S))) return [n];
       const toy = turn.toys.find((t) => t.pos === n.pos);
-      return toy && toy.reach < n.footprint.halfWidth ? { ...n, footprint: { ...n.footprint, halfWidth: toy.reach } } : n;
+      if (!toy) return [n];
+      const real = { ...n, footprint: { ...n.footprint, halfWidth: toy.reach } };
+      if (lastTurn !== null && turnKeepsOff({ pos: f.pos, heading }, lastTurn, STILL_TURN_RATE * SIM_DT, self, real)) return [];
+      return [toy.reach < n.footprint.halfWidth ? real : n];
     });
     if (turn?.visit && target !== null) {
       if (w.holding && desire.face === 'player') {

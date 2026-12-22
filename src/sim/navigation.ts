@@ -150,6 +150,19 @@ export function turnRound(pos: Vec2, heading: number, want: number, maxStep: num
   return angleDelta(0, heading - dir * maxStep);
 }
 
+/**
+ * Whether a dog turning on the spot to `want`, the short way in steps of `maxStep`, is never over `n` on the
+ * way: the footprint gap is not asked for, only that no part of the two meets. Every pose it takes is measured.
+ */
+export function turnKeepsOff(at: Pose, want: number, maxStep: number, self: Footprint, n: Neighbour): boolean {
+  const span = angleDelta(at.heading, want), steps = Math.ceil(Math.abs(span) / maxStep), mine = selfFor(self, n);
+  for (let i = 0; i <= steps; i++) {
+    const heading = i === steps ? want : at.heading + Math.sign(span) * i * maxStep;
+    if (clearance({ pos: at.pos, heading, footprint: mine }, n) < 0) return false;
+  }
+  return true;
+}
+
 /** Whether a dog can turn on the spot to `want`, the short way, clear of every neighbour. */
 export const turnClear = (pos: Vec2, heading: number, want: number, self: Footprint, neighbours: readonly Neighbour[]): boolean =>
   sweepClear(pos, heading, want, Math.sign(angleDelta(heading, want)) || 1, self, neighbours);
