@@ -142,6 +142,40 @@ describe('the player\'s view, as a toss is sent with it', () => {
     },
   );
 
+  it.each([true, false])('frames the pose just drawn through a greeting and Back (reduced %s)', (reduced) => {
+    silentCanvas();
+    engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' });
+    const hud = { heightPx: 844, topPx: 8, bottomPx: 108 };
+    const subject = { id: 'a', x: 0.291, y: 0, z: 0.535, height: 0.375, heading: -0.674 };
+    const head = { x: 0.371, y: 0.527, z: 0.4 };
+    const state = world(3.8, { pos: { x: 0, z: 0 }, heldBy: null, inFlight: null });
+    const frame = { prev: state, curr: state, alpha: 1, simTime: state.t, gripOf: () => null, closeHead: head };
+    home.fit(390 / 844);
+    const draw = (id?: string) => {
+      home.frameCamera([subject], 1 / 60, reduced, undefined, hud, id);
+      const position = home.camera.position.clone();
+      home.update(frame);
+      expect(home.camera.position).toEqual(position);
+      home.camera.getViewMatrix(true);
+      return home.camera.getTarget().clone();
+    };
+    const room = draw();
+    let last = room;
+    for (let i = 0; i < (reduced ? 1 : 180); i++) last = draw(subject.id);
+    const standing = closeUpFit(subject, HOME, hud);
+    expect(last.y).toBeGreaterThan(standing.target.y + 0.08);
+    expect(last.x).toBeGreaterThan(standing.target.x);
+    const back = draw();
+    if (reduced) expect(back).toEqual(room);
+    else expect(Vector3.Distance(back, last)).toBeLessThan(0.05);
+    for (let i = 0; i < 240; i++) last = draw();
+    expect(last).toEqual(room);
+    expect(home.tossViewReady()).toBe(true);
+  });
+
   it.each([[884, 1104, true], [1280, 800, true], [340, 780, false]] as const)(
     'holds the room reference through a close view and a resize to %i × %i (widen %s)', (width, height, widen) => {
       silentCanvas();

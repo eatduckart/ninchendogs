@@ -101,6 +101,43 @@ describe('coming closer in the room', () => {
     }
   });
 
+  it.each(SCREENS)('makes room for the tall greeting on entry and the return to standing at %i × %i', (width, heightPx) => {
+    const aspect = width / heightPx;
+    const hud = { heightPx, topPx: 8, bottomPx: 108 };
+    // Seed 7, key entry at 2.3 s. The head moves back as it rises, opposite the
+    // standing reach. Samples are the head bone and the extent of the coat around it.
+    const greetings = [
+      { x: -0.367, z: 0.626, height: 0.5, heading: -0.023, half: 0.15, crown: 0.1,
+        samples: [[-0.353, 0.654, 0.384], [-0.332, 0.653, 0.391], [-0.361, 0.627, 0.503], [-0.367, 0.531, 0.666]] },
+      { x: 0.291, z: 0.535, height: 0.375, heading: -0.674, half: 0.13, crown: 0.08,
+        samples: [[0.3, 0.503, 0.491], [0.371, 0.527, 0.4], [0.288, 0.495, 0.506], [0.247, 0.458, 0.558]] },
+    ];
+    for (const { samples, half, crown, ...body } of greetings) {
+      const reach = headReach(DOG_PACKS.find((pack) => pack.model.heightM === body.height)!);
+      const dog = { ...body, y: 0, reach };
+      const standing = closeUpFit(dog, HOME, hud);
+      for (const [x, y, z] of samples) {
+        const headAt = { x, y, z };
+        const fit = closeUpFit(dog, HOME, hud, headAt);
+        expect(fit.position).toEqual(standing.position);
+        expect(fit.fov).toBe(standing.fov);
+        expect(cameraUpFrom(headAt, fit.position)).toBeLessThanOrEqual(Math.PI / 6);
+        const { feet, head, at } = onScreen(fit, aspect, dog);
+        const share = (feet.y - head.y) * heightPx / (heightPx - hud.topPx - hud.bottomPx);
+        expect(share).toBeGreaterThanOrEqual(0.55);
+        expect(share).toBeLessThanOrEqual(0.65);
+        expect(feet.y * heightPx).toBeLessThan(heightPx - hud.bottomPx);
+        for (const dx of [-half, 0, half]) {
+          const across = x + dx - dog.x;
+          const point = at(y + crown, Math.hypot(across, z - dog.z), Math.atan2(across, z - dog.z));
+          expect(point.y * heightPx).toBeGreaterThan(hud.topPx);
+          expect(point.x).toBeGreaterThan(0);
+          expect(point.x).toBeLessThan(1);
+        }
+      }
+    }
+  });
+
   it.each(SCREENS)('tracks the eyes and muzzle on a sideways stroll at %i × %i', (width, heightPx) => {
     const aspect = width / heightPx;
     const hud = { heightPx, topPx: 8, bottomPx: 108 };

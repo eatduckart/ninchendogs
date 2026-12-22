@@ -16,7 +16,7 @@ import { GameViewError } from './errors';
 
 const engines: FakeEngine[] = [];
 /** The home scene stand-in's camera calls, and whether it reports the toss view ready. */
-const homeCamera = vi.hoisted(() => ({ frames: [] as unknown[][], ready: false }));
+const homeCamera = vi.hoisted(() => ({ frames: [] as unknown[][], ready: false, update: vi.fn() }));
 let sceneReady: (() => void) | null = null;
 
 class FakeEngine {
@@ -68,7 +68,7 @@ vi.mock('../scenes/home/homeScene', () => ({
     },
     tossViewReady: () => homeCamera.ready,
     furnish: async () => undefined,
-    update: () => undefined,
+    update: homeCamera.update,
     setQuality: () => undefined,
     pick: () => null,
   })),
@@ -77,7 +77,7 @@ vi.mock('./stats', () => ({ createStatsProbe: () => ({ read: () => ({}), dispose
 vi.mock('./dogActor', () => ({
   createDogActor: vi.fn(async (_scene: unknown, pack: { id: string }) => ({
     id: pack.id, root: {}, grip: null, meshes: [], get eyeHeight() { return null; }, update: () => undefined, hide: () => undefined,
-    hit: () => null, wear: () => undefined, setOutline: () => undefined, debug: {}, dispose: () => undefined,
+    hit: () => null, wear: () => undefined, setOutline: () => undefined, debug: { face: vi.fn() }, dispose: () => undefined,
   })),
 }));
 /** Downloads that only end when told to, or when loading is called off. */
@@ -107,6 +107,7 @@ const options = { quality: 'balanced' as const, reducedMotion: false, timeoutMs:
 
 beforeEach(() => {
   homeCamera.frames.length = 0;
+  homeCamera.update.mockClear();
   homeCamera.ready = false;
   engines.length = 0;
   sceneReady = null;
@@ -302,7 +303,11 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
       const { calls, results } = vi.mocked(createDogActor).mock;
       const result = results[calls.findLastIndex(([, pack]) => pack.id === subject)];
       if (result?.type !== 'return') throw new Error('Waiting for the placed actor');
-      const update = vi.spyOn(await result.value, 'update');
+      const actor = await result.value;
+      const update = vi.spyOn(actor, 'update');
+      const { Vector3 } = await import('@babylonjs/core/Maths/math.vector');
+      const headAt = new Vector3(0.371, 0.527, 0.4);
+      const face = vi.mocked(actor.debug.face).mockReturnValue({ headAt, face: Vector3.Forward() });
       const { x, z } = HOME.spots.sofa;
       const seated = {
         ...world,
@@ -314,6 +319,11 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
       expect(placed?.elevation).toBe(0);
       expect(placed?.lookTarget?.y).toBeCloseTo(0.2);
       expect(homeCamera.frames.at(-1)?.[0]).toContainEqual(expect.objectContaining({ x, z, y: 0 }));
+      expect(homeCamera.update).toHaveBeenLastCalledWith(expect.objectContaining({ closeHead: headAt }));
+      expect(face.mock.invocationCallOrder.at(-1)).toBeGreaterThan(update.mock.invocationCallOrder.at(-1)!);
+      view.render(world, world, 1);
+      expect(face).toHaveBeenCalledTimes(1);
+      expect(homeCamera.update.mock.calls.at(-1)?.[0].closeHead).toBeUndefined();
     } finally {
       view.dispose();
     }
