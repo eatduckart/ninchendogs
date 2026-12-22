@@ -13,7 +13,7 @@ import { answerInvite, askReady, startAsk } from './habits';
 import { clearance, closestPair, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headReach, headSpace, withHead } from './footprint';
 import { ahead, angleDelta, distance, forwardOf, headingTo } from './math';
 import { deriveMood } from './mood';
-import { ALIGN_M, arrived, clearLine, footprintsAllow, hopEnd, isFree, propExit, settlePoint, wayRound, type Neighbour } from './navigation';
+import { ALIGN_M, ALIGN_RAD, arrived, clearLine, footprintsAllow, hopEnd, isFree, propExit, settlePoint, wayRound, type Neighbour } from './navigation';
 import { finish, GIVE_UP_S, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, viewerPoint, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { fetchOdds } from './practice';
@@ -210,6 +210,24 @@ const BACK_TURN_S = 1.5;
 const BACK_TURN_LOOPS: ReadonlySet<Desire['loop']> = new Set<Desire['loop']>(['idle', 'wag', 'play_bounce', 'sniff']);
 const BACK_TO_VIEWER_RAD = (110 * Math.PI) / 180;
 const SIDE_ON_RAD = (80 * Math.PI) / 180;
+
+/** Arriving in idle, the companion has already been standing a while. Turn
+ * side-on before the full look around, which keeps its heading throughout. */
+function beforeLookAround({ dog, pack, layout, others, now }: PlanEnv, d: Draft): Desire | null {
+  const r = d.routine;
+  if (r.kind !== 'wander' || r.then !== 'look' || !reached(dog, r.goal) ||
+    !others.some((o) => o.mind.routine.kind === 'attend' && o.mind.routine.until > now)) return null;
+  const toViewer = headingTo(dog.pos, viewerPoint(layout));
+  const off = angleDelta(toViewer, dog.heading);
+  if (r.turningForLook) {
+    if (Math.abs(off) <= SIDE_ON_RAD + ALIGN_RAD) return null;
+  } else {
+    if (dog.action !== resolveAction(pack, 'idle') || Math.abs(off) <= BACK_TO_VIEWER_RAD) return null;
+    // A walk can finish short of its goal. Keep this spot while turning.
+    d.routine = { ...r, goal: dog.pos, turningForLook: true };
+  }
+  return still('stand', 'idle', angleDelta(0, toViewer + Math.sign(off) * SIDE_ON_RAD));
+}
 
 /** Whether `other` (at `at` among the others) comes before this dog in the roster (the others keep roster order, this dog left out). */
 const rosterBefore = (_other: SimDog, at: number, c: BrainContext): boolean => at < c.index;
@@ -531,7 +549,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   }
 
   const beforeVisit = scratch.bowls;
-  let desire: Desire = planRoutine(env, d);
+  const turn = !petting && !tossWatch && !close && d.holding === null ? beforeLookAround(env, d) : null;
+  let desire: Desire = turn ?? planRoutine(env, d);
   // A dog can already be taking food or water while its last little turn waits
   // for room. Count only this dog's progress, leaving real obstructions timed.
   const takingMouthful = scratch.bowls.foodLeft < beforeVisit.foodLeft || scratch.bowls.water < beforeVisit.water;

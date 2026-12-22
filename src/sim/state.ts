@@ -14,7 +14,14 @@ export type Routine =
   | { readonly kind: 'idle'; readonly until: number }
   /** Close-up: a quiet moment here, facing the player. */
   | { readonly kind: 'attend'; readonly until: number }
-  | { readonly kind: 'wander'; readonly goal: Vec2; readonly then: 'sniff' | 'look'; readonly until: number }
+  | {
+      readonly kind: 'wander';
+      readonly goal: Vec2;
+      readonly then: 'sniff' | 'look';
+      readonly until: number;
+      /** Turning side-on before looking around beside a close visit. */
+      readonly turningForLook?: true;
+    }
   | { readonly kind: 'sniff'; readonly until: number }
   /** `then` 'player': turned to watch a toss land; it turns back to the player afterwards. `wake`: gently wake from a nap on tap. */
   | { readonly kind: 'look'; readonly at: Vec2 | 'player'; readonly until: number; readonly then?: 'player'; readonly wake?: true }
@@ -121,6 +128,8 @@ export interface BodyClock {
   readonly roomWait?: number;
   /** The head-down one-shot that roomWait counts for: a wait never carries over to another one-shot. */
   readonly roomWaitFor?: ActionId;
+  /** Metres stepped toward the player while turning with a toy. A pickup or drop starts a fresh clock. */
+  readonly carryTurnM?: number;
   /**
    * On its way somewhere, how long it has been all but still without a break (body.ts CREEP_MPS), and the
    * step that was last counted: whatever its goal, it shows its idle past a moment, never a gait on the spot.

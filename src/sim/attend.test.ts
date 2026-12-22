@@ -5,7 +5,7 @@ import { WANT_IDS } from '../game/ids';
 import { comfortRadius } from './brain';
 import { clearance, FOOTPRINT_GAP_M, HEAD_DOWN, headSpace, withHead } from './footprint';
 import { angleDelta, distance, headingTo } from './math';
-import { footprintsAllow } from './navigation';
+import { ALIGN_RAD, footprintsAllow, isFree } from './navigation';
 import { viewerPoint } from './plan';
 import type { Routine, SimDog } from './state';
 import { fakeContext, fakePack, randomPlay, runFor } from './testing';
@@ -259,6 +259,40 @@ describe('settling with the player in close-up', () => {
     expect(pickups).toBeGreaterThan(0);
   }, 45_000);
 
+  it.each(['room', ...views] as const)('keeps the companion in view through the Pet key visit in %s', (view) => {
+    const ctx = fakeContext(DOG_PACKS, { features: { 'home.closeUp': view } });
+    const roster = DOG_PACKS.map((p) => p.id);
+    const dog = roster[1]!, start = 62.25 * SIM_HZ;
+    let w = createWorld(ctx, { seed: 80, roster });
+    let away = 0, longest = 0, contact = 0, looking = 0;
+    while (w.tick < 88 * SIM_HZ) {
+      const t = w.tick - start, inputs: Intent[] = [];
+      if (w.tick === 0) for (const dog of roster) inputs.push({ kind: 'call', dog });
+      if (t === 0 && view !== 'room') inputs.push(attend(dog));
+      if (t === 90 || t === 180) {
+        inputs.push({ kind: 'pet', dog, phase: t === 90 ? 'start' : 'end', region: 'back', strokeSpeed: 120 });
+      }
+      w = stepWorld(w, inputs, ctx);
+      if (w.tick < 60 * SIM_HZ) continue;
+      if (w.dogs[dog]!.petting) contact++;
+      const companion = first(w);
+      // In this visit a short coast in idle led straight into a look around.
+      // Count both, including the first 31 steps while the position still changes.
+      const walking = companion.action === 'walk' || companion.action === 'trot' || companion.action === 'run';
+      const off = Math.abs(angleDelta(headingTo(companion.pos, viewerPoint(ctx.layout)), companion.heading));
+      if (w.t >= 73 && w.t < 78 && companion.mind.body.gesture === 'look_around') {
+        if (!looking && view !== 'room') expect(off).toBeLessThanOrEqual(80 * Math.PI / 180 + ALIGN_RAD);
+        looking++;
+      }
+      away = !walking && off > 110 * Math.PI / 180 ? away + 1 : 0;
+      longest = Math.max(longest, away);
+    }
+    expect(contact).toBe(90);
+    if (view === 'room') expect(longest).toBe(24);
+    else expect(looking).toBe(3 * SIM_HZ);
+    expect(longest).toBeLessThanOrEqual(3.5 * SIM_HZ);
+  });
+
   it.each(views)('the companion finds a clear place to rest on the fifth visit in %s', (view) => {
     const ctx = close(DOG_PACKS, view), roster = DOG_PACKS.map((p) => p.id);
     const gap = comfortRadius(DOG_PACKS[1]!);
@@ -284,6 +318,61 @@ describe('settling with the player in close-up', () => {
     expect(occupied).toEqual([]);
     expect(stepsAside).toBe(1);
     expect(settled).toBe(true);
+  });
+
+  it.each(views)('brings a carried toy round beside another on the fifth visit in %s', (view) => {
+    const ctx = close(DOG_PACKS, view), roster = DOG_PACKS.map((p) => p.id);
+    const seed = 7, dog = roster[1]!, pack = DOG_PACKS[1]!, viewer = viewerPoint(ctx.layout);
+    let w = createWorld(ctx, { seed, roster });
+    for (let index = 0; index < 4; index++) {
+      const start = (5 + 36 * index) * SIM_HZ;
+      while (w.tick < start) w = stepWorld(w, [], ctx);
+      const who = roster[(seed + index) % roster.length]!;
+      while (w.tick < start + 36 * SIM_HZ) w = stepWorld(w, visitInputs(who, index, w.tick - start), ctx);
+    }
+    const held = w.dogs[dog]!.holding;
+    expect(held).not.toBeNull();
+    expect(restingToyBodies(w.toys, null)).toHaveLength(1);
+    let contact = 0, drops = 0, away = 0, longest = 0, travel = 0, closest = Infinity;
+    // Include every step, even while turning with the toy or setting it down.
+    for (let t = 0; t <= 26 * SIM_HZ; t++) {
+      const prev = w.dogs[dog] as SimDog;
+      const loose = restingToyBodies(w.toys, null, true).map((n) => ({ ...n, paws: false }));
+      w = stepWorld(w, visitInputs(dog, 4, t), ctx);
+      const d = w.dogs[dog] as SimDog;
+      const off = Math.abs(angleDelta(headingTo(d.pos, viewer), d.heading));
+      away = off > 110 * Math.PI / 180 ? away + 1 : 0;
+      longest = Math.max(longest, away);
+      if (d.petting) contact++;
+      if (w.events.some((e) => e.kind === 'drop' && e.dog === dog && e.toy === held)) drops++;
+      if (t < 26 * SIM_HZ) {
+        const moved = distance(prev.pos, d.pos);
+        if (moved > 0) {
+          expect(prev.holding).toBe(held);
+          expect(distance(d.pos, viewer)).toBeLessThan(distance(prev.pos, viewer));
+          expect(isFree(d.pos, pack.radius, ctx.layout)).toBe(true);
+          expect(moved).toBeLessThanOrEqual(pack.walkSpeed * SIM_DT + 1e-9);
+          travel += moved;
+        }
+        expect(Math.abs(angleDelta(prev.heading, d.heading))).toBeLessThanOrEqual(3 * SIM_DT + 1e-9);
+        const self = withHead(pack, prev.holding !== null, HEAD_DOWN.has(prev.action));
+        expect(footprintsAllow(prev, d, self, loose)).toBe(true);
+        if (prev.holding) {
+          for (const toy of loose) closest = Math.min(closest, clearance({ pos: d.pos, heading: d.heading, footprint: self }, toy));
+        }
+      }
+      if (t === 6 * SIM_HZ) {
+        expect(d.petting).toBeNull();
+        expect(d.mind.closeUntil).toBeCloseTo(w.t + 20, 6);
+        expect(d.holding).toBeNull();
+      }
+    }
+    expect(contact).toBe(6 * SIM_HZ);
+    expect(drops).toBe(1);
+    expect(closest).toBeGreaterThanOrEqual(FOOTPRINT_GAP_M);
+    expect(travel).toBeLessThan(pack.radius);
+    expect(longest * SIM_DT).toBeLessThanOrEqual(3.5);
+    expect((w.dogs[dog] as SimDog).mind.routine.kind).not.toBe('attend');
   });
 
   it.each(views)('turns beside a resting toy on a second touch in %s', (view) => {

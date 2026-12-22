@@ -7,9 +7,9 @@
 import { resolveAction, type ActionId, type DogPack } from '../dogs/types';
 import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { clearance, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headSpace, withHead } from './footprint';
-import { angleDelta, clamp, distance, forwardOf, headingTo, turnToward } from './math';
+import { ahead, angleDelta, clamp, distance, forwardOf, headingTo, turnToward } from './math';
 import {
-  ALIGN_M, ALIGN_RAD, alignRoute, arrived, backOut, clearPose, hop, isFree, perchRoute, propExit, settlePoint, steer, stepStraight, turnRound, type Neighbour,
+  ALIGN_M, ALIGN_RAD, alignRoute, arrived, backOut, clearPose, footprintsAllow, hop, isFree, perchRoute, propExit, settlePoint, steer, stepStraight, sweepClear, turnRound, type Neighbour,
 } from './navigation';
 import { VIEWER_BEYOND_M } from './plan';
 import type { BodyClock, SimDog } from './state';
@@ -255,6 +255,32 @@ function easeToward(f: BodyFrame, reach: Vec2, contactAt: number, w: BodyWorld):
   return clearPose(from, [{ pos: to, heading }, { pos: to, heading: f.heading }, { pos: f.pos, heading }], self, w.neighbours);
 }
 
+/**
+ * In a visit with a toy still in its grip, a second toy can leave no clear
+ * turn in either direction. Round it with a short step toward the player.
+ * The same sweep and spacing checks apply all the way round the turn.
+ */
+function carryRound(f: BodyFrame, target: number, w: BodyWorld, neighbours: readonly Neighbour[]): BodyFrame | null {
+  const { pack, layout } = w;
+  const toys = neighbours.filter((n) => n.toy);
+  if (!toys.length) return null;
+  const self = withHead(pack, true, HEAD_DOWN.has(f.action));
+  if (sweepClear(f.pos, f.heading, target, 1, self, toys) || sweepClear(f.pos, f.heading, target, -1, self, toys)) return null;
+
+  const step = pack.walkSpeed * SIM_DT;
+  const pos = settlePoint(ahead(f.pos, target, step), pack.radius, layout);
+  const moved = distance(f.pos, pos), travel = (f.body.carryTurnM ?? 0) + moved;
+  const viewer = viewerFrom(layout.player);
+  if (moved <= 1e-6 || moved > step + 1e-9 || travel > pack.radius || distance(pos, viewer) >= distance(f.pos, viewer) ||
+    !isFree(pos, pack.radius, layout) || perchHeightAt(layout, pos) !== perchHeightAt(layout, f.pos)) return null;
+  // Let the turn ease with the step as it follows the edge of a prop.
+  const heading = turnToward(f.heading, target, Math.min(STILL_TURN_RATE * SIM_DT, moved / pack.radius));
+  if (!footprintsAllow(f, { pos, heading }, self, neighbours)) return null;
+  return show(f, resolveAction(pack, 'carry'), w.now, null, {
+    pos, heading, speed: moved / SIM_DT, body: { ...f.body, carryTurnM: travel },
+  });
+}
+
 export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyResult {
   const { pack, now } = w;
   let f = frame;
@@ -400,6 +426,10 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
       return toy && toy.reach < n.footprint.halfWidth ? { ...n, footprint: { ...n.footprint, halfWidth: toy.reach } } : n;
     });
     if (turn?.visit && target !== null) {
+      if (w.holding && desire.face === 'player') {
+        const step = carryRound(f, target, w, neighbours);
+        if (step) return { ...step, finished, contact, settled: false, held: false };
+      }
       turned = turnRound(f.pos, heading, target, STILL_TURN_RATE * SIM_DT, self, neighbours);
     }
     heading = clearPose({ pos: f.pos, heading }, [{ pos: f.pos, heading: turned }], self, neighbours).heading;
