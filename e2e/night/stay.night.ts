@@ -41,7 +41,8 @@ test(`${MINUTES} minutes of light play stay lively and answer every tap`, async 
   });
 
   const start = Date.now();
-  const deeds = [() => stroke(page, 0), () => meal(page), () => stroke(page, 1), () => toss(page), () => callOver(page), () => drink(page)];
+  // A stroke is counted at once, and no three deeds in a row are without one.
+  const deeds = [() => stroke(page, 0), () => meal(page), () => callOver(page), () => stroke(page, 1), () => toss(page), () => drink(page)];
   let done = 0;
   let nextLook = start + LOOK_MS;
   let counted = await tally(page);
@@ -67,6 +68,7 @@ test(`${MINUTES} minutes of light play stay lively and answer every tap`, async 
     });
     const kept = await tally(page);
     expectKept(kept, counted);
+    expect(kept.flat().reduce((a, b) => a + b, 0), 'care is still being counted').toBeGreaterThan(counted.flat().reduce((a, b) => a + b, 0));
     const frames = (await page.evaluate(() => window.nightFrames!.splice(0))).sort((a, b) => a - b);
     const at = (share: number): number => Math.round(frames[Math.floor((frames.length - 1) * share)] ?? 0);
     const used = input ? await memory(input) : null;

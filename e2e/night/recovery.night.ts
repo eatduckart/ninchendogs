@@ -1,12 +1,32 @@
 /** A quick reload after care, two tabs, a hidden page, a fold, a turn, and graphics that go away. */
 import type { Page } from '@playwright/test';
 import {
-  afterReload, CARE, careCounted, expect, expectCalmRetry, expectEveryDog, expectHome, expectKept, expectLively, LOAD,
-  MEAL, openHome, pageErrors, petButtons, phaseOf, playOn, report, snapshot, STROKE, stroke, tally, test, total, tryAgain, type Tally,
+  afterReload, CARE, careCounted, DRINK, expect, expectCalmRetry, expectEveryDog, expectHome, expectKept, expectLively, LOAD,
+  MEAL, openHome, pageErrors, petButtons, phaseOf, playOn, pourSoon, report, snapshot, STROKE, stroke, tally, test, total, tryAgain, type Tally,
 } from './home';
 
 // No offline copy in these cases, so a held or shared file is the page's own request.
 test.use({ serviceWorkers: 'block' });
+
+/** Whether the watched count has risen. A page on its way out cannot answer, and that is a yes too. */
+const isCounted = (page: Page): Promise<boolean> =>
+  page.evaluate(() => sessionStorage.getItem('night.counted') !== null).catch(() => true);
+
+/** A dog busy with something of its own leaves the water for later, so it is poured again now and then. */
+async function pourUntilCounted(page: Page): Promise<void> {
+  for (let pours = 0; pours < 8; pours++) {
+    for (let i = 0; i < 20; i++) {
+      if (await isCounted(page)) return;
+      await page.waitForTimeout(500);
+    }
+    try {
+      await pourSoon(page);
+    } catch (error) {
+      // The reload can come between the two taps, and then the drink was counted already.
+      if (!(await isCounted(page))) throw error;
+    }
+  }
+}
 
 /** Reloads the page `wait` ms after the care is counted, and reads what the page had counted and what it kept. */
 async function reloadAfter(page: Page, care: (typeof CARE)[number], wait: number): Promise<{ counted: Tally; kept: Tally }> {
@@ -14,12 +34,7 @@ async function reloadAfter(page: Page, care: (typeof CARE)[number], wait: number
   await afterReload(page, async () => {
     await page.evaluate(([column, ms]) => window.night.reloadOnceCounted(column, ms), [care.column, wait]);
     await care.give(page);
-    // A dog in the middle of something of its own leaves the water for later, so it is poured again now and then.
-    for (let i = 0; care.playFirst > 0 && i < 8; i++) {
-      const left = await page.waitForFunction(() => !window.nightLeaving, undefined, { timeout: 10_000 }).then(() => true, () => false);
-      if (left) return;
-      await care.give(page);
-    }
+    if (care === DRINK) await pourUntilCounted(page);
   });
   const counted = await page.evaluate(() => JSON.parse(sessionStorage.getItem('night.counted')!) as Tally);
   expect(total(counted, care.column)).toBeGreaterThan(0);
@@ -197,23 +212,36 @@ test('a phone held sideways rests, and play goes on when it turns back', async (
   expect(errors).toEqual([]);
 });
 
-/** The graphics go away, as they do when a phone runs short of memory. */
-const loseGraphics = (page: Page): Promise<void> => page.evaluate(() => {
+/** The graphics go away, as they do when a phone runs short of memory. Gives the page's time then. */
+const loseGraphics = (page: Page): Promise<number> => page.evaluate(() => {
   const stage = document.querySelector('canvas#stage') as HTMLCanvasElement;
   stage.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext();
+  return Date.now();
 });
 
-test('graphics that go away come back by themselves once, and then with Try again', async ({ page, site }) => {
+/** The home loads again by itself at most this often, and this many times a visit (src/shell/game.ts). */
+const SELF_RETRY_GAP_MS = 60_000;
+const SELF_RETRIES = 3;
+
+test('graphics that go away come back by themselves once a minute, and otherwise with Try again', async ({ page, site }) => {
   const errors = pageErrors(page);
   await openHome(page, site);
   const counted = await careCounted(page, STROKE);
-  await loseGraphics(page);
-  await expect.poll(() => page.evaluate(() => window.night.phases.filter((phase) => phase === 'ready').length),
-    { message: 'the home comes back by itself', timeout: LOAD }).toBe(2);
-  await expectEveryDog(page);
-  await expectLively(page);
-  // Again within the minute: the game leaves the next load to the player.
-  await loseGraphics(page);
+  let lastWent = -Infinity;
+  for (let times = 0; ; times++) {
+    const passed = (await page.evaluate(() => Date.now())) - lastWent;
+    // Close to the minute either answer would be right, so go past it.
+    if (Math.abs(passed - SELF_RETRY_GAP_MS) < 5000) await page.waitForTimeout(10_000);
+    const wentAt = await loseGraphics(page);
+    // Within the minute, or after enough of them, the game leaves the next load to the player.
+    if (wentAt - lastWent < SELF_RETRY_GAP_MS || times === SELF_RETRIES) break;
+    lastWent = wentAt;
+    await expect.poll(() => page.evaluate(() => window.night.phases.filter((phase) => phase === 'ready').length),
+      { message: 'the home comes back by itself', timeout: LOAD }).toBe(times + 2);
+    await expectEveryDog(page);
+    if (times === 0) await expectLively(page);
+    report(`graphics: back by itself, ${Math.round(((await page.evaluate(() => Date.now())) - wentAt) / 1000)} s after they went`);
+  }
   await expectCalmRetry(page, 10_000);
   await page.waitForTimeout(5000);
   await expectCalmRetry(page, 1000);

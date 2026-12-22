@@ -97,6 +97,7 @@ function nightPage(): void {
     phases,
     tally,
     async reloadOnceCounted(column, wait) {
+      sessionStorage.removeItem('night.counted');
       const sum = (rows: Tally | null): number => (rows ?? []).reduce((all, row) => all + row[column], 0);
       const start = sum(await tally());
       void (async () => {
@@ -137,7 +138,7 @@ export const test = base.extend<{ site: Site; context: BrowserContext }>({
   },
 });
 
-/** A line for the job summary (night.yml keeps the ones that begin this way). */
+/** A note for the run's plain report (playwright.night.config.ts keeps the ones that begin this way). */
 export function report(line: string): void {
   console.log(`night: ${line}`);
 }
@@ -147,9 +148,10 @@ export function pageErrors(...pages: Page[]): string[] {
   const errors: string[] = [];
   for (const page of pages) {
     page.on('pageerror', (error) => {
-      errors.push(error.name);
-      // One place in the bundle, which the source maps can read.
-      report(`page error: ${error.name} ${/assets\/[\w.-]+\.js:\d+:\d+/.exec(error.stack ?? '')?.[0] ?? ''}`);
+      const kind = /^\w*Error$/.test(error.name) ? error.name : 'an error';
+      errors.push(kind);
+      // One place in the main script, which its source map can read.
+      report(`the page reported ${kind} at ${/\/index-[\w-]+\.js:(\d+:\d+)/.exec(error.stack ?? '')?.[1] ?? 'a place outside the main script'}`);
     });
   }
   return errors;
@@ -170,12 +172,13 @@ export async function expectHome(page: Page, timeout = LOAD): Promise<void> {
   await expectEveryDog(page);
 }
 
+/** Everyone the snapshot says is home is drawn and has a Pet button. */
 export async function expectEveryDog(page: Page): Promise<void> {
-  expect(await petButtons(page).count(), 'every dog is home').toBeGreaterThanOrEqual(2);
   await page.waitForFunction(() => {
     const now = window.ninchendogsDev?.snapshot();
-    return !!now && now.dogs.length >= 2 && now.dogs.every((dog) => dog.drawn);
+    return !!now && now.order.length > 0 && now.dogs.length === now.order.length && now.dogs.every((dog) => dog.drawn);
   }, undefined, { timeout: 30_000 });
+  await expect(petButtons(page)).toHaveCount((await snapshot(page)).order.length);
 }
 
 /** The calm retry: no dog on screen, and one button to go on with. */
@@ -192,18 +195,24 @@ export async function tryAgain(page: Page): Promise<void> {
 
 export const snapshot = (page: Page): Promise<DevSnapshot> => page.evaluate(() => window.ninchendogsDev!.snapshot());
 
-/** Play goes on, and over a few seconds every dog breathes. */
+/**
+ * Play goes on, and over a few seconds every dog breathes. The snapshot tells the breath shape. A model
+ * without one breathes through its chest bone, which carries the head, so there the head has to move.
+ */
 export async function expectLively(page: Page): Promise<void> {
   const first = await snapshot(page);
-  const breaths = first.dogs.map(() => ({ least: Infinity, most: -Infinity }));
+  const breaths = first.dogs.map(() => ({ least: Infinity, most: -Infinity, enough: Infinity }));
   await expect.poll(async () => {
     const now = await snapshot(page);
     now.dogs.forEach((dog, i) => {
-      const breath = Object.entries(dog.drawn?.morphs ?? {}).find(([name]) => /breath/i.test(name))?.[1] ?? NaN;
+      if (!dog.drawn) return;
+      const shape = Object.entries(dog.drawn.morphs).find(([name]) => /breath/i.test(name))?.[1];
+      const breath = shape ?? dog.drawn.gaze.headAt.y;
+      breaths[i].enough = shape === undefined ? 0.0005 : 0.05;
       breaths[i].least = Math.min(breaths[i].least, breath);
       breaths[i].most = Math.max(breaths[i].most, breath);
     });
-    return now.tick > first.tick + 60 && breaths.every(({ least, most }) => most - least > 0.05);
+    return now.tick > first.tick + 60 && breaths.every(({ least, most, enough }) => most - least > enough);
   }, { message: 'play goes on and every dog breathes', timeout: 60_000, intervals: [250] }).toBe(true);
 }
 
@@ -219,6 +228,7 @@ export const total = (rows: Tally, column: number): number => rows.reduce((sum, 
 export function expectKept(now: Tally, before: Tally): void {
   const lower = before.flatMap((row, dog) => row.flatMap((count, i) =>
     (now[dog]?.[i] ?? 0) < count ? [`${COLUMNS[i]}: ${count} counted, ${now[dog]?.[i] ?? 0} kept`] : []));
+  for (const line of lower) report(`lower than before: ${line}`);
   expect(lower, 'every count is kept').toEqual([]);
 }
 
@@ -228,11 +238,13 @@ export async function stroke(page: Page, dog = 0): Promise<void> {
   await page.keyboard.press('Enter');
 }
 
-async function careChoice(page: Page, choice: 'food' | 'water' | 'toy' | 'call'): Promise<void> {
-  await page.getByTestId('care-open').tap();
-  await page.getByTestId(`care-${choice}`).tap();
+async function careChoice(page: Page, choice: 'food' | 'water' | 'toy' | 'call', timeout?: number): Promise<void> {
+  await page.getByTestId('care-open').tap({ timeout });
+  await page.getByTestId(`care-${choice}`).tap({ timeout });
 }
 export const drink = (page: Page): Promise<void> => careChoice(page, 'water');
+/** The same, for a moment when the page may reload between the two taps. */
+export const pourSoon = (page: Page): Promise<void> => careChoice(page, 'water', 5000);
 export const callOver = (page: Page): Promise<void> => careChoice(page, 'call');
 export async function meal(page: Page): Promise<void> {
   await careChoice(page, 'food');
@@ -244,16 +256,20 @@ export async function toss(page: Page): Promise<void> {
 }
 
 /**
- * Care, the column that counts it, and the seconds of play to begin with. A dog is ready for a drink
- * after 280 s (src/sim/wants.ts and the packs' rates), and any earlier none has had one by itself.
+ * Play until just before the first dog is ready for a drink, so none has had one by itself: from 0.16
+ * to 0.3 at 0.03 a minute is 280 s (src/sim/wants.ts, src/sim/intents.ts, wantRates in the packs, which
+ * these tests cannot import). A slower rate only means the water is poured a few times more.
  */
+const BEFORE_A_DRINK_S = 278;
+
+/** Care, the column that counts it, and the seconds of play to begin with. */
 export const CARE = [
   { name: 'a stroke', column: 0, give: stroke, playFirst: 0 },
   { name: 'a meal', column: 1, give: meal, playFirst: 0 },
-  { name: 'a drink', column: 2, give: drink, playFirst: 278 },
+  { name: 'a drink', column: 2, give: drink, playFirst: BEFORE_A_DRINK_S },
   { name: 'a toss', column: 3, give: toss, playFirst: 0 },
 ] as const;
-export const [STROKE, MEAL] = CARE;
+export const [STROKE, MEAL, DRINK] = CARE;
 
 /** Gives care and waits until the save in this page has counted it. */
 export async function careCounted(page: Page, { column, give }: (typeof CARE)[number]): Promise<Tally> {
@@ -278,7 +294,8 @@ export async function afterReload(page: Page, act: () => Promise<unknown>, timeo
  */
 export async function playOn(page: Page, seconds: number): Promise<void> {
   const until = (await snapshot(page)).simTime + seconds;
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+  // Well ahead of the page, whose clock runs on while this is on its way. The game plays none of the gap.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5000));
   while ((await snapshot(page)).simTime < until) {
     for (let i = 0; i < 50; i++) await page.clock.fastForward(83);
   }

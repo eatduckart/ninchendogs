@@ -4,10 +4,11 @@
  * bundle in its place. All of it happens here and not in the browser, so the page and its
  * service worker meet the same connection, in every engine.
  */
-import { createReadStream, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { extname, join, normalize, sep } from 'node:path';
+import { extname, join, normalize, posix, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import firebase from '../../firebase.json' with { type: 'json' };
 
 const TYPES: Readonly<Record<string, string>> = {
   '.css': 'text/css; charset=utf-8',
@@ -27,8 +28,12 @@ const TYPES: Readonly<Record<string, string>> = {
 };
 /** Sent small, as Hosting does. */
 const TEXT = new Set(['.css', '.html', '.js', '.json', '.svg', '.txt', '.webmanifest']);
-/** Kept for good, because each address carries its own version. */
-const VERSIONED = /^\/(assets|dogs|audio|decoders)\/|^\/props\/sofa\.glb$/;
+/** The headers Hosting sends for a path: its own hour of caching, then every rule in firebase.json that fits. */
+const headersFor = (path: string): Record<string, string | number> => ({
+  'Cache-Control': 'max-age=3600',
+  ...Object.fromEntries(firebase.hosting.headers.filter(({ source }) => posix.matchesGlob(path, source))
+    .flatMap(({ headers }) => headers.map(({ key, value }) => [key, value]))),
+});
 /** How often a slow connection hands out its next share. */
 const SLICE_MS = 50;
 
@@ -92,32 +97,32 @@ export async function openSite(port: number, first: string): Promise<Site & { cl
       res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not here.');
       return;
     }
-    const headers: Record<string, string | number> = {
-      'Content-Type': TYPES[type] ?? 'application/octet-stream',
-      'Cache-Control': VERSIONED.test(pathname) ? 'public, max-age=31536000, immutable' : 'no-cache',
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'strict-origin-when-cross-origin',
-    };
+    const headers = headersFor(pathname);
+    headers['Content-Type'] = TYPES[type] ?? 'application/octet-stream';
+    headers['Accept-Ranges'] = 'bytes';
+    let body: Buffer = readFileSync(file);
+    let status = 200;
     const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '');
     if (range) {
-      const { size } = statSync(file);
       const start = Number(range[1]);
-      const end = Math.min(size - 1, range[2] ? Number(range[2]) : size - 1);
+      const end = Math.min(body.length - 1, range[2] ? Number(range[2]) : body.length - 1);
       if (start > end) {
-        res.writeHead(416, { 'Content-Range': `bytes */${size}` }).end();
+        res.writeHead(416, { 'Content-Range': `bytes */${body.length}` }).end();
         return;
       }
-      res.writeHead(206, { ...headers, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 });
-      createReadStream(file, { start, end }).pipe(res);
-      return;
-    }
-    let body: Buffer = readFileSync(file);
-    if (TEXT.has(type) && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) {
+      headers['Content-Range'] = `bytes ${start}-${end}/${body.length}`;
+      body = body.subarray(start, end + 1);
+      status = 206;
+    } else if (TEXT.has(type) && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) {
       body = gzipSync(body);
       headers['Content-Encoding'] = 'gzip';
       headers.Vary = 'Accept-Encoding';
     }
-    res.writeHead(200, { ...headers, 'Accept-Ranges': 'bytes', 'Content-Length': body.length });
+    res.writeHead(status, { ...headers, 'Content-Length': body.length });
+    if (body.length === 0) {
+      res.end();
+      return;
+    }
     const reply: Sending = { res, body, at: 0, until: body.length };
     for (const hold of holds) {
       if (!hold.path.test(pathname)) continue;
