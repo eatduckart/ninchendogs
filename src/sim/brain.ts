@@ -121,10 +121,16 @@ function giveWayStep(dog: SimDog, self: Neighbour['footprint'], c: BrainContext)
  * before nosing the toy aside (toyBodies TOY_NUDGE_S), and is looked for again this often while the turn is held.
  */
 const TURN_STEP_S = 0.5;
+/** During a close visit, with either dog, it looks sooner: both are seen from near. */
+const VISIT_STEP_S = 0.25;
 /** The longest that step and turn take. */
 const TURN_STEP_MAX_S = 5;
 /** It is over once the dog faces this near the way it turns to (as near as body.ts counts as facing it). */
 const TURNED_RAD = 0.2;
+
+/** Whether a close visit is on, with this dog or with another (a step for room, a sip or a mouthful is part of it). */
+const visitOn = (dog: SimDog, c: BrainContext): boolean =>
+  (dog.mind.closeUntil ?? 0) > c.now || c.others.some((o) => (o.mind.closeUntil ?? 0) > c.now);
 
 /** Where a dog whose turn to `face` a lying toy holds can make it, and which way round (navigation turnSpot); null when it cannot. */
 function turnRoom(dog: SimDog, face: NonNullable<Desire['face']>, c: BrainContext): { readonly to: Vec2 | null; readonly round: number } | null {
@@ -787,7 +793,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // (A step that gets nowhere ends at once, as when giving way.)
   if (turnStep?.to && turnStep.until - now < TURN_STEP_MAX_S - PRESS_ROUND_S && dog.speed < MOVING_MPS) turnStep = null;
   const heldSteps = Math.round(turnHeldFor / SIM_DT);
-  if (!turnStep && heldSteps > 0 && heldSteps % Math.round(TURN_STEP_S / SIM_DT) === 0 && mayTurn && desire.goal === null && desire.face !== null &&
+  if (!turnStep && heldSteps > 0 && heldSteps % Math.round((visitOn(dog, c) ? VISIT_STEP_S : TURN_STEP_S) / SIM_DT) === 0 && mayTurn && desire.goal === null && desire.face !== null &&
     (petting || d.routine.kind === 'player' || (d.routine.kind !== 'toy' && (m.backTurnedFor ?? 0) > 0))) {
     const spot = turnRoom(dog, desire.face, c);
     if (spot) turnStep = { ...spot, face: desire.face, stay: goal, until: now + TURN_STEP_MAX_S };

@@ -329,6 +329,26 @@ describe('settling with the player in close-up', () => {
     expect(longest).toBeLessThanOrEqual(3.5 * SIM_HZ);
   });
 
+  // Loose toys lie beside the companion in each of these. A dog carrying a toy off is walking too.
+  it.each(views.flatMap((view) => [{ view, seed: 2, visit: 2 }, { view, seed: 4, visit: 1 }, { view, seed: 6, visit: 2 }]))(
+    'the companion soon turns from a toy beside it in session $seed, visit $visit in $view', ({ view, seed, visit }) => {
+      const ctx = close(DOG_PACKS, view), roster = DOG_PACKS.map((p) => p.id), viewer = viewerPoint(ctx.layout);
+      const walks: ReadonlySet<string> = new Set(['walk', 'trot', 'run', 'carry']);
+      let w = createWorld(ctx, { seed, roster });
+      let away = 0, longest = 0;
+      while (w.tick <= (5 + 36 * (visit - 1) + 26) * SIM_HZ) {
+        const index = Math.floor((w.tick - 5 * SIM_HZ) / (36 * SIM_HZ));
+        const t = w.tick - (5 + index * 36) * SIM_HZ;
+        w = stepWorld(w, index < 0 ? [] : visitInputs(roster[(seed + index) % roster.length]!, index, t), ctx);
+        if (index !== visit - 1) continue;
+        const d = w.dogs[roster[(seed + visit) % roster.length]!]!;
+        const off = Math.abs(angleDelta(headingTo(d.pos, viewer), d.heading));
+        away = !walks.has(d.action) && off > 110 * Math.PI / 180 ? away + 1 : 0;
+        longest = Math.max(longest, away);
+      }
+      expect(longest).toBeLessThanOrEqual(3.5 * SIM_HZ);
+    });
+
   it.each(views)('the companion finds a clear place to rest on the fifth visit in %s', (view) => {
     const ctx = close(DOG_PACKS, view), roster = DOG_PACKS.map((p) => p.id);
     const gap = comfortRadius(DOG_PACKS[1]!);
