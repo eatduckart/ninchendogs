@@ -120,7 +120,7 @@ describe('reconcileCloud', () => {
 
   it('leaves a newer schema and an unreadable doc alone', () => {
     const local = emptySave('device-a', 'build-1', 0);
-    expect(reconcileCloud(local, { ...local, schema: 2, rev: 4 }, writer, 5)).toEqual({ kind: 'newer' });
+    expect(reconcileCloud(local, { ...local, schema: 3, rev: 4 }, writer, 5)).toEqual({ kind: 'newer' });
     expect(reconcileCloud(local, { ...local, pantry: { 'a-food-from-later': 1 } }, writer, 5)).toEqual({ kind: 'unreadable' });
     expect(reconcileCloud(local, 'not a save', writer, 5)).toEqual({ kind: 'unreadable' });
   });
@@ -227,7 +227,7 @@ describe('cloud sync', () => {
 
   it('leaves an online copy from a newer version exactly as it is, and the device too', async () => {
     const cloud = new FakeCloud();
-    const future = { ...emptySave('device-b', 'build-9', 0), schema: 2, rev: 12, aNewField: [1, 2] };
+    const future = { ...emptySave('device-b', 'build-9', 0), schema: 3, rev: 12, aNewField: [1, 2] };
     cloud.docs.set('main', structuredClone(future));
     const session = device('device-a');
     session.real.update(feed());
@@ -493,7 +493,7 @@ describe('cloud sync', () => {
 
   it('does not reread on periodic local changes while held, while preserving explicit retry', async () => {
     for (const [label, heldDoc] of [
-      ['newer schema', { ...emptySave('device-b', 'build-9', 0), schema: 2, rev: 12 }],
+      ['newer schema', { ...emptySave('device-b', 'build-9', 0), schema: 3, rev: 12 }],
       ['unreadable copy', { ...emptySave('device-b', 'build-9', 0), rev: 3, pantry: { 'a-food-from-later': 2 } }],
     ] as const) {
       const cloud = new FakeCloud();

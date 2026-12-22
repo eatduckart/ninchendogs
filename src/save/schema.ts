@@ -9,23 +9,25 @@
  * and a save that knows a dog this build does not is still read and kept whole.
  */
 import type { DogId, OutfitChoice } from '../dogs/types';
-import { FOOD_IDS, isFoodId, type FoodId } from '../game/ids';
-import { SAVE_SCHEMA, type DogProgress, type SaveV1 } from './types';
+import { FOOD_IDS, isFoodId, isSpotId, type FoodId } from '../game/ids';
+import { isArrangement, isItemId, ITEM_IDS, MAX_OWNED, MAX_PLACED } from '../game/items';
+import { SAVE_SCHEMA, WALLET_SCHEMA, type DogProgress, type SaveV1 } from './types';
 
 /** Far above anything the game writes; they only stop a damaged or hand-made file from growing without end. */
 export const MAX_DOGS = 64;
 export const MAX_SEEN = 1024;
+const MAX_ITEM_IDS = 128;
 /** Longest device id, build sha or household id; the Firestore rules test reads it from here. */
 export const LABEL_MAX = 64;
 
 // Ids start with a letter or digit, so '__proto__' can never become a key.
-const DOG_KEY = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+const RECORD_KEY = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const OUTFIT = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
 const SEEN_ID = /^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,95}$/;
 const LABEL = new RegExp(`^[A-Za-z0-9._:-]{1,${LABEL_MAX}}$`);
 
 /** Every pack id must satisfy this for its progress to be saved (the dogs contract test checks it). */
-export const isDogKey = (v: unknown): v is DogId => typeof v === 'string' && DOG_KEY.test(v);
+export const isDogKey = (v: unknown): v is DogId => typeof v === 'string' && RECORD_KEY.test(v);
 export const isOutfitChoice = (v: unknown): v is OutfitChoice => typeof v === 'string' && OUTFIT.test(v);
 /** Hint and milestone ids kept in `seen`. */
 export const isSeenId = (v: unknown): v is string => typeof v === 'string' && SEEN_ID.test(v);
@@ -91,11 +93,16 @@ export function emptySave(device: string, build: string, now: number): SaveV1 {
 }
 
 const SAVE_KEYS = ['schema', 'rev', 'updatedAt', 'createdAt', 'device', 'build', 'householdId', 'dogs', 'pantry', 'seen'] as const;
+const WALLET_KEYS = [...SAVE_KEYS, 'earned', 'owned', 'placement'];
 const DOG_KEYS = ['bond', 'meals', 'drinks', 'pets', 'plays', 'outfit', 'outfitChosenAt'] as const;
 
 /** The save in canonical form (dogs and seen sorted, pantry in FOOD_IDS order), or null if anything is off. */
 export function parseSave(raw: unknown): SaveV1 | null {
   if (!isPlainRecord(raw) || !hasExactKeys(raw, SAVE_KEYS) || raw.schema !== SAVE_SCHEMA) return null;
+  return parseCare(raw);
+}
+
+function parseCare(raw: Record<string, unknown>): SaveV1 | null {
   const { rev, updatedAt, createdAt, device, build, householdId } = raw;
   if (!isCount(rev) || !isCount(updatedAt) || !isCount(createdAt)) return null;
   if (!isLabel(device) || !isLabel(build) || !(householdId === null || isLabel(householdId))) return null;
@@ -106,9 +113,57 @@ export function parseSave(raw: unknown): SaveV1 | null {
   return { schema: SAVE_SCHEMA, rev, updatedAt, createdAt, device, build, householdId, dogs, pantry, seen };
 }
 
-/** Written by a newer build: never parsed, overwritten or set aside here, because that build will read it. */
+/** An older visit may display shared Care and offer it as a file. No part
+ * of this result is a writable device record, backup or online change. */
+export function readNewerSave(raw: unknown): { readable: SaveV1 | null } | null {
+  if (!isPlainRecord(raw) || !isCount(raw.schema)) return null;
+  if (raw.schema > WALLET_SCHEMA) return { readable: null };
+  if (raw.schema !== WALLET_SCHEMA || !hasExactKeys(raw, WALLET_KEYS) || !isCount(raw.earned)) return null;
+  const care = parseCare(raw);
+  const { owned, placement } = raw;
+  if (!care || !isPlainRecord(owned) || Object.keys(owned).length > MAX_ITEM_IDS) return null;
+  const counts = new Map<string, number>();
+  for (const [id, item] of Object.entries(owned)) {
+    if (!RECORD_KEY.test(id) || !isPlainRecord(item) || !hasExactKeys(item, ['count', 'paid'])) return null;
+    if (!isCount(item.count) || item.count < 1 || item.count > MAX_OWNED || !isCount(item.paid)) return null;
+    counts.set(id, item.count);
+  }
+  if (placement === null) return { readable: care };
+  if (!isPlainRecord(placement) || !isCount(placement.chosenAt)) return null;
+  const { placed } = placement;
+  if (hasExactKeys(placement, ['chosenAt', 'placed']) && isArrangement(placed)) {
+    for (const { piece, copy } of placed) {
+      if (isItemId(piece) && (counts.get(piece) ?? 0) < copy) return null;
+    }
+    return { readable: care };
+  }
+  return laterArrangement(placed, counts) ? { readable: null } : null;
+}
+
+/** A later catalogue or extra placement fields protect the whole copy only
+ * when every known field and the original copy identities still check out. */
+function laterArrangement(placed: unknown, counts: ReadonlyMap<string, number>): boolean {
+  if (!Array.isArray(placed) || placed.length > MAX_PLACED) return false;
+  const seen = new Set<string>();
+  for (const row of placed) {
+    if (!isPlainRecord(row) || !isPlainRecord(row.cell)) return false;
+    const { piece, copy, turns, cell } = row;
+    if (typeof piece !== 'string' || !isCount(copy)) return false;
+    const original = isSpotId(piece);
+    if (!original && (counts.get(piece) ?? 0) < copy) return false;
+    const key = `${piece}:${copy}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    // Apply the same cell, copy and turn checks to a later purchase. A
+    // fixed original is still fixed. No translated list ever leaves here.
+    const known = original || isItemId(piece) ? piece : ITEM_IDS[0];
+    if (!isArrangement([{ piece: known, copy, turns, cell: { x: cell.x, z: cell.z } }])) return false;
+  }
+  return true;
+}
+
 export function isFutureSave(raw: unknown): boolean {
-  return isPlainRecord(raw) && Number.isSafeInteger(raw.schema) && (raw.schema as number) > SAVE_SCHEMA;
+  return readNewerSave(raw) !== null;
 }
 
 function parseDogs(raw: unknown): Record<DogId, DogProgress> | null {

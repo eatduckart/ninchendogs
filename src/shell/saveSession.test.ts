@@ -264,7 +264,7 @@ describe('one local record per player', () => {
     expect(await first.claimGuest('main', 'a', key, () => allowed-- > 0)).toBe('none');
     expect(meals((await openSaveStore(playerKey('main', 'a'), writer)).current())).toBe(0);
     const db = (await connectSaveDb(() => undefined))!;
-    const future = { schema: 2, newer: true };
+    const future = { schema: 3, newer: true };
     await db.put(STORE_NAME, future, lastGoodKey(playerKey('main', 'b')));
     await first.selectPlayer('main', 'b');
     expect(await first.claimGuest('main', 'b', key, () => true)).toBe('kept');

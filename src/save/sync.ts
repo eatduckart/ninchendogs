@@ -176,22 +176,32 @@ export function createCloudSync(deps: CloudSyncDeps): CloudSync {
     }, delay);
   }
 
+  /** The local view may include Care from a newer device record. It is
+   * exportable on request, but never a source or target for sync. */
+  function holdNewerDevice(reason: SyncReason): boolean {
+    if (session.real.unavailableReason.peek() !== 'newer') return false;
+    state.value = 'held';
+    report('held-newer', reason, null, null);
+    return true;
+  }
+
   async function once(reason: SyncReason): Promise<void> {
     const token = generation;
     clearRetry();
+    if (holdNewerDevice(reason)) return;
     state.value = 'syncing';
     const local = session.real.current();
     let decision: CloudDecision | null = null;
     let seen: unknown;
     try {
       await cloud.exchange(slot, (raw) => {
-        if (!isCurrent()) return null;
+        if (!isCurrent() || session.real.unavailableReason.peek() === 'newer') return null;
         seen = raw;
         decision = reconcileCloud(local, raw, writer, writer.now());
         return decision.kind === 'joined' ? decision.write : null;
       });
     } catch (error) {
-      if (token !== generation || !isCurrent()) return;
+      if (token !== generation || !isCurrent() || holdNewerDevice(reason)) return;
       const code = codeOf(error);
       state.value = 'waiting';
       report('not-reached', reason, code, null);
@@ -204,7 +214,7 @@ export function createCloudSync(deps: CloudSyncDeps): CloudSync {
       scheduleRetry();
       return;
     }
-    if (token !== generation || !isCurrent()) return;
+    if (token !== generation || !isCurrent() || holdNewerDevice(reason)) return;
     failures = 0;
     const done = decision as CloudDecision | null;
     if (!done) {

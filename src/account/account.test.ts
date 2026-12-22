@@ -830,7 +830,7 @@ describe('syncing while signed in', () => {
   it.each(['waiting', 'held'] as const)('waits for the first successful load after an online copy was %s', async (state) => {
     const exchange = vi.spyOn(client.cloud, 'exchange');
     if (state === 'waiting') exchange.mockRejectedValueOnce(refused('unavailable'));
-    else exchange.mockImplementationOnce(async (_slot, decide) => { decide({ schema: 2 }); });
+    else exchange.mockImplementationOnce(async (_slot, decide) => { decide({ schema: 3 }); });
     const a = await signedInAccount();
     expect(a.view()).toMatchObject({ sync: state, removalWait: 'sync' });
     await a.api.deleteAccount();
@@ -857,7 +857,7 @@ describe('syncing while signed in', () => {
   });
 
   it.each([
-    ['deleteCloudSave', 'held-newer', { schema: 2 }],
+    ['deleteCloudSave', 'held-newer', { schema: 3 }],
     ['deleteAccount', 'held-unreadable', { schema: 1 }],
   ] as const)('rechecks an open %s question after a later %s result', async (action, result, raw) => {
     const a = await signedInAccount();
@@ -947,7 +947,7 @@ describe('syncing while signed in', () => {
     const reading = deferred<void>();
     vi.spyOn(client.cloud, 'exchange').mockImplementation(async (_slot, decide) => {
       await reading.promise;
-      decide({ schema: 2 });
+      decide({ schema: 3 });
     });
     a.dev.syncNow();
     expect(a.view().sync).toBe('syncing');

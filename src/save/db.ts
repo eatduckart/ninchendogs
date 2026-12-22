@@ -10,7 +10,7 @@
  */
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPObjectStore } from 'idb';
 import { joinChange, mergeSaves, stampSave } from './merge';
-import { canonicalJson, emptySave, hasProgress, isFutureSave, isoTime, parseSave } from './schema';
+import { canonicalJson, emptySave, hasProgress, isoTime, parseSave, readNewerSave } from './schema';
 import type { CloudSlot } from './slot';
 import type { SaveKey, SaveV1 } from './types';
 
@@ -105,8 +105,8 @@ export interface CommitRequest {
 
 type ReadResult =
   | { readonly kind: 'stored'; readonly save: SaveV1; readonly key: SaveKey }
-  /** A newer build wrote this slot; nothing was written. `readable` is whatever this build could still read. */
-  | { readonly kind: 'newer'; readonly readable: SaveV1 | null };
+  /** Read-only copies for this visit, in order of preference if a join exceeds a bound. */
+  | { readonly kind: 'newer'; readonly readable: readonly SaveV1[] };
 
 export type CommitResult =
   /** The guest can change after a retry has taken its snapshot, even an empty one. */
@@ -199,7 +199,14 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Rea
   const rawLastGood: unknown = await store.get(lastGoodKey(slot));
   const main = parseSave(rawMain);
   const lastGood = parseSave(rawLastGood);
-  if (isFutureSave(rawMain) || isFutureSave(rawLastGood)) return { kind: 'newer', readable: joinAll([main, lastGood]) };
+  const newerMain = readNewerSave(rawMain);
+  const newerBackup = readNewerSave(rawLastGood);
+  if (newerMain || newerBackup) {
+    // Each record contributes at most once. Prefer today's visible copy,
+    // then the newer main and finally its backup. Never repair either here.
+    const readable = [main, lastGood, newerMain?.readable, newerBackup?.readable].filter((s): s is SaveV1 => !!s);
+    return { kind: 'newer', readable };
+  }
   if (rawMain !== undefined && !main) await setAside(store, slot, rawMain, now);
   if (rawLastGood !== undefined && !lastGood) await setAside(store, lastGoodKey(slot), rawLastGood, now);
 
