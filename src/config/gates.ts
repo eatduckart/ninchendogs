@@ -41,6 +41,7 @@ export const RELEASE_SWITCHES = [
       { id: 'outline-scrim', label: 'Outlined icons with soft shading behind them' },
     ],
     provisional: 'plates', recommended: 'outline',
+    decided: 'outline',
   },
   {
     gate: 'G22', key: 'move.toys', label: 'Toys on the floor',
@@ -114,6 +115,7 @@ export const RELEASE_SWITCHES = [
       { id: 'pour', label: 'Pour into the bowl' },
     ],
     provisional: 'instant', recommended: 'pour',
+    decided: 'pour',
   },
   {
     gate: 'G26', key: 'home.outside', label: 'Garden view',
@@ -124,6 +126,7 @@ export const RELEASE_SWITCHES = [
       { id: 'courtyard', label: 'Quiet courtyard' },
     ],
     provisional: 'painted', recommended: 'pocket-park',
+    decided: 'pocket-park',
   },
   {
     gate: 'G26', key: 'home.outsideLife', label: 'Garden visitors',
@@ -141,6 +144,7 @@ export const RELEASE_SWITCHES = [
       { id: 'local-clock-lamps', label: 'Follow local time, with side lamps' },
     ],
     provisional: 'daytime', recommended: 'local-clock',
+    decided: 'local-clock',
   },
   {
     gate: 'G14', key: 'economy.wallet', label: 'Wallet',
