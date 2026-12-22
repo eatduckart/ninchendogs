@@ -5,7 +5,7 @@
  * as the sofa) is reached only by a straight hop from the point just in front of its spot.
  */
 import type { HomeLayout, Perch } from '../scenes/home/layout';
-import { clearance, closestPair, contact, FOOTPRINT_GAP_M, footprintReach, pawsOf, pointClearance, spine, surelyApart, type Footprint } from './footprint';
+import { clearance, closestPair, contact, FOOTPRINT_GAP_M, footprintReach, pawsOf, pointClearance, spine, surelyApart, type Footprint, type Placed } from './footprint';
 import { angleDelta, clamp, distance, forwardOf, headingTo, turnToward } from './math';
 import { SIM_DT, type Vec2 } from './types';
 
@@ -116,11 +116,17 @@ function sweepClear(pos: Vec2, from: number, to: number, dir: number, self: Foot
   let span = angleDelta(from, to);
   if (Math.sign(span) !== dir) span += dir * 2 * Math.PI;
   const steps = Math.max(1, Math.ceil(Math.abs(span) / SWEEP_STEP_RAD));
-  let prev: Pose = { pos, heading: from };
-  for (let i = 1; i <= steps; i++) {
-    const next: Pose = { pos, heading: from + (span * i) / steps };
-    if (!footprintsAllow(prev, next, self, neighbours)) return false;
-    prev = next;
+  // (One neighbour at a time, those out of reach whichever way it faces left out. A turn of one step brings no part of
+  // it nearer than its reach times that angle, so with more room than that to spare the next steps need no measuring.)
+  for (const n of neighbours) {
+    const mine = selfFor(self, n), at = (i: number): Placed => ({ pos, heading: i === 0 ? from : from + (span * i) / steps, footprint: mine });
+    if (surelyApart(at(0), n, FOOTPRINT_GAP_M)) continue;
+    const perStep = (footprintReach(mine) * Math.abs(span)) / steps + 1e-6;
+    for (let i = 1; i <= steps; i++) {
+      const after = clearance(at(i), n);
+      if (after >= FOOTPRINT_GAP_M) i += Math.floor((after - FOOTPRINT_GAP_M) / perStep);
+      else if (after < clearance(at(i - 1), n) - CLOSER_EPS_M) return false;
+    }
   }
   return true;
 }

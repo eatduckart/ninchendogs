@@ -562,11 +562,10 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // while it sits or lies, mid one-shot or on a seat or a hop onto one.
   const selfSpace = headSpace(pack, d.holding !== null, HEAD_DOWN.has(dog.action));
   const dogs = c.neighbours.filter((n) => n.dog === true);
-  const closest = dogs.length === 0 ? Infinity : Math.min(...dogs.map((n) => clearance({ pos: dog.pos, heading: dog.heading, footprint: selfSpace }, n)));
   const holdingUp = (heldShort?.seconds ?? 0) > 0 || turnHeldFor > 0 || (m.onSpot?.seconds ?? 0) >= PRESS_ROUND_S;
   const onFloor = perchHeightAt(c.layout, dog.pos) === 0 && hopEnd(dog.pos, pack.radius, c.layout) === null;
   const free = dog.posture === 'stand' && d.body.gesture === null && desire.firm !== 'waiting' && onFloor;
-  const pressed = free && holdingUp && closest < PRESS_M;
+  const pressed = free && holdingUp && dogs.some((n) => clearance({ pos: dog.pos, heading: dog.heading, footprint: selfSpace }, n) < PRESS_M);
   let pressedFor = pressed ? (m.pressedFor ?? 0) + SIM_DT : 0;
   let giveWay = m.giveWay && m.giveWay.keep > now ? m.giveWay : null;
   // (A step that gets nowhere, with something behind it too, ends at once: it lets its goal or turn be where it is.)
@@ -690,7 +689,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   }
   // A lying toy holds its turn: it makes it the other way round, or a small step from here, where there is room.
   // (Not while it noses a toy aside, no body it keeps clear of meanwhile (world.ts), nor while a toy is in the air.)
-  const mayTurn = free && !atCare && (!nudge || nudge.stage === 'done') && Object.values(scratch.toys).every((t) => !t?.inFlight);
+  const mayTurn = (turnHeldFor > 0 || m.turnStep != null) && free && !atCare && (!nudge || nudge.stage === 'done') && Object.values(scratch.toys).every((t) => !t?.inFlight);
   // (Begun where it settled short of a place, it is not drawn back there before it is done.)
   const sameStay = m.turnStep && (goal === null ? m.turnStep.stay === null : m.turnStep.stay !== null && distance(goal, m.turnStep.stay) < SAME_GOAL_M);
   let turnStep = mayTurn && sameStay && m.turnStep && m.turnStep.until > now ? m.turnStep : null;
