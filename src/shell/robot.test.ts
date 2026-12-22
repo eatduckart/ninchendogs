@@ -222,9 +222,12 @@ async function playSeed(seed: number, switches: string, seconds: number, twist?:
       nobodyPlays('the calm retry shows', () => frames(40));
       if (hud.value.phase !== 'retry') tell('no calm retry after the view stopped');
       stage.notYet = draw() < 0.3;
-      game.actions.retryLoad();
-      await ready();
-      if (hud.value.phase === 'retry') {
+      // Half the time the player waits a moment first: the home may load again by itself.
+      if (draw() < 0.5) {
+        await breathe();
+        await ready();
+      }
+      for (let tries = 0; tries < 2 && hud.value.phase === 'retry'; tries++) {
         game.actions.retryLoad();
         await ready();
       }
