@@ -278,7 +278,8 @@ export function createGame(deps: GameDeps): Game {
       return;
     }
     const session = await deps.saves;
-    if (token !== generation) {
+    // The context can go away while the save opens: the calm retry is already on screen, so it stays.
+    if (token !== generation || freshCanvasNext) {
       view.dispose();
       return;
     }
