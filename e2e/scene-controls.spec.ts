@@ -1,7 +1,26 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { en } from '../src/strings/en';
 
 test.use({ serviceWorkers: 'block', trace: 'off', screenshot: 'off' });
+
+const themes = ['light', 'dark'] as const;
+
+function setRoomTheme(page: Page, theme: (typeof themes)[number]) {
+  return page.evaluate((value) => {
+    const root = document.documentElement;
+    root.dataset.theme = value;
+    const sample = document.createElement('span');
+    document.body.append(sample);
+    const read = (token: string) => {
+      sample.style.color = `var(--${token})`;
+      return getComputedStyle(sample).color;
+    };
+    const ink = read(value === 'light' ? 'foreground' : 'card');
+    const paper = read(value === 'light' ? 'card' : 'foreground');
+    sample.remove();
+    return { ink, paper };
+  }, theme);
+}
 
 test('scene icons keep the room insets, thumb targets and keyboard focus', async ({ page, hasTouch }, info) => {
   const style = info.project.name === 'desktop' ? 'plain' : info.project.name === 'phone' ? 'outline' : 'outline-scrim';
@@ -56,21 +75,8 @@ test('scene icons keep the room insets, thumb targets and keyboard focus', async
   }
 
   if (style === 'outline') {
-    for (const theme of ['light', 'dark']) {
-      const colours = await page.evaluate((value) => {
-        const root = document.documentElement;
-        root.dataset.theme = value;
-        const sample = document.createElement('span');
-        document.body.append(sample);
-        const read = (token: string) => {
-          sample.style.color = `var(--${token})`;
-          return getComputedStyle(sample).color;
-        };
-        const ink = read(value === 'light' ? 'foreground' : 'card');
-        const paper = read(value === 'light' ? 'card' : 'foreground');
-        sample.remove();
-        return { ink, paper };
-      }, theme);
+    for (const theme of themes) {
+      const colours = await setRoomTheme(page, theme);
       const word = await brand.evaluate(el => {
         const { color, textShadow } = getComputedStyle(el);
         return { color, textShadow };
@@ -155,15 +161,15 @@ test('outlined room controls keep a paper edge around the hover line', async ({ 
     localStorage.setItem('ninchendogs.gates.v1', JSON.stringify({ 'hud.sceneControls': 'outline' }));
   });
   await page.goto('/?dev=1&seed=7');
-  for (const id of ['open-settings', 'care-open']) {
-    const button = page.getByTestId(id);
-    await button.hover({ timeout: 150_000 });
-    const { color, borderColor, boxShadow } = await button.evaluate(el => {
-      const { color, borderColor, boxShadow } = getComputedStyle(el);
-      return { color, borderColor, boxShadow };
-    });
-    const paper = await button.locator('.nd-scene-keyline').evaluate(el => getComputedStyle(el).stroke);
-    expect(borderColor).toBe(color);
-    expect(boxShadow).toContain(paper);
+  for (const theme of themes) {
+    const { ink, paper } = await setRoomTheme(page, theme);
+    for (const id of ['open-settings', 'care-open']) {
+      const button = page.getByTestId(id);
+      await button.hover({ timeout: 150_000 });
+      await expect(button).toHaveCSS('color', ink);
+      await expect(button).toHaveCSS('border-color', ink);
+      await expect(button.locator('.nd-scene-keyline')).toHaveCSS('stroke', paper);
+      expect(await button.evaluate(el => getComputedStyle(el).boxShadow)).toContain(paper);
+    }
   }
 });
