@@ -411,6 +411,12 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   const answered = answerInvite(env, d, m.answered) ?? m.answered;
 
   const other = nearestOther(dog, c.others);
+  // If there's already room when a shorter watch ends, turn toward the player
+  // here. Continue the walk only when the other dog is still close.
+  if (c.features?.['play.tossFeel'] === 'steady' && m.tossWatch && !tossWatch &&
+    d.routine.kind === 'space' && now < d.routine.until && (!other || distance(other.pos, dog.pos) >= comfortRadius(pack))) {
+    d.routine = startLook(now, 'player', TURN_BACK_S);
+  }
   const crowded = !crowdExempt(d, petting !== null) && other !== null && distance(other.pos, dog.pos) < comfortRadius(pack);
   let crowdedFor = crowded ? m.crowdedFor + SIM_DT : 0;
   // Stepping away for room waits while it watches a toss.
