@@ -756,6 +756,54 @@ describe('the camera while a toss is in the air', () => {
 });
 
 describe('the camera widening for a toss (gate G2 home.tossView)', () => {
+  // Open the picker at different points on the way in. On the two short approaches
+  // the slide continues after the zoom. Keep those measured 60 Hz finishes intact.
+  it.each([
+    { width: 390, height: 844, lead: 36, finish60: null },
+    { width: 412, height: 1011, lead: 37, finish60: null },
+    { width: 412, height: 1011, lead: 0, finish60: 3.565002604655685 },
+    { width: 412, height: 1011, lead: 3, finish60: 3.60965305349287 },
+  ].flatMap((size) => [30, 60, 90, 120].map((hz) => ({ ...size, hz }))))(
+    'settles before holding a toss at $width × $height and $hz Hz (lead $lead)', ({ width, height, lead, finish60, hz }) => {
+      const camera = createCameraDirector();
+      const dt = 1 / hz;
+      const frame = {
+        layout: HOME, aspect: width / height, dt, reducedMotion: false,
+        subjects: [
+          { x: -0.29821232030863176, z: 0.48223373153807003, y: 0, height: 0.5, radius: 0.22 },
+          { x: -0.049139878041049384, z: 0.95, y: 0, height: 0.375, radius: 0.207 },
+        ],
+      };
+      let now = camera.step({ ...frame, widen: true }).position;
+      const wide = camera.framing.zoom;
+      for (let i = 0; i < 4 * hz && camera.framing.zoom === wide; i++) now = camera.step(frame).position;
+      expect(camera.framing.zoom).toBeLessThan(wide);
+      for (let i = 0; i < Math.round(lead * hz / 60); i++) now = camera.step(frame).position;
+      const near = fitNearFraming(frame.aspect, HOME);
+      const far = fitFarFraming(frame.aspect, HOME);
+      const centre = blendFit(near, far, wide).position;
+      let last = now;
+      let finish = 0;
+      expect(camera.widened).toBe(false);
+      for (let i = 0; i < 5 * hz && !camera.widened; i++) {
+        const before = camera.framing.zoom;
+        last = now;
+        now = camera.step({ ...frame, widen: true }).position;
+        if (before !== wide && camera.framing.zoom === wide) {
+          const p = blendFit(near, far, before).position;
+          finish = Math.hypot(centre.x - p.x, centre.y - p.y, centre.z - p.z) / dt / dt;
+          expect(finish).toBeLessThanOrEqual(camera.widened ? FOLLOW.maxAccel : FOLLOW.maxAccel * 1.1);
+        }
+      }
+      expect(finish).toBeGreaterThan(0);
+      if (hz === 60 && finish60 !== null) expect(finish).toBeCloseTo(finish60, 10);
+      expect(camera.widened).toBe(true);
+      expect(camera.step({ ...frame, hold: true }).position).toEqual(now);
+      const speed = Math.hypot(now.x - last.x, now.y - last.y, now.z - last.z) / dt;
+      expect(speed / dt).toBeLessThanOrEqual(FOLLOW.maxAccel);
+    },
+  );
+
   // A toss can start mid-slide. The side wall approaches as the frame widens.
   it.each([[1.5, 1.15, 0.45, 12], [1.6, 1.35, 0.75, 18], [1.9, 1.35, 0.95, 0], [2.2, 1.35, 0.45, 30]] as const)(
     'finishes a landscape toss calmly from either side at aspect %f',
