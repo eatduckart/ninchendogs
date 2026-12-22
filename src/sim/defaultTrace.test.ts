@@ -366,5 +366,8 @@ it.each(['close-up', 'close-up-expressions'] as const)('records a stay with a co
     const phase = tick === 180 ? 'start' : tick === 360 ? 'end' : 'move';
     return [{ kind: 'pet', dog: 'a', region: 'head', phase, strokeSpeed: 85 }];
   });
-  expect(visit).toBe('1920 steps, 0 meals, 0 drinks: 2fpqs8nmo39');
+  // Recorded again 2026-12-21 after #111 (was 2fpqs8nmo39). Step 1866, 31.10 s,
+  // is the first change. The standing time now carries across clips, so the
+  // first dog starts turning as its look around ends, after the stay.
+  expect(visit).toBe('1920 steps, 0 meals, 0 drinks: vimoh4lpvf');
 });
