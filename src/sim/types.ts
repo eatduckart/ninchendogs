@@ -75,7 +75,7 @@ export interface BowlState {
 
 interface TossTarget {
   readonly to: Vec2;
-  /** G24. The floor point of a drag, kept while this toss waits. The Toy button omits it. */
+  /** G24. Keep the drag's aimed floor point through every wait. The Toy button omits it. */
   readonly aim?: Vec2;
   readonly camera: TossCamera | null;
 }
@@ -189,7 +189,7 @@ export type Intent =
       readonly toy: ToyId;
       /** The usual button target. */
       readonly to: Vec2;
-      /** Floor point under a drag release, in metres. The same clear-path checks apply. */
+      /** Aimed floor point in metres, set at release. A flick may aim farther along the drag. The same clear-path checks apply. */
       readonly aim?: Vec2;
       /** The player's view at the toss (absent: a portrait phone's follow framing on the dogs). */
       readonly camera?: TossCamera;
