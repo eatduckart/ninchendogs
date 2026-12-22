@@ -8,7 +8,8 @@ Decisions D1 to D31 were settled when the owner approved the plan on **2026-12-1
 game-design and visual direction was deliberately left to a review gate (G1 to G19), run as
 a fresh artifact; until a gate is decided its recommended option is built behind a switch in
 `src/config/gates.ts` and nothing is locked (D7). Decisions D32 to D36 were settled on
-**2026-12-20** for the Dec 24 push (below); the rows they replace keep their text.
+**2026-12-20** for the Dec 24 push, and D37 to D40 on **2026-12-21** (both below); the rows they
+replace keep their text.
 
 ## Settled on 2026-12-15
 
@@ -52,11 +53,23 @@ that carries them (log entries below). The rows they replace keep their text, wi
 
 | # | Decision | Replaces |
 |---|---|---|
-| D32 | Release on **Dec 24** as a switch-gated train: `main` stays shippable, every new feature merges behind a switch, and a feature is on for Dec 24 only once the owner has accepted it on a phone. One freeze at **noon Eastern on Dec 24** for every kind of change; small fixes the owner asks for may land until 3 pm | The Dec 25 date in D3 and D25 |
+| D32 | Release on **Dec 24** as a switch-gated train: `main` stays shippable, every new feature merges behind a switch, and a feature is on for Dec 24 only once the owner has accepted it on a phone. One freeze at **noon Eastern on Dec 24** for every kind of change; small fixes the owner asks for may land until 3 pm *(see D37: a second release follows by Jan 3)* | The Dec 25 date in D3 and D25 |
 | D33 | Guest-only for the Dec 24 release: sign-in entry points switched off on the live and preview hosts; saves stay on the device with export and import; hosted sign-in stays on hold until the owner clears it | D11 for release day |
-| D34 | The three-agent loop: Codex builds everything in three lanes; Claude is the primary reviewer and publishes the review pages; Gemini Neon gives a second opinion on risky pull requests; the builder merges by rule (`AGENTS.md`, `REVIEW.md`, `docs/REVIEW-LOOP.md`) | D4 and D26 for this push |
+| D34 | The three-agent loop: Codex builds everything in three lanes; Claude is the primary reviewer and publishes the review pages; Gemini Neon gives a second opinion on risky pull requests; the builder merges by rule (`AGENTS.md`, `REVIEW.md`, `docs/REVIEW-LOOP.md`) *(see D38 for Claude's stability lane and D39 for the second reader, usage and merging)* | D4 and D26 for this push |
 | D35 | The current 3D assets are locked byte-for-byte through the release; new shapes are built in code first, with low-poly Meshy placeholders only where a simple shape cannot do it; every new item has a stable id | Nothing: D22 and D24 stand |
 | D36 | Phase 2 is exactly the 15 backlog items, which pulls G14 and G15 forward; tricks, walks, contests, washing, keepsakes and phone sign-in stay January | The January timing of G14 and G15 |
+
+## Settled on 2026-12-21
+
+The owner settled these in the Claude session of 2026-12-21, evening, and approved the written
+plan that carries them (log entries below).
+
+| # | Decision | Replaces |
+|---|---|---|
+| D37 | **Two releases:** Dec 24 at noon Eastern, then a second one by **Jan 3**, frozen at noon that day and led by the wider room, the shop and the wallet. From the Dec 24 release on, the family site changes only by a release the owner approves; new work goes to a test address. No build that can write save shape 2 ships on Dec 24 | D32's single release and freeze; the direct path from `main` to the family site once the deploy change lands |
+| D38 | **Claude has a stability lane** (tests, a robot player, CI and loop tooling, small corrections that start with a test); every feature stays with Codex. A correction of today's behaviour that starts with a test, only brings back approved behaviour, changes no bound, safeguard, locked asset, save shape or switch, and passes the pre-screen may go live without its own page; the owner gets a list the same day. *(One that changes nothing dog-facing needs none: see the entry)* | Codex building everything, and Claude only reviewing, in D34 |
+| D39 | **Usage, the second reader and merging:** no usage stop and no paid use, one note near 95%, then the owner presses the reset; a second Claude model that does not see the first verdict gives the second opinion, and risky changes and any `claude/` change beyond the shared logs wait for it; any awake Codex lane may merge whatever meets the merge rule | The 85% floor, the Gemini second opinion, "absent or success" on risky paths, and each lane merging only its own (D34) |
+| D40 | **When the owner is away:** after 3 hours without a reply, counted 8 am to 11 pm Eastern, Claude's suggested option goes ahead, only for work that is switched off and easy to undo. Never for how the dogs look or move, what the family sees, spending, or something the owner has on hold | Waiting without a limit on every `to=owner` question |
 
 ## Review gates
 
@@ -71,7 +84,7 @@ Recommendations are in brackets.
 | G1 Who they are | A one-page sheet per dog: traits to behaviours, favourite foods and toys, real tricks and habits, moods that were especially them, anything to correct or leave out [the brief plus the documented habits; Remy the picky eater, Loki the food lover, steady and determined]; a quiet "who's home today" choice (both, Remy, Loki) [in Settings, default both, no explanation shown] | **Decided 2026-12-15** (log below). Two follow-up proposals (shy/mischievous mood reading and four new habit captions) **stay held** until the owner confirms | `dogs.newMoods` (held), `captions.newHabits` (held) |
 | G2 Home | Framing and camera [first recommended: a fixed portrait diorama, dogs filling the top 60%; the review page recommended Follow, which was chosen]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | **Decided 2026-12-17** (log below): Follow, keep this room, an unseen hand. **Follow-up decided 2026-12-19:** tuned Follow goes live, and for a toss the view eases out to the whole floor (`widen`) | `home.camera` (decided), `home.tossView` (decided `widen`; `stay` kept as a dev-mode choice) *(2026-12-20: the deferred close-up is G20; the painted view and fixed daylight give way to G26 once accepted; "keep this room" stands for the interior, and its size is open again in G15; see the Dec 24 push below)* |
 | G3 HUD and navigation | Status [picture "want" chips per dog, full meters one tap away]; navigation [labelled bottom tabs, home as the hub; unbuilt tabs hidden]; care controls [3 to 4 large labelled buttons] | **Decided 2026-12-15** (log below); **changed 2026-12-17**: tapping a dog opens nothing (the card is removed) and outfits move to a Wardrobe section in Settings. **Confirmed 2026-12-19** in [round B](../gates/dec25-20261219/g3-wardrobe/index.html). Wardrobe stays in Settings. *(2026-12-20: a tap or the start of a stroke on a dog opens the close-up and Wardrobe moves there as an icon (G20); the wordmark, Settings and Care become icon-only (G21); drag-to-throw joins the Toy button (G24); see the Dec 24 push below)* | `hud.status`, `hud.care` (both decided) |
-| G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Play **decided 2026-12-18**: toy tosses and fetch, resting faces to the room and a stroke that slides onto a dog (log below). **Everyday care decided 2026-12-19** in [round B](../gates/dec25-20261219/g4-care/index.html). Keep the touch, wake, asking and meal routines, a brighter look, all four foods and a glance with a caption for a full bowl. *(2026-12-20: petting moves into the close-up (G20); the bowl lowers with play (G23); rest turns reach the beds (G22); fetch gains invisible practice (G24); food gets its own looks and a pour (G25); see the Dec 24 push below)* | `care.boost`, `care.waterRefill` (both decided) |
+| G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Play **decided 2026-12-18**: toy tosses and fetch, resting faces to the room and a stroke that slides onto a dog (log below). **Everyday care decided 2026-12-19** in [round B](../gates/dec25-20261219/g4-care/index.html). Keep the touch, wake, asking and meal routines, a brighter look, all four foods and a glance with a caption for a full bowl. *(2026-12-20: petting moves into the close-up (G20); the bowl lowers with play (G23); rest turns reach the beds (G22); fetch gains invisible practice (G24); food gets its own looks and a pour (G25); see the Dec 24 push below. 2026-12-21: when a dog may face away is settled, log below)* | `care.boost`, `care.waterRefill` (both decided) |
 | G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | **Decided 2026-12-17**: both dogs approved in motion (Remy round 6, Loki round 7) and in the game; both packs integrated in PR 18 after PRs 14 and 17, with the in-game choices logged in PR 20 *(2026-12-20: "side by side without touching" gives way to the dogs going around each other (G22) once accepted; the approved packs stand)* | |
 | G6 Brand and first run | Wordmark and app icon with both dogs (needs a 2D Loki mark: Krea candidates and variants); first-run flow [one tap, straight into the home]; sign-in prompt [after the first care session, with Later]; copy voice | **Decided 2026-12-15** with G6b (log below). **Timing decided 2026-12-19** in [round B](../gates/dec25-20261219/g6-offer/index.html). Only care the player starts counts. Hosted Google sign-in stays on hold. | |
 
@@ -95,21 +108,22 @@ today's behaviour, with the new behaviour as its recommended option; `decided` c
 after the owner's answer is logged here. Nothing about any look is decided yet. Looks that
 show a dog go in order: key-pose stills, then a motion page, then the phone. Claude
 pre-screens every capture against `docs/LOKI.md` section 8 and publishes batched pages
-(about 9 am and 6 pm Eastern). A feature not accepted by the freeze ships switched off.
+(with the 8:30 am and 5:30 pm Eastern runs, or sooner when the owner asks). A feature not accepted
+by the freeze ships switched off and may follow on Jan 3 (D37).
 
 | Gate | Cards (what the owner will be asked) | Status | Switches |
 |---|---|---|---|
-| G20 Close-up view | The view easing in on one dog after a tap or the start of a stroke, with only Back and Wardrobe icons and petting only there; the Wardrobe picker inside it; the stay: the dog settles while touched, returns to its own plans about 20 s after the hand lifts, and the camera goes with it until Back | Open; switch provisional at today's behaviour | `home.closeUp` |
+| G20 Close-up view | The view easing in on one dog after a tap or the start of a stroke, with only Back and Wardrobe icons and petting only there; the Wardrobe picker inside it; the stay: the dog settles while touched, returns to its own plans about 20 s after the hand lifts, and the camera goes with it until Back | Open; switch provisional at today's behaviour. One more try each for the camera and the stay (2026-12-21, log below) | `home.closeUp` |
 | G21 Scene controls | The icon-only wordmark, Settings and Care in three treatments side by side: plain ink, a thin paper outline [recommended], the outline plus an edge gradient. Drawer buttons keep their words | **Look approved 2026-12-21** (log below): the thin paper outline. Phone acceptance open; switch provisional at today's behaviour (plates and labels as shipped) | `hud.sceneControls` (`plates` today; `plain`, `outline`, `outline-scrim`) |
-| G22 Sharing the room | Before-and-after clips: toys on the floor no longer hold the dogs up; the dogs going around each other more closely, a brief brush allowed, heads apart; both dogs resting in either bed in turn, with the couch and sunbeam still favourites | Open; switches provisional at today's behaviour. Toys on the floor (`move.toys`) **on hold 2026-12-21** at the owner's word (log below) | `move.toys`, `move.sideBySide`, `rest.beds` |
+| G22 Sharing the room | Before-and-after clips: toys on the floor no longer hold the dogs up; the dogs going around each other more closely, a brief brush allowed, heads apart; both dogs resting in either bed in turn, with the couch and sunbeam still favourites | Open; switches provisional at today's behaviour. Toys on the floor (`move.toys`) **on hold 2026-12-21** at the owner's word; `move.sideBySide` stays on today's behaviour and waits for Jan 3; the beds are screened again under the facing rule (logs below) | `move.toys`, `move.sideBySide`, `rest.beds` |
 | G23 Water bowl | The bowl lowering over about 5 minutes of play: short, frequent sips for the smaller dog and rare, long drinks for the larger; a little water kept in the bowl; a glance as the only cue | Open; switch provisional at today's behaviour | `care.waterBowl` (`steady` today, `lively` recommended) |
-| G24 Throwing and fetch | Dragging a toy lying on the floor and letting go: a gravity arc to the nearest clear floor, no aim mark, the Toy button kept; a steadier landing; invisible practice that only rises, with both fetch endings kept | Open; switches provisional at today's behaviour | `play.dragToss`, `play.tossFeel`, `play.fetchPractice` |
+| G24 Throwing and fetch | Dragging a toy lying on the floor and letting go: a gravity arc to the nearest clear floor, no aim mark, the Toy button kept; a steadier landing; invisible practice that only rises, with both fetch endings kept | Open; switches provisional at today's behaviour. First of the new features for Dec 24; play with a toy by the window is fine (2026-12-21, logs below) | `play.dragToss`, `play.tossFeel`, `play.fetchPractice` |
 | G25 Food looks and pour | Four distinct food shapes in the bowl, then a one-second pour from a matching container | **Shapes approved 2026-12-21** (log below). Phone acceptance open; pour page open; switches provisional at today's behaviour | `care.foodLook`, `care.pour` |
 | G26 Outside the window, day and night | First a small step: the light follows the local clock, a lamplight patch at night, no stars or moon, a Settings choice to keep daytime. Then a 3D storybook garden in three looks on one page; one plain garden bird, held until approved; side lamps | **Stills approved 2026-12-21** (log below): follow local time from the start, pocket park. Motion page and phone acceptance open; bird and side lamps open; switches provisional at today's behaviour | `home.daylight`, `home.outside`, `home.outsideLife` |
 | G27 A second wardrobe | An options page for the dog with no outfits yet: the kind of piece (a bow by one ear, a kerchief over the upper back, or a knit), four seasonal colourways, and whether to follow the seasons by default | Round 1 **answered with feedback 2026-12-21** (log below): the open-neck knit in the four fabrics, following the seasons, matched to the existing sweaters. Round 2 open; the wearable piece follows the release | |
 | G28 Optional food prep | An always-optional "Prepare first" step on its own review page | **January** | |
-| G14 Economy and shop (pulled forward) | A wallet that fills only from care the player starts and never shows on the home screen; a small shop sheet with five simple placeholder pieces; the currency name and the shop look on their own page | Open; switches provisional at today's behaviour | `economy.wallet`, `economy.shop` |
-| G15 Interiors (pulled forward) | The room 30 cm wider on each side; arranging on a 30 cm grid with Turn, Put away and Bring out; at most 12 placed pieces until both phones are measured; the bowls, window, sunbeam and sofa stay fixed | Open; switches provisional at today's behaviour | `home.room`, `home.arrange` |
+| G14 Economy and shop (pulled forward) | A wallet that fills only from care the player starts and never shows on the home screen; a small shop sheet with five simple placeholder pieces; the currency name and the shop look on their own page | Open; switches provisional at today's behaviour. Aims at Jan 3 (D37) | `economy.wallet`, `economy.shop` |
+| G15 Interiors (pulled forward) | The room 30 cm wider on each side; arranging on a 30 cm grid with Turn, Put away and Bring out; at most 12 placed pieces until both phones are measured; the bowls, window, sunbeam and sofa stay fixed | Open; switches provisional at today's behaviour. Aims at Jan 3 (D37) | `home.room`, `home.arrange` |
 | G8 round 3 Close-up expressions | A bright hello, the approved petting answer, the head following the hand, a small happy moment after a long slow stroke; eyes soften, mouths stay closed | Open; shown inside the close-up, behind `home.closeUp` | |
 
 ### Separate owner timing item (not a Dec 25 blocker)
@@ -152,6 +166,310 @@ paraphrase a ruling about Loki.
 - Changes: <switches set in src/config/gates.ts, files and docs updated>
 - Supersedes: <earlier entry, or none>
 ```
+
+### 2026-12-21: The close-up's motion clips may be made early (G20)
+- Asked: whether the close-up's motion clips may be prepared while the owner reviews its stills.
+- Options: allow it for the close-up until Thursday (recommended); keep the usual order.
+- Chosen: allow it ("Pass it on", to "Should I pass on the early motion work for the close-up?")
+- Source: the owner's reply in a Claude session of 2026-12-21, late evening; on the inbox as
+  id=thursday-early-motion.
+- Changes: motion clips may be built and filmed before the stills are answered, and are made again
+  if the stills change. The order of the owner's approvals, every check and the switch stay as they
+  are.
+- Supersedes: "stills before motion" for the making of the clips only, and only for this item.
+
+### 2026-12-21: The close-up and drag-to-throw make Dec 24, and what gives way (G20, G24)
+- Asked: how the close-up petting view, and then drag-to-throw as well, can make the Thursday
+  release; whether to put the close-up first with one more correction each for its stay (A83) and
+  its camera (B21); whether to approve the cuts, with Lane C taking the instant pickup.
+- Options: approve both corrections and put the close-up first, with an exception to the Dec 22 noon
+  cut-off; approve the cuts.
+- Chosen: "we need this in the thursday release", then "Approve, close-up first"; "drag-to-throw
+  needs to make Thursday too, what can we drop to make this happen", then "Approve the cuts".
+- Source: the owner's replies in a Claude session of 2026-12-21, late evening; on the inbox as
+  id=A83, id=B21 and id=thursday-cuts for each lane.
+- Changes: Lane A finishes the close-up stay only, Lane B the close-up camera, stills and controls,
+  Lane C the instant pickup. Flick speed joins only if the pickup is in review by the evening of Dec
+  22. Bounce and roll, softer furniture contact, toys resting on a bed or the couch, the close-up
+  expressions, the wag, the shop sheet, bed choice, the wider room, the new save format and varied
+  captions move to Jan 3. What is not ready stays off.
+- Supersedes: the Dec 22 noon cut-off, for the close-up only; and the timing in the entries below on
+  flick speed, on bounce, roll and furniture contact, and on toys resting on a bed or the couch (G24).
+
+### 2026-12-21: A dragged toy goes into the hand as the drag starts (G24)
+- Asked: when a toy is dragged, should it always disappear into the player's hand as the drag starts
+  and be thrown from there, even when it could hop straight from where it lies?
+- Options: on every drag (recommended); leave the toy in place until a safe throw starts, keeping a
+  clear direct hop.
+- Chosen: on every drag ("Yes to all three", said of B21, B23 and A83 together)
+- Source: the owner's reply in a Claude session of 2026-12-21, evening.
+- Changes: item B5, `play.dragToss`; settles the first open point of G24-drag-1. The switch stays
+  undecided until the phone check.
+- Supersedes: for a dragged toss only, the rule that a toy never vanishes from a spot in view.
+
+### 2026-12-21: Toys may rest on a bed or the couch (G24)
+- Asked: when a throw meets a dog bed or the couch, should toys always roll off onto the floor?
+- Options: always roll off (recommended); let them rest there.
+- Chosen: let them rest there ("Let them rest there")
+- Source: the owner's reply in a Claude session of 2026-12-21, evening.
+- Changes: step 4 of the throwing work (G24-drag-3): a toy may come to rest on a bed or the couch
+  where a dog can fetch it.
+- Supersedes: none.
+
+### 2026-12-21: Bounce, roll and softer furniture contact join the throwing work now (G24)
+- Asked: the owner raised it, after trying drag-to-throw on a phone.
+- Chosen: "add bounce and roll now too, and make the collision more realistic with other furntiure
+  and objects, for example the dog beds and couch completely block the throw paths of the toys"
+- Source: the owner's message in a Claude session of 2026-12-21, evening.
+- Changes: after the instant pick-up and flick speed, a landing toy bounces and rolls, and furniture
+  is met softly and no longer rules a throw out. How it looks is not decided: clips, then the phone.
+- Supersedes: in "2026-12-20: Throwing and fetch (G24)", the part that set the ball's bounce and
+  roll aside until after the release.
+
+### 2026-12-21: Flick speed joins drag-to-throw now (G24)
+- Asked: should flick speed wait until after Dec 24, as planned?
+- Options: wait until after Dec 24 (recommended); add it now.
+- Chosen: add it now ("Add it now")
+- Source: the owner's reply in a Claude session of 2026-12-21, evening, after trying the drag on a
+  phone.
+- Changes: item B5, `play.dragToss`: the speed of the flick shapes the throw, after the instant
+  pick-up of G24-drag-1.
+- Supersedes: in "2026-12-20: Throwing and fetch (G24)", only the part that set flick-speed throws
+  aside until after the release.
+
+### 2026-12-21: A dragged toy is picked up at once (G24)
+- Asked: the owner raised it, after trying drag-to-throw on a phone and seeing the toy sometimes
+  roll toward the camera first.
+- Chosen: "I think the toy moving towards me is the unrealistic part, it just needs to instantly
+  disappear from view as if grabbed by the user and immediately thrown to match the
+  flicking/dragging motion"
+- Source: the owner's message in a Claude session of 2026-12-21, evening; on the inbox as
+  id=G24-drag-1.
+- Changes: item B5, `play.dragToss`: a dragged toss leaves out the visible roll toward the player;
+  the throw starts from the hand at once. The Toy button keeps today's behaviour. This is feedback,
+  not an acceptance: the switch stays on `button`.
+- Supersedes: for a dragged toss only, the rule that a toy never vanishes from a spot in view.
+
+### 2026-12-21: One more try for two dogs resting on a wide screen (G22)
+- Asked: on a wide screen a dog resting in one bed can cover the other's face; may the beds work
+  (item A3) have one more try?
+- Options: one further test-first try for the wide view, all other views kept (recommended); leave
+  it held.
+- Chosen: one more try ("give lane A another try")
+- Source: the owner's answer in a Claude session of 2026-12-21, evening; on the inbox as id=A78.
+- Changes: one more try for Jan 3. `rest.beds` stays on today's value and every bound stays.
+- Supersedes: none.
+
+### 2026-12-21: One try at a toy that does not move (G22)
+- Asked: a dog lowers its nose to push a toy out of its way, and sometimes the toy does not move;
+  today it can try again every few seconds. Is it okay for a dog to leave a toy alone after one try,
+  as part of the hello?
+- Options: yes, one try (recommended); keep today's repeated tries.
+- Chosen: one try ("Yes, one try")
+- Source: the owner's reply in the Claude session of 2026-12-21, evening.
+- Changes: `Mind.nosed` in the simulation, on at merge in #111. A new call or another activity
+  allows one more try.
+- Supersedes: none.
+
+### 2026-12-21: The opening hello goes live before the long stand is corrected (G4)
+- Asked: the pre-screen held two of the eleven clips of #111, because a called dog can stay beside a
+  toy for about 20 seconds; today's game does this about as often. Should the opening hello go live
+  first, with the long stand beside a toy following in its own fix?
+- Options: yes, the hello first (recommended); hold the hello until both are ready.
+- Chosen: the hello first ("Hello goes first")
+- Source: the owner's reply in the Claude session of 2026-12-21, evening.
+- Changes: #111 may merge once its reviews and its pre-screen pass, with the long stand left to the
+  change for blocked turns.
+- Supersedes: none.
+
+### 2026-12-21: Two floor textiles (G15 round 1)
+- Asked: do the corrected runner and the woven round mat look settled, shown with both dogs standing
+  on them.
+- Options: Keep this look for testing (recommended); Another round.
+- Chosen: feedback. "Keep this look for testing", and "floor textiles lok good but the round one is
+  too small, make it bigger to fit Remy's size".
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-21 pm"
+  (decisions/g15), 2026-12-21, 6:27 pm Eastern.
+- Changes: the textiles keep their look; the round mat grows to fit the larger dog, and a fresh page
+  shows it. `home.arrange` stays `off`. Gate row: round 1 answered with feedback; round 2 open.
+- Supersedes: none.
+
+### 2026-12-21: A garden visitor and lamps for the evening (G26 rounds 3 and 4)
+- Asked: a quiet visitor on the outer sill by day and at night, with no dog in frame; and the
+  evening and night room with and without two wall lamps, as key-pose stills.
+- Options: visitor: A visiting bird (recommended), Keep it still. Lamps: With the two wall lamps
+  (recommended), Without the lamps.
+- Chosen: feedback. "A visiting bird", "With the two wall lamps", and "The room is too well lit for
+  only two lamps, adjust the lighting effects so that the lamps are the sole light sources, add more
+  lamps to the side walls if it is too dimly lit".
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-21 pm"
+  (decisions/g26), 2026-12-21, 6:26 pm Eastern.
+- Changes: the direction is lamp-only light in the evening and night bands, with more lamps on the
+  side walls if needed; a fresh page shows it as key-pose stills. The bird is the owner's visitor
+  pick, to be confirmed on that page. `home.daylight` stays provisional at `daytime` and
+  `home.outsideLife` at `still`. Gate row: rounds 3 and 4 answered with feedback; a fresh lamps
+  round open.
+- Supersedes: none.
+
+### 2026-12-21: Serving with a pour (G25 round 2)
+- Asked: should serving show the food container tipping and the pieces pouring into the bowl over
+  about a second, shown as close studies of the four containers with no dog in frame.
+- Options: Pour into the bowl (recommended); Serve instantly.
+- Chosen: approved, "Pour into the bowl".
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-21 pm"
+  (decisions/g25), 2026-12-21, 6:25 pm Eastern.
+- Changes: the serving look is the one-second pour from the four containers (PR 73). `care.pour`
+  stays provisional at `instant`; `decided` becomes `pour` only once the owner accepts it on a phone
+  (D32). Gate row: shapes and pour approved; phone acceptance open for both.
+- Supersedes: none. It answers the open pour look in "2026-12-20: Food looks and the pour (G25)".
+
+### 2026-12-21: Review pages carry switch cards for the phone step (D34)
+- Asked: the evening review page kept every card look-only, so nothing recorded that a look had been
+  accepted on a phone. Should the next page carry switch cards for looks the owner has tried on a
+  phone?
+- Options: yes, add them (recommended); the owner tells Claude directly.
+- Chosen: yes ("Yes, add them")
+- Source: the owner's reply in the Claude session of 2026-12-21, to the evening gate-batch summary.
+- Changes: from the next batch, a look that is approved and on `main` gets a card keyed by its
+  switch, with the option ids of `src/config/gates.ts`, asking the owner to try it in dev mode under
+  Gates first. An approval of such a card is the phone acceptance: it is posted as `Answer <gate id>
+  <switch key>=<value>` and Lane A sets `decided` from it. First: `hud.sceneControls` (G21) and
+  `care.foodLook` (G25). Cards that only show a look stay as they are and flip nothing.
+- Supersedes: none. It adds to D32 and to "2026-12-21: The loop after its first-night audit (D34)".
+
+### 2026-12-21: Two releases, and what leads each (D37)
+- Asked: how to use the extra room until Jan 3; whether the family's site should change only when
+  the owner releases; which new feature comes first for Dec 24, after the corrections to everyday
+  behaviour; what leads the Jan 3 release; which small additions to everyday play to build.
+- Options: keep Dec 24 and add a Jan 3 release (recommended), push more into Dec 24, or move the
+  family release later; a release step from the Dec 24 release on (recommended), starting now, or
+  keep updating live; fetch and drag-to-throw first (recommended), the close-up, or evening light
+  and garden; the shop, wallet and bigger room, teaching a trick (recommended), or a first walk; any
+  of three additions, or none.
+- Chosen: "Keep Dec 24, add a Jan 3 release (Recommended)"; "Yes, from Thursday's release
+  (Recommended)"; "Fetch and drag-to-throw (Recommended)"; "Shop, wallet, bigger room"; "Both dogs
+  eat from one serving", "Long pets pay off" and "More varied captions"; then, asked whether a small
+  wag as the hand lifts was still wanted: "Yes, add the wag (Recommended)".
+- Source: the owner's selections in the Claude session of 2026-12-21, evening, and the plan approved
+  there; posted to each lane:
+  https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7930968239 (lane A), 7930968605
+  (lane B) and 7930969022 (lane C).
+- Changes: freezes at noon Eastern on Dec 24 and Jan 3; anything not in review by noon on Dec 22
+  aims at Jan 3, drag-to-throw by noon on Dec 23; planned after 3 pm on Dec 24, `main` deploys to
+  a fixed test address and the family site moves by a release run. Until that change is on `main`
+  and has reached the test address, nothing else merges from noon on Dec 24 but the owner's small
+  fixes; planned about Dec 29, a small release that reads save shape 2 and still writes shape 1.
+  The three additions each get a switch for Jan 3: one serving still means one dog at a time
+  (2026-12-19), "Long pets pay off" became a small wag as the hand lifts, and clips of both go to
+  the owner first. `AGENTS.md`, `docs/BUILDER-BRIEF.md` and `docs/REVIEW-LOOP.md` say the same. No
+  switch changes.
+- Supersedes: adds to "2026-12-20: Release on Dec 24 as a switch-gated train (D32)", whose single
+  freeze and direct path to the family site it replaces.
+
+### 2026-12-21: Claude's stability lane and corrections that start with a test (D38)
+- Asked: whether Claude should also build; whether small corrections to the game the family has
+  today may go live once they pass every check (turning to the player while petted, trips to the
+  water ending in a drink, both dogs coming to the opening hello).
+- Options: a stability lane (recommended), stability plus features, or reviewer only; these and ones
+  like them (recommended), only these three, or not before Dec 24.
+- Chosen: "Yes, a stability lane (Recommended)"; "Yes, these and ones like them (Recommended)". Asked
+  later that evening whether small fixes that change nothing in how a dog looks, moves or sounds, what
+  is written about a dog, or how the camera shows one can skip the clip screening: "Yes, they can skip".
+- Source: the owner's selections in the Claude session of 2026-12-21, evening, and the plan approved
+  there, which also holds the new sentence for `docs/LOKI.md` section 11 word for word. On the inbox:
+  id=plan-1221 (the plan's words) and id=S6 (https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7936793553).
+- Changes: `docs/LOKI.md` section 11 gains that one sentence. The conditions are in
+  `docs/BUILDER-BRIEF.md` section 1; `inbox-answers` may approve a correction that meets them all
+  (`correction=approved`). `gate-batch` lists the open and the merged ones for the owner each
+  evening, and one that merges later the same evening gets a note of its own. Already approved,
+  each its own pull request in Claude's lane: the opening hello, the water visits (A19), the turns
+  (A16, A26), and recovery: one automatic retry when graphics are lost, no blank room if that
+  happens while the save opens, late resizing, and a load limit that counts only silence. After
+  Dec 24: the rest of the two-tab save case, storage that reopens by itself, the music track
+  offline (A56) and a chase that stalls by the window. Recorded runs a correction moves get dated
+  new recordings, with the earlier values in the pull request.
+- Supersedes: Codex building everything (D34), for this lane only; adds to "2026-12-20: The
+  three-agent loop, merging, lanes, review pages and CI (D34)".
+
+### 2026-12-21: Usage, the second reader, and who may merge (D39)
+- Asked: what happens when the weekly Claude allowance is nearly full; how the rest of the Codex week
+  is spent; who gives the second opinion; who may merge a change that has passed everything.
+- Options: press the reset with no paid use (recommended), let paid credits carry on, or keep a small
+  reserve; core game first with two builders (recommended), the same plus existing credits, or keep
+  everything going; a separate Claude check (recommended), Gemini using credits, or one review; any
+  awake Codex chat (recommended), Codex chats and Claude, or keep it as it is.
+- Chosen: "Press the reset, no paid use (Recommended)"; "Keep everything going, we have [...]
+  usage credits if needed" (the amount is left out here); "A separate Claude check (Recommended)";
+  "Any awake Codex chat (Recommended)".
+- Source: the owner's selections in the Claude session of 2026-12-21, evening, and the plan approved
+  there. Pull request 100 (the credits setting) was closed by the owner, unmerged, on 2026-12-21.
+- Changes: no review stops at a usage figure; one owner note near 95%. The saved task
+  `review-second` (Fable 5.2, with Opus 5.5 while Fable's own weekly limit is above 90%) sets
+  `review/second`, and the Gemini loop rests once that task has done one real review. Risky heads,
+  and `claude/` heads beyond the shared logs, merge only with `review/second` success. Three Codex
+  lanes keep going; the Codex credits already on the account are used only if the week runs out,
+  and none are bought. Working details settled with the plan: each task waits for its own work; two
+  contract pull requests may be open when they share no file; three ready ones that share no file
+  may merge back to back; switched-off work does not wait for a pre-screen. The merge rule is
+  printed in `AGENTS.md`, `docs/BUILDER-BRIEF.md` and `docs/REVIEW-LOOP.md`.
+- Supersedes: "2026-12-21: The second-opinion loop may use AI credits (D34)" (`main` never carried
+  that setting); "2026-12-21: Lane A may merge another lane's passed contract (D34)"; the 85% floor
+  and the Gemini second opinion in "2026-12-20: Reviewer roles swapped (D34)".
+
+### 2026-12-21: When the owner is away (D40)
+- Asked: what should happen when a builder question has had no owner answer for a while; when the
+  owner can check the game on a phone.
+- Options: use Claude's suggestion after 3 hours (recommended), use it right away, or always wait;
+  Tuesday and Wednesday evening (recommended), Wednesday evening only, or whenever something is
+  ready.
+- Chosen: "Use Claude's suggestion after 3 hours (Recommended)"; "Whenever something is ready".
+- Source: the owner's selections in the Claude session of 2026-12-21, evening, and the plan approved
+  there, whose summary of the ruling is the D40 row above.
+- Changes: the readiness check lists the questions that have waited 3 hours; `inbox-answers` posts
+  `ANSWER ... after=3h` when the suggestion may go ahead and `WAITS` when it stays with the owner. A
+  later owner answer replaces either. Each phone check comes as a note with one short page.
+- Supersedes: none; adds to "2026-12-21: Builder questions go to Claude through the inbox (D34)".
+
+### 2026-12-21: Which way a dog faces (G4)
+- Asked: when it is wrong for a dog to have its back to the player; whether a dog playing with the
+  ball by the window is fine; whether getting into bed counts as walking.
+- Options: only when it should mind you (recommended), keep the limit everywhere, or no number and
+  judge by eye; it reads as play (recommended), keep play off that spot, or show the clips first;
+  yes until it has settled (recommended), or the limit applies.
+- Chosen: "Only when it should mind you (Recommended)"; "Yes, it reads as play (Recommended)"; "Yes,
+  until it has settled (Recommended)".
+- Source: the owner's selections in the Claude session of 2026-12-21, evening, and the plan approved
+  there; the rule as posted to the lanes:
+  https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7930968239.
+- Changes: the owner's ruling: the bound of 110 degrees for 3.5 s counts while the player pets or
+  calls a dog, and while a dog stands about or rests. It does not count while a dog walks, eats,
+  drinks or plays, by the window too. A dog standing at the window without a toy still counts under
+  `docs/LOKI.md` 8.4. Getting into a bed counts as walking until the dog has settled. Once settled,
+  it faces the player's side. For checks (Claude's wording, not the owner's): measure to
+  `viewerPoint`, and treat watching a toss as standing about. `docs/BUILDER-BRIEF.md` section 8
+  carries it. The beds (A3) are screened again under it and open behind `rest.beds`; the two window
+  clips of pull request 66 are fine. No switch changes.
+- Supersedes: none; adds to the G4 ruling of 2026-12-18.
+
+### 2026-12-21: The waiting inbox questions (A15, A18, A42, A44, A50, B8)
+- Asked: whether three features that stopped after two tries get another (the close-up camera, B8;
+  the close-up's companion at a taken resting place, A18; side by side, A15); whether previews of
+  finished pull requests may be removed (A50). The plan put A42 and A44 to the owner.
+- Options: a further try for the close-up only (recommended), for all three, or for none; remove
+  previews now and automatically (recommended), only this once, or let them expire.
+- Chosen: "Yes for the close-up only (Recommended)"; "Yes, now and automatically (Recommended)"; A42
+  and A44 approved with the plan.
+- Source: the owner's selections in the Claude session of 2026-12-21, evening, and the plan approved
+  there; https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7930968239 (lane A) and
+  7930968605 (lane B).
+- Changes: A18 and B8 each get one more try as their option 1 describes, with every bound unchanged;
+  later further tries are Claude's to grant when the previous one was measurably closer. A15:
+  `move.sideBySide` stays on `today` and waits for Jan 3. A42: pull request 91 is on at merge once its
+  pre-screen passes. A44: pull request 94 keeps two open tabs' counts apart, tests first, then
+  merges; keeping the earlier copy exportable follows after Dec 24. A50: previews go when their pull
+  request closes, with those a page or a phone run uses kept by a `KEEP-PREVIEW` line. No switch
+  changes.
+- Supersedes: none.
 
 ### 2026-12-21: The second-opinion loop may use AI credits (D34)
 - Asked: the second-opinion loop fell under its weekly allowance floor on 2026-12-21 and its allowance does not renew until after the release, so risky and `claude/` pull requests had no second opinion. Claude set out the choices; the owner asked how to buy credits and have the loop use them, and whether to switch the setting on.
