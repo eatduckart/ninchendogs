@@ -149,8 +149,8 @@ describe('a dog held up on its way', () => {
     expect(nosed?.toys ?? []).toEqual([]);
   });
 
-  it('held up on its way to a bowl keeps facing it, its back to the viewer or not', () => {
-    // The second dog on its way, the first resting by the bowl.
+  it('standing with its back to the viewer on a visit to a bowl counts, as it does anywhere', () => {
+    // The owner, 2026-12-22: the limit counts at a bowl too. The second dog on its way, the first resting by the bowl.
     const at = HOME.spots['food-bowl'], pos = { x: at.x + 0.25, z: at.z + 0.5 }, w0 = scene({}, pos, headingTo(pos, at), {}, { x: -0.2, z: 0.1 });
     const [first, second] = roster.map((id) => w0.dogs[id] as SimDog) as [SimDog, SimDog];
     let w: World = { ...w0, bowls: { food: 'kibble', foodLeft: 1, water: 1 }, dogs: {
@@ -158,13 +158,17 @@ describe('a dog held up on its way', () => {
         mind: { ...first.mind, routine: { kind: 'food', stage: 'go', stageUntil: 0, until: 60 } } } as SimDog,
       [first.id]: { ...first, pos: second.pos, heading: 0, posture: 'lie', posturePhase: 'hold', action: 'lie', mind: second.mind } as SimDog,
     } };
-    for (let step = 0; step < 3.5 * SIM_HZ; step++) {
+    let stood = 0, longest = 0;
+    for (let step = 0; step < 8 * SIM_HZ; step++) {
       w = stepWorld(w, [], ctx);
       const d = w.dogs[second.id] as SimDog;
-      expect(d.mind.routine).toMatchObject({ kind: 'food', stage: 'go' });
-      expect(Math.abs(angleDelta(headingTo(d.pos, viewerPoint(HOME)), d.heading))).toBeGreaterThan(110 * DEG);
-      expect(Math.abs(angleDelta(headingTo(d.pos, at), d.heading))).toBeLessThan(45 * DEG);
-      expect(d.mind.backTurnedFor ?? 0).toBe(0);
+      const back = d.posture === 'stand' && d.speed < 0.02 && Math.abs(angleDelta(headingTo(d.pos, viewerPoint(HOME)), d.heading)) > 110 * DEG;
+      stood = back ? stood + 1 : 0;
+      longest = Math.max(longest, stood);
+      expect(d.mind.routine.kind).toBe('food');
+      expect(d.mind.backTurnedFor ?? 0).toBeCloseTo(stood / SIM_HZ, 6);
     }
+    expect(longest).toBeGreaterThan(0);
+    expect(longest / SIM_HZ).toBeLessThanOrEqual(3.5);
   });
 });
