@@ -4,6 +4,7 @@ import { DOG_PACKS } from '../../dogs/registry';
 import { cameraUpFrom } from '../../engine/faceLevel';
 import { faceHeading } from '../../sim/body';
 import { headReach } from '../../sim/footprint';
+import { besidePlayer, inFrontOfPlayer } from '../../sim/plan';
 import { createCameraDirector, type CameraFit, type FramingSubject } from './camera';
 import { closeUpFit, createCloseUpCamera } from './closeUp';
 import { HOME, perchHeightAt } from './layout';
@@ -58,6 +59,49 @@ describe('coming closer in the room', () => {
         const { x, y, z } = dog;
         expect(cameraUpFrom({ x, y: y + 0.85 * dog.height, z }, fit.position)).toBeLessThanOrEqual(Math.PI / 6);
         expect((fit.position.x - x) * (HOME.player.x - x) + (fit.position.z - z) * (HOME.player.z - z)).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it.each(SCREENS)('sees the front feet past a companion by the player at %i × %i', (width, heightPx) => {
+    const hud = { heightPx, topPx: 8, bottomPx: 108 };
+    const sun = HOME.spots.sunbeam;
+    const turn = faceHeading('player', sun, HOME.player)!;
+    // The outlines at the sunbeam and the player's places, measured in both orders.
+    // The closest foot reaches 21.6 cm forward. The high point of the nearer back
+    // sits up to 23.6 cm behind its centre.
+    for (const [height, radius, otherHeight, otherRadius, rear, back, headY] of [
+      [0.375, 0.207, 0.5, 0.22, 0.236, 0.4, 0.186],
+      [0.5, 0.22, 0.375, 0.207, 0.19, 0.324, 0.309],
+    ]) {
+      const dog = { ...subject(sun, height), radius, heading: sun.facing };
+      const player = inFrontOfPlayer(HOME, otherRadius, 1, 2);
+      const line = { x: dog.x + (player.z - dog.z) * Math.tan(turn), z: player.z };
+      for (const place of [line, player, besidePlayer(HOME, { radius: otherRadius }, 1, 2)]) {
+        const other = { ...subject(place, otherHeight), radius: otherRadius };
+        const fit = closeUpFit(dog, HOME, hud, undefined, [dog, other]);
+        const { x, y, z } = fit.position;
+        const distance = Math.hypot(x - dog.x, z - dog.z);
+        const depth = (other.x - dog.x) * Math.sin(turn) + (other.z - dog.z) * Math.cos(turn);
+        const ray = (y - dog.y) * (depth - rear - 0.216) / (distance - 0.216);
+        expect(ray).toBeGreaterThan(back);
+        expect(Math.atan2(x - dog.x, z - dog.z)).toBeCloseTo(turn);
+        expect(Math.abs(x)).toBeLessThan(HOME.roomHalfWidth);
+        expect(z).toBeGreaterThan(HOME.wallZ);
+        const headAt = { x: dog.x + 0.2 * Math.sin(turn), y: headY, z: dog.z + 0.2 * Math.cos(turn) };
+        expect(cameraUpFrom(headAt, fit.position)).toBeLessThanOrEqual(Math.PI / 6);
+        const { head, feet } = onScreen(fit, width / heightPx, dog);
+        const share = (feet.y - head.y) * heightPx / (heightPx - hud.topPx - hud.bottomPx);
+        expect(share).toBeGreaterThanOrEqual(0.55);
+        expect(share).toBeLessThanOrEqual(0.65);
+        expect(head.y * heightPx).toBeGreaterThan(hud.topPx);
+        expect(feet.y * heightPx).toBeLessThan(heightPx - hud.bottomPx);
+        expect(closeUpFit(dog, HOME, hud, undefined, [other, dog])).toEqual(fit);
+      }
+      const clear = closeUpFit(dog, HOME, hud);
+      for (const place of [inFrontOfPlayer(HOME, otherRadius, 0, 2), { x: sun.x, z: sun.z - 0.5 }]) {
+        const other = { ...subject(place, otherHeight), radius: otherRadius };
+        expect(closeUpFit(dog, HOME, hud, undefined, [dog, other])).toEqual(clear);
       }
     }
   });
