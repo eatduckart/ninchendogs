@@ -170,7 +170,7 @@ risky-path list (status `review/second`). If Claude's allowance reaches its floo
 loop covers primary and marks its comment ` by=gemini`; for you nothing changes.
 
 **Looks, binding docs and large changes** get Claude's higher-effort review as well, with no
-second opinion added: anything under `src/engine/` or `src/scenes/home/`, `docs/DESIGN.md`,
+second opinion added: anything under `src/engine/`, `src/scenes/home/`, `src/ui/` or `src/audio/`, `docs/DESIGN.md`,
 `docs/DECISIONS.md`, this brief, `docs/REVIEW-LOOP.md`, any head labelled `gate-ready`, and any
 head with more than 400 changed lines or more than 12 changed files (single source
 `scripts/review-loop/config/primary-high-paths.txt`). Smaller pull requests are reviewed
@@ -178,7 +178,7 @@ sooner, so keep each one to its item.
 
 **Risky-path list** (single source `scripts/review-loop/config/risky-paths.txt`, printed in
 `REVIEW.md`): `src/sim/`, `src/save/`, `src/account/`, `src/dogs/`, `src/config/`,
-`src/pwa/`, `.github/`, `scripts/review-loop/`, any `types.ts` under `src/`,
+`src/pwa/`, `src/shell/`, `src/input/`, `.github/`, `scripts/review-loop/`, any `types.ts` under `src/`,
 `src/scenes/home/layout.ts`, `src/game/ids.ts`, `src/engine/loaders.ts`,
 `src/engine/loadModel.ts`, `firestore.rules`, `firestore.indexes.json`, `pwa.config.ts`,
 `docs/LOKI.md`, `AGENTS.md`, `REVIEW.md`.

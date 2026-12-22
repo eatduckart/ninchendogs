@@ -8,6 +8,8 @@ src/account/
 src/dogs/
 src/config/
 src/pwa/
+src/shell/
+src/input/
 .github/
 scripts/review-loop/
 src/**/types.ts
