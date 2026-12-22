@@ -151,6 +151,46 @@ describe('gesture wiring', () => {
       expect(floorAt).toHaveBeenCalledWith(230, 100, { dx: 90, dy: 0, metres: 0.6 });
     });
 
+    it.each([80, 100, 200])('keeps the exact point after a %i ms pause and a small slide at lift', gap => {
+      vi.advanceTimersByTime(100);
+      canvas.dispatchEvent(pointer('pointermove', 200));
+      vi.advanceTimersByTime(gap);
+      canvas.dispatchEvent(pointer('pointermove', 203));
+      vi.advanceTimersByTime(8);
+      canvas.dispatchEvent(pointer('pointermove', 214));
+      canvas.dispatchEvent(pointer('pointerup', 214));
+      expect(floorAt.mock.calls).toEqual([[214, 100]]);
+    });
+
+    it.each([
+      [80, 8, 80, false], [80, 8, 10, false], [100, 34, 10, false],
+      [200, 34, 200, false], [200, 34, 10, false], [200, 35, 10, true], [200, 35, 200, true],
+    ] as const)('counts only movement after a %i ms pause for a %i ms restart with %i ms samples', (gap, span, step, flick) => {
+      vi.advanceTimersByTime(100);
+      canvas.dispatchEvent(pointer('pointermove', 200));
+      // Some browsers keep reporting the resting position.
+      for (let t = step; t < gap; t += step) {
+        vi.advanceTimersByTime(step);
+        canvas.dispatchEvent(pointer('pointermove', 200));
+      }
+      vi.advanceTimersByTime(step);
+      canvas.dispatchEvent(pointer('pointermove', 203));
+      vi.advanceTimersByTime(span);
+      canvas.dispatchEvent(pointer('pointermove', 253));
+      vi.advanceTimersByTime(42);
+      canvas.dispatchEvent(pointer('pointerup', 253));
+      if (flick) expect(floorAt).toHaveBeenCalledWith(253, 100, { dx: 50, dy: 0, metres: 0.6 });
+      else expect(floorAt.mock.calls).toEqual([[253, 100]]);
+    });
+
+    it('still reads a short flick straight from the press', () => {
+      vi.advanceTimersByTime(10);
+      canvas.dispatchEvent(pointer('pointermove', 120));
+      vi.advanceTimersByTime(8);
+      canvas.dispatchEvent(pointer('pointerup', 134));
+      expect(floorAt).toHaveBeenCalledWith(134, 100, { dx: 34, dy: 0, metres: 0.6 });
+    });
+
     it.each([30, 60, 120, 240, 500, 1000])('keeps a steady flick at the same strength at %i samples per second', hz => {
       for (let i = 1; i <= hz / 10; i++) {
         const t = Math.round(i * 1000 / hz);
