@@ -40,6 +40,8 @@ export type Routine =
       readonly started: boolean;
       /** The pour that drew this dog over, until the first sip by any dog responding to it. */
       readonly pouredAt?: number;
+      /** G23. Only the frames actually sipping count toward the fitted visit. */
+      readonly sipRemaining?: number;
       readonly stageUntil: number;
       readonly until: number;
     }
@@ -159,7 +161,7 @@ export interface Mind {
   /** 0..1 how pleasant the current strokes are (slow strokes are best). */
   readonly strokeQuality: number;
   /** A short glance (a tap, a stimulus) that overrides the routine's gaze. */
-  readonly glance: { readonly at: LookTarget; readonly until: number; readonly water?: true } | null;
+  readonly glance: { readonly at: LookTarget; readonly until: number; readonly water?: true; readonly low?: true } | null;
   /** A short-lived mood after a moment (greeting, a proud drop, a favourite meal). */
   readonly moodHold: { readonly mood: MoodId; readonly until: number } | null;
   /** A small happy wiggle after a tap or favourite meal, while standing still. */
@@ -257,6 +259,8 @@ export interface SimDog extends DogState {
 }
 
 export interface SimWorld extends World {
+  /** One quiet water cue shared by the roster. A pour clears the count and interval. */
+  readonly lowWater?: { readonly count: number; readonly at: number };
   readonly dogs: Readonly<Record<DogId, SimDog>>;
 }
 

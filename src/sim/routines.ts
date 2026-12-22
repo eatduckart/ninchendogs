@@ -16,12 +16,14 @@ import type { Routine, SimDog } from './state';
 import type { BowlState, Posture, ToyState, Vec2 } from './types';
 import { SLEEPY_AT } from './mood';
 import { NOTICE_AT } from './wants';
+import { LOW_WATER } from './water';
 
 export interface RoutineEnv {
   readonly pack: DogPack;
   readonly layout: HomeLayout;
   readonly now: number;
   readonly bowls: BowlState;
+  readonly livelyWater?: boolean;
   readonly toys: Readonly<Partial<Record<ToyId, ToyState>>>;
   readonly others: readonly SimDog[];
   /** Roster position and size, for places beside the player. */
@@ -37,7 +39,7 @@ const spotOf = (layout: HomeLayout, id: SpotId): HomeLayout['spots'][SpotId] =>
 const lingerOf = (pack: DogPack): number => 1.4 - pack.personality.energy;
 
 const foodReady = (bowls: BowlState): boolean => bowls.food !== null && bowls.foodLeft > 0;
-const waterReady = (bowls: BowlState): boolean => bowls.water > 0.05;
+const waterReady = (env: RoutineEnv): boolean => env.bowls.water > (env.livelyWater ? LOW_WATER : 0.05);
 
 /** The nearest toy lying free on the floor that no other dog is already after, if any (two dogs at one toy meet nose to nose). */
 function freeToy(pos: Vec2, toys: RoutineEnv['toys'], others: RoutineEnv['others']): ToyId | null {
@@ -152,7 +154,7 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
     nap: w.rest >= NOTICE_AT ? 3 + w.rest * 4 : 0,
     sunbeam: prefs.sunbeamLover ? 1.4 + w.rest : 0,
     food: !dog.mind.pendingServing && foodReady(env.bowls) && w.snack >= 0.25 ? 1 + w.snack * 6 * (0.4 + p.foodDrive) : 0,
-    water: waterReady(env.bowls) && w.drink >= 0.3 ? 1 + w.drink * 5 : 0,
+    water: waterReady(env) && w.drink >= 0.3 ? 1 + w.drink * 5 : 0,
     toy: toy ? p.playfulness * (0.6 + w.play * 4) : 0,
     player: p.sociability * (0.5 + w.attention * 4),
     watch: 0.3 + p.focus * (1 - p.energy) * 1.6,

@@ -258,6 +258,7 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
     case 'serve-water': {
       const alreadyFull = scratch.bowls.water === 1;
       scratch.bowls = { ...scratch.bowls, water: 1 };
+      scratch.lowWater = undefined;
       scratch.events.push({ kind: 'cue', dog: null, cue: 'water' });
       if (alreadyFull) scratch.events.push({ kind: 'water-served' });
       for (const id of e.order) {

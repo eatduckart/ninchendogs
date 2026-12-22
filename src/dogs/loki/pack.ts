@@ -122,6 +122,7 @@ export const pack: DogPack = {
   },
   // Per minute of active play. Washing arrives later, so nothing asks to be tidied yet.
   wantRates: { snack: 0.06, drink: 0.03, attention: 0.035, play: 0.03, rest: 0.04, tidy: 0 },
+  drink: { wantPerMinute: 0.135, visitSeconds: [2.7, 3], bowlPerSecond: 0.08 },
   preferences: {
     favouriteFood: 'chicken',
     ordinaryFood: 'kibble',

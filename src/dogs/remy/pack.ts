@@ -96,6 +96,7 @@ export const pack: DogPack = {
   wantRates: { snack: 0.03, drink: 0.03, attention: 0.06, play: 0.06, rest: 0.03, tidy: 0 },
   // Gate G1: salmon over everyday kibble, his plush macaron ball, and the couch, curled up in a
   // ball (his nap posture is the curl).
+  drink: { wantPerMinute: 0.072, visitSeconds: [5.5, 6.2], bowlPerSecond: 0.053 },
   preferences: {
     favouriteFood: 'salmon',
     ordinaryFood: 'kibble',

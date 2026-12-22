@@ -4,10 +4,10 @@
  * (bowls, toys, events), and returns the Desire the posture machine should work toward.
  * Drafts and Scratch are local to one step; stepWorld still returns fresh immutable records.
  */
-import type { ActionId, DogId, DogPack } from '../dogs/types';
+import type { ActionId, DogId, DogPack, DrinkFit } from '../dogs/types';
 import type { SpotId, ToyId } from '../game/ids';
 import type { HomeLayout } from '../scenes/home/layout';
-import type { BodyClock, Mind, Routine, SimDog } from './state';
+import type { BodyClock, Mind, Routine, SimDog, SimWorld } from './state';
 import type { Desire, Gait } from './body';
 import { angleDelta, distance, headingTo } from './math';
 import { ALIGN_M, ALIGN_RAD, arrived, mealPoint, reachablePoint, settlePoint, standOff, type Neighbour } from './navigation';
@@ -35,6 +35,7 @@ export interface Scratch {
   playerCare?: number;
   /** A single pour can bring several dogs to the bowl in turn. */
   completedPour?: number;
+  lowWater?: SimWorld['lowWater'];
   /** Only one dog eats (or drinks) at a time; the others wait nearby. */
   eater: DogId | null;
   drinker: DogId | null;
@@ -44,6 +45,7 @@ export interface PlanEnv {
   /** This dog at the start of the step. */
   readonly dog: SimDog;
   readonly pack: DogPack;
+  readonly drink?: DrinkFit;
   readonly layout: HomeLayout;
   /** Sim time at the end of this step. */
   readonly now: number;

@@ -14,6 +14,7 @@ import { randomRange } from './rng';
 import type { Routine } from './state';
 import { SIM_DT } from './types';
 import { easeWant } from './wants';
+import { LOW_WATER, WATER_FLOOR } from './water';
 
 /** A full bowl lasts about seven seconds of eating. */
 const EAT_RATE = 1 / 7;
@@ -127,7 +128,9 @@ export function planWater(env: PlanEnv, d: Draft, r: WaterRoutine): Desire {
   const someoneElseDrinking = scratch.drinker !== null && scratch.drinker !== dog.id;
   // A drink shown through the eat clip that aims the head itself is drunk without the gaze layer too.
   const drinkLook = pack.meal?.clipAimsHead && resolveAction(pack, 'drink') === resolveAction(pack, 'eat') ? null : place.spot;
-  if (scratch.bowls.water <= 0.05) {
+  // The low mark stops new trips in chooseRoutine. A turn already under way still gets its sip.
+  const fit = env.drink;
+  if (!fit && scratch.bowls.water <= 0.05) {
     if (scratch.drinker === dog.id) scratch.drinker = null;
     finish(d, now);
     return still(stablePosture(dog));
@@ -142,9 +145,9 @@ export function planWater(env: PlanEnv, d: Draft, r: WaterRoutine): Desire {
       // Heading for the bowl again counts as a claim on it (see the world's claimant).
       if (r.stage === 'wait') d.routine = { ...r, stage: 'go' };
       if (atBowl(dog, place)) {
-        const [seconds, rng] = randomRange(d.rng, 2.5, 4);
+        const [seconds, rng] = randomRange(d.rng, ...(fit?.visitSeconds ?? [2.5, 4] as const));
         d.rng = rng;
-        d.routine = { ...r, stage: 'drink', stageUntil: now + seconds };
+        d.routine = { ...r, stage: 'drink', stageUntil: now + seconds, ...(fit ? { sipRemaining: seconds } : {}) };
         return atBowlStill(place, 'drink', drinkLook);
       }
       if (stuckTime(dog, place.at) > GIVE_UP_S) finish(d, now);
@@ -152,6 +155,7 @@ export function planWater(env: PlanEnv, d: Draft, r: WaterRoutine): Desire {
     }
     case 'drink': {
       scratch.drinker = dog.id;
+      let remaining = r.sipRemaining;
       if (dog.action === resolveAction(pack, 'drink') && near(dog.pos, place.at, 0.12)) {
         if (!r.started) {
           d.routine = { ...r, started: true };
@@ -161,12 +165,22 @@ export function planWater(env: PlanEnv, d: Draft, r: WaterRoutine): Desire {
           scratch.completedPour = r.pouredAt;
           emit(env, { kind: 'cue', dog: dog.id, cue: 'water' });
         }
-        scratch.bowls = { ...scratch.bowls, water: Math.max(0, scratch.bowls.water - WATER_USE * SIM_DT) };
-        d.wants = easeWant(d.wants, 'drink', DRINK_EASE * SIM_DT);
+        // A greeting or a turn to meet the bowl can precede the first sip. Count only the loop,
+        // including a fractional final step so the longest visit keeps the pack's intake bound.
+        const dt = remaining === undefined ? SIM_DT : Math.min(SIM_DT, remaining);
+        const floor = fit ? Math.min(scratch.bowls.water, WATER_FLOOR) : 0;
+        scratch.bowls = { ...scratch.bowls, water: Math.max(floor, scratch.bowls.water - (fit?.bowlPerSecond ?? WATER_USE) * dt) };
+        d.wants = easeWant(d.wants, 'drink', DRINK_EASE * dt);
+        if (remaining !== undefined) {
+          remaining -= dt;
+          d.routine = { ...r, started: true, sipRemaining: remaining, stageUntil: now + remaining };
+        }
       }
-      if (now >= r.stageUntil) {
+      if (remaining === undefined ? now >= r.stageUntil : remaining <= 1e-9) {
         scratch.drinker = null;
-        finish(d, now);
+        if (fit && scratch.bowls.water <= LOW_WATER) {
+          d.routine = { kind: 'wander', goal: env.layout.spots.rug, then: 'look', until: now + 20 };
+        } else finish(d, now);
       }
       return travel(place.at, 'walk', place.face, 'stand', drinkLook, 'drink', place.align);
     }

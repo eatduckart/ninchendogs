@@ -19,6 +19,7 @@ import { beforeMuzzle, besideToy, flightSightBodies, nudgeFlight, nudgeNoseGap, 
 import { freshMind, mindOf, type Mind, type SimDog, type SimWorld } from './state';
 import { SIM_HZ, type CreateWorldOptions, type Intent, type SimContext, type ToyState, type Vec2, type World } from './types';
 import { initialWants } from './wants';
+import { drinkFit } from './water';
 
 /** Side by side toward the back of the rug, facing the player, clear of the bowls by the sofa. */
 function startPlace(index: number, count: number, pack: DogPack, layout: HomeLayout): Vec2 {
@@ -193,6 +194,7 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
   }
   const scratch: Scratch = {
     bowls: world.bowls,
+    lowWater: (world as SimWorld).lowWater,
     toys: { ...world.toys },
     events: [],
     eater: claimant(dogs, order, 'food', ctx.layout.spots['food-bowl']),
@@ -256,7 +258,7 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
     ];
     dogs[id] = stepDog(self, {
       pack, layout: ctx.layout, now, index, count: order.length, others, neighbours, scratch,
-      newMoods: ctx.newMoods === true,
+      newMoods: ctx.newMoods === true, drink: drinkFit(pack, ctx.features),
     });
   });
 
@@ -272,6 +274,7 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
   const next: SimWorld = {
     t: now, tick, dogs, order, bowls: scratch.bowls, toys: scratch.toys, events: scratch.events,
     playerCare: scratch.playerCare,
+    ...(scratch.lowWater ? { lowWater: scratch.lowWater } : {}),
   };
   return next;
 }

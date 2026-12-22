@@ -5,7 +5,7 @@
  * through the pack's personality, preferences, habits, want rates and clip timings: no dog id is
  * ever consulted.
  */
-import { resolveAction, type DogPack } from '../dogs/types';
+import { resolveAction, type DogPack, type DrinkFit } from '../dogs/types';
 import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { faceHeading, gestureSeconds, queueGesture, stepBody, type Desire } from './body';
 import { mouthPoint, REACH_FACE_TOLERANCE, toyContact } from './fetch';
@@ -24,9 +24,11 @@ import { nextRandom } from './rng';
 import { SIM_DT, type LookTarget, type Vec2 } from './types';
 import type { ToyId } from '../game/ids';
 import { easeWant, noticeableWant, riseWants } from './wants';
+import { waterGlance } from './water';
 
 export interface BrainContext {
   readonly pack: DogPack;
+  readonly drink?: DrinkFit;
   readonly layout: HomeLayout;
   /** Sim time at the end of this step. */
   readonly now: number;
@@ -382,13 +384,13 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // Watching a toss it is not fetching (intents noticeStimuli): it stays where it is, facing the room.
   const tossWatch = m.tossWatch && m.tossWatch.until > now ? m.tossWatch : null;
   const env: PlanEnv = {
-    dog, pack, layout: c.layout, now, index: c.index, count: c.count, others: c.others, scratch,
+    dog, pack, drink: c.drink, layout: c.layout, now, index: c.index, count: c.count, others: c.others, scratch,
     radiusOf: (id) => c.neighbours[c.others.findIndex((other) => other.id === id)]?.radius ?? pack.radius,
     bodies: c.neighbours.filter((n) => n.dog === true),
   };
   const d: Draft = {
     routine: m.routine,
-    wants: riseWants(dog.wants, pack.wantRates, SIM_DT),
+    wants: riseWants(dog.wants, c.drink ? { ...pack.wantRates, drink: c.drink.wantPerMinute } : pack.wantRates, SIM_DT),
     attentive: Math.max(0, dog.attentive * Math.exp(-SIM_DT / ATTENTIVE_EASE_S)),
     rng: dog.rng,
     body: m.body,
@@ -457,6 +459,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     } else {
       const next = chooseRoutine({ ...dog, wants: d.wants, rng: d.rng }, {
         pack, layout: c.layout, now, bowls: scratch.bowls, toys: scratch.toys, others: c.others, index: c.index, count: c.count,
+        livelyWater: c.drink !== undefined,
       });
       d.routine = next.routine;
       d.rng = next.rng;
@@ -491,16 +494,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     desire = planned.desire;
     nudge = planned.nudge;
   }
-  // The full-bowl glance lasts only while the dog is free and can see the
-  // bowl with a comfortable turn of the head. It never changes the dog's routine.
-  if (glance?.water) {
-    const r = d.routine;
-    const free = r.kind === 'idle' || r.kind === 'look' || r.kind === 'watch' || r.kind === 'wander' ||
-      r.kind === 'beg' || (r.kind === 'player' && r.stage === 'stay') || (r.kind === 'rest' && r.posture !== 'nap');
-    if (!free || petting || d.holding || dog.posture === 'nap' || dog.posturePhase === 'enter' || dog.posturePhase === 'exit' ||
-        d.body.gesture || d.body.queue.length || m.pendingServing || tossWatch || (nudge && nudge.stage !== 'done') ||
-        now + 1e-9 >= glance.until || !withinWatch(dog, c.layout.spots['water-bowl'])) glance = null;
-  }
+  glance = waterGlance(env, d, glance, !!(petting || tossWatch || (nudge && nudge.stage !== 'done')));
   const glancing = glance ? watched(glance.at, dog, scratch, d.routine) : null;
   if (glancing) desire = { ...desire, lookAt: glancing };
   // Watching a toss: its head on the toy while it can see it, else on the player (a glance at anything else still wins).
