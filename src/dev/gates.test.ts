@@ -122,6 +122,20 @@ describe('the Dec 24 set', () => {
     }
   });
 
+  it('leaves the garden still, on a fresh device and from the button alike', () => {
+    expect(Object.keys(RELEASE_SET)).not.toContain('home.outsideLife');
+    expect(startWithReleaseSet()).toBe(true);
+    expect(gateValue('home.outsideLife', true)).toBe('still');
+    expect(applyChoices(RELEASE_SET)).toBe(true);
+    expect(gateValue('home.outsideLife', true)).toBe('still');
+  });
+
+  it('keeps a garden visitor the device chose earlier when dev mode is entered', () => {
+    setGateOverride('home.outsideLife', 'bird');
+    expect(startWithReleaseSet()).toBe(false);
+    expect(gateValue('home.outsideLife', true)).toBe('bird');
+  });
+
   it('sets exactly its own switches, and an earlier unrelated choice makes way', () => {
     setGateOverride(unrelated.key, another(unrelated));
     expect(applyChoices(RELEASE_SET)).toBe(true);
@@ -148,7 +162,9 @@ describe('the Dec 24 set', () => {
 
   it('keeps today when storage takes only part of the set, and starts on the set once there is room', () => {
     const storage = memoryStorage();
-    for (const room of [20, 45, 80, 120]) {
+    // From room for one choice to one character short of the whole set.
+    const whole = JSON.stringify(RELEASE_SET).length;
+    for (const room of [40, Math.floor(whole / 2), whole - 1]) {
       vi.stubGlobal('localStorage', {
         ...storage,
         setItem: (key: string, value: string) => {
@@ -193,9 +209,13 @@ describe('the Dec 24 set', () => {
   it('puts the earlier choices back when storage refuses part of the way through', () => {
     const storage = memoryStorage();
     vi.stubGlobal('localStorage', storage);
+    // The last size is one character short of what the button stores for the whole set.
+    applyChoices(RELEASE_SET);
+    const whole = storage.getItem(storage.key(0)!)!.length;
+    storage.clear();
     setGateOverride(unrelated.key, another(unrelated));
     const earlier = inForce();
-    for (const room of [40, 80, 120]) {
+    for (const room of [40, Math.floor(whole / 2), whole - 1]) {
       vi.stubGlobal('localStorage', {
         ...storage,
         setItem: (key: string, value: string) => {
