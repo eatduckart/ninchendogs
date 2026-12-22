@@ -25,7 +25,9 @@ import type { HudInsets } from '../game/hudInsets';
 import { FOOD_IDS, type FoodId, type ToyId } from '../game/ids';
 import { attachGestures } from '../input/gestures';
 import { applyEvents, chooseOutfit, outfitChoice } from '../save/apply';
-import { HOME } from '../scenes/home/layout';
+import { HOME, type HomeLayout } from '../scenes/home/layout';
+import { buildLayout, type Company } from '../scenes/home/arrangement';
+import type { Arrangement } from '../game/items';
 import { createWorld, SIM_HZ, stepWorld } from '../sim';
 import { mindReadout } from '../sim/readout';
 import type { Intent, SimContext, Vec2, World } from '../sim/types';
@@ -61,6 +63,8 @@ export interface GameDeps {
   readonly audio: GameAudio;
   /** Resolves once the save is open (it never rejects). */
   readonly saves: Promise<SaveSession>;
+  /** G15. No list until the shop and the placement record are available. */
+  readonly arrangement?: () => { readonly placed: Arrangement; readonly owned: Company['owned'] };
   /** Every pack this session may show (the roster, plus dev-only packs when asked for). */
   readonly packs: () => readonly DogPack[];
   readonly quality: () => Quality;
@@ -89,6 +93,7 @@ interface Loaded {
   readonly packs: readonly DogPack[];
   readonly view: GameView;
   readonly features: GameFeatures;
+  readonly layout: HomeLayout;
   readonly detach: () => void;
 }
 
@@ -198,7 +203,7 @@ export function createGame(deps: GameDeps): Game {
   }
 
   /** A fresh session for these dogs: calm, content, and each comes over to say hello. */
-  function startWorld(packs: readonly DogPack[], features: GameFeatures): void {
+  function startWorld(packs: readonly DogPack[], features: GameFeatures, layout: HomeLayout): void {
     if (hudInsets) loaded?.view.setHudInsets?.(hudInsets);
     const devMode = settings.peek().devMode;
     // Gate G1: the shy and mischievous reading and the newer habit lines wait on the owner's
@@ -211,7 +216,7 @@ export function createGame(deps: GameDeps): Game {
     previousFrameWasSlow = false;
     ctx = {
       packs: new Map(packs.map((p) => [p.id, p])),
-      layout: HOME,
+      layout,
       features,
       newMoods: gateValue('dogs.newMoods', devMode) === 'proposed',
     };
@@ -243,6 +248,8 @@ export function createGame(deps: GameDeps): Game {
     freshCanvasNext = false;
     // The view is built with these, and they are recorded as applied: anything that changes
     // while the home loads is applied once it is ready.
+    const room = features['home.arrange'] === 'on' ? deps.arrangement?.() : undefined;
+    const layout = buildLayout(HOME, room?.placed ?? [], { owned: room?.owned, radii: packs.map((p) => p.radius) }, features);
     const quality = deps.quality();
     const reducedMotion = prefersReducedMotion(settings.peek().reducedMotion);
     const search = typeof location === 'undefined' ? '' : location.search;
@@ -252,6 +259,7 @@ export function createGame(deps: GameDeps): Game {
         quality,
         reducedMotion,
         features,
+        layout,
         lightingTime: () => lightingTime(settings.peek().keepDaytime, settings.peek().devMode, search),
         onProgress: (fraction) => {
           if (token === generation) setHud({ progress: Math.round(fraction * 100) / 100 });
@@ -275,14 +283,14 @@ export function createGame(deps: GameDeps): Game {
       return;
     }
     saves = session;
-    loaded = { packs, view, features, detach: attachGestures(canvas, view, gesture) };
+    loaded = { packs, view, features, layout, detach: attachGestures(canvas, view, gesture) };
     applied = { quality, reducedMotion };
     applySettings(settings.peek());
     paceState = FRESH_PACE;
     petEnds.clear();
     const now = new Date();
     for (const pack of packs) view.setOutfit(pack.id, outfitOf(pack), now);
-    startWorld(packs, features);
+    startWorld(packs, features, layout);
     setHud({ phase: 'ready', progress: 1 });
     refreshHud(frameTime);
     if (!musicStarted) {
@@ -390,7 +398,7 @@ export function createGame(deps: GameDeps): Game {
     if (loaded && ids.length === curr.order.length && ids.every((id, i) => curr.order[i] === id)) return;
     if (loaded && hud.peek().phase === 'ready' && next.every((p) => loaded?.packs.includes(p))) {
       setHud({ closeUp: null });
-      startWorld(next, loaded.features);
+      startWorld(next, loaded.features, loaded.layout);
       refreshHud(frameTime);
       return;
     }
@@ -399,7 +407,7 @@ export function createGame(deps: GameDeps): Game {
 
   /** A spot on the open floor in front of the player, a little different every time. */
   function tossTarget(): Vec2 {
-    const { floor } = HOME;
+    const { floor } = ctx.layout;
     const x = floor.minX * 0.6 + (floor.maxX - floor.minX) * 0.6 * deps.random();
     const z = floor.minZ * 0.5 + (0.3 - floor.minZ * 0.5) * deps.random();
     return { x, z };

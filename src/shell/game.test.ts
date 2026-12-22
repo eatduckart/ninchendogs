@@ -14,7 +14,7 @@ import * as sim from '../sim';
 import { fakePack } from '../sim/testing';
 import type { Intent, SimContext, World } from '../sim/types';
 import type { HudModel } from '../ui/types';
-import { createGame, type Game } from './game';
+import { createGame, type Game, type GameDeps } from './game';
 import { BOOTING_HUD } from './hudModel';
 import { createSaveSession, type SaveSession } from './saveSession';
 import { TOSS_STILL_WAIT_MS, TOSS_VIEW_WAIT_MS } from './tossQueue';
@@ -25,6 +25,7 @@ const created: {
   packs: readonly DogPack[];
   quality: string;
   features: GameViewOptions['features'];
+  layout: GameViewOptions['layout'];
   lightingTime: GameViewOptions['lightingTime'];
   contextLost?: () => void;
 }[] = [];
@@ -44,7 +45,7 @@ vi.mock('../engine/gameView', () => ({
       throw new Error('a model did not arrive');
     }
     const view: GameView = {
-      render: vi.fn(),
+      render: vi.fn<GameView['render']>(),
       pick: () => ({ kind: 'none' }),
       setQuality: vi.fn(),
       setReducedMotion: vi.fn(),
@@ -58,7 +59,10 @@ vi.mock('../engine/gameView', () => ({
       debug: { play: vi.fn(), mood: vi.fn(), resume: vi.fn(), framing: vi.fn(), probe: vi.fn() },
       dispose: vi.fn(),
     };
-    created.push({ view, canvas, packs, quality: options.quality, features: options.features, lightingTime: options.lightingTime, contextLost: options.onContextLost });
+    created.push({
+      view, canvas, packs, quality: options.quality, features: options.features, layout: options.layout,
+      lightingTime: options.lightingTime, contextLost: options.onContextLost,
+    });
     return view;
   }),
 }));
@@ -94,7 +98,10 @@ interface Harness {
 let frameCallback: FrameRequestCallback | null = null;
 let clock = 0;
 
-async function harness(initial: Partial<Settings> = {}, { waitForPhase = true } = {}): Promise<Harness> {
+async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, arrangement }: {
+  waitForPhase?: boolean;
+  arrangement?: GameDeps['arrangement'];
+} = {}): Promise<Harness> {
   const hud = signal<HudModel>(BOOTING_HUD);
   const settings = signal({ ...DEFAULT_SETTINGS, ...initial });
   const session = createSaveSession(openMemoryStore(emptySave('device-a', 'build-1', 0), writer), writer);
@@ -108,6 +115,7 @@ async function harness(initial: Partial<Settings> = {}, { waitForPhase = true } 
     hud,
     audio,
     saves: Promise.resolve(session),
+    arrangement,
     packs: () => PACKS,
     quality: () => {
       const chosen = settings.peek().quality;
@@ -154,6 +162,42 @@ afterEach(() => {
 });
 
 describe('the running game', () => {
+  it.each([false, true])('keeps the same floor plan for drawing and each roster, arranging enabled %s', async (enabled) => {
+    setGateOverride('home.arrange', 'on');
+    const box = { piece: 'linen-box', copy: 1, cell: { x: -4, z: 3 }, turns: 0 } as const;
+    const arrangement = vi.fn(() => ({ placed: [box], owned: { 'linen-box': { count: 1 } } }));
+    const h = await harness({ devMode: enabled }, { arrangement });
+    h.play(0.1);
+    const ctx = () => vi.mocked(sim.stepWorld).mock.calls.at(-1)?.[2];
+    const plan = created[0].layout;
+    expect(plan).toBeDefined();
+    expect(plan?.placed).toEqual(enabled ? [box] : undefined);
+    expect(arrangement).toHaveBeenCalledTimes(enabled ? 1 : 0);
+    expect(ctx()?.layout).toBe(plan);
+    h.game.actions.setWhoIsHome(['dog-b']);
+    h.play(0.1);
+    expect(ctx()?.layout).toBe(plan);
+    expect(created).toHaveLength(1);
+  });
+
+  it('restores the authored floor when a bed would cover the second place by the player', async () => {
+    setGateOverride('home.arrange', 'on');
+    const bed = { piece: 'bed-2', copy: 1, cell: { x: 2, z: 1 }, turns: 0 } as const;
+    const saved = { placed: [bed], owned: {} };
+    const arrangement = () => saved;
+    const h = await harness({ devMode: true, whoIsHome: ['dog-b'] }, { arrangement });
+    expect(created[0].layout?.placed).toEqual([bed]);
+
+    h.game.actions.setWhoIsHome('all');
+    await vi.waitFor(() => expect(h.hud.value.dogs).toHaveLength(2));
+    h.play(0.1);
+    const plan = created[1].layout;
+    expect(plan).toBeDefined();
+    expect(plan?.placed).toBeUndefined();
+    expect(vi.mocked(sim.stepWorld).mock.calls.at(-1)?.[2].layout).toBe(plan);
+    expect(saved.placed).toEqual([bed]);
+  });
+
   it.each([false, true])('shares one set of release options across each view and its worlds, dev mode %s', async (devMode) => {
     for (const sw of RELEASE_SWITCHES) setGateOverride(sw.key, sw.recommended);
     const h = await harness({ devMode });

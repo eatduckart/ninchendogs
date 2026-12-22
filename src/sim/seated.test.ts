@@ -75,7 +75,7 @@ describe('a sitting dog faces out toward the viewer', () => {
               away[id] = seated && offCamera(d) > TURNED_AWAY ? (away[id] ?? 0) + 1 / SIM_HZ : 0;
               if (away[id]! > longest) {
                 longest = away[id]!;
-                worst = `${name}${tired ? ', tired' : ''}, seed ${seed}, ${id} at t ${w.t.toFixed(1)}: ${d.mind.routine.kind}, ${(offCamera(d) / DEG).toFixed(0)} degrees from the camera`;
+                worst = `${name}${tired ? ', tired' : ''}, seed ${seed}, dog ${w.order.indexOf(id) + 1} at t ${w.t.toFixed(1)}: ${d.mind.routine.kind}, ${(offCamera(d) / DEG).toFixed(0)} degrees from the camera`;
               }
             }
           });
@@ -146,7 +146,7 @@ describe('watching another dog from a sit', () => {
           if (typeof at !== 'object' || at === null || !('x' in at)) continue;
           looks++;
           const off = Math.abs(angleDelta(d.heading, headingTo(d.pos, at)));
-          if (off > WATCH_YAW_RAD + 0.05) beyond.push(`seed ${seed}, ${id} at t ${w.t.toFixed(2)}: ${(off / DEG).toFixed(0)} degrees round`);
+          if (off > WATCH_YAW_RAD + 0.05) beyond.push(`seed ${seed}, dog ${w.order.indexOf(id) + 1} at t ${w.t.toFixed(2)}: ${(off / DEG).toFixed(0)} degrees round`);
         }
       });
     }
@@ -168,7 +168,7 @@ describe('sleepy, and a tired dog', () => {
             if (d.mood !== 'sleepy') continue;
             sleepy++;
             if (!(d.posture === 'lie' || d.posture === 'nap') || d.posturePhase === 'exit') {
-              elsewhere.push(`${name}, seed ${seed}, ${id} at t ${w.t.toFixed(2)}: ${d.posture} ${d.posturePhase ?? ''}`);
+              elsewhere.push(`${name}, seed ${seed}, dog ${w.order.indexOf(id) + 1} at t ${w.t.toFixed(2)}: ${d.posture} ${d.posturePhase ?? ''}`);
             }
           }
         });
@@ -190,17 +190,17 @@ describe('sleepy, and a tired dog', () => {
         const r = next.routine;
         if (r.kind !== 'rest') continue;
         rests++;
-        expect(r.posture, pack.id).not.toBe('sit');
+        expect(r.posture, 'the dog settling down').not.toBe('sit');
         // Lying down, it goes to the rug (or a sunbeam it loves) and faces out into the room (a nap spot has its own way to face).
         if (r.posture === 'lie') {
-          expect(r.goal, pack.id).not.toBeNull();
+          expect(r.goal, 'the dog settling down').not.toBeNull();
           const inSun = distance(r.goal!, HOME.spots.sunbeam) < 0.3;
-          expect(inSun || distance(r.goal!, HOME.spots.rug) < 0.5, pack.id).toBe(true);
+          expect(inSun || distance(r.goal!, HOME.spots.rug) < 0.5, 'the dog settling down').toBe(true);
           const facing = inSun ? HOME.spots.sunbeam.facing! : headingTo(r.goal!, viewerPoint(HOME));
-          expect(Math.abs(angleDelta(facing, r.facing ?? Math.PI)), pack.id).toBeLessThan(0.01);
+          expect(Math.abs(angleDelta(facing, r.facing ?? Math.PI)), 'the dog settling down').toBeLessThan(0.01);
         }
       }
-      expect(rests, pack.id).toBeGreaterThan(100);
+      expect(rests, 'the dog settling down').toBeGreaterThan(100);
     }
   });
 });
@@ -275,7 +275,7 @@ describe('a dog standing about', () => {
             spell[id] = still && away ? (spell[id] ?? 0) + 1 / SIM_HZ : 0;
             if ((spell[id] ?? 0) > longest) {
               longest = spell[id] ?? 0;
-              where = `${name}, seed ${seed}, ${id}, t ${w.t.toFixed(2)}, ${d.mind.routine.kind}`;
+              where = `${name}, seed ${seed}, dog ${w.order.indexOf(id) + 1}, t ${w.t.toFixed(2)}, ${d.mind.routine.kind}`;
             }
           }
         });

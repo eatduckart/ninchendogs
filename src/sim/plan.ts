@@ -128,13 +128,17 @@ export function toward(from: Vec2, to: Vec2, metres: number): Vec2 {
  * walk. The layout keeps the bowls' and the basket's places clear of them (places.test.ts).
  */
 export function playerSlot(env: PlanEnv): Vec2 {
-  let byKey = SLOTS.get(env.layout);
-  if (!byKey) SLOTS.set(env.layout, (byKey = new Map()));
-  const key = `${env.pack.radius}|${env.index}|${env.count}`;
+  return inFrontOfPlayer(env.layout, env.pack.radius, env.index, env.count);
+}
+
+export function inFrontOfPlayer(layout: HomeLayout, radius: number, index: number, count: number): Vec2 {
+  let byKey = SLOTS.get(layout);
+  if (!byKey) SLOTS.set(layout, (byKey = new Map()));
+  const key = `${radius}|${index}|${count}`;
   const known = byKey.get(key);
   if (known) return known;
-  const spread = (env.index - (env.count - 1) / 2) * 0.5;
-  const slot = reachablePoint({ x: env.layout.player.x + spread, z: env.layout.player.z - 0.34 }, env.pack.radius, env.layout);
+  const spread = (index - (count - 1) / 2) * 0.5;
+  const slot = reachablePoint({ x: layout.player.x + spread, z: layout.player.z - 0.34 }, radius, layout);
   byKey.set(key, slot);
   return slot;
 }
@@ -163,7 +167,7 @@ export const viewerPoint = (layout: HomeLayout): Vec2 => ({ x: layout.player.x, 
  * pressed against them. The layout keeps the bowls' and the basket's places clear of them
  * (places.test.ts).
  */
-export function besidePlayer(layout: HomeLayout, pack: DogPack, index: number, count: number): Vec2 {
+export function besidePlayer(layout: HomeLayout, pack: Pick<DogPack, 'radius'>, index: number, count: number): Vec2 {
   const spread = (index - (count - 1) / 2) * 0.7;
   return reachablePoint({ x: layout.player.x + spread, z: layout.player.z - pack.radius * 1.05 }, pack.radius, layout);
 }

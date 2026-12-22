@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import { startToy, startWater } from './plan';
 import type { SimDog } from './state';
 import { fakeContext, fakePack, runFor } from './testing';
-import type { Intent, SimContext, World } from './types';
+import type { Intent, SimContext, SimEvent, World } from './types';
 import { createWorld } from './world';
 
 const water: Intent = { kind: 'serve-water' };
@@ -22,6 +22,14 @@ function visit(start: World, ctx: SimContext, seconds: number, inputs: Record<nu
 }
 
 describe('care started by the player', () => {
+  it('can identify the care kind and recipient for each completed player action', () => {
+    type Care = Extract<SimEvent, { kind: 'care' }>;
+    expectTypeOf<World['playerCareKinds']>().toEqualTypeOf<readonly Care[] | undefined>();
+    const ctx = fakeContext([fakePack('a')]);
+    const w = createWorld(ctx, { seed: 1, roster: ['a'] });
+    expect(w.playerCareKinds).toBeUndefined();
+  });
+
   it('keeps the two solo games from the opening visit out of the offer', () => {
     const ctx = fakeContext(DOG_PACKS);
     const roster = DOG_PACKS.map((pack) => pack.id);

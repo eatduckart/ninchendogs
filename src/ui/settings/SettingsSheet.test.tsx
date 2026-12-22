@@ -49,10 +49,10 @@ describe('settings sheet', () => {
     expect(byTestId(m.host, 'version-label').textContent).toBe('Version 1.2.3 · test');
   });
 
-  test('offers the daytime choice only with local-clock room light', () => {
+  test.each(['local-clock', 'local-clock-lamps'] as const)('offers the daytime choice with %s room light', (choice) => {
     const m = openSettings({ hud: { ...readyHud([]), features: { 'home.daylight': 'daytime' } } });
     expect(sheet(m).textContent).not.toContain('Keep daytime');
-    act(() => { m.hud.value = { ...m.hud.value, features: { 'home.daylight': 'local-clock' } }; });
+    act(() => { m.hud.value = { ...m.hud.value, features: { 'home.daylight': choice } }; });
     const toggle = [...sheet(m).querySelectorAll<HTMLInputElement>('input[role="switch"]')]
       .find((input) => input.closest('label')?.textContent?.includes('Keep daytime'));
     expect(toggle?.checked).toBe(false);

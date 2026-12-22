@@ -14,22 +14,21 @@ import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
-import { ROOM_HALF_WIDTH, RUG, WINDOW, type HomeLayout } from './layout';
+import type { HomeLayout } from './layout';
+import { furniture, turnOf } from './furniture';
 import type { HomeMaterials } from './materials';
 
 export const ROOM = {
-  halfWidth: ROOM_HALF_WIDTH,
   wallHeight: 8,
   /** The floor and side walls run toward the camera this far. */
   front: 12,
-  window: { ...WINDOW, depth: 0.16, frame: 0.035 },
+  window: { depth: 0.16, frame: 0.035 },
   mullions: [-0.42, 0.42],
   /**
    * The painted park hangs this far behind the wall, sized to fill the opening from any camera
    * the fit can choose (the view through it drops a little as the camera rises).
    */
   backdrop: { gap: 0.5, size: 3.6, centreY: 1.25 },
-  rug: RUG,
 } as const;
 
 type Corner = readonly [number, number, number];
@@ -60,8 +59,8 @@ function quads(name: string, scene: Scene, faces: readonly (readonly Corner[])[]
 }
 
 /** Points along the window opening: up the left side, over the arch, down the right side. */
-function windowOutline(z: number, inset = 0, segments = 28): Vector3[] {
-  const { halfWidth: a, sill, spring } = ROOM.window;
+function windowOutline(opening: HomeLayout['window'], z: number, inset = 0, segments = 28): Vector3[] {
+  const { halfWidth: a, sill, spring } = opening;
   const r = a - inset;
   const points = [new Vector3(-r, sill + inset, z)];
   for (let i = 0; i <= segments; i++) {
@@ -82,9 +81,10 @@ export interface RoomMeshes {
 }
 
 export function buildRoom(scene: Scene, layout: HomeLayout, m: HomeMaterials): RoomMeshes {
-  const { halfWidth: R, wallHeight: H, front } = ROOM;
-  const { halfWidth: a, sill, spring, depth } = ROOM.window;
-  const z = layout.wallZ;
+  const { wallHeight: H, front } = ROOM;
+  const { depth } = ROOM.window;
+  const { roomHalfWidth: R, wallZ: z, window: opening } = layout;
+  const { halfWidth: a, sill, spring } = opening;
   m.plaster.backFaceCulling = false;
   m.sidePlaster.backFaceCulling = false;
 
@@ -94,7 +94,8 @@ export function buildRoom(scene: Scene, layout: HomeLayout, m: HomeMaterials): R
     [[a, 0, z], [R, 0, z], [R, H, z], [a, H, z]],
     [[-a, 0, z], [a, 0, z], [a, sill, z], [-a, sill, z]],
   ];
-  const arch = windowOutline(z).slice(1, -1);
+  const outline = windowOutline(opening, z);
+  const arch = outline.slice(1, -1);
   for (let i = 0; i < arch.length - 1; i++) {
     const p = arch[i];
     const q = arch[i + 1];
@@ -104,7 +105,6 @@ export function buildRoom(scene: Scene, layout: HomeLayout, m: HomeMaterials): R
   backWall.material = m.plaster;
 
   // Plaster lines the sides and arch. The sill itself covers the bottom of the opening.
-  const outline = windowOutline(z);
   const reveal = CreateRibbon('window reveal', {
     pathArray: [outline, outline.map((p) => new Vector3(p.x, p.y, z - depth))],
     sideOrientation: Mesh.FRONTSIDE,
@@ -123,7 +123,7 @@ export function buildRoom(scene: Scene, layout: HomeLayout, m: HomeMaterials): R
     mesh.material = m.frame;
     return mesh;
   };
-  const frame = tube('window frame', windowOutline(frameZ, ROOM.window.frame));
+  const frame = tube('window frame', windowOutline(opening, frameZ, ROOM.window.frame));
   const mullions = ROOM.mullions.map((x, i) => {
     const top = spring + Math.sqrt(Math.max(0, a * a - x * x)) - ROOM.window.frame;
     return tube(`window mullion ${i + 1}`, [new Vector3(x, sill - 0.02, frameZ), new Vector3(x, top, frameZ)]);
@@ -155,8 +155,9 @@ export function buildRoom(scene: Scene, layout: HomeLayout, m: HomeMaterials): R
   }
 
   const rugSpot = layout.spots.rug;
-  const rug = CreateGround('rug', { width: ROOM.rug.width, height: ROOM.rug.depth }, scene);
+  const rug = CreateGround('rug', { width: layout.rug.width, height: layout.rug.depth }, scene);
   rug.position.set(rugSpot.x, 0.006, rugSpot.z);
+  rug.rotation.y = turnOf(layout, 'rug');
   rug.material = m.rug;
 
   // The park, painted, a little behind the wall: close enough to read as one sunny picture
@@ -188,7 +189,7 @@ export function buildRoom(scene: Scene, layout: HomeLayout, m: HomeMaterials): R
 
   return {
     walls: [backWall, reveal, leftWall, rightWall, frame, ...mullions, sillBoard],
-    floors: [...boards, floor, rug],
+    floors: [...boards, floor, rug, ...furniture(scene, layout, m, 'floor')],
     decals,
   };
 }

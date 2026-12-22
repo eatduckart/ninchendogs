@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DogPack } from '../dogs/types';
+import { buildLayout } from '../scenes/home/arrangement';
 import type { SimDog } from './state';
 import { fakeContext, fakePack, randomPlay, runFor } from './testing';
 import type { Intent, SimContext, World } from './types';
@@ -195,7 +196,12 @@ function trace(
   intents: (w: World) => readonly Intent[],
   start: (w: World) => World = (w) => w,
 ): string {
-  const ctx = fakeContext(packs, { features });
+  const arrange = features?.['home.arrange'];
+  const base = fakeContext(packs, { features });
+  const box = { piece: 'linen-box', copy: 1, cell: { x: -4, z: 3 }, turns: 0 } as const;
+  const company = { owned: { 'linen-box': { count: 1 } }, radii: packs.map((p) => p.radius) };
+  const ctx = { ...base, layout: buildLayout(base.layout, [box], company, features) };
+  if (arrange === 'on') expect(ctx.layout.placed).toEqual([box]);
   let running = '';
   let steps = 0, meals = 0, drinks = 0;
   runFor(start(createWorld(ctx, { seed, roster: packs.map((p) => p.id) })), ctx, seconds, intents, (_, next) => {
@@ -269,8 +275,45 @@ describe('packs without a meal fit behave exactly as before', () => {
 
   it.each(Object.keys(RUNS))('%s', (name) => {
     expect(RUNS[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'home.arrange': 'off' })[name]!(), name).toBe(RECORDED[name]);
     expect(runs({ 'home.closeUp': 'room' })[name]!(), name).toBe(RECORDED[name]);
     expect(runs({ 'home.closeUp': 'close-up' })[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'home.closeUp': 'close-up-expressions' })[name]!(), name).toBe(RECORDED[name]);
+  });
+});
+
+// 2026-12-21, G15. A single linen box at the front left, along the edge of the floor.
+// In seed 11 the two dogs making room first take a different step at 10.63 s. The play runs
+// first part at a wander at 7.65 s (seed 5) and a toss at 9.77 s (seed 2). Seed 5's last
+// serving starts at 77.22 s and finishes at 84.22 s, beyond the recorded minute, covered below.
+const ARRANGED: Record<string, string> = {
+  ...RECORDED,
+  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: em9k5vwfub',
+  'three dogs in random play, seed 5': '3600 steps, 0 meals, 0 drinks: x8repbrk45',
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 21efgejq8b9',
+};
+describe('a room with a linen box', () => {
+  it('finishes the last serving after a busy minute in seed 5', () => {
+    const packs = trio();
+    const base = fakeContext(packs, { features: { 'home.arrange': 'on' } });
+    const layout = buildLayout(base.layout, [{ piece: 'linen-box', copy: 1, cell: { x: -4, z: 3 }, turns: 0 }], {
+      owned: { 'linen-box': { count: 1 } }, radii: packs.map((p) => p.radius),
+    }, base.features);
+    const ctx = { ...base, layout };
+    const roster = packs.map((p) => p.id);
+    const minute = runFor(createWorld(ctx, { seed: 5, roster }), ctx, 60, randomPlay(77, roster));
+    expect(minute.world.bowls.food).toBe('kibble');
+    const first = runFor(minute.world, ctx, 18);
+    expect(first.events.filter((e) => e.kind === 'eat')).toHaveLength(1);
+    expect(first.world.bowls.foodLeft).toBeGreaterThan(0);
+    expect(first.world.bowls.foodLeft).toBeLessThan(1);
+    const after = runFor(first.world, ctx, 7);
+    expect(after.world.bowls.food).toBeNull();
+    expect(after.world.bowls.foodLeft).toBe(0);
+  });
+
+  it.each(Object.keys(RUNS))('%s', (name) => {
+    expect(runs({ 'home.arrange': 'on' })[name]!(), name).toBe(ARRANGED[name]);
   });
 });
 

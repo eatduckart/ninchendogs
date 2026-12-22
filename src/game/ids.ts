@@ -1,5 +1,5 @@
 /**
- * Shared vocabulary for food, toys, places and wants. Every list is append-only:
+ * Shared vocabulary for food, toys, places, wants and room items. Every list is append-only:
  * saves, packs and tests key on these ids, so never rename or remove one.
  */
 
@@ -23,7 +23,12 @@ export type SpotId = (typeof SPOT_IDS)[number];
 export const WANT_IDS = ['snack', 'drink', 'attention', 'play', 'rest', 'tidy'] as const;
 export type WantId = (typeof WANT_IDS)[number];
 
+/** Pieces from the shop. The original furniture keeps its spot ids. */
+export const ITEM_IDS = ['linen-box', 'book-stack', 'low-shelf', 'striped-runner', 'round-weave'] as const;
+export type ItemId = (typeof ITEM_IDS)[number];
+
 export const isFoodId = (v: unknown): v is FoodId => (FOOD_IDS as readonly unknown[]).includes(v);
 export const isToyId = (v: unknown): v is ToyId => (TOY_IDS as readonly unknown[]).includes(v);
 export const isSpotId = (v: unknown): v is SpotId => (SPOT_IDS as readonly unknown[]).includes(v);
 export const isWantId = (v: unknown): v is WantId => (WANT_IDS as readonly unknown[]).includes(v);
+export const isItemId = (v: unknown): v is ItemId => (ITEM_IDS as readonly unknown[]).includes(v);

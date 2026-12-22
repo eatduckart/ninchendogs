@@ -6,7 +6,7 @@
  * at G8 round 2), so a look down at the floor never carries the head low.
  */
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { HOME, perchHeightAt } from '../scenes/home/layout';
+import { HOME, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { flightPoint } from '../sim/tossArc';
 import type { DogState, World } from '../sim/types';
 import type { DogPose } from './interpolate';
@@ -43,7 +43,7 @@ const GAITS: ReadonlySet<DogState['action']> = new Set<DogState['action']>(['wal
  */
 export function lookTargetFor(
   state: DogState, pose: DogPose, camera: Vector3, toys: World['toys'] = {}, simTime = 0,
-  standingEye: number | null = null, measuredEye: number | null = null,
+  standingEye: number | null = null, measuredEye: number | null = null, layout: HomeLayout = HOME,
 ): Vector3 | null {
   // On its way: moving, turning to set off (a gait plays while it turns on the spot), or rising from a sit.
   const rising = state.action === 'sit' && state.posturePhase === 'exit';
@@ -60,7 +60,7 @@ export function lookTargetFor(
     // lying out share the same aim, so the gaze stays level as the toy comes to rest.
     const flight = toy.inFlight && flightPoint(toy.inFlight, simTime);
     const point = flight ?? toy.pos;
-    const surface = perchHeightAt(HOME, toy.inFlight?.to ?? toy.pos);
+    const surface = perchHeightAt(layout, toy.inFlight?.to ?? toy.pos);
     const eye = measuredEye ?? standingEye;
     const resting = lyingToyLook(eye === null ? null : eye - surface);
     const height = flight ? Math.max(resting, TOY_MIDDLE_M + flight.lift) : resting;
