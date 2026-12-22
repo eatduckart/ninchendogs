@@ -8,7 +8,7 @@ import { viewerPoint } from './plan';
 import { chooseRoutine } from './routines';
 import type { Routine, SimDog } from './state';
 import { fakeContext, runFor } from './testing';
-import { SIM_DT, type Vec2, type World } from './types';
+import { SIM_HZ, type Vec2, type World } from './types';
 import { createWorld, stepWorld } from './world';
 
 const beds = ['bed-1', 'bed-2'] as const;
@@ -19,7 +19,18 @@ const ctx = fakeContext(pair, { features: { 'rest.beds': 'beds-in-turn' } });
 const byIndex = (w: World, i: number): SimDog => w.dogs[roster[i]!] as SimDog;
 const bedAt = (p: Vec2 | null) => beds.find((id) => p && distance(p, spots[id]) < 0.06);
 const headingFor = (dog: SimDog) => dog.mind.routine.kind === 'rest' ? bedAt(dog.mind.routine.goal) : undefined;
+// The walk ends on settling. Count idle frames on the way too, including
+// a pause by a toy. Use integral ticks at the 3.5 s boundary.
+const fromViewer = (dog: SimDog): number => Math.abs(angleDelta(headingTo(dog.pos, viewerPoint(HOME)), dog.heading));
+const countTurn = (dog: SimDog, ticks: number): number => {
+  const settled = dog.posture !== 'stand' && dog.posturePhase === 'hold';
+  return (settled || dog.action === 'idle') && fromViewer(dog) > 110 * Math.PI / 180 ? ticks + 1 : 0;
+};
 const wait: Routine = { kind: 'idle', until: 60 };
+
+function expectRest(routine: Routine, label: string): asserts routine is Extract<Routine, { kind: 'rest' }> {
+  expect(routine.kind, label).toBe('rest');
+}
 
 function pairAt(a: Vec2, b: Vec2, aRoutine: Routine = wait, bRoutine: Routine = wait): World {
   const w = createWorld(ctx, { roster, seed: 5 });
@@ -33,40 +44,37 @@ function pairAt(a: Vec2, b: Vec2, aRoutine: Routine = wait, bRoutine: Routine = 
 const rest = (goal: Vec2): Routine => ({ kind: 'rest', goal, facing: 0, posture: 'lie', settledAt: null, hold: 40, until: 60 });
 
 describe('beds in turn', () => {
-  it('makes room for both dogs on the floor and in the numbered beds during each quiet visit', () => {
-    for (let seed = 1; seed <= 6; seed++) {
-      const used = new Set<string>(), floor = new Set<number>(), pad = new Set<number>();
-      let shared = 0, offCentre = 0, turned = 0, longest = 0;
-      const away = [0, 0];
-      const w = createWorld(ctx, { seed, roster });
-      runFor(w, ctx, 300, undefined, (_before, after) => {
-        const claimed = new Set<string>();
-        for (let i = 0; i < pair.length; i++) {
-          const dog = byIndex(after, i);
-          const bed = bedAt(dog.pos), going = headingFor(dog);
-          const off = Math.abs(angleDelta(headingTo(dog.pos, viewerPoint(HOME)), dog.heading));
-          away[i] = going && off > 110 * Math.PI / 180 ? away[i]! + SIM_DT : 0;
-          longest = Math.max(longest, away[i]!);
-          const place = bed ?? going;
-          if (place) {
-            if (claimed.has(place)) shared++;
-            claimed.add(place);
-          }
-          if (dog.posture === 'stand' || dog.posturePhase !== 'hold') continue;
-          const height = perchHeightAt(HOME, dog.pos);
-          if (height === 0) floor.add(i);
-          if (going && bed !== going) offCentre++;
-          if (!bed) continue;
-          if (height !== perchHeightAt(HOME, spots[bed])) offCentre++;
-          if (facesBackWall(dog.heading)) turned++;
-          pad.add(i);
-          used.add(bed);
+  it.each([1, 2, 3, 4, 5, 6])('makes room on the floor and both pads during quiet visit %i', (seed) => {
+    const used = new Set<string>(), floor = new Set<number>(), pad = new Set<number>();
+    let shared = 0, offCentre = 0, turned = 0, longest = 0;
+    const away = [0, 0];
+    const w = createWorld(ctx, { seed, roster });
+    runFor(w, ctx, 300, undefined, (_before, after) => {
+      const claimed = new Set<string>();
+      for (let i = 0; i < pair.length; i++) {
+        const dog = byIndex(after, i);
+        const bed = bedAt(dog.pos), going = headingFor(dog);
+        away[i] = going || bed ? countTurn(dog, away[i]!) : 0;
+        longest = Math.max(longest, away[i]!);
+        const place = bed ?? going;
+        if (place) {
+          if (claimed.has(place)) shared++;
+          claimed.add(place);
         }
-      });
-      expect({ shared, offCentre, turned }, `visit ${seed}`).toEqual({ shared: 0, offCentre: 0, turned: 0 });
-      expect(longest, `bed approach on visit ${seed}`).toBeLessThanOrEqual(3.5);
-      expect([floor.size, pad.size, used.size], `visit ${seed}`).toEqual([2, 2, 2]);
-    }
+        if (dog.posture === 'stand' || dog.posturePhase !== 'hold') continue;
+        const height = perchHeightAt(HOME, dog.pos);
+        if (height === 0) floor.add(i);
+        if (going && bed !== going) offCentre++;
+        if (!bed) continue;
+        if (height !== perchHeightAt(HOME, spots[bed])) offCentre++;
+        if (facesBackWall(dog.heading) || fromViewer(dog) > Math.PI / 2) turned++;
+        pad.add(i);
+        used.add(bed);
+      }
+    });
+    expect({ shared, offCentre, turned }, `visit ${seed}`).toEqual({ shared: 0, offCentre: 0, turned: 0 });
+    expect.soft(longest / SIM_HZ, `idle or settled on visit ${seed}`).toBeLessThanOrEqual(3.5);
+    expect([floor.size, pad.size, used.size], `visit ${seed}`).toEqual([2, 2, 2]);
   }, 60_000);
 
   it('on a bed turn chooses the other free bed with the same draw and passes over a busy step', () => {
@@ -89,13 +97,14 @@ describe('beds in turn', () => {
         const sameVisit = chooseRoutine(dog, { ...env, others: [other] });
         expect(next.rng).toBe(sameVisit.rng);
         expect(next.rng).toBe(original.rng);
-        if (next.routine.kind !== 'rest') throw Error('Expected a rest turn');
+        expectRest(next.routine, 'a turn to rest');
         expect(next.routine.posture).toBe('lie');
         return next.routine.goal;
       };
       expect(choose(b.pos, wait)).toEqual(second);
       const afterBed = chooseRoutine({ ...dog, mind: { ...dog.mind, lastRest: 'bed' } }, { ...env, bedsInTurn: true });
-      expect(afterBed.routine).toMatchObject({ kind: 'rest', goal: spots[env.pack.preferences.napSpot] });
+      expectRest(afterBed.routine, 'a familiar place after a bed');
+      expect(afterBed.routine.goal, 'the favourite spot').toEqual(spots[env.pack.preferences.napSpot]);
       expect(choose(second, rest(second))).toEqual(first);
       expect(choose(b.pos, rest(second))).toEqual(first);
       expect(choose(entrance, rest(entrance))).toEqual(first);
@@ -119,8 +128,12 @@ describe('beds in turn', () => {
       if (ordinary.routine.kind !== 'rest' || ordinary.routine.touching) continue;
       const next = chooseRoutine(dog, { ...env, bedsInTurn: true });
       expect(next.rng).toBe(ordinary.rng);
-      expect(next.routine).toMatchObject({ kind: 'rest', posture: 'nap', goal: spots['bed-2'] });
-      expect(chooseRoutine(dog, { ...env, bedsInTurn: true, others: [] }).routine).toMatchObject({ goal: place });
+      expectRest(next.routine, 'a quiet turn');
+      expect(next.routine.posture, 'a sleepy curl').toBe('nap');
+      expect(next.routine.goal, 'the second pad').toEqual(spots['bed-2']);
+      const free = chooseRoutine(dog, { ...env, bedsInTurn: true, others: [] }).routine;
+      expectRest(free, 'a quiet turn with the first step clear');
+      expect(free.goal, 'the first pad').toEqual(place);
       seen++;
     }
     expect(seen).toBeGreaterThan(5);
@@ -138,10 +151,41 @@ describe('beds in turn', () => {
         expect(d.mind.routine.kind).toBe('rest');
         expect(distance(d.pos, k ? b : a)).toBeLessThan(0.06);
         const down = runFor(up, ctx, 14, (state) => state === up ? [{ kind: 'call', dog: d.id }] : []);
-        expect(down.events.filter((e) => e.kind === 'greet' && e.dog === d.id)).toHaveLength(1);
+        expect(down.events.filter((e) => e.kind === 'greet' && e.dog === d.id).length, 'one greeting').toBe(1);
         expect(distance(byIndex(down.world, k).pos, d.pos)).toBeGreaterThan(0.65);
       }
     }
+  });
+
+  it.each(beds)('notices a companion in motion while keeping the walk to %s', (id) => {
+    const start = pairAt({ x: -0.81, z: 0.91 }, { x: -1.09, z: 0.44 }, rest(spots[id]));
+    // The companion starts moving on the preceding tick. Keep the movement
+    // draw identical with either setting and change only the walk to a bed.
+    const step = id === 'bed-1' ? 45 : 33;
+    const before = runFor(start, ctx, (step - 1) / SIM_HZ).world;
+    const walking = byIndex(before, 0);
+    const other = byIndex(before, 1);
+    expect(walking.action, 'first on the way to the bed').toBe('walk');
+    expect(other.mind.startedMovingAt, 'second starts moving').toBe(before.t);
+    const off = byIndex(stepWorld(before, [], fakeContext(pair)), 0);
+    expect(off.mind.routine.kind, 'first watches in the ordinary room').toBe('watch');
+    expect(off.rng, 'takes the movement draw').not.toBe(walking.rng);
+    const on = byIndex(stepWorld(before, [], ctx), 0);
+    expect(on.rng, 'same draw on the bed walk').toBe(off.rng);
+    expectRest(on.mind.routine, 'first keeps the chosen bed');
+    expect(headingFor(on), 'chosen bed number').toBe(id);
+    expect(on.mind.routine.settledAt, 'still walking').toBeNull();
+    expect(on.mind.routine.goal?.x, 'bed centre across').toBe(spots[id].x);
+    expect(on.mind.routine.goal?.z, 'bed centre along').toBe(spots[id].z);
+    const at = on.mind.glance?.at;
+    const point = at && typeof at === 'object' && 'x' in at ? at : null;
+    expect(point?.x, 'second position across').toBe(other.pos.x);
+    expect(point?.z, 'second position along').toBe(other.pos.z);
+    const toRug = { ...walking, mind: { ...walking.mind, routine: rest(spots.rug) } };
+    const rug = { ...before, dogs: { ...before.dogs, [walking.id]: toRug } };
+    expect(byIndex(stepWorld(rug, [], ctx), 0).mind.routine.kind, 'ordinary movement on the rug').toBe('watch');
+    const called = stepWorld(before, [{ kind: 'call', dog: walking.id }], ctx);
+    expect(headingFor(byIndex(called, 0)), 'a call comes first').toBeUndefined();
   });
 
   const approaches = [
@@ -150,7 +194,7 @@ describe('beds in turn', () => {
     { x: 0.28, z: -0.07 }, { x: 0.45, z: -0.55 }, { x: -0.81, z: 0.91 }, { x: 0.3, z: 0.71 },
   ];
 
-  it.each(beds)('keeps the full walk, step and turn toward the room in view at %s', (id) => {
+  it.each(beds)('steps in and faces the room within 14 seconds at %s', (id) => {
     const bed = spots[id];
     const aside = { x: -1.09, z: 0.44 };
     const results = [];
@@ -158,13 +202,14 @@ describe('beds in turn', () => {
       for (const start of approaches) {
         let w = i ? pairAt(aside, start, wait, rest(bed)) : pairAt(start, aside, rest(bed));
         let longest = 0, away = 0;
-        for (let j = 0; j < 14 / SIM_DT; j++) {
+        for (let j = 0; j < 14 * SIM_HZ; j++) {
           w = stepWorld(w, [], ctx);
           const dog = byIndex(w, i);
-          const eye = headingTo(dog.pos, viewerPoint(HOME));
-          away = Math.abs(angleDelta(eye, dog.heading)) > 110 * Math.PI / 180 ? away + SIM_DT : 0;
+          away = countTurn(dog, away);
           longest = Math.max(longest, away);
-          if (dog.posturePhase === 'hold') break;
+          if (dog.posturePhase === 'hold' && dog.posture !== 'stand') {
+            expect(fromViewer(dog)).toBeLessThanOrEqual(Math.PI / 2);
+          }
         }
         const d = byIndex(w, i);
         results.push({ longest, i, start, arrived: d.posture === 'lie' && d.posturePhase === 'hold' &&
@@ -172,6 +217,6 @@ describe('beds in turn', () => {
       }
     }
     expect(results.filter((r) => !r.arrived)).toEqual([]);
-    expect(Math.max(...results.map((r) => r.longest))).toBeLessThanOrEqual(3.5);
+    expect(Math.max(...results.map((r) => r.longest)) / SIM_HZ).toBeLessThanOrEqual(3.5);
   });
 });

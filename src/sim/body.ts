@@ -337,7 +337,6 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
       ? alignRoute(f.pos, desire.goal, pack.radius, w.layout)
       : perchRoute(f.pos, desire.goal, pack.radius, w.layout, exitProps);
     const glide = align && route.target === desire.goal;
-    const approachingPad = desire.pad && route.target !== desire.goal && isFree(f.pos, pack.radius, w.layout);
     // Every move keeps this dog's long body (footprint.ts) clear of the others'.
     const self = withHead(pack, w.holding);
     // Held up a while by a toy lying out right by it, or already under it (its hind end or its chin over it):
@@ -354,7 +353,7 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
       : route.exit
       ? backOut(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, neighbours, SIM_DT, self)
       : route.hop
-      ? hop(f.pos, f.heading, route.target, approachingPad ? speed : pack.walkSpeed, pack.radius, neighbours, SIM_DT, glide, self)
+      ? hop(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, neighbours, SIM_DT, glide, self)
       // (A firm goal held up a moment: on by the way round what holds it, Desire.via.)
       : steer(f.pos, f.heading, desire.via && route.target === desire.goal ? desire.via : route.target, speed, pack.radius, neighbours, w.layout, SIM_DT, self);
     // Held up and all but still for a while: it stands, rather than walking or trotting on the spot.
@@ -377,7 +376,7 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
     // to the entry, even close to the bowl, or backing out of it, a hold still counts.
     const tread = (!route.hop || route.exit === true) && treading;
     const standing = still || (!getting && (held || tread));
-    const gaitAction: ActionId = standing ? 'idle' : w.holding ? 'carry' : desire.pad && route.hop && !approachingPad ? 'walk' : desire.gait;
+    const gaitAction: ActionId = standing ? 'idle' : w.holding ? 'carry' : desire.gait;
     const moving = show(f, resolveAction(pack, gaitAction), now, null, { body: { ...f.body, slow, trail, drift } });
     return { ...moving, pos: s.pos, heading: s.heading, speed: s.speed, finished, contact, settled: false, held: false };
   }

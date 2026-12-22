@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { DOG_PACKS } from '../dogs/registry';
 import type { DogPack } from '../dogs/types';
 import { buildLayout } from '../scenes/home/arrangement';
 import type { SimDog } from './state';
 import { fakeContext, fakePack, randomPlay, runFor } from './testing';
-import type { Intent, World } from './types';
+import type { Intent, SimContext, World } from './types';
 import { createWorld } from './world';
 
 /**
@@ -189,13 +190,13 @@ const seen = (w: World): unknown => ({
 });
 
 function trace(
-  arrange: 'on' | 'off' | undefined, packs: readonly DogPack[],
+  features: SimContext['features'], packs: readonly DogPack[],
   seed: number,
   seconds: number,
   intents: (w: World) => readonly Intent[],
   start: (w: World) => World = (w) => w,
 ): string {
-  const features = arrange ? { 'home.arrange': arrange } as const : undefined;
+  const arrange = features?.['home.arrange'];
   const base = fakeContext(packs, { features });
   const box = { piece: 'linen-box', copy: 1, cell: { x: -4, z: 3 }, turns: 0 } as const;
   const company = { owned: { 'linen-box': { count: 1 } }, radii: packs.map((p) => p.radius) };
@@ -233,17 +234,17 @@ const thirsty = (w: World): World => ({
 
 const trio = (): DogPack[] => [fakePack('a', 'picky'), fakePack('b', 'food-lover'), fakePack('c', 'steady')];
 
-const runs = (arrange?: 'on' | 'off'): Record<string, () => string> => ({
-  'a food lover at the bowl, seed 3': () => trace(arrange, [fakePack('a', 'food-lover')], 3, 16, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
-  'a picky dog sniffs and eats, seed 7': () => trace(arrange, [fakePack('a', 'picky')], 7, 14, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
+const runs = (features?: SimContext['features']): Record<string, () => string> => ({
+  'a food lover at the bowl, seed 3': () => trace(features, [fakePack('a', 'food-lover')], 3, 16, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
+  'a picky dog sniffs and eats, seed 7': () => trace(features, [fakePack('a', 'picky')], 7, 14, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
   'two food lovers take turns, seed 11': () =>
-    trace(arrange, [fakePack('a', 'food-lover'), fakePack('b', 'food-lover')], 11, 20, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
-  'fresh water for a dog not yet thirsty, seed 29': () => trace(arrange, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }])),
-  'a thirsty dog drinks, seed 29': () => trace(arrange, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }]), thirsty),
+    trace(features, [fakePack('a', 'food-lover'), fakePack('b', 'food-lover')], 11, 20, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
+  'fresh water for a dog not yet thirsty, seed 29': () => trace(features, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }])),
+  'a thirsty dog drinks, seed 29': () => trace(features, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }]), thirsty),
   'two thirsty dogs take turns, seed 13': () =>
-    trace(arrange, [fakePack('a', 'steady'), fakePack('b', 'picky')], 13, 20, onFirstStep([{ kind: 'serve-water' }]), thirsty),
-  'three dogs in random play, seed 5': () => trace(arrange, trio(), 5, 60, randomPlay(77, ['a', 'b', 'c'])),
-  'three dogs in random play, seed 2': () => trace(arrange, trio(), 2, 60, randomPlay(62, ['a', 'b', 'c'])),
+    trace(features, [fakePack('a', 'steady'), fakePack('b', 'picky')], 13, 20, onFirstStep([{ kind: 'serve-water' }]), thirsty),
+  'three dogs in random play, seed 5': () => trace(features, trio(), 5, 60, randomPlay(77, ['a', 'b', 'c'])),
+  'three dogs in random play, seed 2': () => trace(features, trio(), 2, 60, randomPlay(62, ['a', 'b', 'c'])),
 });
 const RUNS = runs();
 
@@ -274,7 +275,7 @@ describe('packs without a meal fit behave exactly as before', () => {
 
   it.each(Object.keys(RUNS))('%s', (name) => {
     expect(RUNS[name]!(), name).toBe(RECORDED[name]);
-    expect(runs('off')[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'home.arrange': 'off' })[name]!(), name).toBe(RECORDED[name]);
   });
 });
 
@@ -309,6 +310,26 @@ describe('a room with a linen box', () => {
   });
 
   it.each(Object.keys(RUNS))('%s', (name) => {
-    expect(runs('on')[name]!(), name).toBe(ARRANGED[name]);
+    expect(runs({ 'home.arrange': 'on' })[name]!(), name).toBe(ARRANGED[name]);
+  });
+});
+
+// 2026-12-21 Eastern, G22. With bed turns the first rest in seed 3 is
+// on the floor after the bowl (step 469), before a bed and a favourite.
+// The other seven short visits match the ordinary recordings. A longer
+// quiet visit also covers the pair settling on the two numbered pads.
+const BED_TURNS: Record<string, string> = {
+  ...RECORDED,
+  'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: u1cmr4oypz',
+};
+describe('resting places in turn', () => {
+  it.each(Object.keys(RUNS))('%s', (name) => {
+    expect(runs({ 'rest.beds': 'favourites' })[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'rest.beds': 'beds-in-turn' })[name]!(), name).toBe(BED_TURNS[name]);
+  });
+
+  it('records a quiet visit with the two numbered beds', () => {
+    const visit = trace({ 'rest.beds': 'beds-in-turn' }, DOG_PACKS.slice(0, 2), 3, 300, () => []);
+    expect(visit).toBe('18000 steps, 0 meals, 2 drinks: 10wr6m3sl3x');
   });
 });

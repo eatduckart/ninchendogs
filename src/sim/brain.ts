@@ -477,22 +477,6 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
 
   const beforeVisit = scratch.bowls;
   let desire: Desire = planRoutine(env, d);
-  if (c.bedsInTurn && !petting && d.routine.kind === 'rest' && dog.posture === 'stand' &&
-      bedFor(c.layout, d.routine.goal) && isFree(dog.pos, pack.radius, c.layout)) {
-    const r = d.routine;
-    const eye = headingTo(dog.pos, viewerPoint(c.layout)), off = angleDelta(eye, dog.heading);
-    const awaySince = Math.abs(off) > BACK_TO_VIEWER_RAD ? r.awaySince ?? now : undefined;
-    let glance = r.glance && r.glance.until > now ? r.glance : undefined;
-    // On a long walk, or before adding the step in to a turn away, look
-    // back at the player from the floor. Finish the turn before setting off.
-    const steppingIn = desire.pad && desire.goal && perchRoute(dog.pos, desire.goal, pack.radius, c.layout).target === desire.goal;
-    if (!glance && awaySince !== undefined && (now - awaySince >= BACK_TURN_S || steppingIn)) {
-      const face = eye + Math.sign(off) * SIDE_ON_RAD;
-      glance = { face, until: now + 0.9 };
-    }
-    if (glance) desire = still('stand', 'idle', glance.face, 'player');
-    if (glance !== r.glance || awaySince !== r.awaySince) d.routine = { ...r, glance, awaySince };
-  }
   // A dog can already be taking food or water while its last little turn waits
   // for room. Count only this dog's progress, leaving real obstructions timed.
   const takingMouthful = scratch.bowls.foodLeft < beforeVisit.foodLeft || scratch.bowls.water < beforeVisit.water;
@@ -616,7 +600,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     const was = m.via && m.via.until > now && distance(m.via.goal, goal) < SAME_GOAL_M ? m.via : null;
     via = was ?? { goal, at: wayRound(dog.pos, routeGoal, pack.radius, footprint(pack, d.holding !== null).halfWidth, c.layout, c.neighbours, Math.max(footprint(pack, d.holding !== null).halfWidth, headReach(pack).halfWidthM)), until: now + ROUND_EVERY_S };
     if (desire.pad && routeGoal !== goal && distance(via.at, routeGoal) > ALIGN_M && isFree(dog.pos, pack.radius, c.layout)) {
-      desire = { ...travel(via.at, 'trot', null), firm: true };
+      desire = { ...travel(via.at, desire.gait, null), firm: true };
     } else {
       desire = { ...desire, via: via.at };
     }

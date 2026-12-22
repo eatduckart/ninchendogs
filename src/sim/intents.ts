@@ -8,6 +8,7 @@
 import { isFoodId, isToyId, type FoodId, type ToyId } from '../game/ids';
 import { activeHabit, type DogId, type DogPack } from '../dogs/types';
 import { perchHeightAt } from '../scenes/home/layout';
+import { bedFor } from './beds';
 import { begReady, isNewSpot, keepAwayReady, shyReady, startApproach, startBeg, startKeepAway, withSpot } from './habits';
 import { viewerFrom, wakeSeconds } from './body';
 import { ahead, angleDelta, clamp, distance, forwardOf, headingTo, isFiniteVec } from './math';
@@ -632,6 +633,13 @@ export function noticeStimuli(e: IntentEnv): void {
       // Notice the movement as usual without leaving a serving to watch the other dog walk.
       if (u >= chance || (s.kind === 'move' && r.kind === 'food')) {
         update(e, id, { rng }, glance);
+        continue;
+      }
+      // On a bed walk a companion setting off earns a glance. Keep the
+      // same draw and destination. Calls and play keep their usual priority.
+      if (s.kind === 'move' && e.ctx.features?.['rest.beds'] === 'beds-in-turn' &&
+          r.kind === 'rest' && r.settledAt === null && dog.action === 'walk' && bedFor(e.ctx.layout, r.goal)) {
+        update(e, id, { rng }, { glance: { at: lookAt, until: watchUntil } });
         continue;
       }
       const routine = s.kind === 'toy' && s.toy && p.playfulness >= 0.5

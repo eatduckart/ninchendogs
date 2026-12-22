@@ -21,10 +21,6 @@ export type Routine =
       readonly posture: RestPosture;
       readonly goal: Vec2 | null;
       readonly facing: number | null;
-      /** A sideways approach to a bed, with a look back on a long walk. */
-      readonly across?: true;
-      readonly awaySince?: number;
-      readonly glance?: { readonly face: number; readonly until: number };
       /** Seconds to stay once settled. */
       readonly hold: number;
       readonly settledAt: number | null;
