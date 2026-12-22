@@ -269,9 +269,7 @@ const RECORDED: Record<string, string> = {
   'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: 1vtjrlh2n9r',
   'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 2ble9mthcxt',
   'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 1e8qgu65l38',
-  // 2026-12-21, water visits. Before: '1200 steps, 0 meals, 2 drinks: 27hh6gtpkuy'. First at 3.50 s: the second
-  // dog stays sitting until the first, done drinking, has moved out of its place at the bowl.
-  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 23r3rmr60o1',
+  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 27hh6gtpkuy',
   // 2026-12-21, turning beside a lying toy. Before: '3600 steps, 3 meals, 0 drinks: 2dyasccz8f3'.
   'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 11n911i9dsw',
   // 2026-12-21, turning round. Before: '3600 steps, 2 meals, 0 drinks: 2cbzc4r3g1f'.

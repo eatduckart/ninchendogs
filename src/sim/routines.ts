@@ -3,14 +3,14 @@
  * weighted only by the pack's personality, preferences, habits and the dog's current wants. Calm,
  * low-energy dogs linger; energetic ones change activity more often.
  */
-import type { DogPack } from '../dogs/types';
+import type { DogId, DogPack } from '../dogs/types';
 import { TOY_IDS, type SpotId, type ToyId } from '../game/ids';
 import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { viewerFrom } from './body';
 import { inviteTarget, napsTouching } from './habits';
 import { angleDelta, distance, forwardOf, headingTo } from './math';
 import { reachablePoint, settlePoint } from './navigation';
-import { besidePlayer, startFood, startLook, startPlayer, startToy, startWater, TRAVEL_S } from './plan';
+import { besidePlayer, inPlaceAtWater, stablePosture, startFood, startLook, startPlayer, startToy, startWater, TRAVEL_S } from './plan';
 import { nextRandom, pickWeighted, randomRange } from './rng';
 import type { Routine, SimDog } from './state';
 import type { BowlState, Posture, ToyState, Vec2 } from './types';
@@ -27,6 +27,8 @@ export interface RoutineEnv {
   /** Roster position and size, for places beside the player. */
   readonly index: number;
   readonly count: number;
+  /** Another dog's navigation radius, from its pack; this dog's own when absent. */
+  readonly radiusOf?: (id: DogId) => number;
 }
 
 /** A named place, or the rug when this home has no such place (a layout older than the pack). */
@@ -143,6 +145,9 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
   const tired = w.rest >= SLEEPY_AT;
   const toy = freeToy(dog.pos, env.toys, env.others);
   const playmate = inviteTarget(dog, pack, env.others, now);
+  // Not while the other dog sits or lies where this one would drink: it does something else, and comes back to it.
+  const there = inPlaceAtWater(dog, pack, layout, env.others, env.radiusOf ?? (() => pack.radius));
+  const settledAtWater = there !== undefined && stablePosture(there) !== 'stand';
   const weights: Record<Choice, number> = {
     wander: 0.9 + p.energy,
     sniff: 0.5 + p.boldness * 0.6,
@@ -152,7 +157,7 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
     nap: w.rest >= NOTICE_AT ? 3 + w.rest * 4 : 0,
     sunbeam: prefs.sunbeamLover ? 1.4 + w.rest : 0,
     food: !dog.mind.pendingServing && foodReady(env.bowls) && w.snack >= 0.25 ? 1 + w.snack * 6 * (0.4 + p.foodDrive) : 0,
-    water: waterReady(env.bowls) && w.drink >= 0.3 ? 1 + w.drink * 5 : 0,
+    water: waterReady(env.bowls) && w.drink >= 0.3 && !settledAtWater ? 1 + w.drink * 5 : 0,
     toy: toy ? p.playfulness * (0.6 + w.play * 4) : 0,
     player: p.sociability * (0.5 + w.attention * 4),
     watch: 0.3 + p.focus * (1 - p.energy) * 1.6,

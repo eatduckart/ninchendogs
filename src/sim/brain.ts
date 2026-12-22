@@ -505,7 +505,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       asks = m.asks + 1;
     } else {
       const next = chooseRoutine({ ...dog, wants: d.wants, rng: d.rng }, {
-        pack, layout: c.layout, now, bowls: scratch.bowls, toys: scratch.toys, others: c.others, index: c.index, count: c.count,
+        pack, layout: c.layout, now, bowls: scratch.bowls, toys: scratch.toys, others: c.others, index: c.index, count: c.count, radiusOf: env.radiusOf,
       });
       d.routine = next.routine;
       d.rng = next.rng;
