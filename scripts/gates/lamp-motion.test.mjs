@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { auditLampStudy, lampMinute, lampSequence } from './lamp-motion.mjs';
+import { auditDaylightVisit, auditLampStudy, daylightVisit, lampMinute, lampSequence, lightStudy } from './lamp-motion.mjs';
 
 const fps = 24;
 const evening = { start: 19 };
@@ -19,6 +19,67 @@ function visit(direction = 1) {
   }
   return frames;
 }
+
+describe('The daylight sill study', () => {
+  function daylight(direction) {
+    return visit(direction).map(({ probe, room }) => ({
+      minute: 13 * 60, probe, room: { ...room, daylight: [0.74, 0.6], lamps: [], shadows: 2 },
+    }));
+  }
+
+  it('uses a fresh folder and a single daylight shot without changing either earlier round', () => {
+    const flag = '--daylight-visitor';
+    const study = lightStudy([flag, '5386']);
+    expect(study).toMatchObject({ round: 8, item: 'g26-daylight-sill', shots: [daylightVisit], args: [flag] });
+    expect(study.lamps).toBeFalsy();
+    expect(study.audit(study.shots[0], daylight(), fps, arrival).visitFrames).toBe(159);
+    expect(lightStudy(['--lamps'])).toMatchObject({ round: 7, item: 'g26-lamp-motion-fine', lamps: true, audit: auditLampStudy });
+    expect(lightStudy(['5372'])).toMatchObject({ round: 5, item: 'g26-motion' });
+    expect(() => lightStudy([flag, '--lamps'])).toThrow();
+    expect(() => lightStudy(['--visitor'])).toThrow();
+  });
+
+  it('keeps one natural visit at midday, in either direction, separate from the lamp study', () => {
+    expect(daylightVisit).toMatchObject({ start: 13, camera: 'near', visitor: true });
+    for (const direction of [1, -1]) {
+      const frames = daylight(direction);
+      expect(lampMinute(daylightVisit, 11)).toBe(13 * 60);
+      expect(auditDaylightVisit(frames, fps, arrival)).toMatchObject({ visitFrames: 159, perchFrames: 87, firstFrame: 48 });
+      expect(() => auditLampStudy(bird, frames, fps, arrival)).toThrow();
+    }
+    expect(() => auditDaylightVisit(visit(), fps, arrival)).toThrow();
+  });
+
+  it.each([
+    (a) => { a[10].minute++; },
+    (a) => { a[30].room.daylight = [0.74, 0]; },
+    (a) => { a[43].room.daylight[0] -= 0.001; },
+    (a) => { a[44].room.lamps = [0.1]; },
+    (a) => { a[62].room.shadows = 1; },
+    (a) => { a[90].probe.dogs.pop(); },
+    (a) => { a[92].probe.dogs[0].gaze.face.z = 0; },
+    (a) => { a[100].room.visitor = null; },
+    (a) => { a[150].room.visitor.y += 0.1; },
+    (a) => { a[210].probe.simTime += 0.04; },
+    (a) => { a.at(-1).probe.dogs[1].blink = 0.5; },
+  ])('holds a change to the daylight, shadows, subjects or visit %#', (change) => {
+    const frames = daylight();
+    change(frames);
+    expect(() => auditDaylightVisit(frames, fps, arrival)).toThrow();
+  });
+
+  it('holds a quiet sill and a visit cut short between pictures', async () => {
+    const frames = daylight();
+    expect(() => auditDaylightVisit(frames, fps, { ...arrival, visitSteps: 791 })).toThrow();
+    expect(() => auditDaylightVisit(frames, fps, { hz: 60, firstVisit: 183 * 60, visitSteps: 396 })).toThrow();
+    const watch = async () => {
+      for await (const frame of lampSequence(daylightVisit, fps, async () => sample(0), async () => 147)) {
+        throw new Error('Unexpected picture at ' + frame.minute);
+      }
+    };
+    await expect(watch()).rejects.toThrow('The sill stayed quiet');
+  });
+});
 
 describe('The lamp motion study', () => {
   it('keeps fixed hours steady and crosses each hour change only once', () => {
