@@ -82,7 +82,7 @@ describe('a visit to the water', () => {
     }
     expect(visits).toBeGreaterThan(30);
     // (2026-12-22: 11 before, 6 now. Over 48 sessions 94 of 110 trips end in a drink, 93 of 117 before. Those
-    // left are held up on the way, most by a toy lying by the bowl.)
+    // left are held up on the way: 10 of the 14 by the other dog standing or settling there meanwhile, 3 by a toy.)
     expect(early.length, early.join('; ')).toBeLessThanOrEqual(6);
   }, 120_000);
 });
