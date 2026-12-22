@@ -30,6 +30,7 @@ export const GESTURE = {
   /** Remember the last part of a toy drag. Read speed near the lift, in CSS px/s. */
   flickWindowMs: 100,
   flickSpanMs: 35,
+  flickRestMs: 50,
   flickStart: 300,
   flickFull: 1100,
   flickMaxM: 0.6,
@@ -88,20 +89,23 @@ function recentDrag(samples: readonly PointerSample[], next: PointerSample): Poi
 /** A short, consistent movement as the hand lifts. Pausing or turning back keeps the precise aim. */
 export function flickAtLift(samples: readonly PointerSample[], up: PointerSample): Flick | undefined {
   const recent = recentDrag(samples, up);
-  // A touch can lift at the very same point as the last move. Look back by time, not event count.
-  const start = recent.findLast(p => up.t - p.t >= GESTURE.flickSpanMs) ?? recent[0];
+  // A touch can lift at the very same point one draw after the last move. Measure the
+  // movement up to its own timestamp, allowing that gap but respecting a rest.
+  const i = recent.findLastIndex(p => p.x !== up.x || p.y !== up.y);
+  if (i < 0) return;
+  const last = recent[i], end = recent[i + 1];
+  if (up.t - end.t >= GESTURE.flickRestMs) return;
+  // If the hand slowed to a drag, earlier speed should not carry it past the finger.
+  if (1000 * Math.hypot(up.x - last.x, up.y - last.y) <= GESTURE.flickStart * (end.t - last.t)) return;
+  const start = recent.findLast(p => end.t - p.t >= GESTURE.flickSpanMs) ?? recent[0];
   const dx = up.x - start.x, dy = up.y - start.y;
   const distance = Math.hypot(dx, dy);
-  const speed = 1000 * distance / (up.t - start.t);
+  const speed = 1000 * distance / (end.t - start.t);
   if (!Number.isFinite(speed) || speed <= GESTURE.flickStart || distance <= GESTURE.slopPx) return;
-  for (let i = 1; i < recent.length; i++) {
-    const a = recent[i - 1], b = recent[i];
+  for (let j = 1; j < recent.length; j++) {
+    const a = recent[j - 1], b = recent[j];
     if (b.t < a.t || (b.x - a.x) * dx + (b.y - a.y) * dy < 0) return;
   }
-  // If the last move slowed to a drag, earlier speed should not carry it past the finger.
-  const i = recent.findLastIndex(p => p.x !== up.x || p.y !== up.y);
-  const last = recent[i], end = recent[i + 1];
-  if (1000 * Math.hypot(up.x - last.x, up.y - last.y) <= GESTURE.flickStart * (end.t - last.t)) return;
   const strength = (speed - GESTURE.flickStart) / (GESTURE.flickFull - GESTURE.flickStart);
   return { dx, dy, metres: GESTURE.flickMaxM * Math.min(1, strength) };
 }
