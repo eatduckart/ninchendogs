@@ -5,7 +5,8 @@
  *
  * Loading rule (guardrail 3): the home is shown only once every dog at home has loaded; any
  * failure, a lost GPU context or a frame that cannot finish shows the calm "getting things
- * ready" retry instead, and the retry always draws on a fresh canvas.
+ * ready" retry instead, and the retry always draws on a fresh canvas. After a lost context the
+ * game tries once by itself.
  * Time rule (guardrail 2): the simulation steps only while the page is visible, the home is on
  * screen and play is not paused (a phone held sideways), a few steps per frame at most, so time
  * away changes nothing.
@@ -50,6 +51,10 @@ const ANSWER_HOLD_MS = 2500;
 /** Dev "skip ahead" steps this many sim steps per task, so the page stays responsive. */
 const SKIP_CHUNK_STEPS = 3000;
 const MAX_SKIP_SECONDS = 3600;
+/** The home loads again by itself at most this often, so a phone short of memory is not kept loading. */
+const SELF_RETRY_GAP_MS = 60_000;
+/** ...and at most this often while the page stays open: past that the calm retry stays for the player. */
+const SELF_RETRIES = 3;
 const DEFAULT_TOY: ToyId = 'ball';
 /** A pet from a button (keyboard, switch access) is one slow stroke along the back this long. */
 const BUTTON_PET_MS = 1500;
@@ -123,6 +128,10 @@ export function createGame(deps: GameDeps): Game {
   let skipping = false;
   /** The next load draws on a fresh canvas: the last attempt failed or lost its GPU context. */
   let freshCanvasNext = false;
+  /** The load whose graphics context went away and that may start again by itself, and when one last did. */
+  let selfRetryFor: number | null = null;
+  let selfRetryAt = -Infinity;
+  let selfRetries = 0;
   let paused = false;
   let paceState: PaceState = FRESH_PACE;
   /** When each button pet ends, in frame time. */
@@ -275,6 +284,9 @@ export function createGame(deps: GameDeps): Game {
           if (token !== generation) return;
           freshCanvasNext = true;
           setHud({ phase: 'retry' });
+          selfRetryFor = token;
+          // A moment later: the engine is still telling its listeners about the context.
+          queueMicrotask(retryOnceIfSeen);
         },
       });
     } catch (error) {
@@ -285,7 +297,8 @@ export function createGame(deps: GameDeps): Game {
       return;
     }
     const session = await deps.saves;
-    if (token !== generation) {
+    // The context can go away while the save opens: the calm retry is already on screen, so it stays.
+    if (token !== generation || freshCanvasNext) {
       view.dispose();
       return;
     }
@@ -300,6 +313,8 @@ export function createGame(deps: GameDeps): Game {
     loaded = { packs, view, features, layout, detach };
     applied = { quality, reducedMotion };
     applySettings(settings.peek());
+    // A fold or a resize while the home was loading had no view to reach.
+    view.resize();
     paceState = FRESH_PACE;
     petEnds.clear();
     const now = new Date();
@@ -314,6 +329,22 @@ export function createGame(deps: GameDeps): Game {
     deps.onReady(packs);
   }
 
+  /**
+   * A graphics context that went away gets one automatic retry, now or once the page can be seen.
+   * Again within a minute, after SELF_RETRIES of them, or when that load does not finish, the calm
+   * retry stays for the player.
+   */
+  function retryOnceIfSeen(): void {
+    if (selfRetryFor === null || document.hidden) return;
+    const current = selfRetryFor === generation;
+    selfRetryFor = null;
+    const now = Date.now();
+    if (!current || selfRetries >= SELF_RETRIES || Math.abs(now - selfRetryAt) < SELF_RETRY_GAP_MS) return;
+    selfRetryAt = now;
+    selfRetries += 1;
+    void load(packsAtHome());
+  }
+
   function canAim(toy: ToyId): boolean {
     const state = curr.toys[toy];
     return ctx.features?.['play.dragToss'] === 'drag' && hud.peek().phase === 'ready' && !hud.peek().closeUp &&
@@ -321,6 +352,10 @@ export function createGame(deps: GameDeps): Game {
       perchHeightAt(ctx.layout, state.pos) === 0;
   }
 
+  /**
+   * Every gesture goes to the sim, and nothing else: a tap on a dog is the dog noticing the player,
+   * and a tap on the floor or a prop is the player pointing somewhere. The UI opens nothing (G3).
+   */
   function gesture(intent: Intent): void {
     if (intent.kind === 'toss-toy') {
       if (intent.aim && intent.toy === aiming && canAim(aiming)) askForToss(aiming, intent.aim);
@@ -598,7 +633,10 @@ export function createGame(deps: GameDeps): Game {
     dev,
     start() {
       // A brief tab switch can begin and end between two animation frames.
-      document.addEventListener('visibilitychange', () => { lastFrame = null; });
+      document.addEventListener('visibilitychange', () => {
+        lastFrame = null;
+        retryOnceIfSeen();
+      });
       setHud({ roster: rosterLabels() });
       void load(packsAtHome());
       requestAnimationFrame(frame);
