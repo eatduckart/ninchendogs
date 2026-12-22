@@ -39,7 +39,7 @@ export interface TossQueue<T> {
   /** A sim step has taken every toss handed over. */
   stepped(): void;
   /** What to ask of the camera for this draw. Call only on frames actually drawn. */
-  cameraAsk(now: number): TossViewAsk;
+  cameraAsk(now: number, aiming?: boolean): TossViewAsk;
   /** A new home: nothing waits. */
   clear(): void;
 }
@@ -92,9 +92,9 @@ export function createTossQueue<T extends { readonly toy: ToyId }>(option: TossV
       sent.clear();
       sentAsk = null;
     },
-    cameraAsk(now) {
+    cameraAsk(now, aiming = false) {
       const oldest = waiting[0];
-      lastAsk = sentAsk ?? (oldest ? waitAsk(oldest.since, now) : option === 'widen' && picking ? 'widen' : 'follow');
+      lastAsk = sentAsk ?? (oldest ? waitAsk(oldest.since, now) : option === 'widen' && (picking || aiming) ? 'widen' : 'follow');
       return lastAsk;
     },
     clear() {

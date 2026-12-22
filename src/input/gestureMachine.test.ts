@@ -40,6 +40,33 @@ function play(events: ((state: GestureState) => { state: GestureState; intents: 
 }
 
 describe('gestures', () => {
+  it('aims only past ten pixels on a floor toy, even over a dog, and tosses once where the hand lifts', () => {
+    const toy: PickResult = { kind: 'toy', toy: 'ball', at: { x: -0.1, z: 0 } };
+    const press = pointerDown(IDLE, 1, at(100, 120, 0), toy);
+    const edge = pointerMove(press.state, 1, at(106, 128, 10), head);
+    expect(edge.state.kind).toBe('pressed');
+    expect(pointerHeld(edge.state, 500).state).toEqual(edge.state);
+    const aiming = pointerMove(edge.state, 1, at(106, 129, 520), head);
+    expect(aiming).toEqual({ state: { kind: 'aiming', pointer: 1, toy: 'ball' }, intents: [] });
+    expect(pointerMove(aiming.state, 1, at(199, 165, 620), other)).toEqual(aiming);
+    expect(pointerStill(aiming.state, 2000)).toEqual(aiming);
+    expect(pointerCancel(aiming.state, 2)).toEqual(aiming);
+    const aim = { x: 0.62, z: -0.3 };
+    expect(pointerUp(aiming.state, 2, at(193, 201, 2080), aim)).toEqual(aiming);
+    const up = pointerUp(aiming.state, 1, at(201, 130, 2090), aim);
+    expect(up).toEqual({ state: IDLE, intents: [{ kind: 'toss-toy', toy: 'ball', to: aim, aim }] });
+    expect(pointerUp(up.state, 1, at(201, 130, 2100), aim)).toEqual({ state: IDLE, intents: [] });
+  });
+
+  it('puts the aim away quietly on a cancellation or a lift beyond the canvas', () => {
+    const toy: PickResult = { kind: 'toy', toy: 'rope', at: { x: 0.42, z: 0 } };
+    const press = pointerDown(IDLE, 1, at(0, 0, 0), toy);
+    const aiming = pointerMove(press.state, 1, at(12, 0, 20), floor);
+    expect(aiming.state.kind).toBe('aiming');
+    expect(pointerCancel(aiming.state)).toEqual({ state: IDLE, intents: [] });
+    expect(pointerUp(aiming.state, 1, at(-5, 8, 300), null)).toEqual({ state: IDLE, intents: [] });
+  });
+
   it('treats a quick tap on a floor toy as a floor tap', () => {
     const toy: PickResult = { kind: 'toy', toy: 'ball', at: { x: 0.1, z: -0.3 } };
     const { intents } = play([

@@ -1,0 +1,48 @@
+import { expect, test } from '@playwright/test';
+import type { DevReadout } from '../src/dev/snapshot';
+import { fitFarFraming, projectToScreen } from '../src/scenes/home/camera';
+import { HOME } from '../src/scenes/home/layout';
+import type { Vec3 } from '../src/sim/types';
+
+test.use({ serviceWorkers: 'block', trace: 'off', screenshot: 'off' });
+
+test('a drag from a resting toy goes across the room and follows the lift', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'Exercise the touch path on one narrow screen.');
+  const width = 360, height = 780;
+  await page.setViewportSize({ width, height });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    localStorage.setItem('ninchendogs.gates.v1', JSON.stringify({ 'play.dragToss': 'drag' }));
+    localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios']));
+  });
+  await page.goto('/?dev=1&seed=7');
+  await expect(page.getByTestId('care-open')).toBeVisible({ timeout: 150_000 });
+  await page.waitForFunction(() => (window.ninchendogsDev?.snapshot().simTime ?? 0) >= 7.25);
+
+  // Reduced motion keeps the whole floor still. Use the positions the game actually drew.
+  const aspect = width / height;
+  const fit = fitFarFraming(aspect, HOME);
+  const touch = (point: Vec3) => {
+    const { x, y } = projectToScreen(fit, aspect, point);
+    return [{ x: x * width, y: y * height, id: 0 }];
+  };
+  const snapshot = () => page.evaluate(() => (window.ninchendogsDev as DevReadout).snapshot());
+  const input = await page.context().newCDPSession(page);
+  const before = await snapshot();
+  const toy = before.toys[0];
+  expect(toy.state).toBe('resting');
+  await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touch(toy.drawn!) });
+  await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touch(before.dogs[0].drawn!.gaze.headAt) });
+  const during = await snapshot();
+  expect(during.dogs.some(d => d.petting)).toBe(false);
+  expect(during.toys[0].state).toBe('resting');
+  const target = { x: 0.6, y: 0, z: -0.37 };
+  await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touch(target) });
+  await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const flight = await page.waitForFunction(id => window.ninchendogsDev?.snapshot().toys.find(t => t.id === id)?.flight, toy.id);
+  const arc = (await flight.jsonValue())!;
+  expect(arc.from).toEqual(toy.pos);
+  expect(arc.arc).toBeGreaterThan(0);
+  expect(arc.to.x).toBeCloseTo(target.x, 2);
+  expect(arc.to.z).toBeCloseTo(target.z, 2);
+});
