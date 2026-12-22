@@ -7,6 +7,26 @@ const rope = { toy: 'rope' } as const;
 const macaron = { toy: 'macaron' } as const;
 
 describe('the tosses on their way to the sim (gate G2 home.tossView)', () => {
+  it('keeps the first request for each toy through dispatch, until a step or pickup', () => {
+    const drag = { ...ball, aim: { x: 0.5, z: -0.3 } };
+    const q = createTossQueue<typeof drag | typeof ball | typeof rope>('stay');
+    q.ask(drag, 1);
+    q.ask(rope, 2);
+    q.ask(ball, 3);
+    expect(q.first('ball')).toBe(drag);
+    // An unavailable view can keep just the drag waiting. No later choice of that toy passes it.
+    expect(q.due(4, true, {}, request => request !== drag)).toEqual([rope]);
+    expect(q.due(5, true)).toEqual([drag]);
+    expect(q.first('ball')).toBe(drag);
+    expect(q.first('rope')).toBe(rope);
+    q.pickedUp('rope');
+    expect(q.first('rope')).toBeUndefined();
+    q.stepped();
+    expect(q.first('ball')).toBe(ball);
+    q.clear();
+    expect(q.first('ball')).toBeUndefined();
+  });
+
   it('widen: asks for the wider view while the picker is open, and lets a toss go once the camera stands in it', () => {
     const q = createTossQueue('widen');
     expect(q.cameraAsk(0)).toBe('follow');

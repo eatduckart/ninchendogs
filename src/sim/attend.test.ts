@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
-import { MOOD_IDS, type DogPack } from '../dogs/types';
+import { activeHabit, MOOD_IDS, type DogPack } from '../dogs/types';
 import { WANT_IDS } from '../game/ids';
+import { gestureSeconds } from './body';
 import { comfortRadius } from './brain';
 import { clearance, FOOTPRINT_GAP_M, HEAD_DOWN, headSpace, withHead } from './footprint';
 import { angleDelta, distance, headingTo } from './math';
@@ -154,6 +155,77 @@ describe('settling with the player in close-up', () => {
       expect(held.events.some((e) => e.kind === 'care')).toBe(false);
       const lifted = stepWorld(held.world, [paw('end')], ctx);
       expect(first(lifted).mind.closeUntil).toBeCloseTo(lifted.t + 20, 6);
+    });
+  });
+
+  describe('a tucked paw with both dogs home', () => {
+    const visitor = DOG_PACKS.find((p) => activeHabit(p, 'paw-grumble'))!;
+    const companion = DOG_PACKS.find((p) => p !== visitor)!;
+    const here = { x: 0, z: 0.2 };
+    const guest = (w: World) => w.dogs[visitor.id] as SimDog;
+    const other = (w: World) => w.dogs[companion.id] as SimDog;
+
+    function seated(view: typeof views[number], routine: Routine, heading = 0) {
+      const ctx = close(DOG_PACKS, view);
+      const w = createWorld(ctx, { seed: 7, roster: DOG_PACKS.map((p) => p.id) });
+      const spot = ctx.layout.spots.sunbeam, a = guest(w), b = other(w);
+      const idle = { kind: 'idle', until: 60 } as const;
+      // The first stream notices a companion setting off. The second picks the sunbeam for a rest.
+      const start: World = { ...w, toys: {}, dogs: {
+        [a.id]: { ...a, pos: spot, heading: headingTo(spot, viewerPoint(ctx.layout)), rng: 7, mind: { ...a.mind, routine: idle } },
+        [b.id]: { ...b, pos: here, heading, rng: 1, mind: { ...b.mind, routine: idle } },
+      } };
+      // On entry send attend before a first touch in the same step.
+      const visit = runFor(start, ctx, 1.5, (s) => s === start ? [
+        attend(a.id), { kind: 'pet', dog: a.id, phase: 'start', region: 'paws', strokeSpeed: 0 },
+      ] : []);
+      expect(visit.events.filter((e) => e.kind === 'habit' && e.habit === 'paw-grumble')).toHaveLength(1);
+      expect(visit.events.some((e) => e.kind === 'care')).toBe(false);
+      expect(guest(visit.world)).toMatchObject({ posture: 'sit', posturePhase: 'hold', mind: { tuckedTouch: true } });
+      const ready = other(visit.world);
+      const next: SimDog = { ...ready, mind: { ...ready.mind, routine } };
+      return { ctx, world: { ...visit.world, dogs: { ...visit.world.dogs, [b.id]: next } } };
+    }
+
+    it.each(views)('keeps the sit as the companion sets off in %s', (view) => {
+      const { ctx, world } = seated(view, { kind: 'wander', goal: { x: 0, z: 0.7 }, then: 'sniff', until: 10 });
+      const walking = stepWorld(world, [], ctx);
+      expect(other(walking).mind.startedMovingAt).toBe(walking.t);
+      const together = runFor(walking, ctx, 1).world;
+      expect(guest(together).mind.routine.kind).toBe('rest');
+      expect(guest(together).posture).toBe('sit');
+      expect(guest(together).rng).toBe(guest(world).rng);
+      expect(guest(together).pos).toEqual(guest(world).pos);
+    });
+
+    it.each(views)('turns side-on before the companion looks around during the sit in %s', (view) => {
+      const { ctx, world } = seated(view, { kind: 'wander', goal: here, then: 'look', until: 10 }, Math.PI);
+      let looking = 0;
+      runFor(world, ctx, 4, undefined, (_, w) => {
+        const dog = other(w);
+        if (dog.mind.body.gesture !== 'look_around') return;
+        if (looking === 0) {
+          expect(guest(w).posture).toBe('sit');
+          const off = angleDelta(headingTo(dog.pos, viewerPoint(ctx.layout)), dog.heading);
+          expect(Math.abs(off)).toBeLessThanOrEqual(80 * Math.PI / 180 + ALIGN_RAD);
+        }
+        looking++;
+      });
+      expect(looking).toBe(gestureSeconds(companion, 'look_around') * SIM_HZ);
+    });
+
+    it.each(views)('keeps the companion clear of the visit when choosing a rest in %s', (view) => {
+      const { ctx, world } = seated(view, { kind: 'idle', until: 1.5 });
+      const chosen = stepWorld(world, [], ctx);
+      expect(other(chosen).mind.routine).toMatchObject({ kind: 'rest', posture: 'lie', goal: null });
+      expect(distance(other(chosen).pos, guest(chosen).pos)).toBeGreaterThan(comfortRadius(companion));
+    });
+
+    it.each(views)('answers a fresh toss during the sit in %s', (view) => {
+      const { ctx, world } = seated(view, { kind: 'idle', until: 60 });
+      const toss = stepWorld(world, [{ kind: 'toss-toy', toy: 'ball', to: { x: 0.84, z: 0.48 } }], ctx);
+      expect(guest(toss).mind.routine).toMatchObject({ kind: 'toy', toy: 'ball', stage: 'chase' });
+      expect(other(toss).mind.tossWatch?.toy).toBe('ball');
     });
   });
 
