@@ -250,7 +250,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   const step = (dt: number, reducedMotion: boolean): void => {
     if (selected && !closer?.busy) lastRoom = tossCameraOf(director, aspect);
     const follow = director.step({ aspect, layout, subjects, dt, reducedMotion, hud, ...toss });
-    const goal = selected ? closeUpFit(selected, layout, hud) : null;
+    const goal = selected ? closeUpFit(selected, layout, hud, undefined, subjects) : null;
     apply(closer ? closer.step(follow, goal, dt, reducedMotion, selected?.id) : follow);
     // Follow can take over while moving. If a toss asked for the return, keep
     // the previous room reference until its requested framing is ready too.
@@ -297,7 +297,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       const { prev, curr, simTime } = frame;
       const alpha = safeAlpha(frame.alpha);
       if (closer && selected && frame.closeHead && frame.closeHead.y > selected.y + selected.height) {
-        const fit = closer.followHead(closeUpFit(selected, layout, hud, frame.closeHead));
+        const fit = closer.followHead(closeUpFit(selected, layout, hud, frame.closeHead, subjects));
         if (fit) apply(fit);
       }
       if (serving) {
