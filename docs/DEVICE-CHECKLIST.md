@@ -329,6 +329,54 @@ Proposed owner checks only. Record the actual build, OS, browser and date for ea
 
 No new phone step for test wording.
 
+### C4b contract: Reserve the side lamp lighting choice ([#85](https://github.com/eatduckart/ninchendogs/pull/85), `0b78bec`)
+
+- Once C4b reaches its own gate, the existing daytime and local-clock choices are compared to the new side-lamp choice. Check Keep daytime under either local clock choice. No owner acceptance is sought on this contract alone.
+
+### Read room dimensions and bed reach from the layout ([#84](https://github.com/eatduckart/ninchendogs/pull/84), `6f85325`)
+
+No new device step for this contract. The two room sizes have their own G15 review before the phone pass.
+
+### Keep a counted play through a quick reload ([#82](https://github.com/eatduckart/ninchendogs/pull/82), `6c8befd`)
+
+For each Fold6 cover, unfolded or iPhone run, tab and installed, record the date, OS, browser version, build id and channel, and notes. The builder adds the two model hashes.
+
+- [ ] In a disposable preview guest, let a game of fetch finish. Save a copy and immediately reload. Save another copy. Check both copies privately for the same or higher play tally. Repeat after letting the write finish. Leave real profiles untouched.
+
+### A quiet garden visitor ([#77](https://github.com/eatduckart/ninchendogs/pull/77), `a7cc0bf`)
+
+- With the G26 look and visitor choice enabled, play ordinarily for several minutes
+  with the room clear. A visit is optional; if one occurs, check its sideways arrival,
+  grounded perch and sideways departure. Confirm no sound, caption or dog response.
+- Check the first minute, toss, reduced motion, roster change and covered or out-of-shot
+  window stay quiet. Confirm both dogs retain their usual faces, poses and shadows.
+- Record build label, channel, both locked model hashes, device/mode notes and any
+  frame-rate observation in the existing checklist format.
+
+### Give each opening toy its own clear place by the basket ([#79](https://github.com/eatduckart/ninchendogs/pull/79), `ce35394`)
+
+No separate phone action for the development roster.
+
+### Carry a water level for the Care control ([#78](https://github.com/eatduckart/ninchendogs/pull/78), `14e92aa`)
+
+No new device action for the contract. The focus description goes with the feature after G23 review.
+
+### B2 prerequisite · Lids ease open on a still clock ([#72](https://github.com/eatduckart/ninchendogs/pull/72), `0fd88ca`)
+
+Proposed owner checks only. Record the actual build, OS, browser and date for each run. Both model SHA-256 values below are main's locked models in roster order. Recheck them against the tested build if it changes.
+
+1. `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160`
+2. `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`
+
+| Run (device, screen, mode) | Date | OS and browser | Build id & channel | Model hashes in roster order (builder) | Result | Notes |
+|---|---|---|---|---|---|---|
+| Fold6 cover, Chrome tab | — | — | 0.1.0 · 50f1c5a · preview | 1, 2 above | Not yet | Observe a standing blink in ordinary play. |
+| Fold6 cover, installed | — | — | 0.1.0 · 50f1c5a · preview | 1, 2 above | Not yet | Check breathing on return from the home screen. |
+| Fold6 unfolded, Chrome tab | — | — | 0.1.0 · 50f1c5a · preview | 1, 2 above | Not yet | Check both dogs while the camera settles. |
+| Fold6 unfolded, installed | — | — | 0.1.0 · 50f1c5a · preview | 1, 2 above | Not yet | Fold and unfold, then check blinking. |
+| iPhone portrait, Safari tab | — | — | 0.1.0 · 50f1c5a · preview | 1, 2 above | Not yet | Check breathing and blinking with reduced motion. |
+| iPhone portrait, Home Screen | — | — | 0.1.0 · 50f1c5a · preview | 1, 2 above | Not yet | Check both faces after returning to the app. |
+
 ### Three gardens behind the window ([#74](https://github.com/eatduckart/ninchendogs/pull/74), `85f0068`)
 
 - Each of the six runs uses the accepted G26 garden at 13:00 and 23:00. Check the window view as the room follows the dogs, in the whole-floor view, with larger controls open, and in reduced motion. Check both dogs' faces, coats and own floor shadows, the view through the arch and the existing controls.
