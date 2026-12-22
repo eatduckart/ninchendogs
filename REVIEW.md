@@ -5,15 +5,15 @@ The one checklist every reviewer of this repository follows: Claude's primary re
 first verdict (the `review-second` task, status `review/second`). Reviewers read this file,
 `AGENTS.md` and `docs/LOKI.md` as they stand on `main`, never the copies a pull request edits.
 Every review of a head reads, from `main` and in full: this file, `docs/LOKI.md` section 8, the
-house rules and the copy rules in `docs/DESIGN.md` (sections 2 and 10) and the wording
-watchlist; and it reads the whole diff, test files included, never a shortened one. The loop
-itself is described in `docs/REVIEW-LOOP.md`.
+house rules and the copy rules in `docs/DESIGN.md` (sections 2 and 10), section 8 of
+`docs/BUILDER-BRIEF.md` and the wording watchlist; and it reads the whole diff, test files
+included, never a shortened one. The loop itself is described in `docs/REVIEW-LOOP.md`.
 
 Review the change, not the repository: judge only what the diff adds or alters, against the
 rules below. `docs/LOKI.md` is binding and outranks every other goal. A PR body's "Reply to the
 reviewer" section holds the builder's answers to earlier findings: read them as claims to
-check, not as settled. (The second reader leaves that section unread, because it can quote the
-first review.)
+check, not as settled. On a `claude/` PR the answers are in a comment that begins "Reply to the
+reviewer". (The second reader leaves both unread, because they can quote the first review.)
 
 ## What blocks a merge
 
@@ -27,7 +27,10 @@ instead of `failure`, the question goes to the owner, and it does not count as a
 1. **A defect the change adds:** wrong behaviour, a broken test, a crash, a type hole, a
    race, a leak, a lost or doubled save write, or a path that can leave a dog half drawn.
 2. **Any `docs/LOKI.md` section 8 flag** in a screen, clip, pose, sound, string, caption, log
-   line, test name, file name or capture the change adds (sections 8.1 to 8.13).
+   line, test name, file name or capture the change adds (sections 8.1 to 8.13). Which way a dog
+   may face, and for how long, is the owner's ruling in `docs/BUILDER-BRIEF.md` section 8: judge
+   facing by that and nothing stricter. A dog that walks, eats, drinks or plays by the window is
+   not "waiting at a window" (8.4).
 3. **A guardrail in `AGENTS.md` set aside:** moods outside `MOOD_IDS`; wants that rise
    outside active play or pass `WANT_CAP`; anything that changes because time passed;
    anything earned that can go down; the game reaching out first; a still, paused, loading
@@ -116,7 +119,8 @@ list in `scripts/review-loop/config/xhigh-paths.txt` belongs to the resting Gemi
   - primary: `REVIEW primary head=<full sha> verdict=<pass|changes>`
   - second opinion: `REVIEW second head=<full sha> verdict=<pass|changes>`
   - a verdict carried to a head that differs only by merging `main` adds
-    ` carried=<earlier sha>` (` by=gemini` on a verdict of Dec 2026 marks the resting loop).
+    ` carried=<earlier sha>` (a second opinion of Dec 2026 with neither the "Reviewed with" line
+    below nor a single carried line came from the resting loop: no reader carries or counts it).
 - **Then three evidence lines** (a carried verdict is the marker line alone):
   - `Reviewed with /code-review <level> by <model>; diff read in full: <n> files, <n> lines.`
   - `Rules checked: <the rule numbers this change could meet, with a few words each>`

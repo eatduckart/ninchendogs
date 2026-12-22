@@ -68,15 +68,16 @@ binding and outranks every other goal**.
 - **Branches.** One branch per PR, merged with a merge commit: `codex/<topic>` for the
   builder lanes, `claude/<topic>` for Claude's docs and stability PRs. `main` is protected:
   PRs only, and the `verify` check must pass (D27).
-- **PR flow.** Open as a draft; CI runs `verify` (typecheck, lint, Vitest, Firestore rules
-  tests in the emulator, build, Playwright smoke on the built bundle) and then `preview` (a
-  7-day Hosting channel). Mark the PR ready only once `verify` is green and the preview has
-  been walked at 390 x 844, 340 and 360 wide and desktop; drafts are not reviewed. On the
-  head commit: the check run `verify` (CI; read with `gh pr checks`, not the status endpoint)
-  and the commit statuses `review/primary` (Claude, every ready head) and `review/second`
-  (the second reader, where the merge rule asks for one). Verdict comments
-  begin with a marker line (`REVIEW.md`). A merge to `main` deploys Firestore rules and
-  indexes, then Hosting live (`deploy.yml`).
+- **PR flow.** Open as a draft; CI runs `verify` (typecheck, lint, Vitest, Firestore rules tests
+  in the emulator, build, Playwright smoke on the built bundle) and then `preview` (a 7-day
+  Hosting channel). Mark the PR ready only once `verify` is green and the preview has been walked
+  at 390 x 844, 340 and 360 wide and desktop; drafts are not reviewed. A Claude session opens its
+  own PR ready, not as a draft, once its local checks pass, with any `gate-ready` label and the
+  full body set then: it cannot mark a PR ready or edit one later. On the head commit: the check
+  run `verify` (CI; read with `gh pr checks`, not the status endpoint) and the commit statuses
+  `review/primary` (Claude, every ready head) and `review/second` (the second reader, where the
+  merge rule asks for one). Verdict comments begin with a marker line (`REVIEW.md`). A merge to
+  `main` deploys Firestore rules and indexes, then Hosting live (`deploy.yml`).
 - **Merge rule.** On the same head commit:
 
   1. `verify` success and `review/primary` success.
@@ -91,12 +92,17 @@ binding and outranks every other goal**.
      it included) also has `PRESCREEN pr=<n> head=<the same sha> result=pass` in the inbox; a
      head that differs from that one only by merging `main` keeps its line. Work that is switched
      off does not wait for the line: a pre-screen holds its switch, not its merge.
+  5. From noon on Dec 24 nothing merges to `main` except small fixes the owner asks for (until
+     3 pm) and the deploy change itself. Other merges start again once the deploy change is on
+     `main` and its first run has reached the test address.
 
   Then `gh pr merge <n> --merge --match-head-commit <sha>`. Any awake Codex lane may merge any
   pull request that meets the rule, `claude/` ones included. Merge one at a time and let each
   merge reach a deploy run before the next; when the newest deploy run is green, up to three
-  ready pull requests that share no file may merge back to back. Claude merges nothing and
-  audits every merge.
+  ready pull requests that share no file may merge back to back. A correction merged after
+  5:30 pm Eastern that no corrections note of that day names gets one from the lane that merges
+  it: `OWNER id=corrections-<YYYY-MM-DD>-pr<n> kind=corrections due=none`, so that the owner hears
+  of it the same day. Claude merges nothing and audits every merge.
 - **Captures are held back.** Every capture goes to the ignored `artifacts/<item>/held-back/`;
   nothing showing a dog is committed, attached to a PR or linked until both the builder's
   screening and Claude's pre-screen pass. A flag is described in words, with neutral names.
@@ -106,17 +112,20 @@ binding and outranks every other goal**.
   owner answers". The builder reads it before each item and after each merge; Lane A flips the
   matching `decided` lines in one small PR per batch.
 - **When the owner is away** (D40): a question passed to the owner with no reply after 3 hours,
-  counted 8 am to 11 pm Eastern, goes ahead with Claude's suggested option, only when the work
-  is switched off and easy to undo. Never for how the dogs look or move, what the family sees,
-  spending, or something the owner has on hold.
+  counted 8 am to 11 pm Eastern, goes ahead with Claude's suggested option, only when the work is
+  switched off and easy to undo. Never for how the dogs look or move, what the family sees,
+  spending, or something the owner has on hold; and never to loosen a safeguard, bound, lock or
+  ruling, or to merge outside the merge rule.
 - **Previews** go when their PR is merged or closed. One that a review page or a phone run links
   to stays while the inbox holds a `KEEP-PREVIEW` line for it.
 - **Freeze:** noon Eastern on Dec 24 for every kind of change (last push about 11 am, last
   merge at noon); after it, only small fixes the owner asks for, until 3 pm. The live build
-  label recorded after the Dec 23 evening pass is the fallback. Work then goes on for the Jan 3
-  release under the same rules, with its own freeze at noon Eastern on Jan 3. Planned from after
-  3 pm on Dec 24: `main` deploys to a fixed test address, and the family site moves only by a
-  release run the owner approves (D37).
+  label recorded after the Dec 23 evening pass is the fallback. From noon on Dec 24 nothing merges
+  to `main` except small fixes the owner asks for (until 3 pm) and the deploy change itself. Other
+  merges start again once the deploy change is on `main` and its first run has reached the test
+  address. From then on `main` deploys to that fixed address, and the family site moves only by a
+  release run the owner approves (D37). Work for Jan 3 then goes on under the same rules, with its
+  own freeze at noon Eastern on Jan 3.
 - **Review gates** (D1, D7, D28): every design or visual direction is a numbered gate in
   `docs/DECISIONS.md`. Each round is a **fresh artifact** built with `gates/kit/` (up to three
   cards; options side by side; the recommended one pre-selected; trade-offs; what happens

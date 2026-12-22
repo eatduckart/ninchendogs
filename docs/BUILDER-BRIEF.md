@@ -17,7 +17,7 @@ skeptics' figures (S up to 2 h, M 2 to 6, L 6 to 14, XL more).
 | A: foundation, then simulation | `gpt-6.3-astra`, Persistent | F1 to F5, A1 to A10 |
 | B: touch and HUD | `gpt-6.3-astra`, Persistent | B1 to B5, D1, D2 |
 | C: looks | `gpt-6.3-astra`, Persistent (a new chat since the evening of 2026-12-21) | C1 to C5, C4b, captions |
-| S: stability (D38) | Claude, `claude/` branches | Tests, a robot player, CI and loop tooling, and small corrections that start with a test. No feature. It posts on the inbox before it touches `src/sim/`, `src/save/` or `src/shell/` |
+| S: stability (D38) | Claude, `claude/` branches | Tests, a robot player, CI and loop tooling, and small corrections that start with a test. No feature. It posts on the inbox before it touches `src/sim/`, `src/save/` or `src/shell/`. It opens its pull requests ready, not as drafts (section 3) |
 
 The order each lane works in now is in section 4. If your chat is paused, your lane waits and
 the owner is told. Codex credits already on the account may be used; none are bought.
@@ -51,10 +51,11 @@ Suggested: <your pick and one line why>
   for it (below), so the owner hears about it on their phone.
 - **When the owner is away** (D40). After 3 hours with no owner reply, counted 8 am to 11 pm
   Eastern, `inbox-answers` looks at a `to=owner` question once more. `ANSWER ... after=3h` means
-  go ahead with the suggested option: that is only ever for work that is switched off and easy
-  to undo, never for how the dogs look or move, what the family sees, spending, or something
-  the owner has on hold. `WAITS lane=<X> id=<id>` means the question stays with the owner. An
-  owner answer that comes later replaces either.
+  go ahead with the suggested option: that is only ever for work that is switched off and easy to
+  undo, never for how the dogs look or move, what the family sees, spending, or something the
+  owner has on hold; and never to loosen a safeguard, bound, lock or ruling, to change the scope
+  or a date, or to merge outside the merge rule. `WAITS lane=<X> id=<id>` means the question stays
+  with the owner. An owner answer that comes later replaces either.
 - Look for your answer after each step of other work and at least every 15 minutes
   (`gh issue view "$n" --json comments`). Count a comment only when its
   `authorAssociation` is `OWNER`, `MEMBER` or `COLLABORATOR`. With no answer after 45
@@ -73,7 +74,7 @@ already posts the note for an answer marked `to=owner`, a reviewer status of `er
 deploy run and a late second opinion: post none for those. The comment has exactly three lines:
 
 ```text
-OWNER id=lane-<A|B|C>-<item>-<number, counting up> kind=lane due=<an Eastern time, or none>
+OWNER id=lane-<A|B|C|S>-<item>-<number, counting up> kind=lane due=<an Eastern time, or none>
 <what you need, in one sentence: no media, no capture paths, gentle wording>
 Default: <what you will do meanwhile if nothing comes back>
 ```
@@ -106,8 +107,11 @@ right without a review page when all of this holds:
 Ask on the inbox first; approval is the `ANSWER` line with `correction=approved`, unless the
 owner's answer or D38 already names the correction. It is on at merge, with no switch. Under
 "Queue item and switch" in the pull request body write one line, `Correction, on at merge:` and
-the link to the approval: reviewers and the owner's daily list read it. When it moves recorded
-runs, add dated new recordings and list the earlier values in the body.
+the link to the approval: reviewers and the owner's daily list read it. Each evening Claude lists
+the open and the merged ones for the owner; one that merges after that and is not on the list gets
+a note of its own from the lane that merges it (the merge rule, section 3): three lines, with
+"they stay; say so here to turn any of them back" as the default. When it moves recorded runs, add
+dated new recordings and list the earlier values in the body.
 
 **Working an item.** One `codex/<topic>` branch and pull request per item (or per named part
 where an item says "2 PRs"), cut from fresh `main` in your own worktree; tests first; topic
@@ -177,7 +181,8 @@ simple shape cannot do it; every new shape gets a stable, append-only item id.
 | Dec 23 evening | A pass with the Dec 24 set switched on; its live build label is the fallback |
 | Dec 24 | Owner answers by 10 am; last push about 11 am; **last merge at noon (the freeze)**; release pass from noon |
 | Dec 24, noon to 3 pm | Only small fixes the owner asks for (about an hour each to reach live and be re-checked) |
-| Dec 24, after 3 pm | The family link. Planned: `main` then deploys to a fixed test address, and the family site moves only by a release run the owner approves; the deploy change is its own later pull request |
+| Dec 24, from noon | **The hold.** From noon on Dec 24 nothing merges to `main` except small fixes the owner asks for (until 3 pm) and the deploy change itself. Other merges start again once the deploy change is on `main` and its first run has reached the test address |
+| Dec 24, after 3 pm | The family link, then the deploy change (planned, its own pull request): from then on `main` deploys to a fixed test address, and the family site moves only by a release run the owner approves |
 | About Dec 29 | Planned: a small release the owner approves that reads save shape 2 and still writes shape 1, so the next one can be rolled back |
 | Jan 3, noon | **Second freeze**, then the second release, led by the wider room, the shop and the wallet |
 
@@ -192,6 +197,12 @@ preview at **390 x 844, 340 wide, 360 wide** (the Fold cover range) **and deskto
 pushes, `gh pr ready --undo <n>` first. After any fix, re-walk what it touched. Merge `main`
 into your branch only for a conflict or a moved seam; a head that differs only by merging
 `main` has its review carried forward (marker suffix ` carried=<earlier sha>`).
+
+**Lane S opens ready.** Claude's permissions do not let it mark a pull request ready or edit one.
+So a Claude session opens its pull request ready, not as a draft, once its local checks pass. It
+sets any `gate-ready` label and the full body when it creates it, walks the preview afterwards
+where the change can be seen there and says so in a comment, and answers a reviewer in the new
+commit or in a plain comment that begins "Reply to the reviewer".
 
 **Who reviews.** Claude is primary reviewer of every ready head (`/code-review`): one comment
 and the status `review/primary`. A second Claude model that does not see that verdict gives the
@@ -226,7 +237,7 @@ gh pr view <n> --json comments --jq ".comments[] | select(.body | startswith(\"R
 - `success` and `verdict=pass`: go to the merge rule. `failure` and `verdict=changes`: read
   what blocks, fix, push; the new head is reviewed fresh. `pending`, or a second opinion that
   is still absent: carry on with other work and look again; Claude tells the owner when one is
-  late (over 90 minutes pending, or 60 minutes after `verify` with none).
+  late (over 90 minutes pending, or none an hour after the head was ready with `verify` green).
 - `error`: the owner decides. Three `changes` verdicts from one reviewer on one pull request set
   that status to `error`; stop work on it and tell the owner.
 - A verdict's next three lines say how it was reviewed (the command and level, the rules
@@ -252,12 +263,17 @@ gh pr view <n> --json comments --jq ".comments[] | select(.body | startswith(\"R
    it included) also has `PRESCREEN pr=<n> head=<the same sha> result=pass` in the inbox; a
    head that differs from that one only by merging `main` keeps its line. Work that is switched
    off does not wait for the line: a pre-screen holds its switch, not its merge.
+5. From noon on Dec 24 nothing merges to `main` except small fixes the owner asks for (until
+   3 pm) and the deploy change itself. Other merges start again once the deploy change is on
+   `main` and its first run has reached the test address.
 
 Then `gh pr merge <n> --merge --match-head-commit <sha>`. Any awake Codex lane may merge any
 pull request that meets the rule, `claude/` ones included. Merge one at a time and let each
 merge reach a deploy run before the next; when the newest deploy run is green, up to three
-ready pull requests that share no file may merge back to back. Claude merges nothing and
-audits every merge.
+ready pull requests that share no file may merge back to back. A correction merged after
+5:30 pm Eastern that no corrections note of that day names gets one from the lane that merges
+it: `OWNER id=corrections-<YYYY-MM-DD>-pr<n> kind=corrections due=none`, so that the owner hears
+of it the same day. Claude merges nothing and audits every merge.
 
 The rule is kept by the agents (GitHub itself requires only `verify`). To check and merge:
 
@@ -271,8 +287,11 @@ owner has ruled so in the inbox, and an approved correction; every other look ch
 owner on a page (`docs/LOKI.md` section 11). Label such a pull request `gate-ready` and give it a
 package like any other, with `REQUEST.md` beginning "No owner question: on at merge (item <id>)".
 Claude's `gate-batch` task screens it once `verify` and the first review have passed, and posts
-the line. `result=held` means rework, then a fresh package. For switched-off work, held keeps
-its switch off every page and phone until a later package passes; it does not stop the merge.
+the line. `result=held` means rework, then a fresh package. A fresh package needs a new head: the
+rework itself, `main` brought in, or an empty commit when nothing else changed; captures are
+ignored by git, so redoing them alone moves nothing. Once the pull request has merged, it needs a
+new `gate-ready` pull request. For switched-off work, held keeps its switch off every page and
+phone until a later package passes; it does not stop the merge.
 
 After each merge: read the inbox, then go on.
 
@@ -312,9 +331,10 @@ four gates each, oldest first. The owner can have one sooner: any Claude session
 `KEEP-PREVIEW pr=<n> until=<date>` for it; `gate-batch` posts that for every preview a page or a
 phone run links to.
 
-**Decided flips.** For each batch of answers, Lane A opens one small pull request setting the
-matching `decided` lines (a risky path). Options and off-paths stay until the January clean-up. The
-other lanes do not flip switches.
+**Decided flips.** An answer that reads "look approved" covers the look only: nothing flips until
+the phone check. For each batch of answers with a switch value, Lane A opens one small pull
+request setting the matching `decided` lines (a risky path). Options and off-paths stay until the
+January clean-up. The other lanes do not flip switches.
 
 **Pull request body,** in this order: What changes (no dog named in the title) · Queue item and
 switch (key, options with provisional = today, gate; or the "Correction, on at merge:" line) · Tests
@@ -334,8 +354,9 @@ Corrections to everyday behaviour come first, then fetch and drag-to-throw, then
   room, the shop and the wallet; both dogs eating from one serving, still one at a time, behind
   its own switch.
 - **Lane B:** drag-to-throw (B5) as soon as #66 merges; #83 (the close-up camera), then the
-  close-up controls (B4); the shop sheet (D1); a small wag as the hand lifts after a long stroke,
-  in the ordinary room view, behind its own switch.
+  close-up controls (B2, part 2); B3 and B4 stay separate and keep their A5 holds; the shop sheet
+  (D1); a small wag as the hand lifts after a long stroke, in the ordinary room view, behind its
+  own switch.
 - **Lane C:** evening light from the lamps alone, with more lamps on the side walls if that is too
   dim (key-pose stills first, as a fresh G26 package); then more varied captions, behind a switch.
 - **Lane S:** corrections that share files merge in this order: the opening hello, fetch (#66,
@@ -1060,9 +1081,9 @@ warm, non-overhead light; no glow and no bright rim on the dogs; shadows kept.
 |---|---|
 | Corrections to everyday behaviour, then fetch and drag-to-throw, then whatever else is steady and accepted on a phone | The wider room, the shop and the wallet; the shared serving, the wag as the hand lifts and more varied captions; side by side; everything Dec 24 did not take |
 
-The cut-off times are in the calendar (section 2). Work that aims at Jan 3 may merge at any time
-with its switch at today's behaviour. "On" needs a page, an answer and a flip, so the practical
-cut for Dec 24 is the Dec 23 evening page.
+The cut-off times are in the calendar (section 2). Work that aims at Jan 3 may merge outside a
+freeze and the Dec 24 hold (merge rule, point 5), with its switch at today's behaviour. "On" needs
+a page, an answer and a flip, so the practical cut for Dec 24 is the Dec 23 evening page.
 
 ## 7. After the release
 

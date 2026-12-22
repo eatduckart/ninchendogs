@@ -185,12 +185,14 @@ paraphrase a ruling about Loki.
   https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7930968239 (lane A), 7930968605
   (lane B) and 7930969022 (lane C).
 - Changes: freezes at noon Eastern on Dec 24 and Jan 3; anything not in review by noon on Dec 22
-  aims at Jan 3, drag-to-throw by noon on Dec 23; planned after 3 pm on Dec 24, `main` deploys to a
-  fixed test address and the family site moves by a release run; planned about Dec 29, a small
-  release that reads save shape 2 and still writes shape 1. The three additions each get a switch
-  for Jan 3: one serving still means one dog at a time (2026-12-19), "Long pets pay off" became a
-  small wag as the hand lifts, and clips of both go to the owner first. `AGENTS.md`,
-  `docs/BUILDER-BRIEF.md` and `docs/REVIEW-LOOP.md` say the same. No switch changes.
+  aims at Jan 3, drag-to-throw by noon on Dec 23; planned after 3 pm on Dec 24, `main` deploys to
+  a fixed test address and the family site moves by a release run. Until that change is on `main`
+  and has reached the test address, nothing else merges from noon on Dec 24 but the owner's small
+  fixes; planned about Dec 29, a small release that reads save shape 2 and still writes shape 1.
+  The three additions each get a switch for Jan 3: one serving still means one dog at a time
+  (2026-12-19), "Long pets pay off" became a small wag as the hand lifts, and clips of both go to
+  the owner first. `AGENTS.md`, `docs/BUILDER-BRIEF.md` and `docs/REVIEW-LOOP.md` say the same. No
+  switch changes.
 - Supersedes: adds to "2026-12-20: Release on Dec 24 as a switch-gated train (D32)", whose single
   freeze and direct path to the family site it replaces.
 
@@ -205,11 +207,14 @@ paraphrase a ruling about Loki.
   there, which also holds the new sentence for `docs/LOKI.md` section 11 word for word.
 - Changes: `docs/LOKI.md` section 11 gains that one sentence. The conditions are in
   `docs/BUILDER-BRIEF.md` section 1; `inbox-answers` may approve a correction that meets them all
-  (`correction=approved`), and `gate-batch` lists the day's ones for the owner each evening. Already
-  approved, each its own pull request in Claude's lane: the opening hello, the water visits (A19),
-  the turns (A16, A26), and recovery when graphics are lost; after Dec 24, the rest of the two-tab
-  save case, the music track offline (A56) and a chase that stalls by the window. Recorded runs a
-  correction moves get dated new recordings, with the earlier values in the pull request.
+  (`correction=approved`). `gate-batch` lists the open and the merged ones for the owner each
+  evening, and one that merges later the same evening gets a note of its own. Already approved,
+  each its own pull request in Claude's lane: the opening hello, the water visits (A19), the turns
+  (A16, A26), and recovery: one automatic retry when graphics are lost, no blank room if that
+  happens while the save opens, late resizing, and a load limit that counts only silence. After
+  Dec 24: the rest of the two-tab save case, storage that reopens by itself, the music track
+  offline (A56) and a chase that stalls by the window. Recorded runs a correction moves get dated
+  new recordings, with the earlier values in the pull request.
 - Supersedes: Codex building everything (D34), for this lane only; adds to "2026-12-20: The
   three-agent loop, merging, lanes, review pages and CI (D34)".
 
@@ -220,19 +225,20 @@ paraphrase a ruling about Loki.
   reserve; core game first with two builders (recommended), the same plus existing credits, or keep
   everything going; a separate Claude check (recommended), Gemini using credits, or one review; any
   awake Codex chat (recommended), Codex chats and Claude, or keep it as it is.
-- Chosen: "Press the reset, no paid use (Recommended)"; "Keep everything going", adding that the Codex
-  credits already on the account may be used; "A separate Claude check (Recommended)"; "Any awake Codex chat (Recommended)".
+- Chosen: "Press the reset, no paid use (Recommended)"; "Keep everything going, we have [...]
+  usage credits if needed" (the amount is left out here); "A separate Claude check (Recommended)";
+  "Any awake Codex chat (Recommended)".
 - Source: the owner's selections in the Claude session of 2026-12-21, evening, and the plan approved
   there. Pull request 100 (the credits setting) was closed by the owner, unmerged, on 2026-12-21.
 - Changes: no review stops at a usage figure; one owner note near 95%. The saved task
   `review-second` (Fable 5.2, with Opus 5.5 while Fable's own weekly limit is above 90%) sets
   `review/second`, and the Gemini loop rests once that task has done one real review. Risky heads,
   and `claude/` heads beyond the shared logs, merge only with `review/second` success. Three Codex
-  lanes keep going on existing credits; none are bought. Working details settled with the plan:
-  `loop-watch` starts the tasks; two contract pull requests may be open when they share no file;
-  three ready ones that share no file may merge back to back; switched-off work does not wait for a
-  pre-screen. The merge rule is printed in `AGENTS.md`, `docs/BUILDER-BRIEF.md` and
-  `docs/REVIEW-LOOP.md`.
+  lanes keep going; the Codex credits already on the account are used only if the week runs out,
+  and none are bought. Working details settled with the plan: `loop-watch` starts the tasks; two
+  contract pull requests may be open when they share no file; three ready ones that share no file
+  may merge back to back; switched-off work does not wait for a pre-screen. The merge rule is
+  printed in `AGENTS.md`, `docs/BUILDER-BRIEF.md` and `docs/REVIEW-LOOP.md`.
 - Supersedes: "2026-12-21: The second-opinion loop may use AI credits (D34)" (`main` never carried
   that setting); "2026-12-21: Lane A may merge another lane's passed contract (D34)"; the 85% floor
   and the Gemini second opinion in "2026-12-20: Reviewer roles swapped (D34)".
