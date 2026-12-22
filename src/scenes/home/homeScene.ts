@@ -67,6 +67,8 @@ export interface HomeFrame {
   readonly simTime: number;
   /** Where a toy held by this dog goes; null when the dog's rig has no carry socket. */
   readonly gripOf: (dog: DogId) => TransformNode | null;
+  /** A loose toy held for a drag, including while a clear way opens up. */
+  readonly toyInHand?: (toy: ToyId) => boolean;
   /** The faces just drawn all look into the room, clear of the window. */
   readonly facesClearForBird?: boolean;
   /** The selected head in this frame's pose, after looking at the camera. */
@@ -325,10 +327,13 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
         const toy = toys.get(id);
         if (!toy) continue;
         const now = curr.toys[id];
-        toy.root.setEnabled(!!now);
-        // A toy not in the room has no shadow left behind either.
-        if (!now) {
+        // A nudge has no sight line. A throw or a dog taking the toy is always visible.
+        const inHand = floorToys && now && !now.heldBy && !now.then && (!now.inFlight || !now.sight) && frame.toyInHand?.(id);
+        toy.root.setEnabled(!!now && !inHand);
+        if (!now || inHand) {
           toyShadows.get(id)?.setEnabled(false);
+          // If a dog takes it now, show it at the grip, not easing from an earlier spot.
+          if (inHand) shownToys.delete(id);
           continue;
         }
         const rot = (toy.root.rotationQuaternion ??= Quaternion.Identity());

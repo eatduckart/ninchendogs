@@ -322,7 +322,10 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
           && placed.every(({ actor }) => (actor.debug.face()?.face.z ?? -1) > 0.1);
         const mode = options.features?.['home.closeUp'];
         const closeHead = closeUp && mode && mode !== 'room' ? byId.get(closeUp)?.debug.face()?.headAt : undefined;
-        home.update({ prev, curr, alpha: a, simTime, gripOf: (dog) => byId.get(dog)?.grip ?? null, facesClearForBird, closeHead });
+        home.update({
+          prev, curr, alpha: a, simTime, gripOf: dog => byId.get(dog)?.grip ?? null,
+          toyInHand: options.toyInHand, facesClearForBird, closeHead,
+        });
         if (contextLost) return;
         readyEngine.beginFrame();
         readyScene.render();

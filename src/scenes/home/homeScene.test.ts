@@ -104,6 +104,7 @@ describe('a tossed toy as the home scene draws it', () => {
       expect(frame(down, down)).toBe(false);
       const held = { ...resting, heldBy: 'dog-a' };
       expect(frame(down, world(1.2, held))).toBe(true);
+      expect(ball.position.z).toBeCloseTo(grip.position.z);
       expect(frame(world(1.2, held), world(1.6, held))).toBe(true);
       expect(ball.position.z).toBeCloseTo(grip.position.z);
     });
