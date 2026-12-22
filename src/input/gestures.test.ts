@@ -112,6 +112,7 @@ describe('gesture wiring', () => {
       ['a slow finish on a short drag', 20, 138, 30, 143],
       ['a rest', 30, 175, 80, 175],
       ['a slow finish', 30, 175, 50, 178],
+      ['one late movement', 120, 300, 5, 300],
       ['a turn back', 30, 175, 30, 155],
       ['a turn back past the starting point', 30, 140, 30, 55],
       ['a small last movement after a hold', 200, 160, 20, 168],
@@ -150,7 +151,7 @@ describe('gesture wiring', () => {
       expect(floorAt).toHaveBeenCalledWith(230, 100, { dx: 90, dy: 0, metres: 0.6 });
     });
 
-    it.each([30, 60, 120, 240])('keeps a steady flick at the same strength at %i samples per second', hz => {
+    it.each([30, 60, 120, 240, 500, 1000])('keeps a steady flick at the same strength at %i samples per second', hz => {
       for (let i = 1; i <= hz / 10; i++) {
         const t = Math.round(i * 1000 / hz);
         vi.advanceTimersByTime(t - performance.now());
@@ -161,6 +162,39 @@ describe('gesture wiring', () => {
       expect(flick.metres).toBeCloseTo(0.3, 7);
       expect(flick.dx).toBeGreaterThan(0);
       expect(flick.dy).toBe(0);
+    });
+
+    it('remembers a turn back with a move every 2 ms', () => {
+      vi.advanceTimersByTime(300);
+      for (let t = 0; t <= 100; t += 2) {
+        if (t) vi.advanceTimersByTime(2);
+        canvas.dispatchEvent(pointer('pointermove', 150 + Math.abs(t - 20)));
+      }
+      canvas.dispatchEvent(pointer('pointerup', 230));
+      expect(floorAt.mock.calls).toEqual([[230, 100]]);
+    });
+
+    it('remembers a turn at 240 Hz through 42 ms of stationary touches', () => {
+      vi.advanceTimersByTime(300);
+      for (let i = 0; i <= 34; i++) {
+        const t = Math.round(i * 1000 / 240);
+        vi.advanceTimersByTime(300 + t - performance.now());
+        const x = 150 + 1.2 * Math.abs(Math.min(t, 100) - 14);
+        canvas.dispatchEvent(pointer('pointermove', x));
+      }
+      canvas.dispatchEvent(pointer('pointerup', 253.2));
+      expect(floorAt.mock.calls).toEqual([[253.2, 100]]);
+    });
+
+    it('keeps the exact point when a burst of moves could hide a turn', () => {
+      vi.advanceTimersByTime(300);
+      for (let t = 0; t <= 100; t++) {
+        vi.advanceTimersByTime(1);
+        canvas.dispatchEvent(pointer('pointermove', 150 + t));
+        canvas.dispatchEvent(pointer('pointermove', 150 + t));
+      }
+      canvas.dispatchEvent(pointer('pointerup', 250));
+      expect(floorAt.mock.calls).toEqual([[250, 100]]);
     });
 
     it.each([0, 16, 33, 37, 42, 50, 80])('distinguishes a lift delivered %i ms after the last moving touch from a rest', gap => {

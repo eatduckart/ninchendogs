@@ -6,6 +6,7 @@ import { createWorld, stepWorld } from '../sim/world';
 import {
   GESTURE,
   IDLE,
+  flickAtLift,
   pointerCancel,
   pointerDown,
   pointerHeld,
@@ -63,6 +64,17 @@ describe('gestures', () => {
     const up = pointerUp(aiming.state, 1, at(201, 130, 2090), aim);
     expect(up).toEqual({ state: IDLE, intents: [{ kind: 'toss-toy', toy: 'ball', to: aim, aim }] });
     expect(pointerUp(up.state, 1, at(201, 130, 2100), aim)).toEqual({ state: IDLE, intents: [] });
+  });
+
+  it('bounds repeated samples and reads speed again once the full movement is visible', () => {
+    const toy: PickResult = { kind: 'toy', toy: 'ball', at: { x: 0, z: 0 } };
+    let state = pointerDown(IDLE, 1, at(100, 100, 0), toy).state;
+    for (let i = 0; i < 200; i++) state = pointerMove(state, 1, at(140, 100, 300), none).state;
+    state = pointerMove(state, 1, at(180, 100, 360), none).state;
+    if (state.kind !== 'aiming') throw new Error('Expected a toy drag');
+    expect(state.samples).toHaveLength(160);
+    expect(flickAtLift(state.samples, at(230, 100, 400))).toBeUndefined();
+    expect(flickAtLift(state.samples, at(230, 100, 401))?.metres).toBe(0.6);
   });
 
   it('puts the aim away quietly on a cancellation or a lift beyond the canvas', () => {
