@@ -87,17 +87,28 @@ describe('gestures', () => {
     expect(flickAtLift(rest, at(160, 100, 101.1))).toBeUndefined();
   });
 
-  it('keeps a diagonal at 300 CSS px per second precise across the speed span', () => {
-    const path = [at(170, 370, 0), at(171.8, 372.4, 20)];
+  it.each([0, 131058.3])('keeps a diagonal at 300 CSS px per second precise from %s ms', t => {
+    const path = [at(170, 370, t), at(171.8, 372.4, t + 20)];
     // 7.2 px across and 9.6 down is 12 px in 40 ms. The last step alone is faster.
-    expect(flickAtLift(path, at(177.2, 379.6, 40))).toBeUndefined();
-    expect(flickAtLift(path, at(177.2001, 379.6, 40))?.metres).toBeGreaterThan(0);
+    expect(flickAtLift(path, at(177.2, 379.6, t + 40))).toBeUndefined();
+    expect(flickAtLift(path, at(177.2001, 379.6, t + 40))?.metres).toBeGreaterThan(0);
   });
 
   it('keeps a final diagonal at 300 CSS px per second precise after a quicker step', () => {
     const path = [at(170, 370, 40), at(182, 386, 76)];
     expect(flickAtLift(path, at(185.6, 390.8, 96))).toBeUndefined();
     expect(flickAtLift(path, at(185.6001, 390.8, 96))?.metres).toBeGreaterThan(0);
+  });
+
+  it('includes a turn exactly 100 ms before lift on a fractional event clock', () => {
+    const toy: PickResult = { kind: 'toy', toy: 'ball', at: { x: 0, z: 0 } };
+    let state = pointerDown(IDLE, 1, at(100, 100, 45.8), toy).state;
+    for (const [ms, x] of [[75.8, 108], [95.8, 100], [107.8, 89]]) {
+      state = pointerMove(state, 1, at(x, 100, ms), none).state;
+    }
+    if (state.kind !== 'aiming') throw new Error('Expected a toy drag');
+    expect(flickAtLift(state.samples, at(40, 100, 145.8))).toBeUndefined();
+    expect(flickAtLift(state.samples, at(40, 100, 145.801))?.metres).toBe(0.6);
   });
 
   it('puts the aim away quietly on a cancellation or a lift beyond the canvas', () => {
