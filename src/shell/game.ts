@@ -37,6 +37,7 @@ import { MAX_FRAME_MS, tickClock } from './clock';
 import { chipsFor, patchHud, pendingToysFor } from './hudModel';
 import { lightingTime } from './lightingTime';
 import { FRESH_PACE, pace, type PaceState } from './pacing';
+import { withPractice } from './practice';
 import type { SaveSession } from './saveSession';
 
 /** The HUD follows the simulation about ten times a second. */
@@ -217,7 +218,7 @@ export function createGame(deps: GameDeps): Game {
     ctx = {
       packs: new Map(packs.map((p) => [p.id, p])),
       layout,
-      features,
+      features: withPractice(features, packs, () => saves?.active().current()),
       newMoods: gateValue('dogs.newMoods', devMode) === 'proposed',
     };
     curr = createWorld(ctx, { seed: deps.seed(), roster: packs.map((p) => p.id) });
