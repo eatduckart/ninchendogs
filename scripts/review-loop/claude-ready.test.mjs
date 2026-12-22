@@ -197,6 +197,17 @@ describe('auditMerges', () => {
     const withSecond = merged({ statusCheckRollup: [check('verify'), status('review/primary', 'SUCCESS'), status('review/second', 'FAILURE')] });
     expect(auditMerges([withSecond], lists, NOW, 180)[0].departures).toEqual(['review/second was failure']);
   });
+  it('judges each merge by the lists in force when it merged', () => {
+    const shell = { files: [{ path: 'src/shell/game.ts' }], changedFiles: 1 };
+    const grown = { ...lists, risky: parseList('src/sim/\nsrc/shell/\n') };
+    const listsAt = (pr) => ({ 1: lists, 2: grown })[pr.number] ?? null;
+    const [before, after, unread] = auditMerges([merged({ number: 1, ...shell }), merged({ number: 2, ...shell }), merged({ number: 3, ...shell })], grown, NOW, 180, undefined, listsAt);
+    expect(before).toMatchObject({ departures: [], risky: false });
+    expect(before.lists).toBeUndefined();
+    expect(after.departures).toEqual(['merged without the second opinion this change needs']);
+    // Where they cannot be read, today's lists judge it, and the entry says so.
+    expect(unread).toMatchObject({ departures: ['merged without the second opinion this change needs'], lists: 'today' });
+  });
   it('looks only inside its window, remembers an audit note and accepts a carried verdict as evidence', () => {
     expect(auditMerges([merged({ mergedAt: ago(200) })], lists, NOW, 180)).toEqual([]);
     const carried = said(`REVIEW primary head=${SHA} verdict=pass carried=${'b'.repeat(40)}`);

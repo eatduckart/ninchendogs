@@ -121,6 +121,8 @@ export interface GameViewOptions {
   readonly features?: GameFeatures;
   /** Local time for the room's visual lighting only; null keeps the usual daytime light. */
   readonly lightingTime?: () => Date | null;
+  /** Is this loose toy in the player's hand while aiming or waiting to throw? Absent means no. */
+  readonly toyInHand?: (toy: ToyId) => boolean;
   readonly quality: Quality;
   readonly reducedMotion: boolean;
   /** 0..1 while models download and prepare. */
