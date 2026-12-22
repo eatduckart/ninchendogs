@@ -255,11 +255,19 @@ describe('gesture wiring', () => {
       expect(floorAt.mock.calls).toEqual([[123, 100]]);
     });
 
-    it.each([0, 42])('keeps a slow 60 Hz start through a quick last step and a %i ms lift delay', delay => {
-      for (const [ms, x] of [[17, 102], [33, 104], [50, 106], [67, 108], [83, 109.5], [100, 111]]) moveAt(ms, x);
-      if (delay) moveAt(116, 123);
-      liftAt(116 + delay, 123);
+    it.each([[100, 0], [101, 0], [116, 0], [116, 42]])('keeps a slow 60 Hz approach through %i ms and a %i ms lift delay', (end, delay) => {
+      for (const [ms, x] of [[17, 102], [33, 104], [50, 106], [67, 108], [83, 109.5], [100, 111]]) {
+        moveAt(ms + end - 116, x);
+      }
+      if (delay) moveAt(end, 123);
+      liftAt(end + delay, 123);
       expect(floorAt.mock.calls).toEqual([[123, 100]]);
+    });
+
+    it('keeps the exact point after crossing the tap area in 120 ms and sliding 12 px in 8 ms', () => {
+      for (let x = 2; x <= 12; x += 2) moveAt(x * 10, 100 + x);
+      liftAt(128, 124);
+      expect(floorAt.mock.calls).toEqual([[124, 100]]);
     });
 
     it('keeps a slow start precise when the tap area takes longer to cross', () => {
@@ -268,11 +276,65 @@ describe('gesture wiring', () => {
       expect(floorAt.mock.calls).toEqual([[100, 75]]);
     });
 
-    it('remembers a moving start inside the tap area when the press leaves the last 100 ms', () => {
+    it('reads the full moving start when only 34 ms of aiming remain', () => {
       moveAt(40, 101.01);
       moveAt(76, 114.01);
       liftAt(110, 164.01);
-      expect(floorAt).toHaveBeenCalledWith(164.01, 100, { dx: expect.closeTo(50), dy: 0, metres: 0.6 });
+      expect(floorAt).toHaveBeenCalledWith(164.01, 100, { dx: expect.closeTo(64.01), dy: 0, metres: expect.any(Number) });
+      expect(floorAt.mock.calls[0][2]!.metres).toBeCloseTo(0.6 * (64010 / 110 - 300) / 800, 7);
+    });
+
+    it('uses the first movement after a rest for both time and distance', () => {
+      moveAt(50, 99.5);
+      moveAt(70, 103);
+      moveAt(105, 105);
+      moveAt(140, 109);
+      moveAt(150, 112);
+      liftAt(180, 167);
+      expect(floorAt).toHaveBeenCalledWith(167, 100, { dx: 64, dy: 0, metres: expect.any(Number) });
+      expect(floorAt.mock.calls[0][2]!.metres).toBeCloseTo(0.6 * (64000 / 110 - 300) / 800, 7);
+    });
+
+    it.each([0, 42])('keeps a turn inside the tap area through a %i ms lift delay', delay => {
+      moveAt(30, 108);
+      moveAt(50, 100);
+      expect(aiming).not.toHaveBeenCalled();
+      moveAt(62, 89);
+      if (delay) moveAt(90, 40);
+      liftAt(90 + delay, 40);
+      expect(floorAt.mock.calls).toEqual([[40, 100]]);
+    });
+
+    it('keeps an early turn in view even when the hand moves forward again before pickup', () => {
+      moveAt(20, 107);
+      moveAt(42, 104);
+      moveAt(55, 120);
+      liftAt(72, 165);
+      expect(floorAt.mock.calls).toEqual([[165, 100]]);
+    });
+
+    it.each([0.2, 0.5, 1])('allows a %s px drift during a rest before a fresh flick', drift => {
+      moveAt(20, 100 - drift);
+      moveAt(50, 100);
+      moveAt(60, 112);
+      liftAt(100, 162);
+      expect(floorAt).toHaveBeenCalledWith(162, 100, { dx: 50, dy: 0, metres: 0.6 });
+    });
+
+    it('reads a fresh flick once a turn in the tap area is outside the movement window', () => {
+      moveAt(10, 108);
+      moveAt(20, 100);
+      moveAt(110, 112);
+      liftAt(170, 202);
+      expect(floorAt).toHaveBeenCalledWith(202, 100, { dx: 90, dy: 0, metres: 0.6 });
+    });
+
+    it('keeps the exact point when the sample limit could hide a turn in the tap area', () => {
+      moveAt(10, 104);
+      for (let i = 0; i < 180; i++) moveAt(20, 100 + i / 20);
+      moveAt(32, 112);
+      liftAt(54, 145);
+      expect(floorAt.mock.calls).toEqual([[145, 100]]);
     });
 
     it.each([[0, 8], [0.5, 34], [1, 35]] as const)('reads a rest of %s px at the press then %i ms of movement', (drift, span) => {
