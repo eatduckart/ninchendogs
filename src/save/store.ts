@@ -1,6 +1,6 @@
 /**
  * The session's save. Boot opens one store. It batches updates for about a second, starting
- * the read-merge-write transaction (db.ts) promptly when a play has just been counted.
+ * the read-merge-write transaction (db.ts) promptly when care has just been counted.
  * Nothing here throws to callers: while IndexedDB is still opening, status is 'opening' and
  * changes queue up; when IndexedDB is missing or refuses, play goes on with the progress held in
  * memory and status 'unavailable'.
@@ -55,7 +55,7 @@ export interface SaveStore {
   /** The save as play sees it now, including changes not yet written. */
   current(): SaveV1;
   /**
-   * Applies a change now. A counted play brings the next write forward. The result is
+   * Applies a change now. Counted care brings the next write forward. The result is
    * joined with the current save, so nothing can go down. A change that throws or returns an
    * invalid save is skipped. `fn` must be pure (capture `now` and events outside it): the store
    * may run it again on top of what another tab stored, which keeps both tabs' counts exact.
@@ -215,11 +215,13 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
 
   function schedule(delay = writeDelay): void {
     if (mode !== 'ready') return;
-    // A reload can follow a set-down before the usual batch timer fires. Start the
-    // device transaction now, including any earlier changes. During a write, check
-    // again against the committed base when it finishes. Keep retry delays intact.
-    if (!saving && failures === 0 && Object.entries(view.dogs).some(([id, dog]) =>
-      dog.plays > (dogEntry(base.dogs, id)?.plays ?? 0))) {
+    // Care can be followed by a reload before the usual batch timer fires. Include
+    // earlier changes, let a write in progress finish and preserve the retry delay.
+    if (!saving && failures === 0 && Object.entries(view.dogs).some(([id, dog]) => {
+      const before = dogEntry(base.dogs, id);
+      return dog.plays > (before?.plays ?? 0) || dog.pets > (before?.pets ?? 0) ||
+        dog.meals > (before?.meals ?? 0) || dog.drinks > (before?.drinks ?? 0);
+    })) {
       void flush();
       return;
     }
@@ -254,8 +256,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
     settle(reason);
   }
 
-  /** Another tab adopted the old guest while this one was playing. Replay only this tab's
-   * pending edits into an isolated, exportable visit. The old base stays with its player. */
+  /** Another guest is now current. Keep just this tab's pending edits in a separate, exportable visit. */
   function keepSeparate(): void {
     const own = replayChanges(emptySave(opts.device, opts.build, opts.now()), queue, null);
     if (!own) throw new Error('save: the separate guest copy is not ready');
@@ -280,21 +281,33 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
         toMemory('unavailable');
         return;
       }
-      // Check queued changes in the same transaction as the read, before updating either copy.
+      // The first read can outlast the wait at startup. Take the queue inside its
+      // transaction once the stored record and backup are available. Keep a
+      // returning connection bound to its original guest and its original batch.
+      // On a retry, edits during the read need the next write if the guest is the same.
       const request = snapshot(restoreBase ? base : null);
-      const result = await commitSave(connection, request);
+      let taken = request.changes.length;
+      const result = await commitSave(connection, {
+        ...request,
+        openingChanges: record === null ? () => {
+          if (token !== generation) throw new Error('save: the visit has changed');
+          taken = queue.length;
+          return { changes: queue.slice(), accepted: taken ? view : null };
+        } : undefined,
+      });
       if (token !== generation) return;
-      if (result.kind === 'separate') return keepSeparate();
+      // Even a retry with no edits at the snapshot can have some by the time the read completes.
+      if (result.kind === 'separate' || (result.movedGuest && queue.length > 0)) return keepSeparate();
       if (result.kind === 'newer') {
         if (result.readable) {
-          const known = restoreBase ? mergeSaves(base, result.readable) : result.readable;
+          const known = restoreBase && !result.movedGuest ? mergeSaves(base, result.readable) : result.readable;
           view = replayChanges(known, queue, queue.length ? view : null) ?? view;
         }
         toMemory('newer');
         return;
       }
       record = result.key;
-      acceptStored(result.save, request.changes.length);
+      acceptStored(result.save, taken);
       db = connection;
       mode = 'ready';
       if (queue.length > 0) schedule();

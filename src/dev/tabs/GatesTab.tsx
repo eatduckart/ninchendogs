@@ -7,9 +7,10 @@ import { useEffect, useState } from 'preact/hooks';
 import { GATE_SWITCHES, gateValue, setGateOverride, type GateSwitch } from '../../config/gates';
 import type { DogFraming } from '../../engine/types';
 import { note } from '../log';
+import { RELEASE_SET } from '../releaseSet';
 import { changedGates } from '../state';
 import type { DevHooks } from '../types';
-import { Note, Section } from '../ui';
+import { Note, Section, Status } from '../ui';
 
 /** The switch the on-screen size line sits beside. */
 const FRAMING_KEY = 'home.camera';
@@ -37,9 +38,50 @@ function FramingReadout({ hooks }: { readonly hooks: DevHooks }) {
 /** The option used without an override, including any hold for review. */
 const defaultOption = (sw: GateSwitch): string => sw.decided ?? sw.provisional;
 
+type Choices = Readonly<Partial<Record<string, string>>>;
+
+/** Whether every switch reads as it would with these choices alone, whatever is stored. */
+const deviceMatches = (choices: Choices): boolean =>
+  GATE_SWITCHES.every((sw) => gateValue(sw.key, true) === (choices[sw.key] ?? defaultOption(sw)));
+
+/** Today's game, the Dec 24 set, or anything else. */
+export function stateOfDevice(): 'today' | 'set' | 'mix' {
+  if (deviceMatches({})) return 'today';
+  return deviceMatches(RELEASE_SET) ? 'set' : 'mix';
+}
+
+const STATE_TEXT = {
+  today: "This device is set to today's game.",
+  set: 'This device is set to the Dec 24 set.',
+  mix: "This device is set to a mix: neither today's game nor the Dec 24 set.",
+} as const;
+
+/** Clears every override, then stores these choices. */
+function storeChoices(choices: Choices): void {
+  for (const sw of GATE_SWITCHES) setGateOverride(sw.key, null);
+  for (const sw of GATE_SWITCHES) {
+    const option = choices[sw.key];
+    if (option && option !== defaultOption(sw)) setGateOverride(sw.key, option);
+  }
+}
+
+/**
+ * Moves the device to exactly these choices. setGateOverride stays quiet when storage refuses a
+ * write, so the switches are read back: false means the device did not keep them all, and the
+ * earlier choices are put back.
+ */
+export function applyChoices(choices: Choices): boolean {
+  const before = Object.fromEntries(GATE_SWITCHES.map((sw) => [sw.key, gateValue(sw.key, true)]));
+  storeChoices(choices);
+  if (deviceMatches(choices)) return true;
+  storeChoices(before);
+  return false;
+}
+
 export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
   // Overrides live in localStorage, so a counter re-reads them after each change.
   const [, setVersion] = useState(0);
+  const [refused, setRefused] = useState(false);
 
   const choose = (sw: GateSwitch, option: string | null): void => {
     const chosen = option ?? defaultOption(sw);
@@ -47,13 +89,41 @@ export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
     setGateOverride(sw.key, chosen === defaultOption(sw) ? null : chosen);
     changedGates.value = new Set([...changedGates.value, sw.key]);
     note(`Gate ${sw.key} set to ${chosen} (dev panel; applies on reload)`);
+    setRefused(false);
     setVersion((v) => v + 1);
+  };
+
+  /** Moves the whole device to these choices and reloads, or says calmly that it could not. */
+  const chooseAll = (choices: Choices, name: string): void => {
+    const before = GATE_SWITCHES.map((sw) => gateValue(sw.key, true));
+    const kept = applyChoices(choices);
+    const changed = GATE_SWITCHES.filter((sw, i) => gateValue(sw.key, true) !== before[i]);
+    changedGates.value = new Set([...changedGates.value, ...changed.map((sw) => sw.key)]);
+    note(kept ? `Gates set to ${name} (dev panel; reloading)` : `Gates not set to ${name}: this device did not keep the change`);
+    setRefused(!kept);
+    setVersion((v) => v + 1);
+    if (kept) location.reload();
   };
 
   const overridden = GATE_SWITCHES.filter((sw) => gateValue(sw.key, true) !== defaultOption(sw));
 
   return (
     <>
+      <Section title="Dec 24 set">
+        <p class="dev-note" data-testid="dev-release-state">
+          {STATE_TEXT[stateOfDevice()]}
+        </p>
+        <Status text={refused ? 'This device could not keep that change, so the game was not reloaded.' : ''} />
+        <div class="dev-actions">
+          <button type="button" class="dev-btn" onClick={() => chooseAll(RELEASE_SET, 'the Dec 24 set')}>
+            Try the Dec 24 set
+          </button>
+          <button type="button" class="dev-btn" onClick={() => chooseAll({}, "today's game")}>
+            Back to today
+          </button>
+        </div>
+        <Note>Each button clears every choice below first, then reloads.</Note>
+      </Section>
       <Section title="Gate switches">
         <Note>
           Changes apply on reload, on this device only, and only while dev mode is on.
