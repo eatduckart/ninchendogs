@@ -163,6 +163,24 @@ describe('gesture wiring', () => {
       expect(flick.dy).toBe(0);
     });
 
+    it.each([0, 16, 33, 37, 42, 50, 80])('distinguishes a lift delivered %i ms after the last moving touch from a rest', gap => {
+      // A phone-sized browser delivered an upward flick with the lift 37 ms after the final move.
+      vi.advanceTimersByTime(300);
+      canvas.dispatchEvent(pointer('pointermove', 195, 676));
+      vi.advanceTimersByTime(27);
+      canvas.dispatchEvent(pointer('pointermove', 195, 619));
+      vi.advanceTimersByTime(33);
+      canvas.dispatchEvent(pointer('pointermove', 195, 537));
+      vi.advanceTimersByTime(gap);
+      canvas.dispatchEvent(pointer('pointerup', 195, 537));
+      if (gap >= 50) expect(floorAt.mock.calls).toEqual([[195, 537]]);
+      else {
+        const flick = floorAt.mock.calls[0][2];
+        expect(flick).toMatchObject({ dx: 0, metres: 0.6 });
+        expect(flick!.dy).toBeLessThan(0);
+      }
+    });
+
     it('lets a change of direction settle even when the last movement alone would be fast', () => {
       vi.advanceTimersByTime(30);
       canvas.dispatchEvent(pointer('pointermove', 162));
