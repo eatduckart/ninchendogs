@@ -333,6 +333,10 @@ describe('gatesState', () => {
     const merged = (n, days, comments = []) => pack({ number: n, mergedAt: new Date(at - days * 86400000).toISOString(), comments });
     const g = gatesState([], [merged(1, 1), merged(2, 6), merged(3, 1, [c('Included in review page 2026-12-20 pm', 60)])], [], at);
     expect(g.packages.map((p) => [p.pr, p.state])).toEqual([[1, 'merged']]);
+    const paged = [merged(3, 1, [c('Included in review page 2026-12-20 pm', 60)])];
+    const later = gatesState([], paged, [c(`PRESCREEN pr=3 head=${'b'.repeat(40)} result=pass`, 70)], at);
+    expect(later.packages).toEqual([{ pr: 3, sha: SHA, state: 'merged', earlier: { head: 'b'.repeat(40), result: 'pass' } }]);
+    expect(gatesState([], paged, [c(`PRESCREEN pr=3 head=${SHA} result=pass`, 70)], at).packages).toEqual([]);
   });
   it('says a page is due in its half day until one is posted, or on request', () => {
     const due = (iso, rows = []) => gatesState([], [], rows, Date.parse(iso)).pageDue;
@@ -342,7 +346,6 @@ describe('gatesState', () => {
     expect(due('2026-12-21T22:30:00Z')).toBe(true); // 5:30 pm
     expect(due('2026-12-21T12:30:00Z')).toBe(false); // 7:30 am
     expect(due('2026-12-21T19:00:00Z')).toBe(false); // 2 pm
-    expect(due('2026-12-21T22:30:00Z')).toBe(true); // 5:30 pm
     expect(due('2026-12-21T16:00:00Z', [c('Review page 2026-12-21 am', 60)])).toBe(false);
     expect(due('2026-12-21T16:00:00Z', [c('Review page 2026-12-21 am', 60), c('PAGE REQUEST', 5)])).toBe(true);
     expect(due('2026-12-21T16:00:00Z', [c('PAGE REQUEST', 65), c('Review page 2026-12-21 am', 60)])).toBe(false);
