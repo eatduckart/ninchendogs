@@ -19,7 +19,7 @@ import {
 import { finish, GIVE_STEP_M, GIVE_UP_S, PRESS_M, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, turnLetBe, viewerPoint, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { fetchOdds } from './practice';
-import { chooseRoutine, restPlace, spaceGoal, tuckedDuringVisit, wanderPoint } from './routines';
+import { chooseRoutine, restPlace, sitsDuringVisit, spaceGoal, wanderPoint } from './routines';
 import type { Mind, Routine, SimDog } from './state';
 import { floorMotion, lyingToys, TOY_SIZE_M } from './tossPath';
 import { noseMeets, nudgeFlight, nudgeNoseGap, restingToyBodies } from './toyBodies';
@@ -270,7 +270,7 @@ const SIDE_ON_RAD = (80 * Math.PI) / 180;
 
 function visiting(dog: SimDog, now: number): boolean {
   const r = dog.mind.routine;
-  return (r.kind === 'attend' && r.until > now) || tuckedDuringVisit(dog, now);
+  return (r.kind === 'attend' && r.until > now) || sitsDuringVisit(dog, now);
 }
 
 /** Arriving in idle, the companion has already been standing a while. Turn

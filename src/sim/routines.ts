@@ -24,6 +24,12 @@ export function tuckedDuringVisit({ mind }: SimDog, now: number): boolean {
   return mind.tuckedTouch === true && (mind.closeUntil ?? 0) > now;
 }
 
+/** Sitting with its paw tucked, the hand still there or lifted: the sit is part of the visit until the stay is over. */
+export function sitsDuringVisit(dog: SimDog, now: number): boolean {
+  const r = dog.mind.routine;
+  return tuckedDuringVisit(dog, now) || (r.kind === 'rest' && r.posture === 'sit' && (dog.mind.closeUntil ?? 0) > now);
+}
+
 /** The lift dates the rest of a visit without replacing a newer call, toss or step for room. */
 export function liftHand(dog: SimDog, now: number): Partial<Mind> {
   return dog.mind.routine.kind === 'attend' ? settleWithPlayer(dog, now) : { closeUntil: now + CLOSE_STAY_S };

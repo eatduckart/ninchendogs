@@ -15,7 +15,7 @@ import { reachablePoint, settlePoint, standOff } from './navigation';
 import { recordCare, stablePosture, startFood, startLook, startPlayer, startToy, startWater, toward, TURN_BACK_S, WATCH_YAW_RAD, withinWatch, type Scratch } from './plan';
 import { fetchOdds } from './practice';
 import { nextRandom } from './rng';
-import { liftHand, settleWithPlayer, tuckedDuringVisit } from './routines';
+import { liftHand, settleWithPlayer, sitsDuringVisit, tuckedDuringVisit } from './routines';
 import type { Mind, Routine, SimDog } from './state';
 import { flightSeconds, rollSeconds } from './tossArc';
 import { floorMotion, lyingToys, rearsUp, tossBody, tossPath } from './tossPath';
@@ -621,7 +621,7 @@ export function noticeStimuli(e: IntentEnv): void {
       // now: it watches the toss like any other.)
       // During a stay, a companion setting off or being called need not draw this dog away.
       // A fresh toss still gets its usual watch when someone else fetches it.
-      const visiting = r.kind === 'attend' || tuckedDuringVisit(dog, now);
+      const visiting = r.kind === 'attend' || sitsDuringVisit(dog, now);
       if (dog.petting || (visiting && !thrown) || (s.kind !== 'move' && beforeFirstBite(dog)) ||
           (r.kind === 'toy' && (r.stage === 'chase' || (r.stage === 'pickup' && r.toy !== thrown)))) continue;
       // Watching a toss: the fetcher setting off is only glanced at, never turned to watch.

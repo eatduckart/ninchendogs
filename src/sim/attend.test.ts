@@ -221,6 +221,32 @@ describe('settling with the player in close-up', () => {
       expect(distance(other(chosen).pos, guest(chosen).pos)).toBeGreaterThan(comfortRadius(companion));
     });
 
+    it.each(views)('keeps the sit as part of the visit after the hand lifts in %s', (view) => {
+      const { ctx, world } = seated(view, { kind: 'wander', goal: { x: 0, z: 0.7 }, then: 'sniff', until: 10 });
+      const lifted = stepWorld(world, [{ kind: 'pet', dog: visitor.id, phase: 'end', region: 'paws', strokeSpeed: 0 }], ctx);
+      expect(guest(lifted).mind.tuckedTouch).toBe(false);
+      expect(other(lifted).mind.startedMovingAt).toBe(lifted.t);
+      const together = runFor(lifted, ctx, 1).world;
+      expect(guest(together).mind.routine.kind).toBe('rest');
+      expect(guest(together).posture).toBe('sit');
+      expect(guest(together).rng).toBe(guest(world).rng);
+      // The stay itself is dated by the lift, and by nothing after it.
+      expect(guest(together).mind.closeUntil).toBeCloseTo(lifted.t + 20, 6);
+    });
+
+    it.each(views)('turns side-on before the companion looks around after the hand lifts in %s', (view) => {
+      const { ctx, world } = seated(view, { kind: 'wander', goal: here, then: 'look', until: 10 }, Math.PI);
+      const lifted = stepWorld(world, [{ kind: 'pet', dog: visitor.id, phase: 'end', region: 'paws', strokeSpeed: 0 }], ctx);
+      let looking = 0;
+      runFor(lifted, ctx, 4, undefined, (_, w) => {
+        const dog = other(w);
+        if (dog.mind.body.gesture !== 'look_around') return;
+        const off = angleDelta(headingTo(dog.pos, viewerPoint(ctx.layout)), dog.heading);
+        if (looking++ === 0) expect(Math.abs(off)).toBeLessThanOrEqual(80 * Math.PI / 180 + ALIGN_RAD);
+      });
+      expect(looking).toBeGreaterThan(0);
+    });
+
     it.each(views)('answers a fresh toss during the sit in %s', (view) => {
       const { ctx, world } = seated(view, { kind: 'idle', until: 60 });
       const toss = stepWorld(world, [{ kind: 'toss-toy', toy: 'ball', to: { x: 0.84, z: 0.48 } }], ctx);
