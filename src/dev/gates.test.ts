@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GATE_SWITCHES, gateValue, setGateOverride, type GateSwitch } from '../config/gates';
-import { RELEASE_SET } from './releaseSet';
+import { GATE_SWITCHES, gatesEverChosen, gateValue, setGateOverride, type GateSwitch } from '../config/gates';
+import { RELEASE_SET, startWithReleaseSet } from './releaseSet';
 import { applyChoices, stateOfDevice } from './tabs/GatesTab';
 
 function memoryStorage(): Storage {
@@ -122,12 +122,69 @@ describe('the Dec 24 set', () => {
     }
   });
 
+  it('leaves the garden still, on a fresh device and from the button alike', () => {
+    expect(Object.keys(RELEASE_SET)).not.toContain('home.outsideLife');
+    expect(startWithReleaseSet()).toBe(true);
+    expect(gateValue('home.outsideLife', true)).toBe('still');
+    expect(applyChoices(RELEASE_SET)).toBe(true);
+    expect(gateValue('home.outsideLife', true)).toBe('still');
+  });
+
+  it('keeps a garden visitor the device chose earlier when dev mode is entered', () => {
+    setGateOverride('home.outsideLife', 'bird');
+    expect(startWithReleaseSet()).toBe(false);
+    expect(gateValue('home.outsideLife', true)).toBe('bird');
+  });
+
   it('sets exactly its own switches, and an earlier unrelated choice makes way', () => {
     setGateOverride(unrelated.key, another(unrelated));
     expect(applyChoices(RELEASE_SET)).toBe(true);
     expect(inForce()).toEqual({ ...today, ...RELEASE_SET });
     expect(applyChoices({})).toBe(true);
     expect(inForce()).toEqual(today);
+  });
+
+  it('is on by default on a device that has stored no choice', () => {
+    expect(startWithReleaseSet()).toBe(true);
+    expect(stateOfDevice()).toBe('set');
+    expect(startWithReleaseSet()).toBe(false);
+    for (const sw of GATE_SWITCHES) expect(gateValue(sw.key, false), sw.key).toBe(fallback(sw));
+  });
+
+  it('leaves a stored choice as it is when dev mode is entered again, today included', () => {
+    applyChoices({});
+    expect(startWithReleaseSet()).toBe(false);
+    expect(stateOfDevice()).toBe('today');
+    setGateOverride(unrelated.key, another(unrelated));
+    expect(startWithReleaseSet()).toBe(false);
+    expect(inForce()).toEqual({ ...today, [unrelated.key]: another(unrelated) });
+  });
+
+  it('keeps today when storage takes only part of the set, and starts on the set once there is room', () => {
+    const storage = memoryStorage();
+    // From room for one choice to one character short of the whole set.
+    const whole = JSON.stringify(RELEASE_SET).length;
+    for (const room of [40, Math.floor(whole / 2), whole - 1]) {
+      vi.stubGlobal('localStorage', {
+        ...storage,
+        setItem: (key: string, value: string) => {
+          if (value.length > room) throw new Error('storage is full');
+          storage.setItem(key, value);
+        },
+      });
+      expect(startWithReleaseSet(), String(room)).toBe(false);
+      expect(stateOfDevice(), String(room)).toBe('today');
+      expect(gatesEverChosen(), String(room)).toBe(false);
+    }
+    vi.stubGlobal('localStorage', storage);
+    expect(startWithReleaseSet()).toBe(true);
+    expect(stateOfDevice()).toBe('set');
+  });
+
+  it('stays on today when storage is not available', () => {
+    vi.stubGlobal('localStorage', { ...memoryStorage(), setItem: () => { throw new Error('storage is full'); } });
+    expect(startWithReleaseSet()).toBe(false);
+    expect(stateOfDevice()).toBe('today');
   });
 
   it('changes nothing while dev mode is off', () => {
@@ -152,9 +209,13 @@ describe('the Dec 24 set', () => {
   it('puts the earlier choices back when storage refuses part of the way through', () => {
     const storage = memoryStorage();
     vi.stubGlobal('localStorage', storage);
+    // The last size is one character short of what the button stores for the whole set.
+    applyChoices(RELEASE_SET);
+    const whole = storage.getItem(storage.key(0)!)!.length;
+    storage.clear();
     setGateOverride(unrelated.key, another(unrelated));
     const earlier = inForce();
-    for (const room of [40, 80, 120]) {
+    for (const room of [40, Math.floor(whole / 2), whole - 1]) {
       vi.stubGlobal('localStorage', {
         ...storage,
         setItem: (key: string, value: string) => {
