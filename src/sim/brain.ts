@@ -445,6 +445,12 @@ function nudgeUnderWay(was: Mind['nudge'], d: Draft, scratch: Scratch, now: numb
   return lying && ready && now < was.until ? was : { ...was, stage: 'done', until: now + NUDGE_AGAIN_S };
 }
 
+/** The toys its nose has come down to in this routine (Mind.nosed), with the one of `nudge`, which did not move. */
+function withNosed(was: Mind['nosed'], { toy, at, kind, routineUntil }: NonNullable<Mind['nudge']>): NonNullable<Mind['nosed']> {
+  const before = was && was.kind === kind && was.routineUntil === routineUntil ? was.toys : [];
+  return { kind, routineUntil, toys: [...before.filter((n) => n.toy !== toy), { toy, at }] };
+}
+
 /**
  * What a dog nosing a toy aside would like this step (Mind.nudge): a short walk up to it, facing it,
  * until its grip is nudgeNoseGap short of it (toyBodies; the toy is not a body it walks round meanwhile,
@@ -553,8 +559,9 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   }
   // Held up on its way to a place that is no matter (not a bowl, nor a toy) with its back to the viewer: it lets
   // that be, turns round and looks at the player from where it is, rather than stand there facing away.
+  // (Close enough to that place, here will do (plan reached): the routine goes on from here, its greeting too.)
   if (heldShort !== null && LOOSE_ROUTINES.has(d.routine.kind) && !petting && !tossWatch && dog.posture === 'stand' &&
-    Math.min(heldShort.seconds, m.backTurnedFor ?? 0) >= BACK_TURN_S && !arrived(dog.pos, heldShort.goal) && canFacePlayer(dog, c)) {
+    Math.min(heldShort.seconds, m.backTurnedFor ?? 0) > BACK_TURN_S && !reached(dog, heldShort.goal) && canFacePlayer(dog, c)) {
     finish(d, now);
     d.routine = startLook(now, 'player', LET_BE_LOOK_S);
     heldShort = null;
@@ -818,11 +825,11 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // (Begun where it settled short of a place, it is not drawn back there before it is done.)
   // (A hand laid on it meanwhile leaves it to finish; a dog after a toy has its own ways round, fetch.ts.)
   const sameStay = m.turnStep && (petting !== null || (goal === null ? m.turnStep.stay === null : m.turnStep.stay !== null && distance(goal, m.turnStep.stay) < SAME_GOAL_M));
-  let turnStep = mayTurn && sameStay && m.turnStep && m.turnStep.until > now ? m.turnStep : null;
+  let turnStep = mayTurn && sameStay && !giveWay?.turn && m.turnStep && m.turnStep.until > now ? m.turnStep : null;
   // (A step that gets nowhere ends at once, as when giving way.)
   if (turnStep?.to && turnStep.until - now < TURN_STEP_MAX_S - PRESS_ROUND_S && dog.speed < MOVING_MPS) turnStep = null;
   const heldSteps = Math.round(turnHeldFor / SIM_DT);
-  if (!turnStep && heldSteps > 0 && heldSteps % Math.round((visitOn(dog, c) ? VISIT_STEP_S : TURN_STEP_S) / SIM_DT) === 0 && mayTurn && desire.goal === null && desire.face !== null &&
+  if (!turnStep && !giveWay?.turn && heldSteps > 0 && heldSteps % Math.round((visitOn(dog, c) ? VISIT_STEP_S : TURN_STEP_S) / SIM_DT) === 0 && mayTurn && desire.goal === null && desire.face !== null &&
     (petting || d.routine.kind === 'player' || (d.routine.kind !== 'toy' && (m.backTurnedFor ?? 0) > 0))) {
     const spot = turnRoom(dog, desire.face, c);
     if (spot) turnStep = { ...spot, face: desire.face, stay: goal, until: now + TURN_STEP_MAX_S };
@@ -872,12 +879,12 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // nose a toy aside pushes it on as its nose meets it, then (rarely) a fetch's own pickup waiting on
   // the same reach still gets its go.
   const carried = d.holding;
-  let nosed = m.nosed ?? [];
+  let nosed = m.nosed ?? null;
   if (res.contact === 'pickup' && nudge?.stage === 'push') {
-    const pushed = pushToy(nudge, res.pos, res.heading, env, c), { toy, at } = nudge;
+    const pushed = pushToy(nudge, res.pos, res.heading, env, c);
     if (pushed) glance = pushed;
     // (Its nose came down and nothing moved.)
-    else nosed = [...nosed.filter((n) => n.toy !== toy), { toy, at, from: res.pos }];
+    else nosed = withNosed(nosed, nudge);
     nudge = { ...nudge, stage: 'done', until: now + NUDGE_AGAIN_S };
     if (d.routine.kind === 'toy' && d.routine.stage === 'pickup') toyContact(env, d, 'pickup', res.pos, res.heading);
   } else if (res.contact === 'pickup' || res.contact === 'drop') toyContact(env, d, res.contact, res.pos, res.heading);

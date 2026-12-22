@@ -149,8 +149,10 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
       }
       const look: LookTarget = flying ? { toy: start.toy } : target;
       // There, and its turn to the toy let be for another dog right by it (Mind.giveWay): it lets the toy be, as one
-      // held up on its way does (brain.ts), rather than try the turn again and again.
-      if (!flying && dog.mind.giveWay?.turn && (r.reaching || (stand && arrived(dog.pos, stand.at)))) {
+      // held up on its way does (brain.ts), rather than try the turn again and again. (Facing it already, it picks it up.)
+      const reachTolerance = contactCue(pack, 'pickup') === null ? FACE_TOLERANCE : REACH_FACE_TOLERANCE;
+      const facing = Math.abs(angleDelta(dog.heading, headingTo(dog.pos, target))) <= reachTolerance;
+      if (!flying && !facing && dog.mind.giveWay?.turn && (r.reaching || (stand && arrived(dog.pos, stand.at)))) {
         finish(d, now);
         return still('stand', 'idle', null, target);
       }
@@ -160,8 +162,7 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
       const stretch = !flying && (r.reaching === true || !stand || stuckTime(dog, stand.at) > STRETCH_AFTER_S) && withinStretch(dog.pos, target, pack);
       if (stretch) {
         if (!r.reaching) set({ ...r, reaching: true });
-        const tolerance = contactCue(pack, 'pickup') === null ? FACE_TOLERANCE : REACH_FACE_TOLERANCE;
-        if (Math.abs(angleDelta(dog.heading, headingTo(dog.pos, target))) > tolerance) return still('stand', 'idle', target, target);
+        if (!facing) return still('stand', 'idle', target, target);
         d.body = queueGesture(d.body, 'pickup');
         set({ ...r, stage: 'pickup', stageUntil: 0 });
         return { ...still('stand', 'idle', target, target), reach: target };
@@ -181,8 +182,7 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
       const standAt = stand.at;
       if (!flying && arrived(dog.pos, standAt)) {
         // Turn to the toy first so the authored pickup actually meets it.
-        const tolerance = contactCue(pack, 'pickup') === null ? FACE_TOLERANCE : REACH_FACE_TOLERANCE;
-        if (Math.abs(angleDelta(dog.heading, headingTo(dog.pos, target))) > tolerance) return still('stand', 'idle', target, target);
+        if (!facing) return still('stand', 'idle', target, target);
         d.body = queueGesture(d.body, 'pickup');
         set({ ...r, stage: 'pickup' });
         return { ...still('stand', 'idle', target, target), reach: target };
