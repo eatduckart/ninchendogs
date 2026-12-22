@@ -51,10 +51,11 @@ import { freshPosition, freshWorldMatrix } from '../engine/nodes';
 import { fitFarFraming, fitNearFraming, followFraming, framingFit, type CameraFit } from '../scenes/home/camera';
 import { HOME, perchHeightAt } from '../scenes/home/layout';
 import { startBeg } from '../sim/habits';
-import { startPlayer } from '../sim/plan';
+import { headingTo } from '../sim/math';
+import { startPlayer, viewerPoint } from '../sim/plan';
 import type { Routine, SimDog } from '../sim/state';
 import { fakeContext } from '../sim/testing';
-import type { DogState, Vec2, World } from '../sim/types';
+import type { DogState, Intent, Vec2, World } from '../sim/types';
 import { createWorld, stepWorld } from '../sim/world';
 import { DOG_PACKS } from './registry';
 import { activeHabit, type ActionId, type DogPack } from './types';
@@ -302,6 +303,79 @@ describe.each(DOG_PACKS.map((p) => [p.id, p] as const))('the %s pack, its face a
     before.actor.dispose();
     engine.dispose();
   });
+
+  // G20. Same seed and times as the room and picker comparison. Keep the
+  // camera on the player's side and read the actual head as well as the root.
+  for (const opening of ['quiet', 'greetings']) for (const entry of ['tap', 'key', 'focus alone'] as const) {
+    it(`turns toward the player on a close visit by ${entry} with both dogs home, ${opening}`, () => {
+      const ctx = fakeContext(DOG_PACKS, { features: { 'home.closeUp': 'close-up' } });
+      const dog = pack.id;
+      let w = createWorld(ctx, { roster: DOG_PACKS.map((p) => p.id), seed: 7 });
+      const start = Math.round((entry === 'tap' ? 7.1 : 3.7) / DT);
+      const lift = entry === 'key' ? start + 90 : start;
+      const end = lift + Math.round(20 / DT);
+      const steps: World[] = [];
+      let away = 0, longest = 0;
+      while (w.tick <= end + 3) {
+        const intents: Intent[] = w.tick === 0 && opening === 'greetings'
+          ? w.order.map((dog) => ({ kind: 'call', dog })) : [];
+        if (w.tick === start) {
+          intents.push({ kind: 'attend', dog });
+          if (entry === 'tap') intents.push({ kind: 'tap-dog', dog });
+        }
+        if (entry === 'key' && (w.tick === start || w.tick === lift)) {
+          intents.push({ kind: 'pet', dog, phase: w.tick === lift ? 'end' : 'start', region: 'back', strokeSpeed: 120 });
+        }
+        w = stepWorld(w, intents, ctx);
+        const d = w.dogs[dog] as SimDog;
+        if (w.t <= 9.2) steps.push(w);
+        if (w.tick <= start || w.tick > end) continue;
+        const off = Math.abs(wrap(headingTo(d.pos, viewerPoint(HOME)) - d.heading));
+        away = off > 110 * DEG ? away + 1 : 0;
+        longest = Math.max(longest, away);
+        if (w.tick === end) expect(d.mind.routine.kind).toBe('attend');
+      }
+      const atNine = steps[9 * 60 - 1]!;
+      const view = framings(DOG_PACKS.map((p) => ({ pos: atNine.dogs[p.id]!.pos, pack: p }))).follow;
+      const nearNine = play(rig, pack, view, framesOf(steps, pack)).filter((s) => Math.abs(s.t - 9) <= 0.15);
+      expect(nearNine.length).toBeGreaterThanOrEqual(17);
+      expect(Math.max(...nearNine.map((s) => s.across))).toBeLessThan(TOWARD);
+      expect(Math.max(...nearNine.map(({ state: d }) => Math.abs(wrap(headingTo(d.pos, viewerPoint(HOME)) - d.heading))))).toBeLessThan(TOWARD);
+      expect(longest * DT).toBeLessThanOrEqual(3.5);
+      expect((w.dogs[dog] as SimDog).mind.routine.kind).not.toBe('attend');
+    }, 30_000);
+  }
+
+  // G20, in the same session as the Pet key comparison. Start with both
+  // greetings, then check the drawn face for the entire stay after it turns.
+  if (pack === DOG_PACKS[1]) {
+    it('faces the player before, during and after the key stroke on a close visit', () => {
+      const ctx = fakeContext(DOG_PACKS, { features: { 'home.closeUp': 'close-up' } });
+      const roster = DOG_PACKS.map((p) => p.id), dog = pack.id;
+      let w = createWorld(ctx, { roster, seed: 80 });
+      const entry = Math.round(62.25 / DT), down = Math.round(63.75 / DT);
+      const lift = Math.round(65.25 / DT), end = lift + Math.round(20 / DT);
+      const steps: World[] = [];
+      while (w.tick <= end + 3) {
+        const inputs: Intent[] = w.tick === 0 ? roster.map((dog) => ({ kind: 'call', dog })) : [];
+        if (w.tick === entry) inputs.push({ kind: 'attend', dog });
+        if (w.tick === down || w.tick === lift) {
+          inputs.push({ kind: 'pet', dog, phase: w.tick === lift ? 'end' : 'start', region: 'back', strokeSpeed: 120 });
+        }
+        w = stepWorld(w, inputs, ctx);
+        if (w.tick > entry - 60 && w.tick <= end) steps.push(w);
+      }
+      const view = framings(DOG_PACKS.map((p) => ({ pos: steps[0]!.dogs[p.id]!.pos, pack: p }))).follow;
+      const held = play(rig, pack, view, framesOf(steps, pack)).filter((s) => s.t >= 63.4);
+      const stroke = held.filter((s) => s.state.petting);
+      expect(stroke).toHaveLength(lift - down);
+      expect(stroke.every((s) => s.atPlayer)).toBe(true);
+      expect(held).toHaveLength(end - Math.round(63.4 / DT) + 1);
+      expect(Math.max(...held.map((s) => s.across))).toBeLessThan(TOWARD);
+      expect((steps.at(-1)!.dogs[dog] as SimDog).mind.routine.kind).toBe('attend');
+      expect((w.dogs[dog] as SimDog).mind.routine.kind).not.toBe('attend');
+    }, 30_000);
+  }
 
   const begging = beggingWorld();
   const sat = begging.steps.filter((w) => {

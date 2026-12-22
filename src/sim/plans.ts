@@ -7,7 +7,8 @@ import { queueGesture, type Desire } from './body';
 import { planFood, planWater } from './care';
 import { planToy } from './fetch';
 import { planApproach, planAsk, planBeg, planDodge, planInvite, planRomp } from './habits';
-import { distance } from './math';
+import { angleDelta, distance } from './math';
+import { ALIGN_RAD } from './navigation';
 import {
   besidePlayer, emit, finish, playerSlot, reached, still, stablePosture, travel, viewerPoint, withinWatch, type Draft, type PlanEnv,
 } from './plan';
@@ -51,6 +52,17 @@ export function planRoutine(env: PlanEnv, d: Draft): Desire {
     case 'watch':
       return planWatch(env, d, r);
     case 'space':
+      if (r.facing !== undefined) {
+        // Turn first. The same short step used for giving way keeps this
+        // heading as it moves, even if the companion has started moving too.
+        if (reached(env.dog, r.goal) || env.others.some((other) =>
+          distance(other.pos, r.goal) < distance(other.pos, env.dog.pos))) {
+          finish(d, env.now);
+          return still('stand', 'idle', 'player', 'player');
+        }
+        if (Math.abs(angleDelta(env.dog.heading, r.facing)) > ALIGN_RAD) return still('stand', 'idle', r.facing, 'player');
+        return { ...travel(r.goal, 'walk', 'player', 'stand', 'player'), back: true };
+      }
       if (reached(env.dog, r.goal)) finish(d, env.now);
       return travel(r.goal, 'walk', null);
     case 'ask':

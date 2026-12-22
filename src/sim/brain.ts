@@ -10,10 +10,10 @@ import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { faceHeading, gestureSeconds, queueGesture, stepBody, type Desire } from './body';
 import { mouthPoint, REACH_FACE_TOLERANCE, toyContact } from './fetch';
 import { answerInvite, askReady, startAsk } from './habits';
-import { clearance, closestPair, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headReach, headSpace } from './footprint';
+import { clearance, closestPair, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headReach, headSpace, withHead } from './footprint';
 import { ahead, angleDelta, distance, forwardOf, headingTo } from './math';
 import { deriveMood } from './mood';
-import { ALIGN_M, arrived, hopEnd, isFree, propExit, settlePoint, wayRound, type Neighbour } from './navigation';
+import { ALIGN_M, arrived, clearLine, footprintsAllow, hopEnd, isFree, propExit, settlePoint, wayRound, type Neighbour } from './navigation';
 import { finish, GIVE_UP_S, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, viewerPoint, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { chooseRoutine, restPlace, spaceGoal } from './routines';
@@ -109,6 +109,30 @@ function giveWayStep(dog: SimDog, self: Neighbour['footprint'], c: BrainContext)
     if (r > room) { room = r; best = to; }
   }
   return best && room >= now + 0.01 ? best : null;
+}
+
+/** A short, straight step for room during a visit. Face the player's side.
+ * Only consider a clear turn and a step that starts by opening the gap. */
+function spaceDuringVisit(dog: SimDog, other: SimDog, c: BrainContext, until: number): Routine | null {
+  const { layout, pack, neighbours } = c;
+  if (perchHeightAt(layout, dog.pos) || hopEnd(dog.pos, pack.radius, layout)) return null;
+  const self = withHead(pack, dog.holding !== null, HEAD_DOWN.has(dog.action));
+  const viewer = headingTo(dog.pos, viewerPoint(layout));
+  const away = headingTo(other.pos, dog.pos);
+  let best: Routine | null = null, gap = distance(dog.pos, other.pos);
+  for (const offset of [0, 1, -1, 2, -2, 3, -3]) {
+    const facing = viewer + offset * Math.PI / 12;
+    const sign = Math.cos(away - facing) >= 0 ? 1 : -1;
+    const goal = ahead(dog.pos, facing, sign * 0.25);
+    const room = distance(goal, other.pos);
+    if (room <= gap || !isFree(goal, pack.radius, layout) || !clearLine(dog.pos, goal, pack.radius, layout)) continue;
+    const start = { pos: dog.pos, heading: facing };
+    if (!footprintsAllow(dog, start, self, neighbours) ||
+        !footprintsAllow(start, { pos: goal, heading: facing }, self, neighbours)) continue;
+    best = { kind: 'space', facing, goal, until };
+    gap = room;
+  }
+  return best;
 }
 
 /** Moving about, a dog has got somewhere once it is HOLD_M from where it was held up and this much nearer its goal than it was then. */
@@ -414,8 +438,13 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   let crowdedFor = crowded ? m.crowdedFor + SIM_DT : 0;
   // Stepping away for room waits while it watches a toss.
   if (crowdedFor >= CROWD_S && other && !tossWatch) {
-    const goal = spaceGoal(dog.pos, other.pos, pack.radius, c.layout);
-    if (goal) d.routine = { kind: 'space', goal, until: now + GIVE_SPACE_S };
+    if (m.closeUntil !== undefined && now < m.closeUntil) {
+      const until = Math.min(m.closeUntil, now + CROWD_S + GIVE_STEP_S);
+      d.routine = spaceDuringVisit(dog, other, c, until) ?? d.routine;
+    } else {
+      const goal = spaceGoal(dog.pos, other.pos, pack.radius, c.layout);
+      if (goal) d.routine = { kind: 'space', goal, until: now + GIVE_SPACE_S };
+    }
     crowdedFor = 0;
   }
 
@@ -467,15 +496,21 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       if (next.routine.kind === 'invite') invitedAt = now;
     }
   }
-  // A toy is only ever carried during toy play; anything else sets it down first.
-  if (d.holding !== null && d.routine.kind !== 'toy') d.body = queueGesture(d.body, 'drop');
+  // On entry let the toy come round with the turn before setting it down.
+  // If there is no room to turn with it, put it down first as usual.
+  if (d.holding !== null && d.routine.kind !== 'toy') {
+    const turning = d.routine.kind === 'attend' && turnHeldFor < GIVE_STEP_S &&
+      Math.abs(angleDelta(dog.heading, headingTo(dog.pos, viewerPoint(c.layout)))) > REACH_FACE_TOLERANCE;
+    if (!turning) d.body = queueGesture(d.body, 'drop');
+  }
 
   const beforeVisit = scratch.bowls;
   let desire: Desire = planRoutine(env, d);
   // A dog can already be taking food or water while its last little turn waits
   // for room. Count only this dog's progress, leaving real obstructions timed.
   const takingMouthful = scratch.bowls.foodLeft < beforeVisit.foodLeft || scratch.bowls.water < beforeVisit.water;
-  if (petting && !(close && d.routine.kind === 'space')) {
+  const finishingPickup = d.routine.kind === 'toy' && d.routine.attend;
+  if (petting && !finishingPickup && !(close && d.routine.kind === 'space')) {
     const posture = d.routine.kind === 'attend' ? desire.posture : stablePosture(dog);
     desire = { posture, goal: null, gait: 'walk', face: posture === 'stand' ? 'player' : null, loop: 'petted', lookAt: 'player' };
   } else if (d.wagUntil > now && desire.goal === null && desire.posture === 'stand' && desire.loop === 'idle') {
@@ -662,9 +697,9 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     posturePhase: dog.posturePhase, posture: dog.posture, body: d.body,
   };
   const res = stepBody(frame, desire, { pack, layout: c.layout, neighbours: c.neighbours, holding: d.holding !== null, now, heldFor: Math.max(heldShort?.seconds ?? 0, m.onSpot?.seconds ?? 0),
-    bowlTurn: atCare && (desire.align || desire.loop === 'sniff' || desire.loop === 'eat' || desire.loop === 'drink') &&
-      (!desire.goal || arrived(dog.pos, desire.goal))
-      ? { heldFor: turnHeldFor, toys: lyingToys(scratch.toys, null) }
+    stillTurn: d.routine.kind === 'attend' || (atCare && (desire.align || desire.loop === 'sniff' || desire.loop === 'eat' || desire.loop === 'drink') &&
+      (!desire.goal || arrived(dog.pos, desire.goal)))
+      ? { visit: d.routine.kind === 'attend', heldFor: turnHeldFor, toys: lyingToys(scratch.toys, null) }
       : undefined,
     // (Waiting for a toy still in the air, any time on one spot counts: it is not yet held up on its way.)
     heldHere: firm === 'waiting' ? m.onSpot?.seconds ?? 0 : Math.min(m.onSpot?.seconds ?? 0, heldShort?.seconds ?? 0) });

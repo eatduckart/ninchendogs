@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import { MOOD_IDS, type DogPack } from '../dogs/types';
 import { WANT_IDS } from '../game/ids';
-import { distance } from './math';
+import { comfortRadius } from './brain';
+import { withHead } from './footprint';
+import { angleDelta, distance, headingTo } from './math';
+import { footprintsAllow } from './navigation';
+import { viewerPoint } from './plan';
 import type { Routine, SimDog } from './state';
 import { fakeContext, fakePack, randomPlay, runFor } from './testing';
+import { restingToyBodies } from './toyBodies';
 import { SIM_DT, SIM_HZ, WANT_CAP, type Intent, type World } from './types';
 import { createWorld, stepWorld } from './world';
 
@@ -148,6 +153,113 @@ describe('settling with the player in close-up', () => {
       expect(after.events.some((e) => e.kind === kind)).toBe(false);
       expect(first(after.world).mind.routine.kind).toBe('attend');
     }
+  });
+
+  it('opens space on the player’s side and finishes the step before returning to its plans', () => {
+    const ctx = close(DOG_PACKS), roster = DOG_PACKS.map((p) => p.id);
+    const dog = roster[1]!, companion = roster[0]!;
+    const enter = Math.round(3.7 * SIM_HZ);
+    let moved = 0, closer = 0, clear = false;
+    const visit = runFor(createWorld(ctx, { seed: 7, roster }), ctx, 23.7, (w) =>
+      w.tick === enter ? [attend(dog)] : [], (before, after) => {
+      const d = after.dogs[dog] as SimDog;
+      if (after.tick <= enter || d.mind.routine.kind !== 'space') return;
+      const from = before.dogs[dog]!.pos, other = before.dogs[companion]!.pos;
+      moved += distance(from, d.pos);
+      closer += Math.max(0, distance(from, other) - distance(d.pos, other));
+      clear ||= distance(d.pos, other) >= comfortRadius(DOG_PACKS[1]!);
+    });
+    expect(moved).toBeGreaterThan(0.05);
+    expect(closer).toBeLessThan(1e-6);
+    expect(clear).toBe(true);
+    expect((visit.world.dogs[dog] as SimDog).mind.routine.kind).toBe('attend');
+  });
+
+  // Five visits per seed, including the full time after the last lift. Count
+  // every step from entry, including getting up, a pickup and giving room.
+  it('turns to the player and times the stay from each lift across sixty visits', () => {
+    const ctx = close(DOG_PACKS), roster = DOG_PACKS.map((p) => p.id);
+    let longest = 0, visits = 0, pickups = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      let w = createWorld(ctx, { seed, roster });
+      for (let index = 0; index < 5; index++) {
+        const dog = roster[(seed + index) % roster.length]!;
+        const start = (5 + 36 * index) * SIM_HZ;
+        while (w.tick < start) w = stepWorld(w, [], ctx);
+        const reaching = (w.dogs[dog] as SimDog).mind.body.gesture === 'pickup' && !w.dogs[dog]!.holding;
+        let away = 0, picked = false, placed = false;
+        for (let t = 0; t <= 26 * SIM_HZ; t++) {
+          const inputs: Intent[] = [];
+          if (t === 0) {
+            inputs.push(attend(dog));
+            if (index % 2 === 0) inputs.push({ kind: 'tap-dog', dog });
+          }
+          if (t <= 6 * SIM_HZ && t % 15 === 0) {
+            inputs.push({ kind: 'pet', dog, phase: t === 0 ? 'start' : t === 6 * SIM_HZ ? 'end' : 'move',
+              region: index % 2 ? 'back' : 'head', strokeSpeed: index % 2 ? 0 : 80 });
+          }
+          w = stepWorld(w, inputs, ctx);
+          const d = w.dogs[dog] as SimDog;
+          picked ||= w.events.some((e) => e.kind === 'pickup' && e.dog === dog);
+          placed ||= w.events.some((e) => e.kind === 'drop' && e.dog === dog);
+          const off = Math.abs(angleDelta(headingTo(d.pos, viewerPoint(ctx.layout)), d.heading));
+          away = off > 110 * Math.PI / 180 ? away + 1 : 0;
+          longest = Math.max(longest, away);
+          if (t === 6 * SIM_HZ) {
+            expect(d.petting).toBeNull();
+            expect(d.mind.closeUntil).toBeCloseTo(w.t + 20, 6);
+            if (reaching) {
+              expect(picked && placed).toBe(true);
+              expect(d.holding).toBeNull();
+              pickups++;
+            }
+          }
+        }
+        expect((w.dogs[dog] as SimDog).mind.routine.kind).not.toBe('attend');
+        visits++;
+      }
+    }
+    expect(longest * SIM_DT).toBeLessThanOrEqual(3.5);
+    expect(visits).toBe(60);
+    expect(pickups).toBeGreaterThan(0);
+  }, 45_000);
+
+  it.each(views)('turns beside a resting toy on a second touch in %s', (view) => {
+    const ctx = close(DOG_PACKS, view), roster = DOG_PACKS.map((p) => p.id);
+    const a = roster[0]!, b = roster[1]!;
+    // Ordinary tap first. The first close entry is on the second touch.
+    const before = runFor(createWorld(ctx, { seed: 8, roster }), ctx, 41, ({ tick }) => {
+      const t = tick - 5 * SIM_HZ;
+      if (t < 0 || t > 6 * SIM_HZ || t % 15) return [];
+      const touch: Intent = { kind: 'pet', dog: a, phase: t === 0 ? 'start' : t === 6 * SIM_HZ ? 'end' : 'move',
+        region: 'head', strokeSpeed: 80 };
+      return t === 0 ? [{ kind: 'tap-dog', dog: a }, touch] : [touch];
+    }).world;
+    const start = before.dogs[b]!.pos;
+    let away = 0, longest = 0, held = 0;
+    runFor(before, ctx, 26 + SIM_DT, ({ tick }) => {
+      const t = tick - before.tick;
+      if (t > 6 * SIM_HZ || t % 15) return [];
+      const touch: Intent = { kind: 'pet', dog: b, phase: t === 0 ? 'start' : t === 6 * SIM_HZ ? 'end' : 'move',
+        region: 'back', strokeSpeed: 0 };
+      return t === 0 ? [attend(b), touch] : [touch];
+    }, (prev, w) => {
+      const d = w.dogs[b]!;
+      // Check the full body including the muzzle against every actual toy
+      // radius. Even beginning beside a toy, the turn only opens the gap.
+      const toys = restingToyBodies(w.toys, null, true).map((n) => ({ ...n, paws: false }));
+      expect(footprintsAllow(prev.dogs[b]!, d, withHead(DOG_PACKS[1]!, false), toys)).toBe(true);
+      const off = Math.abs(angleDelta(headingTo(d.pos, viewerPoint(ctx.layout)), d.heading));
+      away = off > 110 * Math.PI / 180 ? away + 1 : 0;
+      longest = Math.max(longest, away);
+      if (d.petting) held++;
+      if (held === 6 * SIM_HZ && d.petting) {
+        expect(off).toBeLessThan(Math.PI / 3);
+        expect(d.pos).toEqual(start);
+      }
+    });
+    expect(held).toBe(6 * SIM_HZ);
+    expect(longest * SIM_DT).toBeLessThanOrEqual(3.5);
   });
 
   it('respects the comfort bounds during varied entries, strokes, care and play', () => {

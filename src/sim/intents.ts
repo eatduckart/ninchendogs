@@ -14,7 +14,7 @@ import { ahead, angleDelta, clamp, distance, forwardOf, headingTo, isFiniteVec }
 import { reachablePoint, settlePoint, standOff } from './navigation';
 import { recordCare, stablePosture, startFood, startLook, startPlayer, startToy, startWater, toward, TURN_BACK_S, WATCH_YAW_RAD, withinWatch, type Scratch } from './plan';
 import { nextRandom } from './rng';
-import { settleWithPlayer } from './routines';
+import { liftHand, settleWithPlayer } from './routines';
 import type { Mind, Routine, SimDog } from './state';
 import { flightSeconds, rollSeconds } from './tossArc';
 import { floorMotion, lyingToys, rearsUp, tossBody, tossPath } from './tossPath';
@@ -216,8 +216,8 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
       const close = dog.mind.closeUntil !== undefined && closeUp(ctx);
       if (intent.phase === 'end') {
         // A trailing pointer-up alone cannot start a stay or replace a new request.
-        const lift = close && dog.petting && dog.mind.routine.kind === 'attend';
-        update(e, dog.id, { petting: null }, { strokeCounted: false, ...(lift ? settleWithPlayer(dog, now) : {}) });
+        const lift = close && dog.petting;
+        update(e, dog.id, { petting: null }, { strokeCounted: false, ...(lift ? liftHand(dog, now) : {}) });
         return;
       }
       // An uninterrupted stroke can pause at a tucked paw, then continue along the back.

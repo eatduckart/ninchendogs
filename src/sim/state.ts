@@ -48,6 +48,8 @@ export type Routine =
   | {
       readonly kind: 'toy';
       readonly toy: ToyId;
+      /** A visit began during the reach. Turn to the player at contact. */
+      readonly attend?: true;
       /** Whether this game answers a throw, independent of where the dog takes the toy. */
       readonly tossed?: boolean;
       /** slip: trotting off a little way to play alone; tease: keep-away, toy in mouth. */
@@ -81,7 +83,7 @@ export type Routine =
       readonly until: number;
     }
   | { readonly kind: 'watch'; readonly target: DogId | null; readonly until: number }
-  | { readonly kind: 'space'; readonly goal: Vec2; readonly until: number }
+  | { readonly kind: 'space'; readonly goal: Vec2; readonly until: number; readonly facing?: number }
   /** attention-bark: turn to the player, one soft bark and a gesture, then a hopeful wait. */
   | { readonly kind: 'ask'; readonly stage: 'face' | 'wait'; readonly stageUntil: number; readonly until: number }
   /** begging: sit by the player looking up brightly, until fed or the moment passes. */
