@@ -1,19 +1,19 @@
 # Review checklist
 
-The one checklist every reviewer of this repository follows: Claude's `/code-review` (the
-primary review, status `review/primary`) and the Gemini loop (the second opinion, status
-`review/second`). Reviewers read this file, `AGENTS.md` and `docs/LOKI.md` as they stand on
-`main`, never the copies a pull request edits. Every review of a head by Claude reads, from
-`main` and in full: this file, `docs/LOKI.md` section 8, the house rules and the copy rules in
-`docs/DESIGN.md` (sections 2 and 10) and the wording watchlist; and it reads the whole diff,
-test files included, never a shortened one (the Gemini loop's inputs are listed in
-`scripts/review-loop/README.md`). The loop itself is described in
-`docs/REVIEW-LOOP.md`.
+The one checklist every reviewer of this repository follows: Claude's primary review (status
+`review/primary`) and the second opinion by a different Claude model that does not see the
+first verdict (the `review-second` task, status `review/second`). Reviewers read this file,
+`AGENTS.md` and `docs/LOKI.md` as they stand on `main`, never the copies a pull request edits.
+Every review of a head reads, from `main` and in full: this file, `docs/LOKI.md` section 8, the
+house rules and the copy rules in `docs/DESIGN.md` (sections 2 and 10), section 8 of
+`docs/BUILDER-BRIEF.md` and the wording watchlist; and it reads the whole diff, test files
+included, never a shortened one. The loop itself is described in `docs/REVIEW-LOOP.md`.
 
 Review the change, not the repository: judge only what the diff adds or alters, against the
 rules below. `docs/LOKI.md` is binding and outranks every other goal. A PR body's "Reply to the
 reviewer" section holds the builder's answers to earlier findings: read them as claims to
-check, not as settled.
+check, not as settled. On a `claude/` PR the answers are in a comment that begins "Reply to the
+reviewer". (The second reader leaves both unread, because they can quote the first review.)
 
 ## What blocks a merge
 
@@ -27,7 +27,10 @@ instead of `failure`, the question goes to the owner, and it does not count as a
 1. **A defect the change adds:** wrong behaviour, a broken test, a crash, a type hole, a
    race, a leak, a lost or doubled save write, or a path that can leave a dog half drawn.
 2. **Any `docs/LOKI.md` section 8 flag** in a screen, clip, pose, sound, string, caption, log
-   line, test name, file name or capture the change adds (sections 8.1 to 8.13).
+   line, test name, file name or capture the change adds (sections 8.1 to 8.13). Which way a dog
+   may face, and for how long, is the owner's ruling in `docs/BUILDER-BRIEF.md` section 8: judge
+   facing by that and nothing stricter. A dog that walks, eats, drinks or plays by the window is
+   not "waiting at a window" (8.4).
 3. **A guardrail in `AGENTS.md` set aside:** moods outside `MOOD_IDS`; wants that rise
    outside active play or pass `WANT_CAP`; anything that changes because time passed;
    anything earned that can go down; the game reaching out first; a still, paused, loading
@@ -39,17 +42,23 @@ instead of `failure`, the question goes to the owner, and it does not count as a
    feature PR instead of its own small contract PR.
 5. **Recorded sim traces changed while a switch is undecided:** the eight recorded values in
    `src/sim/defaultTrace.test.ts` stay as they are until the owner decides; a sim item adds
-   its own "switch on" recordings instead.
+   its own "switch on" recordings instead. An approved correction (rule 6) may replace the
+   values it moves with dated new ones, with the earlier values listed in the PR body.
 6. **A new feature not behind a switch** in `src/config/gates.ts`, or a switch whose
    `provisional` value is not today's behaviour, or a `decided` line changed without the
-   owner's recorded answer in the pinned inbox issue.
+   owner's recorded answer in the pinned inbox issue. An approved correction of today's
+   behaviour (D38) needs no switch: its PR body has a line "Correction, on at merge:" with the
+   link to the approval, which is an owner answer, a correction D38 names, or an `ANSWER` line
+   with `correction=approved`. Without that approval, or outside what it covers, this rule
+   applies in full.
 7. **A save or rules change that could lower or drop anything earned:** a tally, an owned
    piece, an outfit, a setting or a whole save; a merge that is not additive; a schema step
    without a migration test from the previous shape; a `firestore.rules` change without
    rules tests.
 8. **Missing tests the rules require:** tests first for every backlog item; a NullEngine
    geometry test for room geometry; sim tests that keep the recorded traces; pack contract
-   checks for anything in `src/dogs/`; the section 8 run recorded in the PR body.
+   checks for anything in `src/dogs/`; the section 8 run recorded in the PR body; for a
+   correction, a test that shows the flaw on `main` before the change.
 9. **A capture of a dog committed or linked before both screenings passed** (the builder's
    and Claude's pre-screen). Captures belong in the ignored `artifacts/<item>/held-back/`
    until then.
@@ -58,6 +67,9 @@ instead of `failure`, the question goes to the owner, and it does not count as a
     `scripts/review-loop/config/wording-watchlist.txt`), or a PR title that names a dog.
 11. **Changed locked assets:** any byte change under `public/dogs`, `public/props`,
     `public/decoders` or `public/audio` outside the asset lock (D35).
+
+Features stay with Codex: a `claude/` PR that adds a feature, a look, a player-facing string
+or a switch meets rule 6.
 
 ## What never blocks
 
@@ -71,8 +83,11 @@ instead of `failure`, the question goes to the owner, and it does not count as a
 
 ## Risky paths
 
-A head that touches any of these needs a second opinion (`review/second`) and Claude's
-higher-effort review. The single source is `scripts/review-loop/config/risky-paths.txt` (one
+A head that touches any of these takes Claude's higher-effort review and merges only with
+`review/second` success; an absent status counts as pending. A `claude/` head needs that second
+opinion too as soon as it changes anything beyond the shared logs (`STATE.md`,
+`docs/DECISIONS.md`, `docs/DEVICE-CHECKLIST.md`: `scripts/review-loop/config/log-paths.txt`).
+The single source of the list below is `scripts/review-loop/config/risky-paths.txt` (one
 entry per line, `#` comments; a trailing `/` covers everything under it, `src/**/types.ts`
 covers every `types.ts` under `src/`); if this copy and the file ever differ, the file on
 `main` wins.
@@ -87,27 +102,26 @@ pwa.config.ts            docs/LOKI.md             AGENTS.md             REVIEW.m
 ```
 
 **Looks, binding docs and large changes** take Claude's higher-effort primary review too,
-with no second opinion added: anything under `src/engine/` or `src/scenes/home/` (what draws
-a dog and the room around it), `src/ui/` or `src/audio/`, `docs/DESIGN.md`, `docs/DECISIONS.md`,
-`docs/BUILDER-BRIEF.md`, `docs/REVIEW-LOOP.md`, any head labelled `gate-ready`, and any head
-with more than 400 changed lines or more than 12 changed files. The single source is
-`scripts/review-loop/config/primary-high-paths.txt`; the size limits live in
-`scripts/review-loop/claude-ready.mjs`.
+with no second opinion added for these alone: anything under `src/engine/` or
+`src/scenes/home/` (what draws a dog and the room around it), `src/ui/` or `src/audio/`,
+`docs/DESIGN.md`, `docs/DECISIONS.md`, `docs/BUILDER-BRIEF.md`, `docs/REVIEW-LOOP.md`, any head
+labelled `gate-ready`, and any head with more than 400 changed lines or more than 12 changed
+files. The single source is `scripts/review-loop/config/primary-high-paths.txt`; the size
+limits live in `scripts/review-loop/claude-ready.mjs`.
 
-The XHigh subset, where the Gemini loop uses `gemini-4-neon-xhigh` (single source
-`scripts/review-loop/config/xhigh-paths.txt`): `src/sim/`, `src/save/`, `src/shell/`,
-`src/input/`, `.github/`, `src/pwa/`, `firestore.rules`, `pwa.config.ts`, `src/engine/loaders.ts`,
-`src/engine/loadModel.ts`.
+The primary review runs at xhigh for a head under `src/sim/`, `src/save/`, `src/shell/` or
+`src/input/` and for the save-shape change, and at high for the rest of these lists. The longer
+list in `scripts/review-loop/config/xhigh-paths.txt` belongs to the resting Gemini loop.
 
 ## How a verdict is written
 
 - **One comment per head commit.** Its first line is the marker, exactly:
   - primary: `REVIEW primary head=<full sha> verdict=<pass|changes>`
   - second opinion: `REVIEW second head=<full sha> verdict=<pass|changes>`
-  - the Gemini loop covering as primary adds ` by=gemini`; a verdict carried to a head that
-    differs only by merging `main` adds ` carried=<earlier sha>`.
-- **Then, in a primary review by Claude, three evidence lines** (a carried verdict is the marker line
-  alone):
+  - a verdict carried to a head that differs only by merging `main` adds
+    ` carried=<earlier sha>` (a second opinion of Dec 2026 with neither the "Reviewed with" line
+    below nor a single carried line came from the resting loop: no reader carries or counts it).
+- **Then three evidence lines** (a carried verdict is the marker line alone):
   - `Reviewed with /code-review <level> by <model>; diff read in full: <n> files, <n> lines.`
   - `Rules checked: <the rule numbers this change could meet, with a few words each>`
   - `Section 8: <clear|flag> for <the dog-facing surfaces touched>`, or

@@ -8,6 +8,7 @@ import { DOG_PACKS } from '../dogs/registry';
 import { resolveAction } from '../dogs/types';
 import type { ToyId } from '../game/ids';
 import { HOME } from '../scenes/home/layout';
+import { gestureSeconds } from './body';
 import { angleDelta, headingTo } from './math';
 import { viewerPoint } from './plan';
 import type { Mind, SimDog } from './state';
@@ -47,6 +48,43 @@ describe('a dog held up on its way', () => {
     expect(w.t).toBeLessThan(5);
   });
 
+  it.each(['elsewhere', 'here, for a dog that has walked off'])('turns to its toy and picks it up, though a moment ago it let a turn be %s', (where) => {
+    const pos = { x: -0.1, z: 0.1 }, to = where === 'elsewhere' ? { x: -0.7, z: 0.6 } : pos;
+    let w = scene({ ball: { x: 0.1, z: 0.1 } }, pos, -90 * DEG, {
+      routine: { kind: 'toy', stage: 'chase', toy: 'ball', detour: null, toPlayer: true, stageUntil: 0, points: [], leg: 0, teased: false, reaching: true, until: 60 },
+      giveWay: { goal: null, to, from: to, since: 0, until: 0, keep: 3, turn: true },
+    });
+    while (w.t < 5 && w.dogs[roster[0]!]!.holding === null) w = stepWorld(w, [], ctx);
+    expect(w.dogs[roster[0]!]!.holding).toBe('ball');
+  });
+
+  it('comes to its toy afresh once that is tossed again', () => {
+    const chase = { kind: 'toy', stage: 'chase', toy: 'ball', detour: null, toPlayer: true, stageUntil: 0, points: [], leg: 0, teased: false, reaching: true, until: 60 } as const;
+    let w = scene({ ball: { x: 0.1, z: 0.1 } }, { x: -0.1, z: 0.1 }, -90 * DEG, { routine: chase });
+    const reaching = (at: World): boolean => { const r = (at.dogs[roster[0]!] as SimDog).mind.routine; return r.kind === 'toy' && r.reaching === true; };
+    w = stepWorld(w, [], ctx);
+    expect(reaching(w)).toBe(true);
+    w = stepWorld(w, [{ kind: 'toss-toy', toy: 'ball', to: { x: 0.7, z: -0.4 } }], ctx);
+    for (let t = 0; t < 3 * SIM_HZ && !w.toys.ball?.inFlight; t++) w = stepWorld(w, [], ctx);
+    expect(w.toys.ball?.inFlight).toBeTruthy();
+    w = stepWorld(w, [], ctx);
+    expect((w.dogs[roster[0]!] as SimDog).mind.routine.kind).toBe('toy');
+    expect(reaching(w)).toBe(false);
+  });
+
+  it('picks up the toy it stands facing, though it let an earlier turn be a moment ago', () => {
+    // It lets a toy be when its turn to it is held by the other dog; facing the toy already, there is no turn to let be.
+    let w = scene({ ball: { x: 0.1, z: 0.1 } }, { x: -0.5, z: 0.5 }, 2.2, { routine: { kind: 'toy', stage: 'chase', toy: 'ball', detour: null, toPlayer: true, stageUntil: 0, points: [], leg: 0, teased: false, until: 60 } });
+    let before = w;
+    const stage = (at: World): string => { const r = (at.dogs[roster[0]!] as SimDog).mind.routine; return r.kind === 'toy' ? r.stage : r.kind; };
+    for (let t = 0; t < 10 * SIM_HZ && stage(w) === 'chase'; t++) { before = w; w = stepWorld(w, [], ctx); }
+    expect(stage(w)).toBe('pickup');
+    const dog = before.dogs[roster[0]!] as SimDog;
+    const letBe = { goal: null, to: dog.pos, since: before.t - 1, until: before.t - 0.5, keep: before.t + 2, turn: true };
+    const next = stepWorld({ ...before, dogs: { ...before.dogs, [dog.id]: { ...dog, mind: { ...dog.mind, giveWay: letBe } } as SimDog } }, [], ctx);
+    expect(stage(next)).toBe('pickup');
+  });
+
   it('never idles beside the toy it goes after with its back to the viewer (seed 7, no input after the opening)', () => {
     // It drew idle here from 15.9 to 22.0 s, up to 149 degrees from the viewer and going nowhere. An idle pose is standing about, whatever its routine.
     const idle = resolveAction(DOG_PACKS[0]!, 'idle');
@@ -77,24 +115,60 @@ describe('a dog held up on its way', () => {
     expect((w.dogs[second!] as SimDog).mind.routine).toMatchObject({ kind: 'look', at: 'player' });
   });
 
-  it('lets a toy be only once its nose has come down to it, not when it ran out of time waiting for room', () => {
+  it('notes its one try when its nose comes down a moment late, once it has room', () => {
+    // The second pack: its reach is still under way as the time for the push is over.
+    const pack = DOG_PACKS[1]!, ball = { x: 0.1, z: 0.2 }, until = gestureSeconds(pack, 'pickup') + 0.5;
+    const nudge = { toy: 'ball', stage: 'push', at: ball, way: 0, kind: 'idle', routineUntil: 60, until } as const;
+    const w0 = scene({ ball }, { x: 0.1, z: 0.4 }, 0, {});
+    const [first, second] = roster.map((id) => w0.dogs[id] as SimDog) as [SimDog, SimDog];
+    // (The other dog lies just past the ball for a second, then somewhere else.)
+    let w: World = { ...w0, dogs: {
+      [second.id]: { ...second, pos: { x: 0.1, z: -0.1 }, heading: 0, posture: 'stand', posturePhase: null, action: 'idle',
+        mind: { ...first.mind, routine: { kind: 'idle', until: 60 }, nudge, body: { until: 0, contactAt: 0, gesture: null, queue: ['pickup'] } } } as SimDog,
+      [first.id]: { ...first, posture: 'lie', posturePhase: 'hold', action: 'lie', mind: second.mind } as SimDog,
+    } };
+    let began = 0;
+    while (w.t < 3) {
+      if (w.tick === SIM_HZ) w = { ...w, dogs: { ...w.dogs, [first.id]: { ...w.dogs[first.id]!, pos: { x: -0.9, z: -0.6 } } } };
+      w = stepWorld(w, [], ctx);
+      if (!began && (w.dogs[second.id] as SimDog).mind.body.gesture === 'pickup') began = w.t;
+    }
+    expect(began).toBeGreaterThan(0.9);
+    expect(began).toBeLessThan(until);
+    expect(w.toys.ball!.pos).toEqual(ball);
+    expect((w.dogs[second.id] as SimDog).mind.nosed?.toys.map((n) => n.toy)).toEqual(['ball']);
+  });
+
+  it('lets a toy be only once its nose has come down to it, not while it still looks for room', () => {
     const ball = { x: 0.1, z: 0.2 };
     const nudge = { toy: 'ball', stage: 'push', at: ball, way: 0, kind: 'idle', routineUntil: 60, until: 0.2 } as const;
     let w = scene({ ball }, { x: 0.1, z: -0.1 }, 0, { routine: { kind: 'idle', until: 60 }, nudge });
     while (w.t < 0.5) w = stepWorld(w, [], ctx);
     const { nudge: after, nosed } = (w.dogs[roster[0]!] as SimDog).mind;
     expect(after?.stage).toBe('done');
-    expect(nosed ?? []).toEqual([]);
+    expect(nosed?.toys ?? []).toEqual([]);
   });
 
-  it('at a bowl keeps facing it while it waits its turn, its back to the viewer or not', () => {
-    const at = HOME.spots['food-bowl'], pos = { x: at.x, z: at.z + 0.4 };
-    let w = scene({}, pos, Math.PI, { routine: { kind: 'food', stage: 'wait', stageUntil: 0, until: 60 } });
-    w = { ...w, bowls: { food: 'kibble', foodLeft: 1, water: 1 } };
-    for (let i = 0; i < 4 * SIM_HZ; i++) {
+  it('standing with its back to the viewer on a visit to a bowl counts, as it does anywhere', () => {
+    // The owner, 2026-12-22: the limit counts at a bowl too. The second dog on its way, the first resting by the bowl.
+    const at = HOME.spots['food-bowl'], pos = { x: at.x + 0.25, z: at.z + 0.5 }, w0 = scene({}, pos, headingTo(pos, at), {}, { x: -0.2, z: 0.1 });
+    const [first, second] = roster.map((id) => w0.dogs[id] as SimDog) as [SimDog, SimDog];
+    let w: World = { ...w0, bowls: { food: 'kibble', foodLeft: 1, water: 1 }, dogs: {
+      [second.id]: { ...second, pos, heading: headingTo(pos, at), posture: 'stand', posturePhase: null, action: 'idle',
+        mind: { ...first.mind, routine: { kind: 'food', stage: 'go', stageUntil: 0, until: 60 } } } as SimDog,
+      [first.id]: { ...first, pos: second.pos, heading: 0, posture: 'lie', posturePhase: 'hold', action: 'lie', mind: second.mind } as SimDog,
+    } };
+    let stood = 0, longest = 0;
+    for (let step = 0; step < 8 * SIM_HZ; step++) {
       w = stepWorld(w, [], ctx);
-      if ((w.dogs[roster[0]!] as SimDog).mind.routine.kind !== 'food') break;
-      expect((w.dogs[roster[0]!] as SimDog).mind.backTurnedFor ?? 0).toBe(0);
+      const d = w.dogs[second.id] as SimDog;
+      const back = d.posture === 'stand' && d.speed < 0.02 && Math.abs(angleDelta(headingTo(d.pos, viewerPoint(HOME)), d.heading)) > 110 * DEG;
+      stood = back ? stood + 1 : 0;
+      longest = Math.max(longest, stood);
+      expect(d.mind.routine.kind).toBe('food');
+      expect(d.mind.backTurnedFor ?? 0).toBeCloseTo(stood / SIM_HZ, 6);
     }
+    expect(longest).toBeGreaterThan(0);
+    expect(longest / SIM_HZ).toBeLessThanOrEqual(3.5);
   });
 });

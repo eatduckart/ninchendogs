@@ -9,14 +9,14 @@
 //   node claude-ready.mjs gates     packages to pre-screen, and whether a review page is due
 //   node claude-ready.mjs inbox     open builder questions, owner notes to send, pages awaiting answers
 //   node claude-ready.mjs prompts   each saved task prompt against the copy docs/REVIEW-LOOP.md prints
-//   node claude-ready.mjs watch     waits, looking once a minute, until a task has work to start
+//   node claude-ready.mjs watch     waits, looking once a minute, until a task has work to do
 //
 // Options: --repo <owner/name> (default eatduckart/ninchendogs), --issue <n> (default 55),
 // --audit-minutes <n> (default 180), --base <ref> (default origin/main), --now <ISO time>,
 // --tasks-dir <folder> (default ~/.claude/scheduled-tasks). For watch: --for <minutes>
-// (default 25), --every <seconds> (default 60), --state <file> (its own small memory, the only
-// file it writes), --started <tasks> and --refused <tasks> (what became of its earlier answer),
-// --only <tasks> (the tasks it may name; default every task saved on this PC). For inbox:
+// (default 25, at most 175), --every <seconds> (default 60), --only <task> (the task that waits;
+// default every task saved on this PC), --state <file> (its own small memory, the only file it
+// writes; one for each waiting task). For inbox:
 // --pages looks for saved page answers whatever the minute, and counts overdue as work.
 // Run it from a clone that has just fetched: the lists are read from <base>, never from the
 // working tree. Exit 0 with JSON on stdout, or 2 with a message on stderr.
@@ -38,9 +38,9 @@ export const LIMITS = {
   requestHours: 12, // a PAGE REQUEST line counts this long
   ownerWaitMin: 180, // an unanswered owner question is looked at again after this much daytime
   perRun: 3, // heads one review run takes
-  retryMin: 30, // the watcher offers the same work again no sooner than this
-  tries: 3, // and this many times a day; after that the task's own timer has it
-  refusedMin: 3, // the first wait after a refused start; it doubles each time, up to an hour
+  retryMin: 30, // a waiting task is offered the same work again no sooner than this
+  tries: 3, // and this many times a day; after that the first pass of each run has it
+  waitMin: 175, // the longest a task may wait in one go
 };
 const PREFIXES = ['codex/', 'claude/'];
 const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
@@ -195,11 +195,17 @@ export function secondWatch(prs, lists, now, limits = LIMITS, readyAt = () => nu
   return { flags, paused: flags.length > 0 };
 }
 
-/** Each recent merge against the merge rule. `departures` is empty when the rule held. */
-export function auditMerges(merged, lists, now, minutes, limits = LIMITS) {
+/**
+ * Each recent merge against the merge rule. `departures` is empty when the rule held. `listsAt`
+ * gives the path lists in force when a pull request merged, or null when they cannot be read:
+ * `today`, the lists of now, then judge it and the entry says so (`lists: 'today'`).
+ */
+export function auditMerges(merged, today, now, minutes, limits = LIMITS, listsAt = () => null) {
   const out = [];
   for (const pr of merged) {
     if (!pr.mergedAt || minutesBetween(pr.mergedAt, now) > minutes) continue;
+    const then = listsAt(pr);
+    const lists = then ?? today;
     const s = headState(pr);
     const c = classify(pr, lists, limits);
     const departures = [];
@@ -217,6 +223,7 @@ export function auditMerges(merged, lists, now, minutes, limits = LIMITS) {
       evidence: Boolean(marker && (/ carried=/.test(marker.split('\n')[0]) || /^Reviewed with /m.test(marker))),
       departures,
       noted: bodies.some((b) => b.startsWith('Merge audit:')),
+      ...(then ? {} : { lists: 'today' }),
     });
   }
   return out;
@@ -393,29 +400,60 @@ export function comparePrompts(printed, saved) {
   });
 }
 
+/** What a look reads for each task, so a waiting task asks GitHub only for its own part. */
+export const READS = {
+  'review-routine': ['open', 'runs'],
+  'review-risky': ['open'],
+  'review-second': ['open'],
+  'inbox-answers': ['comments'],
+  'gate-batch': ['open', 'comments', 'merged'],
+};
+
+/**
+ * The inbox for a task that waits: whole on the first look, then only what changed since.
+ * `fetchSince(time)` gives the REST comments changed at or after a time, or all of them for null.
+ * One removed meanwhile stays until the wait ends; each task's own first step reads afresh.
+ */
+export function inboxReader(fetchSince) {
+  const rows = new Map();
+  let newest = null;
+  return () => {
+    for (const c of fetchSince(newest)) {
+      rows.set(c.id, { createdAt: c.created_at, body: c.body, authorAssociation: c.author_association });
+      if (newest === null || c.updated_at > newest) newest = c.updated_at;
+    }
+    return [...rows.values()];
+  };
+}
+
 /**
  * Which tasks have work, as { task, key, why }: one key per piece of work, so the same piece is
- * not started twice. Parts of `seen` that were not read this time are left out.
+ * not offered twice. Parts of `seen` that were not read are left out. `seen.notes` gives the ids
+ * of the owner notes already posted, and is asked only when a new one would be due.
  */
-export function dueWork(seen, lists, now, limits = LIMITS) {
+export function dueWork(seen, lists, now, limits = LIMITS, tasks = Object.keys(READS)) {
   const due = [];
-  const add = (task, key, why) => due.push({ task, key, why });
-  for (const r of reviewQueue(seen.open, lists, 'routine', now, limits).review) add('review-routine', `${r.pr}@${r.sha}`, `#${r.pr}`);
-  for (const r of reviewQueue(seen.open, lists, 'risky', now, limits).review) add('review-risky', `${r.pr}@${r.sha}`, `#${r.pr}`);
-  for (const r of secondQueue(seen.open, lists, now, limits)) add('review-second', `${r.pr}@${r.sha}`, `#${r.pr}`);
-  const noted = ownerNoteIds(seen.comments);
-  const late = `second-${easternHalfDay(now)}`;
-  if (secondWatch(seen.open, lists, now, limits, seen.readyAt).paused && !noted.has(late)) add('review-risky', late, 'a late second opinion');
+  const add = (task, key, why) => { if (tasks.includes(task)) due.push({ task, key, why }); };
+  const noted = (id) => (seen.notes ? seen.notes() : ownerNoteIds(seen.comments || [])).has(id);
+  if (seen.open) {
+    for (const r of reviewQueue(seen.open, lists, 'routine', now, limits).review) add('review-routine', `${r.pr}@${r.sha}`, `#${r.pr}`);
+    for (const r of reviewQueue(seen.open, lists, 'risky', now, limits).review) add('review-risky', `${r.pr}@${r.sha}`, `#${r.pr}`);
+    for (const r of secondQueue(seen.open, lists, now, limits)) add('review-second', `${r.pr}@${r.sha}`, `#${r.pr}`);
+    const late = `second-${easternHalfDay(now)}`;
+    if (tasks.includes('review-risky') && secondWatch(seen.open, lists, now, limits, seen.readyAt).paused && !noted(late)) add('review-risky', late, 'a late second opinion');
+  }
   if (seen.runs) {
     const d = deployState(seen.runs, null);
-    if (!d.ok && !noted.has(`deploy-${d.newest.sha7}`)) add('review-routine', `deploy-${d.newest.sha7}`, 'the newest deploy run stopped');
+    if (!d.ok && !noted(`deploy-${d.newest.sha7}`)) add('review-routine', `deploy-${d.newest.sha7}`, 'the newest deploy run stopped');
   }
-  const box = inboxState(seen.comments, now, limits);
-  for (const q of box.questions) add('inbox-answers', `q-${q.lane}-${q.id}`, `question ${q.id}`);
-  for (const n of box.notes) add('inbox-answers', `note-${n.id}`, `note ${n.id}`);
-  for (const o of box.overdue) add('inbox-answers', `overdue-${o.lane}-${o.id}`, `owner question ${o.id} has waited`);
-  if (seen.merged) {
-    const g = gatesState(seen.open, seen.merged, seen.comments, now, limits);
+  if (seen.comments) {
+    const box = inboxState(seen.comments, now, limits);
+    for (const q of box.questions) add('inbox-answers', `q-${q.lane}-${q.id}`, `question ${q.id}`);
+    for (const n of box.notes) add('inbox-answers', `note-${n.id}`, `note ${n.id}`);
+    for (const o of box.overdue) add('inbox-answers', `overdue-${o.lane}-${o.id}`, `owner question ${o.id} has waited`);
+  }
+  if (seen.comments && seen.open) {
+    const g = gatesState(seen.open, seen.merged || [], seen.comments, now, limits);
     for (const p of g.packages) add('gate-batch', `${p.pr}@${p.sha}`, `package #${p.pr}`);
     if (g.pageRequested) add('gate-batch', `page-${g.pageRequested}`, 'a page was asked for');
   }
@@ -425,62 +463,31 @@ export function dueWork(seen, lists, now, limits = LIMITS) {
 const DAY = 86400000;
 const plain = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 
-/** The watcher's memory from its file's parsed content: anything of another shape is dropped. */
-export function readMemory(value) {
-  const v = plain(value);
-  const keep = (part, fits) => Object.fromEntries(Object.entries(plain(part)).filter(([, x]) => fits(x)));
-  return {
-    keys: keep(v.keys, (x) => x && Number.isFinite(x.at) && Number.isFinite(x.tries)),
-    refused: keep(v.refused, (x) => x && Number.isFinite(x.until) && Number.isFinite(x.times)),
-    offered: keep(v.offered, (x) => Array.isArray(x) && x.every((k) => typeof k === 'string')),
-  };
+/** What a waiting task remembers, from its file's parsed content: anything of another shape, or over a day old, is dropped. */
+export function readMemory(value, now) {
+  const fits = (x) => x && Number.isFinite(x.at) && Number.isFinite(x.tries) && now - x.at < DAY;
+  return { keys: Object.fromEntries(Object.entries(plain(plain(value).keys)).filter(([, x]) => fits(x))) };
 }
 
 /**
- * The watcher's memory after it hears what became of its earlier answer. Work counts as started
- * from the moment it is offered, so a watcher that stops without reporting back loses nothing;
- * a refused start takes the try back and makes that task wait. A day later all is forgotten.
+ * The work to do now, by task, and the memory with each piece counted as offered. It counts from
+ * the moment it is offered, so a run that stops part-way is not handed the same piece without end.
  */
-export function settleStarts(memory, started, refused, now, limits = LIMITS) {
-  const m = readMemory(memory);
-  const next = {
-    keys: Object.fromEntries(Object.entries(m.keys).filter(([, v]) => now - v.at < DAY)),
-    refused: Object.fromEntries(Object.entries(m.refused).filter(([, v]) => now - v.until < DAY)),
-    offered: { ...m.offered },
-  };
-  for (const task of started) { delete next.refused[task]; delete next.offered[task]; }
-  for (const task of refused) {
-    for (const key of next.offered[task] || []) {
-      const k = `${task} ${key}`;
-      const was = next.keys[k];
-      if (was && was.tries > 1) next.keys[k] = { at: now - limits.retryMin * 60000, tries: was.tries - 1 };
-      else delete next.keys[k];
-    }
-    delete next.offered[task];
-    const times = (next.refused[task] ? next.refused[task].times : 0) + 1;
-    next.refused[task] = { times, until: now + Math.min(60, limits.refusedMin * 2 ** (times - 1)) * 60000 };
-  }
-  return next;
-}
-
-/** The tasks to start now, and the memory with each piece of work counted as offered. */
-export function pickStarts(due, memory, now, limits = LIMITS) {
-  const m = readMemory(memory);
+export function pickWork(due, memory, now, limits = LIMITS) {
   const start = [];
   const offered = {};
-  const keys = { ...m.keys };
+  const keys = { ...readMemory(memory, now).keys };
   for (const { task, key, why } of due) {
-    if (m.refused[task] && m.refused[task].until > now) continue;
     const k = `${task} ${key}`;
-    const seen = m.keys[k];
+    const seen = keys[k];
     if (seen && (seen.tries >= limits.tries || now - seen.at < limits.retryMin * 60000)) continue;
-    if (!offered[task]) { offered[task] = []; start.push({ task, why: [] }); }
-    if (offered[task].includes(key) || (task.startsWith('review-') && offered[task].length >= limits.perRun)) continue;
-    offered[task].push(key);
+    if (!offered[task]) { offered[task] = 0; start.push({ task, why: [] }); }
+    if (task.startsWith('review-') && offered[task] >= limits.perRun) continue;
+    offered[task] += 1;
     keys[k] = { at: now, tries: (seen ? seen.tries : 0) + 1 };
     start.find((s) => s.task === task).why.push(why);
   }
-  return { start, memory: { ...m, keys, offered: { ...m.offered, ...offered } } };
+  return { start, memory: { keys } };
 }
 
 // --- Reading GitHub and the clone ---------------------------------------------------------------
@@ -525,7 +532,7 @@ const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 
 function main(argv) {
   const mode = argv[0];
   if (!MODES.includes(mode)) {
-    console.error(`usage: node claude-ready.mjs ${MODES.join('|')} [--repo o/n] [--issue n] [--audit-minutes n] [--base ref] [--now iso] [--tasks-dir folder] [--for minutes] [--every seconds] [--state file] [--started tasks] [--refused tasks] [--only tasks] [--pages]`);
+    console.error(`usage: node claude-ready.mjs ${MODES.join('|')} [--repo o/n] [--issue n] [--audit-minutes n] [--base ref] [--now iso] [--tasks-dir folder] [--for minutes] [--every seconds] [--state file] [--only task] [--pages]`);
     return 2;
   }
   const opt = (name, fallback) => { const i = argv.indexOf(`--${name}`); return i > 0 && argv[i + 1] ? argv[i + 1] : fallback; };
@@ -571,28 +578,34 @@ function main(argv) {
 
   const lists = readLists(base);
   if (mode === 'watch') {
-    const file = opt('state', path.join(os.homedir(), '.ninchendogs-watch.json'));
-    const names = (name) => opt(name, '').split(',').filter(Boolean);
-    const only = names('only');
+    const only = opt('only', '').split(',').filter((name) => /^[a-z-]+$/.test(name));
+    const file = opt('state', path.join(os.homedir(), `.ninchendogs-watch${only.map((name) => `-${name}`).join('')}.json`));
     const load = () => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return {}; /* a first run has no memory */ } };
     const save = (memory) => fs.writeFileSync(file, JSON.stringify(memory));
     const number = (name, fallback) => { const n = Number(opt(name, fallback)); return Number.isFinite(n) ? n : fallback; };
-    save(settleStarts(load(), names('started'), names('refused'), Date.now()));
-    const until = Date.now() + Math.min(60, number('for', 25)) * 60000;
+    const until = Date.now() + Math.min(LIMITS.waitMin, number('for', 25)) * 60000;
     const every = Math.max(30, number('every', 60)) * 1000;
+    const tasks = (only.length ? only : Object.keys(READS)).filter((name) => READS[name] && skill(name) !== null);
+    // A name that is no saved task would wait its whole time and see nothing.
+    if (tasks.length === 0 || (argv.includes('--only') && only.length === 0)) throw new Error('watch: --only names no saved task');
+    const reads = new Set(tasks.flatMap((name) => READS[name]));
+    // The REST list: it can give only what changed, and it draws on another hourly budget than gh pr list.
+    const inbox = inboxReader((since) => gh(['api', `repos/${repo}/issues/${opt('issue', '55')}/comments?per_page=100${since ? `&since=${since}` : ''}`, '--paginate', '--slurp']).flat());
+    // While the notes cannot be read, a new one counts as already there, so ready heads still show.
+    const seen = { readyAt, notes: () => { try { return ownerNoteIds(inbox()); } catch { return { has: () => true }; } } };
     let unread = 0;
     let why = '';
     for (let look = 0; ; look += 1) {
       try {
-        const seen = { open: openPrs(), comments: inboxComments(), readyAt };
+        if (reads.has('open')) seen.open = openPrs();
+        if (reads.has('comments')) seen.comments = inbox();
         // The deploy run and the merged packages change slowly: every fifth look is enough.
         // They are read apart, so one that cannot be read does not hide the rest.
         if (look % 5 === 0) {
-          try { seen.runs = gh(DEPLOY_RUNS(repo)); } catch { /* read again on a later look */ }
-          try { seen.merged = mergedPackages(); } catch { /* read again on a later look */ }
+          if (reads.has('runs')) try { seen.runs = gh(DEPLOY_RUNS(repo)); } catch { /* read again on a later look */ }
+          if (reads.has('merged')) try { seen.merged = mergedPackages(); } catch { /* read again on a later look */ }
         }
-        const due = dueWork(seen, lists, Date.now()).filter((d) => skill(d.task) !== null && (!only.length || only.includes(d.task)));
-        const picked = pickStarts(due, load(), Date.now());
+        const picked = pickWork(dueWork(seen, lists, Date.now(), LIMITS, tasks), load(), Date.now());
         unread = 0;
         if (picked.start.length) {
           save(picked.memory);
@@ -629,8 +642,13 @@ function main(argv) {
     const minutes = Number(opt('audit-minutes', '180'));
     // By merge time, not by creation: a long-lived pull request is audited when it merges.
     const since = new Date(now - minutes * 60000).toISOString().replace(/\.\d+Z$/, 'Z');
-    const merged = gh(['pr', 'list', '--repo', repo, '--state', 'merged', '--search', `merged:>=${since}`, '--limit', '60', '--json', `${PR_FIELDS},mergedAt,comments`]);
-    const audit = auditMerges(merged, lists, now, minutes);
+    const merged = gh(['pr', 'list', '--repo', repo, '--state', 'merged', '--search', `merged:>=${since}`, '--limit', '60', '--json', `${PR_FIELDS},mergedAt,mergeCommit,comments`]);
+    // The lists as they stood on main just before each merge: its first parent.
+    const listsAt = (pr) => {
+      const then = pr.mergeCommit ? readLists(`${pr.mergeCommit.oid}^1`) : null;
+      return then && then.risky !== null ? { ...then, logs: then.logs ?? lists.logs } : null;
+    };
+    const audit = auditMerges(merged, lists, now, minutes, LIMITS, listsAt);
     out.audit = audit.filter((a) => a.departures.length > 0);
     out.audited = audit.length;
     let mainSha = null;

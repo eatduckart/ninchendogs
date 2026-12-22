@@ -12,7 +12,16 @@ export type RestPosture = 'sit' | 'lie' | 'nap';
 /** What a dog is busy with. Every routine has an overall deadline (`until`) so none can stall. */
 export type Routine =
   | { readonly kind: 'idle'; readonly until: number }
-  | { readonly kind: 'wander'; readonly goal: Vec2; readonly then: 'sniff' | 'look'; readonly until: number }
+  /** Close-up: a quiet moment here, facing the player. */
+  | { readonly kind: 'attend'; readonly until: number }
+  | {
+      readonly kind: 'wander';
+      readonly goal: Vec2;
+      readonly then: 'sniff' | 'look';
+      readonly until: number;
+      /** Turning side-on before looking around beside a close visit. */
+      readonly turningForLook?: true;
+    }
   | { readonly kind: 'sniff'; readonly until: number }
   /** `then` 'player': turned to watch a toss land; it turns back to the player afterwards. `wake`: gently wake from a nap on tap. */
   | { readonly kind: 'look'; readonly at: Vec2 | 'player'; readonly until: number; readonly then?: 'player'; readonly wake?: true }
@@ -46,6 +55,8 @@ export type Routine =
   | {
       readonly kind: 'toy';
       readonly toy: ToyId;
+      /** A visit began during the reach. Turn to the player at contact. */
+      readonly attend?: true;
       /** Whether this game answers a throw, independent of where the dog takes the toy. */
       readonly tossed?: boolean;
       /** slip: trotting off a little way to play alone; tease: keep-away, toy in mouth. */
@@ -80,8 +91,14 @@ export type Routine =
       readonly stageUntil: number;
       readonly until: number;
     }
-  | { readonly kind: 'watch'; readonly target: DogId | null; readonly until: number }
-  | { readonly kind: 'space'; readonly goal: Vec2; readonly until: number }
+  | {
+      readonly kind: 'watch';
+      readonly target: DogId | null;
+      readonly until: number;
+      /** Finishing a look around by turning toward the viewer on the way to a close visitor. */
+      readonly viaViewer?: true;
+    }
+  | { readonly kind: 'space'; readonly goal: Vec2; readonly until: number; readonly facing?: number }
   /** attention-bark: turn to the player, one soft bark and a gesture, then a hopeful wait. */
   | { readonly kind: 'ask'; readonly stage: 'face' | 'wait'; readonly stageUntil: number; readonly until: number }
   /** begging: sit by the player looking up brightly, until fed or the moment passes. */
@@ -119,6 +136,8 @@ export interface BodyClock {
   readonly roomWait?: number;
   /** The head-down one-shot that roomWait counts for: a wait never carries over to another one-shot. */
   readonly roomWaitFor?: ActionId;
+  /** Metres stepped toward the player while turning with a toy. A pickup or drop starts a fresh clock. */
+  readonly carryTurnM?: number;
   /**
    * On its way somewhere, how long it has been all but still without a break (body.ts CREEP_MPS), and the
    * step that was last counted: whatever its goal, it shows its idle past a moment, never a gait on the spot.
@@ -165,6 +184,10 @@ export interface Mind {
   readonly turnStep?: { readonly to: Vec2 | null; readonly face: Vec2 | 'player' | number; readonly round: number | null; readonly stay: Vec2 | null; readonly until: number } | null;
   /** Last pet input (start or move), so a lost pointer-up still ends petting. */
   readonly petInputAt: number;
+  /** Set by a close-up entry. Later strokes renew the stay even after the dog has set off. */
+  readonly closeUntil?: number;
+  /** During a visit the hand can still be resting by a tucked paw, without another pet. */
+  readonly tuckedTouch?: boolean;
   /** The current stroke has counted toward the offer, even if the dog tucks a paw. */
   readonly strokeCounted: boolean;
   /** 0..1 how pleasant the current strokes are (slow strokes are best). */
@@ -227,10 +250,10 @@ export interface Mind {
     readonly until: number;
   } | null;
   /**
-   * The toys it has lowered its nose to, where each lay (`at`) and where it stood (`from`): one still lying
-   * there did not move, and is let be until the dog has stepped away (world.ts NOSED_PLACE_M). Absent reads as none.
+   * The toys it has lowered its nose to in this routine (told by its `kind` and `until`), and where each lay:
+   * one still lying there did not move, and is let be until the routine ends. Absent reads as none.
    */
-  readonly nosed?: readonly { readonly toy: ToyId; readonly at: Vec2; readonly from: Vec2 }[];
+  readonly nosed?: { readonly kind: Routine['kind']; readonly routineUntil: number; readonly toys: readonly { readonly toy: ToyId; readonly at: Vec2 }[] } | null;
   /**
    * A toy it has just set down: it never noses that toy aside until it has stepped about a body length
    * from `at` or `until` has passed (world.ts), so it never pushes away what it has just let go of
@@ -262,10 +285,11 @@ export interface Mind {
   /**
    * Giving way to another dog it was pressed up against (brain.ts): a short, calm step to `to`, made
    * without turning, from `since` until `until`. Until `keep`, the goal it was pressing toward (`goal`)
-   * counts as reached where it is (plan reached), and a turn it was waiting to make (`turn`) is let be.
+   * counts as reached where it is (plan reached), and a turn it was waiting to make (`turn`) is let be
+   * (`from`: where its last step for that began; `rest`: with no further step to take, it waits quietly until then).
    * Absent reads as none.
    */
-  readonly giveWay?: { readonly goal: Vec2 | null; readonly to: Vec2; readonly since: number; readonly until: number; readonly keep: number; readonly turn: boolean } | null;
+  readonly giveWay?: { readonly goal: Vec2 | null; readonly to: Vec2; readonly since: number; readonly until: number; readonly keep: number; readonly turn: boolean; readonly from?: Vec2; readonly rest?: number } | null;
 }
 
 export interface SimDog extends DogState {

@@ -9,6 +9,7 @@ import type { SpotId, ToyId } from '../game/ids';
 import type { HomeLayout } from '../scenes/home/layout';
 import type { BodyClock, Mind, Routine, SimDog } from './state';
 import type { Desire, Gait } from './body';
+import { clearance, FOOTPRINT_GAP_M, type Footprint } from './footprint';
 import { angleDelta, distance, headingTo } from './math';
 import { ALIGN_M, ALIGN_RAD, arrived, mealPoint, reachablePoint, settlePoint, standOff, type Neighbour } from './navigation';
 import type { BowlState, DogState, Posture, SimEvent, ToyState, Vec2 } from './types';
@@ -97,6 +98,16 @@ export const gaveWayAt = (dog: SimDog, goal: Vec2): boolean => {
 };
 
 export const near = (a: Vec2, b: Vec2, metres: number): boolean => distance(a, b) < metres;
+
+/** A dog is right by another with its head space (footprint.ts headSpace: heads as drawn) this close to the other's. */
+export const PRESS_M = FOOTPRINT_GAP_M + 0.03;
+/** How far a dog steps to give way to another (Mind.giveWay). */
+export const GIVE_STEP_M = 0.1;
+
+/** Whether it let a turn be here (Mind.giveWay) for another dog, one of `bodies`, that is still right by it. */
+export const turnLetBe = (dog: SimDog, giveWay: Mind['giveWay'], self: Footprint, bodies: readonly Neighbour[]): boolean =>
+  giveWay?.turn === true && distance(dog.pos, giveWay.to) < 2 * GIVE_STEP_M &&
+  bodies.some((n) => clearance({ pos: dog.pos, heading: dog.heading, footprint: self }, n) < PRESS_M);
 
 /** Ends the routine; the brain draws the next one on the following step. */
 export const finish = (d: Draft, now: number): void => {

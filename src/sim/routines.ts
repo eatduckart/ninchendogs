@@ -12,10 +12,43 @@ import { angleDelta, distance, forwardOf, headingTo } from './math';
 import { reachablePoint, settlePoint } from './navigation';
 import { besidePlayer, inPlaceAtWater, stablePosture, startFood, startLook, startPlayer, startToy, startWater, TRAVEL_S } from './plan';
 import { nextRandom, pickWeighted, randomRange } from './rng';
-import type { Routine, SimDog } from './state';
+import type { Mind, Routine, SimDog } from './state';
 import type { BowlState, Posture, ToyState, Vec2 } from './types';
 import { SLEEPY_AT } from './mood';
 import { NOTICE_AT } from './wants';
+
+const CLOSE_STAY_S = 20;
+
+/** A hand at the tucked paw is still part of the visit while the dog sits. */
+export function tuckedDuringVisit({ mind }: SimDog, now: number): boolean {
+  return mind.tuckedTouch === true && (mind.closeUntil ?? 0) > now;
+}
+
+/** Sitting with its paw tucked, the hand still there or lifted: the sit is part of the visit until the stay is over. */
+export function sitsDuringVisit(dog: SimDog, now: number): boolean {
+  const r = dog.mind.routine;
+  return tuckedDuringVisit(dog, now) || (r.kind === 'rest' && r.posture === 'sit' && (dog.mind.closeUntil ?? 0) > now);
+}
+
+/** The lift dates the rest of a visit without replacing a newer call, toss or step for room. */
+export function liftHand(dog: SimDog, now: number): Partial<Mind> {
+  return dog.mind.routine.kind === 'attend' ? settleWithPlayer(dog, now) : { closeUntil: now + CLOSE_STAY_S };
+}
+
+/** A touch starts a stay here. Finish a sip, a mouthful, a call or a step for room first. */
+export function settleWithPlayer(dog: SimDog, now: number): Partial<Mind> {
+  const r = dog.mind.routine;
+  const closeUntil = now + CLOSE_STAY_S;
+  // Keep the contact cue and reach of a pickup already in motion. The toy
+  // comes round with the dog and is set down after the turn, right here.
+  if (r.kind === 'toy' && r.stage === 'pickup' && dog.mind.body.gesture === 'pickup') {
+    return { closeUntil, routine: { ...r, attend: true } };
+  }
+  if ((r.kind === 'space' && r.facing !== undefined) || (r.kind === 'player' && r.called && r.stage === 'go') ||
+      (r.kind === 'food' && (r.stage === 'sniff' || r.stage === 'eat')) ||
+      (r.kind === 'water' && r.stage === 'drink')) return { closeUntil };
+  return { closeUntil, routine: { kind: 'attend', until: closeUntil } };
+}
 
 export interface RoutineEnv {
   readonly pack: DogPack;
@@ -63,7 +96,7 @@ function randomFloorPoint(rng: number, radius: number, layout: HomeLayout): read
 }
 
 /** A random floor point that does not leave the dog standing across a bed's rim (a few draws). */
-function wanderPoint(rng: number, radius: number, layout: HomeLayout): readonly [Vec2, number] {
+export function wanderPoint(rng: number, radius: number, layout: HomeLayout): readonly [Vec2, number] {
   let [goal, next] = randomFloorPoint(rng, radius, layout);
   for (let tries = 0; tries < 6 && layout.bedUnder(goal, radius); tries++) [goal, next] = randomFloorPoint(next, radius, layout);
   return [goal, next];

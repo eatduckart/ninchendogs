@@ -105,6 +105,7 @@ export const RELEASE_SWITCHES = [
       { id: 'pieces', label: 'Individual pieces' },
     ],
     provisional: 'heap', recommended: 'pieces',
+    decided: 'pieces',
   },
   {
     gate: 'G25', key: 'care.pour', label: 'Serving food',
@@ -173,6 +174,14 @@ export const RELEASE_SWITCHES = [
     ],
     provisional: 'off', recommended: 'on',
   },
+  {
+    gate: 'G29', key: 'captions.variety', label: 'Caption wording',
+    options: [
+      { id: 'today', label: 'Current wording' },
+      { id: 'varied', label: 'More varied wording' },
+    ],
+    provisional: 'today', recommended: 'varied',
+  },
 ] as const satisfies readonly GateSwitch[];
 
 /** A view and its worlds share these choices. A missing choice keeps today's play. */
@@ -228,6 +237,7 @@ export const GATE_SWITCHES: readonly GateSwitch[] = [
     options: [
       { id: 'widen', label: 'Widen: the camera eases out to the whole floor for a toss' },
       { id: 'stay', label: 'Stay: the camera holds the follow view it has' },
+      { id: 'nearer', label: 'Nearer view (same as Widen for now)' },
     ],
     provisional: 'widen',
     decided: 'widen',
@@ -272,6 +282,15 @@ function readOverrides(): Record<string, string> {
     return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, string>) : {};
   } catch {
     return {};
+  }
+}
+
+/** Whether this device has ever stored a choice. Going back to today counts: it leaves an empty list. Unreadable storage counts too. */
+export function gatesEverChosen(): boolean {
+  try {
+    return typeof localStorage === 'undefined' || localStorage.getItem(OVERRIDE_KEY) !== null;
+  } catch {
+    return true;
   }
 }
 
