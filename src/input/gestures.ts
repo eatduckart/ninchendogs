@@ -30,10 +30,12 @@ export interface ToyDrag {
   floorAt(x: number, y: number, flick?: Flick): Vec2 | null;
 }
 
+type PetEnd = 'lift' | 'interrupted';
+
 export function attachGestures(
   canvas: HTMLCanvasElement,
   view: Pick<GameView, 'pick'>,
-  onIntent: (intent: Intent) => void,
+  onIntent: (intent: Intent, petEnd?: PetEnd) => void,
   drag?: ToyDrag,
 ): () => void {
   canvas.style.touchAction = 'none';
@@ -55,7 +57,7 @@ export function attachGestures(
     if (still !== null) clearInterval(still);
     still = null;
   };
-  const apply = (step: GestureStep): void => {
+  const apply = (step: GestureStep, petEnd: PetEnd = 'interrupted'): void => {
     const wasAiming = state.kind === 'aiming';
     state = step.state;
     if (state.kind !== 'pressed') clearHold();
@@ -63,7 +65,10 @@ export function attachGestures(
     // A quarter of the interval keeps the longest quiet gap near 1.25 s, inside the sim's timeout.
     else if (still === null) still = setInterval(() => apply(pointerStill(state, performance.now())), GESTURE.stillPetMs / 4);
     if (state.kind === 'aiming' && !wasAiming) drag?.aiming(state.toy);
-    for (const intent of step.intents) onIntent(intent);
+    for (const intent of step.intents) {
+      if (intent.kind === 'pet' && intent.phase === 'end') onIntent(intent, petEnd);
+      else onIntent(intent);
+    }
     if (wasAiming && state.kind !== 'aiming') drag?.aiming(null);
   };
   const sample = (event: PointerEvent): PointerSample => ({ x: event.clientX, y: event.clientY, t: event.timeStamp });
@@ -104,7 +109,7 @@ export function attachGestures(
       const flick = flickAtLift(state.samples, point);
       aim = flick ? drag.floorAt(point.x, point.y, flick) : drag.floorAt(point.x, point.y);
     }
-    apply(pointerUp(state, event.pointerId, point, aim));
+    apply(pointerUp(state, event.pointerId, point, aim), 'lift');
   };
   const onCancel = (event: PointerEvent): void => apply(pointerCancel(state, event.pointerId));
   /**
@@ -112,7 +117,9 @@ export function attachGestures(
    * HUD) still ends the stroke gently, so the resting-hand ticks never outlast the touch.
    */
   const onReleaseElsewhere = (event: PointerEvent): void => {
-    if (event.target !== canvas) onCancel(event);
+    if (event.target === canvas) return;
+    // Keep the last canvas sample for the sim. Only a matching up is a lift.
+    apply(pointerCancel(state, event.pointerId), event.type === 'pointerup' ? 'lift' : 'interrupted');
   };
   const endAll = (): void => apply(pointerCancel(state));
   const onHidden = (): void => {
