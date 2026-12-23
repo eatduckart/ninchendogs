@@ -57,61 +57,72 @@ const STEP_M = 0.0005;
 /** Anything further than this in one step is a dog put somewhere else, not one that moved (metres; radians). */
 const PLACED_M = 0.05;
 const PLACED_RAD = 0.5;
-/** Over how many steps of the sim its place and heading are averaged, and how long it takes to be drawn as ever again. */
+/** Over how many steps of the sim its place or heading is averaged, and how long it takes to be drawn as ever again. */
 const STEADY_STEPS = 4;
 const STEADY_EASE_S = 16 / 60;
 const STEADY_S = STEADY_STEPS / 60;
 
 interface Spot { readonly t: number; readonly x: number; readonly z: number; readonly heading: number }
 
-function meanSpot(spots: readonly Spot[]): Omit<Spot, 't'> {
-  const mean = (of: (s: Spot) => number): number => spots.reduce((sum, s) => sum + of(s), 0) / spots.length;
-  return { x: mean((s) => s.x), z: mean((s) => s.z), heading: mean((s) => s.heading) };
-}
+const average = (spots: readonly Spot[], of: (s: Spot) => number): number => spots.reduce((sum, s) => sum + of(s), 0) / spots.length;
 
-/** Whether the second of two steps in a row goes back on the first, in its turn or in its way. */
-function goesBack(a: Spot, b: Spot, c: Spot): boolean {
-  const turn = b.heading - a.heading, next = c.heading - b.heading;
-  if (turn * next < 0 && Math.min(Math.abs(turn), Math.abs(next)) > TURN_RAD) return true;
-  const x = b.x - a.x, z = b.z - a.z, nx = c.x - b.x, nz = c.z - b.z;
-  return x * nx + z * nz < 0 && Math.min(Math.hypot(x, z), Math.hypot(nx, nz)) > STEP_M;
+/** Whether a step goes back on the one before it. */
+const turnsBack = (a: Spot, b: Spot, c: Spot): boolean => (b.heading - a.heading) * (c.heading - b.heading) < 0
+  && Math.min(Math.abs(b.heading - a.heading), Math.abs(c.heading - b.heading)) > TURN_RAD;
+const stepsBack = (a: Spot, b: Spot, c: Spot): boolean => (b.x - a.x) * (c.x - b.x) + (b.z - a.z) * (c.z - b.z) < 0
+  && Math.min(Math.hypot(b.x - a.x, b.z - a.z), Math.hypot(c.x - b.x, c.z - b.z)) > STEP_M;
+
+/** How far along from one spot to the next the nearest point to (x, z) lies, 0 to 1; `still` when they are one spot. */
+function along(from: Spot, to: Spot, x: number, z: number, still: number): number {
+  const dx = to.x - from.x, dz = to.z - from.z, length = dx * dx + dz * dz;
+  return length > 0 ? safeAlpha(((x - from.x) * dx + (z - from.z) * dz) / length) : still;
 }
 
 /**
- * One dog's pose as drawn. Held up on its way, a dog can choose the other side at each step of the sim, and its place
- * and heading go to and fro, sixty times a second: drawn as it is, its outline shimmers. Once a step goes back on the
- * last one, it is drawn at the average of its last few steps (about a fortieth of a second behind as it moves off), then
- * eased back. Until then, and after, it is drawn as ever. Give it the times of the two steps drawn between.
+ * One dog's pose as drawn. Held up on its way, a dog can choose the other side at each step of the sim, and its heading
+ * and place go to and fro, sixty times a second: drawn as it is, its outline shimmers. Once its heading turns back on the
+ * last step, the heading is drawn nearest the average of its last few steps, then eased back; its place likewise, once
+ * that goes back. It is always drawn somewhere between the two steps, as ever, so it never leaves its way or goes
+ * backward as it moves on. Give it the times of the two steps drawn between.
  */
 export function poseSteadier(): (prevT: number, currT: number, prev: DogState | undefined, curr: DogState, alpha: number) => DogPose {
   let spots: Spot[] = [];
-  let backAt = -Infinity;
+  let turnedAt = -Infinity;
+  let steppedAt = -Infinity;
   const add = (t: number, dog: DogState): void => {
     const last = spots.at(-1);
     if (last && Math.abs(t - last.t) < 1e-6) return;
-    const heading = last ? last.heading + angleDelta(last.heading, dog.heading) : dog.heading;
-    const spot = { t, x: dog.pos.x, z: dog.pos.z, heading };
+    const spot = { t, x: dog.pos.x, z: dog.pos.z, heading: last ? last.heading + angleDelta(last.heading, dog.heading) : dog.heading };
     // A new session, a long wait or a dog put somewhere else: nothing before it counts.
     const fresh = !last || t < last.t || t - last.t > STEADY_S + 1e-6
-      || Math.hypot(spot.x - last.x, spot.z - last.z) > PLACED_M || Math.abs(heading - last.heading) > PLACED_RAD;
-    if (fresh) [spots, backAt] = [[], -Infinity];
+      || Math.hypot(spot.x - last.x, spot.z - last.z) > PLACED_M || Math.abs(spot.heading - last.heading) > PLACED_RAD;
+    if (fresh) [spots, turnedAt, steppedAt] = [[], -Infinity, -Infinity];
     const before = spots.at(-2);
-    if (before && last && goesBack(before, last, spot)) backAt = t;
+    if (before && last && turnsBack(before, last, spot)) turnedAt = t;
+    if (before && last && stepsBack(before, last, spot)) steppedAt = t;
     spots = [...spots, spot].slice(-STEADY_STEPS - 1);
+  };
+  /** How much of the average to draw so long after a step back: all of it at first, then less and less. */
+  const share = (t: number, backAt: number): number => {
+    const left = Math.min(1, 1 - (t - backAt - STEADY_S) / STEADY_EASE_S);
+    return left > 1e-6 ? left : 0;
   };
   return (prevT, currT, prev, curr, alpha) => {
     if (spots.at(-1)?.t !== currT) {
       if (prev) add(prevT, prev);
       add(currT, curr);
     }
-    const plain = interpolateDog(prev, curr, alpha), share = Math.min(1, 1 - (currT - backAt - STEADY_S) / STEADY_EASE_S);
-    if (!(share > 1e-6)) return plain;
-    const from = meanSpot(spots.slice(0, -1).slice(-STEADY_STEPS)), to = meanSpot(spots.slice(-STEADY_STEPS)), k = safeAlpha(alpha);
+    const plain = interpolateDog(prev, curr, alpha), turn = share(currT, turnedAt), step = share(currT, steppedAt);
+    const from = spots.at(-2), to = spots.at(-1);
+    if (!from || !to || (turn === 0 && step === 0)) return plain;
+    const k = safeAlpha(alpha), earlier = spots.slice(0, -1).slice(-STEADY_STEPS), latest = spots.slice(-STEADY_STEPS);
+    const mean = (of: (s: Spot) => number): number => lerp(average(earlier, of), average(latest, of), k);
+    const heading = Math.min(Math.max(from.heading, to.heading), Math.max(Math.min(from.heading, to.heading), mean((s) => s.heading)));
+    const way = lerp(k, along(from, to, mean((s) => s.x), mean((s) => s.z), k), step);
     return {
       ...plain,
-      x: lerp(plain.x, lerp(from.x, to.x, k), share),
-      z: lerp(plain.z, lerp(from.z, to.z, k), share),
-      heading: lerpAngle(plain.heading, lerp(from.heading, to.heading, k), share),
+      ...(step > 0 ? { x: lerp(from.x, to.x, way), z: lerp(from.z, to.z, way) } : {}),
+      ...(turn > 0 ? { heading: lerpAngle(plain.heading, heading, turn) } : {}),
     };
   };
 }
