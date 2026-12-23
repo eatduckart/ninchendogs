@@ -430,6 +430,26 @@ describe('the running game', () => {
     expect(h.session.real.current()).toMatchObject({ earned: 2, dogs: { 'dog-a': { pets: 3 } } });
   });
 
+  it('keeps the sample held after a sandbox starts during the player read', async () => {
+    await import('fake-indexeddb/auto');
+    setGateOverride('economy.wallet', 'on');
+    const h = await harness({ devMode: true });
+    const read = h.session.selectPlayer('main', 'player-a');
+    expect(h.session.real.status.peek()).toBe('opening');
+    h.game.dev.enterSandbox();
+    h.game.dev.tryWalletMeal();
+    expect(h.game.dev.sandboxWallet()).toBeNull();
+    await read;
+    expect(h.session.real.walletBalance()).toBe(10);
+    h.game.dev.tryWalletMeal();
+    expect(h.session.active().current().schema).toBe(1);
+    expect(h.game.dev.sandboxWallet()).toBeNull();
+    h.game.dev.resetSandbox();
+    h.game.dev.tryWalletMeal();
+    expect(h.game.dev.sandboxWallet()).toEqual({ earned: 1, available: 11 });
+    expect(h.session.real.walletBalance()).toBe(10);
+  });
+
   it('keeps the sample and its figure out of a sandbox held by the real record', async () => {
     setGateOverride('economy.wallet', 'on');
     const h = await harness({ devMode: true });
