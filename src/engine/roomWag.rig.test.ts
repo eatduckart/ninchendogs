@@ -60,7 +60,7 @@ interface Amounts {
   shownBase: number;
   shownTotal: number;
 }
-type Draw = (frame: ActorFrame) => Amounts;
+type Draw = (frame: ActorFrame, lifted: boolean) => Amounts;
 
 async function withRig(pack: DogPack, run: (scene: Scene, actor: DogActor, draw: Draw) => void) {
   const engine = new NullEngine();
@@ -84,9 +84,8 @@ async function withRig(pack: DogPack, run: (scene: Scene, actor: DogActor, draw:
     return shown;
   });
   try {
-    run(scene, actor, frame => {
-      const stroke = frame.state.petting ? { source: 'key' as const, strokeSpeed: 120 } : null;
-      sample = { ...frame, stroke };
+    run(scene, actor, (frame, lifted) => {
+      sample = { ...frame, lifts: lifted ? new Map([[pack.id, 1500]]) : undefined };
       amounts = null;
       actor.update(frame);
       if (!amounts) throw new Error('Expected the tail layer on every draw');
@@ -122,7 +121,7 @@ for (const [i, pack] of DOG_PACKS.entries()) {
             const sample = draw({
               state, simDt: SIM_DT, wallDt: SIM_DT, camera, lookTarget: camera,
               pose, hand: null, simTime: time, reducedMotion,
-            });
+            }, frame === 90);
             peak = Math.max(peak, sample.shownTotal - sample.shownBase);
             if (frame >= 89) lowest = Math.min(lowest, lowestTailPoint(scene, actor, pack));
           }
@@ -175,7 +174,7 @@ it.each([
       const eye = elevation + EYE_SHARE * pack.model.heightM;
       const lookTarget = lookTargetFor(state, pose, camera, w.toys, w.t, eye, actor.eyeHeight);
       const now = draw({ state, pose, simTime: w.t, simDt: SIM_DT, wallDt: SIM_DT,
-        reducedMotion: false, camera, lookTarget, hand: null, elevation });
+        reducedMotion: false, camera, lookTarget, hand: null, elevation }, w.tick === lift + 1);
       if (w.tick <= lift) continue;
       if (w.tick === lift + 1) expect(state.action).toBe('walk');
       if (!turned && !lookTarget?.equals(camera)) {

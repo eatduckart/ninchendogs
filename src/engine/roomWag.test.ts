@@ -2,6 +2,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import { TOY_IDS } from '../game/ids';
+import { createRoomStrokes } from '../shell/roomStrokes';
 import { fakeContext } from '../sim/testing';
 import { SIM_DT, SIM_HZ, type DogState, type Intent } from '../sim/types';
 import { createWorld, stepWorld } from '../sim/world';
@@ -12,7 +13,7 @@ const roster = DOG_PACKS.map(pack => pack.id);
 const home = createWorld(fakeContext(DOG_PACKS), { seed: 80, roster });
 const camera = new Vector3(0, 1, 2);
 const timing = { wallDt: SIM_DT, simDt: SIM_DT, camera, lookTarget: camera.clone() };
-const key = { source: 'key', strokeSpeed: 120 } as const;
+const lifted = (dog: string) => new Map([[dog, 1500]]);
 
 for (const [index, pack] of DOG_PACKS.entries()) {
   it.each(['stand', 'sit'] as const)(`one slow stroke adds only a small wag in %s · pack ${index + 1}`, posture => {
@@ -24,12 +25,12 @@ for (const [index, pack] of DOG_PACKS.entries()) {
     const base = moodChannels(pack.moods.content);
     const contact = { ...state, petting: { since: 0, region: 'back' as const } };
     for (let i = 0; i < 90; i++) {
-      expect(wag.step({ ...timing, state: contact, stroke: key }, base)).toBe(base);
+      expect(wag.step({ ...timing, state: contact }, base)).toBe(base);
     }
     const seat = posture === 'sit' ? 1 : 0;
     const gain = seat ? pack.seatedTailGain ?? 1 : 1;
     for (let i = 1; i <= 90; i++) {
-      const answer = wag.step({ ...timing, state, stroke: null }, base);
+      const answer = wag.step({ ...timing, state, lifts: i === 1 ? lifted(pack.id) : undefined }, base);
       const extra = i <= 37 ? 0.25 * Math.sin(Math.PI * (i / 60) / 0.625) ** 2 : 0;
       expect(answer.tailWag).toBeCloseTo(base.tailWag + extra, 10);
       expect(answer).toEqual({ ...base, tailWag: answer.tailWag });
@@ -48,16 +49,22 @@ const calm = moodChannels({ tailWag: 0.3, lidClose: 0.2, earLift: 0.1 });
 
 function study(dog = standing) {
   const wag = createRoomWag();
+  const input = createRoomStrokes();
+  const pet = { kind: 'pet', dog: dog.id, region: 'back' } as const;
+  let framesHeld = 0;
+  const now = () => framesHeld * 1000 / SIM_HZ;
   return {
     hold(frames: number, speed = 80, since = 0, simDt = SIM_DT) {
       const state = { ...dog, petting: { region: 'back' as const, since } };
-      const stroke = { source: 'pointer' as const, strokeSpeed: speed };
+      input.pet({ ...pet, phase: framesHeld ? 'move' : 'start', strokeSpeed: speed }, now());
+      if (simDt > 0) framesHeld += frames;
       for (let i = 0; i < frames; i++) {
-        expect(wag.step({ ...timing, state, stroke, simDt }, calm)).toBe(calm);
+        expect(wag.step({ ...timing, state, simDt }, calm)).toBe(calm);
       }
     },
     release(state = dog, base = calm, simDt = SIM_DT, lookTarget: Vector3 | null = timing.lookTarget) {
-      return wag.step({ ...timing, state, stroke: null, simDt, lookTarget }, base);
+      if (input.current(dog.id)) input.pet({ ...pet, phase: 'end', strokeSpeed: 0 }, now(), 'lift');
+      return wag.step({ ...timing, state, simDt, lookTarget, lifts: input.takeLifts() }, base);
     },
   };
 }
@@ -120,9 +127,9 @@ it('keeps the seed 80 room turn free of a new wag after the Pet key lifts', () =
     if (world.tick === lift) expect(state.lookAt).toBe('player');
     if (world.tick === lift + 1) expect(state.lookAt).toMatchObject({ x: expect.any(Number), z: expect.any(Number) });
     const base = moodChannels(DOG_PACKS[1].moods[state.mood]);
-    const stroke = state.petting ? key : null;
+    const lifts = world.tick === lift + 1 ? lifted(dog) : undefined;
     const lookTarget = state.lookAt === 'player' ? camera : null;
-    expect(wag.step({ ...timing, state, stroke, lookTarget }, base)).toBe(base);
+    expect(wag.step({ ...timing, state, lifts, lookTarget }, base)).toBe(base);
   }
   expect(contact).toBe(90);
 });
