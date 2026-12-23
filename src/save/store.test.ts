@@ -743,6 +743,112 @@ describe('a guest on the first device read', () => {
     const next = (await openSaveStore(slot, options())).current();
     expect([mealsOf(next), mealsOf(next, 'dog-b')]).toEqual([0, 5]);
   });
+
+  it.each(['main', 'preview'] as const)('recovers a meal on an empty browser in %s', async (slot) => {
+    const key = (await counted(slot)).guestKey(slot);
+    const visit = await interrupted(slot, (k) => k === key);
+    globalThis.indexedDB = new IDBFactory();
+    visit.update(feed());
+    expect(await visit.retryStorage()).toBe(true);
+    expect(mealsOf((await openSaveStore(slot, options())).current())).toBe(1);
+  });
+
+  it('leaves a guest key created in an interrupted transaction unbound', async () => {
+    const before = await records();
+    const visit = await interrupted('main', (k) => deviceDb.isGuestKey(k, 'main'));
+    expect(await records()).toBe(before);
+    visit.update(feed());
+    expect(await visit.retryStorage()).toBe(true);
+    const next = await openSaveStore('main', options());
+    expect(visit.guestKey('main')).toEqual(next.guestKey('main'));
+    expect(mealsOf(next.current())).toBe(1);
+  });
+
+  it('keeps a local-only visit apart from a new guest', async () => {
+    const db = await testDb();
+    await db.put(STORE_NAME, 'local-only', 'main:current-guest');
+    await db.put(STORE_NAME, feed()(emptySave('tablet', 'test', 0)), 'main');
+    db.close();
+    const visit = await interrupted('main', (k) => k === 'main');
+    globalThis.indexedDB = new IDBFactory();
+    await counted('main', 'dog-b');
+    const before = await records();
+    visit.update(feed());
+    expect(await visit.retryStorage()).toBe(false);
+    expect(visit.unavailableReason.value).toBe('separate');
+    expect(await records()).toBe(before);
+  });
+
+  it('keeps the visit apart after another tab claims that guest', async () => {
+    const original = await counted('main');
+    const visit = await interrupted('main', (k) => k === original.guestKey('main'));
+    const player = 'main:player:a';
+    expect(await visit.claimFor('main', player, () => true)).toBeNull();
+    expect(await original.claimFor('main', player, () => true)).toEqual(expect.objectContaining({ schema: 1 }));
+    const before = await records();
+    visit.update(feed());
+    expect(await visit.retryStorage()).toBe(false);
+    expect(visit.unavailableReason.value).toBe('separate');
+    expect(await records()).toBe(before);
+    expect(mealsOf((await openSaveStore(player, options())).current())).toBe(1);
+  });
+
+  it.each([false, true])('reads a different guest with a newer record, pending meal %s', async (pending) => {
+    const key = (await counted('main')).guestKey('main');
+    const visit = await interrupted('main', (k) => k === key);
+    globalThis.indexedDB = new IDBFactory();
+    const other = await counted('main', 'dog-b');
+    const fresh = other.guestKey('main')!;
+    const db = await testDb();
+    await db.put(STORE_NAME, other.current(), lastGoodKey(fresh));
+    await db.put(STORE_NAME, { schema: 99 }, fresh);
+    db.close();
+    const before = await records();
+    if (pending) visit.update(feed());
+    expect(await visit.retryStorage()).toBe(false);
+    expect(visit.unavailableReason.value).toBe(pending ? 'separate' : 'newer');
+    expect(await records()).toBe(before);
+    const copy = parseExportText(await visit.exportBlob().text())!;
+    expect([mealsOf(copy), mealsOf(copy, 'dog-b')]).toEqual(pending ? [1, 0] : [0, 1]);
+  });
+
+  it.each([false, true])('includes care during retry only for the same guest, new guest %s', async (moved) => {
+    const original = await counted('preview');
+    const visit = await interrupted('preview', (k) => k === original.guestKey('preview'));
+    if (moved) globalThis.indexedDB = new IDBFactory();
+    const owner = moved ? await counted('preview', 'dog-b') : original;
+    const backup = lastGoodKey(owner.guestKey('preview')!);
+    const before = await records();
+    if (!moved) visit.update(feed());
+    const { get } = IDBObjectStore.prototype;
+    const reads = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (this: IDBObjectStore, key) {
+      const request = get.call(this, key);
+      if (key === backup) request.addEventListener('success', () => visit.update(feed()));
+      return request;
+    });
+    expect(await visit.retryStorage()).toBe(!moved);
+    reads.mockRestore();
+    if (moved) {
+      expect(visit.unavailableReason.value).toBe('separate');
+      expect(mealsOf(visit.current())).toBe(1);
+      expect(await records()).toBe(before);
+    } else {
+      const db = await testDb();
+      expect(mealsOf(visit.current())).toBe(3);
+      expect(await db.get(STORE_NAME, backup)).toEqual(original.current());
+      db.close();
+    }
+  });
+
+  it('opens the current guest after a change of visit with no pending care', async () => {
+    const key = (await counted('preview')).guestKey('preview');
+    const visit = await interrupted('preview', (k) => k === key);
+    globalThis.indexedDB = new IDBFactory();
+    const next = await counted('preview', 'dog-b');
+    expect(await visit.retryStorage()).toBe(true);
+    expect(visit.guestKey('preview')).toBe(next.guestKey('preview'));
+    expect(visit.current()).toEqual(next.current());
+  });
 });
 
 describe('edits during a guest retry', () => {
