@@ -68,6 +68,27 @@ describe('Escape from the Care button', () => {
   }
 });
 
+describe('Escape straight after a picker opens', () => {
+  for (const picker of ['food', 'toy']) {
+    test(`brings the four buttons back from ${picker}, before the next paint`, async () => {
+      const m = mountApp();
+      app = m;
+      click(byTestId(m.host, 'care-open'));
+      const opener = () => byTestId(m.host, `care-${picker}`);
+      opener().focus();
+      // Let each change render without flushing its after-paint effects yet.
+      opener().click();
+      await Promise.resolve();
+      expect(document.activeElement).toBe(m.host.querySelector(`#nd-${picker}-picker [data-choice]`));
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await Promise.resolve();
+      expect(m.host.querySelector('.nd-picker')).toBeNull();
+      expect(document.activeElement).toBe(opener());
+      expect(byTestId(m.host, 'care-open').getAttribute('aria-expanded')).toBe('true');
+    });
+  }
+});
+
 describe('toy choices', () => {
   test('a toy a dog is holding shows as with that dog; the rest are offered as usual', () => {
     const options = toyOptions([dogChip('a', 'Nova', { holding: 'rope' }), dogChip('b', 'Juniper')]);

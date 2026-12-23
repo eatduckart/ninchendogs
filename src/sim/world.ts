@@ -149,14 +149,16 @@ const NUDGE_APPROACH_S = 1.5;
 /**
  * A dog held up right beside a toy for TOY_NUDGE_S sets out to nose it aside (Mind.nudge, carried out in
  * brain.ts): the first toy lying beside it in front of its muzzle (toyBodies beforeMuzzle), except the
- * one it is fetching, the one it has just set down, one it has just tried to and one the player is still
- * watching land, which it can step up to with its nose just short of it (clear of the other dogs and the
- * furniture) and which will then have clear floor to roll to off its way (toyBodies nudgeFlight).
+ * one it is fetching, the one it has just set down, one it has just tried to, one its nose has already come
+ * down to in this routine without moving it (Mind.nosed) and one the player is still watching land, which it
+ * can step up to with its nose just short of it (clear of the other dogs and the furniture) and which will
+ * then have clear floor to roll to off its way (toyBodies nudgeFlight).
  * Standing, its mouth empty and no one-shot playing or waiting: so the nudge is always its own nose
  * meeting the toy, never a kick in mid-step or a push with a toy already in its mouth. Null when there
  * is no such toy.
  */
 function startNudge(scratch: Scratch, dog: SimDog, pack: DogPack, self: Placed, fetching: ToyId | null, others: readonly Neighbour[], radius: number, layout: HomeLayout, now: number): NonNullable<Mind['nudge']> | null {
+  if (dog.mind.routine.kind === 'attend') return null;
   if (dog.posture !== 'stand' || dog.posturePhase !== null || dog.holding !== null || dog.mind.body.gesture !== null || dog.mind.body.queue.length > 0) return null;
   const was = dog.mind.nudge ?? null;
   if (was && was.stage !== 'done') return null;
@@ -167,10 +169,13 @@ function startNudge(scratch: Scratch, dog: SimDog, pack: DogPack, self: Placed, 
   const way = goal && distance(goal, dog.pos) > 0.05 ? headingTo(dog.pos, goal) : dog.heading;
   const setDown = justSetDown(dog, now);
   const tried = was && was.until > now ? was.toy : null;
+  const r = dog.mind.routine, nosed = dog.mind.nosed;
+  const letBe = nosed && nosed.kind === r.kind && nosed.routineUntil === r.until ? nosed.toys : [];
   const ground = perchHeightAt(layout, dog.pos);
   for (const key of Object.keys(scratch.toys).sort() as ToyId[]) {
     const toy = scratch.toys[key];
     if (!toy || toy.heldBy !== null || toy.inFlight || key === fetching || key === setDown || key === tried || !besideToy(self, toy.pos) || !beforeMuzzle(self, toy.pos)) continue;
+    if (letBe.some((n) => n.toy === key && n.at.x === toy.pos.x && n.at.z === toy.pos.z)) continue;
     // Not one the player is still watching land (ToyState.sight): stepping up to it would come between them.
     if (toy.sight && toy.sight.until > now) continue;
     // Where it stands to put its nose to the toy: a short step on, facing it, on the same floor, clear of
@@ -237,6 +242,10 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
     const others: SimDog[] = [];
     for (const o of order) if (o !== id) others.push(dogs[o]);
     let self = dogs[id];
+    // A close visit just begun turns to the player afresh: how long an earlier turn had waited is no part of it.
+    if (self.mind.turnHeldFor > 0 && self.mind.routine.kind === 'attend' && (world.dogs[id] as SimDog).mind.routine.kind !== 'attend') {
+      self = { ...self, mind: { ...self.mind, turnHeldFor: 0 } };
+    }
     const pack = ctx.packs.get(id) as DogPack;
     const r = self.mind.routine;
     const fetching = r.kind === 'toy' ? r.toy : null;
@@ -271,7 +280,7 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
     ];
     dogs[id] = stepDog(self, {
       pack, layout: ctx.layout, now, index, count: order.length, others, neighbours, scratch,
-      newMoods: ctx.newMoods === true,
+      newMoods: ctx.newMoods === true, features: ctx.features,
     });
   });
 

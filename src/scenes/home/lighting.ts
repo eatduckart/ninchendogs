@@ -1,6 +1,6 @@
 /**
- * Room light: a warm hemispheric fill and one sun through the window with a single 1024 shadow
- * map. Low quality turns the map off and shows a soft disc under each dog instead.
+ * The window and its fill share the daytime hours. In the lamp study both give way to
+ * the fixtures at dusk. Soft contact shadows keep the dogs grounded without direct sun.
  */
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
@@ -8,6 +8,7 @@ import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
+import { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
@@ -21,10 +22,11 @@ import type { HomeMaterials } from './materials';
 import { daylightWeightsAt, easeDaylight, mixLighting, mixPark, type DaylightWeights } from './daylight';
 import { paintPark } from './paint';
 import type { OutsideGarden } from './outside';
+import type { buildSideLamps } from './sideLamps';
 
 export interface HomeLighting extends ShadowCasters {
   setQuality(quality: Quality): void;
-  /** A soft disc under `follow` (on the floor, or the seat it rests on), shown only while the shadow map is off. */
+  /** A soft disc under `follow` (on the floor, or the seat it rests on), for low quality and lamplight. */
   addBlob(follow: TransformNode, radius: number): void;
   /** Keeps blobs under the things they follow; call once per frame. */
   update(): void;
@@ -32,7 +34,8 @@ export interface HomeLighting extends ShadowCasters {
   stepTime(wallSeconds: number): void;
 }
 
-export function createHomeLighting(scene: Scene, materials: HomeMaterials, quality: Quality, lightingTime?: () => Date | null, outside?: OutsideGarden): HomeLighting {
+export function createHomeLighting(scene: Scene, materials: HomeMaterials, quality: Quality, lightingTime?: () => Date | null,
+  outside?: OutsideGarden, lamps?: ReturnType<typeof buildSideLamps>): HomeLighting {
   const fill = new HemisphericLight('room fill', new Vector3(0.15, 1, 0.45), scene);
   fill.intensity = 0.74;
   fill.diffuse = Color3.FromHexString('#FFF8EC');
@@ -57,6 +60,7 @@ export function createHomeLighting(scene: Scene, materials: HomeMaterials, quali
   generator.bias = 0.002;
   generator.normalBias = 0.02;
   generator.setDarkness(0.38);
+  let lampShare = 0;
 
   // Only the clock-enabled room makes the patch and updates the painted view. Midday is the
   // original scene, including the light values, texture palette and shadow generator.
@@ -68,17 +72,30 @@ export function createHomeLighting(scene: Scene, materials: HomeMaterials, quali
   let sincePaint = 0;
   const applyTime = (weights: DaylightWeights): void => {
     const light = mixLighting(weights);
-    fill.intensity = light.fillIntensity;
+    if (lamps) {
+      // The garden blends for an hour centred on each boundary. Finish the room's
+      // change by 17:00 and wait until 05:00 to let daylight in again.
+      const u = Math.min(1, 2 * (weights[2] + weights[3]));
+      lampShare = u * u * (3 - 2 * u);
+      lamps.setAmount(lampShare);
+      // A dark window needs no per-frame shadow pass. Keep the shader ready
+      // for dawn and resume the map as soon as daylight starts to return.
+      const map = generator.getShadowMap();
+      const rate = lampShare === 1 ? RenderTargetTexture.REFRESHRATE_RENDER_ONCE : RenderTargetTexture.REFRESHRATE_RENDER_ONEVERYFRAME;
+      if (map && map.refreshRate !== rate) map.refreshRate = rate;
+      materials.blob.emissiveColor.setAll(1 - 0.88 * lampShare);
+    }
+    fill.intensity = light.fillIntensity * (1 - lampShare);
     fill.diffuse.copyFrom(Color3.FromHexString(light.fillColour));
     fill.groundColor.copyFrom(Color3.FromHexString(light.groundColour));
     fill.direction.set(...light.fillDirection);
-    sun.intensity = light.keyIntensity;
+    sun.intensity = light.keyIntensity * (1 - lampShare);
     sun.diffuse.copyFrom(Color3.FromHexString(light.keyColour));
     sun.direction.set(...light.keyDirection);
     sun.position.set(...light.keyPosition);
     generator.setDarkness(light.shadowDarkness);
-    materials.sunbeam.alpha = light.sunbeam;
-    if (materials.lamplight) materials.lamplight.alpha = light.lamplight;
+    materials.sunbeam.alpha = light.sunbeam * (1 - lampShare);
+    if (materials.lamplight) materials.lamplight.alpha = light.lamplight * (lamps ? 0.35 : 1);
   };
   const repaint = (weights: DaylightWeights): void => {
     const palette = mixPark(weights);
@@ -106,7 +123,7 @@ export function createHomeLighting(scene: Scene, materials: HomeMaterials, quali
     mode = profile.shadows;
     sun.shadowEnabled = mode === 'map';
     generator.filteringQuality = profile.shadowFilter === 'medium' ? ShadowGenerator.QUALITY_MEDIUM : ShadowGenerator.QUALITY_LOW;
-    for (const blob of blobs) blob.mesh.setEnabled(mode === 'blob' && blob.follow.isEnabled());
+    for (const blob of blobs) blob.mesh.setEnabled((mode === 'blob' || lampShare > 0) && blob.follow.isEnabled());
   };
   apply(quality);
 
@@ -126,11 +143,12 @@ export function createHomeLighting(scene: Scene, materials: HomeMaterials, quali
       blobs.push({ mesh, follow });
     },
     update() {
-      if (mode !== 'blob') return;
+      if (mode !== 'blob' && !lamps) return;
       for (const { mesh, follow } of blobs) {
-        const shown = follow.isEnabled();
-        mesh.setEnabled(shown);
-        if (!shown) continue;
+        const visible = (mode === 'blob' || lampShare > 0) && follow.isEnabled();
+        mesh.setEnabled(visible);
+        if (!visible) continue;
+        mesh.visibility = mode === 'blob' ? 1 : lampShare;
         const at = follow.getAbsolutePosition();
         mesh.position.set(at.x, at.y + 0.008, at.z);
       }

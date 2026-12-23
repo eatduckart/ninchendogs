@@ -1,0 +1,5 @@
+# The shared logs: a claude/ pull request that changes nothing else needs only the primary review.
+# Every other claude/ pull request needs review/second too. Same syntax as risky-paths.txt.
+STATE.md
+docs/DECISIONS.md
+docs/DEVICE-CHECKLIST.md

@@ -9,6 +9,7 @@ import type { SpotId, ToyId } from '../game/ids';
 import type { HomeLayout } from '../scenes/home/layout';
 import type { BodyClock, Mind, Routine, SimDog } from './state';
 import type { Desire, Gait } from './body';
+import { clearance, FOOTPRINT_GAP_M, type Footprint } from './footprint';
 import { angleDelta, distance, headingTo } from './math';
 import { ALIGN_M, ALIGN_RAD, arrived, mealPoint, reachablePoint, settlePoint, standOff, type Neighbour } from './navigation';
 import type { BowlState, DogState, Posture, SimEvent, ToyState, Vec2 } from './types';
@@ -98,6 +99,16 @@ export const gaveWayAt = (dog: SimDog, goal: Vec2): boolean => {
 
 export const near = (a: Vec2, b: Vec2, metres: number): boolean => distance(a, b) < metres;
 
+/** A dog is right by another with its head space (footprint.ts headSpace: heads as drawn) this close to the other's. */
+export const PRESS_M = FOOTPRINT_GAP_M + 0.03;
+/** How far a dog steps to give way to another (Mind.giveWay). */
+export const GIVE_STEP_M = 0.1;
+
+/** Whether it let a turn be here (Mind.giveWay) for another dog, one of `bodies`, that is still right by it. */
+export const turnLetBe = (dog: SimDog, giveWay: Mind['giveWay'], self: Footprint, bodies: readonly Neighbour[]): boolean =>
+  giveWay?.turn === true && distance(dog.pos, giveWay.to) < 2 * GIVE_STEP_M &&
+  bodies.some((n) => clearance({ pos: dog.pos, heading: dog.heading, footprint: self }, n) < PRESS_M);
+
 /** Ends the routine; the brain draws the next one on the following step. */
 export const finish = (d: Draft, now: number): void => {
   d.routine = { kind: 'idle', until: now };
@@ -128,13 +139,17 @@ export function toward(from: Vec2, to: Vec2, metres: number): Vec2 {
  * walk. The layout keeps the bowls' and the basket's places clear of them (places.test.ts).
  */
 export function playerSlot(env: PlanEnv): Vec2 {
-  let byKey = SLOTS.get(env.layout);
-  if (!byKey) SLOTS.set(env.layout, (byKey = new Map()));
-  const key = `${env.pack.radius}|${env.index}|${env.count}`;
+  return inFrontOfPlayer(env.layout, env.pack.radius, env.index, env.count);
+}
+
+export function inFrontOfPlayer(layout: HomeLayout, radius: number, index: number, count: number): Vec2 {
+  let byKey = SLOTS.get(layout);
+  if (!byKey) SLOTS.set(layout, (byKey = new Map()));
+  const key = `${radius}|${index}|${count}`;
   const known = byKey.get(key);
   if (known) return known;
-  const spread = (env.index - (env.count - 1) / 2) * 0.5;
-  const slot = reachablePoint({ x: env.layout.player.x + spread, z: env.layout.player.z - 0.34 }, env.pack.radius, env.layout);
+  const spread = (index - (count - 1) / 2) * 0.5;
+  const slot = reachablePoint({ x: layout.player.x + spread, z: layout.player.z - 0.34 }, radius, layout);
   byKey.set(key, slot);
   return slot;
 }
@@ -163,7 +178,7 @@ export const viewerPoint = (layout: HomeLayout): Vec2 => ({ x: layout.player.x, 
  * pressed against them. The layout keeps the bowls' and the basket's places clear of them
  * (places.test.ts).
  */
-export function besidePlayer(layout: HomeLayout, pack: DogPack, index: number, count: number): Vec2 {
+export function besidePlayer(layout: HomeLayout, pack: Pick<DogPack, 'radius'>, index: number, count: number): Vec2 {
   const spread = (index - (count - 1) / 2) * 0.7;
   return reachablePoint({ x: layout.player.x + spread, z: layout.player.z - pack.radius * 1.05 }, pack.radius, layout);
 }

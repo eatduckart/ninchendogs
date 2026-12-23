@@ -138,14 +138,29 @@ describe('first servings', () => {
   });
 
   it('turns in place for a favourite while keeping clear of the small toy behind the bowl', () => {
+    // The dog has just come to the bowl, and the other sits out of the way. Until 2026-12-21 this was a whole
+    // session, seed 15 with food at 42 s, which happened to bring the dog here; the scene is the same.
     const { ctx, world } = home(DOG_PACKS, 15);
     const pack = DOG_PACKS[1];
     const food = pack.preferences.favouriteFood;
+    const place = (id: string, pos: Vec2, heading: number, extra: Partial<SimDog>, wait = false): SimDog => {
+      const dog = world.dogs[id] as SimDog;
+      const routine = { kind: 'food', stage: wait ? 'wait' : 'go', stageUntil: 0, until: 50 } as const;
+      return { ...dog, pos, heading, ...extra, mind: { ...dog.mind, greeted: true, routine } };
+    };
+    const scene: World = {
+      ...world,
+      toys: { macaron: { pos: { x: -0.005, z: 0.103 }, heldBy: null, inFlight: null } },
+      dogs: {
+        [DOG_PACKS[0].id]: place(DOG_PACKS[0].id, { x: 0.333, z: -0.463 }, -0.98, { action: 'sit', posture: 'sit', posturePhase: 'hold' }, true),
+        [pack.id]: place(pack.id, { x: -0.29, z: 0.1 }, -2.6, {}),
+      },
+    };
     const body = footprint(pack, false);
     const toy = { front: 0, rear: 0, halfWidth: TOY_SIZE_M.macaron };
     let at: Vec2 | null = null;
     let held = 0, nearest = Infinity, largestStep = 0;
-    const result = runFor(world, ctx, 65, firstServing(2520, food), (prev, next) => {
+    const result = runFor(scene, ctx, 25, ({ tick }) => tick === 0 ? [{ kind: 'serve-food', food }] : [], (prev, next) => {
       const dog = next.dogs[pack.id] as SimDog;
       if (dog.mind.routine.kind !== 'food') return;
       held = Math.max(held, dog.mind.turnHeldFor);

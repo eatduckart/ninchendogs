@@ -60,7 +60,7 @@ export interface HomeLayout {
    * Only beds may be absent. A bed off the floor has no spot, perch or obstacle.
    */
   readonly spots: HomeSpots;
-  /** Circles dogs walk around (bowls, the basket, the sofa, the beds' rims). */
+  /** Circles dogs walk around. Remove a bed's rim with its spot, as circles carry no spot id. */
   readonly obstacles: readonly (Vec2 & { readonly r: number })[];
   /** Where the player "is": front centre, just inside the camera. Dogs come here when called. */
   readonly player: Vec2;

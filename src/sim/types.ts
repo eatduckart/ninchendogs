@@ -75,6 +75,8 @@ export interface BowlState {
 
 interface TossTarget {
   readonly to: Vec2;
+  /** G24. Keep the drag's aimed floor point through every wait. The Toy button omits it. */
+  readonly aim?: Vec2;
   readonly camera: TossCamera | null;
 }
 
@@ -163,6 +165,8 @@ export interface World {
   readonly events: readonly SimEvent[];
   /** Player actions that reached a care moment this step, once per action. Absent means zero. */
   readonly playerCare?: number;
+  /** G14. The corresponding care events in order, for this step only. Absent before the first step or when disabled. */
+  readonly playerCareKinds?: readonly Extract<SimEvent, { kind: 'care' }>[];
 }
 
 export type Intent =
@@ -185,7 +189,7 @@ export type Intent =
       readonly toy: ToyId;
       /** The usual button target. */
       readonly to: Vec2;
-      /** Floor point under a drag release, in metres. The same clear-path checks apply. */
+      /** Aimed floor point in metres, set at release. A flick may aim farther along the drag. The same clear-path checks apply. */
       readonly aim?: Vec2;
       /** The player's view at the toss (absent: a portrait phone's follow framing on the dogs). */
       readonly camera?: TossCamera;

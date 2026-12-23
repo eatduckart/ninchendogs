@@ -572,6 +572,8 @@ pre-screen.
 2. Pre-screen it (section 10) and run the red-flag checklist (section 8). Fix every hit.
 3. For any new or changed look, pose, motion, expression, sound or line: an owner gate,
    published as a fresh artifact, recommended option pre-selected, with plain option labels.
+   A fix that starts with a failing test, only brings back behaviour the owner has approved and
+   passes the pre-screen may go live without its own page; it is listed for the owner the same day.
 4. After approval: pin the asset by hash in its pack, record the decision in
    `docs/DECISIONS.md`, and keep the approved bytes frozen. Copy, never edit in place.
 5. Before each release: run the checklist again on every screen, clip, sound and string

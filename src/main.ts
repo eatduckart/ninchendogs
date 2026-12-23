@@ -14,6 +14,7 @@ import { BUILD, VERSION_LABEL } from './config/build';
 import { loadSettings, saveSettings, type Settings } from './config/settings';
 import { devTestPackRequested, sessionRandomness } from './dev/flags';
 import { installLogger } from './dev/log';
+import { startWithReleaseSet } from './dev/releaseSet';
 import { DOG_PACKS, devPacks } from './dogs/registry';
 import { isStandalone, keepForOffline, registerServiceWorker, requestPersistentStorage, setBeforeUpdate } from './pwa';
 import { deviceId } from './save/device';
@@ -27,10 +28,18 @@ import { mountUi, type StorageUi } from './ui';
 import { PHONE_LANDSCAPE_QUERY } from './ui/hooks';
 import type { HudModel } from './ui/types';
 
-/** `?dev=1` turns dev mode on for this device, `?dev=0` off (D8). */
+/** `?dev=1` turns dev mode on for this device, with the Dec 24 set the first time, and `?dev=0` off (D8). */
 function devModeFromUrl(settings: Settings): Settings {
   const flag = new URLSearchParams(location.search).get('dev');
+  if (flag === '1' && !settings.devMode) startWithReleaseSet();
   return flag === '1' || flag === '0' ? { ...settings, devMode: flag === '1' } : settings;
+}
+
+/** Takes the dev flag out of the address, so a choice made by the version taps outlives a reload. */
+function forgetDevFlag(): void {
+  const url = new URL(location.href);
+  url.searchParams.delete('dev');
+  history.replaceState(history.state, '', url);
 }
 
 function stageCanvas(): HTMLCanvasElement {
@@ -165,8 +174,17 @@ async function boot(): Promise<void> {
 
   // Dev tools load only while dev mode is on, as their own chunk; they remove themselves when it turns off.
   const devMode = computed(() => settings.value.devMode);
+  let wasOn = devMode.peek();
   effect(() => {
+    const entered = devMode.value && !wasOn;
+    wasOn = devMode.value;
     if (!devMode.value) return;
+    // Entered by the version taps: the set applies as the game loads, so load it again, once.
+    if (entered && startWithReleaseSet()) {
+      forgetDevFlag();
+      location.reload();
+      return;
+    }
     void import('./dev').then(({ openDevTools }) => openDevTools({ hooks: game.dev, settings, version: VERSION_LABEL, account: account.dev }));
   });
 

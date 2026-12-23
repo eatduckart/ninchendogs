@@ -6,26 +6,35 @@
  * lost focus or a cancelled pointer.
  */
 import type { GameView } from '../engine/types';
-import type { Intent } from '../sim/types';
+import type { ToyId } from '../game/ids';
+import type { Intent, Vec2 } from '../sim/types';
 import {
   GESTURE,
   IDLE,
+  flickAtLift,
   pointerCancel,
   pointerDown,
   pointerHeld,
   pointerMove,
   pointerStill,
   pointerUp,
+  type Flick,
   type GestureState,
   type GestureStep,
   type PointerSample,
 } from './gestureMachine';
 import { isFoldOrRotate, readViewport } from './viewport';
 
+export interface ToyDrag {
+  aiming(toy: ToyId | null): void;
+  floorAt(x: number, y: number, flick?: Flick): Vec2 | null;
+}
+
 export function attachGestures(
   canvas: HTMLCanvasElement,
   view: Pick<GameView, 'pick'>,
   onIntent: (intent: Intent) => void,
+  drag?: ToyDrag,
 ): () => void {
   canvas.style.touchAction = 'none';
   canvas.style.setProperty('user-select', 'none');
@@ -47,12 +56,15 @@ export function attachGestures(
     still = null;
   };
   const apply = (step: GestureStep): void => {
+    const wasAiming = state.kind === 'aiming';
     state = step.state;
     if (state.kind !== 'pressed') clearHold();
     if (state.kind !== 'petting') clearStill();
     // A quarter of the interval keeps the longest quiet gap near 1.25 s, inside the sim's timeout.
     else if (still === null) still = setInterval(() => apply(pointerStill(state, performance.now())), GESTURE.stillPetMs / 4);
+    if (state.kind === 'aiming' && !wasAiming) drag?.aiming(state.toy);
     for (const intent of step.intents) onIntent(intent);
+    if (wasAiming && state.kind !== 'aiming') drag?.aiming(null);
   };
   const sample = (event: PointerEvent): PointerSample => ({ x: event.clientX, y: event.clientY, t: event.timeStamp });
 
@@ -73,15 +85,26 @@ export function attachGestures(
     const point = sample(event);
     // A press on a dog already has its target. A drag that began beside one can reach it on
     // the first move past tap slop or any later move. Keep picking during a stroke for region changes.
-    const needsPick = state.kind !== 'pressed' || (
-      state.target.kind !== 'dog' && Math.hypot(point.x - state.start.x, point.y - state.start.y) > GESTURE.slopPx
-    );
+    const needsPick = state.kind === 'pressed'
+      ? state.target.kind !== 'dog' && state.target.kind !== 'toy' &&
+        Math.hypot(point.x - state.start.x, point.y - state.start.y) > GESTURE.slopPx
+      : state.kind !== 'aiming';
     const target = needsPick ? view.pick(point.x, point.y) : { kind: 'none' as const };
     apply(pointerMove(state, event.pointerId, point, target));
   };
   const onUp = (event: PointerEvent): void => {
     if (state.kind === 'idle' || state.pointer !== event.pointerId) return;
-    apply(pointerUp(state, event.pointerId, sample(event)));
+    const point = sample(event);
+    // A short flick may arrive as just a down and an up.
+    if (state.kind === 'pressed' && state.target.kind === 'toy') {
+      apply(pointerMove(state, event.pointerId, point, { kind: 'none' }));
+    }
+    let aim: Vec2 | null = null;
+    if (state.kind === 'aiming' && drag) {
+      const flick = flickAtLift(state.samples, point);
+      aim = flick ? drag.floorAt(point.x, point.y, flick) : drag.floorAt(point.x, point.y);
+    }
+    apply(pointerUp(state, event.pointerId, point, aim));
   };
   const onCancel = (event: PointerEvent): void => apply(pointerCancel(state, event.pointerId));
   /**

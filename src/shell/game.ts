@@ -5,7 +5,8 @@
  *
  * Loading rule (guardrail 3): the home is shown only once every dog at home has loaded; any
  * failure, a lost GPU context or a frame that cannot finish shows the calm "getting things
- * ready" retry instead, and the retry always draws on a fresh canvas.
+ * ready" retry instead, and the retry always draws on a fresh canvas. After a lost context the
+ * game tries once by itself.
  * Time rule (guardrail 2): the simulation steps only while the page is visible, the home is on
  * screen and play is not paused (a phone held sideways), a few steps per frame at most, so time
  * away changes nothing.
@@ -25,16 +26,21 @@ import type { HudInsets } from '../game/hudInsets';
 import { FOOD_IDS, type FoodId, type ToyId } from '../game/ids';
 import { attachGestures } from '../input/gestures';
 import { applyEvents, chooseOutfit, outfitChoice } from '../save/apply';
-import { HOME } from '../scenes/home/layout';
+import { HOME, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
+import { buildLayout, type Company } from '../scenes/home/arrangement';
+import type { Arrangement } from '../game/items';
 import { createWorld, SIM_HZ, stepWorld } from '../sim';
 import { mindReadout } from '../sim/readout';
-import type { Intent, SimContext, Vec2, World } from '../sim/types';
+import { usableCamera } from '../sim/tossPath';
+import type { Intent, SimContext, TossCamera, Vec2, World } from '../sim/types';
 import { stepCaption, type StepCaption } from '../strings/captions';
 import type { GameActions, HudModel } from '../ui/types';
 import { MAX_FRAME_MS, tickClock } from './clock';
 import { chipsFor, patchHud, pendingToysFor } from './hudModel';
 import { lightingTime } from './lightingTime';
+import { floorAim } from './toyAim';
 import { FRESH_PACE, pace, type PaceState } from './pacing';
+import { withPractice } from './practice';
 import type { SaveSession } from './saveSession';
 
 /** The HUD follows the simulation about ten times a second. */
@@ -46,6 +52,10 @@ const ANSWER_HOLD_MS = 2500;
 /** Dev "skip ahead" steps this many sim steps per task, so the page stays responsive. */
 const SKIP_CHUNK_STEPS = 3000;
 const MAX_SKIP_SECONDS = 3600;
+/** The home loads again by itself at most this often, so a phone short of memory is not kept loading. */
+const SELF_RETRY_GAP_MS = 60_000;
+/** ...and at most this often while the page stays open: past that the calm retry stays for the player. */
+const SELF_RETRIES = 3;
 const DEFAULT_TOY: ToyId = 'ball';
 /** A pet from a button (keyboard, switch access) is one slow stroke along the back this long. */
 const BUTTON_PET_MS = 1500;
@@ -61,6 +71,8 @@ export interface GameDeps {
   readonly audio: GameAudio;
   /** Resolves once the save is open (it never rejects). */
   readonly saves: Promise<SaveSession>;
+  /** G15. No list until the shop and the placement record are available. */
+  readonly arrangement?: () => { readonly placed: Arrangement; readonly owned: Company['owned'] };
   /** Every pack this session may show (the roster, plus dev-only packs when asked for). */
   readonly packs: () => readonly DogPack[];
   readonly quality: () => Quality;
@@ -89,6 +101,7 @@ interface Loaded {
   readonly packs: readonly DogPack[];
   readonly view: GameView;
   readonly features: GameFeatures;
+  readonly layout: HomeLayout;
   readonly detach: () => void;
 }
 
@@ -116,6 +129,10 @@ export function createGame(deps: GameDeps): Game {
   let skipping = false;
   /** The next load draws on a fresh canvas: the last attempt failed or lost its GPU context. */
   let freshCanvasNext = false;
+  /** The load whose graphics context went away and that may start again by itself, and when one last did. */
+  let selfRetryFor: number | null = null;
+  let selfRetryAt = -Infinity;
+  let selfRetries = 0;
   let paused = false;
   let paceState: PaceState = FRESH_PACE;
   /** When each button pet ends, in frame time. */
@@ -129,11 +146,14 @@ export function createGame(deps: GameDeps): Game {
   let newHabitLines = false;
   /** The player has the toy picker open. */
   let pickingToy = false;
+  /** A scene drag continues independently when the Care drawer closes. */
+  let aiming: ToyId | null = null;
+  type TossRequest = Pick<Extract<Intent, { kind: 'toss-toy' }>, 'toy' | 'to' | 'aim'>;
   /**
    * Tosses on their way to the sim, each waiting for the camera to stand still in the view it is judged
    * in (gate G2 'home.tossView', read as each home loads: widen to the whole floor, or stay).
    */
-  let tosses = createTossQueue<{ readonly toy: ToyId; readonly to: Vec2 }>('widen');
+  let tosses = createTossQueue<TossRequest>('widen');
 
   void deps.saves.then((session) => {
     saves = session;
@@ -157,7 +177,7 @@ export function createGame(deps: GameDeps): Game {
     const pendingToys = pendingToysFor(curr, tosses.pending);
     setHud({
       dogs: chipsFor(curr, ctx.packs, outfitOf), caption: text, careMoments, pendingToys,
-      tossViewActive: pendingToys.length > 0 || tossHolds(curr),
+      tossViewActive: aiming !== null || pendingToys.length > 0 || tossHolds(curr),
     });
   }
 
@@ -170,6 +190,7 @@ export function createGame(deps: GameDeps): Game {
     }
     // A pickup can come and go between draws, including while skipping ahead.
     for (const event of events) if (event.kind === 'pickup') {
+      if (aiming === event.toy) aiming = null;
       tosses.pickedUp(event.toy);
       // A sandbox skip can reach pickup before an already dispatched toss gets its first step.
       intents = intents.filter((intent) => intent.kind !== 'toss-toy' || intent.toy !== event.toy);
@@ -198,7 +219,7 @@ export function createGame(deps: GameDeps): Game {
   }
 
   /** A fresh session for these dogs: calm, content, and each comes over to say hello. */
-  function startWorld(packs: readonly DogPack[], features: GameFeatures): void {
+  function startWorld(packs: readonly DogPack[], features: GameFeatures, layout: HomeLayout): void {
     if (hudInsets) loaded?.view.setHudInsets?.(hudInsets);
     const devMode = settings.peek().devMode;
     // Gate G1: the shy and mischievous reading and the newer habit lines wait on the owner's
@@ -206,13 +227,14 @@ export function createGame(deps: GameDeps): Game {
     newHabitLines = gateValue('captions.newHabits', devMode) === 'shown';
     // Gate G2: whether the camera widens to the whole floor for a toss, or holds the follow view it has.
     tosses = createTossQueue(gateValue('home.tossView', devMode) === 'stay' ? 'stay' : 'widen');
+    aiming = null;
     tosses.choosing(pickingToy);
     tossTime = 0;
     previousFrameWasSlow = false;
     ctx = {
       packs: new Map(packs.map((p) => [p.id, p])),
-      layout: HOME,
-      features,
+      layout,
+      features: withPractice(features, packs, () => saves?.active().current()),
       newMoods: gateValue('dogs.newMoods', devMode) === 'proposed',
     };
     curr = createWorld(ctx, { seed: deps.seed(), roster: packs.map((p) => p.id) });
@@ -243,6 +265,8 @@ export function createGame(deps: GameDeps): Game {
     freshCanvasNext = false;
     // The view is built with these, and they are recorded as applied: anything that changes
     // while the home loads is applied once it is ready.
+    const room = features['home.arrange'] === 'on' ? deps.arrangement?.() : undefined;
+    const layout = buildLayout(HOME, room?.placed ?? [], { owned: room?.owned, radii: packs.map((p) => p.radius) }, features);
     const quality = deps.quality();
     const reducedMotion = prefersReducedMotion(settings.peek().reducedMotion);
     const search = typeof location === 'undefined' ? '' : location.search;
@@ -252,7 +276,9 @@ export function createGame(deps: GameDeps): Game {
         quality,
         reducedMotion,
         features,
+        layout,
         lightingTime: () => lightingTime(settings.peek().keepDaytime, settings.peek().devMode, search),
+        toyInHand: features['play.dragToss'] === 'drag' ? toyInHand : undefined,
         onProgress: (fraction) => {
           if (token === generation) setHud({ progress: Math.round(fraction * 100) / 100 });
         },
@@ -260,6 +286,9 @@ export function createGame(deps: GameDeps): Game {
           if (token !== generation) return;
           freshCanvasNext = true;
           setHud({ phase: 'retry' });
+          selfRetryFor = token;
+          // A moment later: the engine is still telling its listeners about the context.
+          queueMicrotask(retryOnceIfSeen);
         },
       });
     } catch (error) {
@@ -270,19 +299,29 @@ export function createGame(deps: GameDeps): Game {
       return;
     }
     const session = await deps.saves;
-    if (token !== generation) {
+    // The context can go away while the save opens: the calm retry is already on screen, so it stays.
+    if (token !== generation || freshCanvasNext) {
       view.dispose();
       return;
     }
     saves = session;
-    loaded = { packs, view, features, detach: attachGestures(canvas, view, gesture) };
+    const detach = attachGestures(canvas, view, gesture, features['play.dragToss'] === 'drag' ? {
+      aiming(toy) {
+        aiming = toy && canAim(toy) ? toy : null;
+        refreshHud(frameTime);
+      },
+      floorAt: (x, y, flick) => floorAim(ctx.layout, view.tossCamera(), canvas.getBoundingClientRect(), x, y, flick),
+    } : undefined);
+    loaded = { packs, view, features, layout, detach };
     applied = { quality, reducedMotion };
     applySettings(settings.peek());
+    // A fold or a resize while the home was loading had no view to reach.
+    view.resize();
     paceState = FRESH_PACE;
     petEnds.clear();
     const now = new Date();
     for (const pack of packs) view.setOutfit(pack.id, outfitOf(pack), now);
-    startWorld(packs, features);
+    startWorld(packs, features, layout);
     setHud({ phase: 'ready', progress: 1 });
     refreshHud(frameTime);
     if (!musicStarted) {
@@ -293,10 +332,43 @@ export function createGame(deps: GameDeps): Game {
   }
 
   /**
+   * A graphics context that went away gets one automatic retry, now or once the page can be seen.
+   * Again within a minute, after SELF_RETRIES of them, or when that load does not finish, the calm
+   * retry stays for the player.
+   */
+  function retryOnceIfSeen(): void {
+    if (selfRetryFor === null || document.hidden) return;
+    const current = selfRetryFor === generation;
+    selfRetryFor = null;
+    const now = Date.now();
+    if (!current || selfRetries >= SELF_RETRIES || Math.abs(now - selfRetryAt) < SELF_RETRY_GAP_MS) return;
+    selfRetryAt = now;
+    selfRetries += 1;
+    void load(packsAtHome());
+  }
+
+  function toyInHand(toy: ToyId): boolean {
+    return aiming === toy || !!tosses.first(toy)?.aim || !!curr.toys[toy]?.asked?.aim;
+  }
+
+  // Begin only from rest. If the toy is nosed aside during a drag, accept the lift
+  // and let the queue wait for it to settle. A throw already in sight keeps its turn.
+  function canAim(toy: ToyId, lifting = false): boolean {
+    const state = curr.toys[toy];
+    return ctx.features?.['play.dragToss'] === 'drag' && hud.peek().phase === 'ready' && !hud.peek().closeUp &&
+      !!state && !state.heldBy && (!state.inFlight || (lifting && !state.sight)) && !state.then && !state.asked && !tosses.pending(toy) &&
+      perchHeightAt(ctx.layout, state.pos) === 0;
+  }
+
+  /**
    * Every gesture goes to the sim, and nothing else: a tap on a dog is the dog noticing the player,
    * and a tap on the floor or a prop is the player pointing somewhere. The UI opens nothing (G3).
    */
   function gesture(intent: Intent): void {
+    if (intent.kind === 'toss-toy') {
+      if (intent.aim && intent.toy === aiming && canAim(aiming, true)) askForToss(aiming, intent.aim);
+      return;
+    }
     intents.push(intent);
   }
 
@@ -315,7 +387,7 @@ export function createGame(deps: GameDeps): Game {
     paceState = paced.state;
     if (!paced.draw) return;
     // Readiness describes the last draw. A skipped frame must never count as a wider view.
-    view.askTossView(tosses.cameraAsk(tossTime));
+    view.askTossView(tosses.cameraAsk(tossTime, aiming !== null));
     view.render(from, to, alpha, hud.peek().closeUp);
   }
 
@@ -390,7 +462,7 @@ export function createGame(deps: GameDeps): Game {
     if (loaded && ids.length === curr.order.length && ids.every((id, i) => curr.order[i] === id)) return;
     if (loaded && hud.peek().phase === 'ready' && next.every((p) => loaded?.packs.includes(p))) {
       setHud({ closeUp: null });
-      startWorld(next, loaded.features);
+      startWorld(next, loaded.features, loaded.layout);
       refreshHud(frameTime);
       return;
     }
@@ -399,25 +471,44 @@ export function createGame(deps: GameDeps): Game {
 
   /** A spot on the open floor in front of the player, a little different every time. */
   function tossTarget(): Vec2 {
-    const { floor } = HOME;
+    const { floor } = ctx.layout;
     const x = floor.minX * 0.6 + (floor.maxX - floor.minX) * 0.6 * deps.random();
     const z = floor.minZ * 0.5 + (0.3 - floor.minZ * 0.5) * deps.random();
     return { x, z };
   }
 
+  function askForToss(toy: ToyId, aim?: Vec2): void {
+    if (curr.toys[toy]?.heldBy) return;
+    // A keyboard choice can arrive while the pointer is still down on this toy.
+    if (!aim && aiming === toy) aiming = null;
+    // Keep the new moment clear for its own caption. Both paths use the same clearance check.
+    caption = null;
+    const view = loaded && hud.peek().phase === 'ready' ? loaded.view : null;
+    const toss = aim ? { toy, to: aim, aim } : { toy, to: tossTarget() };
+    if (view) {
+      tosses.ask(toss, tossTime);
+      sendWaitingTosses(view);
+    } else if (!aim) sendToss(toss);
+    refreshHud(frameTime);
+  }
+
   /** Hands a toss to the sim, judged in the view as last drawn (sim TossCamera). */
-  function sendToss(view: GameView | null, toy: ToyId, to: Vec2): void {
-    // Judged in the player's own view: the toy comes up from the bottom of this screen and lands in plain view on it.
-    const camera = view && hud.peek().phase === 'ready' ? view.tossCamera() : undefined;
-    intents.push({ kind: 'toss-toy', toy, to, ...(camera ? { camera } : {}) });
+  function sendToss(toss: TossRequest, camera?: TossCamera): void {
+    intents.push({ kind: 'toss-toy', ...toss, ...(camera ? { camera } : {}) });
   }
 
   /**
    * Gate G2: tosses go once the camera stands still in the view each needs (so each is judged in the
    * view drawn while it flies), or once each has waited its longest (shell/tossQueue.ts).
+   * A released drag still waits for the first usable view, however long that takes.
    */
   function sendWaitingTosses(view: GameView): void {
-    for (const { toy, to } of tosses.due(tossTime, view.tossViewReady(), curr.toys)) sendToss(view, toy, to);
+    // A fold after release can briefly leave no usable view. Only a drag needs to
+    // wait for it. Judge the throw in the very view that passed the check.
+    let sampled: TossCamera | undefined;
+    const camera = () => hud.peek().phase === 'ready' ? (sampled ??= view.tossCamera()) : undefined;
+    const due = tosses.due(tossTime, view.tossViewReady(), curr.toys, toss => !toss.aim || usableCamera(camera()));
+    for (const toss of due) sendToss(toss, camera());
   }
 
   /** Progress joined in from elsewhere: dress each dog as the save now says, and redraw the HUD. */
@@ -440,21 +531,7 @@ export function createGame(deps: GameDeps): Game {
       intents.push({ kind: 'serve-water' });
     },
     tossToy(toy: ToyId = DEFAULT_TOY) {
-      if (curr.toys[toy]?.heldBy) return;
-      // A new moment begins: the line about the last one (a dog hoping for a taste as Care opened, a toy set
-      // down, no clear spot for the toy tossed before) gives way at once, so the line never tells of
-      // something no longer on screen while this toy flies and a dog goes after it.
-      caption = null;
-      const view = loaded && hud.peek().phase === 'ready' ? loaded.view : null;
-      if (!view) {
-        sendToss(view, toy, tossTarget());
-        refreshHud(frameTime);
-        return;
-      }
-      // Gate G2: judged in the view the camera stands still in (a short pause at most).
-      tosses.ask({ toy, to: tossTarget() }, tossTime);
-      sendWaitingTosses(view);
-      refreshHud(frameTime);
+      askForToss(toy);
     },
     choosingToy(choosing) {
       pickingToy = choosing;
@@ -570,7 +647,10 @@ export function createGame(deps: GameDeps): Game {
     dev,
     start() {
       // A brief tab switch can begin and end between two animation frames.
-      document.addEventListener('visibilitychange', () => { lastFrame = null; });
+      document.addEventListener('visibilitychange', () => {
+        lastFrame = null;
+        retryOnceIfSeen();
+      });
       setHud({ roster: rosterLabels() });
       void load(packsAtHome());
       requestAnimationFrame(frame);

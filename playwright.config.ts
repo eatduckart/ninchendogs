@@ -22,18 +22,20 @@ export default defineConfig({
   testDir: 'e2e',
   forbidOnly: ci,
   retries: ci ? 1 : 0,
-  // A home that never loads fails every test the same slow way; stop early with one trace.
+  // A home that never loads fails every test the same slow way; stop early.
   maxFailures: ci ? 2 : 0,
   // CI renders WebGL in software; one page at a time keeps loading times steady.
   workers: ci ? 1 : undefined,
-  reporter: ci ? [['github'], ['html', { open: 'never' }]] : [['list']],
+  // On GitHub anyone can read the log and what a job keeps, so there only plain text of our own is
+  // written: Playwright's own words, traces and pictures can show the page. By hand all of it stays.
+  reporter: ci ? [['./scripts/e2e/plain-report.mjs', { outputFile: 'dev-dist/smoke.txt' }]] : [['list']],
   // Every dog's model is large, and some tests load the home twice.
   timeout: 300_000,
   use: {
     baseURL: BASE_URL,
     channel,
-    trace: 'retain-on-failure',
-    screenshot: 'only-on-failure',
+    trace: ci ? 'off' : 'retain-on-failure',
+    screenshot: ci ? 'off' : 'only-on-failure',
   },
   projects: [
     { name: 'phone', use: { ...devices['Pixel 7'] } },

@@ -526,6 +526,24 @@ describe('first-run hints', () => {
     expect(hint(m)).toBe(en.hints.care);
   });
 
+  test.each([false, true])('a toy drag makes room before a hint or Home Screen card appears, iOS %s', ios => {
+    const storage = new MemoryStorage();
+    if (ios) storage.setItem(HINTS_KEY, JSON.stringify(['pet', 'care']));
+    const m = mount({ storage, ios });
+    const aiming = (active: boolean) => act(() => {
+      m.hud.value = { ...m.hud.value, tossViewActive: active, features: { 'play.dragToss': 'drag' } };
+    });
+    touchStage();
+    aiming(true);
+    m.advance(30_000);
+    expect(hint(m)).toBeNull();
+    expect(m.host.querySelector('.nd-card')).toBeNull();
+    aiming(false);
+    m.advance(Math.max(HINT_FIRST_MS, HINT_GAP_MS));
+    if (ios) expect(m.host.querySelector('.nd-card')?.textContent).toContain(en.installHelp.add);
+    else expect(hint(m)).toBe(en.hints.care);
+  });
+
   test('hints wait while Settings is open, then carry on', () => {
     const m = mount();
     click(byTestId(m.host, 'open-settings'));

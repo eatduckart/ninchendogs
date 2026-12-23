@@ -2,6 +2,8 @@
 # REVIEW_MODEL_RISKY (default gemini-4-neon-xhigh). Same syntax as risky-paths.txt.
 src/sim/
 src/save/
+src/shell/
+src/input/
 .github/
 src/pwa/
 firestore.rules

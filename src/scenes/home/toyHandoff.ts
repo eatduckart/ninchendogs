@@ -76,6 +76,7 @@ export function floorLift(support: readonly Vector3[], rot: Quaternion, posY: nu
 export function surfaceUnder(layout: HomeLayout, p: Vec2): number {
   let top = 0;
   for (const perch of layout.perches ?? []) {
+    if (!layout.spots[perch.spot]) continue;
     if (p.x >= perch.minX && p.x <= perch.maxX && p.z >= perch.minZ && p.z <= perch.maxZ) top = Math.max(top, perch.height);
   }
   return top;
