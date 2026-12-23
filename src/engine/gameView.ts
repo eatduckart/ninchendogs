@@ -24,7 +24,7 @@ import { createDogActor, type ActorHit, type DogActor } from './dogActor';
 import { EYE_SHARE, lookTargetFor } from './gazeTarget';
 import { dogWins } from './pickGeometry';
 import { asGameViewError, GameViewError } from './errors';
-import { headingSteadier, interpolateDog, lerp, safeAlpha } from './interpolate';
+import { lerp, poseSteadier, safeAlpha } from './interpolate';
 import { stageModelDecoder } from './loaders';
 import { fetchModelBytes } from './loadModel';
 import { hardwareScalingLevel, QUALITY_PROFILES } from './quality';
@@ -230,7 +230,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     let contextLost = false;
     let disposed = false;
     let lastWall = performance.now();
-    const steadiers = new Map<DogId, ReturnType<typeof headingSteadier>>();
+    const steadiers = new Map<DogId, ReturnType<typeof poseSteadier>>();
     let lastSim: number | null = null;
     const lost = readyEngine.onContextLostObservable.add(() => {
       contextLost = true;
@@ -299,10 +299,9 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
             actor.hide();
             return [];
           }
-          const before = prev.dogs[actor.id] ?? state;
-          const steady = steadiers.get(actor.id) ?? headingSteadier();
+          const steady = steadiers.get(actor.id) ?? poseSteadier();
           steadiers.set(actor.id, steady);
-          const pose = { ...interpolateDog(before, state, a), heading: steady(prev.t, curr.t, before.heading, state.heading, a) };
+          const pose = steady(prev.t, curr.t, prev.dogs[actor.id], state, a);
           return [{ actor, state, pose, elevation: perchHeightAt(layout, pose) }];
         });
         // The camera moves first, so every dog looks at where it is this frame.
