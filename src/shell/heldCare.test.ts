@@ -1,9 +1,11 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ItemId } from '../game/ids';
+import { MAX_OWNED } from '../game/items';
 import { applyEvents } from '../save/apply';
 import { connectSaveDb, lastGoodKey, STORE_NAME, type SaveDb } from '../save/db';
-import { parseExportText } from '../save/exportFile';
+import { exportText, parseExportText } from '../save/exportFile';
 import { emptySave, MAX_SEEN } from '../save/schema';
 import { beginSaveStore, openSaveStore, type SaveStore } from '../save/store';
 import type { Save } from '../save/types';
@@ -34,6 +36,41 @@ async function copies(current: unknown, previous: unknown = current) {
   await db.put(STORE_NAME, current, key);
   await db.put(STORE_NAME, previous, backup);
   return records();
+}
+
+// Model the save change for a single confirmed piece. Only the id and price
+// are fixed. A replay may see a different number owned or a separate visit.
+function acceptedPiece(id: ItemId, price: number) {
+  return (save: Save): Save => {
+    const current = withWallet(save);
+    const { count, paid } = current.owned[id] ?? { count: 0, paid: 0 };
+    if (count >= MAX_OWNED) return save;
+    return { ...current, owned: { ...current.owned, [id]: { count: count + 1, paid: paid + price } } };
+  };
+}
+
+async function interrupted<T>(turn: 'current' | 'backup', work: () => Promise<T>): Promise<T> {
+  let replies = 0;
+  const original = IDBObjectStore.prototype.put;
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, where) {
+    const request = original.call(this, value, where);
+    if (where === (turn === 'current' ? key : backup)) {
+      request.addEventListener('success', () => {
+        replies++;
+        this.transaction.abort();
+      });
+    }
+    return request;
+  });
+  try {
+    const result = await work();
+    expect(replies).toBe(1);
+    return result;
+  } finally {
+    put.mockRestore();
+    warn.mockRestore();
+  }
 }
 
 beforeEach(async () => {
@@ -105,7 +142,7 @@ it('keeps the first stroke and its accepted purchase through a hold mid-visit', 
   step(store, actions(stroke));
   expect(store.walletBalance()).toBe(1);
   const owned = { ...paid, 'linen-box': { count: 1, paid: 1 } };
-  store.update((save: Save) => ({ ...withWallet(save), owned }));
+  store.update(acceptedPiece('linen-box', 1));
   expect(store.walletBalance()).toBe(0);
   await store.flush();
   expect(store.syncHold()).toBe('capacity');
@@ -162,7 +199,7 @@ it.each(['newer', 'sandbox'])('counts care without a credit in a held %s copy', 
   expect(await records()).toBe(before);
 });
 
-it.each(['current', 'backup'])('keeps waiting credits through an interruption at the %s reply', async (turn) => {
+it.each(['current', 'backup'] as const)('keeps waiting credits through an interruption at the %s reply', async (turn) => {
   await copies(full, earlier);
   const step = createCareWriter();
   const { store, ready } = beginSaveStore('main', writer);
@@ -170,21 +207,7 @@ it.each(['current', 'backup'])('keeps waiting credits through an interruption at
   await ready;
   expect(store.syncHold()).toBe('capacity');
   const before = await copies(earlier);
-  const original = IDBObjectStore.prototype.put;
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, where) {
-    const request = original.call(this, value, where);
-    if (where === (turn === 'current' ? key : backup)) {
-      request.addEventListener('success', () => this.transaction.abort());
-    }
-    return request;
-  });
-  try {
-    expect(await store.retryStorage()).toBe(false);
-  } finally {
-    put.mockRestore();
-    warn.mockRestore();
-  }
+  expect(await interrupted(turn, () => store.retryStorage())).toBe(false);
   expect(await records()).toBe(before);
   expect(store.walletBalance()).toBeNull();
   step(store, actions(stroke, second));
@@ -226,10 +249,7 @@ it.each([0, 15, 16])('keeps the accepted purchase and payment separate from earl
   step(store, actions(stroke));
   expect(store.walletBalance()).toBe(18 - paid);
   const item = { 'book-stack': { count: 1, paid: 2 } };
-  store.update((save) => {
-    const current = withWallet(save);
-    return { ...current, owned: { ...current.owned, ...item } };
-  });
+  store.update(acceptedPiece('book-stack', 2));
   expect(store.walletBalance()).toBe(16 - paid);
   await store.flush();
   expect(store.syncHold()).toBe('capacity');
@@ -279,6 +299,93 @@ it.each([0, 15, 16])('keeps the accepted purchase and payment separate from earl
       expect(other.walletBalance()).toBe(1);
     }
   }
+});
+
+describe('one accepted piece on a shared device', () => {
+  const buy = acceptedPiece('round-weave', 2);
+  const owned = (count: number, paid = 2 * count) => ({ 'round-weave': { count, paid } });
+  const holding = (count: number, paid?: number) => ({ ...earlier, seen: [], earned: 200, owned: owned(count, paid) });
+
+  it.each([1, 98])('keeps just the added piece in a separate visit from %i', async (count) => {
+    await copies(holding(count));
+    const store = await openSaveStore('main', writer);
+    await copies(full, earlier);
+    store.update(buy);
+    expect(withWallet(store.current()).owned).toEqual(owned(count + 1));
+    await store.flush();
+    expect(store.syncHold()).toBe('capacity');
+    await db.put(STORE_NAME, 'main:guest:def', 'main:current-guest');
+    await db.put(STORE_NAME, holding(1), 'main:guest:def');
+    const before = await records();
+    expect(await store.retryStorage()).toBe(false);
+    expect(store.unavailableReason.peek()).toBe('separate');
+    const text = await store.exportBlob().text();
+    const file = parseExportText(text);
+    expect(file).toMatchObject({ earned: 0, seen: [] });
+    expect(file && withWallet(file).owned).toEqual(owned(1));
+    expect(await records()).toBe(before);
+
+    // A requested file joins by maximum. Two records holding one still give one.
+    const next = await openSaveStore('main', writer);
+    expect(await next.importText(text)).toBe(true);
+    expect(withWallet(next.current()).owned).toEqual(owned(1));
+    expect(next.walletBalance()).toBe(208);
+    const once = await records();
+    expect(await next.importText(text)).toBe(true);
+    expect(await records()).toBe(once);
+  });
+
+  it.each([1, 97, 98])('counts both tabs up to the limit from %i', async (count) => {
+    await copies(holding(count));
+    const a = await openSaveStore('main', writer);
+    const b = await openSaveStore('main', writer);
+    a.update(buy);
+    b.update(buy);
+    expect((await a.flushDurable()).ok).toBe(true);
+    const first = await records();
+    expect((await b.flushDurable()).ok).toBe(true);
+    const after = Math.min(count + 2, MAX_OWNED);
+    expect(withWallet(b.current()).owned).toEqual(owned(after));
+    expect((await openSaveStore('main', writer)).current()).toEqual(b.current());
+    if (count === 98) expect(await records()).toBe(first);
+  });
+
+  async function afterImport(paid: number) {
+    await copies(holding(98));
+    const other = await openSaveStore('main', writer);
+    const visit = await openSaveStore('main', writer);
+    const limit = holding(99, paid);
+    expect(buy(limit)).toBe(limit);
+    expect(await other.importText(exportText(limit, 1000))).toBe(true);
+    expect(withWallet(other.current()).owned).toEqual(owned(99, paid));
+    visit.update(buy);
+    expect(withWallet(visit.current()).owned).toEqual(owned(99, 198));
+    return visit;
+  }
+
+  it.each([196, 197, 198, 199])('joins the accepted payment at 99 with %i already paid', async (paid) => {
+    const visit = await afterImport(paid);
+    const before = await records();
+    expect((await visit.flushDurable()).ok).toBe(true);
+    const total = Math.max(paid, 198);
+    expect(withWallet(visit.current()).owned).toEqual(owned(99, total));
+    expect(visit.walletBalance()).toBe(210 - total);
+    expect((await openSaveStore('main', writer)).current()).toEqual(visit.current());
+    if (paid >= 198) expect(await records()).toBe(before);
+  });
+
+  it.each(['current', 'backup'] as const)('keeps the next edit through an interruption at the %s reply', async (turn) => {
+    const visit = await afterImport(197);
+    const before = await records();
+    const result = await interrupted(turn, () => visit.flushDurable());
+    expect(result).toEqual({ ok: false, reason: 'failed' });
+    expect(await records()).toBe(before);
+    visit.update(acceptedPiece('book-stack', 3));
+    expect(await visit.retryStorage()).toBe(true);
+    expect(withWallet(visit.current()).owned).toEqual({ ...owned(99, 198), 'book-stack': { count: 1, paid: 3 } });
+    expect(visit.walletBalance()).toBe(9);
+    expect((await openSaveStore('main', writer)).current()).toEqual(visit.current());
+  });
 });
 
 it('keeps waiting credits with this visit alone', async () => {
