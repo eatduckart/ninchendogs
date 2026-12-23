@@ -191,7 +191,7 @@ export interface BodyWorld {
   readonly heldHere?: number;
   /** A turn on the spot goes this way round (+1 or -1) though it is the long way (Mind.turnStep); absent, the short way. */
   readonly round?: number | null;
-  /** A final turn at a bowl or toward the player, with the sizes of the toys lying nearby. `meal`: it stands on its place at its food. */
+  /** A final turn at a bowl or toward the player, with the sizes of the toys lying nearby. `meal`: on its place at its food, it turns to face the bowl. */
   readonly stillTurn?: { readonly visit: boolean; readonly meal?: boolean; readonly heldFor: number; readonly toys: readonly LyingToy[] };
 }
 

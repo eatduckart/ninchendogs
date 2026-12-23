@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DogPack } from '../dogs/types';
 import { DOG_PACKS } from '../dogs/registry';
-import type { ToyId } from '../game/ids';
+import type { FoodId, ToyId } from '../game/ids';
 import { clearance, FOOTPRINT_GAP_M, withHead } from './footprint';
 import { angleDelta, distance, forwardOf } from './math';
 import { bowlPlaces } from './plan';
@@ -30,19 +30,19 @@ function placeAt(w: World, pack: DogPack, bowl: Bowl) {
 }
 
 /** `pack` on its place at a bowl, turned `off` degrees from it, with one toy lying at `toyAt`, and the other dogs across the room. */
-function atItsPlace(pack: DogPack, bowl: Bowl, off: number, toy: ToyId, toyAt: (place: Vec2) => Vec2): { w: World; at: Vec2 } {
+function atItsPlace(pack: DogPack, bowl: Bowl, off: number, toy: ToyId, toyAt: (place: Vec2) => Vec2, food: FoodId = 'chicken'): { w: World; at: Vec2; face: number } {
   const base = createWorld(ctx, { seed: 3, roster });
   const away = Object.fromEntries(roster.filter((id) => id !== pack.id).map((id) => {
     const d = base.dogs[id] as SimDog;
     return [id, { ...d, pos: { x: 0.7, z: 0.9 }, wants: { ...d.wants, snack: 0, drink: 0 }, mind: { ...d.mind, greeted: true } } as SimDog];
   }));
-  const w: World = { ...base, dogs: { ...base.dogs, ...away }, bowls: { ...base.bowls, food: 'chicken', foodLeft: 1, water: 1 } };
+  const w: World = { ...base, dogs: { ...base.dogs, ...away }, bowls: { ...base.bowls, food, foodLeft: 1, water: 1 } };
   const place = placeAt(w, pack, bowl), d = dogOf(w, pack);
   const mine = {
     ...d, pos: place.at, heading: place.face + off * DEG, wants: { ...d.wants, snack: 0.8, drink: 0.8 },
     mind: { ...d.mind, greeted: true, routine: { kind: bowl, stage: 'go', stageUntil: 0, until: 40 } },
   } as SimDog;
-  return { at: place.at, w: { ...w, dogs: { ...w.dogs, [pack.id]: mine }, toys: { [toy]: { pos: toyAt(place.at), heldBy: null, inFlight: null } } } };
+  return { at: place.at, face: place.face, w: { ...w, dogs: { ...w.dogs, [pack.id]: mine }, toys: { [toy]: { pos: toyAt(place.at), heldBy: null, inFlight: null } } } };
 }
 
 /** Free floor between a dog's body and a lying toy, at the toy's own size. */
@@ -51,19 +51,20 @@ function toToy(w: World, pack: DogPack, toy: ToyId): number {
   return clearance({ pos: d.pos, heading: d.heading, footprint: withHead(pack, d.holding !== null) }, { pos: t.pos, heading: 0, footprint: { front: 0, rear: 0, halfWidth: TOY_SIZE_M[toy] } });
 }
 
-/** The turn from there: whether it eats or drinks within `seconds`, and the nearest its body comes to the toy while on its place. */
-function turnFrom(scene: { w: World; at: Vec2 }, pack: DogPack, toy: ToyId, seconds: number) {
-  let { w } = scene, begun = false;
+/** The turn from there: whether it eats or drinks within `seconds`, and the nearest its body comes to the toy while on its place, until it has faced the bowl too. */
+function turnFrom(scene: { w: World; at: Vec2; face: number }, pack: DogPack, toy: ToyId, seconds: number) {
+  let { w } = scene, begun = false, faced = false;
   const start = toToy(w, pack, toy);
   let nearest = start;
-  for (let t = 1; t <= seconds * SIM_HZ && !begun; t++) {
+  for (let t = 1; t <= seconds * SIM_HZ && !(begun && faced); t++) {
     w = stepWorld(w, [], ctx);
     const d = dogOf(w, pack);
     // (Setting off, or nosing the toy aside, it is no longer making this turn.)
     const lying = w.toys[toy];
     if (distance(d.pos, scene.at) > 0.005 || d.mind.nudge || !lying || lying.heldBy !== null || lying.inFlight) break;
     nearest = Math.min(nearest, toToy(w, pack, toy));
-    begun = d.action === 'eat' || d.action === 'drink';
+    begun ||= d.action === 'eat' || d.action === 'drink';
+    faced ||= Math.abs(angleDelta(d.heading, scene.face)) < 0.02;
   }
   return { start, nearest, begun };
 }
@@ -84,8 +85,10 @@ describe('the turn onto its food, with a toy beside the dog', () => {
 
   it.each(DOG_PACKS.flatMap((pack, i) => TOYS.map((toy) => [i + 1, toy, pack] as const)))('never goes over a toy, wherever it lies (pack %i, %s)', (_slot, toy, pack) => {
     let closer = 0;
-    for (const off of [-150, -90, -40, 40, 90, 150]) for (const { r, a } of AROUND) {
-      const seen = turnFrom(atItsPlace(pack, 'food', off, toy, (p) => ({ x: p.x + Math.sin(a) * r, z: p.z + Math.cos(a) * r })), pack, toy, 3);
+    // One in three with its favourite, which it eats at once, whichever way it faces.
+    const starts = [-150, -90, -40, 40, 90, 150].flatMap((off) => AROUND.map((at, i) => ({ off, ...at, food: i % 3 ? 'chicken' as const : pack.preferences.favouriteFood })));
+    for (const { off, r, a, food } of starts) {
+      const seen = turnFrom(atItsPlace(pack, 'food', off, toy, (p) => ({ x: p.x + Math.sin(a) * r, z: p.z + Math.cos(a) * r }), food), pack, toy, 3);
       if (seen.start < 0) continue;
       expect(seen.nearest).toBeGreaterThanOrEqual(0);
       if (seen.begun && seen.nearest < FOOTPRINT_GAP_M && seen.nearest < seen.start) closer++;
