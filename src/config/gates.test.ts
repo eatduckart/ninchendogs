@@ -17,6 +17,22 @@ describe('stored gate choices', () => {
     expect(setItem).not.toHaveBeenCalled();
   });
 
+  // Dec 22 phone answers on issue #55, with the gate and comment number for each choice.
+  test.each([
+    ['care.foodLook', 'pieces', 'heap'],          // G25, 7939685389
+    ['hud.sceneControls', 'outline', 'plates'],   // G21, 7971646084
+    ['home.daylight', 'local-clock', 'daytime'],  // G26, 7971646463
+    ['home.outside', 'pocket-park', 'painted'],   // G26, 7971646463
+    ['care.pour', 'pour', 'instant'],             // G25, 7971646812
+  ] as const)('%s keeps %s in ordinary play and allows %s in dev mode', (key, approved, earlier) => {
+    const stored = JSON.stringify({ [key]: earlier });
+    vi.stubGlobal('localStorage', { getItem: (name: string) => name === 'ninchendogs.gates.v1' ? stored : null });
+
+    expect(gateValue(key, false)).toBe(approved);
+    expect(gateValue(key, true)).toBe(earlier);
+    expect(GATE_SWITCHES.find((sw) => sw.key === key)?.decided).toBe(approved);
+  });
+
   test('keeps earlier choices when storage is unavailable', () => {
     vi.stubGlobal('localStorage', undefined);
     expect(gatesEverChosen()).toBe(true);
