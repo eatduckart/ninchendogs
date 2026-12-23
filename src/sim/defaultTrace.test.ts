@@ -409,3 +409,45 @@ it.each(['close-up', 'close-up-expressions'] as const)('records a stay with a co
   // first dog starts turning as its look around ends, after the stay.
   expect(visit).toBe('1920 steps, 0 meals, 0 drinks: vimoh4lpvf');
 });
+
+// 2026-12-23. Keep the Dec 24 guest choices and their eight visits independent
+// of later decisions. With fetch practice set to 'today', the shell supplies
+// no practice map. Practice is zero for a, b and c.
+const DEC_24_GUEST = {
+  'home.closeUp': 'room',
+  'hud.sceneControls': 'outline',
+  'move.toys': 'walk-round',
+  'move.sideBySide': 'today',
+  'rest.beds': 'favourites',
+  'care.waterBowl': 'steady',
+  'play.dragToss': 'drag',
+  'play.tossFeel': 'today',
+  'play.fetchPractice': 'today',
+  'care.foodLook': 'pieces',
+  'care.pour': 'pour',
+  'home.outside': 'pocket-park',
+  'home.outsideLife': 'still',
+  'home.daylight': 'local-clock',
+  'economy.wallet': 'off',
+  'economy.shop': 'off',
+  'home.room': 'today',
+  'home.arrange': 'off',
+  'captions.variety': 'today',
+} as const;
+
+// The visits match the ordinary runs. Keep this dated record even if those change.
+const DEC_24_VISITS = {
+  'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: 107grrb0aun',
+  'a picky dog sniffs and eats, seed 7': '840 steps, 1 meals, 0 drinks: 5zdfb1pmjw',
+  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: 1vtjrlh2n9r',
+  'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 2ble9mthcxt',
+  'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 1e8qgu65l38',
+  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 27hh6gtpkuy',
+  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 11n911i9dsw',
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 1ljv7zkcf6k',
+};
+describe('the Dec 24 guest choices', () => {
+  it.each(Object.entries(DEC_24_VISITS))('%s', (name, recorded) => {
+    expect(runs(DEC_24_GUEST)[name]!(), name).toBe(recorded);
+  });
+});
