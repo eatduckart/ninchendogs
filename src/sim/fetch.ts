@@ -40,6 +40,13 @@ const SET_DOWN_FACE_RAD = 0.1;
 /** The longest a dog turns to where its head has room before it sets a toy down for another (roomyHeading), and how long that turn may be held (seconds). */
 const SET_DOWN_TURN_S = 2;
 const TURN_HELD_S = 0.25;
+/** Turned to within this of that heading, it is there (radians). */
+const ROOMY_FACE_RAD = 0.01;
+/** Room its lowered head keeps from a bowl, the basket and a bed's rim (metres). */
+const HEAD_ROOM_M = 0.015;
+/** How often it goes on a little further to find that room, and how much longer each lets the game last (seconds). */
+const ROOMY_TRIES = 2;
+const ROOMY_TRY_S = 10;
 /** Each metre a set-down toy would reach under another dog counts as this many metres less room. */
 const UNDER_DOG_WEIGHT = 10;
 /** A spot for a toy that the floor's edge would move further than this (a wall, a bowl, a bed's rim right there) is not used. */
@@ -130,22 +137,18 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
 
   // One toy at a time: with another one still in its mouth, it first sets that down, turned to where its head has room.
   // With no such way to face, or that turn held (another dog or a toy right by it), it lets the new toy be and goes
-  // off a little way with the one it has, to play there and set it down as usual.
+  // off a little way with the one it has, to play there and set it down the same way. (A toss is kept for after that.)
   if (d.holding !== null && d.holding !== r.toy) {
     if (d.body.gesture === 'drop' || d.body.queue.includes('drop')) return still('stand');
-    const toward = roomyHeading(dog.pos, dog.heading, pack, d.holding, env);
-    if (toward === dog.heading) {
+    const turn = roomyTurn(env, d.holding, r, set);
+    if (turn === 'there') {
       d.body = queueGesture(d.body, 'drop');
-      set({ ...r, stageUntil: 0 });
       return still('stand');
     }
-    const tried = r.stageUntil !== 0;
-    if (toward !== null && !(tried && (now >= r.stageUntil || dog.mind.turnHeldFor >= TURN_HELD_S))) {
-      if (!tried) set({ ...r, stageUntil: now + SET_DOWN_TURN_S });
-      return still('stand', 'idle', toward);
-    }
+    if (turn) return turn;
+    if (r.tossed) d.nextToy = r.toy;
     const own = startToy(now, d.holding, false, null) as ToyRoutine;
-    set({ ...own, stage: 'slip', points: [slipPoint(env, dog.pos)] });
+    set({ ...own, stage: 'slip', points: [slipPoint(env, dog.pos)], teased: true, roomy: ROOMY_TRIES });
   }
 
   switch (r.stage) {
@@ -268,6 +271,14 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
         set({ ...r, stageUntil: now + seconds });
       }
       if (now >= r.stageUntil) {
+        // Here because its head had no room where it wanted to set the toy down: it looks for that room here too,
+        // and with none goes on a little further, ROOMY_TRIES times at most.
+        const turn = r.roomy !== undefined && d.holding !== null ? roomyTurn(env, d.holding, r, set) : 'there';
+        if (turn && turn !== 'there') return turn;
+        if (!turn && r.roomy) {
+          set({ ...r, stage: 'slip', points: [slipPoint(env, dog.pos)], stageUntil: 0, until: r.until + ROOMY_TRY_S, roomy: r.roomy - 1, clear: undefined });
+          return still('stand');
+        }
         d.body = queueGesture(d.body, 'drop');
         set({ ...r, stage: 'drop' });
       }
@@ -306,20 +317,39 @@ export function setDownHeading(pos: Vec2, heading: number, pack: DogPack, toy: T
 /** The turns, either way, a dog beside a bowl, the basket or a bed tries for room for its head (radians), nearest first. */
 const ROOMY_TURNS: readonly number[] = [0, ...Array.from({ length: 12 }, (_, i) => (i + 1) * (Math.PI / 12)).flatMap((a) => [a, -a])];
 
-/**
- * The heading a dog at `pos` turns to before it sets `toy` down wherever it happens to stand: the nearest with its
- * lowered head clear of the bowls, the basket and the beds' rims, room for the toy (setDownSearch), and a clear turn
- * there; null when none has.
- */
+/** Whether a dog at `pos` facing `heading` can set `toy` down there: its lowered head clear of the bowls, the basket and the beds' rims, and room for the toy (setDownSearch). */
+function roomyAt(pos: Vec2, heading: number, pack: DogPack, toy: ToyId, env: PlanEnv): boolean {
+  const self = { pos, heading, footprint: headSpace(pack, true, true) };
+  return propsOf(env.layout).every((n) => clearance(self, n) >= HEAD_ROOM_M) && setDownSearch(pos, heading, pack, toy, env).clear;
+}
+
+const propsOf = (layout: HomeLayout) => layout.obstacles.map((o) => ({ pos: { x: o.x, z: o.z }, radius: 0, heading: 0, footprint: { front: 0, rear: 0, halfWidth: o.r }, toy: false }));
+
+/** The nearest heading with that room which a dog at `pos` can turn to, clear of everything on the way; null when there is none. */
 function roomyHeading(pos: Vec2, heading: number, pack: DogPack, toy: ToyId, env: PlanEnv): number | null {
-  const prop = (o: Vec2 & { readonly r: number }) => ({ pos: { x: o.x, z: o.z }, radius: 0, heading: 0, footprint: { front: 0, rear: 0, halfWidth: o.r }, toy: false });
-  const props = env.layout.obstacles.map(prop), head = headSpace(pack, true, true), self = withHead(pack, true), body = passingSpace(pack, true, false);
+  const props = propsOf(env.layout), self = withHead(pack, true), body = passingSpace(pack, true, false);
   for (const turn of ROOMY_TURNS) {
-    const to = heading + turn, dir = Math.sign(turn) || 1;
-    if (!props.every((n) => clearance({ pos, heading: to, footprint: head }, n) >= 0) || !setDownSearch(pos, to, pack, toy, env).clear) continue;
-    if (turn === 0 || (sweepClear(pos, heading, to, dir, self, env.bodies ?? []) && sweepClear(pos, heading, to, dir, body, props))) return turn === 0 ? heading : angleDelta(0, to);
+    const to = angleDelta(0, heading + turn), dir = Math.sign(turn) || 1;
+    if (roomyAt(pos, to, pack, toy, env) && (turn === 0 || (sweepClear(pos, heading, to, dir, self, env.bodies ?? []) && sweepClear(pos, heading, to, dir, body, props)))) return to;
   }
   return null;
+}
+
+/**
+ * A dog about to set `toy` down, turning to where its head has room: what it shows meanwhile, 'there' once it faces that
+ * way, null when there is no such way or the turn is held. The way is chosen once and kept, so it never turns to and fro.
+ */
+function roomyTurn(env: PlanEnv, toy: ToyId, r: ToyRoutine, set: (next: ToyRoutine) => void): Desire | 'there' | null {
+  const { now, pack, dog } = env;
+  const to = r.clear?.to ?? roomyHeading(dog.pos, dog.heading, pack, toy, env);
+  if (to === null || !roomyAt(dog.pos, to, pack, toy, env)) return null;
+  if (Math.abs(angleDelta(dog.heading, to)) < ROOMY_FACE_RAD) {
+    set({ ...r, clear: undefined });
+    return 'there';
+  }
+  if (r.clear && (now >= r.clear.by || dog.mind.turnHeldFor >= TURN_HELD_S)) return null;
+  if (!r.clear) set({ ...r, clear: { to, by: now + SET_DOWN_TURN_S } });
+  return still('stand', 'idle', to);
 }
 
 function setDownSearch(pos: Vec2, heading: number, pack: DogPack, toy: ToyId, env: PlanEnv): { readonly at: Vec2; readonly clear: boolean } {

@@ -3,7 +3,8 @@ import { DOG_PACKS } from '../dogs/registry';
 import type { ToyId } from '../game/ids';
 import { HOME } from '../scenes/home/layout';
 import { clearance, headSpace } from './footprint';
-import { distance } from './math';
+import { angleDelta, distance } from './math';
+import { isFree } from './navigation';
 import { startToy } from './plan';
 import { report, robotHome, robotPlayer, robotRun, switchesFor } from './robot';
 import type { SimDog } from './state';
@@ -52,7 +53,7 @@ describe('a dog that goes after another toy with one still in its mouth', () => 
 
   // Close beside the basket, a bed or a bowl, facing it: where the dogs stood in played sessions as the second toy took their fancy.
   it.each([
-    ['the basket', 0.13, -0.812, -147], ['a bed', 0.459, -0.058, 69], ['the other bed', -1.048, 0.67, 140], ['the food bowl', -0.15, 0.1, -90],
+    ['the basket', 0.13, -0.812, -147], ['a bed', 0.459, -0.058, 69], ['the other bed', 0.5, -0.6, 125], ['the sofa', -1.048, 0.67, 140], ['the food bowl', -0.15, 0.1, -90],
   ] as const)('turns to where its head has room before it sets the first one down, beside %s', (_what, x, z, deg) => {
     for (const { id } of DOG_PACKS) {
       const start = carrying(id, 5, { x, z }, (deg * Math.PI) / 180, { x: 0.1, z: 0.3 });
@@ -69,14 +70,59 @@ describe('a dog that goes after another toy with one still in its mouth', () => 
     }
   });
 
-  it('goes off to play with the one it has when it cannot turn to such a place', () => {
-    // The basket ahead and a third toy right behind it, which holds the turn.
-    const { id } = DOG_PACKS[1]!, start = carrying(id, 5, { x: 0.13, z: -0.812 }, (-147 * Math.PI) / 180, { x: 0.1, z: 0.3 });
-    const { world, events } = runFor({ ...start, toys: { ball: start.toys.ball!, macaron: start.toys.macaron!, 'purple-chicken': { ...start.toys.macaron!, pos: { x: 0.1, z: -0.92 } } } }, ctx, 1);
-    expect(events.some((e) => e.kind === 'drop')).toBe(false);
-    expect((world.dogs[id] as SimDog).mind.routine).toMatchObject({ kind: 'toy', toy: 'ball' });
-    expect(heldBy(world, id)).toEqual(['ball']);
+  /** The basket ahead and a third toy right behind the dog, which holds its turn. */
+  function heldTurn(id: string): World {
+    const start = carrying(id, 5, { x: 0.13, z: -0.812 }, (-147 * Math.PI) / 180, { x: 0.1, z: 0.3 });
+    return { ...start, toys: { ball: start.toys.ball!, macaron: start.toys.macaron!, 'purple-chicken': { ...start.toys.macaron!, pos: { x: 0.1, z: -0.92 } } } };
+  }
+
+  it('plays on with the one it has when it cannot turn to such a place, and has room when it sets that down', () => {
+    const { id } = DOG_PACKS[1]!;
+    let w = heldTurn(id), room = Infinity, most = 0;
+    for (let i = 0; i < 60 && heldBy(w, id).length > 0; i++) w = stepWorld(w, [], ctx);
+    expect((w.dogs[id] as SimDog).mind.routine).toMatchObject({ kind: 'toy', toy: 'ball' });
+    for (let i = 0; i < 60 * 45 && w.toys.ball!.heldBy === id; i++) {
+      w = stepWorld(w, [], ctx);
+      most = Math.max(most, heldBy(w, id).length);
+      if ((w.dogs[id] as SimDog).mind.body.gesture === 'drop') room = Math.min(room, headRoom(w, id));
+    }
+    expect(w.toys.ball!.heldBy).toBeNull();
+    expect(most).toBe(1);
+    expect(room).toBeGreaterThanOrEqual(0);
   });
+
+  it('keeps a toss of the other toy for after its own', () => {
+    const { id } = DOG_PACKS[1]!;
+    const { world } = runFor(heldTurn(id), ctx, 1, (w) => (w.tick === 2 ? [{ kind: 'toss-toy', toy: 'macaron', to: { x: 0.2, z: 0.5 } }] : []));
+    expect((world.dogs[id] as SimDog).mind).toMatchObject({ routine: { kind: 'toy', toy: 'ball' }, nextToy: 'macaron' });
+    const { events } = runFor(world, ctx, 40);
+    expect(events.flatMap((e) => (e.kind === 'drop' || e.kind === 'pickup' ? [`${e.kind} ${e.toy}`] : [])).slice(0, 2)).toEqual(['drop ball', 'pickup macaron']);
+  });
+
+  // Every 5 cm and 15 degrees near a prop: a way to face that is only just wide enough was once found and lost again at each step.
+  it.each(DOG_PACKS.map((p, i) => [i + 1, p.id] as const))('turns one way only before it sets a toy down (pack %i)', (_slot, id) => {
+    let turned = 0;
+    const toAndFro: string[] = [];
+    for (let x = -0.9; x <= 0.9; x += 0.05) for (let z = -1.1; z <= 0.9; z += 0.05) {
+      if (!isFree({ x, z }, DOG_PACKS.find((p) => p.id === id)!.radius, HOME)) continue;
+      for (let deg = 0; deg < 360; deg += 15) {
+        const start = carrying(id, 5, { x, z }, (deg * Math.PI) / 180, { x: 0.1, z: 0.3 });
+        if (headRoom(start, id) >= 0) continue;
+        let w: World = { ...start, toys: { ball: start.toys.ball!, macaron: start.toys.macaron! } }, way = 0;
+        for (let i = 0; i < 130; i++) {
+          const was = w.dogs[id] as SimDog;
+          w = stepWorld(w, [], ctx);
+          const is = w.dogs[id] as SimDog, r = is.mind.routine;
+          if (is.holding !== 'ball' || r.kind !== 'toy' || r.toy !== 'macaron' || is.mind.body.gesture === 'drop') break;
+          const turn = Math.sign(angleDelta(was.heading, is.heading));
+          if (turn && way && turn !== way) { toAndFro.push(`${x.toFixed(2)}, ${z.toFixed(2)}, ${deg}`); break; }
+          if (turn) { way = turn; turned++; }
+        }
+      }
+    }
+    expect(turned).toBeGreaterThan(100);
+    expect(toAndFro).toEqual([]);
+  }, 60_000);
 
   // The two sessions where the head went over the basket's rim as the first toy was set down.
   it.each([[1381, 30], [1749, 50]])('has room for its head beside the basket in a played session (seed %i)', (seed, seconds) => {

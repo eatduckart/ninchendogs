@@ -26,6 +26,8 @@ export interface Draft {
   wagUntil: number;
   ateServing: boolean;
   holding: ToyId | null;
+  /** A toss this step let be for now, kept for after its own toy (Mind.nextToy). */
+  nextToy?: ToyId;
 }
 
 /** World-level state shared by every dog during one step. */

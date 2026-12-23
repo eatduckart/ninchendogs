@@ -973,7 +973,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       glance,
       tossWatch,
       setDown,
-      nextToy,
+      nextToy: d.nextToy ?? nextToy,
       via,
       pressedFor,
       giveWay,
