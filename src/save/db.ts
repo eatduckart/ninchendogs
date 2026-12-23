@@ -220,11 +220,12 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Rea
   const { changes, accepted } = request.openingChanges?.() ?? request;
   const joined = replayChanges(known, changes, accepted);
   if (!joined) {
-    // Keep the same whole copy the earlier reader would show. Prefer shape 1,
-    // then the main record. Leave the two original records exactly as read.
-    if (main && lastGood && (main.schema === WALLET_SCHEMA || lastGood.schema === WALLET_SCHEMA) &&
-        !parseSave(accepted ? mergeSaves(known, accepted) : known)) {
-      return { kind: 'capacity', readable: lastGood.schema === WALLET_SCHEMA ? main : lastGood };
+    // As in the earlier reader, prefer shape 1, then main, then backup.
+    // A single shape 2 copy also stays separate when the visit cannot fit.
+    const readable = lastGood?.schema === WALLET_SCHEMA ? main ?? lastGood
+      : main?.schema === WALLET_SCHEMA ? lastGood ?? main : null;
+    if (readable && !parseSave(accepted ? mergeSaves(known, accepted) : known)) {
+      return { kind: 'capacity', readable };
     }
     throw new Error('save: the combined progress needs more room, so the device copy is unchanged');
   }

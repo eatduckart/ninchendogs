@@ -207,6 +207,86 @@ describe('one whole device copy when a join needs more room', () => {
     expect(await originals()).toBe(before);
   });
 
+  describe.each(['main', 'backup'] as const)('with one readable %s record', (which) => {
+    async function one(copy: Save) {
+      const key = lastGoodKey(guest);
+      await db.delete(STORE_NAME, which === 'main' ? key : guest);
+      await db.put(STORE_NAME, copy, which === 'main' ? guest : key);
+      return originals();
+    }
+
+    function online(store: SaveStore, exchange: CloudSaves['exchange']) {
+      return createCloudSync({
+        slot: 'main', writer, session: createSaveSession(store, writer),
+        cloud: { exchange, removeSlots: vi.fn() }, onPulled: vi.fn(), setTimeout: vi.fn(), clearTimeout: vi.fn(),
+      });
+    }
+
+    it('keeps an opening edit out of an empty online slot until a full join fits', async () => {
+      const before = await one(fullWallet);
+      const { store, ready } = beginSaveStore('main', writer);
+      store.update((s) => markSeen(meal(s), 'hint.call'));
+      const accepted = store.current();
+      await ready;
+      const writes: Save[] = [];
+      const exchange = vi.fn<CloudSaves['exchange']>(async (_slot, decide) => {
+        const write = decide(writes.at(-1));
+        if (write) writes.push(write);
+      });
+      const sync = online(store, exchange);
+      await sync.run('sign-in');
+      await sync.stop();
+      expect(exchange).not.toHaveBeenCalled();
+      expect(sync.last.value).toMatchObject({ result: 'not-reached', code: 'join-outside-schema' });
+      expect(await store.retryStorage()).toBe(false);
+      await visibleCopy(store, accepted);
+      expect(await originals()).toBe(before);
+
+      // The next visit can fit a meal without adding a history entry.
+      const next = await openSaveStore('main', writer);
+      next.update(meal);
+      expect(await next.flushDurable()).toEqual({ ok: true });
+      const resumed = online(next, exchange);
+      await resumed.run('sign-in');
+      await resumed.run('visible');
+      await resumed.stop();
+      expect(writes).toHaveLength(1);
+      progress(writes[0]!, meal(fullWallet));
+      progress((await openSaveStore('main', writer)).current(), meal(fullWallet));
+    });
+
+    it('holds an exchange if the record and a new edit together need more room', async () => {
+      await copies(earlier, earlier);
+      const store = await openSaveStore('main', writer);
+      let before = '';
+      let offered: Save | null | undefined;
+      const sync = online(store, async (_slot, decide) => {
+        before = await one(fullWallet);
+        store.update(meal);
+        await store.flush();
+        offered = decide(undefined);
+      });
+      await sync.run('sign-in');
+      await sync.stop();
+      expect(offered).toBeNull();
+      expect(sync.last.value).toMatchObject({ result: 'not-reached', code: 'join-outside-schema' });
+      await visibleCopy(store, meal(earlier));
+      expect(await originals()).toBe(before);
+    });
+
+    it('leaves a single shape 1 record on its usual path', async () => {
+      const before = await one(full);
+      const { store, ready } = beginSaveStore('main', writer);
+      store.update((s) => markSeen(meal(s), 'hint.call'));
+      const accepted = store.current();
+      await ready;
+      expect(store.unavailableReason.value).toBe('unavailable');
+      expect(store.syncHold()).toBeNull();
+      await visibleCopy(store, accepted);
+      expect(await originals()).toBe(before);
+    });
+  });
+
   it('writes the entire join at the exact history bound', async () => {
     expect(MAX_SEEN).toBe(1024);
     const oneFewer = { ...earlier, seen: history.slice(1) };
