@@ -265,6 +265,93 @@ describe('one whole device copy when a join needs more room', () => {
     progress((await openSaveStore('main', writer)).current(), addBook(first));
   });
 
+  describe('the sandbox follows a held source', () => {
+    const small = { ...fullWallet, earned: 1 };
+    const first = { ...wallet, seen: [] };
+    const book = addBook(meal(first));
+
+    function checkPlay(store: SaveStore) {
+      const prior = store.current();
+      store.update(addBook);
+      store.update(meal);
+      expect(store.current()).toEqual(meal(prior));
+      expect(store.walletBalance()).toBeNull();
+    }
+
+    it('keeps a copied view and later imports on hold until a complete reset', async () => {
+      const before = await copies(small, wallet);
+      const real = await openSaveStore('main', writer);
+      const session = createSaveSession(real, writer);
+      session.enterSandbox();
+      checkPlay(session.active());
+      session.resetSandbox();
+      expect(session.active().walletBalance()).toBeNull();
+      expect(await session.importText(exportText(book, 955))).toBe(true);
+      expect(session.active().current().dogs).toEqual(book.dogs);
+      expect(withWallet(session.active().current()).owned).toEqual(withWallet(book).owned);
+      checkPlay(session.active());
+      expect(await originals()).toBe(before);
+
+      await copies(first, first);
+      expect(await real.retryStorage()).toBe(true);
+      expect(real.walletBalance()).toBe(11);
+      const recovered = await originals();
+      checkPlay(session.active());
+      session.resetSandbox();
+      expect(session.active().walletBalance()).toBe(11);
+      session.active().update(addBook);
+      expect(session.active().walletBalance()).toBe(8);
+      expect(real.walletBalance()).toBe(11);
+      expect(await originals()).toBe(recovered);
+    });
+
+    it('remembers a hold between readings, including across a later sync', async () => {
+      await copies(first, first);
+      const real = await openSaveStore('main', writer);
+      const session = createSaveSession(real, writer);
+      session.enterSandbox();
+      expect(session.active().walletBalance()).toBe(14);
+      const before = await copies(small, wallet);
+      real.update(meal);
+      await real.flush();
+      expect(real.syncHold()).toBe('capacity');
+      expect(await originals()).toBe(before);
+      await copies(first, first);
+      expect(await real.retryStorage()).toBe(true);
+      expect(session.active().walletBalance()).toBeNull();
+      expect(session.mergeIn(meal(book))).toBe(true);
+      expect(await real.flushDurable()).toEqual({ ok: true });
+      const recovered = await originals();
+      expect(real.walletBalance()).toBe(11);
+      expect(session.active().current().dogs).toEqual(meal(book).dogs);
+      expect(withWallet(session.active().current()).owned).toEqual(withWallet(book).owned);
+      checkPlay(session.active());
+      session.resetSandbox();
+      expect(session.active().walletBalance()).toBe(11);
+      expect(await originals()).toBe(recovered);
+    });
+
+    it('keeps the hold through a player change without carrying care to another profile', async () => {
+      const player = playerKey('main', 'player-a');
+      await db.put(STORE_NAME, small, player);
+      await db.put(STORE_NAME, wallet, lastGoodKey(player));
+      const before = await copies(first, first);
+      const session = createSaveSession(await openSaveStore('main', writer), writer);
+      session.enterSandbox();
+      expect(session.active().walletBalance()).toBe(14);
+      await session.selectPlayer('main', 'player-a');
+      expect(session.real.walletBalance()).toBeNull();
+      checkPlay(session.active());
+      await session.selectPlayer('main', null);
+      expect(session.real.walletBalance()).toBe(14);
+      expect(session.active().current().dogs).toEqual(first.dogs);
+      checkPlay(session.active());
+      session.resetSandbox();
+      expect(session.active().walletBalance()).toBe(14);
+      expect(await originals()).toBe(before);
+    });
+  });
+
   it('keeps prior purchases in a requested import separate from a new purchase', async () => {
     const before = await copies(fullWallet, wallet);
     const store = await openSaveStore('main', writer);

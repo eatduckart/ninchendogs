@@ -136,10 +136,12 @@ export function beginSaveStore(slot: SaveKey, opts: SaveStoreOptions): { store: 
  * device's saves. The dev sandbox uses it, so cheats can never reach a real save. Status stays
  * 'unavailable' (nothing is written anywhere).
  */
-export function openMemoryStore(seed: Save, opts: Pick<SaveStoreOptions, 'device' | 'build' | 'now'>): SaveStore {
-  const session = createSession('sandbox', opts, seed);
+export function openMemoryStore(
+  seed: Save, opts: Pick<SaveStoreOptions, 'device' | 'build' | 'now'>, sourceReady?: () => boolean,
+) {
+  const session = createSession('sandbox', opts, seed, sourceReady);
   session.toMemory('sandbox');
-  return session.store;
+  return { ...session.store, joinCopy: session.joinCopy };
 }
 
 /** Waits for `promise`, but no longer than `ms`; the promise carries on either way. */
@@ -154,7 +156,7 @@ function within(promise: Promise<unknown>, ms: number): Promise<void> {
   });
 }
 
-function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
+function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save, sourceReady?: () => boolean) {
   let record: SaveKey | null = null;
   // Until the first successful open, a key identifies the visit but cannot be claimed.
   let openingKey: SaveKey | null = null;
@@ -175,7 +177,8 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
   let view = base;
   let displayCopy: Save | null = null;
   const visible = () => displayCopy ?? view;
-  const walletReady = () => mode !== 'opening' && !displayCopy && unavailableReason.peek() !== 'newer';
+  const walletReady = () => mode !== 'opening' && !displayCopy && unavailableReason.peek() !== 'newer' &&
+    (sourceReady?.() ?? true);
   const addsPurchases = (a: Save, b: Save) => stableJson(withWallet(a).owned) !== stableJson(withWallet(b).owned);
   /** A prior device record may need restoring as well as the pending changes. */
   let restoreBase = false;
@@ -375,7 +378,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
   }
 
   /** False when the change was skipped (it threw or did not produce a valid save). */
-  function change(fn: SaveChange, source: 'visit' | 'file' = 'visit'): boolean {
+  function change(fn: SaveChange, source: 'visit' | 'copy' = 'visit'): boolean {
     const current = visible();
     const shown = joinChange(current, fn);
     if (!shown) return false;
@@ -383,7 +386,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
     // The same pure edit can be displayed on a device copy without adopting its history.
     const next = displayCopy ? joinChange(view, fn) : shown;
     if (!next) return false;
-    // Existing purchases can come in from a file. A new one needs a complete record,
+    // Existing purchases can come in from another copy. A new one needs a complete record,
     // even when the confirmation arrived after the balance was withdrawn.
     if (source === 'visit' && !walletReady() &&
         (addsPurchases(current, shown) || (displayCopy && addsPurchases(view, next)))) return true;
@@ -441,6 +444,8 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
     return (await flushDurable()).ok;
   }
 
+  const joinCopy = (copy: Save) => change((s) => mergeSaves(s, copy), 'copy');
+
   const store: SaveStore = {
     guestKey: (site) => mode === 'ready' && isGuestKey(record, site) ? record : null,
     async resumeGuest(site) {
@@ -475,7 +480,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
     exportBlob: () => new Blob([exportText(visible(), opts.now())], { type: 'application/json' }),
     async importText(text) {
       const copy = parseExportText(text);
-      if (!copy || !change((s) => mergeSaves(s, copy), 'file')) return false;
+      if (!copy || !joinCopy(copy)) return false;
       // A valid copy is already in the live view. Keep file controls available if the write
       // takes longer, and let the storage notice describe what is still pending.
       await flushDurable();
@@ -498,5 +503,5 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
     writeFailed,
   };
 
-  return { store, startOpen, toMemory };
+  return { store, startOpen, toMemory, joinCopy };
 }
