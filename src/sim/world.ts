@@ -11,14 +11,14 @@ import { stepDog } from './brain';
 import { clearance, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headSpace, type Placed } from './footprint';
 import { applyIntent, movementStimuli, noticeStimuli, resumeServings, tryToss, type IntentEnv } from './intents';
 import { distance, headingTo } from './math';
-import { isFree, settlePoint, type Neighbour } from './navigation';
+import { ALIGN_M, arrived, isFree, mealPoint, settlePoint, standOff, type Neighbour } from './navigation';
 import { goingToBowl, toward, type Scratch } from './plan';
 import { streamSeed } from './rng';
 import { arcFloorPoint, flightShare } from './tossArc';
 import { flightBodies, floorMotion, landingSpots, lyingToys, overLevel, rearsUp, topOf, TOY_GAP_M, TOY_SIZE_M } from './tossPath';
 import { beforeMuzzle, besideToy, flightSightBodies, nudgeFlight, nudgeNoseGap, RESTING_TOY, restingToyBodies, sightBodies, TOY_NUDGE_S } from './toyBodies';
 import { freshMind, mindOf, type Mind, type SimDog, type SimWorld } from './state';
-import { SIM_HZ, type CreateWorldOptions, type Intent, type SimContext, type ToyState, type Vec2, type World } from './types';
+import { SIM_DT, SIM_HZ, type CreateWorldOptions, type Intent, type SimContext, type ToyState, type Vec2, type World } from './types';
 import { initialWants } from './wants';
 
 /** Side by side toward the back of the rug, facing the player, clear of the bowls by the sofa. */
@@ -192,23 +192,48 @@ function startNudge(scratch: Scratch, dog: SimDog, pack: DogPack, self: Placed, 
   return null;
 }
 
-/** Going to a bowl, held up for TOY_UNDER_ESCAPE_S by toys lying in its way, a dog steps past those within this of it, until it is this much further from them again. */
+/** On its way to a bowl, a dog has walked on once it is this far from where it was, at no less than half its stroll. */
+const WALKED_ON_M = 0.05;
+
+/**
+ * This way to a bowl so far (Mind.bowlTrip): how long since the dog last walked on. Edging along, rocking to and
+ * fro and standing all add up, for this trip only. The count waits while it gets up, plays a one-shot, noses a toy
+ * aside, or has another dog pressed up against it (that one gives way, or this one does).
+ */
+function tripOn(dog: SimDog, pack: DogPack): Mind['bowlTrip'] {
+  const { routine: r, bowlTrip, body, nudge, pressedFor, via } = dog.mind;
+  if (!goingToBowl(r)) return undefined;
+  const was = bowlTrip?.trip === r.until ? bowlTrip : { trip: r.until, at: dog.pos, seconds: 0, round: 0 };
+  if (dog.posture !== 'stand' || dog.posturePhase !== null || body.gesture !== null || (nudge && nudge.stage !== 'done') || (pressedFor ?? 0) > 0) return was;
+  const walking = dog.speed >= pack.walkSpeed / 2, round = was.round + (walking && via ? SIM_DT : 0);
+  return walking && distance(dog.pos, was.at) >= WALKED_ON_M ? { ...was, at: dog.pos, seconds: 0, round } : { ...was, seconds: was.seconds + SIM_DT, round };
+}
+
+/** Held up for TOY_UNDER_ESCAPE_S on its way to a bowl, a dog steps past the toys within this of it, until it is this much further from them again. */
 const STEP_PAST_NEAR_M = 0.28;
 const STEP_PAST_CLEAR_M = 0.02;
 
 /**
- * The toys a dog going to a bowl (plan.ts goingToBowl) is stepping past (Mind.past): those right by it once it has
- * been held up for TOY_UNDER_ESCAPE_S with no way round them and none to nose aside. Each stays let be until the dog
- * is clear of it, so it goes on in one walk. Only on its way: at its place, every toy counts again.
+ * The toys a dog going to a bowl is stepping past (Mind.past): those right by it or on ahead near it once they
+ * have held it up for TOY_UNDER_ESCAPE_S on this trip (tripOn), while it looked for the way round and could have
+ * nosed one aside. Each stays let be until the dog is clear of it, so it goes on in one walk; the next toy it
+ * comes to starts the count again. Only on its way: at its place, every toy counts again.
  */
-function stepsPast(dog: SimDog, self: Placed, toys: Scratch['toys']): readonly ToyId[] {
-  const { stuck, onSpot, nudge, past = [] } = dog.mind;
-  if (!stuck || !goingToBowl(dog.mind.routine)) return [];
-  const held = (!nudge || nudge.stage === 'done') && Math.max(stuck.seconds, onSpot?.seconds ?? 0) >= TOY_UNDER_ESCAPE_S;
+function stepsPast(dog: SimDog, pack: DogPack, self: Placed, toys: Scratch['toys'], layout: HomeLayout): readonly ToyId[] {
+  const { routine: r, bowlTrip, past = [] } = dog.mind;
+  const spot = r.kind === 'food' ? layout.spots['food-bowl'] : r.kind === 'water' ? layout.spots['water-bowl'] : undefined;
+  if (!bowlTrip || !spot) return [];
+  const held = bowlTrip.seconds >= TOY_UNDER_ESCAPE_S;
+  if (!held && past.length === 0) return [];
+  const place = pack.meal ? mealPoint(layout, spot, pack.meal.reachM, dog.pos) : standOff(layout, spot, pack.radius, dog.pos);
+  if (pack.meal ? distance(dog.pos, place) <= ALIGN_M : arrived(dog.pos, place)) return [];
   return (Object.keys(toys).sort() as ToyId[]).filter((key) => {
     const toy = toys[key], was = past.includes(key);
     if (!toy || toy.heldBy !== null || toy.inFlight || !(was || held)) return false;
-    return clearance(self, { pos: toy.pos, heading: 0, footprint: RESTING_TOY }) < STEP_PAST_NEAR_M + (was ? STEP_PAST_CLEAR_M : 0);
+    const room = clearance(self, { pos: toy.pos, heading: 0, footprint: RESTING_TOY });
+    if (was) return room < STEP_PAST_NEAR_M + STEP_PAST_CLEAR_M;
+    const onAhead = (toy.pos.x - dog.pos.x) * (place.x - dog.pos.x) + (toy.pos.z - dog.pos.z) * (place.z - dog.pos.z) > 0;
+    return room < (onAhead ? STEP_PAST_NEAR_M : 2 * FOOTPRINT_GAP_M);
   });
 }
 
@@ -285,7 +310,9 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
     if (nudge) self = { ...self, mind: { ...self.mind, stuck: null, turnHeldFor: 0, nudge } };
     // The toy it is nosing aside it steps up to, as it does to the toy it is fetching.
     const nosing = self.mind.nudge && self.mind.nudge.stage !== 'done' ? self.mind.nudge.toy : null;
-    const past = stepsPast(self, placedSelf, scratch.toys);
+    const bowlTrip = tripOn(self, pack);
+    if (bowlTrip || self.mind.bowlTrip) self = { ...self, mind: { ...self.mind, bowlTrip } };
+    const past = stepsPast(self, pack, placedSelf, scratch.toys, ctx.layout);
     if (past.length > 0 || self.mind.past) self = { ...self, mind: { ...self.mind, past: past.length > 0 ? past : undefined } };
     // Then the toys (tossPath.ts, toyBodies.ts): a toy in the air is a body on the floor wherever it
     // is low enough to meet this dog, so no dog steps, turns or reaches into its way; a toy lying on

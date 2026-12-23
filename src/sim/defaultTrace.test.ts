@@ -264,7 +264,7 @@ const RUNS = runs();
 
 // 2026-12-23, round toys to a bowl (brain.ts roundToys, world.ts stepsPast). A dog going to a bowl with toys near its
 // way goes round them, or past them in one walk. Only the runs of random play change, with every set of features, each
-// first at a dog on its way to its food: seed 5 at 32.35 s and seed 2 at 39.07 s; with the steady landing at 29.97 s
+// first at a dog on its way to its food: seed 5 at 32.35 s and seed 2 at 39.07 s, with practice too; with the steady landing at 29.97 s
 // and 24.30 s; with the linen box at 30.37 s and 38.03 s. No run has fewer meals; three of them have more.
 /** Recorded before the meal fit (again with the footprints, the clear tosses, the toss audit and its review, as above); a pack without one must reproduce these exactly. */
 const RECORDED: Record<string, string> = {
@@ -336,7 +336,7 @@ describe.each([
   ['steady', steady, {
     ...RECORDED,
     // 2026-12-23, round toys to a bowl. Before: '3600 steps, 4 meals, 0 drinks: attb0lscxv'.
-    'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 1l85i9r6dat',
+    'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: dl79dru7fh',
     // 2026-12-21, turning round. Before: '3600 steps, 3 meals, 0 drinks: 1jctjmywxin'.
     // 2026-12-21, turning beside a lying toy (first at 12.62 s) and no stalled chase (2.58 s). Before: '3600 steps, 2 meals, 0 drinks: n87zaylenr'.
     // 2026-12-23, round toys to a bowl. Before: '3600 steps, 3 meals, 0 drinks: i2e3isho9l'.
@@ -345,7 +345,7 @@ describe.each([
   ['both', { ...practice, ...steady }, {
     ...RECORDED,
     // 2026-12-23, round toys to a bowl. Before: '3600 steps, 4 meals, 0 drinks: 1e2cyebj83j'.
-    'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 2edttbj7rvv',
+    'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 1y87bqm7f7n',
     // 2026-12-21, turning round. Before: '3600 steps, 3 meals, 0 drinks: 7l00ud1qxx'.
     // 2026-12-21, turning beside a lying toy (first at 12.62 s) and no stalled chase (2.58 s). Before: '3600 steps, 2 meals, 0 drinks: n87zaylenr'.
     // 2026-12-23, round toys to a bowl. Before: '3600 steps, 3 meals, 0 drinks: i2e3isho9l'.
@@ -376,7 +376,7 @@ const ARRANGED: Record<string, string> = {
   'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: em9k5vwfub',
   // 2026-12-21, turning round. Before: '3600 steps, 0 meals, 0 drinks: x8repbrk45'.
   // 2026-12-23, round toys to a bowl. Before: '3600 steps, 3 meals, 0 drinks: qbmi0m4161'.
-  'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 27tpm2765rj',
+  'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: kx6xq72uf1',
   // 2026-12-21, turning round. Before: '3600 steps, 2 meals, 0 drinks: 21efgejq8b9'.
   // 2026-12-21, turning beside a lying toy. Before: '3600 steps, 1 meals, 0 drinks: ujzj1208d4'.
   // 2026-12-21, no stalled chase. Before: '3600 steps, 1 meals, 0 drinks: d7g800ac83'.

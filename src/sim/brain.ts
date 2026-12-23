@@ -78,8 +78,9 @@ const ROUND_EVERY_S = 0.25;
 const NEAR_WAY_M = 0.5;
 /** This near the bowl it goes straight on as ever: a way worked out over so short a step would only rock it to and fro. */
 const LAST_STEP_M = 0.2;
-/** On its way round toys, still within HOLD_M of one spot after this long, it is held up after all. */
-const ROUND_ON_SPOT_S = 1;
+/** Walking round toys is no hold, unless it gets nowhere for this long (Mind.bowlTrip), or for longer than this in all. */
+const ROUND_HELD_S = 1;
+const ROUND_MOST_S = 15;
 
 /**
  * Held up (short of its goal, on one spot on its way, or in a turn on the spot) with its head space right by
@@ -770,7 +771,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   if (goal && walkTo && desire.goal && !desire.back && (roundToys || (firm ? Math.max(heldShort?.seconds ?? 0, m.onSpot?.seconds ?? 0) >= ROUND_AFTER_HELD_S : pressedFor >= PRESS_ROUND_S))) {
     const was = m.via && m.via.until > now && distance(m.via.goal, goal) < SAME_GOAL_M ? m.via : null;
     via = was ?? { goal, at: wayRound(dog.pos, walkTo, pack.radius, footprint(pack, d.holding !== null).halfWidth, c.layout, c.neighbours, Math.max(footprint(pack, d.holding !== null).halfWidth, headReach(pack).halfWidthM)), until: now + ROUND_EVERY_S };
-    desire = { ...desire, via: via.at };
+    // (To a final pose only round toys; and straight on where that point is right here.)
+    if (roundToys ? !arrived(dog.pos, via.at) : !aligned) desire = { ...desire, via: via.at };
   }
   // Stopped part-way through a hop onto or off a seat (a stroke, a look at something): finish the hop
   // first, at whichever end is nearer, keeping the routine's posture and any petting for when it lands.
@@ -945,7 +947,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     Math.abs(angleDelta(headingTo(res.pos, viewerPoint(c.layout)), res.heading)) > BACK_TO_VIEWER_RAD;
   // Really walking on round the toys in its way, it is getting there, however far round that is. (Not edging
   // along at a turning dog's pace, held in its turn by a toy: that is a hold like any other.)
-  const walkingRound = roundToys && via !== null && res.speed >= pack.walkSpeed / 2 && (m.onSpot?.seconds ?? 0) < ROUND_ON_SPOT_S;
+  const walkingRound = roundToys && via !== null && res.speed >= pack.walkSpeed / 2 && (m.bowlTrip?.seconds ?? 0) < ROUND_HELD_S && (m.bowlTrip?.round ?? 0) < ROUND_MOST_S;
   // A bowl visit starts walking only after the dog finishes getting up.
   const changingPostureForBowl = atCare && (res.posturePhase === 'enter' || res.posturePhase === 'exit');
   const next: SimDog = {
@@ -990,7 +992,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       pressedFor,
       giveWay,
       // On its way somewhere, how long it has stayed within HOLD_M of one spot (body.ts stands it still past a moment).
-      onSpot: heldGoal && (!heldAligned || (roundToys && !propExit(res.pos, pack.radius, c.layout))) && !arrived(res.pos, heldGoal)
+      onSpot: heldGoal && !heldAligned && !arrived(res.pos, heldGoal)
         ? changingPostureForBowl
           ? (m.onSpot ?? null)
           : m.onSpot && distance(res.pos, m.onSpot.at) < HOLD_M ? { at: m.onSpot.at, seconds: m.onSpot.seconds + SIM_DT } : { at: res.pos, seconds: 0 }

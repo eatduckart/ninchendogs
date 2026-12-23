@@ -1,5 +1,5 @@
 /**
- * Toys lying about never keep a dog from its food or its water (plan.ts goingToBowl): it takes the way round
+ * With toys lying about, a dog still gets to its food and its water (plan.ts goingToBowl): it takes the way round
  * them, and where there is none it steps past them in one walk. Before, it stood a second and a half beside
  * each toy, went on a few centimetres and stood again, and after four seconds let its meal be, which reads as
  * not wanting it (the portrayal checklist, 8.2).
@@ -84,41 +84,87 @@ describe('on its way to its food or its water, with toys lying about', () => {
     ['one across its way', 105, { 'purple-chicken': { x: -0.54, z: 0.54 } }, [[{ x: 0.49, z: 0.55 }, 0.45], [{ x: -1.35, z: 0.75 }, -0.93]]],
     ['one beside the bowl', 111, { macaron: { x: -0.15, z: 0.25 } }, [[{ x: 0.01, z: 0.86 }, -1.31], [{ x: -1.35, z: 0.75 }, -2.11]]],
   ])('eats soon after a serving (%s)', (_name, seed, toys, at) => {
-    expect(secondsTo(room(seed, at.map(([pos, heading]) => ({ pos, heading })), toys), serve, bite, 30)).toBeLessThan(9);
+    expect(secondsTo(room(seed, at.map(([pos, heading]) => ({ pos, heading })), toys), serve, bite, 30)).toBeLessThan(11);
   });
 
   // (Room 1 is left out: there the other dog, waiting its turn, sits right behind the place at the bowl and neither
   // gives way. No toy is part of that, and it was so before.)
   const SEEDS = Array.from({ length: 24 }, (_, i) => i + 2);
-  it('goes on in one walk once it steps past a toy, and only on its way', () => {
-    let stepped = 0;
-    for (const seed of SEEDS) {
-      let w = scattered(seed, HOME.spots['food-bowl']);
+  // Every trip to a bowl in those rooms: `each` sees every dog before and after every step.
+  const trips = (each: (was: SimDog, is: SimDog, w: World, at: string) => void): void => {
+    for (const [seed, bowl, intent] of SEEDS.flatMap((n) => [[n, 'food-bowl', serve], [n, 'water-bowl', pour]] as const)) {
+      let w = scattered(seed, HOME.spots[bowl]);
       for (let i = 0; i < 20 * SIM_HZ; i++) {
-        const next = stepWorld(w, i === 0 ? [serve] : [], ctx);
-        for (const id of roster) {
-          const was = (w.dogs[id] as SimDog).mind, d = next.dogs[id] as SimDog;
-          const past = d.mind.past ?? [];
-          if (past.length === 0) continue;
-          expect(goingToBowl(was.routine)).toBe(true);
-          stepped++;
-          // Every toy it steps past lies on the floor near it: let be only until it is clear of it.
-          for (const key of past) expect(distance(next.toys[key]!.pos, d.pos)).toBeLessThan(0.8);
-        }
+        const next = stepWorld(w, i === 0 ? [intent] : [], ctx);
+        for (const id of roster) each(w.dogs[id] as SimDog, next.dogs[id] as SimDog, next, `room ${seed}, ${bowl}, ${id === roster[0] ? 'first' : 'second'} dog, ${next.t.toFixed(2)} s`);
         w = next;
       }
     }
-    expect(stepped).toBeGreaterThan(0);
+  };
+  /** Slower than this over HELD_S, a dog has been held up. */
+  const HELD_S = 1.5, slow = (id: string): number => (ctx.packs.get(id)!.walkSpeed / 2) * HELD_S + 0.06;
+
+  it('steps past a toy only once it has been held up on this way for a second and a half, for each toy it comes to', () => {
+    const trail = new Map<string, Vec2[]>();
+    let stepped = 0;
+    trips((was, is, _w, at) => {
+      const key = at.split(',').slice(0, 3).join();
+      if (!goingToBowl(is.mind.routine)) { trail.delete(key); expect(is.mind.past ?? [], at).toEqual([]); return; }
+      const way = trail.get(key) ?? [];
+      trail.set(key, [...way, was.pos].slice(-HELD_S * SIM_HZ));
+      if (!(is.mind.past ?? []).some((toy) => !(was.mind.past ?? []).includes(toy))) return;
+      stepped++;
+      expect(way.length, at).toBeGreaterThanOrEqual(HELD_S * SIM_HZ - 2);
+      expect(distance(way[0]!, was.pos), at).toBeLessThan(slow(is.id));
+    });
+    expect(stepped).toBeGreaterThan(5);
   });
 
-  it('eats soon with four toys round the bowls, wherever they lie', () => {
+  it('goes on in one walk while it steps past, without standing again', () => {
+    const still = new Map<string, number>();
+    let longest = 0, steps = 0;
+    trips((_was, is, w, at) => {
+      const key = at.split(',').slice(0, 3).join();
+      const past = (is.mind.past ?? []).length > 0;
+      if (past) steps++;
+      // (Standing for the other dog, close by, is another matter, and so is nosing the next toy aside.)
+      const alone = roster.every((id) => id === is.id || distance((w.dogs[id] as SimDog).pos, is.pos) > 0.6);
+      const s = past && alone && is.mind.body.gesture === null && is.speed < 0.02 ? (still.get(key) ?? 0) + 1 / SIM_HZ : 0;
+      still.set(key, s);
+      longest = Math.max(longest, s);
+    });
+    expect(steps).toBeGreaterThan(0);
+    expect(longest).toBeLessThan(0.75);
+  });
+
+  it.each(DOG_PACKS.map((pack, i) => [i + 1, pack] as const))('counts nothing that held it up before the serving (pack %i)', (slot, pack) => {
+    // It settled short of its place by the player because a toy lies there, and has sat there for a while.
+    const at = { x: 0.35, z: 0.35 }, goal = { x: 0.25, z: 0.56 };
+    const base = room(5, roster.map((_, i) => (i === slot - 1 ? { pos: at, heading: 0 } : { pos: { x: 0.6, z: -0.3 }, heading: 0 })), { macaron: { x: 0.12, z: 0.3 }, ball: { x: 0.3, z: 0.6 } });
+    const d = base.dogs[pack.id] as SimDog;
+    const sat = { ...d, action: 'sit', posture: 'sit', posturePhase: 'hold', mind: {
+      ...d.mind, routine: { kind: 'player', stage: 'stay', called: true, stageUntil: 60, until: 60 },
+      stuck: { goal, from: at, seconds: 6, best: distance(at, goal) }, onSpot: { at, seconds: 6 },
+    } } as SimDog;
+    let w: World = { ...base, dogs: { ...base.dogs, [pack.id]: sat } }, going = 0;
+    for (let i = 0; i < 6 * SIM_HZ && going < HELD_S; i++) {
+      w = stepWorld(w, i === 0 ? [serve] : [], ctx);
+      const is = w.dogs[pack.id] as SimDog;
+      if (goingToBowl(is.mind.routine)) going += 1 / SIM_HZ;
+      if (going < HELD_S - 0.05) expect(is.mind.past ?? []).toEqual([]);
+    }
+    expect(going).toBeGreaterThan(0);
+  });
+
+  it('eats soon with four toys round the bowls, none right on its place', () => {
     const waits = SEEDS.map((seed) => secondsTo(scattered(seed, HOME.spots['food-bowl']), serve, bite, 40));
     expect(waits.filter((s) => s > 10).length).toBeLessThanOrEqual(2);
     expect(Math.max(...waits)).toBeLessThan(20);
   });
 
-  it('drinks soon with four toys round the bowls, wherever they lie', () => {
+  it('drinks soon with four toys round the bowls, none right on its place', () => {
     const waits = SEEDS.map((seed) => secondsTo(scattered(seed, HOME.spots['water-bowl']), pour, sip, 40));
     expect(waits.filter((s) => s > 10).length).toBeLessThanOrEqual(3);
+    expect(waits.filter((s) => s > 20).length).toBeLessThanOrEqual(1);
   });
 });

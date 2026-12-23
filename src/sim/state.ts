@@ -250,9 +250,14 @@ export interface Mind {
     readonly until: number;
   } | null;
   /**
-   * Going to a bowl (plan.ts goingToBowl), the toys lying in its way that it is stepping past, having found no way
-   * round them nor nosed them aside: they no longer hold it until it is clear of them, so it goes on in one
-   * walk rather than stopping again every few centimetres (world.ts stepsPast). Absent reads as none.
+   * This way to a bowl (plan.ts goingToBowl; `trip` tells one from another by its routine's end): the seconds
+   * since it last really walked on, from `at`, and the seconds it has walked round toys in all (world.ts
+   * tripOn). Nothing from before the trip counts. Absent reads as none.
+   */
+  readonly bowlTrip?: { readonly trip: number; readonly at: Vec2; readonly seconds: number; readonly round: number };
+  /**
+   * Going to a bowl, the toys lying in its way that it is stepping past, held up by them on this
+   * trip however it tried: they no longer hold it until it is clear of them, so it goes on in one walk rather than stopping again every few centimetres (world.ts stepsPast). Absent reads as none.
    */
   readonly past?: readonly ToyId[];
   /**
