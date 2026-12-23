@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
+import 'fake-indexeddb/auto';
 import { signal, type Signal } from '@preact/signals';
+import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameAudio } from '../audio';
 import { gateValue, RELEASE_SWITCHES, setGateOverride } from '../config/gates';
@@ -431,7 +433,7 @@ describe('the running game', () => {
   });
 
   it('keeps the sample held after a sandbox starts during the player read', async () => {
-    await import('fake-indexeddb/auto');
+    vi.stubGlobal('indexedDB', new IDBFactory());
     setGateOverride('economy.wallet', 'on');
     const h = await harness({ devMode: true });
     const read = h.session.selectPlayer('main', 'player-a');

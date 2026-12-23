@@ -214,6 +214,73 @@ it.each(['more credits', 'another stroke', 'both'])('checks a second visit with 
   });
 });
 
+it.each([0, 15, 16])('keeps the accepted purchase and payment separate from earlier payments of %i', async (paid) => {
+  const active = { ...earlier, seen: [], owned: paid ? { 'linen-box': { count: 1, paid } } : {} };
+  await copies(active);
+  const store = await openSaveStore('main', writer);
+  const step = createCareWriter();
+  step(store, actions());
+  await copies(full, earlier);
+  // With 16 already paid, this stroke makes the new piece affordable.
+  expect(store.walletBalance()).toBe(17 - paid);
+  step(store, actions(stroke));
+  expect(store.walletBalance()).toBe(18 - paid);
+  const item = { 'book-stack': { count: 1, paid: 2 } };
+  store.update((save) => {
+    const current = withWallet(save);
+    return { ...current, owned: { ...current.owned, ...item } };
+  });
+  expect(store.walletBalance()).toBe(16 - paid);
+  await store.flush();
+  expect(store.syncHold()).toBe('capacity');
+  step(store, actions(meal));
+  await db.put(STORE_NAME, 'main:guest:def', 'main:current-guest');
+  await db.put(STORE_NAME, earlier, 'main:guest:def');
+  const before = await records();
+  expect(await store.retryStorage()).toBe(false);
+  expect(store.unavailableReason.peek()).toBe('separate');
+  expect(store.walletBalance()).toBeNull();
+  const text = await store.exportBlob().text();
+  const file = parseExportText(text);
+  expect(file).toMatchObject({ earned: 0, seen: [], dogs: { a: { pets: 1, meals: 1 } } });
+  expect(file && withWallet(file).owned).toEqual(item);
+  expect(await records()).toBe(before);
+
+  for (const [owned, available, after] of [
+    [{}, 17, 15],
+    [{ 'linen-box': { count: 1, paid: 16 } }, 1, 0],
+    [item, 15, 15],
+  ] as const) {
+    const guest = 'preview:guest:abc';
+    const prior = { ...earlier, owned };
+    await db.put(STORE_NAME, prior, guest);
+    await db.put(STORE_NAME, prior, lastGoodKey(guest));
+    const other = await openSaveStore(guest, writer);
+    expect(other.walletBalance()).toBe(available);
+    expect(await other.importText(text)).toBe(true);
+    const joined = other.current();
+    expect(withWallet(joined).owned).toEqual({ ...owned, ...item });
+    expect(joined).toMatchObject({ earned: 7, dogs: { a: { pets: 1, meals: 1 } } });
+    expect(other.walletBalance()).toBe(after);
+    const once = await records();
+    expect(await other.importText(text)).toBe(true);
+    expect(await records()).toBe(once);
+    expect(other.current()).toEqual(joined);
+    expect((await openSaveStore(guest, writer)).current()).toEqual(joined);
+    if (available === 1) {
+      // 10 + 7 less 18 paid. The first credit brings the sum to zero, the next to one.
+      const care = createCareWriter();
+      care(other, actions(meal));
+      expect(other.current()).toMatchObject({ earned: 8 });
+      expect(other.walletBalance()).toBe(0);
+      care(other, actions(meal));
+      await other.flush();
+      expect(other.current()).toMatchObject({ earned: 9 });
+      expect(other.walletBalance()).toBe(1);
+    }
+  }
+});
+
 it('keeps waiting credits with this visit alone', async () => {
   const before = await copies(full, earlier);
   const store = await openSaveStore('main', writer);
