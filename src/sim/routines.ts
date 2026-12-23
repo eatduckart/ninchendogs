@@ -10,7 +10,7 @@ import { viewerFrom } from './body';
 import { inviteTarget, napsTouching } from './habits';
 import { angleDelta, distance, forwardOf, headingTo } from './math';
 import { reachablePoint, settlePoint } from './navigation';
-import { besidePlayer, inPlaceAtWater, stablePosture, startFood, startLook, startPlayer, startToy, startWater, TRAVEL_S } from './plan';
+import { besidePlayer, settledAtWater, startFood, startLook, startPlayer, startToy, startWater, TRAVEL_S } from './plan';
 import { nextRandom, pickWeighted, randomRange } from './rng';
 import type { Mind, Routine, SimDog } from './state';
 import type { BowlState, Posture, ToyState, Vec2 } from './types';
@@ -179,8 +179,7 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
   const toy = freeToy(dog.pos, env.toys, env.others);
   const playmate = inviteTarget(dog, pack, env.others, now);
   // Not while the other dog sits or lies where this one would drink: it does something else, and comes back to it.
-  const there = inPlaceAtWater(dog, pack, layout, env.others, env.radiusOf ?? (() => pack.radius));
-  const settledAtWater = there !== undefined && stablePosture(there) !== 'stand';
+  const taken = settledAtWater(dog, pack, layout, env.others, env.radiusOf ?? (() => pack.radius));
   const weights: Record<Choice, number> = {
     wander: 0.9 + p.energy,
     sniff: 0.5 + p.boldness * 0.6,
@@ -190,7 +189,7 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
     nap: w.rest >= NOTICE_AT ? 3 + w.rest * 4 : 0,
     sunbeam: prefs.sunbeamLover ? 1.4 + w.rest : 0,
     food: !dog.mind.pendingServing && foodReady(env.bowls) && w.snack >= 0.25 ? 1 + w.snack * 6 * (0.4 + p.foodDrive) : 0,
-    water: waterReady(env.bowls) && w.drink >= 0.3 && !settledAtWater ? 1 + w.drink * 5 : 0,
+    water: waterReady(env.bowls) && w.drink >= 0.3 && !taken ? 1 + w.drink * 5 : 0,
     toy: toy ? p.playfulness * (0.6 + w.play * 4) : 0,
     player: p.sociability * (0.5 + w.attention * 4),
     watch: 0.3 + p.focus * (1 - p.energy) * 1.6,

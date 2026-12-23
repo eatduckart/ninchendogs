@@ -236,10 +236,10 @@ const BODY_REACH = 1.5;
 const bowlStand = (layout: HomeLayout, pack: DogPack, id: Extract<SpotId, 'food-bowl' | 'water-bowl'>, from: Vec2): Vec2 =>
   pack.meal ? mealPoint(layout, layout.spots[id], pack.meal.reachM, from) : standOff(layout, layout.spots[id], pack.radius, from);
 
-/** The other dog that is where `dog` would stand to drink, not there for the water itself: at rest there, or standing about. */
-export const inPlaceAtWater = (dog: SimDog, pack: DogPack, layout: HomeLayout, others: readonly SimDog[], radiusOf: (id: DogId) => number): SimDog | undefined => {
+/** Whether another dog sits or lies where `dog` would stand to drink, not there for the water itself. */
+export const settledAtWater = (dog: SimDog, pack: DogPack, layout: HomeLayout, others: readonly SimDog[], radiusOf: (id: DogId) => number): boolean => {
   const at = bowlStand(layout, pack, 'water-bowl', dog.pos);
-  return others.find((o) => o.mind.routine.kind !== 'water' && distance(o.pos, at) < pack.radius + radiusOf(o.id));
+  return others.some((o) => o.mind.routine.kind !== 'water' && stablePosture(o) !== 'stand' && distance(o.pos, at) < pack.radius + radiusOf(o.id));
 };
 
 export function bowlPlaces(env: PlanEnv, id: Extract<SpotId, 'food-bowl' | 'water-bowl'>): BowlPlaces {
