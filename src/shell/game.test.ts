@@ -430,6 +430,28 @@ describe('the running game', () => {
     expect(h.session.real.current()).toMatchObject({ earned: 2, dogs: { 'dog-a': { pets: 3 } } });
   });
 
+  it('keeps the sample and its figure out of a sandbox held by the real record', async () => {
+    setGateOverride('economy.wallet', 'on');
+    const h = await harness({ devMode: true });
+    const source = h.session.real;
+    h.game.dev.enterSandbox();
+    expect(h.game.dev.sandboxWallet()?.available).toBe(10);
+    const before = h.session.active().current();
+    const read = vi.spyOn(source, 'walletBalance').mockReturnValue(null);
+    try {
+      expect(h.session.active().walletBalance()).toBeNull();
+      expect(h.game.dev.sandboxWallet()).toBeNull();
+      h.game.dev.tryWalletMeal();
+      expect(h.session.active().current()).toBe(before);
+      h.game.actions.pet('dog-a');
+      h.play(1);
+      expect(h.session.active().current()).toMatchObject({ schema: 1, dogs: { 'dog-a': { pets: 1 } } });
+      expect(h.game.dev.sandboxWallet()).toBeNull();
+    } finally {
+      read.mockRestore();
+    }
+  });
+
   it('keeps the sample wallet action in the active sandbox only', async () => {
     setGateOverride('economy.wallet', 'on');
     const h = await harness({ devMode: true });

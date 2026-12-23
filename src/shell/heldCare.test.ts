@@ -1,0 +1,224 @@
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { applyEvents } from '../save/apply';
+import { connectSaveDb, lastGoodKey, STORE_NAME, type SaveDb } from '../save/db';
+import { parseExportText } from '../save/exportFile';
+import { emptySave, MAX_SEEN } from '../save/schema';
+import { beginSaveStore, openSaveStore, type SaveStore } from '../save/store';
+import type { Save } from '../save/types';
+import { withWallet } from '../save/wallet';
+import { SIM_HZ } from '../sim';
+import type { SimEvent } from '../sim/types';
+import { createCareWriter } from './saveCare';
+import { createSaveSession } from './saveSession';
+
+const writer = { device: 'tablet', build: 'test', now: () => 1000 };
+const fresh = emptySave(writer.device, writer.build, 0);
+const full = { ...fresh, seen: Array.from({ length: MAX_SEEN }, (_, i) => 'hint.' + i).sort() };
+const earlier = { ...withWallet(fresh), seen: ['hint.meal'], earned: 7 };
+const key = 'main:guest:abc';
+const backup = lastGoodKey(key);
+let db: SaveDb;
+
+type Care = Extract<SimEvent, { kind: 'care' }>;
+const stroke: Care = { kind: 'care', dog: 'a', what: 'pet' };
+const second: Care = { ...stroke, dog: 'b' };
+const drink: Care = { ...stroke, what: 'drink' };
+const meal: Care = { ...stroke, what: 'meal' };
+const actions = (...events: Care[]) => ({ events, playerCareKinds: events });
+const readFile = async (store: SaveStore) => parseExportText(await store.exportBlob().text());
+const records = async () => JSON.stringify([await db.getAllKeys(STORE_NAME), await db.getAll(STORE_NAME)]);
+
+async function copies(current: unknown, previous: unknown = current) {
+  await db.put(STORE_NAME, current, key);
+  await db.put(STORE_NAME, previous, backup);
+  return records();
+}
+
+beforeEach(async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  const connection = await connectSaveDb(() => undefined);
+  if (!connection) throw new Error('the test store is not ready');
+  db = connection;
+  await db.put(STORE_NAME, key, 'main:current-guest');
+});
+
+afterEach(() => {
+  db.close();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe.each(['opening', 'already held'])('care while %s', (when) => {
+  it.each([false, true])('chooses credits once on a complete read, returning %s', async (returning) => {
+    const known = returning ? applyEvents(earlier, [stroke], 1000) : earlier;
+    const before = await copies(full, known);
+    const step = createCareWriter();
+    const { store, ready } = beginSaveStore('main', writer);
+    if (when === 'already held') await ready;
+    step(store, actions(stroke, drink));
+    await ready;
+    expect(store.syncHold()).toBe('capacity');
+    expect(store.current()).toMatchObject({ schema: 1, dogs: { a: { pets: 1, drinks: 1 } } });
+    step(store, actions(stroke, second));
+    for (let i = 2; i < 20 * SIM_HZ; i++) step(store, actions());
+    step(store, actions(stroke));
+    const counts = { a: { pets: 3, drinks: 1 }, b: { pets: 1 } };
+    for (let retry = 0; retry < 2; retry++) {
+      expect(await store.retryStorage()).toBe(false);
+      expect(store.walletBalance()).toBeNull();
+      expect(store.current()).toMatchObject({ schema: 1, dogs: counts });
+      expect(await readFile(store)).toEqual(store.current());
+      expect(await records()).toBe(before);
+    }
+
+    // Only the first copy that fits can say whether the first stroke earns.
+    await copies(known);
+    expect(await store.retryStorage()).toBe(true);
+    const earned = returning ? 10 : 11;
+    expect(store.current()).toMatchObject({
+      earned, dogs: { a: { pets: returning ? 4 : 3, drinks: 1 }, b: { pets: 1 } },
+    });
+    expect(store.walletBalance()).toBe(10 + earned);
+    expect(await db.get(STORE_NAME, backup)).toEqual(known);
+    expect(await db.get(STORE_NAME, key)).toEqual(store.current());
+    expect((await openSaveStore('main', writer)).current()).toEqual(store.current());
+
+    for (let i = 1; i < 20 * SIM_HZ - 1; i++) step(store, actions());
+    step(store, actions(stroke));
+    expect(store.current()).toMatchObject({ earned });
+    step(store, actions(stroke));
+    await store.flush();
+    expect(store.current()).toMatchObject({ earned: earned + 1 });
+  });
+});
+
+it('keeps the first stroke and its accepted purchase through a hold mid-visit', async () => {
+  const paid = { 'book-stack': { count: 1, paid: 17 } };
+  const active = { ...earlier, seen: [], owned: paid };
+  await copies(active);
+  const store = await openSaveStore('main', writer);
+  const step = createCareWriter();
+  const before = await copies(full, earlier);
+  expect(store.walletBalance()).toBe(0);
+  step(store, actions(stroke));
+  expect(store.walletBalance()).toBe(1);
+  const owned = { ...paid, 'linen-box': { count: 1, paid: 1 } };
+  store.update((save: Save) => ({ ...withWallet(save), owned }));
+  expect(store.walletBalance()).toBe(0);
+  await store.flush();
+  expect(store.syncHold()).toBe('capacity');
+  expect(store.walletBalance()).toBeNull();
+
+  step(store, actions(stroke, second, meal));
+  const accepted = { earned: 8, owned, dogs: { a: { pets: 2, meals: 1 }, b: { pets: 1 } } };
+  expect(store.current()).toMatchObject(accepted);
+  expect(await readFile(store)).toMatchObject(accepted);
+  expect(await store.retryStorage()).toBe(false);
+  expect(await records()).toBe(before);
+  await copies(active);
+  expect(await store.retryStorage()).toBe(true);
+  expect(store.walletBalance()).toBe(2);
+  expect(store.current()).toMatchObject({ ...accepted, earned: 10 });
+  expect((await openSaveStore('main', writer)).current()).toEqual(store.current());
+  expect(await db.get(STORE_NAME, backup)).toEqual(active);
+});
+
+it('keeps only the care of a visit that separates before its first credit is confirmed', async () => {
+  const active = { ...earlier, seen: [] };
+  await copies(active);
+  const store = await openSaveStore('main', writer);
+  const step = createCareWriter();
+  await copies(full, earlier);
+  step(store, actions(stroke));
+  await store.flush();
+  expect(store.syncHold()).toBe('capacity');
+  expect(store.current()).toMatchObject({ earned: 8 });
+  step(store, actions(meal));
+  await db.put(STORE_NAME, 'main:guest:def', 'main:current-guest');
+  await db.put(STORE_NAME, earlier, 'main:guest:def');
+  const before = await records();
+  expect(await store.retryStorage()).toBe(false);
+  expect(store.unavailableReason.peek()).toBe('separate');
+  step(store, actions(second));
+  expect(store.walletBalance()).toBeNull();
+  expect(store.current()).toMatchObject({ schema: 1, dogs: { a: { pets: 1, meals: 1 }, b: { pets: 1 } } });
+  expect(await readFile(store)).toEqual(store.current());
+  expect(await records()).toBe(before);
+});
+
+it.each(['newer', 'sandbox'])('counts care without a credit in a held %s copy', async (kind) => {
+  const before = await copies(full, kind === 'newer' ? { ...earlier, schema: 3 } : earlier);
+  const real = await openSaveStore('main', writer);
+  const session = createSaveSession(real, writer);
+  if (kind === 'sandbox') session.enterSandbox();
+  const target = session.active();
+  const step = createCareWriter();
+  for (let i = 0; i < 20 * SIM_HZ; i++) step(target, actions());
+  step(target, actions(stroke, meal));
+  expect(target.walletBalance()).toBeNull();
+  expect(target.current()).toMatchObject({ schema: 1, dogs: { a: { pets: 1, meals: 1 } } });
+  expect(await records()).toBe(before);
+});
+
+it.each(['current', 'backup'])('keeps waiting credits through an interruption at the %s reply', async (turn) => {
+  await copies(full, earlier);
+  const step = createCareWriter();
+  const { store, ready } = beginSaveStore('main', writer);
+  step(store, actions(stroke, drink));
+  await ready;
+  expect(store.syncHold()).toBe('capacity');
+  const before = await copies(earlier);
+  const original = IDBObjectStore.prototype.put;
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, where) {
+    const request = original.call(this, value, where);
+    if (where === (turn === 'current' ? key : backup)) {
+      request.addEventListener('success', () => this.transaction.abort());
+    }
+    return request;
+  });
+  try {
+    expect(await store.retryStorage()).toBe(false);
+  } finally {
+    put.mockRestore();
+    warn.mockRestore();
+  }
+  expect(await records()).toBe(before);
+  expect(store.walletBalance()).toBeNull();
+  step(store, actions(stroke, second));
+  expect(await readFile(store)).toMatchObject({ schema: 1, dogs: { a: { pets: 2, drinks: 1 }, b: { pets: 1 } } });
+  expect(await store.retryStorage()).toBe(true);
+  expect(store.current()).toMatchObject({ earned: 10, dogs: { a: { pets: 2, drinks: 1 }, b: { pets: 1 } } });
+  expect((await openSaveStore('main', writer)).current()).toEqual(store.current());
+});
+
+it.each(['more credits', 'another stroke', 'both'])('checks a second visit with %s when both copies fit again', async (mode) => {
+  const original = { ...earlier, seen: [] };
+  await copies(original);
+  const store = await openSaveStore('main', writer);
+  const step = createCareWriter();
+  step(store, actions());
+  await copies(full, earlier);
+  store.update((s) => applyEvents(s, [drink], 1000));
+  await store.flush();
+  expect(store.syncHold()).toBe('capacity');
+  step(store, actions(stroke, second));
+  const remote = { ...original, earned: mode === 'another stroke' ? 7 : 8 };
+  await copies(mode === 'more credits' ? remote : applyEvents(remote, [stroke], 1000));
+  expect(await store.retryStorage()).toBe(true);
+  expect(store.current()).toMatchObject({
+    earned: mode === 'more credits' ? 10 : 9,
+    dogs: { a: { pets: mode === 'more credits' ? 1 : 2, drinks: 1 }, b: { pets: 1 } },
+  });
+});
+
+it('keeps waiting credits with this visit alone', async () => {
+  const before = await copies(full, earlier);
+  const store = await openSaveStore('main', writer);
+  createCareWriter()(store, actions(stroke, meal));
+  expect(await records()).toBe(before);
+  await copies(earlier);
+  expect((await openSaveStore('main', writer)).current()).toEqual(earlier);
+});

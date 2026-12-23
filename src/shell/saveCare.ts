@@ -58,13 +58,14 @@ function observeStrokes(visit: Visit, before: Save, after: Save): void {
 /** A different action can bring in another tab's stroke. Start the interval
  * when we see it, counting only this visit's active steps from here. */
 function observe(visit: Visit, store: SaveStore): void {
+  if (visit.opening || store.syncHold()) return;
   const current = store.current();
   const prior = visit.observed;
   if (prior === current) return;
   if (!prior) {
     // An unavailable device can have earlier progress. Its first readable
     // copy is the starting point for comparisons between visits.
-    if (!visit.opening && store.status.peek() === 'saved') visit.observed = current;
+    if (store.status.peek() === 'saved') visit.observed = current;
     return;
   }
   observeStrokes(visit, prior, current);
@@ -113,20 +114,20 @@ function record(store: SaveStore, visit: Visit | undefined, care: readonly Care[
     if (first >= 0) visit.strokePending = false;
     if (read.base) observeStrokes(visit, read.base, read.stored);
   } : undefined;
+  const careOnly = (save: Save) => applyEvents(save, care, now);
   store.update((save, write) => {
-    const next = applyEvents(save, care, now);
+    const next = careOnly(save);
     const selected = write ? actions : visible;
     return selected.length ? earn(next, creditKinds(selected, save, write, before, retry?.counted), now) : next;
-  }, confirmed);
-  if (visit?.observed) visit.observed = store.current();
+  }, confirmed, careOnly);
+  if (visit?.observed && !visit.opening) visit.observed = store.current();
   if (visit && first >= 0 && store.hasUnsavedChanges.peek()) visit.strokePending = true;
 }
 
 /** Count care at once. Choose any waiting credits against the record before
  * this visit's care joins it, in the very same transaction. */
-function begin(store: SaveStore): Visit {
-  const visit: Visit = { steps: 0, startsAt: 0, nextStroke: new Map() };
-  let prepared: { count: number; prior: Save } | undefined;
+function begin(store: SaveStore, visit: Visit = { steps: 0, startsAt: 0, nextStroke: new Map() }): Visit {
+  let prepared: { count: number; prior: Save; clock: Visit } | undefined;
   function settle() {
     const opening = visit.opening;
     visit.opening = undefined;
@@ -136,11 +137,15 @@ function begin(store: SaveStore): Visit {
       // interval under the same conservative rule as an unavailable device.
       visit.nextStroke.clear();
       visit.startsAt = STROKE_STEPS;
-    } else if (prepared === undefined) {
+    } else if (prepared) {
+      for (const [dog, next] of prepared.clock.nextStroke) {
+        visit.nextStroke.set(dog, Math.max(next, visit.nextStroke.get(dog) ?? 0));
+      }
+    } else {
       seed(visit, store.current(), opening?.pets);
     }
     if (!interrupted) visit.observed = store.current();
-    if (!opening) return;
+    if (!opening || store.walletBalance() === null) return;
     // On retry the memory view has only this visit's care. Compare with the
     // actual read, allowing for our strokes replayed ahead of these credits.
     const held = interrupted ? opening.held : opening.held.slice(prepared?.count ?? 0);
@@ -151,19 +156,27 @@ function begin(store: SaveStore): Visit {
       void store.flush();
     }
   }
-  if (store.status.peek() === 'opening') {
+  if (store.status.peek() === 'opening' || store.syncHold() === 'capacity') {
     const held: HeldCare[] = [];
     visit.opening = { pets: new Map(), held };
-    store.prepareOnOpen((known) => {
-      seed(visit, known);
-      prepared = { count: held.length, prior: known };
-      const actions = waitingActions(visit, held).map(({ what }) => what);
-      if (!actions.length) return;
-      const now = held.at(-1)!.now;
-      return (save) => earn(save, actions, now);
+    store.prepareOnOpen(() => {
+      const batch = held.slice();
+      const before = visit.observed;
+      const clock: Visit = { steps: visit.steps, startsAt: visit.startsAt, nextStroke: new Map(visit.nextStroke) };
+      return (known) => {
+        // A copy that does not fit must not start a stroke interval. Only a completed
+        // transaction can carry these steps into the rest of the visit.
+        if (before) observeStrokes(clock, before, known);
+        else seed(clock, known);
+        prepared = { count: batch.length, prior: known, clock };
+        const actions = waitingActions(clock, batch).map(({ what }) => what);
+        if (!actions.length) return;
+        const now = batch.at(-1)!.now;
+        return (save) => earn(save, actions, now);
+      };
     });
     const stop = store.status.subscribe((status) => {
-      if (status === 'opening') return;
+      if (status === 'opening' || store.syncHold() === 'capacity') return;
       stop();
       settle();
     });
@@ -178,7 +191,10 @@ export function createCareWriter() {
     let visit: Visit | undefined;
     if (playerCareKinds) {
       visit = visits.get(store);
-      if (!visit) visits.set(store, (visit = begin(store)));
+      if (!visit || (!visit.opening && store.syncHold() === 'capacity')) {
+        visit = begin(store, visit);
+        visits.set(store, visit);
+      }
       observe(visit, store);
       visit.steps++;
     }
@@ -194,7 +210,8 @@ export function createCareWriter() {
     }
     // An eligible stroke starts its interval even if another visit has
     // already earned it by the time this write reaches the device.
-    const actions = visit && !visit.opening && playerCareKinds ? eligible(visit, visit.steps, playerCareKinds) : [];
+    const actions = visit && !visit.opening && playerCareKinds?.length && store.walletBalance() !== null
+      ? eligible(visit, visit.steps, playerCareKinds) : [];
     record(store, visit, care, actions, now);
   };
 }

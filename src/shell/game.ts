@@ -26,7 +26,6 @@ import type { HudInsets } from '../game/hudInsets';
 import { FOOD_IDS, type FoodId, type ToyId } from '../game/ids';
 import { attachGestures } from '../input/gestures';
 import { chooseOutfit, earn, outfitChoice } from '../save/apply';
-import { spendable } from '../save/wallet';
 import { HOME, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { buildLayout, type Company } from '../scenes/home/arrangement';
 import type { Arrangement } from '../game/items';
@@ -618,9 +617,15 @@ export function createGame(deps: GameDeps): Game {
   }
 
   // Only the in-memory copy offers a sample credit. It never records a care event.
-  const walletSandbox = () =>
-    settings.peek().devMode && loaded?.features['economy.wallet'] === 'on' && saves?.inSandbox()
-      ? saves.active() : null;
+  const walletSandbox = () => {
+    if (!settings.value.devMode || loaded?.features['economy.wallet'] !== 'on' || !saves?.inSandbox()) return null;
+    // Follow the source while the Save tab is open, including a hold between two visits to the tab.
+    const real = saves.real;
+    if (real.status.value === 'opening' || real.unavailableReason.value === 'separate') return null;
+    const store = saves.active();
+    const available = store.walletBalance();
+    return available === null ? null : { store, available };
+  };
 
   const dev: DevHooks = {
     world: () => curr,
@@ -645,11 +650,13 @@ export function createGame(deps: GameDeps): Game {
     inSandbox: () => saves?.inSandbox() ?? false,
     saveJson: () => JSON.stringify(saves?.active().current() ?? null, null, 2),
     sandboxWallet() {
-      const save = walletSandbox()?.current();
-      return save ? { earned: save.schema === 2 ? save.earned : 0, available: spendable(save) } : null;
+      const sample = walletSandbox();
+      if (!sample) return null;
+      const save = sample.store.current();
+      return { earned: save.schema === 2 ? save.earned : 0, available: sample.available };
     },
     tryWalletMeal() {
-      const store = walletSandbox();
+      const store = walletSandbox()?.store;
       if (!store) return;
       const now = Date.now();
       store.update((save) => earn(save, ['meal'], now));
