@@ -2,6 +2,8 @@ import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { describe, expect, it } from 'vitest';
 import type { DogState } from '../sim/types';
 import { angleDelta, headingSteadier, interpolateDog, lerpAngle, safeAlpha, yawForHeading } from './interpolate';
+import { robotHome, robotPlayer, switchesFor } from '../sim/robot';
+import { createWorld, stepWorld } from '../sim/world';
 
 const dog = (x: number, z: number, heading: number, speed = 0): DogState => ({
   id: 'a', pos: { x, z }, heading, speed, action: 'idle', actionStartedAt: 0, posturePhase: null, posture: 'stand',
@@ -69,6 +71,30 @@ describe('interpolation', () => {
         const plain = run.slice(1).flatMap((to, i) => Array.from({ length: perStep }, (_, k) => lerpAngle(run[i]!, to, (k + 0.3) / perStep)));
         drawn(run, perStep).forEach((h, i) => expect(h).toBeCloseTo(plain[i]!, 12));
       }
+    });
+
+    // The robot player, today's switches: held up on its way, the first dog goes to and fro for 66 steps from step 140.
+    it('is drawn still in a played session, and starts and ends the next turn without a jump', () => {
+      const seed = 145, { ctx, roster } = robotHome(seed, switchesFor('today', seed).values), play = robotPlayer(seed, ctx, roster), id = roster[0]!;
+      const steady = headingSteadier(), plain: number[] = [], seen: number[] = [], sim: number[] = [];
+      let w = createWorld(ctx, { seed, roster });
+      for (let i = 0; i < 420; i++) {
+        const prev = w;
+        w = stepWorld(w, play(w), ctx);
+        const from = prev.dogs[id]!, to = w.dogs[id]!;
+        plain.push(interpolateDog(from, to, 0.9).heading);
+        seen.push(steady(prev.t, w.t, from.heading, to.heading, 0.9));
+        sim.push(to.heading);
+      }
+      const between = (a: readonly number[], i: number): number => Math.abs(angleDelta(a[i - 1]!, a[i]!));
+      const during = Array.from({ length: 50 }, (_, k) => 150 + k);
+      expect(Math.min(...during.map((i) => between(plain, i)))).toBeGreaterThan(0.05);
+      expect(Math.max(...during.map((i) => between(seen, i)))).toBeLessThan(0.001);
+      // Never further from one picture to the next than the dog turns in a step and the half step it was drawn aside.
+      const most = Math.max(...sim.slice(1).map((_, k) => between(sim, k + 1)));
+      seen.slice(1).forEach((_, k) => expect(between(seen, k + 1)).toBeLessThanOrEqual(most * 1.5 + 1e-9));
+      // Nor ever further from where it is than that half step and the part of a step any picture is behind.
+      seen.forEach((h, i) => expect(Math.abs(angleDelta(h, sim[i]!))).toBeLessThanOrEqual(most / 2 + 1e-9));
     });
   });
 });
