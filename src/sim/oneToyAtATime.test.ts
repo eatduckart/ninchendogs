@@ -124,15 +124,15 @@ describe('a dog that goes after another toy with one still in its mouth', () => 
     expect(toAndFro).toEqual([]);
   }, 60_000);
 
-  // The two sessions where the head went over the basket's rim as the first toy was set down.
-  it.each([[1381, 30], [1749, 50]])('has room for its head beside the basket in a played session (seed %i)', (seed, seconds) => {
+  // Sessions where the head went over the basket's rim as the first toy was set down, and over a bed's rim after playing on.
+  it.each([[1381, 30], [1749, 50], [1347, 150], [1886, 120]])('has room for its head in a played session (seed %i)', (seed, seconds) => {
     const { ctx: home, roster } = robotHome(seed, switchesFor('today', seed).values), play = robotPlayer(seed, home, roster);
     let w = createWorld(home, { seed, roster }), room = Infinity, looked = 0;
     for (let i = 0; i < seconds * 60; i++) {
       w = stepWorld(w, play(w), home);
       for (const id of roster) {
         const d = w.dogs[id] as SimDog, r = d.mind.routine;
-        if (d.mind.body.gesture !== 'drop' || r.kind !== 'toy' || d.holding === null || d.holding === r.toy) continue;
+        if (d.mind.body.gesture !== 'drop' || r.kind !== 'toy' || d.holding === null || (d.holding === r.toy && r.roomy === undefined)) continue;
         looked++;
         room = Math.min(room, headRoom(w, id));
       }

@@ -11,7 +11,7 @@ import type { ToyId } from '../game/ids';
 import { clearance, footprint, FOOTPRINT_GAP_M, HEAD_DOWN, headSpace, MUZZLE_M, passingSpace, pawsOf, withHead } from './footprint';
 import { lyingToys, STAND_SHIFT_M, TOY_GAP_M, TOY_SIZE_M } from './tossPath';
 import { ahead, angleDelta, distance, headingTo } from './math';
-import { arrived, settlePoint, sweepClear, turnClear } from './navigation';
+import { arrived, isFree, settlePoint, sweepClear, turnClear } from './navigation';
 import { slipPoint } from './habits';
 import { emit, finish, GIVE_UP_S, playerSlot, reached, recordCare, startToy, still, stablePosture, stuckTime, travel, turnLetBe, type Draft, type PlanEnv } from './plan';
 import { randomRange } from './rng';
@@ -46,6 +46,9 @@ const ROOMY_FACE_RAD = 0.01;
 const HEAD_ROOM_M = 0.015;
 /** How often it goes on a little further to find that room, and how much longer each lets the game last (seconds). */
 const ROOMY_TRIES = 2;
+/** How far off it looks for such a place (metres), and how much further it would rather go than turn round by a radian. */
+const ROOMY_WALKS_M: readonly number[] = [0.3, 0.45, 0.6, 0.75, 0.9];
+const ROOMY_TURN_COST_M = 0.1;
 const ROOMY_TRY_S = 10;
 /** Each metre a set-down toy would reach under another dog counts as this many metres less room. */
 const UNDER_DOG_WEIGHT = 10;
@@ -137,7 +140,7 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
 
   // One toy at a time: with another one still in its mouth, it first sets that down, turned to where its head has room.
   // With no such way to face, or that turn held (another dog or a toy right by it), it lets the new toy be and goes
-  // off a little way with the one it has, to play there and set it down the same way. (A toss is kept for after that.)
+  // off a little way with the one it has to where there is room, to play there and set it down the same way. (A toss is kept for after that.)
   if (d.holding !== null && d.holding !== r.toy) {
     if (d.body.gesture === 'drop' || d.body.queue.includes('drop')) return still('stand');
     const turn = roomyTurn(env, d.holding, r, set);
@@ -148,7 +151,7 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
     if (turn) return turn;
     if (r.tossed) d.nextToy = r.toy;
     const own = startToy(now, d.holding, false, null) as ToyRoutine;
-    set({ ...own, stage: 'slip', points: [slipPoint(env, dog.pos)], teased: true, roomy: ROOMY_TRIES });
+    set({ ...own, stage: 'slip', points: [roomyPoint(env, d.holding)], teased: true, roomy: ROOMY_TRIES });
   }
 
   switch (r.stage) {
@@ -230,7 +233,8 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
       return { ...still('stand', 'idle', toy.pos, toy.pos), reach: toy.pos };
     case 'slip': {
       const goal = r.points[0];
-      if (!goal || reached(dog, goal) || stuckTime(dog, goal) > GIVE_UP_S) {
+      // (Playing on for want of room, it stays where it is held up rather than press on.)
+      if (!goal || reached(dog, goal) || stuckTime(dog, goal) > (r.roomy === undefined ? GIVE_UP_S : TURN_HELD_S)) {
         set({ ...r, stage: 'play', points: [], stageUntil: 0 });
         return still('stand', 'play_bounce');
       }
@@ -276,7 +280,7 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
         const turn = r.roomy !== undefined && d.holding !== null ? roomyTurn(env, d.holding, r, set) : 'there';
         if (turn && turn !== 'there') return turn;
         if (!turn && r.roomy) {
-          set({ ...r, stage: 'slip', points: [slipPoint(env, dog.pos)], stageUntil: 0, until: r.until + ROOMY_TRY_S, roomy: r.roomy - 1, clear: undefined });
+          set({ ...r, stage: 'slip', points: [roomyPoint(env, r.toy)], stageUntil: 0, until: r.until + ROOMY_TRY_S, roomy: r.roomy - 1, clear: undefined });
           return still('stand');
         }
         d.body = queueGesture(d.body, 'drop');
@@ -333,6 +337,22 @@ function roomyHeading(pos: Vec2, heading: number, pack: DogPack, toy: ToyId, env
     if (roomyAt(pos, to, pack, toy, env) && (turn === 0 || (sweepClear(pos, heading, to, dir, self, env.bodies ?? []) && sweepClear(pos, heading, to, dir, body, props)))) return to;
   }
   return null;
+}
+
+/**
+ * A place a little way off where a dog that walks straight there arrives with room to set `toy` down: the nearest, a
+ * smaller turn first, with free floor all the way and no other dog by it; when there is none, off as after a pickup (slipPoint).
+ */
+function roomyPoint(env: PlanEnv, toy: ToyId): Vec2 {
+  const { dog, pack, layout, others } = env;
+  let best: Vec2 | null = null, least = Infinity;
+  for (const turn of ROOMY_TURNS) for (const metres of ROOMY_WALKS_M) {
+    const heading = dog.heading + turn, at = ahead(dog.pos, heading, metres), cost = metres + Math.abs(turn) * ROOMY_TURN_COST_M;
+    if (cost >= least || others.some((o) => distance(o.pos, at) < pack.radius + env.radiusOf(o.id) + ROOMY_WALKS_M[0]!)) continue;
+    if (!ROOMY_WALKS_M.every((m) => m > metres || isFree(ahead(dog.pos, heading, m), pack.radius, layout)) || perchHeightAt(layout, at) > 0) continue;
+    if (roomyAt(at, heading, pack, toy, env)) [best, least] = [at, cost];
+  }
+  return best ?? slipPoint(env, dog.pos);
 }
 
 /**
