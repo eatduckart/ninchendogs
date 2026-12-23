@@ -66,10 +66,13 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
     if (reset && real.status.peek() !== 'opening' && real.status.peek() !== 'unavailable') walletHeld = false;
     // A hold can start and finish between two reads. A sandbox seeded from that
     // visit needs a deliberate reset from a complete record before it can spend.
-    stopWatching = real.unavailableReason.subscribe(() => {
-      if (real.syncHold()) walletHeld = true;
+    stopWatching = real.unavailableReason.subscribe((reason) => {
+      if (real.syncHold() || reason === 'separate') walletHeld = true;
     });
-    return openMemoryStore(real.current(), opts, () => !walletHeld && real.walletBalance() !== null);
+    const copy: ReturnType<typeof openMemoryStore> = openMemoryStore(
+      real.current(), opts, () => sandbox === copy && !walletHeld && real.walletBalance() !== null,
+    );
+    return copy;
   }
 
   function joinSandbox(save: Save) {

@@ -278,6 +278,64 @@ describe('one whole device copy when a join needs more room', () => {
       expect(store.walletBalance()).toBeNull();
     }
 
+    it.each([false, true])('keeps a separate visit on its own with an earlier hold set to %s', async (held) => {
+      await copies(held ? small : first, held ? wallet : first);
+      const real = await openSaveStore('main', writer);
+      expect(real.walletBalance()).toBe(held ? null : 14);
+      if (held) real.update(meal);
+      await db.put(STORE_NAME, 'main:guest:def', 'main:current-guest');
+      await db.put(STORE_NAME, first, 'main:guest:def');
+      const before = await originals();
+      if (held) expect(await real.retryStorage()).toBe(false);
+      else {
+        real.update(meal);
+        await real.flush();
+      }
+      expect(real.unavailableReason.value).toBe('separate');
+      expect(real.walletBalance()).toBeNull();
+      real.update(addBook);
+      const own = meal(emptySave(writer.device, writer.build, writer.now()));
+      await visibleCopy(real, own);
+      const visit = createSaveSession(real, writer);
+      visit.enterSandbox();
+      checkPlay(visit.active());
+      visit.resetSandbox();
+      expect(visit.active().walletBalance()).toBeNull();
+      await visibleCopy(real, own);
+      expect(await originals()).toBe(before);
+    });
+
+    it('allows the fresh record after a browser clear, keeping the earlier sandbox on hold', async () => {
+      await copies(small, wallet);
+      const real = await openSaveStore('main', writer);
+      const session = createSaveSession(real, writer);
+      session.enterSandbox();
+      const earlierSandbox = session.active();
+      real.update(meal);
+      await db.delete(STORE_NAME, 'main:current-guest');
+      await db.delete(STORE_NAME, guest);
+      await db.delete(STORE_NAME, lastGoodKey(guest));
+      expect(await real.retryStorage()).toBe(true);
+      expect(real.walletBalance()).toBe(10);
+      expect(real.current().dogs).toEqual(meal(start).dogs);
+      expect(earlierSandbox.walletBalance()).toBeNull();
+      const after = await originals();
+      session.resetSandbox();
+      expect(session.active().walletBalance()).toBe(10);
+      checkPlay(earlierSandbox);
+      expect(await originals()).toBe(after);
+      expect((await openSaveStore('main', writer)).current()).toEqual(real.current());
+    });
+
+    it('starts an ordinary fresh save with the welcome amount', async () => {
+      const real = await openSaveStore('main', writer);
+      expect(real.walletBalance()).toBe(10);
+      real.update(addBook);
+      expect(real.walletBalance()).toBe(7);
+      expect(await real.flushDurable()).toEqual({ ok: true });
+      expect((await openSaveStore('main', writer)).walletBalance()).toBe(7);
+    });
+
     it('keeps a copied view and later imports on hold until a complete reset', async () => {
       const before = await copies(small, wallet);
       const real = await openSaveStore('main', writer);
@@ -296,9 +354,11 @@ describe('one whole device copy when a join needs more room', () => {
       expect(await real.retryStorage()).toBe(true);
       expect(real.walletBalance()).toBe(11);
       const recovered = await originals();
-      checkPlay(session.active());
+      const retired = session.active();
+      checkPlay(retired);
       session.resetSandbox();
       expect(session.active().walletBalance()).toBe(11);
+      checkPlay(retired);
       session.active().update(addBook);
       expect(session.active().walletBalance()).toBe(8);
       expect(real.walletBalance()).toBe(11);

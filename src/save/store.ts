@@ -177,8 +177,10 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save, sourc
   let view = base;
   let displayCopy: Save | null = null;
   const visible = () => displayCopy ?? view;
-  const walletReady = () => mode !== 'opening' && !displayCopy && unavailableReason.peek() !== 'newer' &&
-    (sourceReady?.() ?? true);
+  function walletReady(): boolean {
+    const reason = unavailableReason.peek();
+    return mode !== 'opening' && !displayCopy && reason !== 'newer' && reason !== 'separate' && (sourceReady?.() ?? true);
+  }
   const addsPurchases = (a: Save, b: Save) => stableJson(withWallet(a).owned) !== stableJson(withWallet(b).owned);
   /** A prior device record may need restoring as well as the pending changes. */
   let restoreBase = false;
