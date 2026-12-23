@@ -42,10 +42,13 @@ const SET_DOWN_TURN_S = 2;
 const TURN_HELD_S = 0.25;
 /** Turned to within this of that heading, it is there (radians). */
 const ROOMY_FACE_RAD = 0.01;
-/** Room its lowered head keeps from a bowl, the basket and a bed's rim (metres). */
+/** Room its lowered head keeps from a bowl, the basket and a bed's rim as drawn (metres). */
 const HEAD_ROOM_M = 0.015;
 /** How often it goes on a little further to find that room, and how much longer each lets the game last (seconds). */
 const ROOMY_TRIES = 2;
+/** How far the basket's rim and a bed's long end are drawn past the circle dogs walk round (props.ts, metres). */
+const BASKET_PAST_M = 0.027;
+const BED_PAST_M = 0.036;
 /** How far off it looks for such a place (metres), and how much further it would rather go than turn round by a radian. */
 const ROOMY_WALKS_M: readonly number[] = [0.3, 0.45, 0.6, 0.75, 0.9];
 const ROOMY_TURN_COST_M = 0.1;
@@ -318,13 +321,26 @@ export function setDownHeading(pos: Vec2, heading: number, pack: DogPack, toy: T
   return heading;
 }
 
-/** The turns, either way, a dog beside a bowl, the basket or a bed tries for room for its head (radians), nearest first. */
-const ROOMY_TURNS: readonly number[] = [0, ...Array.from({ length: 12 }, (_, i) => (i + 1) * (Math.PI / 12)).flatMap((a) => [a, -a])];
+/** The turns, either way, a dog beside a bowl, the basket or a bed tries for room for its head (radians), nearest first; never right round, which could go either way. */
+const ROOMY_TURNS: readonly number[] = [0, ...Array.from({ length: 11 }, (_, i) => (i + 1) * (Math.PI / 12)).flatMap((a) => [a, -a])];
 
-/** Whether a dog at `pos` facing `heading` can set `toy` down there: its lowered head clear of the bowls, the basket and the beds' rims, and room for the toy (setDownSearch). */
+/**
+ * Whether a dog at `pos` facing `heading` can set `toy` down there: its lowered head and the whole toy clear of the bowls,
+ * the basket and the beds as drawn, and room for the toy among the others (setDownSearch).
+ */
 function roomyAt(pos: Vec2, heading: number, pack: DogPack, toy: ToyId, env: PlanEnv): boolean {
-  const self = { pos, heading, footprint: headSpace(pack, true, true) };
-  return propsOf(env.layout).every((n) => clearance(self, n) >= HEAD_ROOM_M) && setDownSearch(pos, heading, pack, toy, env).clear;
+  const self = { pos, heading, footprint: headSpace(pack, true, true) }, drawn = drawnProps(env.layout);
+  if (!drawn.every((o) => clearance(self, { pos: o, heading: 0, footprint: { front: 0, rear: 0, halfWidth: o.r } }) >= HEAD_ROOM_M)) return false;
+  const { at, clear } = setDownSearch(pos, heading, pack, toy, env);
+  return clear && drawn.every((o) => distance(at, o) >= o.r + TOY_SIZE_M[toy]);
+}
+
+/** The furniture on the floor as far as it is drawn (props.ts): past the circles dogs walk round for the basket and the beds. */
+export function drawnProps(layout: HomeLayout): readonly (Vec2 & { readonly r: number })[] {
+  return layout.obstacles.map((o) => {
+    const spot = Object.entries(layout.spots).find(([, at]) => at && distance(at, o) < 0.01)?.[0];
+    return { x: o.x, z: o.z, r: o.r + (spot === 'toy-basket' ? BASKET_PAST_M : spot?.startsWith('bed-') ? BED_PAST_M : 0) };
+  });
 }
 
 const propsOf = (layout: HomeLayout) => layout.obstacles.map((o) => ({ pos: { x: o.x, z: o.z }, radius: 0, heading: 0, footprint: { front: 0, rear: 0, halfWidth: o.r }, toy: false }));
@@ -363,7 +379,9 @@ function roomyTurn(env: PlanEnv, toy: ToyId, r: ToyRoutine, set: (next: ToyRouti
   const { now, pack, dog } = env;
   const to = r.clear?.to ?? roomyHeading(dog.pos, dog.heading, pack, toy, env);
   if (to === null || !roomyAt(dog.pos, to, pack, toy, env)) return null;
-  if (Math.abs(angleDelta(dog.heading, to)) < ROOMY_FACE_RAD) {
+  // (Just short of it counts only with the same room there: a long toy can come to lie elsewhere for half a degree.)
+  const off = Math.abs(angleDelta(dog.heading, to));
+  if (off < 1e-6 || (off < ROOMY_FACE_RAD && roomyAt(dog.pos, dog.heading, pack, toy, env))) {
     set({ ...r, clear: undefined });
     return 'there';
   }
