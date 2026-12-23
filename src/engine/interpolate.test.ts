@@ -2,8 +2,6 @@ import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { describe, expect, it } from 'vitest';
 import type { DogState } from '../sim/types';
 import { angleDelta, headingSteadier, interpolateDog, lerpAngle, safeAlpha, yawForHeading } from './interpolate';
-import { robotHome, robotPlayer, switchesFor } from '../sim/robot';
-import { createWorld, stepWorld } from '../sim/world';
 
 const dog = (x: number, z: number, heading: number, speed = 0): DogState => ({
   id: 'a', pos: { x, z }, heading, speed, action: 'idle', actionStartedAt: 0, posturePhase: null, posture: 'stand',
@@ -73,28 +71,44 @@ describe('interpolation', () => {
       }
     });
 
-    // The robot player, today's switches: held up on its way, the first dog goes to and fro for 66 steps from step 140.
-    it('is drawn still in a played session, and starts and ends the next turn without a jump', () => {
-      const seed = 145, { ctx, roster } = robotHome(seed, switchesFor('today', seed).values), play = robotPlayer(seed, ctx, roster), id = roster[0]!;
-      const steady = headingSteadier(), plain: number[] = [], seen: number[] = [], sim: number[] = [];
-      let w = createWorld(ctx, { seed, roster });
-      for (let i = 0; i < 420; i++) {
-        const prev = w;
-        w = stepWorld(w, play(w), ctx);
-        const from = prev.dogs[id]!, to = w.dogs[id]!;
-        plain.push(interpolateDog(from, to, 0.9).heading);
-        seen.push(steady(prev.t, w.t, from.heading, to.heading, 0.9));
-        sim.push(to.heading);
+    // Recorded from a played session (robot player, seed 145, first dog, steps 130 to 259, in ten-thousandths of a radian):
+    // it is held up, goes to and fro, drifts round while it does, then stands. Play may change; this moment stays.
+    const PLAYED = [
+      12866, 12116, 12866, 13616, 14366, 13616, 14366, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116,
+      15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116,
+      15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116,
+      15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 15116, 15866, 16616, 17366, 16616, 17366, 18116,
+      17366, 18116, 18866, 18116, 18866, 19616, 18866, 19616, 18866, 18116, 18866, 19616, 18866, 18116, 18866, 19616, 18866, 18116, 18866, 19616,
+      18866, 19616, 18866, 19616, 18866, 19616, 18866, 19616, 18866, 19616, 18866, 19616, 18866, 19616, 18866, 19616, 18866, 19616, 18866, 19616,
+      18866, 19018, 19018, 19018, 19018, 19018, 19018, 19018, 19018, 19018,
+    ].map((h) => -h / 1e4);
+    const changes = (a: readonly number[]): number[] => a.slice(1).map((h, i) => angleDelta(a[i]!, h));
+    const back = (a: readonly number[]): number => changes(a).filter((d, i, all) => i > 0 && Math.abs(d) > 0.0175 && Math.abs(all[i - 1]!) > 0.0175 && Math.sign(d) !== Math.sign(all[i - 1]!)).length;
+    const plainly = (run: readonly number[], alpha: number): number[] => run.slice(1).map((to, i) => lerpAngle(run[i]!, to, alpha));
+    const steadied = (run: readonly number[], alpha: number): number[] => {
+      const steady = headingSteadier();
+      return run.slice(1).map((to, i) => steady(i * STEP, (i + 1) * STEP, run[i]!, to, alpha));
+    };
+
+    it('is drawn still in a played moment, and drifts and ends without a jump', () => {
+      const most = Math.max(...changes(PLAYED).map(Math.abs));
+      for (const alpha of [0, 0.1, 0.9, 1]) {
+        const seen = steadied(PLAYED, alpha);
+        expect(back(plainly(PLAYED, alpha))).toBeGreaterThan(80);
+        expect(back(seen)).toBeLessThan(5);
+        // From one picture to the next hardly more than the dog ever turns in a step, and never far from where it is.
+        expect(Math.max(...changes(seen).map(Math.abs))).toBeLessThan(most * 1.15);
+        seen.forEach((h, i) => expect(Math.abs(angleDelta(h, plainly(PLAYED, alpha)[i]!))).toBeLessThanOrEqual(most / 2 + 1e-9));
+        expect(seen.at(-1)).toBeCloseTo(PLAYED.at(-1)!, 9);
       }
-      const between = (a: readonly number[], i: number): number => Math.abs(angleDelta(a[i - 1]!, a[i]!));
-      const during = Array.from({ length: 50 }, (_, k) => 150 + k);
-      expect(Math.min(...during.map((i) => between(plain, i)))).toBeGreaterThan(0.05);
-      expect(Math.max(...during.map((i) => between(seen, i)))).toBeLessThan(0.001);
-      // Never further from one picture to the next than the dog turns in a step and the half step it was drawn aside.
-      const most = Math.max(...sim.slice(1).map((_, k) => between(sim, k + 1)));
-      seen.slice(1).forEach((_, k) => expect(between(seen, k + 1)).toBeLessThanOrEqual(most * 1.5 + 1e-9));
-      // Nor ever further from where it is than that half step and the part of a step any picture is behind.
-      seen.forEach((h, i) => expect(Math.abs(angleDelta(h, sim[i]!))).toBeLessThanOrEqual(most / 2 + 1e-9));
+    });
+    it('goes straight into a turn without a jump, and is soon drawn as ever', () => {
+      const turn = 0.075, run = [...toAndFro, ...Array.from({ length: 20 }, (_, i) => A + (i + 1) * turn)];
+      for (const alpha of [0, 0.9]) {
+        const seen = steadied(run, alpha), plain = plainly(run, alpha);
+        expect(Math.max(...changes(seen).map(Math.abs))).toBeLessThan(turn * 1.15);
+        seen.slice(toAndFro.length + 8).forEach((h, i) => expect(h).toBeCloseTo(plain[toAndFro.length + 8 + i]!, 9));
+      }
     });
   });
 });

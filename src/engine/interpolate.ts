@@ -41,22 +41,28 @@ export interface DogPose {
 
 /** Turns smaller than this from one step to the next never read as going to and fro (radians, about one degree). */
 const TO_AND_FRO_RAD = 0.0175;
+/** How long it takes, once a heading no longer goes to and fro, to be drawn as ever again (seconds). */
+const STEADY_EASE_S = 8 / 60;
 
 /**
  * One dog's heading as drawn. Held up on its way, a dog can choose the other side at each step of the sim and its
- * heading go to and fro, sixty times a second: drawn as it is, its outline shimmers. While each step turns back the last
- * one, it is drawn midway. Every other turn is drawn as ever. Give it the times of the two steps drawn between.
+ * heading go to and fro, sixty times a second: drawn as it is, its outline shimmers. When a step turns back the last
+ * one, it is drawn midway between the two, then eased back, so that it neither shimmers nor jumps as the dog moves off.
+ * Every other turn is drawn as ever. Give it the times of the two steps drawn between.
  */
 export function headingSteadier(): (prevT: number, currT: number, from: number, to: number, alpha: number) => number {
-  let last: { readonly t: number; readonly turn: number; readonly toAndFro: boolean } | null = null;
+  let last: { readonly t: number; readonly turn: number; readonly midway: number } | null = null;
   return (prevT, currT, from, to, alpha) => {
     if (!last || last.t !== currT) {
-      const turn = angleDelta(from, to), both = last !== null && Math.abs(turn) > TO_AND_FRO_RAD && Math.abs(last.turn) > TO_AND_FRO_RAD;
+      const turn = angleDelta(from, to), was = last;
       // (A slow picture can skip a step: then the two turns are not neighbours, and it goes on as it was.)
-      const follows = last !== null && Math.abs(last.t - prevT) < 1e-6;
-      last = { t: currT, turn, toAndFro: both && (follows ? Math.sign(turn) !== Math.sign(last!.turn) : last!.toAndFro) };
+      const follows = was !== null && Math.abs(was.t - prevT) < 1e-6;
+      const back = was !== null && Math.abs(turn) > TO_AND_FRO_RAD && Math.abs(was.turn) > TO_AND_FRO_RAD
+        && (follows ? Math.sign(turn) !== Math.sign(was.turn) : was.midway === 1);
+      const eased = was !== null && currT > was.t ? Math.max(0, was.midway - (currT - was.t) / STEADY_EASE_S) : 0;
+      last = { t: currT, turn, midway: back ? 1 : eased };
     }
-    return lerpAngle(from, to, last.toAndFro ? 0.5 : safeAlpha(alpha));
+    return lerpAngle(from, to, lerp(safeAlpha(alpha), 0.5, last.midway));
   };
 }
 
