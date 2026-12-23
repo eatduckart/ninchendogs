@@ -8,12 +8,12 @@ import type { DogPack } from '../dogs/types';
 import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { contactCue, gripReach, queueGesture, type Desire } from './body';
 import type { ToyId } from '../game/ids';
-import { clearance, footprint, FOOTPRINT_GAP_M, HEAD_DOWN, headSpace, MUZZLE_M, pawsOf, withHead } from './footprint';
+import { clearance, footprint, FOOTPRINT_GAP_M, HEAD_DOWN, headSpace, MUZZLE_M, passingSpace, pawsOf, withHead } from './footprint';
 import { lyingToys, STAND_SHIFT_M, TOY_GAP_M, TOY_SIZE_M } from './tossPath';
 import { ahead, angleDelta, distance, headingTo } from './math';
-import { arrived, settlePoint, turnClear } from './navigation';
+import { arrived, settlePoint, sweepClear, turnClear } from './navigation';
 import { slipPoint } from './habits';
-import { emit, finish, GIVE_UP_S, playerSlot, reached, recordCare, still, stablePosture, stuckTime, travel, turnLetBe, type Draft, type PlanEnv } from './plan';
+import { emit, finish, GIVE_UP_S, playerSlot, reached, recordCare, startToy, still, stablePosture, stuckTime, travel, turnLetBe, type Draft, type PlanEnv } from './plan';
 import { randomRange } from './rng';
 import { restsAt } from './tossArc';
 import type { Routine } from './state';
@@ -37,6 +37,9 @@ const SET_DOWN_REACH_M = 0.05;
 const SET_DOWN_TRIES: readonly (readonly [number, number])[] = [[0, 0], [0, 0.4], [0, -0.4], [0.08, 0], [0.08, 0.6], [0.08, -0.6], [0.16, 0], [0, 0.65], [0, -0.65]];
 /** Turned to within this of the heading it sets a toy down at (setDownHeading), it sets it down (radians). */
 const SET_DOWN_FACE_RAD = 0.1;
+/** The longest a dog turns to where its head has room before it sets a toy down for another (roomyHeading), and how long that turn may be held (seconds). */
+const SET_DOWN_TURN_S = 2;
+const TURN_HELD_S = 0.25;
 /** Each metre a set-down toy would reach under another dog counts as this many metres less room. */
 const UNDER_DOG_WEIGHT = 10;
 /** A spot for a toy that the floor's edge would move further than this (a wall, a bowl, a bed's rim right there) is not used. */
@@ -124,6 +127,26 @@ export function planToy(env: PlanEnv, d: Draft, start: ToyRoutine): Desire {
     r = next;
     d.routine = next;
   };
+
+  // One toy at a time: with another one still in its mouth, it first sets that down, turned to where its head has room.
+  // With no such way to face, or that turn held (another dog or a toy right by it), it lets the new toy be and goes
+  // off a little way with the one it has, to play there and set it down as usual.
+  if (d.holding !== null && d.holding !== r.toy) {
+    if (d.body.gesture === 'drop' || d.body.queue.includes('drop')) return still('stand');
+    const toward = roomyHeading(dog.pos, dog.heading, pack, d.holding, env);
+    if (toward === dog.heading) {
+      d.body = queueGesture(d.body, 'drop');
+      set({ ...r, stageUntil: 0 });
+      return still('stand');
+    }
+    const tried = r.stageUntil !== 0;
+    if (toward !== null && !(tried && (now >= r.stageUntil || dog.mind.turnHeldFor >= TURN_HELD_S))) {
+      if (!tried) set({ ...r, stageUntil: now + SET_DOWN_TURN_S });
+      return still('stand', 'idle', toward);
+    }
+    const own = startToy(now, d.holding, false, null) as ToyRoutine;
+    set({ ...own, stage: 'slip', points: [slipPoint(env, dog.pos)] });
+  }
 
   switch (r.stage) {
     case 'chase': {
@@ -278,6 +301,25 @@ const SET_DOWN_TURNS = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05] as const;
 export function setDownHeading(pos: Vec2, heading: number, pack: DogPack, toy: ToyId, env: PlanEnv): number {
   for (const turn of SET_DOWN_TURNS) if (setDownSearch(pos, heading + turn, pack, toy, env).clear) return angleDelta(0, heading + turn);
   return heading;
+}
+
+/** The turns, either way, a dog beside a bowl, the basket or a bed tries for room for its head (radians), nearest first. */
+const ROOMY_TURNS: readonly number[] = [0, ...Array.from({ length: 12 }, (_, i) => (i + 1) * (Math.PI / 12)).flatMap((a) => [a, -a])];
+
+/**
+ * The heading a dog at `pos` turns to before it sets `toy` down wherever it happens to stand: the nearest with its
+ * lowered head clear of the bowls, the basket and the beds' rims, room for the toy (setDownSearch), and a clear turn
+ * there; null when none has.
+ */
+function roomyHeading(pos: Vec2, heading: number, pack: DogPack, toy: ToyId, env: PlanEnv): number | null {
+  const prop = (o: Vec2 & { readonly r: number }) => ({ pos: { x: o.x, z: o.z }, radius: 0, heading: 0, footprint: { front: 0, rear: 0, halfWidth: o.r }, toy: false });
+  const props = env.layout.obstacles.map(prop), head = headSpace(pack, true, true), self = withHead(pack, true), body = passingSpace(pack, true, false);
+  for (const turn of ROOMY_TURNS) {
+    const to = heading + turn, dir = Math.sign(turn) || 1;
+    if (!props.every((n) => clearance({ pos, heading: to, footprint: head }, n) >= 0) || !setDownSearch(pos, to, pack, toy, env).clear) continue;
+    if (turn === 0 || (sweepClear(pos, heading, to, dir, self, env.bodies ?? []) && sweepClear(pos, heading, to, dir, body, props))) return turn === 0 ? heading : angleDelta(0, to);
+  }
+  return null;
 }
 
 function setDownSearch(pos: Vec2, heading: number, pack: DogPack, toy: ToyId, env: PlanEnv): { readonly at: Vec2; readonly clear: boolean } {

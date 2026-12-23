@@ -1,27 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import type { ToyId } from '../game/ids';
+import { HOME } from '../scenes/home/layout';
+import { clearance, headSpace } from './footprint';
+import { distance } from './math';
 import { startToy } from './plan';
-import { report, robotRun, switchesFor } from './robot';
+import { report, robotHome, robotPlayer, robotRun, switchesFor } from './robot';
 import type { SimDog } from './state';
 import { fakeContext, runFor } from './testing';
-import type { Intent, World } from './types';
+import type { Intent, SimContext, World } from './types';
+import { TOY_SIZE_M } from './tossPath';
 import { createWorld, stepWorld } from './world';
 
 /** A dog carries one toy at a time: it sets down what it has before it goes after another. */
 const ctx = fakeContext(DOG_PACKS);
+/** Room between a dog's lowered head and the nearest bowl, basket or bed's rim (less than 0: over it). */
+function headRoom(w: World, id: string): number {
+  const d = w.dogs[id] as SimDog, pack = DOG_PACKS.find((p) => p.id === id)!;
+  const self = { pos: d.pos, heading: d.heading, footprint: headSpace(pack, d.holding !== null, true) };
+  return Math.min(...HOME.obstacles.map((o) => clearance(self, { pos: o, heading: 0, footprint: { front: 0, rear: 0, halfWidth: o.r } })));
+}
 const heldBy = (w: World, id: string): string[] => Object.entries(w.toys).filter(([, t]) => t?.heldBy === id).map(([toy]) => toy);
 
-/** One dog at home with the ball in its mouth, on its way to a second toy across the rug. */
-function carrying(id: string, seed: number): World {
+/** One dog at home with the ball in its mouth, on its way to a second toy (across the rug). */
+function carrying(id: string, seed: number, pos = { x: 0.1, z: 0.4 }, heading = 0, second = { x: 0.1, z: -0.45 }): World {
   const w = createWorld(ctx, { seed, roster: [id] });
   const dog = w.dogs[id] as SimDog;
-  const pos = { x: 0.1, z: 0.4 };
   const other: ToyId = 'macaron';
   return {
     ...w,
-    toys: { ...w.toys, ball: { ...w.toys.ball!, pos, heldBy: id, inFlight: null }, [other]: { ...w.toys[other]!, pos: { x: 0.1, z: -0.45 }, heldBy: null, inFlight: null } },
-    dogs: { [id]: { ...dog, pos, heading: 0, holding: 'ball', mind: { ...dog.mind, routine: startToy(0, other, true, null) } } },
+    toys: { ...w.toys, ball: { ...w.toys.ball!, pos, heldBy: id, inFlight: null }, [other]: { ...w.toys[other]!, pos: second, heldBy: null, inFlight: null } },
+    dogs: { [id]: { ...dog, pos, heading, holding: 'ball', mind: { ...dog.mind, routine: startToy(0, other, true, null) } } },
   };
 }
 
@@ -37,13 +46,58 @@ describe('a dog that goes after another toy with one still in its mouth', () => 
   });
 
   // Sessions of the robot player on today's switches, where a toy was still marked as with the dog after 21.6 and 42.8 s.
-  it.each([[1381, 30], [1749, 50]])('leaves no toy out of reach in a played session (seed %i)', (seed, seconds) => {
+  it.each([[1381, 30], [1749, 50]])('keeps every toy within reach in a played session (seed %i)', (seed, seconds) => {
     expect(report(robotRun({ seed, switches: 'today', seconds }))).toEqual([]);
+  });
+
+  // Close beside the basket, a bed or a bowl, facing it: where the dogs stood in played sessions as the second toy took their fancy.
+  it.each([
+    ['the basket', 0.13, -0.812, -147], ['a bed', 0.459, -0.058, 69], ['the other bed', -1.048, 0.67, 140], ['the food bowl', -0.15, 0.1, -90],
+  ] as const)('turns to where its head has room before it sets the first one down, beside %s', (_what, x, z, deg) => {
+    for (const { id } of DOG_PACKS) {
+      const start = carrying(id, 5, { x, z }, (deg * Math.PI) / 180, { x: 0.1, z: 0.3 });
+      let w: World = { ...start, toys: { ball: start.toys.ball!, macaron: start.toys.macaron! } }, room = Infinity, put = false;
+      expect(headRoom(w, id)).toBeLessThan(0);
+      for (let i = 0; i < 60 * 8 && !(put && (w.dogs[id] as SimDog).mind.body.gesture !== 'drop'); i++) {
+        w = stepWorld(w, [], ctx);
+        if ((w.dogs[id] as SimDog).mind.body.gesture === 'drop') room = Math.min(room, headRoom(w, id));
+        put ||= w.events.some((e) => e.kind === 'drop');
+      }
+      expect(put).toBe(true);
+      expect(room).toBeGreaterThanOrEqual(0);
+      for (const o of HOME.obstacles) expect(distance(w.toys.ball!.pos, o)).toBeGreaterThanOrEqual(o.r + TOY_SIZE_M.ball - 0.01);
+    }
+  });
+
+  it('goes off to play with the one it has when it cannot turn to such a place', () => {
+    // The basket ahead and a third toy right behind it, which holds the turn.
+    const { id } = DOG_PACKS[1]!, start = carrying(id, 5, { x: 0.13, z: -0.812 }, (-147 * Math.PI) / 180, { x: 0.1, z: 0.3 });
+    const { world, events } = runFor({ ...start, toys: { ball: start.toys.ball!, macaron: start.toys.macaron!, 'purple-chicken': { ...start.toys.macaron!, pos: { x: 0.1, z: -0.92 } } } }, ctx, 1);
+    expect(events.some((e) => e.kind === 'drop')).toBe(false);
+    expect((world.dogs[id] as SimDog).mind.routine).toMatchObject({ kind: 'toy', toy: 'ball' });
+    expect(heldBy(world, id)).toEqual(['ball']);
+  });
+
+  // The two sessions where the head went over the basket's rim as the first toy was set down.
+  it.each([[1381, 30], [1749, 50]])('has room for its head beside the basket in a played session (seed %i)', (seed, seconds) => {
+    const { ctx: home, roster } = robotHome(seed, switchesFor('today', seed).values), play = robotPlayer(seed, home, roster);
+    let w = createWorld(home, { seed, roster }), room = Infinity, looked = 0;
+    for (let i = 0; i < seconds * 60; i++) {
+      w = stepWorld(w, play(w), home);
+      for (const id of roster) {
+        const d = w.dogs[id] as SimDog, r = d.mind.routine;
+        if (d.mind.body.gesture !== 'drop' || r.kind !== 'toy' || d.holding === null || d.holding === r.toy) continue;
+        looked++;
+        room = Math.min(room, headRoom(w, id));
+      }
+    }
+    expect(looked).toBeGreaterThan(0);
+    expect(room).toBeGreaterThanOrEqual(0);
   });
 
   // A close-up visit, then the ball: the toss is answered after the visit, and another toy takes the dog's fancy 11 s later.
   it.each(['close-up', 'close-up-expressions'])('sets the ball down after a close-up visit too (%s)', (option) => {
-    const close = { ...ctx, features: switchesFor(`home.closeUp=${option}`, 139).values };
+    const close = { ...ctx, features: { ...switchesFor('today', 139).values, 'home.closeUp': option } as SimContext['features'] };
     const roster = DOG_PACKS.map((p) => p.id), dog = roster[0]!;
     const stroke = { kind: 'pet', dog, region: 'head', strokeSpeed: 0 } as const;
     const at: Readonly<Record<number, readonly Intent[]>> = {
@@ -62,6 +116,8 @@ describe('a dog that goes after another toy with one still in its mouth', () => 
       for (const e of w.events) if ((e.kind === 'drop' || e.kind === 'pickup') && e.dog === dog) order.push(`${e.kind} ${e.toy}`);
     }
     expect(most).toBe(1);
-    expect(order).toEqual(['pickup ball', 'drop ball', 'pickup purple-chicken', 'drop purple-chicken']);
+    // Each toy it picks up is set down before the next one.
+    expect(order.slice(0, 2)).toEqual(['pickup ball', 'drop ball']);
+    order.forEach((e, i) => expect(e.startsWith(i % 2 ? 'drop' : 'pickup')).toBe(true));
   });
 });

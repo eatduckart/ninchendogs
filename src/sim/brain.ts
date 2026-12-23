@@ -623,10 +623,9 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       if (next.routine.kind === 'invite') invitedAt = now;
     }
   }
-  // A toy is only ever carried during play with that toy; anything else, another toy included, sets it down first.
   // On entry let the toy come round with the turn before setting it down.
   // If there is no room to turn with it, put it down first as usual.
-  if (d.holding !== null && (d.routine.kind !== 'toy' || d.routine.toy !== d.holding)) {
+  if (d.holding !== null && d.routine.kind !== 'toy') {
     const turning = d.routine.kind === 'attend' && turnHeldFor < GIVE_STEP_S &&
       Math.abs(angleDelta(dog.heading, headingTo(dog.pos, viewerPoint(c.layout)))) > REACH_FACE_TOLERANCE;
     if (!turning) d.body = queueGesture(d.body, 'drop');
