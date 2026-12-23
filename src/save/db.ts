@@ -12,7 +12,7 @@ import { openDB, type DBSchema, type IDBPDatabase, type IDBPObjectStore } from '
 import { joinChange, mergeSaves, stampSave } from './merge';
 import { canonicalJson, emptySave, hasProgress, isFutureSave, isoTime, parseSave } from './schema';
 import type { CloudSlot } from './slot';
-import type { Save, SaveKey } from './types';
+import { WALLET_SCHEMA, type Save, type SaveKey } from './types';
 import { wireSave } from './wallet';
 
 export const DB_NAME = 'ninchendogs';
@@ -106,6 +106,8 @@ export interface CommitRequest {
 
 type ReadResult =
   | { readonly kind: 'stored'; readonly save: Save; readonly key: SaveKey }
+  /** A whole copy for this visit while the device cannot hold the join. */
+  | { readonly kind: 'capacity'; readonly readable: Save }
   /** A newer build wrote this slot; nothing was written. `readable` is whatever this build could still read. */
   | { readonly kind: 'newer'; readonly readable: Save | null };
 
@@ -217,7 +219,15 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Rea
   const known = joinAll([main, lastGood, request.base]) ?? emptySave(request.device, request.build, now);
   const { changes, accepted } = request.openingChanges?.() ?? request;
   const joined = replayChanges(known, changes, accepted);
-  if (!joined) throw new Error('save: the combined progress needs more room, so the device copy is unchanged');
+  if (!joined) {
+    // Keep the same whole copy the earlier reader would show. Prefer shape 1,
+    // then the main record. Leave the two original records exactly as read.
+    if (main && lastGood && (main.schema === WALLET_SCHEMA || lastGood.schema === WALLET_SCHEMA) &&
+        !parseSave(accepted ? mergeSaves(known, accepted) : known)) {
+      return { kind: 'capacity', readable: lastGood.schema === WALLET_SCHEMA ? main : lastGood };
+    }
+    throw new Error('save: the combined progress needs more room, so the device copy is unchanged');
+  }
   const next = wireSave(joined);
   if (main && canonicalJson(next) === canonicalJson(main)) {
     if (!lastGood) await store.put(wireSave(main), lastGoodKey(slot));

@@ -179,22 +179,36 @@ export function createCloudSync(deps: CloudSyncDeps): CloudSync {
     }, delay);
   }
 
+  function holdDevice(reason: SyncReason): boolean {
+    const hold = session.real.syncHold();
+    if (!hold) return false;
+    if (hold === 'newer') {
+      state.value = 'held';
+      report('held-newer', reason, null, null);
+    } else {
+      state.value = 'waiting';
+      report('not-reached', reason, 'join-outside-schema', null);
+    }
+    return true;
+  }
+
   async function once(reason: SyncReason): Promise<void> {
     const token = generation;
     clearRetry();
+    if (holdDevice(reason)) return;
     state.value = 'syncing';
     const local = session.real.current();
     let decision: CloudDecision | null = null;
     let seen: unknown;
     try {
       await cloud.exchange(slot, (raw) => {
-        if (!isCurrent()) return null;
+        if (!isCurrent() || session.real.syncHold()) return null;
         seen = raw;
         decision = reconcileCloud(local, raw, writer, writer.now());
         return decision.kind === 'joined' ? decision.write : null;
       });
     } catch (error) {
-      if (token !== generation || !isCurrent()) return;
+      if (token !== generation || !isCurrent() || holdDevice(reason)) return;
       const code = codeOf(error);
       state.value = 'waiting';
       report('not-reached', reason, code, null);
@@ -207,7 +221,7 @@ export function createCloudSync(deps: CloudSyncDeps): CloudSync {
       scheduleRetry();
       return;
     }
-    if (token !== generation || !isCurrent()) return;
+    if (token !== generation || !isCurrent() || holdDevice(reason)) return;
     failures = 0;
     const done = decision as CloudDecision | null;
     if (!done) {

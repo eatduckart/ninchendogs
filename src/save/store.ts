@@ -54,6 +54,8 @@ export interface SaveStore {
   claimFor(slot: CloudSlot, player: SaveKey, current: () => boolean): ReturnType<typeof claimGuest>;
   /** The save as play sees it now, including changes not yet written. */
   current(): Save;
+  /** A view for display and explicit export alone must never take part in sync. */
+  syncHold(): 'capacity' | 'newer' | null;
   /**
    * Applies a change now. Counted care brings the next write forward. The result is
    * joined with the current save, so nothing can go down. A change that throws or returns an
@@ -166,8 +168,10 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
   let base = seed ?? emptySave(opts.device, opts.build, opts.now());
   /** Changes since `base`, kept as functions so they can be replayed on whatever another tab stored. */
   const queue: SaveChange[] = [];
-  /** `base` with `queue` applied: what current() returns. */
+  /** Only accepted visit changes go into a retry, even while a device copy is on screen. */
   let view = base;
+  let displayCopy: Save | null = null;
+  const visible = () => displayCopy ?? view;
   /** A prior device record may need restoring as well as the pending changes. */
   let restoreBase = false;
   let saving = false;
@@ -195,6 +199,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
     const next = queue.length ? replayChanges(base, queue, view) : base;
     if (!next) throw new Error('save: newer changes are kept here until they can be saved together');
     view = next;
+    displayCopy = null;
     failures = 0;
   }
 
@@ -262,10 +267,17 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
   function keepSeparate(): void {
     const own = replayChanges(emptySave(opts.device, opts.build, opts.now()), queue, null);
     if (!own) throw new Error('save: the separate guest copy is not ready');
+    displayCopy = null;
     base = view = own;
     queue.length = 0;
     restoreBase = true;
     toMemory('separate');
+  }
+
+  function showCopy(reason: 'newer' | 'capacity', readable: Save | null, prior: Save | null): void {
+    const known = prior && readable ? mergeSaves(prior, readable) : readable;
+    displayCopy = (known && replayChanges(known, queue, queue.length ? view : null)) ?? view;
+    toMemory(reason === 'newer' ? 'newer' : 'unavailable');
   }
 
   async function open(token: number): Promise<void> {
@@ -305,13 +317,8 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
       if (token !== generation) return;
       // Even a retry with no edits at the snapshot can have some by the time the read completes.
       if (result.kind === 'separate' || (result.movedGuest && queue.length > 0)) return keepSeparate();
-      if (result.kind === 'newer') {
-        if (result.readable) {
-          const known = restoreBase && !result.movedGuest ? mergeSaves(base, result.readable) : result.readable;
-          view = replayChanges(known, queue, queue.length ? view : null) ?? view;
-        }
-        toMemory('newer');
-        return;
+      if (result.kind !== 'stored') {
+        return showCopy(result.kind, result.readable, result.movedGuest ? null : request.base);
       }
       record = result.key;
       acceptStored(result.save, taken);
@@ -346,11 +353,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
       const result = await commitSave(db, request);
       if (token !== generation) return;
       if (result.kind === 'separate') return keepSeparate();
-      if (result.kind === 'newer') {
-        console.warn('save: a newer version of the game saved here, so this tab keeps progress in memory until it updates');
-        toMemory('newer');
-        return;
-      }
+      if (result.kind !== 'stored') return showCopy(result.kind, result.readable, base);
       acceptStored(result.save, request.changes.length);
     } catch (error) {
       if (token !== generation) return;
@@ -368,9 +371,14 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
 
   /** False when the change was skipped (it threw or did not produce a valid save). */
   function change(fn: SaveChange): boolean {
-    const next = joinChange(view, fn);
+    const current = visible();
+    const shown = joinChange(current, fn);
+    if (!shown) return false;
+    if (shown === current || canonicalJson(shown) === canonicalJson(current)) return true;
+    // The same pure edit can be displayed on a device copy without adopting its history.
+    const next = displayCopy ? joinChange(view, fn) : shown;
     if (!next) return false;
-    if (next === view || canonicalJson(next) === canonicalJson(view)) return true;
+    if (displayCopy) displayCopy = shown;
     view = next;
     const boundGuest = (slot === 'main' || slot === 'preview') && isGuestKey(record, slot);
     if (mode === 'memory' && unavailableReason.peek() !== 'unavailable' &&
@@ -432,6 +440,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
       // Keep only this tab's pending choices visible, including in exports and the sandbox.
       const fresh = emptySave(opts.device, opts.build, opts.now());
       view = replayChanges(fresh, queue, null) ?? fresh;
+      if (displayCopy) displayCopy = view;
       if (mode === 'memory') startOpen();
       if (mode === 'opening') await within(openPromise, openTimeout);
       else await within(flush(), openTimeout);
@@ -445,14 +454,15 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
         return null;
       }
     },
-    current: () => view,
+    current: visible,
+    syncHold: () => unavailableReason.peek() === 'newer' ? 'newer' : displayCopy ? 'capacity' : null,
     update(fn) {
       if (!change(fn)) console.warn('save: skipped an update that did not produce a valid save');
     },
     flush,
     flushDurable,
     retryStorage,
-    exportBlob: () => new Blob([exportText(view, opts.now())], { type: 'application/json' }),
+    exportBlob: () => new Blob([exportText(visible(), opts.now())], { type: 'application/json' }),
     async importText(text) {
       const copy = parseExportText(text);
       if (!copy || !change((s) => mergeSaves(s, copy))) return false;
