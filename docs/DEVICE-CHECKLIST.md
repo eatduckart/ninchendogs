@@ -269,6 +269,32 @@ Copied from the "Checklist rows" of each merged pull request, newest first. A ro
 gate applies once that gate's choice is accepted; until then the switch stays at today's
 behaviour.
 
+### Check the five accepted phone choices against their recorded values ([#146](https://github.com/eatduckart/ninchendogs/pull/146), `b7db562`)
+
+No new phone step. The #137 and #141 checks still apply. When the Dec 24 set matches ordinary play, both Try the Dec 24 set and Back to today show today’s game. Confirm Still garden before checking the set.
+
+### Study one garden visit in daylight ([#143](https://github.com/eatduckart/ninchendogs/pull/143), `666dc1d`)
+
+After the in-room choice only, on Fold6 cover, Fold6 unfolded and iPhone in browser and installed modes, record date, OS, browser, Settings build and channel. Check ordinary play with the approved light and park. Watch the quiet approach, level flight, short perch and departure. Check that neither dog turns to the window, that two faces and shadows stay clear and that the visit adds no sound or caption. Check reduced motion and a toss keep the sill clear. Compare pacing, warmth and battery. Return to ordinary settings.
+
+Model hashes in roster order are `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160` and `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`.
+
+*Log note: this row is not run yet. The owner approved the look in the room on 2026-12-23; the phone step waits for how a visit begins and ends in play (inbox C53 to C55).*
+
+### Evening phone choices ([#141](https://github.com/eatduckart/ninchendogs/pull/141), `feb5387`)
+
+- [ ] In ordinary play, try Care and Settings with the outlined controls. Check the park, local light and Keep daytime on and off. Serve with room around the bowl. Check immediate serving with reduced motion and when space is occupied.
+- [ ] Log separate runs for Fold6 cover and unfolded in Chrome and installed, and iPhone in Safari and from the Home Screen. For each, record date, OS and browser version, Settings build id, channel and notes. Match the build to both model hashes in roster order.
+
+Model SHA-256 values for this head in roster order
+
+1. `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160`
+2. `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`
+
+### Check the Dec 24 set as phone choices become defaults ([#140](https://github.com/eatduckart/ninchendogs/pull/140), `06eb6f5`)
+
+No new phone step. Keep the entry and return checks under #137. When today's game and the Dec 24 set have the same choices, the Gates tab says the device is set to today's game.
+
 ### Start dev mode on the Dec 24 set ([#137](https://github.com/eatduckart/ninchendogs/pull/137), `4e3f087`)
 
 - On a device with dev mode off that has never stored a choice in Gates, open `https://ninchendogs.com/?dev=1`. The Gates tab says the device is set to the Dec 24 set.
@@ -292,6 +318,8 @@ For each Fold6 cover, Fold6 unfolded and iPhone run in both browser and installe
 
 - After motion acceptance, compare 19:00 and 23:00 by lamplight with midday and ordinary local time. Try Keep daytime both ways, and check dusk and dawn at ordinary speed. Look for two clear, warm faces, two soft shadows, gentle changes in the park and clear controls in Follow and reduced motion. Compare frame pacing, heat and battery.
 - After the separate visitor choice, watch a full approach, perch and departure during ordinary play. Check for a level flight, a steady sill, no sound or caption, no response from either dog and no visitor with reduced motion or a toss. Return to the ordinary settings.
+
+*Paused (owner answer C49 of 2026-12-22; inbox answer A134): the lamp look waits until after the Dec 24 release, and the visitor's phone step waits for how a visit begins and ends in play (inbox C53 to C55). Neither row is run until then.*
 
 ### Read whether this device has a stored gate choice ([#138](https://github.com/eatduckart/ninchendogs/pull/138), `49517df`)
 

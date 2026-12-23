@@ -594,8 +594,29 @@ describe('the running game', () => {
         return h;
       };
 
-      it('keeps the ordinary room on the button path only', async () => {
+      it('lets a guest drag a toy even with the button option stored', async () => {
+        setGateOverride('play.dragToss', 'button');
         const h = await harness();
+        h.play(0.1);
+        const { view, toyInHand } = created[0];
+        vi.mocked(view.tossViewReady).mockReturnValue(false);
+        expect(drag()).toBeDefined();
+        drag()!.aiming('ball');
+        expect(toyInHand!('ball')).toBe(true);
+        gestureSink?.(lift);
+        drag()!.aiming(null);
+        h.play(0.2);
+        expect(asked(view)).toBe('widen');
+        expect(tosses()).toEqual([]);
+        vi.mocked(view.tossViewReady).mockReturnValue(true);
+        h.play(0.3);
+        expect(tosses()).toEqual([{ ...lift, camera: view.tossCamera() }]);
+        expect(toyInHand!('ball')).toBe(false);
+      });
+
+      it('keeps the button path alone when chosen in dev mode', async () => {
+        setGateOverride('play.dragToss', 'button');
+        const h = await harness({ devMode: true });
         expect(drag()).toBeUndefined();
         expect(created[0].toyInHand).toBeUndefined();
         gestureSink?.(lift);

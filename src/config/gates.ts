@@ -82,6 +82,7 @@ export const RELEASE_SWITCHES = [
       { id: 'drag', label: 'Use the button or drag a toy' },
     ],
     provisional: 'button', recommended: 'drag',
+    decided: 'drag',
   },
   {
     gate: 'G24', key: 'play.tossFeel', label: 'How a toy lands',
