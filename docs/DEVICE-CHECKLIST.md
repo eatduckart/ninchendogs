@@ -269,6 +269,20 @@ Copied from the "Checklist rows" of each merged pull request, newest first. A ro
 gate applies once that gate's choice is accepted; until then the switch stays at today's
 behaviour.
 
+### Draw a held-up dog's heading steady ([#149](https://github.com/eatduckart/ninchendogs/pull/149), `2e5e53b`)
+
+- Leave several toys about and play for a few minutes: a dog that is held up stands calmly, and walks on without a hitch.
+
+### Let guests drag a toy or use the Toy button ([#148](https://github.com/eatduckart/ninchendogs/pull/148), `e9ee963`)
+
+- [ ] In ordinary play, drag a resting toy a short way and let go. Try a quick flick and a cancelled drag. Throw a toy with the Toy button in Care as well. Check that the hint makes room and returns with reduced motion.
+- [ ] Record each run separately for Fold6 cover and unfolded in Chrome and installed, and iPhone in Safari and from the Home Screen. Include date, OS and browser version, Settings build id, channel and notes. Match the build to both model hashes in roster order.
+
+Model SHA-256 values for this head in roster order
+
+1. `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160`
+2. `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`
+
 ### Check the five accepted phone choices against their recorded values ([#146](https://github.com/eatduckart/ninchendogs/pull/146), `b7db562`)
 
 No new phone step. The #137 and #141 checks still apply. When the Dec 24 set matches ordinary play, both Try the Dec 24 set and Back to today show today’s game. Confirm Still garden before checking the set.
