@@ -61,7 +61,7 @@ export interface Desire {
 const HELD_STAND_S = 0.5;
 const CREEP_MPS = 0.02;
 /** Held up this long on its way somewhere, a toy lying out right by it or under it no longer holds it (it steps past, off or over it). */
-const TOY_UNDER_ESCAPE_S = 1.5;
+export const TOY_UNDER_ESCAPE_S = 1.5;
 /**
  * Held up this long on the spot (BodyWorld.heldHere: stepping to and fro, or rocking its turn one way and
  * back, never more than a few centimetres from where the hold began), a dog shows its idle while it
@@ -381,7 +381,7 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
       : route.hop
       ? hop(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, neighbours, SIM_DT, glide, self)
       // (A firm goal held up a moment: on by the way round what holds it, Desire.via.)
-      : steer(f.pos, f.heading, desire.via && route.target === desire.goal ? desire.via : route.target, speed, pack.radius, neighbours, w.layout, SIM_DT, self);
+      : steer(f.pos, f.heading, desire.via && (route.target === desire.goal || align) && !arrived(f.pos, desire.via) ? desire.via : route.target, speed, pack.radius, neighbours, w.layout, SIM_DT, self);
     // Held up and all but still for a while: it stands, rather than walking or trotting on the spot.
     // (Waiting for a toy still in the air to come down, it stands at once.)
     // Held up on the spot a while longer (stepping to and fro within a few centimetres; its routine finds

@@ -183,6 +183,9 @@ export function besidePlayer(layout: HomeLayout, pack: Pick<DogPack, 'radius'>, 
   return reachablePoint({ x: layout.player.x + spread, z: layout.player.z - pack.radius * 1.05 }, pack.radius, layout);
 }
 
+/** On its way to a bowl: toys lying in its way never keep it from its food or water (brain.ts roundToys, world.ts stepsPast). */
+export const goingToBowl = (r: Routine): boolean => (r.kind === 'food' || r.kind === 'water') && r.stage === 'go';
+
 /** Long enough to cross the room twice; past this a routine gives up quietly. */
 export const TRAVEL_S = 20;
 

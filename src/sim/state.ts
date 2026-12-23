@@ -250,6 +250,12 @@ export interface Mind {
     readonly until: number;
   } | null;
   /**
+   * Going to a bowl (plan.ts goingToBowl), the toys lying in its way that it is stepping past, having found no way
+   * round them nor nosed them aside: they no longer hold it until it is clear of them, so it goes on in one
+   * walk rather than stopping again every few centimetres (world.ts stepsPast). Absent reads as none.
+   */
+  readonly past?: readonly ToyId[];
+  /**
    * The toys it has lowered its nose to in this routine (told by its `kind` and `until`), and where each lay:
    * one still lying there did not move, and is let be until the routine ends. Absent reads as none.
    */

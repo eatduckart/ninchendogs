@@ -16,7 +16,7 @@ import { deriveMood } from './mood';
 import {
   ALIGN_M, ALIGN_RAD, arrived, clearLine, footprintsAllow, hopEnd, isFree, propExit, settlePoint, steer, sweepClear, turnClear, turnSpot, wayRound, type Neighbour,
 } from './navigation';
-import { finish, GIVE_STEP_M, GIVE_UP_S, PRESS_M, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, turnLetBe, viewerPoint, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
+import { finish, GIVE_STEP_M, GIVE_UP_S, goingToBowl, PRESS_M, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, turnLetBe, viewerPoint, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { fetchOdds } from './practice';
 import { chooseRoutine, restPlace, sitsDuringVisit, spaceGoal, wanderPoint } from './routines';
@@ -74,6 +74,12 @@ const SAME_GOAL_M = 0.05;
 const ROUND_AFTER_HELD_S = 0.25;
 /** ...worked out afresh this often while it lasts. */
 const ROUND_EVERY_S = 0.25;
+/** A toy lying this near a dog's straight way to a bowl is one it would steer aside for. */
+const NEAR_WAY_M = 0.5;
+/** This near the bowl it goes straight on as ever: a way worked out over so short a step would only rock it to and fro. */
+const LAST_STEP_M = 0.2;
+/** On its way round toys, still within HOLD_M of one spot after this long, it is held up after all. */
+const ROUND_ON_SPOT_S = 1;
 
 /**
  * Held up (short of its goal, on one spot on its way, or in a turn on the spot) with its head space right by
@@ -753,14 +759,17 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   const aligned = desire.align === true;
   const firm = desire.firm;
   // Reaching a nearby spot is fine for resting. A bowl still needs its actual stand point.
-  const goingToBowl = (d.routine.kind === 'food' || d.routine.kind === 'water') && d.routine.stage === 'go';
-  if (!goingToBowl && settlesShort(desire, dog, pack, c.layout)) desire = { ...desire, goal: null };
+  const toBowl = goingToBowl(d.routine);
+  if (!toBowl && settlesShort(desire, dog, pack, c.layout)) desire = { ...desire, goal: null };
   // Held up a moment on its way to a firm goal: it heads round what holds it (navigation wayRound), the
-  // way worked out afresh every ROUND_EVERY_S while it lasts.
+  // way worked out afresh every ROUND_EVERY_S while it lasts. Going to a bowl with toys lying near its way, it
+  // takes the way round them from the start, as far as the point just outside the bowl's circle.
+  const walkTo = goal && toBowl && aligned ? propExit(goal, pack.radius, c.layout) ?? goal : goal;
+  const roundToys = toBowl && walkTo !== null && distance(dog.pos, walkTo) > LAST_STEP_M && c.neighbours.some((n) => n.toy && closestPair(n.pos, n.pos, dog.pos, walkTo).distance < NEAR_WAY_M);
   let via: Mind['via'] = null;
-  if (goal && desire.goal && !desire.back && (firm ? Math.max(heldShort?.seconds ?? 0, m.onSpot?.seconds ?? 0) >= ROUND_AFTER_HELD_S : pressedFor >= PRESS_ROUND_S)) {
+  if (goal && walkTo && desire.goal && !desire.back && (roundToys || (firm ? Math.max(heldShort?.seconds ?? 0, m.onSpot?.seconds ?? 0) >= ROUND_AFTER_HELD_S : pressedFor >= PRESS_ROUND_S))) {
     const was = m.via && m.via.until > now && distance(m.via.goal, goal) < SAME_GOAL_M ? m.via : null;
-    via = was ?? { goal, at: wayRound(dog.pos, goal, pack.radius, footprint(pack, d.holding !== null).halfWidth, c.layout, c.neighbours, Math.max(footprint(pack, d.holding !== null).halfWidth, headReach(pack).halfWidthM)), until: now + ROUND_EVERY_S };
+    via = was ?? { goal, at: wayRound(dog.pos, walkTo, pack.radius, footprint(pack, d.holding !== null).halfWidth, c.layout, c.neighbours, Math.max(footprint(pack, d.holding !== null).halfWidth, headReach(pack).halfWidthM)), until: now + ROUND_EVERY_S };
     desire = { ...desire, via: via.at };
   }
   // Stopped part-way through a hop onto or off a seat (a stroke, a look at something): finish the hop
@@ -934,6 +943,9 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   const shownWant = noticeableWant({ wants: d.wants });
   const backTurned = res.posture === 'stand' && res.speed < MOVING_MPS &&
     Math.abs(angleDelta(headingTo(res.pos, viewerPoint(c.layout)), res.heading)) > BACK_TO_VIEWER_RAD;
+  // Really walking on round the toys in its way, it is getting there, however far round that is. (Not edging
+  // along at a turning dog's pace, held in its turn by a toy: that is a hold like any other.)
+  const walkingRound = roundToys && via !== null && res.speed >= pack.walkSpeed / 2 && (m.onSpot?.seconds ?? 0) < ROUND_ON_SPOT_S;
   // A bowl visit starts walking only after the dog finishes getting up.
   const changingPostureForBowl = atCare && (res.posturePhase === 'enter' || res.posturePhase === 'exit');
   const next: SimDog = {
@@ -965,7 +977,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       // (Stepping aside to give way, Mind.giveWay, neither adds to a hold nor ends it: back on its way, the
       // routine's own give-up still comes in time.)
       stuck: desire.back ? heldShort : heldGoal && firm !== 'waiting' && (heldAligned ? distance(res.pos, heldGoal) > ALIGN_M : !arrived(res.pos, heldGoal))
-        ? res.body.gesture !== null || changingPostureForBowl || (nudge && nudge.stage !== 'done') ? heldShort : holdShortOf(heldShort, heldGoal, res.pos, res.speed)
+        ? walkingRound || res.body.gesture !== null || changingPostureForBowl || (nudge && nudge.stage !== 'done') ? heldShort : holdShortOf(heldShort, heldGoal, res.pos, res.speed)
         : null,
       turnHeldFor: res.held && !takingMouthful ? turnHeldFor + SIM_DT : 0,
       turnStep,
@@ -978,7 +990,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       pressedFor,
       giveWay,
       // On its way somewhere, how long it has stayed within HOLD_M of one spot (body.ts stands it still past a moment).
-      onSpot: heldGoal && !heldAligned && !arrived(res.pos, heldGoal)
+      onSpot: heldGoal && (!heldAligned || (roundToys && !propExit(res.pos, pack.radius, c.layout))) && !arrived(res.pos, heldGoal)
         ? changingPostureForBowl
           ? (m.onSpot ?? null)
           : m.onSpot && distance(res.pos, m.onSpot.at) < HOLD_M ? { at: m.onSpot.at, seconds: m.onSpot.seconds + SIM_DT } : { at: res.pos, seconds: 0 }
