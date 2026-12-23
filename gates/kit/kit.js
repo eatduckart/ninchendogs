@@ -162,7 +162,7 @@
     try {
       await db.doc('decisions/' + gate.id.toLowerCase()).set(body);
       saved = body;
-      setStatus(kind === 'approve' ? 'Approved. Say done in the chat and Claude picks it up.' : 'Feedback saved. Say done in the chat and Claude will redraw.', 'Saved.');
+      setStatus(kind === 'approve' ? 'Approved and saved. The builders are told within about half an hour. A change saved here later reaches them at the next batch.' : 'Feedback saved. Claude is told within about half an hour and redraws in the next batch.', 'Saved.');
     } catch (e) {
       setStatus('Could not save (' + ((e && e.code) || 'error') + '). Use Copy and paste it into the chat.', 'Not saved.');
     } finally { busy = false; }

@@ -1,0 +1,90 @@
+name: preview-cleanup
+
+on:
+  pull_request:
+    types: [closed]
+  # Once a day, in the small hours in New York.
+  schedule:
+    - cron: '37 8 * * *'
+  workflow_dispatch:
+    inputs:
+      remove:
+        description: Remove the previews that are no longer needed (otherwise only list them)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+# A closing pull request shares pr.yml's group and replaces its run still in progress, so a
+# preview job under way cannot bring the channel back. The sweep has a group of its own.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'preview-sweep' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  cleanup:
+    # Pull requests from forks never receive the deploy key and never had a preview.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Secrets cannot appear in an if:, so this step records only whether the key exists. The key
+      # itself is handed to the step that writes it to a private file and to no other.
+      - name: Check for the deploy key
+        id: key
+        env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS }}
+        run: echo "present=${KEY:+yes}" >> "$GITHUB_OUTPUT"
+
+      - name: Note why nothing is tidied yet
+        if: steps.key.outputs.present != 'yes'
+        run: echo "::notice title=Nothing to tidy yet::Preview channels are tidied once the FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS secret exists."
+
+      # Always main's copy of the script and its packages, never the closing pull request's.
+      - uses: actions/checkout@v7
+        if: steps.key.outputs.present == 'yes'
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Node
+        if: steps.key.outputs.present == 'yes'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      # The script then runs the firebase-tools version pinned in package-lock.json. Dependency
+      # install scripts run here, before the key is written anywhere.
+      - name: Install dependencies
+        if: steps.key.outputs.present == 'yes'
+        run: npm ci
+
+      - name: Write the deploy key to a private file
+        if: steps.key.outputs.present == 'yes'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS }}
+        run: |
+          umask 077
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-deploy-key.json"
+
+      - name: Tidy the preview channels
+        if: steps.key.outputs.present == 'yes'
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-deploy-key.json
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          REMOVE: ${{ github.event_name != 'workflow_dispatch' || inputs.remove }}
+        run: |
+          args=()
+          if [ "$EVENT" = pull_request ]; then args+=(--pr "$PR"); fi
+          if [ "$REMOVE" = true ]; then args+=(--delete); fi
+          node scripts/previews/channels.mjs "${args[@]}"
+
+      - name: Remove the deploy key file
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/firebase-deploy-key.json"

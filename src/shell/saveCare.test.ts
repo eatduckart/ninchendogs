@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
 import { applyEvents } from '../save/apply';
+import * as deviceDb from '../save/db';
 import { connectSaveDb, lastGoodKey, replayChanges, STORE_NAME } from '../save/db';
 import { emptySave } from '../save/schema';
 import { beginSaveStore, openMemoryStore, openSaveStore, type SaveStore } from '../save/store';
@@ -334,10 +335,11 @@ describe('saving each step of care', () => {
     db.close();
   });
 
-  it.each([
-    [false, 'quiet'], [true, 'quiet'], [true, 'pour'], [true, 'stroke'],
-  ] as const)('keeps both copies through an interrupted opening, returning %s, second visit %s', async (returning, other) => {
-    const key = `preview:guest:retry-${returning}-${other}` as const;
+  const openings = [[false, 'quiet'], [true, 'quiet'], [true, 'pour'], [true, 'stroke']] as const;
+  const replies = openings.flatMap(([returning, other]) =>
+    (['current', 'backup'] as const).map((copy) => ({ returning, other, copy })));
+  it.each(replies)('keeps both copies through the $copy reply, returning $returning, second visit $other', async ({ returning, other, copy }) => {
+    const key = `preview:guest:retry-${returning}-${other}-${copy}` as const;
     const first = await openSaveStore(key, writer);
     if (returning) first.update((s) => ({ ...withWallet(applyEvents(s, [pet('a')], 400)), earned: 7 }));
     await first.flush();
@@ -347,13 +349,19 @@ describe('saving each step of care', () => {
     const backup = await db.get(STORE_NAME, lastGoodKey(key));
     const original = IDBObjectStore.prototype.put;
     let attempted: unknown;
+    const writes: IDBValidKey[] = [];
+    let queued: IDBValidKey[] = [];
     const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, where) {
+      const request = original.call(this, value, where);
       if (where === key) attempted = value;
-      if (where === lastGoodKey(key)) {
-        this.transaction.abort();
-        throw new DOMException('The transaction was interrupted', 'AbortError');
+      if (where === key || where === lastGoodKey(key)) writes.push(where);
+      if (where === (copy === 'current' ? key : lastGoodKey(key))) {
+        request.addEventListener('success', () => {
+          queued = writes.slice();
+          this.transaction.abort();
+        });
       }
-      return original.call(this, value, where);
+      return request;
     });
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { store, ready } = beginSaveStore(key, writer);
@@ -368,6 +376,7 @@ describe('saving each step of care', () => {
       put.mockRestore();
       warn.mockRestore();
     }
+    expect(queued).toEqual([key, lastGoodKey(key)]);
     const pets = returning ? 3 : 2;
     expect(attempted).toMatchObject({ earned: returning ? 8 : 2, dogs: { a: { pets } } });
     expect(store.status.peek()).toBe('unavailable');
@@ -397,6 +406,47 @@ describe('saving each step of care', () => {
     await store.flush();
     expect(store.current()).toMatchObject({ earned, dogs: { a: { pets: total + 1 } } });
     db.close();
+  });
+
+  it.each(['off', 'on'])('counts a meal after the opening batch once in the second write with earning %s', async (earning) => {
+    const key = `preview:guest:late-meal-${earning}` as const;
+    const db = await connectSaveDb(() => undefined);
+    if (!db) throw new Error('the test store is not ready');
+    const step = createCareWriter();
+    const events: Care[] = [{ kind: 'care', dog: 'a', what: 'meal' }];
+    const serve = () => step(opening.store, { events, playerCareKinds: earning === 'on' ? events : undefined });
+    const commit = deviceDb.commitSave;
+    const writes = vi.spyOn(deviceDb, 'commitSave').mockImplementationOnce((db, request) => commit(db, {
+      ...request,
+      openingChanges: (known) => {
+        const batch = request.openingChanges!(known);
+        serve();
+        return batch;
+      },
+    }));
+    const opening = beginSaveStore(key, { ...writer, writeDelayMs: 60_000, connect: async () => db });
+    try {
+      serve();
+      await opening.ready;
+      await opening.store.flush();
+      expect(writes).toHaveBeenCalledTimes(2);
+      const first = await db.get(STORE_NAME, lastGoodKey(key));
+      const second = await db.get(STORE_NAME, key);
+      expect(first).toMatchObject({ dogs: { a: { meals: 1 } } });
+      expect(second).toMatchObject({ dogs: { a: { meals: 2 } } });
+      if (earning === 'on') {
+        expect(first).toMatchObject({ earned: 1 });
+        expect(second).toMatchObject({ earned: 2 });
+      } else {
+        expect(first).toMatchObject({ schema: 1 });
+        expect(second).toMatchObject({ schema: 1 });
+      }
+      expect(opening.store.current()).toEqual(second);
+      expect((await openSaveStore(key, writer)).current()).toEqual(second);
+    } finally {
+      writes.mockRestore();
+      db.close();
+    }
   });
 
   it('keeps later care separate from the strokes already in the opening write', async () => {
@@ -528,6 +578,23 @@ describe('saving each step of care', () => {
     expect(store.current()).toMatchObject({ earned: 9 });
     step(store, { events: pair, playerCareKinds: pair });
     expect(store.current()).toMatchObject({ earned: 10 });
+  });
+
+  it.each([fresh(), { ...withWallet(fresh()), earned: 7 }])('keeps the full shape $schema copy after each step with earning off', (initial) => {
+    const store = openMemoryStore(initial, writer);
+    const step = createCareWriter();
+    const time = vi.spyOn(Date, 'now').mockReturnValue(writer.now());
+    const meal: Care = { kind: 'care', dog: 'b', what: 'meal' };
+    try {
+      let expected = initial;
+      for (const events of [[pet('a')], [], [water, meal], [pet('a'), game], [pet('b')]]) {
+        expected = applyEvents(expected, events, writer.now());
+        step(store, { events });
+        expect(store.current()).toEqual(expected);
+      }
+    } finally {
+      time.mockRestore();
+    }
   });
 
   it('keeps the earlier tally with the switch off', () => {

@@ -659,6 +659,8 @@ export interface EaseLimits {
    * up a frame's lag, so a quick settle never meets the goal at speed.
    */
   readonly brakeShare?: number;
+  /** When supplied, the remaining step must also fit the stopping distance in world space. */
+  readonly canSettle?: (from: number, to: number) => boolean;
 }
 
 /**
@@ -676,7 +678,8 @@ export function easeToward(value: number, goal: number, velocity: number, limits
   const next = value + speed * dt;
   // Arrived: within a hair of the goal and barely moving (no endless creeping), or about to pass it.
   const passed = gap !== 0 && (goal - next > 0) !== (gap > 0);
-  if ((Math.abs(goal - next) < SETTLED_EPS && Math.abs(speed) < SETTLED_EPS / Math.max(1e-3, limits.settleTime) * 2) || (passed && Math.abs(speed) <= step)) {
+  const close = Math.abs(goal - next) < SETTLED_EPS && Math.abs(speed) < SETTLED_EPS / Math.max(1e-3, limits.settleTime) * 2;
+  if ((close || (passed && Math.abs(speed) <= step)) && (!limits.canSettle || limits.canSettle(value, goal))) {
     return { value: goal, velocity: 0 };
   }
   return { value: next, velocity: speed };
@@ -867,6 +870,8 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
   let fitted: { aspect: number; layout: HomeLayout; near: CameraFit; far: CameraFit; room: Framing; reach: number } | null = null;
   /** Braking for a hold or to stand still: the bound it moves under now (calm, or hurried while a dog is near the edge). */
   const brakingAccel = (): number => lerp(options.maxAccel, options.hurryAccel, hurry);
+  const atRoom = (room: Framing): boolean => zoom.value === room.zoom && slide.value === room.pan && rise.value === room.lift
+    && zoom.velocity === 0 && slide.velocity === 0 && rise.velocity === 0;
   const fitsFor = (aspect: number, layout: HomeLayout): NonNullable<typeof fitted> => {
     if (!fitted || fitted.aspect !== aspect || fitted.layout !== layout) {
       const near = fitNearFraming(aspect, layout);
@@ -889,8 +894,7 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
     get widened() {
       const room = fitted?.room;
       return wideAsked && !!room && !!goal && goal.zoom === room.zoom && goal.pan === room.pan && goal.lift === room.lift
-        && zoom.value === room.zoom && slide.value === room.pan && rise.value === room.lift
-        && zoom.velocity === 0 && slide.velocity === 0 && rise.velocity === 0;
+        && atRoom(room);
     },
     get resting() {
       return goal !== null && zoom.velocity === 0 && slide.velocity === 0 && rise.velocity === 0;
@@ -1060,12 +1064,17 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         const scaleRate = widening ? lerp(options.maxScaleRate, options.hurryScaleRate, h) : options.maxCloserRate;
         const accel = lerp(options.maxAccel, options.hurryAccel, h);
         const beforeZoom = zoom;
-        zoom = easeToward(zoom.value, goal.zoom, zoom.velocity, {
+        const targetZoom = goal.zoom;
+        const easeZoom = (allowance: number): Eased => easeToward(beforeZoom.value, targetZoom, beforeZoom.velocity, {
           maxSpeed: Math.min(lerp(options.maxZoomSpeed, options.hurryZoomSpeed, h) / way, scaleRate / Math.max(1e-6, growth)),
           maxAccel: accel / way,
           settleTime: lerp(settle, options.hurrySettle, h),
           brakeShare,
+          // Measure the final zoom step in metres. Stopping next frame takes distance / dt².
+          canSettle: forToss ? (from, to) => from === to ||
+            between(blendFit(near, far, from).position, blendFit(near, far, to).position) <= allowance * options.maxAccel * dt * dt : undefined,
         }, dt);
+        zoom = easeZoom(1.1);
         // Widening narrows the span of a landscape slide. Check where both axes
         // would stop before the wall forces a sudden step back toward centre.
         const step = accel * dt / way;
@@ -1124,6 +1133,9 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
           brakeShare: clearing ? options.widenBrakeShare : brakeShare,
         }, dt);
         if (!clearing || rise.velocity === 0) clearingHud = false;
+        // While the slide or lift continues, the usual zoom allowance applies. When all three
+        // would finish together the next frame can hold, so use the strict limit from this same start.
+        if (forToss && beforeZoom.value !== room.zoom && atRoom(room)) zoom = easeZoom(1);
       }
       return blendFit(near, far, zoom.value, slide.value, rise.value);
     },

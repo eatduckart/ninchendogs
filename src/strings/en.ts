@@ -8,6 +8,7 @@
  */
 import type { HabitId, LaterHabitId, MoodId } from '../dogs/types';
 import type { FoodId, ToyId, WantId } from '../game/ids';
+import type { ItemId } from '../game/items';
 import type { PetRegion } from '../sim/types';
 import type { QualitySetting, ReducedMotionSetting } from '../config/settings';
 import type { AccountNotice, SyncState } from '../ui/types';
@@ -135,6 +136,21 @@ export const en = {
     note: 'This adds the amount for one meal to the sandbox wallet. Care and progress at home stay the same.',
   },
   appName: 'ninchendogs',
+
+  items: {
+    'linen-box': 'Linen box',
+    'book-stack': 'Stack of books',
+    'low-shelf': 'Low shelf',
+    'striped-runner': 'Striped runner',
+    'round-weave': 'Round woven mat',
+  } satisfies Record<ItemId, string>,
+
+  arrange: {
+    limit: 'There’s room for 12 pieces. Put one away to bring out another.',
+    inUse: 'This spot is in use for a moment.',
+    noSpace: 'There’s no clear spot for this piece right now. It can stay where it is.',
+    elsewhere: 'A little more room here would be lovely.',
+  },
 
   loading: {
     title: 'Getting things ready',

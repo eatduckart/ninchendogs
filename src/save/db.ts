@@ -12,7 +12,7 @@ import { openDB, type DBSchema, type IDBPDatabase, type IDBPObjectStore } from '
 import { joinChange, mergeSaves, stampSave } from './merge';
 import { canonicalJson, emptySave, hasProgress, isFutureSave, isoTime, parseSave } from './schema';
 import type { CloudSlot } from './slot';
-import type { Save, SaveKey } from './types';
+import { WALLET_SCHEMA, type Save, type SaveKey } from './types';
 import { wireSave } from './wallet';
 
 export const DB_NAME = 'ninchendogs';
@@ -57,8 +57,7 @@ export function isGuestKey(key: unknown, slot: CloudSlot): key is GuestKey {
 
 /** Before profiles, one slot could include a previous player's progress. A sign-in flag
  * cannot identify them. The original stays playable and exportable but never auto-joins. */
-async function currentGuest(store: SavesStore, slot: CloudSlot): Promise<GuestKey | null> {
-  const key: unknown = await store.get(guestPointer(slot));
+async function currentGuest(store: SavesStore, slot: CloudSlot, key: unknown): Promise<GuestKey | null> {
   if (key === undefined || key === slot) {
     const original = [await store.get(slot), await store.get(lastGoodKey(slot))];
     const keep = original.some((raw) => {
@@ -101,26 +100,33 @@ export interface CommitRequest {
   readonly slot: SaveKey;
   /** A guest chooses its generation only on first open. Later writes stay bound to it. */
   readonly guest?: CloudSlot;
-  readonly openingGuest?: boolean;
+  /** While opening, remember the first stored key and compare it on every retry. */
+  readonly matchesOpeningGuest?: (key: SaveKey) => boolean;
   /** What this session already holds (null when opening). */
   readonly base: Save | null;
   /** Local changes made since `base`, replayed in order on top of what is stored. */
   readonly changes: readonly SaveChange[];
   /** The progress play already saw from these changes, before any newer device record arrived. */
   readonly accepted: Save | null;
-  /** On first open, take in care counted while another tab held the store. */
+  /** On first open, include every change queued by the time both stored copies have been read. */
   readonly openingChanges?: (known: Save) => Pick<CommitRequest, 'changes' | 'accepted'>;
   readonly device: string;
   readonly build: string;
   readonly now: number;
 }
 
-export type CommitResult =
+type ReadResult =
   | { readonly kind: 'stored'; readonly save: Save; readonly key: SaveKey; readonly read: DeviceRead }
-  /** Another tab claimed this guest. Pending changes belong to neither its player nor the next guest. */
-  | { readonly kind: 'separate' }
+  /** A whole copy for this visit while the device cannot hold the join. */
+  | { readonly kind: 'capacity'; readonly readable: Save }
   /** A newer build wrote this slot; nothing was written. `readable` is whatever this build could still read. */
   | { readonly kind: 'newer'; readonly readable: Save | null };
+
+export type CommitResult =
+  /** The guest can change after a retry has taken its snapshot, even an empty one. */
+  | (ReadResult & { readonly movedGuest?: true })
+  /** Pending changes belong to neither a player who claimed the guest nor the next guest. */
+  | { readonly kind: 'separate' };
 
 /**
  * Reapply a visit's changes to the latest record. A change can be valid in isolation but no
@@ -141,17 +147,26 @@ export function replayChanges(known: Save, changes: readonly SaveChange[], accep
 export async function commitSave(db: SaveDb, request: CommitRequest): Promise<CommitResult> {
   return withSaveTransaction(db, async (store) => {
     if (!request.guest) return reconcile(store, request);
+    const pointer = await store.get(guestPointer(request.guest));
     // A browser clear can leave this tab with the only copy. Restore it for local
     // play, keeping it out of automatic claims when the ownership record is gone.
-    if (!request.openingGuest && request.base && await store.get(guestPointer(request.guest)) === undefined &&
+    if (!request.matchesOpeningGuest && request.base && pointer === undefined &&
         await store.get(request.guest) === undefined && await store.get(lastGoodKey(request.guest)) === undefined) {
       await store.put('local-only', guestPointer(request.guest));
       return reconcile(store, { ...request, slot: request.guest });
     }
-    const key = await currentGuest(store, request.guest) ?? request.guest;
-    if (!request.openingGuest && request.slot !== key) {
+    const key = await currentGuest(store, request.guest, pointer) ?? request.guest;
+    // A fresh key exists only inside this transaction until it commits. Only the
+    // stored pointer or a local-only guest in the site slot identifies an earlier visit.
+    const existing = key === pointer || key === request.guest;
+    const moved = request.matchesOpeningGuest
+      ? existing && !request.matchesOpeningGuest(key)
+      : request.slot !== key;
+    if (moved) {
       if (request.changes.length) return { kind: 'separate' };
-      return reconcile(store, { ...request, slot: key, base: null });
+      // A late edit still belongs to the first visit. Check for it back in the store.
+      const result = await reconcile(store, { ...request, slot: key, base: null, openingChanges: undefined });
+      return { ...result, movedGuest: true };
     }
     return reconcile(store, { ...request, slot: key });
   });
@@ -164,7 +179,8 @@ export function claimGuest(
   writer: Pick<CommitRequest, 'device' | 'build' | 'now'>, current: () => boolean,
 ): Promise<Save | 'claimed-elsewhere' | null> {
   return withSaveTransaction(db, async (store) => {
-    const active = await currentGuest(store, slot);
+    const pointer = await store.get(guestPointer(slot));
+    const active = await currentGuest(store, slot, pointer);
     if (!active || !player.startsWith(`${slot}:player:`) || !current()) return null;
     if (guest !== active) return 'claimed-elsewhere';
     const read = { ...writer, changes: [], accepted: null };
@@ -200,10 +216,11 @@ async function withSaveTransaction<T>(db: SaveDb, work: (store: SavesStore) => P
   }
 }
 
-async function reconcile(store: SavesStore, request: CommitRequest): Promise<CommitResult> {
+async function reconcile(store: SavesStore, request: CommitRequest): Promise<ReadResult> {
   const { slot, now } = request;
-  const rawMain: unknown = await store.get(slot);
-  const rawLastGood: unknown = await store.get(lastGoodKey(slot));
+  // A reply can take a whole draw. Queue each pair together in this transaction so a
+  // quick reload after care need not wait for one copy before we ask for the other.
+  const [rawMain, rawLastGood] = await Promise.all([store.get(slot), store.get(lastGoodKey(slot))]);
   const main = parseSave(rawMain);
   const lastGood = parseSave(rawLastGood);
   if (isFutureSave(rawMain) || isFutureSave(rawLastGood)) return { kind: 'newer', readable: joinAll([main, lastGood]) };
@@ -214,7 +231,16 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Com
   const { changes, accepted } = request.openingChanges?.(known) ?? request;
   const read = { base: request.base, stored: known };
   const joined = replayChanges(known, changes, accepted, read);
-  if (!joined) throw new Error('save: the combined progress needs more room, so the device copy is unchanged');
+  if (!joined) {
+    // As in the earlier reader, prefer shape 1, then main, then backup.
+    // A single shape 2 copy also stays separate when the visit cannot fit.
+    const readable = lastGood?.schema === WALLET_SCHEMA ? main ?? lastGood
+      : main?.schema === WALLET_SCHEMA ? lastGood ?? main : null;
+    if (readable && !parseSave(accepted ? mergeSaves(known, accepted) : known)) {
+      return { kind: 'capacity', readable };
+    }
+    throw new Error('save: the combined progress needs more room, so the device copy is unchanged');
+  }
   const next = wireSave(joined);
   if (main && canonicalJson(next) === canonicalJson(main)) {
     if (!lastGood) await store.put(wireSave(main), lastGoodKey(slot));
@@ -223,8 +249,7 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Com
   const written = stampSave(next, request, now);
   // Never write anything that would not read back: a merge that falls outside the schema is a bug, not a save.
   if (!parseSave(written)) throw new Error('save: the merged save did not validate, so nothing was written');
-  await store.put(written, slot);
-  await store.put(wireSave(main ?? written), lastGoodKey(slot));
+  await Promise.all([store.put(written, slot), store.put(wireSave(main ?? written), lastGoodKey(slot))]);
   return { kind: 'stored', save: written, key: slot, read };
 }
 

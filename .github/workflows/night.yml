@@ -1,0 +1,115 @@
+name: night
+
+# Two kinds of night play, every night and by hand:
+# - the robot player (src/sim/robot.ts) for about an hour in each home, with new seeds every night;
+# - the built game in real browser engines (e2e/night/), always the whole set, however short a robot
+#   run is asked for by hand.
+# Each only reads the repository and writes a job summary: no issue, no comment, no secret. A browser
+# job that does not pass also keeps that summary as a text file: no picture, trace or page copy.
+on:
+  # A little after two in the morning in New York.
+  schedule:
+    - cron: '15 7 * * *'
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Minutes of play in each job
+        type: choice
+        options: ['5', '20', '60', '75']
+        default: '20'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: night
+  cancel-in-progress: false
+
+jobs:
+  robot:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      # Each home is worth its own answer. The Dec 24 set is all looks so far, which the simulation does
+      # not read: lane 1 plays the same game as lane 0 with other seeds until a feature there changes play.
+      fail-fast: false
+      matrix:
+        include:
+          - { lane: 0, name: today, switches: today, session: 600, file: src/sim/robot.test.ts }
+          - { lane: 1, name: the Dec 24 set, switches: dec24, session: 600, file: src/sim/robot.test.ts }
+          - { lane: 2, name: every release switch, switches: all, session: 600, file: src/sim/robot.test.ts }
+          - { lane: 3, name: one switch at a time, switches: each, session: 600, file: src/sim/robot.test.ts }
+          - { lane: 4, name: four hours at a time, switches: 'today,dec24,all', session: 14400, file: src/sim/robot.test.ts }
+          - { lane: 5, name: through the shell, switches: 'today,dec24,all,each', session: 600, file: src/shell/robot.test.ts }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Play
+        env:
+          LANE: ${{ matrix.lane }}
+          FILE: ${{ matrix.file }}
+          ROBOT_SWITCHES: ${{ matrix.switches }}
+          ROBOT_SESSION: ${{ matrix.session }}
+          ROBOT_MINUTES: ${{ inputs.minutes || '60' }}
+          # On GitHub the test runner colours its output, and a colour code would hide the report's first line.
+          NO_COLOR: '1'
+        # Room for ten thousand sessions in each job before any seed comes round again.
+        run: |
+          export ROBOT_SEED=$(( GITHUB_RUN_NUMBER * 100000 + LANE * 10000 ))
+          npx vitest run "$FILE" --reporter=verbose 2>&1 | tee robot.log
+      - name: Summary
+        if: always()
+        run: |
+          {
+            grep '^robot:' robot.log | sed -E 's/^robot: ?//; s/^seed /- seed /' ||
+              echo 'The run ended before its summary.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # The built game in real browser engines (playwright.night.config.ts). Each job id is a project there.
+  chromium: &engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps "$GITHUB_JOB"
+      - name: Play
+        env:
+          # The long stay is always 20 minutes, whatever a run by hand asks of the robot player.
+          NINCHENDOGS_NIGHT_MINUTES: '20'
+          NO_COLOR: '1'
+        run: npx playwright test -c playwright.night.config.ts --project="$GITHUB_JOB"
+      # The file grows as the run goes, so a run stopped at the time limit has it too.
+      - name: Summary
+        if: always()
+        run: cat dev-dist/night.txt >> "$GITHUB_STEP_SUMMARY" || echo 'The run ended before its first case.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the summary when something did not pass
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          name: night-${{ github.job }}
+          path: dev-dist/night.txt
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+  webkit: *engine

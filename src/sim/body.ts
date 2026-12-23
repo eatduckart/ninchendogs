@@ -7,9 +7,9 @@
 import { resolveAction, type ActionId, type DogPack } from '../dogs/types';
 import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { clearance, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headSpace, withHead } from './footprint';
-import { angleDelta, clamp, distance, forwardOf, headingTo, turnToward } from './math';
+import { ahead, angleDelta, clamp, distance, forwardOf, headingTo, turnToward } from './math';
 import {
-  ALIGN_M, ALIGN_RAD, alignRoute, arrived, backOut, clearPose, hop, isFree, perchRoute, propExit, settlePoint, steer, stepStraight, type Neighbour,
+  ALIGN_M, ALIGN_RAD, alignRoute, arrived, backOut, clearPose, footprintsAllow, hop, isFree, perchRoute, propExit, settlePoint, steer, stepStraight, sweepClear, turnRound, type Neighbour,
 } from './navigation';
 import { VIEWER_BEYOND_M } from './plan';
 import type { BodyClock, SimDog } from './state';
@@ -189,8 +189,10 @@ export interface BodyWorld {
    * or turning one way and back, on the spot: Mind.onSpot); absent reads as none.
    */
   readonly heldHere?: number;
-  /** A final turn on the spot at a bowl, with the sizes of the toys lying nearby. */
-  readonly bowlTurn?: { readonly heldFor: number; readonly toys: readonly LyingToy[] };
+  /** A turn on the spot goes this way round (+1 or -1) though it is the long way (Mind.turnStep); absent, the short way. */
+  readonly round?: number | null;
+  /** A final turn at a bowl or toward the player, with the sizes of the toys lying nearby. */
+  readonly stillTurn?: { readonly visit: boolean; readonly heldFor: number; readonly toys: readonly LyingToy[] };
 }
 
 const show = (f: BodyFrame, action: ActionId, now: number, phase: DogState['posturePhase'], extra: Partial<BodyFrame> = {}): BodyFrame => ({
@@ -253,6 +255,32 @@ function easeToward(f: BodyFrame, reach: Vec2, contactAt: number, w: BodyWorld):
     w.neighbours.every((n) => { const d = distance(pos, n.pos); return n.radius <= 0 || d >= pack.radius + n.radius || d >= distance(f.pos, n.pos); });
   const to = clear ? pos : f.pos;
   return clearPose(from, [{ pos: to, heading }, { pos: to, heading: f.heading }, { pos: f.pos, heading }], self, w.neighbours);
+}
+
+/**
+ * In a visit with a toy still in its grip, a second toy can leave no clear
+ * turn in either direction. Round it with a short step toward the player.
+ * The same sweep and spacing checks apply all the way round the turn.
+ */
+function carryRound(f: BodyFrame, target: number, w: BodyWorld, neighbours: readonly Neighbour[]): BodyFrame | null {
+  const { pack, layout } = w;
+  const toys = neighbours.filter((n) => n.toy);
+  if (!toys.length) return null;
+  const self = withHead(pack, true, HEAD_DOWN.has(f.action));
+  if (sweepClear(f.pos, f.heading, target, 1, self, toys) || sweepClear(f.pos, f.heading, target, -1, self, toys)) return null;
+
+  const step = pack.walkSpeed * SIM_DT;
+  const pos = settlePoint(ahead(f.pos, target, step), pack.radius, layout);
+  const moved = distance(f.pos, pos), travel = (f.body.carryTurnM ?? 0) + moved;
+  const viewer = viewerFrom(layout.player);
+  if (moved <= 1e-6 || moved > step + 1e-9 || travel > pack.radius || distance(pos, viewer) >= distance(f.pos, viewer) ||
+    !isFree(pos, pack.radius, layout) || perchHeightAt(layout, pos) !== perchHeightAt(layout, f.pos)) return null;
+  // Let the turn ease with the step as it follows the edge of a prop.
+  const heading = turnToward(f.heading, target, Math.min(STILL_TURN_RATE * SIM_DT, moved / pack.radius));
+  if (!footprintsAllow(f, { pos, heading }, self, neighbours)) return null;
+  return show(f, resolveAction(pack, 'carry'), w.now, null, {
+    pos, heading, speed: moved / SIM_DT, body: { ...f.body, carryTurnM: travel },
+  });
 }
 
 export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyResult {
@@ -384,21 +412,28 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
   const target = faceHeading(desire.face, f.pos, w.layout.player);
   const facing = target === null || Math.abs(angleDelta(f.heading, target)) < FACE_TOLERANCE;
   // A turn on the spot that would swing its muzzle or hind end into another dog's body waits until it is clear.
-  const turned = target === null ? f.heading : turnToward(f.heading, target, STILL_TURN_RATE * SIM_DT);
+  let turned = target === null ? f.heading : w.round ? angleDelta(0, f.heading + w.round * STILL_TURN_RATE * SIM_DT) : turnToward(f.heading, target, STILL_TURN_RATE * SIM_DT);
   let heading = f.heading;
   if (turned !== heading) {
     const self = withHead(pack, w.holding, HEAD_DOWN.has(f.action));
-    const turn = w.bowlTurn;
-    // At the bowl a small toy behind the dog can hold its last turn. After the
-    // usual wait, and while turning inside the extra walking margin, use the
-    // toy's own radius. Keep the full footprint gap and every other neighbour.
+    const turn = w.stillTurn;
+    // Use each toy's size for the whole arc toward the player. At a bowl,
+    // use it only after the usual wait inside the extra walking margin.
+    // Both keep the full footprint gap, muzzle and every other neighbour.
     const neighbours = !turn ? w.neighbours : w.neighbours.map((n) => {
       if (!n.toy || n.dog) return n;
       const gap = clearance({ pos: f.pos, heading, footprint: self }, n);
-      if (gap >= 2 * FOOTPRINT_GAP_M || (gap >= FOOTPRINT_GAP_M && turn.heldFor < TOY_UNDER_ESCAPE_S)) return n;
+      if (!turn.visit && (gap >= 2 * FOOTPRINT_GAP_M || (gap >= FOOTPRINT_GAP_M && turn.heldFor < TOY_UNDER_ESCAPE_S))) return n;
       const toy = turn.toys.find((t) => t.pos === n.pos);
       return toy && toy.reach < n.footprint.halfWidth ? { ...n, footprint: { ...n.footprint, halfWidth: toy.reach } } : n;
     });
+    if (turn?.visit && target !== null) {
+      if (w.holding && desire.face === 'player') {
+        const step = carryRound(f, target, w, neighbours);
+        if (step) return { ...step, finished, contact, settled: false, held: false };
+      }
+      turned = turnRound(f.pos, heading, target, STILL_TURN_RATE * SIM_DT, self, neighbours);
+    }
     heading = clearPose({ pos: f.pos, heading }, [{ pos: f.pos, heading: turned }], self, neighbours).heading;
   }
   if (desire.posture !== 'stand' && facing) {

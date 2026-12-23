@@ -87,6 +87,20 @@ describe('a toy lying where the player can see any of it', () => {
   };
   const toyAt = { x: 0.45600244998931894, z: 0.22405529022216797 };
 
+  it('keeps the short roll aside for Toy and starts a drag of the same rope at the hand', () => {
+    const { world, ctx } = room(shortRoll, { rope: { pos: toyAt, heldBy: null, inFlight: null } });
+    const on = fakeContext(DOG_PACKS, { features: { 'play.dragToss': 'drag' } });
+    const button = { kind: 'toss-toy', toy: 'rope', to: { x: 0, z: -0.3 }, camera: wide } as const;
+    const ordinary = stepWorld(world, [button], ctx);
+    expect(ordinary.toys.rope?.then).toBeTruthy();
+    expect(stepWorld(world, [button], on)).toEqual(ordinary);
+    const tossed = stepWorld(world, [{ ...button, aim: button.to }], on).toys.rope!;
+    expect(tossed.then).toBeFalsy();
+    expect(tossed.inFlight!.arc).toBeGreaterThan(0);
+    const view = tossView(HOME, bodiesOf(world), wide);
+    expect(tossLaunches(HOME, view).some(h => distance(h.from, tossed.inFlight!.from) < 1e-6)).toBe(true);
+  });
+
   it.each([0, 80])('the fetcher follows the roll and toss at tick %i, even after watching another toy', (at) => {
     const ctx = fakeContext(DOG_PACKS);
     const base = createWorld(ctx, { seed: 3, roster: DOG_PACKS.map((pack) => pack.id) });

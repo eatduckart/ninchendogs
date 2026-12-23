@@ -597,7 +597,8 @@ describe.each([['the two dogs at home', DOG_PACKS, 0.2], ['three dogs at home', 
           intents.push({ kind: 'toss-toy', toy, to: requested });
           if (!w.toys[toy]?.heldBy) {
             asked++;
-            if (!w.toys[toy]?.inFlight) {
+            // Only a request at the front of the queue can launch against this scene.
+            if (!w.toys[toy]?.inFlight && !w.toys[toy]?.asked) {
               const bodies = bodiesOf(w, packs);
               const lying = w.toys[toy]?.pos ?? null;
               const options = tossOptionsOf(w, toy);
@@ -625,6 +626,20 @@ describe.each([['the two dogs at home', DOG_PACKS, 0.2], ['three dogs at home', 
             expect(!!ask || said, `seed ${seed}, t ${next.t.toFixed(2)}`).toBe(true);
             if (ask) waiting.set(checked.toy, (ask.until ?? next.t) + 0.05);
           }
+        } else if (intents[0]?.kind === 'toss-toy' && w.toys[intents[0].toy]?.asked && !w.toys[intents[0].toy]?.heldBy) {
+          // A second toss can have a clear path while the first still waits. It must keep its turn.
+          queued++;
+          const { toy, to } = intents[0];
+          const prior = w.toys[toy]!.asked!;
+          const t = next.toys[toy];
+          if (t?.heldBy) {
+            expect(next.events.some((e) => e.kind === 'pickup' && e.toy === toy)).toBe(true);
+          } else {
+            const went = t?.inFlight?.startedAt === next.t && t.inFlight !== w.toys[toy]?.then && !!t.sight;
+            const said = next.events.some((e) => e.kind === 'no-room' && e.toy === toy);
+            const targets = [prior.to, ...(prior.more ?? []).map((a) => a.to), to];
+            expect([t?.asked?.to, ...(t?.asked?.more ?? []).map((a) => a.to)]).toEqual(targets.slice(went || said ? 1 : 0));
+          }
         } else if (intents[0]?.kind === 'toss-toy' && w.toys[intents[0].toy]?.inFlight && !w.toys[intents[0].toy]?.heldBy) {
           // Asked while it was in the air: it goes as it comes to rest (at once, when it lands this very step).
           queued++;
@@ -650,7 +665,7 @@ describe.each([['the two dogs at home', DOG_PACKS, 0.2], ['three dogs at home', 
         w = next;
       }
     }
-    console.info(`${_name}: ${asked} tosses asked for; ${launched} went at once (${rolled} rolled back to the hand first), ${queued} as the toy came to rest, ${waitedThenWent} after waiting for room, ${picked} picked up by a dog meanwhile, ${noRoom} said to have no room`);
+    console.info(`${_name}: ${asked} tosses asked for; ${launched} went at once (${rolled} rolled back to the hand first), ${queued} queued after an earlier toss, ${waitedThenWent} after waiting for room, ${picked} picked up by a dog meanwhile, ${noRoom} said to have no room`);
     expect(asked).toBeGreaterThan(80);
     expect(launched + waitedThenWent + queued + picked).toBeGreaterThan(asked * (1 - noRoomShare));
     expect(noRoom / asked).toBeLessThan(noRoomShare);

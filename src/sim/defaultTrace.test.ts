@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { DogPack } from '../dogs/types';
+import { buildLayout } from '../scenes/home/arrangement';
 import type { SimDog } from './state';
 import { fakeContext, fakePack, randomPlay, runFor } from './testing';
-import type { Intent, World } from './types';
+import type { Intent, SimContext, World } from './types';
 import { createWorld } from './world';
 
 /**
@@ -161,6 +162,20 @@ import { createWorld } from './world';
  * seed 5 changes, first at 37.48 s when a second request for the ball waits behind the first.
  * The second toss takes a clear path at 41.28 s. The fourth meal now begins at 63.98 s, just
  * beyond the minute recorded here. The extra twelve seconds below cover the end of that meal.
+ *
+ * Recorded again on purpose (2026-12-21, turning round). The time a dog stands with its back to the
+ * viewer now counts across clips (brain.ts Mind.backTurnedFor). Compared step by step, only random play
+ * seed 2 changes, first at 51.50 s, where a dog that has been sniffing turns round a little sooner.
+ *
+ * Recorded again on purpose (2026-12-21, one try at a toy that does not move, for each activity or new call:
+ * state.ts Mind.nosed). Only random play seed 2 changes, first at 21.57 s: a dog going to the player lets a toy be.
+ *
+ * Recorded again on purpose (2026-12-21, turning beside a lying toy: brain.ts TURN_STEP_S). A dog whose turn a
+ * toy holds makes it where there is room. Only the two play runs change, each first where a stroked dog's turn
+ * is held: seed 5 at 26.95 s and seed 2 at 13.37 s. Seed 5's last serving now starts at 64.15 s and ends at 71.15 s.
+ *
+ * Recorded again on purpose (2026-12-21, no stalled chase: fetch.ts `reaching`). Only random play seed 2 changes,
+ * first at 2.80 s, where a dog within a stretch of its toy turns to it instead of setting off again.
  */
 
 /** A small, stable 53-bit string hash (cyrb53), enough to tell two traces apart. */
@@ -188,14 +203,20 @@ const seen = (w: World): unknown => ({
 });
 
 function trace(
-  started: string[] | undefined,
+  features: SimContext['features'],
   packs: readonly DogPack[],
   seed: number,
   seconds: number,
   intents: (w: World) => readonly Intent[],
   start: (w: World) => World = (w) => w,
+  started?: string[],
 ): string {
-  const ctx = fakeContext(packs, started ? { features: { 'economy.wallet': 'on' } } : {});
+  const arrange = features?.['home.arrange'];
+  const base = fakeContext(packs, { features });
+  const box = { piece: 'linen-box', copy: 1, cell: { x: -4, z: 3 }, turns: 0 } as const;
+  const company = { owned: { 'linen-box': { count: 1 } }, radii: packs.map((p) => p.radius) };
+  const ctx = { ...base, layout: buildLayout(base.layout, [box], company, features) };
+  if (arrange === 'on') expect(ctx.layout.placed).toEqual([box]);
   let running = '';
   let steps = 0, meals = 0, drinks = 0;
   runFor(start(createWorld(ctx, { seed, roster: packs.map((p) => p.id) })), ctx, seconds, intents, (_, next) => {
@@ -231,18 +252,19 @@ const thirsty = (w: World): World => ({
 
 const trio = (): DogPack[] => [fakePack('a', 'picky'), fakePack('b', 'food-lover'), fakePack('c', 'steady')];
 
-const RUNS: Record<string, (started?: string[]) => string> = {
-  'a food lover at the bowl, seed 3': (started) => trace(started, [fakePack('a', 'food-lover')], 3, 16, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
-  'a picky dog sniffs and eats, seed 7': (started) => trace(started, [fakePack('a', 'picky')], 7, 14, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
-  'two food lovers take turns, seed 11': (started) =>
-    trace(started, [fakePack('a', 'food-lover'), fakePack('b', 'food-lover')], 11, 20, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
-  'fresh water for a dog not yet thirsty, seed 29': (started) => trace(started, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }])),
-  'a thirsty dog drinks, seed 29': (started) => trace(started, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }]), thirsty),
-  'two thirsty dogs take turns, seed 13': (started) =>
-    trace(started, [fakePack('a', 'steady'), fakePack('b', 'picky')], 13, 20, onFirstStep([{ kind: 'serve-water' }]), thirsty),
-  'three dogs in random play, seed 5': (started) => trace(started, trio(), 5, 60, randomPlay(77, ['a', 'b', 'c'])),
-  'three dogs in random play, seed 2': (started) => trace(started, trio(), 2, 60, randomPlay(62, ['a', 'b', 'c'])),
-};
+const runs = (features?: SimContext['features'], started?: string[]): Record<string, () => string> => ({
+  'a food lover at the bowl, seed 3': () => trace(features, [fakePack('a', 'food-lover')], 3, 16, onFirstStep([{ kind: 'serve-food', food: 'kibble' }]), undefined, started),
+  'a picky dog sniffs and eats, seed 7': () => trace(features, [fakePack('a', 'picky')], 7, 14, onFirstStep([{ kind: 'serve-food', food: 'kibble' }]), undefined, started),
+  'two food lovers take turns, seed 11': () =>
+    trace(features, [fakePack('a', 'food-lover'), fakePack('b', 'food-lover')], 11, 20, onFirstStep([{ kind: 'serve-food', food: 'kibble' }]), undefined, started),
+  'fresh water for a dog not yet thirsty, seed 29': () => trace(features, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }]), undefined, started),
+  'a thirsty dog drinks, seed 29': () => trace(features, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }]), thirsty, started),
+  'two thirsty dogs take turns, seed 13': () =>
+    trace(features, [fakePack('a', 'steady'), fakePack('b', 'picky')], 13, 20, onFirstStep([{ kind: 'serve-water' }]), thirsty, started),
+  'three dogs in random play, seed 5': () => trace(features, trio(), 5, 60, randomPlay(77, ['a', 'b', 'c']), undefined, started),
+  'three dogs in random play, seed 2': () => trace(features, trio(), 2, 60, randomPlay(62, ['a', 'b', 'c']), undefined, started),
+});
+const RUNS = runs();
 
 /** Recorded before the meal fit (again with the footprints, the clear tosses, the toss audit and its review, as above); a pack without one must reproduce these exactly. */
 const RECORDED: Record<string, string> = {
@@ -252,29 +274,13 @@ const RECORDED: Record<string, string> = {
   'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 2ble9mthcxt',
   'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 1e8qgu65l38',
   'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 27hh6gtpkuy',
-  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 2dyasccz8f3',
-  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 2cbzc4r3g1f',
-};
-
-/** 2026-12-21, G14 on. Record the care credited to player actions separately, outside the fingerprint.
- * From the original count and care events on each step, before adding the wallet. */
-const PLAYER_CARE: Record<string, readonly string[]> = {
-  'a food lover at the bowl, seed 3': ['48 a meal'],
-  'a picky dog sniffs and eats, seed 7': ['185 a meal'],
-  'two food lovers take turns, seed 11': ['44 a meal'],
-  'fresh water for a dog not yet thirsty, seed 29': [],
-  'a thirsty dog drinks, seed 29': ['65 a drink'],
-  'two thirsty dogs take turns, seed 13': ['19 a drink'],
-  'three dogs in random play, seed 5': [
-    '513 a pet', '679 c pet', '733 b pet', '1023 c pet', '1210 b pet',
-    '1507 c pet', '1587 a pet', '1855 b pet', '2134 b pet', '2335 b meal',
-    '2475 a pet', '2558 b meal', '2773 b meal', '3155 b pet', '3579 a pet',
-  ],
-  'three dogs in random play, seed 2': [
-    '111 a pet', '481 b pet', '481 b play', '721 a pet', '749 c pet',
-    '952 c pet', '1111 a pet', '1476 a pet', '1752 a pet', '1842 b meal',
-    '2375 b meal', '2532 a pet', '3040 a pet', '3526 c pet', '3537 b play',
-  ],
+  // 2026-12-21, turning beside a lying toy. Before: '3600 steps, 3 meals, 0 drinks: 2dyasccz8f3'.
+  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 11n911i9dsw',
+  // 2026-12-21, turning round. Before: '3600 steps, 2 meals, 0 drinks: 2cbzc4r3g1f'.
+  // 2026-12-21, one try at a toy that does not move. Before: '3600 steps, 2 meals, 0 drinks: 1rq6pequz4p'.
+  // 2026-12-21, turning beside a lying toy. Before: '3600 steps, 3 meals, 0 drinks: 202hktno40u'.
+  // 2026-12-21, no stalled chase. Before: '3600 steps, 3 meals, 0 drinks: 1xx3532quf1'.
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 1ljv7zkcf6k',
 };
 
 describe('packs without a meal fit behave exactly as before', () => {
@@ -292,11 +298,165 @@ describe('packs without a meal fit behave exactly as before', () => {
 
   it.each(Object.keys(RUNS))('%s', (name) => {
     expect(RUNS[name]!(), name).toBe(RECORDED[name]);
+    const off = { 'play.fetchPractice': 'today', 'play.tossFeel': 'today', 'play.dragToss': 'button', practice: { a: 1, b: 1, c: 1 } } as const;
+    expect(runs(off)[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'play.dragToss': 'drag' })[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'home.arrange': 'off' })[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'home.closeUp': 'room' })[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'home.closeUp': 'close-up' })[name]!(), name).toBe(RECORDED[name]);
+    expect(runs({ 'home.closeUp': 'close-up-expressions' })[name]!(), name).toBe(RECORDED[name]);
+  });
+});
+
+// 2026-12-22, G24. A drag goes straight from the hand. Ordinary button runs stay as recorded.
+it('records a lift from the floor with three dogs', () => {
+  const features = { 'play.dragToss': 'drag' } as const;
+  const to = { x: -0.6, z: 0.05 };
+  const camera = { aspect: 390 / 844, zoom: 1, pan: 0, goal: null };
+  const toss = { kind: 'toss-toy', toy: 'ball', to, camera } as const;
+  // Recorded with the button from the hand, before a visible ball could be dragged.
+  const fromHand = '360 steps, 0 meals, 0 drinks: 1lirwd4d8d5';
+  const lift = onFirstStep([{ ...toss, aim: to }]);
+  const ball = { pos: { x: 0.55, z: 0.32 }, inFlight: null, heldBy: null };
+  expect(trace(features, trio(), 7, 6, lift, w => ({ ...w, toys: { ball } }))).toBe(fromHand);
+});
+
+// 2026-12-21, G24. Fully practised, steady timing, then both together.
+const practice = { 'play.fetchPractice': 'practice', practice: { a: 1, b: 1, c: 1 } } as const;
+const steady = { 'play.tossFeel': 'steady' } as const;
+describe.each([
+  ['practice', practice, {
+    ...RECORDED,
+    // 2026-12-21, turning beside a lying toy (first at 26.95 s, as with the switches off). Before: '3600 steps, 3 meals, 0 drinks: 1i9qnw8cny2'.
+    'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 6ud7ju5874',
+  }],
+  ['steady', steady, {
+    ...RECORDED,
+    'three dogs in random play, seed 5': '3600 steps, 4 meals, 0 drinks: attb0lscxv',
+    // 2026-12-21, turning round. Before: '3600 steps, 3 meals, 0 drinks: 1jctjmywxin'.
+    // 2026-12-21, turning beside a lying toy (first at 12.62 s) and no stalled chase (2.58 s). Before: '3600 steps, 2 meals, 0 drinks: n87zaylenr'.
+    'three dogs in random play, seed 2': '3600 steps, 3 meals, 0 drinks: i2e3isho9l',
+  }],
+  ['both', { ...practice, ...steady }, {
+    ...RECORDED,
+    'three dogs in random play, seed 5': '3600 steps, 4 meals, 0 drinks: 1e2cyebj83j',
+    // 2026-12-21, turning round. Before: '3600 steps, 3 meals, 0 drinks: 7l00ud1qxx'.
+    // 2026-12-21, turning beside a lying toy (first at 12.62 s) and no stalled chase (2.58 s). Before: '3600 steps, 2 meals, 0 drinks: n87zaylenr'.
+    'three dogs in random play, seed 2': '3600 steps, 3 meals, 0 drinks: i2e3isho9l',
+  }],
+] as const)('fetch and landing with %s', (_, features, recorded) => {
+  it.each(Object.keys(RUNS))('%s', (name) => {
+    expect(runs(features)[name]!(), name).toBe((recorded as Record<string, string>)[name]);
+  });
+});
+
+// 2026-12-21, G15. A single linen box at the front left, along the edge of the floor.
+// In seed 11 the two dogs making room first take a different step at 10.63 s. The play runs
+// first part at a wander at 7.65 s (seed 5) and a toss at 9.77 s (seed 2). Seed 5's last
+// serving starts at 77.22 s and finishes at 84.22 s, beyond the recorded minute, covered below.
+//
+// 2026-12-21, turning round (as above). Only the two play runs change: seed 5 first at 43.78 s, as a dog
+// on its way to the bowl stands with its back to the viewer, and seed 2 at 17.98 s, as one stands idle.
+// Each turns round a little sooner. The dogs are then elsewhere as food is served, so the meals differ:
+// seed 5's last serving starts at 57.68 s and finishes at 64.68 s.
+//
+// 2026-12-21, turning beside a lying toy (as above). Only play seed 2 changes, first at 48.62 s: a dog with the
+// player makes a held turn.
+//
+// 2026-12-21, no stalled chase (as above): seed 2 changes first at 2.80 s.
+const ARRANGED: Record<string, string> = {
+  ...RECORDED,
+  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: em9k5vwfub',
+  // 2026-12-21, turning round. Before: '3600 steps, 0 meals, 0 drinks: x8repbrk45'.
+  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: qbmi0m4161',
+  // 2026-12-21, turning round. Before: '3600 steps, 2 meals, 0 drinks: 21efgejq8b9'.
+  // 2026-12-21, turning beside a lying toy. Before: '3600 steps, 1 meals, 0 drinks: ujzj1208d4'.
+  // 2026-12-21, no stalled chase. Before: '3600 steps, 1 meals, 0 drinks: d7g800ac83'.
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 147ivtt5nd5',
+};
+describe('a room with a linen box', () => {
+  it('finishes the last serving after a busy minute in seed 5', () => {
+    const packs = trio();
+    const base = fakeContext(packs, { features: { 'home.arrange': 'on' } });
+    const layout = buildLayout(base.layout, [{ piece: 'linen-box', copy: 1, cell: { x: -4, z: 3 }, turns: 0 }], {
+      owned: { 'linen-box': { count: 1 } }, radii: packs.map((p) => p.radius),
+    }, base.features);
+    const ctx = { ...base, layout };
+    const roster = packs.map((p) => p.id);
+    const minute = runFor(createWorld(ctx, { seed: 5, roster }), ctx, 60, randomPlay(77, roster));
+    expect(minute.world.bowls.food).toBe('kibble');
+    // (Until 2026-12-21 it began 17 s after the minute; now it is under way as the minute ends.)
+    expect(minute.events.filter((e) => e.kind === 'eat')).toHaveLength(3);
+    expect(minute.world.bowls.foodLeft).toBeGreaterThan(0);
+    expect(minute.world.bowls.foodLeft).toBeLessThan(1);
+    const after = runFor(minute.world, ctx, 7);
+    expect(after.world.bowls.food).toBeNull();
+    expect(after.world.bowls.foodLeft).toBe(0);
   });
 
-  it.each(Object.keys(RUNS))('keeps the same play with the wallet on for %s', (name) => {
+  it.each(Object.keys(RUNS))('%s', (name) => {
+    expect(runs({ 'home.arrange': 'on' })[name]!(), name).toBe(ARRANGED[name]);
+  });
+});
+
+// G20, 2026-12-21. The nine random inputs above do not enter close-up. This visit
+// enters by a tap, renews with a stroke, then includes the return to ordinary play.
+it.each(['close-up', 'close-up-expressions'] as const)('records a stay with a companion in %s', (view) => {
+  const visit = trace({ 'home.closeUp': view }, trio().slice(0, 2), 4, 32, ({ tick }) => {
+    if (tick === 0) return [{ kind: 'attend', dog: 'a' }, { kind: 'tap-dog', dog: 'a' }];
+    if (tick < 180 || tick > 360 || tick % 15 !== 0) return [];
+    const phase = tick === 180 ? 'start' : tick === 360 ? 'end' : 'move';
+    return [{ kind: 'pet', dog: 'a', region: 'head', phase, strokeSpeed: 85 }];
+  });
+  // Recorded again 2026-12-21 after #111 (was 2fpqs8nmo39). Step 1866, 31.10 s,
+  // is the first change. The standing time now carries across clips, so the
+  // first dog starts turning as its look around ends, after the stay.
+  expect(visit).toBe('1920 steps, 0 meals, 0 drinks: vimoh4lpvf');
+});
+
+/** 2026-12-23, G14. On b7db562, each step with a player action had exactly that many care
+ * events. Keep the steps, dogs and actions separate from the movement fingerprint. */
+const PLAYER_CARE: Record<string, readonly string[]> = {
+  'a food lover at the bowl, seed 3': ['48 a meal'],
+  'a picky dog sniffs and eats, seed 7': ['185 a meal'],
+  'two food lovers take turns, seed 11': ['44 a meal'],
+  'fresh water for a dog not yet thirsty, seed 29': [],
+  'a thirsty dog drinks, seed 29': ['65 a drink'],
+  'two thirsty dogs take turns, seed 13': ['19 a drink'],
+  'three dogs in random play, seed 5': [
+    '513 a pet', '679 c pet', '733 b pet', '1023 c pet', '1210 b pet',
+    '1507 c pet', '1587 a pet', '1855 b pet', '2134 b pet', '2461 b meal',
+    '2470 a play', '2475 a pet', '2558 b meal', '2773 b meal', '3155 b pet',
+    '3579 a pet',
+  ],
+  'three dogs in random play, seed 2': [
+    '111 a pet', '332 b play', '481 b pet', '721 a pet', '749 c pet',
+    '952 c pet', '1111 a pet', '1476 a pet', '1752 a pet', '1778 b meal',
+    '2532 a pet', '2560 b meal', '3040 a pet', '3526 c pet',
+  ],
+};
+
+const ARRANGED_CARE: Record<string, readonly string[]> = {
+  ...PLAYER_CARE,
+  'three dogs in random play, seed 5': [
+    '513 a pet', '679 c pet', '733 b pet', '1023 c pet', '1210 b pet',
+    '1507 c pet', '1587 a pet', '1855 b pet', '2134 b pet', '2475 a pet',
+    '3088 b meal', '3155 b pet', '3430 b meal', '3461 b meal', '3579 a pet',
+  ],
+  'three dogs in random play, seed 2': [
+    '111 a pet', '332 b play', '481 b pet', '721 a pet', '749 c pet',
+    '952 c pet', '1111 a pet', '1476 a pet', '1752 a pet', '1781 b meal',
+    '2532 a pet', '2564 b meal', '3040 a pet', '3526 c pet',
+  ],
+};
+
+describe.each([
+  { room: 'ordinary room', features: {}, trace: RECORDED, care: PLAYER_CARE },
+  { room: 'room with a linen box', features: { 'home.arrange': 'on' }, trace: ARRANGED, care: ARRANGED_CARE },
+] as const)('player actions with the wallet on in the $room', ({ features, trace, care }) => {
+  it.each(Object.keys(RUNS))('%s', (name) => {
     const started: string[] = [];
-    expect(RUNS[name]!(started), name).toBe(RECORDED[name]);
-    expect(started).toEqual(PLAYER_CARE[name]);
+    expect(runs({ ...features, 'economy.wallet': 'on' }, started)[name]!(), name).toBe(trace[name]);
+    expect(started).toEqual(care[name]);
   });
 });

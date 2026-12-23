@@ -57,8 +57,30 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
   const selected = signal<Profile>(guest);
   let player: SaveKey | null = null;
   let revision = 0;
-  let sandbox: SaveStore | null = null;
-  const freshSandbox = (): SaveStore => openMemoryStore(selected.peek().store.current(), opts);
+  let sandbox: ReturnType<typeof openMemoryStore> | null = null;
+  let stopWatching: (() => void) | undefined;
+  let walletHeld = false;
+  function freshSandbox(reset = false) {
+    const real = selected.peek().store;
+    stopWatching?.();
+    if (reset && real.status.peek() !== 'opening' && real.status.peek() !== 'unavailable') walletHeld = false;
+    // A hold can start and finish between two reads. A sandbox seeded from that
+    // visit needs a deliberate reset from a complete record before it can spend.
+    stopWatching = real.unavailableReason.subscribe((reason) => {
+      if (real.syncHold() || reason === 'separate') walletHeld = true;
+    });
+    const copy: ReturnType<typeof openMemoryStore> = openMemoryStore(
+      real.current(), opts, () => sandbox === copy && !walletHeld && real.walletBalance() !== null,
+    );
+    return copy;
+  }
+
+  function joinSandbox(save: Save) {
+    if (!sandbox) return;
+    const current = sandbox.current();
+    if (!sameProgress(mergeSaves(current, save), current)) sandbox.joinCopy(save);
+  }
+
   const session: SaveSession = {
     get real() { return selected.value.store; },
     get revision() { return revision; },
@@ -85,7 +107,7 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
       selected.value = active;
       if (sandbox) sandbox = freshSandbox();
       await active.ready;
-      if (turn === revision && sandbox) joinInto(sandbox, active.store.current());
+      if (turn === revision && sandbox) joinSandbox(active.store.current());
     },
     async claimGuest(slot, uid, key, current) {
       const target = playerKey(slot, uid);
@@ -133,19 +155,19 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
     },
     inSandbox: () => sandbox !== null,
     resetSandbox() {
-      if (sandbox) sandbox = freshSandbox();
+      if (sandbox) sandbox = freshSandbox(true);
     },
     async importText(text) {
       const turn = revision;
       const real = session.real;
       const ok = await real.importText(text);
       if (turn !== revision) return false;
-      if (ok && sandbox) joinInto(sandbox, real.current());
+      if (ok && sandbox) joinSandbox(real.current());
       return ok;
     },
     mergeIn(save) {
       const changed = joinInto(session.real, save);
-      if (sandbox) joinInto(sandbox, save);
+      joinSandbox(save);
       return changed;
     },
   };

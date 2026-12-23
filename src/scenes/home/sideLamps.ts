@@ -1,4 +1,4 @@
-/** Two small wall-mounted ceramic shades with low, warm, diffuse wall light. */
+/** Ceramic shades at the arch and on the two side walls. */
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -10,21 +10,29 @@ import type { HomeLayout } from './layout';
 
 export const SIDE_LAMP_ID = 'lamp-wall';
 
-/** A pair of fixtures, within the narrow plaster strips beside the arch. */
-export function buildSideLamps(scene: Scene, layout: HomeLayout, walls: readonly Mesh[]) {
+interface LampSurfaces {
+  readonly plaster: readonly Mesh[];
+  readonly floor: readonly Mesh[];
+  readonly outside: readonly Mesh[];
+}
+
+export function buildSideLamps(scene: Scene, layout: HomeLayout, surfaces: LampSurfaces) {
   const shade = createSoftCelMaterial(scene, 'lamp ceramic', '#E7D2AA', 0.05);
   const metal = createSoftCelMaterial(scene, 'lamp brushed brass', '#9A7955');
   const rim = createSoftCelMaterial(scene, 'lamp rim', '#C4A579');
   const finishes = [shade, metal, rim];
   const parts: Mesh[][] = finishes.map(() => []);
-  const lights: PointLight[] = [];
+  const fixtures: { light: PointLight; strength: number }[] = [];
 
-  for (const side of [-1, 1]) {
-    const x = side * (layout.roomHalfWidth + layout.window.halfWidth) / 2;
+  function fixture(side: number, arch: boolean) {
     const sill = layout.window.sill;
-    const mount = (finish: number, label: string, y: number, z: number, height: number, top: number, bottom = top) => {
+    const at = (y: number, depth: number) => arch
+      ? new Vector3(side * (layout.roomHalfWidth + layout.window.halfWidth) / 2, sill + y, layout.wallZ + depth)
+      : new Vector3(side * (layout.roomHalfWidth - depth), sill + y, layout.floor.maxZ + 1.1);
+    const mount = (finish: number, label: string, y: number, depth: number, height: number, top: number, bottom = top) => {
       const part = CreateCylinder(label, { height, diameterTop: top, diameterBottom: bottom, tessellation: 12 }, scene);
-      part.position.set(x, sill + y, layout.wallZ + z);
+      part.position.copyFrom(at(y, depth));
+      if (!arch) part.rotation.y = -side * Math.PI / 2;
       part.material = finishes[finish];
       parts[finish].push(part);
       return part;
@@ -41,16 +49,23 @@ export function buildSideLamps(scene: Scene, layout: HomeLayout, walls: readonly
     const top = mount(2, 'upper shade edge', 0.926, 0.128, 0.014, 0.162);
     top.scaling.z = 0.64;
 
-    // The nearby plaster catches the soft light. The room's existing warm side key
-    // lights the dogs and floor, with its own shadows and no added highlight.
-    const light = new PointLight(`${SIDE_LAMP_ID}-${side}-light`, new Vector3(x, sill + 0.62, layout.wallZ + 0.22), scene);
-    light.diffuse = Color3.FromHexString('#FFD8A2');
+    // The light sits inside the wide opening, near the lower edge of the shade.
+    const light = new PointLight(`${SIDE_LAMP_ID}-${arch ? 'arch' : 'side'}-${side}`, at(0.72, 0.21), scene);
+    light.diffuse = Color3.FromHexString(arch ? '#FFD9A1' : '#FFE6C8');
     light.specular = Color3.Black();
-    light.range = 0.90;
+    light.range = arch ? 3.6 : 5.8;
     light.shadowEnabled = false;
-    light.includedOnlyMeshes = [...walls];
+    // The arch pair pools on the plaster and floor. The forward pair reaches the
+    // moving subjects, keeping their four light slots even while daylight blends.
+    if (arch) light.includedOnlyMeshes = [...surfaces.plaster, ...surfaces.floor];
+    else light.excludedMeshes = [...surfaces.outside, ...surfaces.plaster];
     light.intensity = 0;
-    lights.push(light);
+    fixtures.push({ light, strength: arch ? 0.65 : 0.82 });
+  }
+
+  for (const side of [-1, 1]) {
+    fixture(side, true);
+    fixture(side, false);
   }
 
   const meshes = parts.map((group, i) => {
@@ -62,9 +77,11 @@ export function buildSideLamps(scene: Scene, layout: HomeLayout, walls: readonly
   });
   return {
     meshes,
-    lights,
+    lights: fixtures.map(({ light }) => light),
     setAmount(amount: number): void {
-      for (const light of lights) light.intensity = 0.15 * amount;
+      shade.emissiveColor.copyFrom(shade.diffuseColor).scaleInPlace(0.05 + 0.74 * amount);
+      rim.emissiveColor.copyFrom(rim.diffuseColor).scaleInPlace(0.035 + 0.32 * amount);
+      for (const { light, strength } of fixtures) light.intensity = strength * amount;
     },
   };
 }

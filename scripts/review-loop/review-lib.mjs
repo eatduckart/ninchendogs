@@ -12,6 +12,7 @@
 //   node review-lib.mjs quota <usage-json> <min-5h> <min-week>
 //       Prints the remaining fractions. Exit 0 above the floor, 1 under it, 2 when unreadable.
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const read = (file) => fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/\r/g, '');
 const lines = (file) => read(file).split('\n').map((l) => l.replace(/#.*$/, '').trim()).filter(Boolean);
@@ -174,6 +175,14 @@ function main(argv) {
   return 2;
 }
 
-if (process.argv.length > 2) {
+// Only when this file is the script being run: claude-ready.mjs imports the helpers above.
+// Compared by real path, so a reviewer home reached through a junction still works.
+const isMain = () => {
+  try {
+    const a = fs.realpathSync.native(process.argv[1]); const b = fs.realpathSync.native(fileURLToPath(import.meta.url));
+    return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b;
+  } catch { return false; }
+};
+if (isMain() && process.argv.length > 2) {
   try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error(String(e && e.message)); process.exitCode = 2; }
 }
