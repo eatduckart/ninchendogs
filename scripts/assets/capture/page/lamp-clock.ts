@@ -1,4 +1,4 @@
-/** A finer view step for round 7 only. The encoder still receives 24 pictures a second. */
+/** A finer view step for rounds 7 and 8. The encoder still receives 24 pictures a second. */
 import type { DogProbe } from '../../../../src/engine/types';
 import { OPEN_MOST_S } from '../../../../src/engine/vitals';
 import { SIM_HZ } from '../../../../src/sim/types';
