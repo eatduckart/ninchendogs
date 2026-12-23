@@ -284,7 +284,7 @@ export interface Mind {
    */
   readonly onSpot?: { readonly at: Vec2; readonly seconds: number } | null;
   /**
-   * The way round to a firm goal it was held up short of (navigation wayRound): where to head first
+   * The way round to a firm goal it was held up short of, or round toys to a bowl (navigation wayRound): where to head first
    * (`at`) on the way to `goal`, worked out afresh once `until` has passed. Absent reads as none.
    */
   readonly via?: { readonly goal: Vec2; readonly at: Vec2; readonly until: number } | null;

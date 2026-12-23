@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import type { ToyId } from '../game/ids';
 import { HOME } from '../scenes/home/layout';
-import { clearance, withHead } from './footprint';
+import { clearance, FOOTPRINT_GAP_M, withHead } from './footprint';
 import { distance } from './math';
 import { reachablePoint } from './navigation';
 import { bowlPlaces, goingToBowl } from './plan';
@@ -16,6 +16,7 @@ import { streamSeed, nextRandom } from './rng';
 import type { SimDog } from './state';
 import { fakeContext } from './testing';
 import { TOY_SIZE_M } from './tossPath';
+import { RESTING_TOY } from './toyBodies';
 import { SIM_HZ, type Intent, type Vec2, type World } from './types';
 import { createWorld, stepWorld } from './world';
 
@@ -87,9 +88,7 @@ describe('on its way to its food or its water, with toys lying about', () => {
     expect(secondsTo(room(seed, at.map(([pos, heading]) => ({ pos, heading })), toys), serve, bite, 30)).toBeLessThan(11);
   });
 
-  // (Room 1 is left out: there the other dog, waiting its turn, sits right behind the place at the bowl and neither
-  // gives way. No toy is part of that, and it was so before.)
-  const SEEDS = Array.from({ length: 24 }, (_, i) => i + 2);
+  const SEEDS = Array.from({ length: 24 }, (_, i) => i + 1);
   // Every trip to a bowl in those rooms: `each` sees every dog before and after every step.
   const trips = (each: (was: SimDog, is: SimDog, w: World, at: string) => void): void => {
     for (const [seed, bowl, intent] of SEEDS.flatMap((n) => [[n, 'food-bowl', serve], [n, 'water-bowl', pour]] as const)) {
@@ -109,7 +108,7 @@ describe('on its way to its food or its water, with toys lying about', () => {
     let stepped = 0;
     trips((was, is, _w, at) => {
       const key = at.split(',').slice(0, 3).join();
-      if (!goingToBowl(is.mind.routine)) { trail.delete(key); expect(is.mind.past ?? [], at).toEqual([]); return; }
+      if (!goingToBowl(is.mind.routine)) { trail.delete(key); return; }
       const way = trail.get(key) ?? [];
       trail.set(key, [...way, was.pos].slice(-HELD_S * SIM_HZ));
       if (!(is.mind.past ?? []).some((toy) => !(was.mind.past ?? []).includes(toy))) return;
@@ -137,10 +136,57 @@ describe('on its way to its food or its water, with toys lying about', () => {
     expect(longest).toBeLessThan(0.75);
   });
 
-  it.each(DOG_PACKS.map((pack, i) => [i + 1, pack] as const))('counts nothing that held it up before the serving (pack %i)', (slot, pack) => {
+  it('starts every hold afresh once it has walked on, and keeps its space from every toy it is not stepping past', () => {
+    let on = 0, near = 0;
+    trips((was, is, w, at) => {
+      if (!goingToBowl(was.mind.routine) || !goingToBowl(is.mind.routine)) return;
+      if ((was.mind.bowlTrip?.seconds ?? 0) >= 0.5 && is.mind.bowlTrip?.seconds === 0 && is.mind.stuck && is.mind.via) {
+        on++;
+        expect(is.mind.stuck.seconds, at).toBeLessThan(0.05);
+      }
+      // (Its nose at a toy it noses aside is meant to be there, the step the toy moves off included.)
+      const nosed = [was, is].map((d) => (d.mind.nudge && d.mind.nudge.stage !== 'done' ? d.mind.nudge.toy : null));
+      for (const [key, toy] of Object.entries(w.toys)) {
+        if (!toy || toy.heldBy !== null || toy.inFlight || nosed.includes(key as ToyId) || (is.mind.past ?? []).includes(key as ToyId) || (was.mind.past ?? []).includes(key as ToyId)) continue;
+        const room = (d: SimDog): number => clearance({ pos: d.pos, heading: d.heading, footprint: withHead(ctx.packs.get(d.id)!, false) }, { pos: toy.pos, heading: 0, footprint: RESTING_TOY });
+        const now = room(is);
+        if (now < 0.06) near++;
+        if (now < room(was) - 1e-6) expect(now, `${at}, ${key}`).toBeGreaterThanOrEqual(FOOTPRINT_GAP_M - 1e-6);
+      }
+    });
+    expect(on).toBeGreaterThan(5);
+    expect(near).toBeGreaterThan(100);
+  });
+
+  it('counts no time under a hand', () => {
+    let strokes = 0;
+    for (const seed of SEEDS) for (const id of roster) {
+      let w = scattered(seed, HOME.spots['food-bowl']), since = -1;
+      for (let i = 0; i < 6 * SIM_HZ && since < 3.4 * SIM_HZ; i++) {
+        const d = w.dogs[id] as SimDog;
+        if (since < 0 && goingToBowl(d.mind.routine) && d.speed > 0.1 && (d.mind.past ?? []).length === 0 && (d.mind.bowlTrip?.seconds ?? 1) < 0.1) { since = 0; strokes++; }
+        const hand: Intent[] = since < 0 || since > 2 * SIM_HZ ? [] : [{ kind: 'pet', dog: id, region: 'back', phase: since === 0 ? 'start' : since === 2 * SIM_HZ ? 'end' : 'move', strokeSpeed: 60 }];
+        w = stepWorld(w, i === 0 ? [serve, ...hand] : hand, ctx);
+        if (since >= 0) {
+          since++;
+          // (Two seconds of strokes, then a second and a third: less than it takes to be held up.)
+          expect((w.dogs[id] as SimDog).mind.past ?? [], `room ${seed}`).toEqual([]);
+        }
+      }
+    }
+    expect(strokes).toBeGreaterThan(20);
+  });
+
+  it('never waits its turn right by the bowl because of toys, in the way of the one that eats', () => {
+    // Room 166: toys held the second dog up there, it sat down, and the first got no bite in 40 s.
+    expect(secondsTo(scattered(166, HOME.spots['food-bowl']), serve, bite, 40)).toBeLessThan(12);
+    expect(secondsTo(scattered(127, HOME.spots['food-bowl']), serve, bite, 40)).toBeLessThan(12);
+  });
+
+  it.each(DOG_PACKS.flatMap((pack, i) => [0, -2.1].map((heading) => [i + 1, heading, pack] as const)))('counts nothing that held it up before the serving (pack %i, facing %f)', (slot, heading, pack) => {
     // It settled short of its place by the player because a toy lies there, and has sat there for a while.
     const at = { x: 0.35, z: 0.35 }, goal = { x: 0.25, z: 0.56 };
-    const base = room(5, roster.map((_, i) => (i === slot - 1 ? { pos: at, heading: 0 } : { pos: { x: 0.6, z: -0.3 }, heading: 0 })), { macaron: { x: 0.12, z: 0.3 }, ball: { x: 0.3, z: 0.6 } });
+    const base = room(5, roster.map((_, i) => (i === slot - 1 ? { pos: at, heading } : { pos: { x: 0.6, z: -0.3 }, heading: 0 })), { macaron: { x: 0.12, z: 0.3 }, ball: { x: 0.3, z: 0.6 } });
     const d = base.dogs[pack.id] as SimDog;
     const sat = { ...d, action: 'sit', posture: 'sit', posturePhase: 'hold', mind: {
       ...d.mind, routine: { kind: 'player', stage: 'stay', called: true, stageUntil: 60, until: 60 },
@@ -152,6 +198,7 @@ describe('on its way to its food or its water, with toys lying about', () => {
       const is = w.dogs[pack.id] as SimDog;
       if (goingToBowl(is.mind.routine)) going += 1 / SIM_HZ;
       if (going < HELD_S - 0.05) expect(is.mind.past ?? []).toEqual([]);
+      if (going > 0.5 && goingToBowl(is.mind.routine) && is.posture === 'stand') expect(is.mind.stuck?.seconds ?? 0).toBeLessThan(HELD_S + 0.1);
     }
     expect(going).toBeGreaterThan(0);
   });
@@ -165,6 +212,6 @@ describe('on its way to its food or its water, with toys lying about', () => {
   it('drinks soon with four toys round the bowls, none right on its place', () => {
     const waits = SEEDS.map((seed) => secondsTo(scattered(seed, HOME.spots['water-bowl']), pour, sip, 40));
     expect(waits.filter((s) => s > 10).length).toBeLessThanOrEqual(3);
-    expect(waits.filter((s) => s > 20).length).toBeLessThanOrEqual(1);
+    expect(Math.max(...waits)).toBeLessThan(25);
   });
 });

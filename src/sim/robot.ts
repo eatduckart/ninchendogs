@@ -483,7 +483,7 @@ export const RULES: readonly Rule[] = [
   { name: 'no toss goes without a word', unit: 'tosses', worst: 0, ceiling: 0, follow: tossAnswered(true) },
   { name: 'a serving is enjoyed', unit: 's', worst: 150, ceiling: 180, follow: servingAnswered(false) },
   { name: 'a serving is not let be', unit: 'servings let be in ten minutes', worst: 4, ceiling: 6, follow: servingAnswered(true) },
-  { name: 'trips to the water end in a sip', unit: 'dry trips in ten minutes', worst: 4, ceiling: 8, follow: dryTrips },
+  { name: 'trips to the water end in a sip', unit: 'dry trips in ten minutes', worst: 4, ceiling: 6, follow: dryTrips },
   { name: 'a stroke is answered at once', unit: 'strokes', worst: 0, ceiling: 0, follow: strokeAnswered },
   { name: 'one routine at a time ends', unit: 's', worst: 50, ceiling: 61, follow: lasting((d) => `${d.mind.routine.kind} ${d.mind.routine.until}`) },
   { name: 'no routine runs past its end', unit: 's past', worst: 0, ceiling: 0.02, follow: eachDog((d, _was, _pack, s) => s.next.t - d.mind.routine.until) },
