@@ -681,6 +681,70 @@ describe('when IndexedDB is unavailable', () => {
   });
 });
 
+describe('a guest on the first device read', () => {
+  type Site = 'main' | 'preview';
+
+  async function interrupted(slot: Site, stopAt: (key: string) => boolean) {
+    const { get } = IDBObjectStore.prototype;
+    let paused = false;
+    const reads = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (this: IDBObjectStore, key) {
+      const request = get.call(this, key);
+      if (typeof key === 'string' && stopAt(key)) {
+        request.addEventListener('success', () => {
+          paused = true;
+          this.transaction.abort();
+        });
+      }
+      return request;
+    });
+    const visit = await openSaveStore(slot, options());
+    reads.mockRestore();
+    expect(paused).toBe(true);
+    expect(visit.unavailableReason.value).toBe('unavailable');
+    return visit;
+  }
+
+  async function counted(slot: Site, dog = 'dog-a', count = 1) {
+    const visit = await openSaveStore(slot, options());
+    for (let n = 0; n < count; n++) visit.update(feed(dog));
+    expect(await visit.flushDurable()).toEqual({ ok: true });
+    return visit;
+  }
+
+  async function records() {
+    const db = await testDb();
+    try {
+      return JSON.stringify([await db.getAllKeys(STORE_NAME), await db.getAll(STORE_NAME)]);
+    } finally {
+      db.close();
+    }
+  }
+
+  it.each([
+    ['main', 'current'], ['main', 'backup'], ['preview', 'current'], ['preview', 'backup'],
+  ] as const)('keeps a meal with its own visit across a new guest on %s, %s read', async (slot, copy) => {
+    const original = await counted(slot);
+    const key = original.guestKey(slot)!;
+    const before = await records();
+    const visit = await interrupted(slot, (k) => k === (copy === 'current' ? key : lastGoodKey(key)));
+    expect(await records()).toBe(before);
+
+    globalThis.indexedDB = new IDBFactory();
+    const other = await counted(slot, 'dog-b', 5);
+    expect(other.guestKey(slot)).not.toBe(key);
+    const later = await records();
+    visit.update(feed());
+    expect(await visit.retryStorage()).toBe(false);
+    expect(visit.unavailableReason.value).toBe('separate');
+    expect(visit.guestKey(slot)).toBeNull();
+    expect(await records()).toBe(later);
+    const file = parseExportText(await visit.exportBlob().text())!;
+    expect([mealsOf(file), mealsOf(file, 'dog-b')]).toEqual([1, 0]);
+    const next = (await openSaveStore(slot, options())).current();
+    expect([mealsOf(next), mealsOf(next, 'dog-b')]).toEqual([0, 5]);
+  });
+});
+
 describe('edits during a guest retry', () => {
   const stroke = (s: SaveV1) => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'pet' }], clockMs);
   const strokes = (s: SaveV1) => s.dogs['dog-a']?.pets ?? 0;
