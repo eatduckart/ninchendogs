@@ -75,10 +75,6 @@ export type Routine =
        * its way to; it comes to the toy from another side instead (fetch.ts pickupStand). Absent reads as none.
        */
       readonly blocked?: readonly number[];
-      /** About to set a toy down: the heading it turns to for room for its head, kept once chosen, and when it lets that be (fetch.ts roomyTurn). Absent reads as none. */
-      readonly clear?: { readonly to: number; readonly by: number };
-      /** Playing on with this toy for want of such room: it looks for it again at the end, going on this many times more. Absent reads as no. */
-      readonly roomy?: number;
       /** Chasing: the side of the toy it is coming to (a heading from the toy), kept while it stays clear. Absent reads as none. */
       readonly side?: number;
       /** Chasing: it reaches for the toy from where it stands (fetch.ts withinStretch), so it turns to it and does not set off again. Absent reads as no. */
