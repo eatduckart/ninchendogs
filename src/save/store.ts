@@ -29,9 +29,10 @@ import {
 } from './db';
 import { exportText, parseExportText } from './exportFile';
 import { joinChange, mergeSaves } from './merge';
-import { canonicalJson, dogEntry, emptySave, hasProgress } from './schema';
+import { canonicalJson, dogEntry, emptySave, hasProgress, stableJson } from './schema';
 import type { CloudSlot } from './slot';
 import type { SaveKey, Save } from './types';
+import { spendable, withWallet } from './wallet';
 
 export type SaveStatus = 'opening' | 'saved' | 'saving' | 'unsaved' | 'unavailable';
 
@@ -56,6 +57,8 @@ export interface SaveStore {
   current(): Save;
   /** A view for display and explicit export alone must never take part in sync. */
   syncHold(): 'capacity' | 'newer' | null;
+  /** No figure while the record is opening or only one part of a join can be shown. */
+  walletBalance(): number | null;
   /**
    * Applies a change now. Counted care brings the next write forward. The result is
    * joined with the current save, so nothing can go down. A change that throws or returns an
@@ -172,6 +175,8 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
   let view = base;
   let displayCopy: Save | null = null;
   const visible = () => displayCopy ?? view;
+  const walletReady = () => mode !== 'opening' && !displayCopy && unavailableReason.peek() !== 'newer';
+  const addsPurchases = (a: Save, b: Save) => stableJson(withWallet(a).owned) !== stableJson(withWallet(b).owned);
   /** A prior device record may need restoring as well as the pending changes. */
   let restoreBase = false;
   let saving = false;
@@ -370,7 +375,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
   }
 
   /** False when the change was skipped (it threw or did not produce a valid save). */
-  function change(fn: SaveChange): boolean {
+  function change(fn: SaveChange, source: 'visit' | 'file' = 'visit'): boolean {
     const current = visible();
     const shown = joinChange(current, fn);
     if (!shown) return false;
@@ -378,6 +383,10 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
     // The same pure edit can be displayed on a device copy without adopting its history.
     const next = displayCopy ? joinChange(view, fn) : shown;
     if (!next) return false;
+    // Existing purchases can come in from a file. A new one needs a complete record,
+    // even when the confirmation arrived after the balance was withdrawn.
+    if (source === 'visit' && !walletReady() &&
+        (addsPurchases(current, shown) || (displayCopy && addsPurchases(view, next)))) return true;
     if (displayCopy) displayCopy = shown;
     view = next;
     const boundGuest = (slot === 'main' || slot === 'preview') && isGuestKey(record, slot);
@@ -455,6 +464,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
       }
     },
     current: visible,
+    walletBalance: () => walletReady() ? spendable(view) : null,
     syncHold: () => unavailableReason.peek() === 'newer' ? 'newer' : displayCopy ? 'capacity' : null,
     update(fn) {
       if (!change(fn)) console.warn('save: skipped an update that did not produce a valid save');
@@ -465,7 +475,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save) {
     exportBlob: () => new Blob([exportText(visible(), opts.now())], { type: 'application/json' }),
     async importText(text) {
       const copy = parseExportText(text);
-      if (!copy || !change((s) => mergeSaves(s, copy))) return false;
+      if (!copy || !change((s) => mergeSaves(s, copy), 'file')) return false;
       // A valid copy is already in the live view. Keep file controls available if the write
       // takes longer, and let the storage notice describe what is still pending.
       await flushDurable();

@@ -6,13 +6,13 @@ import { MAX_OWNED, MAX_PLACED } from '../game/items';
 import { createSaveSession, playerKey } from '../shell/saveSession';
 import { applyEvents, chooseOutfit, markSeen } from './apply';
 import { connectSaveDb, lastGoodKey, STORE_NAME, type SaveDb } from './db';
-import { EXPORT_APP, parseExportText } from './exportFile';
+import { EXPORT_APP, exportText, parseExportText } from './exportFile';
 import { mergeSaves } from './merge';
 import { emptySave, MAX_DOGS, MAX_SEEN, parseSave } from './schema';
 import { beginSaveStore, openSaveStore, type SaveStore } from './store';
 import { createCloudSync, reconcileCloud, type CloudSaves } from './sync';
 import { SAVE_SCHEMA, WALLET_SCHEMA, type Save, type SaveV2 } from './types';
-import { spendable } from './wallet';
+import { spendable, withWallet } from './wallet';
 
 const writer = { device: 'device-1', build: 'build-1', now: () => 900 };
 const meal = (s: Save) => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 700);
@@ -207,6 +207,90 @@ describe('one whole device copy when a join needs more room', () => {
     expect(await originals()).toBe(before);
   });
 
+  const addBook = (save: Save): Save => {
+    const current = withWallet(save);
+    const book = current.owned['book-stack'];
+    return {
+      ...current, owned: {
+        ...current.owned, 'book-stack': { count: (book?.count ?? 0) + 1, paid: (book?.paid ?? 0) + 3 },
+      },
+    };
+  };
+
+  it.each([full, { ...fullWallet, earned: 1 }])(
+    'holds purchases on a display copy of shape $schema while counting care immediately', async (preferred) => {
+      const before = await copies(preferred, wallet);
+      const store = await openSaveStore('main', writer);
+      store.update(addBook);
+      expect(withWallet(store.current()).owned['book-stack']).toBeUndefined();
+      store.update(meal);
+      await visibleCopy(store, meal(preferred));
+      expect(store.walletBalance()).toBeNull();
+      expect(await store.retryStorage()).toBe(false);
+      const accepted = meal(emptySave(writer.device, writer.build, writer.now()));
+      await visibleCopy(store, mergeSaves(meal(preferred), accepted));
+      expect(await originals()).toBe(before);
+
+      await copies(wallet, wallet);
+      expect(await store.retryStorage()).toBe(true);
+      progress(store.current(), meal(wallet));
+      expect(store.walletBalance()).toBe(14);
+      progress((await openSaveStore('main', writer)).current(), meal(wallet));
+    },
+  );
+
+  it('withdraws the figure mid-visit but keeps an accepted purchase through the hold', async () => {
+    const first = { ...wallet, seen: ['hint.0'] };
+    await copies(first, first);
+    const store = await openSaveStore('main', writer);
+    expect(store.walletBalance()).toBe(14);
+    store.update(addBook);
+    expect(store.walletBalance()).toBe(11);
+    const before = await copies({ ...fullWallet, earned: 1 }, wallet);
+    await store.flush();
+    expect(store.walletBalance()).toBeNull();
+    expect(store.hasUnsavedChanges.value).toBe(true);
+    store.update(addBook);
+    const file = parseExportText(await store.exportBlob().text());
+    expect(file).toMatchObject({ owned: { 'book-stack': { count: 1, paid: 3 } } });
+    expect(await store.retryStorage()).toBe(false);
+    expect(store.walletBalance()).toBeNull();
+    expect(await originals()).toBe(before);
+
+    await copies(first, first);
+    expect(await store.retryStorage()).toBe(true);
+    expect(store.walletBalance()).toBe(11);
+    expect(store.hasUnsavedChanges.value).toBe(false);
+    progress(store.current(), addBook(first));
+    progress((await openSaveStore('main', writer)).current(), addBook(first));
+  });
+
+  it('keeps prior purchases in a requested import separate from a new purchase', async () => {
+    const before = await copies(fullWallet, wallet);
+    const store = await openSaveStore('main', writer);
+    const file = exportText(addBook({ ...wallet, seen: [] }), 950);
+    expect(await store.importText(file)).toBe(true);
+    store.update(addBook);
+    expect(store.current()).toMatchObject({ owned: { 'book-stack': { count: 1, paid: 3 } } });
+    expect(store.walletBalance()).toBeNull();
+    expect(await originals()).toBe(before);
+    await copies(wallet, wallet);
+    expect(await store.retryStorage()).toBe(true);
+    progress(store.current(), addBook(wallet));
+    expect(store.walletBalance()).toBe(11);
+  });
+
+  it('tells a known zero apart from a balance not yet read', async () => {
+    const spent = { ...wallet, earned: 0, owned: { 'linen-box': { count: 2, paid: 10 } } };
+    await copies(spent, spent);
+    const { store, ready } = beginSaveStore('main', writer);
+    expect(store.walletBalance()).toBeNull();
+    store.update(addBook);
+    await ready;
+    expect(store.walletBalance()).toBe(0);
+    await visibleCopy(store, spent);
+  });
+
   describe.each(['main', 'backup'] as const)('with one readable %s record', (which) => {
     async function one(copy: Save) {
       const key = lastGoodKey(guest);
@@ -237,6 +321,7 @@ describe('one whole device copy when a join needs more room', () => {
       await sync.run('sign-in');
       await sync.stop();
       expect(exchange).not.toHaveBeenCalled();
+      expect(store.walletBalance()).toBeNull();
       expect(sync.last.value).toMatchObject({ result: 'not-reached', code: 'join-outside-schema' });
       expect(await store.retryStorage()).toBe(false);
       await visibleCopy(store, accepted);
