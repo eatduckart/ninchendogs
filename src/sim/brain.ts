@@ -16,7 +16,7 @@ import { deriveMood } from './mood';
 import {
   ALIGN_M, ALIGN_RAD, arrived, clearLine, footprintsAllow, hopEnd, isFree, propExit, settlePoint, steer, sweepClear, turnClear, turnSpot, wayRound, type Neighbour,
 } from './navigation';
-import { finish, GIVE_STEP_M, GIVE_UP_S, PRESS_M, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, turnLetBe, viewerPoint, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
+import { bowlPlaces, finish, GIVE_STEP_M, GIVE_UP_S, onBowlPlace, PRESS_M, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, turnLetBe, viewerPoint, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { fetchOdds } from './practice';
 import { chooseRoutine, restPlace, sitsDuringVisit, spaceGoal, wanderPoint } from './routines';
@@ -886,7 +886,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     heldFor: turnStep?.to ? 0 : Math.max(heldShort?.seconds ?? 0, m.onSpot?.seconds ?? 0),
     stillTurn: d.routine.kind === 'attend' || (atCare && (desire.align || desire.loop === 'sniff' || desire.loop === 'eat' || desire.loop === 'drink') &&
       (!desire.goal || arrived(dog.pos, desire.goal)))
-      ? { visit: d.routine.kind === 'attend', meal: d.routine.kind === 'food', heldFor: turnHeldFor, toys: lyingToys(scratch.toys, null) }
+      ? { visit: d.routine.kind === 'attend', meal: d.routine.kind === 'food' && onBowlPlace(dog.pos, bowlPlaces(env, 'food-bowl')), heldFor: turnHeldFor, toys: lyingToys(scratch.toys, null) }
       : undefined,
     // (Waiting for a toy still in the air, any time on one spot counts: it is not yet held up on its way.)
     heldHere: firm === 'waiting' ? m.onSpot?.seconds ?? 0 : Math.min(m.onSpot?.seconds ?? 0, heldShort?.seconds ?? 0) });

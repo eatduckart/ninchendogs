@@ -191,7 +191,7 @@ export interface BodyWorld {
   readonly heldHere?: number;
   /** A turn on the spot goes this way round (+1 or -1) though it is the long way (Mind.turnStep); absent, the short way. */
   readonly round?: number | null;
-  /** A final turn at a bowl or toward the player, with the sizes of the toys lying nearby. `meal`: it is at its food. */
+  /** A final turn at a bowl or toward the player, with the sizes of the toys lying nearby. `meal`: it stands on its place at its food. */
   readonly stillTurn?: { readonly visit: boolean; readonly meal?: boolean; readonly heldFor: number; readonly toys: readonly LyingToy[] };
 }
 
@@ -420,9 +420,9 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
     // Use each toy's size for the whole arc toward the player. At a bowl,
     // use it only after the usual wait inside the extra walking margin.
     // Both keep the full footprint gap, muzzle and every other neighbour.
-    // Only the last turn to its food, on its place there, may then come nearer to a toy than that gap
-    // (the owner, 2026-12-22): never over it at any point of the turn. A toy it would pass over holds it as before.
-    const lastTurn = turn?.meal ? target : null;
+    // Only the turn onto its food, on its place there and the short way round, may then come nearer to a toy than that
+    // gap (the owner, 2026-12-22): never over it at any point of the turn. A toy it would pass over holds it as before.
+    const ontoFood = turn?.meal && !w.round ? target : null;
     const neighbours = !turn ? w.neighbours : w.neighbours.flatMap((n) => {
       if (!n.toy || n.dog) return [n];
       const gap = clearance({ pos: f.pos, heading, footprint: self }, n);
@@ -430,7 +430,7 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
       const toy = turn.toys.find((t) => t.pos === n.pos);
       if (!toy) return [n];
       const real = { ...n, footprint: { ...n.footprint, halfWidth: toy.reach } };
-      if (lastTurn !== null && turnKeepsOff({ pos: f.pos, heading }, lastTurn, STILL_TURN_RATE * SIM_DT, self, real)) return [];
+      if (ontoFood !== null && turnKeepsOff({ pos: f.pos, heading }, ontoFood, STILL_TURN_RATE * SIM_DT, self, real)) return [];
       return [toy.reach < n.footprint.halfWidth ? real : n];
     });
     if (turn?.visit && target !== null) {

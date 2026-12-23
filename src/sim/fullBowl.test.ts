@@ -1,5 +1,5 @@
 /**
- * A dog on its place at its food, held only in its last turn to the bowl by a toy lying beside it: it makes
+ * A dog on its place at its food, held only in its turn onto the food by a toy lying beside it: it makes
  * that turn nearer to the toy than it goes otherwise, never over it, and eats (the owner, 2026-12-22).
  * Standing by its food for long reads as not wanting it (the portrayal checklist, 8.2).
  */
@@ -8,7 +8,7 @@ import type { DogPack } from '../dogs/types';
 import { DOG_PACKS } from '../dogs/registry';
 import type { ToyId } from '../game/ids';
 import { clearance, FOOTPRINT_GAP_M, withHead } from './footprint';
-import { distance } from './math';
+import { angleDelta, distance, forwardOf } from './math';
 import { bowlPlaces } from './plan';
 import type { SimDog } from './state';
 import { fakeContext } from './testing';
@@ -69,10 +69,10 @@ function turnFrom(scene: { w: World; at: Vec2 }, pack: DogPack, toy: ToyId, seco
 }
 
 /** Toys lying all round the place, from under it to well away. */
-const AROUND = [0.14, 0.18, 0.22, 0.26, 0.3].flatMap((r) => Array.from({ length: 12 }, (_, i) => ({ r, a: i * 30 * DEG })));
-const TOYS: readonly ToyId[] = ['macaron', 'rope'];
+const AROUND = [0.14, 0.18, 0.22, 0.26, 0.3, 0.34, 0.38].flatMap((r) => Array.from({ length: 12 }, (_, i) => ({ r, a: i * 30 * DEG })));
+const TOYS = Object.keys(TOY_SIZE_M) as readonly ToyId[];
 
-describe('the last turn to a full bowl, with a toy beside the dog', () => {
+describe('the turn onto its food, with a toy beside the dog', () => {
   it('is made and the dog eats, where a played session stood 18.7 s', () => {
     // (Session 105 at 194 s: nine degrees short of its food, a macaron 1.7 cm from its side, 0.7 cm once it faces the bowl.)
     const pack = DOG_PACKS.find((p) => p.meal)!;
@@ -82,15 +82,50 @@ describe('the last turn to a full bowl, with a toy beside the dog', () => {
     expect(nearest).toBeLessThan(FOOTPRINT_GAP_M);
   });
 
-  it('never goes over a toy, for every dog, wherever the toy lies', () => {
+  it.each(DOG_PACKS.flatMap((pack, i) => TOYS.map((toy) => [i + 1, toy, pack] as const)))('never goes over a toy, wherever it lies (pack %i, %s)', (_slot, toy, pack) => {
     let closer = 0;
-    for (const pack of DOG_PACKS) for (const toy of TOYS) for (const off of [-40, 40]) for (const { r, a } of AROUND) {
+    for (const off of [-150, -90, -40, 40, 90, 150]) for (const { r, a } of AROUND) {
       const seen = turnFrom(atItsPlace(pack, 'food', off, toy, (p) => ({ x: p.x + Math.sin(a) * r, z: p.z + Math.cos(a) * r })), pack, toy, 3);
       if (seen.start < 0) continue;
       expect(seen.nearest).toBeGreaterThanOrEqual(0);
       if (seen.begun && seen.nearest < FOOTPRINT_GAP_M && seen.nearest < seen.start) closer++;
     }
     expect(closer).toBeGreaterThan(0);
+  });
+
+  // It has stepped back for the other dog, still close in front of it, and turns where it stands: not on its place, so
+  // the usual gap stays. (Metres short of the place; degrees off the bowl; the other dog and the toy as degrees and metres from its nose.)
+  it.each([
+    [1, 'eat', 0.15, -40, [-30, 0.44], [-70, 0.18]],
+    [2, 'go', 0.25, -40, [-60, 0.44], [-150, 0.25]],
+    [2, 'eat', 0.25, -40, [0, 0.4], [-110, 0.22]],
+  ] as const)('keeps the usual gap while it is short of its place (pack %i, %s)', (slot, stage, short, off, [otherAt, otherM], [toyAt, toyM]) => {
+    const pack = DOG_PACKS[slot - 1]!, other = roster.find((id) => id !== pack.id)!;
+    const { w: base, at: place } = atItsPlace(pack, 'food', 0, 'macaron', (p) => p);
+    const d = dogOf(base, pack), o = base.dogs[other] as SimDog, back = forwardOf(d.heading), heading = d.heading + off * DEG;
+    const pos = { x: place.x - back.x * short, z: place.z - back.z * short };
+    const from = (deg: number, m: number): Vec2 => { const v = forwardOf(heading + deg * DEG); return { x: pos.x + v.x * m, z: pos.z + v.z * m }; };
+    const mine = {
+      ...d, pos, heading, mind: {
+        ...d.mind, routine: { kind: 'food', stage, stageUntil: stage === 'eat' ? 5 : 0, until: 40, started: stage === 'eat' },
+        stuck: { goal: place, best: short, seconds: 1, from: pos }, onSpot: { at: pos, seconds: 1 },
+        giveWay: { goal: place, to: pos, since: -1, until: -0.1, keep: 3, turn: false, from: pos },
+      },
+    } as SimDog;
+    const theirs = { ...o, pos: from(otherAt, otherM), heading: heading + 90 * DEG, mind: { ...o.mind, routine: { kind: 'idle', until: 30 } } } as SimDog;
+    let w: World = { ...base, dogs: { ...base.dogs, [pack.id]: mine, [other]: theirs }, toys: { macaron: { pos: from(toyAt, toyM), heldBy: null, inFlight: null } } };
+    let gap = toToy(w, pack, 'macaron'), watched = 0;
+    for (let t = 1; t <= 1.5 * SIM_HZ; t++) {
+      const was = dogOf(w, pack);
+      w = stepWorld(w, [], ctx);
+      const is = dogOf(w, pack), now = toToy(w, pack, 'macaron');
+      if (distance(is.pos, place) <= 0.05 || is.mind.nudge) break;
+      const turn = distance(is.pos, was.pos) < 1e-9 ? Math.abs(angleDelta(was.heading, is.heading)) : 0;
+      watched++;
+      if (turn > 0 && now < gap - 1e-6) expect(now).toBeGreaterThanOrEqual(FOOTPRINT_GAP_M - 1e-6);
+      gap = now;
+    }
+    expect(watched).toBeGreaterThan(5);
   });
 
   it('keeps the usual gap at the water', () => {
