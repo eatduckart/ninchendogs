@@ -4,7 +4,9 @@ import { moodChannels } from '../engine/moodLayer';
 import { createRoomWag } from '../engine/roomWag';
 import { fakeContext, fakePack } from '../sim/testing';
 import { SIM_DT, type Intent } from '../sim/types';
-import { createWorld } from '../sim/world';
+import { createWorld, stepWorld } from '../sim/world';
+import { tickClock } from './clock';
+import { FRESH_PACE, pace } from './pacing';
 import { createRoomStrokes } from './roomStrokes';
 
 const ctx = fakeContext([fakePack('a'), fakePack('b')]);
@@ -184,4 +186,94 @@ it('keeps a quick final movement delivered with the lift quiet', () => {
   a.hold();
   input.pet({ ...key('end'), strokeSpeed: 121 }, 1500, 'lift');
   expect(a.release(input.takeLifts())).toBe(0);
+});
+
+// Rehearse the step and draw boundaries without connecting a game or a view.
+function pacedStrokes(cadence: 'full' | 'eased' = 'full', heldMs = 1500) {
+  const input = createRoomStrokes();
+  let world = home;
+  const starts = home.order.map(id => key('start', id));
+  for (const intent of starts) input.pet(intent, 0);
+  for (let i = 0; i < Math.round(heldMs / (1000 * SIM_DT)); i++) {
+    world = stepWorld(world, i === 0 ? starts : [], ctx);
+  }
+  const held = () => world.order.filter(id => world.dogs[id].petting);
+  expect(held()).toEqual(['a', 'b']);
+
+  // Frame times below are relative to the last draw while both strokes are held.
+  let pacing = pace({ ...FRESH_PACE, cadence }, 0).state;
+  let carry = 0, last = 0;
+  type End = 'lift' | 'interrupted';
+  const pending: { intent: Pet; when: number; end?: End }[] = [];
+  return {
+    input,
+    pet(intent: Pet, at: number, end?: End) {
+      pending.push({ intent, when: heldMs + at, end });
+    },
+    frame(now: number, elapsed = now - last) {
+      const tick = tickClock(carry, elapsed);
+      carry = tick.carry;
+      last = now;
+      for (let i = 0; i < tick.steps; i++) {
+        const batch = pending.splice(0);
+        world = stepWorld(world, batch.map(event => event.intent), ctx);
+        for (const { intent, when, end } of batch) input.pet(intent, when, end);
+      }
+      const { draw, state } = pace(pacing, now);
+      pacing = state;
+      const ready = draw ? input.takeLifts() : undefined;
+      // Even before its step, a later contact invalidates this dog's earlier lift.
+      const lifts = [...(ready ?? [])].filter(([id]) => !pending.some(({ intent }) => intent.dog === id));
+      return { steps: tick.steps, draw, held: held(), lifts };
+    },
+  };
+}
+
+it('draws a held contact when the lift is still waiting for its step', () => {
+  const f = pacedStrokes();
+  f.pet(key('end'), 0, 'lift');
+  expect(f.frame(15)).toEqual({ steps: 0, draw: true, held: ['a', 'b'], lifts: [] });
+  expect(f.frame(34)).toEqual({ steps: 2, draw: true, held: ['b'], lifts: [['a', 1500]] });
+  expect(f.frame(50).lifts).toEqual([]);
+});
+
+it('carries a stepped lift through a skipped draw to the next draw, even with no new step', () => {
+  const f = pacedStrokes();
+  f.pet(key('end'), 0, 'lift');
+  expect(f.frame(15)).toEqual({ steps: 0, draw: true, held: ['a', 'b'], lifts: [] });
+  expect(f.frame(17)).toEqual({ steps: 1, draw: false, held: ['b'], lifts: [] });
+  f.pet(key('end', 'b'), 20, 'lift');
+  expect(f.frame(32)).toEqual({ steps: 0, draw: true, held: ['b'], lifts: [['a', 1500]] });
+  expect(f.frame(50)).toEqual({ steps: 2, draw: true, held: [], lifts: [['b', 1520]] });
+  expect(f.frame(67).lifts).toEqual([]);
+});
+
+it('keeps a single lift across several steps between draws at 30 Hz', () => {
+  const f = pacedStrokes('eased');
+  f.pet(key('end'), 0, 'lift');
+  expect(f.frame(17)).toEqual({ steps: 1, draw: false, held: ['b'], lifts: [] });
+  expect(f.frame(51)).toEqual({ steps: 2, draw: true, held: ['b'], lifts: [['a', 1500]] });
+  expect(f.frame(67).lifts).toEqual([]);
+});
+
+it.each(['interruption', 'new press'])('retires just one undrawn lift on a pending %s', change => {
+  const f = pacedStrokes();
+  f.frame(15);
+  for (const id of home.order) f.pet(key('end', id), 16, 'lift');
+  expect(f.frame(17)).toEqual({ steps: 1, draw: false, held: [], lifts: [] });
+  if (change === 'new press') f.pet(key('start'), 20);
+  else f.pet(key('end'), 20, 'interrupted');
+  expect(f.frame(32)).toEqual({ steps: 0, draw: true, held: [], lifts: [['b', 1516]] });
+  expect(f.frame(50)).toEqual({ steps: 2, draw: true, held: change === 'new press' ? ['a'] : [], lifts: [] });
+});
+
+it('keeps a key that expired while paused or hidden quiet across the zero-elapsed return draw', () => {
+  const f = pacedStrokes('full', 1400);
+  f.input.setPaused(true);
+  f.input.setPaused(false);
+  // The key was due after another 100 ms of frame time. Active time has not moved.
+  f.pet(key('end'), 0, 'lift');
+  expect(f.frame(4000, 0)).toEqual({ steps: 0, draw: true, held: ['a', 'b'], lifts: [] });
+  expect(f.frame(4017)).toEqual({ steps: 1, draw: true, held: ['b'], lifts: [] });
+  expect(f.frame(4034).lifts).toEqual([]);
 });
