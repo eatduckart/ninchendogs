@@ -63,7 +63,8 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
   function freshSandbox(reset = false) {
     const real = selected.peek().store;
     stopWatching?.();
-    if (reset && real.status.peek() !== 'opening' && real.status.peek() !== 'unavailable') walletHeld = false;
+    if (real.status.peek() === 'opening') walletHeld = true;
+    else if (reset && real.status.peek() !== 'unavailable') walletHeld = false;
     // A hold can start and finish between two reads. A sandbox seeded from that
     // visit needs a deliberate reset from a complete record before it can spend.
     stopWatching = real.unavailableReason.subscribe((reason) => {

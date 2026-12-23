@@ -327,6 +327,68 @@ describe('one whole device copy when a join needs more room', () => {
       expect((await openSaveStore('main', writer)).current()).toEqual(real.current());
     });
 
+    it.each([false, true])('holds a sandbox begun during the first read, returning %s', async (returning) => {
+      const before = await copies(returning ? first : start, returning ? first : start);
+      const { store, ready } = beginSaveStore('main', writer);
+      const session = createSaveSession(store, writer);
+      session.enterSandbox();
+      const initial = session.active();
+      checkPlay(initial);
+      await ready;
+      const expected = returning ? 14 : 10;
+      expect(store.walletBalance()).toBe(expected);
+      checkPlay(initial);
+      session.resetSandbox();
+      expect(session.active().walletBalance()).toBe(expected);
+      expect(session.active().current()).toEqual(store.current());
+      checkPlay(initial);
+      const separate = createSaveSession(store, writer);
+      separate.enterSandbox();
+      expect(separate.active().walletBalance()).toBe(expected);
+      expect(await originals()).toBe(before);
+    });
+
+    it('holds a sandbox begun while the device is opening again', async () => {
+      const before = await copies(first, first);
+      let available = false;
+      const real = await openSaveStore('main', {
+        ...writer, connect: (closed) => available ? connectSaveDb(closed) : Promise.resolve(null),
+      });
+      const session = createSaveSession(real, writer);
+      available = true;
+      const opening = real.retryStorage();
+      expect(real.status.value).toBe('opening');
+      session.enterSandbox();
+      checkPlay(session.active());
+      expect(await opening).toBe(true);
+      expect(real.walletBalance()).toBe(14);
+      checkPlay(session.active());
+      session.resetSandbox();
+      expect(session.active().walletBalance()).toBe(14);
+      expect(await originals()).toBe(before);
+    });
+
+    it('joins care but keeps the sandbox held across a player change during the first read', async () => {
+      const player = playerKey('main', 'player-a');
+      await db.put(STORE_NAME, book, player);
+      await db.put(STORE_NAME, book, lastGoodKey(player));
+      const before = await copies(first, first);
+      const { store, ready } = beginSaveStore('main', writer);
+      const session = createSaveSession(store, writer);
+      session.enterSandbox();
+      const initial = session.active();
+      const selected = session.selectPlayer('main', 'player-a');
+      checkPlay(session.active());
+      await Promise.all([ready, selected]);
+      expect(session.real.walletBalance()).toBe(11);
+      expect(session.active().current().dogs).toEqual(book.dogs);
+      checkPlay(session.active());
+      session.resetSandbox();
+      expect(session.active().walletBalance()).toBe(11);
+      checkPlay(initial);
+      expect(await originals()).toBe(before);
+    });
+
     it('starts an ordinary fresh save with the welcome amount', async () => {
       const real = await openSaveStore('main', writer);
       expect(real.walletBalance()).toBe(10);
