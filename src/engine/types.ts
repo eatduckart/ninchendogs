@@ -16,10 +16,10 @@ import type { PetRegion, TossCamera, Vec2, Vec3, World } from '../sim/types';
 export type Quality = 'low' | 'balanced' | 'high';
 
 /**
- * What the shell asks of the home camera for a toss (gate G2 'home.tossView'): 'follow' as usual;
- * 'widen' eases out to the whole floor at the usual calm pace (while the player chooses a toy, and
- * while a toss waits for that view); 'still' comes to rest where it is, braking calmly, and stays (a
- * toss waits for it, so it is judged in the view drawn).
+ * What the shell asks of the home camera for a toss (gate G2 'home.tossView').
+ * 'follow' uses the usual view. 'widen' eases out to the chosen toss view at the usual calm pace
+ * while the player chooses a toy or a toss waits for that view. 'still' brakes calmly and stays
+ * where it is. A toss waits for it so it is judged in the view drawn.
  */
 export type TossViewAsk = 'follow' | 'widen' | 'still';
 
@@ -121,6 +121,13 @@ export interface GameViewOptions {
   readonly features?: GameFeatures;
   /** Local time for the room's visual lighting only; null keeps the usual daytime light. */
   readonly lightingTime?: () => Date | null;
+  /** Is this loose toy in the player's hand while aiming or waiting to throw? Absent means no. */
+  readonly toyInHand?: (toy: ToyId) => boolean;
+  /**
+   * When true, a 'widen' request and tossViewReady refer to the nearer toss view.
+   * Omitted or false keeps the whole-floor view.
+   */
+  readonly nearerToss?: boolean;
   readonly quality: Quality;
   readonly reducedMotion: boolean;
   /** 0..1 while models download and prepare. */
@@ -156,8 +163,8 @@ export interface GameView {
    */
   askTossView(ask: TossViewAsk): void;
   /**
-   * Whether the last frame drawn stands still as last asked: in the whole-floor view ('widen'), or
-   * anywhere ('still', 'follow'). A toss sent now is judged in the view drawn while it flies.
+   * Whether the last frame drawn stands still as last asked, in the chosen toss view for 'widen'
+   * or anywhere for 'still' and 'follow'. A toss is judged in the view drawn while it flies.
    */
   tossViewReady(): boolean;
   /** Space occupied by the overlay at each edge of the stage, in CSS pixels. */

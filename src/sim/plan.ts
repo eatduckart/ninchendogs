@@ -9,6 +9,7 @@ import type { SpotId, ToyId } from '../game/ids';
 import type { HomeLayout } from '../scenes/home/layout';
 import type { BodyClock, Mind, Routine, SimDog } from './state';
 import type { Desire, Gait } from './body';
+import { clearance, FOOTPRINT_GAP_M, type Footprint } from './footprint';
 import { angleDelta, distance, headingTo } from './math';
 import { ALIGN_M, ALIGN_RAD, arrived, mealPoint, reachablePoint, settlePoint, standOff, type Neighbour } from './navigation';
 import type { BowlState, DogState, Posture, SimEvent, ToyState, Vec2 } from './types';
@@ -98,6 +99,16 @@ export const gaveWayAt = (dog: SimDog, goal: Vec2): boolean => {
 
 export const near = (a: Vec2, b: Vec2, metres: number): boolean => distance(a, b) < metres;
 
+/** A dog is right by another with its head space (footprint.ts headSpace: heads as drawn) this close to the other's. */
+export const PRESS_M = FOOTPRINT_GAP_M + 0.03;
+/** How far a dog steps to give way to another (Mind.giveWay). */
+export const GIVE_STEP_M = 0.1;
+
+/** Whether it let a turn be here (Mind.giveWay) for another dog, one of `bodies`, that is still right by it. */
+export const turnLetBe = (dog: SimDog, giveWay: Mind['giveWay'], self: Footprint, bodies: readonly Neighbour[]): boolean =>
+  giveWay?.turn === true && distance(dog.pos, giveWay.to) < 2 * GIVE_STEP_M &&
+  bodies.some((n) => clearance({ pos: dog.pos, heading: dog.heading, footprint: self }, n) < PRESS_M);
+
 /** Ends the routine; the brain draws the next one on the following step. */
 export const finish = (d: Draft, now: number): void => {
   d.routine = { kind: 'idle', until: now };
@@ -171,6 +182,25 @@ export function besidePlayer(layout: HomeLayout, pack: Pick<DogPack, 'radius'>, 
   const spread = (index - (count - 1) / 2) * 0.7;
   return reachablePoint({ x: layout.player.x + spread, z: layout.player.z - pack.radius * 1.05 }, pack.radius, layout);
 }
+
+/** On its way to a bowl. */
+export const goingToBowl = (r: Routine): boolean => (r.kind === 'food' || r.kind === 'water') && r.stage === 'go';
+
+/** The bowl a food or water routine is about. */
+export const bowlOf = (r: Routine, layout: HomeLayout): HomeLayout['spots']['food-bowl'] | null =>
+  (r.kind === 'food' ? layout.spots['food-bowl'] : r.kind === 'water' ? layout.spots['water-bowl'] : null) ?? null;
+
+/** Waiting its turn at a bowl. */
+export const waitsAtBowl = (r: Routine): boolean => (r.kind === 'food' || r.kind === 'water') && r.stage === 'wait';
+
+/** Nearer the bowl than this, a dog waiting its turn is in the way of the one whose turn it is. */
+const IN_WAY_M = 0.85;
+
+/** Waiting its turn at a bowl, still in the way there. Toys near its way never have it settle here (brain.ts settlesShort): it goes on to its own place. */
+export const waitsInWay = (r: Routine, pos: Vec2, layout: HomeLayout): boolean => {
+  const bowl = waitsAtBowl(r) ? bowlOf(r, layout) : null;
+  return bowl !== null && distance(pos, bowl) < IN_WAY_M;
+};
 
 /** Long enough to cross the room twice; past this a routine gives up quietly. */
 export const TRAVEL_S = 20;

@@ -23,6 +23,8 @@
   --focus-ring: 0 0 0 2px var(--card), 0 0 0 5px var(--ring);
   /* Controls drawn straight over the 3D scene: 3px paper, then 3px ink (docs/DESIGN.md, 3). */
   --focus-ring-scene: 0 0 0 3px var(--card), 0 0 0 6px var(--foreground);
+  --room-ink: var(--foreground);
+  --room-paper: var(--card);
   --target: 2.75rem;
   --column: 36rem;
   --safe-top: env(safe-area-inset-top, 0px);
@@ -36,6 +38,8 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --lift-edge: #10101A;
+    --room-ink: var(--card);
+    --room-paper: var(--foreground);
     --shade: rgba(0, 0, 0, 0.6);
     --scrim: rgba(0, 0, 0, 0.55);
   }
@@ -43,12 +47,16 @@
 
 :root[data-theme="light"] {
   --lift-edge: #E9DCC8;
+  --room-ink: var(--foreground);
+  --room-paper: var(--card);
   --shade: rgba(34, 34, 51, 0.45);
   --scrim: rgba(34, 34, 51, 0.42);
 }
 
 :root[data-theme="dark"] {
   --lift-edge: #10101A;
+  --room-ink: var(--card);
+  --room-paper: var(--foreground);
   --shade: rgba(0, 0, 0, 0.6);
   --scrim: rgba(0, 0, 0, 0.55);
 }
@@ -361,11 +369,13 @@ svg { flex: none; }
 .nd-hud[data-scene-controls^="outline"] .nd-wordmark {
   --edge: 1px;
   --opposite: calc(-1 * var(--edge));
-  text-shadow:
-    var(--opposite) var(--opposite) 0 var(--card), 0 var(--opposite) 0 var(--card),
-    var(--edge) var(--opposite) 0 var(--card), var(--edge) 0 0 var(--card),
-    var(--edge) var(--edge) 0 var(--card), 0 var(--edge) 0 var(--card),
-    var(--opposite) var(--edge) 0 var(--card), var(--opposite) 0 0 var(--card);
+  --edge-colour: var(--card);
+  --wordmark-edge:
+    var(--opposite) var(--opposite) 0 var(--edge-colour), 0 var(--opposite) 0 var(--edge-colour),
+    var(--edge) var(--opposite) 0 var(--edge-colour), var(--edge) 0 0 var(--edge-colour),
+    var(--edge) var(--edge) 0 var(--edge-colour), 0 var(--edge) 0 var(--edge-colour),
+    var(--opposite) var(--edge) 0 var(--edge-colour), var(--opposite) 0 0 var(--edge-colour);
+  text-shadow: var(--wordmark-edge);
 }
 
 /* Fixed CSS pixels keep the touch areas and the camera's edges steady as text grows. */
@@ -394,6 +404,31 @@ svg { flex: none; }
 [data-scene-controls="plain"] .nd-scene-keyline { display: none; }
 .nd-scene-button[aria-expanded="true"] { background: var(--card); border-color: currentColor; }
 .nd-scene-button:focus-visible { box-shadow: var(--focus-ring-scene); }
+
+/* The two room controls keep the same paper and ink order over either
+   theme. The drawer and the controls in a close view have their own rules. */
+@media (forced-colors: none) {
+  .nd-hud[data-scene-controls="outline"] .nd-wordmark {
+    --edge-colour: var(--room-paper);
+    color: var(--room-ink);
+    /* Print the live letters twice at the same position to darken thin strokes. */
+    text-shadow: 0 0 0 currentColor, var(--wordmark-edge);
+  }
+
+  .nd-hud[data-scene-controls="outline"] :is(.nd-topbar, .nd-care-area) > .nd-scene-button {
+    color: var(--room-ink);
+    --focus-ring-scene: 0 0 0 3px var(--room-paper), 0 0 0 6px var(--room-ink);
+  }
+
+  .nd-hud[data-scene-controls="outline"] :is(.nd-topbar, .nd-care-area) > .nd-scene-button .nd-scene-keyline {
+    color: var(--room-paper);
+    fill: currentColor;
+  }
+
+  .nd-hud[data-scene-controls="outline"] .nd-care-area > .nd-scene-button[aria-expanded="true"] {
+    background: var(--room-paper);
+  }
+}
 
 /* The optional edge shading stops inside the Follow view's 6% and 14% clear bands.
    Stay behind notices and controls, even in the wider desktop view. */
@@ -1207,6 +1242,11 @@ svg { flex: none; }
   .nd-icon-button:hover, .nd-care:hover:not([aria-disabled="true"]),
   .nd-choice:hover:not([data-checked], [data-disabled]) { background: var(--muted); }
   .nd-scene-button:hover { border-color: currentColor; }
+  @media (forced-colors: none) {
+    .nd-hud[data-scene-controls="outline"] :is(.nd-topbar, .nd-care-area) > .nd-scene-button:hover:not(:focus-visible) {
+      box-shadow: 0 0 0 1px var(--room-paper);
+    }
+  }
 }
 
 /* ---------- Forced colours ---------- */

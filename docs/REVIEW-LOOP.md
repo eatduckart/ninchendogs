@@ -1164,7 +1164,8 @@ readiness check: `verify`, `review/primary` and, where the merge rule asks for i
 progress or green. A departure goes to the owner as a "Merge audit:" comment on the pull request
 and an owner note. `gate-batch` reads the live build label (Settings, version label) with each page
 and posts an owner note when it differs. The audit does not check the `PRESCREEN` line, the Dec 24
-hold or the late corrections note: no script tells yet which pull requests those cover.
+hold or the late corrections note: no script tells yet which pull requests those cover. Each merge is judged
+by the path lists on `main` just before it, so a list that grows later never marks an earlier merge.
 
 **The inbox.** One pinned issue, "Builder inbox: owner answers". `gate-batch` posts each page as
 `Review page <date> <label>` with a second line `gates=<ids> slug=<artifact slug>`;

@@ -7,9 +7,9 @@
 import { resolveAction, type ActionId, type DogPack } from '../dogs/types';
 import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { clearance, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headSpace, withHead } from './footprint';
-import { angleDelta, clamp, distance, forwardOf, headingTo, turnToward } from './math';
+import { ahead, angleDelta, clamp, distance, forwardOf, headingTo, turnToward } from './math';
 import {
-  ALIGN_M, ALIGN_RAD, alignRoute, arrived, backOut, clearPose, hop, isFree, perchRoute, propExit, settlePoint, steer, stepStraight, type Neighbour,
+  ALIGN_M, ALIGN_RAD, alignRoute, arrived, backOut, clearPose, footprintsAllow, hop, isFree, perchRoute, propExit, settlePoint, steer, stepStraight, sweepClear, turnRound, type Neighbour,
 } from './navigation';
 import { VIEWER_BEYOND_M } from './plan';
 import type { BodyClock, SimDog } from './state';
@@ -46,8 +46,8 @@ export interface Desire {
    */
   readonly firm?: true | 'waiting';
   /**
-   * Where to head first on the way to the goal: the way round what holds a dog up (navigation wayRound,
-   * brain.ts). Absent, it heads straight for the goal.
+   * Where to head first on the way to the goal: the way round what holds a dog up, or round toys on its way to
+   * a bowl (navigation wayRound, brain.ts). Absent, it heads straight for the goal.
    */
   readonly via?: Vec2;
   /**
@@ -61,7 +61,7 @@ export interface Desire {
 const HELD_STAND_S = 0.5;
 const CREEP_MPS = 0.02;
 /** Held up this long on its way somewhere, a toy lying out right by it or under it no longer holds it (it steps past, off or over it). */
-const TOY_UNDER_ESCAPE_S = 1.5;
+export const TOY_UNDER_ESCAPE_S = 1.5;
 /**
  * Held up this long on the spot (BodyWorld.heldHere: stepping to and fro, or rocking its turn one way and
  * back, never more than a few centimetres from where the hold began), a dog shows its idle while it
@@ -189,8 +189,12 @@ export interface BodyWorld {
    * or turning one way and back, on the spot: Mind.onSpot); absent reads as none.
    */
   readonly heldHere?: number;
-  /** A final turn on the spot at a bowl, with the sizes of the toys lying nearby. */
-  readonly bowlTurn?: { readonly heldFor: number; readonly toys: readonly LyingToy[] };
+  /** On its way to a bowl, how long toys have held it up on this trip (Mind.bowlTrip); absent otherwise. */
+  readonly tripFor?: number;
+  /** A turn on the spot goes this way round (+1 or -1) though it is the long way (Mind.turnStep); absent, the short way. */
+  readonly round?: number | null;
+  /** A final turn at a bowl or toward the player, with the sizes of the toys lying nearby. */
+  readonly stillTurn?: { readonly visit: boolean; readonly heldFor: number; readonly toys: readonly LyingToy[] };
 }
 
 const show = (f: BodyFrame, action: ActionId, now: number, phase: DogState['posturePhase'], extra: Partial<BodyFrame> = {}): BodyFrame => ({
@@ -253,6 +257,32 @@ function easeToward(f: BodyFrame, reach: Vec2, contactAt: number, w: BodyWorld):
     w.neighbours.every((n) => { const d = distance(pos, n.pos); return n.radius <= 0 || d >= pack.radius + n.radius || d >= distance(f.pos, n.pos); });
   const to = clear ? pos : f.pos;
   return clearPose(from, [{ pos: to, heading }, { pos: to, heading: f.heading }, { pos: f.pos, heading }], self, w.neighbours);
+}
+
+/**
+ * In a visit with a toy still in its grip, a second toy can leave no clear
+ * turn in either direction. Round it with a short step toward the player.
+ * The same sweep and spacing checks apply all the way round the turn.
+ */
+function carryRound(f: BodyFrame, target: number, w: BodyWorld, neighbours: readonly Neighbour[]): BodyFrame | null {
+  const { pack, layout } = w;
+  const toys = neighbours.filter((n) => n.toy);
+  if (!toys.length) return null;
+  const self = withHead(pack, true, HEAD_DOWN.has(f.action));
+  if (sweepClear(f.pos, f.heading, target, 1, self, toys) || sweepClear(f.pos, f.heading, target, -1, self, toys)) return null;
+
+  const step = pack.walkSpeed * SIM_DT;
+  const pos = settlePoint(ahead(f.pos, target, step), pack.radius, layout);
+  const moved = distance(f.pos, pos), travel = (f.body.carryTurnM ?? 0) + moved;
+  const viewer = viewerFrom(layout.player);
+  if (moved <= 1e-6 || moved > step + 1e-9 || travel > pack.radius || distance(pos, viewer) >= distance(f.pos, viewer) ||
+    !isFree(pos, pack.radius, layout) || perchHeightAt(layout, pos) !== perchHeightAt(layout, f.pos)) return null;
+  // Let the turn ease with the step as it follows the edge of a prop.
+  const heading = turnToward(f.heading, target, Math.min(STILL_TURN_RATE * SIM_DT, moved / pack.radius));
+  if (!footprintsAllow(f, { pos, heading }, self, neighbours)) return null;
+  return show(f, resolveAction(pack, 'carry'), w.now, null, {
+    pos, heading, speed: moved / SIM_DT, body: { ...f.body, carryTurnM: travel },
+  });
 }
 
 export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyResult {
@@ -341,7 +371,8 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
     // that toy no longer holds it, so it steps or turns past it, or off it, rather than standing there for good
     // (the review of the toss fixes found a dog backing out from its bowl held by a toy under it for 15 s, and
     // one 3 cm from a ball it could neither turn from nor walk past, through one routine after another).
-    const neighbours = (w.heldFor ?? 0) >= TOY_UNDER_ESCAPE_S
+    // (On its way to a bowl only this trip's own count says so, BodyWorld.tripFor.)
+    const neighbours = Math.min(w.heldFor ?? 0, w.tripFor ?? Infinity) >= TOY_UNDER_ESCAPE_S
       ? w.neighbours.filter((n) => !n.toy || clearance({ pos: f.pos, heading: f.heading, footprint: self }, n) >= 2 * FOOTPRINT_GAP_M)
       : w.neighbours;
     // Out of a prop's circle it backs straight out, keeping its heading, and turns only once clear.
@@ -352,8 +383,8 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
       ? backOut(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, neighbours, SIM_DT, self)
       : route.hop
       ? hop(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, neighbours, SIM_DT, glide, self)
-      // (A firm goal held up a moment: on by the way round what holds it, Desire.via.)
-      : steer(f.pos, f.heading, desire.via && route.target === desire.goal ? desire.via : route.target, speed, pack.radius, neighbours, w.layout, SIM_DT, self);
+      // (A firm goal held up a moment, or a bowl with toys near the way: on by the way round, Desire.via.)
+      : steer(f.pos, f.heading, desire.via && (route.target === desire.goal || align) ? desire.via : route.target, speed, pack.radius, neighbours, w.layout, SIM_DT, self);
     // Held up and all but still for a while: it stands, rather than walking or trotting on the spot.
     // (Waiting for a toy still in the air to come down, it stands at once.)
     // Held up on the spot a while longer (stepping to and fro within a few centimetres; its routine finds
@@ -384,21 +415,28 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
   const target = faceHeading(desire.face, f.pos, w.layout.player);
   const facing = target === null || Math.abs(angleDelta(f.heading, target)) < FACE_TOLERANCE;
   // A turn on the spot that would swing its muzzle or hind end into another dog's body waits until it is clear.
-  const turned = target === null ? f.heading : turnToward(f.heading, target, STILL_TURN_RATE * SIM_DT);
+  let turned = target === null ? f.heading : w.round ? angleDelta(0, f.heading + w.round * STILL_TURN_RATE * SIM_DT) : turnToward(f.heading, target, STILL_TURN_RATE * SIM_DT);
   let heading = f.heading;
   if (turned !== heading) {
     const self = withHead(pack, w.holding, HEAD_DOWN.has(f.action));
-    const turn = w.bowlTurn;
-    // At the bowl a small toy behind the dog can hold its last turn. After the
-    // usual wait, and while turning inside the extra walking margin, use the
-    // toy's own radius. Keep the full footprint gap and every other neighbour.
+    const turn = w.stillTurn;
+    // Use each toy's size for the whole arc toward the player. At a bowl,
+    // use it only after the usual wait inside the extra walking margin.
+    // Both keep the full footprint gap, muzzle and every other neighbour.
     const neighbours = !turn ? w.neighbours : w.neighbours.map((n) => {
       if (!n.toy || n.dog) return n;
       const gap = clearance({ pos: f.pos, heading, footprint: self }, n);
-      if (gap >= 2 * FOOTPRINT_GAP_M || (gap >= FOOTPRINT_GAP_M && turn.heldFor < TOY_UNDER_ESCAPE_S)) return n;
+      if (!turn.visit && (gap >= 2 * FOOTPRINT_GAP_M || (gap >= FOOTPRINT_GAP_M && turn.heldFor < TOY_UNDER_ESCAPE_S))) return n;
       const toy = turn.toys.find((t) => t.pos === n.pos);
       return toy && toy.reach < n.footprint.halfWidth ? { ...n, footprint: { ...n.footprint, halfWidth: toy.reach } } : n;
     });
+    if (turn?.visit && target !== null) {
+      if (w.holding && desire.face === 'player') {
+        const step = carryRound(f, target, w, neighbours);
+        if (step) return { ...step, finished, contact, settled: false, held: false };
+      }
+      turned = turnRound(f.pos, heading, target, STILL_TURN_RATE * SIM_DT, self, neighbours);
+    }
     heading = clearPose({ pos: f.pos, heading }, [{ pos: f.pos, heading: turned }], self, neighbours).heading;
   }
   if (desire.posture !== 'stand' && facing) {

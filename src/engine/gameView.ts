@@ -24,7 +24,7 @@ import { createDogActor, type ActorHit, type DogActor } from './dogActor';
 import { EYE_SHARE, lookTargetFor } from './gazeTarget';
 import { dogWins } from './pickGeometry';
 import { asGameViewError, GameViewError } from './errors';
-import { interpolateDog, lerp, safeAlpha } from './interpolate';
+import { lerp, poseSteadier, safeAlpha } from './interpolate';
 import { stageModelDecoder } from './loaders';
 import { fetchModelBytes } from './loadModel';
 import { hardwareScalingLevel, QUALITY_PROFILES } from './quality';
@@ -230,6 +230,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     let contextLost = false;
     let disposed = false;
     let lastWall = performance.now();
+    const steadiers = new Map<DogId, ReturnType<typeof poseSteadier>>();
     let lastSim: number | null = null;
     const lost = readyEngine.onContextLostObservable.add(() => {
       contextLost = true;
@@ -298,7 +299,9 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
             actor.hide();
             return [];
           }
-          const pose = interpolateDog(prev.dogs[actor.id], state, a);
+          const steady = steadiers.get(actor.id) ?? poseSteadier();
+          steadiers.set(actor.id, steady);
+          const pose = steady(prev.t, curr.t, prev.dogs[actor.id], state, a);
           return [{ actor, state, pose, elevation: perchHeightAt(layout, pose) }];
         });
         // The camera moves first, so every dog looks at where it is this frame.
@@ -322,7 +325,10 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
           && placed.every(({ actor }) => (actor.debug.face()?.face.z ?? -1) > 0.1);
         const mode = options.features?.['home.closeUp'];
         const closeHead = closeUp && mode && mode !== 'room' ? byId.get(closeUp)?.debug.face()?.headAt : undefined;
-        home.update({ prev, curr, alpha: a, simTime, gripOf: (dog) => byId.get(dog)?.grip ?? null, facesClearForBird, closeHead });
+        home.update({
+          prev, curr, alpha: a, simTime, gripOf: dog => byId.get(dog)?.grip ?? null,
+          toyInHand: options.toyInHand, facesClearForBird, closeHead,
+        });
         if (contextLost) return;
         readyEngine.beginFrame();
         readyScene.render();
