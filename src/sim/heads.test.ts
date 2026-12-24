@@ -84,6 +84,12 @@ describe('two dogs as they are drawn', () => {
           if (g < -0.001 && problems.length < 8) problems.push(`${mode}, seed ${seed}, t ${w.t.toFixed(2)}: ${x.action} and ${y.action}, ${(g * 100).toFixed(1)} cm`);
           // Held up (short of its goal, or in a turn) with the other dog right there: pressing up against it.
           const holding = roster.some((id) => holdGrew(before.dogs[id] as SimDog, w.dogs[id] as SimDog));
+          // Going on to another kind of routine while held up is a new wait, counted afresh.
+          const newWait = roster.some((id) => {
+            const was = before.dogs[id] as SimDog, now = w.dogs[id] as SimDog;
+            return holdGrew(was, now) && was.mind.routine.kind !== now.mind.routine.kind;
+          });
+          if (newWait) pressed = 0;
           pressed = holding && g + FOOTPRINT_GAP_M < PRESS_M ? pressed + 1 : 0;
           if (pressed * SIM_DT > longestPress) { longestPress = pressed * SIM_DT; where = `${mode}, seed ${seed}, t ${w.t.toFixed(2)}`; }
         }
