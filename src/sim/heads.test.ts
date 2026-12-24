@@ -73,7 +73,8 @@ describe('two dogs as they are drawn', () => {
       for (let seed = 1; seed <= 12; seed++) {
         let w = createWorld(ctx, { seed, roster });
         const intents = play(seed * 131, roster);
-        let pressed = 0;
+        // Each dog's own wait, while the two are pressed together.
+        const pressed = new Map<string, number>();
         for (let step = 0; step < 60 * 90; step++) {
           const before = w;
           w = stepWorld(w, intents(w), ctx);
@@ -84,8 +85,14 @@ describe('two dogs as they are drawn', () => {
           if (g < -0.001 && problems.length < 8) problems.push(`${mode}, seed ${seed}, t ${w.t.toFixed(2)}: ${x.action} and ${y.action}, ${(g * 100).toFixed(1)} cm`);
           // Held up (short of its goal, or in a turn) with the other dog right there: pressing up against it.
           const holding = roster.some((id) => holdGrew(before.dogs[id] as SimDog, w.dogs[id] as SimDog));
-          pressed = holding && g + FOOTPRINT_GAP_M < PRESS_M ? pressed + 1 : 0;
-          if (pressed * SIM_DT > longestPress) { longestPress = pressed * SIM_DT; where = `${mode}, seed ${seed}, t ${w.t.toFixed(2)}`; }
+          for (const id of roster) {
+            const was = before.dogs[id] as SimDog, now = w.dogs[id] as SimDog, held = holdGrew(was, now);
+            // Going on to another kind of routine while held up is a new wait of its own, counted afresh.
+            const so = held && was.mind.routine.kind !== now.mind.routine.kind ? 0 : pressed.get(id) ?? 0;
+            const s = holding && g + FOOTPRINT_GAP_M < PRESS_M ? so + 1 : 0;
+            pressed.set(id, s);
+            if (held && s * SIM_DT > longestPress) { longestPress = s * SIM_DT; where = `${mode}, seed ${seed}, t ${w.t.toFixed(2)}`; }
+          }
         }
       }
     }

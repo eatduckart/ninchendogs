@@ -6,6 +6,7 @@
  * Every rule gives a reading, and a reading above the rule's ceiling is reported with its seed and a
  * line that plays the same run again. A ceiling is not the ideal: it stands a little above `worst`,
  * the largest reading in 444 hours of play on 2026-12-21, so play can only get better from here.
+ * (Servings let be and dry trips to the water: measured again in 141 hours on 2026-12-23, round toys to a bowl.)
  * When a correction lands, measure again (robot.test.ts says how) and lower both.
  */
 import { GATE_SWITCHES, gateValue, RELEASE_SWITCHES } from '../config/gates';
@@ -481,8 +482,8 @@ export const RULES: readonly Rule[] = [
   { name: 'a toss is answered', unit: 's', worst: 6.39, ceiling: 8, follow: tossAnswered(false) },
   { name: 'no toss goes without a word', unit: 'tosses', worst: 0, ceiling: 0, follow: tossAnswered(true) },
   { name: 'a serving is enjoyed', unit: 's', worst: 150, ceiling: 180, follow: servingAnswered(false) },
-  { name: 'a serving is not let be', unit: 'servings let be in ten minutes', worst: 6, ceiling: 7, follow: servingAnswered(true) },
-  { name: 'trips to the water end in a sip', unit: 'dry trips in ten minutes', worst: 13, ceiling: 15, follow: dryTrips },
+  { name: 'a serving is not let be', unit: 'servings let be in ten minutes', worst: 3, ceiling: 6, follow: servingAnswered(true) },
+  { name: 'trips to the water end in a sip', unit: 'dry trips in ten minutes', worst: 4, ceiling: 6, follow: dryTrips },
   { name: 'a stroke is answered at once', unit: 'strokes', worst: 0, ceiling: 0, follow: strokeAnswered },
   { name: 'one routine at a time ends', unit: 's', worst: 50, ceiling: 61, follow: lasting((d) => `${d.mind.routine.kind} ${d.mind.routine.until}`) },
   { name: 'no routine runs past its end', unit: 's past', worst: 0, ceiling: 0.02, follow: eachDog((d, _was, _pack, s) => s.next.t - d.mind.routine.until) },

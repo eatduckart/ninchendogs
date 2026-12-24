@@ -13,24 +13,26 @@ const query = new URLSearchParams(location.search);
 const startHour = Number(query.get('hour') ?? '8');
 const localTime = new Date(2026, 11, 21, startHour);
 const lamps = query.has('lamps');
+const visitor = query.has('visitor');
+const fineClock = lamps || visitor;
 const wholeFloor = query.get('camera') === 'far';
 const features: GameFeatures = {
   'home.outside': 'pocket-park', 'home.daylight': lamps ? 'local-clock-lamps' : 'local-clock',
-  'home.outsideLife': lamps && query.has('visitor') ? 'bird' : 'still',
+  'home.outsideLife': visitor ? 'bird' : 'still',
 };
 const ctx = { layout: HOME, packs: new Map(DOG_PACKS.map((pack) => [pack.id, pack])), features };
 const world = createWorld(ctx, { seed: 42, roster: DOG_PACKS.map((pack) => pack.id) });
-// Anchor the lamp study before the view takes its first wall reading.
+// Anchor the fine clock before the view takes its first wall reading.
 const origin = performance.now();
 let wallMs = origin;
 const useStudyTime = () => Object.defineProperty(performance, 'now', { configurable: true, value: () => wallMs });
-if (lamps) useStudyTime();
+if (fineClock) useStudyTime();
 const view = await createGameView(canvas, DOG_PACKS, { layout: HOME, features, quality: 'balanced', reducedMotion: lamps && wholeFloor, lightingTime: () => localTime, timeoutMs: 120_000 });
 for (const pack of DOG_PACKS) view.setOutfit(pack.id, pack.defaultOutfit, localTime);
 if (!lamps && wholeFloor) view.askTossView('widen');
 // A manually stepped capture clock controls view wall seconds, not the game clock.
 // Hold the ordinary starting idle scene, letting the existing idle, gaze and vitals advance.
-if (!lamps) {
+if (!fineClock) {
   wallMs = performance.now();
   useStudyTime();
 }
@@ -45,7 +47,7 @@ function render() {
   view.render(current, current, 0);
 }
 const bird = EngineStore.LastCreatedScene!.getTransformNodeByName('bird-garden');
-const clock = lamps ? lampClock((seconds) => {
+const clock = fineClock ? lampClock((seconds) => {
   elapsed = seconds;
   wallMs = origin + seconds * 1000;
   render();
@@ -61,11 +63,19 @@ function draw() {
 function readRoom() {
   const scene = EngineStore.LastCreatedScene!;
   // The floor receives both pairs of lamps. The garden has its own, separate lights.
-  const active = scene.getMeshByName('floor: honey oak floor')!.lightSources.filter((light) => light.isEnabled());
+  const floor = scene.getMeshByName('floor: honey oak floor')!;
+  const active = floor.lightSources.filter((light) => light.isEnabled());
+  const sun = active.find((light) => light.name === 'window sun');
+  const casters = !lamps && floor.receiveShadows && sun?.shadowEnabled
+    ? sun.getShadowGenerator()?.getShadowMap()?.renderList : null;
   return {
     daylight: active.filter((light) => !light.name.startsWith(SIDE_LAMP_ID)).map((light) => light.intensity),
     lamps: active.filter((light) => light.name.startsWith(SIDE_LAMP_ID)).map((light) => light.intensity),
     shadows: DOG_PACKS.filter(({ id }) => {
+      if (!lamps) {
+        const root = scene.getTransformNodeByName(`dog ${id}`);
+        return root && casters?.some((mesh) => mesh.isEnabled() && mesh.isVisible && mesh.isDescendantOf(root));
+      }
       const mesh = scene.getMeshByName(`soft shadow under dog ${id}`);
       return mesh?.isEnabled() && mesh.isVisible && mesh.visibility > 0;
     }).length,
@@ -89,7 +99,7 @@ Object.assign(window, { lightStudy: {
     localTime.setHours(0, 0, Math.round(minute * 60), 0);
     draw();
     painter.drawImage(canvas, 0, 0, output.width, output.height);
-    return { png: output.toDataURL('image/png').split(',')[1], probe: view.debug.probe(), room: lamps ? readRoom() : undefined };
+    return { png: output.toDataURL('image/png').split(',')[1], probe: view.debug.probe(), room: fineClock ? readRoom() : undefined };
   },
   framing: () => view.debug.framing(),
 } });

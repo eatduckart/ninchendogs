@@ -11,8 +11,9 @@
  *   short of it, lowers its nose to it with its pickup reach-down, and as its nose meets the toy (the
  *   clip's contact) the toy rolls (or slides) a short way along the floor, on from its nose and to the
  *   side, to clear floor off the dog's way (nudgeFlight), never tumbling, as a short flight every dog
- *   keeps clear of (world.ts starts it, brain.ts carries it out). So no dog ever stands, eats or walks
- *   over a toy. A dog never noses aside a toy it has just set down (world.ts), so it never pushes away
+ *   keeps clear of (world.ts starts it, brain.ts carries it out). So no dog stands, eats or walks
+ *   over a toy, but for one held up beside it for a while that then steps past it (body.ts TOY_UNDER_ESCAPE_S; on
+ *   its way to a bowl in one walk, world.ts stepsPast). A dog never noses aside a toy it has just set down (world.ts), so it never pushes away
  *   what it has just let go of.
  * - A tossed toy stays in the player's sight (sightBodies): from the toss until SIGHT_AFTER_S after
  *   it lands, the floor between it and the camera, as far out as a dog standing there would hide it,
