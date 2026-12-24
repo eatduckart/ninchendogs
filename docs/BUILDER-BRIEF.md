@@ -428,7 +428,7 @@ takes about 34 min, 82% in the browser step on one worker
 (`.github/actions/verify/action.yml:27-70`).
 
 **Code.** `.github/workflows/pr.yml` (`verify` 60 min, then `preview`), `deploy.yml` (verify,
-then rules and indexes, then Hosting), `playwright.config.ts:24-51` (Pixel 7, 390 x 844
+then the test address; rules, indexes and the family site are `release.yml`), `playwright.config.ts:24-51` (Pixel 7, 390 x 844
 Chromium, desktop).
 
 **Slice.** Jobs for typecheck, lint, unit, rules, build (with the bundle guard) and one per
@@ -442,8 +442,8 @@ browser project; build once, browser jobs download that `dist`; a final job name
 - [ ] Typecheck, lint, unit, rules, build and all three browser projects named and needed.
 - [ ] Per-job totals equal the last single-job run: Vitest 140 files, 1,927 passed, 1
       skipped; rules 89; browser 34 run, 8 skipped (12, 12, 10).
-- [ ] `preview` still waits for `verify`; deploy still ships rules and indexes before Hosting.
-- [ ] Done only when its own `main` run reaches live (live build label equals `main`'s head).
+- [ ] `preview` still waits for `verify`; a release still ships rules and indexes before Hosting.
+- [ ] Done only when its own `main` run reaches the test address.
 - [ ] As the loop's dry run, its head shows `verify` from parallel jobs, `review/primary` and
       `review/second`.
 

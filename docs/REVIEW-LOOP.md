@@ -1254,16 +1254,18 @@ its summary. The family site moves only with `.github/workflows/release.yml`:
 2. Whoever runs it posts that commit and the owner's words on the inbox first, then:
    `gh workflow run release.yml --ref main -f commit=<the full 40-character commit>`
 3. The run refuses a commit that is not on `main`, or whose own checks and deploy did not pass. It
-   builds that commit again, tests the bundle on the phone project, puts out the rules and indexes,
-   then the site.
+   builds that commit again, checks that the bundle carries its label, tests it on the phone project,
+   puts out the rules and indexes, then the site. When merges come close together GitHub may cancel a
+   deploy run that is still waiting: run that one again first, or choose the next commit.
 4. Afterwards check the build label on ninchendogs.com (Settings) against the commit, and note it on
    the inbox as the version to go back to.
 
-**The way back** is the same run with the earlier commit. It also brings back that commit's rules and
-indexes. Once a build that writes the new save format has been released, never go back to one that
-cannot read it. The rules go out before the site, so a newer build still open on a phone may not
-sync until it is loaded again; its own copy is kept. If GitHub is not reachable, the owner can bring back the earlier version in the
-Firebase console, under Hosting, release history; the rules stay as they are then.
+**The way back** is the same run with the earlier commit. It also brings back that commit's rules;
+newer indexes stay, which does no harm. Once a build that writes the new save format has been
+released, never go back to one that cannot read it. The rules go out before the site, so a newer
+build still open on a phone may not sync until it is loaded again; its own copy is kept. If GitHub is
+not reachable, the owner can bring back the earlier version in the Firebase console, under Hosting,
+release history; the rules stay as they are then.
 
 **Two things to know.** Never re-run a deploy run from before this change: a re-run uses the workflow
 of its own commit, which still publishes the family site. And the test address can be ahead of the

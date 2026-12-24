@@ -190,4 +190,5 @@ jobs:
         if: steps.key.outputs.present == 'yes'
         env:
           ADDRESS: ${{ steps.publish.outputs.details_url }}
-        run: echo "The test address: $ADDRESS" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "The test address: $ADDRESS" >> "$GITHUB_STEP_SUMMARY"
