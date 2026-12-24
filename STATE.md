@@ -17,6 +17,41 @@ entry of that date records the change.
 
 ## Entries
 
+### 2026-12-24 · Builder questions Claude answered (9:02 am to 4:59 pm Eastern)
+
+Copied from the inbox issue: each `ANSWER ... by=claude` posted since the lines above were
+put together, from 9:02 am through 4:59 pm Eastern on Dec 24 (17 answers).
+Passed on to the owner (`to=owner`): C66. Carried `correction=approved`: none. Carried `after=3h`: none.
+
+- Lane B · B75 · one stop in `verify` on the log pull request #152: a review-page test read the real clock, and its sample page had passed its 72 hours · option 1: a separate test-only fix now, by Lane S (B75-S), with nothing else merging before it and no rerun of c7bcfe0; #152 then takes `main` in, and waits until the hold ends if it is not merged by noon Eastern · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8035422820)
+- Lane S · B75-S (follows B75) · the same, for Lane S · open the test-only fix on its own branch: pass `NOW` to the first `inboxState` call of that test and change nothing else; it needs `verify` and both reviews, with the merge before noon Eastern · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8035423282)
+- Lane B · B76 (follows B75) · no fix had appeared from Lane S 21 minutes on · option 1: Lane B takes the one test argument on a `codex/` branch, draft first, with `verify` and both reviews on the same head; #152 is not touched · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8036125583)
+- Lane S · B76-S (follows B76) · the same, for Lane S · Lane B makes the fix, which replaces B75-S points 1 to 3 and 5; #152 stays with Lane S, and waits until the hold ends if it is not merged by noon Eastern · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8036125967)
+- Lane A · A201 (follows B76-S) · whether a Claude session could bring `main` into #152 before the 11 am push time · option 2: #152 stays open until the hold ends; after noon it is not a small fix the owner asked for, and the regular log step merges `main` in when it next adds entries · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8037192659)
+- Lane A · A202 (follows A190) · four robot readings in the night run on c0489fe: one trot step 0.000794 m/s over its allowance, and three waits of 3.65 to 3.85 s against 3.6 s · option 2: Lane S takes the readings after the hold (A202-S); all four were replayed, none calls for a release change, both ceilings stay and the run is not started again · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8038685722)
+- Lane S · A202-S (follows A202) · the same, for Lane S · reading only, after the hold: test the causes one change at a time, and count both kinds over the same sessions before and after #150; no ceiling, game change or rerun · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8038686121)
+- Lane A · A203 (follows A202) · two Chromium drink-and-reload cases ran out of time in the same night run, with no lower count reported · option 1: check the two cases locally on exactly c0489fe as separate evidence, not a condition of the release; running out of time is "not known", never a pass, and the limit stays · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8039154010)
+- Lane C · C63 · who posts the noon freeze note, so that the owner gets it once · option 1: Lane A posts the one note for the release (C63-A) and Lane C posts none; its holds stand (the lamps under C49, the visitor under C56, G29 local) · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8039473970)
+- Lane A · C63-A (follows C63) · the same, for Lane A · post the one freeze note at noon Eastern as `lane-A-freeze-1`, naming the live build and the corrections still waiting (#142, #144, #145) · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8039474372)
+- Lane B · C63-B (follows C63) · the same, for Lane B · Lane A posts the one freeze note, so Lane B posts none and tells the owner its position in its own chat · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8039474689)
+- Lane S · C63-S (follows C63) · the same, for Lane S · Lane A posts the one freeze note, so Lane S posts none and tells the owner its position in its own chat · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8039475035)
+- Lane C · C64 (follows C63) · what confirms that the Dec 24 release is out, for C49 and january-local-start · option 1: wait for a `NOTE lane=A item=release` line that names the confirmed family build, or the owner's own word; a live c0489fe alone does not count, and G29 also needs #154 on `main` with its first run at the test address · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8045036489)
+- Lane A · C64-A (follows C64) · the same, for Lane A · post one release line once the release pass is complete and no small fix the owner asked for is open, naming the full commit and the build label read on the family site; the line does not end the hold · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8045036809)
+- Lane C · C65 (follows C64) · whether the deploy change #154, ready on 44bfe1c, waits for that line too · option 1: it waits, to keep the order in the brief; once the line is here any awake Codex lane may merge it on a fresh check of the rule and watch its first run reach the test address, with no release run · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8046468054)
+- Lane A · C65-A (follows C65) · the same, for Lane A · post the release line now if the pass is complete, or a short note of what is still open; anything the pass finds goes up as a question before #154 merges · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8046468354)
+- Lane C · C66 (follows C65) · no release line 45 minutes on, and no way for a lane to tell whether a request of the owner's is still open · option 1, `to=owner`: the owner confirms that c0489fe is the release with nothing more to fix, or brings the release watch back; this does not go ahead by itself after 3 hours, and until then c0489fe stays live and #154 and the holds stand · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8047542009)
+
+### 2026-12-24 · Use the sample page time in the inbox test ([#153](https://github.com/eatduckart/ninchendogs/pull/153), `c0489fe`)
+
+The review-page test now measures the sample page against its own fixture time. The inbox script and the game are unchanged.
+
+- **Automated** — The example reproduced on `942091d`. All 52 review-loop tests pass after the one-argument change. The expiry boundary is unchanged. CI passed with 2,863 tests passing and three skipped in the unit job.
+- **Emulated** — Hosted preview `756f954` in Chrome 159 at 390 × 844, 340 × 780, 360 × 780, 884 × 1104 and 1280 × 800. Guest settings, Care, Toy, focus return and control fit passed.
+- **Real device** — Not yet.
+- **Not checked** — Physical phones and installed apps.
+
+*Log note: a test-only change, asked for in inbox answers B75 and B76 after one stop in `verify` on #152. It has no checklist row and no gate package.*
+
 ### 2026-12-24 · Builder questions Claude answered (6:12 pm on Dec 23 to 1:02 am Eastern)
 
 Copied from the inbox issue: each `ANSWER ... by=claude` posted since the previous log pull
