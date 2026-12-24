@@ -84,7 +84,7 @@ Recommendations are in brackets.
 | G1 Who they are | A one-page sheet per dog: traits to behaviours, favourite foods and toys, real tricks and habits, moods that were especially them, anything to correct or leave out [the brief plus the documented habits; Remy the picky eater, Loki the food lover, steady and determined]; a quiet "who's home today" choice (both, Remy, Loki) [in Settings, default both, no explanation shown] | **Decided 2026-12-15** (log below). Two follow-up proposals (shy/mischievous mood reading and four new habit captions) **stay held** until the owner confirms | `dogs.newMoods` (held), `captions.newHabits` (held) |
 | G2 Home | Framing and camera [first recommended: a fixed portrait diorama, dogs filling the top 60%; the review page recommended Follow, which was chosen]; backdrop [a 3D room rebuilt on the cover-art composition: arched window, rug, beds, bowls, painted view]; who the player is on screen [an unseen hand] | **Decided 2026-12-17** (log below): Follow, keep this room, an unseen hand. **Follow-up decided 2026-12-19:** tuned Follow goes live, and for a toss the view eases out to the whole floor (`widen`) | `home.camera` (decided), `home.tossView` (decided `widen`; `stay` kept as a dev-mode choice) *(2026-12-20: the deferred close-up is G20; the painted view and fixed daylight give way to G26 once accepted; "keep this room" stands for the interior, and its size is open again in G15; see the Dec 24 push below)* |
 | G3 HUD and navigation | Status [picture "want" chips per dog, full meters one tap away]; navigation [labelled bottom tabs, home as the hub; unbuilt tabs hidden]; care controls [3 to 4 large labelled buttons] | **Decided 2026-12-15** (log below); **changed 2026-12-17**: tapping a dog opens nothing (the card is removed) and outfits move to a Wardrobe section in Settings. **Confirmed 2026-12-19** in [round B](../gates/dec25-20261219/g3-wardrobe/index.html). Wardrobe stays in Settings. *(2026-12-20: a tap or the start of a stroke on a dog opens the close-up and Wardrobe moves there as an icon (G20); the wordmark, Settings and Care become icon-only (G21); drag-to-throw joins the Toy button (G24); see the Dec 24 push below)* | `hud.status`, `hud.care` (both decided) |
-| G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Play **decided 2026-12-18**: toy tosses and fetch, resting faces to the room and a stroke that slides onto a dog (log below). **Everyday care decided 2026-12-19** in [round B](../gates/dec25-20261219/g4-care/index.html). Keep the touch, wake, asking and meal routines, a brighter look, all four foods and a glance with a caption for a full bowl. *(2026-12-20: petting moves into the close-up (G20); the bowl lowers with play (G23); rest turns reach the beds (G22); fetch gains invisible practice (G24); food gets its own looks and a pour (G25); see the Dec 24 push below. 2026-12-21: when a dog may face away is settled, log below. 2026-12-22: at its full bowl a dog held by a toy may finish its last turn nearer the toy, never over it, which takes the place of the step aside and the small step approved earlier that day; the facing limit counts while a dog stands at a bowl; logs below)* | `care.boost`, `care.waterRefill` (both decided) |
+| G4 Care loop | Petting, feeding and watering interactions; how wants show in each dog's character; what good care gives [a visible "attentive" boost]; the pantry before the shop exists [stocked] | Play **decided 2026-12-18**: toy tosses and fetch, resting faces to the room and a stroke that slides onto a dog (log below). **Everyday care decided 2026-12-19** in [round B](../gates/dec25-20261219/g4-care/index.html). Keep the touch, wake, asking and meal routines, a brighter look, all four foods and a glance with a caption for a full bowl. *(2026-12-20: petting moves into the close-up (G20); the bowl lowers with play (G23); rest turns reach the beds (G22); fetch gains invisible practice (G24); food gets its own looks and a pour (G25); see the Dec 24 push below. 2026-12-21: when a dog may face away is settled, log below. 2026-12-22: at its full bowl a dog held by a toy may finish its last turn nearer the toy, never over it, which takes the place of the step aside and the small step approved earlier that day; the facing limit counts while a dog stands at a bowl; the closer turn at a full bowl is approved and still to build (#142 is open and waits for the end of the Dec 24 hold), and one brief drawn touch in it is accepted; a dog sets its first toy down before going after another, by the small fix (#145, open). 2026-12-23: a dog may turn a little before it sets a toy down, as a later correction; a held-up dog's heading is drawn steady, in the Dec 24 release (#149); the 1.2 s limit on two dogs pressing up against each other stays, with its test; logs below)* | `care.boost`, `care.waterRefill` (both decided) |
 | G5 Meshy re-rig | Per dog: side-by-side clips, current rig against the Meshy rig, close portrait framing; which library clips to keep; switch now, keep current or retry. His signature motions (paws-up greeting, sphinx rest, slow stroll) compared first | **Decided 2026-12-17**: both dogs approved in motion (Remy round 6, Loki round 7) and in the game; both packs integrated in PR 18 after PRs 14 and 17, with the in-game choices logged in PR 20 *(2026-12-20: "side by side without touching" gives way to the dogs going around each other (G22) once accepted; the approved packs stand)* | |
 | G6 Brand and first run | Wordmark and app icon with both dogs (needs a 2D Loki mark: Krea candidates and variants); first-run flow [one tap, straight into the home]; sign-in prompt [after the first care session, with Later]; copy voice | **Decided 2026-12-15** with G6b (log below). **Timing decided 2026-12-19** in [round B](../gates/dec25-20261219/g6-offer/index.html). Only care the player starts counts. Hosted Google sign-in stays on hold. | |
 
@@ -114,16 +114,16 @@ by the freeze ships switched off and may follow on Jan 3 (D37).
 | Gate | Cards (what the owner will be asked) | Status | Switches |
 |---|---|---|---|
 | G20 Close-up view | The view easing in on one dog after a tap or the start of a stroke, with only Back and Wardrobe icons and petting only there; the Wardrobe picker inside it; the stay: the dog settles while touched, returns to its own plans about 20 s after the hand lifts, and the camera goes with it until Back | Open; switch provisional at today's behaviour. One more try each for the camera and the stay (2026-12-21), and one more correction for the companion's turn (2026-12-22, logs below). Round 1 (key-pose stills) **answered with feedback 2026-12-22** (log below): the smaller dog's distance stands and the taller dog comes nearer in proportion; one more camera correction approved the same day, and a further camera-only one aiming at Jan 3 (2026-12-22, log below); round 2 open | `home.closeUp` |
-| G21 Scene controls | The icon-only wordmark, Settings and Care in three treatments side by side: plain ink, a thin paper outline [recommended], the outline plus an edge gradient. Drawer buttons keep their words | **Look approved 2026-12-21** (log below): the thin paper outline. Round 2 (the phone card) **answered with feedback 2026-12-22** (log below): a white fill in the icons and a dark inner fill in the wordmark. Round 3 **look approved 2026-12-22** (log below): paper-white icons and a dark fill, as built. Phone acceptance open; switch provisional at today's behaviour (plates and labels as shipped) | `hud.sceneControls` (`plates` today; `plain`, `outline`, `outline-scrim`) |
+| G21 Scene controls | The icon-only wordmark, Settings and Care in three treatments side by side: plain ink, a thin paper outline [recommended], the outline plus an edge gradient. Drawer buttons keep their words | **Look approved 2026-12-21** (log below): the thin paper outline. Round 2 (the phone card) **answered with feedback 2026-12-22** (log below): a white fill in the icons and a dark inner fill in the wordmark. Round 3 **look approved 2026-12-22** (log below): paper-white icons and a dark fill, as built. **Accepted on a phone 2026-12-22** (log below): `hud.sceneControls` decided as `outline` (#141) | `hud.sceneControls` (decided `outline`; `plates`, `plain` and `outline-scrim` stay until the January clean-up) |
 | G22 Sharing the room | Before-and-after clips: toys on the floor no longer hold the dogs up; the dogs going around each other more closely, a brief brush allowed, heads apart; both dogs resting in either bed in turn, with the couch and sunbeam still favourites | Open; switches provisional at today's behaviour. Toys on the floor (`move.toys`) **on hold 2026-12-21** at the owner's word, to be picked up again after the Dec 24 release, aiming at Jan 3 (2026-12-22, log below); `move.sideBySide` stays on today's behaviour and waits for Jan 3; the beds are screened again under the facing rule (logs below) | `move.toys`, `move.sideBySide`, `rest.beds` |
 | G23 Water bowl | The bowl lowering over about 5 minutes of play: short, frequent sips for the smaller dog and rare, long drinks for the larger; a little water kept in the bowl; a glance as the only cue | Open; switch provisional at today's behaviour | `care.waterBowl` (`steady` today, `lively` recommended) |
-| G24 Throwing and fetch | Dragging a toy lying on the floor and letting go: a gravity arc to the nearest clear floor, no aim mark, the Toy button kept; a steadier landing; invisible practice that only rises, with both fetch endings kept | Open; switches provisional at today's behaviour. First of the new features for Dec 24; play with a toy by the window is fine; a dragged toy is picked up at once and thrown from the hand, with flick speed, while bounce, roll and softer furniture contact move to Jan 3 (2026-12-21, logs below). Round 1 (fetch and the toss) **answered with feedback 2026-12-22** (log below): usual play and the steadier arc picked, with a nearer view during fetch. Round 2 (picking up a toy by dragging) **look approved 2026-12-22** (log below). Its phone acceptance, the flick's look (round 3), the picks of round 1 and the nearer fetch view are open; the nearer view gets one fresh approach after the Dec 24 release, aiming at Jan 3 (2026-12-22, log below) | `play.dragToss`, `play.tossFeel`, `play.fetchPractice` |
-| G25 Food looks and pour | Four distinct food shapes in the bowl, then a one-second pour from a matching container | **Shapes and pour approved 2026-12-21** (logs below). **Shapes accepted on a phone 2026-12-22** (log below): `care.foodLook` decided as `pieces`. The pour's phone step is on the review page of 2026-12-22 pm, where it is first seen in the room; `care.pour` provisional at today's behaviour | `care.foodLook`, `care.pour` |
-| G26 Outside the window, day and night | First a small step: the light follows the local clock, a lamplight patch at night, no stars or moon, a Settings choice to keep daytime. Then a 3D storybook garden in three looks on one page; one plain garden bird, held until approved; side lamps | **Stills approved 2026-12-21** (log below): follow local time from the start, pocket park. Rounds 3 and 4 **answered with feedback 2026-12-21** (log below): the evening lit by lamps alone, and the visiting bird as the pick. Rounds 5 and 6 **looks approved 2026-12-22** (log below): the gradual light, the evening and night lit by four lamps, and the bird. The lamp clips were held at the pre-screen that day, and the lamp look is paused for the owner's word (inbox C49); the bird in the room and phone acceptance are open; switches provisional at today's behaviour | `home.daylight`, `home.outside`, `home.outsideLife` |
+| G24 Throwing and fetch | Dragging a toy lying on the floor and letting go: a gravity arc to the nearest clear floor, no aim mark, the Toy button kept; a steadier landing; invisible practice that only rises, with both fetch endings kept | Open; switches provisional at today's behaviour. First of the new features for Dec 24; play with a toy by the window is fine; a dragged toy is picked up at once and thrown from the hand, with flick speed, while bounce, roll and softer furniture contact move to Jan 3 (2026-12-21, logs below). Round 1 (fetch and the toss) **answered with feedback 2026-12-22** (log below): usual play and the steadier arc picked, with a nearer view during fetch. Round 2 (picking up a toy by dragging) **look approved 2026-12-22** (log below). Round 3 (a little further with a flick) **look approved 2026-12-22** (log below). **Dragging accepted on a phone 2026-12-23** (log below): `play.dragToss` decided as `drag` (#148). The picks of round 1 and the nearer fetch view are open; the nearer view gets one fresh approach after the Dec 24 release, aiming at Jan 3 (2026-12-22, log below). A private try at starting the toys a little nearer the player, pictures first, follows the release (2026-12-23, log below) | `play.dragToss`, `play.tossFeel`, `play.fetchPractice` |
+| G25 Food looks and pour | Four distinct food shapes in the bowl, then a one-second pour from a matching container | **Shapes and pour approved 2026-12-21** (logs below). **Shapes accepted on a phone 2026-12-22** (log below): `care.foodLook` decided as `pieces`. **Pour accepted on a phone 2026-12-22** (log below): `care.pour` decided as `pour` (#141) | `care.foodLook`, `care.pour` |
+| G26 Outside the window, day and night | First a small step: the light follows the local clock, a lamplight patch at night, no stars or moon, a Settings choice to keep daytime. Then a 3D storybook garden in three looks on one page; one plain garden bird, held until approved; side lamps | **Stills approved 2026-12-21** (log below): follow local time from the start, pocket park. Rounds 3 and 4 **answered with feedback 2026-12-21** (log below): the evening lit by lamps alone, and the visiting bird as the pick. Rounds 5 and 6 **looks approved 2026-12-22** (log below): the gradual light, the evening and night lit by four lamps, and the bird. The lamp clips were held at the pre-screen that day, and the lamp look is **paused until after the Dec 24 release** at the owner's word (2026-12-22, log below); `local-clock-lamps` stays off every page and phone. **Light and garden accepted on a phone 2026-12-22** (log below): `home.daylight` decided as `local-clock` and `home.outside` as `pocket-park` (#141). Round 8 (the bird in the room by daylight, #143) **look approved 2026-12-23** (log below); `home.outsideLife` stays provisional at `still`, and how visits begin and end in play, the visit by lamplight and phone acceptance are open (inbox C53 to C55). The visitor **stays away through the Jan 3 release** at the owner's word (2026-12-23, log below): no further runs, films or phone card before then | `home.daylight`, `home.outside`, `home.outsideLife` |
 | G27 A second wardrobe | An options page for the dog with no outfits yet: the kind of piece (a bow by one ear, a kerchief over the upper back, or a knit), four seasonal colourways, and whether to follow the seasons by default | Round 1 **answered with feedback 2026-12-21** (log below): the open-neck knit in the four fabrics, following the seasons, matched to the existing sweaters. Round 2 open; the wearable piece follows the release | |
 | G28 Optional food prep | An always-optional "Prepare first" step on its own review page | **January** | |
 | G14 Economy and shop (pulled forward) | A wallet that fills only from care the player starts and never shows on the home screen; a small shop sheet with five simple placeholder pieces; the currency name and the shop look on their own page | Open; switches provisional at today's behaviour. Aims at Jan 3 (D37) | `economy.wallet`, `economy.shop` |
-| G15 Interiors (pulled forward) | The room 30 cm wider on each side; arranging on a 30 cm grid with Turn, Put away and Bring out; at most 12 placed pieces until both phones are measured; the bowls, window, sunbeam and sofa stay fixed | Round 1 (two floor textiles) **answered with feedback 2026-12-21** (log below): keep the look, with a larger round mat. Round 2 **look approved 2026-12-22** (log below): 58 cm as the target for the round mat; the mat's place and phone acceptance open. Switches provisional at today's behaviour. Aims at Jan 3 (D37) | `home.room`, `home.arrange` |
+| G15 Interiors (pulled forward) | The room 30 cm wider on each side; arranging on a 30 cm grid with Turn, Put away and Bring out; at most 12 placed pieces until both phones are measured; the bowls, window, sunbeam and sofa stay fixed | Round 1 (two floor textiles) **answered with feedback 2026-12-21** (log below): keep the look, with a larger round mat. Round 2 **look approved 2026-12-22** (log below): 58 cm as the target for the round mat; the mat's place and phone acceptance open. `home.arrange` goes on no page or phone until the stand of 239 steps in the linen-box run reads within the limit of 210 and a clip of it has passed the pre-screen (inbox A116, point 3). Switches provisional at today's behaviour. Aims at Jan 3 (D37) | `home.room`, `home.arrange` |
 | G8 round 3 Close-up expressions | A bright hello, the approved petting answer, the head following the hand, a small happy moment after a long slow stroke; eyes soften, mouths stay closed | Open; shown inside the close-up, behind `home.closeUp` | |
 
 ### Separate owner timing item (not a Dec 25 blocker)
@@ -166,6 +166,141 @@ paraphrase a ruling about Loki.
 - Changes: <switches set in src/config/gates.ts, files and docs updated>
 - Supersedes: <earlier entry, or none>
 ```
+
+### 2026-12-23: The 1.2 s limit on two dogs pressing up against each other stays, with its test (G4)
+- Asked: "Should the 1.2 s limit stay as it is (my suggestion), or may the test count more loosely?" The question was about a test that keeps two dogs from pressing up against each other for more than 1.2 s, and one case of 1.30 s on the next head of #150, the correction for toys lying by the bowls.
+- Options: the limit and the test stay as they are (suggested); the test counts more loosely.
+- Chosen: the suggested option ("Stay as is")
+- Source: the owner's reply in a Claude session of 2026-12-23; on the inbox as id=S31
+  (https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8010215114). It also answers the owner note `q-S-S31`.
+- Changes: none in the game. `heads.test.ts` keeps its limit and its way of counting, and #150 waits until its head holds to both. This does not settle the release or the changed walk for #150 (inbox A195-S): those still need the owner's own answer.
+- Supersedes: nothing.
+
+### 2026-12-23: The steadier heading joins the Dec 24 release (S29)
+- Asked: "May I push the shimmer fix to GitHub and open its pull request now, so that Codex can merge it for Thursday's release if it passes both reviews and the clip check by noon Thursday?"
+- Options: Dec 24; Jan 3 (as first approved).
+- Chosen: Dec 24 ("yes, put the shimmer fix in Thursday's release")
+- Source: the owner's reply in the Lane S session of 2026-12-23; on the inbox as id=S29
+  (https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8000401051).
+- Changes: the drawing-only correction approved on the inbox as S29 aims at Dec 24 in place of Jan 3: a heading that goes to and fro at each step is drawn steady, on at merge. Both reviews and the pre-screen stayed as conditions, and the simulation, switches, bounds, assets and recordings do not change. It merged as #149 (`2e5e53b`) on 2026-12-23. #142, #144 and #145 keep aiming at Jan 3.
+- Supersedes: for this correction only, the Jan 3 aim of its first approval (inbox S29).
+
+### 2026-12-23: The garden visitor stays away through Jan 3 (G26)
+- Asked: "for January, should the garden visitor stay away through Jan 3 (suggested), or should the builder explore much rarer visits?"
+- Options: stay away through Jan 3 (recommended); explore much rarer visits.
+- Chosen: stay away through Jan 3 ("Stay away")
+- Source: the owner's reply in a Claude session of 2026-12-23, morning; on the inbox as id=C56
+  (https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7995649443). It also answers the owner note `q-C-C56`.
+- Changes: `home.outsideLife` stays undecided, provisional at `still`, through the Jan 3 release and out of the Dec 24 set. No further runs, game edits, films or phone card for the visitor before then; the look approved in round 8 is kept for later, and how to go on after Jan 3 is a new question to the owner. Gate row: the visitor paused through Jan 3.
+- Supersedes: none. It follows "2026-12-23: The visiting bird in the room, by daylight (G26 round 8)".
+
+### 2026-12-23: Dragging a toy to throw it, accepted (G24)
+- Asked: after trying it on a phone, should dragging a toy to throw it be on for everyone, beside the Toy button?
+- Options: Use the button or drag a toy (recommended); Use the Toy button.
+- Chosen: approved, "Use the button or drag a toy". No written feedback.
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-23 am" (decisions/g24), 2026-12-23, 8:55 am Eastern. The card said that approving is the owner's acceptance on a phone. On the inbox at
+  https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7995262055.
+- Changes: `play.dragToss` is decided as `drag`: a toy lying on the floor can be picked up by dragging and thrown by letting go, with a little more distance for a quick flick, beside the Toy button. Gate row: drag-to-throw decided; the picks of round 1 and the nearer fetch view open.
+- Supersedes: throwing by the Toy button only.
+
+### 2026-12-23: The visiting bird in the room, by daylight (G26 round 8)
+- Asked: should the little brown bird visit the sill in this room, shown as one whole visit at 1 pm with both dogs in the room.
+- Options: A visiting bird (recommended); Keep the sill still.
+- Chosen: approved, "A visiting bird". No written feedback.
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-23 am" (decisions/g26), 2026-12-23, 8:54 am Eastern. The page said that in play today a visit can also end at once with the bird in view, and that nothing is switched on by this approval. On the inbox at
+  https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7995262455.
+- Changes: the bird's look in the room by daylight is approved. `home.outsideLife` stays undecided, provisional at `still`, until the phone check. Gate row: the bird's look in the room by daylight approved; how visits begin and end in play, the visit by lamplight and phone acceptance open.
+- Supersedes: none. It follows "2026-12-22: The light in motion, the evening by lamplight and the bird (G26 rounds 5 and 6)".
+
+### 2026-12-23: A try at starting the toys nearer the player (G24)
+- Asked: "May the builders try starting the toys a little nearer the player and show you pictures first: yes, or keep it as today?" The question said that on a computer screen about 1 in 4 tosses of the long squeaky toy finds no clear spot today, and that the change alters the opening picture of the room.
+- Options: try it, pictures first (recommended); keep it as today.
+- Chosen: the recommended option ("Yes")
+- Source: the owner's reply in a Claude session of 2026-12-23; on the inbox as id=S23
+  (https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7980594672). It also answers the owner note `q-S-S23`.
+- Changes: none in the game yet. A private try after the Dec 24 release, with before-and-after stills, held back and screened, for a review page. The new place itself is not approved: nothing changes in the game until the owner has seen the pictures and said yes.
+- Supersedes: nothing.
+
+### 2026-12-23: A little turn before a toy is set down (G4)
+- Asked: "May a dog turn a little before setting a toy down: yes, or keep it as today?" The question said that in about 2 of every 100 simulated set-downs a head or an ear dips into the edge of the basket, a bowl or a bed for up to a second, that the turn took those from 99 to 27, and that slightly more set-downs would face away (857 to about 950).
+- Options: turn a little first (recommended); keep it as today.
+- Chosen: the recommended option ("Dog can turn a little")
+- Source: the owner's reply in a Claude session of 2026-12-23; on the inbox as id=S19
+  (https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7980353575). It also answers the owner note `q-S-S19`.
+- Changes: one test-first correction of today's game, on at merge, in its own pull request after the Dec 24 hold and after #142, #144, #145 and the correction of S20, with its reviews and its pre-screen. No bound, safeguard, asset, save shape or switch changes.
+- Supersedes: nothing; it carries out the January work on set-downs named in "2026-12-22: The small fix for a stuck toy (G4)".
+
+### 2026-12-22: The small fix for a stuck toy (G4)
+- Asked: "Should I go back to the small stuck-toy fix, accepting that a dog's head may now and then dip over the basket or a bed until January?" The question named what the pre-screen had held the earlier head of #145 for: "an ear passing through the basket rim for about a second".
+- Options: the small fix (recommended); one more try at a version that always finds room; drop the fix for now.
+- Chosen: the recommended option ("Use the small fix")
+- Source: the owner's reply in the Lane S session of 2026-12-22; on the inbox as id=S13
+  (https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7978247923).
+- Changes: #145 goes back to its small version: a dog that carries a toy and goes after another sets the first one down first, as it sets a toy down at any other time. A correction of today's game, on at merge, after its reviews and pre-screen and after the Dec 24 hold. Room for the head in every set-down is January work (inbox S11).
+- Supersedes: for #145 only, the pre-screen's hold for the basket's rim and the inbox answers A137-S, A141-S and A143-S.
+
+### 2026-12-22: Work for Jan 3 may begin locally before the Dec 24 release (D37)
+- Asked: "Want me to post on the inbox that all three lanes may start January work tonight, on this PC only, with nothing merged before Thursday's release?" The question named the shop, the wallet and the bigger room.
+- Options: yes; otherwise January work waits for the release.
+- Chosen: "Yes, post it"
+- Source: the owner's reply in a Claude session of 2026-12-22; on the inbox as id=january-local-start
+  (https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7976593044).
+- Changes: work for the Jan 3 release may begin in local branches and worktrees on this PC: no push, no pull request and no merge of it before the Dec 24 release is out and the hold in the merge rule has ended. Dec 24 work comes first. Nothing else is approved by it: no look, movement, switch, bound, spending or paid generation, and save shape 2 stays out of every build that ships on Dec 24. The holds on #76 (A13), the nearer fetch view (B57), the lamps (C49) and the visitor (C55) stay.
+- Supersedes: none. For local work only, it reads "after any Dec 24 work" in earlier inbox answers as "once that lane has no Dec 24 work left".
+
+### 2026-12-22: A brief drawn touch in the turn to its food (G4)
+- Asked: "Is it OK for the bowl turn to go ahead with that one brief moment?" The question described it so: today, in 1 of 240 simulated play sessions, the larger dog's hind foot rests about half a centimetre into the end of the rope while it is held up at its bowl; with the turn, the foot goes in about 1 cm for a fifth of a second, then comes off about 2.5 seconds sooner.
+- Options: take the turn as it is (recommended); hold it until the dogs' feet and the toys are measured as drawn.
+- Chosen: the recommended option ("Yes, go ahead")
+- Source: the owner's reply in the Lane S session of 2026-12-22; on the inbox as id=S12
+  (https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7976350424).
+- Changes: none in code; #142 goes on through its reviews and its pre-screen. "Never over a toy" stays the rule, measured as now: a turn that starts a drawn touch, or takes one deeper than this, is a new question. Measuring the hind feet and the toys as they are drawn stays a later question of its own.
+- Supersedes: nothing; it reads "2026-12-22: A dog may finish its last turn to its food near a toy (G4)" for this one case.
+
+### 2026-12-22: The four lamps pause until after the Dec 24 release, and the visitor is filmed again by daylight (G26)
+- Asked: "Should the lamps pause until after Thursday, with the bird refilmed in daylight?" It followed the builder's question C49: after two tries the faces in the near view by lamplight still did not read as clearly as in the approved stills.
+- Options: in C49, keep the earlier approvals and the daytime default, leave the lamp option and the visitor off pages and phones, and pause (suggested); or a fresh direction from the owner after the Dec 24 hold, with fresh key poses and both screens first. Claude's answer added that the visitor could be shown sooner by daylight in a fresh package.
+- Chosen: "Pause and refilm"
+- Source: the owner's reply in a Claude session of 2026-12-22; on the inbox as id=C49
+  (https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7971977439). It also answers the owner note `q-C-C49`.
+- Changes: no further lighting try, stills or films of the lamps before the release; how to go on afterwards is a new question to the owner. `local-clock-lamps` stays off every page and phone. The garden visitor gets a fresh package filmed by daylight, with both dogs in the room and its own pre-screen (#143). `home.outsideLife` stays on `still` and out of the Dec 24 set.
+- Supersedes: none. The lamp look approved in "2026-12-22: The light in motion, the evening by lamplight and the bird (G26 rounds 5 and 6)" stands as a look; its motion page waits.
+
+### 2026-12-22: Serving with a pour, accepted (G25)
+- Asked: after trying it on a phone, should serving show the pour for everyone?
+- Options: Pour into the bowl (recommended); Serve at once.
+- Chosen: approved, "Pour into the bowl". No written feedback.
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-22 pm" (decisions/g25), 2026-12-22, 6:21 pm Eastern. The card said that approving is the owner's acceptance on a phone, and that the phone is where the pour is first seen in the room with both dogs. On the inbox at
+  https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7971646812.
+- Changes: `care.pour` is decided as `pour` (#141). Gate row: shapes and pour decided.
+- Supersedes: serving at once.
+
+### 2026-12-22: Light that follows local time and the pocket park, accepted (G26)
+- Asked: after trying them on a phone, should the room's light follow the local clock for everyone, and should the pocket park be the view behind the window for everyone?
+- Options: light: Follow local time (recommended), Daytime. Garden: Pocket park (recommended), Painted garden.
+- Chosen: approved, "Follow local time", "Pocket park". No written feedback.
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-22 pm" (decisions/g26), 2026-12-22, 6:21 pm Eastern. The cards said that approving is the owner's acceptance on a phone, and that evening and night keep the earlier evening light until the lamp look is settled. On the inbox at
+  https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7971646463.
+- Changes: `home.daylight` is decided as `local-clock` and `home.outside` as `pocket-park` (#141). `home.outsideLife` stays provisional at `still`. Gate row: light and garden decided; the lamp look paused until after the Dec 24 release; the bird in the room and its phone step open.
+- Supersedes: the fixed daytime light and the painted garden view.
+
+### 2026-12-22: Outlined room controls, accepted (G21)
+- Asked: after trying it on a phone, should the outlined icons become the room controls for everyone?
+- Options: Outlined icons (recommended); Solid plates.
+- Chosen: approved, "Outlined icons". No written feedback.
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-22 pm" (decisions/g21), 2026-12-22, 6:21 pm Eastern. The card said that approving is the owner's acceptance on a phone. On the inbox at
+  https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7971646084.
+- Changes: `hud.sceneControls` is decided as `outline` (#141): icon-only controls with a thin paper outline, paper-white icons and a dark-filled wordmark. Gate row: decided.
+- Supersedes: the solid plates and labels as shipped.
+
+### 2026-12-22: A little further with a flick (G24 round 3)
+- Asked: should a quick flick at the end of a drag carry the aim a little further than a slow drag that ends at the same spot, shown as two pairs of short clips of the same visit and toy.
+- Options: Add a little distance for a flick (recommended); Pickup only.
+- Chosen: approved, "Add a little distance for a flick". No written feedback.
+- Source: the owner's saved answer on the review page "ninchendogs review 2026-12-22 pm" (decisions/g24), 2026-12-22, 6:20 pm Eastern. On the inbox at
+  https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-7971645715.
+- Changes: the flick is approved as a look, beside the pickup approved that morning. `play.dragToss` stays undecided, provisional at `button`, until the phone check. Gate row: the drag's looks (pickup and flick) approved; its phone acceptance, the nearer fetch view and the picks of round 1 open.
+- Supersedes: none. It follows "2026-12-22: Picking up a toy to throw it (G24 round 2)".
 
 ### 2026-12-22: The facing limit counts while a dog stands at a bowl (G4)
 - Asked: "Should the 3.5-second limit count while a dog stands waiting at a bowl, so that I remove my exception from PR 123 and send it back for review?"

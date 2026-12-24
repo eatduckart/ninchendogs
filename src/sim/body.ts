@@ -46,8 +46,8 @@ export interface Desire {
    */
   readonly firm?: true | 'waiting';
   /**
-   * Where to head first on the way to the goal: the way round what holds a dog up (navigation wayRound,
-   * brain.ts). Absent, it heads straight for the goal.
+   * Where to head first on the way to the goal: the way round what holds a dog up, or round toys on its way to
+   * a bowl (navigation wayRound, brain.ts). Absent, it heads straight for the goal.
    */
   readonly via?: Vec2;
   /**
@@ -61,7 +61,7 @@ export interface Desire {
 const HELD_STAND_S = 0.5;
 const CREEP_MPS = 0.02;
 /** Held up this long on its way somewhere, a toy lying out right by it or under it no longer holds it (it steps past, off or over it). */
-const TOY_UNDER_ESCAPE_S = 1.5;
+export const TOY_UNDER_ESCAPE_S = 1.5;
 /**
  * Held up this long on the spot (BodyWorld.heldHere: stepping to and fro, or rocking its turn one way and
  * back, never more than a few centimetres from where the hold began), a dog shows its idle while it
@@ -189,6 +189,8 @@ export interface BodyWorld {
    * or turning one way and back, on the spot: Mind.onSpot); absent reads as none.
    */
   readonly heldHere?: number;
+  /** On its way to a bowl, how long toys have held it up on this trip (Mind.bowlTrip); absent otherwise. */
+  readonly tripFor?: number;
   /** A turn on the spot goes this way round (+1 or -1) though it is the long way (Mind.turnStep); absent, the short way. */
   readonly round?: number | null;
   /** A final turn at a bowl or toward the player, with the sizes of the toys lying nearby. */
@@ -369,7 +371,8 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
     // that toy no longer holds it, so it steps or turns past it, or off it, rather than standing there for good
     // (the review of the toss fixes found a dog backing out from its bowl held by a toy under it for 15 s, and
     // one 3 cm from a ball it could neither turn from nor walk past, through one routine after another).
-    const neighbours = (w.heldFor ?? 0) >= TOY_UNDER_ESCAPE_S
+    // (On its way to a bowl only this trip's own count says so, BodyWorld.tripFor.)
+    const neighbours = Math.min(w.heldFor ?? 0, w.tripFor ?? Infinity) >= TOY_UNDER_ESCAPE_S
       ? w.neighbours.filter((n) => !n.toy || clearance({ pos: f.pos, heading: f.heading, footprint: self }, n) >= 2 * FOOTPRINT_GAP_M)
       : w.neighbours;
     // Out of a prop's circle it backs straight out, keeping its heading, and turns only once clear.
@@ -380,8 +383,8 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
       ? backOut(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, neighbours, SIM_DT, self)
       : route.hop
       ? hop(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, neighbours, SIM_DT, glide, self)
-      // (A firm goal held up a moment: on by the way round what holds it, Desire.via.)
-      : steer(f.pos, f.heading, desire.via && route.target === desire.goal ? desire.via : route.target, speed, pack.radius, neighbours, w.layout, SIM_DT, self);
+      // (A firm goal held up a moment, or a bowl with toys near the way: on by the way round, Desire.via.)
+      : steer(f.pos, f.heading, desire.via && (route.target === desire.goal || align) ? desire.via : route.target, speed, pack.radius, neighbours, w.layout, SIM_DT, self);
     // Held up and all but still for a while: it stands, rather than walking or trotting on the spot.
     // (Waiting for a toy still in the air to come down, it stands at once.)
     // Held up on the spot a while longer (stepping to and fro within a few centimetres; its routine finds

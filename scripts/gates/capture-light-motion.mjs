@@ -6,24 +6,17 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
-import { auditLampStudy, lampSequence, lampStudies } from './lamp-motion.mjs';
+import { lampSequence, lightStudy } from './lamp-motion.mjs';
 
-// Pass --lamps for round 7. The earlier light study keeps its own shots and directory.
-const lamps = process.argv.includes('--lamps');
+const study = lightStudy(process.argv.slice(2));
 const port = Number(process.argv.slice(2).find((arg) => /^\d+$/.test(arg)) ?? 5372);
-const out = resolve(lamps ? 'artifacts/g26-lamp-motion-fine/held-back' : 'artifacts/g26-motion/held-back');
+const out = resolve('artifacts', study.item, 'held-back');
 const root = resolve('scripts/assets/capture/page');
 const pagePath = 'scripts/assets/capture/page/light-motion.html';
 const viewport = { width: 390, height: 844 };
 const ratio = 2;
 const fps = 24;
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
-const shots = lamps ? lampStudies : [
-  { id: 'morning-midday', start: 8, boundary: 11, camera: 'near' },
-  { id: 'midday-evening', start: 13, boundary: 17, camera: 'near' },
-  { id: 'evening-night', start: 19, boundary: 21, camera: 'near' },
-  { id: 'whole-floor-evening', start: 13, boundary: 17, camera: 'far' },
-];
 await mkdir(out, { recursive: true });
 if ((await readdir(out)).length) throw new Error('Keep the earlier package intact. Choose a fresh folder.');
 const server = await createServer({ configFile: false, root, publicDir: resolve('public'), logLevel: 'warn',
@@ -37,12 +30,12 @@ let browser;
 const rows = [];
 try {
   browser = await chromium.launch({ channel: 'chrome', headless: true });
-  for (const shot of shots) {
+  for (const shot of study.shots) {
     const page = await browser.newPage({ viewport, deviceScaleFactor: ratio });
     const reports = [];
     page.on('pageerror', (error) => reports.push(error.message));
     try {
-      const options = lamps ? (shot.visitor ? '&lamps&visitor' : '&lamps') : '';
+      const options = (study.lamps ? '&lamps' : '') + (shot.visitor ? '&visitor' : '');
       await page.goto(`http://127.0.0.1:${port}/light-motion.html?hour=${shot.start}&camera=${shot.camera}${options}`);
       await page.waitForFunction(() => window.lightStudy, null, { timeout: 180_000 });
       const folder = resolve(out, `${shot.id}-frames`);
@@ -57,7 +50,7 @@ try {
         await writeFile(resolve(folder, `frame${String(n).padStart(3, '0')}.png`), bytes);
         audit.push({ n, elapsed: n / fps, minute, probe, room, sha256: sha(bytes) });
       };
-      if (lamps) {
+      if (study.audit) {
         const wait = () => page.evaluate(() => window.lightStudy.waitSecond());
         for await (const frame of lampSequence(shot, fps, read, wait)) await save(frame);
       } else {
@@ -69,8 +62,8 @@ try {
       }
       const frames = audit.length;
       const seconds = frames / fps;
-      const clock = lamps ? await page.evaluate(() => window.lightStudy.timing()) : undefined;
-      const checks = lamps ? auditLampStudy(shot, audit, fps, clock) : undefined;
+      const clock = study.audit ? await page.evaluate(() => window.lightStudy.timing()) : undefined;
+      const checks = study.audit?.(shot, audit, fps, clock);
       if (reports.length) throw new Error('The room capture has a page report.');
       const models = [];
       const subjects = roster.map(({ id }) => audit[0].probe.dogs.find((entry) => entry.dog === id));
@@ -113,14 +106,11 @@ try {
       console.log(`${shot.id}: ${frames} frames, vitals ${JSON.stringify(vitals)}`);
     } finally { await page.close(); }
   }
-  await writeFile(resolve(out, 'index.json'), JSON.stringify({ schemaVersion: 1, gate: 'G26', round: lamps ? 7 : 5,
-    date: new Date().toISOString().slice(0, 10), about: lamps ? 'The four lamps and a separate visit on the evening sill.'
-      : 'Gradual changes through the four light profiles with the approved pocket park.',
-    setup: { tool: 'scripts/gates/capture-light-motion.mjs', args: lamps ? ['--lamps'] : undefined, page: pagePath, size: [viewport.width * ratio, viewport.height * ratio],
+  await writeFile(resolve(out, 'index.json'), JSON.stringify({ schemaVersion: 1, gate: 'G26', round: study.round,
+    date: new Date().toISOString().slice(0, 10), about: study.about,
+    setup: { tool: 'scripts/gates/capture-light-motion.mjs', args: study.args, page: pagePath, size: [viewport.width * ratio, viewport.height * ratio],
       cssSize: [viewport.width, viewport.height], fps, deviceScaleFactor: ratio, renderer: `Chrome ${browser.version()}`, quality: 'balanced', seed: 42,
-      cameras: lamps ? 'Follow and reduced-motion whole floor, ordinary starting idle scene' : 'Follow and whole-floor view, ordinary starting idle scene',
-      timing: lamps ? '120 view steps per second throughout. Save every fifth step. Steady at 19 or 23. For dusk, later and dawn, only the visual clock crosses 62 minutes in eight seconds.' : undefined,
+      cameras: study.cameras, timing: study.timing,
       sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim() },
-    rows, notRendered: [{ reason: lamps ? 'The visitor appears only on its own card. The phone checks follow the motion choices.'
-      : 'Side lamps and garden visitor are kept off for this separately approved light and garden round. Phone acceptance follows.' }] }, null, 2) + '\n');
+    rows, notRendered: [{ reason: study.reason }] }, null, 2) + '\n');
 } finally { await browser?.close(); await server.close(); }
