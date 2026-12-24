@@ -145,7 +145,8 @@ describe('a toy lying on the floor', () => {
             // Never further onto it than it already was (a dog walks round a toy, never over it)... unless,
             // held up a while with it right by it or under it, it steps past, off or over it (body.ts
             // TOY_UNDER_ESCAPE_S) rather than standing there for good.
-            const escaping = Math.max(a.mind.stuck?.seconds ?? 0, a.mind.onSpot?.seconds ?? 0) >= 1.5;
+            // (Going to a bowl it does so in one walk, until it is clear of the toy: Mind.past, world.ts stepsPast.)
+            const escaping = Math.max(a.mind.stuck?.seconds ?? 0, a.mind.onSpot?.seconds ?? 0) >= 1.5 || (b.mind.past ?? []).includes(toy);
             // (From then on, as with a toy it went after, it only steps off it.)
             if (escaping && is.depth > 0) wentAfter.add(key);
             if (!nosing(a) && !nosing(b) && !escaping) expect(is.depth, where).toBeLessThanOrEqual(was.depth + 0.005);

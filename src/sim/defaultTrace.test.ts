@@ -262,6 +262,12 @@ const runs = (features?: SimContext['features']): Record<string, () => string> =
 });
 const RUNS = runs();
 
+// 2026-12-23, round toys to a bowl (brain.ts roundToys, world.ts stepsPast). A dog going to a bowl with toys near its
+// way goes round them, or past them in one walk, and one waiting its turn does not settle right by the bowl because of
+// toys. Only the runs of random play change, with every set of features. Each first parts at a dog on its way to its
+// food (seed 5 at 32.37 s and seed 2 at 39.07 s, the same with practice and with the linen box for seed 2; seed 2 at
+// 24.30 s with the steady landing) or to where it waits (seed 5 at 29.38 s with the steady landing and with the linen
+// box). No run has fewer meals; three of them have more.
 /** Recorded before the meal fit (again with the footprints, the clear tosses, the toss audit and its review, as above); a pack without one must reproduce these exactly. */
 const RECORDED: Record<string, string> = {
   'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: 107grrb0aun',
@@ -271,12 +277,14 @@ const RECORDED: Record<string, string> = {
   'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 1e8qgu65l38',
   'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 27hh6gtpkuy',
   // 2026-12-21, turning beside a lying toy. Before: '3600 steps, 3 meals, 0 drinks: 2dyasccz8f3'.
-  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 11n911i9dsw',
+  // 2026-12-23, round toys to a bowl. Before: '3600 steps, 3 meals, 0 drinks: 11n911i9dsw'.
+  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 1v7m8pm6q9b',
   // 2026-12-21, turning round. Before: '3600 steps, 2 meals, 0 drinks: 2cbzc4r3g1f'.
   // 2026-12-21, one try at a toy that does not move. Before: '3600 steps, 2 meals, 0 drinks: 1rq6pequz4p'.
   // 2026-12-21, turning beside a lying toy. Before: '3600 steps, 3 meals, 0 drinks: 202hktno40u'.
   // 2026-12-21, no stalled chase. Before: '3600 steps, 3 meals, 0 drinks: 1xx3532quf1'.
-  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 1ljv7zkcf6k',
+  // 2026-12-23, round toys to a bowl. Before: '3600 steps, 2 meals, 0 drinks: 1ljv7zkcf6k'.
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 2f68om0y254',
 };
 
 describe('packs without a meal fit behave exactly as before', () => {
@@ -324,21 +332,26 @@ describe.each([
   ['practice', practice, {
     ...RECORDED,
     // 2026-12-21, turning beside a lying toy (first at 26.95 s, as with the switches off). Before: '3600 steps, 3 meals, 0 drinks: 1i9qnw8cny2'.
-    'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 6ud7ju5874',
+    // 2026-12-23, round toys to a bowl. Before: '3600 steps, 5 meals, 0 drinks: 6ud7ju5874'.
+    'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 1ny45zair3',
   }],
   ['steady', steady, {
     ...RECORDED,
-    'three dogs in random play, seed 5': '3600 steps, 4 meals, 0 drinks: attb0lscxv',
+    // 2026-12-23, round toys to a bowl. Before: '3600 steps, 4 meals, 0 drinks: attb0lscxv'.
+    'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 111kcdm7kd8',
     // 2026-12-21, turning round. Before: '3600 steps, 3 meals, 0 drinks: 1jctjmywxin'.
     // 2026-12-21, turning beside a lying toy (first at 12.62 s) and no stalled chase (2.58 s). Before: '3600 steps, 2 meals, 0 drinks: n87zaylenr'.
-    'three dogs in random play, seed 2': '3600 steps, 3 meals, 0 drinks: i2e3isho9l',
+    // 2026-12-23, round toys to a bowl. Before: '3600 steps, 3 meals, 0 drinks: i2e3isho9l'.
+    'three dogs in random play, seed 2': '3600 steps, 3 meals, 0 drinks: mo1znzfttw',
   }],
   ['both', { ...practice, ...steady }, {
     ...RECORDED,
-    'three dogs in random play, seed 5': '3600 steps, 4 meals, 0 drinks: 1e2cyebj83j',
+    // 2026-12-23, round toys to a bowl. Before: '3600 steps, 4 meals, 0 drinks: 1e2cyebj83j'.
+    'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 26awh9q9cmo',
     // 2026-12-21, turning round. Before: '3600 steps, 3 meals, 0 drinks: 7l00ud1qxx'.
     // 2026-12-21, turning beside a lying toy (first at 12.62 s) and no stalled chase (2.58 s). Before: '3600 steps, 2 meals, 0 drinks: n87zaylenr'.
-    'three dogs in random play, seed 2': '3600 steps, 3 meals, 0 drinks: i2e3isho9l',
+    // 2026-12-23, round toys to a bowl. Before: '3600 steps, 3 meals, 0 drinks: i2e3isho9l'.
+    'three dogs in random play, seed 2': '3600 steps, 3 meals, 0 drinks: mo1znzfttw',
   }],
 ] as const)('fetch and landing with %s', (_, features, recorded) => {
   it.each(Object.keys(RUNS))('%s', (name) => {
@@ -364,11 +377,13 @@ const ARRANGED: Record<string, string> = {
   ...RECORDED,
   'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: em9k5vwfub',
   // 2026-12-21, turning round. Before: '3600 steps, 0 meals, 0 drinks: x8repbrk45'.
-  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: qbmi0m4161',
+  // 2026-12-23, round toys to a bowl. Before: '3600 steps, 3 meals, 0 drinks: qbmi0m4161'.
+  'three dogs in random play, seed 5': '3600 steps, 4 meals, 0 drinks: 1e8gg7otile',
   // 2026-12-21, turning round. Before: '3600 steps, 2 meals, 0 drinks: 21efgejq8b9'.
   // 2026-12-21, turning beside a lying toy. Before: '3600 steps, 1 meals, 0 drinks: ujzj1208d4'.
   // 2026-12-21, no stalled chase. Before: '3600 steps, 1 meals, 0 drinks: d7g800ac83'.
-  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 147ivtt5nd5',
+  // 2026-12-23, round toys to a bowl. Before: '3600 steps, 2 meals, 0 drinks: 147ivtt5nd5'.
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: janzansxda',
 };
 describe('a room with a linen box', () => {
   it('finishes the last serving after a busy minute in seed 5', () => {
@@ -382,7 +397,8 @@ describe('a room with a linen box', () => {
     const minute = runFor(createWorld(ctx, { seed: 5, roster }), ctx, 60, randomPlay(77, roster));
     expect(minute.world.bowls.food).toBe('kibble');
     // (Until 2026-12-21 it began 17 s after the minute; now it is under way as the minute ends.)
-    expect(minute.events.filter((e) => e.kind === 'eat')).toHaveLength(3);
+    // (2026-12-23, round toys to a bowl: 4 first bites in the minute, 3 before.)
+    expect(minute.events.filter((e) => e.kind === 'eat')).toHaveLength(4);
     expect(minute.world.bowls.foodLeft).toBeGreaterThan(0);
     expect(minute.world.bowls.foodLeft).toBeLessThan(1);
     const after = runFor(minute.world, ctx, 7);
@@ -408,4 +424,48 @@ it.each(['close-up', 'close-up-expressions'] as const)('records a stay with a co
   // is the first change. The standing time now carries across clips, so the
   // first dog starts turning as its look around ends, after the stay.
   expect(visit).toBe('1920 steps, 0 meals, 0 drinks: vimoh4lpvf');
+});
+
+// 2026-12-23. Keep the Dec 24 guest choices and their eight visits independent
+// of later decisions. With fetch practice set to 'today', the shell supplies
+// no practice map. Practice is zero for a, b and c.
+const DEC_24_GUEST = {
+  'home.closeUp': 'room',
+  'hud.sceneControls': 'outline',
+  'move.toys': 'walk-round',
+  'move.sideBySide': 'today',
+  'rest.beds': 'favourites',
+  'care.waterBowl': 'steady',
+  'play.dragToss': 'drag',
+  'play.tossFeel': 'today',
+  'play.fetchPractice': 'today',
+  'care.foodLook': 'pieces',
+  'care.pour': 'pour',
+  'home.outside': 'pocket-park',
+  'home.outsideLife': 'still',
+  'home.daylight': 'local-clock',
+  'economy.wallet': 'off',
+  'economy.shop': 'off',
+  'home.room': 'today',
+  'home.arrange': 'off',
+  'captions.variety': 'today',
+} as const;
+
+// The visits match the ordinary runs. Keep this dated record even if those change.
+const DEC_24_VISITS = {
+  'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: 107grrb0aun',
+  'a picky dog sniffs and eats, seed 7': '840 steps, 1 meals, 0 drinks: 5zdfb1pmjw',
+  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: 1vtjrlh2n9r',
+  'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 2ble9mthcxt',
+  'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 1e8qgu65l38',
+  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 27hh6gtpkuy',
+  // 2026-12-23, round toys to a bowl. Before: '3600 steps, 3 meals, 0 drinks: 11n911i9dsw'.
+  'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 1v7m8pm6q9b',
+  // 2026-12-23, round toys to a bowl. Before: '3600 steps, 2 meals, 0 drinks: 1ljv7zkcf6k'.
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 2f68om0y254',
+};
+describe('the Dec 24 guest choices', () => {
+  it.each(Object.entries(DEC_24_VISITS))('%s', (name, recorded) => {
+    expect(runs(DEC_24_GUEST)[name]!(), name).toBe(recorded);
+  });
 });

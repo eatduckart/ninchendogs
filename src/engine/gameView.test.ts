@@ -167,6 +167,45 @@ describe('gaze targeting with measured eye height', () => {
   });
 });
 
+describe('a dog that goes to and fro from step to step', () => {
+  it('is drawn still beside one that turns, which is drawn as ever', async () => {
+    const { createDogActor } = await import('./dogActor');
+    const { createWorld } = await import('../sim/world');
+    const { fakeContext } = await import('../sim/testing');
+    const ready = createGameView(document.createElement('canvas'), PACKS, options);
+    await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
+    finishDownloads();
+    await vi.waitFor(() => expect(sceneReady).not.toBeNull());
+    sceneReady?.();
+    const view = await ready;
+    try {
+      const { calls, results } = vi.mocked(createDogActor).mock;
+      const drawnOf = async (id: string) => {
+        const result = results[calls.findLastIndex(([, pack]) => pack.id === id)];
+        if (result?.type !== 'return') throw new Error('Waiting for the placed actor');
+        return vi.spyOn(await result.value, 'update');
+      };
+      const [swaying, turning] = [await drawnOf(PACKS[0].id), await drawnOf(PACKS[1].id)];
+      const world = createWorld(fakeContext(PACKS), { seed: 1, roster: PACKS.map((p) => p.id) });
+      const at = (i: number): World => ({
+        ...world, t: i / 60, dogs: {
+          [PACKS[0].id]: { ...world.dogs[PACKS[0].id], heading: (i % 2) * 0.075, pos: { x: (i % 2) * 0.0025, z: 0.4 } },
+          [PACKS[1].id]: { ...world.dogs[PACKS[1].id], heading: i * 0.02, pos: { x: 0.5, z: 0 } },
+        },
+      });
+      for (let i = 1; i <= 30; i++) view.render(at(i - 1), at(i), 0.9);
+      const last = (spy: typeof swaying) => spy.mock.calls.slice(-10).map(([frame]) => frame.pose);
+      for (const pose of last(swaying)) {
+        expect(pose.heading).toBeCloseTo(0.0375, 9);
+        expect(pose.x).toBeCloseTo(0.00125, 9);
+      }
+      last(turning).forEach((pose, k) => expect(pose.heading).toBeCloseTo((20 + k + 0.9) * 0.02, 9));
+    } finally {
+      view.dispose();
+    }
+  });
+});
+
 describe('getting the room ready', () => {
   it('starts scene work only after every model is complete', async () => {
     const { createHomeScene } = await import('../scenes/home/homeScene');
