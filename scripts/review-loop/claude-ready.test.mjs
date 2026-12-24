@@ -264,7 +264,7 @@ describe('inboxState', () => {
       c('Review page 2026-12-21 am\ngates=G21,G25 slug=1234-abcd\nhttps://example.invalid/page', 60),
       c('Answer G21 hud.controls=icons\nwords', 30),
       c('Review page 2026-12-20 pm\nno machine line', 300),
-    ]);
+    ], NOW);
     expect(s.pages).toEqual([expect.objectContaining({ page: '2026-12-21 am', slug: '1234-abcd', gates: ['G25'] })]);
     const done = inboxState([c('Review page 2026-12-21 am\ngates=G21 slug=1234-abcd', 60), c('Feedback g21\nwords', 30)], NOW);
     expect(done.pages).toEqual([]);
