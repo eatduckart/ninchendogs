@@ -269,6 +269,10 @@ Copied from the "Checklist rows" of each merged pull request, newest first. A ro
 gate applies once that gate's choice is accepted; until then the switch stays at today's
 behaviour.
 
+### Let a dog reach its food and water with toys lying about ([#150](https://github.com/eatduckart/ninchendogs/pull/150), `942091d`)
+
+- Leave four toys by the bowls, then serve food and water: a dog gets there without standing about.
+
 ### Draw a held-up dog's heading steady ([#149](https://github.com/eatduckart/ninchendogs/pull/149), `2e5e53b`)
 
 - Leave several toys about and play for a few minutes: a dog that is held up stands calmly, and walks on without a hitch.
@@ -293,7 +297,7 @@ After the in-room choice only, on Fold6 cover, Fold6 unfolded and iPhone in brow
 
 Model hashes in roster order are `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160` and `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`.
 
-*Log note: this row is not run yet. The owner approved the look in the room on 2026-12-23; the phone step waits for how a visit begins and ends in play (inbox C53 to C55).*
+*Log note: this row is not run yet. The owner approved the look in the room on 2026-12-23; the phone step waits for how a visit begins and ends in play (inbox C53 to C55). By the owner's answer of 2026-12-23 (inbox C56) the visitor stays away through the Jan 3 release, with no phone card before then.*
 
 ### Evening phone choices ([#141](https://github.com/eatduckart/ninchendogs/pull/141), `feb5387`)
 
@@ -333,7 +337,7 @@ For each Fold6 cover, Fold6 unfolded and iPhone run in both browser and installe
 - After motion acceptance, compare 19:00 and 23:00 by lamplight with midday and ordinary local time. Try Keep daytime both ways, and check dusk and dawn at ordinary speed. Look for two clear, warm faces, two soft shadows, gentle changes in the park and clear controls in Follow and reduced motion. Compare frame pacing, heat and battery.
 - After the separate visitor choice, watch a full approach, perch and departure during ordinary play. Check for a level flight, a steady sill, no sound or caption, no response from either dog and no visitor with reduced motion or a toss. Return to the ordinary settings.
 
-*Paused (owner answer C49 of 2026-12-22; inbox answer A134): the lamp look waits until after the Dec 24 release, and the visitor's phone step waits for how a visit begins and ends in play (inbox C53 to C55). Neither row is run until then.*
+*Paused (owner answer C49 of 2026-12-22; inbox answer A134): the lamp look waits until after the Dec 24 release, and the visitor's phone step waits for how a visit begins and ends in play (inbox C53 to C55); by the owner's answer of 2026-12-23 (inbox C56) the visitor stays away through the Jan 3 release, with no phone card before then. Neither row is run until then.*
 
 ### Read whether this device has a stored gate choice ([#138](https://github.com/eatduckart/ninchendogs/pull/138), `49517df`)
 

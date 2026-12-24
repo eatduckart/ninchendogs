@@ -17,6 +17,27 @@ entry of that date records the change.
 
 ## Entries
 
+### 2026-12-24 · Builder questions Claude answered (6:12 pm on Dec 23 to 1:02 am Eastern)
+
+Copied from the inbox issue: each `ANSWER ... by=claude` posted since the previous log pull
+request was put together, from 6:12 pm on Dec 23 through 1:02 am Eastern on Dec 24 (8 answers).
+Passed on to the owner (`to=owner`): none. Carried `correction=approved`: none. Carried `after=3h`: none.
+
+- Lane A · A197 · four small notes from the review of the Dec 23 evening log (#151) · option 1: the next regular log carries all four, with no separate pull request: the drawn place beside the heading in the G4 row and the S29 entry, (G4) in that entry's heading, C56 beside the #143 and #136 checklist notes, and `play.dragToss` named as decided in the G24 row; every owner quote stays word for word · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8012536146)
+- Lane A · A198 · whether Lane A's own replays settle the readings of A196 for #150 at b3019d3 · option 1: they do, and no further reading is needed from Lane S; room 27 at the water is for both reviews and the pre-screen to weigh, and only that head merges, with `verify`, both reviews, its PRESCREEN pass and the deploy, before noon Eastern on Dec 24, otherwise Jan 3 · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8019454762)
+- Lane S · A198-S (follows A198) · two figures in the description of #150 · say in a plain comment, with no new push, whether the 5.8 cm between the two dogs in room 166 is before or after the 3 cm drawing allowance and whether `main`'s figure is measured the same way, and which clip, if any, shows room 27 at the water · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8019455095)
+- Lane C · C61 · a draft Care line in the private January wording pass that guesses what a dog would like · option 1, as local work only: describe the glance in the present tense and keep the draft held back; every other new line is read for the same point, today's line stays word for word, and there is no push, pull request or package before the hold ends · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8019684421)
+- Lane C · C62 (follows C61) · the look toward the player does not always follow that moment · option 1, local work only, correcting C61 point 1: a glance phrase only when that dog is looking at the player as the line first reaches the HUD, otherwise today's exact line; tests first, paired replays again, and option 2 without asking if this does not hold · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8019979896)
+- Lane A · A199 · a robot reading on #150 at 5350287: one stand facing away of 146 s against a ceiling of 135 · option 1: #150 stays unmerged until Lane S has explained the stand (A199-S); nothing in the simulation reads the visitor's switch, so it counts as ordinary play, and the 135 s ceiling stays · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8021386463)
+- Lane S · A199-S (follows A199) · the same, for Lane S · reading only: replay the seed with today's choices and with the Dec 24 set, carry the state just before the stand into `main`'s code, post it on #150 and put the description right; if `main` stands as long it stays with the January correction, and if #150 brings it the behaviour is put right and screened again · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8021386819)
+- Lane A · A200 · a 16.0 s stand in room 20 by the water, outside the clips of #150's passed pre-screen · option 1: nothing further is needed and #150 meets the merge rule on 5350287; carried into `main`'s code from just before, the dog stands the same 16.0 s and steps past no toy, so it joins the January correction and every threshold stays · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8022850222)
+
+### 2026-12-24 · Let a dog reach its food and water with toys lying about ([#150](https://github.com/eatduckart/ninchendogs/pull/150), `942091d`)
+
+**Toys by the bowls.** On its way to its food or water a dog goes round toys lying about, and past them in one walk when they hold it up; a dog waiting its turn keeps out of the way. Automated: new tests, 141 hours of robot play. Emulated: eleven clips. Real device: not yet. Known: a toy right on a dog's place at a bowl can still hold it. Two dogs held up by each other are a correction of their own, in January.
+
+*Log note: copied from the comment "DESCRIPTION for head 5350287" on #150, which takes the place of the text at its top. A correction, on at merge, in the Dec 24 release by the owner's yes of 2026-12-23 (`docs/DECISIONS.md`, G4; inbox S32), with a fourth review round allowed on 2026-12-24 (inbox S33). The independent pre-screen [passed](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8022737403) 5350287. Runs of random play in the recorded traces moved; that description lists each earlier value beside its new one. The readings taken on the way are on the inbox (A198 to A200).*
+
 ### 2026-12-23 · Builder questions Claude answered (8:56 am to 4:48 pm Eastern)
 
 Copied from the inbox issue: each `ANSWER ... by=claude` posted since the previous log pull
