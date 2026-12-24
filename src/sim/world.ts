@@ -12,7 +12,7 @@ import { clearance, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headSpace,
 import { applyIntent, movementStimuli, noticeStimuli, resumeServings, tryToss, type IntentEnv } from './intents';
 import { distance, headingTo } from './math';
 import { ALIGN_M, arrived, isFree, mealPoint, settlePoint, standOff, type Neighbour } from './navigation';
-import { bowlOf, goingToBowl, toward, waitsInWay, type Scratch } from './plan';
+import { bowlOf, goingToBowl, toward, waitsAtBowl, waitsInWay, type Scratch } from './plan';
 import { streamSeed } from './rng';
 import { arcFloorPoint, flightShare } from './tossArc';
 import { flightBodies, floorMotion, landingSpots, lyingToys, overLevel, rearsUp, topOf, TOY_GAP_M, TOY_SIZE_M } from './tossPath';
@@ -206,8 +206,9 @@ const OTHER_AHEAD_M = 0.2;
  * noses a toy aside, or has another dog close on ahead or pressed up against it (one of the two gives way).
  */
 function tripOn(dog: SimDog, pack: DogPack, self: Placed, others: readonly Neighbour[], layout: HomeLayout, now: number): Mind['bowlTrip'] {
-  const { routine: r, bowlTrip, body, nudge, pressedFor, giveWay, stuck, via } = dog.mind;
-  if (!goingToBowl(r) && !waitsInWay(r, dog.pos, layout)) return undefined;
+  const { routine: r, bowlTrip, body, nudge, pressedFor, giveWay, stuck, via, past } = dog.mind;
+  // (Stepping past a toy as it waits its turn, it is on this trip until it is clear of it, however far from the bowl.)
+  if (!goingToBowl(r) && !waitsInWay(r, dog.pos, layout) && !(waitsAtBowl(r) && past)) return undefined;
   const was = bowlTrip?.trip === r.until ? bowlTrip : { trip: r.until, at: dog.pos, seconds: 0, round: 0 };
   if (dog.petting || dog.posture !== 'stand' || dog.posturePhase !== null || body.gesture !== null || (nudge && nudge.stage !== 'done')) return was;
   if ((pressedFor ?? 0) > 0 || (giveWay && giveWay.until > now)) return was;
@@ -222,10 +223,11 @@ const STEP_PAST_NEAR_M = 0.28;
 const STEP_PAST_CLEAR_M = 0.02;
 
 /**
- * The toys a dog on its way to a bowl, or in the way there as it waits its turn (plan.ts waitsInWay), is stepping past (Mind.past): those right by it or on ahead near it once they
- * have held it up for TOY_UNDER_ESCAPE_S on this trip (tripOn), while it looked for the way round and could have
- * nosed one aside. Each stays let be until the dog is clear of it, so it goes on in one walk; the next toy it
- * comes to starts the count again. Only on its way: at its place, every toy counts again.
+ * The toys a dog on its way to a bowl, or in the way there as it waits its turn (plan.ts waitsInWay), is stepping
+ * past (Mind.past): those right by it or on ahead near it once they have held it up for TOY_UNDER_ESCAPE_S on this
+ * trip (tripOn), while it looked for the way round and could have nosed one aside. Each stays let be until the dog
+ * is clear of it, so it goes on in one walk; the next toy it comes to starts the count again. Only on its way: at
+ * its place every toy counts again, so a waiting dog never sets out over one that lies where it will wait.
  */
 function stepsPast(dog: SimDog, pack: DogPack, self: Placed, toys: Scratch['toys'], layout: HomeLayout, fresh: boolean): readonly ToyId[] {
   const { routine: r, bowlTrip, stuck } = dog.mind;
@@ -244,6 +246,8 @@ function stepsPast(dog: SimDog, pack: DogPack, self: Placed, toys: Scratch['toys
     if (!toy || toy.heldBy !== null || toy.inFlight || !(was || held)) return false;
     const room = clearance(self, { pos: toy.pos, heading: 0, footprint: RESTING_TOY });
     if (was) return room < STEP_PAST_NEAR_M + STEP_PAST_CLEAR_M;
+    // (One that would lie under it as it waits: it waits before that one.)
+    if (waits && clearance({ ...self, pos: place, heading: headingTo(dog.pos, place) }, { pos: toy.pos, heading: 0, footprint: RESTING_TOY }) < FOOTPRINT_GAP_M) return false;
     return room < (ahead(dog.pos, place, toy.pos) ? STEP_PAST_NEAR_M : 2 * FOOTPRINT_GAP_M);
   });
 }

@@ -383,7 +383,7 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
       ? backOut(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, neighbours, SIM_DT, self)
       : route.hop
       ? hop(f.pos, f.heading, route.target, pack.walkSpeed, pack.radius, neighbours, SIM_DT, glide, self)
-      // (A firm goal held up a moment: on by the way round what holds it, Desire.via.)
+      // (A firm goal held up a moment, or a bowl with toys near the way: on by the way round, Desire.via.)
       : steer(f.pos, f.heading, desire.via && (route.target === desire.goal || align) ? desire.via : route.target, speed, pack.radius, neighbours, w.layout, SIM_DT, self);
     // Held up and all but still for a while: it stands, rather than walking or trotting on the spot.
     // (Waiting for a toy still in the air to come down, it stands at once.)

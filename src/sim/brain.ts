@@ -16,7 +16,7 @@ import { deriveMood } from './mood';
 import {
   ALIGN_M, ALIGN_RAD, arrived, clearLine, footprintsAllow, hopEnd, isFree, propExit, settlePoint, steer, sweepClear, turnClear, turnSpot, wayRound, type Neighbour,
 } from './navigation';
-import { finish, GIVE_STEP_M, GIVE_UP_S, goingToBowl, PRESS_M, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, turnLetBe, viewerPoint, waitsInWay, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
+import { finish, GIVE_STEP_M, GIVE_UP_S, goingToBowl, PRESS_M, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, turnLetBe, viewerPoint, waitsAtBowl, waitsInWay, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { fetchOdds } from './practice';
 import { chooseRoutine, restPlace, sitsDuringVisit, spaceGoal, wanderPoint } from './routines';
@@ -762,7 +762,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   const toBowl = goingToBowl(d.routine);
   const toysNear = (to: Vec2): boolean => c.neighbours.some((n) => n.toy && closestPair(n.pos, n.pos, dog.pos, to).distance < NEAR_WAY_M);
   // (Nor does a dog waiting its turn settle right by the bowl because of toys: it would hold up the one whose turn it is.)
-  const outOfWay = goal !== null && waitsInWay(d.routine, dog.pos, c.layout) && (m.past !== undefined || toysNear(goal));
+  // (Nor over a toy it is stepping past, wherever that is: it goes on until it is clear of it.)
+  const outOfWay = goal !== null && waitsAtBowl(d.routine) && (m.past !== undefined || (waitsInWay(d.routine, dog.pos, c.layout) && toysNear(goal)));
   if (!toBowl && !outOfWay && settlesShort(desire, dog, pack, c.layout)) desire = { ...desire, goal: null };
   // Held up a moment on its way to a firm goal: it heads round what holds it (navigation wayRound), the
   // way worked out afresh every ROUND_EVERY_S while it lasts. Going to a bowl with toys lying near its way, it
@@ -949,7 +950,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     Math.abs(angleDelta(headingTo(res.pos, viewerPoint(c.layout)), res.heading)) > BACK_TO_VIEWER_RAD;
   // Walking on round the toys in its way, it is getting there: any hold starts afresh from here, as the trip's own
   // count does (world.ts tripOn), so nothing of an earlier hold, or of an earlier toy, goes with it.
-  const walkedOn = roundToys && m.bowlTrip?.seconds === 0 && m.bowlTrip.round < ROUND_MOST_S;
+  // (Only while it walks: that count also waits at none, while another dog stands close on ahead.)
+  const walkedOn = roundToys && m.bowlTrip?.seconds === 0 && dog.speed >= pack.walkSpeed / 2 && m.bowlTrip.round < ROUND_MOST_S;
   // A bowl visit starts walking only after the dog finishes getting up.
   const changingPostureForBowl = atCare && (res.posturePhase === 'enter' || res.posturePhase === 'exit');
   const next: SimDog = {

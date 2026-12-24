@@ -8,10 +8,10 @@ import { describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import type { ToyId } from '../game/ids';
 import { HOME } from '../scenes/home/layout';
-import { clearance, FOOTPRINT_GAP_M, withHead } from './footprint';
+import { clearance, footprint, FOOTPRINT_GAP_M, withHead } from './footprint';
 import { distance } from './math';
 import { reachablePoint } from './navigation';
-import { bowlPlaces, goingToBowl } from './plan';
+import { bowlPlaces, goingToBowl, waitsAtBowl } from './plan';
 import { streamSeed, nextRandom } from './rng';
 import type { SimDog } from './state';
 import { fakeContext } from './testing';
@@ -181,6 +181,46 @@ describe('on its way to its food or its water, with toys lying about', () => {
     // Room 166: toys held the second dog up there, it sat down, and the first got no bite in 40 s.
     expect(secondsTo(scattered(166, HOME.spots['food-bowl']), serve, bite, 40)).toBeLessThan(12);
     expect(secondsTo(scattered(127, HOME.spots['food-bowl']), serve, bite, 40)).toBeLessThan(12);
+  });
+
+  it('is held up no longer than usual when the other dog stands close on ahead as it sets off, a toy by its way', () => {
+    // The trip's count waits then (world.ts tripOn); its hold still counts, so it nudges, goes round or lets the trip be in time.
+    let w = room(279, [{ pos: { x: -0.179, z: -0.334 }, heading: 1.71 }, { pos: { x: 0.55, z: -0.35 }, heading: -1.435 }], { ball: { x: 0.244, z: -0.031 } });
+    const still = roster.map(() => 0);
+    let longest = 0;
+    for (let i = 0; i < 40 * SIM_HZ; i++) {
+      w = stepWorld(w, i === 0 ? [pour] : [], ctx);
+      roster.forEach((id, n) => {
+        const d = w.dogs[id] as SimDog;
+        still[n] = goingToBowl(d.mind.routine) && d.posture === 'stand' && d.speed < 0.02 && d.mind.body.gesture === null ? still[n]! + 1 / SIM_HZ : 0;
+        longest = Math.max(longest, still[n]!);
+      });
+    }
+    expect(longest).toBeLessThan(5);
+  });
+
+  it.each<[string, Intent, number, Start, Start, Vec2]>([
+    ['water', pour, 1, { pos: { x: -0.089, z: 0.208 }, heading: 1.198 }, { pos: { x: 0.026, z: -0.2 }, heading: -1.571 }, { x: 0.189, z: 0.503 }],
+    ['food', serve, 0, { pos: { x: -0.259, z: 0.482 }, heading: 0.917 }, { pos: { x: -0.134, z: 0.1 }, heading: -1.571 }, { x: 0.09, z: 0.777 }],
+    ['food, from the other side', serve, 0, { pos: { x: -0.322, z: 0.516 }, heading: 0.062 }, { pos: { x: -0.134, z: 0.1 }, heading: -1.571 }, { x: -0.059, z: 0.807 }],
+    ['food, a toy right on its place', serve, 0, { pos: { x: 0.032, z: -0.312 }, heading: 2.187 }, { pos: { x: -0.134, z: 0.1 }, heading: -1.571 }, { x: 0.342, z: -0.593 }],
+  ])('never stops over a toy on its way to wait its turn (%s)', (_name, intent, slot, waiting, eating, toy) => {
+    let w = room(1, slot === 0 ? [waiting, eating] : [eating, waiting], { ball: toy, rope: { x: -toy.x, z: -toy.z } });
+    let over = 0, longest = 0, waited = 0;
+    for (let i = 0; i < 15 * SIM_HZ; i++) {
+      w = stepWorld(w, i === 0 ? [intent] : [], ctx);
+      const d = w.dogs[roster[slot]!] as SimDog;
+      if (!waitsAtBowl(d.mind.routine)) { over = 0; continue; }
+      waited += 1 / SIM_HZ;
+      // (One it noses aside is meant to be at its nose.)
+      const on = Object.entries(w.toys).some(([key, t]) => t && t.heldBy === null && !t.inFlight && d.mind.nudge?.toy !== key &&
+        clearance({ pos: d.pos, heading: d.heading, footprint: footprint(DOG_PACKS[slot]!, false) }, { pos: t.pos, heading: 0, footprint: RESTING_TOY }) < FOOTPRINT_GAP_M - 0.002);
+      if (on) expect(d.posture).toBe('stand');
+      over = on && d.speed < 0.02 ? over + 1 / SIM_HZ : 0;
+      longest = Math.max(longest, over);
+    }
+    expect(waited).toBeGreaterThan(1);
+    expect(longest).toBeLessThan(0.75);
   });
 
   it.each(DOG_PACKS.flatMap((pack, i) => [0, -2.1].map((heading) => [i + 1, heading, pack] as const)))('counts nothing that held it up before the serving (pack %i, facing %f)', (slot, heading, pack) => {

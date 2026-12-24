@@ -190,12 +190,15 @@ export const goingToBowl = (r: Routine): boolean => (r.kind === 'food' || r.kind
 export const bowlOf = (r: Routine, layout: HomeLayout): HomeLayout['spots']['food-bowl'] | null =>
   (r.kind === 'food' ? layout.spots['food-bowl'] : r.kind === 'water' ? layout.spots['water-bowl'] : null) ?? null;
 
+/** Waiting its turn at a bowl. */
+export const waitsAtBowl = (r: Routine): boolean => (r.kind === 'food' || r.kind === 'water') && r.stage === 'wait';
+
 /** Nearer the bowl than this, a dog waiting its turn is in the way of the one whose turn it is. */
 const IN_WAY_M = 0.85;
 
 /** Waiting its turn at a bowl, still in the way there. Toys near its way never have it settle here (brain.ts settlesShort): it goes on to its own place. */
 export const waitsInWay = (r: Routine, pos: Vec2, layout: HomeLayout): boolean => {
-  const bowl = (r.kind === 'food' || r.kind === 'water') && r.stage === 'wait' ? bowlOf(r, layout) : null;
+  const bowl = waitsAtBowl(r) ? bowlOf(r, layout) : null;
   return bowl !== null && distance(pos, bowl) < IN_WAY_M;
 };
 

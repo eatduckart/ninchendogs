@@ -284,7 +284,7 @@ const RECORDED: Record<string, string> = {
   // 2026-12-21, turning beside a lying toy. Before: '3600 steps, 3 meals, 0 drinks: 202hktno40u'.
   // 2026-12-21, no stalled chase. Before: '3600 steps, 3 meals, 0 drinks: 1xx3532quf1'.
   // 2026-12-23, round toys to a bowl. Before: '3600 steps, 2 meals, 0 drinks: 1ljv7zkcf6k'.
-  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 264wdnq71rx',
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 2f68om0y254',
 };
 
 describe('packs without a meal fit behave exactly as before', () => {
@@ -338,7 +338,7 @@ describe.each([
   ['steady', steady, {
     ...RECORDED,
     // 2026-12-23, round toys to a bowl. Before: '3600 steps, 4 meals, 0 drinks: attb0lscxv'.
-    'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: izpy44k2n',
+    'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 111kcdm7kd8',
     // 2026-12-21, turning round. Before: '3600 steps, 3 meals, 0 drinks: 1jctjmywxin'.
     // 2026-12-21, turning beside a lying toy (first at 12.62 s) and no stalled chase (2.58 s). Before: '3600 steps, 2 meals, 0 drinks: n87zaylenr'.
     // 2026-12-23, round toys to a bowl. Before: '3600 steps, 3 meals, 0 drinks: i2e3isho9l'.
@@ -347,7 +347,7 @@ describe.each([
   ['both', { ...practice, ...steady }, {
     ...RECORDED,
     // 2026-12-23, round toys to a bowl. Before: '3600 steps, 4 meals, 0 drinks: 1e2cyebj83j'.
-    'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: izpy44k2n',
+    'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 26awh9q9cmo',
     // 2026-12-21, turning round. Before: '3600 steps, 3 meals, 0 drinks: 7l00ud1qxx'.
     // 2026-12-21, turning beside a lying toy (first at 12.62 s) and no stalled chase (2.58 s). Before: '3600 steps, 2 meals, 0 drinks: n87zaylenr'.
     // 2026-12-23, round toys to a bowl. Before: '3600 steps, 3 meals, 0 drinks: i2e3isho9l'.
@@ -383,7 +383,7 @@ const ARRANGED: Record<string, string> = {
   // 2026-12-21, turning beside a lying toy. Before: '3600 steps, 1 meals, 0 drinks: ujzj1208d4'.
   // 2026-12-21, no stalled chase. Before: '3600 steps, 1 meals, 0 drinks: d7g800ac83'.
   // 2026-12-23, round toys to a bowl. Before: '3600 steps, 2 meals, 0 drinks: 147ivtt5nd5'.
-  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 1id5szeoaz9',
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: janzansxda',
 };
 describe('a room with a linen box', () => {
   it('finishes the last serving after a busy minute in seed 5', () => {
@@ -462,7 +462,7 @@ const DEC_24_VISITS = {
   // 2026-12-23, round toys to a bowl. Before: '3600 steps, 3 meals, 0 drinks: 11n911i9dsw'.
   'three dogs in random play, seed 5': '3600 steps, 3 meals, 0 drinks: 1v7m8pm6q9b',
   // 2026-12-23, round toys to a bowl. Before: '3600 steps, 2 meals, 0 drinks: 1ljv7zkcf6k'.
-  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 264wdnq71rx',
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 2f68om0y254',
 };
 describe('the Dec 24 guest choices', () => {
   it.each(Object.entries(DEC_24_VISITS))('%s', (name, recorded) => {
