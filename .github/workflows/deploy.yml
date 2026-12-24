@@ -176,6 +176,7 @@ jobs:
           path: dist
 
       - name: Publish the test address
+        id: publish
         if: steps.key.outputs.present == 'yes'
         # Pinned to a reviewed commit (the v0 tag on 2026-12-15): it receives the deploy key.
         uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0
@@ -184,3 +185,9 @@ jobs:
           projectId: ninchendogs
           channelId: next
           expires: 30d
+
+      - name: Write down the test address
+        if: steps.key.outputs.present == 'yes'
+        env:
+          ADDRESS: ${{ steps.publish.outputs.details_url }}
+        run: echo "The test address: $ADDRESS" >> "$GITHUB_STEP_SUMMARY"

@@ -68,10 +68,18 @@ jobs:
           cache: npm
       - &install
         run: npm ci
+      # In a run started by hand GITHUB_SHA is the tip of main, not the commit checked out here, and
+      # the build label comes from it. GitHub lets only the command itself replace it, not env.
       - name: Build and check the bundle
         env:
+          COMMIT: ${{ needs.check.outputs.commit }}
           NINCHENDOGS_CHANNEL: live
-        run: npm run build:bundle
+        run: GITHUB_SHA="$COMMIT" npm run build:bundle
+      - name: Check that the build label is the chosen commit
+        env:
+          COMMIT: ${{ needs.check.outputs.commit }}
+        run: |
+          if ! grep -rqE --include='*.js' "sha:[\"'\`]${COMMIT:0:7}[\"'\`]" dist; then echo "::error::The build does not carry the label of the chosen commit."; exit 1; fi
       - run: npx playwright install --with-deps chromium
       - name: Smoke-test the bundle that goes live
         env:

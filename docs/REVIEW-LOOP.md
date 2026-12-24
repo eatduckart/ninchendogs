@@ -1162,8 +1162,8 @@ week runs out, reviews pause until the reset and nothing merges unreviewed.
 readiness check: `verify`, `review/primary` and, where the merge rule asks for it,
 `review/second` were success on the merged head; and the newest deploy run on `main` is in
 progress or green. A departure goes to the owner as a "Merge audit:" comment on the pull request
-and an owner note. `gate-batch` reads the live build label (Settings, version label) with each page
-and posts an owner note when it differs. The audit does not check the `PRESCREEN` line, the Dec 24
+and an owner note. The live build label (Settings, version label) is compared by hand after each release
+(step 4 under How a release goes out): a merge no longer changes the family site. The audit does not check the `PRESCREEN` line, the Dec 24
 hold or the late corrections note: no script tells yet which pull requests those cover. Each merge is judged
 by the path lists on `main` just before it, so a list that grows later never marks an earlier merge.
 
@@ -1247,8 +1247,8 @@ site, which from that release on changes only when the owner releases. The full 
 `docs/BUILDER-BRIEF.md` section 2.
 
 **How a release goes out** (from the release of Dec 24 on). `main` publishes to the Hosting channel
-`next`: a test copy at one fixed address, with its own saves. The family site moves only with
-`.github/workflows/release.yml`:
+`next`: a test copy at one fixed address, with its own saves; every deploy run writes the address in
+its summary. The family site moves only with `.github/workflows/release.yml`:
 
 1. The owner approves a release in words, on the inbox or in a Claude session, for one commit.
 2. Whoever runs it posts that commit and the owner's words on the inbox first, then:
@@ -1261,8 +1261,19 @@ site, which from that release on changes only when the owner releases. The full 
 
 **The way back** is the same run with the earlier commit. It also brings back that commit's rules and
 indexes. Once a build that writes the new save format has been released, never go back to one that
-cannot read it. If GitHub is not reachable, the owner can bring back the earlier version in the
+cannot read it. The rules go out before the site, so a newer build still open on a phone may not
+sync until it is loaded again; its own copy is kept. If GitHub is not reachable, the owner can bring back the earlier version in the
 Firebase console, under Hosting, release history; the rules stay as they are then.
+
+**Two things to know.** Never re-run a deploy run from before this change: a re-run uses the workflow
+of its own commit, which still publishes the family site. And the test address can be ahead of the
+rules: a build there that writes a new save shape does not sync until a release brings its rules.
+The address changes if `main` has no push for 30 days; the newest deploy run has the present one.
+
+**The record of a release** is the "Releasing" line in the run summary and the note on the inbox.
+GitHub's own list for the environment `family-site` names the newest commit of `main` instead. The
+first release creates that environment; the owner can then add required reviewers to it in the
+repository's settings. Until then the approval is kept by step 1.
 
 ## Troubleshooting
 
