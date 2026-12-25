@@ -394,7 +394,7 @@ describe('the running game', () => {
     const sip = { kind: 'drink', dog: other.id } as const;
     const toy = { kind: 'drop', dog: other.id, toy: 'ball' } as const;
     const today = en.captions.habits.begging(subject.name);
-    // Two frames per HUD refresh. The other subject always looks this way.
+    // Two frames per HUD refresh. The other subject keeps looking this way.
     const frame = (looking: boolean, event?: World['events'][number]) => {
       for (let step = 0; step < 3; step++) {
         vi.mocked(sim.stepWorld).mockImplementationOnce((...args) => {

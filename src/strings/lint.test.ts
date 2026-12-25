@@ -53,10 +53,28 @@ describe('gentle copy', () => {
     expect(poses.map(({ path }) => path)).toEqual([]);
   });
 
-  test('the new Care phrases describe the glance itself', () => {
+  test('new petting phrases are clear even when the spoken line pauses', () => {
+    const touches = collectStrings(en.captionAlternatives.petted);
+    expect(touches.some(({ text }) => /\b(?:strokes?|scratch(?:es)?)\b/i.test(text))).toBe(false);
+  });
+
+  test('new drinking phrases describe the sip even when already at the bowl', () => {
+    for (const text of en.captionAlternatives.drink(SAMPLE_NAME)) {
+      expect(text).toMatch(/\b(?:drink|sip)\b/i);
+      expect(text).not.toMatch(/\b(?:stops?|walks?|comes?)\b/i);
+    }
+  });
+
+  test('new toy phrases name the action without an ambiguous expression', () => {
+    const toys = TOY_IDS.flatMap((toy) => en.captionAlternatives.drop(SAMPLE_NAME, en.toyNouns[toy]));
+    expect(toys.some((text) => /\blets? go\b|\bputs?\b.*\bdown\b/i.test(text))).toBe(false);
+  });
+
+  test('the new Care phrases describe the glance without assuming a head angle or mood', () => {
     // Both the drawer and the food picker can prompt the look. What follows varies.
     for (const text of en.captionAlternatives.begging(SAMPLE_NAME)) {
-      expect(text).toMatch(/\b(?:looks?|glances?|peeks?)\b/i);
+      expect(text).toMatch(/\b(?:looks?|glances?)\b/i);
+      expect(text).not.toMatch(/\b(?:up|upwards?|peeks?|shyly)\b/i);
       expect(text).not.toMatch(/\b(?:comes?|walks?|sits?|eats?|food|meal|snack|treat|bite|taste|nibble)\b/i);
     }
   });

@@ -136,7 +136,7 @@ const captionAlternatives = {
     `${name} collects the ${toy}.`,
   ],
   drop: (name: string, toy: string) => [
-    `${name} lets go of the ${toy}.`,
+    `${name} sets the ${toy} on the floor.`,
     `${name} places the ${toy} nearby.`,
     `${name} sets the ${toy} aside.`,
     `${name} lowers the ${toy}.`,
@@ -144,28 +144,28 @@ const captionAlternatives = {
   ],
   begging: (name: string) => [
     `${name} looks this way.`,
-    `${name} gives a little upward glance.`,
-    `${name} peeks over here.`,
-    `${name} looks up for a moment.`,
+    `${name} glances over.`,
+    `${name} takes a look this way.`,
+    `${name} looks over here for a moment.`,
     `${name} casts a glance this way.`,
     `${name} takes a quick look over here.`,
-    `${name} peeks up.`,
+    `${name} glances over here.`,
     `${name} looks over.`,
     `${name} glances this way for a moment.`,
   ],
   petted: {
     head: (name: string) => [`${name} gets a little pat on the head.`, `${name} has a gentle head rub.`],
-    chin: (name: string) => [`${name} gets a scratch under the chin.`, `${name} has a little chin rub.`],
+    chin: (name: string) => [`${name} gets a pat under the chin.`, `${name} has a little chin rub.`],
     back: (name: string) => [
       `${name} gets a gentle rub along the back.`,
-      `${name} has a little back scratch.`,
-      `${name} gets a soft stroke on the back.`,
+      `${name} gets a little petting.`,
+      `${name} has a soft back rub.`,
       `${name} gets a pat on the back.`,
     ],
     belly: (name: string) => [`${name} has a little tummy rub.`, `${name} gets a gentle belly rub.`],
   },
   eat: (name: string, food: string) => [`${name} takes a bite of the ${food}.`, `${name} starts on the ${food}.`],
-  drink: (name: string) => [`${name} takes a drink at the bowl.`, `${name} stops for a sip.`],
+  drink: (name: string) => [`${name} takes a drink at the bowl.`, `${name} has a sip of water.`],
 } as const;
 
 export const en = {

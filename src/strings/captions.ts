@@ -117,9 +117,9 @@ export function stepCaption(events: readonly SimEvent[], nameOf: (id: string) =>
 /**
  * G29. Advance once when a line reaches the HUD. A refresh or another stroke
  * extending the same visible line keeps it steady for the live region too.
- * Keep moving through the phrases for an action even when the toy or subject
- * changes. For each exact sentence, use all its forms and start the next
- * round with different words from the ones just used for that sentence.
+ * Each action suggests the next phrase across subjects and items. Each exact
+ * sentence uses every form once per round, so two subjects can get the same
+ * phrasing in a row. A new round starts with a different form for that sentence.
  */
 export function createCaptionReader(looksAtPlayer: (id: string) => boolean): (line: StepCaption | null) => string | null {
   const next = new Map<PhraseGroup, number>();
