@@ -13,10 +13,9 @@ describe('caption variety', () => {
   const pickup = { kind: 'pickup', dog: 'a', toy: 'rope' } as const;
   const stroke = { kind: 'petted', dog: 'b', region: 'back' } as const;
   const varied = (...events: SimEvent[]) => stepCaption(events, nameOf, { varied: true });
-  const reader = () => createCaptionReader(() => true);
 
   test('cycles each repeated line only when it comes into view, starting with today’s words', () => {
-    const read = reader();
+    const read = createCaptionReader();
     const line = varied(pickup)!;
     const words = [line.text, ...line.variety!.alternatives];
     expect(words.length).toBeGreaterThanOrEqual(4);
@@ -27,7 +26,7 @@ describe('caption variety', () => {
       expect(read(varied(pickup))).toBe(expected);
       expect(read(null)).toBeNull();
     }
-    expect(reader()(line)).toBe(words[0]);
+    expect(createCaptionReader()(line)).toBe(words[0]);
     for (const choice of [undefined, false]) {
       const today = stepCaption([pickup], nameOf, { varied: choice });
       expect(today).toEqual({ kind: 'moment', text: words[0] });
@@ -36,7 +35,7 @@ describe('caption variety', () => {
   });
 
   test('shares the first pickup turns across two subjects and two toys', () => {
-    const read = reader();
+    const read = createCaptionReader();
     const other = { ...pickup, dog: 'b' };
     const ball = { ...pickup, toy: 'ball' } as const;
     expect(read(varied(stroke, pickup))).toBe(captionFor(stroke, nameOf));
@@ -51,7 +50,7 @@ describe('caption variety', () => {
   });
 
   test('uses every phrase for each subject and item even when the others take several turns', () => {
-    const read = reader();
+    const read = createCaptionReader();
     const food = { kind: 'eat', dog: 'a', food: 'salmon' } as const;
     const forms = [en.captions.eat(names.a, 'salmon'), ...en.captionAlternatives.eat(names.a, 'salmon')];
     for (let round = 0; round < 3; round++) {
@@ -68,7 +67,7 @@ describe('caption variety', () => {
   });
 
   test('starts a fresh round with different words even when another subject has taken a turn', () => {
-    const read = reader();
+    const read = createCaptionReader();
     const sip = (dog: string) => {
       const text = read(varied({ kind: 'drink', dog }));
       read(null);
@@ -83,39 +82,21 @@ describe('caption variety', () => {
     expect(new Set(second)).toEqual(new Set(first));
   });
 
-  test('opening Care keeps its turn through other choices and a reply about water', () => {
-    const read = reader();
-    const interest = { kind: 'habit', dog: 'a', habit: 'begging' } as const;
+  test('Care has no phrase turn between pickups, even when a refill answers first', () => {
+    const read = createCaptionReader();
     const refill = { kind: 'water-served' } as const;
-    const first = en.captions.habits.begging(names.a);
-    const phrases = [first, ...en.captionAlternatives.begging(names.a)];
-    for (const phrase of [...phrases, first]) {
-      // A reply takes the line here. The next visible look still gets its turn.
-      expect(read(varied(interest, refill))).toBe(en.captions.waterServed);
-      expect(read(varied(interest))).toBe(phrase);
-      expect(read(varied(interest))).toBe(phrase);
-      expect(read(varied(stroke))).toContain(names.b);
+    const words = [en.captions.pickup(names.a, en.toyNouns.rope), ...en.captionAlternatives.pickup(names.a, en.toyNouns.rope)];
+    for (const phrase of [...words, words[0]]) {
+      expect(read(varied(pickup))).toBe(phrase);
+      for (const dog of ['a', 'b']) {
+        const care = { kind: 'habit', dog, habit: 'begging' } as const;
+        const today = en.captions.habits.begging(names[dog]);
+        expect(read(varied(care, refill))).toBe(en.captions.waterServed);
+        expect(varied(care)).toEqual({ kind: 'moment', text: today });
+        expect(read(varied(care))).toBe(today);
+        expect(read(varied(care))).toBe(today);
+      }
     }
-  });
-
-  test('keeps the next glance phrase for a visible look, including a look-around like seed 307', () => {
-    // At 268 s and 30 Hz, the gesture has its own gaze for the whole line.
-    // Even a player target that starts later must not change words already shown.
-    let looking = true;
-    const read = createCaptionReader((id) => id === 'a' && looking);
-    const line = varied({ kind: 'habit', dog: 'a', habit: 'begging' })!;
-    expect(read(line)).toBe(line.text);
-    read(null);
-    looking = false;
-    expect(read(line)).toBe(line.text);
-    read(null);
-    expect(read(line)).toBe(line.text);
-    looking = true;
-    expect(read(line)).toBe(line.text);
-    read(null);
-    expect(read(line)).toBe(en.captionAlternatives.begging(names.a)[0]);
-    looking = false;
-    expect(read(line)).toBe(en.captionAlternatives.begging(names.a)[0]);
   });
 
   test('keeps quiet moments and the four held habits independent of variety', () => {

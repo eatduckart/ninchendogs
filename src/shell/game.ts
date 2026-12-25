@@ -140,8 +140,7 @@ export function createGame(deps: GameDeps): Game {
   let musicStarted = false;
   let caption: (StepCaption & { readonly until: number; readonly holdUntil: number }) | null = null;
   let captionOptions: CaptionOptions = {};
-  const looksAtPlayer = (id: DogId) => curr.dogs[id]?.lookAt === 'player';
-  let readCaption = createCaptionReader(looksAtPlayer);
+  let readCaption = createCaptionReader();
   /** Care moments finished this visit (never saved); the HUD carries it for first-run cards. */
   let careMoments = 0;
   let applied: { quality: Quality; reducedMotion: boolean } | null = null;
@@ -223,7 +222,8 @@ export function createGame(deps: GameDeps): Game {
   function startWorld(packs: readonly DogPack[], features: GameFeatures, layout: HomeLayout): void {
     if (hudInsets) loaded?.view.setHudInsets?.(hudInsets);
     const devMode = settings.peek().devMode;
-    // The G1 habit lines and G29 wording are separate choices for this visit.
+    // G1 habit lines wait on the owner's read. Each world checks that choice again.
+    // G29 wording stays with the view until reload.
     captionOptions = {
       newHabitLines: gateValue('captions.newHabits', devMode) === 'shown',
       varied: features['captions.variety'] === 'varied',
@@ -238,13 +238,14 @@ export function createGame(deps: GameDeps): Game {
       packs: new Map(packs.map((p) => [p.id, p])),
       layout,
       features: withPractice(features, packs, () => saves?.active().current()),
+      // G1 keeps the shy and mischievous reading on hold until the owner confirms it.
       newMoods: gateValue('dogs.newMoods', devMode) === 'proposed',
     };
     curr = createWorld(ctx, { seed: deps.seed(), roster: packs.map((p) => p.id) });
     prev = curr;
     carry = 0;
     caption = null;
-    readCaption = createCaptionReader(looksAtPlayer);
+    readCaption = createCaptionReader();
     intents = curr.order.map((dog) => ({ kind: 'call', dog }));
   }
 

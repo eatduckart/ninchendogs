@@ -140,12 +140,6 @@ const captionAlternatives = {
     `${name} places the ${toy} down.`,
     `${name} lowers the ${toy}.`,
   ],
-  begging: (name: string) => [
-    `${name} looks this way.`,
-    `${name} glances over.`,
-    `${name} takes a look over here.`,
-    `${name} casts a glance this way.`,
-  ],
   petted: {
     head: (name: string) => [`${name} gets a little pat on the head.`, `${name} has a gentle rub on the head.`],
     chin: (name: string) => [`${name} gets a pat under the chin.`, `${name} has a little rub under the chin.`],

@@ -61,10 +61,10 @@ export function captionFor(event: SimEvent, nameOf: (id: string) => string, opti
 }
 
 type PhraseGroup = Exclude<keyof typeof en.captionAlternatives, 'petted'> | keyof typeof en.captionAlternatives.petted;
-type Variation = { readonly alternatives: readonly string[] } & (
-  | { readonly group: 'begging'; readonly dog: string }
-  | { readonly group: Exclude<PhraseGroup, 'begging'> }
-);
+interface Variation {
+  readonly group: PhraseGroup;
+  readonly alternatives: readonly string[];
+}
 
 /** A refill or toss answer has first place, then a stroke, then passing moments. */
 export interface StepCaption {
@@ -73,7 +73,7 @@ export interface StepCaption {
   readonly variety?: Variation;
 }
 
-/** The same event and nouns as the original. Direct answers and held habits have no alternatives. */
+/** The same event and nouns as the original. Direct answers and all habits keep their wording. */
 function varietyFor(event: SimEvent, nameOf: (id: string) => string): StepCaption['variety'] {
   const other = en.captionAlternatives;
   switch (event.kind) {
@@ -87,9 +87,6 @@ function varietyFor(event: SimEvent, nameOf: (id: string) => string): StepCaptio
     case 'petted':
       if (event.region === 'paws') return undefined;
       return { group: event.region, alternatives: other.petted[event.region](nameOf(event.dog)) };
-    case 'habit':
-      if (event.habit !== 'begging') return undefined;
-      return { group: event.habit, dog: event.dog, alternatives: other.begging(nameOf(event.dog)) };
     default:
       return undefined;
   }
@@ -121,7 +118,7 @@ export function stepCaption(events: readonly SimEvent[], nameOf: (id: string) =>
  * sentence uses every form once per round, so two subjects can get the same
  * phrasing in a row. A new round starts with a different form for that sentence.
  */
-export function createCaptionReader(looksAtPlayer: (id: string) => boolean): (line: StepCaption | null) => string | null {
+export function createCaptionReader(): (line: StepCaption | null) => string | null {
   const next = new Map<PhraseGroup, number>();
   const used = new Map<string, number[]>();
   let current: string | null = null;
@@ -133,11 +130,6 @@ export function createCaptionReader(looksAtPlayer: (id: string) => boolean): (li
     }
     if (current === line.text) return shown;
     current = line.text;
-    // A gesture can keep its own gaze. Check once, before using a phrase turn.
-    if (line.variety.group === 'begging' && !looksAtPlayer(line.variety.dog)) {
-      shown = line.text;
-      return shown;
-    }
     const { group, alternatives } = line.variety;
     const forms = [line.text, ...alternatives];
     const seen = used.get(current) ?? [];

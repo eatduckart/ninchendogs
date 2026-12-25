@@ -77,21 +77,10 @@ describe('gentle copy', () => {
     for (const text of toys) expect(text).not.toMatch(/\b(?:aside|finds? a spot)\b/i);
   });
 
-  test('new Care phrases keep the length of the look, head angle and mood open', () => {
-    // Both the drawer and the food picker can prompt the look. What follows varies.
-    for (const text of en.captionAlternatives.begging(SAMPLE_NAME)) {
-      expect(text).toMatch(/\b(?:looks?|glances?)\b/i);
-      expect(text).not.toMatch(/\b(?:quick(?:ly)?|brief(?:ly)?|moment|second)\b/i);
-      expect(text).not.toMatch(/\b(?:up|upwards?|peeks?|shyly)\b/i);
-      expect(text).not.toMatch(/\b(?:comes?|walks?|sits?|eats?|food|meal|snack|treat|bite|taste|nibble)\b/i);
-    }
-  });
-
   test('each variation keeps the subject and the right item in a short third-person line', () => {
     const dog = 'sample';
     const events: SimEvent[] = [
       { kind: 'drink', dog },
-      { kind: 'habit', dog, habit: 'begging' },
       ...FOOD_IDS.map((food): SimEvent => ({ kind: 'eat', dog, food })),
       ...REGIONS.map((region): SimEvent => ({ kind: 'petted', dog, region })),
       ...TOY_IDS.flatMap((toy): SimEvent[] => [{ kind: 'pickup', dog, toy }, { kind: 'drop', dog, toy }]),

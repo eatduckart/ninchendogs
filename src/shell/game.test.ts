@@ -352,7 +352,7 @@ describe('the running game', () => {
     expect(h.hud.value.caption).toBeNull();
   });
 
-  it.each([false, true])('rotates only captions that reach the HUD with the wording choice active, dev mode %s', async (devMode) => {
+  it.each([false, true])('applies the wording choice to visible captions according to dev mode %s', async (devMode) => {
     setGateOverride('captions.variety', 'varied');
     const h = await harness({ devMode });
     h.play(0.5);
@@ -385,70 +385,50 @@ describe('the running game', () => {
     expect(show(pickup)).toBe(today);
   });
 
-  it.each([false, true])('shows a second Care look from the simulation with dev mode %s', async (devMode) => {
+  it.each([false, true])('keeps the familiar Care line on a fresh opening with dev mode %s', async (devMode) => {
     setGateOverride('captions.variety', 'varied');
     const subject = fakePack('dog-b', 'food-lover', { habits: [{ kind: 'begging' }] });
     const h = await harness({ devMode }, { packs: [PACKS[0], subject] });
     h.play(8);
-    const look = () => {
+    const openCare = () => {
       h.game.actions.careOpened();
       h.play(0.2);
-      expect(h.game.dev.world().dogs[subject.id].lookAt).toBe('player');
       return h.hud.value.caption;
     };
     const today = en.captions.habits.begging(subject.name);
-    expect(look()).toBe(today);
-    // Reopening Care within the same routine creates no new event or phrase turn.
+    expect(openCare()).toBe(today);
+    // Reopening Care within the same routine creates no new event.
     h.play(6);
-    expect(look()).toBeNull();
-    // A call starts a different routine. The next Care opening prompts a new look.
+    expect(openCare()).toBeNull();
     h.game.actions.call(subject.id);
     h.play(6);
-    expect(look()).toBe(devMode ? en.captionAlternatives.begging(subject.name)[0] : today);
+    expect(openCare()).toBe(today);
   });
 
-  it('checks the subject’s gaze when Care reaches the HUD and skips a line overtaken before then', async () => {
+  it('keeps the same Care words for every gaze and lets the next drink take its turn', async () => {
     setGateOverride('captions.variety', 'varied');
     const h = await harness({ devMode: true });
-    frameCallback?.(0);
+    h.play(0.5);
     const real = vi.mocked(sim.stepWorld).getMockImplementation() as typeof sim.stepWorld;
-    const [other, subject] = PACKS;
-    const glance = { kind: 'habit', dog: subject.id, habit: 'begging' } as const;
-    const sip = { kind: 'drink', dog: other.id } as const;
-    const toy = { kind: 'drop', dog: other.id, toy: 'ball' } as const;
-    const today = en.captions.habits.begging(subject.name);
-    // Two frames per HUD refresh. The other subject keeps looking this way.
-    const frame = (looking: boolean, event?: World['events'][number]) => {
-      for (let step = 0; step < 3; step++) {
-        vi.mocked(sim.stepWorld).mockImplementationOnce((...args) => {
+    const subject = PACKS[1];
+    const care = { kind: 'habit', dog: subject.id, habit: 'begging' } as const;
+    const drink = { kind: 'drink', dog: subject.id } as const;
+    const drinks = [en.captions.drink(subject.name), ...en.captionAlternatives.drink(subject.name)];
+    // The gaze can be the player even when the drawn head follows the path.
+    const targets = ['player', null, { x: 0, z: 1 }, { toy: 'ball' }, 'player'] as const;
+    for (const [i, lookAt] of targets.entries()) {
+      for (const event of [care, drink]) {
+        let first = true;
+        vi.mocked(sim.stepWorld).withImplementation((...args) => {
           const next = real(...args);
-          return {
-            ...next, events: event && step === 0 ? [event] : [],
-            dogs: {
-              ...next.dogs,
-              [other.id]: { ...next.dogs[other.id], lookAt: 'player' },
-              [subject.id]: { ...next.dogs[subject.id], lookAt: looking ? 'player' : null },
-            },
-          };
-        });
+          const events = first ? [event] : [];
+          first = false;
+          return { ...next, events, dogs: { ...next.dogs, [subject.id]: { ...next.dogs[subject.id], lookAt } } };
+        }, () => h.play(0.2));
+        expect(h.game.dev.world().dogs[subject.id].lookAt).toEqual(lookAt);
+        expect(h.hud.value.caption).toBe(event === care ? en.captions.habits.begging(subject.name) : drinks[i % drinks.length]);
       }
-      h.play(0.05, 50);
-      return h.hud.value.caption;
-    };
-    frame(true, glance);
-    expect(frame(true)).toBe(today);
-    frame(true, sip);
-    frame(true);
-    frame(true, glance);
-    expect(frame(false)).toBe(today);
-    frame(true);
-    expect(frame(true)).toBe(today);
-    frame(true, sip);
-    frame(true);
-    frame(true, glance);
-    expect(frame(true, toy)).toBe(en.captions.drop(other.name, 'ball'));
-    frame(false, glance);
-    expect(frame(true)).toBe(en.captionAlternatives.begging(subject.name)[0]);
+    }
   });
 
   it('keeps the keyboard stroke readable through a nearby toy pickup', async () => {
