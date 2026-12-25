@@ -271,6 +271,9 @@ export const atBowl = (dog: Vec2Heading, place: BowlPlaces): boolean =>
 
 interface Vec2Heading { readonly pos: Vec2; readonly heading: number }
 
+/** On the bowl's stand point, whichever way the dog faces: exactly there for a meal pose, else arrived. */
+export const onBowlPlace = (pos: Vec2, place: BowlPlaces): boolean => (place.align ? distance(pos, place.at) <= ALIGN_M : arrived(pos, place.at));
+
 /**
  * Standing at the bowl showing `loop`: for a meal pose the stand point stays the goal, so the body
  * keeps the pose exact; otherwise the dog simply stands where it is, as it always has.

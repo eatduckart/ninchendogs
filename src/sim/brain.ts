@@ -16,7 +16,7 @@ import { deriveMood } from './mood';
 import {
   ALIGN_M, ALIGN_RAD, arrived, clearLine, footprintsAllow, hopEnd, isFree, propExit, settlePoint, steer, sweepClear, turnClear, turnSpot, wayRound, type Neighbour,
 } from './navigation';
-import { finish, GIVE_STEP_M, GIVE_UP_S, goingToBowl, PRESS_M, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, turnLetBe, viewerPoint, waitsAtBowl, waitsInWay, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
+import { bowlPlaces, finish, GIVE_STEP_M, GIVE_UP_S, goingToBowl, onBowlPlace, PRESS_M, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, turnLetBe, viewerPoint, waitsAtBowl, waitsInWay, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { fetchOdds } from './practice';
 import { chooseRoutine, restPlace, sitsDuringVisit, spaceGoal, wanderPoint } from './routines';
@@ -895,12 +895,14 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     pos: dog.pos, heading: dog.heading, speed: dog.speed, action: dog.action, actionStartedAt: dog.actionStartedAt,
     posturePhase: dog.posturePhase, posture: dog.posture, body: d.body,
   };
+  // The turn onto its food, made on its place there: no other turn at the bowl (side-on to the viewer, say).
+  const meal = d.routine.kind === 'food' ? bowlPlaces(env, 'food-bowl') : null;
   const res = stepBody(frame, desire, { pack, layout: c.layout, neighbours: c.neighbours, holding: d.holding !== null, now, round: turnStep?.to === null ? turnStep.round : null,
     // (Its step to where it can turn keeps clear of every toy, however long it stood here first.)
     heldFor: turnStep?.to ? 0 : Math.max(heldShort?.seconds ?? 0, m.onSpot?.seconds ?? 0), tripFor: toBowl ? m.bowlTrip?.seconds : undefined,
     stillTurn: d.routine.kind === 'attend' || (atCare && (desire.align || desire.loop === 'sniff' || desire.loop === 'eat' || desire.loop === 'drink') &&
       (!desire.goal || arrived(dog.pos, desire.goal)))
-      ? { visit: d.routine.kind === 'attend', heldFor: turnHeldFor, toys: lyingToys(scratch.toys, null) }
+      ? { visit: d.routine.kind === 'attend', meal: meal !== null && desire.face === meal.face && onBowlPlace(dog.pos, meal), heldFor: turnHeldFor, toys: lyingToys(scratch.toys, null) }
       : undefined,
     // (Waiting for a toy still in the air, any time on one spot counts: it is not yet held up on its way.)
     heldHere: firm === 'waiting' ? m.onSpot?.seconds ?? 0 : Math.min(m.onSpot?.seconds ?? 0, heldShort?.seconds ?? 0) });
