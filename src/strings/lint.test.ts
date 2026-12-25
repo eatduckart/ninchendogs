@@ -53,9 +53,15 @@ describe('gentle copy', () => {
     expect(poses.map(({ path }) => path)).toEqual([]);
   });
 
-  test('new petting phrases are clear even when the spoken line pauses', () => {
+  test('new petting phrases name the touch before the body part, even at a pause', () => {
     const touches = collectStrings(en.captionAlternatives.petted);
     expect(touches.some(({ text }) => /\b(?:strokes?|scratch(?:es)?)\b/i.test(text))).toBe(false);
+    for (const { text } of touches) {
+      const touch = text.search(/\b(?:pat|rub|petting)\b/i);
+      const region = text.search(/\b(?:head|chin|back|belly|tummy)\b/i);
+      expect(touch).toBeGreaterThanOrEqual(0);
+      if (region >= 0) expect(touch).toBeLessThan(region);
+    }
   });
 
   test('new drinking phrases describe the sip even when already at the bowl', () => {
@@ -65,15 +71,17 @@ describe('gentle copy', () => {
     }
   });
 
-  test('new toy phrases name the action without an ambiguous expression', () => {
+  test('new toy phrases describe setting down a toy, including a fetch return', () => {
     const toys = TOY_IDS.flatMap((toy) => en.captionAlternatives.drop(SAMPLE_NAME, en.toyNouns[toy]));
     expect(toys.some((text) => /\blets? go\b|\bputs?\b.*\bdown\b/i.test(text))).toBe(false);
+    for (const text of toys) expect(text).not.toMatch(/\b(?:aside|finds? a spot)\b/i);
   });
 
-  test('the new Care phrases describe the glance without assuming a head angle or mood', () => {
+  test('new Care phrases keep the length of the look, head angle and mood open', () => {
     // Both the drawer and the food picker can prompt the look. What follows varies.
     for (const text of en.captionAlternatives.begging(SAMPLE_NAME)) {
       expect(text).toMatch(/\b(?:looks?|glances?)\b/i);
+      expect(text).not.toMatch(/\b(?:quick(?:ly)?|brief(?:ly)?|moment|second)\b/i);
       expect(text).not.toMatch(/\b(?:up|upwards?|peeks?|shyly)\b/i);
       expect(text).not.toMatch(/\b(?:comes?|walks?|sits?|eats?|food|meal|snack|treat|bite|taste|nibble)\b/i);
     }

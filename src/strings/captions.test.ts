@@ -35,7 +35,7 @@ describe('caption variety', () => {
     }
   });
 
-  test('changes the phrase even when the next pickup is by a different subject or of another toy', () => {
+  test('shares the first pickup turns across two subjects and two toys', () => {
     const read = reader();
     const other = { ...pickup, dog: 'b' };
     const ball = { ...pickup, toy: 'ball' } as const;

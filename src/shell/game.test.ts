@@ -102,9 +102,10 @@ interface Harness {
 let frameCallback: FrameRequestCallback | null = null;
 let clock = 0;
 
-async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, arrangement }: {
+async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, arrangement, packs = PACKS }: {
   waitForPhase?: boolean;
   arrangement?: GameDeps['arrangement'];
+  packs?: readonly DogPack[];
 } = {}): Promise<Harness> {
   const hud = signal<HudModel>(BOOTING_HUD);
   const settings = signal({ ...DEFAULT_SETTINGS, ...initial });
@@ -120,7 +121,7 @@ async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, a
     audio,
     saves: Promise.resolve(session),
     arrangement,
-    packs: () => PACKS,
+    packs: () => packs,
     quality: () => {
       const chosen = settings.peek().quality;
       return chosen === 'auto' ? 'balanced' : chosen;
@@ -382,6 +383,28 @@ describe('the running game', () => {
     h.game.actions.setWhoIsHome(['dog-a']);
     h.play(0.2);
     expect(show(pickup)).toBe(today);
+  });
+
+  it.each([false, true])('shows a second Care look from the simulation with dev mode %s', async (devMode) => {
+    setGateOverride('captions.variety', 'varied');
+    const subject = fakePack('dog-b', 'food-lover', { habits: [{ kind: 'begging' }] });
+    const h = await harness({ devMode }, { packs: [PACKS[0], subject] });
+    h.play(8);
+    const look = () => {
+      h.game.actions.careOpened();
+      h.play(0.2);
+      expect(h.game.dev.world().dogs[subject.id].lookAt).toBe('player');
+      return h.hud.value.caption;
+    };
+    const today = en.captions.habits.begging(subject.name);
+    expect(look()).toBe(today);
+    // Reopening Care within the same routine creates no new event or phrase turn.
+    h.play(6);
+    expect(look()).toBeNull();
+    // A call starts a different routine. The next Care opening prompts a new look.
+    h.game.actions.call(subject.id);
+    h.play(6);
+    expect(look()).toBe(devMode ? en.captionAlternatives.begging(subject.name)[0] : today);
   });
 
   it('checks the subject’s gaze when Care reaches the HUD and skips a line overtaken before then', async () => {
