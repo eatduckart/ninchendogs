@@ -472,7 +472,7 @@ export const RULES: readonly Rule[] = [
   { name: 'wants rise only with play', unit: 'over its rate', worst: 0, ceiling: 1e-9, follow: wantsRise },
   { name: 'earned counts only grow', unit: 'fell', worst: 0, ceiling: 0, follow: earned },
   { name: 'each toy with one dog at most', unit: 'toys', worst: 0, ceiling: 0, follow: oneMouthEach },
-  { name: 'toys can always be played with', unit: 'toys set aside in ten minutes', worst: 2, ceiling: 2, follow: setAside },
+  { name: 'toys can always be played with', unit: 'toys set aside in ten minutes', worst: 0, ceiling: 0, follow: setAside },
   { name: 'toys rest within reach', unit: 'm past the floor', worst: 0.239, ceiling: 0.25, follow: toysInReach },
   { name: 'toys come down', unit: 's in the air', worst: 5.59, ceiling: 7, follow: toysInTheAir },
   { name: 'bowls between empty and full', unit: 'outside', worst: 0, ceiling: 0, follow: bowls },
