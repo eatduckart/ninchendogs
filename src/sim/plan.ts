@@ -251,11 +251,21 @@ export interface BowlPlaces {
 const WAIT_GAP_M = 0.15;
 const BODY_REACH = 1.5;
 
+/** Where a dog coming from `from` stands to eat or drink at a bowl. */
+const bowlStand = (layout: HomeLayout, pack: DogPack, id: Extract<SpotId, 'food-bowl' | 'water-bowl'>, from: Vec2): Vec2 =>
+  pack.meal ? mealPoint(layout, layout.spots[id], pack.meal.reachM, from) : standOff(layout, layout.spots[id], pack.radius, from);
+
+/** Whether another dog sits or lies where `dog` would stand to drink, not there for the water itself. */
+export const settledAtWater = (dog: SimDog, pack: DogPack, layout: HomeLayout, others: readonly SimDog[], radiusOf: (id: DogId) => number): boolean => {
+  const at = bowlStand(layout, pack, 'water-bowl', dog.pos);
+  return others.some((o) => o.mind.routine.kind !== 'water' && stablePosture(o) !== 'stand' && distance(o.pos, at) < pack.radius + radiusOf(o.id));
+};
+
 export function bowlPlaces(env: PlanEnv, id: Extract<SpotId, 'food-bowl' | 'water-bowl'>): BowlPlaces {
   const { layout, pack, dog } = env;
   const spot = layout.spots[id];
   const approach = standOff(layout, spot, pack.radius, dog.pos);
-  const at = pack.meal ? mealPoint(layout, spot, pack.meal.reachM, dog.pos) : approach;
+  const at = bowlStand(layout, pack, id, dog.pos);
   const centre = { x: (layout.floor.minX + layout.floor.maxX) / 2, z: (layout.floor.minZ + layout.floor.maxZ) / 2 };
   const widest = Math.max(pack.radius, ...env.others.map((other) => env.radiusOf(other.id)));
   const clearance = WAIT_GAP_M + BODY_REACH * (pack.radius + widest);
