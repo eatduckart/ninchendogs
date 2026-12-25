@@ -33,7 +33,7 @@ import { createWorld, SIM_HZ, stepWorld } from '../sim';
 import { mindReadout } from '../sim/readout';
 import { usableCamera } from '../sim/tossPath';
 import type { Intent, SimContext, TossCamera, Vec2, World } from '../sim/types';
-import { stepCaption, type StepCaption } from '../strings/captions';
+import { createCaptionReader, stepCaption, type CaptionOptions, type StepCaption } from '../strings/captions';
 import type { GameActions, HudModel } from '../ui/types';
 import { MAX_FRAME_MS, tickClock } from './clock';
 import { chipsFor, patchHud, pendingToysFor } from './hudModel';
@@ -139,11 +139,12 @@ export function createGame(deps: GameDeps): Game {
   const petEnds = new Map<DogId, number>();
   let musicStarted = false;
   let caption: (StepCaption & { readonly until: number; readonly holdUntil: number }) | null = null;
+  let captionOptions: CaptionOptions = {};
+  const looksAtPlayer = (id: DogId) => curr.dogs[id]?.lookAt === 'player';
+  let readCaption = createCaptionReader(looksAtPlayer);
   /** Care moments finished this visit (never saved); the HUD carries it for first-run cards. */
   let careMoments = 0;
   let applied: { quality: Quality; reducedMotion: boolean } | null = null;
-  /** Gate G1's lines for the newer habit moments (read as each home loads). */
-  let newHabitLines = false;
   /** The player has the toy picker open. */
   let pickingToy = false;
   /** A scene drag continues independently when the Care drawer closes. */
@@ -172,8 +173,8 @@ export function createGame(deps: GameDeps): Game {
 
   function refreshHud(now: number): void {
     lastHud = now;
-    const text = caption && now < caption.until ? caption.text : null;
-    if (!text) caption = null;
+    if (caption && now >= caption.until) caption = null;
+    const text = readCaption(caption);
     const pendingToys = pendingToysFor(curr, tosses.pending);
     setHud({
       dogs: chipsFor(curr, ctx.packs, outfitOf), caption: text, careMoments, pendingToys,
@@ -200,7 +201,7 @@ export function createGame(deps: GameDeps): Game {
     careMoments += playerCare ?? 0;
     for (const event of events) if (event.kind === 'cue') audio.play(event.cue, event.dog !== null);
     // One line a step: an answer to the player first, and a passing moment never covers one at once.
-    const line = stepCaption(events, nameOf, { newHabitLines });
+    const line = stepCaption(events, nameOf, captionOptions);
     // A passing moment can arrive before the next HUD refresh. Give each stroke
     // time on screen, but let a new stroke take its place and keep direct answers first.
     if (line && (!caption || frameTime >= caption.holdUntil || line.kind === 'answer'
@@ -222,9 +223,11 @@ export function createGame(deps: GameDeps): Game {
   function startWorld(packs: readonly DogPack[], features: GameFeatures, layout: HomeLayout): void {
     if (hudInsets) loaded?.view.setHudInsets?.(hudInsets);
     const devMode = settings.peek().devMode;
-    // Gate G1: the shy and mischievous reading and the newer habit lines wait on the owner's
-    // confirmation; the decided or held option, or a dev-mode override.
-    newHabitLines = gateValue('captions.newHabits', devMode) === 'shown';
+    // The G1 habit lines and G29 wording are separate choices for this visit.
+    captionOptions = {
+      newHabitLines: gateValue('captions.newHabits', devMode) === 'shown',
+      varied: features['captions.variety'] === 'varied',
+    };
     // Gate G2: whether the camera widens to the whole floor for a toss, or holds the follow view it has.
     tosses = createTossQueue(gateValue('home.tossView', devMode) === 'stay' ? 'stay' : 'widen');
     aiming = null;
@@ -241,6 +244,7 @@ export function createGame(deps: GameDeps): Game {
     prev = curr;
     carry = 0;
     caption = null;
+    readCaption = createCaptionReader(looksAtPlayer);
     intents = curr.order.map((dog) => ({ kind: 'call', dog }));
   }
 

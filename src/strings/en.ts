@@ -126,6 +126,48 @@ const captions = {
   } satisfies Record<ShownHabit, (name: string) => string>,
 } as const;
 
+/** G29. Other ways to describe the same moments, alongside the usual wording. */
+const captionAlternatives = {
+  pickup: (name: string, toy: string) => [
+    `${name} scoops up the ${toy}.`,
+    `${name} takes hold of the ${toy}.`,
+    `${name} lifts the ${toy}.`,
+    `${name} has the ${toy} now.`,
+    `${name} collects the ${toy}.`,
+  ],
+  drop: (name: string, toy: string) => [
+    `${name} lets go of the ${toy}.`,
+    `${name} places the ${toy} nearby.`,
+    `${name} sets the ${toy} aside.`,
+    `${name} lowers the ${toy}.`,
+    `${name} finds a spot for the ${toy}.`,
+  ],
+  begging: (name: string) => [
+    `${name} looks this way.`,
+    `${name} gives a little upward glance.`,
+    `${name} peeks over here.`,
+    `${name} looks up for a moment.`,
+    `${name} casts a glance this way.`,
+    `${name} takes a quick look over here.`,
+    `${name} peeks up.`,
+    `${name} looks over.`,
+    `${name} glances this way for a moment.`,
+  ],
+  petted: {
+    head: (name: string) => [`${name} gets a little pat on the head.`, `${name} has a gentle head rub.`],
+    chin: (name: string) => [`${name} gets a scratch under the chin.`, `${name} has a little chin rub.`],
+    back: (name: string) => [
+      `${name} gets a gentle rub along the back.`,
+      `${name} has a little back scratch.`,
+      `${name} gets a soft stroke on the back.`,
+      `${name} gets a pat on the back.`,
+    ],
+    belly: (name: string) => [`${name} has a little tummy rub.`, `${name} gets a gentle belly rub.`],
+  },
+  eat: (name: string, food: string) => [`${name} takes a bite of the ${food}.`, `${name} starts on the ${food}.`],
+  drink: (name: string) => [`${name} takes a drink at the bowl.`, `${name} stops for a sip.`],
+} as const;
+
 export const en = {
   appName: 'ninchendogs',
 
@@ -445,6 +487,7 @@ export const en = {
   },
 
   captions,
+  captionAlternatives,
 } as const;
 
 export type Strings = typeof en;

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { FOOD_IDS, TOY_IDS, WANT_IDS } from '../game/ids';
 import { HABIT_IDS, LATER_HABIT_IDS, MOOD_IDS } from '../dogs/types';
 import type { PetRegion, SimEvent } from '../sim/types';
-import { captionFor } from './captions';
+import { captionFor, stepCaption } from './captions';
 import { en, outfitLabel } from './en';
 import { BANNED_WORDS, collectStrings, lintText, SAMPLE_NAME } from './lint';
 
@@ -40,6 +40,52 @@ describe('gentle copy', () => {
     expect(lines.length).toBe(3 + FOOD_IDS.length + REGIONS.length + TOY_IDS.length * 3 + habits);
     const problems = lines.flatMap((line) => lintText(line).map((p) => `${line}: ${p.rule} ${p.detail}`));
     expect(problems).toEqual([]);
+  });
+
+  test('new phrases describe the current action without guessing a feeling or wish', () => {
+    const guesses = /\b(?:would|will|wants?|needs?|hopes?|hoping|hopeful|feels?|thinks?|seems?|enjoys?|loves?|keen|expectantly)\b/i;
+    const guessesFound = collectStrings(en.captionAlternatives).filter(({ text }) => guesses.test(text));
+    expect(guessesFound.map(({ path }) => path)).toEqual([]);
+  });
+
+  test('new stroke phrases describe the touch even when the Pet key supplies no hand position', () => {
+    const poses = collectStrings(en.captionAlternatives.petted).filter(({ text }) => /\b(?:leans?|tips?)\b/i.test(text));
+    expect(poses.map(({ path }) => path)).toEqual([]);
+  });
+
+  test('the new Care phrases describe the glance itself', () => {
+    // Both the drawer and the food picker can prompt the look. What follows varies.
+    for (const text of en.captionAlternatives.begging(SAMPLE_NAME)) {
+      expect(text).toMatch(/\b(?:looks?|glances?|peeks?)\b/i);
+      expect(text).not.toMatch(/\b(?:comes?|walks?|sits?|eats?|food|meal|snack|treat|bite|taste|nibble)\b/i);
+    }
+  });
+
+  test('each variation keeps the subject and the right item in a short third-person line', () => {
+    const dog = 'sample';
+    const events: SimEvent[] = [
+      { kind: 'drink', dog },
+      { kind: 'habit', dog, habit: 'begging' },
+      ...FOOD_IDS.map((food): SimEvent => ({ kind: 'eat', dog, food })),
+      ...REGIONS.map((region): SimEvent => ({ kind: 'petted', dog, region })),
+      ...TOY_IDS.flatMap((toy): SimEvent[] => [{ kind: 'pickup', dog, toy }, { kind: 'drop', dog, toy }]),
+    ];
+    const seen = new Set<string>();
+    for (const event of events) {
+      const line = stepCaption([event], () => SAMPLE_NAME, { varied: true })!;
+      expect(line.text).toBe(captionFor(event, () => SAMPLE_NAME));
+      expect(line.variety?.alternatives.length).toBeGreaterThanOrEqual(2);
+      for (const text of [line.text, ...line.variety!.alternatives]) {
+        expect(text).toMatch(new RegExp(`^${SAMPLE_NAME} [a-z][^.]*\\.$`));
+        expect(text).not.toMatch(/\b(?:we|our|us|you|your|puts? down)\b|["“”]/i);
+        expect(lintText(text)).toEqual([]);
+        expect(text.length).toBeLessThanOrEqual(55);
+        if (event.kind === 'eat') expect(text).toContain(en.foodNouns[event.food]);
+        if (event.kind === 'pickup' || event.kind === 'drop') expect(text).toContain(en.toyNouns[event.toy]);
+        expect(seen.has(text)).toBe(false);
+        seen.add(text);
+      }
+    }
   });
 
   test('the focus-only Pet and Call buttons name the dog they are for, and nothing else', () => {

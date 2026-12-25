@@ -19,6 +19,8 @@ export const NEW_HABIT_LINES: readonly HabitId[] = ['paws-up-greet', 'lap-rest',
 export interface CaptionOptions {
   /** Gate G1's `captions.newHabits` switch: show the lines in NEW_HABIT_LINES. Off by default. */
   readonly newHabitLines?: boolean;
+  /** G29 adds alternate phrases to the selected line, without changing which events are heard. */
+  readonly varied?: boolean;
 }
 
 export function captionFor(event: SimEvent, nameOf: (id: string) => string, options: CaptionOptions = {}): string | null {
@@ -58,23 +60,97 @@ export function captionFor(event: SimEvent, nameOf: (id: string) => string, opti
   }
 }
 
+type PhraseGroup = Exclude<keyof typeof en.captionAlternatives, 'petted'> | keyof typeof en.captionAlternatives.petted;
+type Variation = { readonly alternatives: readonly string[] } & (
+  | { readonly group: 'begging'; readonly dog: string }
+  | { readonly group: Exclude<PhraseGroup, 'begging'> }
+);
+
 /** A refill or toss answer has first place, then a stroke, then passing moments. */
 export interface StepCaption {
   readonly text: string;
   readonly kind: 'answer' | 'stroke' | 'moment';
+  readonly variety?: Variation;
+}
+
+/** The same event and nouns as the original. Direct answers and held habits have no alternatives. */
+function varietyFor(event: SimEvent, nameOf: (id: string) => string): StepCaption['variety'] {
+  const other = en.captionAlternatives;
+  switch (event.kind) {
+    case 'pickup':
+    case 'drop':
+      return { group: event.kind, alternatives: other[event.kind](nameOf(event.dog), en.toyNouns[event.toy]) };
+    case 'eat':
+      return { group: event.kind, alternatives: other.eat(nameOf(event.dog), en.foodNouns[event.food]) };
+    case 'drink':
+      return { group: event.kind, alternatives: other.drink(nameOf(event.dog)) };
+    case 'petted':
+      if (event.region === 'paws') return undefined;
+      return { group: event.region, alternatives: other.petted[event.region](nameOf(event.dog)) };
+    case 'habit':
+      if (event.habit !== 'begging') return undefined;
+      return { group: event.habit, dog: event.dog, alternatives: other.begging(nameOf(event.dog)) };
+    default:
+      return undefined;
+  }
 }
 
 export function stepCaption(events: readonly SimEvent[], nameOf: (id: string) => string, options: CaptionOptions = {}): StepCaption | null {
   let latest: StepCaption | null = null;
+  let selected: SimEvent | undefined;
   for (const event of events) {
     const text = captionFor(event, nameOf, options);
     if (!text) continue;
     if (event.kind === 'no-room' || event.kind === 'water-served') return { text, kind: 'answer' };
-    if (event.kind === 'petted' || (event.kind === 'habit' && event.habit === 'paw-grumble')) {
-      latest = { text, kind: 'stroke' };
-    } else if (latest?.kind !== 'stroke') {
-      latest = { text, kind: 'moment' };
-    }
+    const stroke = event.kind === 'petted' || (event.kind === 'habit' && event.habit === 'paw-grumble');
+    if (!stroke && latest?.kind === 'stroke') continue;
+    selected = event;
+    latest = { text, kind: stroke ? 'stroke' : 'moment' };
+  }
+  if (options.varied && latest && selected) {
+    const variety = varietyFor(selected, nameOf);
+    if (variety) return { ...latest, variety };
   }
   return latest;
+}
+
+/**
+ * G29. Advance once when a line reaches the HUD. A refresh or another stroke
+ * extending the same visible line keeps it steady for the live region too.
+ * Keep moving through the phrases for an action even when the toy or subject
+ * changes. For each exact sentence, use all its forms and start the next
+ * round with different words from the ones just used for that sentence.
+ */
+export function createCaptionReader(looksAtPlayer: (id: string) => boolean): (line: StepCaption | null) => string | null {
+  const next = new Map<PhraseGroup, number>();
+  const used = new Map<string, number[]>();
+  let current: string | null = null;
+  let shown: string | null = null;
+  return (line) => {
+    if (!line?.variety) {
+      current = null;
+      return line?.text ?? null;
+    }
+    if (current === line.text) return shown;
+    current = line.text;
+    // A gesture can keep its own gaze. Check once, before using a phrase turn.
+    if (line.variety.group === 'begging' && !looksAtPlayer(line.variety.dog)) {
+      shown = line.text;
+      return shown;
+    }
+    const { group, alternatives } = line.variety;
+    const forms = [line.text, ...alternatives];
+    const seen = used.get(current) ?? [];
+    let index = (next.get(group) ?? 0) % forms.length;
+    if (seen.length >= forms.length) {
+      if (index === seen.at(-1)) index = (index + 1) % forms.length;
+      seen.length = 0;
+    }
+    while (seen.includes(index)) index = (index + 1) % forms.length;
+    seen.push(index);
+    used.set(current, seen);
+    next.set(group, index + 1);
+    shown = forms[index];
+    return shown;
+  };
 }

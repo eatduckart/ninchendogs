@@ -15,6 +15,7 @@ import * as sim from '../sim';
 import { fakePack } from '../sim/testing';
 import { usableCamera } from '../sim/tossPath';
 import type { Intent, SimContext, World } from '../sim/types';
+import { en } from '../strings/en';
 import type { HudModel } from '../ui/types';
 import { createGame, type Game, type GameDeps } from './game';
 import { BOOTING_HUD } from './hudModel';
@@ -348,6 +349,83 @@ describe('the running game', () => {
     expect(h.hud.value.caption).toBe(`${PACKS[1].name} is hoping for a taste.`);
     h.game.actions.tossToy('ball');
     expect(h.hud.value.caption).toBeNull();
+  });
+
+  it.each([false, true])('rotates only captions that reach the HUD with the wording choice active, dev mode %s', async (devMode) => {
+    setGateOverride('captions.variety', 'varied');
+    const h = await harness({ devMode });
+    h.play(0.5);
+    const real = vi.mocked(sim.stepWorld).getMockImplementation() as typeof sim.stepWorld;
+    const queue = (event: World['events'][number]) => {
+      vi.mocked(sim.stepWorld).mockImplementationOnce((w, intents, ctx) => ({ ...real(w, intents, ctx), events: [event] }));
+    };
+    const show = (event: World['events'][number], seconds = 0.2) => {
+      queue(event);
+      h.play(seconds);
+      return h.hud.value.caption;
+    };
+    const pickup = { kind: 'pickup', dog: 'dog-a', toy: 'ball' } as const;
+    const refill = { kind: 'water-served' } as const;
+    const today = `${PACKS[0].name} picks up the ball.`;
+    // Two steps before one draw. The refill replaces the pickup before it can be read.
+    queue(pickup);
+    queue(refill);
+    h.play(0.2, 50);
+    expect(h.hud.value.caption).toBe('Fresh water is in the bowl.');
+    // The next pickup arrives during the hold. The first visible one still gets today's words.
+    expect(show(pickup, 2.5)).toBe('Fresh water is in the bowl.');
+    expect(show(pickup)).toBe(today);
+    expect(show(pickup)).toBe(today);
+    show({ kind: 'drop', dog: 'dog-a', toy: 'ball' });
+    expect(show(pickup)).toBe(devMode ? `${PACKS[0].name} scoops up the ball.` : today);
+    // A fresh visit starts with today's line again, even in the same view.
+    h.game.actions.setWhoIsHome(['dog-a']);
+    h.play(0.2);
+    expect(show(pickup)).toBe(today);
+  });
+
+  it('checks the subject’s gaze when Care reaches the HUD and skips a line overtaken before then', async () => {
+    setGateOverride('captions.variety', 'varied');
+    const h = await harness({ devMode: true });
+    frameCallback?.(0);
+    const real = vi.mocked(sim.stepWorld).getMockImplementation() as typeof sim.stepWorld;
+    const [other, subject] = PACKS;
+    const glance = { kind: 'habit', dog: subject.id, habit: 'begging' } as const;
+    const sip = { kind: 'drink', dog: other.id } as const;
+    const toy = { kind: 'drop', dog: other.id, toy: 'ball' } as const;
+    const today = en.captions.habits.begging(subject.name);
+    // Two frames per HUD refresh. The other subject always looks this way.
+    const frame = (looking: boolean, event?: World['events'][number]) => {
+      for (let step = 0; step < 3; step++) {
+        vi.mocked(sim.stepWorld).mockImplementationOnce((...args) => {
+          const next = real(...args);
+          return {
+            ...next, events: event && step === 0 ? [event] : [],
+            dogs: {
+              ...next.dogs,
+              [other.id]: { ...next.dogs[other.id], lookAt: 'player' },
+              [subject.id]: { ...next.dogs[subject.id], lookAt: looking ? 'player' : null },
+            },
+          };
+        });
+      }
+      h.play(0.05, 50);
+      return h.hud.value.caption;
+    };
+    frame(true, glance);
+    expect(frame(true)).toBe(today);
+    frame(true, sip);
+    frame(true);
+    frame(true, glance);
+    expect(frame(false)).toBe(today);
+    frame(true);
+    expect(frame(true)).toBe(today);
+    frame(true, sip);
+    frame(true);
+    frame(true, glance);
+    expect(frame(true, toy)).toBe(en.captions.drop(other.name, 'ball'));
+    frame(false, glance);
+    expect(frame(true)).toBe(en.captionAlternatives.begging(subject.name)[0]);
   });
 
   it('keeps the keyboard stroke readable through a nearby toy pickup', async () => {
