@@ -187,6 +187,14 @@ export const RELEASE_SWITCHES = [
     ],
     provisional: 'today', recommended: 'varied',
   },
+  {
+    gate: 'G30', key: 'home.roomWag', label: 'After a long stroke',
+    options: [
+      { id: 'today', label: 'Usual response' },
+      { id: 'wag', label: 'A small wag' },
+    ],
+    provisional: 'today', recommended: 'wag',
+  },
 ] as const satisfies readonly GateSwitch[];
 
 /** A view and its worlds share these choices. A missing choice keeps today's play. */

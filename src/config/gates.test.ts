@@ -64,6 +64,7 @@ describe('gate switches', () => {
     ['home.room', 'G15', 'today', 'wider'],
     ['home.arrange', 'G15', 'off', 'on'],
     ['captions.variety', 'G29', 'today', 'varied'],
+    ['home.roomWag', 'G30', 'today', 'wag'],
   ])('%s keeps its release choices separate from the recommendation', (key, gate, provisional, recommended, ...others) => {
     const sw = GATE_SWITCHES.find((s) => s.key === key);
     expect(sw).toMatchObject({ gate, provisional, recommended });
