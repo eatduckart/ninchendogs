@@ -56,9 +56,9 @@ function newerStroke(before: Save, after: Save, dog: DogId, counted = 0): boolea
     (dogEntry(after.dogs, dog)?.pets ?? 0) > (dogEntry(before.dogs, dog)?.pets ?? 0) + counted;
 }
 
-function observeStrokes(visit: Visit, before: Save, after: Save): void {
+function observeStrokes(visit: Visit, before: Save, after: Save, counted?: ReadonlyMap<DogId, number>): void {
   for (const dog of Object.keys(after.dogs)) {
-    if (newerStroke(before, after, dog)) visit.nextStroke.set(dog, visit.steps + STROKE_STEPS);
+    if (newerStroke(before, after, dog, counted?.get(dog))) visit.nextStroke.set(dog, visit.steps + STROKE_STEPS);
   }
 }
 
@@ -150,6 +150,10 @@ function begin(store: SaveStore, visit: Visit = { steps: 0, startsAt: 0, nextStr
       for (const [dog, next] of prepared.clock.nextStroke) {
         visit.nextStroke.set(dog, Math.max(next, visit.nextStroke.get(dog) ?? 0));
       }
+    } else if (opening && visit.observed) {
+      // A known guest can reopen with its batch already fixed. Compare with the
+      // last view before the retry, excluding this visit's own later strokes.
+      observeStrokes(visit, visit.observed, store.current(), opening.pets);
     } else {
       seed(visit, store.current(), opening?.pets);
     }
@@ -200,7 +204,7 @@ export function createCareWriter() {
     let visit: Visit | undefined;
     if (playerCareKinds) {
       visit = visits.get(store);
-      if (!visit || (!visit.opening && store.syncHold() === 'capacity')) {
+      if (!visit || (!visit.opening && (store.status.peek() === 'opening' || store.syncHold() === 'capacity'))) {
         visit = begin(store, visit);
         visits.set(store, visit);
       }
