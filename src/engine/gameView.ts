@@ -284,7 +284,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     };
 
     const view: GameView = {
-      render(prev, curr, alpha, closeUp = null, _stroke = null) {
+      render(prev, curr, alpha, closeUp = null, _stroke = null, _roomLifts = null) {
         if (disposed) return;
         const now = performance.now();
         const wallDt = Math.min(0.1, Math.max(0, (now - lastWall) / 1000));
