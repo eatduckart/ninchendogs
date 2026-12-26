@@ -198,8 +198,10 @@ export function watchSaveProgress(session: SaveSession, redraw: () => void): () 
     // hold also redraws a changed view, including edits made during the write.
     const current = session.real.current();
     const stored = status === 'saved' || (status === 'unsaved' && !session.real.writeFailed.peek());
+    // A capacity hold can show one complete copy with a different selection.
+    const compare = stored || session.real.syncHold() === 'capacity';
     const joined = writing !== null && writing !== current &&
-      (reason === 'newer' || (stored && outfitChanged(writing, current)));
+      (reason === 'newer' || (compare && outfitChanged(writing, current)));
     if (profile !== session.revision || (opening && status !== 'opening') || reason === 'separate' || joined) {
       queueMicrotask(redraw);
     }
