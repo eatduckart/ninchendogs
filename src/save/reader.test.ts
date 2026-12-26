@@ -3,7 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FOOD_IDS } from '../game/ids';
 import { MAX_OWNED, MAX_PLACED } from '../game/items';
-import { createSaveSession, playerKey } from '../shell/saveSession';
+import { createSaveSession, playerKey, watchSaveProgress } from '../shell/saveSession';
 import { applyEvents, chooseOutfit, markSeen } from './apply';
 import { connectSaveDb, lastGoodKey, STORE_NAME, type SaveDb } from './db';
 import { EXPORT_APP, parseExportText } from './exportFile';
@@ -251,7 +251,103 @@ describe('later room choices', () => {
   });
 });
 
+describe('drawing progress during play', () => {
+  it.each([
+    ['the later outfit', false, 'none'],
+    ['the pending outfit from this visit', true, 'everyday'],
+  ] as const)('redraws %s when newer progress arrives', async (_, pending, expected) => {
+    await copies(earlier, earlier);
+    const store = await openSaveStore('main', { ...writer, writeDelayMs: 60_000 });
+    const session = createSaveSession(store, writer);
+    const draw = vi.fn(() => session.active().current().dogs['dog-a']?.outfit);
+    const stop = watchSaveProgress(session, draw);
+    try {
+      expect(store.status.value).toBe('saved');
+      expect(store.current().dogs['dog-a']?.outfit).toBe('scarf');
+      const choice = chooseOutfit(care, 'dog-a', 'none', 800);
+      if (pending) {
+        store.update((s) => chooseOutfit(s, 'dog-a', 'everyday', 850));
+        expect(store.status.value).toBe('unsaved');
+      }
+      const before = await copies({ ...wallet, dogs: choice.dogs }, earlier);
+      store.update(meal);
+      await store.flush();
+      expect(store.unavailableReason.value).toBe('newer');
+      expect(draw).toHaveBeenCalledTimes(1);
+      expect(draw).toHaveReturnedWith(expected);
+      expect(await originals()).toBe(before);
+    } finally {
+      stop();
+    }
+  });
+
+  it('redraws once when a retry sets one copy aside', async () => {
+    const incomplete = { schema: 2 };
+    await copies(incomplete, earlier);
+    const connect = vi.fn<typeof connectSaveDb>().mockResolvedValueOnce(null).mockImplementation(connectSaveDb);
+    const store = await openSaveStore('main', { ...writer, connect });
+    const draw = vi.fn(() => store.current().dogs['dog-a']?.outfit);
+    const stop = watchSaveProgress(createSaveSession(store, writer), draw);
+    try {
+      expect(await store.retryStorage()).toBe(true);
+      expect(draw).toHaveBeenCalledTimes(1);
+      expect(draw).toHaveReturnedWith('scarf');
+      const keys = (await db.getAllKeys(STORE_NAME)).filter((key) => key.includes(':unreadable:'));
+      expect(keys).toHaveLength(1);
+      expect(await db.get(STORE_NAME, keys[0])).toEqual(incomplete);
+    } finally {
+      stop();
+    }
+  });
+
+  it('redraws once for a separate guest and stays quiet on retry', async () => {
+    await copies(earlier, earlier);
+    const store = await openSaveStore('main', writer);
+    const draw = vi.fn();
+    const stop = watchSaveProgress(createSaveSession(store, writer), draw);
+    try {
+      await db.put(STORE_NAME, 'main:guest:def', 'main:current-guest');
+      const before = await originals();
+      store.update(meal);
+      await store.flush();
+      expect(store.unavailableReason.value).toBe('separate');
+      expect(await store.retryStorage()).toBe(false);
+      expect(draw).toHaveBeenCalledTimes(1);
+      expect(await originals()).toBe(before);
+    } finally {
+      stop();
+    }
+  });
+});
+
 describe('online copies', () => {
+  it('waits for the next visit when another tab upgrades the database', async () => {
+    await copies(earlier, earlier);
+    let upgrade!: () => void;
+    const store = await openSaveStore('main', {
+      ...writer, connect(onClosed) {
+        upgrade = () => onClosed('blocking');
+        return connectSaveDb(onClosed);
+      },
+    });
+    const before = await originals();
+    const exchange = vi.fn<CloudSaves['exchange']>();
+    const schedule = vi.fn();
+    const sync = createCloudSync({
+      slot: 'main', writer, session: createSaveSession(store, writer),
+      cloud: { exchange, removeSlots: vi.fn() }, onPulled: vi.fn(), setTimeout: schedule, clearTimeout: vi.fn(),
+    });
+    upgrade();
+    store.update(meal);
+    await sync.run('visible');
+    expect(exchange).not.toHaveBeenCalled();
+    expect(schedule).not.toHaveBeenCalled();
+    expect(sync.last.value?.result).toBe('held-newer');
+    await visibleCopy(store, meal(earlier));
+    expect(await originals()).toBe(before);
+    await sync.stop();
+  });
+
   it.each([
     'online', 'device', 'during exchange', 'during a rejected exchange',
   ] as const)('holds a newer copy %s without a write', async (where) => {

@@ -23,7 +23,7 @@ import { openSaveStore, type SaveStatus, type SaveUnavailableReason } from './sa
 import { createGame } from './shell/game';
 import { BOOTING_HUD } from './shell/hudModel';
 import { browserDeviceHints, resolveQuality } from './shell/quality';
-import { createSaveSession } from './shell/saveSession';
+import { createSaveSession, watchSaveProgress } from './shell/saveSession';
 import { mountUi, type StorageUi } from './ui';
 import { PHONE_LANDSCAPE_QUERY } from './ui/hooks';
 import type { HudModel } from './ui/types';
@@ -214,20 +214,13 @@ async function boot(): Promise<void> {
     // frozen mid-way, and the next visit catches up). Visible: pull what other devices added.
     relayPageVisibility(document, () => session.real.flush(), (hidden) => account.pageVisibility(hidden));
     addEventListener('pagehide', flush);
+    watchSaveProgress(session, () => game.progressArrived());
     // Mirror the real store's status into the UI signals, and ask for persistent storage once a
     // real write has completed (the browser decides quietly).
     let wrote = false;
     let persistedRequested = false;
-    let opening = false;
-    let profile = session.revision;
     effect(() => {
       const status = session.real.status.value;
-      // Redraw on every switch, including a cached record with the same storage status.
-      if (profile !== session.revision || (opening && status !== 'opening') || session.real.unavailableReason.value === 'separate') {
-        queueMicrotask(() => game.progressArrived());
-      }
-      profile = session.revision;
-      opening = status === 'opening';
       storageStatus.value = status;
       storageUnavailable.value = session.real.unavailableReason.value;
       storageUnsaved.value = session.real.hasUnsavedChanges.value;
