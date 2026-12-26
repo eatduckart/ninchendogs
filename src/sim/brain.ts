@@ -16,7 +16,7 @@ import { deriveMood } from './mood';
 import {
   ALIGN_M, ALIGN_RAD, arrived, cameTo, clearLine, footprintsAllow, hopEnd, isFree, propExit, rims, ROUND_RAD, settlePoint, steer, stepOff, sweepClear, turnClear, turnSpot, wayRound, type Neighbour,
 } from './navigation';
-import { bowlPlaces, finish, GIVE_STEP_M, GIVE_UP_S, goingToBowl, onBowlPlace, PRESS_M, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, turnLetBe, viewerPoint, waitsAtBowl, waitsInWay, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
+import { bowlPlaces, finish, GIVE_STEP_M, GIVE_UP_S, goingToBowl, onBowlPlace, PRESS_M, reached, steppedOffAt, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, turnLetBe, viewerPoint, waitsAtBowl, waitsInWay, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
 import { fetchOdds } from './practice';
 import { chooseRoutine, restPlace, sitsDuringVisit, spaceGoal, wanderPoint } from './routines';
@@ -931,13 +931,10 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   let turnStep = going && m.turnStep && m.turnStep.until > now ? m.turnStep : null;
   // (Kept until its routine is another, or has it go elsewhere; a step to give way is no such place.)
   let offFrom = m.offFrom && m.offFrom.during === d.routine.kind && (goal === null || steppingAside || distance(goal, m.offFrom.goal) < SAME_GOAL_M) ? m.offFrom : null;
-  // (Its time over with a toy still under it, as when the other dog holds it part-way: it goes on standing and looking for a way, unless it walks on.)
-  if (!turnStep && going && m.turnStep?.over && !walksOn && offToys(dog.pos, dog.heading, d.holding !== null, HEAD_DOWN.has(dog.action), fetching(dog), c) !== 'clear') {
-    turnStep = { ...m.turnStep, until: now + 2 * TURN_OVER_HELD_S };
-  }
   // (Until it is clear of them after that turn, wherever it walks: also of one it goes after meanwhile, should it let that game be again.)
   let overToy = m.overToy === true && (turnStep?.over === true || offToys(dog.pos, dog.heading, d.holding !== null, HEAD_DOWN.has(dog.action), null, c) !== 'clear');
-  // It set off from that turn with a toy still under it, was held up, and would settle right there: it stands and looks for a way off first.
+  // That turn is over with a toy still under it, held part-way by the other dog until its time was out, or it set off from it and was held up:
+  // rather than settle right there it stands and looks for a way off first.
   if (overToy && !turnStep && free && !petting && !atCare && desire.goal === null && d.routine.kind !== 'toy' && (!nudge || nudge.stage === 'done')) {
     turnStep = { to: null, face: dog.heading, round: null, stay: goal, until: now + TURN_STEP_MAX_S, late: true, over: true };
   }
@@ -1100,7 +1097,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       // up on its way: the hold waits; nor while the toy it is going to pick up is still in the air.)
       // (Stepping aside to give way, Mind.giveWay, neither adds to a hold nor ends it: back on its way, the
       // routine's own give-up still comes in time.)
-      stuck: desire.back ? heldShort : heldGoal && firm !== 'waiting' && (heldAligned ? distance(res.pos, heldGoal) > ALIGN_M : short(heldGoal))
+      // (Where it stepped off a toy at its place it is not held up either: Mind.offFrom.)
+      stuck: desire.back ? heldShort : heldGoal && !(offFrom && desire.goal === null && steppedOffAt(dog, heldGoal)) && firm !== 'waiting' && (heldAligned ? distance(res.pos, heldGoal) > ALIGN_M : short(heldGoal))
         ? res.body.gesture !== null || changingPostureForBowl || (nudge && nudge.stage !== 'done') ? heldShort : holdShortOf(walkedOn ? null : heldShort, heldGoal, res.pos, res.speed)
         : null,
       turnHeldFor: res.held && !takingMouthful ? turnHeldFor + SIM_DT : 0,

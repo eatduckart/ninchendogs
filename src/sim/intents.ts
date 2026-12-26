@@ -184,6 +184,8 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
       update(e, dog.id, {}, {
         ...warmed(dog, now), routine, glance: { at: 'player', until: now + 1.5 }, ...attended(now),
         pendingServing: dog.mind.pendingServing || beforeFirstBite(dog),
+        // (Where it stepped off a toy no longer does for its place with the player: plan.ts steppedOffAt.)
+        offFrom: null,
       });
       return;
     }

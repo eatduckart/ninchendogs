@@ -97,7 +97,7 @@ export const gaveWayAt = (dog: SimDog, goal: Vec2): boolean => {
   return !!g && distance(g, goal) < 0.05 && distance(dog.pos, goal) < GAVE_WAY_NEAR_M;
 };
 
-/** It was at `goal` already when it turned past a toy there and stepped off it (Mind.offFrom): here will do, rather than back over the toy. */
+/** It was at `goal` already when it turned past a toy there and stepped off it (Mind.offFrom): here will do, rather than back over the toy. (A call ends that: it comes, intents.ts.) */
 export const steppedOffAt = (dog: SimDog, goal: Vec2): boolean => {
   const from = dog.mind.offFrom;
   return !!from && from.during === dog.mind.routine.kind && distance(from.goal, goal) < 0.05 && distance(dog.pos, goal) < GAVE_WAY_NEAR_M + STEP_OFF_ON_M;

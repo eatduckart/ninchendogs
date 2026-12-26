@@ -181,6 +181,52 @@ describe('a turn on the spot with a toy close by', () => {
     expect(run.over).toBeLessThan(0.05);
   });
 
+  it.runIf(roster.length > 1).each((['sit', 'lie'] as const).flatMap((posture) => [here, null].flatMap((goal) => DOG_PACKS.map((p) => [posture, goal ? 'right there' : 'anywhere', goal, p] as const))))('nor when the time for its turn runs out with one still under it (to %s %s)', (posture, _where, goal, pack) => {
+    let on = 0;
+    // (All but round, the other dog close by: it does not come up by itself in 20,000 scenes, so the turn is set there.)
+    for (const short of [8, -8]) for (const from of [60, 120, 240, 300]) for (const near of [0.4, 0.47]) {
+      const at = { x: here.x + Math.sin(from * DEG) * near, z: here.z + Math.cos(from * DEG) * near };
+      const start = comingUp(pack, short, [[0.02, 0.05], [0, -0.24]], rest(posture, goal), at, at), d = dogOf(start, pack.id);
+      const turnStep = { to: null, face: facing, round: null, stay: goal, until: start.t, late: true, over: true, again: start.t + 1 };
+      let w: World = { ...start, dogs: { ...start.dogs, [pack.id]: { ...d, mind: { ...d.mind, turnStep, overToy: true } } as SimDog } };
+      if (under(w, pack.id, 0.01).length > 0) on++;
+      for (let i = 0, cleared = false; i < 6 * SIM_HZ && !cleared; i++) {
+        w = stepWorld(w, [], ctx);
+        cleared = under(w, pack.id, 0.01).length === 0;
+        if (!cleared) expect(dogOf(w, pack.id).posture, `${short} degrees short of round, the other ${near} m off at ${from} degrees, ${(i / SIM_HZ).toFixed(1)} s on`).toBe('stand');
+      }
+    }
+    expect(on).toBe(16);
+  });
+
+  it('sets off to the player when it is called right after its step off', () => {
+    let called = 0, further = 0;
+    for (const pack of DOG_PACKS) for (const off of [120, 130, 141, 150, 165, -120, -130, -141, -150, -165]) for (const side of sides) for (const place of [{ x: 0.05, z: 0.1 }, { x: 0.15, z: 0 }, { x: -0.1, z: 0.05 }]) {
+      const start = standing(pack, place, off, [[0, side], [0, -side]], { kind: 'player', stage: 'stay', called: false, until: 30 });
+      let w = start, turned = false, over = false, to: Vec2 | null = null;
+      for (let i = 0; i < 8 * SIM_HZ && !(turned && !over); i++) {
+        w = stepWorld(w, [], ctx);
+        over = dogOf(w, pack.id).mind.turnStep?.over === true;
+        turned ||= over;
+        to = dogOf(w, pack.id).mind.offFrom?.goal ?? to;
+      }
+      if (!turned || over || !to) continue;
+      called++;
+      const from = distance(dogOf(w, pack.id).pos, to);
+      if (from > 0.6) further++;
+      let nearest = from, setOff = false;
+      for (let i = 0; i < 9 * SIM_HZ; i++) {
+        w = stepWorld(w, i === 0 ? [{ kind: 'call', dog: pack.id }] : [], ctx);
+        nearest = Math.min(nearest, distance(dogOf(w, pack.id).pos, to));
+        setOff ||= dogOf(w, pack.id).speed > 0.1;
+      }
+      // (Within 0.6 m of its place with the player a dog has always been let settle: plan.ts reached. From further off it is on its way, though toys on it may hold it up as ever.)
+      expect(setOff || nearest <= 0.61, `${off} degrees off, ${side} m aside, called ${from.toFixed(2)} m from its place`).toBe(true);
+    }
+    expect(called).toBeGreaterThan(20);
+    expect(further).toBeGreaterThan(3);
+  });
+
   it('ends clear of them for a dog that is being stroked, too', () => {
     let turns = 0;
     for (const pack of DOG_PACKS) for (const off of offs) for (const side of sides) {
