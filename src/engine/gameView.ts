@@ -284,7 +284,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     };
 
     const view: GameView = {
-      render(prev, curr, alpha, closeUp = null, _stroke = null, _roomLifts = null) {
+      render(prev, curr, alpha, closeUp = null, _stroke = null, roomLifts = null) {
         if (disposed) return;
         const now = performance.now();
         const wallDt = Math.min(0.1, Math.max(0, (now - lastWall) / 1000));
@@ -292,6 +292,8 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         const a = safeAlpha(alpha);
         const simTime = lerp(prev.t, curr.t, a);
         const simDt = lastSim === null ? 0 : Math.min(0.25, Math.max(0, simTime - lastSim));
+        const roomWag = options.features?.['home.roomWag'] === 'wag' && closeUp === null
+          && (lastSim === null || simTime >= lastSim);
         lastSim = simTime;
         const placed = actors.flatMap((actor) => {
           const state = curr.dogs[actor.id];
@@ -313,9 +315,12 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         home.frameCamera(subjects, wallDt, reducedMotion, tossFrame(curr, tossAsk), hud, closeUp);
         for (const { actor, state, pose, elevation } of placed) {
           const hand = hands.get(actor.id);
+          // The caller has judged the speed. Each placed actor sees only its own slow time.
+          const ms = roomWag ? roomLifts?.get(actor.id) : undefined;
           const standingEye = elevation + EYE_SHARE * (heightOf.get(actor.id) ?? 0.5);
           actor.update({
             pose, state, simTime, simDt, wallDt, reducedMotion, elevation,
+            ...roomWag && { roomLiftMs: ms !== undefined && Number.isFinite(ms) && ms > 0 ? ms : null },
             lookTarget: lookTargetFor(state, pose, home.camera.position, curr.toys, simTime, standingEye, actor.eyeHeight, layout),
             camera: home.camera.position,
             hand: state.petting && hand && now - hand.at < HAND_MEMORY_MS ? hand.point : null,
