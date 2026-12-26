@@ -764,6 +764,19 @@ describe('a guest on the first device read', () => {
     expect(mealsOf(next.current())).toBe(1);
   });
 
+  it.each(['main', 'preview'] as const)('uses the first stored guest after an interrupted creation in %s', async (slot) => {
+    const visit = await interrupted(slot, (key) => deviceDb.isGuestKey(key, slot));
+    visit.update(feed());
+    const stored = await counted(slot, 'dog-b', 2);
+    const key = stored.guestKey(slot);
+    expect(key).not.toBeNull();
+    expect(await visit.retryStorage()).toBe(true);
+    expect(visit.guestKey(slot)).toBe(key);
+    const next = await openSaveStore(slot, options());
+    expect(next.guestKey(slot)).toBe(key);
+    expect([mealsOf(next.current()), mealsOf(next.current(), 'dog-b')]).toEqual([1, 2]);
+  });
+
   it('keeps a local-only visit apart from a new guest', async () => {
     const db = await testDb();
     await db.put(STORE_NAME, 'local-only', 'main:current-guest');
