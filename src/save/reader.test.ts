@@ -172,6 +172,29 @@ describe('Care from a newer device copy', () => {
 });
 
 describe('later room choices', () => {
+  const original = { ...piece, piece: 'bed-3', copy: 1 };
+  const laterHome = { ...wallet, placement: { ...plan, placed: [original] } };
+  it.each([
+    ['main', laterHome, earlier, earlier],
+    ['backup', earlier, laterHome, earlier],
+    ['both', laterHome, laterHome, emptySave(writer.device, writer.build, writer.now())],
+  ] as const)('keeps a later original piece intact in %s', async (_, main, backup, expected) => {
+    const before = await copies(main, backup);
+    const store = await openSaveStore('main', writer);
+    expect(store.unavailableReason.value).toBe('newer');
+    await visibleCopy(store, expected);
+    store.update(meal);
+    await visibleCopy(store, meal(expected));
+    expect(await store.retryStorage()).toBe(false);
+    expect(await originals()).toBe(before);
+  });
+
+  it('keeps a later original piece online for its own build', () => {
+    const before = JSON.stringify(laterHome);
+    expect(reconcileCloud(earlier, laterHome, writer, writer.now())).toEqual({ kind: 'newer' });
+    expect(JSON.stringify(laterHome)).toBe(before);
+  });
+
   it.each([
     ['owned piece', later],
     ['extra detail', { ...wallet, placement: { ...plan, colour: 'blue' } }],
@@ -201,6 +224,12 @@ describe('later room choices', () => {
     ['copy', withRows({ ...row, copy: 3 })],
     ['known copy', { ...wallet, placement: { ...plan, placed: [{ ...piece, copy: 3 }] } }],
     ['duplicate copy', withRows(row, row)],
+    ['later original id', withRows({ ...original, piece: '-bed' })],
+    ['later original copy', withRows({ ...original, copy: 2 })],
+    ['later original twice', withRows(original, original)],
+    ['later original turn', withRows({ ...original, turns: 4 })],
+    ['later original cell', withRows({ ...original, cell: { x: 0.1, z: 0 } })],
+    ['missing purchase', withRows({ ...piece, copy: 1 })],
     ['fixed furniture', withRows({ ...row, piece: 'window', copy: 1 })],
     ['cell', withRows({ ...row, cell: { x: 0.1, z: 1 } })],
     ['turn', withRows({ ...row, turns: 4 })],
@@ -223,9 +252,12 @@ describe('later room choices', () => {
 });
 
 describe('online copies', () => {
-  it.each(['online', 'device', 'during exchange'] as const)('holds a newer copy %s without a write', async (where) => {
+  it.each([
+    'online', 'device', 'during exchange', 'during a rejected exchange',
+  ] as const)('holds a newer copy %s without a write', async (where) => {
     const local = where === 'device';
     const online = where === 'online';
+    const rejected = where === 'during a rejected exchange';
     const cloudCopy = online ? wallet : start;
     const bytes = JSON.stringify(cloudCopy);
     await copies(local ? wallet : earlier, earlier);
@@ -233,21 +265,25 @@ describe('online copies', () => {
     let before = await originals();
     let proposed: SaveV1 | null = null;
     const exchange = vi.fn<CloudSaves['exchange']>(async (_slot, decide) => {
-      if (where === 'during exchange') {
+      if (where === 'during exchange' || rejected) {
         before = await copies(wallet, earlier);
         store.update(meal);
         await store.flush();
       }
       proposed = decide(cloudCopy);
+      if (rejected) throw new Error('the exchange ended before confirmation');
     });
+    const schedule = vi.fn();
     const sync = createCloudSync({
       slot: 'main', writer, session: createSaveSession(store, writer),
-      cloud: { exchange, removeSlots: vi.fn() }, onPulled: vi.fn(), setTimeout: vi.fn(), clearTimeout: vi.fn(),
+      cloud: { exchange, removeSlots: vi.fn() }, onPulled: vi.fn(), setTimeout: schedule, clearTimeout: vi.fn(),
     });
     await sync.run('sign-in');
     expect(proposed).toBeNull();
     expect(exchange).toHaveBeenCalledTimes(local ? 0 : 1);
+    expect(sync.state.value).toBe('held');
     expect(sync.last.value?.result).toBe('held-newer');
+    expect(schedule).not.toHaveBeenCalled();
     expect(JSON.stringify(cloudCopy)).toBe(bytes);
     expect(await originals()).toBe(before);
     await sync.stop();
