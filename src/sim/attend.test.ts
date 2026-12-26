@@ -575,7 +575,7 @@ describe('settling with the player in close-up', () => {
         const self = withHead(pack, prev.holding !== null, HEAD_DOWN.has(prev.action));
         expect(footprintsAllow(prev, d, self, loose)).toBe(true);
         if (prev.holding) {
-          // (It may have turned past that toy just before the visit, brain.ts TURN_OVER_S: clear of it within a second, it stays clear.)
+          // (It may have turned past that toy just before the visit, brain.ts turnPastToys: its head is clear of it within a second, and stays so.)
           const room = Math.min(...loose.map((toy) => clearance({ pos: d.pos, heading: d.heading, footprint: self }, toy)));
           clear ||= room >= FOOTPRINT_GAP_M || t >= SIM_HZ;
           if (clear) closest = Math.min(closest, room);

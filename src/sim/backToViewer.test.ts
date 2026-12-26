@@ -270,6 +270,7 @@ describe('a dog standing with its back to the viewer', () => {
       for (let seed = 1; seed <= 30; seed++) {
         const act = company(seed);
         const spell: Record<string, number> = {}, inAll: Record<string, number> = {}, wait: Record<string, number> = {};
+        const past: Record<string, boolean> = {};
         const from: Record<string, { readonly toy: number; readonly rim: number; readonly d: SimDog } | null> = {};
         let w = createWorld(ctx, { seed, roster });
         for (let i = 0; i < 150 * SIM_HZ; i++) {
@@ -287,6 +288,7 @@ describe('a dog standing with its back to the viewer', () => {
             const waiting = d.posture === 'stand' && d.speed < 0.02 && !d.mind.stuck && (d.mind.turnHeldFor > 0 || letBe) && offViewer(d) > BACK && r !== 'toy' && r !== 'food' && r !== 'water';
             wait[id] = waiting ? (wait[id] ?? 0) + 1 / SIM_HZ : 0;
             if (Math.abs(wait[id]! - most) < 0.5 / SIM_HZ) waits++;
+            past[id] = d.mind.turnStep ? d.mind.turnStep.over === true : past[id] ?? false;
             if (d.mind.turnStep) {
               const at = { toy: overToy(d, w), rim: overRim(d), d }, start = (from[id] ??= at);
               // (A turn past the toys, Mind.turnStep over, is an ordinary turn on the spot as if they were not there: turnCloseToy.test.ts.)
@@ -298,7 +300,7 @@ describe('a dog standing with its back to the viewer', () => {
               const { d: was } = from[id]!;
               farthest = Math.max(farthest, distance(was.pos, d.pos));
               if (distance(was.pos, d.pos) < 0.01 && Math.abs(angleDelta(was.heading, d.heading)) < 5 * DEG) dropped++;
-              else made++;
+              else if (!past[id]) made++;
               from[id] = null;
             }
             inAll[id] = away ? (inAll[id] ?? 0) + 1 / SIM_HZ : 0;

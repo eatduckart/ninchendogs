@@ -193,7 +193,7 @@ export interface BodyWorld {
   readonly tripFor?: number;
   /** A turn on the spot goes this way round (+1 or -1) though it is the long way (Mind.turnStep); absent, the short way. */
   readonly round?: number | null;
-  /** Its turn on the spot goes past the toys lying close by (Mind.turnStep over). */
+  /** Its turn on the spot goes past the toys lying close by, and so does its step off them after it (Mind.turnStep over). */
   readonly pastToys?: boolean;
   /** A final turn at a bowl or toward the player, with the sizes of the toys lying nearby. `meal`: on its place at its food, it turns to face the bowl. */
   readonly stillTurn?: { readonly visit: boolean; readonly meal?: boolean; readonly heldFor: number; readonly toys: readonly LyingToy[] };
@@ -374,7 +374,8 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
     // (the review of the toss fixes found a dog backing out from its bowl held by a toy under it for 15 s, and
     // one 3 cm from a ball it could neither turn from nor walk past, through one routine after another).
     // (On its way to a bowl only this trip's own count says so, BodyWorld.tripFor.)
-    const neighbours = Math.min(w.heldFor ?? 0, w.tripFor ?? Infinity) >= TOY_UNDER_ESCAPE_S
+    // (Stepping off the toy it has just turned past, it is over it from the start.)
+    const neighbours = w.pastToys ? w.neighbours.filter((n) => !n.toy || n.dog) : Math.min(w.heldFor ?? 0, w.tripFor ?? Infinity) >= TOY_UNDER_ESCAPE_S
       ? w.neighbours.filter((n) => !n.toy || clearance({ pos: f.pos, heading: f.heading, footprint: self }, n) >= 2 * FOOTPRINT_GAP_M)
       : w.neighbours;
     // Out of a prop's circle it backs straight out, keeping its heading, and turns only once clear.

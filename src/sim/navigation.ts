@@ -259,6 +259,51 @@ export function turnSpot(
   return null;
 }
 
+/** A dog steps off a toy at most this far straight on, or nearly so, as in any walk; any other way it is a short shuffle (TURN_SPOT_M). */
+const STEP_OFF_ON_M = 0.35;
+/** The ways it may step off, off the way it faces: on first. */
+const STEP_OFF_WAYS = [0, 30, -30, 180, 150, -150, 60, -60, 120, -120, 90, -90].map((deg) => ({ rad: (deg * Math.PI) / 180, most: Math.abs(deg) <= 30 ? STEP_OFF_ON_M : TURN_SPOT_M }));
+/** It ends this clear of them, by each toy's own size: room to sit or lie down there without touching one; or, with no such spot, just clear. */
+const STEP_OFF_CLEAR_M = [FOOTPRINT_GAP_M, 0.01] as const;
+
+/**
+ * Where a dog standing over a toy lying out steps to, without turning, so that none is under its paws or body (`under`)
+ * any more: the nearest such spot it gets to, clear of the other dogs (`others`) and the furniture. `toys` have their own sizes.
+ * The goal lies ARRIVE_M past the spot, as in turnSpot. Null when it is over none, or when there is no such spot.
+ */
+export function stepOff(
+  pos: Vec2, heading: number, self: Footprint, under: Footprint, body: Footprint, toys: readonly Neighbour[], others: readonly Neighbour[],
+  pack: { readonly radius: number; readonly walkSpeed: number }, layout: HomeLayout,
+): Vec2 | null {
+  const clear = (at: Vec2, room: number): boolean => toys.every((n) => clearance({ pos: at, heading, footprint: under }, n) >= room);
+  if (clear(pos, 0)) return null;
+  const props = rims(layout), { radius, walkSpeed } = pack;
+  let second: Vec2 | null = null;
+  const ways = STEP_OFF_WAYS.map((w) => ({ ...w, dir: forwardOf(heading + w.rad), at: pos, open: true }));
+  for (let by = TURN_SPOT_STEP_M; by <= STEP_OFF_ON_M + 1e-9; by += TURN_SPOT_STEP_M) {
+    for (const w of ways) {
+      if (!w.open || by > w.most + 1e-9) continue;
+      const on = (m: number): Vec2 => ({ x: pos.x + w.dir.x * m, z: pos.z + w.dir.z * m });
+      const at = on(by), from = { pos: w.at, heading }, to = { pos: at, heading };
+      w.open = isFree(at, radius, layout) && footprintsAllow(from, to, self, others) && footprintsAllow(from, to, body, props);
+      w.at = at;
+      const roomy = w.open && clear(at, STEP_OFF_CLEAR_M[0]);
+      if (!w.open || (!roomy && (second || !clear(at, STEP_OFF_CLEAR_M[1])))) continue;
+      const goal = on(by + ARRIVE_M);
+      let here = pos;
+      for (let i = 0; i < TURN_SPOT_WALK_S / SIM_DT && !arrived(here, goal); i++) {
+        const step = stepStraight(here, heading, goal, walkSpeed, radius, others, layout, SIM_DT, self);
+        if (step.speed === 0) break;
+        here = step.pos;
+      }
+      if (!arrived(here, goal)) continue;
+      if (roomy) return goal;
+      second = goal;
+    }
+  }
+  return second;
+}
+
 /**
  * The first of `options` the footprints allow (footprintsAllow), else `from`: standing still is
  * always allowed, so a dog held up by another's body simply waits a step.

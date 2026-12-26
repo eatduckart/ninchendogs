@@ -1,19 +1,20 @@
 /**
  * A dog standing still with a toy lying close by turns round all the same (the owner, 2026-12-25): it no longer
  * stands with its back to the player because the turn would bring a paw over the toy. What it could do before
- * still comes first: another way round, a small step for room, or nosing the toy aside.
+ * still comes first: another way round, a small step for room, or nosing the toy aside. And it ends clear of the toy:
+ * a paw or its body may pass over it for a moment, but it never settles there.
  */
 import { describe, expect, it } from 'vitest';
 import type { DogPack } from '../dogs/types';
 import { DOG_PACKS } from '../dogs/registry';
 import type { ToyId } from '../game/ids';
-import { clearance, footprint, pawsOf } from './footprint';
-import { angleDelta, forwardOf, headingTo } from './math';
+import { clearance, footprint, FOOTPRINT_GAP_M, pawsOf } from './footprint';
+import { angleDelta, distance, forwardOf, headingTo } from './math';
 import { viewerPoint } from './plan';
 import type { SimDog } from './state';
 import { fakeContext } from './testing';
 import { TOY_SIZE_M } from './tossPath';
-import { SIM_HZ, type Vec2, type World } from './types';
+import { SIM_HZ, type Intent, type Vec2, type World } from './types';
 import { createWorld, stepWorld } from './world';
 
 const roster = DOG_PACKS.map((p) => p.id);
@@ -52,48 +53,115 @@ function longestAway(start: World, id: string, seconds: number): number {
   return longest;
 }
 
+/** The toys under `id`'s paws or body by more than `by`, each by its own size. */
+const under = (w: World, id: string, by = 0): ToyId[] => TOYS.filter((key) => {
+  const d = dogOf(w, id), t = w.toys[key];
+  return t && t.heldBy === null && !t.inFlight &&
+    clearance({ pos: d.pos, heading: d.heading, footprint: pawsOf(footprint(ctx.packs.get(id)!, d.holding !== null)) }, { pos: t.pos, heading: 0, footprint: { front: 0, rear: 0, halfWidth: TOY_SIZE_M[key] } }) < -by;
+});
+
+/** Plays on and follows every turn past the toys: how many, the longest a toy stays under the dog after one, and whether it ever sits or lies on one. */
+function afterTurns(start: World, id: string, seconds: number, act: (tick: number) => readonly Intent[] = () => []) {
+  let w = start, turns = 0, since = Infinity, longest = 0, settled = false, was = false, left = true, place: Vec2 | null = null;
+  for (let i = 0; i < seconds * SIM_HZ; i++) {
+    w = stepWorld(w, act(i), ctx);
+    const d = dogOf(w, id), step = d.mind.turnStep, turning = step?.over === true && step.to === null;
+    if (turning && !was) turns++;
+    since = turning ? 0 : since + 1 / SIM_HZ;
+    if (turning) left = false;
+    was = turning;
+    if (turns === 0 || turning) continue;
+    // Where the turn, with its step, left it; it walks on from there as ever, by a toy or not.
+    if (step?.over) place = null;
+    else place ??= d.pos;
+    const on = under(w, id).length > 0;
+    // (Once it is clear of them, a toy it walks by later is another matter.)
+    left ||= !on;
+    if (!left) longest = Math.max(longest, since);
+    // (Up to a centimetre is only touching it, a toy at its side.)
+    if (place && distance(d.pos, place) < 0.03 && d.posture !== 'stand' && under(w, id, 0.01).length > 0) settled = true;
+  }
+  return { turns, longest, settled };
+}
+
 describe('a turn on the spot with a toy close by', () => {
-  const scenes = DOG_PACKS.flatMap((pack) => (['rug', 'bed'] as const).map((where) => [where, pack] as const));
+  const each = DOG_PACKS.map((p) => [p] as const);
+  const offs = [120, 141, 165, -120, -141, -165], sides = [0.18, 0.22, 0.24];
 
-  it.each(scenes)('never leaves it with its back to the viewer for more than 3.5 s (by the %s)', (where, pack) => {
-    for (const off of [120, 141, 165, -120, -141, -165]) for (const side of [0.18, 0.22, 0.24]) {
-      const one = longestAway(standing(pack, SPOTS[where], off, [[0, Math.sign(off) * side]]), pack.id, 12);
-      expect(one, `one toy, ${off} degrees off, ${side} m aside`).toBeLessThanOrEqual(3.5);
-      const two = longestAway(standing(pack, SPOTS[where], off, [[0, side], [-0.02, -side]]), pack.id, 12);
-      expect(two, `a toy on each side, ${off} degrees off, ${side} m aside`).toBeLessThanOrEqual(3.5);
-    }
-  });
-
-  it.each(DOG_PACKS.map((p) => [p] as const))('is not followed by a rest on top of a toy', (pack) => {
-    for (const posture of ['sit', 'lie'] as const) for (const off of [141, -141]) for (const back of [0.12, 0.18]) {
-      let w = standing(pack, SPOTS.rug, off, [[0, back], [0, -back]], { kind: 'rest', posture, goal: null, facing: null, hold: 8, settledAt: null, until: 40 });
-      for (let i = 0; i < 12 * SIM_HZ; i++) {
-        w = stepWorld(w, [], ctx);
-        const d = dogOf(w, pack.id);
-        if (d.posture === 'stand' || d.mind.routine.kind !== 'rest') continue;
-        for (const key of TOYS) {
-          const t = w.toys[key];
-          if (!t || t.heldBy !== null || t.inFlight) continue;
-          const room = clearance({ pos: d.pos, heading: d.heading, footprint: pawsOf(footprint(pack, false)) }, { pos: t.pos, heading: 0, footprint: { front: 0, rear: 0, halfWidth: TOY_SIZE_M[key] } });
-          expect(room, `${posture}, ${off} degrees off, toys ${back} m aside, ${(i / SIM_HZ).toFixed(1)} s`).toBeGreaterThanOrEqual(0);
-        }
+  it.each(each)('never leaves it with its back to the viewer for more than 3.5 s, with a toy on either side or on both', (pack) => {
+    for (const off of offs) for (const side of sides) {
+      expect(longestAway(standing(pack, SPOTS.rug, off, [[0, side], [-0.02, -side]]), pack.id, 12), `on the rug, a toy on each side, ${off} degrees off, ${side} m aside`).toBeLessThanOrEqual(3.5);
+      for (const where of ['rug', 'bed'] as const) {
+        expect(longestAway(standing(pack, SPOTS[where], off, [[0, Math.sign(off) * side]]), pack.id, 12), `by the ${where}, one toy, ${off} degrees off, ${side} m aside`).toBeLessThanOrEqual(3.5);
       }
     }
   });
 
-  it.runIf(roster.length > 1).each(DOG_PACKS.map((p) => [p] as const))('brings it no nearer to another dog than with no toy there', (pack) => {
-    const other = roster.find((id) => id !== pack.id)!, body = (w: World, id: string) => ({ pos: dogOf(w, id).pos, heading: dogOf(w, id).heading, footprint: footprint(ctx.packs.get(id)!, false) });
+  const other = (pack: DogPack): string => roster.find((id) => id !== pack.id) ?? pack.id;
+  const doing: readonly (readonly [string, (pack: DogPack) => object])[] = [
+    ['with nothing to do', () => ({ kind: 'idle', until: 30 })],
+    ['watching the other dog', (pack) => ({ kind: 'watch', target: other(pack), until: 20 })],
+    ['about to sit', () => ({ kind: 'rest', posture: 'sit', goal: null, facing: null, hold: 8, settledAt: null, until: 40 })],
+    ['about to lie down', () => ({ kind: 'rest', posture: 'lie', goal: null, facing: null, hold: 8, settledAt: null, until: 40 })],
+    ['keeping the player company', () => ({ kind: 'player', stage: 'stay', called: false, until: 30 })],
+  ];
+  it.each(doing)('ends clear of the toys within 2.5 s, and never sits or lies on one: %s', (_what, routine) => {
+    let turns = 0;
+    for (const pack of DOG_PACKS) for (const where of ['rug', 'bed'] as const) for (const off of offs) for (const side of sides) for (const toys of [[[0, Math.sign(off) * side]], [[0, side], [0, -side]], [[-0.08, side], [0.06, -side]]] as const) {
+      const run = afterTurns(standing(pack, SPOTS[where], off, toys, routine(pack)), pack.id, 14), scene = `by the ${where}, ${off} degrees off, ${toys.length} toys ${side} m aside`;
+      turns += run.turns;
+      expect(run.longest, scene).toBeLessThanOrEqual(2.5);
+      expect(run.settled, scene).toBe(false);
+    }
+    expect(turns).toBeGreaterThan(10);
+  });
+
+  it('ends clear of them for a dog that is being stroked, too', () => {
+    let turns = 0;
+    for (const pack of DOG_PACKS) for (const off of offs) for (const side of sides) {
+      const run = afterTurns(standing(pack, SPOTS.rug, off, [[0, side], [0, -side]]), pack.id, 12, (i) => i > 10 * SIM_HZ || i % 12 ? [] : [{ kind: 'pet', dog: pack.id, region: 'back', phase: i === 0 ? 'start' : 'move', strokeSpeed: 80 }]);
+      turns += run.turns;
+      expect(run.longest, `${off} degrees off, ${side} m aside`).toBeLessThanOrEqual(2.5);
+    }
+    expect(turns).toBeGreaterThan(5);
+  });
+
+  it('looks for room first, also while another toy is in the air', () => {
+    let roomy = 0;
+    for (const pack of DOG_PACKS) for (const off of offs) for (const side of sides) {
+      const start = standing(pack, SPOTS.rug, off, [[0, Math.sign(off) * side]]);
+      const first = (w0: World, act: (i: number) => readonly Intent[]): SimDog['mind']['turnStep'] => {
+        let w = w0;
+        for (let i = 0; i < 3 * SIM_HZ; i++) {
+          w = stepWorld(w, act(i), ctx);
+          if (dogOf(w, pack.id).mind.turnStep) return dogOf(w, pack.id).mind.turnStep;
+        }
+        return null;
+      };
+      const calm = first(start, () => []);
+      if (!calm || calm.over) continue;
+      roomy++;
+      // A second toy comes down across the room meanwhile.
+      const key = TOYS[1]!, far = { ...start, toys: { ...start.toys, [key]: { pos: { x: 0.9, z: 0.9 }, heldBy: null, inFlight: null } } } as World;
+      expect(first(far, (i) => (i === 0 ? [{ kind: 'toss-toy', toy: key, to: { x: 0.85, z: 0.5 } }] : []))?.over ?? false, `${off} degrees off, ${side} m aside`).toBe(false);
+    }
+    expect(roomy).toBeGreaterThan(5);
+  });
+
+  it.runIf(roster.length > 1).each(each)('keeps its room from another dog', (pack) => {
+    const id = other(pack), body = (w: World, who: string) => ({ pos: dogOf(w, who).pos, heading: dogOf(w, who).heading, footprint: footprint(ctx.packs.get(who)!, false) });
     const nearest = (off: number, ahead: number, toys: readonly (readonly [number, number])[]): number => {
       const start = standing(pack, SPOTS.rug, off, toys), me = dogOf(start, pack.id), f = forwardOf(me.heading);
-      let w: World = { ...start, dogs: { ...start.dogs, [other]: { ...dogOf(start, other), pos: { x: me.pos.x + f.x * ahead, z: me.pos.z + f.z * ahead }, heading: me.heading + Math.PI / 2 } as SimDog } }, least = Infinity;
+      let w: World = { ...start, dogs: { ...start.dogs, [id]: { ...dogOf(start, id), pos: { x: me.pos.x + f.x * ahead, z: me.pos.z + f.z * ahead }, heading: me.heading + Math.PI / 2 } as SimDog } }, least = Infinity;
       for (let i = 0; i < 8 * SIM_HZ; i++) {
         w = stepWorld(w, [], ctx);
-        least = Math.min(least, clearance(body(w, pack.id), body(w, other)));
+        least = Math.min(least, clearance(body(w, pack.id), body(w, id)));
       }
       return least;
     };
-    for (const off of [141, -141]) for (const ahead of [0.38, 0.44]) {
-      expect(nearest(off, ahead, [[0, 0.2], [0, -0.2]]), `${off} degrees off, ${ahead} m ahead`).toBeGreaterThanOrEqual(Math.min(0, nearest(off, ahead, [])) - 0.005);
+    for (const off of [141, -141]) for (const ahead of [0.44, 0.5]) {
+      // As near as in the same scene with no toys, or as the gap dogs keep.
+      expect(nearest(off, ahead, [[0, 0.2], [0, -0.2]]), `${off} degrees off, ${ahead} m ahead`).toBeGreaterThanOrEqual(Math.min(FOOTPRINT_GAP_M, nearest(off, ahead, [])) - 0.005);
     }
   });
 });

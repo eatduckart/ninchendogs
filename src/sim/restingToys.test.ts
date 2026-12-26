@@ -147,8 +147,8 @@ describe('a toy lying on the floor', () => {
             // TOY_UNDER_ESCAPE_S) rather than standing there for good.
             // (Going to a bowl it does so in one walk, until it is clear of the toy: Mind.past, world.ts stepsPast.)
             const escaping = Math.max(a.mind.stuck?.seconds ?? 0, a.mind.onSpot?.seconds ?? 0) >= 1.5 || (b.mind.past ?? []).includes(toy) ||
-              // (Or, standing with it close by, it turns round past it: brain.ts TURN_OVER_S.)
-              (a.mind.turnStep ?? b.mind.turnStep)?.over === true;
+              // (Or it turns round past it and steps off it again: brain.ts turnPastToys, bounded in turnCloseToy.test.ts.)
+              a.mind.turnStep?.over === true || b.mind.turnStep?.over === true;
             // (From then on, as with a toy it went after, it only steps off it.)
             if (escaping && is.depth > 0) wentAfter.add(key);
             if (!nosing(a) && !nosing(b) && !escaping) expect(is.depth, where).toBeLessThanOrEqual(was.depth + 0.005);
