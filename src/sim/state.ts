@@ -179,9 +179,10 @@ export interface Mind {
    * A turn a lying toy held, now being made where there is room for it (brain.ts TURN_STEP_S): a small step
    * `to` there first, without turning (null once it is there), then round to `face`, the way `round` goes
    * (navigation turnSpot; null once that is the short way). `stay` is the place it was settling short of, if any.
-   * Over by `until`. Absent reads as none.
+   * Over by `until`. Absent reads as none. With `over` there was no room for it, and it turns past the toys where it
+   * stands (brain.ts TURN_OVER_S).
    */
-  readonly turnStep?: { readonly to: Vec2 | null; readonly face: Vec2 | 'player' | number; readonly round: number | null; readonly stay: Vec2 | null; readonly until: number } | null;
+  readonly turnStep?: { readonly to: Vec2 | null; readonly face: Vec2 | 'player' | number; readonly round: number | null; readonly stay: Vec2 | null; readonly until: number; readonly over?: boolean } | null;
   /** Last pet input (start or move), so a lost pointer-up still ends petting. */
   readonly petInputAt: number;
   /** Set by a close-up entry. Later strokes renew the stay even after the dog has set off. */

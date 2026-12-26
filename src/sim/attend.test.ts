@@ -550,7 +550,7 @@ describe('settling with the player in close-up', () => {
     const held = w.dogs[dog]!.holding;
     expect(held).not.toBeNull();
     expect(restingToyBodies(w.toys, null)).toHaveLength(1);
-    let contact = 0, drops = 0, away = 0, longest = 0, travel = 0, closest = Infinity;
+    let contact = 0, drops = 0, away = 0, longest = 0, travel = 0, closest = Infinity, clear = false;
     // Include every step, even while turning with the toy or setting it down.
     for (let t = 0; t <= 26 * SIM_HZ; t++) {
       const prev = w.dogs[dog] as SimDog;
@@ -575,7 +575,10 @@ describe('settling with the player in close-up', () => {
         const self = withHead(pack, prev.holding !== null, HEAD_DOWN.has(prev.action));
         expect(footprintsAllow(prev, d, self, loose)).toBe(true);
         if (prev.holding) {
-          for (const toy of loose) closest = Math.min(closest, clearance({ pos: d.pos, heading: d.heading, footprint: self }, toy));
+          // (It may have turned past that toy just before the visit, brain.ts TURN_OVER_S: clear of it within a second, it stays clear.)
+          const room = Math.min(...loose.map((toy) => clearance({ pos: d.pos, heading: d.heading, footprint: self }, toy)));
+          clear ||= room >= FOOTPRINT_GAP_M || t >= SIM_HZ;
+          if (clear) closest = Math.min(closest, room);
         }
       }
       if (t === 6 * SIM_HZ) {

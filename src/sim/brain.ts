@@ -14,7 +14,7 @@ import { clearance, closestPair, footprint, gripReach, HEAD_DOWN, headReach, hea
 import { ahead, angleDelta, distance, forwardOf, headingTo } from './math';
 import { deriveMood } from './mood';
 import {
-  ALIGN_M, ALIGN_RAD, arrived, clearLine, footprintsAllow, hopEnd, isFree, propExit, settlePoint, steer, sweepClear, turnClear, turnSpot, wayRound, type Neighbour,
+  ALIGN_M, ALIGN_RAD, arrived, clearLine, footprintsAllow, hopEnd, isFree, propExit, rims, ROUND_RAD, settlePoint, steer, sweepClear, turnClear, turnSpot, wayRound, type Neighbour,
 } from './navigation';
 import { bowlPlaces, finish, GIVE_STEP_M, GIVE_UP_S, goingToBowl, onBowlPlace, PRESS_M, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, turnLetBe, viewerPoint, waitsAtBowl, waitsInWay, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
@@ -129,6 +129,13 @@ const TURN_STEP_S = 0.5;
 const VISIT_STEP_S = 0.25;
 /** The longest that step and turn take. */
 const TURN_STEP_MAX_S = 5;
+/**
+ * Its back to the viewer and its turn held this long by a lying toy, with no room to be found for it, a dog turns past the toy (the owner, 2026-12-25).
+ * After the toy could have been nosed aside (toyBodies TOY_NUDGE_S), so that still comes first.
+ */
+const TURN_OVER_S = 0.8;
+/** A turn shorter than this is not begun for it: well over TURNED_RAD, where it would be over at once. */
+const TURN_OVER_MIN_RAD = 0.35;
 /** It is over once the dog faces this near the way it turns to (as near as body.ts counts as facing it). */
 const TURNED_RAD = 0.2;
 
@@ -146,6 +153,27 @@ function turnRoom(dog: SimDog, face: NonNullable<Desire['face']>, c: BrainContex
   return turnSpot(dog.pos, dog.heading, (at) => faceHeading(face, at, layout.player) ?? dog.heading,
     self, { front: pawsOf(self).front, rear: drawn.rear, halfWidth: drawn.halfWidth }, toys, c.neighbours.filter((n) => !n.toy), pack, layout, out, dog.mind.routine.kind === 'attend');
 }
+
+/**
+ * The turn to `face` past the toys lying close by, when they alone hold it: the heading it ends at, and which way round
+ * (null the short way). The other dogs and all else keep their room, all the way round. Null when it is held by them too, or by nothing.
+ */
+function turnPastToys(dog: SimDog, face: NonNullable<Desire['face']>, holding: boolean, c: BrainContext): { readonly heading: number; readonly round: number | null } | null {
+  const heading = faceHeading(face, dog.pos, c.layout.player) ?? dog.heading, self = withHead(c.pack, holding, HEAD_DOWN.has(dog.action));
+  if (turnClear(dog.pos, dog.heading, heading, self, c.neighbours)) return null;
+  const left = angleDelta(dog.heading, heading), short = Math.sign(left) || 1, others = c.neighbours.filter((n) => !n.toy);
+  // (All but there already: not worth setting off for.)
+  if (Math.abs(left) < TURN_OVER_MIN_RAD) return null;
+  const drawn = passingSpace(c.pack, holding, false), body = { front: pawsOf(self).front, rear: drawn.rear, halfWidth: drawn.halfWidth }, edges = rims(c.layout);
+  const ways = (Math.abs(left) >= ROUND_RAD ? [short, -short] : [short]).filter((dir) => sweepClear(dog.pos, dog.heading, heading, dir, self, others));
+  // The way that keeps its body off the bowls, the basket and the beds' rims as well, where there is one.
+  const round = ways.find((dir) => sweepClear(dog.pos, dog.heading, heading, dir, body, edges)) ?? ways[0];
+  return round === undefined ? null : { heading, round: round === short ? null : round };
+}
+
+/** Whether a dog settling at `pos`, facing `heading`, would have a toy under its paws or body (not at its chin), by the toy's own size. */
+const onAToy = (pos: Vec2, heading: number, c: BrainContext): boolean =>
+  lyingToys(c.scratch.toys, null).some((t) => clearance({ pos, heading, footprint: pawsOf(footprint(c.pack, false)) }, { pos: t.pos, heading: 0, footprint: { front: 0, rear: 0, halfWidth: t.reach } }) < 0);
 
 /** Whether the toys lying about leave a dog room to turn to the player from where it is: at once, or as turnRoom has it. */
 const canFacePlayer = (dog: SimDog, c: BrainContext): boolean =>
@@ -847,16 +875,23 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     const heading = desire.posture === 'sit' ? seatedHeading(roomHeading, dog.pos, c.layout) : roomHeading;
     if (wanted === null && d.routine.kind === 'rest' && d.routine.facing === null) d.routine = { ...d.routine, facing: heading };
     if (wanted === null || heading !== wanted) desire = { ...desire, face: heading };
+    // Resting just where it stands, not on top of a toy: it lets that be, stays up and looks at the player for now.
+    if (d.routine.kind === 'rest' && !d.routine.goal && onAToy(dog.pos, heading, c)) {
+      finish(d, now);
+      d.routine = startLook(now, 'player', LET_BE_LOOK_S);
+      desire = still('stand', 'idle', 'player');
+    }
   }
   // A lying toy holds its turn: it makes it the other way round, or a small step from here, where there is room.
   // (Not while it noses a toy aside, no body it keeps clear of meanwhile (world.ts), nor while a toy is in the air.)
   const mayTurn = (turnHeldFor > 0 || m.turnStep != null) && free && !atCare && (!nudge || nudge.stage === 'done') && Object.values(scratch.toys).every((t) => !t?.inFlight);
   // (Begun where it settled short of a place, it is not drawn back there before it is done.)
+  // (A turn past the toys goes on by a bowl too, and while another toy is in the air: it stays where it is. A close visit ends it.)
   // (A hand laid on it meanwhile leaves it to finish; a dog after a toy has its own ways round, fetch.ts.)
   // (Nor while the other dog, for which it let its turn be, is still right by it.)
   const letBe = turnLetBe(dog, giveWay, selfSpace, dogs);
   const sameStay = m.turnStep && (petting !== null || (goal === null ? m.turnStep.stay === null : m.turnStep.stay !== null && distance(goal, m.turnStep.stay) < SAME_GOAL_M));
-  let turnStep = mayTurn && sameStay && !letBe && m.turnStep && m.turnStep.until > now ? m.turnStep : null;
+  let turnStep = (m.turnStep?.over ? free && d.routine.kind !== 'attend' : mayTurn) && sameStay && !letBe && m.turnStep && m.turnStep.until > now ? m.turnStep : null;
   // (A step that gets nowhere ends at once, as when giving way.)
   if (turnStep?.to && turnStep.until - now < TURN_STEP_MAX_S - PRESS_ROUND_S && dog.speed < MOVING_MPS) turnStep = null;
   const heldSteps = Math.round(turnHeldFor / SIM_DT);
@@ -864,6 +899,17 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     (petting || d.routine.kind === 'player' || (d.routine.kind !== 'toy' && (m.backTurnedFor ?? 0) > 0))) {
     const spot = turnRoom(dog, desire.face, c);
     if (spot) turnStep = { ...spot, face: desire.face, stay: goal, until: now + TURN_STEP_MAX_S };
+  }
+  // Still held with its back to the viewer, and no room found for it: it turns past the toys where it stands. (Not onto its food, which keeps off
+  // the toy, body.ts; nor in a close visit, which has its own ways round.)
+  if (!turnStep && !letBe && free && turnHeldFor >= TURN_OVER_S && (m.backTurnedFor ?? 0) > 0 && desire.goal === null && desire.face !== null && d.routine.kind !== 'attend' &&
+    (!nudge || nudge.stage === 'done') && !(d.routine.kind === 'food' && onBowlPlace(dog.pos, bowlPlaces(env, 'food-bowl')))) {
+    const past = turnPastToys(dog, desire.face, d.holding !== null, c);
+    // (It would sit or lie down on a toy there: it lets that be, and turns to look at the player instead.)
+    if (past && desire.posture !== 'stand' && onAToy(dog.pos, past.heading, c)) {
+      finish(d, now);
+      d.routine = startLook(now, 'player', LET_BE_LOOK_S);
+    } else if (past) turnStep = { to: null, face: desire.face, round: past.round, stay: goal, until: now + TURN_STEP_MAX_S, over: true };
   }
   if (turnStep) {
     const inside = pack.meal !== undefined && propExit(dog.pos, pack.radius, c.layout) !== null;
@@ -898,7 +944,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   };
   // The turn onto its food, made on its place there: no other turn at the bowl (side-on to the viewer, say).
   const meal = d.routine.kind === 'food' ? bowlPlaces(env, 'food-bowl') : null;
-  const res = stepBody(frame, desire, { pack, layout: c.layout, neighbours: c.neighbours, holding: d.holding !== null, now, round: turnStep?.to === null ? turnStep.round : null,
+  const res = stepBody(frame, desire, { pack, layout: c.layout, neighbours: c.neighbours, holding: d.holding !== null, now, round: turnStep?.to === null ? turnStep.round : null, pastToys: turnStep?.over === true,
     // (Its step to where it can turn keeps clear of every toy, however long it stood here first.)
     heldFor: turnStep?.to ? 0 : Math.max(heldShort?.seconds ?? 0, m.onSpot?.seconds ?? 0), tripFor: toBowl ? m.bowlTrip?.seconds : undefined,
     stillTurn: d.routine.kind === 'attend' || (atCare && (desire.align || desire.loop === 'sniff' || desire.loop === 'eat' || desire.loop === 'drink') &&

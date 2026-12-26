@@ -103,7 +103,7 @@ function middleGap(p: Vec2, n: Neighbour): number {
 }
 
 /** Turns this large or larger (radians) on the spot are checked the whole way round before they start, and may go the long way (turnRound, turnSpot). */
-const ROUND_RAD = 1.4;
+export const ROUND_RAD = 1.4;
 /** The step a turn is checked in, all the way round. */
 const SWEEP_STEP_RAD = 0.15;
 
@@ -185,6 +185,14 @@ const TURN_SPOT_WALK_S = 5;
 const TURN_SPOT_SLACK_M = 0.003;
 
 /**
+ * The bowls, the basket and the beds' rims as bodies a turn on the spot comes no nearer than touching.
+ * (The same fields in the same order as the bodies a dog steers by, toyBodies restingToyBodies: another layout
+ * slows every distance the sim measures from then on, a quarter more for each step in world.test.ts.)
+ */
+export const rims = (layout: HomeLayout): Neighbour[] =>
+  layout.obstacles.map((o) => ({ pos: { x: o.x, z: o.z }, radius: 0, heading: 0, footprint: { front: 0, rear: 0, halfWidth: o.r - FOOTPRINT_GAP_M - TURN_SPOT_SLACK_M }, toy: false }));
+
+/**
  * Where a dog whose turn on the spot is held by a toy lying out can make it, and which way round (+1 or -1,
  * as sweepClear): right here the other way round, or at the nearest spot a short step back or on, clear all
  * the way there without turning. All the way round it keeps the full gap from the `toys` lying out, stays
@@ -198,9 +206,7 @@ export function turnSpot(
   pos: Vec2, heading: number, want: (at: Vec2) => number, self: Footprint, body: Footprint, toys: readonly Neighbour[], others: readonly Neighbour[],
   pack: { readonly radius: number; readonly walkSpeed: number }, layout: HomeLayout, out: Vec2 | null = null, visit = false,
 ): { readonly to: Vec2 | null; readonly round: number } | null {
-  // (The same fields in the same order as the bodies a dog steers by, toyBodies restingToyBodies: another layout
-  // slows every distance the sim measures from then on, a quarter more for each step in world.test.ts.)
-  const props: Neighbour[] = layout.obstacles.map((o) => ({ pos: { x: o.x, z: o.z }, radius: 0, heading: 0, footprint: { front: 0, rear: 0, halfWidth: o.r - FOOTPRINT_GAP_M - TURN_SPOT_SLACK_M }, toy: false }));
+  const props = rims(layout);
   const all = [...others, ...toys], { radius, walkSpeed } = pack;
   const roomy = (at: Vec2, goal: number, dir: number): boolean => {
     const short = angleDelta(heading, goal), span = short !== 0 && Math.sign(short) !== dir ? short + dir * 2 * Math.PI : short;
