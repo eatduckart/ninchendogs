@@ -237,6 +237,43 @@ describe.each(['main', 'preview'] as const)('first complete read in %s', (site) 
     expect((await openSaveStore(site, writer)).current()).toMatchObject({ earned: 11, dogs });
   });
 
+  it.each(['guest', 'session', 'shared'])('keeps care while a guest returns with pending edits (%s)', async (path) => {
+    const record = `${site}:guest:abc` as const;
+    await db.put(STORE_NAME, record, `${site}:current-guest`);
+    await db.put(STORE_NAME, earlier, record);
+    const store = await openSaveStore(site, { ...writer, writeDelayMs: 60_000 });
+    const session = createSaveSession(store, writer);
+    const step = createCareWriter();
+    for (let i = 0; i < 20 * SIM_HZ; i++) step(store, actions());
+    if (path === 'shared') {
+      const sibling = await openSaveStore(site, writer);
+      createCareWriter()(sibling, actions(second));
+      await sibling.flush();
+      expect(sibling.current()).toMatchObject({ earned: 8 });
+    }
+    step(store, actions(drink));
+    const away = path === 'guest' ? null : session.selectPlayer(site, 'local');
+    const resume = away ? session.selectPlayer(site, null) : store.resumeGuest(site);
+    expect(session.active()).toBe(store);
+    expect(store.walletBalance()).toBeNull();
+    step(store, actions(meal));
+    step(store, actions(second));
+    store.update(acceptedPiece('book-stack', 1));
+    expect(store.current()).toMatchObject({
+      earned: 1, owned: {}, dogs: { a: { drinks: 1, meals: 1 }, b: { pets: 1 } },
+    });
+    await resume;
+    if (away) await away;
+    await store.flush();
+    const joined = {
+      earned: 10, owned: {}, dogs: { a: { drinks: 1, meals: 1 }, b: { pets: path === 'shared' ? 2 : 1 } },
+    };
+    expect(store.current()).toMatchObject(joined);
+    expect(store.walletBalance()).toBe(20);
+    expect(await db.get(STORE_NAME, record)).toMatchObject(joined);
+    expect((await openSaveStore(site, writer)).current()).toMatchObject(joined);
+  });
+
   it.each([false, true])('keeps both stroke intervals through a hold, previous stroke %s', async (prior) => {
     const record = `${site}:guest:abc` as const;
     const known = prior ? applyEvents(earlier, [stroke], 1000) : earlier;
@@ -368,6 +405,33 @@ describe.each(['opening', 'already held'])('care while %s', (when) => {
     await store.flush();
     expect(store.current()).toMatchObject({ earned: earned + 1 });
   });
+});
+
+it.each(['current', 'backup'] as const)('waits through an interrupted %s write on return', async (turn) => {
+  const known = applyEvents(earlier, [stroke], 1000);
+  await copies(known);
+  const store = await openSaveStore('main', { ...writer, writeDelayMs: 60_000 });
+  const step = createCareWriter();
+  for (let i = 0; i < 20 * SIM_HZ; i++) step(store, actions());
+  step(store, actions(drink));
+  await interrupted(turn, async () => {
+    const read = store.resumeGuest('main');
+    step(store, actions(stroke, meal));
+    await read;
+  });
+  expect(store.status.peek()).toBe('unsaved');
+  expect(store.walletBalance()).toBeNull();
+  expect(await db.get(STORE_NAME, key)).toEqual(known);
+  expect(await db.get(STORE_NAME, backup)).toEqual(known);
+  step(store, actions(stroke));
+  expect(store.current()).toMatchObject({ earned: 1, dogs: { a: { drinks: 1, meals: 1, pets: 2 } } });
+  await store.flush();
+  await store.flush();
+  // This visit already knew the earlier stroke. Only one new stroke earns.
+  const joined = { earned: 10, dogs: { a: { drinks: 1, meals: 1, pets: 3 } } };
+  expect(store.current()).toMatchObject(joined);
+  expect(store.walletBalance()).toBe(20);
+  expect((await openSaveStore('main', writer)).current()).toMatchObject(joined);
 });
 
 it('keeps the first stroke and its accepted purchase through a hold mid-visit', async () => {
