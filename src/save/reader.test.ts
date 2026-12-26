@@ -346,6 +346,169 @@ describe('one whole device copy when a join needs more room', () => {
       progress(session.active().current(), meal(wallet));
     });
 
+    it.each([
+      ['begin', 'saving'], ['reset', 'saving'], ['begin', 'unsaved'], ['reset', 'unsaved'],
+    ])('holds the sandbox on %s while a returning guest is %s', async (action, status) => {
+      const real = await openSaveStore(slot, writer);
+      const session = createSaveSession(real, writer);
+      expect(real.walletBalance()).toBe(14);
+      const { put } = IDBObjectStore.prototype;
+      const writes = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, where) {
+        const request = put.call(this, value, where);
+        if (where === key) request.addEventListener('success', () => this.transaction.abort());
+        return request;
+      });
+      try {
+        real.update(meal);
+        await session.selectPlayer(slot, 'player-a');
+        await real.flush();
+        expect(real.writeFailed.peek()).toBe(true);
+        if (action === 'reset') session.enterSandbox();
+        const returning = session.selectPlayer(slot, null);
+        // The queued transaction starts in a microtask. Its reply comes in a later task.
+        if (status === 'saving') await Promise.resolve();
+        else await returning;
+        expect(real.status.peek()).toBe(status);
+        expect(real.walletBalance()).toBeNull();
+        if (action === 'reset') session.resetSandbox();
+        else session.enterSandbox();
+        expect(session.active().walletBalance()).toBeNull();
+        await returning;
+        expect(await db.get(STORE_NAME, key)).toEqual(wallet);
+        expect(await db.get(STORE_NAME, lastGoodKey(key))).toEqual(wallet);
+      } finally {
+        writes.mockRestore();
+      }
+      const held = session.active();
+      expect(await real.retryStorage()).toBe(true);
+      progress(real.current(), meal(wallet));
+      expect(real.walletBalance()).toBe(14);
+      expect(held.walletBalance()).toBeNull();
+      const saved = await originals();
+      const before = held.current();
+      held.update(addBook);
+      held.update(meal);
+      expect(held.current()).toEqual(meal(before));
+      session.resetSandbox();
+      expect(held.walletBalance()).toBeNull();
+      expect(session.active().walletBalance()).toBe(14);
+      session.active().update(addBook);
+      expect(session.active().walletBalance()).toBe(11);
+      expect(await originals()).toBe(saved);
+    });
+
+    it('restores only the last complete guest and pending care after storage is cleared during a hold', async () => {
+      const first = { ...wallet, seen: [] };
+      await db.put(STORE_NAME, first, key);
+      await db.put(STORE_NAME, first, lastGoodKey(key));
+      const store = await openSaveStore(slot, writer);
+      await db.put(STORE_NAME, full, key);
+      await db.put(STORE_NAME, wallet, lastGoodKey(key));
+      store.update(meal);
+      await store.flush();
+      expect(store.syncHold()).toBe('capacity');
+      expect(store.walletBalance()).toBeNull();
+      expect(store.current().seen).toEqual(history);
+      await db.clear(STORE_NAME);
+      expect(await store.retryStorage()).toBe(true);
+      expect(store.guestKey(slot)).toBeNull();
+      expect(await db.get(STORE_NAME, slot + ':current-guest')).toBe('local-only');
+      expect(store.hasUnsavedChanges.peek()).toBe(false);
+      expect(store.walletBalance()).toBe(14);
+      progress(store.current(), meal(first));
+      progress(await db.get(STORE_NAME, lastGoodKey(slot)) as Save, meal(first));
+      progress((await openSaveStore(slot, writer)).current(), meal(first));
+    });
+
+    it.each([false, true])('keeps a different guest apart through a hold, storage cleared %s', async (clear) => {
+      const connect = vi.fn(connectSaveDb);
+      const store = await openSaveStore(slot, { ...writer, connect });
+      connect.mock.calls[0]![0]('terminated');
+      const other = `${slot}:guest:def` as const;
+      await db.put(STORE_NAME, other, slot + ':current-guest');
+      await db.put(STORE_NAME, full, other);
+      await db.put(STORE_NAME, wallet, lastGoodKey(other));
+      const before = await originals();
+      expect(await store.retryStorage()).toBe(false);
+      expect(store.syncHold()).toBe('capacity');
+      expect(store.walletBalance()).toBeNull();
+      expect(store.guestKey(slot)).toBeNull();
+      await visibleCopy(store, full);
+      expect(await originals()).toBe(before);
+      store.update(meal);
+      if (clear) await db.clear(STORE_NAME);
+      const retry = vi.spyOn(deviceDb, 'commitSave');
+      expect(await store.retryStorage()).toBe(false);
+      expect(retry.mock.calls[0]![1].base).toBeNull();
+      expect(store.unavailableReason.peek()).toBe('separate');
+      expect(store.walletBalance()).toBeNull();
+      await visibleCopy(store, meal(emptySave(writer.device, writer.build, writer.now())));
+      if (clear) {
+        expect(await db.get(STORE_NAME, slot)).toBeUndefined();
+        expect(await db.get(STORE_NAME, lastGoodKey(slot))).toBeUndefined();
+      } else expect(await originals()).toBe(before);
+    });
+
+    it('keeps the whole displayed copy when a late edit needs more room on retry', async () => {
+      const preferred = meal(care);
+      await db.put(STORE_NAME, preferred, key);
+      await db.put(STORE_NAME, fullWallet, lastGoodKey(key));
+      const store = await openSaveStore(slot, writer);
+      expect(store.syncHold()).toBe('capacity');
+      expect(store.hasUnsavedChanges.peek()).toBe(false);
+      await visibleCopy(store, preferred);
+      store.update(meal);
+      await db.put(STORE_NAME, fullWallet, key);
+      const commit = deviceDb.commitSave;
+      vi.spyOn(deviceDb, 'commitSave').mockImplementationOnce(async (connection, request) => {
+        const result = await commit(connection, request);
+        store.update((s) => markSeen(meal(s), 'hint.call'));
+        return result;
+      });
+      expect(await store.retryStorage()).toBe(false);
+      const shown = markSeen(meal(meal(preferred)), 'hint.call');
+      await visibleCopy(store, shown);
+      progress(await db.get(STORE_NAME, key) as Save, meal(fullWallet));
+      expect(await db.get(STORE_NAME, lastGoodKey(key))).toEqual(fullWallet);
+      const after = await originals();
+      expect(await store.retryStorage()).toBe(false);
+      expect(store.syncHold()).toBe('capacity');
+      expect(store.walletBalance()).toBeNull();
+      await visibleCopy(store, shown);
+      expect(await originals()).toBe(after);
+    });
+
+    it('reports a copy that cannot join the whole visit', async () => {
+      const store = await openSaveStore(slot, writer);
+      const session = createSaveSession(store, writer);
+      const before = await originals();
+      expect(session.mergeIn(full)).toBe(false);
+      expect(console.warn).toHaveBeenCalledWith('save: the complete copy needs more room to join this visit');
+      progress(store.current(), wallet);
+      expect(await originals()).toBe(before);
+    });
+
+    it('keeps the accepted payment and next meal when two visits reach the piece limit', async () => {
+      const first = {
+        ...wallet, earned: 350, owned: { ...wallet.owned, 'book-stack': { count: MAX_OWNED - 1, paid: 294 } },
+      };
+      expect(parseSave(first)).toEqual(first);
+      await db.put(STORE_NAME, first, key);
+      await db.put(STORE_NAME, first, lastGoodKey(key));
+      const a = await openSaveStore(slot, writer);
+      const b = await openSaveStore(slot, writer);
+      a.update(addBook);
+      await a.flush();
+      b.update(addBook);
+      b.update(meal);
+      await b.flush();
+      expect(b.hasUnsavedChanges.peek()).toBe(false);
+      const saved = (await openSaveStore(slot, writer)).current();
+      expect(saved).toMatchObject({ owned: { 'book-stack': { count: MAX_OWNED, paid: 297 } } });
+      progress(saved, meal(addBook(first)));
+      progress(await db.get(STORE_NAME, lastGoodKey(key)) as Save, addBook(first));
+    });
+
     it('keeps a completed balance through an interruption but withholds it on guest return', async () => {
       const connect = vi.fn(connectSaveDb);
       const real = await openSaveStore(slot, { ...writer, connect });
