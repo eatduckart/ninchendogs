@@ -75,13 +75,26 @@ describe('two readable save shapes', () => {
     }
   });
 
+  const owned = { ...wallet().owned, 'later-piece': { count: 12, paid: 3 }, sofa: { count: 1, paid: 1 } };
+
+  it.each(['elsewhere', 'constructor'])('keeps a later original %s only at copy one', (piece) => {
+    expect(Object.hasOwn(owned, piece)).toBe(false);
+    const record = (copy: number) => ({
+      ...wallet({ owned }), placement: { chosenAt: 4, placed: [{ ...first, piece, copy }], floor: 2 },
+    });
+    expect(parseSave(record(1))).toBeNull();
+    expect(isFutureSave(record(1))).toBe(true);
+    expect(reconcileCloud(bare, record(1), { device: 'device-a', build: 'build-1' }, 5)).toEqual({ kind: 'newer' });
+    expect(parseSave(record(2))).toBeNull();
+    expect(isFutureSave(record(2))).toBe(false);
+  });
+
   it('still sets aside unreadable counts, repeats and incomplete placements', () => {
-    const owned = { ...wallet().owned, 'later-piece': { count: 12, paid: 3 }, sofa: { count: 1, paid: 1 } };
     const next = { ...first, piece: 'later-piece' };
     for (const placed of [
       [next, next], [next, first, first], [next, { ...first, copy: 3 }], [{ ...next, copy: 0 }],
       [{ ...next, copy: 13 }], [{ ...next, copy: 1.5 }], [{ ...next, turns: 4 }], [{ ...next, piece: 'sofa' }],
-      [{ ...next, piece: 'not owned' }], [{ ...next, piece: 'elsewhere' }], [{ ...next, piece: 'constructor' }],
+      [{ ...next, piece: 'not owned' }],
       [{ ...next, cell: { x: 1 } }], [{ ...next, cell: { ...next.cell, x: 1.5 } }], [{ ...next, cell: null }],
       [next, { ...first, piece: 'rug', copy: 2 }], [first, ...Array.from({ length: 12 }, (_, i) => ({ ...next, copy: i + 1 }))],
     ]) {
