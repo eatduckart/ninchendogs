@@ -8,7 +8,7 @@ type Pet = Extract<Intent, { kind: 'pet' }>;
 
 /** A pet intent can end on cancellation. Only a separate lift signal can answer it. */
 export function createRoomStrokes() {
-  const down = new Map<DogId, { count: number; eligible: boolean; slowSinceMs: number | null }>();
+  const down = new Map<DogId, { hands: number; key: boolean; eligible: boolean; slowSinceMs: number | null }>();
   let closeUp = false;
   let paused = false;
   const lifts = new Map<DogId, { ms: number; step: number }>();
@@ -20,9 +20,16 @@ export function createRoomStrokes() {
   }
 
   return {
-    changeHome() {
+    changeHome(pendingKeys: Iterable<DogId>) {
       closeUp = false;
       interrupt();
+      // Hands stay down across a roster change. A button can only finish
+      // if its timer still exists when this home starts.
+      const keys = new Set(pendingKeys);
+      for (const [dog, contact] of down) {
+        contact.key = keys.has(dog);
+        if (!contact.key && !contact.hands) down.delete(dog);
+      }
     },
     setPaused(value: boolean) {
       paused = value;
@@ -44,18 +51,22 @@ export function createRoomStrokes() {
       if (open) interrupt();
     },
     /** Only active play advances nowMs. A queued intent names the step that will receive it. */
-    pet({ dog, phase, strokeSpeed }: Pet, nowMs: number, end?: PetEnd, step = 0): void {
+    pet({ dog, phase, strokeSpeed }: Pet, nowMs: number, end?: PetEnd, step = 0, source: 'hand' | 'key' = 'hand'): void {
       // Any later contact supersedes an undrawn lift on this dog.
       lifts.delete(dog);
       const slow = strokeSpeed >= 0 && strokeSpeed <= SLOW_PX_S;
       const contact = down.get(dog);
       if (phase === 'start') {
         if (contact) {
-          // Without a source, even the last remaining hand has no reliable speed.
-          contact.count++;
+          // The simulation sees one contact. An overlap cannot tell us whose lift it saw.
+          if (source === 'key') contact.key = true;
+          else contact.hands++;
           contact.eligible = false;
         } else {
-          down.set(dog, { count: 1, eligible: !closeUp && !paused, slowSinceMs: slow ? nowMs : null });
+          down.set(dog, {
+            hands: source === 'hand' ? 1 : 0, key: source === 'key',
+            eligible: !closeUp && !paused, slowSinceMs: slow ? nowMs : null,
+          });
         }
         return;
       }
@@ -64,8 +75,12 @@ export function createRoomStrokes() {
         contact.slowSinceMs = slow ? contact.slowSinceMs ?? nowMs : null;
         return;
       }
-      contact.count--;
-      if (contact.count > 0) return;
+      if (source === 'key') contact.key = false;
+      else if (contact.hands) contact.hands--;
+      if (contact.hands || contact.key) {
+        contact.eligible = false;
+        return;
+      }
       down.delete(dog);
       if (contact.eligible && end === 'lift' && slow && contact.slowSinceMs !== null) {
         const ms = nowMs - contact.slowSinceMs;

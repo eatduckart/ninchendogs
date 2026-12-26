@@ -236,6 +236,8 @@ export function createGame(deps: GameDeps): Game {
     tosses.choosing(pickingToy);
     tossTime = 0;
     previousFrameWasSlow = false;
+    // A reused view can still send earlier pointer and Pet key ends.
+    roomStrokes?.changeHome(petEnds.keys());
     syncStrokePause();
     ctx = {
       packs: new Map(packs.map((p) => [p.id, p])),
@@ -374,13 +376,13 @@ export function createGame(deps: GameDeps): Game {
   }
 
   /** A gesture opens no UI (G3). The room observes the same input, without changing the sim intent. */
-  function gesture(intent: Intent, end?: PetEnd): void {
+  function gesture(intent: Intent, end?: PetEnd, source: 'hand' | 'key' = 'hand'): void {
     if (intent.kind === 'toss-toy') {
       if (intent.aim && intent.toy === aiming && canAim(aiming, true)) askForToss(aiming, intent.aim);
       return;
     }
     // The camera wait already measures active milliseconds independently of dev speed.
-    if (intent.kind === 'pet') roomStrokes?.pet(intent, tossTime, end, curr.tick + 1);
+    if (intent.kind === 'pet') roomStrokes?.pet(intent, tossTime, end, curr.tick + 1, source);
     intents.push(intent);
   }
 
@@ -389,7 +391,7 @@ export function createGame(deps: GameDeps): Game {
     for (const [dog, end] of petEnds) {
       if (now < end) continue;
       petEnds.delete(dog);
-      gesture({ kind: 'pet', dog, phase: 'end', ...BUTTON_PET_STROKE }, 'lift');
+      gesture({ kind: 'pet', dog, phase: 'end', ...BUTTON_PET_STROKE }, 'lift', 'key');
     }
   }
 
@@ -480,8 +482,6 @@ export function createGame(deps: GameDeps): Game {
     if (loaded && ids.length === curr.order.length && ids.every((id, i) => curr.order[i] === id)) return;
     if (loaded && hud.peek().phase === 'ready' && next.every((p) => loaded?.packs.includes(p))) {
       setHud({ closeUp: null });
-      // A reused view can still send the previous home's key and pointer ends.
-      roomStrokes?.changeHome();
       startWorld(next, loaded.features, loaded.layout);
       refreshHud(frameTime);
       return;
@@ -572,7 +572,7 @@ export function createGame(deps: GameDeps): Game {
     },
     pet(dog) {
       if (!ctx.packs.has(dog)) return;
-      gesture({ kind: 'pet', dog, phase: petEnds.has(dog) ? 'move' : 'start', ...BUTTON_PET_STROKE });
+      gesture({ kind: 'pet', dog, phase: petEnds.has(dog) ? 'move' : 'start', ...BUTTON_PET_STROKE }, undefined, 'key');
       petEnds.set(dog, frameTime + BUTTON_PET_MS);
     },
     setOutfit(dog, choice) {
