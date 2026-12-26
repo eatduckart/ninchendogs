@@ -29,6 +29,13 @@ interface Visit {
   };
 }
 
+/** An unavailable device can count credits after a full interval of play.
+ * A balance and new purchases still need the complete record. */
+function canEarn(store: SaveStore): boolean {
+  return store.walletBalance() !== null || (store.status.peek() === 'unavailable' &&
+    store.unavailableReason.peek() === 'unavailable' && !store.syncHold());
+}
+
 function eligible(visit: Visit, step: number, events: readonly Care[]): Care[] {
   const actions: Care[] = [];
   if (step < visit.startsAt) return actions;
@@ -145,7 +152,7 @@ function begin(store: SaveStore, visit: Visit = { steps: 0, startsAt: 0, nextStr
       seed(visit, store.current(), opening?.pets);
     }
     if (!interrupted) visit.observed = store.current();
-    if (!opening || store.walletBalance() === null) return;
+    if (!opening || !canEarn(store)) return;
     // On retry the memory view has only this visit's care. Compare with the
     // actual read, allowing for our strokes replayed ahead of these credits.
     const held = interrupted ? opening.held : opening.held.slice(prepared?.count ?? 0);
@@ -210,7 +217,7 @@ export function createCareWriter() {
     }
     // An eligible stroke starts its interval even if another visit has
     // already earned it by the time this write reaches the device.
-    const actions = visit && !visit.opening && playerCareKinds?.length && store.walletBalance() !== null
+    const actions = visit && !visit.opening && playerCareKinds?.length && canEarn(store)
       ? eligible(visit, visit.steps, playerCareKinds) : [];
     record(store, visit, care, actions, now);
   };
