@@ -171,6 +171,48 @@ it('eases out from either side of the peak when attention moves, with no second 
   }
 });
 
+it.each([18, 9, 19, 27])('eases an existing response into a new stroke after %i draws', gap => {
+  const limit = 0.25 * Math.PI / 0.625 * SIM_DT;
+  for (const pack of DOG_PACKS) {
+    for (const seat of [0, 1]) {
+      const free: DogState = {
+        ...standing, id: pack.id, posture: seat ? 'sit' : 'stand', action: seat ? 'sit' : 'idle',
+        posturePhase: seat ? 'hold' : null,
+      };
+      for (const length of [4, 71, 72]) {
+        const wag = createRoomWag();
+        const step = (state: DogState, roomLiftMs: number | null = null) =>
+          wag.step({ ...timing, state, roomLiftMs }, calm);
+        const first = { ...free, petting: { since: 0, region: 'back' as const } };
+        for (let i = 0; i < 90; i++) step(first);
+        let previous = step(free, 1500);
+        for (let i = 1; i < gap; i++) previous = step(free);
+        expect(previous.tailWag).toBeGreaterThan(calm.tailWag);
+
+        const next = { ...free, petting: { since: (90 + gap) * SIM_DT, region: 'back' as const } };
+        const shown = (value: typeof calm) => seatedTail(value, seat, pack.seatedTailGain).tailWag;
+        for (let i = 0; i < length; i++) {
+          const now = step(next);
+          expect(previous.tailWag - now.tailWag).toBeLessThanOrEqual(limit);
+          expect(shown(previous) - shown(now)).toBeLessThanOrEqual(limit);
+          expect(now.tailWag).toBeLessThanOrEqual(previous.tailWag);
+          expect(shown(now)).toBeLessThanOrEqual(shown(previous));
+          previous = now;
+        }
+        // A short touch leaves only the falling side, even if the hand was down longer.
+        let last = previous.tailWag;
+        for (let i = 0; i < 38; i++) {
+          const now = step(free, i === 0 ? 1500 : null);
+          if (length < 72) expect(now.tailWag).toBeLessThanOrEqual(last);
+          else if (i === 0) expect(now.tailWag).toBeGreaterThan(calm.tailWag);
+          last = now.tailWag;
+        }
+        expect(last).toBe(calm.tailWag);
+      }
+    }
+  }
+});
+
 it.each([1, 0.98, 0.6])('eases from the amount actually added to a tail at %s when the gaze moves', strength => {
   for (const pack of DOG_PACKS) {
     const state = { ...standing, id: pack.id, posture: 'sit' as const, action: 'sit' as const, posturePhase: 'hold' as const };

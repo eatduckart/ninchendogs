@@ -2,6 +2,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { expect, it } from 'vitest';
 import { moodChannels } from '../engine/moodLayer';
 import { createRoomWag } from '../engine/roomWag';
+import { GESTURE, IDLE, pointerDown, pointerHeld, pointerUp } from '../input/gestureMachine';
 import { fakeContext, fakePack } from '../sim/testing';
 import { SIM_DT, type Intent } from '../sim/types';
 import { createWorld, stepWorld } from '../sim/world';
@@ -57,6 +58,40 @@ it('gives a marked key end to the right dog on one draw only', () => {
   const late = actor();
   late.hold();
   expect(late.release(input.takeLifts())).toBe(0);
+});
+
+it.each(['pointer', 'key'])('eases into another %s stroke on the rise, peak and fall', method => {
+  const back = { kind: 'dog', dog: 'a', region: 'back', at: { x: 0, z: 0 } } as const;
+  const down = pointerDown(IDLE, 1, { t: 0, x: 100, y: 100 }, back);
+  const held = pointerHeld(down.state, GESTURE.holdMs);
+  const up = pointerUp(held.state, 1, { t: GESTURE.holdMs + 1500, x: 100, y: 100 });
+  const start = method === 'key' ? [key('start')] : held.intents;
+  const end = method === 'key' ? [key('end')] : up.intents;
+  for (const gap of [9, 18, 27]) {
+    const input = createRoomStrokes();
+    const wag = createRoomWag();
+    let world = home, previous = 0;
+    const next = 90 + gap;
+    for (let i = 0; i <= next + 40; i++) {
+      const intents = i === 0 || i === next ? start : i === 90 ? end : [];
+      for (const event of intents) {
+        if (event.kind === 'pet') input.pet(event, i * 1000 / 60, event.phase === 'end' ? 'lift' : undefined);
+      }
+      world = stepWorld(world, intents, ctx);
+      const state = { ...world.dogs.a, posture: 'stand' as const, lookAt: 'player' as const, holding: null };
+      const roomLiftMs = input.takeLifts()?.get('a') ?? null;
+      const now = wag.step({ state, camera, lookTarget: camera, simDt: SIM_DT, wallDt: SIM_DT, roomLiftMs }, base);
+      const added = now.tailWag - base.tailWag;
+      if (i === next) expect(previous).toBeGreaterThan(0);
+      if (i >= next) {
+        expect(state.petting).not.toBeNull();
+        expect(previous - added).toBeLessThanOrEqual(0.25 * Math.PI / 0.625 * SIM_DT);
+        expect(added).toBeLessThanOrEqual(previous);
+      }
+      previous = added;
+    }
+    expect(previous).toBe(0);
+  }
 });
 
 it('keeps a short accepted contact quiet even after a long slow input', () => {
