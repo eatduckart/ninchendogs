@@ -567,7 +567,7 @@ describe('the running game', () => {
     try {
       expect(h.session.active().walletBalance()).toBeNull();
       expect(h.game.dev.sandboxWallet()).toBeNull();
-      h.game.dev.tryWalletMeal();
+      expect(h.game.dev.tryWalletMeal()).toBe(false);
       expect(h.session.active().current()).toBe(before);
       h.game.actions.pet('dog-a');
       h.play(1);
@@ -591,7 +591,7 @@ describe('the running game', () => {
     h.game.dev.enterSandbox();
     const before = h.game.dev.sandboxWallet();
     expect(before?.earned).toBe(0);
-    h.game.dev.tryWalletMeal();
+    expect(h.game.dev.tryWalletMeal()).toBe(true);
     expect(h.game.dev.sandboxWallet()).toEqual({ earned: 1, available: before!.available + 1 });
     expect(h.session.active().current().dogs).toEqual(real.dogs);
     expect(h.session.real.current()).toBe(real);

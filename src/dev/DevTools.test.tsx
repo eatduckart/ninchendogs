@@ -297,6 +297,21 @@ describe('dev tools', () => {
     expect(fake.calls).toEqual(['enter sandbox']);
   });
 
+  it('refreshes a held sandbox without confirming a sample', async () => {
+    const fake = await openPanel();
+    await showTab('save');
+    fake.hooks.sandboxWallet = () => ({ earned: 2, available: 12 });
+    await act(() => button('Move to the sandbox').click());
+    const sample = byTestId('dev-wallet-meal')!;
+    fake.hooks.tryWalletMeal = () => {
+      fake.hooks.sandboxWallet = () => null;
+      return false;
+    };
+    await act(() => sample.click());
+    expect(byTestId('dev-wallet-meal')).toBeNull();
+    expect(document.getElementById('dev-tabpanel')?.textContent).not.toContain('Meal credit added');
+  });
+
   it('shows sign-in and sync on the Save tab, with Sync now and the flow choice', async () => {
     const fake = await openPanel();
     await showTab('save');
