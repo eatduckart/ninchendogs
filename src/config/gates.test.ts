@@ -17,13 +17,14 @@ describe('stored gate choices', () => {
     expect(setItem).not.toHaveBeenCalled();
   });
 
-  // Dec 22 phone answers on issue #55, with the gate and comment number for each choice.
+  // Phone answers on issue #55, with the gate and comment number for each choice.
   test.each([
     ['care.foodLook', 'pieces', 'heap'],          // G25, 7939685389
     ['hud.sceneControls', 'outline', 'plates'],   // G21, 7971646084
     ['home.daylight', 'local-clock', 'daytime'],  // G26, 7971646463
     ['home.outside', 'pocket-park', 'painted'],   // G26, 7971646463
     ['care.pour', 'pour', 'instant'],             // G25, 7971646812
+    ['play.dragToss', 'drag', 'button'],          // G24, 7995262055
   ] as const)('%s keeps %s in ordinary play and allows %s in dev mode', (key, approved, earlier) => {
     const stored = JSON.stringify({ [key]: earlier });
     vi.stubGlobal('localStorage', { getItem: (name: string) => name === 'ninchendogs.gates.v1' ? stored : null });
@@ -63,6 +64,7 @@ describe('gate switches', () => {
     ['home.room', 'G15', 'today', 'wider'],
     ['home.arrange', 'G15', 'off', 'on'],
     ['captions.variety', 'G29', 'today', 'varied'],
+    ['home.roomWag', 'G30', 'today', 'wag'],
   ])('%s keeps its release choices separate from the recommendation', (key, gate, provisional, recommended, ...others) => {
     const sw = GATE_SWITCHES.find((s) => s.key === key);
     expect(sw).toMatchObject({ gate, provisional, recommended });

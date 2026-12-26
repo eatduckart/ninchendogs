@@ -183,6 +183,25 @@ export function besidePlayer(layout: HomeLayout, pack: Pick<DogPack, 'radius'>, 
   return reachablePoint({ x: layout.player.x + spread, z: layout.player.z - pack.radius * 1.05 }, pack.radius, layout);
 }
 
+/** On its way to a bowl. */
+export const goingToBowl = (r: Routine): boolean => (r.kind === 'food' || r.kind === 'water') && r.stage === 'go';
+
+/** The bowl a food or water routine is about. */
+export const bowlOf = (r: Routine, layout: HomeLayout): HomeLayout['spots']['food-bowl'] | null =>
+  (r.kind === 'food' ? layout.spots['food-bowl'] : r.kind === 'water' ? layout.spots['water-bowl'] : null) ?? null;
+
+/** Waiting its turn at a bowl. */
+export const waitsAtBowl = (r: Routine): boolean => (r.kind === 'food' || r.kind === 'water') && r.stage === 'wait';
+
+/** Nearer the bowl than this, a dog waiting its turn is in the way of the one whose turn it is. */
+const IN_WAY_M = 0.85;
+
+/** Waiting its turn at a bowl, still in the way there. Toys near its way never have it settle here (brain.ts settlesShort): it goes on to its own place. */
+export const waitsInWay = (r: Routine, pos: Vec2, layout: HomeLayout): boolean => {
+  const bowl = waitsAtBowl(r) ? bowlOf(r, layout) : null;
+  return bowl !== null && distance(pos, bowl) < IN_WAY_M;
+};
+
 /** Long enough to cross the room twice; past this a routine gives up quietly. */
 export const TRAVEL_S = 20;
 
@@ -232,11 +251,21 @@ export interface BowlPlaces {
 const WAIT_GAP_M = 0.15;
 const BODY_REACH = 1.5;
 
+/** Where a dog coming from `from` stands to eat or drink at a bowl. */
+const bowlStand = (layout: HomeLayout, pack: DogPack, id: Extract<SpotId, 'food-bowl' | 'water-bowl'>, from: Vec2): Vec2 =>
+  pack.meal ? mealPoint(layout, layout.spots[id], pack.meal.reachM, from) : standOff(layout, layout.spots[id], pack.radius, from);
+
+/** Whether another dog sits or lies where `dog` would stand to drink, not there for the water itself. */
+export const settledAtWater = (dog: SimDog, pack: DogPack, layout: HomeLayout, others: readonly SimDog[], radiusOf: (id: DogId) => number): boolean => {
+  const at = bowlStand(layout, pack, 'water-bowl', dog.pos);
+  return others.some((o) => o.mind.routine.kind !== 'water' && stablePosture(o) !== 'stand' && distance(o.pos, at) < pack.radius + radiusOf(o.id));
+};
+
 export function bowlPlaces(env: PlanEnv, id: Extract<SpotId, 'food-bowl' | 'water-bowl'>): BowlPlaces {
   const { layout, pack, dog } = env;
   const spot = layout.spots[id];
   const approach = standOff(layout, spot, pack.radius, dog.pos);
-  const at = pack.meal ? mealPoint(layout, spot, pack.meal.reachM, dog.pos) : approach;
+  const at = bowlStand(layout, pack, id, dog.pos);
   const centre = { x: (layout.floor.minX + layout.floor.maxX) / 2, z: (layout.floor.minZ + layout.floor.maxZ) / 2 };
   const widest = Math.max(pack.radius, ...env.others.map((other) => env.radiusOf(other.id)));
   const clearance = WAIT_GAP_M + BODY_REACH * (pack.radius + widest);
@@ -251,6 +280,9 @@ export const atBowl = (dog: Vec2Heading, place: BowlPlaces): boolean =>
     : arrived(dog.pos, place.at);
 
 interface Vec2Heading { readonly pos: Vec2; readonly heading: number }
+
+/** On the bowl's stand point, whichever way the dog faces: exactly there for a meal pose, else arrived. */
+export const onBowlPlace = (pos: Vec2, place: BowlPlaces): boolean => (place.align ? distance(pos, place.at) <= ALIGN_M : arrived(pos, place.at));
 
 /**
  * Standing at the bowl showing `loop`: for a meal pose the stand point stays the goal, so the body

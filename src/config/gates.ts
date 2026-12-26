@@ -82,6 +82,7 @@ export const RELEASE_SWITCHES = [
       { id: 'drag', label: 'Use the button or drag a toy' },
     ],
     provisional: 'button', recommended: 'drag',
+    decided: 'drag',
   },
   {
     gate: 'G24', key: 'play.tossFeel', label: 'How a toy lands',
@@ -185,6 +186,14 @@ export const RELEASE_SWITCHES = [
       { id: 'varied', label: 'More varied wording' },
     ],
     provisional: 'today', recommended: 'varied',
+  },
+  {
+    gate: 'G30', key: 'home.roomWag', label: 'After a long stroke',
+    options: [
+      { id: 'today', label: 'Usual response' },
+      { id: 'wag', label: 'A small wag' },
+    ],
+    provisional: 'today', recommended: 'wag',
   },
 ] as const satisfies readonly GateSwitch[];
 

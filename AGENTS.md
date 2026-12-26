@@ -78,7 +78,9 @@ binding and outranks every other goal**.
   run `verify` (CI; read with `gh pr checks`, not the status endpoint) and the commit statuses
   `review/primary` (Claude, every ready head) and `review/second` (the second reader, where the
   merge rule asks for one). Verdict comments begin with a marker line (`REVIEW.md`). A merge to
-  `main` deploys Firestore rules and indexes, then Hosting live (`deploy.yml`).
+  `main` is checked and published to the fixed test address (`deploy.yml`); it never touches the family
+  site, the Firestore rules or the indexes. `release.yml` puts one chosen commit of `main` on
+  ninchendogs.com, rules and indexes first, and runs only when the owner has approved that release.
 - **Merge rule.** On the same head commit:
 
   1. `verify` success and `review/primary` success.
@@ -223,7 +225,7 @@ saves come from sim events.
 | `gates/` | Gate artifact sources and the gate kit |
 | `artifacts/` | Proof renders and checks that gates cite |
 | `e2e/`, `tests/rules/` | Playwright smoke on the built bundle; Firestore rules tests |
-| `.github/` | `pr.yml` (`verify`, `preview`), `deploy.yml` (verify, rules and indexes, Hosting live) |
+| `.github/` | `pr.yml` (`verify`, `preview`), `deploy.yml` (verify, then the test address `next`), `release.yml` (a chosen commit to the family site: rules and indexes, then Hosting live), `preview-cleanup.yml` |
 
 **Contracts:** `src/dogs/types.ts`, `src/sim/types.ts`, `src/save/types.ts`,
 `src/engine/types.ts`, `src/ui/types.ts`, `src/scenes/home/layout.ts`, `src/game/ids.ts`,
