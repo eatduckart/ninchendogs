@@ -14,7 +14,7 @@ import { clearance, closestPair, footprint, gripReach, HEAD_DOWN, headReach, hea
 import { ahead, angleDelta, distance, forwardOf, headingTo } from './math';
 import { deriveMood } from './mood';
 import {
-  ALIGN_M, ALIGN_RAD, arrived, clearLine, footprintsAllow, hopEnd, isFree, propExit, settlePoint, steer, sweepClear, turnClear, turnSpot, wayRound, type Neighbour,
+  ALIGN_M, ALIGN_RAD, arrived, cameTo, clearLine, footprintsAllow, hopEnd, isFree, propExit, settlePoint, steer, sweepClear, turnClear, turnSpot, wayRound, type Neighbour,
 } from './navigation';
 import { bowlPlaces, finish, GIVE_STEP_M, GIVE_UP_S, goingToBowl, onBowlPlace, PRESS_M, reached, stablePosture, startLook, startToy, still, toward, travel, TURN_BACK_S, turnLetBe, viewerPoint, waitsAtBowl, waitsInWay, withinWatch, type Draft, type PlanEnv, type Scratch } from './plan';
 import { planRoutine } from './plans';
@@ -955,8 +955,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // count does (world.ts tripOn), so nothing of an earlier hold, or of an earlier toy, goes with it.
   // (Only while it walks: that count also waits at none, while another dog stands close on ahead.)
   const walkedOn = roundToys && m.bowlTrip?.seconds === 0 && dog.speed >= pack.walkSpeed / 2 && m.bowlTrip.round < ROUND_MOST_S;
-  // Inside a bowl's circle its body still has to back out (body.ts there), however near its goal lies: it is not there yet.
-  const short = (goal: Vec2): boolean => !arrived(res.pos, goal) || (pack.meal !== undefined && propExit(res.pos, pack.radius, c.layout) !== null);
+  // Inside a bowl's circle its body still has to back out (navigation cameTo, as body.ts has it), however near its goal lies: it is not there yet.
+  const short = (goal: Vec2): boolean => !cameTo(res.pos, goal, pack.radius, c.layout, pack.meal !== undefined);
   // A bowl visit starts walking only after the dog finishes getting up.
   const changingPostureForBowl = atCare && (res.posturePhase === 'enter' || res.posturePhase === 'exit');
   const next: SimDog = {

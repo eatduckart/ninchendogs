@@ -168,7 +168,8 @@ export interface Mind {
   /**
    * Time spent short of one goal without getting anywhere (someone is in the way): standing still,
    * stepping to and fro within a few centimetres of `from`, where this hold began, or moving about
-   * without coming any nearer the goal than `best`, the nearest it has been since.
+   * without coming any nearer the goal than `best`, the nearest it has been since. A dog still inside a
+   * bowl's circle is short of any goal, however near (navigation cameTo).
    */
   readonly stuck: { readonly goal: Vec2; readonly seconds: number; readonly from: Vec2; readonly best?: number } | null;
   /** Seconds a turn on the spot has been held without a break, because it would swing into another dog's body. */
