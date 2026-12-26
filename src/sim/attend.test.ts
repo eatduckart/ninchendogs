@@ -550,7 +550,7 @@ describe('settling with the player in close-up', () => {
     const held = w.dogs[dog]!.holding;
     expect(held).not.toBeNull();
     expect(restingToyBodies(w.toys, null)).toHaveLength(1);
-    let contact = 0, drops = 0, away = 0, longest = 0, travel = 0, closest = Infinity;
+    let contact = 0, drops = 0, away = 0, longest = 0, travel = 0, closest = Infinity, passing = 0;
     // Include every step, even while turning with the toy or setting it down.
     for (let t = 0; t <= 26 * SIM_HZ; t++) {
       const prev = w.dogs[dog] as SimDog;
@@ -575,7 +575,10 @@ describe('settling with the player in close-up', () => {
         const self = withHead(pack, prev.holding !== null, HEAD_DOWN.has(prev.action));
         expect(footprintsAllow(prev, d, self, loose)).toBe(true);
         if (prev.holding) {
-          for (const toy of loose) closest = Math.min(closest, clearance({ pos: d.pos, heading: d.heading, footprint: self }, toy));
+          // (A turn past that toy, brain.ts turnPastToys, is finished first, and its paws are clear of the toy. Its head is within a second, and stays so.)
+          const room = Math.min(...loose.map((toy) => clearance({ pos: d.pos, heading: d.heading, footprint: self }, toy)));
+          if (prev.mind.turnStep?.over || (passing > 0 && closest === Infinity && room < FOOTPRINT_GAP_M)) passing++;
+          else closest = Math.min(closest, room);
         }
       }
       if (t === 6 * SIM_HZ) {
@@ -586,7 +589,9 @@ describe('settling with the player in close-up', () => {
     }
     expect(contact).toBe(6 * SIM_HZ);
     expect(drops).toBe(1);
+    expect(passing * SIM_DT).toBeLessThanOrEqual(1);
     expect(closest).toBeGreaterThanOrEqual(FOOTPRINT_GAP_M);
+    expect(closest).toBeLessThan(Infinity);
     expect(travel).toBeLessThan(pack.radius);
     expect(longest * SIM_DT).toBeLessThanOrEqual(3.5);
     expect((w.dogs[dog] as SimDog).mind.routine.kind).not.toBe('attend');

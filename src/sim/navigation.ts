@@ -103,7 +103,7 @@ function middleGap(p: Vec2, n: Neighbour): number {
 }
 
 /** Turns this large or larger (radians) on the spot are checked the whole way round before they start, and may go the long way (turnRound, turnSpot). */
-const ROUND_RAD = 1.4;
+export const ROUND_RAD = 1.4;
 /** The step a turn is checked in, all the way round. */
 const SWEEP_STEP_RAD = 0.15;
 
@@ -185,6 +185,14 @@ const TURN_SPOT_WALK_S = 5;
 const TURN_SPOT_SLACK_M = 0.003;
 
 /**
+ * The bowls, the basket and the beds' rims as bodies a turn on the spot comes no nearer than touching.
+ * (The same fields in the same order as the bodies a dog steers by, toyBodies restingToyBodies: another layout
+ * slows every distance the sim measures from then on, a quarter more for each step in world.test.ts.)
+ */
+export const rims = (layout: HomeLayout): Neighbour[] =>
+  layout.obstacles.map((o) => ({ pos: { x: o.x, z: o.z }, radius: 0, heading: 0, footprint: { front: 0, rear: 0, halfWidth: o.r - FOOTPRINT_GAP_M - TURN_SPOT_SLACK_M }, toy: false }));
+
+/**
  * Where a dog whose turn on the spot is held by a toy lying out can make it, and which way round (+1 or -1,
  * as sweepClear): right here the other way round, or at the nearest spot a short step back or on, clear all
  * the way there without turning. All the way round it keeps the full gap from the `toys` lying out, stays
@@ -198,9 +206,7 @@ export function turnSpot(
   pos: Vec2, heading: number, want: (at: Vec2) => number, self: Footprint, body: Footprint, toys: readonly Neighbour[], others: readonly Neighbour[],
   pack: { readonly radius: number; readonly walkSpeed: number }, layout: HomeLayout, out: Vec2 | null = null, visit = false,
 ): { readonly to: Vec2 | null; readonly round: number } | null {
-  // (The same fields in the same order as the bodies a dog steers by, toyBodies restingToyBodies: another layout
-  // slows every distance the sim measures from then on, a quarter more for each step in world.test.ts.)
-  const props: Neighbour[] = layout.obstacles.map((o) => ({ pos: { x: o.x, z: o.z }, radius: 0, heading: 0, footprint: { front: 0, rear: 0, halfWidth: o.r - FOOTPRINT_GAP_M - TURN_SPOT_SLACK_M }, toy: false }));
+  const props = rims(layout);
   const all = [...others, ...toys], { radius, walkSpeed } = pack;
   const roomy = (at: Vec2, goal: number, dir: number): boolean => {
     const short = angleDelta(heading, goal), span = short !== 0 && Math.sign(short) !== dir ? short + dir * 2 * Math.PI : short;
@@ -251,6 +257,54 @@ export function turnSpot(
     }
   }
   return null;
+}
+
+/** A dog steps off a toy at most this far straight on, or nearly so, as in any walk; any other way it is a short shuffle (TURN_SPOT_M). */
+const STEP_OFF_ON_M = 0.35;
+/** The ways it may step off, off the way it faces: on first. */
+const STEP_OFF_WAYS = [0, 30, -30, 180, 150, -150, 60, -60, 120, -120, 90, -90].map((deg) => ({ rad: (deg * Math.PI) / 180, most: Math.abs(deg) <= 30 ? STEP_OFF_ON_M : TURN_SPOT_M }));
+/** It ends this clear of them, by each toy's own size: room to sit or lie down there without touching one; or, with no such spot, just clear. */
+const STEP_OFF_CLEAR_M = [FOOTPRINT_GAP_M, 0.01] as const;
+
+/**
+ * Where a dog standing over a toy lying out steps to, without turning, so that none is under its paws or body (`under`)
+ * any more: the nearest such spot it gets to, clear of the other dogs (`others`) and the furniture. `toys` have their own sizes; `every` has those it may be over as well.
+ * The goal lies ARRIVE_M past the spot, as in turnSpot. Null when it is over none, or when there is no such spot.
+ */
+export function stepOff(
+  pos: Vec2, heading: number, self: Footprint, under: Footprint, body: Footprint, toys: readonly Neighbour[], every: readonly Neighbour[], others: readonly Neighbour[],
+  pack: { readonly radius: number; readonly walkSpeed: number }, layout: HomeLayout,
+): Vec2 | null {
+  const clear = (at: Vec2, room: number): boolean => toys.every((n) => clearance({ pos: at, heading, footprint: under }, n) >= room);
+  if (clear(pos, 0)) return null;
+  const props = rims(layout), { radius, walkSpeed } = pack;
+  // (It passes over none that is not under it already, as on any other walk.)
+  const beside = every.filter((n) => clearance({ pos, heading, footprint: under }, n) >= 0);
+  let second: Vec2 | null = null;
+  const ways = STEP_OFF_WAYS.map((w) => ({ ...w, dir: forwardOf(heading + w.rad), at: pos, open: true }));
+  for (let by = TURN_SPOT_STEP_M; by <= STEP_OFF_ON_M + 1e-9; by += TURN_SPOT_STEP_M) {
+    for (const w of ways) {
+      if (!w.open || by > w.most + 1e-9) continue;
+      const on = (m: number): Vec2 => ({ x: pos.x + w.dir.x * m, z: pos.z + w.dir.z * m });
+      const at = on(by), from = { pos: w.at, heading }, to = { pos: at, heading };
+      w.open = isFree(at, radius, layout) && footprintsAllow(from, to, self, others) && footprintsAllow(from, to, body, props) &&
+        beside.every((n) => clearance({ pos: at, heading, footprint: under }, n) >= 0);
+      w.at = at;
+      const roomy = w.open && clear(at, STEP_OFF_CLEAR_M[0]);
+      if (!w.open || (!roomy && (second || !clear(at, STEP_OFF_CLEAR_M[1])))) continue;
+      const goal = on(by + ARRIVE_M);
+      let here = pos;
+      for (let i = 0; i < TURN_SPOT_WALK_S / SIM_DT && !arrived(here, goal); i++) {
+        const step = stepStraight(here, heading, goal, walkSpeed, radius, others, layout, SIM_DT, self);
+        if (step.speed === 0) break;
+        here = step.pos;
+      }
+      if (!arrived(here, goal)) continue;
+      if (roomy) return goal;
+      second = goal;
+    }
+  }
+  return second;
 }
 
 /**

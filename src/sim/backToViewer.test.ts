@@ -141,6 +141,7 @@ describe('a turn on the spot beside a lying toy', () => {
     const pack = DOG_PACKS[1]!;
     const { home, w: start } = turnedAway(pack, { routine: { kind: 'idle', until: 60 } }, { ball: { pos: { x: -0.235, z: 0.308 }, heldBy: null, inFlight: null } });
     let w: World = { ...start, dogs: { [pack.id]: { ...start.dogs[pack.id]!, pos: { x: -0.241, z: 0.1 }, heading: -87 * DEG } as SimDog } };
+    // (Since 2026-12-25 one turn past the ball is right, too: it sets off once, and comes round.)
     let starts = 0, moved = 0;
     for (let i = 0; i < 5 * SIM_HZ; i++) {
       const was = w.dogs[pack.id] as SimDog;
@@ -149,7 +150,8 @@ describe('a turn on the spot beside a lying toy', () => {
       if (d.mind.turnStep && !was.mind.turnStep) starts++;
       moved = Math.max(moved, distance(d.pos, { x: -0.241, z: 0.1 }));
     }
-    expect(starts === 0 || (starts === 1 && moved > 0.05), `${starts} starts, ${(moved * 100).toFixed(1)} cm`).toBe(true);
+    const turned = Math.abs(angleDelta(-87 * DEG, (w.dogs[pack.id] as SimDog).heading)) > 45 * DEG;
+    expect(starts === 0 || (starts === 1 && (moved > 0.05 || turned)), `${starts} starts, ${(moved * 100).toFixed(1)} cm`).toBe(true);
   });
 
   it('is made by stepping back from a bowl when that gives it room', () => {
@@ -268,6 +270,7 @@ describe('a dog standing with its back to the viewer', () => {
       for (let seed = 1; seed <= 30; seed++) {
         const act = company(seed);
         const spell: Record<string, number> = {}, inAll: Record<string, number> = {}, wait: Record<string, number> = {};
+        const past: Record<string, boolean> = {};
         const from: Record<string, { readonly toy: number; readonly rim: number; readonly d: SimDog } | null> = {};
         let w = createWorld(ctx, { seed, roster });
         for (let i = 0; i < 150 * SIM_HZ; i++) {
@@ -285,15 +288,19 @@ describe('a dog standing with its back to the viewer', () => {
             const waiting = d.posture === 'stand' && d.speed < 0.02 && !d.mind.stuck && (d.mind.turnHeldFor > 0 || letBe) && offViewer(d) > BACK && r !== 'toy' && r !== 'food' && r !== 'water';
             wait[id] = waiting ? (wait[id] ?? 0) + 1 / SIM_HZ : 0;
             if (Math.abs(wait[id]! - most) < 0.5 / SIM_HZ) waits++;
+            past[id] = d.mind.turnStep ? d.mind.turnStep.over === true : past[id] ?? false;
             if (d.mind.turnStep) {
               const at = { toy: overToy(d, w), rim: overRim(d), d }, start = (from[id] ??= at);
-              over = Math.max(over, at.toy - start.toy);
-              brushed = Math.max(brushed, at.rim - start.rim);
+              // (A turn past the toys, Mind.turnStep over, is an ordinary turn on the spot as if they were not there: turnCloseToy.test.ts.)
+              if (!d.mind.turnStep.over) {
+                over = Math.max(over, at.toy - start.toy);
+                brushed = Math.max(brushed, at.rim - start.rim);
+              }
             } else if (from[id]) {
               const { d: was } = from[id]!;
               farthest = Math.max(farthest, distance(was.pos, d.pos));
               if (distance(was.pos, d.pos) < 0.01 && Math.abs(angleDelta(was.heading, d.heading)) < 5 * DEG) dropped++;
-              else made++;
+              else if (!past[id]) made++;
               from[id] = null;
             }
             inAll[id] = away ? (inAll[id] ?? 0) + 1 / SIM_HZ : 0;
