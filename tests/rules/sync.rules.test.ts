@@ -127,15 +127,27 @@ describe('cloud sync against the emulator', () => {
   });
 
   it('leaves an online copy from a newer version, or one this version cannot read, exactly as it is', async () => {
-    const future = { ...emptySave('device-b', 'build-9', 0), schema: 2, rev: 4 };
-    const odd = { ...emptySave('device-b', 'build-9', 0), rev: 4, pantry: { 'a-food-from-later': 1 } };
-    for (const [slot, raw] of [['main', future], ['preview', odd]] as const) {
+    const base = { ...emptySave('device-b', 'build-9', 0), rev: 4 };
+    const future = { ...base, schema: 3 };
+    const incomplete = { ...base, schema: 2 };
+    const wallet = { ...incomplete, earned: 7, owned: {}, placement: null };
+    const bed = { piece: 'bed-3', copy: 1, turns: 0, cell: { x: 1, z: 0 } };
+    const laterHome = { ...wallet, placement: { chosenAt: 9, placed: [bed] } };
+    const odd = { ...base, pantry: { 'a-food-from-later': 1 } };
+    for (const [slot, raw, result] of [
+      ['main', future, 'held-newer'],
+      ['preview', odd, 'held-unreadable'],
+      ['main', incomplete, 'held-unreadable'],
+      ['preview', wallet, 'held-newer'],
+      ['main', laterHome, 'held-newer'],
+    ] as const) {
       await seed(savePath(OWNER, slot), raw);
       const session = device('device-a');
       session.real.update(feed('dog-a'));
       const sync = syncFor(session, cloudFor(OWNER), slot);
       await sync.run('sign-in');
       expect(sync.state.value).toBe('held');
+      expect(sync.last.value?.result).toBe(result);
       expect(await stored(savePath(OWNER, slot))).toEqual(raw);
     }
   });

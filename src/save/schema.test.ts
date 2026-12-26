@@ -107,7 +107,8 @@ describe('parseSave', () => {
 
 describe('isFutureSave', () => {
   it('recognises only saves from a newer schema', () => {
-    expect(isFutureSave({ schema: SAVE_SCHEMA + 1 })).toBe(true);
+    expect(isFutureSave({ schema: SAVE_SCHEMA + 2 })).toBe(true);
+    expect(isFutureSave({ schema: SAVE_SCHEMA + 1 })).toBe(false);
     expect(isFutureSave({ schema: SAVE_SCHEMA })).toBe(false);
     expect(isFutureSave({ schema: 2.5 })).toBe(false);
     expect(isFutureSave({ schema: '2' })).toBe(false);

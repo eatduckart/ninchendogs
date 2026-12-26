@@ -4,10 +4,10 @@
  * in memory only, so nothing a cheat causes can ever reach a real save (on this device or in the
  * cloud). "Save a copy" and "load a copy" always work on the real save.
  */
-import { signal } from '@preact/signals';
+import { effect, signal } from '@preact/signals';
 import type { GuestKey } from '../save/db';
 import { mergeSaves, sameProgress } from '../save/merge';
-import { hasProgress } from '../save/schema';
+import { dogEntry, hasProgress } from '../save/schema';
 import type { CloudSlot } from '../save/slot';
 import { beginSaveStore, openMemoryStore, type DurableSaveResult, type SaveStore, type SaveStoreOptions } from '../save/store';
 import type { SaveKey, SaveV1 } from '../save/types';
@@ -150,4 +150,38 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
     },
   };
   return session;
+}
+
+/** A Care entry has a placeholder until a player chooses an outfit.
+ * A later timestamp for the same selection needs no redraw. */
+function outfitChanged(before: SaveV1, after: SaveV1): boolean {
+  return Object.entries(after.dogs).some(([id, entry]) => {
+    if (entry.outfitChosenAt === 0) return false;
+    const prior = dogEntry(before.dogs, id);
+    return !prior?.outfitChosenAt || prior.outfit !== entry.outfit;
+  });
+}
+
+/** Keep the drawn outfits and the HUD together when progress arrives.
+ * A profile switch can select a cached record with the same storage status. */
+export function watchSaveProgress(session: SaveSession, redraw: () => void): () => void {
+  let profile = session.revision;
+  let opening = false;
+  let writing: SaveV1 | null = null;
+  return effect(() => {
+    const status = session.real.status.value;
+    const reason = session.real.unavailableReason.value;
+    // A successful write can end with more edits queued. A newer-version
+    // hold also redraws a changed view, including edits made during the write.
+    const current = session.real.current();
+    const stored = status === 'saved' || (status === 'unsaved' && !session.real.writeFailed.peek());
+    const joined = writing !== null && writing !== current &&
+      (reason === 'newer' || (stored && outfitChanged(writing, current)));
+    if (profile !== session.revision || (opening && status !== 'opening') || reason === 'separate' || joined) {
+      queueMicrotask(redraw);
+    }
+    profile = session.revision;
+    opening = status === 'opening';
+    writing = status === 'saving' ? current : null;
+  });
 }

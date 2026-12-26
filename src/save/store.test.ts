@@ -422,7 +422,7 @@ describe('unreadable data', () => {
 
   it('never overwrites a save from a newer build, and keeps this visit in memory', async () => {
     const db = await testDb();
-    const future = { schema: 2, somethingNew: true };
+    const future = { schema: 3, somethingNew: true };
     const older = applyEvents(emptySave('device-a', 'build-1', 500), [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 600);
     await db.put(STORE_NAME, future, 'main');
     await db.put(STORE_NAME, older, lastGoodKey('main'));
@@ -665,7 +665,7 @@ describe('when IndexedDB is unavailable', () => {
 
   it('keeps a newer record untouched when retry finds it, including changes in the export', async () => {
     const db = await testDb();
-    const future = { schema: 2, different: true };
+    const future = { schema: 3, different: true };
     await db.put(STORE_NAME, future, 'main');
     await db.put(STORE_NAME, feed()(emptySave('device-a', 'build-1', 500)), lastGoodKey('main'));
     const connect = vi.fn<NonNullable<SaveStoreOptions['connect']>>()
@@ -1020,7 +1020,7 @@ describe('a previously accepted change that no longer fits alongside another vis
 
   it.each(['current', 'newer'] as const)('keeps the imported meal exportable alongside a full history from a %s build', async (version) => {
     const db = await testDb();
-    const prior = version === 'current' ? fullSeen : { schema: 2, newer: true };
+    const prior = version === 'current' ? fullSeen : { schema: 3, newer: true };
     await db.put(STORE_NAME, prior, 'main');
     await db.put(STORE_NAME, fullSeen, lastGoodKey('main'));
     const connect = vi.fn<NonNullable<SaveStoreOptions['connect']>>()
