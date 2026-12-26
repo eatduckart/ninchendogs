@@ -137,7 +137,7 @@ describe.each(['main', 'preview'] as const)('first complete read in %s', (site) 
       available = true;
       const read = when === 'opening' && store.retryStorage();
       if (read) step(store, actions());
-      const copy = applyEvents({ ...start, earned: 8 }, [same ? stroke : second], 1000);
+      const copy = applyEvents({ ...withWallet(start), earned: 8 }, [same ? stroke : second], 1000);
       expect(store.joinCopy(copy)).toBe(true);
       expect(store.joinCopy(copy)).toBe(true);
       if (when === 'after interruption') {
@@ -177,7 +177,7 @@ describe.each(['main', 'preview'] as const)('first complete read in %s', (site) 
     step(store, actions(stroke));
     for (let i = 1; i <= 30; i++) step(store, actions());
     // The earlier stroke already brings the count to two. The file adds only to the total.
-    expect(store.joinCopy(applyEvents({ ...start, earned: 8 }, [stroke], 1000))).toBe(true);
+    expect(store.joinCopy(applyEvents({ ...withWallet(start), earned: 8 }, [stroke], 1000))).toBe(true);
     expect(await read).toBe(true);
     expect(store.current()).toMatchObject({ earned: 9, dogs: { a: { pets: 2 } } });
     for (let i = 31; i < strokeInterval; i++) step(store, actions());

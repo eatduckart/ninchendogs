@@ -16,7 +16,18 @@ interface HeldCare {
   readonly now: number;
 }
 
-type Waiting = HeldCare | { readonly step: number; readonly imported: readonly DogId[] };
+interface HeldCopy {
+  readonly step: number;
+  readonly provisional: readonly DogId[];
+  readonly compare: (read: DeviceRead) => DeviceRead;
+}
+
+type Waiting = HeldCare | HeldCopy;
+
+interface Opening {
+  readonly held: Waiting[];
+  read?: DeviceRead;
+}
 
 interface Visit {
   steps: number;
@@ -26,7 +37,8 @@ interface Visit {
   /** A first read supplies a comparison even if it has not committed. */
   comparison?: Save;
   strokePending?: boolean;
-  opening?: Waiting[];
+  opening?: Opening;
+  files?: HeldCopy[];
 }
 
 /** A visit with its own complete record keeps earning through an interruption.
@@ -50,6 +62,8 @@ function eligible(visit: Visit, step: number, events: readonly Care[]): Care[] {
   for (const event of events) {
     if (event.what === 'pet') {
       if (step < (visit.nextStroke.get(event.dog) ?? 0)) continue;
+      if (visit.files?.some((file) =>
+        step < file.step + STROKE_STEPS && file.provisional.includes(event.dog))) continue;
       visit.nextStroke.set(event.dog, step + STROKE_STEPS);
     }
     actions.push(event);
@@ -74,6 +88,15 @@ function restart(visit: Visit, dogs: readonly DogId[], step = visit.steps): void
   }
 }
 
+function receiveFile(visit: Visit, file: HeldCopy, read?: DeviceRead): void {
+  if (!read) {
+    (visit.files ??= []).push(file);
+    return;
+  }
+  const { base, stored } = file.compare(read);
+  if (base) restart(visit, creditedSince(base, stored), file.step);
+}
+
 function seed(visit: Visit, save: Save, start = 0): void {
   if (save.schema !== 2 || !save.earned) return;
   for (const [dog, progress] of Object.entries(save.dogs)) {
@@ -94,15 +117,22 @@ function startVisit(store: SaveStore): Visit {
   }
   store.onCreditRead((event) => {
     if (event.kind === 'opening') {
+      // Before the first completed read we can still see a genuine change
+      // between two attempts. The first-visit interval is seeded separately.
+      if (visit.comparison) restart(visit, creditedSince(visit.comparison, event.known));
       visit.comparison = event.known;
       return;
     }
     if (event.kind === 'copy') {
       // A file starts intervals for later strokes only. Keep its place among
       // the waiting actions instead of changing an earlier stroke's clock.
-      const imported = creditedSince(event.before, event.after);
-      if (visit.opening) visit.opening.push({ step: visit.steps, imported });
-      else restart(visit, imported);
+      const provisional = creditedSince(event.before, event.after);
+      if (!event.compare) restart(visit, provisional);
+      else {
+        const file = { step: visit.steps, provisional, compare: event.compare };
+        if (visit.opening) visit.opening.held.push(file);
+        else receiveFile(visit, file);
+      }
       return;
     }
     const { base, stored } = event.read;
@@ -113,6 +143,11 @@ function startVisit(store: SaveStore): Visit {
       seed(visit, stored, visit.steps);
     } else if (prior) restart(visit, creditedSince(prior, stored));
     else seed(visit, stored);
+    if (!event.movedGuest) {
+      for (const file of visit.files ?? []) receiveFile(visit, file, event.read);
+    }
+    visit.files = undefined;
+    if (visit.opening) visit.opening.read = event.read;
     visit.comparison = undefined;
     visit.observed = event.saved;
   });
@@ -133,11 +168,11 @@ function creditKinds(actions: readonly Care[], write?: DeviceWrite, prior?: Save
   }).map(({ what }) => what);
 }
 
-function waitingActions(visit: Visit, held: readonly Waiting[], from = 0) {
+function waitingActions(visit: Visit, held: readonly Waiting[], from: number, read?: DeviceRead) {
   const actions: Care[] = [];
   let now = 0;
   for (const item of held) {
-    if ('imported' in item) restart(visit, item.imported, item.step);
+    if ('compare' in item) receiveFile(visit, item, read);
     else if (item.step >= from) {
       actions.push(...eligible(visit, item.step, item.events));
       now = item.now;
@@ -171,18 +206,20 @@ function record(store: SaveStore, visit: Visit | undefined, care: readonly Care[
  * this visit's care joins it, in the very same transaction. */
 function begin(store: SaveStore, visit: Visit): void {
   const held: Waiting[] = [];
-  visit.opening = held;
+  const opening: Opening = { held };
+  visit.opening = opening;
   let prepared: { count: number; prior: Save; clock: Visit } | undefined;
   store.prepareOnOpen(() => {
-    const batch = held.slice();
+    const count = held.length;
+    const batch = [...(visit.files ?? []), ...held];
     const before = visit.observed;
     const clock: Visit = { steps: visit.steps, nextStroke: new Map(visit.nextStroke) };
     return (known) => {
       // Use a temporary clock until the whole transaction has finished.
       if (before) restart(clock, creditedSince(before, known));
       else seed(clock, known);
-      prepared = { count: batch.length, prior: known, clock };
-      const { actions, now } = waitingActions(clock, batch);
+      prepared = { count, prior: known, clock };
+      const { actions, now } = waitingActions(clock, batch, 0, { base: before ?? null, stored: known });
       if (!actions.length) return;
       const kinds = actions.map(({ what }) => what);
       return (save) => earn(save, kinds, now);
@@ -201,7 +238,7 @@ function begin(store: SaveStore, visit: Visit): void {
     // Only the completed batch has its credits. Later care, or an interrupted
     // attempt, still needs a decision against the record before replay.
     const remaining = interrupted ? held : held.slice(prepared?.count ?? 0);
-    const { actions, now } = waitingActions(visit, remaining, firstStep(store));
+    const { actions, now } = waitingActions(visit, remaining, firstStep(store), opening.read);
     if (actions.length) {
       record(store, visit, [], actions, now, interrupted ? prepared?.prior : undefined);
       void store.flush();
@@ -229,7 +266,7 @@ export function createCareWriter() {
     const now = Date.now();
     // Care is counted immediately. Only credit can wait for an earlier record.
     if (visit?.opening && playerCareKinds?.length) {
-      visit.opening.push({ step: visit.steps, events: playerCareKinds, now });
+      visit.opening.held.push({ step: visit.steps, events: playerCareKinds, now });
     }
     // An eligible stroke starts its interval even if another visit has
     // already earned it by the time this write reaches the device.

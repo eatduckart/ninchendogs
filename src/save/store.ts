@@ -50,7 +50,7 @@ export const DEFAULT_DURABLE_TIMEOUT_MS = 2000;
 /** Only a completed device write supplies a new base. */
 type CreditRead =
   | { kind: 'saved'; read: DeviceRead; saved: Save; movedGuest: boolean }
-  | { kind: 'copy'; before: Save; after: Save }
+  | { kind: 'copy'; before: Save; after: Save; compare?: (read: DeviceRead) => DeviceRead }
   | { kind: 'opening'; known: Save };
 
 /** Freeze the waiting steps with the care batch. Only the read in that transaction supplies the record. */
@@ -540,8 +540,18 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save, sourc
 
   function joinCopy(copy: Save): boolean {
     const before = visible();
+    // While the record is incomplete, the view may give the file credit for
+    // strokes already on the device. Freeze only the edits ahead of this file.
+    const prefix = creditRead && !walletReady() ? forDevice() : undefined;
     const accepted = change((s) => mergeSaves(s, copy), 'copy');
-    if (accepted && visible() !== before) creditRead?.({ kind: 'copy', before, after: visible() });
+    if (accepted && creditRead && visible() !== before) {
+      const after = visible();
+      const compare = prefix && ((read: DeviceRead) => {
+        const prior = replayChanges(read.stored, prefix, null, read);
+        return prior ? { base: prior, stored: mergeSaves(prior, copy) } : { base: before, stored: after };
+      });
+      creditRead({ kind: 'copy', before, after, compare });
+    }
     return accepted;
   }
 
