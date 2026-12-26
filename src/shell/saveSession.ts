@@ -156,13 +156,19 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
  * A profile switch can select a cached record with the same storage status. */
 export function watchSaveProgress(session: SaveSession, redraw: () => void): () => void {
   let profile = session.revision;
-  let previous = session.real.status.peek();
+  let opening = false;
+  let writing: SaveV1 | null = null;
   return effect(() => {
     const status = session.real.status.value;
     const reason = session.real.unavailableReason.value;
-    const opened = previous === 'opening' && status !== 'opening';
-    if (profile !== session.revision || opened || reason === 'separate') queueMicrotask(redraw);
+    // A write can find a newer outfit without going through another opening.
+    // A database upgrade alone leaves the view as it was.
+    const joined = reason === 'newer' && writing !== null && writing !== session.real.current();
+    if (profile !== session.revision || (opening && status !== 'opening') || reason === 'separate' || joined) {
+      queueMicrotask(redraw);
+    }
     profile = session.revision;
-    previous = status;
+    opening = status === 'opening';
+    writing = status === 'saving' ? session.real.current() : null;
   });
 }
