@@ -184,6 +184,10 @@ export interface Mind {
    * stands (brain.ts TURN_OVER_S), then steps `to` where none is under it, if one was (found before it set off: `then`); with no way off yet it looks `again` later. `late`: begun only then.
    */
   readonly turnStep?: { readonly to: Vec2 | null; readonly face: Vec2 | 'player' | number; readonly round: number | null; readonly stay: Vec2 | null; readonly until: number; readonly over?: boolean; readonly then?: Vec2 | null; readonly again?: number; readonly late?: boolean } | null;
+  /** The place its routine had reached when it began a turn past the toys (turnStep over): stepped off them since, it counts as there still (plan.ts steppedOffAt). */
+  readonly offFrom?: { readonly goal: Vec2; readonly during: Routine['kind'] } | null;
+  /** A turn past the toys (turnStep over) left it with one under it, and it is not clear of it yet: it does not settle there (brain.ts). */
+  readonly overToy?: boolean;
   /** Last pet input (start or move), so a lost pointer-up still ends petting. */
   readonly petInputAt: number;
   /** Set by a close-up entry. Later strokes renew the stay even after the dog has set off. */

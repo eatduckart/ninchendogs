@@ -260,7 +260,7 @@ export function turnSpot(
 }
 
 /** A dog steps off a toy at most this far straight on, or nearly so, as in any walk; any other way it is a short shuffle (TURN_SPOT_M). */
-const STEP_OFF_ON_M = 0.35;
+export const STEP_OFF_ON_M = 0.35;
 /** The ways it may step off, off the way it faces: on first. */
 const STEP_OFF_WAYS = [0, 30, -30, 180, 150, -150, 60, -60, 120, -120, 90, -90].map((deg) => ({ rad: (deg * Math.PI) / 180, most: Math.abs(deg) <= 30 ? STEP_OFF_ON_M : TURN_SPOT_M }));
 /** It ends this clear of them, by each toy's own size: room to sit or lie down there without touching one; or, with no such spot, just clear. */

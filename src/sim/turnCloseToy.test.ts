@@ -138,6 +138,49 @@ describe('a turn on the spot with a toy close by', () => {
   });
   it('(there were such turns by the bowls)', () => expect(turnsByBowls).toBeGreaterThan(20));
 
+  // It rests where it stands, or keeps to a place it has reached, and the other dog comes up as it turns and may take the way off.
+  const here = SPOTS.rug, facing = headingTo(here, viewerPoint(ctx.layout));
+  const rest = (posture: 'sit' | 'lie', goal: Vec2 | null) => ({ kind: 'rest', posture, goal, facing: goal ? facing : null, hold: 8, settledAt: null, until: 40 });
+  const staying: readonly (readonly [string, object])[] = [
+    ['to sit right there', rest('sit', here)], ['to lie down right there', rest('lie', here)], ['to sit a step from there', rest('sit', { x: here.x + 0.06, z: here.z })],
+    ['to sit anywhere', rest('sit', null)], ['keeping the player company', { kind: 'player', stage: 'stay', called: false, until: 30 }],
+    ['begging', { kind: 'beg', until: 30 }], ['with nothing to do', { kind: 'idle', until: 30 }],
+  ];
+  /** `pack` on the rug with toys lying about it, the other dog on its way from one place to another to sit there. */
+  const comingUp = (pack: DogPack, off: number, toys: readonly (readonly [number, number])[], routine: object, from: Vec2, to: Vec2): World => {
+    const start = standing(pack, here, off, toys, routine), id = other(pack), d = dogOf(start, id), heading = headingTo(from, to);
+    return { ...start, dogs: { ...start.dogs, [id]: { ...d, pos: from, heading, mind: { ...d.mind, routine: { kind: 'rest', posture: 'sit', goal: to, facing: heading, hold: 10, settledAt: null, until: 40 } } } as SimDog } };
+  };
+  /** Whether it turned past the toys, and for how long it then sat or lay over one: before it was ever clear of them, or back at the same thing it did as it turned. */
+  const restsOver = (start: World, id: string, seconds: number): { readonly turned: boolean; readonly over: number } => {
+    let w = start, during: string | null = null, cleared = false, over = 0;
+    for (let i = 0; i < seconds * SIM_HZ; i++) {
+      w = stepWorld(w, [], ctx);
+      const d = dogOf(w, id), on = under(w, id, 0.01).length > 0;
+      if (d.mind.turnStep?.over) { during ??= d.mind.routine.kind; cleared = false; } else if (during && !on) cleared = true;
+      if (during && on && d.posture !== 'stand' && (!cleared || d.mind.routine.kind === during)) over += 1 / SIM_HZ;
+      if (during && cleared && d.mind.routine.kind !== during) break;
+    }
+    return { turned: during !== null, over };
+  };
+  it.runIf(roster.length > 1).each(staying.flatMap(([what, routine]) => DOG_PACKS.map((p) => [what, routine, p] as const)))('never sits or lies down over one because the other dog comes up meanwhile: %s', (what, routine, pack) => {
+    let turned = 0;
+    for (const off of [120, 141, -120, -141]) for (const side of [0.18, 0.22, 0.24]) for (let from = 0; from < 360; from += 30) for (const [near, far] of [[0.4, 0.95], [0.47, 0.75]] as const) {
+      const at = (m: number): Vec2 => ({ x: here.x + Math.sin(from * DEG) * m, z: here.z + Math.cos(from * DEG) * m });
+      const run = restsOver(comingUp(pack, off, [[0, side], [0, -side]], routine, at(far), at(near)), pack.id, 10);
+      if (run.turned) turned++;
+      expect(run.over, `${off} degrees off, ${side} m aside, the other from ${from} degrees, ${far} to ${near} m`).toBeLessThan(0.05);
+    }
+    if (what !== 'keeping the player company') expect(turned).toBeGreaterThan(200);
+  });
+  it.runIf(roster.length > 1).each((['sit', 'lie'] as const).flatMap((posture) => DOG_PACKS.map((p) => [posture, p] as const)))('and with a longer way for it to come (to %s)', (posture, pack) => {
+    // The scene in which it was first seen (inbox question C77), and the same with either dog.
+    const start = comingUp(pack, -120, [[0, 0.24], [0, -0.24]], rest(posture, here), { x: 0.7620698709981238, z: 0.713641995642993 }, { x: 0.4060349354990619, z: 0.4068209978214965 });
+    const run = restsOver(start, pack.id, 10);
+    expect(run.turned).toBe(true);
+    expect(run.over).toBeLessThan(0.05);
+  });
+
   it('ends clear of them for a dog that is being stroked, too', () => {
     let turns = 0;
     for (const pack of DOG_PACKS) for (const off of offs) for (const side of sides) {

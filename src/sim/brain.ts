@@ -828,6 +828,9 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // (Nor over a toy it is stepping past, wherever that is: it goes on until it is clear of it.)
   const outOfWay = goal !== null && waitsAtBowl(d.routine) && (m.past !== undefined || (waitsInWay(d.routine, dog.pos, c.layout) && toysNear(goal)));
   if (!toBowl && !outOfWay && settlesShort(desire, dog, pack, c.layout)) desire = { ...desire, goal: null };
+  // Whether it is about to walk on from here: not when it is there already, or settles here instead. (A meal or a drink always counts; a step to give way never does.)
+  const steppingAside = giveWay !== null && giveWay.until > now;
+  const walksOn = !steppingAside && (atCare ? goal !== null : desire.goal !== null && !arrived(dog.pos, desire.goal));
   // Held up a moment on its way to a firm goal: it heads round what holds it (navigation wayRound), the
   // way worked out afresh every ROUND_EVERY_S while it lasts. Going to a bowl with toys lying near its way, it
   // takes the way round them from the start, as far as the point just outside the bowl's circle.
@@ -926,6 +929,18 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     ? dog.posture === 'stand' && onFloor && !(d.body.gesture !== null && fetching(dog) !== null)
     : (m.turnStep?.late ? free && !atCare && d.routine.kind !== 'attend' && (!nudge || nudge.stage === 'done') : mayTurn) && sameStay && !letBe;
   let turnStep = going && m.turnStep && m.turnStep.until > now ? m.turnStep : null;
+  // (Kept until its routine is another, or has it go elsewhere; a step to give way is no such place.)
+  let offFrom = m.offFrom && m.offFrom.during === d.routine.kind && (goal === null || steppingAside || distance(goal, m.offFrom.goal) < SAME_GOAL_M) ? m.offFrom : null;
+  // (Its time over with a toy still under it, as when the other dog holds it part-way: it goes on standing and looking for a way, unless it walks on.)
+  if (!turnStep && going && m.turnStep?.over && !walksOn && offToys(dog.pos, dog.heading, d.holding !== null, HEAD_DOWN.has(dog.action), fetching(dog), c) !== 'clear') {
+    turnStep = { ...m.turnStep, until: now + 2 * TURN_OVER_HELD_S };
+  }
+  // (Until it is clear of them after that turn, wherever it walks: also of one it goes after meanwhile, should it let that game be again.)
+  let overToy = m.overToy === true && (turnStep?.over === true || offToys(dog.pos, dog.heading, d.holding !== null, HEAD_DOWN.has(dog.action), null, c) !== 'clear');
+  // It set off from that turn with a toy still under it, was held up, and would settle right there: it stands and looks for a way off first.
+  if (overToy && !turnStep && free && !petting && !atCare && desire.goal === null && d.routine.kind !== 'toy' && (!nudge || nudge.stage === 'done')) {
+    turnStep = { to: null, face: dog.heading, round: null, stay: goal, until: now + TURN_STEP_MAX_S, late: true, over: true };
+  }
   if (turnStep?.over && d.body.gesture !== null) turnStep = { ...turnStep, until: turnStep.until + SIM_DT };
   // (A step that gets nowhere ends at once, as when giving way.)
   // (Stepping off a toy, it looks for another way off instead, for as long as it has.)
@@ -947,7 +962,11 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     const begun = { stay: goal, until: now + TURN_STEP_MAX_S, late: true }, spot = turnRoom(dog, desire.face, c);
     const past = spot ? null : turnPastToys(dog, desire.face, d.holding !== null, c);
     if (spot) turnStep = { ...spot, face: desire.face, ...begun };
-    else if (past) turnStep = { to: null, ...past, ...begun, over: true };
+    else if (past) {
+      turnStep = { to: null, ...past, ...begun, over: true };
+      offFrom = goal === null ? null : { goal, during: d.routine.kind };
+      overToy = true;
+    }
   }
   if (turnStep) {
     const inside = pack.meal !== undefined && propExit(dog.pos, pack.radius, c.layout) !== null;
@@ -961,9 +980,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     if (turnStep.over && !turnStep.to && ((round && now >= (turnStep.again ?? 0)) || partWay)) {
       const off = offToys(dog.pos, dog.heading, d.holding !== null, HEAD_DOWN.has(dog.action), fetching(dog), c) ?? (round ? turnStep.then ?? null : null);
       // (With no way off for now, it goes on trying to come round and looks again in a moment. Round already, it stands there
-      // until there is one, never sitting or lying down over the toy, or goes where it is going; a step to give way is no such place.)
-      const leaves = goal !== null && !(giveWay && giveWay.until > now);
-      if (off === 'clear' || (off === null && round && leaves)) turnStep = null;
+      // until there is one, never sitting or lying down over the toy, unless it is about to walk on.)
+      if (off === 'clear' || (off === null && round && walksOn)) turnStep = null;
       else turnStep = { ...turnStep, to: off, again: now + TURN_OVER_HELD_S, until: off === null && round ? Math.max(turnStep.until, now + 2 * TURN_OVER_HELD_S) : turnStep.until };
     }
     if (!turnStep) { /* It is done, clear of the toys. */ } else if (turnStep.to) desire = { ...desire, posture: 'stand', goal: turnStep.to, gait: 'walk', face: null, loop: 'idle', ...(inside ? {} : { back: true }) };
@@ -1087,6 +1105,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
         : null,
       turnHeldFor: res.held && !takingMouthful ? turnHeldFor + SIM_DT : 0,
       turnStep,
+      offFrom,
+      overToy,
       backTurnedFor: backTurned ? (m.backTurnedFor ?? 0) + SIM_DT : 0,
       glance,
       tossWatch,
