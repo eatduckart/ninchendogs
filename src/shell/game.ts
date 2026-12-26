@@ -662,9 +662,12 @@ export function createGame(deps: GameDeps): Game {
     },
     tryWalletMeal() {
       const store = walletSandbox()?.store;
-      if (!store) return;
+      if (!store) return false;
+      const before = store.current();
       const now = Date.now();
       store.update((save) => earn(save, ['meal'], now));
+      const after = store.current();
+      return after.schema === 2 && after.earned > (before.schema === 2 ? before.earned : 0);
     },
     resetSandbox: () => saves?.resetSandbox(),
   };

@@ -132,7 +132,7 @@ function fakeHooks() {
     inSandbox: () => sandbox,
     saveJson: () => '{"schema":1,"rev":3}',
     sandboxWallet: () => null,
-    tryWalletMeal: () => calls.push('sample meal'),
+    tryWalletMeal: () => { calls.push('sample meal'); return true; },
     resetSandbox: () => calls.push('reset sandbox'),
   };
   const dev = fakeAccountDev();
@@ -288,7 +288,7 @@ describe('dev tools', () => {
     expect(byTestId('dev-wallet-meal')).toBeNull();
     let earned = 2;
     fake.hooks.sandboxWallet = () => ({ earned, available: earned + 10 });
-    fake.hooks.tryWalletMeal = () => { earned++; };
+    fake.hooks.tryWalletMeal = () => { earned++; return true; };
     await act(() => button('Refresh').click());
     expect(byTestId('dev-wallet-meal')).not.toBeNull();
     await act(() => byTestId('dev-wallet-meal')!.click());
@@ -310,6 +310,7 @@ describe('dev tools', () => {
     await act(() => sample.click());
     expect(byTestId('dev-wallet-meal')).toBeNull();
     expect(document.getElementById('dev-tabpanel')?.textContent).not.toContain('Meal credit added');
+    expect(document.getElementById('dev-tabpanel')?.textContent).toContain('The sandbox total stayed the same.');
   });
 
   it('shows sign-in and sync on the Save tab, with Sync now and the flow choice', async () => {

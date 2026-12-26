@@ -39,11 +39,11 @@ export function SaveTab({ hooks, account }: { readonly hooks: DevHooks; readonly
     setJson(attempt(() => hooks.saveJson()));
   };
 
-  const act = (done: string, work: () => void): void => {
+  const act = (done: string, work: () => void | boolean): void => {
     try {
-      work();
-      setStatus(done);
-      note(`${done} (dev panel)`);
+      const message = work() === false ? en.sandboxWallet.unchanged : done;
+      setStatus(message);
+      note(`${message} (dev panel)`);
     } catch (error) {
       setStatus(`That did not finish: ${messageOf(error)}`);
     }

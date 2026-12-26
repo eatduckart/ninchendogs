@@ -45,7 +45,8 @@ export interface DevHooks {
   saveJson(): string;
   /** G14. The sample and its totals are available only inside the sandbox with the wallet on. */
   sandboxWallet(): { readonly earned: number; readonly available: number } | null;
-  tryWalletMeal(): void;
+  /** False if the sample is no longer available or the total is already full. */
+  tryWalletMeal(): boolean;
   /** Starts the sandbox save over; the real save is never touched. */
   resetSandbox(): void;
 }

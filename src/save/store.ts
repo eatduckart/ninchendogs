@@ -47,6 +47,9 @@ export type DurableSaveResult =
 
 export const DEFAULT_DURABLE_TIMEOUT_MS = 2000;
 
+/** Compare the incoming record before replay. Only a completed device write supplies a new base. */
+type CreditRead = (read: DeviceRead, saved?: Save) => void;
+
 /** Freeze the waiting steps with the care batch. Only the read in that transaction supplies the record. */
 type OpeningCredit = () => (known: Save) => SaveChange | undefined;
 
@@ -71,9 +74,12 @@ export interface SaveStore {
    * may run it again on top of what another tab stored, which keeps both tabs' counts exact.
    * Only the device transaction supplies the second argument, to settle any credits together.
    * A confirmation runs once, after the transaction commits, even if the change was replayed.
+   * A waiting stroke may need that check even when it shows no provisional credit.
    * A guest that separates keeps its own care, without a credit against the earlier record.
    */
   update(fn: SaveChange, confirmed?: (read: DeviceRead) => void, separate?: SaveChange): void;
+  /** Follow confirmed reads, including a retry completed between two active steps. */
+  onCreditRead(receive: CreditRead): void;
   /** Waiting credits stay in memory through a capacity hold. Each retry takes a fresh snapshot. */
   prepareOnOpen(capture: OpeningCredit): void;
   /** Copies can bring existing purchases, including while this store is still opening. */
@@ -196,6 +202,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save, sourc
   const forDevice = (): SaveChange[] => queue.map(({ change, earlier }) =>
     earlier ? (save, write) => change(save, write && { ...write, earlier }) : change);
   const onOpen: OpeningCredit[] = [];
+  let creditRead: CreditRead | undefined;
   /** Only accepted visit changes go into a retry, even while a device copy is on screen. */
   let view = base;
   // Wait for acceptStored to finish, even when the visit already has a key.
@@ -236,6 +243,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save, sourc
     for (const entry of queue) entry.earlier = read;
     // The transaction committed exactly its snapshot. Changes made during it still need to
     // fit on the new base. If they do not, keep the previous live view available for export.
+    creditRead?.(read, save);
     for (const entry of done) entry.confirmed?.(read);
     const next = queue.length ? replayChanges(base, viewChanges(), view) : base;
     if (!next && save.schema === WALLET_SCHEMA) {
@@ -452,7 +460,9 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save, sourc
     const current = visible();
     const shown = joinChange(current, fn);
     if (!shown) return false;
-    if (shown === current || canonicalJson(shown) === canonicalJson(current)) return true;
+    // Only the wallet asks for a confirmation. A second stroke can be waiting
+    // for the device transaction with all its care already in the queue.
+    if (!confirmed && (shown === current || canonicalJson(shown) === canonicalJson(current))) return true;
     // The same pure edit can be displayed on a device copy without adopting its history.
     const next = displayCopy ? joinChange(view, fn) : shown;
     if (!next) return false;
@@ -514,7 +524,14 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save, sourc
     return (await flushDurable()).ok;
   }
 
-  const joinCopy = (copy: Save) => change((s) => mergeSaves(s, copy), 'copy');
+  function joinCopy(copy: Save): boolean {
+    const before = visible();
+    const accepted = change((s) => mergeSaves(s, copy), 'copy');
+    if (accepted && creditRead && walletReady() && visible() !== before) {
+      creditRead({ base: before, stored: visible() });
+    }
+    return accepted;
+  }
 
   const store: SaveStore = {
     guestKey: (site) => mode === 'ready' && isGuestKey(record, site) ? record : null,
@@ -543,6 +560,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save, sourc
     joinCopy,
     walletBalance: () => walletReady() ? spendable(view) : null,
     syncHold: () => unavailableReason.peek() === 'newer' ? 'newer' : displayCopy ? 'capacity' : null,
+    onCreditRead(receive) { creditRead = receive; },
     prepareOnOpen(capture) {
       if ((mode === 'opening' && record === null) || displayCopy) onOpen.push(capture);
     },

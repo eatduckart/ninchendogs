@@ -149,6 +149,7 @@ const bond = (s: SaveSession, which: 'real' | 'active'): number =>
   Object.values((which === 'real' ? s.real : s.active()).current().dogs).reduce((sum, dog) => sum + dog.bond, 0);
 
 beforeEach(() => {
+  vi.stubGlobal('indexedDB', new IDBFactory());
   created.length = 0;
   gestureSink = null;
   vi.mocked(sim.stepWorld).mockClear();
@@ -287,6 +288,7 @@ describe('the running game', () => {
   });
 
   it('binds a copy to its starting record and cancels an import when the player leaves and returns', async () => {
+    vi.stubGlobal('indexedDB', undefined);
     const { game, session } = await harness();
     await session.selectPlayer('main', 'first');
     const copy = applyEvents(session.real.current(), [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 1000);
@@ -514,7 +516,6 @@ describe('the running game', () => {
   });
 
   it('keeps the sample held after a sandbox starts during the player read', async () => {
-    vi.stubGlobal('indexedDB', new IDBFactory());
     setGateOverride('economy.wallet', 'on');
     const h = await harness({ devMode: true });
     const read = h.session.selectPlayer('main', 'player-a');
@@ -555,7 +556,6 @@ describe('the running game', () => {
   });
 
   it('keeps the sample and its figure out of a sandbox held by the real record', async () => {
-    vi.stubGlobal('indexedDB', new IDBFactory());
     setGateOverride('economy.wallet', 'on');
     const h = await harness({ devMode: true });
     await h.session.selectPlayer('main', 'player-a');
@@ -579,7 +579,6 @@ describe('the running game', () => {
   });
 
   it('keeps the sample wallet action in the active sandbox only', async () => {
-    vi.stubGlobal('indexedDB', new IDBFactory());
     setGateOverride('economy.wallet', 'on');
     const h = await harness({ devMode: true });
     await h.session.selectPlayer('main', 'player-a');
