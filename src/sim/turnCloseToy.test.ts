@@ -97,6 +97,7 @@ describe('a turn on the spot with a toy close by', () => {
     }
   });
 
+  let turnsByBowls = 0;
   const other = (pack: DogPack): string => roster.find((id) => id !== pack.id) ?? pack.id;
   const doing: readonly (readonly [string, (pack: DogPack) => object])[] = [
     ['with nothing to do', () => ({ kind: 'idle', until: 30 })],
@@ -118,23 +119,24 @@ describe('a turn on the spot with a toy close by', () => {
     expect(turns).toBeGreaterThan(10);
   });
 
-  it('and so it does as it comes out of a bowl\'s circle, about to sit or lie down there or watching the other dog, which may come up meanwhile', () => {
-    let turns = 0;
-    for (const pack of DOG_PACKS) for (const bowl of ['food-bowl', 'water-bowl'] as const) for (const posture of ['sit', 'lie', 'watch']) for (const inside of [0.01, 0.038, 0.06]) for (const side of sides) for (const out of [0.08, 0.16]) {
+  const bowls = DOG_PACKS.flatMap((pack) => (['food-bowl', 'water-bowl'] as const).flatMap((bowl) => (['sit', 'lie', 'watch'] as const).map((then) => [bowl, then, pack] as const)));
+  it.each(bowls)('and so it does as it comes out of the circle of a %s, about to %s there', (bowl, then, pack) => {
+    // (Watching, the other dog may come up meanwhile.)
+    for (const inside of [0.01, 0.038, 0.06]) for (const side of [0.18, 0.22]) for (const out of [0.08, 0.16]) {
       const spot = ctx.layout.spots[bowl], facing = spot.facing ?? 0, f = forwardOf(facing), prop = ctx.layout.obstacles.find((o) => distance(o, spot) < 0.05)!;
       const back = prop.r + pack.radius - inside, at = { x: spot.x - f.x * back, z: spot.z - f.z * back }, off = angleDelta(headingTo(at, viewerPoint(ctx.layout)), facing) / DEG;
       // One toy straight behind it, one beside where it comes out; or one on each side there.
       for (const toys of [[[-inside - 0.24, 0], [-inside - out, side]], [[-inside - 0.24, 0], [-inside - out, -side]], [[-inside - out, side], [-inside - out, -side]]] as const) {
-        const start = standing(pack, at, off, toys, posture === 'watch' ? { kind: 'watch', target: other(pack), until: 60 } : { kind: 'rest', posture, goal: null, facing: null, hold: 8, settledAt: null, until: 60 });
-        const run = afterTurns(start, pack.id, 14), scene = `${bowl}, about to ${posture}, ${inside} m inside, toys ${side} m aside, ${out} m out`;
-        turns += run.turns;
+        const start = standing(pack, at, off, toys, then === 'watch' ? { kind: 'watch', target: other(pack), until: 60 } : { kind: 'rest', posture: then, goal: null, facing: null, hold: 8, settledAt: null, until: 60 });
+        const run = afterTurns(start, pack.id, 14), scene = `${inside} m inside, toys ${side} m aside, ${out} m out`;
         expect(longestAway(start, pack.id, 14), scene).toBeLessThanOrEqual(3.5);
         expect(run.longest, scene).toBeLessThanOrEqual(2.5);
         expect(run.settled, scene).toBe(false);
+        turnsByBowls += run.turns;
       }
     }
-    expect(turns).toBeGreaterThan(5);
   });
+  it('(there were such turns by the bowls)', () => expect(turnsByBowls).toBeGreaterThan(20));
 
   it('ends clear of them for a dog that is being stroked, too', () => {
     let turns = 0;
