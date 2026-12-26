@@ -16,13 +16,17 @@ interface HeldCare {
   readonly now: number;
 }
 
+type Waiting = HeldCare | { readonly step: number; readonly imported: readonly DogId[] };
+
 interface Visit {
   steps: number;
   readonly nextStroke: Map<DogId, number>;
   /** The last complete device record, before any pending care in this visit. */
   observed?: Save;
+  /** A first read supplies a comparison even if it has not committed. */
+  comparison?: Save;
   strokePending?: boolean;
-  opening?: HeldCare[];
+  opening?: Waiting[];
 }
 
 /** A visit with its own complete record keeps earning through an interruption.
@@ -60,18 +64,22 @@ function newerStroke(before: Save, after: Save, dog: DogId): boolean {
     (dogEntry(after.dogs, dog)?.pets ?? 0) > (dogEntry(before.dogs, dog)?.pets ?? 0);
 }
 
-function observeStrokes(visit: Visit, before: Save, after: Save): void {
-  for (const dog of Object.keys(after.dogs)) {
-    if (newerStroke(before, after, dog)) visit.nextStroke.set(dog, visit.steps + STROKE_STEPS);
+function creditedSince(before: Save, after: Save): DogId[] {
+  return Object.keys(after.dogs).filter((dog) => newerStroke(before, after, dog));
+}
+
+function restart(visit: Visit, dogs: readonly DogId[], step = visit.steps): void {
+  for (const dog of dogs) {
+    visit.nextStroke.set(dog, Math.max(step + STROKE_STEPS, visit.nextStroke.get(dog) ?? 0));
   }
 }
 
-function seed(visit: Visit, save: Save): void {
+function seed(visit: Visit, save: Save, start = 0): void {
   if (save.schema !== 2 || !save.earned) return;
   for (const [dog, progress] of Object.entries(save.dogs)) {
     if (progress.pets > 0) {
       // A first read can arrive after this visit has already earned a stroke.
-      visit.nextStroke.set(dog, Math.max(STROKE_STEPS, visit.nextStroke.get(dog) ?? 0));
+      restart(visit, [dog], start);
     }
   }
 }
@@ -84,11 +92,29 @@ function startVisit(store: SaveStore): Visit {
     visit.observed = store.current();
     seed(visit, visit.observed);
   }
-  store.onCreditRead(({ base, stored }, saved) => {
+  store.onCreditRead((event) => {
+    if (event.kind === 'opening') {
+      visit.comparison = event.known;
+      return;
+    }
+    if (event.kind === 'copy') {
+      // A file starts intervals for later strokes only. Keep its place among
+      // the waiting actions instead of changing an earlier stroke's clock.
+      const imported = creditedSince(event.before, event.after);
+      if (visit.opening) visit.opening.push({ step: visit.steps, imported });
+      else restart(visit, imported);
+      return;
+    }
+    const { base, stored } = event.read;
     const prior = base ?? visit.observed;
-    if (prior) observeStrokes(visit, prior, stored);
+    if (event.movedGuest) {
+      visit.nextStroke.clear();
+      visit.strokePending = false;
+      seed(visit, stored, visit.steps);
+    } else if (prior) restart(visit, creditedSince(prior, stored));
     else seed(visit, stored);
-    if (saved) visit.observed = saved;
+    visit.comparison = undefined;
+    visit.observed = event.saved;
   });
   return visit;
 }
@@ -107,15 +133,24 @@ function creditKinds(actions: readonly Care[], write?: DeviceWrite, prior?: Save
   }).map(({ what }) => what);
 }
 
-function waitingActions(visit: Visit, held: readonly HeldCare[], from = 0): Care[] {
-  return held.flatMap(({ step, events }) => step < from ? [] : eligible(visit, step, events));
+function waitingActions(visit: Visit, held: readonly Waiting[], from = 0) {
+  const actions: Care[] = [];
+  let now = 0;
+  for (const item of held) {
+    if ('imported' in item) restart(visit, item.imported, item.step);
+    else if (item.step >= from) {
+      actions.push(...eligible(visit, item.step, item.events));
+      now = item.now;
+    }
+  }
+  return { actions, now };
 }
 
 /** A single provisional stroke is covered even if the other tab earned it.
  * A second could raise the view above the shared total. Let the transaction
  * choose those credits while every care count stays immediate. */
 function record(store: SaveStore, visit: Visit | undefined, care: readonly Care[], actions: readonly Care[], now: number,
-  prior?: Save): void {
+  prior = visit?.observed ?? visit?.comparison): void {
   const stroke = actions.findIndex(({ what }) => what === 'pet');
   const provisional = visit && stroke >= 0 && store.unavailableReason.peek() === null;
   const first = provisional && !visit.strokePending ? stroke : -1;
@@ -124,10 +159,10 @@ function record(store: SaveStore, visit: Visit | undefined, care: readonly Care[
     if (first >= 0) visit.strokePending = false;
   } : undefined;
   const careOnly = (save: Save) => applyEvents(save, care, now);
-  store.update((save, write) => {
+  store.update((save, write, replay) => {
     const next = careOnly(save);
     const selected = write ? actions : visible;
-    return selected.length ? earn(next, creditKinds(selected, write, prior), now) : next;
+    return selected.length ? earn(next, creditKinds(selected, write ?? replay, prior), now) : next;
   }, confirmed, careOnly);
   if (visit && first >= 0 && store.hasUnsavedChanges.peek()) visit.strokePending = true;
 }
@@ -135,7 +170,7 @@ function record(store: SaveStore, visit: Visit | undefined, care: readonly Care[
 /** Count care at once. Choose waiting credits against the record before
  * this visit's care joins it, in the very same transaction. */
 function begin(store: SaveStore, visit: Visit): void {
-  const held: HeldCare[] = [];
+  const held: Waiting[] = [];
   visit.opening = held;
   let prepared: { count: number; prior: Save; clock: Visit } | undefined;
   store.prepareOnOpen(() => {
@@ -144,13 +179,13 @@ function begin(store: SaveStore, visit: Visit): void {
     const clock: Visit = { steps: visit.steps, nextStroke: new Map(visit.nextStroke) };
     return (known) => {
       // Use a temporary clock until the whole transaction has finished.
-      if (before) observeStrokes(clock, before, known);
+      if (before) restart(clock, creditedSince(before, known));
       else seed(clock, known);
       prepared = { count: batch.length, prior: known, clock };
-      const actions = waitingActions(clock, batch).map(({ what }) => what);
+      const { actions, now } = waitingActions(clock, batch);
       if (!actions.length) return;
-      const now = batch.at(-1)!.now;
-      return (save) => earn(save, actions, now);
+      const kinds = actions.map(({ what }) => what);
+      return (save) => earn(save, kinds, now);
     };
   });
   const stop = store.status.subscribe(() => {
@@ -166,9 +201,9 @@ function begin(store: SaveStore, visit: Visit): void {
     // Only the completed batch has its credits. Later care, or an interrupted
     // attempt, still needs a decision against the record before replay.
     const remaining = interrupted ? held : held.slice(prepared?.count ?? 0);
-    const actions = waitingActions(visit, remaining, firstStep(store));
+    const { actions, now } = waitingActions(visit, remaining, firstStep(store));
     if (actions.length) {
-      record(store, visit, [], actions, remaining.at(-1)!.now, interrupted ? prepared?.prior : undefined);
+      record(store, visit, [], actions, now, interrupted ? prepared?.prior : undefined);
       void store.flush();
     }
   });

@@ -35,7 +35,9 @@ export interface DeviceWrite extends DeviceRead {
   readonly earlier?: DeviceRead;
 }
 
-export type SaveChange = (save: Save, write?: DeviceWrite) => Save;
+/** Only a device write can settle pending credits. A replay can withhold a
+ * provisional credit already covered by the read, but cannot grant one. */
+export type SaveChange = (save: Save, write?: DeviceWrite, replay?: DeviceWrite) => Save;
 type SavesStore = IDBPObjectStore<SaveDbSchema, ['saves'], 'saves', 'readwrite'>;
 
 /** Why the browser closed the database connection. */
