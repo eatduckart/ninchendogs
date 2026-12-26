@@ -97,7 +97,10 @@ function creditKinds(actions: readonly Care[], record: Save, write?: DeviceWrite
 function seed(visit: Visit, save: Save, counted?: Map<DogId, number>): void {
   if (save.schema !== 2 || !save.earned) return;
   for (const [dog, progress] of Object.entries(save.dogs)) {
-    if (progress.pets > (counted?.get(dog) ?? 0)) visit.nextStroke.set(dog, STROKE_STEPS);
+    if (progress.pets > (counted?.get(dog) ?? 0)) {
+      // A first read can arrive after this visit has already earned a stroke.
+      visit.nextStroke.set(dog, Math.max(STROKE_STEPS, visit.nextStroke.get(dog) ?? 0));
+    }
   }
 }
 
@@ -140,10 +143,9 @@ function begin(store: SaveStore, visit: Visit = { steps: 0, startsAt: 0, nextStr
     visit.opening = undefined;
     const interrupted = store.status.peek() === 'unavailable' && store.unavailableReason.peek() !== 'sandbox';
     if (interrupted) {
-      // An interrupted opening write committed nothing. Reconsider the whole
-      // interval under the same conservative rule as an unavailable device.
-      visit.nextStroke.clear();
-      visit.startsAt = STROKE_STEPS;
+      // Only the proposed batch used the temporary clock. Keep any interval
+      // that started in this visit before the hold.
+      visit.startsAt = Math.max(visit.startsAt, STROKE_STEPS);
     } else if (prepared) {
       for (const [dog, next] of prepared.clock.nextStroke) {
         visit.nextStroke.set(dog, Math.max(next, visit.nextStroke.get(dog) ?? 0));
