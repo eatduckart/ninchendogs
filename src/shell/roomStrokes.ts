@@ -5,16 +5,10 @@ import type { Intent } from '../sim/types';
 const SLOW_PX_S = 120;
 
 type Pet = Extract<Intent, { kind: 'pet' }>;
-type Stroke =
-  | { readonly kind: 'single'; readonly sinceMs: number; readonly strokeSpeed: number }
-  | { readonly kind: 'overlap' };
-type ContactEnd =
-  | { dog: DogId; kind: 'single'; heldMs: number }
-  | { dog: DogId; kind: 'overlap' };
 
 /** A pet intent can end on cancellation. Only a separate lift signal can answer it. */
 export function createRoomStrokes() {
-  const down = new Map<DogId, { count: number; stroke: Stroke | null; slowSinceMs: number | null }>();
+  const down = new Map<DogId, { count: number; eligible: boolean; slowSinceMs: number | null }>();
   let closeUp = false;
   let paused = false;
   const lifts = new Map<DogId, { ms: number; step: number }>();
@@ -22,15 +16,13 @@ export function createRoomStrokes() {
   function interrupt() {
     lifts.clear();
     // Count through the interruption so a late end cannot finish a new stroke.
-    for (const contact of down.values()) contact.stroke = null;
+    for (const contact of down.values()) contact.eligible = false;
   }
 
   return {
-    /** A rebuilt home can drop contacts without sending their ends. */
-    reset() {
-      down.clear();
-      lifts.clear();
+    changeHome() {
       closeUp = false;
+      interrupt();
     },
     setPaused(value: boolean) {
       paused = value;
@@ -51,11 +43,8 @@ export function createRoomStrokes() {
       closeUp = open;
       if (open) interrupt();
     },
-    current(dog: DogId) {
-      return down.get(dog)?.stroke ?? null;
-    },
     /** Only active play advances nowMs. A queued intent names the step that will receive it. */
-    pet({ dog, phase, strokeSpeed }: Pet, nowMs: number, end?: PetEnd, step = 0): ContactEnd | null {
+    pet({ dog, phase, strokeSpeed }: Pet, nowMs: number, end?: PetEnd, step = 0): void {
       // Any later contact supersedes an undrawn lift on this dog.
       lifts.delete(dog);
       const slow = strokeSpeed >= 0 && strokeSpeed <= SLOW_PX_S;
@@ -64,33 +53,24 @@ export function createRoomStrokes() {
         if (contact) {
           // Without a source, even the last remaining hand has no reliable speed.
           contact.count++;
-          if (contact.stroke) contact.stroke = { kind: 'overlap' };
+          contact.eligible = false;
         } else {
-          const stroke = closeUp || paused ? null : { kind: 'single' as const, sinceMs: nowMs, strokeSpeed };
-          down.set(dog, { count: 1, stroke, slowSinceMs: slow ? nowMs : null });
+          down.set(dog, { count: 1, eligible: !closeUp && !paused, slowSinceMs: slow ? nowMs : null });
         }
-        return null;
+        return;
       }
-      if (!contact) return null;
-      const { stroke } = contact;
+      if (!contact) return;
       if (phase === 'move') {
-        if (stroke?.kind === 'single') {
-          contact.stroke = { ...stroke, strokeSpeed };
-          contact.slowSinceMs = slow ? contact.slowSinceMs ?? nowMs : null;
-        }
-        return null;
+        contact.slowSinceMs = slow ? contact.slowSinceMs ?? nowMs : null;
+        return;
       }
       contact.count--;
-      if (contact.count > 0) return null;
+      if (contact.count > 0) return;
       down.delete(dog);
-      if (!stroke) return null;
-      if (stroke.kind === 'overlap') return { dog, kind: stroke.kind };
-      const heldMs = nowMs - stroke.sinceMs;
-      if (end === 'lift' && slow && contact.slowSinceMs !== null) {
+      if (contact.eligible && end === 'lift' && slow && contact.slowSinceMs !== null) {
         const ms = nowMs - contact.slowSinceMs;
         if (ms > 0 && Number.isFinite(ms)) lifts.set(dog, { ms, step });
       }
-      return { dog, kind: stroke.kind, heldMs };
     },
   };
 }

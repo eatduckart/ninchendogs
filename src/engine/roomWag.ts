@@ -16,28 +16,26 @@ export function createRoomWag() {
   return {
     step({ state, roomLiftMs, wallDt, simDt, camera, lookTarget }: RoomFrame, base: MoodChannels): MoodChannels {
       if (state.petting) {
-        age = WAG_S;
         if (state.petting.since !== since) acceptedSeconds = 0;
         since = state.petting.since;
         // A stroke can take a moment to settle into contact in the simulation.
         if (simDt > 0) acceptedSeconds += wallDt;
-        return base;
+      } else {
+        const slowMs = roomLiftMs ?? 0;
+        if (simDt > 0 && acceptedSeconds >= LONG_S && slowMs >= LONG_S * 1000) {
+          age = 0;
+          added = 0;
+        }
+        since = null;
+        acceptedSeconds = 0;
       }
-
-      const slowMs = roomLiftMs ?? 0;
-      if (simDt > 0 && acceptedSeconds >= LONG_S && slowMs >= LONG_S * 1000) {
-        age = 0;
-        added = 0;
-      }
-      since = null;
-      acceptedSeconds = 0;
       if (age >= WAG_S) return base;
 
       const upright = state.posture === 'stand' || state.posture === 'sit';
       const attending = state.lookAt === 'player' && camera && lookTarget?.equals(camera);
-      // The pulse has equal height at mirrored times. Move to its falling side
-      // if attention changes, so it continues from the same amount and only eases out.
-      if (!upright || state.holding || !attending) age = Math.max(age, WAG_S - age);
+      // Mirrored times have equal height. A new stroke counts its own time
+      // while the previous response eases out, just as when attention moves.
+      if (state.petting || !upright || state.holding || !attending) age = Math.max(age, WAG_S - age);
       const before = pulse(age);
       age += wallDt;
       if (age >= WAG_S) return base;

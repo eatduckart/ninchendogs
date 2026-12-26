@@ -51,28 +51,27 @@ it('an overlapping key or pointer can be the first lift in the same stream of in
 
 it('a repeated Pet extends one contact and ends only once', () => {
   const strokes = createRoomStrokes();
-  expect(strokes.pet(key('start'), 500)).toBeNull();
-  expect(strokes.pet(key('move'), 1400)).toBeNull();
-  expect(strokes.current('a')).toEqual({ kind: 'single', sinceMs: 500, strokeSpeed: 120 });
-  expect(strokes.pet(key('end'), 2900)).toEqual({ dog: 'a', kind: 'single', heldMs: 2400 });
-  expect(strokes.current('a')).toBeNull();
-  expect(strokes.pet(key('end'), 2910)).toBeNull();
-  expect(strokes.pet(key('move'), 2920)).toBeNull();
-  expect(strokes.current('a')).toBeNull();
+  strokes.pet(key('start'), 500);
+  strokes.pet(key('move'), 1400);
+  expect(strokes.takeLifts()).toBeUndefined();
+  strokes.pet(key('end'), 2900, 'lift');
+  expect(strokes.takeLifts()).toEqual(new Map([['a', 2400]]));
+  strokes.pet(key('end'), 2910, 'lift');
+  strokes.pet(key('move'), 2920);
+  expect(strokes.takeLifts()).toBeUndefined();
 });
 
-it('tracks each contact in active milliseconds even while the clock stands still', () => {
+it('tracks slow input separately in active milliseconds for each contact', () => {
   const strokes = createRoomStrokes();
   const hand = (phase: Pet['phase'], strokeSpeed: number): Pet => ({ ...key(phase), region: 'head', strokeSpeed });
   strokes.pet(hand('start', 0), 200);
   strokes.pet(key('start', 'b'), 400);
   strokes.pet(hand('move', 175), 700);
-  // The clock still reads 700 on return. A changed speed never begins a new contact.
+  // Even with no time between moves, only the last slow stretch counts.
   strokes.pet(hand('move', 85), 700);
-  expect(strokes.current('a')).toEqual({ kind: 'single', sinceMs: 200, strokeSpeed: 85 });
-  expect(strokes.current('b')).toEqual({ kind: 'single', sinceMs: 400, strokeSpeed: 120 });
-  expect(strokes.pet(hand('end', 0), 800)).toEqual({ dog: 'a', kind: 'single', heldMs: 600 });
-  expect(strokes.pet(key('end', 'b'), 1900)).toEqual({ dog: 'b', kind: 'single', heldMs: 1500 });
+  strokes.pet(hand('end', 0), 800, 'lift');
+  strokes.pet(key('end', 'b'), 1900, 'lift');
+  expect(strokes.takeLifts()).toEqual(new Map([['a', 100], ['b', 1500]]));
 });
 
 it('marks only the overlap uncertain until its last lift and starts fresh next time', () => {
@@ -82,34 +81,35 @@ it('marks only the overlap uncertain until its last lift and starts fresh next t
   strokes.pet({ ...key('start'), strokeSpeed: 0 }, 1380);
   strokes.pet(key('move'), 1420);
   strokes.pet({ ...key('move'), strokeSpeed: 150 }, 1460);
-  expect(strokes.current('a')).toEqual({ kind: 'overlap' });
-  expect(strokes.pet(key('end'), 1500)).toBeNull();
-  expect(strokes.pet(key('end', 'b'), 1600)).toEqual({ dog: 'b', kind: 'single', heldMs: 1500 });
+  strokes.pet(key('end'), 1500, 'lift');
+  expect(strokes.takeLifts()).toBeUndefined();
+  strokes.pet(key('end', 'b'), 1600, 'lift');
+  expect(strokes.takeLifts()).toEqual(new Map([['b', 1500]]));
   strokes.pet(key('move'), 1640);
-  expect(strokes.current('a')).toEqual({ kind: 'overlap' });
-  expect(strokes.pet(key('end'), 2920)).toEqual({ dog: 'a', kind: 'overlap' });
-  expect(strokes.current('a')).toBeNull();
-  expect(strokes.pet(key('end'), 2920)).toBeNull();
+  strokes.pet(key('end'), 2920, 'lift');
+  expect(strokes.takeLifts()).toBeUndefined();
   strokes.pet(key('start'), 3000);
-  expect(strokes.pet(key('end'), 3050)).toEqual({ dog: 'a', kind: 'single', heldMs: 50 });
+  strokes.pet(key('end'), 3050, 'lift');
+  expect(strokes.takeLifts()).toEqual(new Map([['a', 50]]));
 });
 
 it('keeps contacts spanning either edge of a close-up out of the room', () => {
   const strokes = createRoomStrokes();
   strokes.pet(key('start'), 0);
   strokes.setCloseUp(true);
-  expect(strokes.current('a')).toBeNull();
   strokes.pet(key('start', 'b'), 1300);
-  expect(strokes.current('b')).toBeNull();
   strokes.setCloseUp(false);
   strokes.pet(key('move'), 1400);
-  expect(strokes.current('a')).toBeNull();
-  expect(strokes.pet(key('end'), 1500)).toBeNull();
+  strokes.pet(key('end'), 1500, 'lift');
+  expect(strokes.takeLifts()).toBeUndefined();
 
   // A second contact begins in the room before the close-up hand lifts.
   strokes.pet(key('start', 'b'), 1800);
-  expect(strokes.pet(key('end', 'b'), 2800)).toBeNull();
-  expect(strokes.pet(key('end', 'b'), 3300)).toBeNull();
+  strokes.pet(key('end', 'b'), 2800, 'lift');
+  expect(strokes.takeLifts()).toBeUndefined();
+  strokes.pet(key('end', 'b'), 3300, 'lift');
+  expect(strokes.takeLifts()).toBeUndefined();
   strokes.pet(key('start', 'b'), 4000);
-  expect(strokes.pet(key('end', 'b'), 4500)).toEqual({ dog: 'b', kind: 'single', heldMs: 500 });
+  strokes.pet(key('end', 'b'), 4500, 'lift');
+  expect(strokes.takeLifts()).toEqual(new Map([['b', 500]]));
 });

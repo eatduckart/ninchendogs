@@ -160,6 +160,7 @@ for (const [i, pack] of DOG_PACKS.entries()) {
   }, 180_000);
 }
 
+// Recorded turns on 2026-12-26. Recheck their timing on an approved sim change.
 // Both opening calls, then one Pet key stroke every 18 seconds, starting at 5 seconds.
 it.each([
   { index: 0, seed: 4, visit: 8, turn: 21 },

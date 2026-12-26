@@ -51,18 +51,21 @@ function study(dog = standing) {
   const input = createRoomStrokes();
   const pet = { kind: 'pet', dog: dog.id, region: 'back' } as const;
   let framesHeld = 0;
+  let touching = false;
   const now = () => framesHeld * 1000 / SIM_HZ;
   return {
     hold(frames: number, speed = 80, since = 0, simDt = SIM_DT) {
       const state = { ...dog, petting: { region: 'back' as const, since } };
-      input.pet({ ...pet, phase: framesHeld ? 'move' : 'start', strokeSpeed: speed }, now());
+      input.pet({ ...pet, phase: touching ? 'move' : 'start', strokeSpeed: speed }, now());
+      touching = true;
       if (simDt > 0) framesHeld += frames;
       for (let i = 0; i < frames; i++) {
         expect(wag.step({ ...timing, state, simDt }, calm)).toBe(calm);
       }
     },
     release(state = dog, base = calm, simDt = SIM_DT, lookTarget: Vector3 | null = timing.lookTarget) {
-      if (input.current(dog.id)) input.pet({ ...pet, phase: 'end', strokeSpeed: 0 }, now(), 'lift');
+      if (touching) input.pet({ ...pet, phase: 'end', strokeSpeed: 0 }, now(), 'lift');
+      touching = false;
       return wag.step({ ...timing, state, simDt, lookTarget, roomLiftMs: input.takeLifts()?.get(dog.id) }, base);
     },
   };
@@ -107,6 +110,7 @@ it('keeps rest, a carried toy and a lift during pause quiet, even on the next st
   }
 });
 
+// Recorded visit on 2026-12-26. Recheck the turn timing on an approved sim change.
 it('keeps the seed 80 room turn free of a new wag after the Pet key lifts', () => {
   const ctx = fakeContext(DOG_PACKS, { features: { 'home.closeUp': 'room' } });
   const dog = roster[1];

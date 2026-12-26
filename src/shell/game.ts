@@ -236,7 +236,6 @@ export function createGame(deps: GameDeps): Game {
     tosses.choosing(pickingToy);
     tossTime = 0;
     previousFrameWasSlow = false;
-    roomStrokes = features['home.roomWag'] === 'wag' ? createRoomStrokes() : undefined;
     syncStrokePause();
     ctx = {
       packs: new Map(packs.map((p) => [p.id, p])),
@@ -328,6 +327,7 @@ export function createGame(deps: GameDeps): Game {
     view.resize();
     paceState = FRESH_PACE;
     petEnds.clear();
+    roomStrokes = features['home.roomWag'] === 'wag' ? createRoomStrokes() : undefined;
     const now = new Date();
     for (const pack of packs) view.setOutfit(pack.id, outfitOf(pack), now);
     startWorld(packs, features, layout);
@@ -480,6 +480,8 @@ export function createGame(deps: GameDeps): Game {
     if (loaded && ids.length === curr.order.length && ids.every((id, i) => curr.order[i] === id)) return;
     if (loaded && hud.peek().phase === 'ready' && next.every((p) => loaded?.packs.includes(p))) {
       setHud({ closeUp: null });
+      // A reused view can still send the previous home's key and pointer ends.
+      roomStrokes?.changeHome();
       startWorld(next, loaded.features, loaded.layout);
       refreshHud(frameTime);
       return;

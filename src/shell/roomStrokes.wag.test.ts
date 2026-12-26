@@ -104,7 +104,7 @@ it('keeps a short accepted contact quiet even after a long slow input', () => {
   expect(a.release(input.takeLifts())).toBe(0);
 });
 
-it.each(['new press', 'close-up', 'pause', 'new home', 'interruption'] as const)(
+it.each(['new press', 'close-up', 'pause', 'interruption'] as const)(
   'clears an undrawn lift on %s',
   change => {
     const input = createRoomStrokes();
@@ -121,7 +121,6 @@ it.each(['new press', 'close-up', 'pause', 'new home', 'interruption'] as const)
       input.setPaused(true);
       input.setPaused(false);
     }
-    if (change === 'new home') input.reset();
     if (change === 'interruption') input.pet(key('end'), 1500, 'interrupted');
     expect(a.release(input.takeLifts())).toBe(0);
     if (change === 'new press') {
@@ -162,17 +161,6 @@ it('a key expiring while away never answers on the first frame back', () => {
   expect(a.release(input.takeLifts())).toBe(0);
 });
 
-it('a rebuilt home can begin fresh with the same id and no end from the earlier one', () => {
-  const input = createRoomStrokes();
-  input.pet(key('start'), 0);
-  input.reset();
-  const a = actor();
-  input.pet(key('start'), 0);
-  a.hold();
-  input.pet(key('end'), 1500, 'lift');
-  expect(a.release(input.takeLifts())).toBeGreaterThan(0);
-});
-
 it('an overlapping contact never gives a lift even if both ends carry one', () => {
   const input = createRoomStrokes();
   const a = actor();
@@ -201,7 +189,7 @@ it.each([121, -1, NaN])('a move at %s between draws starts a fresh slow count', 
   }
 });
 
-it('a fresh press before a draw replaces only that dog’s release', () => {
+it('a fresh press before a draw supersedes only the lift on that dog', () => {
   const input = createRoomStrokes();
   const a = actor(), b = actor('b');
   for (const dog of ['a', 'b']) input.pet(key('start', dog), 0);
