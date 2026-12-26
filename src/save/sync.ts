@@ -50,7 +50,7 @@ export interface CloudSaves {
 }
 
 export type CloudDecision =
-  /** A newer schema: leave it, a newer build reads it. */
+  /** Leave later schemas and unfamiliar room choices online for their own build. */
   | { readonly kind: 'newer' }
   /** This build cannot parse it: leave it, and keep a copy aside on this device. */
   | { readonly kind: 'unreadable' }
@@ -179,6 +179,9 @@ export function createCloudSync(deps: CloudSyncDeps): CloudSync {
     }, delay);
   }
 
+  /** Keep a held view out of sync in both directions. A blocking close
+   * means another tab is upgrading storage, so wait then too, even before
+   * this visit has read the replacement record. */
   function holdDevice(reason: SyncReason): boolean {
     const hold = session.real.syncHold();
     if (!hold) return false;

@@ -7,7 +7,8 @@
  * names dogs it cannot draw.
  */
 import { Observable } from '@babylonjs/core/Misc/observable';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import type { DogId } from '../dogs/types';
 import { HOME } from '../scenes/home/layout';
 import { headReach } from '../sim/footprint';
 import { fakePack } from '../sim/testing';
@@ -116,6 +117,52 @@ beforeEach(() => {
   startDecoder.mockClear();
 });
 
+it('accepts hand lifts for each dog without changing a room or close-up draw', async () => {
+  const { createDogActor } = await import('./dogActor');
+  const { createWorld } = await import('../sim/world');
+  const { fakeContext } = await import('../sim/testing');
+  const ready = createGameView(document.createElement('canvas'), PACKS, {
+    ...options, features: { 'home.closeUp': 'close-up' },
+  });
+  await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
+  finishDownloads();
+  await vi.waitFor(() => expect(sceneReady).not.toBeNull());
+  sceneReady?.();
+  const view = await ready;
+  expectTypeOf<Parameters<typeof view.render>[5]>().toEqualTypeOf<ReadonlyMap<DogId, number> | null | undefined>();
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(performance.now());
+  try {
+    const roster = PACKS.map(pack => pack.id);
+    const world = createWorld(fakeContext(PACKS), { seed: 1, roster });
+    const updates = await Promise.all(vi.mocked(createDogActor).mock.results.slice(-PACKS.length).map(async result => {
+      if (result.type !== 'return') throw new Error('Waiting for the placed actor');
+      return vi.spyOn(await result.value, 'update');
+    }));
+    const draw = () => ({ camera: homeCamera.frames.at(-1), actors: updates.map(update => update.mock.lastCall?.[0]) });
+    const both = new Map(roster.map((id, i) => [id, 1200 + 300 * i]));
+    // Settle the first draw's elapsed time so the whole frame can be compared.
+    view.render(world, world, 1);
+    for (const subject of [null, roster[1]]) {
+      const stroke = subject ? { source: 'pointer' as const, strokeSpeed: 45 } : null;
+      if (subject) view.render(world, world, 1, subject, stroke);
+      else view.render(world, world, 1);
+      const before = draw();
+      expect(before.actors.map(frame => frame?.state.id)).toEqual(roster);
+      for (const lifts of [undefined, null, new Map<DogId, number>(), both]) {
+        const count = homeCamera.frames.length;
+        view.render(world, world, 1, subject, stroke, lifts);
+        expect(homeCamera.frames).toHaveLength(count + 1);
+        for (const update of updates) expect(update).toHaveBeenCalledTimes(count + 1);
+        expect(draw()).toEqual(before);
+      }
+    }
+    expect([...both]).toEqual([[roster[0], 1200], [roster[1], 1500]]);
+  } finally {
+    clock.mockRestore();
+    view.dispose();
+  }
+});
+
 describe('gaze targeting with measured eye height', () => {
   it('refines the toy aim after placement and keeps the forward aim steady while rising and walking', async () => {
     const { createDogActor } = await import('./dogActor');
@@ -161,6 +208,45 @@ describe('gaze targeting with measured eye height', () => {
         view.render(next, next, 1);
         expect(update.mock.calls.at(-1)?.[0].lookTarget?.y).toBeCloseTo(standingEye);
       }
+    } finally {
+      view.dispose();
+    }
+  });
+});
+
+describe('a dog that goes to and fro from step to step', () => {
+  it('is drawn still beside one that turns, which is drawn as ever', async () => {
+    const { createDogActor } = await import('./dogActor');
+    const { createWorld } = await import('../sim/world');
+    const { fakeContext } = await import('../sim/testing');
+    const ready = createGameView(document.createElement('canvas'), PACKS, options);
+    await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
+    finishDownloads();
+    await vi.waitFor(() => expect(sceneReady).not.toBeNull());
+    sceneReady?.();
+    const view = await ready;
+    try {
+      const { calls, results } = vi.mocked(createDogActor).mock;
+      const drawnOf = async (id: string) => {
+        const result = results[calls.findLastIndex(([, pack]) => pack.id === id)];
+        if (result?.type !== 'return') throw new Error('Waiting for the placed actor');
+        return vi.spyOn(await result.value, 'update');
+      };
+      const [swaying, turning] = [await drawnOf(PACKS[0].id), await drawnOf(PACKS[1].id)];
+      const world = createWorld(fakeContext(PACKS), { seed: 1, roster: PACKS.map((p) => p.id) });
+      const at = (i: number): World => ({
+        ...world, t: i / 60, dogs: {
+          [PACKS[0].id]: { ...world.dogs[PACKS[0].id], heading: (i % 2) * 0.075, pos: { x: (i % 2) * 0.0025, z: 0.4 } },
+          [PACKS[1].id]: { ...world.dogs[PACKS[1].id], heading: i * 0.02, pos: { x: 0.5, z: 0 } },
+        },
+      });
+      for (let i = 1; i <= 30; i++) view.render(at(i - 1), at(i), 0.9);
+      const last = (spy: typeof swaying) => spy.mock.calls.slice(-10).map(([frame]) => frame.pose);
+      for (const pose of last(swaying)) {
+        expect(pose.heading).toBeCloseTo(0.0375, 9);
+        expect(pose.x).toBeCloseTo(0.00125, 9);
+      }
+      last(turning).forEach((pose, k) => expect(pose.heading).toBeCloseTo((20 + k + 0.9) * 0.02, 9));
     } finally {
       view.dispose();
     }

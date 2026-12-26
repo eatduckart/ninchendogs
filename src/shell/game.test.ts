@@ -15,6 +15,7 @@ import * as sim from '../sim';
 import { fakePack } from '../sim/testing';
 import { usableCamera } from '../sim/tossPath';
 import type { Intent, SimContext, World } from '../sim/types';
+import { en } from '../strings/en';
 import type { HudModel } from '../ui/types';
 import { createGame, type Game, type GameDeps } from './game';
 import { BOOTING_HUD } from './hudModel';
@@ -101,9 +102,10 @@ interface Harness {
 let frameCallback: FrameRequestCallback | null = null;
 let clock = 0;
 
-async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, arrangement }: {
+async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, arrangement, packs = PACKS }: {
   waitForPhase?: boolean;
   arrangement?: GameDeps['arrangement'];
+  packs?: readonly DogPack[];
 } = {}): Promise<Harness> {
   const hud = signal<HudModel>(BOOTING_HUD);
   const settings = signal({ ...DEFAULT_SETTINGS, ...initial });
@@ -119,7 +121,7 @@ async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, a
     audio,
     saves: Promise.resolve(session),
     arrangement,
-    packs: () => PACKS,
+    packs: () => packs,
     quality: () => {
       const chosen = settings.peek().quality;
       return chosen === 'auto' ? 'balanced' : chosen;
@@ -348,6 +350,85 @@ describe('the running game', () => {
     expect(h.hud.value.caption).toBe(`${PACKS[1].name} is hoping for a taste.`);
     h.game.actions.tossToy('ball');
     expect(h.hud.value.caption).toBeNull();
+  });
+
+  it.each([false, true])('applies the wording choice to visible captions according to dev mode %s', async (devMode) => {
+    setGateOverride('captions.variety', 'varied');
+    const h = await harness({ devMode });
+    h.play(0.5);
+    const real = vi.mocked(sim.stepWorld).getMockImplementation() as typeof sim.stepWorld;
+    const queue = (event: World['events'][number]) => {
+      vi.mocked(sim.stepWorld).mockImplementationOnce((w, intents, ctx) => ({ ...real(w, intents, ctx), events: [event] }));
+    };
+    const show = (event: World['events'][number], seconds = 0.2) => {
+      queue(event);
+      h.play(seconds);
+      return h.hud.value.caption;
+    };
+    const pickup = { kind: 'pickup', dog: 'dog-a', toy: 'ball' } as const;
+    const refill = { kind: 'water-served' } as const;
+    const today = `${PACKS[0].name} picks up the ball.`;
+    // Two steps before one draw. The refill replaces the pickup before it can be read.
+    queue(pickup);
+    queue(refill);
+    h.play(0.2, 50);
+    expect(h.hud.value.caption).toBe('Fresh water is in the bowl.');
+    // The next pickup arrives during the hold. The first visible one still gets today's words.
+    expect(show(pickup, 2.5)).toBe('Fresh water is in the bowl.');
+    expect(show(pickup)).toBe(today);
+    expect(show(pickup)).toBe(today);
+    show({ kind: 'drop', dog: 'dog-a', toy: 'ball' });
+    expect(show(pickup)).toBe(devMode ? `${PACKS[0].name} scoops up the ball.` : today);
+    // A fresh visit starts with today's line again, even in the same view.
+    h.game.actions.setWhoIsHome(['dog-a']);
+    h.play(0.2);
+    expect(show(pickup)).toBe(today);
+  });
+
+  it.each([false, true])('keeps the familiar Care line on a fresh opening with dev mode %s', async (devMode) => {
+    setGateOverride('captions.variety', 'varied');
+    const subject = fakePack('dog-b', 'food-lover', { habits: [{ kind: 'begging' }] });
+    const h = await harness({ devMode }, { packs: [PACKS[0], subject] });
+    h.play(8);
+    const openCare = () => {
+      h.game.actions.careOpened();
+      h.play(0.2);
+      return h.hud.value.caption;
+    };
+    const today = en.captions.habits.begging(subject.name);
+    expect(openCare()).toBe(today);
+    // Reopening Care within the same routine creates no new event.
+    h.play(6);
+    expect(openCare()).toBeNull();
+    h.game.actions.call(subject.id);
+    h.play(6);
+    expect(openCare()).toBe(today);
+  });
+
+  it('keeps the same Care words for every gaze and lets the next drink take its turn', async () => {
+    setGateOverride('captions.variety', 'varied');
+    const h = await harness({ devMode: true });
+    h.play(0.5);
+    const real = vi.mocked(sim.stepWorld).getMockImplementation() as typeof sim.stepWorld;
+    const subject = PACKS[1];
+    const care = { kind: 'habit', dog: subject.id, habit: 'begging' } as const;
+    const drink = { kind: 'drink', dog: subject.id } as const;
+    const drinks = [en.captions.drink(subject.name), ...en.captionAlternatives.drink(subject.name)];
+    // The gaze can be the player even when the drawn head follows the path.
+    const targets = ['player', null, { x: 0, z: 1 }, { toy: 'ball' }, 'player'] as const;
+    for (const [i, lookAt] of targets.entries()) {
+      for (const event of [care, drink]) {
+        let first = true;
+        vi.mocked(sim.stepWorld).withImplementation((...args) => {
+          const next = real(...args);
+          const events = first ? [event] : [];
+          first = false;
+          return { ...next, events, dogs: { ...next.dogs, [subject.id]: { ...next.dogs[subject.id], lookAt } } };
+        }, () => h.play(0.2));
+        expect(h.game.dev.world().dogs[subject.id].lookAt).toEqual(lookAt);
+        expect(h.hud.value.caption).toBe(event === care ? en.captions.habits.begging(subject.name) : drinks[i % drinks.length]);
+      }
+    }
   });
 
   it('keeps the keyboard stroke readable through a nearby toy pickup', async () => {
@@ -594,8 +675,29 @@ describe('the running game', () => {
         return h;
       };
 
-      it('keeps the ordinary room on the button path only', async () => {
+      it('lets a guest drag a toy even with the button option stored', async () => {
+        setGateOverride('play.dragToss', 'button');
         const h = await harness();
+        h.play(0.1);
+        const { view, toyInHand } = created[0];
+        vi.mocked(view.tossViewReady).mockReturnValue(false);
+        expect(drag()).toBeDefined();
+        drag()!.aiming('ball');
+        expect(toyInHand!('ball')).toBe(true);
+        gestureSink?.(lift);
+        drag()!.aiming(null);
+        h.play(0.2);
+        expect(asked(view)).toBe('widen');
+        expect(tosses()).toEqual([]);
+        vi.mocked(view.tossViewReady).mockReturnValue(true);
+        h.play(0.3);
+        expect(tosses()).toEqual([{ ...lift, camera: view.tossCamera() }]);
+        expect(toyInHand!('ball')).toBe(false);
+      });
+
+      it('keeps the button path alone when chosen in dev mode', async () => {
+        setGateOverride('play.dragToss', 'button');
+        const h = await harness({ devMode: true });
         expect(drag()).toBeUndefined();
         expect(created[0].toyInHand).toBeUndefined();
         gestureSink?.(lift);

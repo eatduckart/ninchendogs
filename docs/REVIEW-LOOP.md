@@ -249,7 +249,7 @@ do not carry from one command to the next: set S at the start of every command t
    owner note (id=audit-pr<n> kind=audit; Default: "none; it stays noted on the pull
    request"). If deploy.ok is false and deploy.noted is false: post an owner note
    (id=<deploy.noteId> kind=deploy;
-   needed: "the newest deploy run on main stopped before reaching live:
+   needed: "the newest deploy run on main stopped before reaching the test address:
    https://github.com/eatduckart/ninchendogs/actions/runs/<newest.id>"; Default: "nothing
    merges; Lane A fixes forward in one small pull request").
 6. Summary: one line per head reviewed (number, sha7, verdict), the heads waiting for the next
@@ -1162,8 +1162,8 @@ week runs out, reviews pause until the reset and nothing merges unreviewed.
 readiness check: `verify`, `review/primary` and, where the merge rule asks for it,
 `review/second` were success on the merged head; and the newest deploy run on `main` is in
 progress or green. A departure goes to the owner as a "Merge audit:" comment on the pull request
-and an owner note. `gate-batch` reads the live build label (Settings, version label) with each page
-and posts an owner note when it differs. The audit does not check the `PRESCREEN` line, the Dec 24
+and an owner note. The live build label (Settings, version label) is compared by hand after each release
+(step 4 under How a release goes out): a merge no longer changes the family site. The audit does not check the `PRESCREEN` line, the Dec 24
 hold or the late corrections note: no script tells yet which pull requests those cover. Each merge is judged
 by the path lists on `main` just before it, so a list that grows later never marks an earlier merge.
 
@@ -1246,6 +1246,37 @@ its first run has reached the test address: until then every merge would still c
 site, which from that release on changes only when the owner releases. The full calendar is in
 `docs/BUILDER-BRIEF.md` section 2.
 
+**How a release goes out** (from the release of Dec 24 on). `main` publishes to the Hosting channel
+`next`: a test copy at one fixed address, with its own saves; every deploy run writes the address in
+its summary. The family site moves only with `.github/workflows/release.yml`:
+
+1. The owner approves a release in words, on the inbox or in a Claude session, for one commit.
+2. Whoever runs it posts that commit and the owner's words on the inbox first, then:
+   `gh workflow run release.yml --ref main -f commit=<the full 40-character commit>`
+3. The run refuses a commit that is not on `main`, or whose own checks and deploy did not pass. It
+   builds that commit again, checks that the bundle carries its label, tests it on the phone project,
+   puts out the rules and indexes, then the site. When merges come close together GitHub may cancel a
+   deploy run that is still waiting: run that one again first, or choose the next commit.
+4. Afterwards check the build label on ninchendogs.com (Settings) against the commit, and note it on
+   the inbox as the version to go back to.
+
+**The way back** is the same run with the earlier commit. It also brings back that commit's rules;
+newer indexes stay, which does no harm. Once a build that writes the new save format has been
+released, never go back to one that cannot read it. The rules go out before the site, so a newer
+build still open on a phone may not sync until it is loaded again; its own copy is kept. If GitHub is
+not reachable, the owner can bring back the earlier version in the Firebase console, under Hosting,
+release history; the rules stay as they are then.
+
+**Two things to know.** Never re-run a deploy run from before this change: a re-run uses the workflow
+of its own commit, which still publishes the family site. And the test address can be ahead of the
+rules: a build there that writes a new save shape does not sync until a release brings its rules.
+The address changes if `main` has no push for 30 days; the newest deploy run has the present one.
+
+**The record of a release** is the "Releasing" line in the run summary and the note on the inbox.
+GitHub's own list for the environment `family-site` names the newest commit of `main` instead. The
+first release creates that environment; the owner can then add required reviewers to it in the
+repository's settings. Until then the approval is kept by step 1.
+
 ## Troubleshooting
 
 | What you see | What it means | What to do |
@@ -1253,7 +1284,7 @@ site, which from that release on changes only when the owner releases. The full 
 | A review status of `error` | Three `changes` rounds, a rule question, or a review that could not finish twice | The builder has stopped that PR. Read the latest marker comments; decide with Claude whether to rework, split or set it aside |
 | `review/second` pending over 90 minutes, or absent an hour after a head that needs it was ready with `verify` green | The `review-second` task has not run or could not finish | Open that task's runs in the Claude app and press Run now. The pull request waits meanwhile. If Fable's weekly figure is above 90%, ask Claude to move the task to Opus 5.5 |
 | Reviews start late | The task's wait ended early, or the app was closed | Open its runs. The next timed run picks everything up; Run now starts one at once |
-| A main deploy run stopped | The newest run on `main` ended without reaching live | Nothing merges. Lane A reads the run (`gh run view <id> --log-failed`), fixes forward in one small PR; Claude tells the owner. Before noon Dec 24 the Dec 23 fallback build stays available |
+| A main deploy run stopped | The newest run on `main` ended without reaching the test address | Nothing merges. Lane A reads the run (`gh run view <id> --log-failed`), fixes forward in one small PR; Claude tells the owner. Before noon Dec 24 the Dec 23 fallback build stays available |
 | A builder chat paused | A usage limit, a decision it needs, or repeated refusals by automatic review | Open the chat and read the last blocked action. Press resume in the chat, or run `codex resume --last`, after the reset; the lane waits meanwhile, and Claude builds no feature in its place |
 | A scheduled task waits | A permission prompt in that run's session | Open the run and approve only commands from the block or the task's own first command. The task should be in Auto mode |
 | A capture flagged | The pre-screen met a `docs/LOKI.md` section 8 item | It stays in `held-back/`, never linked. Claude describes the flag on the PR in words; the builder reworks and brings a fresh package on a new head |

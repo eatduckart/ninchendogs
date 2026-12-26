@@ -150,6 +150,19 @@ export function turnRound(pos: Vec2, heading: number, want: number, maxStep: num
   return angleDelta(0, heading - dir * maxStep);
 }
 
+/**
+ * Whether a dog turning on the spot to `want`, the short way in steps of `maxStep`, is never over `n` on the
+ * way: the footprint gap is not asked for, only that no part of the two meets. Every pose it takes is measured.
+ */
+export function turnKeepsOff(at: Pose, want: number, maxStep: number, self: Footprint, n: Neighbour): boolean {
+  const span = angleDelta(at.heading, want), steps = Math.ceil(Math.abs(span) / maxStep), mine = selfFor(self, n);
+  for (let i = 0; i <= steps; i++) {
+    const heading = i === steps ? want : at.heading + Math.sign(span) * i * maxStep;
+    if (clearance({ pos: at.pos, heading, footprint: mine }, n) < 0) return false;
+  }
+  return true;
+}
+
 /** Whether a dog can turn on the spot to `want`, the short way, clear of every neighbour. */
 export const turnClear = (pos: Vec2, heading: number, want: number, self: Footprint, neighbours: readonly Neighbour[]): boolean =>
   sweepClear(pos, heading, want, Math.sign(angleDelta(heading, want)) || 1, self, neighbours);
@@ -343,6 +356,13 @@ export function propExit(pos: Vec2, radius: number, layout: HomeLayout): Vec2 | 
   const reach = inside.r + radius + 0.01;
   return settlePoint({ x: inside.x + nx * reach, z: inside.z + nz * reach }, radius, layout);
 }
+
+/**
+ * Whether a dog has come to its goal: near it, and, for one that eats inside a bowl's circle (`exits`), out of
+ * every such circle too. The body goes on backing out until then, and the brain counts it as held up as long.
+ */
+export const cameTo = (pos: Vec2, goal: Vec2, radius: number, layout: HomeLayout, exits: boolean): boolean =>
+  arrived(pos, goal) && !(exits && propExit(pos, radius, layout));
 
 export interface SteerResult {
   readonly pos: Vec2;

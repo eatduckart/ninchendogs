@@ -126,6 +126,35 @@ const captions = {
   } satisfies Record<ShownHabit, (name: string) => string>,
 } as const;
 
+/** G29. Other ways to describe the same moments, alongside the usual wording. */
+const captionAlternatives = {
+  pickup: (name: string, toy: string) => [
+    `${name} scoops up the ${toy}.`,
+    `${name} takes hold of the ${toy}.`,
+    `${name} lifts the ${toy}.`,
+    `${name} has the ${toy} now.`,
+    `${name} collects the ${toy}.`,
+  ],
+  drop: (name: string, toy: string) => [
+    `${name} sets the ${toy} on the floor.`,
+    `${name} places the ${toy} down.`,
+    `${name} lowers the ${toy}.`,
+  ],
+  petted: {
+    head: (name: string) => [`${name} gets a little pat on the head.`, `${name} has a gentle rub on the head.`],
+    chin: (name: string) => [`${name} gets a pat under the chin.`, `${name} has a little rub under the chin.`],
+    back: (name: string) => [
+      `${name} gets a gentle rub along the back.`,
+      `${name} gets a little petting.`,
+      `${name} has a soft rub on the back.`,
+      `${name} gets a pat on the back.`,
+    ],
+    belly: (name: string) => [`${name} has a little rub on the tummy.`, `${name} gets a gentle rub on the belly.`],
+  },
+  eat: (name: string, food: string) => [`${name} takes a bite of the ${food}.`, `${name} starts on the ${food}.`],
+  drink: (name: string) => [`${name} takes a drink at the bowl.`, `${name} has a sip of water.`],
+} as const;
+
 export const en = {
   appName: 'ninchendogs',
 
@@ -445,6 +474,7 @@ export const en = {
   },
 
   captions,
+  captionAlternatives,
 } as const;
 
 export type Strings = typeof en;

@@ -12,7 +12,7 @@ function gitSha(): string {
   }
 }
 
-/** Build identity shown in Settings and the dev panel. CI sets NINCHENDOGS_CHANNEL to live or preview. */
+/** Build identity shown in Settings and the dev panel. CI sets NINCHENDOGS_CHANNEL to live, next or preview. */
 const build = {
   sha: process.env.GITHUB_SHA?.slice(0, 7) ?? gitSha(),
   time: new Date().toISOString(),
