@@ -533,9 +533,32 @@ describe('the running game', () => {
     expect(h.session.real.walletBalance()).toBe(10);
   });
 
-  it('keeps the sample and its figure out of a sandbox held by the real record', async () => {
+  it('holds the sample from an interrupted source until a reset after its first complete read', async () => {
+    vi.stubGlobal('indexedDB', undefined);
     setGateOverride('economy.wallet', 'on');
     const h = await harness({ devMode: true });
+    await h.session.selectPlayer('main', 'player-a');
+    expect(h.session.real.unavailableReason.peek()).toBe('unavailable');
+    h.game.dev.enterSandbox();
+    h.game.dev.tryWalletMeal();
+    expect(h.game.dev.sandboxWallet()).toBeNull();
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    expect(await h.session.real.retryStorage()).toBe(true);
+    expect(h.session.real.walletBalance()).toBe(10);
+    h.game.dev.tryWalletMeal();
+    expect(h.session.active().current().schema).toBe(1);
+    expect(h.game.dev.sandboxWallet()).toBeNull();
+    h.game.dev.resetSandbox();
+    h.game.dev.tryWalletMeal();
+    expect(h.game.dev.sandboxWallet()).toEqual({ earned: 1, available: 11 });
+    expect(h.session.real.walletBalance()).toBe(10);
+  });
+
+  it('keeps the sample and its figure out of a sandbox held by the real record', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    setGateOverride('economy.wallet', 'on');
+    const h = await harness({ devMode: true });
+    await h.session.selectPlayer('main', 'player-a');
     const source = h.session.real;
     h.game.dev.enterSandbox();
     expect(h.game.dev.sandboxWallet()?.available).toBe(10);
@@ -556,8 +579,10 @@ describe('the running game', () => {
   });
 
   it('keeps the sample wallet action in the active sandbox only', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
     setGateOverride('economy.wallet', 'on');
     const h = await harness({ devMode: true });
+    await h.session.selectPlayer('main', 'player-a');
     const real = h.session.real.current();
     expect(h.game.dev.sandboxWallet()).toBeNull();
     h.game.dev.tryWalletMeal();

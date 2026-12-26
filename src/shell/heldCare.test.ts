@@ -87,6 +87,50 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe.each(['main', 'preview'] as const)('first complete read in %s', (site) => {
+  it.each(['during', 'after'])('keeps credit separate from spending %s an interrupted opening', async (when) => {
+    const record = `${site}:guest:abc` as const;
+    await db.put(STORE_NAME, record, `${site}:current-guest`);
+    await db.put(STORE_NAME, earlier, record);
+    let available = false;
+    const { store, ready } = beginSaveStore(site, {
+      ...writer, connect: (closed) => available ? connectSaveDb(closed) : Promise.resolve(null),
+    });
+    const step = createCareWriter();
+    if (when === 'after') await ready;
+    for (let i = 0; i < 20 * SIM_HZ - 2; i++) step(store, actions());
+    step(store, actions(stroke));
+    expect(store.current()).toMatchObject({ schema: 1, dogs: { a: { pets: 1 } } });
+    step(store, actions(stroke, drink));
+    if (when === 'during') expect(store.current().schema).toBe(1);
+    await ready;
+    expect(store.unavailableReason.peek()).toBe('unavailable');
+    expect(store.current()).toMatchObject({ earned: 2, dogs: { a: { pets: 2, drinks: 1 } } });
+    expect(store.walletBalance()).toBeNull();
+    store.update(acceptedPiece('book-stack', 1));
+    expect(store.current()).toMatchObject({ owned: {} });
+    expect(await db.get(STORE_NAME, record)).toEqual(earlier);
+    available = true;
+    const read = store.retryStorage();
+    expect(store.walletBalance()).toBeNull();
+    expect(await read).toBe(true);
+    expect(store.walletBalance()).toBe(19);
+    const joined = { earned: 9, dogs: { a: { pets: 2, drinks: 1 } } };
+    expect(store.current()).toMatchObject(joined);
+    expect((await openSaveStore(site, writer)).current()).toMatchObject(joined);
+    // A saved guest reopens on return. Only a pending visit resumes its original store.
+    step(store, actions(stroke));
+    expect(store.hasUnsavedChanges.peek()).toBe(true);
+    const resume = store.resumeGuest(site);
+    expect(store.walletBalance()).toBeNull();
+    await resume;
+    expect(store.walletBalance()).toBe(19);
+    expect((await openSaveStore(site, writer)).current()).toMatchObject({
+      earned: 9, dogs: { a: { pets: 3, drinks: 1 } },
+    });
+  });
+});
+
 describe.each(['opening', 'already held'])('care while %s', (when) => {
   it.each([false, true])('chooses credits once on a complete read, returning %s', async (returning) => {
     const known = returning ? applyEvents(earlier, [stroke], 1000) : earlier;
