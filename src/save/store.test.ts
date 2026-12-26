@@ -7,7 +7,7 @@ import * as deviceDb from './db';
 import { DB_NAME, STORE_NAME, connectSaveDb, lastGoodKey, type SaveDb } from './db';
 import { exportText, parseExportText } from './exportFile';
 import { canonicalJson, emptySave, EMPTY_DOG_PROGRESS, MAX_DOGS, MAX_SEEN, parseSave } from './schema';
-import { beginSaveStore, openMemoryStore, openSaveStore, type SaveStatus, type SaveStoreOptions } from './store';
+import { beginSaveStore, openMemoryStore, openSaveStore, type SaveStatus, type SaveStore, type SaveStoreOptions } from './store';
 import type { Save } from './types';
 import { withWallet } from './wallet';
 import original from './schema1.fixture.json';
@@ -910,6 +910,87 @@ describe('a guest on the first device read', () => {
     const next = await openSaveStore(slot, options());
     expect(next.guestKey(slot)).toBe(key);
     expect([mealsOf(next.current()), mealsOf(next.current(), 'dog-b')]).toEqual([1, 2]);
+  });
+
+  async function duringGuestRead(
+    visit: SaveStore, match: (key: string) => boolean, act: (tx: IDBTransaction) => void,
+  ) {
+    const { get } = IDBObjectStore.prototype;
+    let calls = 0;
+    const reads = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (this: IDBObjectStore, key) {
+      const request = get.call(this, key);
+      if (typeof key === 'string' && match(key)) {
+        request.addEventListener('success', () => {
+          calls++;
+          act(this.transaction);
+        });
+      }
+      return request;
+    });
+    try {
+      expect(await visit.retryStorage()).toBe(false);
+      expect(calls).toBe(1);
+    } finally {
+      reads.mockRestore();
+    }
+  }
+
+  describe.each([1, 2] as const)('guest records in shape %i', (schema) => {
+    async function withMeals(slot: Site) {
+      const store = await counted(slot, 'dog-b', 2);
+      if (schema === 2) {
+        store.update((s) => ({ ...withWallet(s), earned: 7 }));
+        expect(await store.flushDurable()).toEqual({ ok: true });
+      }
+      expect(store.current().schema).toBe(schema);
+      return store;
+    }
+
+    it.each(['main', 'preview'] as const)('keeps a late meal apart after a claim in %s', async (slot) => {
+      const first = await withMeals(slot);
+      const visit = await interrupted(slot, (k) => k === first.guestKey(slot));
+      const player = `${slot}:player:a` as const;
+      const claimed = await first.claimFor(slot, player, () => true);
+      expect(claimed).toMatchObject(schema === 2 ? { schema, earned: 7 } : { schema });
+      const db = await testDb();
+      try {
+        const fresh = await db.get(STORE_NAME, `${slot}:current-guest`);
+        if (!deviceDb.isGuestKey(fresh, slot)) throw new Error('the next guest needs a key');
+        expect(await db.get(STORE_NAME, fresh)).toBeUndefined();
+        await duringGuestRead(visit, (k) => k === lastGoodKey(fresh), () => visit.update(feed()));
+        expect(visit.unavailableReason.value).toBe('separate');
+        const file = parseExportText(await visit.exportBlob().text())!;
+        expect([file.schema, mealsOf(file), mealsOf(file, 'dog-b')]).toEqual([1, 1, 0]);
+        expect(await db.get(STORE_NAME, player)).toEqual(claimed);
+        expect(await db.get(STORE_NAME, lastGoodKey(player))).toEqual(claimed);
+        // The new slot can get its first empty pair, never that meal or the earlier wallet.
+        const empty = await db.get(STORE_NAME, fresh);
+        const saved = parseSave(empty);
+        expect(saved?.schema).toBe(1);
+        expect(saved?.dogs).toEqual({});
+        expect(await db.get(STORE_NAME, lastGoodKey(fresh))).toEqual(empty);
+      } finally {
+        db.close();
+      }
+    });
+
+    it.each(['main', 'preview'] as const)('keeps the key across a second interrupted read in %s', async (slot) => {
+      const first = await withMeals(slot);
+      const visit = await interrupted(slot, (k) => k === first.guestKey(slot));
+      globalThis.indexedDB = new IDBFactory();
+      await duringGuestRead(visit, (k) => deviceDb.isGuestKey(k, slot), (tx) => tx.abort());
+      expect(visit.unavailableReason.value).toBe('unavailable');
+      expect(await records()).toBe('[[],[]]');
+      const second = await withMeals(slot);
+      expect(second.guestKey(slot)).not.toBe(first.guestKey(slot));
+      const before = await records();
+      visit.update(feed());
+      expect(await visit.retryStorage()).toBe(false);
+      expect(visit.unavailableReason.value).toBe('separate');
+      expect(await records()).toBe(before);
+      const file = parseExportText(await visit.exportBlob().text())!;
+      expect([file.schema, mealsOf(file), mealsOf(file, 'dog-b')]).toEqual([1, 1, 0]);
+    });
   });
 
   it('keeps a local-only visit apart from a new guest', async () => {
