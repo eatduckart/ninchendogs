@@ -140,7 +140,7 @@ The engine accepts an optional map of confirmed hand lifts for one draw. No call
 - **Independent screening** — [Round 5 passed](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8090207271) on Dec 26. All 22 phrases and seven files matched.
 - **Not checked** — Speech, installed apps, physical phones and the owner’s two decisions.
 
-*Log note: the G29 row it proposes is in the gate table of `docs/DECISIONS.md`. Round 5 of the words went to the owner on the review page of 2026-12-26 am as a look card; `captions.variety` stays `today` until the separate phone check. An earlier head, 1e18516, had passed the pre-screen on 2026-12-25 ([line](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8055523562)); the line for the merged head is the one linked above.*
+*Log note: the G29 row it proposes is in the gate table of `docs/DECISIONS.md`. Round 5 of the words went to the owner on the review page of 2026-12-26 am as a look card; `captions.variety` stays `today` until the separate phone check. An earlier head, 1e18516, had passed the pre-screen on 2026-12-24 ([line](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8055523562)); the line for the merged head is the one linked above.*
 
 ### 2026-12-24 · Set the first toy down before going after another ([#145](https://github.com/eatduckart/ninchendogs/pull/145), `569cfb8`)
 
