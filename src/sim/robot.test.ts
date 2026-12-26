@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { DogId } from '../dogs/types';
-import type { SaveV1 } from '../save/types';
+import type { Save } from '../save/types';
 import { emptySave } from '../save/schema';
 import { applyEvents } from '../save/apply';
 import { report, RULES, robotHome, robotRun, SINGLES, startRobot, switchesFor, type Rule, type Step } from './robot';
@@ -56,7 +56,7 @@ const HOME_NOW = robotHome(1, switchesFor('today', 1).values);
 const { ctx, roster } = HOME_NOW;
 const [one, two] = roster as [DogId, DogId];
 const START = createWorld(ctx, { seed: 1, roster }) as SimWorld;
-const KEPT: SaveV1 = applyEvents(emptySave('robot', 'robot', 0), [{ kind: 'care', dog: two, what: 'meal' }], 0);
+const KEPT: Save = applyEvents(emptySave('robot', 'robot', 0), [{ kind: 'care', dog: two, what: 'meal' }], 0);
 
 /** What one step changes: the second dog, its mind, the room, or what was sent and heard. */
 interface Change {
@@ -66,7 +66,7 @@ interface Change {
   readonly world?: Partial<SimWorld>;
   readonly events?: readonly SimEvent[];
   readonly sent?: readonly Intent[];
-  readonly after?: SaveV1;
+  readonly after?: Save;
 }
 
 /** The largest reading a rule gives over steps made by hand, `change` applied to each world in turn. */

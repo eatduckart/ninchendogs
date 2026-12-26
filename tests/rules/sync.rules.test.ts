@@ -11,11 +11,13 @@ import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore/lite'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { firestoreSaves } from '../../src/account/firebase';
 import { FOOD_IDS } from '../../src/game/ids';
+import { ITEM_IDS, MAX_OWNED } from '../../src/game/items';
 import { applyEvents } from '../../src/save/apply';
-import { emptySave } from '../../src/save/schema';
+import { emptySave, MAX_ITEM_IDS } from '../../src/save/schema';
 import { openMemoryStore } from '../../src/save/store';
 import { createCloudSync, type CloudSaves, type CloudSlot } from '../../src/save/sync';
-import type { SaveV1 } from '../../src/save/types';
+import type { Save } from '../../src/save/types';
+import { spendable, WELCOME, withWallet } from '../../src/save/wallet';
 import { createSaveSession, type SaveSession } from '../../src/shell/saveSession';
 
 const PROJECT_ID = 'demo-ninchendogs';
@@ -75,7 +77,7 @@ function syncFor(session: SaveSession, cloud: CloudSaves, slot: CloudSlot = 'mai
   });
 }
 
-const feed = (dog: string) => (s: SaveV1): SaveV1 => applyEvents(s, [{ kind: 'care', dog, what: 'meal' }], 1_000);
+const feed = (dog: string) => (s: Save): Save => applyEvents(s, [{ kind: 'care', dog, what: 'meal' }], 1_000);
 const savePath = (uid: string, slot = 'main') => `users/${uid}/saves/${slot}`;
 
 async function stored(path: string): Promise<Record<string, unknown> | undefined> {
@@ -118,6 +120,113 @@ describe('cloud sync against the emulator', () => {
     expect(syncA.last.value?.result).toBe('in-step');
   });
 
+  it('joins both schemas and concurrent purchases without charging a second time on a repeat sync', async () => {
+    const a = device('device-a');
+    const b = device('device-b');
+    const syncA = syncFor(a, cloudFor(OWNER));
+    const syncB = syncFor(b, cloudFor(OWNER));
+    const path = savePath(OWNER);
+    a.real.update(feed('dog-a'));
+    await syncA.run('sign-in');
+    const original = await stored(path);
+    expect(original).toMatchObject({ schema: 1, dogs: { 'dog-a': { meals: 1 } } });
+
+    b.real.update((s) => ({
+      ...withWallet(s), earned: 24, owned: { 'linen-box': { count: 2, paid: 8 } },
+      placement: { chosenAt: 12, placed: [{ piece: 'linen-box', copy: 1, cell: { x: 2, z: 0 }, turns: 0 }] },
+    }));
+    await syncB.run('sign-in');
+    expect(syncB.last.value?.result).toBe('pushed-and-pulled');
+    const upgraded = await stored(path);
+    expect(upgraded?.rev).toBeGreaterThan(original!.rev as number);
+    expect(upgraded).toMatchObject({ schema: 2, earned: 24, dogs: { 'dog-a': { meals: 1 } } });
+
+    // A has not seen B's wallet. Their greater count and greater total are on different devices.
+    a.real.update((s) => ({
+      ...withWallet(s), earned: 18,
+      owned: { 'linen-box': { count: 3, paid: 6 }, 'book-stack': { count: 1, paid: 4 } },
+      placement: { chosenAt: 13, placed: [] },
+    }));
+    await syncA.run('visible');
+    const merged = await stored(path);
+    const progress = {
+      schema: 2, earned: 24, owned: { 'linen-box': { count: 3, paid: 8 }, 'book-stack': { count: 1, paid: 4 } },
+      placement: { chosenAt: 13, placed: [] }, dogs: { 'dog-a': { meals: 1 } },
+    };
+    expect(merged).toMatchObject(progress);
+    expect(merged?.rev).toBeGreaterThan(upgraded!.rev as number);
+    expect(a.real.current()).toMatchObject(progress);
+    await syncB.run('visible');
+    expect(b.real.current()).toMatchObject(progress);
+    await syncA.run('dev');
+    await syncB.run('dev');
+    expect(await stored(path)).toEqual(merged);
+    expect(syncB.last.value?.result).toBe('in-step');
+  });
+
+  it('keeps both purchases and shows zero when two devices spend from the same starting amount', async () => {
+    const a = device('device-a'), b = device('device-b');
+    const syncA = syncFor(a, cloudFor(OWNER)), syncB = syncFor(b, cloudFor(OWNER));
+    const shelf = { 'low-shelf': { count: 1, paid: 8 } };
+    const boxes = { 'linen-box': { count: 2, paid: 8 } };
+    a.real.update((s) => ({ ...withWallet(s), earned: 2, owned: shelf }));
+    b.real.update((s) => ({ ...withWallet(s), earned: 3, owned: boxes }));
+    expect(spendable(a.real.current())).toBe(WELCOME + 2 - 8);
+    expect(spendable(b.real.current())).toBe(WELCOME + 3 - 8);
+
+    await syncA.run('sign-in');
+    await syncB.run('sign-in');
+    await syncA.run('visible');
+    const progress = { schema: 2, earned: 3, owned: { ...shelf, ...boxes } };
+    const joined = await stored(savePath(OWNER));
+    expect(joined).toMatchObject(progress);
+    expect(joined).not.toHaveProperty('balance');
+    expect(joined).not.toHaveProperty('spendable');
+    for (const session of [a, b]) {
+      expect(session.real.current()).toMatchObject(progress);
+      expect(spendable(session.real.current())).toBe(0);
+    }
+    await syncB.run('visible');
+    expect(await stored(savePath(OWNER))).toEqual(joined);
+  });
+
+  it('keeps the higher count and payment for every id in a full wallet on two devices', async () => {
+    const ids = [...ITEM_IDS, ...Array.from({ length: MAX_ITEM_IDS - ITEM_IDS.length }, (_, i) => `item-${i}`)];
+    const a = device('device-a'), b = device('device-b');
+    const syncA = syncFor(a, cloudFor(OWNER)), syncB = syncFor(b, cloudFor(OWNER));
+    for (const [side, session] of [a, b].entries()) {
+      const owned = Object.fromEntries(ids.map((id, i) => [id, i % 2 === side
+        ? { count: MAX_OWNED, paid: 3 } : { count: 2, paid: 10 }]));
+      session.real.update((s) => ({ ...withWallet(s), earned: 2000 + side, owned }));
+    }
+    await syncA.run('sign-in');
+    await syncB.run('sign-in');
+    expect(syncB.last.value?.result).toBe('pushed-and-pulled');
+    const joined = await stored(savePath(OWNER));
+    const expected = Object.fromEntries(ids.map((id) => [id, { count: MAX_OWNED, paid: 10 }]));
+    expect(joined?.owned).toEqual(expected);
+    expect(joined?.earned).toBe(2001);
+    await syncA.run('visible');
+    for (const session of [a, b]) {
+      expect(session.real.current()).toMatchObject({ schema: 2, earned: 2001, owned: expected });
+    }
+    await syncB.run('visible');
+    expect(await stored(savePath(OWNER))).toEqual(joined);
+    expect(syncB.last.value?.result).toBe('in-step');
+  });
+
+  it('keeps an existing second schema when another device updates only its original fields', async () => {
+    const path = savePath(OWNER);
+    const empty = withWallet(emptySave('device-b', 'build-1', 0));
+    await seed(path, { ...empty, rev: 8 });
+    const a = device('device-a');
+    a.real.update(feed('dog-a'));
+    const syncA = syncFor(a, cloudFor(OWNER));
+    await syncA.run('sign-in');
+    expect(syncA.state.value).toBe('synced');
+    expect(await stored(path)).toMatchObject({ schema: 2, earned: 0, owned: {}, rev: 9, dogs: { 'dog-a': { meals: 1 } } });
+  });
+
   it('keeps a preview in the preview slot', async () => {
     const session = device('device-a');
     session.real.update(feed('dog-a'));
@@ -138,7 +247,6 @@ describe('cloud sync against the emulator', () => {
       ['main', future, 'held-newer'],
       ['preview', odd, 'held-unreadable'],
       ['main', incomplete, 'held-unreadable'],
-      ['preview', wallet, 'held-newer'],
       ['main', laterHome, 'held-newer'],
     ] as const) {
       await seed(savePath(OWNER, slot), raw);
@@ -150,6 +258,19 @@ describe('cloud sync against the emulator', () => {
       expect(sync.last.value?.result).toBe(result);
       expect(await stored(savePath(OWNER, slot))).toEqual(raw);
     }
+  });
+
+  it('joins a complete online wallet with the current visit', async () => {
+    const wallet = { ...emptySave('device-b', 'build-9', 0), rev: 4, schema: 2, earned: 7, owned: {}, placement: null };
+    const path = savePath(OWNER, 'preview');
+    await seed(path, wallet);
+    const session = device('device-a');
+    session.real.update(feed('dog-a'));
+    const sync = syncFor(session, cloudFor(OWNER), 'preview');
+    await sync.run('sign-in');
+    expect(sync.last.value?.result).toBe('pushed-and-pulled');
+    expect(await stored(path)).toMatchObject({ schema: 2, earned: 7, dogs: { 'dog-a': { meals: 1 } } });
+    expect(session.real.current()).toMatchObject({ schema: 2, earned: 7 });
   });
 
   it('starts again from the device after the online copy is deleted in one atomic batch', async () => {

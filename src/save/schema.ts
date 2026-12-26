@@ -11,12 +11,13 @@
 import type { DogId, OutfitChoice } from '../dogs/types';
 import { FOOD_IDS, isFoodId, isSpotId, type FoodId } from '../game/ids';
 import { isArrangement, isItemId, ITEM_IDS, MAX_OWNED, MAX_PLACED } from '../game/items';
-import { SAVE_SCHEMA, WALLET_SCHEMA, type DogProgress, type SaveV1 } from './types';
+import { SAVE_SCHEMA, WALLET_SCHEMA, type DogProgress, type OwnedItem, type Save, type SaveV1, type SaveV2 } from './types';
+import { hasWalletData } from './wallet';
 
 /** Far above anything the game writes; they only stop a damaged or hand-made file from growing without end. */
 export const MAX_DOGS = 64;
 export const MAX_SEEN = 1024;
-const MAX_ITEM_IDS = 128;
+export const MAX_ITEM_IDS = 128;
 /** Longest device id, build sha or household id; the Firestore rules test reads it from here. */
 export const LABEL_MAX = 64;
 
@@ -72,8 +73,8 @@ export function dogEntry(dogs: Readonly<Record<DogId, DogProgress>>, dog: DogId)
   return Object.hasOwn(dogs, dog) ? dogs[dog] : undefined;
 }
 
-export function hasProgress(save: SaveV1): boolean {
-  return save.householdId !== null || Object.keys(save.dogs).length > 0 || Object.keys(save.pantry).length > 0 || save.seen.length > 0;
+export function hasProgress(save: Save): boolean {
+  return hasWalletData(save) || save.householdId !== null || Object.keys(save.dogs).length > 0 || Object.keys(save.pantry).length > 0 || save.seen.length > 0;
 }
 
 export function emptySave(device: string, build: string, now: number): SaveV1 {
@@ -97,12 +98,9 @@ const WALLET_KEYS = [...SAVE_KEYS, 'earned', 'owned', 'placement'];
 const DOG_KEYS = ['bond', 'meals', 'drinks', 'pets', 'plays', 'outfit', 'outfitChosenAt'] as const;
 
 /** The save in canonical form (dogs and seen sorted, pantry in FOOD_IDS order), or null if anything is off. */
-export function parseSave(raw: unknown): SaveV1 | null {
-  if (!isPlainRecord(raw) || !hasExactKeys(raw, SAVE_KEYS) || raw.schema !== SAVE_SCHEMA) return null;
-  return parseCare(raw);
-}
-
-function parseCare(raw: Record<string, unknown>): SaveV1 | null {
+export function parseSave(raw: unknown): Save | null {
+  if (!isPlainRecord(raw) || (raw.schema !== SAVE_SCHEMA && raw.schema !== WALLET_SCHEMA)) return null;
+  if (!hasExactKeys(raw, raw.schema === SAVE_SCHEMA ? SAVE_KEYS : WALLET_KEYS)) return null;
   const { rev, updatedAt, createdAt, device, build, householdId } = raw;
   if (!isCount(rev) || !isCount(updatedAt) || !isCount(createdAt)) return null;
   if (!isLabel(device) || !isLabel(build) || !(householdId === null || isLabel(householdId))) return null;
@@ -110,34 +108,47 @@ function parseCare(raw: Record<string, unknown>): SaveV1 | null {
   const pantry = parsePantry(raw.pantry);
   const seen = parseSeen(raw.seen);
   if (!dogs || !pantry || !seen) return null;
-  return { schema: SAVE_SCHEMA, rev, updatedAt, createdAt, device, build, householdId, dogs, pantry, seen };
+  const base: SaveV1 = { schema: SAVE_SCHEMA, rev, updatedAt, createdAt, device, build, householdId, dogs, pantry, seen };
+  return raw.schema === SAVE_SCHEMA ? base : parseWallet(base, raw);
 }
 
-/** An older visit may display shared Care and offer it as a file. No part
- * of this result is a writable device record, backup or online change. */
-export function readNewerSave(raw: unknown): { readable: SaveV1 | null } | null {
-  if (!isPlainRecord(raw) || !isCount(raw.schema)) return null;
-  if (raw.schema > WALLET_SCHEMA) return { readable: null };
-  if (raw.schema !== WALLET_SCHEMA || !hasExactKeys(raw, WALLET_KEYS) || !isCount(raw.earned)) return null;
-  const care = parseCare(raw);
-  const { owned, placement } = raw;
-  if (!care || !isPlainRecord(owned) || Object.keys(owned).length > MAX_ITEM_IDS) return null;
-  const counts = new Map<string, number>();
-  for (const [id, item] of Object.entries(owned)) {
+function parseWallet(base: SaveV1, raw: Record<string, unknown>): SaveV2 | null {
+  const { earned, owned: items, placement } = raw;
+  if (!isCount(earned) || !isPlainRecord(items)) return null;
+  const ids = Object.keys(items).sort();
+  if (ids.length > MAX_ITEM_IDS) return null;
+  const owned: Record<string, OwnedItem> = {};
+  for (const id of ids) {
+    const item = items[id];
     if (!RECORD_KEY.test(id) || !isPlainRecord(item) || !hasExactKeys(item, ['count', 'paid'])) return null;
-    if (!isCount(item.count) || item.count < 1 || item.count > MAX_OWNED || !isCount(item.paid)) return null;
-    counts.set(id, item.count);
+    const { count, paid } = item;
+    if (!isCount(count) || count < 1 || count > MAX_OWNED || !isCount(paid)) return null;
+    owned[id] = { count, paid };
   }
-  if (placement === null) return { readable: care };
-  if (!isPlainRecord(placement) || !isCount(placement.chosenAt)) return null;
+  const save: SaveV2 = { ...base, schema: WALLET_SCHEMA, earned, owned, placement: null };
+  if (placement === null) return save;
+  if (!isPlainRecord(placement) || !hasExactKeys(placement, ['chosenAt', 'placed'])) return null;
+  const { chosenAt, placed } = placement;
+  if (!isCount(chosenAt) || !isArrangement(placed)) return null;
+  for (const { piece, copy } of placed) {
+    if (isItemId(piece) && (owned[piece]?.count ?? 0) < copy) return null;
+  }
+  const copies = placed.map(({ piece, copy, turns, cell }) => ({ piece, copy, turns, cell: { x: cell.x, z: cell.z } }));
+  return { ...save, placement: { chosenAt, placed: copies } };
+}
+
+/** A new food id, wider bounds or extra fields outside placement (including
+ * on owned items and dog entries) need a later schema. In this one, hold
+ * unfamiliar pieces and extra placement details for a build that knows them. */
+function laterPlacement(raw: Record<string, unknown>): boolean {
+  const { placement } = raw;
+  if (!isPlainRecord(placement) || !isCount(placement.chosenAt)) return false;
   const { placed } = placement;
-  if (hasExactKeys(placement, ['chosenAt', 'placed']) && isArrangement(placed)) {
-    for (const { piece, copy } of placed) {
-      if (isItemId(piece) && (counts.get(piece) ?? 0) < copy) return null;
-    }
-    return { readable: care };
-  }
-  return laterArrangement(placed, counts) ? { readable: null } : null;
+  if (hasExactKeys(placement, ['chosenAt', 'placed']) && isArrangement(placed)) return false;
+  const save = parseSave({ ...raw, placement: null });
+  if (save?.schema !== WALLET_SCHEMA) return false;
+  const counts = new Map(Object.entries(save.owned).map(([id, item]) => [id, item.count]));
+  return laterArrangement(placed, counts);
 }
 
 /** A later catalogue or extra placement fields protect the whole copy only
@@ -169,10 +180,11 @@ function laterArrangement(placed: unknown, counts: ReadonlyMap<string, number>):
   return true;
 }
 
-/** Hold later schemas and complete shape 2 records, including later room
- * choices. A new food id or wider bounds will need a later schema. */
+/** Leave later records intact for a build that can read the entire save. */
 export function isFutureSave(raw: unknown): boolean {
-  return readNewerSave(raw) !== null;
+  if (!isPlainRecord(raw)) return false;
+  if (raw.schema === WALLET_SCHEMA) return laterPlacement(raw);
+  return Number.isSafeInteger(raw.schema) && (raw.schema as number) > WALLET_SCHEMA;
 }
 
 function parseDogs(raw: unknown): Record<DogId, DogProgress> | null {
@@ -218,11 +230,11 @@ function parseSeen(raw: unknown): string[] | null {
 }
 
 /** Equal saves give equal text: object keys are sorted and `seen` is compared as the set it is. */
-export function canonicalJson(save: SaveV1): string {
+export function canonicalJson(save: Save): string {
   return stableJson({ ...save, seen: [...new Set(save.seen)].sort() });
 }
 
-function stableJson(value: unknown): string {
+export function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map((item: unknown) => stableJson(item)).join(',')}]`;
   if (typeof value === 'object' && value !== null) {
     const record = value as Record<string, unknown>;

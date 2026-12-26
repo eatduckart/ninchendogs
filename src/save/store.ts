@@ -11,7 +11,7 @@
  *
  * Cloud sync (src/save/sync.ts) sits beside the device write: it reads users/{uid}/saves/<slot>,
  * joins it with mergeSaves, writes the result stamped with a higher rev, and hands the join
- * back through update() (SaveSession.mergeIn). The sandbox slot never syncs.
+ * back through joinCopy() (SaveSession.mergeIn). The sandbox slot never syncs.
  */
 import { batch, signal, type ReadonlySignal } from '@preact/signals';
 import {
@@ -29,9 +29,10 @@ import {
 } from './db';
 import { exportText, parseExportText } from './exportFile';
 import { joinChange, mergeSaves } from './merge';
-import { canonicalJson, dogEntry, emptySave, hasProgress } from './schema';
+import { canonicalJson, dogEntry, emptySave, hasProgress, stableJson } from './schema';
 import type { CloudSlot } from './slot';
-import type { SaveKey, SaveV1 } from './types';
+import { WALLET_SCHEMA, type SaveKey, type Save } from './types';
+import { spendable, withWallet } from './wallet';
 
 export type SaveStatus = 'opening' | 'saved' | 'saving' | 'unsaved' | 'unavailable';
 
@@ -53,14 +54,21 @@ export interface SaveStore {
   /** A deliberate sign-in can claim a durable guest record once. No memory-only fallback. */
   claimFor(slot: CloudSlot, player: SaveKey, current: () => boolean): ReturnType<typeof claimGuest>;
   /** The save as play sees it now, including changes not yet written. */
-  current(): SaveV1;
+  current(): Save;
+  /** A view for display and explicit export alone must never take part in sync. */
+  syncHold(): 'capacity' | 'newer' | null;
+  /** A balance needs this visit's complete record. A later interruption alone keeps it. */
+  walletBalance(): number | null;
   /**
    * Applies a change now. Counted care brings the next write forward. The result is
    * joined with the current save, so nothing can go down. A change that throws or returns an
-   * invalid save is skipped. `fn` must be pure (capture `now` and events outside it): the store
+   * invalid save is skipped. A new purchase is declined while walletBalance() is null.
+   * `fn` must be pure (capture `now` and events outside it): the store
    * may run it again on top of what another tab stored, which keeps both tabs' counts exact.
    */
-  update(fn: (s: SaveV1) => SaveV1): void;
+  update(fn: (s: Save) => Save): void;
+  /** Copies can bring existing purchases, including while this store is still opening. */
+  joinCopy(copy: Save): boolean;
   /** Writes every change made so far. Resolves, never rejects, once that attempt is over. */
   flush(): Promise<void>;
   /**
@@ -131,8 +139,10 @@ export function beginSaveStore(slot: SaveKey, opts: SaveStoreOptions): { store: 
  * device's saves. The dev sandbox uses it, so cheats can never reach a real save. Status stays
  * 'unavailable' (nothing is written anywhere).
  */
-export function openMemoryStore(seed: SaveV1, opts: Pick<SaveStoreOptions, 'device' | 'build' | 'now'>): SaveStore {
-  const session = createSession('sandbox', opts, seed);
+export function openMemoryStore(
+  seed: Save, opts: Pick<SaveStoreOptions, 'device' | 'build' | 'now'>, sourceReady?: () => boolean,
+) {
+  const session = createSession('sandbox', opts, seed, sourceReady);
   session.toMemory('sandbox');
   return session.store;
 }
@@ -149,7 +159,7 @@ function within(promise: Promise<unknown>, ms: number): Promise<void> {
   });
 }
 
-function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
+function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save, sourceReady?: () => boolean) {
   let record: SaveKey | null = null;
   // Until the first successful open, a key identifies the visit but cannot be claimed.
   let openingKey: SaveKey | null = null;
@@ -166,8 +176,20 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
   let base = seed ?? emptySave(opts.device, opts.build, opts.now());
   /** Changes since `base`, kept as functions so they can be replayed on whatever another tab stored. */
   const queue: SaveChange[] = [];
-  /** `base` with `queue` applied: what current() returns. */
+  /** Only accepted visit changes go into a retry, even while a device copy is on screen. */
   let view = base;
+  // Wait for acceptStored to finish, even when the visit already has a key.
+  let hasCompleteRecord = seed !== undefined;
+  // The displayed record is for play and export. Only the prior complete record
+  // of this visit can take part in a retry, even after browser storage is cleared.
+  let displayCopy: { save: Save; prior: Save | null; otherGuest: boolean } | null = null;
+  const visible = () => displayCopy?.save ?? view;
+  function walletReady(): boolean {
+    const reason = unavailableReason.peek();
+    return hasCompleteRecord && mode !== 'opening' && !displayCopy && reason !== 'newer' && reason !== 'separate'
+      && (sourceReady?.() ?? true);
+  }
+  const addsPurchases = (a: Save, b: Save) => stableJson(withWallet(a).owned) !== stableJson(withWallet(b).owned);
   /** A prior device record may need restoring as well as the pending changes. */
   let restoreBase = false;
   let saving = false;
@@ -178,7 +200,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
   let openPromise: Promise<void> = Promise.resolve();
   let generation = 0;
 
-  function snapshot(known: SaveV1 | null): CommitRequest {
+  function snapshot(known: Save | null): CommitRequest {
     return {
       slot: record ?? slot, guest: slot === 'main' || slot === 'preview' ? slot : undefined,
       base: known, changes: queue.slice(), accepted: queue.length ? view : null,
@@ -186,16 +208,25 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
     };
   }
 
-  function acceptStored(save: SaveV1, committed: number): void {
+  function acceptStored(save: Save, committed: number): boolean {
     base = save;
     restoreBase = false;
     queue.splice(0, committed);
     // The transaction committed exactly its snapshot. Changes made during it still need to
     // fit on the new base. If they do not, keep the previous live view available for export.
     const next = queue.length ? replayChanges(base, queue, view) : base;
+    if (!next && save.schema === WALLET_SCHEMA) {
+      // The transaction already finished. Only the remaining edits need a retry.
+      // The visit fits by itself, but neither sync nor a purchase can use it yet.
+      showCopy('capacity', null, save);
+      return false;
+    }
     if (!next) throw new Error('save: newer changes are kept here until they can be saved together');
     view = next;
+    displayCopy = null;
     failures = 0;
+    hasCompleteRecord = true;
+    return true;
   }
 
   function settle(reason: SaveUnavailableReason | null = unavailableReason.peek()): void {
@@ -262,25 +293,23 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
   function keepSeparate(): void {
     const own = replayChanges(emptySave(opts.device, opts.build, opts.now()), queue, null);
     if (!own) throw new Error('save: the separate guest copy is not ready');
+    displayCopy = null;
     base = view = own;
     queue.length = 0;
     restoreBase = true;
     toMemory('separate');
   }
 
-  /** Replay the visit for display and explicit export only. A later edit
-   * can keep that view as an in-memory base. Only a bound guest can resume,
-   * and it keeps its own pending edits apart from this view. */
-  function showNewer([first, second]: readonly SaveV1[], prior: SaveV1 | null): void {
-    if (first) {
-      const known = prior ? mergeSaves(prior, first) : first;
-      const accepted = queue.length ? view : null;
-      // If the whole join cannot carry the accepted changes, try one
-      // complete copy. Otherwise keep exactly what the player already saw.
-      const both = second && replayChanges(mergeSaves(known, second), queue, accepted);
-      view = both ?? replayChanges(known, queue, accepted) ?? view;
-    }
-    toMemory('newer');
+  function showCopy(reason: 'newer' | 'capacity', readable: Save | null, prior: Save | null, otherGuest = false): void {
+    const known = prior && readable ? mergeSaves(prior, readable) : readable;
+    // A late edit may already be part of the copy on screen, including its care counts.
+    const previous = otherGuest || displayCopy?.otherGuest ? null : displayCopy?.save;
+    const save = (known && replayChanges(known, queue, queue.length ? view : null)) ?? previous ?? view;
+    displayCopy = { save, prior, otherGuest };
+    console.warn(reason === 'newer'
+      ? 'save: a newer version saved here, so the device copy stays in place until this visit updates'
+      : 'save: this visit keeps progress separate until the records fit together');
+    toMemory(reason === 'newer' ? 'newer' : 'unavailable');
   }
 
   async function open(token: number): Promise<void> {
@@ -302,7 +331,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
       // transaction once the stored record and backup are available. Keep a
       // returning connection bound to its original guest and its original batch.
       // On a retry, edits during the read need the next write if the guest is the same.
-      const request = snapshot(restoreBase ? base : null);
+      const request = snapshot(displayCopy ? displayCopy.prior : restoreBase ? base : null);
       let taken = request.changes.length;
       const result = await commitSave(connection, {
         ...request,
@@ -320,9 +349,17 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
       if (token !== generation) return;
       // Even a retry with no edits at the snapshot can have some by the time the read completes.
       if (result.kind === 'separate' || (result.movedGuest && queue.length > 0)) return keepSeparate();
-      if (result.kind === 'newer') return showNewer(result.readable, result.movedGuest ? null : request.base);
+      if (result.kind !== 'stored') {
+        if (result.movedGuest) {
+          // Another guest's copy may be shown but never adopted here. Keep the
+          // original key so new care stays separate, without restoring its base.
+          restoreBase = false;
+          view = emptySave(opts.device, opts.build, opts.now());
+        }
+        return showCopy(result.kind, result.readable, result.movedGuest ? null : request.base, result.movedGuest);
+      }
       record = result.key;
-      acceptStored(result.save, taken);
+      if (!acceptStored(result.save, taken)) return;
       db = connection;
       mode = 'ready';
       if (queue.length > 0) schedule();
@@ -354,10 +391,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
       const result = await commitSave(db, request);
       if (token !== generation) return;
       if (result.kind === 'separate') return keepSeparate();
-      if (result.kind === 'newer') {
-        console.warn('save: a newer version of the game saved here, so this tab keeps progress in memory until it updates');
-        return showNewer(result.readable, base);
-      }
+      if (result.kind !== 'stored') return showCopy(result.kind, result.readable, base);
       acceptStored(result.save, request.changes.length);
     } catch (error) {
       if (token !== generation) return;
@@ -374,10 +408,19 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
   }
 
   /** False when the change was skipped (it threw or did not produce a valid save). */
-  function change(fn: SaveChange): boolean {
-    const next = joinChange(view, fn);
+  function change(fn: SaveChange, source: 'visit' | 'copy' = 'visit'): boolean {
+    const current = visible();
+    const shown = joinChange(current, fn);
+    if (!shown) return false;
+    if (shown === current || canonicalJson(shown) === canonicalJson(current)) return true;
+    // The same pure edit can be displayed on a device copy without adopting its history.
+    const next = displayCopy ? joinChange(view, fn) : shown;
     if (!next) return false;
-    if (next === view || canonicalJson(next) === canonicalJson(view)) return true;
+    // Existing purchases can come in from another copy. A new one needs a complete record,
+    // even when the confirmation arrived after the balance was withdrawn.
+    if (source === 'visit' && !walletReady() &&
+        (addsPurchases(current, shown) || (displayCopy && addsPurchases(view, next)))) return true;
+    if (displayCopy) displayCopy.save = shown;
     view = next;
     const boundGuest = (slot === 'main' || slot === 'preview') && isGuestKey(record, slot);
     if (mode === 'memory' && unavailableReason.peek() !== 'unavailable' &&
@@ -431,6 +474,8 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
     return (await flushDurable()).ok;
   }
 
+  const joinCopy = (copy: Save) => change((s) => mergeSaves(s, copy), 'copy');
+
   const store: SaveStore = {
     guestKey: (site) => mode === 'ready' && isGuestKey(record, site) ? record : null,
     async resumeGuest(site) {
@@ -438,7 +483,9 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
       // A different tab could have adopted the last saved copy while this one was away.
       // Keep only this tab's pending choices visible, including in exports and the sandbox.
       const fresh = emptySave(opts.device, opts.build, opts.now());
+      hasCompleteRecord = false;
       view = replayChanges(fresh, queue, null) ?? fresh;
+      if (displayCopy) displayCopy.save = view;
       if (mode === 'memory') startOpen();
       if (mode === 'opening') await within(openPromise, openTimeout);
       else await within(flush(), openTimeout);
@@ -452,17 +499,20 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
         return null;
       }
     },
-    current: () => view,
+    current: visible,
+    joinCopy,
+    walletBalance: () => walletReady() ? spendable(view) : null,
+    syncHold: () => unavailableReason.peek() === 'newer' ? 'newer' : displayCopy ? 'capacity' : null,
     update(fn) {
       if (!change(fn)) console.warn('save: skipped an update that did not produce a valid save');
     },
     flush,
     flushDurable,
     retryStorage,
-    exportBlob: () => new Blob([exportText(view, opts.now())], { type: 'application/json' }),
+    exportBlob: () => new Blob([exportText(visible(), opts.now())], { type: 'application/json' }),
     async importText(text) {
       const copy = parseExportText(text);
-      if (!copy || !change((s) => mergeSaves(s, copy))) return false;
+      if (!copy || !joinCopy(copy)) return false;
       // A valid copy is already in the live view. Keep file controls available if the write
       // takes longer, and let the storage notice describe what is still pending.
       await flushDurable();

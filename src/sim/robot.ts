@@ -17,7 +17,7 @@ import { FOOD_IDS, ITEM_IDS, TOY_IDS, WANT_IDS, type ToyId } from '../game/ids';
 import type { Arrangement } from '../game/items';
 import { applyEvents } from '../save/apply';
 import { emptySave } from '../save/schema';
-import type { SaveV1 } from '../save/types';
+import type { Save } from '../save/types';
 import { buildLayout, destinations } from '../scenes/home/arrangement';
 import { fitFarFraming, fitNearFraming, followFraming } from '../scenes/home/camera';
 import { HOME, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
@@ -195,8 +195,8 @@ export interface Step {
   readonly sent: readonly Intent[];
   readonly ctx: SimContext;
   /** The save before and after this step's care was counted. */
-  readonly before: SaveV1;
-  readonly after: SaveV1;
+  readonly before: Save;
+  readonly after: Save;
 }
 /** Gives a reading, and the dog it is about when there is one. */
 type Say = (reading: number, dog?: DogId) => void;
@@ -313,7 +313,7 @@ const everyoneHome: Follow = () => ({ prev, next }, say) => {
 };
 
 /** The most any earned count of any dog fell from one save to the next. */
-export function earnedFell(before: SaveV1, after: SaveV1): number {
+export function earnedFell(before: Save, after: Save): number {
   if (before === after) return 0;
   return Math.max(0, ...Object.entries(before.dogs).flatMap(([id, was]) =>
     (['bond', 'meals', 'drinks', 'pets', 'plays'] as const).map((k) => was[k] - (after.dogs[id]?.[k] ?? 0))));
@@ -559,7 +559,7 @@ export interface RobotRun {
   readonly worst: ReadonlyMap<string, Reading>;
   readonly findings: readonly Finding[];
   readonly world: World;
-  readonly save: SaveV1;
+  readonly save: Save;
   readonly played: number;
 }
 
@@ -572,7 +572,7 @@ export function startRobot(o: RobotOptions): { readonly more: (steps: number) =>
   const watch = watchRules(o.rules);
   const total = Math.round(o.seconds * SIM_HZ);
   let world = createWorld(ctx, { seed: o.seed, roster }) as SimWorld;
-  let save = emptySave('robot', 'robot', 0);
+  let save: Save = emptySave('robot', 'robot', 0);
   let played = 0, stopped = false;
   return {
     more(count) {

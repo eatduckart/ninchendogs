@@ -5,14 +5,15 @@
  * Every write is one read-merge-write transaction: IndexedDB runs read-write transactions on a
  * store one at a time across tabs, so two tabs writing together both keep their progress.
  * Local changes are replayed on top of whatever is stored, so counters stay exact across tabs.
- * A later schema or complete shape 2 record leaves both copies untouched. Otherwise unreadable
+ * A later schema or room choice leaves both copies untouched. Otherwise unreadable
  * records are set aside under a dated key and never deleted.
  */
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPObjectStore } from 'idb';
 import { joinChange, mergeSaves, stampSave } from './merge';
-import { canonicalJson, emptySave, hasProgress, isoTime, parseSave, readNewerSave } from './schema';
+import { canonicalJson, emptySave, hasProgress, isFutureSave, isoTime, parseSave } from './schema';
 import type { CloudSlot } from './slot';
-import type { SaveKey, SaveV1 } from './types';
+import { WALLET_SCHEMA, type Save, type SaveKey } from './types';
+import { wireSave } from './wallet';
 
 export const DB_NAME = 'ninchendogs';
 export const STORE_NAME = 'saves';
@@ -23,7 +24,7 @@ interface SaveDbSchema extends DBSchema {
 }
 
 export type SaveDb = IDBPDatabase<SaveDbSchema>;
-export type SaveChange = (save: SaveV1) => SaveV1;
+export type SaveChange = (save: Save) => Save;
 type SavesStore = IDBPObjectStore<SaveDbSchema, ['saves'], 'saves', 'readwrite'>;
 
 /** Why the browser closed the database connection. */
@@ -91,11 +92,11 @@ export interface CommitRequest {
   /** While opening, remember the first stored key and compare it on every retry. */
   readonly matchesOpeningGuest?: (key: SaveKey) => boolean;
   /** What this session already holds (null when opening). */
-  readonly base: SaveV1 | null;
+  readonly base: Save | null;
   /** Local changes made since `base`, replayed in order on top of what is stored. */
   readonly changes: readonly SaveChange[];
   /** The progress play already saw from these changes, before any newer device record arrived. */
-  readonly accepted: SaveV1 | null;
+  readonly accepted: Save | null;
   /** On first open, include every change queued by the time both stored copies have been read. */
   readonly openingChanges?: () => Pick<CommitRequest, 'changes' | 'accepted'>;
   readonly device: string;
@@ -104,9 +105,11 @@ export interface CommitRequest {
 }
 
 type ReadResult =
-  | { readonly kind: 'stored'; readonly save: SaveV1; readonly key: SaveKey }
-  /** Read-only copies for this visit, in order of preference if a join exceeds a bound. */
-  | { readonly kind: 'newer'; readonly readable: readonly SaveV1[] };
+  | { readonly kind: 'stored'; readonly save: Save; readonly key: SaveKey }
+  /** A whole copy for this visit while the device cannot hold the join. */
+  | { readonly kind: 'capacity'; readonly readable: Save }
+  /** A newer build wrote this slot; nothing was written. `readable` is whatever this build could still read. */
+  | { readonly kind: 'newer'; readonly readable: Save | null };
 
 export type CommitResult =
   /** The guest can change after a retry has taken its snapshot, even an empty one. */
@@ -119,7 +122,7 @@ export type CommitResult =
  * longer fit alongside another visit. Some changes even return their input at a schema limit.
  * Join the accepted progress back in *after* replaying increments, then check the whole result.
  */
-export function replayChanges(known: SaveV1, changes: readonly SaveChange[], accepted: SaveV1 | null): SaveV1 | null {
+export function replayChanges(known: Save, changes: readonly SaveChange[], accepted: Save | null): Save | null {
   let next = known;
   for (const change of changes) {
     const joined = joinChange(next, change);
@@ -163,7 +166,7 @@ export async function commitSave(db: SaveDb, request: CommitRequest): Promise<Co
 export function claimGuest(
   db: SaveDb, slot: CloudSlot, guest: GuestKey, player: SaveKey,
   writer: Pick<CommitRequest, 'device' | 'build' | 'now'>, current: () => boolean,
-): Promise<SaveV1 | 'claimed-elsewhere' | null> {
+): Promise<Save | 'claimed-elsewhere' | null> {
   return withSaveTransaction(db, async (store) => {
     const pointer = await store.get(guestPointer(slot));
     const active = await currentGuest(store, slot, pointer);
@@ -178,7 +181,7 @@ export function claimGuest(
     // the source guest stops being selectable on this device.
     const verified = parseSave(await store.get(player));
     if (!verified) throw new Error('save: the new profile could not be read yet');
-    await store.put(verified, lastGoodKey(player));
+    await store.put(wireSave(verified), lastGoodKey(player));
     await store.put(newGuest(slot), guestPointer(slot));
     if (!current()) throw new Error('save: this sign-in changed while the guest copy was opening');
     return claimed.save;
@@ -209,34 +212,38 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Rea
   const [rawMain, rawLastGood] = await Promise.all([store.get(slot), store.get(lastGoodKey(slot))]);
   const main = parseSave(rawMain);
   const lastGood = parseSave(rawLastGood);
-  const newerMain = readNewerSave(rawMain);
-  const newerBackup = readNewerSave(rawLastGood);
-  if (newerMain || newerBackup) {
-    // Each record contributes at most once. Prefer today's visible copy,
-    // then the newer main and finally its backup. Never repair either here.
-    const readable = [main, lastGood, newerMain?.readable, newerBackup?.readable].filter((s): s is SaveV1 => !!s);
-    return { kind: 'newer', readable };
-  }
-  if (rawMain !== undefined && !main) await setAside(store, slot, rawMain, now);
-  if (rawLastGood !== undefined && !lastGood) await setAside(store, lastGoodKey(slot), rawLastGood, now);
+  if (isFutureSave(rawMain) || isFutureSave(rawLastGood)) return { kind: 'newer', readable: joinAll([main, lastGood]) };
 
   const known = joinAll([main, lastGood, request.base]) ?? emptySave(request.device, request.build, now);
   const { changes, accepted } = request.openingChanges?.() ?? request;
-  const next = replayChanges(known, changes, accepted);
-  if (!next) throw new Error('save: the combined progress needs more room, so the device copy is unchanged');
+  const joined = replayChanges(known, changes, accepted);
+  if (!joined) {
+    // As in the earlier reader, prefer shape 1, then main, then backup.
+    // A single shape 2 copy also stays separate when the visit cannot fit.
+    const readable = lastGood?.schema === WALLET_SCHEMA ? main ?? lastGood
+      : main?.schema === WALLET_SCHEMA ? lastGood ?? main : null;
+    if (readable && !parseSave(accepted ? mergeSaves(known, accepted) : known)) {
+      return { kind: 'capacity', readable };
+    }
+    throw new Error('save: the combined progress needs more room, so the device copy is unchanged');
+  }
+  // A held join leaves both keys in place. Set a copy aside only before replacing it.
+  if (rawMain !== undefined && !main) await setAside(store, slot, rawMain, now);
+  if (rawLastGood !== undefined && !lastGood) await setAside(store, lastGoodKey(slot), rawLastGood, now);
+  const next = wireSave(joined);
   if (main && canonicalJson(next) === canonicalJson(main)) {
-    if (!lastGood) await store.put(main, lastGoodKey(slot));
+    if (!lastGood) await store.put(wireSave(main), lastGoodKey(slot));
     return { kind: 'stored', save: main, key: slot };
   }
   const written = stampSave(next, request, now);
   // Never write anything that would not read back: a merge that falls outside the schema is a bug, not a save.
   if (!parseSave(written)) throw new Error('save: the merged save did not validate, so nothing was written');
-  await Promise.all([store.put(written, slot), store.put(main ?? written, lastGoodKey(slot))]);
+  await Promise.all([store.put(written, slot), store.put(wireSave(main ?? written), lastGoodKey(slot))]);
   return { kind: 'stored', save: written, key: slot };
 }
 
-function joinAll(saves: readonly (SaveV1 | null)[]): SaveV1 | null {
-  return saves.reduce<SaveV1 | null>((joined, save) => (save ? (joined ? mergeSaves(joined, save) : save) : joined), null);
+function joinAll(saves: readonly (Save | null)[]): Save | null {
+  return saves.reduce<Save | null>((joined, save) => (save ? (joined ? mergeSaves(joined, save) : save) : joined), null);
 }
 
 /** Keeps an unreadable record under a dated key before its own key is rewritten. Nothing here is ever deleted. */

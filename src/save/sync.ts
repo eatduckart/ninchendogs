@@ -18,7 +18,8 @@ import type { SyncState } from '../ui/types';
 import { mergeSaves, sameProgress, stampSave } from './merge';
 import { isFutureSave, parseSave } from './schema';
 import type { CloudSlot } from './slot';
-import type { SaveV1 } from './types';
+import { WALLET_SCHEMA, type Save } from './types';
+import { wireSave } from './wallet';
 
 export { CLOUD_SLOTS, cloudSlotFor, type CloudSlot } from './slot';
 
@@ -43,17 +44,17 @@ export interface CloudSaves {
    * once when another device writes meanwhile, so it must be pure. Rejects as the transaction
    * does (offline included: lite transactions need the server).
    */
-  exchange(slot: CloudSlot, decide: (raw: unknown) => SaveV1 | null): Promise<void>;
+  exchange(slot: CloudSlot, decide: (raw: unknown) => Save | null): Promise<void>;
   /** Removes the requested online copies together in one atomic batch. Missing copies are fine. */
   removeSlots(slots: readonly CloudSlot[]): Promise<void>;
 }
 
 export type CloudDecision =
-  /** A later schema or complete shape 2 record stays online for its own build. */
+  /** Leave later schemas and unfamiliar room choices online for their own build. */
   | { readonly kind: 'newer' }
   /** This build cannot parse it: leave it, and keep a copy aside on this device. */
   | { readonly kind: 'unreadable' }
-  | { readonly kind: 'joined'; readonly merged: SaveV1; readonly write: SaveV1 | null; readonly cloud: SaveV1 | null };
+  | { readonly kind: 'joined'; readonly merged: Save; readonly write: Save | null; readonly cloud: Save | null };
 
 /** A join that falls outside the schema is a bug, not a save: nothing is written. */
 export class UnwritableJoin extends Error {
@@ -66,8 +67,8 @@ interface Writer {
 }
 
 /** Pure: what one sync does with the device's save and the stored doc. */
-export function reconcileCloud(local: SaveV1, raw: unknown, writer: Writer, now: number): CloudDecision {
-  let cloud: SaveV1 | null = null;
+export function reconcileCloud(local: Save, raw: unknown, writer: Writer, now: number): CloudDecision {
+  let cloud: Save | null = null;
   if (raw !== undefined) {
     if (isFutureSave(raw)) return { kind: 'newer' };
     cloud = parseSave(raw);
@@ -81,7 +82,9 @@ export function reconcileCloud(local: SaveV1, raw: unknown, writer: Writer, now:
   // checked.rev is at least cloud.rev, so the stamp is strictly higher, as the rules require.
   const written = parseSave(stampSave(checked, writer, now));
   if (!written) throw new UnwritableJoin('sync: the stamped save did not validate, so nothing was written');
-  return { kind: 'joined', merged: checked, write: written, cloud };
+  // A device can still use the original shape, but a cloud record never moves to a lower schema.
+  const write = cloud?.schema === WALLET_SCHEMA ? written : wireSave(written);
+  return { kind: 'joined', merged: checked, write, cloud };
 }
 
 /** A Firebase error's code (e.g. 'unavailable', 'auth/network-request-failed'), never its message. */
@@ -152,7 +155,7 @@ export function createCloudSync(deps: CloudSyncDeps): CloudSync {
   let checkTimer: number | null = null;
   let checking = false;
   /** The progress the last reached sync left the device and the cloud agreeing on (or holding). */
-  let lastChecked: SaveV1 | null = null;
+  let lastChecked: Save | null = null;
   /** The unreadable online copy last kept aside (as JSON), so a held sync keeps each one once. */
   let keptAside: string | null = null;
 
@@ -176,33 +179,39 @@ export function createCloudSync(deps: CloudSyncDeps): CloudSync {
     }, delay);
   }
 
-  /** Keep a newer view out of sync in both directions. A blocking close
+  /** Keep a held view out of sync in both directions. A blocking close
    * means another tab is upgrading storage, so wait then too, even before
    * this visit has read the replacement record. */
-  function holdNewerDevice(reason: SyncReason): boolean {
-    if (session.real.unavailableReason.peek() !== 'newer') return false;
-    state.value = 'held';
-    report('held-newer', reason, null, null);
+  function holdDevice(reason: SyncReason): boolean {
+    const hold = session.real.syncHold();
+    if (!hold) return false;
+    if (hold === 'newer') {
+      state.value = 'held';
+      report('held-newer', reason, null, null);
+    } else {
+      state.value = 'waiting';
+      report('not-reached', reason, 'join-outside-schema', null);
+    }
     return true;
   }
 
   async function once(reason: SyncReason): Promise<void> {
     const token = generation;
     clearRetry();
-    if (holdNewerDevice(reason)) return;
+    if (holdDevice(reason)) return;
     state.value = 'syncing';
     const local = session.real.current();
     let decision: CloudDecision | null = null;
     let seen: unknown;
     try {
       await cloud.exchange(slot, (raw) => {
-        if (!isCurrent() || session.real.unavailableReason.peek() === 'newer') return null;
+        if (!isCurrent() || session.real.syncHold()) return null;
         seen = raw;
         decision = reconcileCloud(local, raw, writer, writer.now());
         return decision.kind === 'joined' ? decision.write : null;
       });
     } catch (error) {
-      if (token !== generation || !isCurrent() || holdNewerDevice(reason)) return;
+      if (token !== generation || !isCurrent() || holdDevice(reason)) return;
       const code = codeOf(error);
       state.value = 'waiting';
       report('not-reached', reason, code, null);
@@ -215,7 +224,7 @@ export function createCloudSync(deps: CloudSyncDeps): CloudSync {
       scheduleRetry();
       return;
     }
-    if (token !== generation || !isCurrent() || holdNewerDevice(reason)) return;
+    if (token !== generation || !isCurrent() || holdDevice(reason)) return;
     failures = 0;
     const done = decision as CloudDecision | null;
     if (!done) {

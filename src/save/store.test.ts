@@ -7,8 +7,10 @@ import * as deviceDb from './db';
 import { DB_NAME, STORE_NAME, connectSaveDb, lastGoodKey, type SaveDb } from './db';
 import { exportText, parseExportText } from './exportFile';
 import { canonicalJson, emptySave, EMPTY_DOG_PROGRESS, MAX_DOGS, MAX_SEEN, parseSave } from './schema';
-import { beginSaveStore, openMemoryStore, openSaveStore, type SaveStatus, type SaveStoreOptions } from './store';
-import type { SaveV1 } from './types';
+import { beginSaveStore, openMemoryStore, openSaveStore, type SaveStatus, type SaveStore, type SaveStoreOptions } from './store';
+import type { Save } from './types';
+import { withWallet } from './wallet';
+import original from './schema1.fixture.json';
 
 let clockMs = 1_000;
 const options = (extra: Partial<SaveStoreOptions> = {}): SaveStoreOptions => ({
@@ -18,9 +20,9 @@ const options = (extra: Partial<SaveStoreOptions> = {}): SaveStoreOptions => ({
   writeDelayMs: 5,
   ...extra,
 });
-const feed = (dog = 'dog-a') => (s: SaveV1): SaveV1 => applyEvents(s, [{ kind: 'care', dog, what: 'meal' }], clockMs);
-const play = (s: SaveV1): SaveV1 => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'play' }], clockMs);
-const mealsOf = (save: SaveV1, dog = 'dog-a'): number => save.dogs[dog]?.meals ?? 0;
+const feed = (dog = 'dog-a') => (s: Save): Save => applyEvents(s, [{ kind: 'care', dog, what: 'meal' }], clockMs);
+const play = (s: Save): Save => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'play' }], clockMs);
+const mealsOf = (save: Save, dog = 'dog-a'): number => save.dogs[dog]?.meals ?? 0;
 
 async function testDb(): Promise<SaveDb> {
   const db = await connectSaveDb(() => undefined);
@@ -130,7 +132,7 @@ describe('openSaveStore round trip', () => {
   });
 
   it.each([false, true])('keeps two strokes in the first device write after a slow open, returning %s', async (returning) => {
-    const stroke = (s: SaveV1) => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'pet' }], clockMs);
+    const stroke = (s: Save) => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'pet' }], clockMs);
     const prior = await openSaveStore('preview', options());
     const key = prior.guestKey('preview')!;
     if (returning) prior.update(stroke);
@@ -378,6 +380,93 @@ describe('changes only add', () => {
   });
 });
 
+describe('wallet compatibility on the device', () => {
+  it('keeps a pending wallet change with a counted play on an immediate reopen', async () => {
+    const store = await openSaveStore('main', options({ writeDelayMs: 60_000 }));
+    store.update((s) => ({ ...withWallet(s), earned: 5, owned: { 'linen-box': { count: 1, paid: 4 } } }));
+    store.update(play);
+    try {
+      const next = await openSaveStore('main', options());
+      expect(next.current()).toMatchObject({
+        schema: 2, earned: 5, owned: { 'linen-box': { count: 1, paid: 4 } }, dogs: { 'dog-a': { plays: 1 } },
+      });
+    } finally {
+      await store.flush();
+    }
+  });
+
+  it('keeps the original shape in both copies until wallet data is actually written', async () => {
+    const db = await testDb();
+    const key = 'main:player:first';
+    const backup = lastGoodKey(key);
+    await db.put(STORE_NAME, original, key);
+    const visit = await openSaveStore(key, options());
+    expect(visit.current()).toEqual(original);
+    expect(await db.get(STORE_NAME, key)).toEqual(original);
+    expect(await db.get(STORE_NAME, backup)).toEqual(original);
+    visit.update((s) => withWallet(feed()(s)));
+    await visit.flush();
+    expect(await db.get(STORE_NAME, key)).toMatchObject({ schema: 1, dogs: { 'dog-a': { meals: 5 } } });
+    expect(await db.get(STORE_NAME, backup)).toEqual(original);
+    visit.update((s) => ({ ...withWallet(s), earned: 5 }));
+    await visit.flush();
+    expect(await db.get(STORE_NAME, key)).toMatchObject({ schema: 2, earned: 5 });
+    expect(await db.get(STORE_NAME, backup)).toMatchObject({ schema: 1, dogs: { 'dog-a': { meals: 5 } } });
+    visit.update(feed());
+    await visit.flush();
+    expect(await db.get(STORE_NAME, backup)).toMatchObject({ schema: 2, earned: 5 });
+    const again = await openSaveStore(key, options());
+    expect(again.current()).toMatchObject({ schema: 2, earned: 5, dogs: { 'dog-a': { meals: 6 } } });
+    expect(await again.importText(exportText(parseSave(original)!, 123))).toBe(true);
+    expect(again.current()).toMatchObject({ schema: 2, earned: 5, dogs: { 'dog-a': { meals: 6 } } });
+    db.close();
+  });
+
+  it.each([1, 2])('copies a guest and its backup into a profile with schema %i', async (schema) => {
+    const db = await testDb();
+    const key = 'main:player:joined';
+    const profile = parseSave(original)!;
+    await db.put(STORE_NAME, profile, key);
+    const guest = await openSaveStore('main', options());
+    const generation = guest.guestKey('main');
+    expect(generation).not.toBeNull();
+    guest.update(feed('dog-c'));
+    guest.update((save) => {
+      const wallet = withWallet(save);
+      return schema === 1 ? wallet : { ...wallet, earned: 16, owned: { 'book-stack': { count: 2, paid: 6 } } };
+    });
+    const joined = await guest.claimFor('main', key, () => true);
+    expect(joined).toMatchObject({ schema, dogs: { 'dog-a': { meals: 4 }, 'dog-c': { meals: 1 } } });
+    if (schema === 2) expect(joined).toMatchObject({ earned: 16, owned: { 'book-stack': { count: 2, paid: 6 } } });
+    expect(await db.get(STORE_NAME, key)).toEqual(joined);
+    expect(await db.get(STORE_NAME, lastGoodKey(key))).toEqual(joined);
+    const next = await openSaveStore('main', options());
+    expect(next.guestKey('main')).not.toBe(generation);
+    expect(next.current()).toMatchObject({ schema: 1, dogs: {} });
+    db.close();
+  });
+
+  it('replays each local increment once across simultaneous writes and repeated imports', async () => {
+    const a = await openSaveStore('main', options());
+    const b = await openSaveStore('main', options({ device: 'device-b' }));
+    for (const visit of [a, b]) {
+      visit.update((s) => {
+        const before = withWallet(s);
+        return { ...before, earned: before.earned + 3 };
+      });
+    }
+    await Promise.all([a.flush(), b.flush()]);
+    const later = await openSaveStore('main', options());
+    expect(later.current()).toMatchObject({ schema: 2, earned: 6 });
+    const copy = exportText({ ...withWallet(later.current()), owned: { 'linen-box': { count: 2, paid: 5 } } }, 321);
+    for (let i = 0; i < 2; i++) expect(await later.importText(copy)).toBe(true);
+    await later.flush();
+    expect((await openSaveStore('main', options())).current()).toMatchObject({
+      schema: 2, earned: 6, owned: { 'linen-box': { count: 2, paid: 5 } },
+    });
+  });
+});
+
 describe('two tabs', () => {
   it('keeps both tabs’ progress when they write at the same time', async () => {
     const a = await openSaveStore('main', options({ device: 'device-a' }));
@@ -418,6 +507,52 @@ describe('unreadable data', () => {
     const store = await openSaveStore('main', options());
     expect(mealsOf(store.current())).toBe(1);
     expect(await db.get(STORE_NAME, (await asideKeys(db))[0]!)).toBe('garbled');
+  });
+
+  it.each([
+    ['current', 'piece'], ['current', 'field'], ['backup', 'piece'], ['backup', 'field'],
+  ])('keeps both copies intact with a later %s copy and an unfamiliar %s', async (slot, extension) => {
+    const db = await testDb();
+    const readable = feed()(emptySave('device-a', 'build-1', 500));
+    const future = {
+      ...withWallet(emptySave('device-b', 'build-2', 600)), earned: 3,
+      owned: { 'later-piece': { count: 1, paid: 1 } },
+      placement: extension === 'field'
+        ? { chosenAt: 700, placed: [], floor: 1 }
+        : { chosenAt: 700, placed: [{ piece: 'later-piece', copy: 1, turns: 1, cell: { x: 1, z: 2 } }] },
+    };
+    const current = slot === 'current' ? future : readable;
+    const backup = slot === 'current' ? readable : future;
+    await db.put(STORE_NAME, current, 'main');
+    await db.put(STORE_NAME, backup, lastGoodKey('main'));
+    const store = await openSaveStore('main', options());
+    expect(store.unavailableReason.value).toBe('newer');
+    expect(mealsOf(store.current())).toBe(1);
+    store.update(feed());
+    expect(await store.flushDurable()).toEqual({ ok: false, reason: 'newer' });
+    expect(await store.retryStorage()).toBe(false);
+    expect(mealsOf(store.current())).toBe(2);
+    expect(JSON.stringify(await db.get(STORE_NAME, 'main'))).toBe(JSON.stringify(current));
+    expect(JSON.stringify(await db.get(STORE_NAME, lastGoodKey('main')))).toBe(JSON.stringify(backup));
+    expect(await asideKeys(db)).toEqual([]);
+  });
+
+  it('sets aside a repeated copy even when a new placement field is present', async () => {
+    const db = await testDb();
+    const piece = { piece: 'later-piece', copy: 1, turns: 1, cell: { x: 1, z: 2 } };
+    const repeated = {
+      ...withWallet(emptySave('device-b', 'build-2', 600)), earned: 3,
+      owned: { 'later-piece': { count: 1, paid: 1 } },
+      placement: { chosenAt: 700, placed: [piece, piece], floor: 1 },
+    };
+    await db.put(STORE_NAME, repeated, 'main');
+    await db.put(STORE_NAME, feed()(emptySave('device-a', 'build-1', 500)), lastGoodKey('main'));
+    const store = await openSaveStore('main', options());
+    expect(store.status.value).toBe('saved');
+    expect(mealsOf(store.current())).toBe(1);
+    const aside = await asideKeys(db);
+    expect(aside).toHaveLength(1);
+    expect(await db.get(STORE_NAME, aside[0]!)).toEqual(repeated);
   });
 
   it('never overwrites a save from a newer build, and keeps this visit in memory', async () => {
@@ -777,6 +912,87 @@ describe('a guest on the first device read', () => {
     expect([mealsOf(next.current()), mealsOf(next.current(), 'dog-b')]).toEqual([1, 2]);
   });
 
+  async function duringGuestRead(
+    visit: SaveStore, match: (key: string) => boolean, act: (tx: IDBTransaction) => void,
+  ) {
+    const { get } = IDBObjectStore.prototype;
+    let calls = 0;
+    const reads = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (this: IDBObjectStore, key) {
+      const request = get.call(this, key);
+      if (typeof key === 'string' && match(key)) {
+        request.addEventListener('success', () => {
+          calls++;
+          act(this.transaction);
+        });
+      }
+      return request;
+    });
+    try {
+      expect(await visit.retryStorage()).toBe(false);
+      expect(calls).toBe(1);
+    } finally {
+      reads.mockRestore();
+    }
+  }
+
+  describe.each([1, 2] as const)('guest records in shape %i', (schema) => {
+    async function withMeals(slot: Site) {
+      const store = await counted(slot, 'dog-b', 2);
+      if (schema === 2) {
+        store.update((s) => ({ ...withWallet(s), earned: 7 }));
+        expect(await store.flushDurable()).toEqual({ ok: true });
+      }
+      expect(store.current().schema).toBe(schema);
+      return store;
+    }
+
+    it.each(['main', 'preview'] as const)('keeps a late meal apart after a claim in %s', async (slot) => {
+      const first = await withMeals(slot);
+      const visit = await interrupted(slot, (k) => k === first.guestKey(slot));
+      const player = `${slot}:player:a` as const;
+      const claimed = await first.claimFor(slot, player, () => true);
+      expect(claimed).toMatchObject(schema === 2 ? { schema, earned: 7 } : { schema });
+      const db = await testDb();
+      try {
+        const fresh = await db.get(STORE_NAME, `${slot}:current-guest`);
+        if (!deviceDb.isGuestKey(fresh, slot)) throw new Error('the next guest needs a key');
+        expect(await db.get(STORE_NAME, fresh)).toBeUndefined();
+        await duringGuestRead(visit, (k) => k === lastGoodKey(fresh), () => visit.update(feed()));
+        expect(visit.unavailableReason.value).toBe('separate');
+        const file = parseExportText(await visit.exportBlob().text())!;
+        expect([file.schema, mealsOf(file), mealsOf(file, 'dog-b')]).toEqual([1, 1, 0]);
+        expect(await db.get(STORE_NAME, player)).toEqual(claimed);
+        expect(await db.get(STORE_NAME, lastGoodKey(player))).toEqual(claimed);
+        // The new slot can get its first empty pair, never that meal or the earlier wallet.
+        const empty = await db.get(STORE_NAME, fresh);
+        const saved = parseSave(empty);
+        expect(saved?.schema).toBe(1);
+        expect(saved?.dogs).toEqual({});
+        expect(await db.get(STORE_NAME, lastGoodKey(fresh))).toEqual(empty);
+      } finally {
+        db.close();
+      }
+    });
+
+    it.each(['main', 'preview'] as const)('keeps the key across a second interrupted read in %s', async (slot) => {
+      const first = await withMeals(slot);
+      const visit = await interrupted(slot, (k) => k === first.guestKey(slot));
+      globalThis.indexedDB = new IDBFactory();
+      await duringGuestRead(visit, (k) => deviceDb.isGuestKey(k, slot), (tx) => tx.abort());
+      expect(visit.unavailableReason.value).toBe('unavailable');
+      expect(await records()).toBe('[[],[]]');
+      const second = await withMeals(slot);
+      expect(second.guestKey(slot)).not.toBe(first.guestKey(slot));
+      const before = await records();
+      visit.update(feed());
+      expect(await visit.retryStorage()).toBe(false);
+      expect(visit.unavailableReason.value).toBe('separate');
+      expect(await records()).toBe(before);
+      const file = parseExportText(await visit.exportBlob().text())!;
+      expect([file.schema, mealsOf(file), mealsOf(file, 'dog-b')]).toEqual([1, 1, 0]);
+    });
+  });
+
   it('keeps a local-only visit apart from a new guest', async () => {
     const db = await testDb();
     await db.put(STORE_NAME, 'local-only', 'main:current-guest');
@@ -865,8 +1081,8 @@ describe('a guest on the first device read', () => {
 });
 
 describe('edits during a guest retry', () => {
-  const stroke = (s: SaveV1) => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'pet' }], clockMs);
-  const strokes = (s: SaveV1) => s.dogs['dog-a']?.pets ?? 0;
+  const stroke = (s: Save) => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'pet' }], clockMs);
+  const strokes = (s: Save) => s.dogs['dog-a']?.pets ?? 0;
 
   async function returning(slot: 'main' | 'preview') {
     const connect = vi.fn(connectSaveDb);

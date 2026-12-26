@@ -5,9 +5,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { applyEvents } from './apply';
 import { connectSaveDb, lastGoodKey, STORE_NAME, type SaveDb } from './db';
 import { openSaveStore } from './store';
-import type { SaveV1 } from './types';
+import type { Save } from './types';
 
-const stroke = (s: SaveV1) => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'pet' }], 1000);
+const stroke = (s: Save) => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'pet' }], 1000);
 const options = { device: 'device-a', build: 'build-1', now: () => 1000 };
 let db: SaveDb;
 

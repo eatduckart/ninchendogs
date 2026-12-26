@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_DOGS, MAX_SEEN, canonicalJson, dogEntry, emptySave, isDogKey, isFutureSave, parseSave } from './schema';
-import { SAVE_SCHEMA, type SaveV1 } from './types';
+import { SAVE_SCHEMA, WALLET_SCHEMA, type SaveV1 } from './types';
 
 const valid = (): SaveV1 => ({
   schema: SAVE_SCHEMA,
@@ -56,7 +56,7 @@ describe('parseSave', () => {
     ['an object with a custom prototype', () => Object.assign(Object.create({ inherited: true }) as Raw, raw())],
     ['a missing key', () => { const r = raw(); delete r.seen; return r; }],
     ['an extra key', () => ({ ...raw(), wants: {} })],
-    ['schema 2', () => ({ ...raw(), schema: 2 })],
+    ['schema 2 without the wallet fields', () => ({ ...raw(), schema: 2 })],
     ['schema as text', () => ({ ...raw(), schema: '1' })],
     ['schema 0', () => ({ ...raw(), schema: 0 })],
     ['a negative rev', () => ({ ...raw(), rev: -1 })],
@@ -106,9 +106,17 @@ describe('parseSave', () => {
 });
 
 describe('isFutureSave', () => {
-  it('recognises only saves from a newer schema', () => {
-    expect(isFutureSave({ schema: SAVE_SCHEMA + 2 })).toBe(true);
-    expect(isFutureSave({ schema: SAVE_SCHEMA + 1 })).toBe(false);
+  it('distinguishes a later schema from both complete and incomplete wallets', () => {
+    const incomplete = { ...valid(), schema: WALLET_SCHEMA };
+    const wallet = { ...incomplete, earned: 4, owned: {}, placement: null };
+    expect(parseSave(incomplete)).toBeNull();
+    expect(isFutureSave(incomplete)).toBe(false);
+    expect(parseSave(wallet)).toEqual({ ...wallet, seen: ['hint.feed', 'hint.pet'] });
+    expect(isFutureSave(wallet)).toBe(false);
+    const later = { ...wallet, placement: { chosenAt: 8, placed: [], colour: 'blue' } };
+    expect(parseSave(later)).toBeNull();
+    expect(isFutureSave(later)).toBe(true);
+    expect(isFutureSave({ schema: WALLET_SCHEMA + 1 })).toBe(true);
     expect(isFutureSave({ schema: SAVE_SCHEMA })).toBe(false);
     expect(isFutureSave({ schema: 2.5 })).toBe(false);
     expect(isFutureSave({ schema: '2' })).toBe(false);
