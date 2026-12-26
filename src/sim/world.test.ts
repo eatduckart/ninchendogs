@@ -8,7 +8,7 @@ import { distance } from './math';
 import { mealPoint, propExit, standOff } from './navigation';
 import type { SimDog } from './state';
 import { fakeContext, fakePack, randomPlay, runFor } from './testing';
-import { SIM_DT, WANT_CAP, type SimContext, type Vec2 } from './types';
+import { SIM_DT, WANT_CAP, type Intent, type SimContext, type Vec2 } from './types';
 import { NOTICE_AT, noticeableWant } from './wants';
 import { createWorld, stepWorld } from './world';
 
@@ -211,17 +211,26 @@ describe('stepWorld', () => {
   it('steps three dogs in well under 0.2 ms on average', () => {
     const ctx = fakeContext(packs());
     const input = randomIntents(12);
-    let world = runFor(createWorld(ctx, { seed: 8, roster: ROSTER }), ctx, 10, input).world;
+    const start = runFor(createWorld(ctx, { seed: 8, roster: ROSTER }), ctx, 10, input).world;
+    // One stretch of play, kept so that every reading below times the same work.
+    const plays: (readonly Intent[])[] = [];
+    let played = start;
+    for (let i = 0; i < 1000; i++) {
+      const intents = input(played);
+      plays.push(intents);
+      played = stepWorld(played, intents, ctx);
+    }
     // Only this benchmark reads a timer: Node's monotonic clock, never the sim.
     const timer = (globalThis as unknown as { process: { hrtime: { bigint(): bigint } } }).process.hrtime;
-    // The best of three stretches of 1000 steps, one after another, so other test files running alongside
-    // (the full suite runs them in parallel) do not decide it: the bound itself is unchanged.
-    const steps = 1000;
+    // The best of ten readings, so that neither the first readings, before Node has compiled the code,
+    // nor other test files running alongside decide it. The bound is unchanged.
     let msPerStep = Infinity;
-    for (let run = 0; run < 3; run++) {
+    for (let reading = 0; reading < 10; reading++) {
+      let world = start;
       const started = timer.bigint();
-      for (let i = 0; i < steps; i++) world = stepWorld(world, input(world), ctx);
-      msPerStep = Math.min(msPerStep, Number(timer.bigint() - started) / 1e6 / steps);
+      for (const intents of plays) world = stepWorld(world, intents, ctx);
+      msPerStep = Math.min(msPerStep, Number(timer.bigint() - started) / 1e6 / plays.length);
+      expect(world).toEqual(played);
     }
     expect(msPerStep).toBeLessThan(0.2);
   });
