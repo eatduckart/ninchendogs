@@ -104,6 +104,8 @@ describe('a turn on the spot with a toy close by', () => {
     ['about to sit', () => ({ kind: 'rest', posture: 'sit', goal: null, facing: null, hold: 8, settledAt: null, until: 40 })],
     ['about to lie down', () => ({ kind: 'rest', posture: 'lie', goal: null, facing: null, hold: 8, settledAt: null, until: 40 })],
     ['keeping the player company', () => ({ kind: 'player', stage: 'stay', called: false, until: 30 })],
+    ['asking, with its bark in the middle of it', () => ({ kind: 'ask', stage: 'face', stageUntil: 2, until: 18 })],
+    ['begging', () => ({ kind: 'beg', until: 30 })],
   ];
   it.each(doing)('ends clear of the toys within 2.5 s, and never sits or lies on one: %s', (_what, routine) => {
     let turns = 0;
@@ -144,26 +146,73 @@ describe('a turn on the spot with a toy close by', () => {
     expect(turns).toBeGreaterThan(5);
   });
 
-  it('looks for room first, also while another toy is in the air', () => {
-    let roomy = 0;
-    for (const pack of DOG_PACKS) for (const off of offs) for (const side of sides) {
-      const start = standing(pack, SPOTS.rug, off, [[0, Math.sign(off) * side]]);
-      const first = (w0: World, act: (i: number) => readonly Intent[]): SimDog['mind']['turnStep'] => {
-        let w = w0;
-        for (let i = 0; i < 3 * SIM_HZ; i++) {
-          w = stepWorld(w, act(i), ctx);
-          if (dogOf(w, pack.id).mind.turnStep) return dogOf(w, pack.id).mind.turnStep;
-        }
-        return null;
-      };
-      const calm = first(start, () => []);
+  it.each(each)('looks for room first, also while another toy is in the air', (pack) => {
+    // A toy that comes down across the room, still in the air as the dog looks.
+    const key = TOYS[1]!, from = { x: 0.95, z: 1 };
+    const tossed = { pos: from, heldBy: null, inFlight: { from, to: { x: 0.95, z: 0.6 }, startedAt: 0, duration: 4, height: 0, arc: 0.3 } };
+    /** Its first turn past or beside the toys, and whether a toy was in the air as it began. */
+    const first = (start: World): { readonly over: boolean; readonly flying: boolean } | null => {
+      let w = start;
+      for (let i = 0; i < 3 * SIM_HZ; i++) {
+        w = stepWorld(w, [], ctx);
+        const step = dogOf(w, pack.id).mind.turnStep;
+        if (step) return { over: step.over === true, flying: Object.values(w.toys).some((t) => t?.inFlight) };
+      }
+      return null;
+    };
+    let meanwhile = 0;
+    for (const off of offs) for (const side of sides) {
+      const start = standing(pack, SPOTS.rug, off, [[0, Math.sign(off) * side]]), calm = first(start);
       if (!calm || calm.over) continue;
-      roomy++;
-      // A second toy comes down across the room meanwhile.
-      const key = TOYS[1]!, far = { ...start, toys: { ...start.toys, [key]: { pos: { x: 0.9, z: 0.9 }, heldBy: null, inFlight: null } } } as World;
-      expect(first(far, (i) => (i === 0 ? [{ kind: 'toss-toy', toy: key, to: { x: 0.85, z: 0.5 } }] : []))?.over ?? false, `${off} degrees off, ${side} m aside`).toBe(false);
+      const with2 = first({ ...start, toys: { ...start.toys, [key]: tossed } } as World);
+      expect(with2?.over, `${off} degrees off, ${side} m aside`).toBe(false);
+      if (with2?.flying) meanwhile++;
     }
-    expect(roomy).toBeGreaterThan(5);
+    expect(meanwhile).toBeGreaterThan(5);
+  });
+
+  const near = fakeContext(DOG_PACKS, { features: { 'home.closeUp': 'close-up' } });
+  it.each(each)('is finished, with its step off, when a close visit begins at any moment of it', (pack) => {
+    let begun = 0;
+    for (const off of offs) for (const side of sides) for (const toys of [[[0, Math.sign(off) * side]], [[0, side], [0, -side]]] as const) for (const wait of [0, 0.2, 0.4, 0.6, 0.8, 1.1, 1.5]) {
+      let w = standing(pack, SPOTS.rug, off, toys), i = 0;
+      for (; i < 3 * SIM_HZ && !dogOf(w, pack.id).mind.turnStep?.over; i++) w = stepWorld(w, [], near);
+      for (let k = 0; k < wait * SIM_HZ; k++) w = stepWorld(w, [], near);
+      if (!dogOf(w, pack.id).mind.turnStep?.over) continue;
+      begun++;
+      // Six seconds of strokes, then the rest of the stay.
+      let on = 0, longest = 0;
+      for (let t = 0; t < 26 * SIM_HZ; t++) {
+        const touch: Intent[] = t <= 6 * SIM_HZ && t % 15 === 0 ? [{ kind: 'pet', dog: pack.id, region: 'back', phase: t === 0 ? 'start' : t === 6 * SIM_HZ ? 'end' : 'move', strokeSpeed: 80 }] : [];
+        w = stepWorld(w, t === 0 ? [{ kind: 'attend', dog: pack.id }, ...touch] : touch, near);
+        on = under(w, pack.id, 0.01).length > 0 ? on + 1 / SIM_HZ : 0;
+        longest = Math.max(longest, on);
+      }
+      expect(longest, `${off} degrees off, ${toys.length} toys ${side} m aside, ${wait} s into it`).toBeLessThanOrEqual(3);
+    }
+    expect(begun).toBeGreaterThan(10);
+  });
+
+  it('does not step off the toy it is after in a game, nor walk over it, and comes to it sooner than it did', () => {
+    let turned = 0, picked = 0;
+    for (const pack of DOG_PACKS) for (const off of offs) {
+      // The toy it is after lies almost behind it, on the short way round to the viewer; the others on either side of it, as tight as it gets.
+      const toy = TOYS[0]!, aside = -Math.sign(off) * 160 * DEG;
+      let w = standing(pack, SPOTS.rug, off, [[Math.cos(aside) * 0.24, Math.sin(aside) * 0.24], [-0.05, 0.18], [-0.05, -0.18]], { kind: 'toy', toy, tossed: false, stage: 'chase', toPlayer: false, detour: null, points: [], leg: 0, teased: false, stageUntil: 0, until: 40 });
+      let past = false;
+      for (let i = 0; i < 15 * SIM_HZ && dogOf(w, pack.id).holding !== toy; i++) {
+        const was = w;
+        w = stepWorld(w, [], ctx);
+        const step = dogOf(w, pack.id).mind.turnStep;
+        past ||= step?.over === true;
+        if (step?.over && step.to && !under(was, pack.id).includes(toy)) expect(under(w, pack.id, 0.005), `${off} degrees off`).not.toContain(toy);
+      }
+      if (past) turned++;
+      if (dogOf(w, pack.id).holding === toy) picked++;
+    }
+    expect(turned).toBe(offs.length * DOG_PACKS.length);
+    // (While it counted that toy as one to step off, it came to it in 1 of these 12; on main before this, in none.)
+    expect(picked).toBeGreaterThanOrEqual(6);
   });
 
   it.runIf(roster.length > 1).each(each)('keeps its room from another dog', (pack) => {

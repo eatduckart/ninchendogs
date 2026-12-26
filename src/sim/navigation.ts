@@ -268,16 +268,18 @@ const STEP_OFF_CLEAR_M = [FOOTPRINT_GAP_M, 0.01] as const;
 
 /**
  * Where a dog standing over a toy lying out steps to, without turning, so that none is under its paws or body (`under`)
- * any more: the nearest such spot it gets to, clear of the other dogs (`others`) and the furniture. `toys` have their own sizes.
+ * any more: the nearest such spot it gets to, clear of the other dogs (`others`) and the furniture. `toys` have their own sizes; `every` has those it may be over as well.
  * The goal lies ARRIVE_M past the spot, as in turnSpot. Null when it is over none, or when there is no such spot.
  */
 export function stepOff(
-  pos: Vec2, heading: number, self: Footprint, under: Footprint, body: Footprint, toys: readonly Neighbour[], others: readonly Neighbour[],
+  pos: Vec2, heading: number, self: Footprint, under: Footprint, body: Footprint, toys: readonly Neighbour[], every: readonly Neighbour[], others: readonly Neighbour[],
   pack: { readonly radius: number; readonly walkSpeed: number }, layout: HomeLayout,
 ): Vec2 | null {
   const clear = (at: Vec2, room: number): boolean => toys.every((n) => clearance({ pos: at, heading, footprint: under }, n) >= room);
   if (clear(pos, 0)) return null;
   const props = rims(layout), { radius, walkSpeed } = pack;
+  // (It passes over none that is not under it already, as on any other walk.)
+  const beside = every.filter((n) => clearance({ pos, heading, footprint: under }, n) >= 0);
   let second: Vec2 | null = null;
   const ways = STEP_OFF_WAYS.map((w) => ({ ...w, dir: forwardOf(heading + w.rad), at: pos, open: true }));
   for (let by = TURN_SPOT_STEP_M; by <= STEP_OFF_ON_M + 1e-9; by += TURN_SPOT_STEP_M) {
@@ -285,7 +287,8 @@ export function stepOff(
       if (!w.open || by > w.most + 1e-9) continue;
       const on = (m: number): Vec2 => ({ x: pos.x + w.dir.x * m, z: pos.z + w.dir.z * m });
       const at = on(by), from = { pos: w.at, heading }, to = { pos: at, heading };
-      w.open = isFree(at, radius, layout) && footprintsAllow(from, to, self, others) && footprintsAllow(from, to, body, props);
+      w.open = isFree(at, radius, layout) && footprintsAllow(from, to, self, others) && footprintsAllow(from, to, body, props) &&
+        beside.every((n) => clearance({ pos: at, heading, footprint: under }, n) >= 0);
       w.at = at;
       const roomy = w.open && clear(at, STEP_OFF_CLEAR_M[0]);
       if (!w.open || (!roomy && (second || !clear(at, STEP_OFF_CLEAR_M[1])))) continue;

@@ -428,6 +428,7 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
     // Both keep the full footprint gap, muzzle and every other neighbour.
     // Only the turn onto its food, on its place there and the short way round, may then come nearer to a toy than that
     // gap (the owner, 2026-12-22): never over it at any point of the turn. A toy it would pass over holds it as before.
+    // (A turn past the toys, `pastToys`, leaves them all out.)
     const ontoFood = turn?.meal && !w.round ? target : null;
     const neighbours = w.pastToys ? w.neighbours.filter((n) => !n.toy || n.dog) : !turn ? w.neighbours : w.neighbours.flatMap((n) => {
       if (!n.toy || n.dog) return [n];

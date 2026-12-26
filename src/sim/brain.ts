@@ -136,7 +136,7 @@ const TURN_STEP_MAX_S = 5;
 const TURN_OVER_S = 0.8;
 /** A turn shorter than this is not begun for it: well over TURNED_RAD, where it would be over at once. */
 const TURN_OVER_MIN_RAD = 0.35;
-/** Held part-way through it, the dog looks this often for a step off the toy from there (offToys). */
+/** Held part-way through it, or round with no way off yet, the dog looks this often for a step off the toy from there (offToys). */
 const TURN_OVER_HELD_S = 0.25;
 /** It is over once the dog faces this near the way it turns to (as near as body.ts counts as facing it). */
 const TURNED_RAD = 0.2;
@@ -156,9 +156,9 @@ function turnRoom(dog: SimDog, face: NonNullable<Desire['face']>, c: BrainContex
     self, { front: pawsOf(self).front, rear: drawn.rear, halfWidth: drawn.halfWidth }, toys, c.neighbours.filter((n) => !n.toy), pack, layout, out, dog.mind.routine.kind === 'attend');
 }
 
-/** The toys lying about as bodies of their own size (restingToyBodies has them all as large as the longest). */
-const ownSize = (c: BrainContext): Neighbour[] =>
-  lyingToys(c.scratch.toys, null).map((t) => ({ pos: t.pos, radius: 0, heading: 0, footprint: { front: 0, rear: 0, halfWidth: t.reach }, toy: true }));
+/** The toys lying about, or about to where they come down, as bodies of their own size (restingToyBodies has them all as large as the longest). */
+const ownSize = (c: BrainContext, except: ToyId | null = null): Neighbour[] =>
+  lyingToys(c.scratch.toys, except).map((t) => ({ pos: t.pos, radius: 0, heading: 0, footprint: { front: 0, rear: 0, halfWidth: t.reach }, toy: true }));
 
 /** A dog's paws, body and hind end as drawn, tail and all; its raised head passes over low things. */
 function drawnBody(pack: DogPack, holding: boolean, self: Neighbour['footprint']): Neighbour['footprint'] {
@@ -166,11 +166,17 @@ function drawnBody(pack: DogPack, holding: boolean, self: Neighbour['footprint']
   return { front: pawsOf(self).front, rear: drawn.rear, halfWidth: drawn.halfWidth };
 }
 
-/** Where a dog facing `heading` steps to so that no toy is under its paws or body: 'clear' when none is, null when it cannot (navigation stepOff). */
-function offToys(pos: Vec2, heading: number, holding: boolean, low: boolean, toys: readonly Neighbour[], c: BrainContext): Vec2 | 'clear' | null {
-  const under = pawsOf(footprint(c.pack, holding)), self = withHead(c.pack, holding, low);
+/** The toy a dog is after in its game. */
+const fetching = (dog: SimDog): ToyId | null => (dog.mind.routine.kind === 'toy' ? dog.mind.routine.toy : null);
+
+/**
+ * Where a dog facing `heading` steps to so that no toy is under its paws or body: 'clear' when none is, null when it cannot (navigation stepOff).
+ * The toy it is `after` does not count, as it means to stand right by that one; it does not walk over it either.
+ */
+function offToys(pos: Vec2, heading: number, holding: boolean, low: boolean, after: ToyId | null, c: BrainContext): Vec2 | 'clear' | null {
+  const toys = ownSize(c, after), under = pawsOf(footprint(c.pack, holding)), self = withHead(c.pack, holding, low);
   if (toys.every((n) => clearance({ pos, heading, footprint: under }, n) >= 0)) return 'clear';
-  return stepOff(pos, heading, self, under, drawnBody(c.pack, holding, self), toys, c.neighbours.filter((n) => !n.toy), c.pack, c.layout);
+  return stepOff(pos, heading, self, under, drawnBody(c.pack, holding, self), toys, ownSize(c), c.neighbours.filter((n) => !n.toy), c.pack, c.layout);
 }
 
 /** Headings it may come round to instead, off facing the viewer, when it would end over a toy facing the way it wants to. */
@@ -185,7 +191,7 @@ const PAST_TOYS_RAD = [0, 25, -25, 50, -50, 75, -75].map((deg) => (deg * Math.PI
 function turnPastToys(dog: SimDog, face: NonNullable<Desire['face']>, holding: boolean, c: BrainContext): { readonly face: number; readonly round: number | null; readonly then: Vec2 | null } | null {
   const wanted = faceHeading(face, dog.pos, c.layout.player) ?? dog.heading, low = HEAD_DOWN.has(dog.action), self = withHead(c.pack, holding, low);
   if (turnClear(dog.pos, dog.heading, wanted, self, c.neighbours.filter((n) => n.toy))) return null;
-  const others = c.neighbours.filter((n) => !n.toy), body = drawnBody(c.pack, holding, self), edges = rims(c.layout), toys = ownSize(c);
+  const others = c.neighbours.filter((n) => !n.toy), body = drawnBody(c.pack, holding, self), edges = rims(c.layout), after = fetching(dog);
   const toViewer = headingTo(dog.pos, viewerPoint(c.layout)), off = (h: number): number => Math.abs(angleDelta(wanted, h));
   const turns = [wanted, ...PAST_TOYS_RAD.map((rad) => angleDelta(0, toViewer + rad)).sort((a, b) => off(a) - off(b))].flatMap((heading) => {
     const left = angleDelta(dog.heading, heading), short = Math.sign(left) || 1;
@@ -197,7 +203,7 @@ function turnPastToys(dog: SimDog, face: NonNullable<Desire['face']>, holding: b
     return round === undefined ? [] : [{ face: heading, round: round === short ? null : round }];
   });
   for (const turn of turns) {
-    const end = offToys(dog.pos, turn.face, holding, false, toys, c);
+    const end = offToys(dog.pos, turn.face, holding, false, after, c);
     if (end) return { ...turn, then: end === 'clear' ? null : end };
   }
   return null;
@@ -908,19 +914,21 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // (Not while it noses a toy aside, no body it keeps clear of meanwhile (world.ts), nor while a toy is in the air.)
   const mayTurn = (turnHeldFor > 0 || m.turnStep != null) && free && !atCare && (!nudge || nudge.stage === 'done') && Object.values(scratch.toys).every((t) => !t?.inFlight);
   // (Begun where it settled short of a place, it is not drawn back there before it is done.)
-  // (One begun late, below, goes on while a toy is in the air. Past the toys it is seen through, whatever the dog would do next, so it is never
-  // left standing over one. A close visit ends either, and nosing a toy aside the first.)
+  // (One begun late, below, goes on while a toy is in the air, until a close visit begins or it noses a toy aside.)
+  // (Past the toys it is seen through, with its step off, whatever the dog would do next: a one-shot plays in between, and a close visit
+  // or a call waits for it. So it is not left over a toy, but where it finds no way off in time.)
   // (A hand laid on it meanwhile leaves it to finish; a dog after a toy has its own ways round, fetch.ts.)
   // (Nor while the other dog, for which it let its turn be, is still right by it.)
   const letBe = turnLetBe(dog, giveWay, selfSpace, dogs);
   const sameStay = m.turnStep && (petting !== null || (goal === null ? m.turnStep.stay === null : m.turnStep.stay !== null && distance(goal, m.turnStep.stay) < SAME_GOAL_M));
   const going = m.turnStep?.over
-    ? free && d.routine.kind !== 'attend'
+    ? dog.posture === 'stand' && onFloor
     : (m.turnStep?.late ? free && !atCare && d.routine.kind !== 'attend' && (!nudge || nudge.stage === 'done') : mayTurn) && sameStay && !letBe;
   let turnStep = going && m.turnStep && m.turnStep.until > now ? m.turnStep : null;
+  if (turnStep?.over && d.body.gesture !== null) turnStep = { ...turnStep, until: turnStep.until + SIM_DT };
   // (A step that gets nowhere ends at once, as when giving way.)
   // (Stepping off a toy, it looks for another way off instead, for as long as it has.)
-  if (turnStep?.to && turnStep.until - now < TURN_STEP_MAX_S - PRESS_ROUND_S && dog.speed < MOVING_MPS) {
+  if (turnStep?.to && d.body.gesture === null && turnStep.until - now < TURN_STEP_MAX_S - PRESS_ROUND_S && dog.speed < MOVING_MPS) {
     turnStep = turnStep.over ? { ...turnStep, to: null, then: null, until: turnStep.until - PRESS_ROUND_S } : null;
   }
   const heldSteps = Math.round(turnHeldFor / SIM_DT);
@@ -949,17 +957,17 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     // (Past the toys, it steps off one still under it before it does anything else.)
     // (Held part-way after all, by another dog that has come up, it steps off from there.)
     const round = Math.abs(left) < ALIGN_RAD, partWay = m.turnStep?.over === true && heldSteps > 0 && heldSteps % Math.round(TURN_OVER_HELD_S / SIM_DT) === 0;
-    if (turnStep.over && !turnStep.to && (round || partWay)) {
-      const off = offToys(dog.pos, dog.heading, d.holding !== null, HEAD_DOWN.has(dog.action), ownSize(c), c) ?? (round ? turnStep.then ?? null : null);
-      if (off === 'clear' || (off === null && round)) turnStep = null;
-      // (With no way off for now, it goes on trying to come round, and looks again.)
-      else if (off) turnStep = { ...turnStep, to: off };
+    if (turnStep.over && !turnStep.to && ((round && now >= (turnStep.again ?? 0)) || partWay)) {
+      const off = offToys(dog.pos, dog.heading, d.holding !== null, HEAD_DOWN.has(dog.action), fetching(dog), c) ?? (round ? turnStep.then ?? null : null);
+      // (With no way off for now, it goes on trying to come round and looks again in a moment; or it goes where it was going.)
+      if (off === 'clear' || (off === null && round && goal !== null)) turnStep = null;
+      else turnStep = { ...turnStep, to: off, again: now + TURN_OVER_HELD_S };
     }
     if (!turnStep) { /* It is done, clear of the toys. */ } else if (turnStep.to) desire = { ...desire, posture: 'stand', goal: turnStep.to, gait: 'walk', face: null, loop: 'idle', ...(inside ? {} : { back: true }) };
     else if (Math.abs(left) < TURNED_RAD && !turnStep.over) turnStep = null;
     else {
       if (turnStep.round !== null && Math.sign(left) === turnStep.round) turnStep = { ...turnStep, round: null };
-      desire = { ...desire, goal: null, face, ...(turnStep.over ? { posture: 'stand', loop: 'idle' } : {}) };
+      desire = { ...desire, goal: null, face, ...(turnStep.over ? { posture: 'stand', loop: petting ? 'petted' : 'idle' } : {}) };
     }
   }
   // A reach down to pick a toy up waits in the queue only while something still wants it (its fetch at the
