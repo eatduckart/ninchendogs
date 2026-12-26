@@ -88,7 +88,8 @@ export interface CommitRequest {
   readonly slot: SaveKey;
   /** A guest chooses its generation only on first open. Later writes stay bound to it. */
   readonly guest?: CloudSlot;
-  readonly openingGuest?: boolean;
+  /** While opening, remember the first stored key and compare it on every retry. */
+  readonly matchesOpeningGuest?: (key: SaveKey) => boolean;
   /** What this session already holds (null when opening). */
   readonly base: SaveV1 | null;
   /** Local changes made since `base`, replayed in order on top of what is stored. */
@@ -135,15 +136,22 @@ export async function commitSave(db: SaveDb, request: CommitRequest): Promise<Co
     const pointer = await store.get(guestPointer(request.guest));
     // A browser clear can leave this tab with the only copy. Restore it for local
     // play, keeping it out of automatic claims when the ownership record is gone.
-    if (!request.openingGuest && request.base && pointer === undefined &&
+    if (!request.matchesOpeningGuest && request.base && pointer === undefined &&
         await store.get(request.guest) === undefined && await store.get(lastGoodKey(request.guest)) === undefined) {
       await store.put('local-only', guestPointer(request.guest));
       return reconcile(store, { ...request, slot: request.guest });
     }
     const key = await currentGuest(store, request.guest, pointer) ?? request.guest;
-    if (!request.openingGuest && request.slot !== key) {
+    // A fresh key exists only inside this transaction until it commits. Only the
+    // stored pointer or a local-only guest in the site slot identifies an earlier visit.
+    const existing = key === pointer || key === request.guest;
+    const moved = request.matchesOpeningGuest
+      ? existing && !request.matchesOpeningGuest(key)
+      : request.slot !== key;
+    if (moved) {
       if (request.changes.length) return { kind: 'separate' };
-      const result = await reconcile(store, { ...request, slot: key, base: null });
+      // A late edit still belongs to the first visit. Check for it back in the store.
+      const result = await reconcile(store, { ...request, slot: key, base: null, openingChanges: undefined });
       return { ...result, movedGuest: true };
     }
     return reconcile(store, { ...request, slot: key });
