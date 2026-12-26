@@ -36,6 +36,14 @@ function canEarn(store: SaveStore): boolean {
     store.unavailableReason.peek() === 'unavailable' && !store.syncHold());
 }
 
+/** Returning to a connected guest with pending edits goes straight to a write.
+ * That view stays provisional through any retries until its balance is ready. */
+function awaitingRead(store: SaveStore): boolean {
+  const status = store.status.peek();
+  return status === 'opening' || store.syncHold() === 'capacity' ||
+    ((status === 'saving' || status === 'unsaved') && store.walletBalance() === null);
+}
+
 function eligible(visit: Visit, step: number, events: readonly Care[]): Care[] {
   const actions: Care[] = [];
   if (step < visit.startsAt) return actions;
@@ -169,7 +177,7 @@ function begin(store: SaveStore, visit: Visit = { steps: 0, startsAt: 0, nextStr
       void store.flush();
     }
   }
-  if (store.status.peek() === 'opening' || store.syncHold() === 'capacity') {
+  if (awaitingRead(store)) {
     const held: HeldCare[] = [];
     visit.opening = { pets: new Map(), held };
     store.prepareOnOpen(() => {
@@ -188,8 +196,8 @@ function begin(store: SaveStore, visit: Visit = { steps: 0, startsAt: 0, nextStr
         return (save) => earn(save, actions, now);
       };
     });
-    const stop = store.status.subscribe((status) => {
-      if (status === 'opening' || store.syncHold() === 'capacity') return;
+    const stop = store.status.subscribe(() => {
+      if (awaitingRead(store)) return;
       stop();
       settle();
     });
@@ -204,7 +212,7 @@ export function createCareWriter() {
     let visit: Visit | undefined;
     if (playerCareKinds) {
       visit = visits.get(store);
-      if (!visit || (!visit.opening && (store.status.peek() === 'opening' || store.syncHold() === 'capacity'))) {
+      if (!visit || (!visit.opening && awaitingRead(store))) {
         visit = begin(store, visit);
         visits.set(store, visit);
       }
