@@ -311,6 +311,62 @@ describe('hand lifts in the ordinary room', () => {
     expect(ends[0]).toEqual(ends[1]);
   });
 
+  // Same-view roster changes can keep a previous key timer (2026-12-26).
+  // Check the intent sequence again when that timer changes on main.
+  it.each([
+    { keyAt: 30, extend: false, endAt: 120 }, // 400 ms into the hand stroke.
+    { keyAt: 80, extend: false, endAt: 170 }, // More than 1.2 s into it.
+    { keyAt: 30, extend: true, endAt: 182 },
+  ])('keeps a pending key out of a new hand stroke through frame $endAt', async ({ keyAt, extend, endAt }) => {
+    const r = await room();
+    r.hand(b, 'start');
+    r.frames(1, keyAt);
+    r.game.actions.pet(a);
+    r.frames(keyAt + 1, 90);
+    r.hand(b, 'end', 'lift');
+    r.game.actions.setWhoIsHome([a]);
+    r.frames(91, 92);
+    if (extend) r.game.actions.pet(a);
+    r.frames(93, 96);
+    expect(r.lifts()).toEqual([]);
+    r.hand(a, 'start');
+    r.frames(97, endAt - 1);
+    const ends = () => sentIntents().filter(i => i.kind === 'pet' && i.phase === 'end');
+    expect(ends()).toHaveLength(0);
+    r.frames(endAt, endAt + 1);
+    expect(ends()).toHaveLength(1);
+    r.hand(a, 'move');
+    r.frames(endAt + 2, 186);
+    r.hand(a, 'end', 'lift');
+    r.frames(187, 192);
+    expect(r.lifts()).toEqual([]);
+
+    // Both endpoints of this next stroke fall on whole milliseconds.
+    r.hand(a, 'start');
+    r.frames(193, 282);
+    r.hand(a, 'end', 'lift');
+    r.frames(283, 286);
+    expect(r.lifts()).toEqual([[a, 1500]]);
+  });
+
+  it('keeps the guest input sequence when an old key ends under a new hand', async () => {
+    const r = await room(false);
+    r.game.actions.pet(a);
+    r.frames(1, 6);
+    r.game.actions.setWhoIsHome([a]);
+    r.frames(7, 12);
+    r.hand(a, 'start');
+    r.frames(13, 92);
+    r.hand(a, 'move');
+    r.frames(93, 102);
+    r.hand(a, 'end', 'lift');
+    r.frames(103, 110);
+    expect(r.calls.every(args => args.length === 4)).toBe(true);
+    expect(sentIntents().filter(i => i.kind === 'pet').map(i => [i.phase, i.strokeSpeed])).toEqual([
+      ['start', 120], ['start', 80], ['end', 120], ['move', 80], ['end', 80],
+    ]);
+  });
+
   it('only the uninterrupted slow part reaches the room and an overlap never counts', async () => {
     const r = await room();
     r.hand(a, 'start');
