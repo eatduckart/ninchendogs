@@ -367,6 +367,54 @@ describe('hand lifts in the ordinary room', () => {
     ]);
   });
 
+  it('keeps an earlier key separate even if a hand from that home lifts first', async () => {
+    const r = await room();
+    r.hand(a, 'start');
+    r.frames(1, 80);
+    r.game.actions.pet(a);
+    r.frames(81, 90);
+    r.game.actions.setWhoIsHome([a]);
+    r.hand(a, 'end', 'lift');
+    r.frames(91, 96);
+    r.hand(a, 'start');
+    r.frames(97, 186);
+    r.hand(a, 'end', 'lift');
+    r.frames(187, 192);
+    expect(r.lifts()).toEqual([]);
+
+    r.game.actions.pet(a);
+    r.frames(193, 286);
+    expect(r.lifts()).toEqual([[a, 1500]]);
+  });
+
+  it.each([
+    { earlierKey: false, next: 'key' }, { earlierKey: true, next: 'key' },
+    { earlierKey: false, next: 'hand' }, { earlierKey: true, next: 'hand' },
+  ])('keeps a hand held through a group change separate from a new $next (earlier key $earlierKey)', async ({ earlierKey, next }) => {
+    const r = await room();
+    r.hand(a, 'start');
+    r.frames(1, 24);
+    if (earlierKey) r.game.actions.pet(a);
+    r.frames(25, 60);
+    r.game.actions.setWhoIsHome([a]);
+    r.frames(61, 66);
+    if (next === 'key') r.game.actions.pet(a);
+    else r.hand(a, 'start');
+    r.frames(67, 144);
+    r.hand(a, 'end', 'lift'); // The earlier hand, 1.3 s into the new input.
+    r.frames(145, 156);
+    if (next === 'hand') r.hand(a, 'end', 'lift');
+    r.frames(157, 162);
+    expect(r.lifts()).toEqual([]);
+
+    if (next === 'hand') r.game.actions.pet(a);
+    else r.hand(a, 'start');
+    r.frames(163, 252);
+    if (next === 'key') r.hand(a, 'end', 'lift');
+    r.frames(253, 258);
+    expect(r.lifts()).toEqual([[a, 1500]]);
+  });
+
   it('only the uninterrupted slow part reaches the room and an overlap never counts', async () => {
     const r = await room();
     r.hand(a, 'start');
