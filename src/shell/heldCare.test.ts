@@ -90,6 +90,102 @@ afterEach(() => {
 describe.each(['main', 'preview'] as const)('first complete read in %s', (site) => {
   const strokeInterval = 20 * SIM_HZ;
 
+  describe.each(['current', 'backup'] as const)('when the first read paused at the %s reply', (turn) => {
+    it.each(['both', 'count', 'tally'])('compares a second opening with a rise in %s', async (change) => {
+      const record = `${site}:guest:abc` as const;
+      await db.put(STORE_NAME, record, `${site}:current-guest`);
+      await db.put(STORE_NAME, earlier, record);
+      let available = false;
+      const store = await openSaveStore(site, {
+        ...writer, connect: (closed) => available ? connectSaveDb(closed) : Promise.resolve(null),
+      });
+      const step = createCareWriter();
+      step(store, actions(drink));
+      for (let i = 1; i < strokeInterval - 1; i++) step(store, actions());
+      available = true;
+      expect(await interrupted(turn, () => {
+        const read = store.retryStorage();
+        step(store, actions());
+        return read;
+      }, record)).toBe(false);
+      const next = { ...earlier, earned: change === 'count' ? 7 : 8 };
+      const remote = change === 'tally' ? next : applyEvents(next, [stroke], 1000);
+      await db.put(STORE_NAME, remote, record);
+      const read = store.retryStorage();
+      step(store, actions(stroke, meal, drink));
+      expect(store.walletBalance()).toBeNull();
+      expect(await read).toBe(true);
+      const earned = change === 'tally' ? 11 : 10;
+      const joined = { earned, dogs: { a: { pets: change === 'tally' ? 1 : 2, drinks: 2, meals: 1 } } };
+      expect(store.current()).toMatchObject(joined);
+      expect((await openSaveStore(site, writer)).current()).toMatchObject(joined);
+    });
+  });
+
+  describe.each(['opening', 'before retry', 'after interruption'])('a file %s', (when) => {
+    it.each([false, true])('counts only the stroke the file adds, same dog %s', async (same) => {
+      const record = `${site}:guest:abc` as const;
+      await db.put(STORE_NAME, record, `${site}:current-guest`);
+      const start = applyEvents(earlier, [stroke], 1000);
+      await db.put(STORE_NAME, start, record);
+      let available = false;
+      const store = await openSaveStore(site, {
+        ...writer, connect: (closed) => available ? connectSaveDb(closed) : Promise.resolve(null),
+      });
+      const step = createCareWriter();
+      for (let i = 0; i < 1452; i++) step(store, actions());
+      available = true;
+      const read = when === 'opening' && store.retryStorage();
+      if (read) step(store, actions());
+      const copy = applyEvents({ ...start, earned: 8 }, [same ? stroke : second], 1000);
+      expect(store.joinCopy(copy)).toBe(true);
+      expect(store.joinCopy(copy)).toBe(true);
+      if (when === 'after interruption') {
+        expect(await interrupted('backup', () => {
+          const trial = store.retryStorage();
+          step(store, actions());
+          return trial;
+        }, record)).toBe(false);
+      }
+      if (!read) {
+        step(store, actions(stroke));
+        expect(store.current()).toMatchObject({ earned: 8 });
+        expect(store.walletBalance()).toBeNull();
+      }
+      expect(await (read || store.retryStorage())).toBe(true);
+      step(store, actions(stroke));
+      await store.flush();
+      const earned = same ? 8 : 9;
+      const pets = (same ? 3 : 2) + (read ? 0 : 1);
+      expect((await openSaveStore(site, writer)).current()).toMatchObject({ earned, dogs: { a: { pets } } });
+    });
+  });
+
+  it('reads a file after the earlier care in the same queue', async () => {
+    const record = `${site}:guest:abc` as const;
+    await db.put(STORE_NAME, record, `${site}:current-guest`);
+    const start = applyEvents(earlier, [stroke], 1000);
+    await db.put(STORE_NAME, start, record);
+    let available = false;
+    const store = await openSaveStore(site, {
+      ...writer, connect: (closed) => available ? connectSaveDb(closed) : Promise.resolve(null),
+    });
+    const step = createCareWriter();
+    for (let i = 0; i < strokeInterval; i++) step(store, actions());
+    available = true;
+    const read = store.retryStorage();
+    step(store, actions(stroke));
+    for (let i = 1; i <= 30; i++) step(store, actions());
+    // The earlier stroke already brings the count to two. The file adds only to the total.
+    expect(store.joinCopy(applyEvents({ ...start, earned: 8 }, [stroke], 1000))).toBe(true);
+    expect(await read).toBe(true);
+    expect(store.current()).toMatchObject({ earned: 9, dogs: { a: { pets: 2 } } });
+    for (let i = 31; i < strokeInterval; i++) step(store, actions());
+    step(store, actions(stroke));
+    await store.flush();
+    expect((await openSaveStore(site, writer)).current()).toMatchObject({ earned: 10, dogs: { a: { pets: 3 } } });
+  });
+
   it.each([false, true])('counts a shared stroke during a drink write, player pour %s', async (player) => {
     const record = `${site}:guest:abc` as const;
     await db.put(STORE_NAME, record, `${site}:current-guest`);
