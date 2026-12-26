@@ -13,7 +13,6 @@ const roster = DOG_PACKS.map(pack => pack.id);
 const home = createWorld(fakeContext(DOG_PACKS), { seed: 80, roster });
 const camera = new Vector3(0, 1, 2);
 const timing = { wallDt: SIM_DT, simDt: SIM_DT, camera, lookTarget: camera.clone() };
-const lifted = (dog: string) => new Map([[dog, 1500]]);
 
 for (const [index, pack] of DOG_PACKS.entries()) {
   it.each(['stand', 'sit'] as const)(`one slow stroke adds only a small wag in %s · pack ${index + 1}`, posture => {
@@ -30,7 +29,7 @@ for (const [index, pack] of DOG_PACKS.entries()) {
     const seat = posture === 'sit' ? 1 : 0;
     const gain = seat ? pack.seatedTailGain ?? 1 : 1;
     for (let i = 1; i <= 90; i++) {
-      const answer = wag.step({ ...timing, state, lifts: i === 1 ? lifted(pack.id) : undefined }, base);
+      const answer = wag.step({ ...timing, state, roomLiftMs: i === 1 ? 1500 : null }, base);
       const extra = i <= 37 ? 0.25 * Math.sin(Math.PI * (i / 60) / 0.625) ** 2 : 0;
       expect(answer.tailWag).toBeCloseTo(base.tailWag + extra, 10);
       expect(answer).toEqual({ ...base, tailWag: answer.tailWag });
@@ -64,7 +63,7 @@ function study(dog = standing) {
     },
     release(state = dog, base = calm, simDt = SIM_DT, lookTarget: Vector3 | null = timing.lookTarget) {
       if (input.current(dog.id)) input.pet({ ...pet, phase: 'end', strokeSpeed: 0 }, now(), 'lift');
-      return wag.step({ ...timing, state, simDt, lookTarget, lifts: input.takeLifts() }, base);
+      return wag.step({ ...timing, state, simDt, lookTarget, roomLiftMs: input.takeLifts()?.get(dog.id) }, base);
     },
   };
 }
@@ -127,9 +126,9 @@ it('keeps the seed 80 room turn free of a new wag after the Pet key lifts', () =
     if (world.tick === lift) expect(state.lookAt).toBe('player');
     if (world.tick === lift + 1) expect(state.lookAt).toMatchObject({ x: expect.any(Number), z: expect.any(Number) });
     const base = moodChannels(DOG_PACKS[1].moods[state.mood]);
-    const lifts = world.tick === lift + 1 ? lifted(dog) : undefined;
+    const roomLiftMs = world.tick === lift + 1 ? 1500 : null;
     const lookTarget = state.lookAt === 'player' ? camera : null;
-    expect(wag.step({ ...timing, state, lifts, lookTarget }, base)).toBe(base);
+    expect(wag.step({ ...timing, state, roomLiftMs, lookTarget }, base)).toBe(base);
   }
   expect(contact).toBe(90);
 });

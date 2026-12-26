@@ -9,6 +9,7 @@
 import { Observable } from '@babylonjs/core/Misc/observable';
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import type { DogId } from '../dogs/types';
+import type { HomeFrame } from '../scenes/home/homeScene';
 import { HOME } from '../scenes/home/layout';
 import { headReach } from '../sim/footprint';
 import { fakePack } from '../sim/testing';
@@ -117,12 +118,12 @@ beforeEach(() => {
   startDecoder.mockClear();
 });
 
-it('accepts hand lifts for each dog without changing a room or close-up draw', async () => {
+it.each([undefined, 'today'] as const)('keeps the whole room and close-up draw unchanged with the room wag at %s', async mode => {
   const { createDogActor } = await import('./dogActor');
   const { createWorld } = await import('../sim/world');
   const { fakeContext } = await import('../sim/testing');
   const ready = createGameView(document.createElement('canvas'), PACKS, {
-    ...options, features: { 'home.closeUp': 'close-up' },
+    ...options, features: { 'home.closeUp': 'close-up', ...mode && { 'home.roomWag': mode } },
   });
   await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
   finishDownloads();
@@ -138,7 +139,12 @@ it('accepts hand lifts for each dog without changing a room or close-up draw', a
       if (result.type !== 'return') throw new Error('Waiting for the placed actor');
       return vi.spyOn(await result.value, 'update');
     }));
-    const draw = () => ({ camera: homeCamera.frames.at(-1), actors: updates.map(update => update.mock.lastCall?.[0]) });
+    const draw = () => {
+      const { gripOf, ...room } = homeCamera.update.mock.lastCall?.[0] as HomeFrame;
+      const actors = updates.map(update => update.mock.lastCall?.[0]);
+      for (const actor of actors) expect(actor).not.toHaveProperty('roomLiftMs');
+      return { camera: homeCamera.frames.at(-1), actors, room, grips: roster.map(gripOf) };
+    };
     const both = new Map(roster.map((id, i) => [id, 1200 + 300 * i]));
     // Settle the first draw's elapsed time so the whole frame can be compared.
     view.render(world, world, 1);
@@ -152,11 +158,68 @@ it('accepts hand lifts for each dog without changing a room or close-up draw', a
         const count = homeCamera.frames.length;
         view.render(world, world, 1, subject, stroke, lifts);
         expect(homeCamera.frames).toHaveLength(count + 1);
+        expect(homeCamera.update).toHaveBeenCalledTimes(count + 1);
         for (const update of updates) expect(update).toHaveBeenCalledTimes(count + 1);
         expect(draw()).toEqual(before);
       }
     }
     expect([...both]).toEqual([[roster[0], 1200], [roster[1], 1500]]);
+  } finally {
+    clock.mockRestore();
+    view.dispose();
+  }
+});
+
+it('gives each actor just its own finite positive lift on this room draw, never in a close-up', async () => {
+  const { createDogActor } = await import('./dogActor');
+  const { createWorld } = await import('../sim/world');
+  const { fakeContext } = await import('../sim/testing');
+  const ready = createGameView(document.createElement('canvas'), PACKS, {
+    ...options, features: { 'home.closeUp': 'close-up', 'home.roomWag': 'wag' },
+  });
+  await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
+  finishDownloads();
+  await vi.waitFor(() => expect(sceneReady).not.toBeNull());
+  sceneReady?.();
+  const view = await ready;
+  const clock = vi.spyOn(performance, 'now');
+  try {
+    const roster = PACKS.map(pack => pack.id);
+    const [a, b] = roster;
+    const updates = await Promise.all(vi.mocked(createDogActor).mock.results.slice(-PACKS.length).map(async result => {
+      if (result.type !== 'return') throw new Error('Waiting for the placed actor');
+      return vi.spyOn(await result.value, 'update');
+    }));
+    let world = createWorld(fakeContext(PACKS), { seed: 1, roster });
+    let now = performance.now();
+    view.render(world, world, 1);
+    const draw = (lifts?: ReadonlyMap<DogId, number> | null, closeUp: DogId | null = null) => {
+      clock.mockReturnValue(now += 20);
+      const next = { ...world, t: world.t + 0.02 };
+      view.render(world, next, 1, closeUp, null, lifts);
+      world = next;
+      return updates.map(update => {
+        const frame = update.mock.lastCall![0];
+        expect(frame.simDt).toBeCloseTo(0.02);
+        return frame.roomLiftMs;
+      });
+    };
+    const both = new Map([[a, 1200], [b, 1560], ['visitor', 1900]]);
+    expect(draw(both)).toEqual([1200, 1560]);
+    expect(draw()).toEqual([null, null]);
+    for (const ms of [0, -1, NaN, Infinity, -Infinity]) {
+      expect(draw(new Map([[a, ms], [b, 1234], ['visitor', 1200]]))).toEqual([null, 1234]);
+    }
+    for (const empty of [null, new Map<DogId, number>(), new Map([['visitor', 1500]])]) {
+      expect(draw(empty)).toEqual([null, null]);
+    }
+    expect(draw(both, b)).toEqual([undefined, undefined]);
+    expect(draw()).toEqual([null, null]);
+    expect([...both]).toEqual([[a, 1200], [b, 1560], ['visitor', 1900]]);
+    // The same view can begin a fresh world with a smaller roster.
+    const nextHome = createWorld(fakeContext(PACKS), { seed: 2, roster: [a] });
+    view.render(nextHome, nextHome, 1, null, null, both);
+    expect(updates[0].mock.lastCall![0]).not.toHaveProperty('roomLiftMs');
   } finally {
     clock.mockRestore();
     view.dispose();

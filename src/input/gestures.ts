@@ -30,7 +30,7 @@ export interface ToyDrag {
   floorAt(x: number, y: number, flick?: Flick): Vec2 | null;
 }
 
-type PetEnd = 'lift' | 'interrupted';
+export type PetEnd = 'lift' | 'interrupted';
 
 export function attachGestures(
   canvas: HTMLCanvasElement,

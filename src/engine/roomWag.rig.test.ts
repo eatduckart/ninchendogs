@@ -15,7 +15,6 @@ import { createWorld, stepWorld } from '../sim/world';
 import { createDogActor, type ActorFrame, type DogActor } from './dogActor';
 import { EYE_SHARE, lookTargetFor } from './gazeTarget';
 import * as moods from './moodLayer';
-import { createRoomWag } from './roomWag';
 
 async function shippedModel(pack: DogPack) {
   await MeshoptDecoder.ready;
@@ -60,7 +59,7 @@ interface Amounts {
   shownBase: number;
   shownTotal: number;
 }
-type Draw = (frame: ActorFrame, lifted: boolean) => Amounts;
+type Draw = (frame: ActorFrame, lifted: boolean, room?: boolean) => Amounts;
 
 async function withRig(pack: DogPack, run: (scene: Scene, actor: DogActor, draw: Draw) => void) {
   const engine = new NullEngine();
@@ -69,29 +68,26 @@ async function withRig(pack: DogPack, run: (scene: Scene, actor: DogActor, draw:
   const actor = await createDogActor(scene, pack, await shippedModel(pack), {
     shadows: { add() {}, remove() {} }, signal: new AbortController().signal,
   });
-  const wag = createRoomWag();
-  let sample: Parameters<typeof wag.step>[0];
-  let amounts: Amounts | null;
-  // Only in this test, feed the helper into the real seated gain and rig.
+  // Observe the actor's own addition between the lean and the seated adjustment.
   const seated = moods.seatedTail;
-  const layer = vi.spyOn(moods, 'seatedTail').mockImplementation((base, seat, gain) => {
-    const total = wag.step(sample, base);
-    const shown = seated(total, seat, gain);
-    amounts = {
-      base: base.tailWag, total: total.tailWag,
-      shownBase: seated(base, seat, gain).tailWag, shownTotal: shown.tailWag,
-    };
-    return shown;
-  });
+  const lean = vi.spyOn(moods, 'withLean');
+  const layer = vi.spyOn(moods, 'seatedTail');
   try {
-    run(scene, actor, (frame, lifted) => {
-      sample = { ...frame, lifts: lifted ? new Map([[pack.id, 1500]]) : undefined };
-      amounts = null;
-      actor.update(frame);
-      if (!amounts) throw new Error('Expected the tail layer on every draw');
-      return amounts;
+    run(scene, actor, (frame, lifted, room = true) => {
+      lean.mockClear();
+      layer.mockClear();
+      actor.update(room ? { ...frame, roomLiftMs: lifted ? 1500 : null } : frame);
+      const before = lean.mock.results[0], after = layer.mock.results[0];
+      if (before?.type !== 'return' || after?.type !== 'return') throw new Error('Expected the tail layer on every draw');
+      const [total, seat, gain] = layer.mock.calls[0];
+      const base = before.value;
+      return {
+        base: base.tailWag, total: total.tailWag,
+        shownBase: seated(base, seat, gain).tailWag, shownTotal: after.value.tailWag,
+      };
     });
   } finally {
+    lean.mockRestore();
     layer.mockRestore();
     actor.dispose();
     engine.dispose();
@@ -99,6 +95,34 @@ async function withRig(pack: DogPack, run: (scene: Scene, actor: DogActor, draw:
 }
 
 for (const [i, pack] of DOG_PACKS.entries()) {
+  it(`keeps a standing wag in the room where the hand lifted · pack ${i + 1}`, async () => {
+    const camera = new Vector3(0, 0.667, 1.65);
+    const pose = { x: 0, z: 0, heading: 0, speed: 0 };
+    const stand: DogState = {
+      ...home.dogs[pack.id], pos: pose, heading: 0, speed: 0, posture: 'stand', action: 'idle',
+      posturePhase: null, actionStartedAt: 0, lookAt: 'player', holding: null, petting: null,
+    };
+    await withRig(pack, (_, actor, draw) => {
+      let time = 0;
+      const sample = (state: DogState, lift = false, room = true) => {
+        time += SIM_DT;
+        const { total, base } = draw({ state, simDt: SIM_DT, wallDt: SIM_DT, simTime: time,
+          camera, lookTarget: camera, pose, hand: null, reducedMotion: false }, lift, room);
+        return total - base;
+      };
+      for (const mode of ['ordinary', 'close-up', 'away', 'room']) {
+        const held = { ...stand, petting: { since: time, region: 'back' as const } };
+        for (let i = 0; i < 90; i++) expect(sample(held, false, mode !== 'ordinary')).toBe(0);
+        if (mode === 'away') actor.hide();
+        const start = sample(stand, true, mode === 'room' || mode === 'away');
+        if (mode === 'room') expect(start).toBeGreaterThan(0);
+        else expect(start).toBe(0);
+        expect(sample(stand, false, false)).toBe(0);
+        expect(sample(stand)).toBe(0);
+      }
+    });
+  }, 60_000);
+
   it(`a seated wag keeps the tail clear of the floor in every mood · pack ${i + 1}`, async () => {
     if (!pack.bones.tail?.length) return;
     const camera = new Vector3(0, 0.667, 1.65);

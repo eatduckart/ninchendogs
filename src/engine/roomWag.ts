@@ -1,11 +1,7 @@
-import type { DogId } from '../dogs/types';
 import type { ActorFrame } from './dogActor';
 import { MOOD_RANGE, type MoodChannels } from './moodLayer';
 
-type RoomFrame = Pick<ActorFrame, 'state' | 'simDt' | 'wallDt' | 'camera' | 'lookTarget'> & {
-  /** Confirmed lifts on this draw, with the slow part of each stroke in active milliseconds. */
-  readonly lifts?: ReadonlyMap<DogId, number>;
-};
+type RoomFrame = Pick<ActorFrame, 'state' | 'simDt' | 'wallDt' | 'camera' | 'lookTarget' | 'roomLiftMs'>;
 
 const LONG_S = 1.2;
 const WAG_S = 2 / MOOD_RANGE.wagHz;
@@ -18,7 +14,7 @@ export function createRoomWag() {
   let age = WAG_S;
   let added = 0;
   return {
-    step({ state, lifts, wallDt, simDt, camera, lookTarget }: RoomFrame, base: MoodChannels): MoodChannels {
+    step({ state, roomLiftMs, wallDt, simDt, camera, lookTarget }: RoomFrame, base: MoodChannels): MoodChannels {
       if (state.petting) {
         age = WAG_S;
         if (state.petting.since !== since) acceptedSeconds = 0;
@@ -28,7 +24,7 @@ export function createRoomWag() {
         return base;
       }
 
-      const slowMs = lifts?.get(state.id) ?? 0;
+      const slowMs = roomLiftMs ?? 0;
       if (simDt > 0 && acceptedSeconds >= LONG_S && slowMs >= LONG_S * 1000) {
         age = 0;
         added = 0;

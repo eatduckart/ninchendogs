@@ -28,7 +28,7 @@ function actor(dog = 'a') {
     },
     release(lifts?: ReadonlyMap<string, number>) {
       const frame = {
-        state: { ...state, petting: null }, camera, lookTarget: camera, simDt: SIM_DT, wallDt: SIM_DT, lifts,
+        state: { ...state, petting: null }, camera, lookTarget: camera, simDt: SIM_DT, wallDt: SIM_DT, roomLiftMs: lifts?.get(dog),
       };
       return wag.step(frame, base).tailWag - base.tailWag;
     },
@@ -188,7 +188,7 @@ it('keeps a quick final movement delivered with the lift quiet', () => {
   expect(a.release(input.takeLifts())).toBe(0);
 });
 
-// Rehearse the step and draw boundaries without connecting a game or a view.
+// The intent goes to the next step. Its original active time belongs to the hand.
 function pacedStrokes(cadence: 'full' | 'eased' = 'full', heldMs = 1500) {
   const input = createRoomStrokes();
   let world = home;
@@ -204,26 +204,23 @@ function pacedStrokes(cadence: 'full' | 'eased' = 'full', heldMs = 1500) {
   let pacing = pace({ ...FRESH_PACE, cadence }, 0).state;
   let carry = 0, last = 0;
   type End = 'lift' | 'interrupted';
-  const pending: { intent: Pet; when: number; end?: End }[] = [];
+  const pending: Pet[] = [];
   return {
     input,
     pet(intent: Pet, at: number, end?: End) {
-      pending.push({ intent, when: heldMs + at, end });
+      pending.push(intent);
+      input.pet(intent, heldMs + at, end, world.tick + 1);
     },
     frame(now: number, elapsed = now - last) {
       const tick = tickClock(carry, elapsed);
       carry = tick.carry;
       last = now;
       for (let i = 0; i < tick.steps; i++) {
-        const batch = pending.splice(0);
-        world = stepWorld(world, batch.map(event => event.intent), ctx);
-        for (const { intent, when, end } of batch) input.pet(intent, when, end);
+        world = stepWorld(world, pending.splice(0), ctx);
       }
       const { draw, state } = pace(pacing, now);
       pacing = state;
-      const ready = draw ? input.takeLifts() : undefined;
-      // Even before its step, a later contact invalidates this dog's earlier lift.
-      const lifts = [...(ready ?? [])].filter(([id]) => !pending.some(({ intent }) => intent.dog === id));
+      const lifts = draw ? [...(input.takeLifts(world.tick) ?? [])] : [];
       return { steps: tick.steps, draw, held: held(), lifts };
     },
   };

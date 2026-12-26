@@ -24,7 +24,7 @@ import { createTossQueue } from './tossQueue';
 import type { GameView, Quality } from '../engine/types';
 import type { HudInsets } from '../game/hudInsets';
 import { FOOD_IDS, type FoodId, type ToyId } from '../game/ids';
-import { attachGestures } from '../input/gestures';
+import { attachGestures, type PetEnd } from '../input/gestures';
 import { applyEvents, chooseOutfit, outfitChoice } from '../save/apply';
 import { HOME, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { buildLayout, type Company } from '../scenes/home/arrangement';
@@ -41,6 +41,7 @@ import { lightingTime } from './lightingTime';
 import { floorAim } from './toyAim';
 import { FRESH_PACE, pace, type PaceState } from './pacing';
 import { withPractice } from './practice';
+import { createRoomStrokes } from './roomStrokes';
 import type { SaveSession } from './saveSession';
 
 /** The HUD follows the simulation about ten times a second. */
@@ -137,6 +138,7 @@ export function createGame(deps: GameDeps): Game {
   let paceState: PaceState = FRESH_PACE;
   /** When each button pet ends, in frame time. */
   const petEnds = new Map<DogId, number>();
+  let roomStrokes: ReturnType<typeof createRoomStrokes> | undefined;
   let musicStarted = false;
   let caption: (StepCaption & { readonly until: number; readonly holdUntil: number }) | null = null;
   let captionOptions: CaptionOptions = {};
@@ -234,6 +236,8 @@ export function createGame(deps: GameDeps): Game {
     tosses.choosing(pickingToy);
     tossTime = 0;
     previousFrameWasSlow = false;
+    roomStrokes = features['home.roomWag'] === 'wag' ? createRoomStrokes() : undefined;
+    syncStrokePause();
     ctx = {
       packs: new Map(packs.map((p) => [p.id, p])),
       layout,
@@ -365,15 +369,18 @@ export function createGame(deps: GameDeps): Game {
       perchHeightAt(ctx.layout, state.pos) === 0;
   }
 
-  /**
-   * Every gesture goes to the sim, and nothing else: a tap on a dog is the dog noticing the player,
-   * and a tap on the floor or a prop is the player pointing somewhere. The UI opens nothing (G3).
-   */
-  function gesture(intent: Intent): void {
+  function syncStrokePause(): void {
+    roomStrokes?.setPaused(paused || document.hidden || timeScale === 0 || skipping);
+  }
+
+  /** A gesture opens no UI (G3). The room observes the same input, without changing the sim intent. */
+  function gesture(intent: Intent, end?: PetEnd): void {
     if (intent.kind === 'toss-toy') {
       if (intent.aim && intent.toy === aiming && canAim(aiming, true)) askForToss(aiming, intent.aim);
       return;
     }
+    // The camera wait already measures active milliseconds independently of dev speed.
+    if (intent.kind === 'pet') roomStrokes?.pet(intent, tossTime, end, curr.tick + 1);
     intents.push(intent);
   }
 
@@ -382,7 +389,7 @@ export function createGame(deps: GameDeps): Game {
     for (const [dog, end] of petEnds) {
       if (now < end) continue;
       petEnds.delete(dog);
-      intents.push({ kind: 'pet', dog, phase: 'end', ...BUTTON_PET_STROKE });
+      gesture({ kind: 'pet', dog, phase: 'end', ...BUTTON_PET_STROKE }, 'lift');
     }
   }
 
@@ -393,7 +400,10 @@ export function createGame(deps: GameDeps): Game {
     if (!paced.draw) return;
     // Readiness describes the last draw. A skipped frame must never count as a wider view.
     view.askTossView(tosses.cameraAsk(tossTime, aiming !== null));
-    view.render(from, to, alpha, hud.peek().closeUp);
+    const subject = hud.peek().closeUp;
+    const lifts = roomStrokes?.takeLifts(to.tick);
+    if (lifts && subject === null) view.render(from, to, alpha, subject, null, lifts);
+    else view.render(from, to, alpha, subject);
   }
 
   function advance(view: GameView, elapsed: number, now: number): void {
@@ -440,9 +450,12 @@ export function createGame(deps: GameDeps): Game {
     const elapsed = lastFrame === null ? 0 : now - lastFrame;
     frameTime = now;
     if (!loaded || hud.peek().phase !== 'ready' || document.hidden || paused) {
+      syncStrokePause();
       lastFrame = null;
       return;
     }
+    // A hidden frame can be the only notice of an interruption. Resume with a fresh contact.
+    if (lastFrame === null) syncStrokePause();
     lastFrame = now;
     try {
       advance(loaded.view, elapsed, now);
@@ -548,14 +561,16 @@ export function createGame(deps: GameDeps): Game {
     enterCloseUp(dog) {
       const mode = ctx.features?.['home.closeUp'];
       if (!mode || mode === 'room' || hud.peek().phase !== 'ready' || !ctx.packs.has(dog)) return;
+      roomStrokes?.setCloseUp(true);
       setHud({ closeUp: dog });
     },
     leaveCloseUp() {
+      roomStrokes?.setCloseUp(false);
       setHud({ closeUp: null });
     },
     pet(dog) {
       if (!ctx.packs.has(dog)) return;
-      intents.push({ kind: 'pet', dog, phase: petEnds.has(dog) ? 'move' : 'start', ...BUTTON_PET_STROKE });
+      gesture({ kind: 'pet', dog, phase: petEnds.has(dog) ? 'move' : 'start', ...BUTTON_PET_STROKE });
       petEnds.set(dog, frameTime + BUTTON_PET_MS);
     },
     setOutfit(dog, choice) {
@@ -600,9 +615,11 @@ export function createGame(deps: GameDeps): Game {
     const token = generation;
     let done = 0;
     skipping = true;
+    syncStrokePause();
     const chunk = (): void => {
       if (token !== generation) {
         skipping = false;
+        syncStrokePause();
         return;
       }
       const n = Math.min(SKIP_CHUNK_STEPS, total - done);
@@ -617,6 +634,7 @@ export function createGame(deps: GameDeps): Game {
       }
       prev = curr;
       skipping = false;
+      syncStrokePause();
       refreshHud(frameTime);
     };
     chunk();
@@ -639,6 +657,7 @@ export function createGame(deps: GameDeps): Game {
     setTimeScale(scale) {
       if (!sandboxed()) return;
       timeScale = Number.isFinite(scale) ? Math.min(8, Math.max(0, scale)) : 1;
+      syncStrokePause();
     },
     skipSeconds,
     enterSandbox: () => saves?.enterSandbox(),
@@ -654,6 +673,7 @@ export function createGame(deps: GameDeps): Game {
       // A brief tab switch can begin and end between two animation frames.
       document.addEventListener('visibilitychange', () => {
         lastFrame = null;
+        syncStrokePause();
         retryOnceIfSeen();
       });
       setHud({ roster: rosterLabels() });
@@ -664,6 +684,7 @@ export function createGame(deps: GameDeps): Game {
     setPaused(next) {
       if (next !== paused) lastFrame = null;
       paused = next;
+      syncStrokePause();
     },
     resize() {
       loaded?.view.resize();
