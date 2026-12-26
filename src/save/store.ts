@@ -268,8 +268,9 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
     toMemory('separate');
   }
 
-  /** Replay the visit for display and explicit export only. Do not replace
-   * the writable base or queue with progress from a newer record. */
+  /** Replay the visit for display and explicit export only. A later edit
+   * can keep that view as an in-memory base. Only a bound guest can resume,
+   * and it keeps its own pending edits apart from this view. */
   function showNewer([first, second]: readonly SaveV1[], prior: SaveV1 | null): void {
     if (first) {
       const known = prior ? mergeSaves(prior, first) : first;

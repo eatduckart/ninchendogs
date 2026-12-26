@@ -5,8 +5,8 @@
  * Every write is one read-merge-write transaction: IndexedDB runs read-write transactions on a
  * store one at a time across tabs, so two tabs writing together both keep their progress.
  * Local changes are replayed on top of whatever is stored, so counters stay exact across tabs.
- * Unreadable records are set aside under a dated key and never deleted; a record written by a
- * newer build is left exactly as it is.
+ * A later schema or complete shape 2 record leaves both copies untouched. Otherwise unreadable
+ * records are set aside under a dated key and never deleted.
  */
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPObjectStore } from 'idb';
 import { joinChange, mergeSaves, stampSave } from './merge';

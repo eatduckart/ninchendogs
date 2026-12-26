@@ -49,7 +49,7 @@ export interface CloudSaves {
 }
 
 export type CloudDecision =
-  /** A newer schema: leave it, a newer build reads it. */
+  /** A later schema or complete shape 2 record stays online for its own build. */
   | { readonly kind: 'newer' }
   /** This build cannot parse it: leave it, and keep a copy aside on this device. */
   | { readonly kind: 'unreadable' }
@@ -176,8 +176,9 @@ export function createCloudSync(deps: CloudSyncDeps): CloudSync {
     }, delay);
   }
 
-  /** The local view may include Care from a newer device record. It is
-   * exportable on request, but never a source or target for sync. */
+  /** Keep a newer view out of sync in both directions. A blocking close
+   * means another tab is upgrading storage, so wait then too, even before
+   * this visit has read the replacement record. */
   function holdNewerDevice(reason: SyncReason): boolean {
     if (session.real.unavailableReason.peek() !== 'newer') return false;
     state.value = 'held';

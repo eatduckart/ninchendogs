@@ -150,18 +150,27 @@ function laterArrangement(placed: unknown, counts: ReadonlyMap<string, number>):
     const { piece, copy, turns, cell } = row;
     if (typeof piece !== 'string' || !isCount(copy)) return false;
     const original = isSpotId(piece);
-    if (!original && (counts.get(piece) ?? 0) < copy) return false;
+    if (!original) {
+      const count = counts.get(piece);
+      if (count === undefined) {
+        // A later original has just one copy and no purchase. Today's shop
+        // pieces still need an entry, even when a placement has extra fields.
+        if (isItemId(piece) || copy !== 1 || !RECORD_KEY.test(piece)) return false;
+      } else if (copy > count) return false;
+    }
     const key = `${piece}:${copy}`;
     if (seen.has(key)) return false;
     seen.add(key);
-    // Apply the same cell, copy and turn checks to a later purchase. A
-    // fixed original is still fixed. No translated list ever leaves here.
+    // Check cells, copies and turns even for a later piece. A known fixed
+    // original stays fixed. This stand-in is never part of the save.
     const known = original || isItemId(piece) ? piece : ITEM_IDS[0];
     if (!isArrangement([{ piece: known, copy, turns, cell: { x: cell.x, z: cell.z } }])) return false;
   }
   return true;
 }
 
+/** Hold later schemas and complete shape 2 records, including later room
+ * choices. A new food id or wider bounds will need a later schema. */
 export function isFutureSave(raw: unknown): boolean {
   return readNewerSave(raw) !== null;
 }
