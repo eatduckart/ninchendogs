@@ -363,6 +363,13 @@ export function propExit(pos: Vec2, radius: number, layout: HomeLayout): Vec2 | 
   return settlePoint({ x: inside.x + nx * reach, z: inside.z + nz * reach }, radius, layout);
 }
 
+/**
+ * Whether a dog has come to its goal: near it, and, for one that eats inside a bowl's circle (`exits`), out of
+ * every such circle too. The body goes on backing out until then, and the brain counts it as held up as long.
+ */
+export const cameTo = (pos: Vec2, goal: Vec2, radius: number, layout: HomeLayout, exits: boolean): boolean =>
+  arrived(pos, goal) && !(exits && propExit(pos, radius, layout));
+
 export interface SteerResult {
   readonly pos: Vec2;
   readonly heading: number;

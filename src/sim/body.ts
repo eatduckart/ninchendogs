@@ -9,7 +9,7 @@ import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { clearance, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headSpace, withHead } from './footprint';
 import { ahead, angleDelta, clamp, distance, forwardOf, headingTo, turnToward } from './math';
 import {
-  ALIGN_M, ALIGN_RAD, alignRoute, arrived, backOut, clearPose, footprintsAllow, hop, isFree, perchRoute, propExit, settlePoint, steer, stepStraight, sweepClear, turnKeepsOff, turnRound, type Neighbour,
+  ALIGN_M, ALIGN_RAD, alignRoute, backOut, cameTo, clearPose, footprintsAllow, hop, isFree, perchRoute, settlePoint, steer, stepStraight, sweepClear, turnKeepsOff, turnRound, type Neighbour,
 } from './navigation';
 import { VIEWER_BEYOND_M } from './plan';
 import type { BodyClock, SimDog } from './state';
@@ -359,7 +359,7 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
   const align = desire.align === true;
   const exitProps = pack.meal !== undefined;
   const there = (goal: Vec2): boolean =>
-    align ? distance(f.pos, goal) <= ALIGN_M : arrived(f.pos, goal) && !(exitProps && propExit(f.pos, pack.radius, w.layout));
+    align ? distance(f.pos, goal) <= ALIGN_M : cameTo(f.pos, goal, pack.radius, w.layout, exitProps);
   if (desire.goal && !there(desire.goal)) {
     const speed = desire.gait === 'trot' ? pack.walkSpeed * TROT_FACTOR : pack.walkSpeed;
     // Onto or off a raised seat only by a straight hop from just in front of it (see perchRoute).
