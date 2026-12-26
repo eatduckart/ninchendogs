@@ -5,6 +5,7 @@ import { FOOD_IDS } from '../game/ids';
 import { MAX_OWNED, MAX_PLACED } from '../game/items';
 import { createSaveSession, playerKey, watchSaveProgress } from '../shell/saveSession';
 import { applyEvents, chooseOutfit, markSeen } from './apply';
+import * as deviceDb from './db';
 import { connectSaveDb, lastGoodKey, STORE_NAME, type SaveDb } from './db';
 import { EXPORT_APP, exportText, parseExportText } from './exportFile';
 import { mergeSaves } from './merge';
@@ -192,6 +193,85 @@ describe.each([care, wallet])('a readable copy of shape $schema', (source) => {
   });
 });
 
+it.each([false, true])('keeps an online piece and Care through a slow first read, local edit %s', async (edit) => {
+  const guestStore = await openSaveStore('main', writer);
+  const player = playerKey('main', 'player-a');
+  let resume!: () => void;
+  const waiting = new Promise<void>((resolve) => { resume = resolve; });
+  const session = createSaveSession(guestStore, {
+    ...writer, connect: async (closed) => { await waiting; return connectSaveDb(closed); },
+  });
+  const exchange = vi.fn<CloudSaves['exchange']>(async (_slot, decide) => { decide(wallet); });
+  const onPulled = vi.fn();
+  const sync = createCloudSync({
+    slot: 'main', writer, session, cloud: { exchange, removeSlots: vi.fn() }, onPulled,
+    setTimeout: vi.fn(), clearTimeout: vi.fn(),
+  });
+  const expected = edit ? markSeen(wallet, 'hint.local') : wallet;
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const selected = session.selectPlayer('main', 'player-a');
+    await vi.advanceTimersByTimeAsync(8_001);
+    await selected;
+    expect(session.real.status.value).toBe('opening');
+    if (edit) session.real.update((save) => markSeen(save, 'hint.local'));
+    await sync.run('sign-in');
+    expect(exchange).toHaveBeenCalledOnce();
+    expect(sync.state.value).toBe('synced');
+    progress(session.real.current(), expected);
+    expect(session.real.walletBalance()).toBeNull();
+    expect(onPulled).toHaveBeenCalledOnce();
+    expect(sync.last.value?.result).toBe(edit ? 'pushed-and-pulled' : 'pulled');
+  } finally {
+    vi.useRealTimers();
+    resume();
+    await sync.stop();
+    await session.real.flushDurable();
+  }
+  expect(session.real.status.value).toBe('saved');
+  expect(session.real.walletBalance()).toBe(14);
+  progress(session.real.current(), expected);
+  progress(await db.get(STORE_NAME, player) as Save, expected);
+  progress(await db.get(STORE_NAME, lastGoodKey(player)) as Save, expected);
+  expect(guestStore.current().schema).toBe(SAVE_SCHEMA);
+});
+
+it.each(['main', 'preview'] as const)('joins an arriving online copy while reopening %s', async (slot) => {
+  const guestStore = await openSaveStore(slot, writer);
+  const player = playerKey(slot, 'player-a');
+  let resume!: () => void;
+  const waiting = new Promise<void>((resolve) => { resume = resolve; });
+  const connect = vi.fn<typeof connectSaveDb>(async (closed) => { await waiting; return connectSaveDb(closed); })
+    .mockResolvedValueOnce(null);
+  const session = createSaveSession(guestStore, { ...writer, connect });
+  await session.selectPlayer(slot, 'player-a');
+  session.real.update((save) => markSeen(save, 'hint.local'));
+  const exchange = vi.fn<CloudSaves['exchange']>(async (_slot, decide) => { decide(wallet); });
+  const sync = createCloudSync({
+    slot, writer, session, cloud: { exchange, removeSlots: vi.fn() }, onPulled: vi.fn(),
+    setTimeout: vi.fn(), clearTimeout: vi.fn(),
+  });
+  const retry = session.real.retryStorage();
+  const expected = markSeen(wallet, 'hint.local');
+  try {
+    expect(session.real.status.value).toBe('opening');
+    await sync.run('sign-in');
+    expect(exchange).toHaveBeenCalledOnce();
+    expect(sync.last.value?.result).toBe('pushed-and-pulled');
+    expect(session.real.walletBalance()).toBeNull();
+    progress(session.real.current(), expected);
+  } finally {
+    resume();
+    await sync.stop();
+    await retry;
+  }
+  expect(await retry).toBe(true);
+  expect(session.real.walletBalance()).toBe(14);
+  progress(session.real.current(), expected);
+  progress(await db.get(STORE_NAME, player) as Save, expected);
+  progress(await db.get(STORE_NAME, lastGoodKey(player)) as Save, expected);
+});
+
 describe('one whole device copy when a join needs more room', () => {
   const history = Array.from({ length: MAX_SEEN }, (_, i) => 'hint.' + i).sort();
   const full = { ...earlier, seen: history };
@@ -231,6 +311,60 @@ describe('one whole device copy when a join needs more room', () => {
       },
     };
   };
+
+  describe.each(['main', 'preview'] as const)('a complete read in %s', (slot) => {
+    const key = `${slot}:guest:abc` as const;
+    beforeEach(async () => {
+      await db.put(STORE_NAME, key, slot + ':current-guest');
+      await db.put(STORE_NAME, wallet, key);
+      await db.put(STORE_NAME, wallet, lastGoodKey(key));
+    });
+
+    it('keeps care but waits for a complete record and a fresh sandbox', async () => {
+      const before = await originals();
+      const connect = vi.fn(connectSaveDb).mockResolvedValueOnce(null);
+      const real = await openSaveStore(slot, { ...writer, connect });
+      const session = createSaveSession(real, writer);
+      expect(real.status.value).toBe('unavailable');
+      session.enterSandbox();
+      const held = session.active();
+      real.update(meal);
+      real.update(addBook);
+      held.update(addBook);
+      expect(real.walletBalance()).toBeNull();
+      expect(held.walletBalance()).toBeNull();
+      expect(held.current().schema).toBe(SAVE_SCHEMA);
+      await visibleCopy(real, meal(emptySave(writer.device, writer.build, writer.now())));
+      expect(await originals()).toBe(before);
+      expect(await real.retryStorage()).toBe(true);
+      progress(real.current(), meal(wallet));
+      expect(real.walletBalance()).toBe(14);
+      expect(held.walletBalance()).toBeNull();
+      session.resetSandbox();
+      expect(held.walletBalance()).toBeNull();
+      expect(session.active().walletBalance()).toBe(14);
+      progress(session.active().current(), meal(wallet));
+    });
+
+    it('keeps a completed balance through an interruption but withholds it on guest return', async () => {
+      const connect = vi.fn(connectSaveDb);
+      const real = await openSaveStore(slot, { ...writer, connect });
+      expect(real.walletBalance()).toBe(14);
+      connect.mock.calls[0]![0]('terminated');
+      expect(real.status.value).toBe('unavailable');
+      expect(real.walletBalance()).toBe(14);
+      real.update(meal);
+      connect.mockResolvedValueOnce(null);
+      await real.resumeGuest(slot);
+      expect(real.walletBalance()).toBeNull();
+      real.update(addBook);
+      expect(real.current().schema).toBe(SAVE_SCHEMA);
+      expect(real.current().dogs['dog-a']?.meals).toBe(1);
+      expect(await real.retryStorage()).toBe(true);
+      progress(real.current(), meal(wallet));
+      expect(real.walletBalance()).toBe(14);
+    });
+  });
 
   it.each([full, { ...fullWallet, earned: 1 }])(
     'holds purchases on a display copy of shape $schema while counting care immediately', async (preferred) => {
@@ -504,6 +638,101 @@ describe('one whole device copy when a join needs more room', () => {
     expect(store.walletBalance()).toBe(11);
   });
 
+  it('keeps the last accepted view when a later edit cannot fit the completed write', async () => {
+    const first = { ...wallet, seen: ['hint.0'] };
+    await copies(first, first);
+    const store = await openSaveStore('main', writer);
+    await copies(fullWallet, first);
+    const commit = deviceDb.commitSave;
+    vi.spyOn(deviceDb, 'commitSave').mockImplementationOnce(async (connection, request) => {
+      const result = await commit(connection, request);
+      store.update((s) => markSeen(s, 'hint.call'));
+      return result;
+    });
+    store.update(meal);
+    await store.flush();
+    const saved = await db.get(STORE_NAME, guest) as Save;
+    progress(saved, meal(fullWallet));
+    expect(await db.get(STORE_NAME, lastGoodKey(guest))).toEqual(fullWallet);
+    expect(store.syncHold()).toBe('capacity');
+    expect(store.walletBalance()).toBeNull();
+    const accepted = markSeen(meal(first), 'hint.call');
+    await visibleCopy(store, accepted);
+    const after = await originals();
+    expect(await store.retryStorage()).toBe(false);
+    expect(await originals()).toBe(after);
+    await visibleCopy(store, accepted);
+  });
+
+  it.each(['shown hint', 'full roster'])('counts later Care once after an unchanged entry, %s', async (which) => {
+    const displayed = { ...fullWallet, dogs: fullRoster };
+    const before = await copies(displayed, wallet);
+    const store = await openSaveStore('main', writer);
+    expect(store.syncHold()).toBe('capacity');
+    const seen = (s: Save) => markSeen(s, 'hint.0');
+    store.update(which === 'shown hint' ? seen : meal);
+    await visibleCopy(store, displayed);
+    expect(store.hasUnsavedChanges.value).toBe(false);
+
+    // An entry already on this copy can still receive Care.
+    const feed = (s: Save) => applyEvents(s, [{ kind: 'care', dog: 'guest-0', what: 'meal' }], 700);
+    store.update(feed);
+    await visibleCopy(store, feed(displayed));
+    expect(await store.retryStorage()).toBe(false);
+    expect(await originals()).toBe(before);
+
+    // A replacement gets the meal once. The unchanged entry is not a separate edit.
+    const next = { ...wallet, dogs: { 'guest-0': fullRoster['guest-0']! } };
+    await copies(next, next);
+    expect(await store.retryStorage()).toBe(true);
+    expect(store.hasUnsavedChanges.value).toBe(false);
+    progress(store.current(), feed(next));
+    progress((await openSaveStore('main', writer)).current(), feed(next));
+    expect(await db.get(STORE_NAME, lastGoodKey(guest))).toEqual(next);
+  });
+
+  it('declines the whole file that only fits the visit and tries it afresh after recovery', async () => {
+    const before = await copies(fullWallet, wallet);
+    const store = await openSaveStore('main', writer);
+    store.update(meal);
+    const shown = store.current();
+    const text = await visibleCopy(store, shown);
+    const file = exportText(earlier, 950);
+    expect(store.hasUnsavedChanges.value).toBe(true);
+    expect(await store.importText(file)).toBe(false);
+    expect(store.hasUnsavedChanges.value).toBe(true);
+    expect(await visibleCopy(store, shown)).toBe(text);
+    expect(await store.importText(exportText(addBook({ ...wallet, seen: [] }), 950))).toBe(true);
+    expect(await store.retryStorage()).toBe(false);
+    expect(await originals()).toBe(before);
+    expect(store.walletBalance()).toBeNull();
+    await copies(wallet, wallet);
+    expect(await store.retryStorage()).toBe(true);
+    const pending = addBook(meal(wallet));
+    progress(store.current(), pending);
+    expect(await store.importText(file)).toBe(true);
+    const joined = mergeSaves(pending, earlier);
+    progress(store.current(), joined);
+    progress((await openSaveStore('main', writer)).current(), joined);
+  });
+
+  it.each(['main', 'backup'])('keeps the unreadable %s in place while a join is held', async (which) => {
+    const odd = { ...care, pantry: { 'uncatalogued-food': 2 } };
+    const before = which === 'main' ? await copies(odd, fullWallet) : await copies(fullWallet, odd);
+    const { store, ready } = beginSaveStore('main', writer);
+    store.update((s) => markSeen(meal(s), 'hint.call'));
+    await ready;
+    expect(store.syncHold()).toBe('capacity');
+    expect(await store.retryStorage()).toBe(false);
+    expect(await store.retryStorage()).toBe(false);
+    expect(await originals()).toBe(before);
+    const next = await openSaveStore('main', writer);
+    progress(next.current(), fullWallet);
+    const keys = (await db.getAllKeys(STORE_NAME)).filter((key) => key.includes(':unreadable:'));
+    expect(keys).toHaveLength(1);
+    expect(await db.get(STORE_NAME, keys[0]!)).toEqual(odd);
+  });
+
   it('tells a known zero apart from a balance not yet read', async () => {
     const spent = { ...wallet, earned: 0, owned: { 'linen-box': { count: 2, paid: 10 } } };
     await copies(spent, spent);
@@ -529,6 +758,49 @@ describe('one whole device copy when a join needs more room', () => {
         cloud: { exchange, removeSlots: vi.fn() }, onPulled: vi.fn(), setTimeout: vi.fn(), clearTimeout: vi.fn(),
       });
     }
+
+    it.each([full, fullWallet])('checks a late edit against the completed shape $schema read', async (source) => {
+      // Opening the backup alone restores the missing main with a fresh revision.
+      // Pin that ordinary recovery first. A late edit cannot change either record.
+      await one(source);
+      const control = await openSaveStore('main', writer);
+      progress(control.current(), source);
+      const recovered = await originals();
+      await one(source);
+      const commit = deviceDb.commitSave;
+      vi.spyOn(deviceDb, 'commitSave').mockImplementationOnce((connection, request) => commit(connection, {
+        ...request,
+        openingChanges: () => {
+          const batch = request.openingChanges!();
+          opening.store.update((s) => markSeen(meal(s), 'hint.call'));
+          return batch;
+        },
+      }));
+      const opening = beginSaveStore('main', writer);
+      const { store } = opening;
+      await opening.ready;
+      expect(store.unavailableReason.value).toBe('unavailable');
+      const accepted = markSeen(meal(emptySave(writer.device, writer.build, writer.now())), 'hint.call');
+      await visibleCopy(store, accepted);
+      expect(await originals()).toBe(recovered);
+      if (source.schema === SAVE_SCHEMA) {
+        expect(store.walletBalance()).toBeNull();
+        expect(store.syncHold()).toBeNull();
+        return;
+      }
+      const after = await originals();
+      const exchange = vi.fn<CloudSaves['exchange']>(async (_slot, decide) => { decide(undefined); });
+      const sync = online(store, exchange);
+      await sync.run('sign-in');
+      await sync.stop();
+      expect(exchange).not.toHaveBeenCalled();
+      expect(store.syncHold()).toBe('capacity');
+      expect(store.walletBalance()).toBeNull();
+      expect(sync.last.value).toMatchObject({ result: 'not-reached', code: 'join-outside-schema' });
+      expect(await store.retryStorage()).toBe(false);
+      await visibleCopy(store, accepted);
+      expect(await originals()).toBe(after);
+    });
 
     it('keeps an opening edit out of an empty online slot until a full join fits', async () => {
       const before = await one(fullWallet);
