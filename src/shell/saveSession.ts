@@ -199,6 +199,7 @@ export function watchSaveProgress(session: SaveSession, redraw: () => void): () 
     const current = session.real.current();
     const stored = status === 'saved' || (status === 'unsaved' && !session.real.writeFailed.peek());
     // A capacity hold can show one complete copy with a different selection.
+    // A local choice made mid-write can draw again here with the same selection.
     const compare = stored || session.real.syncHold() === 'capacity';
     const joined = writing !== null && writing !== current &&
       (reason === 'newer' || (compare && outfitChanged(writing, current)));

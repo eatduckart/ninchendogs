@@ -137,8 +137,9 @@ function parseWallet(base: SaveV1, raw: Record<string, unknown>): SaveV2 | null 
   return { ...save, placement: { chosenAt, placed: copies } };
 }
 
-/** A wider list, a new food id or wider bounds will need a later schema.
- * Within this one, hold an unfamiliar piece or additional placement detail. */
+/** A new food id, wider bounds or extra fields outside placement (including
+ * on owned items and dog entries) need a later schema. In this one, hold
+ * unfamiliar pieces and extra placement details for a build that knows them. */
 function laterPlacement(raw: Record<string, unknown>): boolean {
   const { placement } = raw;
   if (!isPlainRecord(placement) || !isCount(placement.chosenAt)) return false;

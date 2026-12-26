@@ -2,10 +2,10 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { effect } from '@preact/signals';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyEvents, chooseOutfit, outfitChoice } from '../save/apply';
-import { connectSaveDb, lastGoodKey, STORE_NAME, type SaveDb } from '../save/db';
+import { applyEvents, chooseOutfit, markSeen, outfitChoice } from '../save/apply';
+import { connectSaveDb, lastGoodKey, STORE_NAME, type SaveChange, type SaveDb } from '../save/db';
 import { parseExportText } from '../save/exportFile';
-import { openSaveStore, type SaveStoreOptions } from '../save/store';
+import { openSaveStore, type SaveStore, type SaveStoreOptions } from '../save/store';
 import type { Save } from '../save/types';
 import { createSaveSession, playerKey, watchSaveProgress } from './saveSession';
 
@@ -86,6 +86,25 @@ describe('the session save', () => {
 
 describe('wardrobe choices after a write', () => {
   const options = { ...writer, writeDelayMs: 60_000 };
+
+  async function editDuringWrite(store: SaveStore, edit: SaveChange) {
+    let stop!: () => void;
+    const started = new Promise<void>((resolve) => {
+      stop = store.status.subscribe((status) => {
+        if (status === 'saving') resolve();
+      });
+    });
+    try {
+      store.update(feed);
+      const written = store.flush();
+      await Promise.race([started, written]);
+      expect(store.status.value).toBe('saving');
+      store.update(edit);
+      await written;
+    } finally {
+      stop();
+    }
+  }
 
   describe.each(['main', 'preview'] as const)('in %s', (slot) => {
     it.each(['main', 'backup'] as const)('draws the later outfit from %s', async (source) => {
@@ -168,12 +187,7 @@ describe('wardrobe choices after a write', () => {
     const draw = vi.fn(() => store.current().dogs['dog-a']?.outfit);
     const stop = watchSaveProgress(createSaveSession(store, writer), draw);
     try {
-      store.update(feed);
-      const written = store.flush();
-      await Promise.resolve();
-      expect(store.status.value).toBe('saving');
-      store.update((s) => chooseOutfit(s, 'dog-a', 'everyday', 600));
-      await written;
+      await editDuringWrite(store, (s) => chooseOutfit(s, 'dog-a', 'everyday', 600));
       expect(store.current().dogs['dog-a']?.outfit).toBe('everyday');
       expect(draw).toHaveBeenCalledTimes(1);
       expect(draw).toHaveReturnedWith('everyday');
@@ -183,6 +197,57 @@ describe('wardrobe choices after a write', () => {
     } finally {
       stop();
     }
+  });
+
+  it('draws a choice for the other dog while a local edit remains queued', async () => {
+    const store = await openSaveStore('main', options);
+    const other = await openSaveStore('main', options);
+    other.update((s) => chooseOutfit(s, 'dog-b', 'scarf', 400));
+    await other.flush();
+    const draw = vi.fn(() => store.current().dogs['dog-b']?.outfit);
+    const stop = watchSaveProgress(createSaveSession(store, writer), draw);
+    try {
+      await editDuringWrite(store, (s) => markSeen(s, 'hint.pet'));
+      expect(store.status.value).toBe('unsaved');
+      expect(store.writeFailed.value).toBe(false);
+      expect(draw).toHaveBeenCalledTimes(1);
+      expect(draw).toHaveReturnedWith('scarf');
+      await store.flush();
+      expect(draw).toHaveBeenCalledTimes(1);
+      const fresh = await openSaveStore('main', options);
+      expect(fresh.current().seen).toContain('hint.pet');
+      expect(fresh.current().dogs['dog-b']?.outfit).toBe('scarf');
+    } finally {
+      stop();
+    }
+  });
+
+  it('keeps a choice made during an interrupted write without another draw', async () => {
+    const store = await openSaveStore('main', options);
+    const draw = vi.fn();
+    const stop = watchSaveProgress(createSaveSession(store, writer), draw);
+    const { get } = IDBObjectStore.prototype;
+    const reads = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (this: IDBObjectStore, key) {
+      const request = get.call(this, key);
+      if (key === store.guestKey('main')) {
+        request.addEventListener('success', () => this.transaction.abort());
+      }
+      return request;
+    });
+    try {
+      await editDuringWrite(store, (s) => chooseOutfit(s, 'dog-a', 'everyday', 600));
+      expect(store.status.value).toBe('unsaved');
+      expect(store.writeFailed.value).toBe(true);
+      expect(store.current().dogs['dog-a']?.outfit).toBe('everyday');
+      expect(draw).not.toHaveBeenCalled();
+    } finally {
+      reads.mockRestore();
+      stop();
+    }
+    expect(await store.retryStorage()).toBe(true);
+    const fresh = await openSaveStore('main', options);
+    expect(fresh.current().dogs['dog-a']?.outfit).toBe('everyday');
+    expect(meals(fresh.current())).toBe(1);
   });
 
   it.each(['upgrade', 'later copies'] as const)('stays quiet without an arriving choice on %s', async (event) => {
