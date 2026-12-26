@@ -213,8 +213,6 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Rea
   const main = parseSave(rawMain);
   const lastGood = parseSave(rawLastGood);
   if (isFutureSave(rawMain) || isFutureSave(rawLastGood)) return { kind: 'newer', readable: joinAll([main, lastGood]) };
-  if (rawMain !== undefined && !main) await setAside(store, slot, rawMain, now);
-  if (rawLastGood !== undefined && !lastGood) await setAside(store, lastGoodKey(slot), rawLastGood, now);
 
   const known = joinAll([main, lastGood, request.base]) ?? emptySave(request.device, request.build, now);
   const { changes, accepted } = request.openingChanges?.() ?? request;
@@ -229,6 +227,9 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Rea
     }
     throw new Error('save: the combined progress needs more room, so the device copy is unchanged');
   }
+  // A held join leaves both keys in place. Set a copy aside only before replacing it.
+  if (rawMain !== undefined && !main) await setAside(store, slot, rawMain, now);
+  if (rawLastGood !== undefined && !lastGood) await setAside(store, lastGoodKey(slot), rawLastGood, now);
   const next = wireSave(joined);
   if (main && canonicalJson(next) === canonicalJson(main)) {
     if (!lastGood) await store.put(wireSave(main), lastGoodKey(slot));

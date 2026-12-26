@@ -46,7 +46,7 @@ export const playerKey = (slot: CloudSlot, uid: string): SaveKey => `${slot}:pla
 function joinInto(store: SaveStore, save: Save): boolean {
   const cur = store.current();
   if (sameProgress(mergeSaves(cur, save), cur)) return false;
-  store.update((s) => mergeSaves(s, save));
+  store.joinCopy(save);
   return store.current() !== cur;
 }
 
@@ -63,8 +63,9 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
   function freshSandbox(reset = false) {
     const real = selected.peek().store;
     stopWatching?.();
-    if (real.status.peek() === 'opening') walletHeld = true;
-    else if (reset && real.status.peek() !== 'unavailable') walletHeld = false;
+    const status = real.status.peek();
+    if (status === 'opening' || status === 'unavailable') walletHeld = true;
+    else if (reset) walletHeld = false;
     // A hold can start and finish between two reads. A sandbox seeded from that
     // visit needs a deliberate reset from a complete record before it can spend.
     stopWatching = real.unavailableReason.subscribe((reason) => {
@@ -77,9 +78,7 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
   }
 
   function joinSandbox(save: Save) {
-    if (!sandbox) return;
-    const current = sandbox.current();
-    if (!sameProgress(mergeSaves(current, save), current)) sandbox.joinCopy(save);
+    if (sandbox) joinInto(sandbox, save);
   }
 
   const session: SaveSession = {
