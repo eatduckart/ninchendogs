@@ -1,6 +1,6 @@
 # The look and binding-doc list: a pull request that changes any of these takes Claude's
 # higher-effort primary review (the review-risky task, /code-review high) instead of the
-# routine one. It adds no second opinion: review/second still follows risky-paths.txt alone.
+# routine one. It adds no second opinion: the merge rule in AGENTS.md says which heads need one.
 # Same syntax as risky-paths.txt. A head with more than 400 changed lines or more than 12
 # changed files takes the higher-effort review too, and so does a head labelled gate-ready
 # (the limits and the label rule live in claude-ready.mjs).
@@ -9,6 +9,9 @@
 # materials, shading, clips, gaze, wardrobe, the camera, the light.
 src/engine/
 src/scenes/home/
+# What the family touches and hears.
+src/ui/
+src/audio/
 # The documents every agent works from.
 docs/DESIGN.md
 docs/DECISIONS.md

@@ -1,8 +1,49 @@
-import { describe, expect, test, vi } from 'vitest';
-import { GATE_SWITCHES, gateValue } from './gates';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { GATE_SWITCHES, gatesEverChosen, gateValue } from './gates';
+
+describe('stored gate choices', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  test.each([
+    ['no choice yet', null, false],
+    ['back to today', '{}', true],
+    ['a saved option', '{"home.daylight":"local-clock"}', true],
+  ] as const)('%s', (_, stored, chosen) => {
+    const getItem = vi.fn(() => stored);
+    const setItem = vi.fn();
+    vi.stubGlobal('localStorage', { getItem, setItem });
+    expect(gatesEverChosen()).toBe(chosen);
+    expect(getItem).toHaveBeenCalledWith('ninchendogs.gates.v1');
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  // Phone answers on issue #55, with the gate and comment number for each choice.
+  test.each([
+    ['care.foodLook', 'pieces', 'heap'],          // G25, 7939685389
+    ['hud.sceneControls', 'outline', 'plates'],   // G21, 7971646084
+    ['home.daylight', 'local-clock', 'daytime'],  // G26, 7971646463
+    ['home.outside', 'pocket-park', 'painted'],   // G26, 7971646463
+    ['care.pour', 'pour', 'instant'],             // G25, 7971646812
+    ['play.dragToss', 'drag', 'button'],          // G24, 7995262055
+  ] as const)('%s keeps %s in ordinary play and allows %s in dev mode', (key, approved, earlier) => {
+    const stored = JSON.stringify({ [key]: earlier });
+    vi.stubGlobal('localStorage', { getItem: (name: string) => name === 'ninchendogs.gates.v1' ? stored : null });
+
+    expect(gateValue(key, false)).toBe(approved);
+    expect(gateValue(key, true)).toBe(earlier);
+    expect(GATE_SWITCHES.find((sw) => sw.key === key)?.decided).toBe(approved);
+  });
+
+  test('keeps earlier choices when storage is unavailable', () => {
+    vi.stubGlobal('localStorage', undefined);
+    expect(gatesEverChosen()).toBe(true);
+    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('Storage is unavailable'); } });
+    expect(gatesEverChosen()).toBe(true);
+  });
+});
 
 describe('gate switches', () => {
-  // Dec 24. The first id is today's play, then the recommendation and any other comparisons.
+  // The first id is today's play, then the recommendation and any other comparisons.
   test.each([
     ['home.closeUp', 'G20', 'room', 'close-up', 'close-up-expressions'],
     ['hud.sceneControls', 'G21', 'plates', 'outline', 'plain', 'outline-scrim'],
@@ -22,6 +63,8 @@ describe('gate switches', () => {
     ['economy.shop', 'G14', 'off', 'on'],
     ['home.room', 'G15', 'today', 'wider'],
     ['home.arrange', 'G15', 'off', 'on'],
+    ['captions.variety', 'G29', 'today', 'varied'],
+    ['home.roomWag', 'G30', 'today', 'wag'],
   ])('%s keeps its release choices separate from the recommendation', (key, gate, provisional, recommended, ...others) => {
     const sw = GATE_SWITCHES.find((s) => s.key === key);
     expect(sw).toMatchObject({ gate, provisional, recommended });
@@ -34,6 +77,23 @@ describe('gate switches', () => {
         vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ [key]: option }) });
         expect(gateValue(key, true)).toBe(option === 'unlisted' ? usual : option);
         expect(gateValue(key, false)).toBe(usual);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('the nearer toss option keeps the wider view as the usual choice', () => {
+    const key = 'home.tossView';
+    const sw = GATE_SWITCHES.find((s) => s.key === key);
+    expect(sw).toMatchObject({ gate: 'G2', provisional: 'widen', decided: 'widen' });
+    expect(sw?.recommended).toBeUndefined();
+    expect(sw?.options.map((o) => o.id)).toEqual(['widen', 'stay', 'nearer']);
+    try {
+      for (const choice of ['widen', 'stay', 'nearer', 'unlisted']) {
+        vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ [key]: choice }) });
+        expect(gateValue(key, true)).toBe(choice === 'unlisted' ? 'widen' : choice);
+        expect(gateValue(key, false)).toBe('widen');
       }
     } finally {
       vi.unstubAllGlobals();

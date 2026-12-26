@@ -5,7 +5,7 @@
  *
  * Loading (guardrail 3): every dog, and the sofa they rest on, loads in parallel and the promise
  * resolves only when all are ready and their shaders compiled. Any failure, a lost GPU context or
- * the timeout disposes everything and rejects with a GameViewError; the shell then shows its calm
+ * the time limit disposes everything and rejects with a GameViewError; the shell then shows its calm
  * "getting things ready" retry. Nothing ever draws one dog alone, a dog half loaded, a bind pose, or
  * a dog resting on a seat that is not there.
  */
@@ -24,7 +24,7 @@ import { createDogActor, type ActorHit, type DogActor } from './dogActor';
 import { EYE_SHARE, lookTargetFor } from './gazeTarget';
 import { dogWins } from './pickGeometry';
 import { asGameViewError, GameViewError } from './errors';
-import { interpolateDog, lerp, safeAlpha } from './interpolate';
+import { lerp, poseSteadier, safeAlpha } from './interpolate';
 import { stageModelDecoder } from './loaders';
 import { fetchModelBytes } from './loadModel';
 import { hardwareScalingLevel, QUALITY_PROFILES } from './quality';
@@ -40,7 +40,10 @@ import {
   type Quality,
 } from './types';
 
+/** Getting ready may be quiet this long: every arriving byte starts the count again. */
 export const DEFAULT_TIMEOUT_MS = 30_000;
+/** ...and may take this long in all, however slowly the bytes still arrive. */
+const LONGEST_LOAD_MS = 180_000;
 /** How far from a dog a fingertip may land and still count, in CSS pixels at that dog. */
 const TOUCH_SLOP_PX = 14;
 /** ...but never more than this, so two dogs side by side stay distinct. */
@@ -111,7 +114,18 @@ export { EYE_SHARE, lookTargetFor } from './gazeTarget';
 export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly DogPack[], options: GameViewOptions): Promise<GameView> => {
   const controller = new AbortController();
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const timer = setTimeout(() => controller.abort(new GameViewError('timeout', `Getting ready took longer than ${Math.round(timeoutMs / 1000)} s.`)), timeoutMs);
+  const longestMs = Math.max(timeoutMs, LONGEST_LOAD_MS);
+  const quiet = (): void => controller.abort(new GameViewError('timeout', `Getting ready was quiet for ${Math.round(timeoutMs / 1000)} s.`));
+  let quietTimer = setTimeout(quiet, timeoutMs);
+  const longestTimer = setTimeout(() => controller.abort(new GameViewError('timeout', `Getting ready took longer than ${Math.round(longestMs / 1000)} s.`)), longestMs);
+  const stillArriving = (): void => {
+    clearTimeout(quietTimer);
+    quietTimer = setTimeout(quiet, timeoutMs);
+  };
+  const stopTimers = (): void => {
+    clearTimeout(quietTimer);
+    clearTimeout(longestTimer);
+  };
   const cancel = (): void => controller.abort(new GameViewError('aborted', 'Getting ready was cancelled.'));
   options.signal?.addEventListener('abort', cancel, { once: true });
   if (options.signal?.aborted) cancel();
@@ -149,6 +163,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
       signal: controller.signal,
       expectedBytes: model.bytes,
       onBytes: (loaded, total) => {
+        stillArriving();
         received.set(id, Math.min(model.bytes, (loaded / Math.max(1, total)) * model.bytes));
         report();
       },
@@ -198,7 +213,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     await whenReady(scene, controller.signal);
     engine.onContextLostObservable.remove(lostWhileLoading);
     if (contextIsLost(engine)) throw new GameViewError('context-lost', 'The graphics context went away while getting ready.');
-    clearTimeout(timer);
+    stopTimers();
     options.signal?.removeEventListener('abort', cancel);
     options.onProgress?.(1);
 
@@ -215,6 +230,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     let contextLost = false;
     let disposed = false;
     let lastWall = performance.now();
+    const steadiers = new Map<DogId, ReturnType<typeof poseSteadier>>();
     let lastSim: number | null = null;
     const lost = readyEngine.onContextLostObservable.add(() => {
       contextLost = true;
@@ -268,7 +284,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     };
 
     const view: GameView = {
-      render(prev, curr, alpha, closeUp = null, _stroke = null) {
+      render(prev, curr, alpha, closeUp = null, _stroke = null, _roomLifts = null) {
         if (disposed) return;
         const now = performance.now();
         const wallDt = Math.min(0.1, Math.max(0, (now - lastWall) / 1000));
@@ -283,7 +299,9 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
             actor.hide();
             return [];
           }
-          const pose = interpolateDog(prev.dogs[actor.id], state, a);
+          const steady = steadiers.get(actor.id) ?? poseSteadier();
+          steadiers.set(actor.id, steady);
+          const pose = steady(prev.t, curr.t, prev.dogs[actor.id], state, a);
           return [{ actor, state, pose, elevation: perchHeightAt(layout, pose) }];
         });
         // The camera moves first, so every dog looks at where it is this frame.
@@ -307,7 +325,10 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
           && placed.every(({ actor }) => (actor.debug.face()?.face.z ?? -1) > 0.1);
         const mode = options.features?.['home.closeUp'];
         const closeHead = closeUp && mode && mode !== 'room' ? byId.get(closeUp)?.debug.face()?.headAt : undefined;
-        home.update({ prev, curr, alpha: a, simTime, gripOf: (dog) => byId.get(dog)?.grip ?? null, facesClearForBird, closeHead });
+        home.update({
+          prev, curr, alpha: a, simTime, gripOf: dog => byId.get(dog)?.grip ?? null,
+          toyInHand: options.toyInHand, facesClearForBird, closeHead,
+        });
         if (contextLost) return;
         readyEngine.beginFrame();
         readyScene.render();
@@ -329,13 +350,14 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
           const hit = actor.hit(ray, Math.min(TOUCH_SLOP_MAX_M, depth * perPixel * TOUCH_SLOP_PX));
           if (hit && (!best || hit.t < best.hit.t)) best = { actor, hit };
         }
-        const place = home.pick(ray);
-        if (best && dogWins(best.hit.t, place)) {
+        const place = home.pick(ray, perPixel);
+        if (best && (place?.kind === 'toy' || dogWins(best.hit.t, place))) {
           const point = new Vector3(best.hit.point.x, best.hit.point.y, best.hit.point.z);
           hands.set(best.actor.id, { point, at: performance.now() });
           return { kind: 'dog', dog: best.actor.id, region: best.hit.region, at: { x: point.x, z: point.z } };
         }
         if (!place) return { kind: 'none' };
+        if (place.kind === 'toy') return { kind: 'toy', toy: place.toy, at: place.at };
         return place.kind === 'prop' ? { kind: 'prop', prop: place.prop, at: place.at } : { kind: 'floor', at: place.at };
       },
       setQuality(next) {
@@ -388,7 +410,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     };
     return view;
   } catch (error) {
-    clearTimeout(timer);
+    stopTimers();
     options.signal?.removeEventListener('abort', cancel);
     for (const actor of actors) actor.dispose();
     scene?.dispose();

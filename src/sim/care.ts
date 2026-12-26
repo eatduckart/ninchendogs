@@ -7,9 +7,10 @@
 import { activeHabit, resolveAction } from '../dogs/types';
 import type { Desire } from './body';
 import {
-  atBowl, atBowlStill, bowlPlaces, emit, finish, GIVE_UP_S, near, recordCare, still, stablePosture, stuckTime, travel, type Draft,
-  type PlanEnv,
+  atBowl, atBowlStill, bowlPlaces, emit, finish, GIVE_UP_S, near, recordCare, settledAtWater, still, stablePosture, stuckTime,
+  travel, type Draft, type PlanEnv,
 } from './plan';
+import { arrived } from './navigation';
 import { randomRange } from './rng';
 import type { Routine } from './state';
 import { SIM_DT } from './types';
@@ -147,7 +148,10 @@ export function planWater(env: PlanEnv, d: Draft, r: WaterRoutine): Desire {
         d.routine = { ...r, stage: 'drink', stageUntil: now + seconds };
         return atBowlStill(place, 'drink', drinkLook);
       }
-      if (stuckTime(dog, place.at) > GIVE_UP_S) finish(d, now);
+      // The other dog has sat or lain down there meanwhile: the water is let be for now, and this dog does something else.
+      // Not once it is there itself (turning from the bowl reads as not wanting it), and never when the player poured it.
+      const letBe = r.pouredAt === undefined && !arrived(dog.pos, place.at) && settledAtWater(dog, pack, env.layout, env.others, env.radiusOf);
+      if (letBe || stuckTime(dog, place.at) > GIVE_UP_S) finish(d, now);
       return travel(place.at, 'walk', place.face, 'stand', null, 'idle', place.align);
     }
     case 'drink': {

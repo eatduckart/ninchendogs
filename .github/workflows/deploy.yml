@@ -1,5 +1,8 @@
 name: deploy
 
+# Every push to main is checked and then published to the fixed test address: the Hosting channel
+# "next", a test copy with its own saves (isPreviewHost in src/config/firebase.ts). It never touches
+# ninchendogs.com, the Firestore rules or the indexes: release.yml does that, when the owner decides.
 on:
   push:
     branches: [main]
@@ -7,9 +10,9 @@ on:
 permissions:
   contents: read
 
-# One release at a time, and never cut short: a newer push waits for the running deploy.
+# One at a time, and never cut short: a newer push waits for the running deploy.
 concurrency:
-  group: deploy-live
+  group: deploy-next
   cancel-in-progress: false
 
 jobs:
@@ -76,7 +79,7 @@ jobs:
       - *install
       - name: Build and check the bundle
         env:
-          NINCHENDOGS_CHANNEL: live
+          NINCHENDOGS_CHANNEL: next
         run: npm run build:bundle
       - name: Keep the same site for the browser checks and publishing
         uses: actions/upload-artifact@v7
@@ -109,10 +112,9 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-${{ github.job }}
-          path: |
-            playwright-report
-            test-results
+          # Plain text only (scripts/e2e/plain-report.mjs): no picture, trace or page copy.
+          name: smoke-text-${{ github.job }}
+          path: dev-dist/smoke.txt
           if-no-files-found: ignore
           overwrite: true
           retention-days: 7
@@ -140,8 +142,8 @@ jobs:
             if (result !== 'success') process.exitCode = 1
           }
 
-  deploy:
-    name: deploy
+  next:
+    name: next
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -159,25 +161,12 @@ jobs:
 
       - name: Note why nothing deploys yet
         if: steps.key.outputs.present != 'yes'
-        run: echo "::notice title=Nothing deployed::The live site deploys once the FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS secret exists. The verify checks still ran and passed."
+        run: echo "::notice title=Nothing deployed::The test address is published once the FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS secret exists. The verify checks still ran and passed."
 
       - uses: actions/checkout@v7
         if: steps.key.outputs.present == 'yes'
         with:
           persist-credentials: false
-
-      - name: Set up Node
-        if: steps.key.outputs.present == 'yes'
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: npm
-
-      # npx firebase-tools below then runs the version pinned in package-lock.json. Dependency
-      # install scripts run here, before the key is written anywhere.
-      - name: Install dependencies
-        if: steps.key.outputs.present == 'yes'
-        run: npm ci
 
       - name: Fetch the built site
         if: steps.key.outputs.present == 'yes'
@@ -186,30 +175,20 @@ jobs:
           name: dist
           path: dist
 
-      - name: Write the deploy key to a private file
-        if: steps.key.outputs.present == 'yes'
-        env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS }}
-        run: |
-          umask 077
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-deploy-key.json"
-
-      # Rules go first: a site that relies on new rules must never go live before them.
-      - name: Deploy Firestore rules and indexes
-        if: steps.key.outputs.present == 'yes'
-        env:
-          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-deploy-key.json
-        run: npx firebase-tools deploy --only firestore:rules,firestore:indexes --project ninchendogs --non-interactive
-
-      - name: Deploy the live site
+      - name: Publish the test address
+        id: publish
         if: steps.key.outputs.present == 'yes'
         # Pinned to a reviewed commit (the v0 tag on 2026-12-15): it receives the deploy key.
         uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0
         with:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_NINCHENDOGS }}
           projectId: ninchendogs
-          channelId: live
+          channelId: next
+          expires: 30d
 
-      - name: Remove the deploy key file
-        if: always()
-        run: rm -f -- "$RUNNER_TEMP/firebase-deploy-key.json"
+      - name: Write down the test address
+        if: steps.key.outputs.present == 'yes'
+        env:
+          ADDRESS: ${{ steps.publish.outputs.details_url }}
+        run: |
+          echo "The test address: $ADDRESS" >> "$GITHUB_STEP_SUMMARY"

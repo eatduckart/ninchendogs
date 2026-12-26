@@ -151,6 +151,8 @@ function within(promise: Promise<unknown>, ms: number): Promise<void> {
 
 function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
   let record: SaveKey | null = null;
+  // Until the first successful open, a key identifies the visit but cannot be claimed.
+  let openingKey: SaveKey | null = null;
   const writeDelay = opts.writeDelayMs ?? WRITE_DELAY_MS;
   const openTimeout = opts.openTimeoutMs ?? OPEN_TIMEOUT_MS;
   const status = signal<SaveStatus>('opening');
@@ -178,7 +180,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
 
   function snapshot(known: SaveV1 | null): CommitRequest {
     return {
-      slot: record ?? slot, guest: slot === 'main' || slot === 'preview' ? slot : undefined, openingGuest: record === null,
+      slot: record ?? slot, guest: slot === 'main' || slot === 'preview' ? slot : undefined,
       base: known, changes: queue.slice(), accepted: queue.length ? view : null,
       device: opts.device, build: opts.build, now: opts.now(),
     };
@@ -303,6 +305,11 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
       let taken = request.changes.length;
       const result = await commitSave(connection, {
         ...request,
+        matchesOpeningGuest: record === null ? (key) => {
+          if (token !== generation) throw new Error('save: the visit has changed');
+          openingKey ??= key;
+          return openingKey === key;
+        } : undefined,
         openingChanges: record === null ? () => {
           if (token !== generation) throw new Error('save: the visit has changed');
           taken = queue.length;

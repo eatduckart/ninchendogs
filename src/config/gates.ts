@@ -41,6 +41,7 @@ export const RELEASE_SWITCHES = [
       { id: 'outline-scrim', label: 'Outlined icons with soft shading behind them' },
     ],
     provisional: 'plates', recommended: 'outline',
+    decided: 'outline',
   },
   {
     gate: 'G22', key: 'move.toys', label: 'Toys on the floor',
@@ -81,6 +82,7 @@ export const RELEASE_SWITCHES = [
       { id: 'drag', label: 'Use the button or drag a toy' },
     ],
     provisional: 'button', recommended: 'drag',
+    decided: 'drag',
   },
   {
     gate: 'G24', key: 'play.tossFeel', label: 'How a toy lands',
@@ -105,6 +107,7 @@ export const RELEASE_SWITCHES = [
       { id: 'pieces', label: 'Individual pieces' },
     ],
     provisional: 'heap', recommended: 'pieces',
+    decided: 'pieces',
   },
   {
     gate: 'G25', key: 'care.pour', label: 'Serving food',
@@ -113,6 +116,7 @@ export const RELEASE_SWITCHES = [
       { id: 'pour', label: 'Pour into the bowl' },
     ],
     provisional: 'instant', recommended: 'pour',
+    decided: 'pour',
   },
   {
     gate: 'G26', key: 'home.outside', label: 'Garden view',
@@ -123,6 +127,7 @@ export const RELEASE_SWITCHES = [
       { id: 'courtyard', label: 'Quiet courtyard' },
     ],
     provisional: 'painted', recommended: 'pocket-park',
+    decided: 'pocket-park',
   },
   {
     gate: 'G26', key: 'home.outsideLife', label: 'Garden visitors',
@@ -140,6 +145,7 @@ export const RELEASE_SWITCHES = [
       { id: 'local-clock-lamps', label: 'Follow local time, with side lamps' },
     ],
     provisional: 'daytime', recommended: 'local-clock',
+    decided: 'local-clock',
   },
   {
     gate: 'G14', key: 'economy.wallet', label: 'Wallet',
@@ -172,6 +178,22 @@ export const RELEASE_SWITCHES = [
       { id: 'on', label: 'On' },
     ],
     provisional: 'off', recommended: 'on',
+  },
+  {
+    gate: 'G29', key: 'captions.variety', label: 'Caption wording',
+    options: [
+      { id: 'today', label: 'Current wording' },
+      { id: 'varied', label: 'More varied wording' },
+    ],
+    provisional: 'today', recommended: 'varied',
+  },
+  {
+    gate: 'G30', key: 'home.roomWag', label: 'After a long stroke',
+    options: [
+      { id: 'today', label: 'Usual response' },
+      { id: 'wag', label: 'A small wag' },
+    ],
+    provisional: 'today', recommended: 'wag',
   },
 ] as const satisfies readonly GateSwitch[];
 
@@ -228,6 +250,7 @@ export const GATE_SWITCHES: readonly GateSwitch[] = [
     options: [
       { id: 'widen', label: 'Widen: the camera eases out to the whole floor for a toss' },
       { id: 'stay', label: 'Stay: the camera holds the follow view it has' },
+      { id: 'nearer', label: 'Nearer view (same as Widen for now)' },
     ],
     provisional: 'widen',
     decided: 'widen',
@@ -272,6 +295,15 @@ function readOverrides(): Record<string, string> {
     return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, string>) : {};
   } catch {
     return {};
+  }
+}
+
+/** Whether this device has ever stored a choice. Going back to today counts: it leaves an empty list. Unreadable storage counts too. */
+export function gatesEverChosen(): boolean {
+  try {
+    return typeof localStorage === 'undefined' || localStorage.getItem(OVERRIDE_KEY) !== null;
+  } catch {
+    return true;
   }
 }
 

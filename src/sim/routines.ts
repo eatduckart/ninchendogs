@@ -3,19 +3,52 @@
  * weighted only by the pack's personality, preferences, habits and the dog's current wants. Calm,
  * low-energy dogs linger; energetic ones change activity more often.
  */
-import type { DogPack } from '../dogs/types';
+import type { DogId, DogPack } from '../dogs/types';
 import { TOY_IDS, type SpotId, type ToyId } from '../game/ids';
 import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { viewerFrom } from './body';
 import { inviteTarget, napsTouching } from './habits';
 import { angleDelta, distance, forwardOf, headingTo } from './math';
 import { reachablePoint, settlePoint } from './navigation';
-import { besidePlayer, startFood, startLook, startPlayer, startToy, startWater, TRAVEL_S } from './plan';
+import { besidePlayer, settledAtWater, startFood, startLook, startPlayer, startToy, startWater, TRAVEL_S } from './plan';
 import { nextRandom, pickWeighted, randomRange } from './rng';
-import type { Routine, SimDog } from './state';
+import type { Mind, Routine, SimDog } from './state';
 import type { BowlState, Posture, ToyState, Vec2 } from './types';
 import { SLEEPY_AT } from './mood';
 import { NOTICE_AT } from './wants';
+
+const CLOSE_STAY_S = 20;
+
+/** A hand at the tucked paw is still part of the visit while the dog sits. */
+export function tuckedDuringVisit({ mind }: SimDog, now: number): boolean {
+  return mind.tuckedTouch === true && (mind.closeUntil ?? 0) > now;
+}
+
+/** Sitting with its paw tucked, the hand still there or lifted: the sit is part of the visit until the stay is over. */
+export function sitsDuringVisit(dog: SimDog, now: number): boolean {
+  const r = dog.mind.routine;
+  return tuckedDuringVisit(dog, now) || (r.kind === 'rest' && r.posture === 'sit' && (dog.mind.closeUntil ?? 0) > now);
+}
+
+/** The lift dates the rest of a visit without replacing a newer call, toss or step for room. */
+export function liftHand(dog: SimDog, now: number): Partial<Mind> {
+  return dog.mind.routine.kind === 'attend' ? settleWithPlayer(dog, now) : { closeUntil: now + CLOSE_STAY_S };
+}
+
+/** A touch starts a stay here. Finish a sip, a mouthful, a call or a step for room first. */
+export function settleWithPlayer(dog: SimDog, now: number): Partial<Mind> {
+  const r = dog.mind.routine;
+  const closeUntil = now + CLOSE_STAY_S;
+  // Keep the contact cue and reach of a pickup already in motion. The toy
+  // comes round with the dog and is set down after the turn, right here.
+  if (r.kind === 'toy' && r.stage === 'pickup' && dog.mind.body.gesture === 'pickup') {
+    return { closeUntil, routine: { ...r, attend: true } };
+  }
+  if ((r.kind === 'space' && r.facing !== undefined) || (r.kind === 'player' && r.called && r.stage === 'go') ||
+      (r.kind === 'food' && (r.stage === 'sniff' || r.stage === 'eat')) ||
+      (r.kind === 'water' && r.stage === 'drink')) return { closeUntil };
+  return { closeUntil, routine: { kind: 'attend', until: closeUntil } };
+}
 
 export interface RoutineEnv {
   readonly pack: DogPack;
@@ -27,6 +60,8 @@ export interface RoutineEnv {
   /** Roster position and size, for places beside the player. */
   readonly index: number;
   readonly count: number;
+  /** Another dog's navigation radius, from its pack; this dog's own when absent. */
+  readonly radiusOf?: (id: DogId) => number;
 }
 
 /** A named place, or the rug when this home has no such place (a layout older than the pack). */
@@ -61,7 +96,7 @@ function randomFloorPoint(rng: number, radius: number, layout: HomeLayout): read
 }
 
 /** A random floor point that does not leave the dog standing across a bed's rim (a few draws). */
-function wanderPoint(rng: number, radius: number, layout: HomeLayout): readonly [Vec2, number] {
+export function wanderPoint(rng: number, radius: number, layout: HomeLayout): readonly [Vec2, number] {
   let [goal, next] = randomFloorPoint(rng, radius, layout);
   for (let tries = 0; tries < 6 && layout.bedUnder(goal, radius); tries++) [goal, next] = randomFloorPoint(next, radius, layout);
   return [goal, next];
@@ -143,6 +178,8 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
   const tired = w.rest >= SLEEPY_AT;
   const toy = freeToy(dog.pos, env.toys, env.others);
   const playmate = inviteTarget(dog, pack, env.others, now);
+  // Not while the other dog sits or lies where this one would drink: it does something else, and comes back to it.
+  const taken = settledAtWater(dog, pack, layout, env.others, env.radiusOf ?? (() => pack.radius));
   const weights: Record<Choice, number> = {
     wander: 0.9 + p.energy,
     sniff: 0.5 + p.boldness * 0.6,
@@ -152,7 +189,7 @@ export function chooseRoutine(dog: SimDog, env: RoutineEnv): { readonly routine:
     nap: w.rest >= NOTICE_AT ? 3 + w.rest * 4 : 0,
     sunbeam: prefs.sunbeamLover ? 1.4 + w.rest : 0,
     food: !dog.mind.pendingServing && foodReady(env.bowls) && w.snack >= 0.25 ? 1 + w.snack * 6 * (0.4 + p.foodDrive) : 0,
-    water: waterReady(env.bowls) && w.drink >= 0.3 ? 1 + w.drink * 5 : 0,
+    water: waterReady(env.bowls) && w.drink >= 0.3 && !taken ? 1 + w.drink * 5 : 0,
     toy: toy ? p.playfulness * (0.6 + w.play * 4) : 0,
     player: p.sociability * (0.5 + w.attention * 4),
     watch: 0.3 + p.focus * (1 - p.energy) * 1.6,

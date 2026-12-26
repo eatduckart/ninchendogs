@@ -10,6 +10,7 @@ import { WANT_CAP, type DogState, type World } from '../sim/types';
 import { allWants } from './cheats';
 import { closeDevTools, openDevTools } from './index';
 import { RELEASE_SET } from './releaseSet';
+import { setCases, useSetDefaults } from './setFixtures';
 import { activeTab, sandboxInUse, TAB_IDS, timeScale } from './state';
 import type { GameView } from '../engine/types';
 import type { AccountDevHooks, AccountDevInfo, DevHooks } from './types';
@@ -295,7 +296,8 @@ describe('dev tools', () => {
     expect(fake.accountCalls).toContain('flow automatic');
   });
 
-  it('tries the Dec 24 set and goes back to today, each with one tap and one reload', async () => {
+  it.each(setCases)('tries the $name set and returns to today with one reload per tap', async ({ defaults, status }) => {
+    useSetDefaults(defaults);
     const inForce = () => Object.fromEntries(GATE_SWITCHES.map((sw) => [sw.key, gateValue(sw.key, true)]));
     const today = inForce();
     // What the next load would read, noted at the moment of each reload.
@@ -308,17 +310,22 @@ describe('dev tools', () => {
 
     const unrelated = GATE_SWITCHES.find((sw) => !(sw.key in RELEASE_SET) && sw.options.length > 1)!;
     const other = unrelated.options.find((o) => o.id !== today[unrelated.key])!;
-    await act(() => document.querySelector<HTMLInputElement>(`input[name="dev-gate-${unrelated.key}"][value="${other.id}"]`)!.click());
+    const chooseOther = () => document.querySelector<HTMLInputElement>(`input[name="dev-gate-${unrelated.key}"][value="${other.id}"]`)!.click();
+    await act(chooseOther);
     expect(line()).toBe("This device is set to a mix: neither today's game nor the Dec 24 set.");
     expect(loads).toEqual([]);
 
     await act(() => button('Try the Dec 24 set').click());
     expect(loads).toEqual([{ ...today, ...RELEASE_SET }]);
-    expect(line()).toBe('This device is set to the Dec 24 set.');
+    expect(line()).toBe(status === 'today' ? "This device is set to today's game." : 'This device is set to the Dec 24 set.');
     await act(() => button('Back to today').click());
     expect(loads.slice(1)).toEqual([today]);
     expect(line()).toBe("This device is set to today's game.");
 
+    // When the set already matches today, a different choice makes the next tap need a write.
+    if (status === 'today') await act(chooseOther);
+    const earlier = inForce();
+    const message = line();
     // The same storage, still readable, that now refuses every write.
     const stored = localStorage;
     onTestFinished(() => void vi.unstubAllGlobals());
@@ -330,7 +337,8 @@ describe('dev tools', () => {
     });
     await act(() => button('Try the Dec 24 set').click());
     expect(loads).toHaveLength(2);
-    expect(line()).toBe("This device is set to today's game.");
+    expect(inForce()).toEqual(earlier);
+    expect(line()).toBe(message);
     expect(document.querySelector('#dev-tabpanel [role="status"]')?.textContent).toContain('could not keep that change');
   });
 });

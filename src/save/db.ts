@@ -45,8 +45,7 @@ export function isGuestKey(key: unknown, slot: CloudSlot): key is GuestKey {
 
 /** Before profiles, one slot could include a previous player's progress. A sign-in flag
  * cannot identify them. The original stays playable and exportable but never auto-joins. */
-async function currentGuest(store: SavesStore, slot: CloudSlot): Promise<GuestKey | null> {
-  const key: unknown = await store.get(guestPointer(slot));
+async function currentGuest(store: SavesStore, slot: CloudSlot, key: unknown): Promise<GuestKey | null> {
   if (key === undefined || key === slot) {
     const original = [await store.get(slot), await store.get(lastGoodKey(slot))];
     const keep = original.some((raw) => {
@@ -89,7 +88,8 @@ export interface CommitRequest {
   readonly slot: SaveKey;
   /** A guest chooses its generation only on first open. Later writes stay bound to it. */
   readonly guest?: CloudSlot;
-  readonly openingGuest?: boolean;
+  /** While opening, remember the first stored key and compare it on every retry. */
+  readonly matchesOpeningGuest?: (key: SaveKey) => boolean;
   /** What this session already holds (null when opening). */
   readonly base: SaveV1 | null;
   /** Local changes made since `base`, replayed in order on top of what is stored. */
@@ -133,17 +133,25 @@ export function replayChanges(known: SaveV1, changes: readonly SaveChange[], acc
 export async function commitSave(db: SaveDb, request: CommitRequest): Promise<CommitResult> {
   return withSaveTransaction(db, async (store) => {
     if (!request.guest) return reconcile(store, request);
+    const pointer = await store.get(guestPointer(request.guest));
     // A browser clear can leave this tab with the only copy. Restore it for local
     // play, keeping it out of automatic claims when the ownership record is gone.
-    if (!request.openingGuest && request.base && await store.get(guestPointer(request.guest)) === undefined &&
+    if (!request.matchesOpeningGuest && request.base && pointer === undefined &&
         await store.get(request.guest) === undefined && await store.get(lastGoodKey(request.guest)) === undefined) {
       await store.put('local-only', guestPointer(request.guest));
       return reconcile(store, { ...request, slot: request.guest });
     }
-    const key = await currentGuest(store, request.guest) ?? request.guest;
-    if (!request.openingGuest && request.slot !== key) {
+    const key = await currentGuest(store, request.guest, pointer) ?? request.guest;
+    // A fresh key exists only inside this transaction until it commits. Only the
+    // stored pointer or a local-only guest in the site slot identifies an earlier visit.
+    const existing = key === pointer || key === request.guest;
+    const moved = request.matchesOpeningGuest
+      ? existing && !request.matchesOpeningGuest(key)
+      : request.slot !== key;
+    if (moved) {
       if (request.changes.length) return { kind: 'separate' };
-      const result = await reconcile(store, { ...request, slot: key, base: null });
+      // A late edit still belongs to the first visit. Check for it back in the store.
+      const result = await reconcile(store, { ...request, slot: key, base: null, openingChanges: undefined });
       return { ...result, movedGuest: true };
     }
     return reconcile(store, { ...request, slot: key });
@@ -157,7 +165,8 @@ export function claimGuest(
   writer: Pick<CommitRequest, 'device' | 'build' | 'now'>, current: () => boolean,
 ): Promise<SaveV1 | 'claimed-elsewhere' | null> {
   return withSaveTransaction(db, async (store) => {
-    const active = await currentGuest(store, slot);
+    const pointer = await store.get(guestPointer(slot));
+    const active = await currentGuest(store, slot, pointer);
     if (!active || !player.startsWith(`${slot}:player:`) || !current()) return null;
     if (guest !== active) return 'claimed-elsewhere';
     const read = { ...writer, changes: [], accepted: null };
@@ -195,8 +204,9 @@ async function withSaveTransaction<T>(db: SaveDb, work: (store: SavesStore) => P
 
 async function reconcile(store: SavesStore, request: CommitRequest): Promise<ReadResult> {
   const { slot, now } = request;
-  const rawMain: unknown = await store.get(slot);
-  const rawLastGood: unknown = await store.get(lastGoodKey(slot));
+  // A reply can take a whole draw. Queue each pair together in this transaction so a
+  // quick reload after care need not wait for one copy before we ask for the other.
+  const [rawMain, rawLastGood] = await Promise.all([store.get(slot), store.get(lastGoodKey(slot))]);
   const main = parseSave(rawMain);
   const lastGood = parseSave(rawLastGood);
   const newerMain = readNewerSave(rawMain);
@@ -221,8 +231,7 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Rea
   const written = stampSave(next, request, now);
   // Never write anything that would not read back: a merge that falls outside the schema is a bug, not a save.
   if (!parseSave(written)) throw new Error('save: the merged save did not validate, so nothing was written');
-  await store.put(written, slot);
-  await store.put(main ?? written, lastGoodKey(slot));
+  await Promise.all([store.put(written, slot), store.put(main ?? written, lastGoodKey(slot))]);
   return { kind: 'stored', save: written, key: slot };
 }
 

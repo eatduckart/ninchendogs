@@ -20,8 +20,9 @@ import { lerpVec2, safeAlpha } from '../../engine/interpolate';
 import { freshWorldMatrix } from '../../engine/nodes';
 import { pointAt, rayBox, rayCylinder, rayPlaneY, type Ray } from '../../engine/pickGeometry';
 import type { TossFrame } from '../../engine/tossFrame';
-import type { Quality } from '../../engine/types';
+import type { GameViewOptions, Quality } from '../../engine/types';
 import { flightPoint } from '../../sim/tossArc';
+import { TOY_SIZE_M } from '../../sim/tossPath';
 import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
 import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type CameraHud, type FramingSubject, type Vec3 } from './camera';
 import { BIRD_PERCH_Z, birdPerchVisible, clearForBird, createBirdSchedule } from './birdSchedule';
@@ -54,7 +55,8 @@ export type HomePick =
        */
       readonly holdsDogs: boolean;
     }
-  | { readonly kind: 'floor'; readonly t: number; readonly at: Vec2 };
+  | { readonly kind: 'floor'; readonly t: number; readonly at: Vec2 }
+  | { readonly kind: 'toy'; readonly toy: ToyId; readonly t: number; readonly at: Vec2 };
 
 
 export interface HomeFrame {
@@ -65,6 +67,8 @@ export interface HomeFrame {
   readonly simTime: number;
   /** Where a toy held by this dog goes; null when the dog's rig has no carry socket. */
   readonly gripOf: (dog: DogId) => TransformNode | null;
+  /** Read on every draw, even between sim steps. A dog taking the toy always shows it. */
+  readonly toyInHand?: GameViewOptions['toyInHand'];
   /** The faces just drawn all look into the room, clear of the window. */
   readonly facesClearForBird?: boolean;
   /** The selected head in this frame's pose, after looking at the camera. */
@@ -101,8 +105,8 @@ export interface HomeScene {
   update(frame: HomeFrame): void;
   /** Dev tools only: each toy in the room where it was last drawn. */
   toyPoses(): Partial<Record<ToyId, { readonly x: number; readonly y: number; readonly z: number }>>;
-  /** Bowls, basket, sofa or floor under a ray (dogs are tested by their actors). */
-  pick(ray: Ray): HomePick | null;
+  /** Props, open floor or a settled toy. The optional scale is metres per CSS pixel at one metre. */
+  pick(ray: Ray, perPixel?: number): HomePick | null;
   setQuality(quality: Quality): void;
 }
 
@@ -181,6 +185,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     reach: new Map(packs.map((pack) => [pack.id, pourReach(pack)])),
   } : null;
   const toys = buildToys(scene, materials);
+  const floorToys = features['play.dragToss'] === 'drag' ? new Set<ToyId>() : null;
   const walls = mergeByMaterial(room.walls, 'walls', false);
   const floors = mergeByMaterial(room.floors, 'floor', true);
   const lamps = features['home.daylight'] === 'local-clock-lamps' ? buildSideLamps(scene, layout, {
@@ -245,7 +250,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   const step = (dt: number, reducedMotion: boolean): void => {
     if (selected && !closer?.busy) lastRoom = tossCameraOf(director, aspect);
     const follow = director.step({ aspect, layout, subjects, dt, reducedMotion, hud, ...toss });
-    const goal = selected ? closeUpFit(selected, layout, hud) : null;
+    const goal = selected ? closeUpFit(selected, layout, hud, undefined, subjects) : null;
     apply(closer ? closer.step(follow, goal, dt, reducedMotion, selected?.id) : follow);
     // Follow can take over while moving. If a toss asked for the return, keep
     // the previous room reference until its requested framing is ready too.
@@ -292,7 +297,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       const { prev, curr, simTime } = frame;
       const alpha = safeAlpha(frame.alpha);
       if (closer && selected && frame.closeHead && frame.closeHead.y > selected.y + selected.height) {
-        const fit = closer.followHead(closeUpFit(selected, layout, hud, frame.closeHead));
+        const fit = closer.followHead(closeUpFit(selected, layout, hud, frame.closeHead, subjects));
         if (fit) apply(fit);
       }
       if (serving) {
@@ -317,14 +322,18 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
           && clearForBird(prev, layout.wallZ) && clearForBird(curr, layout.wallZ);
         visitingBird.drawing.show(visitingBird.schedule.step(wallDt, clear), visitingBird.perch);
       }
+      floorToys?.clear();
       for (const id of TOY_IDS) {
         const toy = toys.get(id);
         if (!toy) continue;
         const now = curr.toys[id];
-        toy.root.setEnabled(!!now);
-        // A toy not in the room has no shadow left behind either.
-        if (!now) {
+        // A nudge has no sight line. A throw or a dog taking the toy is always visible.
+        const inHand = floorToys && now && !now.heldBy && !now.then && (!now.inFlight || !now.sight) && frame.toyInHand?.(id);
+        toy.root.setEnabled(!!now && !inHand);
+        if (!now || inHand) {
           toyShadows.get(id)?.setEnabled(false);
+          // If a dog takes it now, show it at the grip, not easing from an earlier spot.
+          if (inHand) shownToys.delete(id);
           continue;
         }
         const rot = (toy.root.rotationQuaternion ??= Quaternion.Identity());
@@ -370,6 +379,9 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
           p.y += floorLift(toy.support, rot, p.y, toyGround(layout, { x: p.x, z: p.z }, holderAt));
         }
         toy.root.scaling.setAll(1);
+        // On the landing step the drawing can still be part way along the arc.
+        if (floorToys && !heldBy && !shown.handoff && !now.inFlight && !prev.toys[id]?.inFlight &&
+            !now.then && !now.asked && pose.pos.y === toy.restHeight) floorToys.add(id);
         // Its shadow: a soft disc on the floor (or seat) right under it, wider and fainter the higher it is.
         // In a dog's mouth it has none of its own (the dog's shadow is there); as a dog takes it up from the
         // floor, the disc fades out with the handoff rather than vanishing while the toy is still down.
@@ -395,7 +407,7 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       }
       return poses;
     },
-    pick(ray) {
+    pick(ray, perPixel = 0) {
       let best: HomePick | null = null;
       for (const prop of Object.keys(PROP_SHAPES) as (keyof typeof PROP_SHAPES)[]) {
         const spot = layout.spots[prop];
@@ -413,7 +425,25 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
       if (t === null) return null;
       const point = pointAt(ray, t);
       const inside = Math.abs(point.x) < layout.roomHalfWidth && point.z > layout.wallZ && point.z < ROOM.front;
-      return inside ? { kind: 'floor', t, at: { x: point.x, z: point.z } } : null;
+      if (!inside) return null;
+      const at = { x: point.x, z: point.z };
+      // Keep the original floor point for a tap. Where two finger targets overlap,
+      // take the centre nearest the touch in the view, regardless of toy size.
+      let nearest: ToyId | undefined;
+      let gap = Infinity;
+      if (floorToys) for (const id of floorToys) {
+        const p = toys.get(id)!.root.position;
+        const x = p.x - ray.origin.x, y = p.y - ray.origin.y, z = p.z - ray.origin.z;
+        const d = ray.direction;
+        const depth = x * d.x + y * d.y + z * d.z;
+        if (depth <= 0) continue;
+        const offset = Math.hypot(x - depth * d.x, y - depth * d.y, z - depth * d.z) / depth;
+        if (offset <= Math.max(22 * perPixel, TOY_SIZE_M[id] / depth) && offset < gap) {
+          nearest = id;
+          gap = offset;
+        }
+      }
+      return nearest ? { kind: 'toy', toy: nearest, t, at } : { kind: 'floor', t, at };
     },
     setQuality(next) {
       lighting.setQuality(next);

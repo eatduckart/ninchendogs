@@ -117,17 +117,22 @@ describe('a fresh pour into a full bowl', () => {
     expect(topUp.world.dogs).toEqual(usual.world.dogs);
   });
 
-  it.each([[9, 24, 0], [2, 30, 1]])('keeps a full glance with both dogs home, seed %i', (seed, at, index) => {
+  it.each(DOG_PACKS.map((_, i) => [i + 1, i] as const))('keeps a full glance with both dogs home, dog %i', (_slot, index) => {
+    // Both dogs stand about facing the bowl, as in ready(), neither in the other's way. Until 2026-12-21 these
+    // were two whole sessions, seeds 9 and 2, where the dog happened to be free just then.
     const home = fakeContext(DOG_PACKS);
     const roster = DOG_PACKS.map((p) => p.id);
-    const start = createWorld(home, { seed, roster });
+    const id = roster[index];
+    const fresh = createWorld(home, { seed: 1, roster });
+    const dogs = Object.fromEntries(roster.map((name, i) => {
+      const dog = fresh.dogs[name] as SimDog;
+      const pos = { x: 0.2, z: -0.5 + i * 0.8 };
+      const placed: SimDog = { ...dog, pos, heading: headingTo(pos, bowl), mind: { ...dog.mind, routine: { kind: 'idle', until: 60 } } };
+      return [name, placed];
+    }));
     let steps = 0;
-    const run = runFor(start, home, at + 2, ({ tick }) => {
-      if (tick === 0) return roster.map((dog) => ({ kind: 'call', dog }));
-      if (tick === (at - 1) * SIM_HZ) return [{ kind: 'care-open' }];
-      return tick === at * SIM_HZ ? [water] : [];
-    }, (_, next) => {
-      if (next.tick > at * SIM_HZ && next.dogs[roster[index]].lookAt === bowl) steps++;
+    const run = runFor({ ...fresh, dogs }, home, 3, ({ tick }) => tick === 0 ? [water] : [], (_, next) => {
+      if (next.dogs[id].lookAt === bowl) steps++;
     });
     expect(run.events.filter((e) => e.kind === 'water-served')).toEqual([answer]);
     expect(run.events.some((e) => e.kind === 'drink')).toBe(false);

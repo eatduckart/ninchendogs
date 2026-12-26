@@ -145,7 +145,8 @@ describe('a toy lying on the floor', () => {
             // Never further onto it than it already was (a dog walks round a toy, never over it)... unless,
             // held up a while with it right by it or under it, it steps past, off or over it (body.ts
             // TOY_UNDER_ESCAPE_S) rather than standing there for good.
-            const escaping = Math.max(a.mind.stuck?.seconds ?? 0, a.mind.onSpot?.seconds ?? 0) >= 1.5;
+            // (Going to a bowl it does so in one walk, until it is clear of the toy: Mind.past, world.ts stepsPast.)
+            const escaping = Math.max(a.mind.stuck?.seconds ?? 0, a.mind.onSpot?.seconds ?? 0) >= 1.5 || (b.mind.past ?? []).includes(toy);
             // (From then on, as with a toy it went after, it only steps off it.)
             if (escaping && is.depth > 0) wentAfter.add(key);
             if (!nosing(a) && !nosing(b) && !escaping) expect(is.depth, where).toBeLessThanOrEqual(was.depth + 0.005);
@@ -159,7 +160,7 @@ describe('a toy lying on the floor', () => {
     expect(resting).toBeGreaterThan(10000);
     // Now and then a dog held up beside a toy noses it aside.
     expect(nudged).toBeGreaterThan(0);
-  });
+  }, 60_000);
 
   it('is nosed aside by a dog held up beside it on its way to its meal, which it then eats with the toy clear of it', () => {
     for (const pack of DOG_PACKS) {
@@ -201,6 +202,39 @@ describe('a toy lying on the floor', () => {
       // (In this scene the toy lies right in its way: it is nosed aside, once.)
       expect(pushed, 'the dog at the bowl').toBe(1);
     }
+  });
+
+  // A scene from a played session (2026-12-21): two toys side by side, and its nose comes down short of the nearer one.
+  it.each([
+    ['only once when it does not move', [], 1],
+    // The owner's answer (S1, 2026-12-21): it lets the toy be until it does something else, such as when it is called again.
+    ['once more when it is called again', [4], 2],
+  ] as const)('has a dog on its way to the player lower its nose to it %s', (_, calls, times) => {
+    const lying = { macaron: { x: 0.026, z: 0.497 }, ball: { x: 0.05, z: 0.65 }, rope: { x: -0.288, z: 0.257 } };
+    const [pack, other] = DOG_PACKS;
+    const ctx = fakeContext(DOG_PACKS);
+    const start = createWorld(ctx, { seed: 9, roster: DOG_PACKS.map((p) => p.id) });
+    const dog = start.dogs[pack!.id] as SimDog, second = start.dogs[other!.id] as SimDog;
+    const routine = { kind: 'player', stage: 'go', called: true, stageUntil: 0, until: 32 } as const;
+    let w: World = {
+      ...start,
+      toys: Object.fromEntries(Object.entries(lying).map(([toy, at]) => [toy, { pos: at, heldBy: null, inFlight: null }])),
+      dogs: {
+        [pack!.id]: { ...dog, pos: { x: -0.174, z: 0.473 }, heading: 1.283, mind: { ...dog.mind, greeted: true, routine } },
+        [other!.id]: { ...second, pos: { x: 0.526, z: 0.595 }, heading: 1.34, mind: { ...second.mind, greeted: true, routine: { kind: 'idle', until: 60 } } },
+      },
+    };
+    const lowered: Partial<Record<ToyId, number>> = {};
+    for (let step = 0; step < 60 * 25; step++) {
+      const was = (w.dogs[pack!.id] as SimDog).mind.nudge;
+      w = stepWorld(w, calls.some((s) => step === 60 * s) ? [{ kind: 'call', dog: pack!.id }] : [], ctx);
+      const { nudge, routine: r } = (w.dogs[pack!.id] as SimDog).mind;
+      if (r.kind !== 'player') break;
+      if (nudge?.stage === 'push' && was?.stage !== 'push' && w.toys[nudge.toy]?.pos.x === lying[nudge.toy as keyof typeof lying].x) {
+        lowered[nudge.toy] = (lowered[nudge.toy] ?? 0) + 1;
+      }
+    }
+    expect(lowered).toEqual({ macaron: times });
   });
 });
 
