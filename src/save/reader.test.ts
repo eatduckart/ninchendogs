@@ -78,6 +78,21 @@ function progress(actual: Save, expected: Save) {
   }
 }
 
+it.each(['main', 'preview'] as const)('writes Care in shape 1 and keeps a populated import in %s', async (slot) => {
+  const store = await openSaveStore(slot, writer);
+  store.update(meal);
+  await store.flush();
+  const key = store.guestKey(slot)!;
+  expect(await db.get(STORE_NAME, key)).toMatchObject({ schema: SAVE_SCHEMA });
+  expect(await store.importText(exportText(wallet, 990))).toBe(true);
+  const imported = { schema: WALLET_SCHEMA, earned: wallet.earned, owned: wallet.owned, placement: plan };
+  expect(await db.get(STORE_NAME, key)).toMatchObject(imported);
+  store.update(meal);
+  await store.flush();
+  expect(await db.get(STORE_NAME, key)).toMatchObject(imported);
+  expect(await db.get(STORE_NAME, lastGoodKey(key))).toMatchObject(imported);
+});
+
 describe.each([care, wallet])('a readable copy of shape $schema', (source) => {
   const other = source.schema === WALLET_SCHEMA ? { ...wallet, ...earlier, schema: WALLET_SCHEMA } : earlier;
   it.each([
@@ -596,6 +611,34 @@ describe('one whole device copy when a join needs more room', () => {
     await visibleCopy(store, joined);
   });
 
+  it.each(['main', 'backup'])('keeps a shape 1 write and retry quiet with a full %s', async (source) => {
+    const base = { ...earlier, seen: [] };
+    await copies(base, base);
+    const store = await openSaveStore('main', writer);
+    const draw = vi.fn();
+    const stop = watchSaveProgress(createSaveSession(store, writer), draw);
+    try {
+      const choice = chooseOutfit(full, 'dog-a', 'none', 800);
+      const before = source === 'main' ? await copies(choice, care) : await copies(care, choice);
+      store.update(meal);
+      await store.flush();
+      expect(store.status.value).toBe('unsaved');
+      expect(store.writeFailed.value).toBe(true);
+      expect(store.syncHold()).toBeNull();
+      expect(store.current().dogs['dog-a'].outfit).toBe('scarf');
+      expect(await store.retryStorage()).toBe(false);
+      expect(store.syncHold()).toBeNull();
+      expect(await originals()).toBe(before);
+      expect(draw).not.toHaveBeenCalled();
+      await copies(base, base);
+      expect(await store.retryStorage()).toBe(true);
+      expect(store.current().dogs['dog-a'].outfit).toBe('scarf');
+      expect(draw).not.toHaveBeenCalled();
+    } finally {
+      stop();
+    }
+  });
+
   it('keeps the earlier path for two shape 1 copies', async () => {
     const before = await copies(full, care);
     const store = await openSaveStore('main', writer);
@@ -802,6 +845,40 @@ describe.each([earlier, wallet])('later room choices beside shape $schema', (rea
 
 describe.each([earlier, wallet])('drawing progress beside shape $schema', (readable) => {
   const first = chooseOutfit(readable, 'dog-a', 'scarf', 600);
+
+  it.each([
+    ['stored choice', false, false],
+    ['pending choice after storing', false, true],
+    ['choice in a whole copy', true, false],
+    ['pending choice beside a whole copy', true, true],
+  ] as const)('draws only a change to the %s', async (_, held, pending) => {
+    const base = { ...first, seen: [] };
+    await copies(base, base);
+    const store = await openSaveStore('main', { ...writer, writeDelayMs: 60_000 });
+    const draw = vi.fn(() => store.current().dogs['dog-a']?.outfit);
+    const stop = watchSaveProgress(createSaveSession(store, writer), draw);
+    try {
+      expect(store.current().dogs['dog-a']?.outfit).toBe('scarf');
+      if (pending) store.update((s) => chooseOutfit(s, 'dog-a', 'everyday', 850));
+      const choice = chooseOutfit(base, 'dog-a', 'none', 800);
+      const seen = Array.from({ length: MAX_SEEN }, (_, i) => 'hint.' + i).sort();
+      const before = held ? await copies({ ...choice, seen }, wallet) : await copies(choice, base);
+      store.update(meal);
+      await store.flush();
+      expect(store.status.value).toBe(held ? 'unavailable' : 'saved');
+      expect(store.syncHold()).toBe(held ? 'capacity' : null);
+      if (held) expect(await originals()).toBe(before);
+      const visible = store.current();
+      expect(visible.schema).toBe(readable.schema);
+      expect(visible.dogs['dog-a'].outfit).toBe(pending ? 'everyday' : 'none');
+      await visibleCopy(store, visible);
+      expect(draw).toHaveBeenCalledTimes(pending ? 0 : 1);
+      if (!pending) expect(draw).toHaveReturnedWith('none');
+    } finally {
+      stop();
+    }
+  });
+
   it.each([
     ['the later outfit', false, 'none'],
     ['the pending outfit from this visit', true, 'everyday'],
