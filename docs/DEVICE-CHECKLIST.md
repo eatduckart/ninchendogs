@@ -269,6 +269,20 @@ Copied from the "Checklist rows" of each merged pull request, newest first. A ro
 gate applies once that gate's choice is accepted; until then the switch stays at today's
 behaviour.
 
+### Add an optional small wag after a long, slow pet in the room ([#161](https://github.com/eatduckart/ninchendogs/pull/161), `7d3392f`)
+
+No physical-device run yet. After motion approval, try a long slow stroke, then a second stroke just after the first lift and a short touch. Try both Pet keys, a turn, a seated visit and reduced motion. Compare both choices at ordinary room size. Keep the usual response until a phone decision is recorded.
+
+### Keep Care and wallet progress together across both save formats ([#165](https://github.com/eatduckart/ninchendogs/pull/165), `dddc291`)
+
+Use a disposable preview guest and files from test profiles only. Record date, device, OS, browser version, browser or installed, Settings build label and channel, and notes for Fold6 cover, Fold6 unfolded and iPhone. Roster model hashes are `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160` and `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`.
+
+- [ ] Start with ordinary Care. Save a copy, load it twice, reopen and check Care and outfit choices. The file stays in shape 1.
+- [ ] In a separate profile, load a test file with owned items and a stamped plan. Save a copy and reopen. Check the counts, paid totals and complete plan. Repeat the import and check that nothing doubled.
+- [ ] Take the requested Care export from the reader back into this test profile. Check the extra stroke, wallet data and plan before and after a second import.
+- [ ] With a prepared pair whose histories exceed the limit together, check the visible Care view and requested file. Reopen and compare both records. Neither should have changed. A selected outfit in the displayed copy should match the wardrobe and the room.
+- [ ] In a disposable profile, interrupt a pending guest write, switch back to that guest and start or reset the sandbox. Use a local test account only while sign-in is on hold. When the wallet is available, check that its sandbox sample is held through recovery until a fresh reset. The guest file and backup should stay unchanged by sandbox actions.
+
 ### Show wardrobe choices from another tab after a save ([#163](https://github.com/eatduckart/ninchendogs/pull/163), `38b6187`)
 
 Record Fold6 cover, Fold6 unfolded or iPhone, browser or installed, date, OS, browser version, Settings build label, channel and notes. Model hashes in roster order are `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160` and `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`. Use disposable test profiles only.
