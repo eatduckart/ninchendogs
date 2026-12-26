@@ -150,9 +150,10 @@ export interface CloseUpStroke {
 export interface GameView {
   /**
    * Interpolates the world (alpha 0..1). Omit the close-up stroke or pass null when there is no contact.
-   * For each confirmed lift in the room, roomLifts gives the duration of the final uninterrupted
-   * slow stroke in active milliseconds. Use it for this draw only.
-   * Omitted, null and empty all mean no lifts.
+   * roomLifts gives the duration of the uninterrupted slow stroke up to each confirmed hand
+   * lift, in active milliseconds. It applies to this draw only.
+   * Ignore roomLifts when closeUp names a subject. Omitted, null and empty all mean no lifts.
+   * Only finite, positive durations for ids in curr.dogs count.
    */
   render(
     prev: World, curr: World, alpha: number, closeUp?: DogId | null, stroke?: CloseUpStroke | null,

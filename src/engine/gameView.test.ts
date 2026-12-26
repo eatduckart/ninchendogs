@@ -117,7 +117,7 @@ beforeEach(() => {
   startDecoder.mockClear();
 });
 
-it('accepts per-dog lifts without changing a room or close-up draw', async () => {
+it('accepts hand lifts for each dog without changing a room or close-up draw', async () => {
   const { createDogActor } = await import('./dogActor');
   const { createWorld } = await import('../sim/world');
   const { fakeContext } = await import('../sim/testing');
