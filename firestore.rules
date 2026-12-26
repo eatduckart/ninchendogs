@@ -3,9 +3,10 @@ rules_version = '2';
 // Cloud saves are owner-only. The shape check is deliberately shallow: the app parses every
 // save strictly and joins device and cloud copies additively (src/save), so these rules only
 // keep each document owned, well-formed at the top level and small. Direct writes must
-// keep all owned ids, keep earned at least as high and bound each count. Within the
-// 1,000-expression budget for 128 ids, the app checks payments and joins each count
-// and payment by maximum. A direct write can still reduce those individual amounts.
+// keep all owned ids, keep earned at least as high and bound each count. With 128 ids,
+// the 1,000-expression rules budget leaves no room for a payment check per id. The app
+// checks payments and joins each count and payment by maximum. A direct write can still
+// reduce those individual amounts.
 service cloud.firestore {
   match /databases/{database}/documents {
 

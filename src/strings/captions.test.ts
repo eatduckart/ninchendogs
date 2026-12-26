@@ -2,12 +2,113 @@ import { describe, expect, test } from 'vitest';
 import { HABIT_IDS, LATER_HABIT_IDS, type HabitId } from '../dogs/types';
 import { FOOD_IDS, TOY_IDS } from '../game/ids';
 import type { PetRegion, SimEvent } from '../sim/types';
-import { captionFor, NEW_HABIT_LINES, stepCaption } from './captions';
+import { captionFor, createCaptionReader, NEW_HABIT_LINES, stepCaption } from './captions';
 import { en } from './en';
 import { lintText } from './lint';
 
 const names: Readonly<Record<string, string>> = { a: 'Nova', b: 'Juniper' };
 const nameOf = (id: string) => names[id] ?? 'Someone';
+
+describe('caption variety', () => {
+  const pickup = { kind: 'pickup', dog: 'a', toy: 'rope' } as const;
+  const stroke = { kind: 'petted', dog: 'b', region: 'back' } as const;
+  const varied = (...events: SimEvent[]) => stepCaption(events, nameOf, { varied: true });
+
+  test('cycles each repeated line only when it comes into view, starting with today’s words', () => {
+    const read = createCaptionReader();
+    const line = varied(pickup)!;
+    const words = [line.text, ...line.variety!.alternatives];
+    expect(words.length).toBeGreaterThanOrEqual(4);
+    expect(words[0]).toBe(captionFor(pickup, nameOf));
+    expect(new Set(words).size).toBe(words.length);
+    for (const expected of [...words, words[0]]) {
+      expect(read(varied(pickup))).toBe(expected);
+      expect(read(varied(pickup))).toBe(expected);
+      expect(read(null)).toBeNull();
+    }
+    expect(createCaptionReader()(line)).toBe(words[0]);
+    for (const choice of [undefined, false]) {
+      const today = stepCaption([pickup], nameOf, { varied: choice });
+      expect(today).toEqual({ kind: 'moment', text: words[0] });
+      expect(read(today)).toBe(words[0]);
+    }
+  });
+
+  test('shares the first pickup turns across two subjects and two toys', () => {
+    const read = createCaptionReader();
+    const other = { ...pickup, dog: 'b' };
+    const ball = { ...pickup, toy: 'ball' } as const;
+    expect(read(varied(stroke, pickup))).toBe(captionFor(stroke, nameOf));
+    expect(read(varied(other, pickup))).toBe(captionFor(pickup, nameOf));
+    expect(read(varied(other))).toBe(en.captionAlternatives.pickup(names.b, en.toyNouns.rope)[0]);
+    expect(read(varied(ball))).toBe(en.captionAlternatives.pickup(names.a, en.toyNouns.ball)[1]);
+    expect(read(varied(pickup, stroke))).toBe(en.captionAlternatives.petted.back(names.b)[0]);
+    expect(read(varied(pickup))).toBe(en.captionAlternatives.pickup(names.a, en.toyNouns.rope)[2]);
+    for (const event of [{ kind: 'water-served' }, { kind: 'no-room', toy: 'ball' }] as const) {
+      expect(varied(stroke, event, pickup)).toEqual({ kind: 'answer', text: captionFor(event, nameOf) });
+    }
+  });
+
+  test('uses every phrase for each subject and item even when the others take several turns', () => {
+    const read = createCaptionReader();
+    const food = { kind: 'eat', dog: 'a', food: 'salmon' } as const;
+    const forms = [en.captions.eat(names.a, 'salmon'), ...en.captionAlternatives.eat(names.a, 'salmon')];
+    for (let round = 0; round < 3; round++) {
+      const seen = new Set<string | null>();
+      for (let i = 0; i < forms.length; i++) {
+        seen.add(read(varied(food)));
+        // A whole round of meals would otherwise bring the first phrase back each time.
+        for (let j = 1; j < forms.length; j++) {
+          read(varied({ ...food, dog: 'b', food: FOOD_IDS[j % FOOD_IDS.length] }));
+        }
+      }
+      expect(seen).toEqual(new Set(forms));
+    }
+  });
+
+  test('starts a fresh round with different words even when another subject has taken a turn', () => {
+    const read = createCaptionReader();
+    const sip = (dog: string) => {
+      const text = read(varied({ kind: 'drink', dog }));
+      read(null);
+      return text;
+    };
+    const count = 1 + en.captionAlternatives.drink(names.a).length;
+    const first = Array.from({ length: count }, () => sip('a'));
+    for (let i = 1; i < count; i++) sip('b');
+    const second = Array.from({ length: count }, () => sip('a'));
+
+    expect(second[0]).not.toBe(first.at(-1));
+    expect(new Set(second)).toEqual(new Set(first));
+  });
+
+  test('Care has no phrase turn between pickups, even when a refill answers first', () => {
+    const read = createCaptionReader();
+    const refill = { kind: 'water-served' } as const;
+    const words = [en.captions.pickup(names.a, en.toyNouns.rope), ...en.captionAlternatives.pickup(names.a, en.toyNouns.rope)];
+    for (const phrase of [...words, words[0]]) {
+      expect(read(varied(pickup))).toBe(phrase);
+      for (const dog of ['a', 'b']) {
+        const care = { kind: 'habit', dog, habit: 'begging' } as const;
+        const today = en.captions.habits.begging(names[dog]);
+        expect(read(varied(care, refill))).toBe(en.captions.waterServed);
+        expect(varied(care)).toEqual({ kind: 'moment', text: today });
+        expect(read(varied(care))).toBe(today);
+        expect(read(varied(care))).toBe(today);
+      }
+    }
+  });
+
+  test('keeps quiet moments and the four held habits independent of variety', () => {
+    for (const habit of [...NEW_HABIT_LINES, ...LATER_HABIT_IDS]) {
+      const event = { kind: 'habit', dog: 'a', habit } as const;
+      expect(varied(event)).toBeNull();
+      expect(stepCaption([event], nameOf, { newHabitLines: true, varied: true }))
+        .toEqual(stepCaption([event], nameOf, { newHabitLines: true }));
+    }
+    expect(varied({ kind: 'petted', dog: 'a', region: 'paws' }, { kind: 'care', dog: 'a', what: 'meal' })).toBeNull();
+  });
+});
 
 describe('captionFor', () => {
   const captioned: SimEvent[] = [

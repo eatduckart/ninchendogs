@@ -148,8 +148,17 @@ export interface CloseUpStroke {
 }
 
 export interface GameView {
-  /** Interpolates the world (alpha 0..1). Omit the stroke or pass null when there is no contact. */
-  render(prev: World, curr: World, alpha: number, closeUp?: DogId | null, stroke?: CloseUpStroke | null): void;
+  /**
+   * Interpolates the world (alpha 0..1). Omit the close-up stroke or pass null when there is no contact.
+   * roomLifts gives the duration of the uninterrupted slow stroke up to each confirmed hand
+   * lift, in active milliseconds. It applies to this draw only.
+   * Ignore roomLifts when closeUp names a subject. Omitted, null and empty all mean no lifts.
+   * Only finite, positive durations for ids in curr.dogs count.
+   */
+  render(
+    prev: World, curr: World, alpha: number, closeUp?: DogId | null, stroke?: CloseUpStroke | null,
+    roomLifts?: ReadonlyMap<DogId, number> | null,
+  ): void;
   /** Maps a pointer position (CSS px, relative to the viewport) to what is under it. */
   pick(clientX: number, clientY: number): PickResult;
   setQuality(quality: Quality): void;

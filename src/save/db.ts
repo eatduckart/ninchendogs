@@ -5,8 +5,8 @@
  * Every write is one read-merge-write transaction: IndexedDB runs read-write transactions on a
  * store one at a time across tabs, so two tabs writing together both keep their progress.
  * Local changes are replayed on top of whatever is stored, so counters stay exact across tabs.
- * Unreadable records are set aside under a dated key and never deleted; a record written by a
- * newer build is left exactly as it is.
+ * A later schema or room choice leaves both copies untouched. Otherwise unreadable
+ * records are set aside under a dated key and never deleted.
  */
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPObjectStore } from 'idb';
 import { joinChange, mergeSaves, stampSave } from './merge';
@@ -224,8 +224,6 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Rea
   const main = parseSave(rawMain);
   const lastGood = parseSave(rawLastGood);
   if (isFutureSave(rawMain) || isFutureSave(rawLastGood)) return { kind: 'newer', readable: joinAll([main, lastGood]) };
-  if (rawMain !== undefined && !main) await setAside(store, slot, rawMain, now);
-  if (rawLastGood !== undefined && !lastGood) await setAside(store, lastGoodKey(slot), rawLastGood, now);
 
   const known = joinAll([main, lastGood, request.base]) ?? emptySave(request.device, request.build, now);
   const { changes, accepted } = request.openingChanges?.(known) ?? request;
@@ -241,6 +239,9 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Rea
     }
     throw new Error('save: the combined progress needs more room, so the device copy is unchanged');
   }
+  // A held join leaves both keys in place. Set a copy aside only before replacing it.
+  if (rawMain !== undefined && !main) await setAside(store, slot, rawMain, now);
+  if (rawLastGood !== undefined && !lastGood) await setAside(store, lastGoodKey(slot), rawLastGood, now);
   const next = wireSave(joined);
   if (main && canonicalJson(next) === canonicalJson(main)) {
     if (!lastGood) await store.put(wireSave(main), lastGoodKey(slot));

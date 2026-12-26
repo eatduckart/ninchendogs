@@ -269,6 +269,103 @@ Copied from the "Checklist rows" of each merged pull request, newest first. A ro
 gate applies once that gate's choice is accepted; until then the switch stays at today's
 behaviour.
 
+### Show wardrobe choices from another tab after a save ([#163](https://github.com/eatduckart/ninchendogs/pull/163), `38b6187`)
+
+Record Fold6 cover, Fold6 unfolded or iPhone, browser or installed, date, OS, browser version, Settings build label, channel and notes. Model hashes in roster order are `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160` and `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`. Use disposable test profiles only.
+
+- [ ] Open two guest tabs in one browser. In Settings in tab B choose “No outfit”. After saving, check that tab A keeps its earlier choice while idle. Then give a stroke in tab A. Compare the room and the wardrobe selection in tab A, then reopen.
+- [ ] Repeat with “Follow the seasons”. Check that a later choice made in tab A is kept. Give another stroke without changing a choice. The outfit stays as selected.
+
+### Read shared Care from newer saves and keep writing shape 1 ([#114](https://github.com/eatduckart/ninchendogs/pull/114), `5a390e0`)
+
+Record Fold6 cover, Fold6 unfolded or iPhone, browser or installed, date, OS, browser version, Settings build label, channel and notes. Model hashes in roster order are `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160` and `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`. Use disposable test profiles only.
+
+- [ ] Save a copy during guest play, load it twice in a second test profile and reopen. Check the earlier and added progress, including the outfit choice.
+- [ ] In a prepared newer test profile, check the newer-version notice, count a stroke and save a copy. Reopen and compare both original records. Only the file includes this visit’s extra stroke.
+- [ ] In that second test profile, try a shape 2 file. The existing message appears and the earlier progress remains.
+- [ ] While a guest tab is open, use a separate test tab to put a newer copy with a later outfit in its slot. Count a stroke. Check the selected outfit and the one in the room, then repeat with a later local choice waiting to be written.
+
+### Keep Care with its guest through an interrupted first read ([#162](https://github.com/eatduckart/ninchendogs/pull/162), `84dc2cb`)
+
+For each Fold6 cover, Fold6 unfolded and iPhone run in the browser and installed app, record the date, OS, browser, Settings build and channel, both model hashes and notes. On a disposable preview guest, try Care, save a copy and reopen. If a storage retry is offered, check that the guest's progress stays with that visit. Physical checks remain open.
+
+### Count the wait of a dog still backing out from a bowl ([#158](https://github.com/eatduckart/ninchendogs/pull/158), `cd3fc2c`)
+
+- Leave a toy behind a dog while it eats: it backs away from the bowl within a few seconds of finishing.
+
+### Vary familiar captions behind the January wording switch ([#156](https://github.com/eatduckart/ninchendogs/pull/156), `197a314`)
+
+**Caption wording (G29)**
+
+After the text choice, use a fresh guest on the approved test build. Compare Current wording and More varied wording in the Gates tab. Open Care and Food. Call, then open Care again. Check that the familiar Care line stays the same, even when opening Care during a walk. Try petting several times with short and long gaps. The words should stay steady while a line is still showing. Compare a fetch return with an ordinary toy set-down and try a meal and a drink. Read the varied lines for fit and tone. Listen for one announcement per line. At double text size check clearance above Care and focus after closing a picker. After turning developer mode off, reload before checking the ordinary wording. Check that the current words stay in place while the choice is undecided.
+
+| Run | Date, OS and browser | Build id and channel | Both model hashes in roster order | Notes |
+| --- | --- | --- | --- | --- |
+| Fold6 cover, Chrome tab | Pending | Pending | Match to tested build | Not yet run |
+| Fold6 cover, installed | Pending | Pending | Match to tested build | Not yet run |
+| Fold6 unfolded, Chrome tab | Pending | Pending | Match to tested build | Not yet run |
+| Fold6 unfolded, installed | Pending | Pending | Match to tested build | Not yet run |
+| iPhone portrait, Safari tab | Pending | Pending | Match to tested build | Not yet run |
+| iPhone portrait, Home Screen | Pending | Pending | Match to tested build | Not yet run |
+
+*Log note: this row is not run yet. The words are with the owner on the review page of 2026-12-26 am; the phone step follows an approval of them.*
+
+### Set the first toy down before going after another ([#145](https://github.com/eatduckart/ninchendogs/pull/145), `569cfb8`)
+
+- Toss several toys one after another for a few minutes: every toy ends on the floor or in one dog's mouth, and none hangs in the air.
+
+### Let more trips to the water end in a drink ([#144](https://github.com/eatduckart/ninchendogs/pull/144), `a4d0745`)
+
+- Watch the water bowl for a few minutes: a dog that sets off for it mostly drinks, or turns to something else calmly.
+
+### Let a dog finish its last turn to its food beside a toy ([#142](https://github.com/eatduckart/ninchendogs/pull/142), `644133e`)
+
+- Leave a few toys near the food bowl and serve food several times: a dog that reaches the bowl turns to it and eats within a few seconds, and does not stand on a toy.
+
+### Let a dog reach its food and water with toys lying about ([#150](https://github.com/eatduckart/ninchendogs/pull/150), `942091d`)
+
+- Leave four toys by the bowls, then serve food and water: a dog gets there without standing about.
+
+### Draw a held-up dog's heading steady ([#149](https://github.com/eatduckart/ninchendogs/pull/149), `2e5e53b`)
+
+- Leave several toys about and play for a few minutes: a dog that is held up stands calmly, and walks on without a hitch.
+
+### Let guests drag a toy or use the Toy button ([#148](https://github.com/eatduckart/ninchendogs/pull/148), `e9ee963`)
+
+- [ ] In ordinary play, drag a resting toy a short way and let go. Try a quick flick and a cancelled drag. Throw a toy with the Toy button in Care as well. Check that the hint makes room and returns with reduced motion.
+- [ ] Record each run separately for Fold6 cover and unfolded in Chrome and installed, and iPhone in Safari and from the Home Screen. Include date, OS and browser version, Settings build id, channel and notes. Match the build to both model hashes in roster order.
+
+Model SHA-256 values for this head in roster order
+
+1. `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160`
+2. `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`
+
+### Check the five accepted phone choices against their recorded values ([#146](https://github.com/eatduckart/ninchendogs/pull/146), `b7db562`)
+
+No new phone step. The #137 and #141 checks still apply. When the Dec 24 set matches ordinary play, both Try the Dec 24 set and Back to today show today’s game. Confirm Still garden before checking the set.
+
+### Study one garden visit in daylight ([#143](https://github.com/eatduckart/ninchendogs/pull/143), `666dc1d`)
+
+After the in-room choice only, on Fold6 cover, Fold6 unfolded and iPhone in browser and installed modes, record date, OS, browser, Settings build and channel. Check ordinary play with the approved light and park. Watch the quiet approach, level flight, short perch and departure. Check that neither dog turns to the window, that two faces and shadows stay clear and that the visit adds no sound or caption. Check reduced motion and a toss keep the sill clear. Compare pacing, warmth and battery. Return to ordinary settings.
+
+Model hashes in roster order are `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160` and `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`.
+
+*Log note: this row is not run yet. The owner approved the look in the room on 2026-12-23; the phone step waits for how a visit begins and ends in play (inbox C53 to C55). By the owner's answer of 2026-12-23 (inbox C56) the visitor stays away through the Jan 3 release, with no phone card before then.*
+
+### Evening phone choices ([#141](https://github.com/eatduckart/ninchendogs/pull/141), `feb5387`)
+
+- [ ] In ordinary play, try Care and Settings with the outlined controls. Check the park, local light and Keep daytime on and off. Serve with room around the bowl. Check immediate serving with reduced motion and when space is occupied.
+- [ ] Log separate runs for Fold6 cover and unfolded in Chrome and installed, and iPhone in Safari and from the Home Screen. For each, record date, OS and browser version, Settings build id, channel and notes. Match the build to both model hashes in roster order.
+
+Model SHA-256 values for this head in roster order
+
+1. `fa5817e7d785446a4f72e908539c125597c906b221ac9c01849823f3a4890160`
+2. `b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559`
+
+### Check the Dec 24 set as phone choices become defaults ([#140](https://github.com/eatduckart/ninchendogs/pull/140), `06eb6f5`)
+
+No new phone step. Keep the entry and return checks under #137. When today's game and the Dec 24 set have the same choices, the Gates tab says the device is set to today's game.
+
 ### Start dev mode on the Dec 24 set ([#137](https://github.com/eatduckart/ninchendogs/pull/137), `4e3f087`)
 
 - On a device with dev mode off that has never stored a choice in Gates, open `https://ninchendogs.com/?dev=1`. The Gates tab says the device is set to the Dec 24 set.
@@ -292,6 +389,8 @@ For each Fold6 cover, Fold6 unfolded and iPhone run in both browser and installe
 
 - After motion acceptance, compare 19:00 and 23:00 by lamplight with midday and ordinary local time. Try Keep daytime both ways, and check dusk and dawn at ordinary speed. Look for two clear, warm faces, two soft shadows, gentle changes in the park and clear controls in Follow and reduced motion. Compare frame pacing, heat and battery.
 - After the separate visitor choice, watch a full approach, perch and departure during ordinary play. Check for a level flight, a steady sill, no sound or caption, no response from either dog and no visitor with reduced motion or a toss. Return to the ordinary settings.
+
+*Paused (owner answer C49 of 2026-12-22; inbox answer A134): the lamp look waits until after the Dec 24 release, and the visitor's phone step waits for how a visit begins and ends in play (inbox C53 to C55); by the owner's answer of 2026-12-23 (inbox C56) the visitor stays away through the Jan 3 release, with no phone card before then. Neither row is run until then.*
 
 ### Read whether this device has a stored gate choice ([#138](https://github.com/eatduckart/ninchendogs/pull/138), `49517df`)
 

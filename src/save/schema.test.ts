@@ -106,7 +106,16 @@ describe('parseSave', () => {
 });
 
 describe('isFutureSave', () => {
-  it('recognises only saves from a newer schema', () => {
+  it('distinguishes a later schema from both complete and incomplete wallets', () => {
+    const incomplete = { ...valid(), schema: WALLET_SCHEMA };
+    const wallet = { ...incomplete, earned: 4, owned: {}, placement: null };
+    expect(parseSave(incomplete)).toBeNull();
+    expect(isFutureSave(incomplete)).toBe(false);
+    expect(parseSave(wallet)).toEqual({ ...wallet, seen: ['hint.feed', 'hint.pet'] });
+    expect(isFutureSave(wallet)).toBe(false);
+    const later = { ...wallet, placement: { chosenAt: 8, placed: [], colour: 'blue' } };
+    expect(parseSave(later)).toBeNull();
+    expect(isFutureSave(later)).toBe(true);
     expect(isFutureSave({ schema: WALLET_SCHEMA + 1 })).toBe(true);
     expect(isFutureSave({ schema: SAVE_SCHEMA })).toBe(false);
     expect(isFutureSave({ schema: 2.5 })).toBe(false);

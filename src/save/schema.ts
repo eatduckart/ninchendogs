@@ -137,37 +137,50 @@ function parseWallet(base: SaveV1, raw: Record<string, unknown>): SaveV2 | null 
   return { ...save, placement: { chosenAt, placed: copies } };
 }
 
-/** A later catalogue or placement may use the same wallet schema. Protect the
- * whole copy only if every field we understand is still well formed. */
+/** A new food id, wider bounds or extra fields outside placement (including
+ * on owned items and dog entries) need a later schema. In this one, hold
+ * unfamiliar pieces and extra placement details for a build that knows them. */
 function laterPlacement(raw: Record<string, unknown>): boolean {
   const { placement } = raw;
-  if (!isPlainRecord(placement) || !isCount(placement.chosenAt) || !Array.isArray(placement.placed)) return false;
+  if (!isPlainRecord(placement) || !isCount(placement.chosenAt)) return false;
   const { placed } = placement;
-  if (placed.length > MAX_PLACED) return false;
-  let extended = !hasExactKeys(placement, ['chosenAt', 'placed']);
-  if (!extended && isArrangement(placed)) return false;
+  if (hasExactKeys(placement, ['chosenAt', 'placed']) && isArrangement(placed)) return false;
   const save = parseSave({ ...raw, placement: null });
   if (save?.schema !== WALLET_SCHEMA) return false;
+  const counts = new Map(Object.entries(save.owned).map(([id, item]) => [id, item.count]));
+  return laterArrangement(placed, counts);
+}
+
+/** A later catalogue or extra placement fields protect the whole copy only
+ * when every known field and the original copy identities still check out. */
+function laterArrangement(placed: unknown, counts: ReadonlyMap<string, number>): boolean {
+  if (!Array.isArray(placed) || placed.length > MAX_PLACED) return false;
   const seen = new Set<string>();
   for (const row of placed) {
     if (!isPlainRecord(row) || !isPlainRecord(row.cell)) return false;
     const { piece, copy, turns, cell } = row;
     if (typeof piece !== 'string' || !isCount(copy)) return false;
     const original = isSpotId(piece);
-    if (!original && (!Object.hasOwn(save.owned, piece) || save.owned[piece]!.count < copy)) return false;
-    const unfamiliar = !original && !isItemId(piece);
-    // Check the same copy, cell and turn bounds with a known shop id. Keep
-    // the actual id for duplicate detection and never parse a partial list.
-    const known = { piece: unfamiliar ? ITEM_IDS[0] : piece, copy, turns, cell: { x: cell.x, z: cell.z } };
+    if (!original) {
+      const count = counts.get(piece);
+      if (count === undefined) {
+        // A later original has just one copy and no purchase. Today's shop
+        // pieces still need an entry, even when a placement has extra fields.
+        if (isItemId(piece) || copy !== 1 || !RECORD_KEY.test(piece)) return false;
+      } else if (copy > count) return false;
+    }
     const key = `${piece}:${copy}`;
-    if (seen.has(key) || !isArrangement([known])) return false;
+    if (seen.has(key)) return false;
     seen.add(key);
-    extended ||= unfamiliar || !hasExactKeys(row, ['piece', 'copy', 'turns', 'cell']) || !hasExactKeys(cell, ['x', 'z']);
+    // Check cells, copies and turns even for a later piece. A known fixed
+    // original stays fixed. This stand-in is never part of the save.
+    const known = original || isItemId(piece) ? piece : ITEM_IDS[0];
+    if (!isArrangement([{ piece: known, copy, turns, cell: { x: cell.x, z: cell.z } }])) return false;
   }
-  return extended;
+  return true;
 }
 
-/** Written by a newer build: never parsed, overwritten or set aside here, because that build will read it. */
+/** Leave later records intact for a build that can read the entire save. */
 export function isFutureSave(raw: unknown): boolean {
   if (!isPlainRecord(raw)) return false;
   if (raw.schema === WALLET_SCHEMA) return laterPlacement(raw);
