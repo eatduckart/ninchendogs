@@ -4,7 +4,7 @@
  * in memory only, so nothing a cheat causes can ever reach a real save (on this device or in the
  * cloud). "Save a copy" and "load a copy" always work on the real save.
  */
-import { signal } from '@preact/signals';
+import { effect, signal } from '@preact/signals';
 import type { GuestKey } from '../save/db';
 import { mergeSaves, sameProgress } from '../save/merge';
 import { hasProgress } from '../save/schema';
@@ -150,4 +150,25 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
     },
   };
   return session;
+}
+
+/** Keep the drawn outfits and the HUD together when progress arrives.
+ * A profile switch can select a cached record with the same storage status. */
+export function watchSaveProgress(session: SaveSession, redraw: () => void): () => void {
+  let profile = session.revision;
+  let opening = false;
+  let writing: SaveV1 | null = null;
+  return effect(() => {
+    const status = session.real.status.value;
+    const reason = session.real.unavailableReason.value;
+    // A write can find a newer outfit without going through another opening.
+    // A database upgrade alone leaves the view as it was.
+    const joined = reason === 'newer' && writing !== null && writing !== session.real.current();
+    if (profile !== session.revision || (opening && status !== 'opening') || reason === 'separate' || joined) {
+      queueMicrotask(redraw);
+    }
+    profile = session.revision;
+    opening = status === 'opening';
+    writing = status === 'saving' ? session.real.current() : null;
+  });
 }

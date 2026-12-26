@@ -49,7 +49,7 @@ export interface CloudSaves {
 }
 
 export type CloudDecision =
-  /** A newer schema: leave it, a newer build reads it. */
+  /** A later schema or complete shape 2 record stays online for its own build. */
   | { readonly kind: 'newer' }
   /** This build cannot parse it: leave it, and keep a copy aside on this device. */
   | { readonly kind: 'unreadable' }
@@ -176,22 +176,33 @@ export function createCloudSync(deps: CloudSyncDeps): CloudSync {
     }, delay);
   }
 
+  /** Keep a newer view out of sync in both directions. A blocking close
+   * means another tab is upgrading storage, so wait then too, even before
+   * this visit has read the replacement record. */
+  function holdNewerDevice(reason: SyncReason): boolean {
+    if (session.real.unavailableReason.peek() !== 'newer') return false;
+    state.value = 'held';
+    report('held-newer', reason, null, null);
+    return true;
+  }
+
   async function once(reason: SyncReason): Promise<void> {
     const token = generation;
     clearRetry();
+    if (holdNewerDevice(reason)) return;
     state.value = 'syncing';
     const local = session.real.current();
     let decision: CloudDecision | null = null;
     let seen: unknown;
     try {
       await cloud.exchange(slot, (raw) => {
-        if (!isCurrent()) return null;
+        if (!isCurrent() || session.real.unavailableReason.peek() === 'newer') return null;
         seen = raw;
         decision = reconcileCloud(local, raw, writer, writer.now());
         return decision.kind === 'joined' ? decision.write : null;
       });
     } catch (error) {
-      if (token !== generation || !isCurrent()) return;
+      if (token !== generation || !isCurrent() || holdNewerDevice(reason)) return;
       const code = codeOf(error);
       state.value = 'waiting';
       report('not-reached', reason, code, null);
@@ -204,7 +215,7 @@ export function createCloudSync(deps: CloudSyncDeps): CloudSync {
       scheduleRetry();
       return;
     }
-    if (token !== generation || !isCurrent()) return;
+    if (token !== generation || !isCurrent() || holdNewerDevice(reason)) return;
     failures = 0;
     const done = decision as CloudDecision | null;
     if (!done) {

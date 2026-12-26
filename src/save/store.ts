@@ -268,6 +268,21 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
     toMemory('separate');
   }
 
+  /** Replay the visit for display and explicit export only. A later edit
+   * can keep that view as an in-memory base. Only a bound guest can resume,
+   * and it keeps its own pending edits apart from this view. */
+  function showNewer([first, second]: readonly SaveV1[], prior: SaveV1 | null): void {
+    if (first) {
+      const known = prior ? mergeSaves(prior, first) : first;
+      const accepted = queue.length ? view : null;
+      // If the whole join cannot carry the accepted changes, try one
+      // complete copy. Otherwise keep exactly what the player already saw.
+      const both = second && replayChanges(mergeSaves(known, second), queue, accepted);
+      view = both ?? replayChanges(known, queue, accepted) ?? view;
+    }
+    toMemory('newer');
+  }
+
   async function open(token: number): Promise<void> {
     const onClosed = (reason: SaveCloseReason = 'terminated'): void => {
       if (generation !== token) return;
@@ -305,14 +320,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
       if (token !== generation) return;
       // Even a retry with no edits at the snapshot can have some by the time the read completes.
       if (result.kind === 'separate' || (result.movedGuest && queue.length > 0)) return keepSeparate();
-      if (result.kind === 'newer') {
-        if (result.readable) {
-          const known = restoreBase && !result.movedGuest ? mergeSaves(base, result.readable) : result.readable;
-          view = replayChanges(known, queue, queue.length ? view : null) ?? view;
-        }
-        toMemory('newer');
-        return;
-      }
+      if (result.kind === 'newer') return showNewer(result.readable, result.movedGuest ? null : request.base);
       record = result.key;
       acceptStored(result.save, taken);
       db = connection;
@@ -348,8 +356,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: SaveV1) {
       if (result.kind === 'separate') return keepSeparate();
       if (result.kind === 'newer') {
         console.warn('save: a newer version of the game saved here, so this tab keeps progress in memory until it updates');
-        toMemory('newer');
-        return;
+        return showNewer(result.readable, base);
       }
       acceptStored(result.save, request.changes.length);
     } catch (error) {
