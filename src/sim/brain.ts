@@ -917,12 +917,13 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // (One begun late, below, goes on while a toy is in the air, until a close visit begins or it noses a toy aside.)
   // (Past the toys it is seen through, with its step off, whatever the dog would do next: a one-shot plays in between, and a close visit
   // or a call waits for it. So it is not left over a toy, but where it finds no way off in time.)
+  // (In a game, picking its toy up or setting it down ends the turn: the game takes it on from there.)
   // (A hand laid on it meanwhile leaves it to finish; a dog after a toy has its own ways round, fetch.ts.)
   // (Nor while the other dog, for which it let its turn be, is still right by it.)
   const letBe = turnLetBe(dog, giveWay, selfSpace, dogs);
   const sameStay = m.turnStep && (petting !== null || (goal === null ? m.turnStep.stay === null : m.turnStep.stay !== null && distance(goal, m.turnStep.stay) < SAME_GOAL_M));
   const going = m.turnStep?.over
-    ? dog.posture === 'stand' && onFloor
+    ? dog.posture === 'stand' && onFloor && !(d.body.gesture !== null && fetching(dog) !== null)
     : (m.turnStep?.late ? free && !atCare && d.routine.kind !== 'attend' && (!nudge || nudge.stage === 'done') : mayTurn) && sameStay && !letBe;
   let turnStep = going && m.turnStep && m.turnStep.until > now ? m.turnStep : null;
   if (turnStep?.over && d.body.gesture !== null) turnStep = { ...turnStep, until: turnStep.until + SIM_DT };
