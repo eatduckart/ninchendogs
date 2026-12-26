@@ -916,7 +916,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // (Begun where it settled short of a place, it is not drawn back there before it is done.)
   // (One begun late, below, goes on while a toy is in the air, until a close visit begins or it noses a toy aside.)
   // (Past the toys it is seen through, with its step off, whatever the dog would do next: a one-shot plays in between, and a close visit
-  // or a call waits for it. So it is not left over a toy, but where it finds no way off in time.)
+  // or a call waits for it. So it is not left over a toy.)
   // (In a game, picking its toy up or setting it down ends the turn: the game takes it on from there.)
   // (A hand laid on it meanwhile leaves it to finish; a dog after a toy has its own ways round, fetch.ts.)
   // (Nor while the other dog, for which it let its turn be, is still right by it.)
@@ -960,9 +960,11 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     const round = Math.abs(left) < ALIGN_RAD, partWay = m.turnStep?.over === true && heldSteps > 0 && heldSteps % Math.round(TURN_OVER_HELD_S / SIM_DT) === 0;
     if (turnStep.over && !turnStep.to && ((round && now >= (turnStep.again ?? 0)) || partWay)) {
       const off = offToys(dog.pos, dog.heading, d.holding !== null, HEAD_DOWN.has(dog.action), fetching(dog), c) ?? (round ? turnStep.then ?? null : null);
-      // (With no way off for now, it goes on trying to come round and looks again in a moment; or it goes where it was going.)
-      if (off === 'clear' || (off === null && round && goal !== null)) turnStep = null;
-      else turnStep = { ...turnStep, to: off, again: now + TURN_OVER_HELD_S };
+      // (With no way off for now, it goes on trying to come round and looks again in a moment. Round already, it stands there
+      // until there is one, never sitting or lying down over the toy, or goes where it is going; a step to give way is no such place.)
+      const leaves = goal !== null && !(giveWay && giveWay.until > now);
+      if (off === 'clear' || (off === null && round && leaves)) turnStep = null;
+      else turnStep = { ...turnStep, to: off, again: now + TURN_OVER_HELD_S, until: off === null && round ? Math.max(turnStep.until, now + 2 * TURN_OVER_HELD_S) : turnStep.until };
     }
     if (!turnStep) { /* It is done, clear of the toys. */ } else if (turnStep.to) desire = { ...desire, posture: 'stand', goal: turnStep.to, gait: 'walk', face: null, loop: 'idle', ...(inside ? {} : { back: true }) };
     else if (Math.abs(left) < TURNED_RAD && !turnStep.over) turnStep = null;

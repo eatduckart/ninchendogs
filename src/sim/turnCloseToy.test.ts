@@ -118,15 +118,15 @@ describe('a turn on the spot with a toy close by', () => {
     expect(turns).toBeGreaterThan(10);
   });
 
-  it('and so it does as it comes out of a bowl\'s circle, about to sit or lie down there', () => {
+  it('and so it does as it comes out of a bowl\'s circle, about to sit or lie down there or watching the other dog, which may come up meanwhile', () => {
     let turns = 0;
-    for (const pack of DOG_PACKS) for (const bowl of ['food-bowl', 'water-bowl'] as const) for (const posture of ['sit', 'lie']) for (const inside of [0.01, 0.038, 0.06]) for (const side of sides) {
+    for (const pack of DOG_PACKS) for (const bowl of ['food-bowl', 'water-bowl'] as const) for (const posture of ['sit', 'lie', 'watch']) for (const inside of [0.01, 0.038, 0.06]) for (const side of sides) for (const out of [0.08, 0.16]) {
       const spot = ctx.layout.spots[bowl], facing = spot.facing ?? 0, f = forwardOf(facing), prop = ctx.layout.obstacles.find((o) => distance(o, spot) < 0.05)!;
       const back = prop.r + pack.radius - inside, at = { x: spot.x - f.x * back, z: spot.z - f.z * back }, off = angleDelta(headingTo(at, viewerPoint(ctx.layout)), facing) / DEG;
       // One toy straight behind it, one beside where it comes out; or one on each side there.
-      for (const toys of [[[-inside - 0.24, 0], [-inside - 0.08, side]], [[-inside - 0.24, 0], [-inside - 0.08, -side]], [[-inside - 0.08, side], [-inside - 0.08, -side]]] as const) {
-        const start = standing(pack, at, off, toys, { kind: 'rest', posture, goal: null, facing: null, hold: 8, settledAt: null, until: 60 });
-        const run = afterTurns(start, pack.id, 14), scene = `${bowl}, about to ${posture}, ${inside} m inside, toys ${side} m aside`;
+      for (const toys of [[[-inside - 0.24, 0], [-inside - out, side]], [[-inside - 0.24, 0], [-inside - out, -side]], [[-inside - out, side], [-inside - out, -side]]] as const) {
+        const start = standing(pack, at, off, toys, posture === 'watch' ? { kind: 'watch', target: other(pack), until: 60 } : { kind: 'rest', posture, goal: null, facing: null, hold: 8, settledAt: null, until: 60 });
+        const run = afterTurns(start, pack.id, 14), scene = `${bowl}, about to ${posture}, ${inside} m inside, toys ${side} m aside, ${out} m out`;
         turns += run.turns;
         expect(longestAway(start, pack.id, 14), scene).toBeLessThanOrEqual(3.5);
         expect(run.longest, scene).toBeLessThanOrEqual(2.5);
