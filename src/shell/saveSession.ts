@@ -46,7 +46,10 @@ export const playerKey = (slot: CloudSlot, uid: string): SaveKey => `${slot}:pla
 function joinInto(store: SaveStore, save: Save): boolean {
   const cur = store.current();
   if (sameProgress(mergeSaves(cur, save), cur)) return false;
-  store.joinCopy(save);
+  if (!store.joinCopy(save)) {
+    console.warn('save: the complete copy needs more room to join this visit');
+    return false;
+  }
   return store.current() !== cur;
 }
 
@@ -64,7 +67,9 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
     const real = selected.peek().store;
     stopWatching?.();
     const status = real.status.peek();
-    if (status === 'opening' || status === 'unavailable') walletHeld = true;
+    // A returning guest can still show only pending edits while saving.
+    // A sandbox also waits through an interruption even if the real visit has a figure.
+    if (status === 'opening' || status === 'unavailable' || real.walletBalance() === null) walletHeld = true;
     else if (reset) walletHeld = false;
     // A hold can start and finish between two reads. A sandbox seeded from that
     // visit needs a deliberate reset from a complete record before it can spend.

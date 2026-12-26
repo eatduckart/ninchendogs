@@ -11,7 +11,7 @@
  *
  * Cloud sync (src/save/sync.ts) sits beside the device write: it reads users/{uid}/saves/<slot>,
  * joins it with mergeSaves, writes the result stamped with a higher rev, and hands the join
- * back through update() (SaveSession.mergeIn). The sandbox slot never syncs.
+ * back through joinCopy() (SaveSession.mergeIn). The sandbox slot never syncs.
  */
 import { batch, signal, type ReadonlySignal } from '@preact/signals';
 import {
@@ -180,8 +180,10 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save, sourc
   let view = base;
   // Wait for acceptStored to finish, even when the visit already has a key.
   let hasCompleteRecord = seed !== undefined;
-  let displayCopy: Save | null = null;
-  const visible = () => displayCopy ?? view;
+  // The displayed record is for play and export. Only the prior complete record
+  // of this visit can take part in a retry, even after browser storage is cleared.
+  let displayCopy: { save: Save; prior: Save | null; otherGuest: boolean } | null = null;
+  const visible = () => displayCopy?.save ?? view;
   function walletReady(): boolean {
     const reason = unavailableReason.peek();
     return hasCompleteRecord && mode !== 'opening' && !displayCopy && reason !== 'newer' && reason !== 'separate'
@@ -216,7 +218,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save, sourc
     if (!next && save.schema === WALLET_SCHEMA) {
       // The transaction already finished. Only the remaining edits need a retry.
       // The visit fits by itself, but neither sync nor a purchase can use it yet.
-      showCopy('capacity', null, null);
+      showCopy('capacity', null, save);
       return false;
     }
     if (!next) throw new Error('save: newer changes are kept here until they can be saved together');
@@ -298,9 +300,12 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save, sourc
     toMemory('separate');
   }
 
-  function showCopy(reason: 'newer' | 'capacity', readable: Save | null, prior: Save | null): void {
+  function showCopy(reason: 'newer' | 'capacity', readable: Save | null, prior: Save | null, otherGuest = false): void {
     const known = prior && readable ? mergeSaves(prior, readable) : readable;
-    displayCopy = (known && replayChanges(known, queue, queue.length ? view : null)) ?? view;
+    // A late edit may already be part of the copy on screen, including its care counts.
+    const previous = otherGuest || displayCopy?.otherGuest ? null : displayCopy?.save;
+    const save = (known && replayChanges(known, queue, queue.length ? view : null)) ?? previous ?? view;
+    displayCopy = { save, prior, otherGuest };
     console.warn(reason === 'newer'
       ? 'save: a newer version saved here, so the device copy stays in place until this visit updates'
       : 'save: this visit keeps progress separate until the records fit together');
@@ -326,7 +331,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save, sourc
       // transaction once the stored record and backup are available. Keep a
       // returning connection bound to its original guest and its original batch.
       // On a retry, edits during the read need the next write if the guest is the same.
-      const request = snapshot(restoreBase ? base : null);
+      const request = snapshot(displayCopy ? displayCopy.prior : restoreBase ? base : null);
       let taken = request.changes.length;
       const result = await commitSave(connection, {
         ...request,
@@ -345,7 +350,13 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save, sourc
       // Even a retry with no edits at the snapshot can have some by the time the read completes.
       if (result.kind === 'separate' || (result.movedGuest && queue.length > 0)) return keepSeparate();
       if (result.kind !== 'stored') {
-        return showCopy(result.kind, result.readable, result.movedGuest ? null : request.base);
+        if (result.movedGuest) {
+          // Another guest's copy may be shown but never adopted here. Keep the
+          // original key so new care stays separate, without restoring its base.
+          restoreBase = false;
+          view = emptySave(opts.device, opts.build, opts.now());
+        }
+        return showCopy(result.kind, result.readable, result.movedGuest ? null : request.base, result.movedGuest);
       }
       record = result.key;
       if (!acceptStored(result.save, taken)) return;
@@ -409,7 +420,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save, sourc
     // even when the confirmation arrived after the balance was withdrawn.
     if (source === 'visit' && !walletReady() &&
         (addsPurchases(current, shown) || (displayCopy && addsPurchases(view, next)))) return true;
-    if (displayCopy) displayCopy = shown;
+    if (displayCopy) displayCopy.save = shown;
     view = next;
     const boundGuest = (slot === 'main' || slot === 'preview') && isGuestKey(record, slot);
     if (mode === 'memory' && unavailableReason.peek() !== 'unavailable' &&
@@ -474,7 +485,7 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save, sourc
       const fresh = emptySave(opts.device, opts.build, opts.now());
       hasCompleteRecord = false;
       view = replayChanges(fresh, queue, null) ?? fresh;
-      if (displayCopy) displayCopy = view;
+      if (displayCopy) displayCopy.save = view;
       if (mode === 'memory') startOpen();
       if (mode === 'opening') await within(openPromise, openTimeout);
       else await within(flush(), openTimeout);

@@ -305,6 +305,7 @@ describe('one whole device copy when a join needs more room', () => {
   const addBook = (save: Save): Save => {
     const current = withWallet(save);
     const book = current.owned['book-stack'];
+    if (book?.count === MAX_OWNED) return save;
     return {
       ...current, owned: {
         ...current.owned, 'book-stack': { count: (book?.count ?? 0) + 1, paid: (book?.paid ?? 0) + 3 },
