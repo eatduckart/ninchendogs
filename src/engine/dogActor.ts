@@ -40,6 +40,7 @@ import { createMoodRig, dampChannels, easeSeat, MOOD_RANGE, moodChannels, NEUTRA
 import { freshPosition, freshWorldMatrix } from './nodes';
 import { classifyPetRegion, hitDogParts, type Ray, type Vec3 } from './pickGeometry';
 import { createPoseSampler } from './poseSampler';
+import { createRoomWag } from './roomWag';
 import { companionsOf, eyeLayout, poseClosure, shownEyes, stepPose } from './eyelids';
 import { BREATH_HZ, blinkClosure, blinkProgress, breathValue, openMaxSeconds, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState } from './vitals';
 import type { DogProbe } from './types';
@@ -65,6 +66,8 @@ export interface ActorFrame {
   readonly lookTarget: Vector3 | null;
   /** Last touch point on this dog while it is being petted. */
   readonly hand: Vector3 | null;
+  /** Active slow milliseconds on a hand lift. Null between lifts, absent outside the room choice. */
+  readonly roomLiftMs?: number | null;
   /** Height of what the dog stands on (a perch such as the sofa's seat); 0 or absent on the floor. */
   readonly elevation?: number;
   /**
@@ -401,6 +404,7 @@ function build(
   let blink: BlinkState = startBlink(seed);
   let heldClipSeconds = 0;
   let wagPhase = 0;
+  let roomWag: ReturnType<typeof createRoomWag> | undefined;
   let seat = 0;
   let bouncePhase = (seed % 997) / 997;
   let placed = false;
@@ -598,11 +602,14 @@ function build(
       mood = placed ? dampChannels(mood, target, frame.wallDt) : target;
       updateLean(state, frame.hand, frame.wallDt);
       const channels = withLean(mood, leanState);
+      if (frame.roomLiftMs === undefined || debugPlay || debugMood) roomWag = undefined;
+      else roomWag ??= createRoomWag();
+      const tail = roomWag ? roomWag.step(frame, channels) : channels;
       // While sitting, a pack may soften the added tail height and wag (seatedTailGain); the authored
       // tail and every sign of life carry on. The action, not the sim posture, so Dog lab previews match.
       const seatedNow = timing.action === 'sit';
       seat = placed ? easeSeat(seat, seatedNow, frame.wallDt) : seatedNow ? 1 : 0;
-      const tailChannels = seatedTail(channels, seat, pack.seatedTailGain);
+      const tailChannels = seatedTail(tail, seat, pack.seatedTailGain);
       wagPhase = (wagPhase + frame.wallDt * 2 * Math.PI * MOOD_RANGE.wagHz * (frame.reducedMotion ? 0.6 : 1)) % (2 * Math.PI * 1000);
       lean.rotation.z = -leanState.side * LEAN_ROLL * leanState.amount * (frame.reducedMotion ? 0.5 : 1);
       // A springy mood bobs the standing body a little; it settles while the dog sits or rests.
@@ -631,6 +638,7 @@ function build(
     },
     hide() {
       root.setEnabled(false);
+      roomWag = undefined;
       placed = false;
       lastFace = null;
       lastYaw = null;

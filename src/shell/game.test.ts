@@ -169,6 +169,271 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('hand lifts in the ordinary room', () => {
+  const [a, b] = PACKS.map(pack => pack.id);
+  async function room(devMode = true) {
+    setGateOverride('home.roomWag', 'wag');
+    setGateOverride('home.closeUp', 'close-up');
+    const { game } = await harness({ devMode });
+    const sink = vi.mocked(attachGestures).mock.calls.at(-1)![2];
+    const calls = vi.mocked(created[0].view.render).mock.calls;
+    const frame = (ms: number) => {
+      const draws = calls.length, tick = game.dev.world().tick;
+      frameCallback?.(ms);
+      const draw = calls.length > draws;
+      const steps = game.dev.world().tick - tick;
+      const lifts = draw ? [...(calls.at(-1)?.[5] ?? [])] : [];
+      return { steps, draw, lifts };
+    };
+    const frames = (first: number, through: number, hz = 60) => {
+      for (let i = first; i <= through; i++) frame(i * 1000 / hz);
+    };
+    const hand = (dog: string, phase: 'start' | 'move' | 'end', end?: 'lift' | 'interrupted', strokeSpeed = 80) => {
+      sink({ kind: 'pet', dog, phase, region: 'back', strokeSpeed }, end);
+    };
+    frame(0);
+    return { game, hand, frame, frames, calls, lifts: () => calls.flatMap(args => [...(args[5] ?? [])]) };
+  }
+
+  it('keeps four drawing arguments and the same intents in ordinary play with a stored dev choice', async () => {
+    const r = await room(false);
+    r.hand(a, 'start');
+    r.game.actions.pet(b);
+    r.frames(1, 90);
+    r.hand(a, 'end', 'lift');
+    r.frames(91, 110);
+    expect(r.calls.every(args => args.length === 4)).toBe(true);
+    expect(sentIntents().filter(i => i.kind === 'pet')).toEqual([
+      { kind: 'pet', dog: a, phase: 'start', region: 'back', strokeSpeed: 80 },
+      { kind: 'pet', dog: b, phase: 'start', region: 'back', strokeSpeed: 120 },
+      { kind: 'pet', dog: b, phase: 'end', region: 'back', strokeSpeed: 120 },
+      { kind: 'pet', dog: a, phase: 'end', region: 'back', strokeSpeed: 80 },
+    ]);
+  });
+
+  it('waits for the step, keeps a lift through a skipped draw and uses each just once', async () => {
+    const r = await room();
+    for (const id of [a, b]) r.hand(id, 'start');
+    r.frames(1, 90);
+    r.hand(a, 'end', 'lift');
+    expect(r.frame(1515)).toEqual({ steps: 0, draw: true, lifts: [] });
+    expect(r.frame(1517)).toEqual({ steps: 1, draw: false, lifts: [] });
+    r.hand(b, 'end', 'lift');
+    expect(r.frame(1532)).toEqual({ steps: 0, draw: true, lifts: [[a, 1500]] });
+    expect(r.frame(1550)).toEqual({ steps: 2, draw: true, lifts: [[b, 1517]] });
+    expect(r.frame(1567).lifts).toEqual([]);
+    expect(r.lifts()).toHaveLength(2);
+  });
+
+  it.each(['fresh press', 'interruption'])('a pending %s retires only the matching lift before the next step', async change => {
+    const r = await room();
+    for (const id of [a, b]) r.hand(id, 'start');
+    r.frames(1, 90);
+    r.frame(1515);
+    for (const id of [a, b]) r.hand(id, 'end', 'lift');
+    expect(r.frame(1517).draw).toBe(false);
+    if (change === 'fresh press') r.hand(a, 'start');
+    else r.hand(a, 'end', 'interrupted');
+    expect(r.frame(1532)).toEqual({ steps: 0, draw: true, lifts: [[b, 1515]] });
+    r.frame(1550);
+    expect(r.lifts()).toHaveLength(1);
+  });
+
+  it.each([30, 60, 120])('one extended Pet key and a slow hand keep active milliseconds at %i Hz', async hz => {
+    const r = await room();
+    r.game.dev.setTimeScale(2);
+    // A 30 Hz display eases the pacer after a few seconds.
+    r.frames(1, 4 * hz, hz);
+    r.game.actions.pet(a);
+    r.hand(b, 'start');
+    r.frames(4 * hz + 1, 5 * hz, hz);
+    r.game.actions.pet(a);
+    r.frames(5 * hz + 1, 5.5 * hz, hz);
+    r.hand(b, 'end', 'lift', 120);
+    r.frames(5.5 * hz + 1, 7 * hz, hz);
+    expect(r.lifts()).toEqual([[b, 1500], [a, 2500]]);
+    expect(sentIntents().filter(i => i.kind === 'pet').map(i => i.phase)).toEqual(['start', 'start', 'move', 'end', 'end']);
+  });
+
+  it.each(['pause', 'hidden', 'hidden frame', 'zero speed', 'skip', 'close-up', 'new home'])('interrupts both kinds of contact · %s', async change => {
+    const r = await room();
+    r.game.actions.pet(b);
+    r.hand(a, 'start');
+    r.frames(1, 84);
+    if (change === 'pause') {
+      r.game.setPaused(true);
+      r.frame(3500);
+      r.game.setPaused(false);
+    } else if (change === 'hidden') {
+      const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+      document.dispatchEvent(new Event('visibilitychange'));
+      hidden.mockRestore();
+      document.dispatchEvent(new Event('visibilitychange'));
+    } else if (change === 'hidden frame') {
+      const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+      r.frame(3500);
+      hidden.mockRestore();
+    } else if (change === 'skip') {
+      r.game.dev.skipSeconds(1);
+    } else if (change === 'zero speed') {
+      r.game.dev.setTimeScale(0);
+      r.frame(3500);
+      r.game.dev.setTimeScale(1);
+    } else if (change === 'close-up') {
+      r.game.actions.enterCloseUp(b);
+      r.game.actions.leaveCloseUp();
+    } else {
+      r.game.actions.setWhoIsHome([a]);
+    }
+    r.hand(a, 'end', 'lift');
+    const back = r.frame(4000);
+    if (change === 'pause' || change.startsWith('hidden')) expect(back.steps).toBe(0);
+    r.frames(241, 246);
+    expect(r.lifts()).toEqual([]);
+    r.hand(a, 'start');
+    r.frames(247, 336);
+    r.hand(a, 'end', 'lift');
+    r.frames(337, 340);
+    expect(r.lifts()).toEqual([[a, 1500]]);
+  });
+
+  it('sends the same end intent on cancellation, without a lift on this or a later draw', async () => {
+    const r = await room();
+    r.hand(a, 'start');
+    r.frames(1, 90);
+    r.hand(a, 'end', 'interrupted');
+    r.frames(91, 96);
+    expect(r.lifts()).toEqual([]);
+    r.hand(a, 'start');
+    r.frames(97, 186);
+    r.hand(a, 'end', 'lift');
+    r.frames(187, 190);
+    expect(r.lifts()).toEqual([[a, 1500]]);
+    const ends = sentIntents().filter(i => i.kind === 'pet' && i.phase === 'end');
+    expect(ends).toHaveLength(2);
+    expect(ends[0]).toEqual(ends[1]);
+  });
+
+  // Same-view roster changes can keep a previous key timer (2026-12-26).
+  // Check the intent sequence again when that timer changes on main.
+  it.each([
+    { keyAt: 30, extend: false, endAt: 120 }, // 400 ms into the hand stroke.
+    { keyAt: 80, extend: false, endAt: 170 }, // More than 1.2 s into it.
+    { keyAt: 30, extend: true, endAt: 182 },
+  ])('keeps a pending key out of a new hand stroke through frame $endAt', async ({ keyAt, extend, endAt }) => {
+    const r = await room();
+    r.hand(b, 'start');
+    r.frames(1, keyAt);
+    r.game.actions.pet(a);
+    r.frames(keyAt + 1, 90);
+    r.hand(b, 'end', 'lift');
+    r.game.actions.setWhoIsHome([a]);
+    r.frames(91, 92);
+    if (extend) r.game.actions.pet(a);
+    r.frames(93, 96);
+    expect(r.lifts()).toEqual([]);
+    r.hand(a, 'start');
+    r.frames(97, endAt - 1);
+    const ends = () => sentIntents().filter(i => i.kind === 'pet' && i.phase === 'end');
+    expect(ends()).toHaveLength(0);
+    r.frames(endAt, endAt + 1);
+    expect(ends()).toHaveLength(1);
+    r.hand(a, 'move');
+    r.frames(endAt + 2, 186);
+    r.hand(a, 'end', 'lift');
+    r.frames(187, 192);
+    expect(r.lifts()).toEqual([]);
+
+    // Both endpoints of this next stroke fall on whole milliseconds.
+    r.hand(a, 'start');
+    r.frames(193, 282);
+    r.hand(a, 'end', 'lift');
+    r.frames(283, 286);
+    expect(r.lifts()).toEqual([[a, 1500]]);
+  });
+
+  it('keeps the guest input sequence when an old key ends under a new hand', async () => {
+    const r = await room(false);
+    r.game.actions.pet(a);
+    r.frames(1, 6);
+    r.game.actions.setWhoIsHome([a]);
+    r.frames(7, 12);
+    r.hand(a, 'start');
+    r.frames(13, 92);
+    r.hand(a, 'move');
+    r.frames(93, 102);
+    r.hand(a, 'end', 'lift');
+    r.frames(103, 110);
+    expect(r.calls.every(args => args.length === 4)).toBe(true);
+    expect(sentIntents().filter(i => i.kind === 'pet').map(i => [i.phase, i.strokeSpeed])).toEqual([
+      ['start', 120], ['start', 80], ['end', 120], ['move', 80], ['end', 80],
+    ]);
+  });
+
+  it('keeps an earlier key separate even if a hand from that home lifts first', async () => {
+    const r = await room();
+    r.hand(a, 'start');
+    r.frames(1, 80);
+    r.game.actions.pet(a);
+    r.frames(81, 90);
+    r.game.actions.setWhoIsHome([a]);
+    r.hand(a, 'end', 'lift');
+    r.frames(91, 96);
+    r.hand(a, 'start');
+    r.frames(97, 186);
+    r.hand(a, 'end', 'lift');
+    r.frames(187, 192);
+    expect(r.lifts()).toEqual([]);
+
+    r.game.actions.pet(a);
+    r.frames(193, 286);
+    expect(r.lifts()).toEqual([[a, 1500]]);
+  });
+
+  it.each([
+    { earlierKey: false, next: 'key' }, { earlierKey: true, next: 'key' },
+    { earlierKey: false, next: 'hand' }, { earlierKey: true, next: 'hand' },
+  ])('keeps a hand held through a group change separate from a new $next (earlier key $earlierKey)', async ({ earlierKey, next }) => {
+    const r = await room();
+    r.hand(a, 'start');
+    r.frames(1, 24);
+    if (earlierKey) r.game.actions.pet(a);
+    r.frames(25, 60);
+    r.game.actions.setWhoIsHome([a]);
+    r.frames(61, 66);
+    if (next === 'key') r.game.actions.pet(a);
+    else r.hand(a, 'start');
+    r.frames(67, 144);
+    r.hand(a, 'end', 'lift'); // The earlier hand, 1.3 s into the new input.
+    r.frames(145, 156);
+    if (next === 'hand') r.hand(a, 'end', 'lift');
+    r.frames(157, 162);
+    expect(r.lifts()).toEqual([]);
+
+    if (next === 'hand') r.game.actions.pet(a);
+    else r.hand(a, 'start');
+    r.frames(163, 252);
+    if (next === 'key') r.hand(a, 'end', 'lift');
+    r.frames(253, 258);
+    expect(r.lifts()).toEqual([[a, 1500]]);
+  });
+
+  it('only the uninterrupted slow part reaches the room and an overlap never counts', async () => {
+    const r = await room();
+    r.hand(a, 'start');
+    r.hand(b, 'start');
+    r.game.actions.pet(b);
+    r.frames(1, 18);
+    r.hand(a, 'move', undefined, 121);
+    r.hand(a, 'move', undefined, 120);
+    r.frames(19, 90);
+    r.hand(a, 'end', 'lift');
+    r.hand(b, 'end', 'lift');
+    r.frames(91, 96);
+    expect(r.lifts()).toEqual([[a, 1200]]);
+  });
+});
+
 describe('the running game', () => {
   it.each([false, true])('keeps the same floor plan for drawing and each roster, arranging enabled %s', async (enabled) => {
     setGateOverride('home.arrange', 'on');
