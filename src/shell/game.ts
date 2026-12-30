@@ -581,6 +581,8 @@ export function createGame(deps: GameDeps): Game {
       loaded?.view.setOutfit(dog, choice, new Date(now));
       refreshHud(frameTime);
     },
+    // Until the shop is connected there is no offer to accept.
+    buyPiece: () => false,
     setWhoIsHome,
     careOpened() {
       intents.push({ kind: 'care-open' });
