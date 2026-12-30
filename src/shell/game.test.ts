@@ -728,6 +728,21 @@ describe('the running game', () => {
     expect(h.hud.value.caption).toBe(`${PACKS[1].name} picks up the rope toy.`);
   });
 
+  it.each(['off', 'on'] as const)('declines a purchase without a shop reading when both switches are %s', async (value) => {
+    setGateOverride('economy.wallet', value);
+    setGateOverride('economy.shop', value);
+    const { game, hud, session } = await harness({ devMode: true });
+    const before = hud.peek();
+    const store = session.active();
+    const saved = store.current();
+    const update = vi.spyOn(store, 'update');
+    expect(before.shop).toBeUndefined();
+    expect(game.actions.buyPiece({ id: 'linen-box', price: 4, owned: 0, visit: 1 })).toBe(false);
+    expect(update).not.toHaveBeenCalled();
+    expect(store.current()).toBe(saved);
+    expect(hud.peek()).toBe(before);
+  });
+
   it('keeps the first shape when earning is off and still records progress', async () => {
     setGateOverride('economy.wallet', 'off');
     const h = await harness({ devMode: true });

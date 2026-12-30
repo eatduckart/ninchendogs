@@ -6,7 +6,7 @@ import { en } from '../strings/en';
 import { HINT_FIRST_MS, HINT_GAP_MS, HINT_SHOWN_MS } from './hints/sequence';
 import { HINTS_KEY } from './storage';
 import { MemoryStorage } from './test-fakes';
-import { byTestId, click, dogChip, mountApp, readyHud, settle } from './test-harness';
+import { byTestId, click, dogChip, fakeActions, mountApp, readyHud, settle } from './test-harness';
 import type { HudModel } from './types';
 
 type Mounted = ReturnType<typeof mountApp>;
@@ -33,6 +33,11 @@ function touchStage(): void {
 }
 
 const loading = (progress: number): HudModel => ({ phase: 'loading', progress, dogs: [], roster: [], closeUp: null, waterLevel: null, caption: null, careMoments: 0 });
+
+test('the UI test actions leave a purchase unaccepted by default', () => {
+  const { actions } = fakeActions();
+  expect(actions.buyPiece({ id: 'book-stack', price: 3, owned: 1, visit: 2 })).toBe(false);
+});
 
 describe('phases', () => {
   test('the host carries the HudModel phase as data-phase', () => {
