@@ -25,6 +25,7 @@ describe('export file', () => {
     const variants: unknown[] = [
       { ...file, app: 'another-game' },
       { ...file, schema: SAVE_SCHEMA + 1 },
+      { ...file, schema: 3, save: { ...save, schema: 3 } },
       { ...file, exportedAt: 5 },
       { ...file, extra: true },
       { app: EXPORT_APP, schema: SAVE_SCHEMA, exportedAt: 'now' },

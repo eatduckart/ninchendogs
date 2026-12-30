@@ -2,11 +2,11 @@
 import type { GameFeatures } from '../config/gates';
 import type { DogPack } from '../dogs/types';
 import { dogEntry } from '../save/schema';
-import type { SaveV1 } from '../save/types';
+import type { Save } from '../save/types';
 import type { SimContext } from '../sim/types';
 
 export function withPractice(
-  features: GameFeatures, packs: readonly DogPack[], readSave: () => SaveV1 | undefined,
+  features: GameFeatures, packs: readonly DogPack[], readSave: () => Save | undefined,
 ): NonNullable<SimContext['features']> {
   if (features['play.fetchPractice'] !== 'practice') return features;
   // Completed games include play each dog began. An absent entry is the same as zero.

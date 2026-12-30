@@ -10,7 +10,7 @@ import { mergeSaves, sameProgress } from '../save/merge';
 import { dogEntry, hasProgress } from '../save/schema';
 import type { CloudSlot } from '../save/slot';
 import { beginSaveStore, openMemoryStore, type DurableSaveResult, type SaveStore, type SaveStoreOptions } from '../save/store';
-import type { SaveKey, SaveV1 } from '../save/types';
+import type { SaveKey, Save } from '../save/types';
 
 export interface SaveSession {
   /** The save play reads and writes now: the real one, or the sandbox after a cheat. */
@@ -37,16 +37,19 @@ export interface SaveSession {
    * Joins a save that arrived from elsewhere (the online copy) into the real save, and into the
    * sandbox when one is in use. Writes nothing when it adds nothing. True when progress changed.
    */
-  mergeIn(save: SaveV1): boolean;
+  mergeIn(save: Save): boolean;
 }
 
 /** Delimiters in a provider ID cannot address another player's backup or recovery records. */
 export const playerKey = (slot: CloudSlot, uid: string): SaveKey => `${slot}:player:${encodeURIComponent(uid)}`;
 
-function joinInto(store: SaveStore, save: SaveV1): boolean {
+function joinInto(store: SaveStore, save: Save): boolean {
   const cur = store.current();
   if (sameProgress(mergeSaves(cur, save), cur)) return false;
-  store.update((s) => mergeSaves(s, save));
+  if (!store.joinCopy(save)) {
+    console.warn('save: the complete copy needs more room to join this visit');
+    return false;
+  }
   return store.current() !== cur;
 }
 
@@ -57,8 +60,32 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
   const selected = signal<Profile>(guest);
   let player: SaveKey | null = null;
   let revision = 0;
-  let sandbox: SaveStore | null = null;
-  const freshSandbox = (): SaveStore => openMemoryStore(selected.peek().store.current(), opts);
+  let sandbox: ReturnType<typeof openMemoryStore> | null = null;
+  let stopWatching: (() => void) | undefined;
+  let walletHeld = false;
+  function freshSandbox(reset = false) {
+    const real = selected.peek().store;
+    stopWatching?.();
+    const status = real.status.peek();
+    // A returning guest can still show only pending edits while saving.
+    // A sandbox also waits through an interruption even if the real visit has a figure.
+    if (status === 'opening' || status === 'unavailable' || real.walletBalance() === null) walletHeld = true;
+    else if (reset) walletHeld = false;
+    // A hold can start and finish between two reads. A sandbox seeded from that
+    // visit needs a deliberate reset from a complete record before it can spend.
+    stopWatching = real.unavailableReason.subscribe((reason) => {
+      if (real.syncHold() || reason === 'separate') walletHeld = true;
+    });
+    const copy: ReturnType<typeof openMemoryStore> = openMemoryStore(
+      real.current(), opts, () => sandbox === copy && !walletHeld && real.walletBalance() !== null,
+    );
+    return copy;
+  }
+
+  function joinSandbox(save: Save) {
+    if (sandbox) joinInto(sandbox, save);
+  }
+
   const session: SaveSession = {
     get real() { return selected.value.store; },
     get revision() { return revision; },
@@ -85,7 +112,7 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
       selected.value = active;
       if (sandbox) sandbox = freshSandbox();
       await active.ready;
-      if (turn === revision && sandbox) joinInto(sandbox, active.store.current());
+      if (turn === revision && sandbox) joinSandbox(active.store.current());
     },
     async claimGuest(slot, uid, key, current) {
       const target = playerKey(slot, uid);
@@ -133,19 +160,19 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
     },
     inSandbox: () => sandbox !== null,
     resetSandbox() {
-      if (sandbox) sandbox = freshSandbox();
+      if (sandbox) sandbox = freshSandbox(true);
     },
     async importText(text) {
       const turn = revision;
       const real = session.real;
       const ok = await real.importText(text);
       if (turn !== revision) return false;
-      if (ok && sandbox) joinInto(sandbox, real.current());
+      if (ok && sandbox) joinSandbox(real.current());
       return ok;
     },
     mergeIn(save) {
       const changed = joinInto(session.real, save);
-      if (sandbox) joinInto(sandbox, save);
+      joinSandbox(save);
       return changed;
     },
   };
@@ -154,7 +181,7 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
 
 /** A Care entry has a placeholder until a player chooses an outfit.
  * A later timestamp for the same selection needs no redraw. */
-function outfitChanged(before: SaveV1, after: SaveV1): boolean {
+function outfitChanged(before: Save, after: Save): boolean {
   return Object.entries(after.dogs).some(([id, entry]) => {
     if (entry.outfitChosenAt === 0) return false;
     const prior = dogEntry(before.dogs, id);
@@ -167,7 +194,7 @@ function outfitChanged(before: SaveV1, after: SaveV1): boolean {
 export function watchSaveProgress(session: SaveSession, redraw: () => void): () => void {
   let profile = session.revision;
   let opening = false;
-  let writing: SaveV1 | null = null;
+  let writing: Save | null = null;
   return effect(() => {
     const status = session.real.status.value;
     const reason = session.real.unavailableReason.value;
@@ -175,8 +202,11 @@ export function watchSaveProgress(session: SaveSession, redraw: () => void): () 
     // hold also redraws a changed view, including edits made during the write.
     const current = session.real.current();
     const stored = status === 'saved' || (status === 'unsaved' && !session.real.writeFailed.peek());
+    // A capacity hold can show one complete copy with a different selection.
+    // A local choice made mid-write can draw again here with the same selection.
+    const compare = stored || session.real.syncHold() === 'capacity';
     const joined = writing !== null && writing !== current &&
-      (reason === 'newer' || (stored && outfitChanged(writing, current)));
+      (reason === 'newer' || (compare && outfitChanged(writing, current)));
     if (profile !== session.revision || (opening && status !== 'opening') || reason === 'separate' || joined) {
       queueMicrotask(redraw);
     }

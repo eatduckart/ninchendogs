@@ -6,12 +6,13 @@
  */
 import type { DogId } from '../dogs/types';
 import { FOOD_IDS, type FoodId } from '../game/ids';
-import { bump, canonicalJson, clock, dogEntry, labelOr, parseSave } from './schema';
-import { SAVE_SCHEMA, type DogProgress, type SaveV1 } from './types';
+import { bump, canonicalJson, clock, dogEntry, labelOr, parseSave, stableJson } from './schema';
+import { SAVE_SCHEMA, WALLET_SCHEMA, type DogProgress, type OwnedItem, type PlacementRecord, type Save, type SaveV1 } from './types';
+import { wireSave, withWallet } from './wallet';
 
-export function mergeSaves(a: SaveV1, b: SaveV1): SaveV1 {
+export function mergeSaves(a: Save, b: Save): Save {
   const writer = compareWriter(a, b) >= 0 ? a : b;
-  return {
+  const base: SaveV1 = {
     schema: SAVE_SCHEMA,
     rev: Math.max(a.rev, b.rev),
     updatedAt: Math.max(a.updatedAt, b.updatedAt),
@@ -23,13 +24,39 @@ export function mergeSaves(a: SaveV1, b: SaveV1): SaveV1 {
     pantry: mergePantry(a.pantry, b.pantry),
     seen: [...new Set([...a.seen, ...b.seen])].sort(),
   };
+  if (a.schema === SAVE_SCHEMA && b.schema === SAVE_SCHEMA) return base;
+  const x = withWallet(a);
+  const y = withWallet(b);
+  return {
+    ...base, schema: WALLET_SCHEMA, earned: Math.max(x.earned, y.earned),
+    owned: mergeOwned(x.owned, y.owned), placement: choosePlacement(x.placement, y.placement),
+  };
+}
+
+type Owned = Readonly<Record<string, OwnedItem>>;
+
+function mergeOwned(a: Owned, b: Owned): Owned {
+  const result: Record<string, OwnedItem> = {};
+  for (const id of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) {
+    const x = Object.hasOwn(a, id) ? a[id] : undefined;
+    const y = Object.hasOwn(b, id) ? b[id] : undefined;
+    result[id] = { count: Math.max(x?.count ?? 0, y?.count ?? 0), paid: Math.max(x?.paid ?? 0, y?.paid ?? 0) };
+  }
+  return result;
+}
+
+/** Two valid layouts can overlap if spliced together. Choose the whole list, even for a tie. */
+function choosePlacement(a: PlacementRecord | null, b: PlacementRecord | null): PlacementRecord | null {
+  if (!a || !b) return a ?? b;
+  if (a.chosenAt !== b.chosenAt) return a.chosenAt > b.chosenAt ? a : b;
+  return stableJson(a.placed) >= stableJson(b.placed) ? a : b;
 }
 
 /**
  * Applies a change and joins the result with the save it started from, so a change can add
  * but never take anything away. Null when the change throws or does not produce a valid save.
  */
-export function joinChange(save: SaveV1, change: (s: SaveV1) => SaveV1): SaveV1 | null {
+export function joinChange(save: Save, change: (s: Save) => Save): Save | null {
   try {
     const changed = change(save);
     if (changed === save) return save;
@@ -42,19 +69,19 @@ export function joinChange(save: SaveV1, change: (s: SaveV1) => SaveV1): SaveV1 
 }
 
 /**
- * True when two saves hold the same progress: the same dogs, pantry, seen, createdAt and
+ * True when two saves hold the same progress: the same dogs, pantry, seen, wallet, placement, createdAt and
  * householdId. rev, updatedAt, device and build are bookkeeping and are ignored. Sync compares
  * with this, so two devices never bounce rev bumps back and forth.
  */
-export function sameProgress(a: SaveV1, b: SaveV1): boolean {
+export function sameProgress(a: Save, b: Save): boolean {
   return canonicalJson(progressOf(a)) === canonicalJson(progressOf(b));
 }
 
 /** The save with its bookkeeping set to fixed values, so only progress is left to compare. */
-const progressOf = (save: SaveV1): SaveV1 => ({ ...save, rev: 0, updatedAt: 0, device: '', build: '' });
+const progressOf = (save: Save): Save => ({ ...wireSave(save), rev: 0, updatedAt: 0, device: '', build: '' });
 
 /** Every write stamps the joined save: one revision higher, by this device and build, never earlier than before. */
-export function stampSave(save: SaveV1, writer: { readonly device: string; readonly build: string }, now: number): SaveV1 {
+export function stampSave(save: Save, writer: { readonly device: string; readonly build: string }, now: number): Save {
   return {
     ...save,
     rev: bump(save.rev),
@@ -67,7 +94,7 @@ export function stampSave(save: SaveV1, writer: { readonly device: string; reado
 const compareText = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0);
 
 /** Orders saves by (rev, device, build), so a tie still picks the same writer on every device. */
-function compareWriter(a: SaveV1, b: SaveV1): number {
+function compareWriter(a: Save, b: Save): number {
   return a.rev - b.rev || compareText(a.device, b.device) || compareText(a.build, b.build);
 }
 

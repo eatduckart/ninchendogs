@@ -21,7 +21,7 @@ import type { GameView, GameViewOptions } from '../engine/types';
 import type { ToyDrag } from '../input/gestures';
 import { emptySave } from '../save/schema';
 import { openSaveStore } from '../save/store';
-import type { SaveV1 } from '../save/types';
+import type { Save } from '../save/types';
 import type * as Sim from '../sim';
 import { draws, earnedFell, report, robotPlayer, SINGLES, switchesFor, watchRules, type Play } from '../sim/robot';
 import type { SimWorld } from '../sim/state';
@@ -133,7 +133,7 @@ const audio = (): GameAudio => {
 type Twist = 'another device' | 'away in name only' | 'one dog short';
 
 /** One seed's play: a few visits on one device, each ending in a quick reload. Nothing carries over from the seed before. */
-async function playSeed(seed: number, switches: string, seconds: number, twist?: Twist): Promise<{ readonly lines: readonly string[]; readonly kept: SaveV1 }> {
+async function playSeed(seed: number, switches: string, seconds: number, twist?: Twist): Promise<{ readonly lines: readonly string[]; readonly kept: Save }> {
   const { name, values } = switchesFor(switches, seed);
   clock = 0;
   Object.assign(stage, { notYet: false, trip: false, still: true });
@@ -144,7 +144,7 @@ async function playSeed(seed: number, switches: string, seconds: number, twist?:
   const settings = signal<Settings>({ ...DEFAULT_SETTINGS, devMode: name !== 'today' });
   const lines: string[] = [];
   /** The most that has been earned on this device so far. */
-  let kept: SaveV1 = emptySave('robot', 'robot', 0);
+  let kept: Save = emptySave('robot', 'robot', 0);
   let world: World | null = null;
   const tell = (what: string): void => {
     const at = world ? `step ${world.tick}, ` : '';
@@ -176,7 +176,7 @@ async function playSeed(seed: number, switches: string, seconds: number, twist?:
     const settle = (): void => {
       if (world) lines.push(...report({ seed, switches: name, seconds, world, findings: watch.findings }, FILE));
     };
-    let before = kept;
+    let before: Save = kept;
     world = null;
     onStep = (prev, sent, next, ctx) => {
       if (away) {
