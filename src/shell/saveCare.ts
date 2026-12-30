@@ -27,6 +27,7 @@ type Waiting = HeldCare | HeldCopy;
 interface Opening {
   readonly held: Waiting[];
   read?: DeviceRead;
+  prepared?: { count: number; prior: Save; clock: Visit };
 }
 
 interface Visit {
@@ -36,6 +37,8 @@ interface Visit {
   observed?: Save;
   /** A first read supplies a comparison even if it has not committed. */
   comparison?: Save;
+  /** Strokes queued before any read share the first record they will see. */
+  pendingRead?: { known?: Save };
   strokePending?: boolean;
   opening?: Opening;
   files?: HeldCopy[];
@@ -120,6 +123,12 @@ function startVisit(store: SaveStore): Visit {
       // Before the first completed read we can still see a genuine change
       // between two attempts. The first-visit interval is seeded separately.
       if (visit.comparison) restart(visit, creditedSince(visit.comparison, event.known));
+      // Bind those strokes once. Another attempt may already include a
+      // stroke from a second tab, even if the first write was interrupted.
+      if (visit.pendingRead) {
+        visit.pendingRead.known = event.known;
+        visit.pendingRead = undefined;
+      }
       visit.comparison = event.known;
       return;
     }
@@ -138,6 +147,9 @@ function startVisit(store: SaveStore): Visit {
     const { base, stored } = event.read;
     const prior = base ?? visit.observed;
     if (event.movedGuest) {
+      // Adopting a new guest skips preparation. A clock from a previous
+      // capacity hold belongs to the earlier guest.
+      if (visit.opening) visit.opening.prepared = undefined;
       visit.nextStroke.clear();
       visit.strokePending = false;
       seed(visit, stored, visit.steps);
@@ -187,6 +199,7 @@ function waitingActions(visit: Visit, held: readonly Waiting[], from: number, re
 function record(store: SaveStore, visit: Visit | undefined, care: readonly Care[], actions: readonly Care[], now: number,
   prior = visit?.observed ?? visit?.comparison): void {
   const stroke = actions.findIndex(({ what }) => what === 'pet');
+  const pending = visit && stroke >= 0 && !prior ? (visit.pendingRead ??= {}) : undefined;
   const provisional = visit && stroke >= 0 && store.unavailableReason.peek() === null;
   const first = provisional && !visit.strokePending ? stroke : -1;
   const visible = provisional ? actions.filter(({ what }, index) => what !== 'pet' || index === first) : actions;
@@ -197,7 +210,7 @@ function record(store: SaveStore, visit: Visit | undefined, care: readonly Care[
   store.update((save, write, replay) => {
     const next = careOnly(save);
     const selected = write ? actions : visible;
-    return selected.length ? earn(next, creditKinds(selected, write ?? replay, prior), now) : next;
+    return selected.length ? earn(next, creditKinds(selected, write ?? replay, prior ?? pending?.known), now) : next;
   }, confirmed, careOnly);
   if (visit && first >= 0 && store.hasUnsavedChanges.peek()) visit.strokePending = true;
 }
@@ -208,7 +221,6 @@ function begin(store: SaveStore, visit: Visit): void {
   const held: Waiting[] = [];
   const opening: Opening = { held };
   visit.opening = opening;
-  let prepared: { count: number; prior: Save; clock: Visit } | undefined;
   store.prepareOnOpen(() => {
     const count = held.length;
     const batch = [...(visit.files ?? []), ...held];
@@ -218,7 +230,7 @@ function begin(store: SaveStore, visit: Visit): void {
       // Use a temporary clock until the whole transaction has finished.
       if (before) restart(clock, creditedSince(before, known));
       else seed(clock, known);
-      prepared = { count, prior: known, clock };
+      opening.prepared = { count, prior: known, clock };
       const { actions, now } = waitingActions(clock, batch, 0, { base: before ?? null, stored: known });
       if (!actions.length) return;
       const kinds = actions.map(({ what }) => what);
@@ -229,6 +241,7 @@ function begin(store: SaveStore, visit: Visit): void {
     if (awaitingRead(store)) return;
     stop();
     visit.opening = undefined;
+    const { prepared } = opening;
     const interrupted = store.status.peek() === 'unavailable';
     if (prepared && !interrupted) {
       for (const [dog, next] of prepared.clock.nextStroke) {
