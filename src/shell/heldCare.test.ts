@@ -91,6 +91,35 @@ describe.each(['main', 'preview'] as const)('first complete read in %s', (site) 
   const strokeInterval = 20 * SIM_HZ;
 
   describe.each(['current', 'backup'] as const)('when the first read paused at the %s reply', (turn) => {
+    it.each([false, true])('compares a stroke queued before the first retry, same dog %s', async (same) => {
+      const record = `${site}:guest:abc` as const;
+      await db.put(STORE_NAME, record, `${site}:current-guest`);
+      await db.put(STORE_NAME, earlier, record);
+      const original = await records();
+      let available = false;
+      const store = await openSaveStore(site, {
+        ...writer, connect: (closed) => available ? connectSaveDb(closed) : Promise.resolve(null),
+      });
+      const step = createCareWriter();
+      for (let i = 1; i < strokeInterval; i++) step(store, actions());
+      step(store, actions(stroke));
+      expect(store.current()).toMatchObject({ earned: 1 });
+      available = true;
+      expect(await interrupted(turn, () => store.retryStorage(), record)).toBe(false);
+      expect(store.walletBalance()).toBeNull();
+      expect(await records()).toBe(original);
+
+      const sibling = await openSaveStore(site, writer);
+      createCareWriter()(sibling, actions(same ? stroke : second));
+      await sibling.flush();
+      expect(sibling.current()).toMatchObject({ earned: 8 });
+      expect(await store.retryStorage()).toBe(true);
+      const dogs = same ? { a: { pets: 2 } } : { a: { pets: 1 }, b: { pets: 1 } };
+      const joined = { earned: same ? 8 : 9, dogs };
+      expect(store.current()).toMatchObject(joined);
+      expect((await openSaveStore(site, writer)).current()).toMatchObject(joined);
+    });
+
     it.each(['both', 'count', 'tally'])('compares a second opening with a rise in %s', async (change) => {
       const record = `${site}:guest:abc` as const;
       await db.put(STORE_NAME, record, `${site}:current-guest`);
@@ -239,6 +268,35 @@ describe.each(['main', 'preview'] as const)('first complete read in %s', (site) 
     const joined = { earned: 1, dogs: { a: { pets: 2 } } };
     expect(store.current()).toMatchObject(joined);
     expect((await openSaveStore(site, writer)).current()).toMatchObject(joined);
+  });
+
+  it('uses only the new guest intervals after a capacity hold', async () => {
+    const record = `${site}:guest:abc` as const;
+    const pointer = `${site}:current-guest` as const;
+    const first = applyEvents(earlier, [stroke], 1000);
+    await db.put(STORE_NAME, record, pointer);
+    await db.put(STORE_NAME, first, record);
+    await db.put(STORE_NAME, full, lastGoodKey(record));
+    const { store, ready } = beginSaveStore(site, writer);
+    const step = createCareWriter();
+    step(store, actions());
+    await ready;
+    expect(store.syncHold()).toBe('capacity');
+    expect(store.hasUnsavedChanges.peek()).toBe(false);
+
+    await db.put(STORE_NAME, `${site}:guest:def`, pointer);
+    const next = await openSaveStore(site, writer);
+    createCareWriter()(next, actions(second));
+    await next.flush();
+    expect(await store.retryStorage()).toBe(true);
+    expect(store.current()).toMatchObject({ earned: 1, dogs: { b: { pets: 1 } } });
+    step(store, actions(stroke));
+    await store.flush();
+    const joined = { earned: 2, dogs: { a: { pets: 1 }, b: { pets: 1 } } };
+    expect(store.current()).toMatchObject(joined);
+    expect((await openSaveStore(site, writer)).current()).toMatchObject(joined);
+    expect(await db.get(STORE_NAME, record)).toEqual(first);
+    expect(await db.get(STORE_NAME, lastGoodKey(record))).toEqual(full);
   });
 
   it.each([false, true])('starts intervals with the next guest, same stroke %s', async (same) => {
