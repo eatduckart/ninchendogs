@@ -156,6 +156,15 @@ const captionAlternatives = {
 } as const;
 
 export const en = {
+  sandboxWallet: {
+    title: 'Sandbox wallet',
+    earned: 'Earned',
+    available: 'Available',
+    sample: 'Try a meal credit',
+    tried: 'Meal credit added to the sandbox.',
+    unchanged: 'The sandbox total stayed the same.',
+    note: 'This adds the amount for one meal to the sandbox wallet. Care and progress at home stay the same.',
+  },
   appName: 'ninchendogs',
 
   items: {

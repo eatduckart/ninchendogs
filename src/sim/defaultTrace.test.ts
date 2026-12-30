@@ -209,6 +209,7 @@ function trace(
   seconds: number,
   intents: (w: World) => readonly Intent[],
   start: (w: World) => World = (w) => w,
+  started?: string[],
 ): string {
   const arrange = features?.['home.arrange'];
   const base = fakeContext(packs, { features });
@@ -220,6 +221,9 @@ function trace(
   let steps = 0, meals = 0, drinks = 0;
   runFor(start(createWorld(ctx, { seed, roster: packs.map((p) => p.id) })), ctx, seconds, intents, (_, next) => {
     running = hash(running + JSON.stringify(seen(next)));
+    if (started) {
+      for (const event of next.playerCareKinds ?? []) started.push(`${next.tick} ${event.dog} ${event.what}`);
+    }
     steps++;
     meals += next.events.filter((e) => e.kind === 'eat').length;
     drinks += next.events.filter((e) => e.kind === 'drink').length;
@@ -248,17 +252,17 @@ const thirsty = (w: World): World => ({
 
 const trio = (): DogPack[] => [fakePack('a', 'picky'), fakePack('b', 'food-lover'), fakePack('c', 'steady')];
 
-const runs = (features?: SimContext['features']): Record<string, () => string> => ({
-  'a food lover at the bowl, seed 3': () => trace(features, [fakePack('a', 'food-lover')], 3, 16, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
-  'a picky dog sniffs and eats, seed 7': () => trace(features, [fakePack('a', 'picky')], 7, 14, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
+const runs = (features?: SimContext['features'], started?: string[]): Record<string, () => string> => ({
+  'a food lover at the bowl, seed 3': () => trace(features, [fakePack('a', 'food-lover')], 3, 16, onFirstStep([{ kind: 'serve-food', food: 'kibble' }]), undefined, started),
+  'a picky dog sniffs and eats, seed 7': () => trace(features, [fakePack('a', 'picky')], 7, 14, onFirstStep([{ kind: 'serve-food', food: 'kibble' }]), undefined, started),
   'two food lovers take turns, seed 11': () =>
-    trace(features, [fakePack('a', 'food-lover'), fakePack('b', 'food-lover')], 11, 20, onFirstStep([{ kind: 'serve-food', food: 'kibble' }])),
-  'fresh water for a dog not yet thirsty, seed 29': () => trace(features, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }])),
-  'a thirsty dog drinks, seed 29': () => trace(features, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }]), thirsty),
+    trace(features, [fakePack('a', 'food-lover'), fakePack('b', 'food-lover')], 11, 20, onFirstStep([{ kind: 'serve-food', food: 'kibble' }]), undefined, started),
+  'fresh water for a dog not yet thirsty, seed 29': () => trace(features, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }]), undefined, started),
+  'a thirsty dog drinks, seed 29': () => trace(features, [fakePack('a', 'steady')], 29, 14, onFirstStep([{ kind: 'serve-water' }]), thirsty, started),
   'two thirsty dogs take turns, seed 13': () =>
-    trace(features, [fakePack('a', 'steady'), fakePack('b', 'picky')], 13, 20, onFirstStep([{ kind: 'serve-water' }]), thirsty),
-  'three dogs in random play, seed 5': () => trace(features, trio(), 5, 60, randomPlay(77, ['a', 'b', 'c'])),
-  'three dogs in random play, seed 2': () => trace(features, trio(), 2, 60, randomPlay(62, ['a', 'b', 'c'])),
+    trace(features, [fakePack('a', 'steady'), fakePack('b', 'picky')], 13, 20, onFirstStep([{ kind: 'serve-water' }]), thirsty, started),
+  'three dogs in random play, seed 5': () => trace(features, trio(), 5, 60, randomPlay(77, ['a', 'b', 'c']), undefined, started),
+  'three dogs in random play, seed 2': () => trace(features, trio(), 2, 60, randomPlay(62, ['a', 'b', 'c']), undefined, started),
 });
 const RUNS = runs();
 
@@ -467,5 +471,53 @@ const DEC_24_VISITS = {
 describe('the Dec 24 guest choices', () => {
   it.each(Object.entries(DEC_24_VISITS))('%s', (name, recorded) => {
     expect(runs(DEC_24_GUEST)[name]!(), name).toBe(recorded);
+  });
+});
+
+/** 2026-12-26, G14. On dddc291, each step with a player action had exactly that many care
+ * events. Keep the steps, dogs and actions separate from the movement fingerprint. */
+const PLAYER_CARE: Record<string, readonly string[]> = {
+  'a food lover at the bowl, seed 3': ['48 a meal'],
+  'a picky dog sniffs and eats, seed 7': ['185 a meal'],
+  'two food lovers take turns, seed 11': ['44 a meal'],
+  'fresh water for a dog not yet thirsty, seed 29': [],
+  'a thirsty dog drinks, seed 29': ['65 a drink'],
+  'two thirsty dogs take turns, seed 13': ['19 a drink'],
+  'three dogs in random play, seed 5': [
+    '513 a pet', '679 c pet', '733 b pet', '1023 c pet', '1210 b pet',
+    '1507 c pet', '1587 a pet', '1855 b pet', '2134 b pet', '2461 b meal',
+    '2470 a play', '2475 a pet', '2558 b meal', '2773 b meal', '3155 b pet',
+    '3579 a pet',
+  ],
+  'three dogs in random play, seed 2': [
+    '111 a pet', '332 b play', '481 b pet', '721 a pet', '749 c pet',
+    '952 c pet', '1111 a pet', '1476 a pet', '1752 a pet', '1778 b meal',
+    '2532 a pet', '2561 b meal', '3040 a pet', '3526 c pet',
+  ],
+};
+
+const ARRANGED_CARE: Record<string, readonly string[]> = {
+  ...PLAYER_CARE,
+  'three dogs in random play, seed 5': [
+    '513 a pet', '679 c pet', '733 b pet', '1023 c pet', '1210 b pet',
+    '1507 c pet', '1587 a pet', '1855 b pet', '2134 b pet', '2324 b meal',
+    '2475 a pet', '2558 b meal', '2773 b meal', '3155 b pet', '3478 b meal',
+    '3579 a pet',
+  ],
+  'three dogs in random play, seed 2': [
+    '111 a pet', '332 b play', '481 b pet', '721 a pet', '749 c pet',
+    '952 c pet', '1111 a pet', '1476 a pet', '1752 a pet', '1781 b meal',
+    '2532 a pet', '2562 b meal', '3040 a pet', '3526 c pet',
+  ],
+};
+
+describe.each([
+  { room: 'ordinary room', features: {}, trace: RECORDED, care: PLAYER_CARE },
+  { room: 'room with a linen box', features: { 'home.arrange': 'on' }, trace: ARRANGED, care: ARRANGED_CARE },
+] as const)('player actions with the wallet on in the $room', ({ features, trace, care }) => {
+  it.each(Object.keys(RUNS))('%s', (name) => {
+    const started: string[] = [];
+    expect(runs({ ...features, 'economy.wallet': 'on' }, started)[name]!(), name).toBe(trace[name]);
+    expect(started).toEqual(care[name]);
   });
 });

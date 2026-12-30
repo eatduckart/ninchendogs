@@ -176,8 +176,8 @@ describe('openSaveStore round trip', () => {
     const commit = deviceDb.commitSave;
     const writes = vi.spyOn(deviceDb, 'commitSave').mockImplementationOnce((db, request) => commit(db, {
       ...request,
-      openingChanges: () => {
-        const batch = request.openingChanges!();
+      openingChanges: (known) => {
+        const batch = request.openingChanges!(known);
         opening.store.update(feed());
         return batch;
       },
