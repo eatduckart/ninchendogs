@@ -6,7 +6,7 @@ import type { ReadonlySignal } from '@preact/signals';
 import type { GameFeatures } from '../config/gates';
 import type { DogId, MoodId, OutfitChoice, OutfitDef } from '../dogs/types';
 import type { HudInsets } from '../game/hudInsets';
-import type { FoodId, ToyId, WantId } from '../game/ids';
+import type { FoodId, ItemId, ToyId, WantId } from '../game/ids';
 
 export type Phase = 'booting' | 'loading' | 'ready' | 'retry';
 
@@ -44,9 +44,28 @@ export interface RosterDog {
   readonly mark: string | null;
 }
 
+/** For the shop sheet only. */
+export interface ShopView {
+  /** Page-local counter, independent of save and account identifiers. */
+  readonly visit: number;
+  /** A null balance means the figure is not ready and a purchase cannot be accepted. */
+  readonly balance: number | null;
+  readonly owned: Readonly<Record<ItemId, number>>;
+}
+
+/** One piece, the visit it belongs to, and the price and count shown at confirmation. */
+export interface ShopOffer {
+  readonly visit: number;
+  readonly id: ItemId;
+  readonly price: number;
+  readonly owned: number;
+}
+
 export interface HudModel {
   readonly phase: Phase;
   readonly features?: GameFeatures;
+  /** Omit to keep the current reading on a patch, pass null to clear it. */
+  readonly shop?: ShopView | null;
   /** The camera subject, or null for the room. */
   readonly closeUp: DogId | null;
   /** G23. Water button description on focus only. Null keeps the ordinary button. */
@@ -80,6 +99,8 @@ export interface GameActions {
   /** One slow stroke along the dog's back: petting without touch (keyboard, switch access). */
   pet(dog: DogId): void;
   setOutfit(dog: DogId, choice: OutfitChoice): void;
+  /** True means accepted for this visit. The device write can still be pending. */
+  buyPiece(offer: ShopOffer): boolean;
   /** 'all' or a non-empty subset; applies on the next load without explanation. */
   setWhoIsHome(choice: 'all' | readonly DogId[]): void;
   /**

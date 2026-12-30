@@ -4,7 +4,7 @@
  * not re-render with every frame.
  */
 import type { DogId, DogPack, OutfitChoice } from '../dogs/types';
-import { TOY_IDS, type ToyId } from '../game/ids';
+import { ITEM_IDS, TOY_IDS, type ToyId } from '../game/ids';
 import { noticeableWant } from '../sim/wants';
 import type { World } from '../sim/types';
 import type { DogChip, HudModel } from '../ui/types';
@@ -67,6 +67,7 @@ export function patchHud(hud: HudModel, patch: Partial<HudModel>): HudModel {
   const next: HudModel = {
     phase: patch.phase ?? hud.phase,
     features: patch.features ?? hud.features,
+    shop: patch.shop === undefined || sameShop(patch.shop, hud.shop) ? hud.shop : patch.shop,
     closeUp: patch.closeUp === undefined ? hud.closeUp : patch.closeUp,
     waterLevel: patch.waterLevel === undefined ? hud.waterLevel : patch.waterLevel,
     progress: patch.progress ?? hud.progress,
@@ -78,10 +79,16 @@ export function patchHud(hud: HudModel, patch: Partial<HudModel>): HudModel {
     careMoments: patch.careMoments ?? hud.careMoments,
   };
   const same = next.phase === hud.phase && next.progress === hud.progress && next.caption === hud.caption
-    && next.features === hud.features && next.closeUp === hud.closeUp && next.waterLevel === hud.waterLevel
+    && next.features === hud.features && next.shop === hud.shop
+    && next.closeUp === hud.closeUp && next.waterLevel === hud.waterLevel
     && next.dogs === hud.dogs && next.roster === hud.roster && next.careMoments === hud.careMoments
     && next.pendingToys === hud.pendingToys && next.tossViewActive === hud.tossViewActive;
   return same ? hud : next;
+}
+
+function sameShop(a: HudModel['shop'], b: HudModel['shop']): boolean {
+  return a === b || (!!a && !!b && a.visit === b.visit && a.balance === b.balance
+    && ITEM_IDS.every((id) => a.owned[id] === b.owned[id]));
 }
 
 function sameRoster(a: HudModel['roster'], b: HudModel['roster']): boolean {
