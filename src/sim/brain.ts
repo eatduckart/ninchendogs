@@ -179,6 +179,12 @@ function offToys(pos: Vec2, heading: number, holding: boolean, low: boolean, aft
   return stepOff(pos, heading, self, under, drawnBody(c.pack, holding, self), toys, ownSize(c), c.neighbours.filter((n) => !n.toy), c.pack, c.layout);
 }
 
+/** Whether a toy lies under its paws or body. */
+const overAToy = (dog: SimDog, holding: boolean, c: BrainContext): boolean => {
+  const at = { pos: dog.pos, heading: dog.heading, footprint: pawsOf(footprint(c.pack, holding)) };
+  return ownSize(c).some((n) => clearance(at, n) < 0);
+};
+
 /** Headings it may come round to instead, off facing the viewer, when it would end over a toy facing the way it wants to. */
 const PAST_TOYS_RAD = [0, 25, -25, 50, -50, 75, -75].map((deg) => (deg * Math.PI) / 180);
 
@@ -193,7 +199,7 @@ function turnPastToys(dog: SimDog, face: NonNullable<Desire['face']>, holding: b
   if (turnClear(dog.pos, dog.heading, wanted, self, c.neighbours.filter((n) => n.toy))) return null;
   const others = c.neighbours.filter((n) => !n.toy), body = drawnBody(c.pack, holding, self), edges = rims(c.layout), after = fetching(dog);
   const toViewer = headingTo(dog.pos, viewerPoint(c.layout)), off = (h: number): number => Math.abs(angleDelta(wanted, h));
-  const turns = [wanted, ...PAST_TOYS_RAD.map((rad) => angleDelta(0, toViewer + rad)).sort((a, b) => off(a) - off(b))].flatMap((heading) => {
+  const turns = [...(Math.abs(angleDelta(toViewer, wanted)) > BACK_TO_VIEWER_RAD ? [] : [wanted]), ...PAST_TOYS_RAD.map((rad) => angleDelta(0, toViewer + rad)).sort((a, b) => off(a) - off(b))].flatMap((heading) => {
     const left = angleDelta(dog.heading, heading), short = Math.sign(left) || 1;
     // (All but there already: not worth setting off for.)
     if (Math.abs(left) < TURN_OVER_MIN_RAD) return [];
@@ -828,9 +834,10 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // (Nor over a toy it is stepping past, wherever that is: it goes on until it is clear of it.)
   const outOfWay = goal !== null && waitsAtBowl(d.routine) && (m.past !== undefined || (waitsInWay(d.routine, dog.pos, c.layout) && toysNear(goal)));
   if (!toBowl && !outOfWay && settlesShort(desire, dog, pack, c.layout)) desire = { ...desire, goal: null };
-  // Whether it is about to walk on from here: not when it is there already, or settles here instead. (A meal or a drink always counts; a step to give way never does.)
+  // Whether it is about to walk on from here: not when it is there already, or settles here instead. (On its way to its food or water, or at it, always; waiting its turn there is like any other place. A step to give way never counts.)
   const steppingAside = giveWay !== null && giveWay.until > now;
-  const walksOn = !steppingAside && (atCare ? goal !== null : desire.goal !== null && !arrived(dog.pos, desire.goal));
+  const atMeal = atCare && !waitsAtBowl(d.routine);
+  const walksOn = !steppingAside && (atMeal ? goal !== null : desire.goal !== null && !arrived(dog.pos, desire.goal));
   // Held up a moment on its way to a firm goal: it heads round what holds it (navigation wayRound), the
   // way worked out afresh every ROUND_EVERY_S while it lasts. Going to a bowl with toys lying near its way, it
   // takes the way round them from the start, as far as the point just outside the bowl's circle.
@@ -932,11 +939,15 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // (Kept until its routine is another, or has it go elsewhere; a step to give way is no such place.)
   let offFrom = m.offFrom && m.offFrom.during === d.routine.kind && (goal === null || steppingAside || distance(goal, m.offFrom.goal) < SAME_GOAL_M) ? m.offFrom : null;
   // (Until it is clear of them after that turn, wherever it walks: also of one it goes after meanwhile, should it let that game be again.)
-  let overToy = m.overToy === true && (turnStep?.over === true || offToys(dog.pos, dog.heading, d.holding !== null, HEAD_DOWN.has(dog.action), null, c) !== 'clear');
+  let overToy = m.overToy === true && (turnStep?.over === true || overAToy(dog, d.holding !== null, c));
   // That turn is over with a toy still under it, held part-way by the other dog until its time was out, or it set off from it and was held up:
   // rather than settle right there it stands and looks for a way off first.
-  if (overToy && !turnStep && free && !petting && !atCare && desire.goal === null && d.routine.kind !== 'toy' && (!nudge || nudge.stage === 'done')) {
-    turnStep = { to: null, face: dog.heading, round: null, stay: goal, until: now + TURN_STEP_MAX_S, late: true, over: true };
+  // (With its back to the viewer it comes round side-on meanwhile.)
+  if (overToy && !turnStep && free && !petting && !atMeal && !walksOn && !steppingAside && d.routine.kind !== 'toy' && (!nudge || nudge.stage === 'done')) {
+    const toViewer = headingTo(dog.pos, viewerPoint(c.layout)), aside = angleDelta(toViewer, dog.heading);
+    const face = Math.abs(aside) > BACK_TO_VIEWER_RAD ? angleDelta(0, toViewer + Math.sign(aside) * SIDE_ON_RAD) : dog.heading;
+    if (goal !== null) offFrom = { goal, during: d.routine.kind };
+    turnStep = { to: null, face, round: null, stay: goal, until: now + TURN_STEP_MAX_S, late: true, over: true };
   }
   if (turnStep?.over && d.body.gesture !== null) turnStep = { ...turnStep, until: turnStep.until + SIM_DT };
   // (A step that gets nowhere ends at once, as when giving way.)
@@ -978,8 +989,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       const off = offToys(dog.pos, dog.heading, d.holding !== null, HEAD_DOWN.has(dog.action), fetching(dog), c) ?? (round ? turnStep.then ?? null : null);
       // (With no way off for now, it goes on trying to come round and looks again in a moment. Round already, it stands there
       // until there is one, never sitting or lying down over the toy, unless it is about to walk on.)
-      if (off === 'clear' || (off === null && round && walksOn)) turnStep = null;
-      else turnStep = { ...turnStep, to: off, again: now + TURN_OVER_HELD_S, until: off === null && round ? Math.max(turnStep.until, now + 2 * TURN_OVER_HELD_S) : turnStep.until };
+      if (off === 'clear' || (off === null && walksOn)) turnStep = null;
+      else turnStep = { ...turnStep, to: off, again: now + TURN_OVER_HELD_S, until: off !== null ? now + TURN_STEP_MAX_S : round ? Math.max(turnStep.until, now + 2 * TURN_OVER_HELD_S) : turnStep.until };
     }
     if (!turnStep) { /* It is done, clear of the toys. */ } else if (turnStep.to) desire = { ...desire, posture: 'stand', goal: turnStep.to, gait: 'walk', face: null, loop: 'idle', ...(inside ? {} : { back: true }) };
     else if (Math.abs(left) < TURNED_RAD && !turnStep.over) turnStep = null;
@@ -988,6 +999,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       desire = { ...desire, goal: null, face, ...(turnStep.over ? { posture: 'stand', loop: petting ? 'petted' : 'idle' } : {}) };
     }
   }
+  // Whatever it would do next: it neither sits nor lies down before it is clear of that toy.
+  if (overToy && desire.posture !== 'stand' && stablePosture(dog) === 'stand') desire = { ...desire, posture: 'stand', loop: petting ? 'petted' : 'idle' };
   // A reach down to pick a toy up waits in the queue only while something still wants it (its fetch at the
   // pickup, or a nudge's push), and a set-down only while it carries a toy: a dog called away meanwhile
   // never puts its head down at nothing later (the toss audit saw a pickup at nothing; the heads check
@@ -1114,7 +1127,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       pressedFor,
       giveWay,
       // On its way somewhere, how long it has stayed within HOLD_M of one spot (body.ts stands it still past a moment).
-      onSpot: heldGoal && !heldAligned && short(heldGoal)
+      onSpot: heldGoal && !(offFrom && desire.goal === null && steppedOffAt(dog, heldGoal)) && !heldAligned && short(heldGoal)
         ? changingPostureForBowl
           ? (m.onSpot ?? null)
           : m.onSpot && distance(res.pos, m.onSpot.at) < HOLD_M ? { at: m.onSpot.at, seconds: m.onSpot.seconds + SIM_DT } : { at: res.pos, seconds: 0 }

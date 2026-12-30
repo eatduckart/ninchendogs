@@ -171,7 +171,7 @@ describe('a turn on the spot with a toy close by', () => {
       if (run.turned) turned++;
       expect(run.over, `${off} degrees off, ${side} m aside, the other from ${from} degrees, ${far} to ${near} m`).toBeLessThan(0.05);
     }
-    if (what !== 'keeping the player company') expect(turned).toBeGreaterThan(200);
+    expect(turned).toBeGreaterThan(what === 'keeping the player company' ? 5 : 200);
   });
   it.runIf(roster.length > 1).each((['sit', 'lie'] as const).flatMap((posture) => DOG_PACKS.map((p) => [posture, p] as const)))('and with a longer way for it to come (to %s)', (posture, pack) => {
     // The scene in which it was first seen (inbox question C77), and the same with either dog.
@@ -197,6 +197,65 @@ describe('a turn on the spot with a toy close by', () => {
       }
     }
     expect(on).toBe(16);
+  });
+
+  /** All but round over a toy or half-way round, its turn past the toys under way, the other dog close by it at `from` degrees. */
+  const midTurn = (pack: DogPack, off: number, from: number, near: number, routine: object, left = 4): World => {
+    const at = { x: here.x + Math.sin(from * DEG) * near, z: here.z + Math.cos(from * DEG) * near };
+    const start = comingUp(pack, off, [[0.02, 0.05], [0, -0.24]], routine, at, at), d = dogOf(start, pack.id);
+    const turnStep = { to: null, face: facing, round: null, stay: null, until: start.t + left, late: true, over: true };
+    return { ...start, dogs: { ...start.dogs, [pack.id]: { ...d, mind: { ...d.mind, turnStep, overToy: true } } as SimDog } };
+  };
+  const around = [0, 60, 120, 180, 240, 300];
+
+  it.runIf(roster.length > 1).each(each)('never sits over one while it waits its turn at a bowl', (pack) => {
+    let over = 0;
+    for (const kind of ['food', 'water'] as const) for (const from of around) for (const off of [8, -8]) {
+      const spot = ctx.layout.spots[kind === 'food' ? 'food-bowl' : 'water-bowl'], id = other(pack);
+      let w = midTurn(pack, off, from, 0.44, { kind, stage: 'wait', until: 60, stageUntil: 0, started: false }, 0);
+      w = { ...w, bowls: { ...w.bowls, food: 'kibble', foodLeft: 1, water: 1 } } as World;
+      for (let i = 0; i < 10 * SIM_HZ; i++) {
+        w = stepWorld(w, [], ctx);
+        if (!dogOf(w, pack.id).mind.overToy) continue;
+        over++;
+        expect(dogOf(w, pack.id).posture, `${kind} ${distance(spot, dogOf(w, id).pos).toFixed(2)}, from ${from}`).toBe('stand');
+      }
+    }
+    expect(over).toBeGreaterThan(20);
+  });
+
+  it.runIf(roster.length > 1).each(each)('does not wait there with its back to the viewer once the way round is free', (pack) => {
+    for (const off of [125, 160, -125, -160]) {
+      // Its time is out half-way round; the other dog is across the room again.
+      const w = midTurn(pack, off, 0, 0.44, rest('sit', here), 0), id = other(pack);
+      const free2 = { ...w, dogs: { ...w.dogs, [id]: { ...dogOf(w, id), pos: ELSEWHERE[0]!, mind: { ...dogOf(w, id).mind, routine: { kind: 'idle', until: 30 } } } as SimDog } };
+      expect(longestAway(free2, pack.id, 8), `${off} degrees off`).toBeLessThanOrEqual(3.5);
+    }
+  });
+
+  it.runIf(roster.length > 1).each(each)('comes when it is called while the other dog holds its turn', (pack) => {
+    for (const from of around) for (const off of [90, -90]) {
+      let w = midTurn(pack, off, from, 0.44, rest('sit', here)), went = false;
+      for (let i = 0; i < 6 * SIM_HZ; i++) {
+        w = stepWorld(w, i === 0 ? [{ kind: 'call', dog: pack.id }] : [], ctx);
+        went ||= distance(dogOf(w, pack.id).pos, here) > 0.1;
+      }
+      expect(went, `the other from ${from} degrees, ${off} off`).toBe(true);
+    }
+  });
+
+  it.runIf(roster.length > 1).each(each)('steps all the way off when the way opens late, also under a hand', (pack) => {
+    for (const from of around) for (const off of [5, -5]) {
+      let w = midTurn(pack, off, from, 0.42, { kind: 'idle', until: 60 }), clearAt = Infinity;
+      const id = other(pack), hand = (i: number): Intent[] => (i % 12 ? [] : [{ kind: 'pet', dog: pack.id, region: 'back', phase: i === 0 ? 'start' : 'move', strokeSpeed: 80 }]);
+      for (let i = 0; i < 7 * SIM_HZ; i++) {
+        // Three seconds on the other dog is gone.
+        if (i === 3 * SIM_HZ) w = { ...w, dogs: { ...w.dogs, [id]: { ...dogOf(w, id), pos: ELSEWHERE[0]!, mind: { ...dogOf(w, id).mind, routine: { kind: 'idle', until: 60 } } } as SimDog } };
+        w = stepWorld(w, hand(i), ctx);
+        if (i >= 3 * SIM_HZ && under(w, pack.id, 0.01).length === 0) clearAt = Math.min(clearAt, i / SIM_HZ - 3);
+      }
+      expect(clearAt, `the other from ${from} degrees`).toBeLessThanOrEqual(2.5);
+    }
   });
 
   it('sets off to the player when it is called right after its step off', () => {

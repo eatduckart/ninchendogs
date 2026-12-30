@@ -272,7 +272,7 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
         const dog = e.dogs[id];
         if (!begReady(dog, packOf(e, id))) continue;
         if (dog.mind.routine.kind !== 'beg') scratch.events.push({ kind: 'habit', dog: id, habit: 'begging' });
-        update(e, id, {}, { routine: startBeg(now), glance: { at: 'player', until: now + 1.5 } });
+        update(e, id, {}, { routine: startBeg(now), offFrom: null, glance: { at: 'player', until: now + 1.5 } });
       }
       return;
     }
