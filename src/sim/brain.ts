@@ -942,12 +942,13 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   let overToy = m.overToy === true && (turnStep?.over === true || overAToy(dog, d.holding !== null, c));
   // That turn is over with a toy still under it, held part-way by the other dog until its time was out, or it set off from it and was held up:
   // rather than settle right there it stands and looks for a way off first.
-  // (With its back to the viewer it comes round side-on meanwhile.)
+  // (With no way off for now and its back to the viewer, it comes round side-on meanwhile.)
   if (overToy && !turnStep && free && !petting && !atMeal && !walksOn && !steppingAside && d.routine.kind !== 'toy' && (!nudge || nudge.stage === 'done')) {
     const toViewer = headingTo(dog.pos, viewerPoint(c.layout)), aside = angleDelta(toViewer, dog.heading);
     const face = Math.abs(aside) > BACK_TO_VIEWER_RAD ? angleDelta(0, toViewer + Math.sign(aside) * SIDE_ON_RAD) : dog.heading;
+    const off = offToys(dog.pos, dog.heading, d.holding !== null, HEAD_DOWN.has(dog.action), fetching(dog), c);
     if (goal !== null) offFrom = { goal, during: d.routine.kind };
-    turnStep = { to: null, face, round: null, stay: goal, until: now + TURN_STEP_MAX_S, late: true, over: true };
+    turnStep = { to: off === 'clear' ? null : off, face: off === null ? face : dog.heading, round: null, stay: goal, until: now + TURN_STEP_MAX_S, late: true, over: true };
   }
   if (turnStep?.over && d.body.gesture !== null) turnStep = { ...turnStep, until: turnStep.until + SIM_DT };
   // (A step that gets nowhere ends at once, as when giving way.)
