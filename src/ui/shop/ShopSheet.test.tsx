@@ -502,3 +502,12 @@ test('an offer that is not taken says so calmly and keeps the sheet for a new ch
   click(buy);
   expect(host.textContent).not.toContain(en.shop.changed);
 });
+
+test('says plainly where each piece is, with nothing waiting beside the dogs', () => {
+  expect(ITEM_IDS.map((id) => en.shop.inStorage(en.items[id]))).toEqual([
+    'The linen box is in storage.', 'The stack of books is in storage.', 'The low shelf is in storage.',
+    'The striped runner is in storage.', 'The round woven mat is in storage.',
+  ]);
+  const lines = Object.values(en.shop).map((line) => typeof line === 'string' ? line : String((line as (...a: never[]) => string)('linen box' as never, 4 as never)));
+  for (const line of lines) expect(line).not.toMatch(/\b(wait\w*|gone|left|leave|last|lost|miss\w*|remove\w*|replace\w*|reset|delete\w*|failed|out)\b/i);
+});

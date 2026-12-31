@@ -266,7 +266,7 @@ export const en = {
     cancel: 'Not now',
     confirm: 'Confirm purchase',
     changed: 'Nothing was bought, because the shop has just been updated. Please choose again.',
-    inStorage: (name: string) => `The ${name.toLowerCase()} is waiting in storage.`,
+    inStorage: (name: string) => `The ${name.toLowerCase()} is in storage.`,
   },
 
   settings: {
