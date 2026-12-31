@@ -4,6 +4,7 @@ import type { DogPack } from '../dogs/types';
 import { TOY_IDS, type ToyId } from '../game/ids';
 import { blendFit, fitFarFraming, fitNearFraming, followFraming, panLimit, projectToScreen, roomFraming, wallReach, type CameraFit } from '../scenes/home/camera';
 import { HOME, perchHeightAt } from '../scenes/home/layout';
+import { homeFor } from '../scenes/home/roomSize';
 import { clearance, footprint, FOOTPRINT_GAP_M } from './footprint';
 import { distance, headingTo } from './math';
 import { reachablePoint } from './navigation';
@@ -971,5 +972,38 @@ describe('the view a toss is judged in, as the shell sends it', () => {
     expect(view.slack[0]!.position.y).toBeCloseTo(blendFit(near, far, 0.6, 0.2, 0.3).position.y, 9);
     const level = tossView(HOME, [], { ...moving, goal: { ...moving.goal!, lift: 0 } });
     expect(view.slack.length).toBeGreaterThan(level.slack.length);
+  });
+});
+
+describe('a toy dragged in the wider room (G15)', () => {
+  const layout = homeFor({ 'home.room': 'wider' });
+  const [first, second] = DOG_PACKS as unknown as [DogPack, DogPack];
+  const lift = (aim: Vec2, toy: ToyId, camera: TossCamera, dogs: readonly { readonly pos: Vec2; readonly heading: number }[], toys: World['toys']) => {
+    const bodies = [first, second].map((pack, i) => ({ ...tossBody(pack, { ...dogs[i]!, holding: null }, layout), watches: true }));
+    const path = tossPath(aim, widest(DOG_PACKS), layout, bodies, { camera, dragged: true, toy, toys: lyingToys(toys, toy) });
+    expect(path).not.toBeNull();
+    return { path: path!, plain: inPlainView(path!.to, tossView(layout, bodies, camera), bodies) };
+  };
+  const at = (x: number, z: number): ToyState => ({ pos: { x, z }, heldBy: null, inFlight: null });
+
+  // Both from play on a phone (2026-12-31). A flight that lands out of plain view with a dog turned away gives
+  // way to a low lob into view. Of 243 such drags, 50 then landed over 0.3 m further from where the player let go.
+  it('lands where the player let go when the low lob into view would come down much further off', () => {
+    // The nearest lob in view lands 1.8 m away, by the sofa.
+    const aim = { x: 0.45, z: -0.64 };
+    const { path } = lift(aim, 'macaron', { aspect: 0.4622, zoom: 0.4, pan: -0.777, lift: 0.263, goal: null },
+      [{ pos: { x: -0.323, z: 0.53 }, heading: -0.031 }, { pos: { x: -1.208, z: 0.747 }, heading: -1.405 }],
+      { macaron: at(-0.214, -0.666), 'purple-chicken': at(-1.545, 0.804), rope: at(-0.402, 0.94) });
+    expect(distance(path.to, aim)).toBeLessThan(0.15);
+  });
+
+  it('takes the low lob into view when that lands as near or nearer', () => {
+    const aim = { x: 0.59, z: -0.55 };
+    const { path, plain } = lift(aim, 'rope', { aspect: 0.4622, zoom: 0.108, pan: -0.117, lift: 0.046, goal: { zoom: 0.111, pan: -0.124, lift: 0.045 } },
+      [{ pos: { x: -0.312, z: 0.891 }, heading: -0.944 }, { pos: { x: -0.08, z: 0.215 }, heading: -0.798 }],
+      { macaron: at(0.1, -0.92), 'purple-chicken': at(0.36, -0.92), ball: at(0.612, 0.474), rope: at(-0.536, 0.678) });
+    expect(plain).toBe(true);
+    expect(FLOOR_LOBS_M).toContain(path.arc);
+    expect(distance(path.to, aim)).toBeLessThan(0.15);
   });
 });

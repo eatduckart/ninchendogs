@@ -33,17 +33,21 @@ const seeded = (seed: number): (() => number) => {
 };
 
 describe('a dog watching a toss', () => {
-  it('follows the toy with its head only while the toy is where it can see it with a turn of its head', () => {
-    const ctx = fakeContext(DOG_PACKS);
+  it.each(['today', 'wider'] as const)('follows the toy with its head only while the toy is where it can see it with a turn of its head, in the %s room', (size) => {
+    const ctx = fakeContext(DOG_PACKS, { features: { 'home.room': size } });
+    const { floor } = ctx.layout;
     const roster = DOG_PACKS.map((p) => p.id);
     let watching = 0;
     for (let seed = 1; seed <= 8; seed++) {
       let w = createWorld(ctx, { seed, roster });
       const draw = seeded(seed * 4099);
       for (let step = 0; step < 60 * 50; step++) {
-        const intents: Intent[] = draw() < 0.012
-          ? [{ kind: 'toss-toy', toy: TOY_IDS[Math.floor(draw() * TOY_IDS.length)] as ToyId, to: { x: draw() * 1.6 - 0.8, z: draw() * 0.9 - 0.6 } }]
-          : [];
+        const toy = (): ToyId => TOY_IDS[Math.floor(draw() * TOY_IDS.length)] as ToyId;
+        // In the wider room, dragged to anywhere on the floor: some of those land out of plain view.
+        const aim = (): Vec2 => ({ x: floor.minX + draw() * (floor.maxX - floor.minX), z: floor.minZ + draw() * (floor.maxZ - floor.minZ) });
+        const drag = (): Intent => { const to = aim(); return { kind: 'toss-toy', toy: toy(), to, aim: to }; };
+        const intents: Intent[] = draw() >= 0.012 ? []
+          : size === 'wider' ? [drag()] : [{ kind: 'toss-toy', toy: toy(), to: { x: draw() * 1.6 - 0.8, z: draw() * 0.9 - 0.6 } }];
         const next = stepWorld(w, intents, ctx);
         for (const id of roster) {
           const at = next.dogs[id]?.lookAt ?? null;
