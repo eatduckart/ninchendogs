@@ -25,7 +25,7 @@ async function restingToy(page: Page) {
 
   // Reduced motion keeps the whole floor still. Use the positions the game actually drew.
   const aspect = width / height;
-  const fit = fitFarFraming(aspect, homeFor({ 'home.room': gateValue('home.room', false) }));
+  const fit = fitFarFraming(aspect, homeFor({ 'home.room': gateValue('home.room', false) === 'wider' ? 'wider' : 'today' }));
   const touch = (point: Vec3) => {
     const { x, y } = projectToScreen(fit, aspect, point);
     return [{ x: x * width, y: y * height, id: 0 }];
