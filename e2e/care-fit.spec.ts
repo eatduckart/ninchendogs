@@ -58,7 +58,7 @@ test('a pickup leaves Back and all four toy choices in place at double text size
   await page.setViewportSize({ width: 320, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios'])));
-  // Today's switches: dev mode otherwise starts on the Dec 24 set.
+  // Today's switches: dev mode otherwise starts on the January set.
   await page.addInitScript(() => localStorage.setItem('ninchendogs.gates.v1', '{}'));
   await page.goto('/?dev=1&seed=1');
   const care = page.getByTestId('care-open');

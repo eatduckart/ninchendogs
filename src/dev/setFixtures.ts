@@ -5,7 +5,7 @@ import { RELEASE_SET } from './releaseSet';
 /** The same comparisons must hold as more choices become usual. */
 export const differentSets = [
   { name: 'distinct', defaults: {}, status: 'set' },
-  { name: 'partly equal', defaults: { 'care.foodLook': 'pieces' }, status: 'set' },
+  { name: 'partly equal', defaults: { 'home.arrange': 'on' }, status: 'set' },
 ] as const;
 
 export const setCases = [

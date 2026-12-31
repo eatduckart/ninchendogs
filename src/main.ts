@@ -29,10 +29,10 @@ import { mountUi, type StorageUi } from './ui';
 import { PHONE_LANDSCAPE_QUERY } from './ui/hooks';
 import type { HudModel } from './ui/types';
 
-/** `?dev=1` turns dev mode on for this device, with the Dec 24 set the first time, and `?dev=0` off (D8). */
+/** `?dev=1` turns dev mode on for this device, with the January set the first time away from the family site, and `?dev=0` off (D8). */
 function devModeFromUrl(settings: Settings): Settings {
   const flag = new URLSearchParams(location.search).get('dev');
-  if (flag === '1' && !settings.devMode) startWithReleaseSet();
+  if (flag === '1' && !settings.devMode) startWithReleaseSet(location.hostname);
   return flag === '1' || flag === '0' ? { ...settings, devMode: flag === '1' } : settings;
 }
 
@@ -187,7 +187,7 @@ async function boot(): Promise<void> {
     wasOn = devMode.value;
     if (!devMode.value) return;
     // Entered by the version taps: the set applies as the game loads, so load it again, once.
-    if (entered && startWithReleaseSet()) {
+    if (entered && startWithReleaseSet(location.hostname)) {
       forgetDevFlag();
       location.reload();
       return;

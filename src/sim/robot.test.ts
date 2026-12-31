@@ -3,17 +3,18 @@
  * what it is there for, and a long run read from the environment.
  *
  *   ROBOT_SEED      the first seed; setting it plays the long run instead of the short one
- *   ROBOT_SWITCHES  today, dec24, all, each or key=option, several with commas (today)
+ *   ROBOT_SWITCHES  today, jan3, all, each or key=option, several with commas (today)
  *   ROBOT_MINUTES   real minutes to go on for, a new seed each session (0: one session)
  *   ROBOT_SESSION   seconds of play in a session (600)
  *
  * To measure again after a correction, play for a while from any seed and read the table it prints:
- *   ROBOT_SEED=1 ROBOT_SWITCHES=today,dec24,all,each ROBOT_MINUTES=20 npx vitest run src/sim/robot.test.ts --reporter=verbose
+ *   ROBOT_SEED=1 ROBOT_SWITCHES=today,jan3,all,each ROBOT_MINUTES=20 npx vitest run src/sim/robot.test.ts --reporter=verbose
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { DogId } from '../dogs/types';
 import type { Save } from '../save/types';
 import { emptySave } from '../save/schema';
+import { RELEASE_SET } from '../dev/releaseSet';
 import { applyEvents } from '../save/apply';
 import * as camera from '../scenes/home/camera';
 import { report, RULES, robotHome, robotPlayer, robotRun, SINGLES, startRobot, switchesFor, type Rule, type Step } from './robot';
@@ -33,10 +34,17 @@ const number = (name: string, text: string): number => {
 };
 
 describe.skipIf(ROBOT_SEED !== undefined)('a short run keeps the rules', () => {
-  it.each(['today', 'dec24', 'all'])('with the switches at %s', (switches) => {
+  it.each(['today', 'jan3', 'all'])('with the switches at %s', (switches) => {
     const lines = [1, 2, 3].flatMap((seed) => report(robotRun({ seed, switches, seconds: 420 })));
     expect(lines).toEqual([]);
   }, 60_000);
+
+  it('plays the January set in its own home: the wider room, with a piece or more in it', () => {
+    expect(switchesFor('jan3', 1).values).toEqual({ ...switchesFor('today', 1).values, ...RELEASE_SET });
+    const homes = [1, 2, 3].map((seed) => robotHome(seed, switchesFor('jan3', seed).values).ctx.layout);
+    expect(homes.every((home) => home.roomHalfWidth === 2)).toBe(true);
+    expect(homes.some((home) => home.placed?.length)).toBe(true);
+  });
 
   it('with each switch on its own, a new one each seed', () => {
     const lines = SINGLES.flatMap((_, seed) => report(robotRun({ seed, switches: 'each', seconds: 60 })));
@@ -198,10 +206,10 @@ describe.skipIf(ROBOT_SEED !== undefined)('each rule', () => {
       const id = next.order[1]!;
       return next.tick < 1234 ? next : { ...next, dogs: { ...next.dogs, [id]: { ...next.dogs[id]!, wants: { ...next.dogs[id]!.wants, play: 0.9 } } } };
     };
-    const run = robotRun({ seed: 1, switches: 'dec24', seconds: 30, step: moreThanMild });
+    const run = robotRun({ seed: 1, switches: 'jan3', seconds: 30, step: moreThanMild });
     const lines = report(run);
     expect(lines).toHaveLength(2);
-    expect(lines[0]).toMatch(/^robot: seed 1, switches dec24, step 1234 \(20\.6 s\), the second dog: "wants stay mild" read 0\.2 outside, at most 0 expected \(.+\)\. Play it again: ROBOT_SEED=1 ROBOT_SWITCHES=dec24 ROBOT_SESSION=30 npx vitest run src\/sim\/robot\.test\.ts$/);
+    expect(lines[0]).toMatch(/^robot: seed 1, switches jan3, step 1234 \(20\.6 s\), the second dog: "wants stay mild" read 0\.2 outside, at most 0 expected \(.+\)\. Play it again: ROBOT_SEED=1 ROBOT_SWITCHES=jan3 ROBOT_SESSION=30 npx vitest run src\/sim\/robot\.test\.ts$/);
     expect(lines[1]).toContain('"wants rise only with play"');
     for (const pack of ctx.packs.values()) expect(lines.join(' ').toLowerCase()).not.toContain(pack.name.toLowerCase());
   });

@@ -1,5 +1,6 @@
-/** Arranging the room on the built bundle (gate G15), with the shop (G14), all turned on for this device. */
+/** Arranging the room on the built bundle (gate G15), with the shop (G14) and the wider room: the January set. */
 import { expect, test, type Page } from '@playwright/test';
+import { RELEASE_SET } from '../src/dev/releaseSet';
 import { ITEM_IDS } from '../src/game/ids';
 import { en } from '../src/strings/en';
 
@@ -37,10 +38,10 @@ test('a piece bought in the shop comes to hand, and stands where it was set down
   page.on('pageerror', (error) => errors.push(error.message));
   const press = (id: string) => hasTouch ? page.getByTestId(id).tap() : page.getByTestId(id).click();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(() => {
-    localStorage.setItem('ninchendogs.gates.v1', JSON.stringify({ 'economy.wallet': 'on', 'economy.shop': 'on', 'home.arrange': 'on' }));
+  await page.addInitScript((set) => {
+    localStorage.setItem('ninchendogs.gates.v1', JSON.stringify(set));
     localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios']));
-  });
+  }, RELEASE_SET);
   await page.goto('/?dev=1&seed=3');
   await ready(page);
   const tray = page.getByTestId('arrange-tray');
@@ -84,6 +85,47 @@ test('a piece bought in the shop comes to hand, and stands where it was set down
   await expect(page.getByTestId(`arrange-bring-${PIECE}`)).toHaveCount(0);
   await press('arrange-done');
   expect(errors).toEqual([]);
+});
+
+test('one tap brings the January set, and Back to today keeps the piece for the next time', async ({ page, hasTouch }, info) => {
+  test.skip(info.project.name !== 'phone', 'One phone covers the two buttons.');
+  const press = (id: string) => hasTouch ? page.getByTestId(id).tap() : page.getByTestId(id).click();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // A device that has chosen before starts on its own choice, here today's game.
+  await page.addInitScript(() => {
+    localStorage.setItem('ninchendogs.gates.v1', localStorage.getItem('ninchendogs.gates.v1') ?? '{}');
+    localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios']));
+  });
+  const choose = async (name: string) => {
+    await press('dev-toggle');
+    await press('dev-tab-gates');
+    const reloaded = page.waitForEvent('load');
+    await page.getByRole('button', { name }).click();
+    await reloaded;
+    await ready(page);
+  };
+  await page.goto('/?dev=1&seed=3');
+  await ready(page);
+  await choose('Try the January set');
+  await press('care-open');
+  await press('care-shop');
+  await page.getByTestId(`shop-${PIECE}`).getByRole('button', { name: en.shop.buyPiece(NAME) }).click();
+  await press('shop-confirm');
+  await press('arrange-place');
+  await expect(page.getByTestId('arrange-line')).toHaveText(en.arrange.placed);
+  await expect.poll(() => keptPlaced(page), { timeout: 30_000 }).toBe(true);
+  await press('arrange-done');
+
+  await choose('Back to today');
+  await press('care-open');
+  await expect(page.locator('.nd-tray button')).toHaveCount(4);
+  await press('care-open');
+  expect(await keptPlaced(page)).toBe(true);
+
+  await choose('Try the January set');
+  await press('care-open');
+  await press('care-arrange');
+  await expect(page.getByTestId(`arrange-pick-${PIECE}-1`)).toContainText(en.arrange.inRoom);
 });
 
 /** Every phone width, also at double text size: whole buttons, one row at the usual size, and a drawer no taller than with five. */

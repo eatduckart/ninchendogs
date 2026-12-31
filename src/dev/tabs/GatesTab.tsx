@@ -44,7 +44,7 @@ type Choices = Readonly<Partial<Record<string, string>>>;
 const deviceMatches = (choices: Choices): boolean =>
   GATE_SWITCHES.every((sw) => gateValue(sw.key, true) === (choices[sw.key] ?? defaultOption(sw)));
 
-/** Today's game, the Dec 24 set, or anything else. */
+/** Today's game, the January set, or anything else. */
 export function stateOfDevice(): 'today' | 'set' | 'mix' {
   if (deviceMatches({})) return 'today';
   return deviceMatches(RELEASE_SET) ? 'set' : 'mix';
@@ -52,8 +52,8 @@ export function stateOfDevice(): 'today' | 'set' | 'mix' {
 
 const STATE_TEXT = {
   today: "This device is set to today's game.",
-  set: 'This device is set to the Dec 24 set.',
-  mix: "This device is set to a mix: neither today's game nor the Dec 24 set.",
+  set: 'This device is set to the January set.',
+  mix: "This device is set to a mix: neither today's game nor the January set.",
 } as const;
 
 /** Clears every override, then stores these choices. */
@@ -109,20 +109,24 @@ export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
 
   return (
     <>
-      <Section title="Dec 24 set">
+      <Section title="January set">
+        <Note>The shop with its wallet, arranging the room, and the wider room, all at once.</Note>
         <p class="dev-note" data-testid="dev-release-state">
           {STATE_TEXT[stateOfDevice()]}
         </p>
         <Status text={refused ? 'This device could not keep that change, so the game was not reloaded.' : ''} />
         <div class="dev-actions">
-          <button type="button" class="dev-btn" onClick={() => chooseAll(RELEASE_SET, 'the Dec 24 set')}>
-            Try the Dec 24 set
+          <button type="button" class="dev-btn" onClick={() => chooseAll(RELEASE_SET, 'the January set')}>
+            Try the January set
           </button>
           <button type="button" class="dev-btn" onClick={() => chooseAll({}, "today's game")}>
             Back to today
           </button>
         </div>
-        <Note>Each button clears every choice below first, then reloads.</Note>
+        <Note>
+          Each button clears every choice below, then the game reloads by itself to apply it. What you have earned,
+          bought and placed is in your save. Back to today keeps all of it, and the set shows it again.
+        </Note>
       </Section>
       <Section title="Gate switches">
         <Note>
