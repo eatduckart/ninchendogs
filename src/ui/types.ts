@@ -74,7 +74,7 @@ export interface ArrangingView {
     readonly inRoom: boolean;
     /** Only a bought piece in the room. */
     readonly canPutAway: boolean;
-    /** The marked place among those offered, from 1. Null when there is none right now. */
+    /** The marked place among those offered, from 1. Null while none is marked, as straight after a set-down. */
     readonly place: { readonly number: number; readonly of: number } | null;
   }) | null;
   /** A calm answer to the last step. */
