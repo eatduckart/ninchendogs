@@ -779,6 +779,10 @@ svg { flex: none; }
 }
 .nd-arrange-pieces li { display: flex; flex: 1 0 auto; min-width: calc(33% - 8px); max-width: 100%; }
 .nd-arrange-pieces .nd-care { flex-direction: column; gap: 0; min-height: 46px; padding-block: 2px; }
+/* The longest answer takes three lines on a narrow phone. */
+@container (width < 21rem) {
+  .nd-arrange-line { min-height: 3.75em; }
+}
 @container (width < 20rem) {
   .nd-arrange .nd-care { gap: 2px; font-size: 0.8125rem; }
   .nd-arrange .nd-care svg { width: 16px; height: 16px; }
