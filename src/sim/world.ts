@@ -160,6 +160,8 @@ const NUDGE_APPROACH_S = 1.5;
  */
 function startNudge(scratch: Scratch, dog: SimDog, pack: DogPack, self: Placed, fetching: ToyId | null, others: readonly Neighbour[], radius: number, layout: HomeLayout, now: number): NonNullable<Mind['nudge']> | null {
   if (dog.mind.routine.kind === 'attend') return null;
+  // A turn past a toy ends with a step off it (brain.ts turnPastToys): that comes first.
+  if (dog.mind.turnStep?.over) return null;
   if (dog.posture !== 'stand' || dog.posturePhase !== null || dog.holding !== null || dog.mind.body.gesture !== null || dog.mind.body.queue.length > 0) return null;
   const was = dog.mind.nudge ?? null;
   if (was && was.stage !== 'done') return null;

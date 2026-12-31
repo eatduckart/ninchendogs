@@ -184,6 +184,8 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
       update(e, dog.id, {}, {
         ...warmed(dog, now), routine, glance: { at: 'player', until: now + 1.5 }, ...attended(now),
         pendingServing: dog.mind.pendingServing || beforeFirstBite(dog),
+        // (Where it stepped off a toy no longer does for its place with the player: plan.ts steppedOffAt.)
+        offFrom: null,
       });
       return;
     }
@@ -270,7 +272,7 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
         const dog = e.dogs[id];
         if (!begReady(dog, packOf(e, id))) continue;
         if (dog.mind.routine.kind !== 'beg') scratch.events.push({ kind: 'habit', dog: id, habit: 'begging' });
-        update(e, id, {}, { routine: startBeg(now), glance: { at: 'player', until: now + 1.5 } });
+        update(e, id, {}, { routine: startBeg(now), offFrom: null, glance: { at: 'player', until: now + 1.5 } });
       }
       return;
     }
