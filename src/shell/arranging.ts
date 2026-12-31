@@ -73,9 +73,17 @@ export function createArranging(room: Room) {
     return offers(room.base, { piece: ref.piece, copy: ref.copy, turns: ref.turns }, { owned, radii, current });
   };
 
+  /** Someone is on it, or a toy is still on its way somewhere. */
+  function inUse(ref: PieceCopy, company: ReturnType<Room['company']>): boolean {
+    if (Object.values(company.toys ?? {}).some((toy) => toy?.inFlight)) return true;
+    const without = placedNow().filter((p) => !same(p, ref));
+    return clearNow(room.base, { placed: without, layout: company.current }, company) !== null;
+  }
+
   /** Follows the dogs and toys. Keeps the marked place while it is still offered, else the nearest to it. */
   function refresh(): void {
     const company = room.company();
+    if (note === 'inUse' && held && spotOf(held) && !inUse(held, company)) note = null;
     clear = found.filter((offer) => clearNow(room.base, offer, company) === null);
     const was = marked ?? (held && spotOf(held)) ?? null;
     if (marked && clear.some(({ at }) => samePlace(at, marked!) && at.turns === marked!.turns)) return;

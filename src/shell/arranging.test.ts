@@ -157,7 +157,16 @@ describe('arranging the room', () => {
     r.arranging.step({ kind: 'put-away' });
     expect(r.view().note).toBe('inUse');
     expect(r.inRoom()).toEqual([at]);
+    r.arranging.refresh();
+    expect(r.view().note).toBe('inUse');
+    // The line goes as the dog does, without another press. A toy still on its way counts too.
     r.live.dogs = [];
+    r.live.toys = { ball: { pos: { x: 0, z: 0 }, heldBy: null, inFlight: { from: HERE, to: { x: 0, z: 0 }, startedAt: 0, duration: 1, height: 0, arc: 0 } } };
+    r.arranging.refresh();
+    expect(r.view().note).toBe('inUse');
+    r.live.toys = {};
+    r.arranging.refresh();
+    expect(r.view()).toMatchObject({ held: { place: { number: 1 } }, note: null });
     r.arranging.step({ kind: 'pick', piece: 'striped-runner', copy: 1 });
     r.arranging.refresh();
     expect(r.view()).toMatchObject({ held: { place: { number: 1 } }, note: null });
