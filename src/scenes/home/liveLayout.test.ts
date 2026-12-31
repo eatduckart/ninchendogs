@@ -1,7 +1,7 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import type { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { Scene } from '@babylonjs/core/scene';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameFeatures } from '../../config/gates';
 import type { Placement } from '../../game/items';
 import { buildLayout } from './arrangement';
@@ -91,7 +91,7 @@ describe('a room that changes while it is on screen', () => {
     }
   });
 
-  it('marks the places on the floor only while arranging, in flat shapes that take no taps', () => {
+  it('marks the places on the floor only while arranging, in flat shapes that take no taps', async () => {
     const { scene, home } = build(shelf);
     const marks = () => scene.meshes.filter((m) => m.name.startsWith('arranging') && m.isEnabled());
     const before = scene.meshes.length;
@@ -111,11 +111,12 @@ describe('a room that changes while it is on screen', () => {
     // Two squares, each on its own cell.
     expect(scene.getMeshByName('arranging squares')!.getTotalVertices()).toBe(8);
     const made = scene.meshes.length;
+    await vi.waitFor(() => expect(scene.getMeshByName('arranging sample')).toBeNull());
     home.markPlaces({ places: [], marked: null, held: { piece: 'bed-1', copy: 1 } });
     expect(marks().map((m) => m.name).sort()).toEqual(['arranging frame ink', 'arranging frame paper']);
     home.markPlaces(null);
     expect(marks()).toEqual([]);
-    expect(scene.meshes).toHaveLength(made);
+    expect(scene.meshes).toHaveLength(made - 1);
   });
 
   it('finds the piece under a finger, a standing one before a mat and the floor behind either', () => {

@@ -9,6 +9,7 @@ import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import type { Material } from '@babylonjs/core/Materials/material';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -483,7 +484,15 @@ export function createHomeScene(scene: Scene, opening: HomeLayout, quality: Qual
     },
     markPlaces(next) {
       // Made the first time they are wanted, so a home that is never arranged has nothing more in it.
-      if (next) marks ??= buildArrangeMarks(scene);
+      if (next && !marks) {
+        marks = buildArrangeMarks(scene);
+        // The oak of a shelf first meets shadows as it is set down. Get that ready now, without holding a frame.
+        const sample = CreateBox('arranging sample', { size: 0.01 }, scene);
+        sample.receiveShadows = true;
+        sample.setEnabled(false);
+        const done = () => sample.dispose(false, false);
+        void materials.frame.forceCompilationAsync(sample).then(done, done);
+      }
       marks?.(next, layout);
     },
     pickPiece(ray) {

@@ -733,7 +733,11 @@ svg { flex: none; }
 
 /* ---------- Arranging the room (gate G15): the tray in Care's place ---------- */
 
-/* The last choice in the Care drawer, on a row of its own. */
+/* The last choice in the Care drawer, on a row of its own under the usual four. */
+.nd-tray:has(.nd-arrange-open) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@container (width < calc(14rem + 24px)) {
+  .nd-tray:has(.nd-arrange-open) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .nd-tray .nd-arrange-open { grid-column: 1 / -1; flex-direction: row; gap: 8px; min-height: 48px; }
 .nd-tray .nd-arrange-open svg { width: 22px; height: 22px; }
 
@@ -741,7 +745,7 @@ svg { flex: none; }
 .nd-arrange-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .nd-arrange-top p { display: flex; flex-direction: column; min-width: 0; padding-inline-start: 4px; }
 .nd-arrange-top .nd-button { flex: none; }
-.nd-arrange-name { font-weight: 650; line-height: 1.25; }
+.nd-arrange-name { font-size: 1rem; font-weight: 650; line-height: 1.25; }
 /* Two lines of help fit without moving the buttons or the room. */
 .nd-arrange-line {
   display: flex;
@@ -753,17 +757,19 @@ svg { flex: none; }
   line-height: 1.25;
 }
 
-/* Two rows of buttons, or as much of the list: the tray keeps one height, so the room keeps still. */
-.nd-arrange-body { display: flex; flex-direction: column; gap: 8px; min-height: 104px; }
+/* Two rows of buttons, or as much of the list: the tray keeps one height, so the room keeps still.
+   A longer list shows the top of its next row, so it reads as one that scrolls. */
+.nd-arrange-body { display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
 .nd-arrange-row { display: flex; gap: 8px; }
-.nd-arrange .nd-care { flex: 1 1 0; flex-direction: row; gap: 4px; min-height: 48px; padding: 4px 6px; font-size: 0.9375rem; }
+.nd-arrange .nd-care { flex: 1 1 0; flex-direction: row; gap: 4px; min-height: 56px; padding: 4px; font-size: 0.9375rem; overflow-wrap: normal; }
 .nd-arrange .nd-care svg { width: 20px; height: 20px; }
 .nd-arrange .nd-care[aria-disabled="true"] { cursor: default; color: var(--muted-foreground); border-style: dashed; }
-.nd-arrange .nd-arrange-place { flex-grow: 1.4; border-color: var(--primary); border-width: 2px; }
+.nd-arrange .nd-arrange-place { border-color: var(--primary); border-width: 2px; }
 .nd-arrange-pieces {
   flex-flow: row wrap;
   align-content: flex-start;
-  max-height: 104px;
+  gap: 6px;
+  max-height: 120px;
   /* Room for the focus ring inside the scrolling edge. */
   margin: -5px;
   padding: 5px;
@@ -772,7 +778,11 @@ svg { flex: none; }
   overscroll-behavior: contain;
 }
 .nd-arrange-pieces li { display: flex; flex: 1 0 auto; min-width: calc(33% - 8px); max-width: 100%; }
-.nd-arrange-pieces .nd-care { flex-direction: column; gap: 0; }
+.nd-arrange-pieces .nd-care { flex-direction: column; gap: 0; min-height: 46px; padding-block: 2px; }
+@container (width < 20rem) {
+  .nd-arrange .nd-care { gap: 2px; font-size: 0.8125rem; }
+  .nd-arrange .nd-care svg { width: 16px; height: 16px; }
+}
 /* With enlarged text the buttons wrap whole, and the drawer itself scrolls. */
 @container (width < 17rem) {
   .nd-arrange-row { flex-wrap: wrap; }

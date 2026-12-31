@@ -256,6 +256,15 @@ Rules:
   biscuit together. Each dog keeps its own meal routine. A pour into a full bowl adds
   “Fresh water is in the bowl.” even with sound off. An awake dog free to look can glance
   at the bowl for up to 1.5 seconds. Let naps and drinks continue.
+- **Arranging the room** (G15, `home.arrange`, off until the owner's answer). The way in is
+  the last choice in the Care drawer, shown once the player owns a piece. A tray takes
+  Care's place and keeps one height, so the room keeps still under a finger. Tap a piece,
+  then a square. Previous, Next and Place here do the same without a pointer. Turn, Put
+  away, Back and Done are words with their icons. On the floor, paper squares with an ink
+  line show the cells a piece can cover, a heavy frame marks one place and corner marks
+  surround the piece in hand: shape tells them apart. Only places that fit are offered,
+  and a tap up to 38 cm away counts. The view shows the whole floor. The dogs carry on
+  and still answer touch.
 - **Keyboard, switch and screen-reader players** have focus-only "Pet <name>" (one slow
   stroke) and "Call <name>" buttons for each dog, visually hidden until one has focus, then
   shown near the top at full 44 px size. The room leaves space for these buttons.
@@ -271,7 +280,10 @@ Rules:
 - **Shared selectors** (all `data-testid` unless noted): `#app` carries `data-phase` (the
   HudModel phase); the Care button `care-open`; inside the open drawer `care-food`,
   `care-water`, `care-toy`, `care-call`, and in their place the choices `food-<id>` and
-  `toy-<id>` with `care-back`;
+  `toy-<id>` with `care-back`; `care-arrange` while the room can be arranged, and then the
+  tray `arrange-tray` with `arrange-line`, `arrange-done`, `arrange-bring-<item>`,
+  `arrange-pick-<piece>-<copy>`, `arrange-previous`, `arrange-place`, `arrange-next`,
+  `arrange-back`, `arrange-turn` and `arrange-put-away`;
   the focus-only buttons `dog-pet-<id>` and `dog-call-<id>`, and the Pet button's
   screen-reader description `dog-about-<id>`; settings `open-settings`, its
   Wardrobe section `settings-wardrobe`; version label `version-label`.
