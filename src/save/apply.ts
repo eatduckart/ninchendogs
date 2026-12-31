@@ -5,6 +5,8 @@
  * Each function returns the very same save when nothing changed.
  */
 import type { DogId, OutfitChoice } from '../dogs/types';
+import type { ItemId } from '../game/ids';
+import { MAX_OWNED } from '../game/items';
 import type { SimEvent } from '../sim/types';
 import { EMPTY_DOG_PROGRESS, MAX_DOGS, MAX_SEEN, bump, clock, dogEntry, isDogKey, isOutfitChoice, isSeenId } from './schema';
 import type { DogProgress, Save } from './types';
@@ -35,6 +37,21 @@ export function earn(save: Save, actions: readonly CareEvent['what'][], now: num
   for (const action of actions) earned = Math.min(Number.MAX_SAFE_INTEGER, earned + CARE_AMOUNTS[action]);
   if (earned === wallet.earned) return save;
   return { ...wallet, earned, updatedAt: Math.max(wallet.updatedAt, clock(now)) };
+}
+
+/**
+ * Adds one accepted piece and the price shown when it was confirmed. The store may run this again
+ * on a newer record or in a separate visit, so it only ever adds to the record it is given and
+ * never checks the balance again: an accepted piece is kept. At the limit nothing is added or paid.
+ */
+export function addPiece(save: Save, id: ItemId, price: number, now: number): Save {
+  const wallet = withWallet(save);
+  const { count, paid } = wallet.owned[id] ?? { count: 0, paid: 0 };
+  if (count >= MAX_OWNED) return save;
+  return {
+    ...wallet, owned: { ...wallet.owned, [id]: { count: count + 1, paid: paid + price } },
+    updatedAt: Math.max(wallet.updatedAt, clock(now)),
+  };
 }
 
 /**
