@@ -30,6 +30,7 @@ export function SaveTab({ hooks, account }: { readonly hooks: DevHooks; readonly
   const inSandbox = sandboxInUse.value;
   const sample = attempt(() => inSandbox ? hooks.sandboxWallet() : null);
   const wallet = sample.ok && sample.value;
+  const pieces = attempt(() => inSandbox && hooks.canTryPieces());
   // The same rule the shell uses to pick the slot, so this always names the slot in use.
   const slot = saveSlotFor(location.hostname, inSandbox);
   const text = json.ok ? pretty(json.value) : '';
@@ -67,6 +68,16 @@ export function SaveTab({ hooks, account }: { readonly hooks: DevHooks; readonly
           ) : (
             <button type="button" class="dev-btn" onClick={() => act('Moved to the sandbox save.', () => hooks.enterSandbox())}>
               Move to the sandbox
+            </button>
+          )}
+          {pieces.ok && pieces.value && (
+            <button
+              type="button"
+              class="dev-btn"
+              data-testid="dev-pieces"
+              onClick={() => act('One more of each piece is in the sandbox.', () => hooks.tryPieces())}
+            >
+              Add one of each piece
             </button>
           )}
           <button type="button" class="dev-btn" onClick={refresh}>

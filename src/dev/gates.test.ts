@@ -120,7 +120,7 @@ describe('gate overrides', () => {
   });
 });
 
-describe('the Dec 24 set', () => {
+describe('the January set', () => {
   const inForce = () => Object.fromEntries(GATE_SWITCHES.map((sw) => [sw.key, gateValue(sw.key, true)]));
   const today = Object.fromEntries(GATE_SWITCHES.map((sw) => [sw.key, fallback(sw)]));
   const unrelated = GATE_SWITCHES.find((sw) => !(sw.key in RELEASE_SET) && sw.options.length > 1)!;
@@ -133,9 +133,23 @@ describe('the Dec 24 set', () => {
     }
   });
 
+  it('is the shop with its wallet, arranging and the wider room, and nothing else', () => {
+    expect(RELEASE_SET).toEqual({ 'economy.wallet': 'on', 'economy.shop': 'on', 'home.arrange': 'on', 'home.room': 'wider' });
+  });
+
+  it('waits for a tap on the family site: entering dev mode there changes nothing and stores nothing', () => {
+    for (const host of ['ninchendogs.com', 'www.ninchendogs.com', 'ninchendogs.web.app']) {
+      expect(startWithReleaseSet(host), host).toBe(false);
+      expect(gatesEverChosen(), host).toBe(false);
+      expect(stateOfDevice(), host).toBe('today');
+    }
+    expect(startWithReleaseSet('ninchendogs--next-1a2b3c4d.web.app')).toBe(true);
+    expect(stateOfDevice()).toBe('set');
+  });
+
   it('leaves the garden still, on a fresh device and from the button alike', () => {
     expect(Object.keys(RELEASE_SET)).not.toContain('home.outsideLife');
-    expect(startWithReleaseSet()).toBe(true);
+    expect(startWithReleaseSet('localhost')).toBe(true);
     expect(gateValue('home.outsideLife', true)).toBe('still');
     expect(applyChoices(RELEASE_SET)).toBe(true);
     expect(gateValue('home.outsideLife', true)).toBe('still');
@@ -143,7 +157,7 @@ describe('the Dec 24 set', () => {
 
   it('keeps a garden visitor the device chose earlier when dev mode is entered', () => {
     setGateOverride('home.outsideLife', 'bird');
-    expect(startWithReleaseSet()).toBe(false);
+    expect(startWithReleaseSet('localhost')).toBe(false);
     expect(gateValue('home.outsideLife', true)).toBe('bird');
   });
 
@@ -157,19 +171,19 @@ describe('the Dec 24 set', () => {
 
   it.each(setCases)('starts a fresh device on the $name set', ({ defaults, status }) => {
     useSetDefaults(defaults);
-    expect(startWithReleaseSet()).toBe(true);
+    expect(startWithReleaseSet('localhost')).toBe(true);
     expect(inForce()).toEqual({ ...today, ...RELEASE_SET });
     expect(stateOfDevice()).toBe(status);
-    expect(startWithReleaseSet()).toBe(false);
+    expect(startWithReleaseSet('localhost')).toBe(false);
     for (const sw of GATE_SWITCHES) expect(gateValue(sw.key, false), sw.key).toBe(fallback(sw));
   });
 
   it('leaves a stored choice as it is when dev mode is entered again, today included', () => {
     applyChoices({});
-    expect(startWithReleaseSet()).toBe(false);
+    expect(startWithReleaseSet('localhost')).toBe(false);
     expect(stateOfDevice()).toBe('today');
     setGateOverride(unrelated.key, another(unrelated));
-    expect(startWithReleaseSet()).toBe(false);
+    expect(startWithReleaseSet('localhost')).toBe(false);
     expect(inForce()).toEqual({ ...today, [unrelated.key]: another(unrelated) });
   });
 
@@ -180,12 +194,12 @@ describe('the Dec 24 set', () => {
     const whole = JSON.stringify(RELEASE_SET).length;
     for (const room of [40, Math.floor(whole / 2), whole - 1]) {
       limitStorage(storage, room);
-      expect(startWithReleaseSet(), String(room)).toBe(false);
+      expect(startWithReleaseSet('localhost'), String(room)).toBe(false);
       expect(stateOfDevice(), String(room)).toBe('today');
       expect(gatesEverChosen(), String(room)).toBe(false);
     }
     vi.stubGlobal('localStorage', storage);
-    expect(startWithReleaseSet()).toBe(true);
+    expect(startWithReleaseSet('localhost')).toBe(true);
     expect(stateOfDevice()).toBe('set');
   });
 
@@ -195,34 +209,34 @@ describe('the Dec 24 set', () => {
     useSetDefaults({ [key]: option });
     const room = JSON.stringify(RELEASE_SET).length - 1;
     limitStorage(storage, room);
-    expect(startWithReleaseSet()).toBe(true);
+    expect(startWithReleaseSet('localhost')).toBe(true);
     expect(JSON.parse(storage.getItem(storage.key(0)!)!)).not.toHaveProperty([key]);
     expect(inForce()).toEqual({ ...today, ...RELEASE_SET });
     expect(stateOfDevice()).toBe('set');
   });
 
   it('keeps the set when clearing a choice already in force', () => {
-    useSetDefaults({ 'hud.sceneControls': 'outline' });
-    expect(startWithReleaseSet()).toBe(true);
-    setGateOverride('hud.sceneControls', null);
+    useSetDefaults({ 'home.room': 'wider' });
+    expect(startWithReleaseSet('localhost')).toBe(true);
+    setGateOverride('home.room', null);
     expect(inForce()).toEqual({ ...today, ...RELEASE_SET });
     expect(stateOfDevice()).toBe('set');
   });
 
   it('fits the button in 40 characters when only one short choice differs', () => {
-    useSetDefaults({ ...RELEASE_SET, 'care.pour': 'instant' });
+    useSetDefaults({ ...RELEASE_SET, 'economy.shop': 'off' });
     limitStorage(memoryStorage(), 40);
     expect(applyChoices(RELEASE_SET)).toBe(true);
     expect(inForce()).toEqual({ ...today, ...RELEASE_SET });
     expect(stateOfDevice()).toBe('set');
-    setGateOverride('care.pour', null);
+    setGateOverride('economy.shop', null);
     expect(stateOfDevice()).toBe('today');
   });
 
   it.each(differentSets)('stays on today without storage for the $name set', ({ defaults }) => {
     useSetDefaults(defaults);
     vi.stubGlobal('localStorage', { ...memoryStorage(), setItem: () => { throw new Error('storage is full'); } });
-    expect(startWithReleaseSet()).toBe(false);
+    expect(startWithReleaseSet('localhost')).toBe(false);
     expect(stateOfDevice()).toBe('today');
   });
 

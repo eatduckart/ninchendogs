@@ -3,7 +3,9 @@ import { DOG_PACKS } from '../dogs/registry';
 import { resolveAction, type DogPack } from '../dogs/types';
 import { TOY_IDS, type ToyId } from '../game/ids';
 import { HOME } from '../scenes/home/layout';
+import { homeFor } from '../scenes/home/roomSize';
 import { stepBody } from './body';
+import { mouthPoint, toyContact } from './fetch';
 import { settlesShort } from './brain';
 import { planRoutine } from './plans';
 import { clearance, gripReach, headSpace } from './footprint';
@@ -13,7 +15,7 @@ import { chooseRoutine } from './routines';
 import { startToy, toward, type Draft, type PlanEnv } from './plan';
 import type { Routine, SimDog } from './state';
 import { fakeContext, fakePack } from './testing';
-import { VIEW_ASPECT } from './tossPath';
+import { TOY_SIZE_M, VIEW_ASPECT } from './tossPath';
 import type { Intent, TossCamera, Vec2, World } from './types';
 import { createWorld, stepWorld } from './world';
 
@@ -54,6 +56,42 @@ function alone(pack: DogPack, pos: Vec2, heading: number, routine: Routine, toys
   const dog = w.dogs[pack.id] as SimDog;
   return { ctx, world: { ...w, toys, dogs: { [pack.id]: { ...dog, pos, heading, mind: { ...dog.mind, routine } } } } };
 }
+
+// G15, 2026-12-21. The exact set-downs in the wider room with the steadier arc, isolated from
+// the timing of the throw. Calm fetch seed 4 between the beds, busy play seed 1 at the front edge.
+describe('a ball set down beside the rope in the wider room', () => {
+  const layout = homeFor({ 'home.room': 'wider' });
+  for (const { place, pack, pos, heading, rope } of [
+    {
+      place: 'between the beds', pack: fakePack('a', 'steady', { radius: 0.207, gripReachM: 0.232 }),
+      pos: { x: 0.8013039929884439, z: -0.3748763213657857 }, heading: 1.7037937629464923,
+      rope: { x: 1.1560419899471892, z: -0.36144079131239343 },
+    },
+    {
+      place: 'at the front edge', pack: fakePack('c', 'picky'),
+      pos: { x: 0.4233972776358926, z: 0.7347782041267708 }, heading: 0.9826066440908996,
+      rope: { x: 0.7500000000000002, z: 0.85 },
+    },
+  ]) {
+    it(`leaves space ${place} and stays just below the muzzle`, () => {
+      const mouth = mouthPoint(pos, heading, pack);
+      const { world } = alone(pack, pos, heading, startToy(0, 'ball', false, null), {
+        ball: { pos: mouth, heldBy: pack.id, inFlight: null },
+        rope: { pos: rope, heldBy: null, inFlight: null },
+      });
+      const dog: SimDog = { ...world.dogs[pack.id] as SimDog, holding: 'ball' };
+      const env = { ...planEnv(dog, pack, world), layout };
+      toyContact(env, draftOf(dog), 'drop', pos, heading);
+      const ball = env.scratch.toys.ball!;
+      expect(ball.heldBy).toBeNull();
+      expect(distance(ball.pos, rope)).toBeGreaterThanOrEqual(TOY_SIZE_M.ball + TOY_SIZE_M.rope);
+      expect(distance(ball.pos, mouth)).toBeLessThanOrEqual(0.1);
+      expect(distance(ball.pos, pos)).toBeGreaterThanOrEqual(pack.radius);
+      expect(layout.bedUnder(ball.pos, TOY_SIZE_M.ball)).toBeNull();
+      expect(env.scratch.toys.rope?.pos).toEqual(rope);
+    });
+  }
+});
 
 describe('a dog going after a toy', () => {
   it('never settles short of where it picks the toy up: held up a moment near it, it goes on', () => {

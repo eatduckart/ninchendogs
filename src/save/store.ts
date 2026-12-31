@@ -72,7 +72,7 @@ export interface SaveStore {
   /**
    * Applies a change now. Counted care brings the next write forward. The result is
    * joined with the current save, so nothing can go down. A change that throws or returns an
-   * invalid save is skipped. A new purchase is declined while walletBalance() is null.
+   * invalid save is skipped. A new purchase or arrangement is declined while walletBalance() is null.
    * `fn` must be pure (capture `now` and events outside it): the store
    * may run it again on top of what another tab stored, which keeps both tabs' counts exact.
    * Only the device transaction supplies the second argument, to settle any credits together.
@@ -226,7 +226,11 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save, sourc
     return hasCompleteRecord && mode !== 'opening' && !displayCopy && reason !== 'newer' && reason !== 'separate'
       && (sourceReady?.() ?? true);
   }
-  const addsPurchases = (a: Save, b: Save) => stableJson(withWallet(a).owned) !== stableJson(withWallet(b).owned);
+  /** A purchase, or the whole room as one list: neither can be made from part of a record. */
+  const needsRecord = (a: Save, b: Save) => {
+    const x = withWallet(a), y = withWallet(b);
+    return stableJson([x.owned, x.placement]) !== stableJson([y.owned, y.placement]);
+  };
   /** A prior device record may need restoring as well as the pending changes. */
   let restoreBase = false;
   let saving = false;
@@ -480,10 +484,10 @@ function createSession(slot: SaveKey, opts: SaveStoreOptions, seed?: Save, sourc
     // The same pure edit can be displayed on a device copy without adopting its history.
     const next = displayCopy ? joinChange(view, fn) : shown;
     if (!next) return false;
-    // Existing purchases can come in from another copy. A new one needs a complete record,
-    // even when the confirmation arrived after the balance was withdrawn.
+    // Existing purchases and rooms can come in from another copy. A new one needs a complete
+    // record, even when the confirmation arrived after the balance was withdrawn.
     if (source === 'visit' && !walletReady() &&
-        (addsPurchases(current, shown) || (displayCopy && addsPurchases(view, next)))) return true;
+        (needsRecord(current, shown) || (displayCopy && needsRecord(view, next)))) return true;
     if (displayCopy) displayCopy.save = shown;
     view = next;
     const boundGuest = (slot === 'main' || slot === 'preview') && isGuestKey(record, slot);

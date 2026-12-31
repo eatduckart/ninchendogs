@@ -20,18 +20,19 @@ import { isStandalone, keepForOffline, registerServiceWorker, requestPersistentS
 import { deviceId } from './save/device';
 import { cloudSlotFor } from './save/slot';
 import { openSaveStore, type SaveStatus, type SaveUnavailableReason } from './save/store';
+import { savedRoom } from './shell/arranging';
 import { createGame } from './shell/game';
 import { BOOTING_HUD } from './shell/hudModel';
 import { browserDeviceHints, resolveQuality } from './shell/quality';
-import { createSaveSession, watchSaveProgress } from './shell/saveSession';
+import { createSaveSession, watchSaveProgress, type SaveSession } from './shell/saveSession';
 import { mountUi, type StorageUi } from './ui';
 import { PHONE_LANDSCAPE_QUERY } from './ui/hooks';
 import type { HudModel } from './ui/types';
 
-/** `?dev=1` turns dev mode on for this device, with the Dec 24 set the first time, and `?dev=0` off (D8). */
+/** `?dev=1` turns dev mode on for this device, with the January set the first time away from the family site, and `?dev=0` off (D8). */
 function devModeFromUrl(settings: Settings): Settings {
   const flag = new URLSearchParams(location.search).get('dev');
-  if (flag === '1' && !settings.devMode) startWithReleaseSet();
+  if (flag === '1' && !settings.devMode) startWithReleaseSet(location.hostname);
   return flag === '1' || flag === '0' ? { ...settings, devMode: flag === '1' } : settings;
 }
 
@@ -94,6 +95,8 @@ async function boot(): Promise<void> {
   // The device slot and the cloud slot are the same: a preview never touches the real save.
   const slot = cloudSlotFor(location.hostname);
   const saves = openSaveStore(slot, writer).then((store) => createSaveSession(store, writer));
+  let session: SaveSession | undefined;
+  void saves.then((opened) => { session = opened; });
   // Reflects device storage immediately: starts in 'opening' until the store resolves, then tracks real storage.
   const storageStatus = signal<SaveStatus>('opening');
   const storageUnavailable = signal<SaveUnavailableReason | null>(null);
@@ -122,6 +125,10 @@ async function boot(): Promise<void> {
     hud,
     audio,
     saves,
+    arrangement: () => {
+      const store = session?.active();
+      return store && store.walletBalance() !== null ? savedRoom(store.current()) : undefined;
+    },
     packs,
     quality: () => resolveQuality(settings.peek().quality, device),
     seed: randomness.seed,
@@ -180,7 +187,7 @@ async function boot(): Promise<void> {
     wasOn = devMode.value;
     if (!devMode.value) return;
     // Entered by the version taps: the set applies as the game loads, so load it again, once.
-    if (entered && startWithReleaseSet()) {
+    if (entered && startWithReleaseSet(location.hostname)) {
       forgetDevFlag();
       location.reload();
       return;

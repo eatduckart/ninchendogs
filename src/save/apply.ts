@@ -6,9 +6,9 @@
  */
 import type { DogId, OutfitChoice } from '../dogs/types';
 import type { ItemId } from '../game/ids';
-import { MAX_OWNED } from '../game/items';
+import { isArrangement, isItemId, MAX_OWNED, type Arrangement } from '../game/items';
 import type { SimEvent } from '../sim/types';
-import { EMPTY_DOG_PROGRESS, MAX_DOGS, MAX_SEEN, bump, clock, dogEntry, isDogKey, isOutfitChoice, isSeenId } from './schema';
+import { EMPTY_DOG_PROGRESS, MAX_DOGS, MAX_SEEN, bump, clock, dogEntry, isDogKey, isOutfitChoice, isSeenId, stableJson } from './schema';
 import type { DogProgress, Save } from './types';
 import { withWallet } from './wallet';
 
@@ -98,6 +98,24 @@ export function chooseOutfit(save: Save, dog: DogId, choice: OutfitChoice, now: 
     dogs: { ...save.dogs, [dog]: { ...entry, outfit: choice, outfitChosenAt } },
     updatedAt: Math.max(save.updatedAt, clock(now)),
   };
+}
+
+/** The stamp for a room arranged now: later than the one it follows, even when the device clock went back. */
+export function roomStamp(save: Save, now: number): number {
+  return Math.max(clock(now), bump(withWallet(save).placement?.chosenAt ?? 0));
+}
+
+/**
+ * Keeps the whole arrangement as one choice (G15). Take the stamp once, when the player chooses: run
+ * again over what another tab stored, a later choice there stays. A list with a piece this save does
+ * not own is not its room, and leaves it as it is. Nothing owned or earned is touched.
+ */
+export function arrangeRoom(save: Save, placed: Arrangement, chosenAt: number): Save {
+  const wallet = withWallet(save), before = wallet.placement;
+  if (!isArrangement(placed) || (before && before.chosenAt >= chosenAt)) return save;
+  if (placed.some(({ piece, copy }) => isItemId(piece) && (Object.hasOwn(wallet.owned, piece) ? wallet.owned[piece]!.count : 0) < copy)) return save;
+  if (stableJson(before?.placed ?? []) === stableJson(placed)) return save;
+  return { ...wallet, placement: { chosenAt, placed }, updatedAt: Math.max(wallet.updatedAt, clock(chosenAt)) };
 }
 
 /** The outfit to show: the player's choice once one was made, otherwise the pack's default. */

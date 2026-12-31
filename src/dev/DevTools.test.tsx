@@ -2,7 +2,7 @@
 import { signal } from '@preact/signals';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { GATE_SWITCHES, gateValue } from '../config/gates';
+import { GATE_SWITCHES, gateValue, setGateOverride } from '../config/gates';
 import { DEFAULT_SETTINGS, type Settings } from '../config/settings';
 import { MOOD_IDS, type DogPack, type MoodId, type MoodPose } from '../dogs/types';
 import { WANT_IDS, type WantId } from '../game/ids';
@@ -133,6 +133,8 @@ function fakeHooks() {
     saveJson: () => '{"schema":1,"rev":3}',
     sandboxWallet: () => null,
     tryWalletMeal: () => { calls.push('sample meal'); return true; },
+    canTryPieces: () => false,
+    tryPieces: () => { calls.push('sample pieces'); return true; },
     resetSandbox: () => calls.push('reset sandbox'),
   };
   const dev = fakeAccountDev();
@@ -280,6 +282,23 @@ describe('dev tools', () => {
     expect(document.getElementById('dev-tools')).toBeNull();
   });
 
+  it('adds sample pieces on the Save tab only inside a sandbox whose home loaded with arranging on', async () => {
+    const fake = await openPanel();
+    await showTab('save');
+    setGateOverride('home.arrange', 'on');
+    try {
+      await act(() => button('Move to the sandbox').click());
+      // Chosen in Gates, and the home has yet to load with it.
+      expect(byTestId('dev-pieces')).toBeNull();
+      fake.hooks.canTryPieces = () => true;
+      await act(() => button('Refresh').click());
+      await act(() => byTestId('dev-pieces')!.click());
+      expect(fake.calls).toEqual(['enter sandbox', 'sample pieces']);
+    } finally {
+      setGateOverride('home.arrange', null);
+    }
+  });
+
   it('offers a sample meal on the Save tab only inside the sandbox with the wallet on', async () => {
     const fake = await openPanel();
     await showTab('save');
@@ -341,18 +360,20 @@ describe('dev tools', () => {
     await openPanel();
     await showTab('gates');
     const line = () => byTestId('dev-release-state')?.textContent;
+    expect(document.getElementById('dev-tabpanel')?.textContent).toContain('then the game reloads by itself');
+    expect(document.getElementById('dev-tabpanel')?.textContent).toContain('Back to today keeps all of it');
     expect(line()).toBe("This device is set to today's game.");
 
     const unrelated = GATE_SWITCHES.find((sw) => !(sw.key in RELEASE_SET) && sw.options.length > 1)!;
     const other = unrelated.options.find((o) => o.id !== today[unrelated.key])!;
     const chooseOther = () => document.querySelector<HTMLInputElement>(`input[name="dev-gate-${unrelated.key}"][value="${other.id}"]`)!.click();
     await act(chooseOther);
-    expect(line()).toBe("This device is set to a mix: neither today's game nor the Dec 24 set.");
+    expect(line()).toBe("This device is set to a mix: neither today's game nor the January set.");
     expect(loads).toEqual([]);
 
-    await act(() => button('Try the Dec 24 set').click());
+    await act(() => button('Try the January set').click());
     expect(loads).toEqual([{ ...today, ...RELEASE_SET }]);
-    expect(line()).toBe(status === 'today' ? "This device is set to today's game." : 'This device is set to the Dec 24 set.');
+    expect(line()).toBe(status === 'today' ? "This device is set to today's game." : 'This device is set to the January set.');
     await act(() => button('Back to today').click());
     expect(loads.slice(1)).toEqual([today]);
     expect(line()).toBe("This device is set to today's game.");
@@ -370,7 +391,7 @@ describe('dev tools', () => {
         throw new Error('storage is full');
       },
     });
-    await act(() => button('Try the Dec 24 set').click());
+    await act(() => button('Try the January set').click());
     expect(loads).toHaveLength(2);
     expect(inForce()).toEqual(earlier);
     expect(line()).toBe(message);

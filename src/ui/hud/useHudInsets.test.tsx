@@ -117,6 +117,29 @@ test('keeps the room above the guest offer as it arrives, wraps and leaves', asy
   expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 52, bottomPx: 108 });
 });
 
+test('a crowded notice waits while the room is arranged, as it does for Care', async () => {
+  const m = mountApp();
+  app = m;
+  act(() => { m.pwa.updateReady.value = true; });
+  const notice = m.host.querySelector('.nd-update')!;
+  const deferred = () => notice.hasAttribute('data-care-deferred');
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this.id === 'app') return new DOMRect(0, 0, 340, 844);
+    if (this === notice) return new DOMRect(0, 8, 340, 220);
+    if (this.matches('.nd-topbar')) return new DOMRect(0, deferred() ? 8 : 240, 340, 44);
+    if (this.matches('.nd-care-area')) return new DOMRect(0, 484, 340, 340);
+    if (this.matches('.nd-caption')) return new DOMRect(0, 424, 340, 48);
+    return new DOMRect();
+  });
+  const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  act(() => { m.hud.value = { ...m.hud.value, arranging: { stored: [{ item: 'linen-box', count: 1 }], room: [], held: null, note: null } }; });
+  await frame();
+  expect(deferred()).toBe(true);
+  act(() => { m.hud.value = { ...m.hud.value, arranging: null }; });
+  await frame();
+  expect(deferred()).toBe(false);
+});
+
 test('only a crowded Care view defers the same notice and keeps its actions in the tab order', async () => {
   let height = 844;
   const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));

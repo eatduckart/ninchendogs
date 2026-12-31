@@ -75,6 +75,15 @@ describe('patchHud', () => {
     const done = patchHud(open, { arranging: null });
     expect(done.arranging).toBeNull();
     expect(patchHud(done, { arranging: null })).toBe(done);
+    const reloaded = patchHud(done, { canArrange: false });
+    expect(reloaded.canArrange).toBe(false);
+    expect(patchHud(reloaded, { canArrange: false })).toBe(reloaded);
+  });
+
+  it('reads an absent arranging view as none, so a home that is never arranged keeps its HUD', () => {
+    expect(ready).not.toHaveProperty('arranging', null);
+    expect(patchHud(ready, { arranging: null })).toBe(ready);
+    expect(patchHud(ready, { canArrange: false })).toBe(ready);
   });
 
   it('reuses a shop reading only for the same visit, balance and counts', () => {

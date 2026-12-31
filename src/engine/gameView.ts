@@ -16,7 +16,8 @@ import { Viewport } from '@babylonjs/core/Maths/math.viewport';
 import { Scene } from '@babylonjs/core/scene';
 import type { DogId, DogPack } from '../dogs/types';
 import type { CameraHud } from '../scenes/home/camera';
-import { HOME, perchHeightAt } from '../scenes/home/layout';
+import { perchHeightAt } from '../scenes/home/layout';
+import { homeFor, isWiderRoom } from '../scenes/home/roomSize';
 import { createHomeScene } from '../scenes/home/homeScene';
 import { SOFA_MODEL } from '../scenes/home/sofa';
 import { headReach } from '../sim/footprint';
@@ -182,7 +183,9 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     scene.useRightHandedSystem = true;
     // Input is ours (src/input/gestures.ts). The scene does not need browser controls.
     scene.detachControl();
-    const layout = options.layout ?? HOME;
+    let layout = options.layout ?? homeFor(options.features);
+    // Arranging changes the plan during a visit, never the size of the room.
+    const widerRoom = isWiderRoom(layout);
     const home = createHomeScene(scene, layout, quality, options.features, options.lightingTime, packs);
     engine.resize();
     home.fit(engine.getRenderWidth() / Math.max(1, engine.getRenderHeight()));
@@ -222,7 +225,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     const hands = new Map<DogId, { point: Vector3; at: number }>();
     const probe = createStatsProbe(readyEngine, readyScene);
     let reducedMotion = options.reducedMotion;
-    /** Gate G2 'home.tossView': what the shell asks of the camera for a toss (widen while a toy is chosen, stand still for a toss). */
+    /** Gate G2 'home.tossView': what the shell asks of the camera for a toss (to rest while one is on its way). */
     let tossAsk: TossViewAsk = 'follow';
     /** A new ask or a refit needs a complete draw before the player can see that view. */
     let tossReady = false;
@@ -319,7 +322,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
           const ms = roomWag ? roomLifts?.get(actor.id) : undefined;
           const standingEye = elevation + EYE_SHARE * (heightOf.get(actor.id) ?? 0.5);
           actor.update({
-            pose, state, simTime, simDt, wallDt, reducedMotion, elevation,
+            pose, state, simTime, simDt, wallDt, reducedMotion, elevation, widerRoom,
             ...roomWag && { roomLiftMs: ms !== undefined && Number.isFinite(ms) && ms > 0 ? ms : null },
             lookTarget: lookTargetFor(state, pose, home.camera.position, curr.toys, simTime, standingEye, actor.eyeHeight, layout),
             camera: home.camera.position,
@@ -388,6 +391,21 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         if (hud && hud.heightPx === heightPx && hud.topPx === insets.topPx && hud.bottomPx === insets.bottomPx) return;
         hud = { ...insets, heightPx };
         tossReady = false;
+      },
+      setLayout(next) {
+        if (disposed || next === layout) return;
+        layout = next;
+        home.setLayout(next);
+        tossReady = false;
+      },
+      markPlaces(marks) {
+        if (!disposed) home.markPlaces(marks);
+      },
+      pickPiece(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        if (disposed || rect.width === 0) return { piece: null, at: null };
+        const { origin, direction } = CreatePickingRay(readyScene, clientX - rect.left, clientY - rect.top, Matrix.Identity(), home.camera, false);
+        return home.pickPiece({ origin, direction: direction.normalizeToNew() });
       },
       resize: rescale,
       stats: () => probe.read(),

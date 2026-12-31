@@ -57,6 +57,14 @@ describe('where the shop opens', () => {
     expect(m.actions.buyPiece).not.toHaveBeenCalled();
   });
 
+  it('stays last beside a room to arrange, six choices in all', () => {
+    mount(view());
+    act(() => { m.hud.value = { ...m.hud.value, canArrange: true }; });
+    click(byTestId(m.host, 'care-open'));
+    expect(choices()).toEqual([...usual, 'care-arrange', 'care-shop']);
+    expect(m.host.querySelector('.nd-tray')?.getAttribute('data-choices')).toBe('6');
+  });
+
   it('closes back to the Care button', () => {
     mount(view());
     openShop();
@@ -79,6 +87,26 @@ describe('a purchase from the sheet', () => {
     await settle(() => { m.hud.value = { ...m.hud.value, caption: line }; });
     expect(m.host.querySelector('.nd-caption')?.textContent).toBe(line);
     expect(m.host.querySelector(':scope > .nd-sr-only[role="status"]')?.textContent).toBe(line);
+  });
+
+  it('hands over to the tray with the piece in hand: focus on Place here, and one line read out', async () => {
+    mount(view());
+    m.actions.buyPiece.mockReturnValue(true);
+    openShop();
+    buy('linen-box');
+    expect(sheet()).toBeNull();
+    expect(document.activeElement).toBe(byTestId(m.host, 'care-open'));
+    const live = () => m.host.querySelector(':scope > .nd-sr-only[role="status"]')?.textContent;
+    const before = live();
+    // The next frame's reading (shell/game.ts).
+    const held = { piece: 'linen-box', copy: 1, inRoom: false, canPutAway: false, place: { number: 1, of: 4 } } as const;
+    await settle(() => { m.hud.value = { ...m.hud.value, canArrange: true, arranging: { stored: [], room: [], held, note: null } }; });
+    expect(document.activeElement).toBe(byTestId(m.host, 'arrange-place'));
+    expect(before).toBe('');
+    expect(live()).toBe(`${en.items['linen-box']}. ${en.arrange.tapSquare}`);
+    expect(m.host.querySelector('.nd-caption')?.textContent).toBe('');
+    await settle(() => { m.hud.value = { ...m.hud.value, arranging: null }; });
+    expect(document.activeElement).toBe(byTestId(m.host, 'care-open'));
   });
 
   it('stays open with the new figures when the offer is out of date', async () => {

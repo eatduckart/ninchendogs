@@ -12,6 +12,7 @@ import { Scene } from '@babylonjs/core/scene';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HOME } from './layout';
+import { homeFor } from './roomSize';
 import { placeSofa, SOFA_MODEL, type Sofa } from './sofa';
 
 // Node's types are not part of the app's typecheck (see src/audio/tracks.test.ts), so fs comes in this way.
@@ -86,6 +87,23 @@ describe('the sofa', () => {
     expect(SOFA_MODEL.url).toContain(`v=${sha.slice(0, 12)}`);
     const receipt = JSON.parse(new TextDecoder().decode(readFileSync(pathOf(new URL('public/props/RECEIPT.json', REPO))))) as { files: { path: string; sha256: string; bytes: number }[] };
     expect(receipt.files.find((f) => f.path === 'sofa.glb')).toMatchObject({ sha256: sha, bytes: bytes.byteLength });
+  });
+
+  it('keeps the fitted sofa by the left wall and the same seat under its spot in the wider room', async () => {
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    try {
+      const wide = homeFor({ 'home.room': 'wider' });
+      const placed = await placeSofa(scene, await decoded(), new AbortController().signal, { add: () => undefined, remove: () => undefined }, wide.sofa);
+      const gap = placed.min.x + wide.roomHalfWidth;
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThan(0.05);
+      expect(placed.max.x - sofa.max.x).toBeCloseTo(-0.3, 5);
+      expect(wide.spots.sofa.x - placed.min.x).toBeCloseTo(HOME.spots.sofa.x - sofa.min.x, 5);
+      expect(placed.max.z).toBeCloseTo(sofa.max.z, 5);
+    } finally {
+      scene.dispose();
+    }
   });
 
   it('fills the sofa box against the left wall', () => {

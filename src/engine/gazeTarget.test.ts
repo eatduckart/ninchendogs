@@ -1,6 +1,7 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { describe, expect, it } from 'vitest';
 import { HOME, perchHeightAt } from '../scenes/home/layout';
+import { homeFor } from '../scenes/home/roomSize';
 import { flightPoint, flightSeconds } from '../sim/tossArc';
 import type { DogState, ToyFlight, World } from '../sim/types';
 import { lookTargetFor, TOY_MIDDLE_M } from './gazeTarget';
@@ -67,6 +68,30 @@ describe('where a dog looks', () => {
       const raised: World['toys'] = { ball: { pos: inFlight?.from ?? pos, heldBy: null, inFlight } };
       const target = lookTargetFor(dog({ toy: 'ball' }), pose, camera, raised, flight.startedAt + flight.duration, surface + EYE, eye);
       expect(target?.y).toBeCloseTo(eye);
+    });
+  }
+
+  for (const size of ['today', 'wider'] as const) {
+    it.each(['today', 'steady'] as const)(`follows a toy over the seat and the same bare spot in the ${size} room with %s timing`, (timing) => {
+      const room = homeFor({ 'home.room': size });
+      const pos = room.spots.sofa;
+      const seat = perchHeightAt(room, pos);
+      expect(seat).toBeGreaterThan(0);
+      const span = Math.hypot(pos.x - flight.from.x, pos.z - flight.from.z);
+      const duration = flightSeconds(span, timing === 'steady' ? flight.arc : undefined);
+      const toss = { ...flight, to: pos, duration };
+      const middle = toss.startedAt + duration / 2;
+      const inAir = { ball: { pos: toss.from, heldBy: null, inFlight: toss } };
+      const resting = { ball: { pos, heldBy: null, inFlight: null } };
+      const bare = { ...room, perches: room.perches?.filter((p) => p.spot !== 'sofa') };
+      for (const [layout, surface] of [[room, seat], [bare, 0]] as const) {
+        const aim = (toys: World['toys'], t: number) =>
+          lookTargetFor(dog({ toy: 'ball' }), pose, camera, toys, t, seat + EYE, seat + 0.1, layout);
+        const restHeight = surface === 0 ? 0.2 : seat + 0.1;
+        expect(aim(resting, 0)?.y).toBeCloseTo(restHeight);
+        expect(aim(inAir, toss.startedAt + duration)?.y).toBeCloseTo(restHeight);
+        expect(aim(inAir, middle)?.y).toBeCloseTo(surface + TOY_MIDDLE_M + flightPoint(toss, middle).lift);
+      }
     });
   }
 

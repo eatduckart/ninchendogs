@@ -22,9 +22,12 @@ import type { ToyDrag } from '../input/gestures';
 import { emptySave } from '../save/schema';
 import { openSaveStore } from '../save/store';
 import type { Save } from '../save/types';
+import * as camera from '../scenes/home/camera';
 import type * as Sim from '../sim';
 import { draws, earnedFell, report, robotPlayer, SINGLES, switchesFor, watchRules, type Play } from '../sim/robot';
+import { ROOM_CASES, roomSwitches, type RoomCase } from '../sim/robotFixtures';
 import type { SimWorld } from '../sim/state';
+import { VIEW_ASPECT } from '../sim/tossPath';
 import type { Intent, SimContext, World } from '../sim/types';
 import type { HudModel } from '../ui/types';
 import { createGame } from './game';
@@ -133,8 +136,8 @@ const audio = (): GameAudio => {
 type Twist = 'another device' | 'away in name only' | 'one dog short';
 
 /** One seed's play: a few visits on one device, each ending in a quick reload. Nothing carries over from the seed before. */
-async function playSeed(seed: number, switches: string, seconds: number, twist?: Twist): Promise<{ readonly lines: readonly string[]; readonly kept: Save }> {
-  const { name, values } = switchesFor(switches, seed);
+async function playSeed(seed: number, switches: string | RoomCase, seconds: number, twist?: Twist): Promise<{ readonly lines: readonly string[]; readonly kept: Save }> {
+  const { name, values } = typeof switches === 'string' ? switchesFor(switches, seed) : roomSwitches(switches, seed);
   clock = 0;
   Object.assign(stage, { notYet: false, trip: false, still: true });
   vi.stubGlobal('indexedDB', new IDBFactory());
@@ -187,6 +190,10 @@ async function playSeed(seed: number, switches: string, seconds: number, twist?:
         // A fresh world: a new visit, a retry, or someone else home today.
         settle();
         watch = watchRules();
+        if (typeof switches !== 'string') {
+          expect(settings.peek().devMode).toBe(true);
+          expect(ctx.layout.roomHalfWidth).toBe(switches.halfWidth);
+        }
         play = robotPlayer(seed * 1000 + clock, ctx, prev.order);
       }
       world = next;
@@ -340,10 +347,22 @@ async function playSeed(seed: number, switches: string, seconds: number, twist?:
 }
 
 describe.skipIf(ROBOT_SEED !== undefined)('a short run through the shell', () => {
-  it.each([[1, 'today'], [2, 'dec24'], [3, 'all'], [4, 'each'], [5, 'today'], [6, 'dec24'], [7, 'all'], [8, 'each']] as const)('keeps the rules from seed %i with switches %s', async (seed, switches) => {
+  it.each([[1, 'today'], [2, 'jan3'], [3, 'all'], [4, 'each'], [5, 'today'], [6, 'jan3'], [7, 'all'], [8, 'each']] as const)('keeps the rules from seed %i with switches %s', async (seed, switches) => {
     stage.drawn = 0;
     expect((await playSeed(seed, switches, 180)).lines).toEqual([]);
     expect(stage.drawn).toBeGreaterThan(5000);
+  }, 60_000);
+
+  it.each(ROOM_CASES)('fits the view to the selected plan through the shell with $name', async (choice) => {
+    const follow = vi.spyOn(camera, 'followFraming');
+    for (const seed of [3, 7]) expect((await playSeed(seed, choice, 180)).lines).toEqual([]);
+    // A toss without a camera uses VIEW_ASPECT. Check that the player itself supplied a Follow view.
+    expect(follow.mock.calls.some(([, , aspect]) => aspect !== VIEW_ASPECT)).toBe(true);
+    for (const [near, far, aspect, layout] of follow.mock.calls) {
+      expect(layout.roomHalfWidth).toBe(choice.halfWidth);
+      expect(near).toEqual(camera.fitNearFraming(aspect, layout));
+      expect(far).toEqual(camera.fitFarFraming(aspect, layout));
+    }
   }, 60_000);
 
   it('and the same seed gives the same play, whatever was played before it', async () => {

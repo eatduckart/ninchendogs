@@ -64,6 +64,8 @@ export interface ActorFrame {
   readonly reducedMotion: boolean;
   /** World point the dog attends to, or null to relax the gaze. */
   readonly lookTarget: Vector3 | null;
+  /** The wider plan gives a dog longer to approach a toy after it lands. */
+  readonly widerRoom?: boolean;
   /** Last touch point on this dog while it is being petted. */
   readonly hand: Vector3 | null;
   /** Active slow milliseconds on a hand lift. Null between lifts, absent outside the room choice. */
@@ -535,8 +537,12 @@ function build(
     const wanted = tier === 'camera' ? faceFloor(headAt, lastFace ?? face, camera) : FACE_LEVEL_MIN_RAD;
     const step = FACE_LOWER_RAD_S * dt;
     floorLevel = !placed || tier === null ? wanted : Math.max(wanted, Math.min(floorLevel, reachUp) - step, Math.min(drawnLevel, reachUp) - step);
+    const at = frame.state.lookAt;
+    const followingToy = frame.widerRoom === true && tier === 'camera' && frame.pose.speed > 0.05
+      && at !== null && at !== 'player' && 'toy' in at;
     look.apply(frame.lookTarget, frame.wallDt, {
       reducedMotion: frame.reducedMotion,
+      separateAim: followingToy,
       snap: !placed,
       minPitch: floorWeight > 1e-3 ? floorLevel : null,
       floorWeight,

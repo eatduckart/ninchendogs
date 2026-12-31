@@ -80,6 +80,13 @@ export interface RoomMeshes {
   readonly decals: readonly Mesh[];
 }
 
+/** Where the rug lies and which way round. */
+export function layRug(rug: Mesh, layout: HomeLayout): void {
+  const { x, z } = layout.spots.rug;
+  rug.position.set(x, 0.006, z);
+  rug.rotation.y = turnOf(layout, 'rug');
+}
+
 export function buildRoom(scene: Scene, layout: HomeLayout, m: HomeMaterials): RoomMeshes {
   const { wallHeight: H, front } = ROOM;
   const { depth } = ROOM.window;
@@ -154,10 +161,8 @@ export function buildRoom(scene: Scene, layout: HomeLayout, m: HomeMaterials): R
     planks.vScale = (front - z) / 2;
   }
 
-  const rugSpot = layout.spots.rug;
   const rug = CreateGround('rug', { width: layout.rug.width, height: layout.rug.depth }, scene);
-  rug.position.set(rugSpot.x, 0.006, rugSpot.z);
-  rug.rotation.y = turnOf(layout, 'rug');
+  layRug(rug, layout);
   rug.material = m.rug;
 
   // The park, painted, a little behind the wall: close enough to read as one sunny picture

@@ -187,7 +187,7 @@ describe('the view while a toy is chosen (gate G2 home.tossView)', () => {
     expect(m.actions.choosingToy).toHaveBeenCalledTimes(2);
   });
 
-  test('asks for the toss before it says the picker is put away, so the view keeps widening for it', () => {
+  test('asks for the toss before it says the picker is put away', () => {
     const m = openToyPicker(readyHud([dogChip('a', 'Nova'), dogChip('b', 'Juniper')]));
     click(byTestId(m.host, 'toy-rope'));
     expect(m.actions.tossToy).toHaveBeenCalledExactlyOnceWith('rope');
