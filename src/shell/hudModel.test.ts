@@ -61,6 +61,22 @@ describe('patchHud', () => {
     expect(patchHud(cleared, { shop: null })).toBe(cleared);
   });
 
+  it('reuses an arranging view only while nothing in it changed, and clears it on null', () => {
+    const arranging = {
+      stored: [{ item: 'linen-box', count: 1 }], room: [{ piece: 'low-shelf', copy: 1 }],
+      held: { piece: 'low-shelf', copy: 1, inRoom: true, canPutAway: true, place: { number: 1, of: 2 } }, note: null,
+    } as const;
+    const open = patchHud(ready, { arranging, canArrange: true });
+    expect(open).toMatchObject({ arranging, canArrange: true });
+    expect(patchHud(open, { arranging: structuredClone(arranging) })).toBe(open);
+    expect(patchHud(open, { careMoments: 1 })).toMatchObject({ arranging, canArrange: true });
+    const moved = { ...arranging, held: { ...arranging.held, place: { number: 2, of: 2 } } };
+    expect(patchHud(open, { arranging: moved }).arranging).toBe(moved);
+    const done = patchHud(open, { arranging: null });
+    expect(done.arranging).toBeNull();
+    expect(patchHud(done, { arranging: null })).toBe(done);
+  });
+
   it('reuses a shop reading only for the same visit, balance and counts', () => {
     const shop = { visit: 7, balance: 12, owned };
     const open = patchHud(ready, { shop });
