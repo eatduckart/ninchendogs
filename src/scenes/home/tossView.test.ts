@@ -11,7 +11,7 @@ import { createWorld, stepWorld } from '../../sim/world';
 import { tossFrame } from '../../engine/tossFrame';
 import { floorAim } from '../../shell/toyAim';
 import { createTossQueue } from '../../shell/tossQueue';
-import { blendFit, createCameraDirector, fitFarFraming, fitNearFraming, FOLLOW, projectToScreen, tossCameraOf, type CameraFit, type FramingSubject } from './camera';
+import { blendFit, createCameraDirector, fitFarFraming, fitNearFraming, FOLLOW, projectToScreen, tossCameraOf, WIDE_FLOOR, type CameraFit, type FramingSubject } from './camera';
 import { HOME, perchHeightAt } from './layout';
 
 /**
@@ -21,9 +21,13 @@ import { HOME, perchHeightAt } from './layout';
  * dog that reaches the edge in the picture. These runs play the Toy
  * button, and drags let go all over the picture, through the shell's own toss queue
  * (shell/tossQueue.ts) and the game view's toss flags (engine/tossFrame.ts), every 6 s on a 390x844
- * phone. (Until then the camera eased out to the whole floor for each toss, 'widen' of 2026-12-19.)
+ * phone, and once more on a wide screen for how the flying toy is drawn. (Until then the camera eased
+ * out to the whole floor for each toss, 'widen' of 2026-12-19.)
  */
-const ASPECT = 390 / 844;
+type Screen = readonly [width: number, height: number];
+const PHONE: Screen = [390, 844];
+/** One screen wider than tall, where a dog counts as at the edge a little sooner at the bottom (camera.ts WIDE_FLOOR). */
+const WIDE: Screen = [1024, 768];
 const EVERY = 6 * 60;
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const SECONDS = 120;
@@ -44,12 +48,12 @@ function tossTarget(draw: () => number): Vec2 {
 }
 
 /** Whether any of a dog's box (feet to just over its head, half a body out each side) is past the edges of `safe` (the screen's own, absent). */
-function partlyOff(fit: CameraFit, s: FramingSubject, safe = { left: 0, right: 1, top: 0, bottom: 1 }): boolean {
+function partlyOff(fit: CameraFit, aspect: number, s: FramingSubject, safe = { left: 0, right: 1, top: 0, bottom: 1 }): boolean {
   const reach = Math.max(0.5 * s.height, s.radius ?? 0);
   for (const x of [s.x - reach, s.x + reach]) {
     for (const z of [s.z - reach, s.z + reach]) {
       for (const y of [s.y, s.y + 1.15 * s.height]) {
-        const p = projectToScreen(fit, ASPECT, { x, y, z });
+        const p = projectToScreen(fit, aspect, { x, y, z });
         if (p.depth <= 0.1 || p.x < safe.left || p.x > safe.right || p.y < safe.top || p.y > safe.bottom) return true;
       }
     }
@@ -77,6 +81,8 @@ interface Played {
   viewMoved: number;
   /** The deepest a flying toy was drawn into a dog's outline (CSS px; the outline is a little larger than the dog). */
   overDog: number;
+  /** How much of that the view added by moving on: against the view the toss was to rest in, at the very same moment. */
+  overAdded: number;
   /** Flying toys that showed whole and then went past an edge of the picture. */
   cut: number;
   /** Toys that came to rest with no part of them in the picture. */
@@ -89,14 +95,16 @@ interface Played {
   widened: number;
 }
 
-function play(how: 'button' | 'drag'): Played {
+function play(how: 'button' | 'drag', [width, height]: Screen = PHONE): Played {
+  const aspect = width / height;
+  const edge = aspect > 1 ? { ...FOLLOW.safe, bottom: FOLLOW.safe.bottom - WIDE_FLOOR } : FOLLOW.safe;
   const ctx = fakeContext(DOG_PACKS, { features: { 'play.dragToss': 'drag' } });
   const roster = DOG_PACKS.map((p) => p.id);
   const heightOf = new Map(DOG_PACKS.map((p) => [p.id, p.model.heightM]));
   const radiusOf = new Map(DOG_PACKS.map((p) => [p.id, p.radius]));
-  const near = fitNearFraming(ASPECT, HOME), far = fitFarFraming(ASPECT, HOME);
+  const near = fitNearFraming(aspect, HOME), far = fitFarFraming(aspect, HOME);
   const out: Played = {
-    asked: 0, went: 0, noRoom: 0, atOnce: 0, atRest: 0, offWhileTossing: 0, gaveWay: 0, offRest: 0, viewMoved: 0, overDog: 0, cut: 0,
+    asked: 0, went: 0, noRoom: 0, atOnce: 0, atRest: 0, offWhileTossing: 0, gaveWay: 0, offRest: 0, viewMoved: 0, overDog: 0, overAdded: 0, cut: 0,
     outOfSight: 0, longestWaitS: 0, holdJolt: 0, edgeJolt: 0, widened: 0,
   };
   for (const seed of SEEDS) {
@@ -128,17 +136,17 @@ function play(how: 'button' | 'drag'): Played {
       } else if (how === 'drag') {
         if (step % EVERY === 0) {
           // A toy lying in the picture, held for a tenth of a second to just over a second.
-          const view = tossView(HOME, [], tossCameraOf(director, ASPECT));
+          const view = tossView(HOME, [], tossCameraOf(director, aspect));
           const loose = TOY_IDS.filter((id) => {
             const toy = w.toys[id];
             return toy && !toy.heldBy && !toy.inFlight && !toy.then && !toy.asked && !queue.pending(id) && perchHeightAt(HOME, toy.pos) === 0 && onScreen(toy.pos, view);
           });
           const toy = loose[Math.floor(draw() * loose.length)];
-          if (toy) drag = { toy, until: step + 6 + Math.floor(draw() * 60), x: 390 * draw(), y: 844 * (0.15 + 0.7 * draw()) };
+          if (toy) drag = { toy, until: step + 6 + Math.floor(draw() * 60), x: width * draw(), y: height * (0.15 + 0.7 * draw()) };
         }
         if (drag && w.toys[drag.toy]?.heldBy) drag = null;
         if (drag && step >= drag.until) {
-          const aim = floorAim(HOME, tossCameraOf(director, ASPECT), { left: 0, top: 0, width: 390, height: 844 }, drag.x, drag.y)!;
+          const aim = floorAim(HOME, tossCameraOf(director, aspect), { left: 0, top: 0, width, height }, drag.x, drag.y)!;
           out.asked++;
           if (!w.toys[drag.toy]?.inFlight) out.atRest++;
           queue.ask({ toy: drag.toy, to: aim, aim, since: t }, ms);
@@ -146,10 +154,10 @@ function play(how: 'button' | 'drag'): Played {
         }
       }
       // The shell's frame: tosses on their way are handed over, then the sim steps.
-      for (const { since, ...toss } of queue.due(ms, director.resting, w.toys, () => usableCamera(tossCameraOf(director, ASPECT)))) {
+      for (const { since, ...toss } of queue.due(ms, director.resting, w.toys, () => usableCamera(tossCameraOf(director, aspect)))) {
         out.longestWaitS = Math.max(out.longestWaitS, t - since);
         if (toss.aim && t === since) out.atOnce++;
-        const camera = tossCameraOf(director, ASPECT);
+        const camera = tossCameraOf(director, aspect);
         intents.push({ kind: 'toss-toy', ...toss, camera });
         open.set(toss.toy, { camera, until: w.toys[toss.toy]?.sight?.until ?? null });
       }
@@ -177,11 +185,11 @@ function play(how: 'button' | 'drag'): Played {
       const flags = tossFrame(w, queue.cameraAsk());
       if (flags.widen) out.widened++;
       const { zoom, pan, lift } = director.framing;
-      const drawn = tossView(HOME, [], { aspect: ASPECT, zoom, pan, lift, goal: null }).fit;
+      const drawn = tossView(HOME, [], { aspect, zoom, pan, lift, goal: null }).fit;
       const lastEdge = atEdge;
       if (!flags.hold) atEdge = false;
-      else if (subjects.some((s) => partlyOff(drawn, s, FOLLOW.safe))) atEdge = true;
-      const fit = director.step({ aspect: ASPECT, layout: HOME, subjects, dt: 1 / 60, reducedMotion: false, ...flags });
+      else if (subjects.some((s) => partlyOff(drawn, aspect, s, edge))) atEdge = true;
+      const fit = director.step({ aspect, layout: HOME, subjects, dt: 1 / 60, reducedMotion: false, ...flags });
       const now = director.framing;
       const a = blendFit(near, far, last.zoom).position, b = blendFit(near, far, now.zoom).position;
       const v = { zoom: Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) * 60 * Math.sign(now.zoom - last.zoom), pan: (now.pan - last.pan) * 60, lift: (now.lift - last.lift) * 60 };
@@ -202,16 +210,21 @@ function play(how: 'button' | 'drag'): Played {
           if (!flight || toyNow.then) continue;
           // As drawn now: its disc against each dog's outline as the dog stands now, and the edges.
           const u = flightShare(flight, w.t), floor = arcFloorPoint(flight, u);
-          const s = projectToScreen(fit, ASPECT, { ...floor, y: perchHeightAt(HOME, flight.to) + arcLift(flight, u) });
+          const s = projectToScreen(fit, aspect, { ...floor, y: perchHeightAt(HOME, flight.to) + arcLift(flight, u) });
           const r = TOY_SIZE_M[toy] / (s.depth * Math.tan(fit.fov / 2)) / 2;
           if (s.y - r < 1) {
             for (const id of w.order) {
               const dog = w.dogs[id] as SimDog;
-              const outline = dogOutline(fit, ASPECT, tossBody(ctx.packs.get(id)!, dog, HOME, rearsUp(dog)));
-              out.overDog = Math.max(out.overDog, -discGap(outline, { x: s.x * ASPECT, y: s.y }, r) * 844);
+              const body = tossBody(ctx.packs.get(id)!, dog, HOME, rearsUp(dog));
+              const over = -discGap(dogOutline(fit, aspect, body), { x: s.x * aspect, y: s.y }, r) * height;
+              out.overDog = Math.max(out.overDog, over);
+              if (over <= 0) continue;
+              const still = projectToScreen(rest, aspect, { ...floor, y: perchHeightAt(HOME, flight.to) + arcLift(flight, u) });
+              const before = -discGap(dogOutline(rest, aspect, body), { x: still.x * aspect, y: still.y }, TOY_SIZE_M[toy] / (still.depth * Math.tan(rest.fov / 2)) / 2) * height;
+              out.overAdded = Math.max(out.overAdded, over - Math.max(0, before));
             }
           }
-          const inside = s.x * ASPECT - r >= 0 && s.x * ASPECT + r <= ASPECT && s.y - r >= 0;
+          const inside = s.x * aspect - r >= 0 && s.x * aspect + r <= aspect && s.y - r >= 0;
           if (flying.whole && !inside && !flying.cut) {
             flying.cut = true;
             out.cut++;
@@ -224,9 +237,9 @@ function play(how: 'button' | 'drag'): Played {
         if (!toyNow || toyNow.heldBy) continue;
         // (The step it lands on: the follow has just carried on.)
         if (!flags.hold && !lastEdge) out.offRest = Math.max(out.offRest, apart(fit, rest));
-        if (!onScreen(toyNow.pos, { aspect: ASPECT, fit, slack: [] })) out.outOfSight++;
+        if (!onScreen(toyNow.pos, { aspect, fit, slack: [] })) out.outOfSight++;
       }
-      if (flags.hold || flags.still) out.offWhileTossing += subjects.filter((s) => partlyOff(fit, s)).length / 60;
+      if (flags.hold || flags.still) out.offWhileTossing += subjects.filter((s) => partlyOff(fit, aspect, s)).length / 60;
     }
   }
   return out;
@@ -280,6 +293,20 @@ describe('a toss in the follow view (gate G2 home.tossView)', () => {
     expect(button.overDog).toBeLessThan(8);
     expect(drag.overDog).toBeLessThan(8);
   });
+
+  it('on a wide screen too, moves a held view only once a dog is at the edge, with the flying toy whole and off the dogs', () => {
+    const wideButton = play('button', WIDE), wideDrag = play('drag', WIDE);
+    expect(wideButton.gaveWay).toBeGreaterThan(5);
+    // Not sooner, for where a dog is heading: the view then moved in more flights (751 frames here), and
+    // with it the toy came across a dog more often.
+    expect(wideButton.viewMoved).toBe(0);
+    expect(wideDrag.offRest).toBeLessThan(0.02);
+    expect(wideButton.cut + wideDrag.cut).toBe(0);
+    expect(wideButton.outOfSight + wideDrag.outOfSight).toBe(0);
+    // 11.7 px at most over these seeds, in one flight: the outline stands 4 cm, 12 px or more here, outside the dog.
+    expect(Math.max(wideButton.overAdded, wideDrag.overAdded)).toBeLessThan(12);
+    // (Forty minutes of the whole sim: given time when the machine runs every suite at once.)
+  }, 120_000);
 
   it('never stops the camera dead as a hold begins', () => {
     expect(button.holdJolt).toBeLessThanOrEqual(FOLLOW.maxAccel);
