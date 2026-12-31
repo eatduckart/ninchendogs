@@ -5,7 +5,6 @@
  * so a sandbox save can never be imported into the real one by mistake.
  */
 import { useState } from 'preact/hooks';
-import { gateValue } from '../../config/gates';
 import { saveSlotFor } from '../../save/slot';
 import { en } from '../../strings/en';
 import { readSandbox } from '../cheats';
@@ -31,6 +30,7 @@ export function SaveTab({ hooks, account }: { readonly hooks: DevHooks; readonly
   const inSandbox = sandboxInUse.value;
   const sample = attempt(() => inSandbox ? hooks.sandboxWallet() : null);
   const wallet = sample.ok && sample.value;
+  const pieces = attempt(() => inSandbox && hooks.canTryPieces());
   // The same rule the shell uses to pick the slot, so this always names the slot in use.
   const slot = saveSlotFor(location.hostname, inSandbox);
   const text = json.ok ? pretty(json.value) : '';
@@ -70,7 +70,7 @@ export function SaveTab({ hooks, account }: { readonly hooks: DevHooks; readonly
               Move to the sandbox
             </button>
           )}
-          {inSandbox && gateValue('home.arrange', true) === 'on' && (
+          {pieces.ok && pieces.value && (
             <button
               type="button"
               class="dev-btn"

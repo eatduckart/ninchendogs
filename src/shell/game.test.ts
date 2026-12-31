@@ -577,6 +577,44 @@ describe('the running game', () => {
       expect(h.hud.value.arranging).toMatchObject({ stored: [], held: null });
     });
 
+    it('offers sample pieces with the switch as the home loaded it', async () => {
+      const h = await arranging(false);
+      setGateOverride('home.arrange', 'on');
+      expect(h.game.dev.canTryPieces()).toBe(false);
+      h.game.actions.retryLoad();
+      await vi.waitFor(() => expect(h.hud.value.phase).toBe('ready'));
+      expect(h.game.dev.canTryPieces()).toBe(true);
+      setGateOverride('home.arrange', null);
+      expect([h.game.dev.canTryPieces(), h.game.dev.tryPieces()]).toEqual([true, true]);
+    });
+
+    it('reads a lift only after a press of its own while the tray is open', async () => {
+      const h = await arranging();
+      h.game.dev.tryPieces();
+      const press = () => {
+        vi.mocked(created[0]!.view.pickPiece!).mockReturnValueOnce({ piece: null, at: HERE });
+        vi.mocked(attachGestures).mock.calls.at(-1)![1].pick(100, 600);
+      };
+      const lift = () => { gestureSink!({ kind: 'tap-floor', at: HERE }); h.play(0.1); };
+      h.game.actions.arrange({ kind: 'open', bring: 'linen-box' });
+      // This press ends as a drag, so no tap follows it.
+      press();
+      h.game.actions.arrange({ kind: 'done' });
+      h.game.actions.arrange({ kind: 'open', bring: 'linen-box' });
+      lift();
+      expect(active(h).placed).toEqual([]);
+      press();
+      h.game.dev.resetSandbox();
+      h.play(0.1);
+      h.game.dev.tryPieces();
+      h.game.actions.arrange({ kind: 'open', bring: 'linen-box' });
+      lift();
+      expect(active(h).placed).toEqual([]);
+      press();
+      lift();
+      expect(active(h).placed).toEqual([box]);
+    });
+
     it('stops for a change of who is home and for a reload, and offers itself again once the home is ready', async () => {
       const h = await arranging();
       h.game.dev.tryPieces();
@@ -976,6 +1014,22 @@ describe('the running game', () => {
           expect(shown()).toEqual([]);
         });
 
+        it('has the usual room while a toy lies where its own piece goes, then its own', async () => {
+          const h = await visit('player', [shelf, runner]);
+          h.game.actions.arrange({ kind: 'done' });
+          const toys = () => h.game.dev.world().toys as Record<string, ToyState>, [id] = Object.keys(toys()) as [string], { pos } = toys()[id]!;
+          toys()[id] = { ...toys()[id]!, pos: { x: -1.05, z: 0.8 } };
+          await arrive(h, 'player');
+          await settle(h);
+          expect(shown()).toEqual([]);
+          expect(h.hud.value.canArrange).toBe(false);
+          expect(active(h).placed).toEqual([shelf, runner]);
+          toys()[id] = { ...toys()[id]!, pos };
+          h.play(1.2);
+          expect(shown()).toEqual([shelf, runner]);
+          expect(h.hud.value.canArrange).toBe(true);
+        });
+
         it('keeps the room of a player whose own record is taken over by a newer version', async () => {
           setGateOverride('home.arrange', 'on');
           let close!: (reason?: SaveCloseReason) => void;
@@ -987,6 +1041,18 @@ describe('the running game', () => {
           expect(h.session.real.unavailableReason.peek()).toBe('newer');
           show(h, [box]);
           expect(h.hud.value.canArrange).toBe(false);
+        });
+
+        it('and of one the home opened with', async () => {
+          setGateOverride('home.arrange', 'on');
+          let close!: (reason?: SaveCloseReason) => void;
+          const store = await openSaveStore('main', { ...writer, connect: (closed) => { close = closed; return connectSaveDb(closed); } });
+          store.update((s) => arrangeRoom({ ...withWallet(s), owned }, [box], 5_000));
+          expect((await store.flushDurable()).ok).toBe(true);
+          const h = await harness({ devMode: true }, { store, arrangement: () => savedRoom(store.current()) });
+          show(h, [box]);
+          close('blocking');
+          show(h, [box]);
         });
 
         it('offers places for everyone who lives here again after a visit whose room was still waiting', async () => {

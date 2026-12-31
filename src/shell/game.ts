@@ -181,17 +181,18 @@ export function createGame(deps: GameDeps): Game {
   // --- Arranging the room (G15, home.arrange) ---
 
   const roomOwned = () => (saves ? savedRoom(saves.active().current()).owned : {});
-  const radiiHome = () => (loaded?.packs ?? []).map((p) => p.radius);
+  /** Every dog this view has loaded. One who is out today can come home again without another load. */
+  const radiiLoaded = () => (loaded?.packs ?? []).map((p) => p.radius);
   /**
    * A room is arranged for every dog who lives here, so it still fits when the others are home again.
-   * One that already leaves no room for them all is arranged for those home now.
+   * One that already leaves no room for them all is arranged for the dogs this view has loaded.
    */
   let arrangedFor: { readonly layout: HomeLayout; readonly radii: readonly number[] } | null = null;
   function arrangeFor(layout: HomeLayout): readonly number[] {
     if (arrangedFor?.layout !== layout) {
       const radii = deps.packs().map((p) => p.radius);
       const fits = validate(HOME, layout.placed ?? [], { owned: roomOwned(), radii }).ok;
-      arrangedFor = { layout, radii: fits ? radii : radiiHome() };
+      arrangedFor = { layout, radii: fits ? radii : radiiLoaded() };
     }
     return arrangedFor.radii;
   }
@@ -217,6 +218,9 @@ export function createGame(deps: GameDeps): Game {
     const store = saves.active();
     return store.walletBalance() === null ? null : store;
   }
+
+  /** The sandbox of dev mode, for its sample pieces. */
+  const sandboxRoom = () => (settings.value.devMode && saves?.inSandbox() ? roomStore() : null);
 
   /**
    * Reading has ended without the whole record: a newer version saved it, or this device could not open it.
@@ -268,9 +272,9 @@ export function createGame(deps: GameDeps): Game {
    * record, a room that arrives from another device or tab, or a loaded copy, is shown once nobody is in
    * its way. With the tray open it stays open, and the next step builds on the room that arrived.
    *
-   * Nobody sees the room of the record before theirs. One held back, or whose room does not fit this home,
-   * shows the usual room as a load does, and is followed if it completes later. While it is only still
-   * opening, the room stays as it is.
+   * Nobody sees the room of the record before theirs. One held back, or whose room does not fit this home or
+   * has to wait, shows the usual room as a load does, and is followed once it can be. While a record is only
+   * still opening, the room stays as it is.
    */
   function keepUp(): void {
     const record = recordNow();
@@ -279,7 +283,6 @@ export function createGame(deps: GameDeps): Game {
       roomSeen = undefined;
       roomWaits = false;
       roomIsOurs = false;
-      arrangedFor = null;
       stopArranging();
     }
     const save = roomStore()?.current();
@@ -288,25 +291,29 @@ export function createGame(deps: GameDeps): Game {
     if (placement === roomSeen && (!roomWaits || frameTime < roomLookAt)) return;
     roomSeen = placement;
     roomWaits = false;
-    const everyone = [deps.packs().map((p) => p.radius), radiiHome()];
-    const fitting = (list: Arrangement) => everyone.find((all) => validate(HOME, list, { owned: roomOwned(), radii: all }).ok);
+    const rosters = [deps.packs().map((p) => p.radius), radiiLoaded()];
+    const fitting = (list: Arrangement) => rosters.find((all) => validate(HOME, list, { owned: roomOwned(), radii: all }).ok);
     let placed: Arrangement = placement?.placed ?? [], radii = fitting(placed);
     if (!radii) {
       // It stays in the save. A room of this record's own that is already on screen stays as well.
       if (roomIsOurs) return;
       placed = [];
-      radii = everyone[0];
+      radii = rosters[0];
     }
     if (sameRoom(placed, ctx.layout.placed ?? [])) {
       roomIsOurs = true;
       return;
     }
-    const check = toyOnItsWay() ? null : arrange(HOME, placed, { ...company(), radii });
-    if (check?.ok) {
-      useLayout(check.layout);
+    const now = { ...company(), radii };
+    const check = toyOnItsWay() ? null : arrange(HOME, placed, now);
+    // A toy can lie in its way for a while. An arriving record has the usual room until then, if that is clear.
+    const usual = check && !check.ok && !roomIsOurs ? arrange(HOME, [], now) : check;
+    if (usual?.ok) {
+      useLayout(usual.layout);
       roomIsOurs = true;
       arranging.follow();
-    } else {
+    }
+    if (!check?.ok) {
       roomWaits = true;
       roomLookAt = frameTime + ROOM_LOOK_MS;
     }
@@ -344,6 +351,9 @@ export function createGame(deps: GameDeps): Game {
   function stopArranging(): void {
     if (arranging.open) loaded?.view.markPlaces?.(null);
     arranging.close();
+    touched = null;
+    // It depends on who lives here and on what the record owns, as well as on the plan.
+    arrangedFor = null;
     setHud({ canArrange: false, arranging: null });
   }
 
@@ -355,6 +365,7 @@ export function createGame(deps: GameDeps): Game {
         if (!mayArrange()) return;
         if (hud.peek().closeUp) actions.leaveCloseUp();
         aiming = null;
+        touched = null;
         // Everyone free to come is called over. A nap, a meal or a drink goes on.
         for (const id of curr.order) {
           const dog = curr.dogs[id]!;
@@ -517,7 +528,7 @@ export function createGame(deps: GameDeps): Game {
     roomOf = recordNow();
     roomSeen = room && saves ? withWallet(saves.active().current()).placement : undefined;
     roomWaits = false;
-    arrangedFor = null;
+    roomIsOurs = true;
     const layout = buildLayout(HOME, room?.placed ?? [], { owned: room?.owned, radii: packs.map((p) => p.radius) }, features);
     const quality = deps.quality();
     const reducedMotion = prefersReducedMotion(settings.peek().reducedMotion);
@@ -973,8 +984,9 @@ export function createGame(deps: GameDeps): Game {
       const after = store.current();
       return after.schema === 2 && after.earned > (before.schema === 2 ? before.earned : 0);
     },
+    canTryPieces: () => sandboxRoom() !== null,
     tryPieces() {
-      const store = settings.value.devMode && saves?.inSandbox() ? roomStore() : null;
+      const store = sandboxRoom();
       if (!store) return false;
       const count = () => ITEM_IDS.reduce((sum, id) => sum + (savedRoom(store.current()).owned[id]?.count ?? 0), 0);
       const before = count();

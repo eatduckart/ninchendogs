@@ -133,6 +133,7 @@ function fakeHooks() {
     saveJson: () => '{"schema":1,"rev":3}',
     sandboxWallet: () => null,
     tryWalletMeal: () => { calls.push('sample meal'); return true; },
+    canTryPieces: () => false,
     tryPieces: () => { calls.push('sample pieces'); return true; },
     resetSandbox: () => calls.push('reset sandbox'),
   };
@@ -281,13 +282,15 @@ describe('dev tools', () => {
     expect(document.getElementById('dev-tools')).toBeNull();
   });
 
-  it('adds sample pieces on the Save tab only inside the sandbox with arranging on', async () => {
+  it('adds sample pieces on the Save tab only inside a sandbox whose home loaded with arranging on', async () => {
     const fake = await openPanel();
     await showTab('save');
-    await act(() => button('Move to the sandbox').click());
-    expect(byTestId('dev-pieces')).toBeNull();
     setGateOverride('home.arrange', 'on');
     try {
+      await act(() => button('Move to the sandbox').click());
+      // Chosen in Gates, and the home has yet to load with it.
+      expect(byTestId('dev-pieces')).toBeNull();
+      fake.hooks.canTryPieces = () => true;
       await act(() => button('Refresh').click());
       await act(() => byTestId('dev-pieces')!.click());
       expect(fake.calls).toEqual(['enter sandbox', 'sample pieces']);
