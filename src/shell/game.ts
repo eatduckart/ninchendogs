@@ -176,8 +176,11 @@ export function createGame(deps: GameDeps): Game {
 
   // --- Arranging the room (G15, home.arrange) ---
 
-  /** The plan of this visit's room size with nothing moved. Every arrangement starts from it. */
-  const roomBase = () => homeFor(loaded?.features);
+  /**
+   * The plan of this visit's room size with nothing moved. Every arrangement starts from it. Read from the same
+   * context as the arranged plan, so the two are always of one size, also while a home is loading.
+   */
+  const roomBase = () => homeFor(ctx.features);
   const roomOwned = () => (saves ? savedRoom(saves.active().current()).owned : {});
   /** Every dog this view has loaded. One who is out today can come home again without another load. */
   const radiiLoaded = () => (loaded?.packs ?? []).map((p) => p.radius);

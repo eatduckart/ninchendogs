@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { gateValue } from '../src/config/gates';
 import type { DevReadout } from '../src/dev/snapshot';
 import { fitFarFraming, projectToScreen } from '../src/scenes/home/camera';
-import { HOME } from '../src/scenes/home/layout';
+import { homeFor } from '../src/scenes/home/roomSize';
 import type { Vec3 } from '../src/sim/types';
 
 test.use({ serviceWorkers: 'block', trace: 'off', screenshot: 'off' });
@@ -24,7 +25,7 @@ async function restingToy(page: Page) {
 
   // Reduced motion keeps the whole floor still. Use the positions the game actually drew.
   const aspect = width / height;
-  const fit = fitFarFraming(aspect, HOME);
+  const fit = fitFarFraming(aspect, homeFor({ 'home.room': gateValue('home.room', false) }));
   const touch = (point: Vec3) => {
     const { x, y } = projectToScreen(fit, aspect, point);
     return [{ x: x * width, y: y * height, id: 0 }];

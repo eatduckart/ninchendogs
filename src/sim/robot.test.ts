@@ -46,7 +46,7 @@ describe.skipIf(ROBOT_SEED !== undefined)('a short run keeps the rules', () => {
   it.each(ROOM_CASES)('fits the view to the selected plan with $name', (choice) => {
     const homes = [1, 2, 3].map((seed) => robotHome(seed, roomSwitches(choice, seed).values));
     for (const { ctx } of homes) expect(ctx.layout.roomHalfWidth).toBe(choice.halfWidth);
-    if (choice.name === 'all') expect(homes.some(({ ctx }) => ctx.layout.placed?.length)).toBe(true);
+    if (choice.name.startsWith('all')) expect(homes.some(({ ctx }) => ctx.layout.placed?.length)).toBe(true);
 
     const follow = vi.spyOn(camera, 'followFraming');
     try {

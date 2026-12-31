@@ -193,7 +193,7 @@ function play(rig: Rig, pack: DogPack, camera: CameraFit, frames: readonly Frame
     const blinking = (probe?.blink ?? null) !== null;
     return {
       t, state, target: lookTarget, eyeHeight: probe?.eyeHeight ?? null, atPlayer, pitch, below: cameraUp - pitch, cameraUp, across, offAim, headUp: FACE_UP_ACTIONS.has(state.action),
-      lift: probe!.gaze.lift,
+      lift: probe?.gaze.lift ?? NaN,
       face: face.clone(), blinking, eyesOpen: probe?.eyesOpen ?? null,
     };
   });
