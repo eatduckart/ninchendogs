@@ -557,6 +557,25 @@ describe('the running game', () => {
       expect(h.hud.value.canArrange).toBe(true);
     });
 
+    it('counts a bought piece in storage and in the room alike, and marks nothing straight after a set-down', async () => {
+      const h = await arranging();
+      const store = h.session.active();
+      store.update((s) => ({ ...withWallet(s), owned: { 'linen-box': { count: 1, paid: 4 } } }));
+      h.play(0.2);
+      expect(h.hud.value.canArrange).toBe(true);
+      h.game.actions.arrange({ kind: 'open', bring: 'linen-box' });
+      expect(h.hud.value.arranging?.held?.place).not.toBeNull();
+      h.game.actions.arrange({ kind: 'place' });
+      expect(h.hud.value.arranging).toMatchObject({ stored: [], held: { inRoom: true, place: null }, note: 'placed' });
+      expect(created[0]!.view.markPlaces).toHaveBeenLastCalledWith(expect.objectContaining({ marked: null }));
+      h.game.actions.arrange({ kind: 'done' });
+      h.play(0.2);
+      expect(active(h).placed).toHaveLength(1);
+      expect(h.hud.value.canArrange).toBe(true);
+      h.game.actions.arrange({ kind: 'open' });
+      expect(h.hud.value.arranging).toMatchObject({ stored: [], held: null });
+    });
+
     it('stops for a change of who is home and for a reload, and offers itself again once the home is ready', async () => {
       const h = await arranging();
       h.game.dev.tryPieces();
