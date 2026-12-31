@@ -232,7 +232,7 @@ export function createLook(parts: {
       // Using the change in pitch keeps the same level on entry and exit without a reset. That change also
       // evens out the clip's nod. Over ten sessions the head nodded about as much with this as without.
       // For a dog fetching a toss it ends as the toy lands. From then on it looks at a spot on the floor, as in the
-      // usual room. (A glance at a toy just nosed along counts too, for a moment.)
+      // usual room. (Setting off for a toy that lies there, a dog looks at it for up to a second. That counts too.)
       // Carried on from there, it held the face 2 to 6 degrees higher, off the toy (2026-12-31).
       if (options.separateAim && hasTarget && headLevel !== null) headLevel += pitch - previousPitch;
       const level = follow(aimedHead);

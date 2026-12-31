@@ -6,8 +6,9 @@ import { blendFit, fitFarFraming, fitNearFraming, followFraming, panLimit, proje
 import { HOME, perchHeightAt } from '../scenes/home/layout';
 import { homeFor } from '../scenes/home/roomSize';
 import { clearance, footprint, FOOTPRINT_GAP_M } from './footprint';
-import { distance, headingTo } from './math';
+import { angleDelta, distance, headingTo } from './math';
 import { reachablePoint } from './navigation';
+import { viewerPoint } from './plan';
 import { nextRandom } from './rng';
 import type { SimDog } from './state';
 import { arcFloorPoint, arcLift, arcSpin, flightPoint, lowSpans, SPIN_TO } from './tossArc';
@@ -997,6 +998,32 @@ describe('a toy dragged in the wider room (G15)', () => {
     // Out of plain view, so the choice between the two is really made here.
     expect(plain).toBe(false);
     expect(distance(path.to, aim)).toBeLessThan(0.15);
+  });
+
+  it('leaves no dog standing long with its back to the room after a flight it had to turn for', () => {
+    const ctx = fakeContext(DOG_PACKS, { features: { 'home.room': 'wider', 'play.dragToss': 'drag' } });
+    const aim = { x: 0.45, z: -0.64 }, viewer = viewerPoint(ctx.layout);
+    let played = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      let w = createWorld(ctx, { seed, roster: [first.id, second.id] });
+      w = placed(placed(w, first.id, { x: -0.323, z: 0.53 }, -0.031), second.id, { x: -1.208, z: 0.747 }, -1.405);
+      w = { ...w, toys: { macaron: at(-0.214, -0.666), 'purple-chicken': at(-1.545, 0.804), rope: at(-0.402, 0.94) } };
+      w = stepWorld(w, [{ kind: 'toss-toy', toy: 'macaron', to: aim, aim, camera: { aspect: 0.4622, zoom: 0.4, pan: -0.777, lift: 0.263, goal: null } }], ctx);
+      const flight = w.toys.macaron?.inFlight;
+      if (!flight || distance(flight.to, aim) > 0.15) continue;
+      played++;
+      const away = new Map<string, number>();
+      for (let step = 0; step < 60 * 10; step++) {
+        w = stepWorld(w, [], ctx);
+        for (const id of w.order) {
+          const d = w.dogs[id] as SimDog;
+          const back = d.posture === 'stand' && d.speed < 0.02 && Math.abs(angleDelta(d.heading, headingTo(d.pos, viewer))) > (110 * Math.PI) / 180;
+          away.set(id, back ? (away.get(id) ?? 0) + 1 : 0);
+          expect(away.get(id), `seed ${seed}, steps standing turned away`).toBeLessThanOrEqual(210);
+        }
+      }
+    }
+    expect(played).toBeGreaterThan(10);
   });
 
   it('takes the low lob into view when that lands as near or nearer', () => {

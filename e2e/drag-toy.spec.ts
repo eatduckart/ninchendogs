@@ -25,7 +25,10 @@ async function restingToy(page: Page) {
 
   // Reduced motion keeps the whole floor still. Use the positions the game actually drew.
   const aspect = width / height;
-  const fit = fitFarFraming(aspect, homeFor({ 'home.room': gateValue('home.room', false) === 'wider' ? 'wider' : 'today' }));
+  // The room this page shows: its own stored choice, or else the one in force.
+  const stored = await page.evaluate(() => (JSON.parse(localStorage.getItem('ninchendogs.gates.v1') ?? '{}') as Record<string, string>)['home.room']);
+  const room = stored ?? gateValue('home.room', false);
+  const fit = fitFarFraming(aspect, homeFor({ 'home.room': room === 'wider' ? 'wider' : 'today' }));
   const touch = (point: Vec3) => {
     const { x, y } = projectToScreen(fit, aspect, point);
     return [{ x: x * width, y: y * height, id: 0 }];
