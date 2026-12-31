@@ -14,6 +14,7 @@ const RADIUS = 0.22;
 /**
  * From the middle of a dog at a bowl to the middle of another walking by behind it: its hind end, the gap two dogs
  * keep and half the width of the other with its ears. Measured from every pack (arrangement.test.ts).
+ * These are the sizes dogs steer by (footprint.ts headSpace). A coat as drawn reaches further back.
  */
 export const WALK_BY_M = 0.42;
 /** The way behind the bowls goes on this far past each of them. */
@@ -124,7 +125,7 @@ function walkBy(layout: HomeLayout): boolean {
     const at = standOff(layout, bowl, RADIUS, layout.player), far = 1 + WALK_BY_M / distance(bowl, at);
     return { x: bowl.x + (at.x - bowl.x) * far, z: bowl.z + (at.z - bowl.z) * far };
   }) as [Vec2, Vec2];
-  const on = WALK_ON_M / distance(a, b), dx = (b.x - a.x) * on, dz = (b.z - a.z) * on;
+  const on = WALK_ON_M / (distance(a, b) || 1), dx = (b.x - a.x) * on, dz = (b.z - a.z) * on;
   return clearLine({ x: a.x - dx, z: a.z - dz }, { x: b.x + dx, z: b.z + dz }, RADIUS, layout);
 }
 
