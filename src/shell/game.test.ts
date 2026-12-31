@@ -9,10 +9,11 @@ import { DEFAULT_SETTINGS, type Settings } from '../config/settings';
 import type { DogPack } from '../dogs/types';
 import type { GameView, GameViewOptions } from '../engine/types';
 import { attachGestures } from '../input/gestures';
-import { applyEvents } from '../save/apply';
+import { addPiece, applyEvents } from '../save/apply';
+import { connectSaveDb } from '../save/db';
 import { exportText, parseExportText } from '../save/exportFile';
 import { emptySave } from '../save/schema';
-import { openMemoryStore } from '../save/store';
+import { openMemoryStore, openSaveStore, type SaveStore } from '../save/store';
 import * as sim from '../sim';
 import { fakePack } from '../sim/testing';
 import { PIECES } from '../game/items';
@@ -105,15 +106,16 @@ interface Harness {
 let frameCallback: FrameRequestCallback | null = null;
 let clock = 0;
 
-async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, arrangement, onPieceBought, packs = PACKS }: {
+async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, arrangement, onPieceBought, store, packs = PACKS }: {
   waitForPhase?: boolean;
   arrangement?: GameDeps['arrangement'];
   onPieceBought?: GameDeps['onPieceBought'];
+  store?: SaveStore;
   packs?: readonly DogPack[];
 } = {}): Promise<Harness> {
   const hud = signal<HudModel>(BOOTING_HUD);
   const settings = signal({ ...DEFAULT_SETTINGS, ...initial });
-  const session = createSaveSession(openMemoryStore(emptySave('device-a', 'build-1', 0), writer), writer);
+  const session = createSaveSession(store ?? openMemoryStore(emptySave('device-a', 'build-1', 0), writer), writer);
   const audio = { unlock: vi.fn(), applySettings: vi.fn(), play: vi.fn(), startMusic: vi.fn(), stopMusic: vi.fn(), suspend: vi.fn(), resume: vi.fn() };
   const canvas = document.createElement('canvas');
   const fresh = vi.fn(() => document.createElement('canvas'));
@@ -777,6 +779,54 @@ describe('the running game', () => {
       expect(onPieceBought).toHaveBeenCalledOnce();
       expect(h.session.active().current()).toMatchObject({ owned: { 'linen-box': { count: 1, paid: 4 } } });
       expect(h.hud.peek().careMoments).toBe(0);
+    });
+
+    it('says the piece is in storage only once the device holds it', async () => {
+      const store = await openSaveStore('main', writer);
+      const h = await harness({ devMode: true }, { store });
+      const line = en.shop.inStorage(en.items['linen-box']);
+      expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+      // Frames go on while the write is under way. A page closed here could still open without the piece.
+      h.play(1);
+      expect(store.hasUnsavedChanges.peek()).toBe(true);
+      expect(h.hud.peek().caption).not.toBe(line);
+      expect(h.hud.peek().shop).toMatchObject({ balance: 6, owned: { 'linen-box': 1 } });
+      expect((await store.flushDurable()).ok).toBe(true);
+      h.play(0.1);
+      expect(h.hud.peek().caption).toBe(line);
+      expect((await openSaveStore('main', writer)).current()).toMatchObject({ owned: { 'linen-box': { count: 1, paid: 4 } } });
+    });
+
+    it('fills in the figures by itself when the first read of the device ends late', async () => {
+      const earlier = await openSaveStore('main', writer);
+      earlier.update((save) => addPiece(save, 'linen-box', 4, 1_000));
+      expect((await earlier.flushDurable()).ok).toBe(true);
+      let open!: () => void;
+      const late = new Promise<void>((resolve) => { open = resolve; });
+      const store = await openSaveStore('main', {
+        ...writer, openTimeoutMs: 1, connect: (closed) => late.then(() => connectSaveDb(closed)),
+      });
+      const h = await harness({ devMode: true }, { store });
+      h.play(0.3);
+      // No figure yet, so the sheet says so and sells nothing.
+      expect(h.hud.peek().shop!.balance).toBeNull();
+      expect(h.game.actions.buyPiece(offerNow(h))).toBe(false);
+      open();
+      await vi.waitFor(() => expect(store.status.peek()).toBe('saved'));
+      h.play(0.2);
+      expect(h.hud.peek().shop).toMatchObject({ balance: 6, owned: { 'linen-box': 1 } });
+    });
+
+    it('leaves the line out when the home has started again before the write ends', async () => {
+      const store = await openSaveStore('main', writer);
+      const h = await harness({ devMode: true }, { store });
+      expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+      h.game.actions.retryLoad();
+      await store.flushDurable();
+      await vi.waitFor(() => expect(h.hud.peek().phase).toBe('ready'));
+      h.play(0.1);
+      expect(h.hud.peek().caption).not.toBe(en.shop.inStorage(en.items['linen-box']));
+      expect(h.hud.peek().shop).toMatchObject({ owned: { 'linen-box': 1 } });
     });
 
     it('reads the figures again at once after an offer from an earlier visit', async () => {

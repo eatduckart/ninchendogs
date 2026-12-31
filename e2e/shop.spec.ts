@@ -57,7 +57,8 @@ test('a piece bought in the shop is still there after a reload', async ({ page, 
   await expect(page.getByTestId('care-open')).toBeFocused();
   await expect(page.getByTestId('care-open')).toHaveAttribute('aria-expanded', 'false');
   await page.keyboard.up('Enter');
-  await expect(page.locator('.nd-caption')).toHaveText(en.shop.inStorage(NAME));
+  // The line shows once the device holds the piece, so the page can close from here on.
+  await expect(page.locator('.nd-caption')).toHaveText(en.shop.inStorage(NAME), { timeout: 30_000 });
 
   await page.reload();
   await ready(page);

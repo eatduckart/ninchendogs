@@ -15,8 +15,12 @@ type Source = Pick<SaveSession, 'active' | 'real' | 'revision'>;
 
 export interface Shop {
   read(session: Source): ShopView;
-  /** Accepts one piece for this visit if everything the player confirmed still holds. */
-  buy(session: Source, offer: ShopOffer): boolean;
+  /**
+   * Accepts one piece for this visit if everything the player confirmed still holds. `kept` runs once:
+   * when the device holds the piece, or at once while this visit is not reaching the device. The storage
+   * notice speaks for that case.
+   */
+  buy(session: Source, offer: ShopOffer, kept: () => void): boolean;
 }
 
 function ownedCounts(store: SaveStore): Record<ItemId, number> {
@@ -49,16 +53,22 @@ export function createShop(): Shop {
 
   return {
     read,
-    buy(session, { visit: asked, id, price, owned }) {
+    buy(session, { visit: asked, id, price, owned }, kept) {
       if (!isItemId(id) || price !== PIECES[id].price || owned >= MAX_OWNED) return false;
       const now = read(session);
       if (asked !== now.visit || owned !== now.owned[id] || now.balance === null || price > now.balance) return false;
       const store = session.active();
       const at = Date.now();
-      store.update((save) => addPiece(save, id, price, at));
+      let told = false;
+      const tell = () => {
+        if (!told) kept();
+        told = true;
+      };
+      store.update((save) => addPiece(save, id, price, at), tell);
       if (ownedCounts(store)[id] !== owned + 1) return false;
       // Ask for the write now, in case the page closes soon. A waiting retry keeps its own delay.
-      if (!store.writeFailed.peek()) void store.flush();
+      if (store.unavailableReason.peek() || store.writeFailed.peek()) tell();
+      else void store.flush();
       return true;
     },
   };

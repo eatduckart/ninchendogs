@@ -599,16 +599,20 @@ export function createGame(deps: GameDeps): Game {
     buyPiece(offer) {
       const session = hud.peek().phase === 'ready' ? shopSession() : null;
       if (!session) return false;
-      if (!shop.buy(session, offer)) {
+      const home = generation;
+      const accepted = shop.buy(session, offer, () => {
+        if (home !== generation) return;
+        caption = {
+          text: en.shop.inStorage(en.items[offer.id]), kind: 'answer',
+          until: frameTime + CAPTION_MS, holdUntil: frameTime + ANSWER_HOLD_MS,
+        };
+        // The next frame shows the line, once the sheet has closed and its live region with it.
+        lastHud = -Infinity;
+      });
+      if (!accepted) {
         refreshHud(frameTime);
         return false;
       }
-      caption = {
-        text: en.shop.inStorage(en.items[offer.id]), kind: 'answer',
-        until: frameTime + CAPTION_MS, holdUntil: frameTime + ANSWER_HOLD_MS,
-      };
-      // Show the line on the next frame, once the sheet has closed and its live region with it.
-      lastHud = -Infinity;
       deps.onPieceBought?.(offer.id);
       return true;
     },

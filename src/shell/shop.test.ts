@@ -37,8 +37,9 @@ async function visit(options: Partial<SaveStoreOptions> = {}) {
 }
 const offer = (view: ShopView, piece: { id: ItemId; price: number }): ShopOffer =>
   ({ ...piece, visit: view.visit, owned: view.owned[piece.id] });
-const buy = ({ session, shop }: { session: SaveSession; shop: Shop }, piece: { id: ItemId; price: number } = box) =>
-  shop.buy(session, offer(shop.read(session), piece));
+const buy = (
+  { session, shop }: { session: SaveSession; shop: Shop }, piece: { id: ItemId; price: number } = box, kept = () => {},
+) => shop.buy(session, offer(shop.read(session), piece), kept);
 const owned = (session: SaveSession) => withWallet(session.active().current()).owned;
 
 beforeEach(async () => {
@@ -111,7 +112,7 @@ describe('the shop reading', () => {
     expect(await store.retryStorage()).toBe(true);
     expect(v.session.real).toBe(store);
     expect([first, store.guestKey('main')]).toEqual([key, 'main:guest:def']);
-    expect(v.shop.buy(v.session, offer(before, box))).toBe(false);
+    expect(v.shop.buy(v.session, offer(before, box), () => {})).toBe(false);
     const after = v.shop.read(v.session);
     expect(after).toEqual({ ...before, visit: after.visit });
     expect(after.visit).not.toBe(before.visit);
@@ -142,7 +143,7 @@ describe('accepting one piece', () => {
     await keep(record(20));
     const v = await visit();
     const once = offer(v.shop.read(v.session), box);
-    expect([v.shop.buy(v.session, once), v.shop.buy(v.session, once)]).toEqual([true, false]);
+    expect([v.shop.buy(v.session, once, () => {}), v.shop.buy(v.session, once, () => {})]).toEqual([true, false]);
     expect(owned(v.session)).toEqual({ 'linen-box': { count: 1, paid: 4 } });
   });
 
@@ -158,7 +159,7 @@ describe('accepting one piece', () => {
     const v = await visit();
     const before = v.session.active().current();
     const update = vi.spyOn(v.session.active(), 'update');
-    expect(v.shop.buy(v.session, { ...offer(v.shop.read(v.session), box), ...change })).toBe(false);
+    expect(v.shop.buy(v.session, { ...offer(v.shop.read(v.session), box), ...change }, () => {})).toBe(false);
     expect(update).not.toHaveBeenCalled();
     expect(v.session.active().current()).toBe(before);
   });
@@ -184,7 +185,7 @@ describe('accepting one piece', () => {
     const v = await visit();
     const before = offer(v.shop.read(v.session), box);
     expect(v.session.mergeIn(record(20, { 'linen-box': { count: 1, paid: 4 } }))).toBe(true);
-    expect(v.shop.buy(v.session, before)).toBe(false);
+    expect(v.shop.buy(v.session, before, () => {})).toBe(false);
     expect(buy(v)).toBe(true);
     expect(owned(v.session)).toEqual({ 'linen-box': { count: 2, paid: 8 } });
   });
@@ -215,7 +216,7 @@ describe('purchases on a shared or interrupted device', () => {
     const old = offer(a.shop.read(a.session), box);
     a.session.active().update(meal);
     await a.session.real.flushDurable();
-    expect(a.shop.buy(a.session, old)).toBe(false);
+    expect(a.shop.buy(a.session, old, () => {})).toBe(false);
     expect(a.shop.read(a.session)).toMatchObject({ balance: 22, owned: { 'linen-box': 2 } });
   });
 
@@ -284,6 +285,66 @@ describe('purchases on a shared or interrupted device', () => {
     expect(v.shop.read(v.session).balance).toBeNull();
     expect(buy(v)).toBe(false);
     expect(await records()).toBe(before);
+  });
+});
+
+describe('when a piece counts as kept', () => {
+  it('waits until the device holds it', async () => {
+    await keep(record(0));
+    const v = await visit();
+    const kept = vi.fn();
+    expect(buy(v, box, kept)).toBe(true);
+    expect(v.shop.read(v.session).owned['linen-box']).toBe(1);
+    while (!kept.mock.calls.length) {
+      expect(v.session.real.hasUnsavedChanges.peek()).toBe(true);
+      await Promise.resolve();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    expect((await stored()).owned).toEqual({ 'linen-box': { count: 1, paid: 4 } });
+    expect(kept).toHaveBeenCalledOnce();
+  });
+
+  it('waits through an interrupted write for the retry that stores it', async () => {
+    await keep(record(0));
+    const v = await visit();
+    const original = IDBObjectStore.prototype.put;
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, at) {
+      const request = original.call(this, value, at);
+      request.addEventListener('success', () => { try { this.transaction.abort(); } catch { /* Already over. */ } });
+      return request;
+    });
+    const kept = vi.fn();
+    expect(buy(v, box, kept)).toBe(true);
+    await vi.waitFor(() => expect(v.session.real.writeFailed.peek()).toBe(true));
+    expect(kept).not.toHaveBeenCalled();
+    put.mockRestore();
+    expect(await v.session.real.retryStorage()).toBe(true);
+    expect(kept).toHaveBeenCalledOnce();
+    expect((await stored()).owned).toEqual({ 'linen-box': { count: 1, paid: 4 } });
+  });
+
+  it('answers at once, and once, in a visit that is not reaching the device', async () => {
+    await keep(record(0));
+    const connect = vi.fn(connectSaveDb);
+    const v = await visit({ connect });
+    connect.mock.calls[0]![0]('terminated');
+    const kept = vi.fn();
+    expect(buy(v, box, kept)).toBe(true);
+    expect(kept).toHaveBeenCalledOnce();
+    expect(await v.session.real.retryStorage()).toBe(true);
+    expect(kept).toHaveBeenCalledOnce();
+    v.session.enterSandbox();
+    expect(buy(v, book, kept)).toBe(true);
+    expect(kept).toHaveBeenCalledTimes(2);
+  });
+
+  it('says nothing for an offer that is not taken', async () => {
+    await keep(record(0));
+    const v = await visit();
+    const kept = vi.fn();
+    expect(v.shop.buy(v.session, { ...offer(v.shop.read(v.session), box), owned: 1 }, kept)).toBe(false);
+    await v.session.real.flush();
+    expect(kept).not.toHaveBeenCalled();
   });
 });
 
