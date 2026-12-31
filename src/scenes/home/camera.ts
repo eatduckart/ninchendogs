@@ -640,6 +640,14 @@ export function roomFraming(near: CameraFit, far: CameraFit, aspect: number, lay
   return followFraming(near, far, aspect, layout, roomSubjects(layout), options);
 }
 
+/**
+ * On a screen wider than tall the nearest view stands low and close: a dog trotting to the front edge
+ * goes down the picture by about a fifth of its height a second, sooner than the view can start back.
+ * There the follow keeps this much more floor below the dogs (a share of the height), goes by a dog's
+ * pace of the last moment, and looks ahead for them while a toss holds the view too.
+ */
+const WIDE_FLOOR = 0.02;
+
 /** Closer to the goal than this (and slower), an eased value has arrived. */
 const SETTLED_EPS = 1e-4;
 
@@ -857,6 +865,10 @@ function zoomRates(near: CameraFit, far: CameraFit, aspect: number, layout: Home
  * change (a new screen shape) is a cut.
  */
 export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDirector {
+  /** The same follow on a wide screen (WIDE_FLOOR). */
+  const onWide: FollowOptions = {
+    ...options, safe: { ...options.safe, bottom: options.safe.bottom - WIDE_FLOOR }, lowLine: options.lowLine - WIDE_FLOOR,
+  };
   let snapNext = true;
   let zoom: Eased = { value: 1, velocity: 0 };
   let slide: Eased = { value: 0, velocity: 0 };
@@ -941,6 +953,10 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         fitted = null;
       }
       const { near, far, room, reach } = fitsFor(a, frame.layout);
+      const wide = a > 1;
+      // Controls taller than usual already keep more floor clear.
+      const follows = wide && bounds === options ? onWide : options;
+      const safe = bounds === options ? follows.safe : bounds.safe;
       const dt = Math.min(0.1, Math.max(0, frame.dt));
       const reduced = frame.reducedMotion;
       // Leaving reduced motion, the camera aims afresh from where the camera stands.
@@ -958,12 +974,12 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         const uz = before.uz + ((s.z - before.z) / dt - before.uz) * blend;
         return { x: s.x, z: s.z, ux, uz, vx: before.vx + (ux - before.vx) * blend, vz: before.vz + (uz - before.vz) * blend };
       });
-      const speeds = paces.map((p) => Math.hypot(p.vx, p.vz));
       const { floor } = frame.layout;
       const heading = frame.subjects.map((s, i) => {
-        const { vx = 0, vz = 0 } = paces[i] ?? {};
+        const pace = paces[i];
+        const vx = (wide ? pace?.ux : pace?.vx) ?? 0, vz = (wide ? pace?.uz : pace?.vz) ?? 0;
         // Only pace above a stroll's start counts: a dog shuffling on the spot is heading nowhere.
-        const speed = speeds[i] ?? 0;
+        const speed = Math.hypot(vx, vz);
         const ahead = speed > options.leadFrom ? (options.lead * (speed - options.leadFrom)) / speed : 0;
         return { ...s, x: clamp(s.x + vx * ahead, floor.minX, floor.maxX), z: clamp(s.z + vz * ahead, floor.minZ, floor.maxZ) };
       });
@@ -971,7 +987,7 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
       const points = framed.flatMap((s) => subjectPoints(s));
       wideAsked = reduced || !!frame.widen;
       if (!frame.hold || snapNext || reduced || !goal) givingWay = false;
-      else if (!inside(blendFit(near, far, zoom.value, slide.value, rise.value), a, frame.subjects.flatMap((s) => subjectPoints(s)), options.safe)) givingWay = true;
+      else if (!inside(blendFit(near, far, zoom.value, slide.value, rise.value), a, wide ? points : frame.subjects.flatMap((s) => subjectPoints(s)), follows.safe)) givingWay = true;
       else if (zoom.velocity === 0 && slide.velocity === 0 && rise.velocity === 0
         && zoom.value === goal.zoom && slide.value === goal.pan && rise.value === goal.lift) givingWay = false;
       if ((frame.hold || frame.still) && !givingWay && !snapNext && !reduced && goal) {
@@ -1018,7 +1034,7 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
       } else {
         // Giving way under a toy in the air, the places it comes down count too, and the view never comes nearer.
         const kept = givingWay ? [...framed, ...(frame.landing ?? []).map(landingSubject)] : framed;
-        const follow = followFraming(near, far, a, frame.layout, kept, options);
+        const follow = followFraming(near, far, a, frame.layout, kept, follows);
         const nearest = bounds === options ? follow : aboveHud(follow, near, far, a, frame.layout, kept.flatMap((s) => subjectPoints(s)), bounds);
         const needed = givingWay && nearest.zoom < zoom.value ? { ...nearest, zoom: zoom.value } : nearest;
         if (givingWay) closerFor = offCentreFor = 0;
@@ -1035,8 +1051,8 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
           const differs = needed.zoom - goal.zoom > options.reaimZoom
             || Math.abs(needed.pan - goal.pan) > options.reaimPan
             || goal.lift - needed.lift > options.reaimLift;
-          const nearEdge = !inside(held, a, framed.flatMap((s) => subjectPoints(s, options.comfortRoom)), bounds.safe) && differs;
-          if (!inside(held, a, points, bounds.safe) || nearEdge || closerFor >= options.closerAfter || offCentreFor >= options.recentreAfter) {
+          const nearEdge = !inside(held, a, framed.flatMap((s) => subjectPoints(s, options.comfortRoom)), safe) && differs;
+          if (!inside(held, a, points, safe) || nearEdge || closerFor >= options.closerAfter || offCentreFor >= options.recentreAfter) {
             goal = needed;
             returningFromHud = false;
             closerFor = 0;
@@ -1060,7 +1076,7 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         const now = blendFit(near, far, zoom.value, slide.value, rise.value);
         let want = 0;
         frame.subjects.forEach((s, i) => {
-          const room = roomInside(now, a, subjectPoints(s), bounds.safe);
+          const room = roomInside(now, a, subjectPoints(s), safe);
           // Already past the safe edge (the view fell behind): hurry, moving or not.
           const past = clamp(-room / 0.02, 0, 1);
           // Pace averaged once: a dog setting off is noticed within a moment.
