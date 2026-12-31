@@ -1,5 +1,6 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import type { PointLight } from '@babylonjs/core/Lights/pointLight';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameFeatures } from '../../config/gates';
@@ -50,6 +51,23 @@ describe('a room that changes while it is on screen', () => {
       expect(live.casters()).toEqual(opened.casters());
     }
     expect([live.scene.materials.length, live.scene.textures.length, live.scene.lights.length]).toEqual(counts);
+  });
+
+  it('has every new piece ready for the shadow map before the next draw', () => {
+    const { scene, home } = build(HOME);
+    const before = new Set(scene.meshes);
+    const asked = vi.spyOn(Mesh.prototype, 'isReady');
+    for (const next of [shelf, box, HOME]) {
+      asked.mockClear();
+      home.setLayout(next);
+      const made = scene.meshes.filter((m) => !before.has(m));
+      expect(made.length).toBeGreaterThan(0);
+      for (const mesh of made) {
+        expect(asked.mock.contexts).toContain(mesh);
+        before.add(mesh);
+      }
+    }
+    asked.mockRestore();
   });
 
   it('keeps the light of the lamps on the same rug', () => {

@@ -474,6 +474,8 @@ export function createHomeScene(scene: Scene, opening: HomeLayout, quality: Qual
       woven = mergeByMaterial(furniture(scene, layout, materials, 'floor'), 'floor', true);
       for (const mesh of standing) lighting.add(mesh);
       for (const mesh of before) lighting.remove(mesh);
+      // A mesh first asked at the shadow map answers one draw late, and every shadow under the furniture would blink.
+      for (const mesh of [...standing, ...woven]) mesh.isReady(true);
       // The materials are the room's own and stay.
       for (const mesh of [...before, ...flat]) mesh.dispose(false, false);
       if (rug) {
