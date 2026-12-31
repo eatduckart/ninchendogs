@@ -314,13 +314,12 @@ describe('hand lifts in the ordinary room', () => {
     expect(ends[0]).toEqual(ends[1]);
   });
 
-  // Same-view roster changes can keep a previous key timer (2026-12-26).
-  // Check the intent sequence again when that timer changes on main.
+  // A key's timer stays behind with the home it was pressed in (issue 55, S36).
   it.each([
-    { keyAt: 30, extend: false, endAt: 120 }, // 400 ms into the hand stroke.
-    { keyAt: 80, extend: false, endAt: 170 }, // More than 1.2 s into it.
-    { keyAt: 30, extend: true, endAt: 182 },
-  ])('keeps a pending key out of a new hand stroke through frame $endAt', async ({ keyAt, extend, endAt }) => {
+    { keyAt: 30, again: false }, // Its end would have come 400 ms into the hand stroke.
+    { keyAt: 80, again: false }, // Or more than 1.2 s into it.
+    { keyAt: 30, again: true },
+  ])('a key from the earlier home leaves the next clear stroke alone (key at frame $keyAt, pressed again here $again)', async ({ keyAt, again }) => {
     const r = await room();
     r.hand(b, 'start');
     r.frames(1, keyAt);
@@ -329,30 +328,32 @@ describe('hand lifts in the ordinary room', () => {
     r.hand(b, 'end', 'lift');
     r.game.actions.setWhoIsHome([a]);
     r.frames(91, 92);
-    if (extend) r.game.actions.pet(a);
+    if (again) r.game.actions.pet(a);
     r.frames(93, 96);
     expect(r.lifts()).toEqual([]);
     r.hand(a, 'start');
-    r.frames(97, endAt - 1);
+    r.frames(97, 181);
     const ends = () => sentIntents().filter(i => i.kind === 'pet' && i.phase === 'end');
     expect(ends()).toHaveLength(0);
-    r.frames(endAt, endAt + 1);
-    expect(ends()).toHaveLength(1);
+    r.frames(182, 183);
+    expect(ends()).toHaveLength(again ? 1 : 0);
     r.hand(a, 'move');
-    r.frames(endAt + 2, 186);
+    r.frames(184, 186);
     r.hand(a, 'end', 'lift');
     r.frames(187, 192);
-    expect(r.lifts()).toEqual([]);
+    // A key pressed in this home still overlaps the hand, so that stroke stays quiet.
+    const first = again ? [] : [[a, 1500]];
+    expect(r.lifts()).toEqual(first);
 
     // Both endpoints of this next stroke fall on whole milliseconds.
     r.hand(a, 'start');
     r.frames(193, 282);
     r.hand(a, 'end', 'lift');
     r.frames(283, 286);
-    expect(r.lifts()).toEqual([[a, 1500]]);
+    expect(r.lifts()).toEqual([...first, [a, 1500]]);
   });
 
-  it('keeps the guest input sequence when an old key ends under a new hand', async () => {
+  it('keeps the guest input sequence to the new hand alone after an earlier key', async () => {
     const r = await room(false);
     r.game.actions.pet(a);
     r.frames(1, 6);
@@ -366,11 +367,11 @@ describe('hand lifts in the ordinary room', () => {
     r.frames(103, 110);
     expect(r.calls.every(args => args.length === 4)).toBe(true);
     expect(sentIntents().filter(i => i.kind === 'pet').map(i => [i.phase, i.strokeSpeed])).toEqual([
-      ['start', 120], ['start', 80], ['end', 120], ['move', 80], ['end', 80],
+      ['start', 120], ['start', 80], ['move', 80], ['end', 80],
     ]);
   });
 
-  it('keeps an earlier key separate even if a hand from that home lifts first', async () => {
+  it('lets an earlier key go with its home once a hand from there lifts', async () => {
     const r = await room();
     r.hand(a, 'start');
     r.frames(1, 80);
@@ -383,11 +384,11 @@ describe('hand lifts in the ordinary room', () => {
     r.frames(97, 186);
     r.hand(a, 'end', 'lift');
     r.frames(187, 192);
-    expect(r.lifts()).toEqual([]);
+    expect(r.lifts()).toEqual([[a, 1500]]);
 
     r.game.actions.pet(a);
     r.frames(193, 286);
-    expect(r.lifts()).toEqual([[a, 1500]]);
+    expect(r.lifts()).toEqual([[a, 1500], [a, 1500]]);
   });
 
   it.each([
@@ -431,6 +432,72 @@ describe('hand lifts in the ordinary room', () => {
     r.hand(b, 'end', 'lift');
     r.frames(91, 96);
     expect(r.lifts()).toEqual([[a, 1200]]);
+  });
+});
+
+describe('a Pet key still counting when who is home changes', () => {
+  const dog = PACKS[1].id;
+  const CHANGE = 90;
+  const HAND = 96;
+  const LIFT = HAND + 90;
+
+  /** The key at one frame, the group at another, then one hand stroke of 1.5 s, at 60 frames a second. */
+  async function stroke({ key, change = true, devMode = false }: { key: number | null; change?: boolean; devMode?: boolean }) {
+    const { game } = await harness({ devMode });
+    const under: { contact: boolean; pats: number; care: number }[] = [];
+    for (let f = 0; f <= LIFT + 6; f++) {
+      if (f === key) game.actions.pet(dog);
+      if (f === CHANGE && change) game.actions.setWhoIsHome([dog]);
+      const at = f - HAND;
+      const send = (phase: 'start' | 'move' | 'end') => gestureSink!({ kind: 'pet', dog, phase, region: 'back', strokeSpeed: 80 });
+      if (at === 0) send('start');
+      else if (f === LIFT) send('end');
+      else if (at > 0 && f < LIFT && at % 6 === 0) send('move');
+      const before = vi.mocked(sim.stepWorld).mock.results.length;
+      frameCallback?.(f * 1000 / 60);
+      if (at < 0 || f >= LIFT) continue;
+      for (const { value } of vi.mocked(sim.stepWorld).mock.results.slice(before)) {
+        const world = value as World;
+        under.push({
+          contact: world.dogs[dog]!.petting !== null,
+          pats: world.events.filter(e => e.kind === 'cue' && e.cue === 'pat').length,
+          care: world.playerCare ?? 0,
+        });
+      }
+    }
+    expect(created).toHaveLength(1);
+    const touched = under.slice(under.findIndex(s => s.contact));
+    const sum = (of: 'pats' | 'care') => under.reduce((total, s) => total + s[of], 0);
+    return { without: touched.filter(s => !s.contact).length, pats: sum('pats'), care: sum('care') };
+  }
+
+  it.each([
+    { name: 'no key', key: null },
+    { name: 'a key 1 s before', key: 30 },
+    { name: 'a key 0.17 s before', key: 80 },
+  ])('one hand stroke is one stroke from touch to lift · $name', async ({ key }) => {
+    expect(await stroke({ key })).toEqual({ without: 0, pats: 1, care: 1 });
+  });
+
+  it('with the group unchanged, a key and a hand on one dog still count as the two strokes they are', async () => {
+    expect(await stroke({ key: 30, change: false })).toMatchObject({ care: 1, pats: 1 });
+  });
+
+  it('a key pressed after the change starts and ends as usual', async () => {
+    const { game } = await harness();
+    const frames = (first: number, through: number) => {
+      for (let f = first; f <= through; f++) frameCallback?.(f * 1000 / 60);
+    };
+    const phases = () => sentIntents().flatMap(i => i.kind === 'pet' ? [i.phase] : []);
+    game.actions.pet(dog);
+    frames(0, 10);
+    game.actions.setWhoIsHome([dog]);
+    frames(11, 20);
+    game.actions.pet(dog);
+    frames(21, 109);
+    expect(phases()).toEqual(['start', 'start']);
+    frames(110, 112);
+    expect(phases()).toEqual(['start', 'start', 'end']);
   });
 });
 
