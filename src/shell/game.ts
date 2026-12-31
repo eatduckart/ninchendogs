@@ -206,6 +206,8 @@ export function createGame(deps: GameDeps): Game {
   /** The saved room last looked at in that record, and whether it still waits for someone to step aside. */
   let roomSeen: unknown;
   let roomWaits = false;
+  /** The room on screen is this record's: its own, or the usual one in place of a room it cannot show. */
+  let roomIsOurs = false;
   let roomLookAt = 0;
   const recordNow = () => [saves?.active(), saves?.revision];
 
@@ -214,6 +216,17 @@ export function createGame(deps: GameDeps): Game {
     if (!saves || loaded?.features['home.arrange'] !== 'on') return null;
     const store = saves.active();
     return store.walletBalance() === null ? null : store;
+  }
+
+  /**
+   * Reading has ended without the whole record: a newer version saved it, or this device could not open it.
+   * A sandbox over such a record is held as well. False while a record is still on its way.
+   */
+  function recordHeldBack(): boolean {
+    if (!saves || loaded?.features['home.arrange'] !== 'on') return false;
+    const { real } = saves;
+    const ended = real.walletBalance() !== null || !!real.unavailableReason.peek() || real.writeFailed.peek();
+    return ended && saves.active().walletBalance() === null;
   }
 
   /** The dogs, toys and everything under way carry on in the new plan. */
@@ -254,6 +267,10 @@ export function createGame(deps: GameDeps): Game {
    * sandbox) closes the tray first, so nothing arranged for one is ever kept for the other. Within a
    * record, a room that arrives from another device or tab, or a loaded copy, is shown once nobody is in
    * its way. With the tray open it stays open, and the next step builds on the room that arrived.
+   *
+   * Nobody sees the room of the record before theirs. One held back, or whose room does not fit this home,
+   * shows the usual room as a load does, and is followed if it completes later. While it is only still
+   * opening, the room stays as it is.
    */
   function keepUp(): void {
     const record = recordNow();
@@ -261,22 +278,33 @@ export function createGame(deps: GameDeps): Game {
       roomOf = record;
       roomSeen = undefined;
       roomWaits = false;
+      roomIsOurs = false;
+      arrangedFor = null;
       stopArranging();
     }
     const save = roomStore()?.current();
-    if (!save) return;
-    const { placement } = withWallet(save);
+    if (!save && (roomIsOurs || !recordHeldBack())) return;
+    const placement = save ? withWallet(save).placement : null;
     if (placement === roomSeen && (!roomWaits || frameTime < roomLookAt)) return;
     roomSeen = placement;
     roomWaits = false;
-    const { placed } = savedRoom(save);
-    if (sameRoom(placed, ctx.layout.placed ?? [])) return;
-    // One that does not fit this home stays in the save, and the room stays as it is.
-    const radii = [deps.packs().map((p) => p.radius), radiiHome()].find((all) => validate(HOME, placed, { owned: roomOwned(), radii: all }).ok);
-    if (!radii) return;
+    const everyone = [deps.packs().map((p) => p.radius), radiiHome()];
+    const fitting = (list: Arrangement) => everyone.find((all) => validate(HOME, list, { owned: roomOwned(), radii: all }).ok);
+    let placed: Arrangement = placement?.placed ?? [], radii = fitting(placed);
+    if (!radii) {
+      // It stays in the save. A room of this record's own that is already on screen stays as well.
+      if (roomIsOurs) return;
+      placed = [];
+      radii = everyone[0];
+    }
+    if (sameRoom(placed, ctx.layout.placed ?? [])) {
+      roomIsOurs = true;
+      return;
+    }
     const check = toyOnItsWay() ? null : arrange(HOME, placed, { ...company(), radii });
     if (check?.ok) {
       useLayout(check.layout);
+      roomIsOurs = true;
       arranging.follow();
     } else {
       roomWaits = true;

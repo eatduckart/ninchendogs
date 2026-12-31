@@ -10,10 +10,10 @@ import type { DogPack } from '../dogs/types';
 import type { GameView, GameViewOptions } from '../engine/types';
 import { attachGestures } from '../input/gestures';
 import { addPiece, applyEvents } from '../save/apply';
-import { connectSaveDb } from '../save/db';
+import { connectSaveDb, lastGoodKey, STORE_NAME, type SaveCloseReason } from '../save/db';
 import { exportText, parseExportText } from '../save/exportFile';
 import { emptySave } from '../save/schema';
-import { openMemoryStore, openSaveStore, type SaveStore } from '../save/store';
+import { openMemoryStore, openSaveStore, type SaveStore, type SaveStoreOptions } from '../save/store';
 import * as sim from '../sim';
 import { fakePack } from '../sim/testing';
 import { PIECES } from '../game/items';
@@ -27,7 +27,7 @@ import { withWallet } from '../save/wallet';
 import { savedRoom } from './arranging';
 import { createGame, type Game, type GameDeps } from './game';
 import { BOOTING_HUD } from './hudModel';
-import { createSaveSession, type SaveSession } from './saveSession';
+import { createSaveSession, playerKey, type SaveSession } from './saveSession';
 import { TOSS_STILL_WAIT_MS, TOSS_VIEW_WAIT_MS } from './tossQueue';
 
 const created: {
@@ -113,15 +113,16 @@ interface Harness {
 let frameCallback: FrameRequestCallback | null = null;
 let clock = 0;
 
-async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, arrangement, store, packs = PACKS }: {
+async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, arrangement, store, connect, packs = PACKS }: {
   waitForPhase?: boolean;
   arrangement?: GameDeps['arrangement'];
   store?: SaveStore;
+  connect?: SaveStoreOptions['connect'];
   packs?: readonly DogPack[];
 } = {}): Promise<Harness> {
   const hud = signal<HudModel>(BOOTING_HUD);
   const settings = signal({ ...DEFAULT_SETTINGS, ...initial });
-  const session = createSaveSession(store ?? openMemoryStore(emptySave('device-a', 'build-1', 0), writer), writer);
+  const session = createSaveSession(store ?? openMemoryStore(emptySave('device-a', 'build-1', 0), writer), { ...writer, connect });
   const audio = { unlock: vi.fn(), applySettings: vi.fn(), play: vi.fn(), startMusic: vi.fn(), stopMusic: vi.fn(), suspend: vi.fn(), resume: vi.fn() };
   const canvas = document.createElement('canvas');
   const fresh = vi.fn(() => document.createElement('canvas'));
@@ -843,6 +844,172 @@ describe('the running game', () => {
         show(h, [box]);
         expect(active(h).placed).toEqual([middle]);
         expect(h.hud.value.canArrange).toBe(true);
+      });
+
+      describe('an arriving record shows its own room or the usual one, never the room before it', () => {
+        const misfit = { ...shelf, cell: { x: 0, z: 2 } };
+        /** This device's storage, as the next record to open finds it. */
+        const device = { storage: 'open' as 'open' | 'late' | 'closed', let: () => {} };
+        const connect: SaveStoreOptions['connect'] = async (closed) => {
+          if (device.storage === 'closed') return null;
+          if (device.storage === 'late') await new Promise<void>((resolve) => { device.let = resolve; });
+          return connectSaveDb(closed);
+        };
+        const shown = () => lastCtx().layout.placed ?? [];
+        const settle = async (h: Harness) => {
+          for (let i = 0; i < 8; i++) { h.play(0.2); await new Promise((resolve) => setTimeout(resolve, 0)); }
+        };
+
+        /** A box on screen with the tray open. The next record holds `theirs` on this device, or one only a newer version reads. */
+        async function visit(way: Way, theirs: Parameters<typeof arrangeRoom>[1] | 'newer') {
+          setGateOverride('home.arrange', 'on');
+          device.storage = 'open';
+          const guest = way === 'guest';
+          const before = await harness({ devMode: true }, { store: await openSaveStore('main', writer) });
+          await before.session.selectPlayer('main', guest ? null : 'player-b');
+          if (theirs !== 'newer') furnish(before, theirs, 9_000);
+          else before.session.real.update((s) => applyEvents(s, [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 1_000));
+          expect((await before.session.real.flushDurable()).ok).toBe(true);
+          const key = guest ? before.session.real.guestKey('main')! : playerKey('main', 'player-b');
+          const h = await harness({ devMode: true }, { store: guest ? await openSaveStore('main', writer) : openMemoryStore(emptySave('device-a', 'build-1', 0), writer), connect });
+          if (way !== 'sign-in') await h.session.selectPlayer('main', 'player-a');
+          furnish(h, [box], 5_000);
+          show(h, [box]);
+          if (theirs === 'newer') {
+            const db = (await connectSaveDb(() => undefined))!;
+            for (const at of [key, lastGoodKey(key)]) await db.put(STORE_NAME, { schema: 99 } as unknown as Save, at);
+            db.close();
+          }
+          h.game.actions.arrange({ kind: 'open' });
+          h.game.actions.arrange({ kind: 'pick', piece: 'linen-box', copy: 1 });
+          expect(h.hud.value.arranging?.held).toMatchObject({ inRoom: true });
+          return h;
+        }
+        /** Another player, a player to the guest, a guest who signs in, and the sandbox over a record that has just arrived. */
+        type Way = 'player' | 'guest' | 'sign-in' | 'sandbox';
+        const WAYS: readonly Way[] = ['player', 'guest', 'sign-in', 'sandbox'];
+        const arrive = async (h: Harness, way: Way) => {
+          const ready = h.session.selectPlayer('main', way === 'guest' ? null : 'player-b');
+          if (device.storage !== 'late') await ready;
+          if (way === 'sandbox') h.game.dev.enterSandbox();
+          await ready;
+        };
+
+        it.each(WAYS)('%s, complete: its own room, the usual one for one never arranged or one that does not fit', async (way) => {
+          for (const [theirs, seen] of [[[shelf, runner], [shelf, runner]], [[], []], [[misfit], []]] as const) {
+            vi.stubGlobal('indexedDB', new IDBFactory());
+            const h = await visit(way, theirs);
+            await arrive(h, way);
+            await settle(h);
+            expect(shown()).toEqual(seen);
+            expect(h.hud.value).toMatchObject({ arranging: null, canArrange: true });
+            // Whatever the screen shows, the record keeps its own list until the player makes a choice.
+            expect(active(h).placed).toEqual(theirs);
+          }
+        });
+
+        it.each(WAYS)('%s, still opening: nothing changes until it has opened, then its room', async (way) => {
+          const h = await visit(way, [shelf, runner]);
+          device.storage = 'late';
+          const ready = arrive(h, way);
+          await settle(h);
+          expect(shown()).toEqual([box]);
+          expect(h.hud.value).toMatchObject({ arranging: null, canArrange: false });
+          device.storage = 'open';
+          device.let();
+          await ready;
+          await settle(h);
+          if (way === 'sandbox') {
+            // It began from part of a record, so it waits for a deliberate reset.
+            expect(shown()).toEqual([]);
+            h.game.dev.resetSandbox();
+            await settle(h);
+          }
+          expect(shown()).toEqual([shelf, runner]);
+          expect(h.hud.value.canArrange).toBe(true);
+        });
+
+        it.each(WAYS)('%s, held by a newer version: the usual room, and nothing to arrange', async (way) => {
+          const h = await visit(way, 'newer');
+          await arrive(h, way);
+          await settle(h);
+          expect(h.session.real.unavailableReason.peek()).toBe('newer');
+          expect(shown()).toEqual([]);
+          expect(h.hud.value).toMatchObject({ arranging: null, canArrange: false });
+          h.game.actions.arrange({ kind: 'open', bring: 'linen-box' });
+          expect(h.hud.value.arranging).toBeNull();
+        });
+
+        it.each(WAYS)('%s, storage closed: the usual room, then its own once the storage opens', async (way) => {
+          const h = await visit(way, [shelf, runner]);
+          device.storage = 'closed';
+          await arrive(h, way);
+          await settle(h);
+          expect(shown()).toEqual([]);
+          expect(h.hud.value).toMatchObject({ arranging: null, canArrange: false });
+          device.storage = 'open';
+          expect(await h.session.real.retryStorage()).toBe(true);
+          if (way === 'sandbox') h.game.dev.resetSandbox();
+          await settle(h);
+          expect(shown()).toEqual([shelf, runner]);
+          expect(h.hud.value.canArrange).toBe(true);
+        });
+
+        it('waits for a dog on the runner before the usual room comes back', async () => {
+          const h = await visit('player', 'newer');
+          const w = h.game.dev.world().dogs as Record<string, DogState>, [dog] = h.game.dev.world().order as [string];
+          h.game.actions.arrange({ kind: 'done' });
+          const { real } = h.session;
+          real.joinCopy(arrangeRoom(real.current(), [{ ...runner, cell: { x: 3, z: 3 } }], Date.now() + 60_000));
+          show(h, [{ ...runner, cell: { x: 3, z: 3 } }]);
+          const free = w[dog]!.pos;
+          const stand = (pos: { x: number; z: number }) => {
+            const dogs = h.game.dev.world().dogs as Record<string, DogState>;
+            dogs[dog] = { ...dogs[dog]!, pos, posture: 'nap', posturePhase: 'hold' };
+          };
+          stand({ x: 1.05, z: 0.8 });
+          await arrive(h, 'player');
+          await settle(h);
+          expect(shown()).toHaveLength(1);
+          stand(free);
+          h.play(1.2);
+          expect(shown()).toEqual([]);
+        });
+
+        it('keeps the room of a player whose own record is taken over by a newer version', async () => {
+          setGateOverride('home.arrange', 'on');
+          let close!: (reason?: SaveCloseReason) => void;
+          const h = await harness({ devMode: true }, { connect: (closed) => { close = closed; return connectSaveDb(closed); } });
+          await h.session.selectPlayer('main', 'player-a');
+          furnish(h, [box], 5_000);
+          show(h, [box]);
+          close('blocking');
+          expect(h.session.real.unavailableReason.peek()).toBe('newer');
+          show(h, [box]);
+          expect(h.hud.value.canArrange).toBe(false);
+        });
+
+        it('offers places for everyone who lives here again after a visit whose room was still waiting', async () => {
+          setGateOverride('home.arrange', 'on');
+          const before = await harness({ devMode: true });
+          await before.session.selectPlayer('main', 'player-b');
+          before.session.real.update((s) => arrangeRoom({ ...withWallet(s), owned: { 'low-shelf': { count: 1, paid: 2 } } }, [shelf], 9_000));
+          expect((await before.session.real.flushDurable()).ok).toBe(true);
+          const h = await harness({ devMode: true, whoIsHome: ['dog-b'] });
+          await h.session.selectPlayer('main', 'player-a');
+          furnish(h, [box], 5_000);
+          show(h, [box]);
+          const dogs = h.game.dev.world().dogs as Record<string, DogState>, [dog] = h.game.dev.world().order as [string], { pos } = dogs[dog]!;
+          dogs[dog] = { ...dogs[dog]!, pos: { x: 1.05, z: 0.8 }, posture: 'nap', posturePhase: 'hold' };
+          await h.session.selectPlayer('main', 'player-b');
+          show(h, [box]);
+          await h.session.selectPlayer('main', 'player-a');
+          (h.game.dev.world().dogs as Record<string, DogState>)[dog] = { ...h.game.dev.world().dogs[dog]!, pos };
+          show(h, [box]);
+          h.game.actions.arrange({ kind: 'open' });
+          // With one dog home a bed could move. With both it could not.
+          expect(h.hud.value.arranging?.room).toEqual([{ piece: 'linen-box', copy: 1 }]);
+        });
       });
 
       it('keeps the arranged room for everyone who lives here, whoever is home today', async () => {
