@@ -51,6 +51,17 @@ function stillThere(at: Vec2, pack: DogPack, from: HomeLayout, to: HomeLayout): 
   return distance(reachablePoint(at, pack.radius, to), at) < 1e-3;
 }
 
+/**
+ * A turn beside a lying toy is seen through, as it ends facing the player and clear of the toy (brain.ts turnRoom and
+ * turnPastToys). Let go part-way, the dog could stand with its back turned, or sit down over the toy. Only a step the
+ * new plan has taken is looked for again.
+ */
+function turnOn(turn: Mind['turnStep'], pack: DogPack, layout: HomeLayout): Mind['turnStep'] {
+  const open = (at: Vec2 | null | undefined): Vec2 | null => (at && distance(reachablePoint(at, pack.radius, layout), at) < 1e-3 ? at : null);
+  if (turn?.over) return { ...turn, to: open(turn.to), then: open(turn.then) };
+  return turn && (!turn.to || open(turn.to)) ? turn : null;
+}
+
 export function relayout(world: World, from: HomeLayout, ctx: SimContext): World {
   if (from === ctx.layout) return world;
   const dogs = { ...world.dogs };
@@ -61,7 +72,7 @@ export function relayout(world: World, from: HomeLayout, ctx: SimContext): World
     const kept = ahead(mind.routine).every((at) => stillThere(at, pack, from, ctx.layout));
     // A way round and a wait short of a goal were worked out on the earlier floor.
     const next: Mind = {
-      ...mind, via: null, stuck: null, turnStep: null,
+      ...mind, via: null, stuck: null, turnStep: turnOn(mind.turnStep, pack, ctx.layout),
       routine: kept ? mind.routine : letGo(mind.routine, world.t),
     };
     dogs[id] = { ...dog, mind: next } as SimDog;

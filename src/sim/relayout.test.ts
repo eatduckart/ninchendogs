@@ -6,12 +6,17 @@ import { emptySave } from '../save/schema';
 import type { Save } from '../save/types';
 import { arrange, buildLayout, clearNow, offers, type Company } from '../scenes/home/arrangement';
 import { HOME, type HomeLayout } from '../scenes/home/layout';
-import { distance } from './math';
+import { DOG_PACKS } from '../dogs/registry';
+import type { DogPack } from '../dogs/types';
+import { clearance, footprint, pawsOf } from './footprint';
+import { angleDelta, distance, forwardOf, headingTo } from './math';
+import { viewerPoint } from './plan';
 import { relayout, occupants } from './relayout';
 import { draws, report, robotHome, robotPlayer, switchesFor, watchRules } from './robot';
 import type { Mind, Routine, SimDog, SimWorld } from './state';
 import { fakeContext, fakePack } from './testing';
-import { SIM_HZ, type SimContext } from './types';
+import { TOY_SIZE_M } from './tossPath';
+import { SIM_HZ, type SimContext, type Vec2 } from './types';
 import { createWorld, stepWorld } from './world';
 
 const on = { 'home.arrange': 'on' } as const;
@@ -116,6 +121,73 @@ describe('changing the floor plan while play goes on', () => {
     expect(next.dogs['dog-a']!.mind.routine).toMatchObject({ kind: 'toy', stage: 'slip', points: [] });
     const step = stepWorld(next, [], ctx) as SimWorld;
     expect(step.dogs['dog-a']).toMatchObject({ holding: 'ball', mind: { routine: { kind: 'toy', stage: 'play' } } });
+  });
+
+  describe('a piece set down as a dog turns beside a lying toy', () => {
+    const home = fakeContext(DOG_PACKS, { features: on }), roster = DOG_PACKS.map((p) => p.id), radii = DOG_PACKS.map((p) => p.radius);
+    const pieces = [{ ...box, cell: { x: 3, z: 3 } }, box, { ...box, piece: 'striped-runner', cell: { x: 3, z: 3 } }] as const;
+    const away = (d: SimDog) => Math.abs(angleDelta(headingTo(d.pos, viewerPoint(HOME)), d.heading)) * 180 / Math.PI;
+
+    /** `pack` by the front squares, `off` degrees from the viewer, a toy `side` m to its left, and one to its right as well with `both`. */
+    function beside(pack: DogPack, at: Vec2, off: number, side: number, both: boolean, routine: object): SimWorld {
+      const base = createWorld(home, { seed: 3, roster }) as SimWorld, heading = angleDelta(0, headingTo(at, viewerPoint(HOME)) + off * Math.PI / 180), f = forwardOf(heading);
+      const dogs = Object.fromEntries(roster.map((id) => {
+        const d = base.dogs[id]!, calm = { ...d, wants: { ...d.wants, snack: 0, drink: 0 }, mind: { ...d.mind, greeted: true } };
+        return [id, id === pack.id ? { ...calm, pos: at, heading, mind: { ...calm.mind, routine: routine as Routine } } : { ...calm, pos: { x: -0.7, z: -0.2 } }];
+      }));
+      const lying = (left: number) => ({ pos: { x: at.x + f.z * left, z: at.z - f.x * left }, heldBy: null, inFlight: null });
+      return { ...base, dogs, toys: { ball: lying(side), ...(both && { rope: lying(-side) }) } };
+    }
+    const over = (w: SimWorld, pack: DogPack) => (['ball', 'rope'] as const).some((id) => {
+      const d = w.dogs[pack.id]!, toy = w.toys[id];
+      return toy && !toy.heldBy && !toy.inFlight && clearance({ pos: d.pos, heading: d.heading, footprint: pawsOf(footprint(pack, d.holding !== null)) },
+        { pos: toy.pos, heading: 0, footprint: { front: 0, rear: 0, halfWidth: TOY_SIZE_M[id] } }) < -0.01;
+    });
+
+    const idle = { kind: 'idle', until: 30 }, stay = { kind: 'player', stage: 'stay', called: false, until: 30 };
+    it.each(DOG_PACKS.map((pack) => [pack] as const))('sees the turn through: never long with its back to the player, nor settled over the toy', (pack) => {
+      let set = 0, past = 0;
+      for (const [at, routine, both] of [[{ x: 0.35, z: 0.7 }, idle, true], [{ x: 0.3, z: 0.45 }, idle, true], [{ x: 0.45, z: 0.8 }, stay, false]] as const) for (const off of [165, -165]) for (const side of [0.18, 0.22]) {
+        let w = beside(pack, at, off, side, both, routine);
+        for (let i = 0; i < 4 * SIM_HZ && !w.dogs[pack.id]!.mind.turnStep; i++) w = stepWorld(w, [], home) as SimWorld;
+        for (let i = 0; i < 6; i++) w = stepWorld(w, [], home) as SimWorld;
+        const { turnStep } = w.dogs[pack.id]!.mind;
+        if (!turnStep) continue;
+        for (const piece of pieces) {
+          const check = arrange(HOME, [piece], { owned, radii, current: HOME, ...occupants(w, home.packs) });
+          if (!check.ok) continue;
+          set++;
+          if (turnStep.over) past++;
+          const next = { ...home, layout: check.layout };
+          let now = relayout(w, HOME, next) as SimWorld, spell = 0, longest = 0, cleared = false, settled = false;
+          for (let i = 0; i < 12 * SIM_HZ; i++) {
+            now = stepWorld(now, [], next) as SimWorld;
+            const d = now.dogs[pack.id]!, on = over(now, pack);
+            spell = d.posture === 'stand' && d.speed < 0.02 && away(d) > 110 ? spell + 1 : 0;
+            longest = Math.max(longest, spell);
+            // A toy it walks up to later is another matter.
+            cleared ||= !on && !d.mind.turnStep;
+            settled ||= !cleared && on && d.posture !== 'stand';
+          }
+          const scene = `${at.x}, ${off} degrees off, ${side} m aside, ${piece.piece}`;
+          expect(longest / SIM_HZ, scene).toBeLessThanOrEqual(3.5);
+          expect(settled, scene).toBe(false);
+        }
+      }
+      expect(set).toBeGreaterThan(5);
+      expect(past).toBeGreaterThan(2);
+    }, 60_000);
+
+    it('looks again only for a step the new plan has taken', () => {
+      const turn = { to: { x: 0.2, z: 0.3 }, face: 'player', round: 1, stay: null, until: 9 } as const;
+      const kept = (turnStep: Mind['turnStep']) => after(withRoutine({ kind: 'idle', until: 9 }, {}, { turnStep })).mind.turnStep;
+      expect(kept(turn)).toEqual(turn);
+      expect(kept({ ...turn, to: null })).toEqual({ ...turn, to: null });
+      expect(kept({ ...turn, to: covered })).toBeNull();
+      // Past the toy it goes on turning where it stands.
+      expect(kept({ ...turn, to: covered, then: covered, over: true })).toEqual({ ...turn, to: null, then: null, over: true });
+      expect(kept(null)).toBeNull();
+    });
   });
 
   it('keeps the whole of a standing dog clear, nose to tail', () => {
