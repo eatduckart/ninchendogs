@@ -17,7 +17,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { usesLocalClock, type GameFeatures } from '../../config/gates';
 import type { DogId, DogPack } from '../../dogs/types';
 import { TOY_IDS, type ToyId } from '../../game/ids';
-import { isItemId, PIECES, type Placement } from '../../game/items';
+import { isItemId, PIECES, type PieceCopy, type Placement } from '../../game/items';
 import { lerpVec2, safeAlpha } from '../../engine/interpolate';
 import { freshWorldMatrix } from '../../engine/nodes';
 import { pointAt, rayBox, rayCylinder, rayPlaneY, type Ray } from '../../engine/pickGeometry';
@@ -117,7 +117,7 @@ export interface HomeScene {
   setLayout(next: HomeLayout): void;
   markPlaces(marks: ArrangeMarks | null): void;
   /** The movable piece a ray meets first, a rug or mat only where nothing stands on it, and the open floor there. */
-  pickPiece(ray: Ray): { readonly piece: Pick<Placement, 'piece' | 'copy'> | null; readonly at: Vec2 | null };
+  pickPiece(ray: Ray): { readonly piece: PieceCopy | null; readonly at: Vec2 | null };
 }
 
 /** A toy's soft shadow disc, at rest: this wide each side of its middle. */
@@ -502,7 +502,7 @@ export function createHomeScene(scene: Scene, opening: HomeLayout, quality: Qual
         ? { x: point.x, z: point.z } : null;
       const originals = (Object.keys(PIECES) as Placement['piece'][]).filter((piece) => !PIECES[piece].fixed && !isItemId(piece));
       const refs = [...(layout.placed ?? []).filter(({ piece }) => isItemId(piece)), ...originals.map((piece) => ({ piece, copy: 1 }))];
-      let best: { readonly piece: Pick<Placement, 'piece' | 'copy'>; readonly t: number } | null = null;
+      let best: { readonly piece: PieceCopy; readonly t: number } | null = null;
       for (const { piece, copy } of refs) {
         const b = standsAt(layout, { piece, copy });
         if (!b) continue;

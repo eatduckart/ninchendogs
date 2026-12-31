@@ -10,7 +10,7 @@ import type { GameFeatures } from '../config/gates';
 import type { ActionId, DogId, DogPack, MoodId, OutfitChoice } from '../dogs/types';
 import type { HudInsets } from '../game/hudInsets';
 import type { ToyId } from '../game/ids';
-import type { Placement } from '../game/items';
+import type { PieceCopy, Placement } from '../game/items';
 import type { HomeLayout } from '../scenes/home/layout';
 import type { PetRegion, TossCamera, Vec2, Vec3, World } from '../sim/types';
 
@@ -155,7 +155,7 @@ export interface ArrangeMarks {
   /** The one the step buttons are on. */
   readonly marked: Placement | null;
   /** The piece in hand, outlined where the floor plan has it. Null while it is in storage. */
-  readonly held: Pick<Placement, 'piece' | 'copy'> | null;
+  readonly held: PieceCopy | null;
 }
 
 export interface GameView {
@@ -197,7 +197,7 @@ export interface GameView {
   /** Null clears the floor. */
   markPlaces?(marks: ArrangeMarks | null): void;
   /** The movable piece under a pointer (CSS px, relative to the viewport), and the floor there. */
-  pickPiece?(clientX: number, clientY: number): { readonly piece: Pick<Placement, 'piece' | 'copy'> | null; readonly at: Vec2 | null };
+  pickPiece?(clientX: number, clientY: number): { readonly piece: PieceCopy | null; readonly at: Vec2 | null };
   /** Called on resize, fold and rotation. */
   resize(): void;
   stats(): ViewStats;

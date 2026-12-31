@@ -5,14 +5,14 @@
  */
 import type { ArrangeMarks } from '../engine/types';
 import { ITEM_IDS, type ItemId } from '../game/ids';
-import { CELL_M, isItemId, MAX_PLACED, PIECES, type Arrangement, type Placement } from '../game/items';
+import { CELL_M, isItemId, MAX_PLACED, PIECES, type Arrangement, type PieceCopy, type Placement } from '../game/items';
 import type { Save } from '../save/types';
 import { withWallet } from '../save/wallet';
 import { clearNow, offers, standsAt, type Company, type Offer, type Reason } from '../scenes/home/arrangement';
 import { boundsOf, type Bounds } from '../scenes/home/grid';
 import type { HomeLayout } from '../scenes/home/layout';
 import type { Vec2 } from '../sim/types';
-import type { ArrangeStep, ArrangingView, PieceCopy } from '../ui/types';
+import type { ArrangeStep, ArrangingView } from '../ui/types';
 
 /** A tap this far from a place still means it. A square is only about 30 px wide on a phone. */
 const SNAP_M = 1.25 * CELL_M;

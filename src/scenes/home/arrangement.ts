@@ -1,6 +1,6 @@
 /** G15. Check the complete proposed floor before changing the room. */
 import type { GameFeatures } from '../../config/gates';
-import { CELL_M, MAX_OWNED, MAX_PLACED, PIECES, isArrangement, isItemId, type Arrangement, type ItemId, type Placement } from '../../game/items';
+import { CELL_M, MAX_OWNED, MAX_PLACED, PIECES, isArrangement, isItemId, type Arrangement, type ItemId, type PieceCopy, type Placement } from '../../game/items';
 import { clearLine, isFree, perchEntry, reachablePoint, standOff } from '../../sim/navigation';
 import { besidePlayer, inFrontOfPlayer } from '../../sim/plan';
 import { lyingToys } from '../../sim/tossPath';
@@ -72,7 +72,7 @@ function authored(base: HomeLayout, p: Pick<Placement, 'piece'>): Bounds | null 
 }
 
 /** The floor a piece takes up in this plan, or null when it is not in the room. */
-export function standsAt(layout: HomeLayout, ref: Pick<Placement, 'piece' | 'copy'>): Bounds | null {
+export function standsAt(layout: HomeLayout, ref: PieceCopy): Bounds | null {
   const p = layout.placed?.find(({ piece, copy }) => piece === ref.piece && copy === ref.copy);
   return p ? boundsOf(layout, p) : authored(layout, ref);
 }

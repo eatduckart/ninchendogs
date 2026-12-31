@@ -7,7 +7,7 @@ import type { GameFeatures } from '../config/gates';
 import type { DogId, MoodId, OutfitChoice, OutfitDef } from '../dogs/types';
 import type { HudInsets } from '../game/hudInsets';
 import type { FoodId, ItemId, ToyId, WantId } from '../game/ids';
-import type { Placement } from '../game/items';
+import type { PieceCopy } from '../game/items';
 
 export type Phase = 'booting' | 'loading' | 'ready' | 'retry';
 
@@ -62,9 +62,6 @@ export interface ShopOffer {
   readonly owned: number;
 }
 
-/** G15. One piece in the room or in storage, by its permanent item or spot id. */
-export type PieceCopy = Pick<Placement, 'piece' | 'copy'>;
-
 /** While the player arranges the room. */
 export interface ArrangingView {
   /** Owned pieces that are not in the room, in the order of the shop. */
@@ -105,7 +102,7 @@ export interface HudModel {
   readonly features?: GameFeatures;
   /** Omit to keep the current reading on a patch, pass null to clear it. */
   readonly shop?: ShopView | null;
-  /** G15. True when the player owns a piece, or has one in the room, and the room can be arranged. */
+  /** G15. True when the player owns a piece and the room can be arranged. */
   readonly canArrange?: boolean;
   /** Null or absent outside arranging. Omit to keep the current reading on a patch. */
   readonly arranging?: ArrangingView | null;
