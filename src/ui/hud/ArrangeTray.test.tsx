@@ -119,6 +119,29 @@ describe('the tray', () => {
     expect(await live()).toContain('Place 3 of 3');
   });
 
+  test('reads an answer again when the same step is taken again', async () => {
+    const turned: ArrangingView = { ...holding, note: 'turned' };
+    const m = mount({ arranging: holding });
+    m.actions.arrange.mockImplementation((step) => { if (step.kind === 'turn') m.hud.value = { ...m.hud.value, arranging: m.hud.value.arranging?.note ? m.hud.value.arranging : turned }; });
+    const region = m.host.querySelector('.nd-sr-only[role="status"]')!;
+    // The line the tray opened with goes first.
+    await Promise.resolve();
+    let said = 0;
+    const watch = new MutationObserver((changes) => { said += changes.filter((c) => c.addedNodes.length > 0).length; });
+    watch.observe(region, { childList: true });
+    for (let i = 1; i <= 3; i++) {
+      click(byTestId(m.host, 'arrange-turn'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(region.textContent).toBe('Low shelf. ' + en.arrange.turned);
+      expect(said).toBe(i);
+    }
+    // Nothing is said again without a step.
+    show({ ...turned });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(said).toBe(3);
+    watch.disconnect();
+  });
+
   test('every line reads gently', () => {
     for (const { path, text } of collectStrings(en.arrange)) expect(lintText(text), path).toEqual([]);
   });

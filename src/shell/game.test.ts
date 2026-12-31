@@ -18,7 +18,7 @@ import { fakePack } from '../sim/testing';
 import { usableCamera } from '../sim/tossPath';
 import type { Intent, SimContext, ToyState, World } from '../sim/types';
 import { en } from '../strings/en';
-import type { HudModel } from '../ui/types';
+import type { ArrangeStep, HudModel } from '../ui/types';
 import { arrangeRoom } from '../save/apply';
 import { withWallet } from '../save/wallet';
 import { savedRoom } from './arranging';
@@ -480,6 +480,10 @@ describe('the running game', () => {
   describe('arranging the room (home.arrange)', () => {
     const box = { piece: 'linen-box', copy: 1, cell: { x: 4, z: 3 }, turns: 0 } as const;
     const HERE = { x: 1.2, z: 0.8 };
+    const STEPS: readonly ArrangeStep[] = [
+      { kind: 'open' }, { kind: 'open', bring: 'linen-box' }, { kind: 'bring-out', item: 'linen-box' }, { kind: 'pick', piece: 'linen-box', copy: 1 },
+      { kind: 'mark', by: 1 }, { kind: 'place' }, { kind: 'turn' }, { kind: 'put-away' }, { kind: 'let-be' }, { kind: 'done' },
+    ];
     const lastCtx = () => vi.mocked(sim.stepWorld).mock.calls.at(-1)![2];
     const active = (h: Harness) => savedRoom(h.session.active().current());
     async function arranging(on = true) {
@@ -505,8 +509,13 @@ describe('the running game', () => {
       h.session.active().update((s) => ({ ...withWallet(s), owned: { 'linen-box': { count: 1, paid: 4 } } }));
       h.session.active().update((s) => arrangeRoom(s, [box], 2_000));
       h.play(0.3);
-      h.game.actions.arrange({ kind: 'open' });
+      const save = h.session.active().current(), before = h.hud.value;
+      vi.mocked(sim.stepWorld).mockClear();
+      for (const step of STEPS) h.game.actions.arrange(step);
+      expect(h.hud.value).toBe(before);
+      expect(h.session.active().current()).toBe(save);
       h.play(0.3);
+      expect(sentIntents()).toEqual([]);
       expect(h.hud.value.canArrange).toBeUndefined();
       expect(h.hud.value.arranging).toBeUndefined();
       const { view } = created[0]!;
@@ -521,7 +530,7 @@ describe('the running game', () => {
       const h = await harness({ devMode: true });
       await h.session.selectPlayer('main', 'player-a');
       h.play(0.2);
-      expect(h.hud.value.canArrange).toBe(false);
+      expect(h.hud.value.canArrange ?? false).toBe(false);
       h.game.actions.arrange({ kind: 'open' });
       expect(h.hud.value.arranging ?? null).toBeNull();
       expect(h.game.dev.tryPieces()).toBe(false);
@@ -529,6 +538,41 @@ describe('the running game', () => {
       expect(h.game.dev.tryPieces()).toBe(true);
       expect(h.hud.value.canArrange).toBe(true);
       expect(savedRoom(h.session.real.current()).owned).toEqual({});
+    });
+
+    it('is for a player who owns a piece, whatever stands in the room', async () => {
+      const h = await arranging();
+      // One dog at home leaves room for a bed to move. That alone is no reason to offer it.
+      h.session.active().update((s) => arrangeRoom(s, [{ piece: 'bed-2', copy: 1, cell: { x: 2, z: 1 }, turns: 0 }], 2_000));
+      h.play(0.3);
+      expect(active(h).placed).toHaveLength(1);
+      expect(h.hud.value.canArrange ?? false).toBe(false);
+      h.game.actions.arrange({ kind: 'open' });
+      expect(h.hud.value.arranging ?? null).toBeNull();
+      h.game.dev.tryPieces();
+      expect(h.hud.value.canArrange).toBe(true);
+    });
+
+    it('stops for a change of who is home and for a reload, and offers itself again once the home is ready', async () => {
+      const h = await arranging();
+      h.game.dev.tryPieces();
+      const readings: (readonly [string, boolean, boolean])[] = [];
+      const stop = h.hud.subscribe(({ phase, canArrange, arranging: view }) => {
+        const now = [phase, canArrange === true, !!view] as const;
+        if (String(readings.at(-1)) !== String(now)) readings.push(now);
+      });
+      h.game.actions.arrange({ kind: 'open', bring: 'linen-box' });
+      h.game.actions.setWhoIsHome(['dog-b']);
+      expect(readings).toEqual([['ready', true, false], ['ready', true, true], ['ready', false, false], ['ready', true, false]]);
+      h.game.actions.arrange({ kind: 'open' });
+      readings.length = 0;
+      h.game.actions.retryLoad();
+      expect(h.hud.value).toMatchObject({ phase: 'loading', canArrange: false, arranging: null });
+      await vi.waitFor(() => expect(h.hud.value.phase).toBe('ready'));
+      h.play(0.2);
+      expect(readings.at(-1)).toEqual(['ready', true, false]);
+      expect(readings.some(([phase, can, view]) => phase !== 'ready' && (can || view))).toBe(false);
+      stop();
     });
 
     it('sets a piece down in the running game: the same world, one new floor plan everywhere, and the save', async () => {

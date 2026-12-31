@@ -47,6 +47,9 @@ export function savedRoom(save: Save): { readonly placed: Arrangement; readonly 
   return { placed: placement?.placed ?? [], owned };
 }
 
+/** The way in is for a player with a piece of their own. The furniture that was here from the start is not one. */
+export const ownsPiece = ({ owned }: Pick<ReturnType<typeof savedRoom>, 'owned'>): boolean => ITEM_IDS.some((id) => (owned[id]?.count ?? 0) > 0);
+
 function answer(reason: Reason | 'notReady'): Note {
   if (reason === 'notReady' || reason === 'limit') return reason;
   return reason === 'in-use' || reason === 'toy' ? 'inUse' : reason === 'company' ? 'elsewhere' : 'noSpace';

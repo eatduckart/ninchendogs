@@ -12,17 +12,18 @@ import type { PieceId } from '../../game/items';
 import { en } from '../../strings/en';
 import { useUi } from '../context';
 import { ARRANGE_ICONS } from '../icons';
-import type { ArrangingView } from '../types';
+import type { ArrangeStep, ArrangingView } from '../types';
 
 const s = en.arrange;
+const lineOf = ({ held, note }: ArrangingView): string => (note ? s[note] : held ? s.tapSquare : s.choose);
 const nameOf = (piece: PieceId): string => (piece in en.items ? en.items[piece as keyof typeof en.items] : s.originals[piece as keyof typeof s.originals]);
 
 export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
-  const { actions, announce } = useUi();
-  const { held, note, stored, room } = view;
+  const { actions, announce, hud } = useUi();
+  const { held, stored, room } = view;
   const tray = useRef<HTMLDivElement>(null), done = useRef<HTMLButtonElement>(null);
   const choice = held ? `${held.piece}:${held.copy}` : '';
-  const line = note ? s[note] : held ? s.tapSquare : s.choose;
+  const line = lineOf(view);
   const place = held?.place ?? null;
 
   // The first button of each half takes focus as it appears, so the keys carry on from there.
@@ -30,7 +31,14 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
     const first = tray.current?.querySelector<HTMLElement>('.nd-arrange-place, .nd-arrange-pieces button') ?? done.current;
     first?.focus({ preventScroll: true });
   }, [choice]);
-  useEffect(() => announce(held ? `${nameOf(held.piece)}. ${line}` : line), [choice, line]);
+  const said = held ? `${nameOf(held.piece)}. ${line}` : line;
+  useEffect(() => announce(said), [choice, line]);
+  /** The same answer to a second press is read out again. The same one to a tap in the room stays quiet: the piece shows it. */
+  const act = (step: ArrangeStep) => {
+    actions.arrange(step);
+    const now = hud.peek().arranging;
+    if (now?.note && now.note === view.note && now.held?.piece === held?.piece && now.held?.copy === held?.copy) announce(said);
+  };
   // Places come and go as the dogs move. Only a step the player took is read out.
   const stepped = useRef(false);
   useEffect(() => {
@@ -41,7 +49,7 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
   const mark = (by: 1 | -1) => {
     if (!place || place.of < 2) return;
     stepped.current = true;
-    actions.arrange({ kind: 'mark', by });
+    act({ kind: 'mark', by });
   };
   const single = !place || place.of < 2 ? 'true' : undefined;
 
@@ -56,7 +64,7 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
         if (event.key !== 'Escape') return;
         event.preventDefault();
         event.stopPropagation();
-        actions.arrange({ kind: held ? 'let-be' : 'done' });
+        act({ kind: held ? 'let-be' : 'done' });
       }}
     >
       <div class="nd-arrange-top">
@@ -64,7 +72,7 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
           <span class="nd-arrange-name">{held ? nameOf(held.piece) : s.title}</span>
           <span class="nd-arrange-line" data-testid="arrange-line">{line}</span>
         </p>
-        <button ref={done} type="button" class="nd-button" data-testid="arrange-done" onClick={() => actions.arrange({ kind: 'done' })}>
+        <button ref={done} type="button" class="nd-button" data-testid="arrange-done" onClick={() => act({ kind: 'done' })}>
           {s.done}
         </button>
       </div>
@@ -76,7 +84,7 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
             </button>
             <button
               type="button" class="nd-care nd-arrange-place" data-testid="arrange-place" aria-disabled={place ? undefined : 'true'}
-              onClick={() => { if (place) actions.arrange({ kind: 'place' }); }}
+              onClick={() => { if (place) act({ kind: 'place' }); }}
             >
               <span>{s.place}</span>
             </button>
@@ -85,14 +93,14 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
             </button>
           </div>
           <div class="nd-arrange-row">
-            <button type="button" class="nd-care" data-testid="arrange-back" onClick={() => actions.arrange({ kind: 'let-be' })}>
+            <button type="button" class="nd-care" data-testid="arrange-back" onClick={() => act({ kind: 'let-be' })}>
               <ARRANGE_ICONS.back aria-hidden="true" /><span>{en.care.back}</span>
             </button>
-            <button type="button" class="nd-care" data-testid="arrange-turn" onClick={() => actions.arrange({ kind: 'turn' })}>
+            <button type="button" class="nd-care" data-testid="arrange-turn" onClick={() => act({ kind: 'turn' })}>
               <ARRANGE_ICONS.turn aria-hidden="true" /><span>{s.turn}</span>
             </button>
             {held.canPutAway && (
-              <button type="button" class="nd-care" data-testid="arrange-put-away" onClick={() => actions.arrange({ kind: 'put-away' })}>
+              <button type="button" class="nd-care" data-testid="arrange-put-away" onClick={() => act({ kind: 'put-away' })}>
                 <ARRANGE_ICONS.putAway aria-hidden="true" /><span>{s.putAway}</span>
               </button>
             )}
@@ -102,7 +110,7 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
         <ul class="nd-arrange-body nd-arrange-pieces" key="pieces">
           {stored.map(({ item, count }) => (
             <li key={item}>
-              <button type="button" class="nd-care" data-testid={`arrange-bring-${item}`} onClick={() => actions.arrange({ kind: 'bring-out', item })}>
+              <button type="button" class="nd-care" data-testid={`arrange-bring-${item}`} onClick={() => act({ kind: 'bring-out', item })}>
                 <span>{nameOf(item)}</span>{' '}
                 <span class="nd-picker-note">{count > 1 ? s.bringOutOne(count) : s.bringOut}</span>
               </button>
@@ -110,7 +118,7 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
           ))}
           {room.map(({ piece, copy }) => (
             <li key={`${piece}:${copy}`}>
-              <button type="button" class="nd-care" data-testid={`arrange-pick-${piece}-${copy}`} onClick={() => actions.arrange({ kind: 'pick', piece, copy })}>
+              <button type="button" class="nd-care" data-testid={`arrange-pick-${piece}-${copy}`} onClick={() => act({ kind: 'pick', piece, copy })}>
                 <span>{nameOf(piece)}</span>{' '}
                 <span class="nd-picker-note">{s.inRoom}</span>
               </button>

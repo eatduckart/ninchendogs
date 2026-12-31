@@ -36,7 +36,7 @@ import { usableCamera } from '../sim/tossPath';
 import type { Intent, SimContext, TossCamera, Vec2, World } from '../sim/types';
 import { createCaptionReader, stepCaption, type CaptionOptions, type StepCaption } from '../strings/captions';
 import type { GameActions, HudModel } from '../ui/types';
-import { createArranging, savedRoom, type Room } from './arranging';
+import { createArranging, ownsPiece, savedRoom, type Room } from './arranging';
 import { MAX_FRAME_MS, tickClock } from './clock';
 import { chipsFor, patchHud, pendingToysFor } from './hudModel';
 import { lightingTime } from './lightingTime';
@@ -236,25 +236,24 @@ export function createGame(deps: GameDeps): Game {
     if (loaded?.features['home.arrange'] !== 'on') return {};
     followSavedRoom();
     const store = roomStore();
-    const mine = store && savedRoom(store.current());
     if (arranging.open) arranging.refresh();
     loaded.view.markPlaces?.(arranging.marks());
-    return { canArrange: !!mine && (mine.placed.length > 0 || ITEM_IDS.some((id) => mine.owned[id])), arranging: arranging.view() };
+    return { canArrange: !!store && ownsPiece(savedRoom(store.current())), arranging: arranging.view() };
   }
 
+  /** A home that loads again, or with someone else in it, starts without it. The next refresh offers it afresh. */
   function stopArranging(): void {
-    if (!arranging.open) return;
+    if (arranging.open) loaded?.view.markPlaces?.(null);
     arranging.close();
-    loaded?.view.markPlaces?.(null);
-    setHud({ arranging: null });
+    setHud({ canArrange: false, arranging: null });
   }
 
   const actionsForRoom: Pick<GameActions, 'arrange'> = {
     arrange(step) {
       if (!loaded || hud.peek().phase !== 'ready') return;
       if (step.kind === 'open') {
-        const store = roomStore(), mine = store && savedRoom(store.current());
-        if (!mine || !(mine.placed.length > 0 || ITEM_IDS.some((id) => mine.owned[id]))) return;
+        const store = roomStore();
+        if (!store || !ownsPiece(savedRoom(store.current()))) return;
         if (hud.peek().closeUp) actions.leaveCloseUp();
         aiming = null;
         // Everyone free to come is called over. A nap, a meal or a drink goes on.
