@@ -5,13 +5,14 @@
  * only after the home is on screen, and Firebase loads only as its own chunk, when sign-in is
  * offered, tapped or this device was signed in before.
  */
-import { computed, effect, signal } from '@preact/signals';
+import { computed, effect, signal, untracked } from '@preact/signals';
 import { createAccount } from './account/account';
 import { relayPageVisibility } from './account/pageVisibility';
 import { bindAudioLifecycle, createAudio } from './audio';
 import { DAYPARTS, musicUrl } from './audio/daypart';
 import { BUILD, VERSION_LABEL } from './config/build';
 import { loadSettings, saveSettings, type Settings } from './config/settings';
+import { enterDevMode } from './dev/enter';
 import { devTestPackRequested, sessionRandomness } from './dev/flags';
 import { installLogger } from './dev/log';
 import { startWithReleaseSet } from './dev/releaseSet';
@@ -186,13 +187,18 @@ async function boot(): Promise<void> {
     const entered = devMode.value && !wasOn;
     wasOn = devMode.value;
     if (!devMode.value) return;
-    // Entered by the version taps: the set applies as the game loads, so load it again, once.
-    if (entered && startWithReleaseSet(location.hostname)) {
-      forgetDevFlag();
-      location.reload();
-      return;
-    }
-    void import('./dev').then(({ openDevTools }) => openDevTools({ hooks: game.dev, settings, version: VERSION_LABEL, account: account.dev }));
+    const open = (): void => {
+      void import('./dev').then(({ openDevTools }) => openDevTools({ hooks: game.dev, settings, version: VERSION_LABEL, account: account.dev }));
+    };
+    if (!entered) return open();
+    // This effect follows dev mode alone, not the save that is read on the way in.
+    untracked(() => void enterDevMode({
+      hostname: location.hostname, hooks: game.dev, stillOn: () => devMode.peek(), open,
+      reload: () => {
+        forgetDevFlag();
+        location.reload();
+      },
+    }));
   });
 
   // A phone held sideways shows the rotate-back note over everything: play pauses meanwhile, so

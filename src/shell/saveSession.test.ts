@@ -484,6 +484,7 @@ describe('one local record per player', () => {
     await first.selectPlayer('main', 'b');
     expect(meals(first.real.current())).toBe(0);
     expect(await first.flushDurable()).toEqual({ ok: false, reason: 'other-profile' });
+    expect([first.real.hasUnsavedChanges.peek(), first.hasUnsavedChanges()]).toEqual([false, true]);
     await first.selectPlayer('main', null);
     expect(meals(first.real.current())).toBe(1);
     await first.selectPlayer('main', 'a');

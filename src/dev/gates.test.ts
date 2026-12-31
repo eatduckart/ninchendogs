@@ -138,7 +138,8 @@ describe('the January set', () => {
   });
 
   it('waits for a tap on the family site: entering dev mode there changes nothing and stores nothing', () => {
-    for (const host of ['ninchendogs.com', 'www.ninchendogs.com', 'ninchendogs.web.app']) {
+    useSetDefaults({});
+    for (const host of ['ninchendogs.com', 'www.ninchendogs.com', 'ninchendogs.web.app', 'ninchendogs.firebaseapp.com']) {
       expect(startWithReleaseSet(host), host).toBe(false);
       expect(gatesEverChosen(), host).toBe(false);
       expect(stateOfDevice(), host).toBe('today');
