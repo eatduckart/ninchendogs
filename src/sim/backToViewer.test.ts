@@ -298,9 +298,9 @@ describe('a dog standing with its back to the viewer', () => {
               }
             } else if (from[id]) {
               const { d: was } = from[id]!;
-              farthest = Math.max(farthest, distance(was.pos, d.pos));
-              if (distance(was.pos, d.pos) < 0.01 && Math.abs(angleDelta(was.heading, d.heading)) < 5 * DEG) dropped++;
-              else if (!past[id]) made++;
+              if (!past[id]) farthest = Math.max(farthest, distance(was.pos, d.pos));
+              if (past[id]) { /* Its step off has its own limit, navigation.ts STEP_OFF_ON_M. */ } else if (distance(was.pos, d.pos) < 0.01 && Math.abs(angleDelta(was.heading, d.heading)) < 5 * DEG) dropped++;
+              else made++;
               from[id] = null;
             }
             inAll[id] = away ? (inAll[id] ?? 0) + 1 / SIM_HZ : 0;
