@@ -28,7 +28,7 @@ import { attachGestures, type PetEnd } from '../input/gestures';
 import { arrangeRoom, chooseOutfit, earn, outfitChoice, roomStamp } from '../save/apply';
 import { withWallet } from '../save/wallet';
 import { HOME, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
-import { arrange, buildLayout, type Company } from '../scenes/home/arrangement';
+import { arrange, buildLayout, validate, type Company } from '../scenes/home/arrangement';
 import { ITEM_IDS, MAX_OWNED, type Arrangement } from '../game/items';
 import { createWorld, occupants, relayout, SIM_HZ, stepWorld } from '../sim';
 import { mindReadout } from '../sim/readout';
@@ -60,6 +60,8 @@ const MAX_SKIP_SECONDS = 3600;
 const SELF_RETRY_GAP_MS = 60_000;
 /** ...and at most this often while the page stays open: past that the calm retry stays for the player. */
 const SELF_RETRIES = 3;
+/** A room that waits for a dog to step aside looks again this often. The dog can be napping. */
+const ROOM_LOOK_MS = 500;
 const DEFAULT_TOY: ToyId = 'ball';
 /** A pet from a button (keyboard, switch access) is one slow stroke along the back this long. */
 const BUTTON_PET_MS = 1500;
@@ -170,18 +172,34 @@ export function createGame(deps: GameDeps): Game {
 
   // --- Arranging the room (G15, home.arrange) ---
 
+  const roomOwned = () => (saves ? savedRoom(saves.active().current()).owned : {});
+  const radiiHome = () => (loaded?.packs ?? []).map((p) => p.radius);
+  /**
+   * A room is arranged for every dog who lives here, so it still fits when the others are home again.
+   * One that already leaves no room for them all is arranged for those home now.
+   */
+  let arrangedFor: { readonly layout: HomeLayout; readonly radii: readonly number[] } | null = null;
+  function arrangeFor(layout: HomeLayout): readonly number[] {
+    if (arrangedFor?.layout !== layout) {
+      const radii = deps.packs().map((p) => p.radius);
+      const fits = validate(HOME, layout.placed ?? [], { owned: roomOwned(), radii }).ok;
+      arrangedFor = { layout, radii: fits ? radii : radiiHome() };
+    }
+    return arrangedFor.radii;
+  }
   const company: Room['company'] = () => ({
-    owned: saves ? savedRoom(saves.active().current()).owned : {},
-    radii: (loaded?.packs ?? []).map((p) => p.radius),
-    current: ctx.layout,
-    ...occupants(curr, ctx.packs),
+    owned: roomOwned(), radii: arrangeFor(ctx.layout), current: ctx.layout, ...occupants(curr, ctx.packs),
   });
   const arranging = createArranging({ base: HOME, company, put: putRoom });
   /** What the last press during arranging was on. The tap that follows reads it. */
   let touched: ReturnType<NonNullable<GameView['pickPiece']>> | null = null;
-  /** The saved room last looked at, and whether it still waits for someone to step aside. */
+  /** Whose record the room on screen was read from: a player, a guest or the sandbox. */
+  let roomOf: readonly unknown[] = [];
+  /** The saved room last looked at in that record, and whether it still waits for someone to step aside. */
   let roomSeen: unknown;
   let roomWaits = false;
+  let roomLookAt = 0;
+  const recordNow = () => [saves?.active(), saves?.revision];
 
   /** Where the room is kept, once its whole record is here. A hold on purchases holds this too. */
   function roomStore() {
@@ -200,12 +218,17 @@ export function createGame(deps: GameDeps): Game {
     loaded.view.setLayout?.(next);
   }
 
-  /** The whole list or none of it: checked against everyone in the room now, kept, then shown. */
+  const toyOnItsWay = () => Object.values(curr.toys).some((toy) => toy?.inFlight);
+
+  /**
+   * The whole list or none of it: checked against everyone in the room now, kept, then shown. Only ever a
+   * change to the room this record holds: keepUp runs before each step, and one still waiting to be shown holds it.
+   */
   function putRoom(placed: Arrangement): ReturnType<Room['put']> {
     const store = roomStore();
-    if (!store) return 'notReady';
+    if (!store || roomWaits) return 'notReady';
     // Only for a moment: a toy on its way could cross the piece.
-    if (Object.values(curr.toys).some((toy) => toy?.inFlight)) return 'toy';
+    if (toyOnItsWay()) return 'in-use';
     const check = arrange(HOME, placed, company());
     if (!check.ok) return check.reason;
     const list = check.layout.placed ?? [];
@@ -216,29 +239,52 @@ export function createGame(deps: GameDeps): Game {
     return null;
   }
 
-  /** A room that arrives later (another device, a loaded copy, another player) is shown once nobody is in its way. */
-  function followSavedRoom(): void {
+  /**
+   * The room follows the record, before every step and refresh. Another record (a player, the guest, the
+   * sandbox) closes the tray first, so nothing arranged for one is ever kept for the other. Within a
+   * record, a room that arrives from another device or tab, or a loaded copy, is shown once nobody is in
+   * its way. With the tray open it stays open, and the next step builds on the room that arrived.
+   */
+  function keepUp(): void {
+    const record = recordNow();
+    if (record.some((part, i) => part !== roomOf[i])) {
+      roomOf = record;
+      roomSeen = undefined;
+      roomWaits = false;
+      stopArranging();
+    }
     const save = roomStore()?.current();
-    if (!save || arranging.open) return;
+    if (!save) return;
     const { placement } = withWallet(save);
-    if (placement === roomSeen && !roomWaits) return;
+    if (placement === roomSeen && (!roomWaits || frameTime < roomLookAt)) return;
     roomSeen = placement;
     roomWaits = false;
     const { placed } = savedRoom(save);
     if (sameRoom(placed, ctx.layout.placed ?? [])) return;
-    const check = Object.values(curr.toys).some((toy) => toy?.inFlight) ? null : arrange(HOME, placed, company());
-    if (check?.ok) useLayout(check.layout);
     // One that does not fit this home stays in the save, and the room stays as it is.
-    else roomWaits = !check || check.reason === 'in-use' || check.reason === 'company' || check.reason === 'toy';
+    const radii = [deps.packs().map((p) => p.radius), radiiHome()].find((all) => validate(HOME, placed, { owned: roomOwned(), radii: all }).ok);
+    if (!radii) return;
+    const check = toyOnItsWay() ? null : arrange(HOME, placed, { ...company(), radii });
+    if (check?.ok) {
+      useLayout(check.layout);
+      arranging.follow();
+    } else {
+      roomWaits = true;
+      roomLookAt = frameTime + ROOM_LOOK_MS;
+    }
   }
+
+  const mayArrange = (): boolean => {
+    const store = roomStore();
+    return !!store && !roomWaits && ownsPiece(savedRoom(store.current()));
+  };
 
   function arrangingHud(): Partial<HudModel> {
     if (loaded?.features['home.arrange'] !== 'on') return {};
-    followSavedRoom();
-    const store = roomStore();
+    keepUp();
     if (arranging.open) arranging.refresh();
     loaded.view.markPlaces?.(arranging.marks());
-    return { canArrange: !!store && ownsPiece(savedRoom(store.current())), arranging: arranging.view() };
+    return { canArrange: mayArrange(), arranging: arranging.view() };
   }
 
   /** A home that loads again, or with someone else in it, starts without it. The next refresh offers it afresh. */
@@ -250,10 +296,10 @@ export function createGame(deps: GameDeps): Game {
 
   const actionsForRoom: Pick<GameActions, 'arrange'> = {
     arrange(step) {
-      if (!loaded || hud.peek().phase !== 'ready') return;
-      if (step.kind === 'open') {
-        const store = roomStore();
-        if (!store || !ownsPiece(savedRoom(store.current()))) return;
+      if (loaded?.features['home.arrange'] !== 'on' || hud.peek().phase !== 'ready') return;
+      keepUp();
+      if (step.kind === 'open' && !arranging.open) {
+        if (!mayArrange()) return;
         if (hud.peek().closeUp) actions.leaveCloseUp();
         aiming = null;
         // Everyone free to come is called over. A nap, a meal or a drink goes on.
@@ -387,9 +433,11 @@ export function createGame(deps: GameDeps): Game {
       if (token !== generation) return;
     }
     const room = features['home.arrange'] === 'on' ? deps.arrangement?.() : undefined;
-    // The one this home opens with. A later one is followed in play.
+    // The one this home opens with. A later one, or another record, is followed in play.
+    roomOf = recordNow();
     roomSeen = room && saves ? withWallet(saves.active().current()).placement : undefined;
     roomWaits = false;
+    arrangedFor = null;
     const layout = buildLayout(HOME, room?.placed ?? [], { owned: room?.owned, radii: packs.map((p) => p.radius) }, features);
     const quality = deps.quality();
     const reducedMotion = prefersReducedMotion(settings.peek().reducedMotion);
@@ -507,6 +555,8 @@ export function createGame(deps: GameDeps): Game {
       return;
     }
     if (arranging.open && intent.kind === 'tap-floor') {
+      // A tap read in a room that has just been closed goes nowhere.
+      keepUp();
       if (touched) arranging.tap(touched);
       touched = null;
       refreshHud(frameTime);
@@ -532,7 +582,9 @@ export function createGame(deps: GameDeps): Game {
     paceState = paced.state;
     if (!paced.draw) return;
     // Readiness describes the last draw. A skipped frame must never count as a wider view.
-    view.askTossView(arranging.open ? 'widen' : tosses.cameraAsk(tossTime, aiming !== null));
+    // The queue is told of every draw, so a toss chosen just before arranging does not wait its longest after it.
+    const ask = tosses.cameraAsk(tossTime, aiming !== null);
+    view.askTossView(arranging.open ? 'widen' : ask);
     const subject = hud.peek().closeUp;
     const lifts = roomStrokes?.takeLifts(to.tick);
     if (lifts && subject === null) view.render(from, to, alpha, subject, null, lifts);

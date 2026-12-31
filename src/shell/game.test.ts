@@ -16,10 +16,11 @@ import { openMemoryStore } from '../save/store';
 import * as sim from '../sim';
 import { fakePack } from '../sim/testing';
 import { usableCamera } from '../sim/tossPath';
-import type { Intent, SimContext, ToyState, World } from '../sim/types';
+import type { DogState, Intent, SimContext, ToyState, World } from '../sim/types';
 import { en } from '../strings/en';
 import type { ArrangeStep, HudModel } from '../ui/types';
 import { arrangeRoom } from '../save/apply';
+import type { Save } from '../save/types';
 import { withWallet } from '../save/wallet';
 import { savedRoom } from './arranging';
 import { createGame, type Game, type GameDeps } from './game';
@@ -625,6 +626,207 @@ describe('the running game', () => {
       h.play(0.05);
       expect(sentIntents()).toContainEqual(expect.objectContaining({ kind: 'pet', phase: 'start' }));
       expect(h.hud.value.arranging).not.toBeNull();
+    });
+
+    it('keeps the piece in hand for a tap on the open rug, as the room reports one', async () => {
+      const h = await arranging();
+      h.game.dev.tryPieces();
+      h.game.actions.arrange({ kind: 'open', bring: 'linen-box' });
+      tap(h, { piece: { piece: 'rug', copy: 1 }, at: { x: 0, z: -0.6 } });
+      expect(h.hud.value.arranging).toMatchObject({ held: { piece: 'linen-box', inRoom: false }, note: 'elsewhere' });
+      expect(active(h).placed).toEqual([]);
+    });
+
+    describe('when the record changes with the tray open', () => {
+      const shelf = { piece: 'low-shelf', copy: 1, cell: { x: 3, z: 3 }, turns: 0 } as const;
+      const runner = { piece: 'striped-runner', copy: 1, cell: { x: -4, z: 3 }, turns: 0 } as const;
+      const owned = Object.fromEntries(['linen-box', 'low-shelf', 'striped-runner'].map((id) => [id, { count: 1, paid: 2 }]));
+      const placementOf = (save: Save) => withWallet(save).placement;
+      const furnish = (h: Harness, placed: Parameters<typeof arrangeRoom>[1], stamp: number) =>
+        h.session.real.update((s) => arrangeRoom({ ...withWallet(s), owned }, placed, stamp));
+      const show = (h: Harness, placed: Parameters<typeof arrangeRoom>[1]) => {
+        h.play(0.3);
+        expect(lastCtx().layout.placed ?? []).toEqual(placed);
+      };
+      const STEP: Record<string, (h: Harness) => void> = {
+        'put away': (h) => h.game.actions.arrange({ kind: 'put-away' }),
+        turn: (h) => h.game.actions.arrange({ kind: 'turn' }),
+        place: (h) => { h.game.actions.arrange({ kind: 'mark', by: 1 }); h.game.actions.arrange({ kind: 'place' }); },
+        'a tap on a square': (h) => tap(h, { piece: null, at: { x: -1.2, z: 0.8 } }),
+        'opening it again': (h) => { h.game.actions.arrange({ kind: 'open', bring: 'linen-box' }); h.game.actions.arrange({ kind: 'place' }); },
+      };
+      /** A guest with a box in the room, and a player whose record on this device holds a shelf and a runner. */
+      async function twoRecords() {
+        setGateOverride('home.arrange', 'on');
+        const before = await harness({ devMode: true });
+        await before.session.selectPlayer('main', 'player-b');
+        furnish(before, [shelf, runner], 9_000);
+        await before.session.real.flush();
+        // A later visit, which has yet to open that player's record.
+        const h = await harness({ devMode: true });
+        await h.session.selectPlayer('main', 'player-a');
+        furnish(h, [box], 5_000);
+        await h.session.real.flush();
+        show(h, [box]);
+        h.game.actions.arrange({ kind: 'open' });
+        h.game.actions.arrange({ kind: 'pick', piece: 'linen-box', copy: 1 });
+        h.play(0.2);
+        expect(h.hud.value.arranging?.held).toMatchObject({ piece: 'linen-box', inRoom: true });
+        return h;
+      }
+
+      it.each(Object.keys(STEP))('leaves the arriving player’s room as it was, with "%s" as the first step', async (name) => {
+        const h = await twoRecords();
+        const earlier = placementOf(h.session.real.current());
+        await h.session.selectPlayer('main', 'player-b');
+        STEP[name]!(h);
+        expect(placementOf(h.session.real.current())).toEqual({ chosenAt: 9_000, placed: [shelf, runner] });
+        show(h, [shelf, runner]);
+        if (name !== 'opening it again') expect(h.hud.value.arranging).toBeNull();
+        expect(placementOf(h.session.real.current())).toEqual({ chosenAt: 9_000, placed: [shelf, runner] });
+        await h.session.selectPlayer('main', 'player-a');
+        expect(placementOf(h.session.real.current())).toEqual(earlier);
+      });
+
+      it.each(Object.keys(STEP))('and while that record is still opening, with "%s"', async (name) => {
+        const h = await twoRecords();
+        const arriving = h.session.selectPlayer('main', 'player-b');
+        expect(h.session.real.status.peek()).toBe('opening');
+        STEP[name]!(h);
+        h.play(0.2);
+        STEP[name]!(h);
+        await arriving;
+        expect(placementOf(h.session.real.current())).toEqual({ chosenAt: 9_000, placed: [shelf, runner] });
+        show(h, [shelf, runner]);
+        expect(h.hud.value.arranging).toBeNull();
+      });
+
+      it('and for a guest who signs in with the tray open', async () => {
+        setGateOverride('home.arrange', 'on');
+        const before = await harness({ devMode: true });
+        await before.session.selectPlayer('main', 'player-b');
+        furnish(before, [shelf, runner], 9_000);
+        await before.session.real.flush();
+        const h = await harness({ devMode: true });
+        furnish(h, [box], 12_000);
+        show(h, [box]);
+        const guest = h.session.real;
+        h.game.actions.arrange({ kind: 'open' });
+        h.game.actions.arrange({ kind: 'pick', piece: 'linen-box', copy: 1 });
+        await h.session.selectPlayer('main', 'player-b');
+        h.game.actions.arrange({ kind: 'put-away' });
+        expect(placementOf(h.session.real.current())).toEqual({ chosenAt: 9_000, placed: [shelf, runner] });
+        show(h, [shelf, runner]);
+        expect(placementOf(guest.current())).toEqual({ chosenAt: 12_000, placed: [box] });
+      });
+
+      it('closes the tray for the sandbox and for a fresh one, and follows each', async () => {
+        const h = await twoRecords();
+        h.game.dev.enterSandbox();
+        h.game.actions.arrange({ kind: 'put-away' });
+        expect(active(h).placed).toEqual([box]);
+        h.play(0.2);
+        expect(h.hud.value.arranging).toBeNull();
+        h.game.actions.arrange({ kind: 'open' });
+        h.game.actions.arrange({ kind: 'pick', piece: 'linen-box', copy: 1 });
+        h.game.actions.arrange({ kind: 'put-away' });
+        show(h, []);
+        h.game.dev.resetSandbox();
+        h.game.actions.arrange({ kind: 'bring-out', item: 'low-shelf' });
+        h.game.actions.arrange({ kind: 'place' });
+        expect(active(h).placed).toEqual([box]);
+        show(h, [box]);
+        expect(placementOf(h.session.real.current())).toEqual({ chosenAt: 5_000, placed: [box] });
+      });
+
+      it('builds on a room that arrives from another device while the tray is open', async () => {
+        const h = await twoRecords();
+        const { real } = h.session, theirs = arrangeRoom(real.current(), [runner, shelf], Date.now() + 60_000);
+        real.joinCopy(theirs);
+        // The very next step, before any picture was drawn: nothing of theirs is taken back.
+        h.game.actions.arrange({ kind: 'place' });
+        expect(placementOf(real.current())).toEqual(placementOf(theirs));
+        show(h, [shelf, runner]);
+        expect(h.hud.value.arranging).toMatchObject({ held: { piece: 'linen-box', inRoom: false }, stored: [{ item: 'linen-box', count: 1 }] });
+        h.game.actions.arrange({ kind: 'pick', piece: 'low-shelf', copy: 1 });
+        h.game.actions.arrange({ kind: 'put-away' });
+        expect(active(h).placed).toEqual([runner]);
+        expect(placementOf(real.current())!.chosenAt).toBeGreaterThan(placementOf(theirs)!.chosenAt);
+      });
+
+      it('writes nothing while a room that arrived waits for a dog to step aside, then shows it', async () => {
+        const h = await twoRecords();
+        const { real } = h.session;
+        const [dog] = h.game.dev.world().order as [string];
+        const stand = (pos: { x: number; z: number }) => {
+          const w = h.game.dev.world().dogs as Record<string, DogState>;
+          w[dog] = { ...w[dog]!, pos, posture: 'nap', posturePhase: 'hold' };
+        };
+        const theirs = arrangeRoom(real.current(), [shelf], Date.now() + 60_000);
+        const free = h.game.dev.world().dogs[dog]!.pos;
+        stand({ x: 1.05, z: 0.8 });
+        real.joinCopy(theirs);
+        h.game.actions.arrange({ kind: 'put-away' });
+        expect(h.hud.value.arranging?.note).toBe('notReady');
+        expect(h.hud.value.canArrange).toBe(false);
+        expect(placementOf(real.current())).toEqual(placementOf(theirs));
+        expect(created[0]!.view.setLayout).not.toHaveBeenCalledWith(expect.objectContaining({ placed: [shelf] }));
+        h.game.actions.arrange({ kind: 'done' });
+        h.game.actions.arrange({ kind: 'open' });
+        expect(h.hud.value.arranging).toBeNull();
+        stand(free);
+        h.play(1.2);
+        expect(lastCtx().layout.placed).toEqual([shelf]);
+        expect(h.hud.value.canArrange).toBe(true);
+        expect(placementOf(real.current())).toEqual(placementOf(theirs));
+      });
+
+      it('leaves a room that does not fit this home in the save, and the room on screen as it is', async () => {
+        const h = await twoRecords();
+        const { real } = h.session, middle = { ...shelf, cell: { x: 0, z: 2 } };
+        h.game.actions.arrange({ kind: 'done' });
+        real.joinCopy(arrangeRoom(real.current(), [middle], Date.now() + 60_000));
+        show(h, [box]);
+        expect(active(h).placed).toEqual([middle]);
+        expect(h.hud.value.canArrange).toBe(true);
+      });
+
+      it('keeps the arranged room for everyone who lives here, whoever is home today', async () => {
+        setGateOverride('home.arrange', 'on');
+        const h = await harness({ devMode: true, whoIsHome: ['dog-b'] });
+        await h.session.selectPlayer('main', 'player-a');
+        furnish(h, [], 5_000);
+        h.play(0.3);
+        h.game.actions.arrange({ kind: 'open' });
+        // With one dog home a bed could stand by the player. With both it could not, and the whole room would not fit.
+        expect(h.hud.value.arranging?.room).toEqual([]);
+        tap(h, { piece: { piece: 'bed-2', copy: 1 }, at: { x: 1, z: 0.15 } });
+        expect(h.hud.value.arranging).toMatchObject({ held: { piece: 'bed-2', place: null }, note: 'noSpace' });
+      });
+    });
+
+    it('lets a toss chosen just before it go in the wide view, as any other', async () => {
+      const h = await arranging();
+      h.game.dev.tryPieces();
+      vi.mocked(created[0]!.view.tossViewReady).mockReturnValue(false);
+      h.game.actions.tossToy('rope');
+      h.game.actions.arrange({ kind: 'open' });
+      h.play(0.1);
+      vi.mocked(created[0]!.view.tossViewReady).mockReturnValue(true);
+      h.play(0.1);
+      expect(sentIntents().some((i) => i.kind === 'toss-toy')).toBe(true);
+    });
+
+    it('calls the dogs over once, however often it is opened', async () => {
+      const h = await arranging();
+      h.game.dev.tryPieces();
+      h.game.actions.arrange({ kind: 'open' });
+      h.play(0.1);
+      vi.mocked(sim.stepWorld).mockClear();
+      h.game.actions.arrange({ kind: 'open', bring: 'low-shelf' });
+      h.play(0.1);
+      expect(sentIntents()).toEqual([]);
+      expect(h.hud.value.arranging?.held).toMatchObject({ piece: 'low-shelf' });
     });
 
     it('waits for a toy on its way, and for the record while it is held', async () => {
