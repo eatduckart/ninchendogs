@@ -280,6 +280,8 @@ export function stepOff(
   const props = rims(layout), { radius, walkSpeed } = pack;
   // (It passes over none that is not under it already, as on any other walk.)
   const beside = every.filter((n) => clearance({ pos, heading, footprint: under }, n) >= 0);
+  // (Nor does it end inside a bowl's circle: it would back straight out of there again, perhaps over the toy.)
+  const outside = propExit(pos, radius, layout) === null;
   let second: Vec2 | null = null;
   const ways = STEP_OFF_WAYS.map((w) => ({ ...w, dir: forwardOf(heading + w.rad), at: pos, open: true }));
   for (let by = TURN_SPOT_STEP_M; by <= STEP_OFF_ON_M + 1e-9; by += TURN_SPOT_STEP_M) {
@@ -299,7 +301,7 @@ export function stepOff(
         if (step.speed === 0) break;
         here = step.pos;
       }
-      if (!arrived(here, goal)) continue;
+      if (!arrived(here, goal) || (outside && (propExit(here, radius, layout) || propExit(goal, radius, layout)))) continue;
       if (roomy) return goal;
       second = goal;
     }

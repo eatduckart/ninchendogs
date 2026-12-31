@@ -141,10 +141,11 @@ describe('a turn on the spot with a toy close by', () => {
   // It rests where it stands, or keeps to a place it has reached, and the other dog comes up as it turns and may take the way off.
   const here = SPOTS.rug, facing = headingTo(here, viewerPoint(ctx.layout));
   const rest = (posture: 'sit' | 'lie', goal: Vec2 | null) => ({ kind: 'rest', posture, goal, facing: goal ? facing : null, hold: 8, settledAt: null, until: 40 });
-  const staying: readonly (readonly [string, object])[] = [
+  const staying: readonly (readonly [string, object | 'watch'])[] = [
     ['to sit right there', rest('sit', here)], ['to lie down right there', rest('lie', here)], ['to sit a step from there', rest('sit', { x: here.x + 0.06, z: here.z })],
     ['to sit anywhere', rest('sit', null)], ['keeping the player company', { kind: 'player', stage: 'stay', called: false, until: 30 }],
     ['begging', { kind: 'beg', until: 30 }], ['with nothing to do', { kind: 'idle', until: 30 }],
+    ['watching the other dog', 'watch'],
   ];
   /** `pack` on the rug with toys lying about it, the other dog on its way from one place to another to sit there. */
   const comingUp = (pack: DogPack, off: number, toys: readonly (readonly [number, number])[], routine: object, from: Vec2, to: Vec2): World => {
@@ -169,7 +170,7 @@ describe('a turn on the spot with a toy close by', () => {
     let turned = 0;
     for (const off of [120, 141, -120, -141]) for (const side of [0.18, 0.22, 0.24]) for (let from = 0; from < 360; from += 30) for (const [near, far] of [[0.4, 0.95], [0.47, 0.75]] as const) {
       const at = (m: number): Vec2 => ({ x: here.x + Math.sin(from * DEG) * m, z: here.z + Math.cos(from * DEG) * m });
-      const run = restsOver(comingUp(pack, off, [[0, side], [0, -side]], routine, at(far), at(near)), pack.id, 10);
+      const run = restsOver(comingUp(pack, off, [[0, side], [0, -side]], routine === 'watch' ? { kind: 'watch', target: other(pack), until: 30 } : routine, at(far), at(near)), pack.id, 10);
       if (run.turned) turned++;
       expect(run.over, `${off} degrees off, ${side} m aside, the other from ${from} degrees, ${far} to ${near} m`).toBeLessThan(0.05);
     }
