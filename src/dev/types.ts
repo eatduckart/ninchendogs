@@ -43,6 +43,13 @@ export interface DevHooks {
   inSandbox(): boolean;
   /** Waits a moment for the latest change to be on this device. False when it is not there yet. Never rejects. */
   saveKept(): Promise<boolean>;
+  /**
+   * A change that is not on this device, for anyone who has played in this visit: 'write' while it is on its
+   * way, 'visit' while this visit is not being saved here at all, null when there is none. Followed as it changes.
+   */
+  saveWaits(): 'write' | 'visit' | null;
+  /** Whether the home on screen was loaded with every choice this device has now. */
+  playsChoices(): boolean;
   /** The save this session currently writes, as JSON. */
   saveJson(): string;
   /** G14. The sample and its totals are available only inside the sandbox with the wallet on. */

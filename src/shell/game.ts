@@ -13,7 +13,7 @@
  */
 import type { Signal } from '@preact/signals';
 import type { GameAudio } from '../audio';
-import { gateValue, RELEASE_SWITCHES, type GameFeatures } from '../config/gates';
+import { GATE_SWITCHES, gateValue, RELEASE_SWITCHES, type GameFeatures } from '../config/gates';
 import { prefersReducedMotion, type Settings } from '../config/settings';
 import type { DevHooks } from '../dev/types';
 import { rosterFor } from '../dogs/registry';
@@ -123,6 +123,8 @@ export function createGame(deps: GameDeps): Game {
   const { hud, settings, audio } = deps;
   let generation = 0;
   let loaded: Loaded | null = null;
+  /** Each choice in Gates as the home and its world last read it. */
+  const played = new Map<string, string>();
   let saves: SaveSession | null = null;
   const saveCare = createCareWriter();
   const shop = createShop();
@@ -459,9 +461,10 @@ export function createGame(deps: GameDeps): Game {
     if (hudInsets) loaded?.view.setHudInsets?.(hudInsets);
     const devMode = settings.peek().devMode;
     // G1 habit lines wait on the owner's read. Each world checks that choice again.
+    for (const key of ['captions.newHabits', 'dogs.newMoods']) played.set(key, gateValue(key, devMode));
     // G29 wording stays with the view until reload.
     captionOptions = {
-      newHabitLines: gateValue('captions.newHabits', devMode) === 'shown',
+      newHabitLines: played.get('captions.newHabits') === 'shown',
       varied: features['captions.variety'] === 'varied',
     };
     tosses.clear();
@@ -478,7 +481,7 @@ export function createGame(deps: GameDeps): Game {
       layout,
       features: withPractice(features, packs, () => saves?.active().current()),
       // G1 keeps the shy and mischievous reading on hold until the owner confirms it.
-      newMoods: gateValue('dogs.newMoods', devMode) === 'proposed',
+      newMoods: played.get('dogs.newMoods') === 'proposed',
     };
     curr = createWorld(ctx, { seed: deps.seed(), roster: packs.map((p) => p.id) });
     prev = curr;
@@ -503,6 +506,7 @@ export function createGame(deps: GameDeps): Game {
     storageLine = null;
     bought = null;
     const devMode = settings.peek().devMode;
+    for (const { key } of GATE_SWITCHES) played.set(key, gateValue(key, devMode));
     // Read once per view. A change in Gates applies on reload, including after a roster change.
     const features: GameFeatures = Object.freeze(Object.fromEntries(
       RELEASE_SWITCHES.map(({ key }) => [key, gateValue(key, devMode)]),
@@ -979,7 +983,18 @@ export function createGame(deps: GameDeps): Game {
       const after = store.current();
       return after.schema === 2 && after.earned > (before.schema === 2 ? before.earned : 0);
     },
-    saveKept: async () => (await (saves ?? await deps.saves).flushDurable()).ok,
+    async saveKept() {
+      try {
+        return (await (saves ?? await deps.saves).flushDurable()).ok;
+      } catch {
+        return false;
+      }
+    },
+    saveWaits() {
+      if (!saves?.hasUnsavedChanges()) return null;
+      return saves.real.unavailableReason.value ? 'visit' : 'write';
+    },
+    playsChoices: () => [...played].every(([key, option]) => gateValue(key, true) === option),
     canTryPieces: () => sandboxRoom() !== null,
     tryPieces() {
       const store = sandboxRoom();

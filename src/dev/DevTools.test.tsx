@@ -9,6 +9,7 @@ import { WANT_IDS, type WantId } from '../game/ids';
 import { WANT_CAP, type DogState, type World } from '../sim/types';
 import { allWants } from './cheats';
 import { closeDevTools, openDevTools } from './index';
+import { entries } from './log';
 import { RELEASE_SET } from './releaseSet';
 import { setCases, useSetDefaults } from './setFixtures';
 import { activeTab, sandboxInUse, TAB_IDS, timeScale } from './state';
@@ -134,6 +135,8 @@ function fakeHooks() {
     sandboxWallet: () => null,
     tryWalletMeal: () => { calls.push('sample meal'); return true; },
     saveKept: async () => true,
+    saveWaits: () => null,
+    playsChoices: () => true,
     canTryPieces: () => false,
     tryPieces: () => { calls.push('sample pieces'); return true; },
     resetSandbox: () => calls.push('reset sandbox'),
@@ -363,10 +366,52 @@ describe('dev tools', () => {
     expect(reload).not.toHaveBeenCalled();
     await act(async () => settle(true));
     expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('says that a tap is worked on, and says what a reload would leave out until the write lands', async () => {
+    useSetDefaults({});
+    const reload = vi.spyOn(location, 'reload').mockImplementation(() => {});
+    const fake = await openPanel(), waits = signal<'write' | 'visit' | null>('write');
+    const settles: ((kept: boolean) => void)[] = [];
+    fake.hooks.saveKept = () => new Promise((resolve) => { settles.push(resolve); });
+    fake.hooks.saveWaits = () => waits.value;
+    await showTab('gates');
+    const line = () => document.querySelector('#dev-tabpanel [role="status"]')?.textContent;
+    const lastNote = () => entries().at(-1)?.message;
+    await act(() => button('Try the January set').click());
+    expect(line()).toContain('Waiting for the save');
+    expect(lastNote()).not.toContain('reloading');
+    await act(async () => settles[0](false));
+    expect(reload).not.toHaveBeenCalled();
+    expect(line()).toContain('A reload now would leave it out');
+    await act(async () => { waits.value = 'visit'; });
+    expect(line()).toContain('This visit is not being saved on this device');
+    expect(line()).toContain('Save a copy');
+    expect(lastNote()).toContain('not reloaded');
+    await act(async () => { waits.value = null; });
+    expect(line()).not.toContain('leave it out');
+    expect(line()).toContain('Tap Reload now');
+
+    // A single switch after it is its own choice: the line goes, and an answer still on its way reloads nothing.
     await act(() => button('Back to today').click());
-    await act(async () => settle(false));
-    expect(reload).toHaveBeenCalledOnce();
-    expect(document.querySelector('#dev-tabpanel [role="status"]')?.textContent).toContain('tap Reload now');
+    const sw = GATE_SWITCHES.find((s) => s.options.length > 1)!;
+    const other = sw.options.find((o) => o.id !== gateValue(sw.key, true))!;
+    await act(() => document.querySelector<HTMLInputElement>(`input[name="dev-gate-${sw.key}"][value="${other.id}"]`)!.click());
+    expect(line()).toBe('');
+    await act(async () => settles[1](true));
+    expect(reload).not.toHaveBeenCalled();
+    expect(line()).toBe('');
+  });
+
+  it('says so when the home on screen still plays other choices', async () => {
+    const fake = await openPanel();
+    await showTab('gates');
+    const text = () => byTestId('dev-release-state')?.textContent;
+    expect(text()).not.toContain('on screen');
+    fake.hooks.playsChoices = () => false;
+    await showTab('log');
+    await showTab('gates');
+    expect(text()).toContain('The game on screen plays other choices until it is reloaded.');
   });
 
   it.each(setCases)('tries the $name set and returns to today with one reload per tap', async ({ defaults, status }) => {

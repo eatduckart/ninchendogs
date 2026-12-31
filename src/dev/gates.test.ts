@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GATE_SWITCHES, gatesEverChosen, gateValue, setGateOverride, type GateSwitch } from '../config/gates';
-import { choicesWait, RELEASE_SET, startWithReleaseSet } from './releaseSet';
+import { RELEASE_SET, startWithReleaseSet } from './releaseSet';
 import { differentSets, setCases, useSetDefaults } from './setFixtures';
 import { applyChoices, stateOfDevice } from './tabs/GatesTab';
 
@@ -146,18 +146,6 @@ describe('the January set', () => {
     }
     expect(startWithReleaseSet('ninchendogs--next-1a2b3c4d.web.app')).toBe(true);
     expect(stateOfDevice()).toBe('set');
-  });
-
-  it('says whether dev mode would play another game than the one loaded without it', () => {
-    expect(choicesWait()).toBe(false);
-    applyChoices({ [unrelated.key]: another(unrelated) });
-    expect(choicesWait()).toBe(true);
-    // A choice that is today's own, or that no longer exists, changes nothing.
-    applyChoices({});
-    setGateOverride(unrelated.key, fallback(unrelated));
-    expect(choicesWait()).toBe(false);
-    setGateOverride(unrelated.key, 'an-option-that-does-not-exist');
-    expect(choicesWait()).toBe(false);
   });
 
   it('leaves the garden still, on a fresh device and from the button alike', () => {

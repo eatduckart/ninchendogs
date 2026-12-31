@@ -26,6 +26,8 @@ export interface SaveSession {
   claimGuest(slot: CloudSlot, uid: string, key: GuestKey | null, current: () => boolean): Promise<'claimed' | 'kept' | 'none'>;
   /** A navigation must also protect any previous profile with local changes still in memory. */
   flushDurable(timeoutMs?: number): Promise<DurableSaveResult>;
+  /** Whether any of those records has a change that is not on this device. Followed as it changes. */
+  hasUnsavedChanges(): boolean;
   /** Switches the session to the sandbox. Synchronous and idempotent. */
   enterSandbox(): void;
   inSandbox(): boolean;
@@ -155,6 +157,9 @@ export function createSaveSession(initial: SaveStore, opts: SaveStoreOptions): S
       }
       return { ok: true };
     },
+    // Every record is read, so whoever asks follows them all.
+    hasUnsavedChanges: () => [selected.value, ...(guest ? [guest] : []), ...players.values()]
+      .filter(({ store }) => store.hasUnsavedChanges.value).length > 0,
     enterSandbox() {
       sandbox ??= freshSandbox();
     },

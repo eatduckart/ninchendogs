@@ -1,5 +1,5 @@
 import { isLiveHost } from '../config/firebase';
-import { GATE_SWITCHES, gatesEverChosen, gateValue, setGateOverride, type GameFeatures } from '../config/gates';
+import { gatesEverChosen, gateValue, setGateOverride, type GameFeatures } from '../config/gates';
 
 /**
  * The switches that are candidates for the January release (gates G14 and G15): one tap in the Gates
@@ -20,9 +20,6 @@ export const RELEASE_SET = {
   'home.arrange': 'on',
   'home.room': 'wider',
 } as const satisfies GameFeatures;
-
-/** Whether this device's choices make another game than the one that loads without dev mode. */
-export const choicesWait = (): boolean => GATE_SWITCHES.some(({ key }) => gateValue(key, true) !== gateValue(key, false));
 
 /** Where config/gates.ts keeps a device's choices. */
 const CHOICES_KEY = 'ninchendogs.gates.v1';
