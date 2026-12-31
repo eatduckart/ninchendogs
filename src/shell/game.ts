@@ -81,8 +81,6 @@ export interface GameDeps {
   readonly saves: Promise<SaveSession>;
   /** G15. The saved room for a home that is loading, read once the save is open. None while its record is not complete. */
   readonly arrangement?: () => { readonly placed: Arrangement; readonly owned: Company['owned'] } | undefined;
-  /** G14, for G15. Once per accepted purchase, as the sheet closes. Arranging can open here with the piece in hand. */
-  readonly onPieceBought?: (id: ItemId) => void;
   /** Every pack this session may show (the roster, plus dev-only packs when asked for). */
   readonly packs: () => readonly DogPack[];
   readonly quality: () => Quality;
@@ -158,6 +156,8 @@ export function createGame(deps: GameDeps): Game {
   let caption: ShownCaption | null = null;
   /** The line about a bought piece, for its own visit alone. `shown` is set by the first frame that can show it. */
   let storageLine: { readonly visit: number; readonly text: string; shown?: ShownCaption } | null = null;
+  /** The piece just bought, until the next frame brings it to hand (home.arrange). */
+  let bought: { readonly visit: number; readonly id: ItemId; inHand: boolean } | null = null;
   let captionOptions: CaptionOptions = {};
   let readCaption = createCaptionReader();
   /** Care moments finished this visit (never saved); the HUD carries it for first-run cards. */
@@ -293,6 +293,21 @@ export function createGame(deps: GameDeps): Game {
     if (arranging.open) arranging.refresh();
     loaded.view.markPlaces?.(arranging.marks());
     return { canArrange: mayArrange(), arranging: arranging.view() };
+  }
+
+  /**
+   * A piece just bought comes to hand on the first frame after the shop has closed, so focus and the live
+   * region are the home's again, and only in the visit it was bought in. The tray then says where it is in
+   * place of the storage line, which stays for a piece that cannot come out.
+   */
+  function bringBought(): void {
+    const piece = bought, session = shopSession();
+    bought = null;
+    if (!piece || !session || shop.read(session).visit !== piece.visit) return;
+    actions.arrange({ kind: 'open', bring: piece.id });
+    if (hud.peek().arranging?.held?.piece !== piece.id) return;
+    piece.inHand = true;
+    storageLine = null;
   }
 
   /** A home that loads again, or with someone else in it, starts without it. The next refresh offers it afresh. */
@@ -447,6 +462,7 @@ export function createGame(deps: GameDeps): Game {
     teardown();
     applied = null;
     storageLine = null;
+    bought = null;
     const devMode = settings.peek().devMode;
     // Read once per view. A change in Gates applies on reload, including after a roster change.
     const features: GameFeatures = Object.freeze(Object.fromEntries(
@@ -643,6 +659,7 @@ export function createGame(deps: GameDeps): Game {
     for (let i = 0; i < tick.steps; i++) step();
     // Drawn even when no step ran: breathing and blinking never stop.
     draw(view, prev, curr, tick.alpha, now);
+    if (bought) bringBought();
     // Let the picker offer a toy again as soon as the last waiting choice has an answer.
     if (now - lastHud >= HUD_INTERVAL_MS
       || hud.peek().pendingToys?.some((toy) => !tosses.pending(toy) && !curr.toys[toy]?.asked)) refreshHud(now, true);
@@ -802,9 +819,9 @@ export function createGame(deps: GameDeps): Game {
     buyPiece(offer) {
       const session = hud.peek().phase === 'ready' ? shopSession() : null;
       if (!session) return false;
-      const home = generation;
+      const home = generation, piece = { visit: offer.visit, id: offer.id, inHand: false };
       const accepted = shop.buy(session, offer, () => {
-        if (home !== generation || shop.read(session).visit !== offer.visit) return;
+        if (home !== generation || piece.inHand || shop.read(session).visit !== offer.visit) return;
         // The next frame shows the line, once the sheet has closed and its live region with it.
         storageLine = { visit: offer.visit, text: en.shop.inStorage(en.items[offer.id]) };
         lastHud = -Infinity;
@@ -813,7 +830,7 @@ export function createGame(deps: GameDeps): Game {
         refreshHud(frameTime);
         return false;
       }
-      deps.onPieceBought?.(offer.id);
+      if (loaded?.features['home.arrange'] === 'on') bought = piece;
       return true;
     },
     ...actionsForRoom,

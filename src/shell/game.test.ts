@@ -113,10 +113,9 @@ interface Harness {
 let frameCallback: FrameRequestCallback | null = null;
 let clock = 0;
 
-async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, arrangement, onPieceBought, store, packs = PACKS }: {
+async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, arrangement, store, packs = PACKS }: {
   waitForPhase?: boolean;
   arrangement?: GameDeps['arrangement'];
-  onPieceBought?: GameDeps['onPieceBought'];
   store?: SaveStore;
   packs?: readonly DogPack[];
 } = {}): Promise<Harness> {
@@ -134,7 +133,6 @@ async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, a
     audio,
     saves: Promise.resolve(session),
     arrangement,
-    onPieceBought,
     packs: () => packs,
     quality: () => {
       const chosen = settings.peek().quality;
@@ -1169,13 +1167,11 @@ describe('the running game', () => {
       return { visit, id, price: PIECES[id].price, owned: owned[id] };
     };
 
-    it('shows the figure, takes one piece and says where it is, telling arranging once', async () => {
-      const onPieceBought = vi.fn();
-      const h = await harness({ devMode: true }, { onPieceBought });
+    it('shows the figure, takes one piece and says where it is, with no tray while arranging is off', async () => {
+      const h = await harness({ devMode: true });
       expect(h.hud.peek().shop).toMatchObject({ balance: 10, owned: { 'linen-box': 0 } });
       const offer = offerNow(h);
       expect(h.game.actions.buyPiece(offer)).toBe(true);
-      expect(onPieceBought.mock.calls).toEqual([['linen-box']]);
       // The sheet closes first. The line follows on the next frame.
       expect(h.hud.peek().caption).toBeNull();
       expect(h.game.actions.buyPiece(offer)).toBe(false);
@@ -1183,7 +1179,7 @@ describe('the running game', () => {
       expect(h.hud.peek().caption).toBe(en.shop.inStorage(en.items['linen-box']));
       expect(h.hud.peek().shop).toMatchObject({ balance: 6, owned: { 'linen-box': 1 } });
       expect(h.game.actions.buyPiece(offerNow(h, 'low-shelf'))).toBe(false);
-      expect(onPieceBought).toHaveBeenCalledOnce();
+      expect(h.hud.peek().arranging).toBeUndefined();
       expect(h.session.active().current()).toMatchObject({ owned: { 'linen-box': { count: 1, paid: 4 } } });
       expect(h.hud.peek().careMoments).toBe(0);
     });
@@ -1360,6 +1356,127 @@ describe('the running game', () => {
         } finally {
           Reflect.deleteProperty(document, 'hidden');
         }
+      });
+    });
+
+    describe('and arranging on, a bought piece comes to hand (home.arrange)', () => {
+      const line = en.shop.inStorage(en.items['linen-box']);
+      const inHand = { piece: 'linen-box', copy: 1, inRoom: false };
+      /** The way in, and the tray. */
+      const room = (h: Harness) => {
+        const { canArrange = false, arranging = null } = h.hud.peek();
+        return { canArrange, arranging };
+      };
+      beforeEach(() => setGateOverride('home.arrange', 'on'));
+      /** Every caption drawn while `seconds` pass and the device catches up. */
+      async function lines(h: Harness, seconds = 1) {
+        const seen: (string | null)[] = [];
+        for (let t = 0; t < seconds; t += 0.1) {
+          h.play(0.1);
+          seen.push(h.hud.peek().caption);
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+        return seen;
+      }
+
+      it('opens the tray with it once the sheet has closed, and the piece is kept where it is set down', async () => {
+        const store = await openSaveStore('main', writer);
+        const h = await harness({ devMode: true }, { store });
+        h.play(0.2);
+        expect(room(h).canArrange).toBe(false);
+        const offer = offerNow(h);
+        expect(h.game.actions.buyPiece(offer)).toBe(true);
+        // The sheet closes on this answer. The tray waits for the next frame, so focus and the live region are the home's again.
+        expect(room(h).arranging).toBeNull();
+        h.play(0.02);
+        expect(room(h).arranging).toMatchObject({ held: { ...inHand, place: { number: 1 } }, note: null });
+        expect(h.game.actions.buyPiece(offer)).toBe(false);
+        // The tray says where it is. The storage line stays quiet, also once the device holds the piece.
+        expect(await lines(h)).not.toContain(line);
+        expect((await store.flushDurable()).ok).toBe(true);
+        expect(await lines(h)).not.toContain(line);
+        h.game.actions.arrange({ kind: 'place' });
+        h.game.actions.arrange({ kind: 'done' });
+        const { placed } = savedRoom(store.current());
+        expect(placed).toEqual([expect.objectContaining({ piece: 'linen-box', copy: 1 })]);
+        expect(await lines(h)).not.toContain(line);
+        // Opened once for one purchase.
+        expect(room(h).arranging).toBeNull();
+        expect((await store.flushDurable()).ok).toBe(true);
+        expect(savedRoom((await openSaveStore('main', writer)).current())).toEqual({ placed, owned: { 'linen-box': { count: 1, paid: 4 } } });
+      });
+
+      it('leaves it in storage, with nothing more said, for a player who puts the tray away', async () => {
+        const h = await harness({ devMode: true });
+        h.game.actions.buyPiece(offerNow(h));
+        h.play(0.02);
+        h.game.actions.arrange({ kind: 'let-be' });
+        expect(room(h).arranging).toMatchObject({ held: null, stored: [{ item: 'linen-box', count: 1 }] });
+        h.game.actions.arrange({ kind: 'done' });
+        expect(await lines(h)).not.toContain(line);
+        expect(room(h)).toEqual({ arranging: null, canArrange: true });
+      });
+
+      it('says it is in storage when it cannot come out just now', async () => {
+        const h = await harness({ devMode: true });
+        const [dog] = h.game.dev.world().order as [string];
+        const w = h.game.dev.world().dogs as Record<string, DogState>;
+        w[dog] = { ...w[dog]!, pos: { x: 1.05, z: 0.8 }, posture: 'nap', posturePhase: 'hold' };
+        // A room from another device waits for a dog to step aside, so there is no arranging meanwhile.
+        const shelf = { piece: 'low-shelf', copy: 1, cell: { x: 3, z: 3 }, turns: 0 } as const;
+        const store = h.session.active();
+        store.joinCopy(arrangeRoom({ ...withWallet(store.current()), owned: { 'low-shelf': { count: 1, paid: 4 } } }, [shelf], Date.now() + 60_000));
+        h.play(0.2);
+        expect(room(h).canArrange).toBe(false);
+        expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+        h.play(0.2);
+        expect(room(h).arranging).toBeNull();
+        expect(h.hud.peek().caption).toBe(line);
+      });
+
+      it('opens nothing for an offer from an earlier visit', async () => {
+        const h = await harness({ devMode: true });
+        const offer = offerNow(h);
+        await h.session.selectPlayer('main', 'one');
+        expect(h.game.actions.buyPiece(offer)).toBe(false);
+        expect(await lines(h)).not.toContain(line);
+        expect(room(h)).toEqual({ arranging: null, canArrange: false });
+      });
+
+      it.each(['one', 'the same player again', 'a sandbox'])('opens nothing in a visit that began just after the purchase: %s', async (next) => {
+        const store = await openSaveStore('main', writer);
+        const h = await harness({ devMode: true }, { store });
+        // Both have a piece of their own, so the way in alone would not hold it back.
+        await h.session.selectPlayer('main', 'one');
+        h.session.active().update((save) => addPiece(save, 'low-shelf', 4, 1_000));
+        await h.session.selectPlayer('main', null);
+        h.play(0.2);
+        expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+        if (next === 'a sandbox') h.session.enterSandbox();
+        else await Promise.all([h.session.selectPlayer('main', 'one'), ...(next === 'one' ? [] : [h.session.selectPlayer('main', null)])]);
+        expect(await lines(h)).not.toContain(line);
+        expect(room(h)).toEqual({ arranging: null, canArrange: true });
+      });
+
+      it('and nothing in a home that has started again', async () => {
+        const h = await harness({ devMode: true });
+        h.game.actions.buyPiece(offerNow(h));
+        h.game.actions.retryLoad();
+        await vi.waitFor(() => expect(h.hud.peek().phase).toBe('ready'));
+        expect(await lines(h)).not.toContain(line);
+        expect(room(h)).toEqual({ arranging: null, canArrange: true });
+      });
+
+      it('waits for a page held sideways, then opens', async () => {
+        const h = await harness({ devMode: true });
+        h.game.actions.buyPiece(offerNow(h));
+        h.game.setPaused(true);
+        h.game.progressArrived();
+        h.play(3);
+        expect(room(h).arranging).toBeNull();
+        h.game.setPaused(false);
+        expect(await lines(h, 0.3)).not.toContain(line);
+        expect(room(h).arranging?.held).toMatchObject(inHand);
       });
     });
 
