@@ -735,23 +735,84 @@ describe('the camera director', () => {
 });
 
 describe('the camera while a toss is in the air', () => {
-  it('holds the framing the toss was judged in: no easing and no re-aim until the toy is down, then follows again', () => {
+  it('holds the framing the toss was judged in while both dogs are inside it: no easing and no re-aim until the toy is down, then follows again', () => {
     const director = createCameraDirector();
     const aspect = 786 / 1704;
     const back = [{ x: -0.3, z: -0.8, y: 0, height: 0.5 }, { x: 0.3, z: -0.8, y: 0, height: 0.375 }];
     for (let i = 0; i < 400; i++) director.step({ aspect, layout: HOME, subjects: back, dt: 1 / 60, reducedMotion: false });
-    // The dogs run to the front of the room while the toy flies: the framing stays exactly where it was.
+    // The dogs move about inside the picture while the toy flies: the framing stays exactly where it was.
+    const inside = [{ x: -0.2, z: -0.95, y: 0, height: 0.5 }, { x: 0.2, z: -0.7, y: 0, height: 0.375 }];
     const front = [{ x: -0.3, z: 0.6, y: 0, height: 0.5 }, { x: 0.3, z: 0.6, y: 0, height: 0.375 }];
-    const held = director.step({ aspect, layout: HOME, subjects: front, dt: 1 / 60, reducedMotion: false, hold: true });
+    const held = director.step({ aspect, layout: HOME, subjects: inside, dt: 1 / 60, reducedMotion: false, hold: true });
     for (let i = 0; i < 90; i++) {
-      expect(director.step({ aspect, layout: HOME, subjects: front, dt: 1 / 60, reducedMotion: false, hold: true })).toEqual(held);
+      expect(director.step({ aspect, layout: HOME, subjects: i % 40 < 20 ? inside : back, dt: 1 / 60, reducedMotion: false, hold: true })).toEqual(held);
     }
-    // Down: it follows them again, setting off gently from rest (the dogs' paces kept up while it held).
+    // Down: it follows them to the front of the room, setting off gently from rest.
     const first = director.step({ aspect, layout: HOME, subjects: front, dt: 1 / 60, reducedMotion: false, hold: false });
     expect(Math.hypot(first.position.x - held.position.x, first.position.y - held.position.y, first.position.z - held.position.z)).toBeLessThan(0.005);
     let after = first;
     for (let i = 0; i < 120; i++) after = director.step({ aspect, layout: HOME, subjects: front, dt: 1 / 60, reducedMotion: false, hold: false });
     expect(after).not.toEqual(held);
+  });
+
+  const phone = 390 / 844;
+  const still = { x: -0.25, z: 0.3, y: 0, height: 0.5, radius: 0.22 };
+  /** Whether a whole dog's box is in the picture. */
+  const whole = (fit: CameraFit, s: FramingSubject): boolean => [-1, 1].every((dx) => [-1, 1].every((dz) => [0, 1.15 * s.height].every((y) => {
+    const reach = Math.max(0.5 * s.height, s.radius ?? 0);
+    const p = projectToScreen(fit, phone, { x: s.x + dx * reach, y, z: s.z + dz * reach });
+    return p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1;
+  })));
+
+  it.each([[1, 0], [-1, 0], [1, 0.4]])('gives way calmly when a dog walks to the edge of the held picture (heading %d, %d), and keeps both dogs and the landing place in it', (dx, dz) => {
+    const director = createCameraDirector();
+    let walker = { x: 0.3, z: 0, y: 0, height: 0.375, radius: 0.207 };
+    const other = { ...still, x: dx > 0 ? -0.25 : 0.75 };
+    const step = (hold: boolean, landing?: readonly { x: number; z: number }[]) =>
+      director.step({ aspect: phone, layout: HOME, subjects: [other, walker], dt: 1 / 60, reducedMotion: false, hold, landing });
+    for (let i = 0; i < 600; i++) step(false);
+    const landing = [{ x: 0.05, z: -0.6 }];
+    let last = step(true, landing);
+    const held = last;
+    let velocity = { x: 0, y: 0, z: 0 }, moved = 0, zoom = director.framing.zoom, jolt = 0, fastest = 0;
+    // An unhurried walk, 0.5 m a second, for as long as the longest wait and flight.
+    for (let i = 0; i < 3.5 * 60; i++) {
+      walker = { ...walker, x: Math.max(HOME.floor.minX, Math.min(HOME.floor.maxX, walker.x + dx * 0.5 / 60)), z: Math.min(0.9, walker.z + dz * 0.5 / 60) };
+      const fit = step(true, landing);
+      const v = { x: (fit.position.x - last.position.x) * 60, y: (fit.position.y - last.position.y) * 60, z: (fit.position.z - last.position.z) * 60 };
+      jolt = Math.max(jolt, Math.hypot(v.x - velocity.x, v.y - velocity.y, v.z - velocity.z));
+      fastest = Math.max(fastest, Math.hypot(v.x, v.y, v.z));
+      velocity = v;
+      last = fit;
+      moved = Math.max(moved, Math.hypot(fit.position.x - held.position.x, fit.position.y - held.position.y, fit.position.z - held.position.z));
+      expect(whole(fit, walker), `the walker at ${i}`).toBe(true);
+      expect(whole(fit, other), `the other at ${i}`).toBe(true);
+      const down = projectToScreen(fit, phone, { x: 0.05, y: 0.04, z: -0.6 });
+      expect(down.x > 0.05 && down.x < 0.95 && down.y > 0.05 && down.y < 0.95, `the landing place at ${i}`).toBe(true);
+      // It never comes nearer while the toy is on its way.
+      expect(director.framing.zoom).toBeGreaterThanOrEqual(zoom - 1e-9);
+      zoom = director.framing.zoom;
+    }
+    expect(moved).toBeGreaterThan(0.05);
+    // The follow's own calm bounds: no jump, no whip.
+    expect(jolt).toBeLessThan(0.25);
+    expect(fastest).toBeLessThan(3.6);
+    // The dog stops: the view comes to rest with both inside, and holds there.
+    for (let i = 0; i < 360; i++) step(true, landing);
+    const at = director.framing;
+    expect(director.resting).toBe(true);
+    for (let i = 0; i < 60; i++) step(true, landing);
+    expect(director.framing).toEqual(at);
+  });
+
+  it('does not give way for the controls: a line or a tray that grows during a flight leaves the held picture alone', () => {
+    const director = createCameraDirector();
+    const dogs = [still, { x: 0.3, z: 0.35, y: 0, height: 0.375, radius: 0.207 }];
+    const step = (hold: boolean, bottomPx: number) =>
+      director.step({ aspect: phone, layout: HOME, subjects: dogs, dt: 1 / 60, reducedMotion: false, hold, hud: { heightPx: 844, topPx: 52, bottomPx } });
+    for (let i = 0; i < 600; i++) step(false, 108);
+    const held = step(true, 108);
+    for (let i = 0; i < 90; i++) expect(step(true, 280)).toEqual(held);
   });
 });
 
@@ -988,9 +1049,10 @@ describe('the camera coming to rest for a toss (a hold, or standing still)', () 
       expect(director.framing.pan).toBeCloseTo(rest.pan, 2);
       expect(director.framing.lift).toBeCloseTo(rest.lift, 2);
       expect(tossCameraOf(director, aspect).goal).toBeNull();
-      // At rest it stays, wherever the dogs go, while it is asked to.
+      // At rest it stays while it is asked to: wherever the dogs go as it stands still for a toss to
+      // be judged, and while they are inside the picture as it holds for one.
       const at = director.framing;
-      const off = [{ ...dogs[0]!, x: 1.2 }, { ...dogs[1]!, z: -1 }];
+      const off = 'still' in flags ? [{ ...dogs[0]!, x: 1.2 }, { ...dogs[1]!, z: -1 }] : [{ ...dogs[0]!, x: -0.3 }, { ...dogs[1]!, z: 0.3 }];
       for (let i = 0; i < 60; i++) director.step({ aspect, layout: HOME, subjects: off, dt, reducedMotion: false, ...flags });
       expect(director.framing).toEqual(at);
     },
@@ -1011,7 +1073,7 @@ describe('the camera coming to rest for a toss (a hold, or standing still)', () 
     expect(Math.abs(rest.pan - here.pan) + Math.abs(rest.zoom - here.zoom)).toBeGreaterThan(0.02);
     for (let i = 0; i < 180; i++) {
       trotter = { ...trotter, x: Math.min(HOME.floor.maxX, trotter.x + 0.9 * dt) };
-      director.step({ aspect, layout: HOME, subjects: [trotter, resting], dt, reducedMotion: false, hold: true });
+      director.step({ aspect, layout: HOME, subjects: [trotter, resting], dt, reducedMotion: false, still: true });
     }
     expect(director.resting).toBe(true);
     // Within a frame's travel of where it said, and never past it (its own estimate is never short), so
