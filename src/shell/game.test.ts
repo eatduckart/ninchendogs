@@ -15,6 +15,7 @@ import { emptySave } from '../save/schema';
 import { openMemoryStore } from '../save/store';
 import * as sim from '../sim';
 import { fakePack } from '../sim/testing';
+import { PIECES } from '../game/items';
 import { usableCamera } from '../sim/tossPath';
 import type { Intent, SimContext, World } from '../sim/types';
 import { en } from '../strings/en';
@@ -104,9 +105,10 @@ interface Harness {
 let frameCallback: FrameRequestCallback | null = null;
 let clock = 0;
 
-async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, arrangement, packs = PACKS }: {
+async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, arrangement, onPieceBought, packs = PACKS }: {
   waitForPhase?: boolean;
   arrangement?: GameDeps['arrangement'];
+  onPieceBought?: GameDeps['onPieceBought'];
   packs?: readonly DogPack[];
 } = {}): Promise<Harness> {
   const hud = signal<HudModel>(BOOTING_HUD);
@@ -123,6 +125,7 @@ async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, a
     audio,
     saves: Promise.resolve(session),
     arrangement,
+    onPieceBought,
     packs: () => packs,
     quality: () => {
       const chosen = settings.peek().quality;
@@ -728,10 +731,13 @@ describe('the running game', () => {
     expect(h.hud.value.caption).toBe(`${PACKS[1].name} picks up the rope toy.`);
   });
 
-  it.each(['off', 'on'] as const)('declines a purchase without a shop reading when both switches are %s', async (value) => {
-    setGateOverride('economy.wallet', value);
+  it.each([
+    ['off', 'off'], ['on', 'off'], ['off', 'on'],
+  ] as const)('has no shop reading and declines a purchase with the wallet %s and the shop %s', async (wallet, value) => {
+    setGateOverride('economy.wallet', wallet);
     setGateOverride('economy.shop', value);
-    const { game, hud, session } = await harness({ devMode: true });
+    const { game, hud, session, play } = await harness({ devMode: true });
+    play(0.5);
     const before = hud.peek();
     const store = session.active();
     const saved = store.current();
@@ -741,6 +747,60 @@ describe('the running game', () => {
     expect(update).not.toHaveBeenCalled();
     expect(store.current()).toBe(saved);
     expect(hud.peek()).toBe(before);
+    expect('shop' in hud.peek() && hud.peek().shop !== undefined).toBe(false);
+  });
+
+  describe('with the wallet and the shop on', () => {
+    beforeEach(() => {
+      setGateOverride('economy.wallet', 'on');
+      setGateOverride('economy.shop', 'on');
+    });
+    const offerNow = (h: Harness, id: 'linen-box' | 'low-shelf' = 'linen-box') => {
+      const { visit, owned } = h.hud.peek().shop!;
+      return { visit, id, price: PIECES[id].price, owned: owned[id] };
+    };
+
+    it('shows the figure, takes one piece and says where it is, telling arranging once', async () => {
+      const onPieceBought = vi.fn();
+      const h = await harness({ devMode: true }, { onPieceBought });
+      expect(h.hud.peek().shop).toMatchObject({ balance: 10, owned: { 'linen-box': 0 } });
+      const offer = offerNow(h);
+      expect(h.game.actions.buyPiece(offer)).toBe(true);
+      expect(onPieceBought.mock.calls).toEqual([['linen-box']]);
+      // The sheet closes first. The line follows on the next frame.
+      expect(h.hud.peek().caption).toBeNull();
+      expect(h.game.actions.buyPiece(offer)).toBe(false);
+      h.play(0.1);
+      expect(h.hud.peek().caption).toBe(en.shop.inStorage(en.items['linen-box']));
+      expect(h.hud.peek().shop).toMatchObject({ balance: 6, owned: { 'linen-box': 1 } });
+      expect(h.game.actions.buyPiece(offerNow(h, 'low-shelf'))).toBe(false);
+      expect(onPieceBought).toHaveBeenCalledOnce();
+      expect(h.session.active().current()).toMatchObject({ owned: { 'linen-box': { count: 1, paid: 4 } } });
+      expect(h.hud.peek().careMoments).toBe(0);
+    });
+
+    it('reads the figures again at once after an offer from an earlier visit', async () => {
+      const h = await harness({ devMode: true });
+      const offer = offerNow(h);
+      await h.session.selectPlayer('main', 'one');
+      expect(h.game.actions.buyPiece(offer)).toBe(false);
+      expect(h.hud.peek().shop!.visit).not.toBe(offer.visit);
+      expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+    });
+
+    it('takes nothing while the home is not on screen, and clears the reading if a switch goes off', async () => {
+      const h = await harness({ devMode: true });
+      const offer = offerNow(h);
+      setGateOverride('economy.shop', 'off');
+      h.game.actions.retryLoad();
+      expect(h.hud.peek()).toMatchObject({ phase: 'loading', shop: null });
+      expect(h.game.actions.buyPiece(offer)).toBe(false);
+      await vi.waitFor(() => expect(h.hud.peek().phase).toBe('ready'));
+      h.play(0.3);
+      expect(h.hud.peek().shop).toBeNull();
+      expect(h.game.actions.buyPiece(offer)).toBe(false);
+      expect(h.session.active().current().schema).toBe(1);
+    });
   });
 
   it('keeps the first shape when earning is off and still records progress', async () => {

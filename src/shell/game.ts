@@ -23,7 +23,7 @@ import { tossHolds } from '../engine/tossFrame';
 import { createTossQueue } from './tossQueue';
 import type { GameView, Quality } from '../engine/types';
 import type { HudInsets } from '../game/hudInsets';
-import { FOOD_IDS, type FoodId, type ToyId } from '../game/ids';
+import { FOOD_IDS, type FoodId, type ItemId, type ToyId } from '../game/ids';
 import { attachGestures, type PetEnd } from '../input/gestures';
 import { chooseOutfit, earn, outfitChoice } from '../save/apply';
 import { HOME, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
@@ -34,6 +34,7 @@ import { mindReadout } from '../sim/readout';
 import { usableCamera } from '../sim/tossPath';
 import type { Intent, SimContext, TossCamera, Vec2, World } from '../sim/types';
 import { createCaptionReader, stepCaption, type CaptionOptions, type StepCaption } from '../strings/captions';
+import { en } from '../strings/en';
 import type { GameActions, HudModel } from '../ui/types';
 import { MAX_FRAME_MS, tickClock } from './clock';
 import { chipsFor, patchHud, pendingToysFor } from './hudModel';
@@ -44,6 +45,7 @@ import { withPractice } from './practice';
 import { createCareWriter } from './saveCare';
 import { createRoomStrokes } from './roomStrokes';
 import type { SaveSession } from './saveSession';
+import { createShop } from './shop';
 
 /** The HUD follows the simulation about ten times a second. */
 const HUD_INTERVAL_MS = 100;
@@ -75,6 +77,8 @@ export interface GameDeps {
   readonly saves: Promise<SaveSession>;
   /** G15. No list until the shop and the placement record are available. */
   readonly arrangement?: () => { readonly placed: Arrangement; readonly owned: Company['owned'] };
+  /** G14, for G15. Once per accepted purchase, as the sheet closes. Arranging can open here with the piece in hand. */
+  readonly onPieceBought?: (id: ItemId) => void;
   /** Every pack this session may show (the roster, plus dev-only packs when asked for). */
   readonly packs: () => readonly DogPack[];
   readonly quality: () => Quality;
@@ -115,6 +119,7 @@ export function createGame(deps: GameDeps): Game {
   let loaded: Loaded | null = null;
   let saves: SaveSession | null = null;
   const saveCare = createCareWriter();
+  const shop = createShop();
   let ctx = emptyContext();
   let curr: World = createWorld(ctx, { seed: 0, roster: [] });
   let prev = curr;
@@ -174,12 +179,18 @@ export function createGame(deps: GameDeps): Game {
   const outfitOf = (pack: DogPack): OutfitChoice =>
     saves ? outfitChoice(saves.active().current(), pack.id, pack.defaultOutfit) : pack.defaultOutfit;
 
+  /** G14. Both switches, read as the home loads. With either off there is no reading and nothing to buy. */
+  const shopSession = (): SaveSession | null =>
+    loaded?.features['economy.wallet'] === 'on' && loaded.features['economy.shop'] === 'on' ? saves : null;
+
   function refreshHud(now: number): void {
     lastHud = now;
     if (caption && now >= caption.until) caption = null;
     const text = readCaption(caption);
     const pendingToys = pendingToysFor(curr, tosses.pending);
+    const session = shopSession();
     setHud({
+      ...(session && { shop: shop.read(session) }),
       dogs: chipsFor(curr, ctx.packs, outfitOf), caption: text, careMoments, pendingToys,
       tossViewActive: aiming !== null || pendingToys.length > 0 || tossHolds(curr),
     });
@@ -269,7 +280,11 @@ export function createGame(deps: GameDeps): Game {
     const features: GameFeatures = Object.freeze(Object.fromEntries(
       RELEASE_SWITCHES.map(({ key }) => [key, gateValue(key, devMode)]),
     ));
-    setHud({ phase: 'loading', progress: 0, dogs: [], caption: null, roster: rosterLabels(), features, closeUp: null });
+    setHud({
+      phase: 'loading', progress: 0, dogs: [], caption: null, roster: rosterLabels(), features, closeUp: null,
+      // The next refresh reads the shop again if both switches are still on.
+      ...(hud.peek().shop && { shop: null }),
+    });
     const canvas = freshCanvasNext ? deps.freshCanvas() : deps.canvas();
     freshCanvasNext = false;
     // The view is built with these, and they are recorded as applied: anything that changes
@@ -581,8 +596,22 @@ export function createGame(deps: GameDeps): Game {
       loaded?.view.setOutfit(dog, choice, new Date(now));
       refreshHud(frameTime);
     },
-    // Until the shop is connected there is no offer to accept.
-    buyPiece: () => false,
+    buyPiece(offer) {
+      const session = hud.peek().phase === 'ready' ? shopSession() : null;
+      if (!session) return false;
+      if (!shop.buy(session, offer)) {
+        refreshHud(frameTime);
+        return false;
+      }
+      caption = {
+        text: en.shop.inStorage(en.items[offer.id]), kind: 'answer',
+        until: frameTime + CAPTION_MS, holdUntil: frameTime + ANSWER_HOLD_MS,
+      };
+      // Show the line on the next frame, once the sheet has closed and its live region with it.
+      lastHud = -Infinity;
+      deps.onPieceBought?.(offer.id);
+      return true;
+    },
     setWhoIsHome,
     careOpened() {
       intents.push({ kind: 'care-open' });

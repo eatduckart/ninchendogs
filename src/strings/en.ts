@@ -225,6 +225,7 @@ export const en = {
     water: 'Water',
     toy: 'Toy',
     call: 'Call',
+    shop: 'Shop',
     chooseFood: 'Choose a food',
     chooseToy: 'Choose a toy',
     toyPending: 'On its way',
@@ -248,6 +249,24 @@ export const en = {
     /** For an outfit whose label key has no entry above. */
     unnamed: 'Another outfit',
     forDog: (name: string) => `${name}'s outfit`,
+  },
+
+  shop: {
+    title: 'Shop',
+    close: 'Close shop',
+    balance: (amount: number) => `Balance ${amount}`,
+    balanceNotReady: 'The balance is not ready, so nothing can be bought just now.',
+    price: (amount: number) => `Price ${amount}`,
+    owned: (count: number) => `Owned ${count}`,
+    buy: 'Buy',
+    buyPiece: (name: string) => `Buy ${name}`,
+    aboveBalance: 'The price is above the current balance.',
+    atLimit: (limit: number) => `This home already has ${limit} of this piece.`,
+    ask: (name: string, amount: number) => `Buy ${name} for ${amount}?`,
+    cancel: 'Not now',
+    confirm: 'Confirm purchase',
+    changed: 'Nothing was bought, because the shop has just been updated. Please choose again.',
+    inStorage: (name: string) => `The ${name.toLowerCase()} is waiting in storage.`,
   },
 
   settings: {
