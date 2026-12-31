@@ -180,9 +180,14 @@ export interface Mind {
    * A turn a lying toy held, now being made where there is room for it (brain.ts TURN_STEP_S): a small step
    * `to` there first, without turning (null once it is there), then round to `face`, the way `round` goes
    * (navigation turnSpot; null once that is the short way). `stay` is the place it was settling short of, if any.
-   * Over by `until`. Absent reads as none.
+   * Over by `until` (with `over`, not before it is clear of the toys or walks on). Absent reads as none. With `over` there was no room for it, and it turns past the toys where it
+   * stands (brain.ts TURN_OVER_S), then steps `to` where none is under it, if one was (found before it set off: `then`); with no way off yet it looks `again` later. `late`: begun only then.
    */
-  readonly turnStep?: { readonly to: Vec2 | null; readonly face: Vec2 | 'player' | number; readonly round: number | null; readonly stay: Vec2 | null; readonly until: number } | null;
+  readonly turnStep?: { readonly to: Vec2 | null; readonly face: Vec2 | 'player' | number; readonly round: number | null; readonly stay: Vec2 | null; readonly until: number; readonly over?: boolean; readonly then?: Vec2 | null; readonly again?: number; readonly late?: boolean } | null;
+  /** The place its routine had reached when it began a turn past the toys (turnStep over): stepped off them since, it counts as there still (plan.ts steppedOffAt). */
+  readonly offFrom?: { readonly goal: Vec2; readonly during: Routine['kind'] } | null;
+  /** A turn past the toys (turnStep over) left it with one under it, and it is not clear of it yet: it does not settle there (brain.ts). */
+  readonly overToy?: boolean;
   /** Last pet input (start or move), so a lost pointer-up still ends petting. */
   readonly petInputAt: number;
   /** Set by a close-up entry. Later strokes renew the stay even after the dog has set off. */

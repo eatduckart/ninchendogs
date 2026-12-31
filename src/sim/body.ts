@@ -193,6 +193,8 @@ export interface BodyWorld {
   readonly tripFor?: number;
   /** A turn on the spot goes this way round (+1 or -1) though it is the long way (Mind.turnStep); absent, the short way. */
   readonly round?: number | null;
+  /** Its turn on the spot goes past the toys lying close by, and so does its step off them after it (Mind.turnStep over). */
+  readonly pastToys?: boolean;
   /** A final turn at a bowl or toward the player, with the sizes of the toys lying nearby. `meal`: on its place at its food, it turns to face the bowl. */
   readonly stillTurn?: { readonly visit: boolean; readonly meal?: boolean; readonly heldFor: number; readonly toys: readonly LyingToy[] };
 }
@@ -372,7 +374,8 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
     // (the review of the toss fixes found a dog backing out from its bowl held by a toy under it for 15 s, and
     // one 3 cm from a ball it could neither turn from nor walk past, through one routine after another).
     // (On its way to a bowl only this trip's own count says so, BodyWorld.tripFor.)
-    const neighbours = Math.min(w.heldFor ?? 0, w.tripFor ?? Infinity) >= TOY_UNDER_ESCAPE_S
+    // (Stepping off the toy it has just turned past, it is over it from the start.)
+    const neighbours = w.pastToys ? w.neighbours.filter((n) => !n.toy || n.dog) : Math.min(w.heldFor ?? 0, w.tripFor ?? Infinity) >= TOY_UNDER_ESCAPE_S
       ? w.neighbours.filter((n) => !n.toy || clearance({ pos: f.pos, heading: f.heading, footprint: self }, n) >= 2 * FOOTPRINT_GAP_M)
       : w.neighbours;
     // Out of a prop's circle it backs straight out, keeping its heading, and turns only once clear.
@@ -425,8 +428,9 @@ export function stepBody(frame: BodyFrame, desire: Desire, w: BodyWorld): BodyRe
     // Both keep the full footprint gap, muzzle and every other neighbour.
     // Only the turn onto its food, on its place there and the short way round, may then come nearer to a toy than that
     // gap (the owner, 2026-12-22): never over it at any point of the turn. A toy it would pass over holds it as before.
+    // (A turn past the toys, `pastToys`, leaves them all out.)
     const ontoFood = turn?.meal && !w.round ? target : null;
-    const neighbours = !turn ? w.neighbours : w.neighbours.flatMap((n) => {
+    const neighbours = w.pastToys ? w.neighbours.filter((n) => !n.toy || n.dog) : !turn ? w.neighbours : w.neighbours.flatMap((n) => {
       if (!n.toy || n.dog) return [n];
       const gap = clearance({ pos: f.pos, heading, footprint: self }, n);
       if (!turn.visit && (gap >= 2 * FOOTPRINT_GAP_M || (gap >= FOOTPRINT_GAP_M && turn.heldFor < TOY_UNDER_ESCAPE_S))) return [n];
