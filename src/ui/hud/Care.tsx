@@ -5,7 +5,7 @@
  * enlarged. Every food is welcome. A toy a dog has in its mouth shows as with that dog
  * and stays there.
  * While the shop is switched on (gate G14), Shop comes last and opens its sheet. It never shows a
- * figure, a mark or a prompt.
+ * figure, a mark or a prompt. Room comes before it once there is a piece to arrange (gate G15).
  * Water serves at once; Call calls every dog at home. Each choice closes the drawer again, so the
  * dogs have the screen.
  *
@@ -20,7 +20,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { FOOD_IDS, TOY_IDS, type ToyId } from '../../game/ids';
 import { en as s } from '../../strings/en';
 import { useUi } from '../context';
-import { ARRANGE_ICONS, CARE_ICONS, CARE_OPEN_ICON } from '../icons';
+import { CARE_ICONS, CARE_OPEN_ICON } from '../icons';
 import type { DogChip } from '../types';
 import { ArrangeTray } from './ArrangeTray';
 import { ChoicePicker, type PickerOption } from './ChoicePicker';
@@ -46,6 +46,7 @@ export function Care({ open, onOpenChange, onOpenShop, careButton, iconsOnly }: 
   const foodButton = useRef<HTMLButtonElement>(null);
   const toyButton = useRef<HTMLButtonElement>(null);
   const hasShop = useComputed(() => !!hud.value.shop).value;
+  const canArrange = useComputed(() => !!hud.value.canArrange).value;
   /** The button a closed picker hands focus back to, once the four buttons are back. */
   const returnTo = useRef<Picker | null>(null);
 
@@ -144,7 +145,7 @@ export function Care({ open, onOpenChange, onOpenShop, careButton, iconsOnly }: 
               onClose={closePicker}
             />
           ) : (
-            <div class="nd-tray" data-choices={hasShop ? 5 : undefined}>
+            <div class="nd-tray" data-choices={hasShop && canArrange ? 6 : hasShop || canArrange ? 5 : undefined}>
               <CareChoiceButton choice="food" label={s.care.food} buttonRef={foodButton} onClick={() => openPicker('food')} />
               <CareChoiceButton
                 choice="water"
@@ -163,11 +164,8 @@ export function Care({ open, onOpenChange, onOpenShop, careButton, iconsOnly }: 
                   finish();
                 }}
               />
-              {hud.value.canArrange && (
-                <button type="button" class="nd-care nd-arrange-open" data-testid="care-arrange" onClick={() => actions.arrange({ kind: 'open' })}>
-                  <ARRANGE_ICONS.open aria-hidden="true" />
-                  <span>{s.arrange.title}</span>
-                </button>
+              {canArrange && (
+                <CareChoiceButton choice="arrange" label={s.care.arrange} name={s.arrange.title} onClick={() => actions.arrange({ kind: 'open' })} />
               )}
               {hasShop && (
                 <CareChoiceButton
@@ -216,15 +214,17 @@ export function toyOptions(dogs: readonly DogChip[], pending: readonly ToyId[] =
   });
 }
 
-function CareChoiceButton({ choice, label, onClick, buttonRef }: {
+function CareChoiceButton({ choice, label, name, onClick, buttonRef }: {
   readonly choice: CareChoice;
   readonly label: string;
+  /** Said in place of a label too short to stand alone. */
+  readonly name?: string;
   readonly onClick: () => void;
   readonly buttonRef?: RefObject<HTMLButtonElement>;
 }) {
   const Icon = CARE_ICONS[choice];
   return (
-    <button ref={buttonRef} type="button" class="nd-care" data-testid={`care-${choice}`} onClick={onClick}>
+    <button ref={buttonRef} type="button" class="nd-care" data-testid={`care-${choice}`} aria-label={name} onClick={onClick}>
       <Icon aria-hidden="true" />
       <span>{label}</span>
     </button>

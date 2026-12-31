@@ -250,6 +250,8 @@ export const en = {
     water: 'Water',
     toy: 'Toy',
     call: 'Call',
+    /** One short word on its button. Its name for screen readers is arrange.title. */
+    arrange: 'Room',
     shop: 'Shop',
     chooseFood: 'Choose a food',
     chooseToy: 'Choose a toy',

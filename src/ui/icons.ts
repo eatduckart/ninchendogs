@@ -23,12 +23,12 @@ export const CARE_ICONS = {
   water: Droplet,
   toy: Volleyball,
   call: Hand,
+  arrange: Armchair,
   shop: ShoppingBag,
 } as const satisfies Record<string, LucideIcon>;
 
-/** Arranging the room: its entry in the Care drawer, then the steps in its tray. */
+/** The steps in the tray for arranging the room. */
 export const ARRANGE_ICONS = {
-  open: Armchair,
   back: ChevronLeft,
   turn: RotateCw,
   putAway: Package,

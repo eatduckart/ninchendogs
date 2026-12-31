@@ -32,9 +32,15 @@ describe('the way in', () => {
     expect(m.host.querySelector('[data-testid="care-arrange"]')).toBeNull();
     act(() => { m.hud.value = { ...m.hud.value, canArrange: true }; });
     const choices = [...m.host.querySelectorAll('.nd-tray button')];
-    expect(choices.at(-1)).toBe(byTestId(m.host, 'care-arrange'));
+    const way = byTestId(m.host, 'care-arrange');
+    expect(choices.at(-1)).toBe(way);
     expect(choices).toHaveLength(5);
-    click(byTestId(m.host, 'care-arrange'));
+    // One short word, so every choice keeps to one row. Its name says what it does.
+    expect(way.textContent).toBe(en.care.arrange);
+    expect(way.getAttribute('aria-label')).toBe(en.arrange.title);
+    expect(en.arrange.title.toLowerCase()).toContain(en.care.arrange.toLowerCase());
+    expect(m.host.querySelector('.nd-tray')?.getAttribute('data-choices')).toBe('5');
+    click(way);
     expect(m.actions.arrange).toHaveBeenCalledExactlyOnceWith({ kind: 'open' });
   });
 
