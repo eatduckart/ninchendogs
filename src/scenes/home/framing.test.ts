@@ -6,8 +6,9 @@
  * narrow cover screen, with and without reduced motion. Tosses go as the game sends them: through the
  * shell's toss queue in the follow view (gate G2 home.tossView, the owner's words of 2026-12-31: no
  * zoomed-out view), the camera told of each by the game view's toss flags (held while the toy flies).
- * A dog walking on during that hold can reach past an edge for a moment: counted by itself, with its
- * own ceiling. At every other time both dogs stay whole on screen.
+ * The hold gives way when a dog reaches the edge of the picture. A dog in a hurry can still graze the
+ * edge for a few frames then: counted by itself, with its own ceiling. At every other time both dogs
+ * stay whole on screen.
  */
 import { describe, expect, it } from 'vitest';
 import { TOY_IDS } from '../../game/ids';
@@ -171,8 +172,8 @@ describe('the follow camera', () => {
       const label = `seed ${seed}, ${kind}`;
       if (kind === 'sleepy') expect(napped, `${label}: the dogs nap in their spots`).toBeGreaterThan(5);
       expect(off, `${label}: ${what.join('; ')}`).toBe(0);
-      // Held for a toss: 0 to 6.6 s of 150 s with toys thrown every few seconds (measured 2026-12-31).
-      expect(heldOff, `${label}, while a toss holds the view`).toBeLessThan(7.5);
+      // Held for a toss: 0 s in 34 of these 35 runs and 0.2 s in one, with toys thrown every few seconds (2026-12-31).
+      expect(heldOff, `${label}, while a toss holds the view`).toBeLessThan(0.3);
       // The dogs' feet stay clear of the Care button (a hair of give while the view catches up).
       expect(lowest, label).toBeLessThan(FOLLOW.safe.bottom + 0.01);
       // No whip: under 3.6 m/s even when catching up with a trotting dog, and the velocity, in any
