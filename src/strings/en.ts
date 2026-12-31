@@ -155,6 +155,9 @@ const captionAlternatives = {
   drink: (name: string) => [`${name} takes a drink at the bowl.`, `${name} has a sip of water.`],
 } as const;
 
+/** A no-break space keeps the number with its word on a narrow screen. */
+const dollars = (amount: number) => `${amount}\u00a0${amount === 1 ? 'dollar' : 'dollars'}`;
+
 export const en = {
   sandboxWallet: {
     title: 'Sandbox wallet',
@@ -283,15 +286,17 @@ export const en = {
   shop: {
     title: 'Shop',
     close: 'Close shop',
-    balance: (amount: number) => `Balance ${amount}`,
-    balanceNotReady: 'The balance is not ready, so nothing can be bought just now.',
-    price: (amount: number) => `Price ${amount}`,
+    /** The owner's name for the balance (G14). Always in words, never with a sign. */
+    balance: (amount: number) => `You have ${dollars(amount)}`,
+    balanceNotReady: 'Your dollars can’t be shown just now, so nothing can be bought.',
+    source: 'Dollars come from caring for the dogs: meals, water, petting and games.',
+    price: dollars,
     owned: (count: number) => `Owned ${count}`,
     buy: 'Buy',
     buyPiece: (name: string) => `Buy ${name}`,
-    aboveBalance: 'The price is above the current balance.',
+    aboveBalance: 'This costs more dollars than you have just now.',
     atLimit: (limit: number) => `This home already has ${limit} of this piece.`,
-    ask: (name: string, amount: number) => `Buy the ${name.toLowerCase()} for ${amount}?`,
+    ask: (name: string, amount: number) => `Buy the ${name.toLowerCase()} for ${dollars(amount)}?`,
     cancel: 'Not now',
     confirm: 'Confirm purchase',
     changed: 'Nothing was bought, because the shop has just been updated. Please choose again.',

@@ -302,7 +302,7 @@ test('while the wallet is not ready the sheet offers no balance or purchase', ()
   show(null);
   expect(host.querySelector('.nd-shop-balance')).toBeNull();
   expect(host.textContent).toContain(en.shop.balanceNotReady);
-  expect(host.textContent).not.toMatch(/Balance \d/);
+  expect(host.textContent).not.toMatch(/You have/);
   expect(host.textContent).not.toContain(en.shop.aboveBalance);
   expect(buttons()).toHaveLength(pieces.length);
   for (const button of buttons()) {
@@ -510,4 +510,34 @@ test('the line after a purchase names the piece and where it is, in plain words'
   ]);
   const lines = Object.values(en.shop).map((line) => typeof line === 'string' ? line : String((line as (...a: never[]) => string)('linen box' as never, 4 as never)));
   for (const line of lines) expect(line).not.toMatch(/\b(wait\w*|gone|left|leave|last|lost|miss\w*|remove\w*|replace\w*|reset|delete\w*|failed|out)\b/i);
+});
+
+test('the balance, each price and the question say dollars in words, one for a single one', () => {
+  expect([0, 1, 10].map(en.shop.balance)).toEqual(['You have 0\u00a0dollars', 'You have 1\u00a0dollar', 'You have 10\u00a0dollars']);
+  expect([1, 3].map(en.shop.price)).toEqual(['1\u00a0dollar', '3\u00a0dollars']);
+  expect(en.shop.ask('Stack of books', 3)).toBe('Buy the stack of books for 3\u00a0dollars?');
+  expect(en.shop.ask('Round woven mat', 1)).toBe('Buy the round woven mat for 1\u00a0dollar?');
+  show(10, shopRows({ ...Object.fromEntries(ITEM_IDS.map(id => [id, 0])) } as ShopView['owned']));
+  // The same words reach the eye and the screen reader, and no sign for money shows.
+  ITEM_IDS.forEach((id, i) => {
+    const words = `${PIECES[id].price}\u00a0dollars`;
+    const buy = buttons()[i];
+    expect(document.getElementById(buy.getAttribute('aria-describedby')!)?.querySelector('p')?.textContent).toBe(words);
+  });
+  expect(host.textContent).not.toMatch(/[$€£¥]|Balance|Price/);
+});
+
+test.each([10, 0, null])('one short line under the heading says where dollars come from, with a balance of %s', balance => {
+  show(balance);
+  const body = host.querySelector('.nd-sheet-body')!;
+  const line = [...body.querySelectorAll('p')].filter(p => p.textContent === en.shop.source);
+  expect(line).toHaveLength(1);
+  // It comes before the pieces and names only what adds to the balance.
+  expect(line[0].compareDocumentPosition(body.querySelector('ul')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(en.shop.source).toBe('Dollars come from caring for the dogs: meals, water, petting and games.');
+});
+
+test('the shop never hurries anyone or speaks of real money', () => {
+  const lines = Object.values(en.shop).map(line => typeof line === 'string' ? line : String((line as (...a: never[]) => string)('linen box' as never, 4 as never)));
+  for (const line of lines) expect(line).not.toMatch(/\b(earn|more care|soon|hurry|today only|deal|offer|save up|pay|card|real|streak|daily)\b|[$€£¥]/i);
 });
