@@ -453,6 +453,20 @@ describe('the running game', () => {
     expect(created).toHaveLength(1);
   });
 
+  it.each(['today', 'wider'] as const)('checks a saved placement against the %s room before drawing or playing', async (size) => {
+    setGateOverride('home.room', size);
+    setGateOverride('home.arrange', 'on');
+    const bed = { piece: 'bed-2', copy: 1, cell: { x: 3, z: 1 }, turns: 0 } as const;
+    const saved = { placed: [bed], owned: {} };
+    const h = await harness({ devMode: true }, { arrangement: () => saved });
+    h.play(0.1);
+    const plan = created[0].layout;
+    expect(plan?.roomHalfWidth).toBe(size === 'wider' ? 2 : 1.7);
+    expect(plan?.placed).toEqual(size === 'wider' ? [bed] : undefined);
+    expect(vi.mocked(sim.stepWorld).mock.calls.at(-1)?.[2].layout).toBe(plan);
+    expect(saved.placed).toEqual([bed]);
+  });
+
   it('restores the authored floor when a bed would cover the second place by the player', async () => {
     setGateOverride('home.arrange', 'on');
     const bed = { piece: 'bed-2', copy: 1, cell: { x: 2, z: 1 }, turns: 0 } as const;
@@ -476,6 +490,7 @@ describe('the running game', () => {
     const h = await harness({ devMode });
     h.play(0.1);
     const features = created[0].features;
+    expect(vi.mocked(sim.stepWorld).mock.calls.at(-1)?.[2].layout.roomHalfWidth).toBe(devMode ? 2 : 1.7);
     expect(features).toEqual(Object.fromEntries(RELEASE_SWITCHES.map((sw) => [sw.key, gateValue(sw.key, devMode)])));
     expect(vi.mocked(sim.stepWorld).mock.calls.at(-1)?.[2].features).toBe(features);
     expect(h.hud.value.features).toBe(features);

@@ -49,7 +49,8 @@ import { yawForHeading } from '../engine/interpolate';
 import { measureFaceForward } from '../engine/look';
 import { freshPosition, freshWorldMatrix } from '../engine/nodes';
 import { fitFarFraming, fitNearFraming, followFraming, framingFit, type CameraFit } from '../scenes/home/camera';
-import { HOME, perchHeightAt } from '../scenes/home/layout';
+import { HOME, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
+import { isWiderRoom } from '../scenes/home/roomSize';
 import { startBeg } from '../sim/habits';
 import { headingTo } from '../sim/math';
 import { startPlayer, viewerPoint } from '../sim/plan';
@@ -103,9 +104,9 @@ const shadows = { add: () => undefined, remove: () => undefined };
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** The two framings: the far end of the follow camera, and follow on the given dogs (as the game's follow camera aims). */
-function framings(subjects: readonly { readonly pos: Vec2; readonly pack: DogPack }[]): Record<'far' | 'follow', CameraFit> {
-  const near = fitNearFraming(ASPECT, HOME), far = fitFarFraming(ASPECT, HOME);
-  const aim = followFraming(near, far, ASPECT, HOME, subjects.map(({ pos, pack }) => ({ x: pos.x, z: pos.z, y: perchHeightAt(HOME, pos), height: pack.model.heightM })));
+function framings(subjects: readonly { readonly pos: Vec2; readonly pack: DogPack }[], layout: HomeLayout = HOME): Record<'far' | 'follow', CameraFit> {
+  const near = fitNearFraming(ASPECT, layout), far = fitFarFraming(ASPECT, layout);
+  const aim = followFraming(near, far, ASPECT, layout, subjects.map(({ pos, pack }) => ({ x: pos.x, z: pos.z, y: perchHeightAt(layout, pos), height: pack.model.heightM })));
   return { far, follow: framingFit(near, far, aim) };
 }
 
@@ -116,6 +117,7 @@ interface Sample {
   readonly eyeHeight: number | null;
   readonly atPlayer: boolean;
   readonly pitch: number;
+  readonly lift: number;
   /** How far below the line to the camera the face points. */
   readonly below: number;
   /** The camera's height above level, seen from the head. */
@@ -165,15 +167,18 @@ async function buildRig(scene: Scene, pack: DogPack, faceLevel = true): Promise<
 type Frame = { readonly state: DogState; readonly toys: World['toys']; readonly t: number };
 
 /** Plays `frames` (one per sim step) through the actor with the game's gaze, and measures every frame. */
-function play(rig: Rig, pack: DogPack, camera: CameraFit, frames: readonly Frame[]): Sample[] {
+function play(rig: Rig, pack: DogPack, camera: CameraFit, frames: readonly Frame[], layout: HomeLayout = HOME): Sample[] {
   const eye = new Vector3(camera.position.x, camera.position.y, camera.position.z);
   rig.actor.hide();
   return frames.map(({ state, toys, t }) => {
     const pose = { x: state.pos.x, z: state.pos.z, heading: state.heading, speed: state.speed };
-    const elevation = perchHeightAt(HOME, state.pos);
+    const elevation = perchHeightAt(layout, state.pos);
     const standingEye = elevation + EYE_SHARE * pack.model.heightM;
-    const lookTarget = lookTargetFor(state, pose, eye, toys, t, standingEye, rig.actor.eyeHeight);
-    rig.actor.update({ pose, state, simTime: t, simDt: DT, wallDt: DT, reducedMotion: false, lookTarget, hand: null, elevation, camera: eye });
+    const lookTarget = lookTargetFor(state, pose, eye, toys, t, standingEye, rig.actor.eyeHeight, layout);
+    rig.actor.update({
+      pose, state, simTime: t, simDt: DT, wallDt: DT, reducedMotion: false,
+      lookTarget, hand: null, elevation, camera: eye, widerRoom: isWiderRoom(layout),
+    });
     // The face as the gaze measures it (the actor's own readout; a reading of the bones where it has none).
     const drawn = rig.actor.debug.face();
     const head = drawn?.headAt ?? freshPosition(rig.head);
@@ -188,6 +193,7 @@ function play(rig: Rig, pack: DogPack, camera: CameraFit, frames: readonly Frame
     const blinking = (probe?.blink ?? null) !== null;
     return {
       t, state, target: lookTarget, eyeHeight: probe?.eyeHeight ?? null, atPlayer, pitch, below: cameraUp - pitch, cameraUp, across, offAim, headUp: FACE_UP_ACTIONS.has(state.action),
+      lift: probe!.gaze.lift,
       face: face.clone(), blinking, eyesOpen: probe?.eyesOpen ?? null,
     };
   });
@@ -261,8 +267,7 @@ function hold(state: DogState, seconds: number, toys: World['toys'] = {}, t0 = 1
 }
 
 /** Every dog at home given `routine` from the start; the sim steps for `seconds`. */
-function routineWorld(routine: () => Routine, seconds: number): { readonly ctx: ReturnType<typeof fakeContext>; readonly steps: World[] } {
-  const ctx = fakeContext(DOG_PACKS);
+function routineWorld(routine: () => Routine, seconds: number, ctx = fakeContext(DOG_PACKS)): { readonly ctx: ReturnType<typeof fakeContext>; readonly steps: World[] } {
   let w = createWorld(ctx, { seed: 3, roster: DOG_PACKS.map((p) => p.id) });
   const dogs: Record<string, SimDog> = {};
   DOG_PACKS.forEach((p, i) => {
@@ -279,7 +284,7 @@ function routineWorld(routine: () => Routine, seconds: number): { readonly ctx: 
 }
 
 /** Every dog at home begging at the player's feet, settled into its sit; the sim steps from the start. */
-const beggingWorld = (): ReturnType<typeof routineWorld> => routineWorld(() => startBeg(0), 6);
+const beggingWorld = (ctx?: ReturnType<typeof fakeContext>): ReturnType<typeof routineWorld> => routineWorld(() => startBeg(0), 6, ctx);
 
 const framesOf = (steps: readonly World[], pack: DogPack): Frame[] => steps.map((w) => ({ state: w.dogs[pack.id] as DogState, toys: w.toys, t: w.t }));
 const range = (xs: readonly number[]): number => Math.max(...xs) - Math.min(...xs);
@@ -383,7 +388,10 @@ describe.each(DOG_PACKS.map((p, i) => [i + 1, p] as const))('pack %i, its face a
     return d.posture === 'sit' && d.posturePhase === 'hold' && d.lookAt === 'player';
   });
   const seated = sat[sat.length - 1]?.dogs[pack.id] as DogState | undefined;
-  const subjects = DOG_PACKS.map((p) => ({ pos: (begging.steps[begging.steps.length - 1]!.dogs[p.id] as DogState).pos, pack: p }));
+  const subjectsFor = (visit: ReturnType<typeof beggingWorld>) => DOG_PACKS.map((p) => ({
+    pos: (visit.steps[visit.steps.length - 1]!.dogs[p.id] as DogState).pos, pack: p,
+  }));
+  const subjects = subjectsFor(begging);
   const called = routineWorld(() => startPlayer(0, true), 12);
 
   /** At the player's feet, looking up at them: the body and the face both turned to the camera. */
@@ -395,6 +403,39 @@ describe.each(DOG_PACKS.map((p, i) => [i + 1, p] as const))('pack %i, its face a
     expect(body, 'body turned from the camera').toBeLessThan(15 * DEG);
     expect(twist, 'face turned from the camera').toBeLessThan(15 * DEG);
   };
+
+  const LANDINGS: Record<string, Vec2> = { 'to the left': { x: -1.0, z: -0.2 }, 'to the right': { x: 1.1, z: -0.45 }, behind: { x: 0.2, z: -1.0 } };
+  // Use the same tosses, motion checks and two-second level for every plan.
+  function risingAfterToss(start: ReturnType<typeof beggingWorld>, framing: string, camera: CameraFit): void {
+    for (const [where, to] of Object.entries(LANDINGS)) {
+      it(`rising from a beg to fetch a toy tossed ${where}: no quick drop of the head, no look back, and an open look where it goes (${framing})`, () => {
+        const session = tossFromBeg(pack, start, to);
+        expect(session, 'a toss this dog sets off after').not.toBeNull();
+        if (!session) return;
+        const samples = play(rig, pack, camera, framesOf(session.steps, pack), start.ctx.layout);
+        const after = samples.slice(session.tossAt - 30);
+        // How far the face drops within any 0.4 s while it rises and sets off (head-up clips).
+        let drop = 0;
+        for (let i = 0; i < after.length; i++) {
+          for (let j = i + 1; j < after.length && after[j]!.t - after[i]!.t <= 0.4; j++) {
+            if (after[i]!.headUp && after[j]!.headUp) drop = Math.max(drop, after[i]!.pitch - after[j]!.pitch);
+          }
+        }
+        // On its way, it never looks back at the player over its shoulder (the camera well behind where it heads).
+        const lookingBack = after.filter((s) => s.atPlayer && (s.state.speed > 0.05 || (s.state.action === 'sit' && s.state.posturePhase === 'exit')) &&
+          Math.abs(wrap(Math.atan2(camera.position.x - s.state.pos.x, camera.position.z - s.state.pos.z) - s.state.heading)) > 60 * DEG).length;
+        console.info(`rising after a toss ${where} (${framing}): the face drops at most ${deg(drop)} degrees in 0.4 s; ${lookingBack} frames looking back`);
+        const rising = after.filter((s) => s.state.posture !== 'stand' || s.state.speed > 0.05);
+        const level = read(rising.length > 40 ? rising : after);
+        expect(Number.isFinite(level.lowestLevel), 'a full two seconds with the head up').toBe(true);
+        expectLevel(`rising after a toss ${where} (${framing})`, level);
+        const raise = Math.max(...after.slice(1).map((s, i) => s.lift - after[i]!.lift));
+        expect(raise, 'most lift added in one step').toBeLessThanOrEqual(RAISE_PER_S * DT + 1e-6);
+        expect(drop, 'the most the face drops in 0.4 s as it rises').toBeLessThanOrEqual(12 * DEG);
+        expect(lookingBack, 'frames looking back at the player on its way').toBe(0);
+      });
+    }
+  }
 
   for (const [framing, camera] of Object.entries(framings(subjects))) {
     it(`begging, sitting at the player's feet: faces the viewer with an open, level look (${framing})`, () => {
@@ -490,32 +531,7 @@ describe.each(DOG_PACKS.map((p, i) => [i + 1, p] as const))('pack %i, its face a
       }
     });
 
-    // Rising from a beg after a toss: to one side, the other, or behind.
-    const LANDINGS: Record<string, Vec2> = { 'to the left': { x: -1.0, z: -0.2 }, 'to the right': { x: 1.1, z: -0.45 }, behind: { x: 0.2, z: -1.0 } };
-    for (const [where, to] of Object.entries(LANDINGS)) {
-      it(`rising from a beg to fetch a toy tossed ${where}: no quick drop of the head, no look back, and an open look where it goes (${framing})`, () => {
-        const session = tossFromBeg(pack, begging, to);
-        expect(session, 'a toss this dog sets off after').not.toBeNull();
-        if (!session) return;
-        const samples = play(rig, pack, camera, framesOf(session.steps, pack));
-        const after = samples.slice(session.tossAt - 30);
-        // How far the face drops within any 0.4 s while it rises and sets off (head-up clips).
-        let drop = 0;
-        for (let i = 0; i < after.length; i++) {
-          for (let j = i + 1; j < after.length && after[j]!.t - after[i]!.t <= 0.4; j++) {
-            if (after[i]!.headUp && after[j]!.headUp) drop = Math.max(drop, after[i]!.pitch - after[j]!.pitch);
-          }
-        }
-        // On its way, it never looks back at the player over its shoulder (the camera well behind where it heads).
-        const lookingBack = after.filter((s) => s.atPlayer && (s.state.speed > 0.05 || (s.state.action === 'sit' && s.state.posturePhase === 'exit')) &&
-          Math.abs(wrap(Math.atan2(camera.position.x - s.state.pos.x, camera.position.z - s.state.pos.z) - s.state.heading)) > 60 * DEG).length;
-        console.info(`rising after a toss ${where} (${framing}): the face drops at most ${deg(drop)} degrees in 0.4 s; ${lookingBack} frames looking back`);
-        const rising = after.filter((s) => s.state.posture !== 'stand' || s.state.speed > 0.05);
-        expectLevel(`rising after a toss ${where} (${framing})`, read(rising.length > 40 ? rising : after));
-        expect(drop, 'the most the face drops in 0.4 s as it rises').toBeLessThanOrEqual(12 * DEG);
-        expect(lookingBack, 'frames looking back at the player on its way').toBe(0);
-      });
-    }
+    risingAfterToss(begging, framing, camera);
 
     it(`rising from a beg after a toss: no blink starts while the head turns or its face is below level (${framing})`, () => {
       // The toss audit (2026-12-18): a blink held over from a turn of the gaze landed at the bottom of a
@@ -686,6 +702,10 @@ describe.each(DOG_PACKS.map((p, i) => [i + 1, p] as const))('pack %i, its face a
     console.info(`the gaze as it was, looking at a toy close in front: lowest ${deg(lowest)} degrees`);
     expect(lowest).toBeLessThan(LEVEL_MIN - DIP);
   });
+
+  const wider = beggingWorld(fakeContext(DOG_PACKS, { features: { 'home.room': 'wider', 'play.tossFeel': 'steady' } }));
+  const follow = framings(subjectsFor(wider), wider.ctx.layout).follow;
+  risingAfterToss(wider, 'follow in the wider room with steady timing', follow);
 });
 
 /** The begging session from its sit, then a toss this dog sets off after: every step to 3 s later. */

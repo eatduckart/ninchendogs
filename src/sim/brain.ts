@@ -7,6 +7,7 @@
  */
 import { resolveAction, type DogPack } from '../dogs/types';
 import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
+import { isWiderRoom } from '../scenes/home/roomSize';
 import { faceHeading, gestureSeconds, queueGesture, stepBody, type Desire } from './body';
 import { mouthPoint, REACH_FACE_TOLERANCE, toyContact } from './fetch';
 import { answerInvite, askReady, startAsk } from './habits';
@@ -69,6 +70,8 @@ const HOLD_M = 0.05;
 const HELD_S = GIVE_UP_S + 1;
 /** The same goal, for counting a hold (as in stuckTime). */
 const SAME_GOAL_M = 0.05;
+/** A short try for a little more room to sit, then an easy look toward the player. */
+const REST_STEP_S = 0.5;
 
 /** Held up this long on its way to a firm goal (Desire.firm), a dog takes the way round what holds it (navigation wayRound)... */
 const ROUND_AFTER_HELD_S = 0.25;
@@ -877,7 +880,14 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   // Never sit or lie down across a bed's rim: step just clear of it first.
   if (!petting && desire.goal === null && desire.posture !== 'stand' && stablePosture(dog) === 'stand') {
     const place = restPlace(dog.pos, desire.posture, pack.radius, c.layout);
-    if (place) desire = { ...desire, goal: place };
+    // The extra step for a spontaneous rest can lead right into a toy by the bowl.
+    // If there is no room, stay standing and look up. Never sit across a prop.
+    if (place && isWiderRoom(c.layout) && d.routine.kind === 'rest' && !d.routine.goal && heldShort &&
+      heldShort.seconds >= REST_STEP_S && distance(heldShort.goal, place) < SAME_GOAL_M &&
+      distance(dog.pos, heldShort.from) < HOLD_M) {
+      d.routine = startLook(now, 'player', TURN_BACK_S);
+      desire = still('stand', 'idle', 'player', 'player');
+    } else if (place) desire = { ...desire, goal: place };
   }
   // Standing about a while with nothing in particular to face (its idle, a wag, a game on the spot, a sniff): never
   // left with its back to the viewer, which reads as turning away or waiting at the window (the portrayal

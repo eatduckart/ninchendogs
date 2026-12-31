@@ -35,6 +35,7 @@ import {
   blendFit, fitFarFraming, fitNearFraming, followFraming, panLimit, projectToScreen, wallReach, type CameraFit, type Vec3,
 } from '../scenes/home/camera';
 import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
+import { isWiderRoom } from '../scenes/home/roomSize';
 import { boundsOf } from '../scenes/home/grid';
 import { isItemId, PIECES } from '../game/items';
 import type { ToyId } from '../game/ids';
@@ -1022,10 +1023,10 @@ export function rollBack(from: Vec2, to: Vec2, scene: TossScene): number | null 
  * clear toss scoring best is chosen: never one landing hidden behind a dog while one in plain view is
  * clear, nor one outside the frame while one inside is clear; among the rest, the landing nearest the
  * asked-for spot, preferring floor in front of the dogs, floor no dog turns its back to watch, a lower
- * arc and the middle of the bottom edge. When none is clear, floorRoll can still find a low lob
- * or a path along the floor from below the view to clear floor in plain view (`roll`). The button
- * can use either. For a drag, keep looking for a lob even if a nearer spot allows a roll
- * or slide. Null when no way is clear.
+ * arc and the middle of the bottom edge. In the wider room, a turn to watch a toss from the hand
+ * favours a path into plain view. The button can use a low lob or a roll along the floor.
+ * For a drag, keep looking for a lob even if a nearer spot allows a roll or slide.
+ * Null when no way is clear.
  */
 export function tossPath(requested: Vec2, radius: number, layout: HomeLayout, bodies: readonly TossBody[], options: TossOptions = {}): TossPath | null {
   const scene = tossScene(layout, bodies, options);
@@ -1051,8 +1052,15 @@ export function tossPath(requested: Vec2, radius: number, layout: HomeLayout, bo
     // round it, and hops from there (so a toy in view never just vanishes, nor stays put).
     return rollAside(requested, radius, scene, lying, plain) ?? hop ?? rolled;
   }
-  const rises = options.dragged ? FLOOR_LOBS_M : undefined;
-  return chooseToss(requested, radius, scene, launches, true) ?? floorRoll(requested, radius, scene, undefined, rises);
+  const flight = chooseToss(requested, radius, scene, launches, true);
+  // In the wider room an arc to the edge of the frame can give a watcher too little time
+  // to turn. Try a lower path into view, keeping a toy already lifted by hand in flight.
+  if (!flight || (isWiderRoom(layout) && !plain(flight) &&
+    bodies.some((b) => b.watches && Math.abs(angleDelta(b.heading, headingTo(b.pos, flight.to))) > WATCH_YAW_RAD))) {
+    const rises = options.dragged ? FLOOR_LOBS_M : undefined;
+    return floorRoll(requested, radius, scene, undefined, rises) ?? flight;
+  }
+  return flight;
 }
 
 /** How far a toy lying in view may first roll along the floor before it hops from there (rollAside), nearest first. */
@@ -1240,4 +1248,3 @@ export function flightBodies(toys: Readonly<Partial<Record<string, ToyState>>>, 
   }
   return out;
 }
-

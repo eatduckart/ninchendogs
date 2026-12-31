@@ -26,9 +26,10 @@ import type { HudInsets } from '../game/hudInsets';
 import { FOOD_IDS, type FoodId, type ToyId } from '../game/ids';
 import { attachGestures, type PetEnd } from '../input/gestures';
 import { chooseOutfit, earn, outfitChoice } from '../save/apply';
-import { HOME, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
+import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { buildLayout, type Company } from '../scenes/home/arrangement';
 import type { Arrangement } from '../game/items';
+import { homeFor } from '../scenes/home/roomSize';
 import { createWorld, SIM_HZ, stepWorld } from '../sim';
 import { mindReadout } from '../sim/readout';
 import { usableCamera } from '../sim/tossPath';
@@ -107,7 +108,7 @@ interface Loaded {
   readonly detach: () => void;
 }
 
-const emptyContext = (): SimContext => ({ packs: new Map(), layout: HOME });
+const emptyContext = (): SimContext => ({ packs: new Map(), layout: homeFor() });
 
 export function createGame(deps: GameDeps): Game {
   const { hud, settings, audio } = deps;
@@ -275,7 +276,7 @@ export function createGame(deps: GameDeps): Game {
     // The view is built with these, and they are recorded as applied: anything that changes
     // while the home loads is applied once it is ready.
     const room = features['home.arrange'] === 'on' ? deps.arrangement?.() : undefined;
-    const layout = buildLayout(HOME, room?.placed ?? [], { owned: room?.owned, radii: packs.map((p) => p.radius) }, features);
+    const layout = buildLayout(homeFor(features), room?.placed ?? [], { owned: room?.owned, radii: packs.map((p) => p.radius) }, features);
     const quality = deps.quality();
     const reducedMotion = prefersReducedMotion(settings.peek().reducedMotion);
     const search = typeof location === 'undefined' ? '' : location.search;
