@@ -76,8 +76,10 @@ interface Run {
   /** The camera's fastest speed (m/s) and the largest change of its velocity between frames (m/s). */
   fastest: number;
   jolt: number;
-  /** The lowest any dog's feet came on screen (share of the height from the top). */
+  /** The lowest any dog's feet came on screen with the camera free to follow (share of the height from the top). */
   lowest: number;
+  /** The same while a toss held the view, until the dogs were back above the line. */
+  heldLowest: number;
 }
 
 function run(w: number, h: number, seed: number, kind: Kind, reducedMotion: boolean, seconds: number): Run {
@@ -99,7 +101,7 @@ function run(w: number, h: number, seed: number, kind: Kind, reducedMotion: bool
     toss = (toss * 1664525 + 1013904223) >>> 0;
     return toss / 4294967296;
   };
-  const result: Run = { off: 0, heldOff: 0, what: [], napped: 0, fastest: 0, jolt: 0, lowest: 0 };
+  const result: Run = { off: 0, heldOff: 0, what: [], napped: 0, fastest: 0, jolt: 0, lowest: 0, heldLowest: 0 };
   const tosses = createTossQueue<{ toy: (typeof TOY_IDS)[number]; to: { x: number; z: number } }>();
   /** A toss holds the view, or held it when a dog walked past an edge and the view is still easing back to it. */
   let held = false;
@@ -149,7 +151,8 @@ function run(w: number, h: number, seed: number, kind: Kind, reducedMotion: bool
       if (!onScreen) out.push(s);
     }
     held = flags.hold || flags.still || (held && (out.length > 0 || low >= FOLLOW.safe.bottom + 0.01));
-    if (!held) result.lowest = Math.max(result.lowest, low);
+    if (held) result.heldLowest = Math.max(result.heldLowest, low);
+    else result.lowest = Math.max(result.lowest, low);
     if (out.length === 0) continue;
     if (held) {
       result.heldOff += SIM_DT;
@@ -167,21 +170,25 @@ function run(w: number, h: number, seed: number, kind: Kind, reducedMotion: bool
 describe('the follow camera', () => {
   it.each(SCREENS)('keeps both dogs on screen and above the Care button, calmly, through long, busy and quiet stretches on %i x %i', (w, h) => {
     const runs: [number, Kind][] = [[3, 'quiet'], [4, 'sleepy'], [5, 'play'], [7, 'sleepy'], [12, 'play'], [21, 'corners'], [26, 'corners']];
+    // Of seeds 1 to 40, those that took a dog's feet past the line below on a wide screen (2026-12-31).
+    if (w > h) for (const seed of [1, 3, 5, 7, 8, 12, 16, 24, 29, 31, 35]) runs.push([seed, 'corners']);
     for (const [seed, kind] of runs) {
-      const { off, heldOff, what, napped, fastest, jolt, lowest } = run(w, h, seed, kind, false, 150);
+      const { off, heldOff, what, napped, fastest, jolt, lowest, heldLowest } = run(w, h, seed, kind, false, 150);
       const label = `seed ${seed}, ${kind}`;
       if (kind === 'sleepy') expect(napped, `${label}: the dogs nap in their spots`).toBeGreaterThan(5);
       expect(off, `${label}: ${what.join('; ')}`).toBe(0);
-      // Held for a toss: 0 s in 34 of these 35 runs and 0.2 s in one, with toys thrown every few seconds (2026-12-31).
+      // Held for a toss: 0 s in 45 of these 46 runs and 0.2 s in one, with toys thrown every few seconds (2026-12-31).
       expect(heldOff, `${label}, while a toss holds the view`).toBeLessThan(0.3);
       // The dogs' feet stay clear of the Care button (a hair of give while the view catches up).
       expect(lowest, label).toBeLessThan(FOLLOW.safe.bottom + 0.01);
+      // The same line while a toss holds the view, counted by itself (0.865 at most here, 2026-12-31).
+      expect(heldLowest, `${label}, while a toss holds the view`).toBeLessThan(FOLLOW.safe.bottom + 0.01);
       // No whip: under 3.6 m/s even when catching up with a trotting dog, and the velocity, in any
       // direction, changes by under a quarter of a metre a second from one frame to the next.
       expect(fastest, label).toBeLessThan(3.6);
       expect(jolt, label).toBeLessThan(0.25);
     }
-    // (Seven stretches of 150 s of the whole sim: given time when the machine runs every suite at once.)
+    // (Seven stretches of 150 s of the whole sim, eighteen on the wide screen: given time when the machine runs every suite at once.)
   }, 120_000);
 
   it.each(SCREENS)('keeps both dogs on screen with reduced motion on, without moving by itself, on %i x %i', (w, h) => {
