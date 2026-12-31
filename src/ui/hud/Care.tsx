@@ -52,7 +52,7 @@ export function Care({ open, onOpenChange, iconsOnly }: {
     foodButton.current?.focus();
   }, [open, actions]);
 
-  // While the toy picker is open the shell may widen the view, so a toss has open floor to land on (gate G2).
+  // The shell hears while the toy picker is open. The view stays as it is meanwhile (gate G2 'home.tossView').
   const choosingToy = open && picker === 'toy';
   useEffect(() => {
     if (!choosingToy) return;

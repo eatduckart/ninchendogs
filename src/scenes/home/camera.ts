@@ -19,12 +19,12 @@
  * further than shows a little more of the room's side walls than the far framing does. Under
  * reduced motion it never moves by itself: it holds one still framing that fits the whole floor.
  *
- * For a toss (gate G2 'home.tossView', 'widen') it eases out to that whole-floor framing while the
- * player chooses a toy, within the same bounds and settling briskly, keeping every dog in view on
- * the way; the toss waits until it stands there, is judged in that view, and the camera holds it until
- * the toy is down. Then it follows the dogs again as usual. ('stay': the toss waits only for the
- * camera to come to rest where it is.) It never stops dead: a hold that finds it moving brakes within
- * its calm bound. A fold or rotation while a toss is waited for or flies cuts to the whole floor.
+ * For a toss (gate G2 'home.tossView') the game keeps this follow view while the player chooses or
+ * drags a toy; once a toss is asked for the camera comes to rest where it is, and it holds that view
+ * until the toy is down. Then it follows the dogs again as usual. It never stops dead: a hold that
+ * finds it moving brakes within its calm bound. A fold or rotation while a toy flies cuts to the
+ * whole floor of the new shape, so wherever the toy was going stays in view. (It can also ease out to
+ * the whole floor, CameraFrame.widen: the toss view until 2026-12-31. The game no longer asks for it.)
  *
  * Pure: the same numbers drive the Babylon camera and the tests.
  */
