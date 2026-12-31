@@ -10,6 +10,7 @@ import type { GameFeatures } from '../config/gates';
 import type { ActionId, DogId, DogPack, MoodId, OutfitChoice } from '../dogs/types';
 import type { HudInsets } from '../game/hudInsets';
 import type { ToyId } from '../game/ids';
+import type { Placement } from '../game/items';
 import type { HomeLayout } from '../scenes/home/layout';
 import type { PetRegion, TossCamera, Vec2, Vec3, World } from '../sim/types';
 
@@ -147,6 +148,16 @@ export interface CloseUpStroke {
   readonly source: 'pointer' | 'key';
 }
 
+/** G15. What the floor shows while the room is arranged. Every place is already checked. */
+export interface ArrangeMarks {
+  /** Places offered to the piece in hand. */
+  readonly places: readonly Placement[];
+  /** The one the step buttons are on. */
+  readonly marked: Placement | null;
+  /** The piece in hand, outlined where the floor plan has it. Null while it is in storage. */
+  readonly held: Pick<Placement, 'piece' | 'copy'> | null;
+}
+
 export interface GameView {
   /**
    * Interpolates the world (alpha 0..1). Omit the close-up stroke or pass null when there is no contact.
@@ -178,6 +189,15 @@ export interface GameView {
   tossViewReady(): boolean;
   /** Space occupied by the overlay at each edge of the stage, in CSS pixels. */
   setHudInsets?(insets: HudInsets): void;
+  /**
+   * G15. Draws the next frame in this floor plan: furniture, picking, camera and the heights dogs rest at.
+   * The dogs, toys and bowls carry on. Give the simulation the same plan before that frame.
+   */
+  setLayout?(layout: HomeLayout): void;
+  /** Null clears the floor. */
+  markPlaces?(marks: ArrangeMarks | null): void;
+  /** The movable piece under a pointer (CSS px, relative to the viewport), and the floor there. */
+  pickPiece?(clientX: number, clientY: number): { readonly piece: Pick<Placement, 'piece' | 'copy'> | null; readonly at: Vec2 | null };
   /** Called on resize, fold and rotation. */
   resize(): void;
   stats(): ViewStats;

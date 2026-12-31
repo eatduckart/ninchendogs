@@ -616,6 +616,7 @@ export function createGame(deps: GameDeps): Game {
       deps.onPieceBought?.(offer.id);
       return true;
     },
+    arrange: () => undefined,
     setWhoIsHome,
     careOpened() {
       intents.push({ kind: 'care-open' });
