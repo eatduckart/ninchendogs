@@ -7,6 +7,7 @@ import type { GameFeatures } from '../config/gates';
 import type { DogId, MoodId, OutfitChoice, OutfitDef } from '../dogs/types';
 import type { HudInsets } from '../game/hudInsets';
 import type { FoodId, ItemId, ToyId, WantId } from '../game/ids';
+import type { Placement } from '../game/items';
 
 export type Phase = 'booting' | 'loading' | 'ready' | 'retry';
 
@@ -61,11 +62,53 @@ export interface ShopOffer {
   readonly owned: number;
 }
 
+/** G15. One piece in the room or in storage, by its permanent item or spot id. */
+export type PieceCopy = Pick<Placement, 'piece' | 'copy'>;
+
+/** While the player arranges the room. */
+export interface ArrangingView {
+  /** Owned pieces that are not in the room, in the order of the shop. */
+  readonly stored: readonly { readonly item: ItemId; readonly count: number }[];
+  /** Pieces in the room to choose without a pointer. */
+  readonly room: readonly PieceCopy[];
+  /** The piece in hand, or null while one is being chosen. */
+  readonly held: (PieceCopy & {
+    /** It stands in the room and moves from there. Otherwise it comes from storage. */
+    readonly inRoom: boolean;
+    /** Only a bought piece in the room. */
+    readonly canPutAway: boolean;
+    /** The marked place among those offered, from 1. Null when there is none right now. */
+    readonly place: { readonly number: number; readonly of: number } | null;
+  }) | null;
+  /** A calm answer to the last step. */
+  readonly note: 'limit' | 'inUse' | 'noSpace' | 'elsewhere' | 'placed' | 'turned' | 'stored' | 'notReady' | null;
+}
+
+/** Every step has a button. A tap on a piece or on the floor is read by the shell. */
+export type ArrangeStep =
+  /** `bring` opens with that piece in hand, straight after a purchase or from storage. */
+  | { readonly kind: 'open'; readonly bring?: ItemId }
+  | { readonly kind: 'bring-out'; readonly item: ItemId }
+  | ({ readonly kind: 'pick' } & PieceCopy)
+  /** Marks the next or previous place offered. */
+  | { readonly kind: 'mark'; readonly by: 1 | -1 }
+  /** Sets the piece in hand at the marked place. */
+  | { readonly kind: 'place' }
+  | { readonly kind: 'turn' }
+  | { readonly kind: 'put-away' }
+  /** Back to choosing a piece. The one in hand stays where it was. */
+  | { readonly kind: 'let-be' }
+  | { readonly kind: 'done' };
+
 export interface HudModel {
   readonly phase: Phase;
   readonly features?: GameFeatures;
   /** Omit to keep the current reading on a patch, pass null to clear it. */
   readonly shop?: ShopView | null;
+  /** G15. True when the player owns a piece, or has one in the room, and the room can be arranged. */
+  readonly canArrange?: boolean;
+  /** Null or absent outside arranging. Omit to keep the current reading on a patch. */
+  readonly arranging?: ArrangingView | null;
   /** The camera subject, or null for the room. */
   readonly closeUp: DogId | null;
   /** G23. Water button description on focus only. Null keeps the ordinary button. */
@@ -101,6 +144,8 @@ export interface GameActions {
   setOutfit(dog: DogId, choice: OutfitChoice): void;
   /** True means accepted for this visit. The device write can still be pending. */
   buyPiece(offer: ShopOffer): boolean;
+  /** G15. Does nothing while arranging is switched off. */
+  arrange(step: ArrangeStep): void;
   /** 'all' or a non-empty subset; applies on the next load without explanation. */
   setWhoIsHome(choice: 'all' | readonly DogId[]): void;
   /**
