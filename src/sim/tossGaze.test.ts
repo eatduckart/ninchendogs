@@ -34,7 +34,7 @@ const seeded = (seed: number): (() => number) => {
 
 describe('a dog watching a toss', () => {
   it.each(['today', 'wider'] as const)('follows the toy with its head only while the toy is where it can see it with a turn of its head, in the %s room', (size) => {
-    const ctx = fakeContext(DOG_PACKS, { features: { 'home.room': size } });
+    const ctx = fakeContext(DOG_PACKS, { features: { 'home.room': size, ...(size === 'wider' && { 'play.dragToss': 'drag' as const }) } });
     const { floor } = ctx.layout;
     const roster = DOG_PACKS.map((p) => p.id);
     let watching = 0;
@@ -43,7 +43,8 @@ describe('a dog watching a toss', () => {
       const draw = seeded(seed * 4099);
       for (let step = 0; step < 60 * 50; step++) {
         const toy = (): ToyId => TOY_IDS[Math.floor(draw() * TOY_IDS.length)] as ToyId;
-        // In the wider room, dragged to anywhere on the floor: some of those land out of plain view.
+        // In the wider room every toss is a drag, to anywhere on the floor. (These seeds never meet the choice
+        // between a flight and a low lob into view: tossPath.test.ts has that.)
         const aim = (): Vec2 => ({ x: floor.minX + draw() * (floor.maxX - floor.minX), z: floor.minZ + draw() * (floor.maxZ - floor.minZ) });
         const drag = (): Intent => { const to = aim(); return { kind: 'toss-toy', toy: toy(), to, aim: to }; };
         const intents: Intent[] = draw() >= 0.012 ? []

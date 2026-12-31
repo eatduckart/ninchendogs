@@ -42,15 +42,27 @@ const TODAY: Switches = Object.fromEntries(settled);
 export const SINGLES: readonly string[] = GATE_SWITCHES.filter((s) => !s.decided)
   .flatMap((s) => s.options.filter((o) => o.id !== s.provisional).map((o) => `${s.key}=${o.id}`));
 
-/** `today`, `jan3` (the January set), `all` (every release switch on), `each` (one switch, a new one each seed) or `key=option`. */
+/** One switch at one of its options, today's included. */
+function choice(name: string): Switches {
+  const [key, option] = name.split('=') as [string, string | undefined];
+  if (option === undefined || !GATE_SWITCHES.some((s) => s.key === key && s.options.some((o) => o.id === option))) {
+    throw new Error(`Unknown switch set: ${name}. Use today, jan3, all, each or key=option, joined with + to add to a set.`);
+  }
+  return { [key]: option };
+}
+
+/**
+ * `today`, `jan3` (the January set), `all` (every release switch on), `each` (one switch, a new one each seed) or
+ * `key=option`. A choice joined on with + goes on top of the set before it, as in `all+home.room=today`.
+ */
 export function switchesFor(name: string, seed: number): { readonly name: string; readonly values: Switches } {
+  const plus = name.lastIndexOf('+');
+  if (plus > 0) return { name, values: { ...switchesFor(name.slice(0, plus), seed).values, ...choice(name.slice(plus + 1)) } };
   if (name === 'each') return switchesFor(SINGLES[seed % SINGLES.length] as string, seed);
   if (name === 'today') return { name, values: TODAY };
   if (name === 'jan3') return { name, values: { ...TODAY, ...RELEASE_SET } };
   if (name === 'all') return { name, values: { ...TODAY, ...Object.fromEntries(RELEASE_SWITCHES.map((s) => [s.key, s.recommended])) } };
-  if (!SINGLES.includes(name)) throw new Error(`Unknown switch set: ${name}. Use today, jan3, all, each or key=option.`);
-  const [key, option] = name.split('=') as [string, string];
-  return { name, values: { ...TODAY, [key]: option } };
+  return { name, values: { ...TODAY, ...choice(name) } };
 }
 
 /** Seeded draws from a stream of its own, so the dogs' streams are never touched. */

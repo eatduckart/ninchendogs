@@ -184,7 +184,8 @@ describe.each(['today', 'wider'] as const)('the follow camera in the %s room', (
       const label = `seed ${seed}, ${kind}`;
       if (kind === 'sleepy') expect(napped, `${label}: the dogs nap in their spots`).toBeGreaterThan(5);
       expect(off, `${label}: ${what.join('; ')}`).toBe(0);
-      // Held for a toss: 0 s in 45 of these 46 runs and 0.2 s in one, with toys thrown every few seconds (2026-12-31).
+      // Held for a toss: 0 s in 49 of the 52 corner runs in the two rooms and 0.2 to 0.3 s in three, with toys
+      // thrown every few seconds (2026-12-31).
       expect(heldOff, `${label}, while a toss holds the view`).toBeLessThan(0.3);
       // The dogs' feet stay clear of the Care button (a hair of give while the view catches up).
       expect(lowest, label).toBeLessThan(FOLLOW.safe.bottom + 0.01);

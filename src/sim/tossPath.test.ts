@@ -991,9 +991,11 @@ describe('a toy dragged in the wider room (G15)', () => {
   it('lands where the player let go when the low lob into view would come down much further off', () => {
     // The nearest lob in view lands 1.8 m away, by the sofa.
     const aim = { x: 0.45, z: -0.64 };
-    const { path } = lift(aim, 'macaron', { aspect: 0.4622, zoom: 0.4, pan: -0.777, lift: 0.263, goal: null },
+    const { path, plain } = lift(aim, 'macaron', { aspect: 0.4622, zoom: 0.4, pan: -0.777, lift: 0.263, goal: null },
       [{ pos: { x: -0.323, z: 0.53 }, heading: -0.031 }, { pos: { x: -1.208, z: 0.747 }, heading: -1.405 }],
       { macaron: at(-0.214, -0.666), 'purple-chicken': at(-1.545, 0.804), rope: at(-0.402, 0.94) });
+    // Out of plain view, so the choice between the two is really made here.
+    expect(plain).toBe(false);
     expect(distance(path.to, aim)).toBeLessThan(0.15);
   });
 

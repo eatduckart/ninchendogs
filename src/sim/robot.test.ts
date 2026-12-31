@@ -3,7 +3,7 @@
  * what it is there for, and a long run read from the environment.
  *
  *   ROBOT_SEED      the first seed; setting it plays the long run instead of the short one
- *   ROBOT_SWITCHES  today, jan3, all, each or key=option, several with commas (today)
+ *   ROBOT_SWITCHES  today, jan3, all, each or key=option, one on top of another with +, several with commas (today)
  *   ROBOT_MINUTES   real minutes to go on for, a new seed each session (0: one session)
  *   ROBOT_SESSION   seconds of play in a session (600)
  *
@@ -54,6 +54,9 @@ describe.skipIf(ROBOT_SEED !== undefined)('a short run keeps the rules', () => {
   it.each(ROOM_CASES)('fits the view to the selected plan with $name', (choice) => {
     const homes = [1, 2, 3].map((seed) => robotHome(seed, roomSwitches(choice, seed).values));
     for (const { ctx } of homes) expect(ctx.layout.roomHalfWidth).toBe(choice.halfWidth);
+    // The name in a finding's line plays the same switches again.
+    expect(choice.name.split(',')).toHaveLength(1);
+    if (choice.name === 'all+home.room=today') expect(roomSwitches(choice, 1).values).toEqual({ ...switchesFor('all', 1).values, 'home.room': 'today' });
     if (choice.name.startsWith('all')) expect(homes.some(({ ctx }) => ctx.layout.placed?.length)).toBe(true);
 
     const follow = vi.spyOn(camera, 'followFraming');
