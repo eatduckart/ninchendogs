@@ -47,6 +47,7 @@ export function fakeActions() {
     pet: vi.fn<GameActions['pet']>(),
     setOutfit: vi.fn<GameActions['setOutfit']>(),
     buyPiece: vi.fn<GameActions['buyPiece']>(() => false),
+    arrange: vi.fn<GameActions['arrange']>(),
     setWhoIsHome: vi.fn<GameActions['setWhoIsHome']>(),
     careOpened: vi.fn<GameActions['careOpened']>(),
     choosingToy: vi.fn<GameActions['choosingToy']>(),
