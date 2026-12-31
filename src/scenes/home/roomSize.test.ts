@@ -4,9 +4,13 @@ import { SPOT_IDS } from '../../game/ids';
 import { distance } from '../../sim/math';
 import { clearLine, isFree, perchEntry, perchRoute, reachablePoint, standOff } from '../../sim/navigation';
 import { besidePlayer, playerSlot, type PlanEnv } from '../../sim/plan';
+import { robotHome, robotPlayer, switchesFor, watchRules } from '../../sim/robot';
+import type { SimWorld } from '../../sim/state';
 import { fakeContext } from '../../sim/testing';
 import { propVolumes } from '../../sim/tossPath';
-import type { Vec2 } from '../../sim/types';
+import { SIM_HZ, type Vec2 } from '../../sim/types';
+import { createWorld, stepWorld } from '../../sim/world';
+import { emptySave } from '../../save/schema';
 import { buildLayout, destinations } from './arrangement';
 import { createCameraDirector, fitNearFraming, projectToScreen } from './camera';
 import { HOME, perchHeightAt, type HomeLayout } from './layout';
@@ -65,7 +69,8 @@ it('moves the two sides, sofa, seats and bed rims together, keeping the middle i
   const gap = wide.roomHalfWidth + wide.sofa.centre.x - wide.sofa.depth / 2;
   expect(gap).toBeGreaterThanOrEqual(0);
   expect(gap).toBeLessThan(0.05);
-  expect(wide.obstacles).toHaveLength(HOME.obstacles.length);
+  // Four more circles close the gap between the bowls and the sofa.
+  expect(wide.obstacles).toHaveLength(HOME.obstacles.length + 4);
   for (const o of HOME.obstacles) {
     // The usual plan has the sofa and its corner at the left, two beds at the right.
     const shift = o.x < -0.8 ? -0.3 : o.x > 0.8 ? 0.3 : 0;
@@ -111,6 +116,36 @@ function expectApproach(layout: HomeLayout, radius: number, goal: Vec2, label: s
 
 describe.each(['today', 'wider'] as const)('the %s room', (size) => {
   const layout = room(size);
+
+  // With the sofa 30 cm further out, a dog almost fits behind the bowls: pushed from both sides, it hurried
+  // through or stood there for minutes. Like today, everyone goes round the front of them.
+  it('has no way between the bowls and the sofa, for any size of dog', () => {
+    const front = layout.sofa.centre.x + layout.sofa.depth / 2, bowl = layout.spots['food-bowl'];
+    for (const radius of [0.18, ...packs.map((p) => p.radius)]) {
+      for (let z = -0.4; z < 0.2; z += 0.01) for (let x = front; x < bowl.x - 0.1; x += 0.01) {
+        const at = { x, z };
+        expect(isFree(at, radius, layout), `${radius} at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBe(false);
+      }
+    }
+  });
+
+  it('is walked at an easy pace all over, with every trip to the water ending in a sip', () => {
+    const values = { ...switchesFor('today', 0).values, 'home.room': size };
+    for (const [seed, seconds] of [[2000, 120], [2130, 480]] as const) {
+      const { ctx, roster } = robotHome(seed, values);
+      const play = robotPlayer(seed, ctx, roster), watch = watchRules();
+      expect(ctx.layout).toBe(layout);
+      let world = createWorld(ctx, { seed, roster }) as SimWorld;
+      const save = emptySave('robot', 'robot', 0);
+      for (let i = 0; i < seconds * SIM_HZ; i++) {
+        const sent = play(world), next = stepWorld(world, sent, ctx) as SimWorld;
+        watch.see({ prev: world, next, events: next.events, sent, ctx, before: save, after: save });
+        world = next;
+      }
+      expect(watch.findings.map((f) => f.rule), `seed ${seed}`).toEqual([]);
+      expect(watch.worst.get('moves on before long')?.value ?? 0, `seed ${seed}`).toBeLessThan(80);
+    }
+  });
 
   it('leaves a continuous lane past both bowls for a 0.22 m radius', () => {
     const radius = 0.22;

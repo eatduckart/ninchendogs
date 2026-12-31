@@ -291,38 +291,35 @@ const RECORDED: Record<string, string> = {
   'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: 2f68om0y254',
 };
 
-// 2026-12-21, G15. The sides, sofa and beds each move 30 cm out.
+// G15. The sides, sofa and beds each stand 30 cm further out, and the gap this leaves behind the bowls is closed.
+// 2026-12-31, first recorded on main.
 const WIDER: Record<string, string> = {
   ...RECORDED,
   'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: fngbg3tosq',
-  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: vr2xojy9nx',
+  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: 17etn7a4bwu',
   'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 22smyev5v4',
-  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: 1epchi08t97',
-  // 2026-12-23, after #123. The fifth meal starts 17 steps later, at step 3500.
-  // Earlier value was '3600 steps, 5 meals, 0 drinks: 7apnj80ypk'.
-  // 2026-12-26, after #150. The first approach that differs is at step 1923, around a toy on the way to food.
-  // The wider run with only the layout supplied agrees at every step. Earlier value was '3600 steps, 5 meals, 0 drinks: 1b99r3bbvcn'.
-  'three dogs in random play, seed 5': '3600 steps, 5 meals, 0 drinks: 296jxtkcr2r',
-  // 2026-12-23, after #123. One meal starts during the minute instead of two. One more starts in the quiet 30 s, as before.
-  // Earlier value was '3600 steps, 2 meals, 0 drinks: 1zphzjm7x0x'.
-  // 2026-12-26, after #150. The approach to food changes at step 1413. The quiet 30 s still finish the serving.
-  // Earlier value was '3600 steps, 1 meals, 0 drinks: 1bj76fjd0qk'.
-  'three dogs in random play, seed 2': '3600 steps, 1 meals, 0 drinks: 1zhrlkh8hfq',
+  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: y4jt4g56f8',
+  'three dogs in random play, seed 5': '3600 steps, 0 meals, 0 drinks: wo3jz7ypep',
+  'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: dj2r1rg2yv',
 };
 describe('room to either side', () => {
-  it('finishes the serving after a busy minute in seed 2', () => {
-    const packs = trio();
-    const ctx = fakeContext(packs, { features: { 'home.room': 'wider' } });
-    const roster = packs.map((p) => p.id);
-    const minute = runFor(createWorld(ctx, { seed: 2, roster }), ctx, 60, randomPlay(62, roster));
-    expect(minute.events.filter((e) => e.kind === 'eat')).toHaveLength(1);
-    expect(minute.world.bowls.foodLeft).toBeGreaterThan(0);
-    expect(minute.world.bowls.foodLeft).toBeLessThan(1);
-    const after = runFor(minute.world, ctx, 30);
-    expect(after.events.filter((e) => e.kind === 'eat')).toHaveLength(1);
-    expect(after.world.bowls.food).toBeNull();
-    expect(after.world.bowls.foodLeft).toBe(0);
-  });
+  it('has as many meals in busy play, and their servings finished as often once it is quiet', () => {
+    const packs = trio(), roster = packs.map((p) => p.id);
+    const play = (size: 'today' | 'wider') => {
+      const ctx = fakeContext(packs, { features: { 'home.room': size } });
+      let meals = 0, left = 0;
+      for (let seed = 100; seed < 130; seed++) {
+        const minute = runFor(createWorld(ctx, { seed, roster }), ctx, 60, randomPlay(seed + 7, roster));
+        meals += minute.events.filter((e) => e.kind === 'eat').length;
+        if (runFor(minute.world, ctx, 40).world.bowls.food) left++;
+      }
+      return { meals, left };
+    };
+    const usual = play('today'), wider = play('wider');
+    expect(usual.meals).toBeGreaterThan(100);
+    expect(wider.meals).toBeGreaterThan(usual.meals * 0.9);
+    expect(wider.left).toBeLessThanOrEqual(usual.left + 1);
+  }, 60_000);
 
   it.each(Object.keys(RUNS))('%s', (name) => {
     expect(runs({ 'home.room': 'today' })[name]!(), name).toBe(RECORDED[name]);

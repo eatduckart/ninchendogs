@@ -5,6 +5,18 @@ import { HOME, type HomeLayout } from './layout';
 
 const EXTRA_M = 0.3;
 
+/**
+ * The bowls stay where they are, so the sofa's new place leaves almost room for a dog behind them. A few
+ * centimetres short of a way through, that gap would hold a dog for minutes. It stays closed, as in the usual
+ * room, and slopes at both ends so that a dog coming up to it is led round the front of the bowls.
+ */
+const BEHIND_BOWLS = [
+  { x: -0.95, z: -0.42, r: 0.15 },
+  { x: -0.825, z: -0.2, r: 0.13 },
+  { x: -0.825, z: 0.1, r: 0.14 },
+  { x: -0.9, z: 0.2, r: 0.14 },
+];
+
 /** The plan is shared by movement, sight lines and the camera, including when furniture moves. */
 export function isWiderRoom(layout: HomeLayout): boolean {
   return layout.roomHalfWidth > HOME.roomHalfWidth;
@@ -35,7 +47,7 @@ function widerRoom(): HomeLayout {
     return o;
   });
   return {
-    ...HOME, spots, perches, obstacles,
+    ...HOME, spots, perches, obstacles: [...obstacles, ...BEHIND_BOWLS],
     roomHalfWidth: HOME.roomHalfWidth + EXTRA_M,
     floor: { ...floor, minX: floor.minX - EXTRA_M, maxX: floor.maxX + EXTRA_M },
     sofa: { ...sofa, centre: { ...sofa.centre, x: sofa.centre.x - EXTRA_M } },
