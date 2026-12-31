@@ -273,8 +273,8 @@ Rules:
   line show the cells a piece can cover, a heavy frame marks one place and corner marks
   surround the piece in hand: shape tells them apart. Only places that fit are offered,
   and a tap up to 38 cm away counts. A piece that stands in the room has no marked place
-  until the player steps to one, so a second tap or press leaves it be. The view shows the
-  whole floor. The dogs carry on and still answer touch.
+  until the player steps to one, so a second tap or press leaves it be. Two of the same
+  piece in the room are numbered. The view shows the whole floor. The dogs carry on and still answer touch.
 - **Keyboard, switch and screen-reader players** have focus-only "Pet <name>" (one slow
   stroke) and "Call <name>" buttons for each dog, visually hidden until one has focus, then
   shown near the top at full 44 px size. The room leaves space for these buttons.

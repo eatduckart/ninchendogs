@@ -8,7 +8,7 @@
  */
 import { ChevronLeft, ChevronRight } from 'lucide-preact';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
-import type { PieceId } from '../../game/items';
+import type { PieceCopy, PieceId } from '../../game/items';
 import { en } from '../../strings/en';
 import { useUi } from '../context';
 import { ARRANGE_ICONS } from '../icons';
@@ -20,7 +20,10 @@ const nameOf = (piece: PieceId): string => (piece in en.items ? en.items[piece a
 
 export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
   const { actions, announce, hud } = useUi();
-  const { held, note, stored, room } = view;
+  const { held, stored, room } = view;
+  /** Two of the same piece in the room, or in the room and in hand, need telling apart. */
+  const called = ({ piece, copy }: PieceCopy): string =>
+    (room.some((other) => other.piece === piece && other.copy !== copy) ? s.copyOf(nameOf(piece), copy) : nameOf(piece));
   const tray = useRef<HTMLDivElement>(null), done = useRef<HTMLButtonElement>(null);
   const choice = held ? `${held.piece}:${held.copy}` : '';
   const line = lineOf(view);
@@ -31,7 +34,7 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
     const first = tray.current?.querySelector<HTMLElement>(held && !place ? '.nd-arrange-next' : '.nd-arrange-place, .nd-arrange-pieces button') ?? done.current;
     first?.focus({ preventScroll: true });
   }, [choice]);
-  const said = held ? `${nameOf(held.piece)}. ${line}` : line;
+  const said = held ? `${called(held)}. ${line}` : line;
   useEffect(() => announce(said), [choice, line]);
   /** The same answer to a second press is read out again. The same one to a tap in the room stays quiet: the piece shows it. */
   const act = (step: ArrangeStep) => {
@@ -46,10 +49,14 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
     stepped.current = false;
   }, [place?.number]);
 
-  // One place alone has no next. After a set-down none is marked yet, and either step leads to the nearest.
-  const single = place?.of === 1 || (!place && (note === 'noSpace' || note === 'inUse' || note === 'elsewhere')) ? 'true' : undefined;
+  // One place alone has no next, and with none offered there is nowhere to step to. The answer to the last step
+  // never decides this. A piece from storage has a place marked whenever one is offered, and an original that is
+  // not listed has nowhere else to stand. Any other piece in the room has none marked until a step asks: that
+  // step marks the nearest, or says why there is none.
+  const nowhere = !!held && !place && (!held.inRoom || !room.some(({ piece, copy }) => piece === held.piece && copy === held.copy));
+  const still = place?.of === 1 || nowhere ? 'true' : undefined;
   const mark = (by: 1 | -1) => {
-    if (single) return;
+    if (still) return;
     stepped.current = true;
     act({ kind: 'mark', by });
   };
@@ -72,7 +79,7 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
     >
       <div class="nd-arrange-top">
         <p>
-          <span class="nd-arrange-name">{held ? nameOf(held.piece) : s.title}</span>
+          <span class="nd-arrange-name">{held ? called(held) : s.title}</span>
           <span class="nd-arrange-line" data-testid="arrange-line">{line}</span>
         </p>
         <button ref={done} type="button" class="nd-button" data-testid="arrange-done" onClick={() => act({ kind: 'done' })}>
@@ -82,7 +89,7 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
       {held ? (
         <div class="nd-arrange-body" key="held">
           <div class="nd-arrange-row">
-            <button type="button" class="nd-care" data-testid="arrange-previous" aria-disabled={single} onClick={() => mark(-1)}>
+            <button type="button" class="nd-care" data-testid="arrange-previous" aria-disabled={still} onClick={() => mark(-1)}>
               <ChevronLeft aria-hidden="true" /><span>{s.previous}</span>
             </button>
             <button
@@ -91,7 +98,7 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
             >
               <span>{s.place}</span>
             </button>
-            <button type="button" class="nd-care nd-arrange-next" data-testid="arrange-next" aria-disabled={single} onClick={() => mark(1)}>
+            <button type="button" class="nd-care nd-arrange-next" data-testid="arrange-next" aria-disabled={still} onClick={() => mark(1)}>
               <span>{s.next}</span><ChevronRight aria-hidden="true" />
             </button>
           </div>
@@ -122,7 +129,7 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
           {room.map(({ piece, copy }) => (
             <li key={`${piece}:${copy}`}>
               <button type="button" class="nd-care" data-testid={`arrange-pick-${piece}-${copy}`} onClick={() => act({ kind: 'pick', piece, copy })}>
-                <span>{nameOf(piece)}</span>{' '}
+                <span>{called({ piece, copy })}</span>{' '}
                 <span class="nd-picker-note">{s.inRoom}</span>
               </button>
             </li>

@@ -76,7 +76,7 @@ export function Care({ open, onOpenChange, onOpenShop, careButton, iconsOnly }: 
   }, [picker]);
 
   // Arranging takes Care's place at the bottom of the home (G15). Focus comes back here after it.
-  const arranging = hud.value.arranging ?? null;
+  const arranging = useComputed(() => hud.value.arranging ?? null).value;
   const arrangingNow = arranging !== null, wasArranging = useRef(false);
   useLayoutEffect(() => {
     if (arrangingNow) onOpenChange(false);

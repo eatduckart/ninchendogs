@@ -197,6 +197,8 @@ export const en = {
     /** More than one of the same piece is in storage. */
     bringOutOne: (count: number | string) => `Bring out 1 of ${count}`,
     inRoom: 'In the room',
+    /** With two or more of the same piece in the room, which one it is. */
+    copyOf: (name: string, copy: number | string) => `${name} ${copy}`,
     done: 'Done',
     /** The pieces that were here from the start. */
     originals: {

@@ -1,39 +1,19 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ITEM_IDS, type ItemId } from '../game/ids';
-import { MAX_PLACED, type Arrangement, type Placement } from '../game/items';
+import { ITEM_IDS } from '../game/ids';
+import { MAX_PLACED } from '../game/items';
 import { emptySave } from '../save/schema';
 import { withWallet } from '../save/wallet';
-import { arrange, type Company, type Reason } from '../scenes/home/arrangement';
+import { arrange } from '../scenes/home/arrangement';
 import { fitFarFraming } from '../scenes/home/camera';
 import { centreOf } from '../scenes/home/grid';
 import { createHomeScene, type HomeScene } from '../scenes/home/homeScene';
-import { HOME, type HomeLayout } from '../scenes/home/layout';
+import { HOME } from '../scenes/home/layout';
 import { silentCanvas } from '../scenes/home/silentCanvas';
 import { draws } from '../sim/robot';
 import { createArranging, savedRoom } from './arranging';
-
-const piece = (id: Placement['piece'], x: number, z: number, turns: Placement['turns'] = 0, copy = 1): Placement => ({ piece: id, copy, cell: { x, z }, turns });
-
-function room(owned: Partial<Record<ItemId, number>>, placed: Arrangement = [], radii = [0.22, 0.207]) {
-  const has = Object.fromEntries(Object.entries(owned).map(([id, count]) => [id, { count }]));
-  const live: { dogs: NonNullable<Company['dogs']>; toys: NonNullable<Company['toys']>; layout: HomeLayout; says: Reason | 'notReady' | null; puts: Arrangement[] } =
-    { dogs: [], toys: {}, layout: HOME, says: null, puts: [] };
-  const company = () => ({ owned: has, radii, current: live.layout, dogs: live.dogs, toys: live.toys });
-  const put = (list: Arrangement) => {
-    if (live.says) return live.says;
-    const check = arrange(HOME, list, company());
-    if (!check.ok) return check.reason;
-    live.puts.push(list);
-    live.layout = check.layout;
-    return null;
-  };
-  if (placed.length > 0) expect(put(placed)).toBeNull();
-  live.puts.length = 0;
-  const arranging = createArranging({ base: HOME, company, put });
-  return { live, arranging, view: () => arranging.view()!, inRoom: () => live.layout.placed ?? [] };
-}
+import { piece, room } from './arrangingFixtures';
 
 const HERE = { x: 1.2, z: 0.8 };
 
@@ -72,6 +52,13 @@ describe('arranging the room', () => {
     });
     r.arranging.step({ kind: 'done' });
     expect(r.arranging.view()).toBeNull();
+  });
+
+  it('looks at nothing when it is closed without having been open, as every home does with arranging off', () => {
+    const look = () => { throw new Error('No need to look at the room.'); };
+    const arranging = createArranging({ base: HOME, company: look, put: look });
+    arranging.close();
+    expect([arranging.open, arranging.view(), arranging.marks()]).toEqual([false, null, null]);
   });
 
   it('opens with a new piece in hand and sets it down with one tap on the floor', () => {
@@ -224,13 +211,56 @@ describe('arranging the room', () => {
     const r = room({ 'linen-box': 1 });
     r.arranging.step({ kind: 'open', bring: 'linen-box' });
     r.live.toys = { ball: { pos: { x: 0, z: 0 }, heldBy: null, inFlight: { from: { x: 0, z: 0 }, to: { x: 0, z: 0 }, startedAt: 0, duration: 1, height: 0, arc: 0 } } };
-    r.live.says = 'in-use';
     r.arranging.step({ kind: 'place' });
     r.arranging.refresh();
     expect(r.view().note).toBe('inUse');
     r.live.toys = {};
     r.arranging.refresh();
     expect(r.view().note).toBeNull();
+  });
+
+  it('lets the line about a toy go once the toy is carried off, and says so if a dog is there instead', () => {
+    const at = piece('striped-runner', 3, 3), toy = { ball: { pos: { x: 1.05, z: 0.8 }, heldBy: null, inFlight: null } };
+    for (const kind of ['turn', 'put-away'] as const) {
+      const r = room({ 'striped-runner': 1 }, [at]);
+      r.arranging.step({ kind: 'open' });
+      r.arranging.step({ kind: 'pick', piece: 'striped-runner', copy: 1 });
+      r.live.toys = toy;
+      r.arranging.step({ kind });
+      r.arranging.refresh();
+      expect(r.view().note, kind).toBe('elsewhere');
+      r.live.dogs = [{ pos: { x: 1.05, z: 0.8 }, radius: 0.2 }];
+      r.arranging.refresh();
+      expect(r.view().note, kind).toBe('inUse');
+      r.live.dogs = [];
+      r.live.toys = {};
+      r.arranging.refresh();
+      expect(r.view(), kind).toMatchObject({ held: { inRoom: true, place: null }, note: null });
+      expect(r.inRoom()).toEqual([at]);
+    }
+  });
+
+  it('and for the square a tap or Place here was meant for', () => {
+    const r = room({ 'linen-box': 1 });
+    const toy = { ball: { pos: { x: -1.2, z: 0.8 }, heldBy: null, inFlight: null } };
+    r.arranging.step({ kind: 'open', bring: 'linen-box' });
+    for (const ask of [() => r.arranging.step({ kind: 'place' }), () => touch(r, -1.2, 0.8)]) {
+      r.live.toys = {};
+      r.arranging.refresh();
+      while (r.arranging.marks()!.marked!.cell.x !== -4) r.arranging.step({ kind: 'mark', by: 1 });
+      r.live.toys = toy;
+      ask();
+      r.arranging.refresh();
+      expect(r.view()).toMatchObject({ held: { inRoom: false }, note: 'elsewhere' });
+      r.live.toys = {};
+      r.arranging.refresh();
+      expect(r.view().note).toBeNull();
+    }
+    // A tap where no piece can go has no toy to wait for, so its line stays until the next step.
+    touch(r, 0, -0.6);
+    r.arranging.refresh();
+    expect(r.view().note).toBe('elsewhere');
+    expect(r.live.puts).toEqual([]);
   });
 
   it('goes on in a room that changed under it, with the same piece in hand', () => {
@@ -401,21 +431,41 @@ describe('arranging the room', () => {
     const { draw: next } = draws(7, 'arranging');
     const draw = (n: number) => Math.floor(next() * n);
     r.arranging.step({ kind: 'open' });
-    for (let i = 0; i < 800; i++) {
+    const seen = new Set<string>();
+    for (let i = 0; i < 1600; i++) {
+      // The dogs and a toy move about meanwhile, and now and then a toy flies.
+      if (draw(4) === 0) {
+        r.live.dogs = [0, 1].map(() => ({ pos: { x: (draw(270) - 135) / 100, z: (draw(210) - 115) / 100 }, radius: 0.2 }));
+        const pos = { x: (draw(270) - 135) / 100, z: (draw(210) - 115) / 100 };
+        r.live.toys = draw(3) === 0 ? {} : { ball: { pos, heldBy: null, inFlight: draw(4) === 0 ? { from: pos, to: pos, startedAt: 0, duration: 1, height: 0, arc: 0 } : null } };
+        r.arranging.refresh();
+      }
       const { room: here } = r.view();
-      const kind = draw(8);
+      const kind = draw(9);
       if (kind === 0) r.arranging.step({ kind: 'bring-out', item: ITEM_IDS[draw(ITEM_IDS.length)]! });
       else if (kind === 1 && here.length > 0) r.arranging.step({ kind: 'pick', ...here[draw(here.length)]! });
       else if (kind === 2) r.arranging.step({ kind: 'turn' });
       else if (kind === 3) r.arranging.step({ kind: 'put-away' });
       else if (kind === 4) r.arranging.step({ kind: 'mark', by: draw(2) ? 1 : -1 });
       else if (kind === 5) r.arranging.tap({ piece: null, at: { x: (draw(270) - 135) / 100, z: (draw(210) - 115) / 100 } });
+      else if (kind === 6) r.arranging.step({ kind: 'let-be' });
       else r.arranging.step({ kind: 'place' });
+      r.arranging.refresh();
+      // What the tray reads its buttons from holds in every state: see ArrangeTray.
+      const { held, note, room: listed } = r.view(), { places, marked } = r.arranging.marks()!;
+      expect(held?.place ?? null).toEqual(marked && { number: places.indexOf(marked) + 1, of: places.length });
+      if (held && !held.inRoom) expect(marked === null).toBe(places.length === 0);
+      if (held?.inRoom && !listed.some((p) => p.piece === held.piece && p.copy === held.copy)) expect(places).toEqual([]);
+      if (held && note === null) expect(places.length).toBeGreaterThan(0);
+      if (note === 'noSpace') expect(places).toEqual([]);
+      if (!held) expect([null, 'limit', 'stored']).toContain(note);
+      seen.add(`${held ? (held.inRoom ? 'in the room' : 'from storage') : 'choosing'}, ${places.length > 0 ? 'offered' : 'none'}, ${note}`);
       const { stored } = r.view(), placed = r.inRoom();
       expect(stored.reduce((n, s) => n + s.count, 0) + placed.length).toBe(7);
       expect(new Set(placed.map((p) => `${p.piece}:${p.copy}`)).size).toBe(placed.length);
     }
     expect(r.live.puts.length).toBeGreaterThan(50);
+    for (const state of ['from storage, offered, elsewhere', 'from storage, none, elsewhere', 'in the room, offered, elsewhere', 'in the room, offered, inUse', 'in the room, none, inUse', 'in the room, none, noSpace']) expect(seen).toContain(state);
   });
 });
 

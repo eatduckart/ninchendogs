@@ -3,7 +3,7 @@ import { act } from 'preact/test-utils';
 import { afterEach, describe, expect, test } from 'vitest';
 import { en } from '../../strings/en';
 import { collectStrings, lintText } from '../../strings/lint';
-import { byTestId, click, dogChip, mountApp, readyHud } from '../test-harness';
+import { byTestId, click, dogChip, mountApp, readyHud, settle } from '../test-harness';
 import type { ArrangingView, HudModel } from '../types';
 
 const dogs = [dogChip('a', 'Nova'), dogChip('b', 'Juniper')];
@@ -97,6 +97,60 @@ describe('the tray', () => {
       click(button);
     }
     expect(m.actions.arrange).not.toHaveBeenCalled();
+  });
+
+  test('reads its buttons from what is offered, whatever the last answer was', () => {
+    const at = (inRoom: boolean, place: { number: number; of: number } | null, extra = {}) =>
+      ({ piece: 'low-shelf', copy: 1, inRoom, canPutAway: inRoom, place, ...extra }) as const;
+    const rug = { ...at(true, null), piece: 'rug', canPutAway: false } as const;
+    const states = [
+      ['from storage, one of many', at(false, { number: 2, of: 3 }), [], true, true],
+      ['from storage, the only one', at(false, { number: 1, of: 1 }), [], false, true],
+      ['from storage, none offered', at(false, null), [], false, false],
+      ['in the room, one of many', at(true, { number: 1, of: 2 }), choosing.room, true, true],
+      ['in the room, the only one', at(true, { number: 1, of: 1 }), choosing.room, false, true],
+      ['in the room, none marked', at(true, null), choosing.room, true, false],
+      ['an original with somewhere to go, none marked', rug, [{ piece: 'rug', copy: 1 }], true, false],
+      ['an original with nowhere to go', rug, choosing.room, false, false],
+    ] as const;
+    const notes = [null, 'limit', 'inUse', 'noSpace', 'elsewhere', 'placed', 'turned', 'stored', 'notReady'] as const satisfies readonly ArrangingView['note'][];
+    const m = mount({ arranging: choosing });
+    for (const [state, held, room, steps, place] of states) for (const note of notes) {
+      show({ stored: [], room, held, note });
+      m.actions.arrange.mockClear();
+      const on = (id: string) => {
+        const button = byTestId(m.host, `arrange-${id}`), before = m.actions.arrange.mock.calls.length;
+        click(button);
+        const pressed = m.actions.arrange.mock.calls.length > before;
+        expect(button.getAttribute('aria-disabled') === 'true', `${state}, ${note}, ${id}`).toBe(!pressed);
+        return pressed;
+      };
+      expect([on('previous'), on('next'), on('place')], `${state}, ${note}`).toEqual([steps, steps, place]);
+      expect(byTestId(m.host, 'arrange-line').textContent).toBe(note ? en.arrange[note] : en.arrange.tapSquare);
+    }
+  });
+
+  test('tells two of the same piece apart once both are in the room, in the list, in hand and read out', async () => {
+    const one = { piece: 'linen-box', copy: 1 } as const, two = { piece: 'linen-box', copy: 2 } as const;
+    const m = mount({ arranging: { stored: [{ item: 'linen-box', count: 1 }], room: [one], held: null, note: null } });
+    const names = () => [...m.host.querySelectorAll('.nd-arrange-pieces button')].map((b) => b.textContent);
+    const name = () => m.host.querySelector('.nd-arrange-name')!.textContent;
+    const live = () => m.host.querySelector('.nd-sr-only[role="status"]')!.textContent;
+    await settle(() => {});
+    // One in storage and one in the room are told apart by their second line.
+    expect(names()).toEqual(['Linen box Bring out', 'Linen box In the room']);
+    const from = { inRoom: false, canPutAway: false, place: { number: 1, of: 2 } } as const;
+    show({ stored: [{ item: 'linen-box', count: 1 }], room: [one], held: { ...two, ...from }, note: null });
+    await settle(() => {});
+    expect(name()).toBe('Linen box 2');
+    expect(live()).toBe(`Linen box 2. ${en.arrange.tapSquare}`);
+    show({ stored: [], room: [one, two, { piece: 'low-shelf', copy: 1 }], held: null, note: null });
+    expect(names()).toEqual(['Linen box 1 In the room', 'Linen box 2 In the room', 'Low shelf In the room']);
+    show({ stored: [], room: [one, two], held: { ...one, inRoom: true, canPutAway: true, place: null }, note: 'placed' });
+    expect(name()).toBe('Linen box 1');
+    show({ stored: [{ item: 'linen-box', count: 1 }], room: [two], held: { ...two, inRoom: true, canPutAway: true, place: null }, note: null });
+    expect(name()).toBe('Linen box');
+    expect(lintText(en.arrange.copyOf(en.items['linen-box'], 2))).toEqual([]);
   });
 
   test('a key held down takes one step, and none where the tray has just appeared', () => {
