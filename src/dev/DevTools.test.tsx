@@ -360,18 +360,20 @@ describe('dev tools', () => {
     await openPanel();
     await showTab('gates');
     const line = () => byTestId('dev-release-state')?.textContent;
+    expect(document.getElementById('dev-tabpanel')?.textContent).toContain('then the game reloads by itself');
+    expect(document.getElementById('dev-tabpanel')?.textContent).toContain('Back to today keeps all of it');
     expect(line()).toBe("This device is set to today's game.");
 
     const unrelated = GATE_SWITCHES.find((sw) => !(sw.key in RELEASE_SET) && sw.options.length > 1)!;
     const other = unrelated.options.find((o) => o.id !== today[unrelated.key])!;
     const chooseOther = () => document.querySelector<HTMLInputElement>(`input[name="dev-gate-${unrelated.key}"][value="${other.id}"]`)!.click();
     await act(chooseOther);
-    expect(line()).toBe("This device is set to a mix: neither today's game nor the Dec 24 set.");
+    expect(line()).toBe("This device is set to a mix: neither today's game nor the January set.");
     expect(loads).toEqual([]);
 
-    await act(() => button('Try the Dec 24 set').click());
+    await act(() => button('Try the January set').click());
     expect(loads).toEqual([{ ...today, ...RELEASE_SET }]);
-    expect(line()).toBe(status === 'today' ? "This device is set to today's game." : 'This device is set to the Dec 24 set.');
+    expect(line()).toBe(status === 'today' ? "This device is set to today's game." : 'This device is set to the January set.');
     await act(() => button('Back to today').click());
     expect(loads.slice(1)).toEqual([today]);
     expect(line()).toBe("This device is set to today's game.");
@@ -389,7 +391,7 @@ describe('dev tools', () => {
         throw new Error('storage is full');
       },
     });
-    await act(() => button('Try the Dec 24 set').click());
+    await act(() => button('Try the January set').click());
     expect(loads).toHaveLength(2);
     expect(inForce()).toEqual(earlier);
     expect(line()).toBe(message);

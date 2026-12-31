@@ -42,13 +42,13 @@ const TODAY: Switches = Object.fromEntries(settled);
 export const SINGLES: readonly string[] = GATE_SWITCHES.filter((s) => !s.decided)
   .flatMap((s) => s.options.filter((o) => o.id !== s.provisional).map((o) => `${s.key}=${o.id}`));
 
-/** `today`, `dec24` (the Dec 24 set), `all` (every release switch on), `each` (one switch, a new one each seed) or `key=option`. */
+/** `today`, `jan3` (the January set), `all` (every release switch on), `each` (one switch, a new one each seed) or `key=option`. */
 export function switchesFor(name: string, seed: number): { readonly name: string; readonly values: Switches } {
   if (name === 'each') return switchesFor(SINGLES[seed % SINGLES.length] as string, seed);
   if (name === 'today') return { name, values: TODAY };
-  if (name === 'dec24') return { name, values: { ...TODAY, ...RELEASE_SET } };
+  if (name === 'jan3') return { name, values: { ...TODAY, ...RELEASE_SET } };
   if (name === 'all') return { name, values: { ...TODAY, ...Object.fromEntries(RELEASE_SWITCHES.map((s) => [s.key, s.recommended])) } };
-  if (!SINGLES.includes(name)) throw new Error(`Unknown switch set: ${name}. Use today, dec24, all, each or key=option.`);
+  if (!SINGLES.includes(name)) throw new Error(`Unknown switch set: ${name}. Use today, jan3, all, each or key=option.`);
   const [key, option] = name.split('=') as [string, string];
   return { name, values: { ...TODAY, [key]: option } };
 }

@@ -161,7 +161,7 @@ async function expectGateChoices(page: Page, target: 'set' | 'today'): Promise<v
   const wanted: Record<string, string> = target === 'set' ? { ...today, ...RELEASE_SET } : today;
   const same = Object.entries(today).every(([key, value]) => wanted[key] === value);
   await expect(page.getByTestId('dev-release-state')).toHaveText(
-    same ? "This device is set to today's game." : 'This device is set to the Dec 24 set.',
+    same ? "This device is set to today's game." : 'This device is set to the January set.',
   );
   const checked = await page.locator('input[name^="dev-gate-"]:checked').evaluateAll((inputs: HTMLInputElement[]) =>
     Object.fromEntries(inputs.map(({ name, value }) => [name.slice('dev-gate-'.length), value])),
@@ -173,7 +173,7 @@ async function expectGateChoices(page: Page, target: 'set' | 'today'): Promise<v
   if (target === 'today') expect(JSON.parse(saved!)).toEqual({});
 }
 
-test('the dev mode link starts on the Dec 24 set, and going back to today is kept', async ({ page, hasTouch }, info) => {
+test('the dev mode link starts on the January set, and going back to today is kept', async ({ page, hasTouch }, info) => {
   test.skip(info.project.name !== 'phone', 'One phone covers the link.');
   const errors = collectErrors(page);
   await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios'])));
@@ -184,8 +184,10 @@ test('the dev mode link starts on the Dec 24 set, and going back to today is kep
   };
   await page.goto('/?dev=1');
   await expectHome(page);
-  // The room itself was loaded on the set, not only the line in the panel.
-  await expect(page.locator('[data-scene-controls="outline"]').first()).toBeAttached();
+  // The home itself was loaded on the set, not only the line in the panel.
+  await press(page.getByTestId('care-open'), hasTouch);
+  await expect(page.getByTestId('care-shop')).toBeVisible();
+  await press(page.getByTestId('care-open'), hasTouch);
   await openGates();
   await expectGateChoices(page, 'set');
   const reloaded = page.waitForEvent('load');
@@ -201,7 +203,7 @@ test('the dev mode link starts on the Dec 24 set, and going back to today is kep
 });
 
 for (const address of ['/', '/?dev=0']) {
-  test(`seven taps on the version at ${address} load the Dec 24 set once, with dev mode on`, async ({ page, hasTouch }, info) => {
+  test(`seven taps on the version at ${address} load the January set once, with dev mode on`, async ({ page, hasTouch }, info) => {
     test.skip(info.project.name !== 'phone', 'One phone covers the taps.');
     const errors = collectErrors(page);
     await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios'])));
@@ -229,7 +231,7 @@ test("a tap on a dog in the scene opens nothing over it, and the camera keeps ev
   const errors = collectErrors(page);
   // First-run hints already seen, so only the home shows (the storage key the UI reads).
   await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios'])));
-  // Today's switches: dev mode otherwise starts on the Dec 24 set.
+  // Today's switches: dev mode otherwise starts on the January set.
   await page.addInitScript(() => localStorage.setItem('ninchendogs.gates.v1', '{}'));
   await page.goto('/?dev=1');
   await expectHome(page);
