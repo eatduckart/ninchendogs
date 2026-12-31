@@ -264,7 +264,9 @@ export function createGame(deps: GameDeps): Game {
     tosses.choosing(pickingToy);
     tossTime = 0;
     previousFrameWasSlow = false;
-    // A reused view can still send earlier pointer and Pet key ends.
+    // A Pet key belongs to the home it was pressed in: its end must not reach a hand's stroke here.
+    petEnds.clear();
+    // A reused view can still send earlier pointer ends.
     roomStrokes?.changeHome(petEnds.keys());
     syncStrokePause();
     ctx = {
