@@ -9,12 +9,14 @@ import { DEFAULT_SETTINGS, type Settings } from '../config/settings';
 import type { DogPack } from '../dogs/types';
 import type { GameView, GameViewOptions } from '../engine/types';
 import { attachGestures } from '../input/gestures';
-import { applyEvents } from '../save/apply';
+import { addPiece, applyEvents } from '../save/apply';
+import { connectSaveDb } from '../save/db';
 import { exportText, parseExportText } from '../save/exportFile';
 import { emptySave } from '../save/schema';
-import { openMemoryStore } from '../save/store';
+import { openMemoryStore, openSaveStore, type SaveStore } from '../save/store';
 import * as sim from '../sim';
 import { fakePack } from '../sim/testing';
+import { PIECES } from '../game/items';
 import { usableCamera } from '../sim/tossPath';
 import type { Intent, SimContext, World } from '../sim/types';
 import { en } from '../strings/en';
@@ -104,14 +106,16 @@ interface Harness {
 let frameCallback: FrameRequestCallback | null = null;
 let clock = 0;
 
-async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, arrangement, packs = PACKS }: {
+async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, arrangement, onPieceBought, store, packs = PACKS }: {
   waitForPhase?: boolean;
   arrangement?: GameDeps['arrangement'];
+  onPieceBought?: GameDeps['onPieceBought'];
+  store?: SaveStore;
   packs?: readonly DogPack[];
 } = {}): Promise<Harness> {
   const hud = signal<HudModel>(BOOTING_HUD);
   const settings = signal({ ...DEFAULT_SETTINGS, ...initial });
-  const session = createSaveSession(openMemoryStore(emptySave('device-a', 'build-1', 0), writer), writer);
+  const session = createSaveSession(store ?? openMemoryStore(emptySave('device-a', 'build-1', 0), writer), writer);
   const audio = { unlock: vi.fn(), applySettings: vi.fn(), play: vi.fn(), startMusic: vi.fn(), stopMusic: vi.fn(), suspend: vi.fn(), resume: vi.fn() };
   const canvas = document.createElement('canvas');
   const fresh = vi.fn(() => document.createElement('canvas'));
@@ -123,6 +127,7 @@ async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, a
     audio,
     saves: Promise.resolve(session),
     arrangement,
+    onPieceBought,
     packs: () => packs,
     quality: () => {
       const chosen = settings.peek().quality;
@@ -728,10 +733,13 @@ describe('the running game', () => {
     expect(h.hud.value.caption).toBe(`${PACKS[1].name} picks up the rope toy.`);
   });
 
-  it.each(['off', 'on'] as const)('declines a purchase without a shop reading when both switches are %s', async (value) => {
-    setGateOverride('economy.wallet', value);
+  it.each([
+    ['off', 'off'], ['on', 'off'], ['off', 'on'],
+  ] as const)('has no shop reading and declines a purchase with the wallet %s and the shop %s', async (wallet, value) => {
+    setGateOverride('economy.wallet', wallet);
     setGateOverride('economy.shop', value);
-    const { game, hud, session } = await harness({ devMode: true });
+    const { game, hud, session, play } = await harness({ devMode: true });
+    play(0.5);
     const before = hud.peek();
     const store = session.active();
     const saved = store.current();
@@ -741,6 +749,235 @@ describe('the running game', () => {
     expect(update).not.toHaveBeenCalled();
     expect(store.current()).toBe(saved);
     expect(hud.peek()).toBe(before);
+    expect('shop' in hud.peek() && hud.peek().shop !== undefined).toBe(false);
+  });
+
+  describe('with the wallet and the shop on', () => {
+    beforeEach(() => {
+      setGateOverride('economy.wallet', 'on');
+      setGateOverride('economy.shop', 'on');
+    });
+    const offerNow = (h: Harness, id: 'linen-box' | 'low-shelf' = 'linen-box') => {
+      const { visit, owned } = h.hud.peek().shop!;
+      return { visit, id, price: PIECES[id].price, owned: owned[id] };
+    };
+
+    it('shows the figure, takes one piece and says where it is, telling arranging once', async () => {
+      const onPieceBought = vi.fn();
+      const h = await harness({ devMode: true }, { onPieceBought });
+      expect(h.hud.peek().shop).toMatchObject({ balance: 10, owned: { 'linen-box': 0 } });
+      const offer = offerNow(h);
+      expect(h.game.actions.buyPiece(offer)).toBe(true);
+      expect(onPieceBought.mock.calls).toEqual([['linen-box']]);
+      // The sheet closes first. The line follows on the next frame.
+      expect(h.hud.peek().caption).toBeNull();
+      expect(h.game.actions.buyPiece(offer)).toBe(false);
+      h.play(0.1);
+      expect(h.hud.peek().caption).toBe(en.shop.inStorage(en.items['linen-box']));
+      expect(h.hud.peek().shop).toMatchObject({ balance: 6, owned: { 'linen-box': 1 } });
+      expect(h.game.actions.buyPiece(offerNow(h, 'low-shelf'))).toBe(false);
+      expect(onPieceBought).toHaveBeenCalledOnce();
+      expect(h.session.active().current()).toMatchObject({ owned: { 'linen-box': { count: 1, paid: 4 } } });
+      expect(h.hud.peek().careMoments).toBe(0);
+    });
+
+    it('says the piece is in storage only once the device holds it', async () => {
+      const store = await openSaveStore('main', writer);
+      const h = await harness({ devMode: true }, { store });
+      const line = en.shop.inStorage(en.items['linen-box']);
+      expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+      // Frames go on while the write is under way. A page closed here could still open without the piece.
+      h.play(1);
+      expect(store.hasUnsavedChanges.peek()).toBe(true);
+      expect(h.hud.peek().caption).not.toBe(line);
+      expect(h.hud.peek().shop).toMatchObject({ balance: 6, owned: { 'linen-box': 1 } });
+      expect((await store.flushDurable()).ok).toBe(true);
+      h.play(0.1);
+      expect(h.hud.peek().caption).toBe(line);
+      expect((await openSaveStore('main', writer)).current()).toMatchObject({ owned: { 'linen-box': { count: 1, paid: 4 } } });
+    });
+
+    it('fills in the figures by itself when the first read of the device ends late', async () => {
+      const earlier = await openSaveStore('main', writer);
+      earlier.update((save) => addPiece(save, 'linen-box', 4, 1_000));
+      expect((await earlier.flushDurable()).ok).toBe(true);
+      let open!: () => void;
+      const late = new Promise<void>((resolve) => { open = resolve; });
+      const store = await openSaveStore('main', {
+        ...writer, openTimeoutMs: 1, connect: (closed) => late.then(() => connectSaveDb(closed)),
+      });
+      const h = await harness({ devMode: true }, { store });
+      h.play(0.3);
+      // No figure yet, so the sheet says so and sells nothing.
+      expect(h.hud.peek().shop!.balance).toBeNull();
+      expect(h.game.actions.buyPiece(offerNow(h))).toBe(false);
+      open();
+      await vi.waitFor(() => expect(store.status.peek()).toBe('saved'));
+      h.play(0.2);
+      expect(h.hud.peek().shop).toMatchObject({ balance: 6, owned: { 'linen-box': 1 } });
+    });
+
+    it('leaves the line out when the home has started again before the write ends', async () => {
+      const store = await openSaveStore('main', writer);
+      const h = await harness({ devMode: true }, { store });
+      expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+      h.game.actions.retryLoad();
+      await store.flushDurable();
+      await vi.waitFor(() => expect(h.hud.peek().phase).toBe('ready'));
+      h.play(0.1);
+      expect(h.hud.peek().caption).not.toBe(en.shop.inStorage(en.items['linen-box']));
+      expect(h.hud.peek().shop).toMatchObject({ owned: { 'linen-box': 1 } });
+    });
+
+    describe('the storage line belongs to the visit the piece was bought in', () => {
+      const line = en.shop.inStorage(en.items['linen-box']);
+      /** Every write is taken back until this is let go, as an interrupted device would. */
+      function interruptWrites(record = '') {
+        const original = IDBObjectStore.prototype.put;
+        return vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, at) {
+          const request = original.call(this, value, at);
+          if (String(at).startsWith(record)) {
+            request.addEventListener('success', () => { try { this.transaction.abort(); } catch { /* Already over. */ } });
+          }
+          return request;
+        });
+      }
+      const changes = {
+        'another player': (h: Harness) => h.session.selectPlayer('main', 'one'),
+        'the same player again': async (h: Harness) => {
+          const away = h.session.selectPlayer('main', 'one');
+          await Promise.all([away, h.session.selectPlayer('main', null)]);
+        },
+        'a sandbox': async (h: Harness) => h.session.enterSandbox(),
+      };
+
+      it.each(['under way', 'waiting for its retry'].flatMap((write) => Object.keys(changes).map((change) => [write, change] as const)))(
+        'stays quiet with the write %s after a change to %s', async (write, change) => {
+          vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+          const store = await openSaveStore('main', writer);
+          const h = await harness({ devMode: true }, { store });
+          const put = write === 'under way' ? null : interruptWrites();
+          expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+          if (put) {
+            await vi.waitFor(() => expect(store.writeFailed.peek()).toBe(true));
+            h.play(0.2);
+            expect(h.hud.peek().caption).not.toBe(line);
+            put.mockRestore();
+          }
+          const changed = changes[change as keyof typeof changes](h);
+          const lines: (string | null)[] = [];
+          for (let i = 0; i < 40 && (i < 5 || store.hasUnsavedChanges.peek()); i++) {
+            h.play(0.1);
+            lines.push(h.hud.peek().caption);
+            await new Promise((resolve) => setTimeout(resolve, 0));
+          }
+          await changed;
+          expect((await store.flushDurable()).ok).toBe(true);
+          h.play(0.3);
+          expect([...lines, h.hud.peek().caption]).not.toContain(line);
+          // The piece itself is safe in the record it was bought for.
+          expect(store.current()).toMatchObject({ owned: { 'linen-box': { count: 1, paid: 4 } } });
+        },
+      );
+
+      it('keeps the line of the player at home when an earlier write ends just then', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const store = await openSaveStore('main', writer);
+        const h = await harness({ devMode: true }, { store });
+        const put = interruptWrites('main:guest:');
+        expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+        await vi.waitFor(() => expect(store.writeFailed.peek()).toBe(true));
+        await h.session.selectPlayer('main', 'one');
+        h.play(0.2);
+        expect(h.game.actions.buyPiece(offerNow(h, 'low-shelf'))).toBe(true);
+        expect((await h.session.real.flushDurable()).ok).toBe(true);
+        put.mockRestore();
+        expect(await store.retryStorage()).toBe(true);
+        h.play(0.2);
+        expect(h.hud.peek().caption).toBe(en.shop.inStorage(en.items['low-shelf']));
+        expect(h.hud.peek().shop).toMatchObject({ balance: 2, owned: { 'linen-box': 0, 'low-shelf': 1 } });
+      });
+
+      it('goes when the player changes while it is on screen', async () => {
+        const store = await openSaveStore('main', writer);
+        const h = await harness({ devMode: true }, { store });
+        expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+        expect((await store.flushDurable()).ok).toBe(true);
+        h.play(0.2);
+        expect(h.hud.peek().caption).toBe(line);
+        await h.session.selectPlayer('main', 'one');
+        h.play(0.2);
+        expect(h.hud.peek().caption).not.toBe(line);
+        expect(h.hud.peek().shop).toMatchObject({ balance: 10, owned: { 'linen-box': 0 } });
+      });
+
+      it('comes at once with a retry in line, and not again when the retry stores the piece', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const store = await openSaveStore('main', writer);
+        const h = await harness({ devMode: true }, { store });
+        const put = interruptWrites();
+        store.update((save) => applyEvents(save, [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 1_000));
+        await vi.waitFor(() => expect(store.writeFailed.peek()).toBe(true));
+        expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+        h.play(0.2);
+        expect(h.hud.peek().caption).toBe(line);
+        h.play(6);
+        expect(h.hud.peek().caption).not.toBe(line);
+        put.mockRestore();
+        expect(await store.retryStorage()).toBe(true);
+        h.play(0.2);
+        expect(h.hud.peek().caption).not.toBe(line);
+      });
+
+      it.each(['held sideways', 'hidden'])('keeps its full time for a player whose page was %s', async (how) => {
+        const store = await openSaveStore('main', writer);
+        const h = await harness({ devMode: true }, { store });
+        const away = (on: boolean) => {
+          if (how === 'hidden') Object.defineProperty(document, 'hidden', { configurable: true, get: () => on });
+          else h.game.setPaused(on);
+        };
+        try {
+          expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+          away(true);
+          expect((await store.flushDurable()).ok).toBe(true);
+          h.game.progressArrived();
+          h.play(10);
+          expect(h.hud.peek().caption).not.toBe(line);
+          away(false);
+          h.play(0.3);
+          expect(h.hud.peek().caption).toBe(line);
+          h.play(2);
+          expect(h.hud.peek().caption).toBe(line);
+          h.play(4);
+          expect(h.hud.peek().caption).not.toBe(line);
+        } finally {
+          Reflect.deleteProperty(document, 'hidden');
+        }
+      });
+    });
+
+    it('reads the figures again at once after an offer from an earlier visit', async () => {
+      const h = await harness({ devMode: true });
+      const offer = offerNow(h);
+      await h.session.selectPlayer('main', 'one');
+      expect(h.game.actions.buyPiece(offer)).toBe(false);
+      expect(h.hud.peek().shop!.visit).not.toBe(offer.visit);
+      expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+    });
+
+    it('takes nothing while the home is not on screen, and clears the reading if a switch goes off', async () => {
+      const h = await harness({ devMode: true });
+      const offer = offerNow(h);
+      setGateOverride('economy.shop', 'off');
+      h.game.actions.retryLoad();
+      expect(h.hud.peek()).toMatchObject({ phase: 'loading', shop: null });
+      expect(h.game.actions.buyPiece(offer)).toBe(false);
+      await vi.waitFor(() => expect(h.hud.peek().phase).toBe('ready'));
+      h.play(0.3);
+      expect(h.hud.peek().shop).toBeNull();
+      expect(h.game.actions.buyPiece(offer)).toBe(false);
+      expect(h.session.active().current().schema).toBe(1);
+    });
   });
 
   it('keeps the first shape when earning is off and still records progress', async () => {
