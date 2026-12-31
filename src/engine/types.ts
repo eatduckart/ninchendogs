@@ -154,8 +154,8 @@ export interface ArrangeMarks {
   readonly places: readonly Placement[];
   /** The one the step buttons are on. */
   readonly marked: Placement | null;
-  /** Where the piece in hand stands now. Null while it is in storage. */
-  readonly held: Placement | null;
+  /** The piece in hand, outlined where the floor plan has it. Null while it is in storage. */
+  readonly held: Pick<Placement, 'piece' | 'copy'> | null;
 }
 
 export interface GameView {
