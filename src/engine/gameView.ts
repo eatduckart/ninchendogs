@@ -183,7 +183,8 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     scene.useRightHandedSystem = true;
     // Input is ours (src/input/gestures.ts). The scene does not need browser controls.
     scene.detachControl();
-    const layout = options.layout ?? homeFor(options.features);
+    let layout = options.layout ?? homeFor(options.features);
+    // Arranging changes the plan during a visit, never the size of the room.
     const widerRoom = isWiderRoom(layout);
     const home = createHomeScene(scene, layout, quality, options.features, options.lightingTime, packs);
     engine.resize();
@@ -390,6 +391,21 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         if (hud && hud.heightPx === heightPx && hud.topPx === insets.topPx && hud.bottomPx === insets.bottomPx) return;
         hud = { ...insets, heightPx };
         tossReady = false;
+      },
+      setLayout(next) {
+        if (disposed || next === layout) return;
+        layout = next;
+        home.setLayout(next);
+        tossReady = false;
+      },
+      markPlaces(marks) {
+        if (!disposed) home.markPlaces(marks);
+      },
+      pickPiece(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        if (disposed || rect.width === 0) return { piece: null, at: null };
+        const { origin, direction } = CreatePickingRay(readyScene, clientX - rect.left, clientY - rect.top, Matrix.Identity(), home.camera, false);
+        return home.pickPiece({ origin, direction: direction.normalizeToNew() });
       },
       resize: rescale,
       stats: () => probe.read(),

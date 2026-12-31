@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { SimEvent } from '../sim/types';
-import { MAX_OWNED } from '../game/items';
-import { addPiece, applyEvents, chooseOutfit, earn, markSeen, outfitChoice } from './apply';
+import { MAX_OWNED, type Arrangement } from '../game/items';
+import { addPiece, applyEvents, arrangeRoom, chooseOutfit, earn, markSeen, outfitChoice, roomStamp } from './apply';
 import { COUNTER_KEYS, randomEvents, randomSave, seeded, upTo } from './fixtures';
+import { mergeSaves } from './merge';
 import { canonicalJson, dogEntry, emptySave, parseSave } from './schema';
 import type { Save } from './types';
 import { withWallet } from './wallet';
@@ -35,6 +36,46 @@ describe('earning from completed player actions', () => {
       expect(parseSave(next)).not.toBeNull();
       if (saved.earned === Number.MAX_SAFE_INTEGER) expect(next).toBe(saved);
     }
+  });
+});
+
+describe('arranging the room', () => {
+  const box = { piece: 'linen-box', copy: 1, cell: { x: 4, z: 3 }, turns: 0 } as const;
+  const second = { ...box, copy: 2, cell: { x: -4, z: 3 } };
+  const owner = { ...withWallet(start()), earned: 9, owned: { 'linen-box': { count: 2, paid: 8 } } };
+
+  it('keeps the whole list as one choice and leaves everything owned and earned as it was', () => {
+    const one = arrangeRoom(owner, [box], roomStamp(owner, 2_000));
+    expect(one).toEqual({ ...owner, placement: { chosenAt: 2_000, placed: [box] }, updatedAt: 2_000 });
+    expect(parseSave(one)).toEqual(one);
+    const away = arrangeRoom(one, [], roomStamp(one, 3_000));
+    expect(away).toEqual({ ...owner, placement: { chosenAt: 3_000, placed: [] }, updatedAt: 3_000 });
+    // An earlier copy joined later never brings the piece back out.
+    for (const joined of [mergeSaves(one, away), mergeSaves(away, one)]) expect(joined).toEqual(away);
+  });
+
+  it('stamps after the choice before it, even when the clock went back', () => {
+    const one = arrangeRoom(owner, [box], roomStamp(owner, 5_000));
+    expect(roomStamp(one, 1)).toBe(5_001);
+    expect(arrangeRoom(one, [second], roomStamp(one, 1))).toMatchObject({ placement: { chosenAt: 5_001, placed: [second] } });
+  });
+
+  it('lets a later choice from another tab stand when this one runs again over it', () => {
+    const mine = roomStamp(owner, 2_000);
+    const theirs = arrangeRoom(owner, [second], roomStamp(owner, 2_500));
+    expect(arrangeRoom(theirs, [box], mine)).toBe(theirs);
+    expect(arrangeRoom(arrangeRoom(owner, [second], 1_500), [box], mine)).toMatchObject({ placement: { chosenAt: mine, placed: [box] } });
+  });
+
+  it('returns the very same save for the same room, a piece it does not own or a list that is not one', () => {
+    expect(arrangeRoom(owner, [], 2_000)).toBe(owner);
+    const one = arrangeRoom(owner, [box], 2_000);
+    expect(arrangeRoom(one, [{ ...box }], 3_000)).toBe(one);
+    const guest = start();
+    expect(arrangeRoom(guest, [box], 2_000)).toBe(guest);
+    expect(arrangeRoom(owner, [{ ...box, copy: 3 }], 2_000)).toBe(owner);
+    expect(arrangeRoom(owner, [box, box], 2_000)).toBe(owner);
+    expect(arrangeRoom(owner, [{ ...box, turns: 5 }] as unknown as Arrangement, 2_000)).toBe(owner);
   });
 });
 

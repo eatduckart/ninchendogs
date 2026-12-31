@@ -480,6 +480,24 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
     }
   });
 
+  it('eases out to the whole floor while the room is arranged (G15), with no toss about', async () => {
+    const ready = createGameView(document.createElement('canvas'), PACKS, options);
+    await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
+    finishDownloads();
+    await vi.waitFor(() => expect(sceneReady).not.toBeNull());
+    sceneReady?.();
+    const view = await ready, calm = worldWith({});
+    view.askTossView('widen');
+    for (let i = 0; i < 3; i++) {
+      view.render(calm, calm, 1);
+      expect(flagsOfLastFrame()).toMatchObject({ hold: false, widen: true });
+    }
+    view.askTossView('follow');
+    view.render(calm, calm, 1);
+    expect(flagsOfLastFrame()).toMatchObject({ hold: false, widen: false });
+    view.dispose();
+  });
+
   it('passes the shell\'s ask and the toss hold to the home camera every frame, and its readiness back', async () => {
     const canvas = document.createElement('canvas');
     let height = 844;
