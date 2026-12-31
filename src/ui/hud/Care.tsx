@@ -73,7 +73,8 @@ export function Care({ open, onOpenChange, iconsOnly }: {
   const arrangingNow = arranging !== null, wasArranging = useRef(false);
   useLayoutEffect(() => {
     if (arrangingNow) onOpenChange(false);
-    else if (wasArranging.current) careButton.current?.focus();
+    // Behind an open sheet the keys stay in the sheet.
+    else if (wasArranging.current && document.activeElement === document.body) careButton.current?.focus();
     wasArranging.current = arrangingNow;
   }, [arrangingNow]);
 

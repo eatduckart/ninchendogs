@@ -52,7 +52,7 @@ export const ownsPiece = ({ owned }: Pick<ReturnType<typeof savedRoom>, 'owned'>
 
 function answer(reason: Reason | 'notReady'): Note {
   if (reason === 'notReady' || reason === 'limit') return reason;
-  return reason === 'in-use' || reason === 'toy' ? 'inUse' : reason === 'company' ? 'elsewhere' : 'noSpace';
+  return reason === 'in-use' ? 'inUse' : reason === 'company' || reason === 'toy' ? 'elsewhere' : 'noSpace';
 }
 
 export function createArranging(room: Room) {
@@ -62,6 +62,7 @@ export function createArranging(room: Room) {
   let found: readonly Offer[] = [];
   /** Those nobody is standing on or lying by right now. */
   let clear: readonly Offer[] = [];
+  /** The place the step buttons are on. A piece that stands in the room has none until the player steps to one. */
   let marked: Placement | null = null;
   let note: Note = null;
   let choices: { readonly layout: HomeLayout; readonly room: readonly PieceCopy[] } | null = null;
@@ -73,21 +74,22 @@ export function createArranging(room: Room) {
     return offers(room.base, { piece: ref.piece, copy: ref.copy, turns: ref.turns }, { owned, radii, current });
   };
 
-  /** Someone is on it, or a toy is still on its way somewhere. */
+  /** A dog is on it, or a toy is still on its way somewhere. */
   function inUse(ref: PieceCopy, company: ReturnType<Room['company']>): boolean {
     if (Object.values(company.toys ?? {}).some((toy) => toy?.inFlight)) return true;
     const without = placedNow().filter((p) => !same(p, ref));
-    return clearNow(room.base, { placed: without, layout: company.current }, company) !== null;
+    return without.length < placedNow().length && clearNow(room.base, { placed: without, layout: company.current }, company) === 'in-use';
   }
+
+  const isMarked = ({ at }: Offer): boolean => marked !== null && samePlace(at, marked) && at.turns === marked.turns;
 
   /** Follows the dogs and toys. Keeps the marked place while it is still offered, else the nearest to it. */
   function refresh(): void {
     const company = room.company();
-    if (note === 'inUse' && held && spotOf(held) && !inUse(held, company)) note = null;
+    if (note === 'inUse' && held && !inUse(held, company)) note = null;
     clear = found.filter((offer) => clearNow(room.base, offer, company) === null);
-    const was = marked ?? (held && spotOf(held)) ?? null;
-    if (marked && clear.some(({ at }) => samePlace(at, marked!) && at.turns === marked!.turns)) return;
-    marked = was ? nearest(middle(boundsOf(room.base, was)))?.at ?? null : clear[0]?.at ?? null;
+    if (marked) marked = (clear.find(isMarked) ?? nearest(middle(boundsOf(room.base, marked))))?.at ?? null;
+    else if (held && !standsAt(company.current, held)) marked = clear[0]?.at ?? null;
   }
 
   function nearest(at: Vec2, within = Infinity): Offer | null {
@@ -130,26 +132,33 @@ export function createArranging(room: Room) {
     }
   }
 
-  /** The next way round that has a place, near where the piece stands if it is in the room. */
+  /**
+   * The next way round that has a place. In the room a piece turns about where it stands, or stays as it
+   * is and says why. From storage it turns in hand, with the marked square kept.
+   */
   function turn(): void {
     if (!held) return;
-    const from = held, standing = spotOf(from), here = standing && middle(boundsOf(room.base, standing));
-    let other: Held | null = null;
-    for (let i = 1; i < 4; i++) {
-      const next: Held = { ...from, turns: ((from.turns + i) % 4) as Placement['turns'] };
-      found = fits(next);
-      if (found.length === 0) continue;
-      refresh();
-      const at = here && nearest(here, 0);
-      if (at && between(middle(boundsOf(room.base, at.at)), here) <= NEARBY_M) {
-        if (put(at.placed)) hold(next, 'turned');
-        else hold(from, note);
-        return;
-      }
-      other ??= next;
+    const from = held, company = room.company(), stands = standsAt(company.current, from);
+    const ways = [1, 2, 3].map((i): Held => ({ ...from, turns: ((from.turns + i) % 4) as Placement['turns'] }));
+    if (!stands) {
+      const next = ways.find((way) => fits(way).length > 0), was = marked;
+      if (!next) { note = 'noSpace'; return; }
+      hold(next, 'turned');
+      if (was) marked = nearest(middle(boundsOf(room.base, was)))?.at ?? null;
+      return;
     }
-    if (other) hold(other, 'turned');
-    else hold(from, 'noSpace');
+    const here = middle(stands), from0 = (offer: Offer) => between(middle(boundsOf(room.base, offer.at)), here);
+    let why: Note = null;
+    for (const next of ways) {
+      const about = fits(next).filter((offer) => outside(boundsOf(room.base, offer.at), here) === 0 && from0(offer) <= NEARBY_M)
+        .sort((a, b) => from0(a) - from0(b));
+      for (const offer of about) {
+        const reason = clearNow(room.base, offer, company) ?? room.put(offer.placed);
+        if (reason === null) return hold(next, 'turned');
+        why ??= answer(reason);
+      }
+    }
+    note = why ?? 'noSpace';
   }
 
   function putAway(): void {
@@ -159,11 +168,21 @@ export function createArranging(room: Room) {
     hold(null, 'stored');
   }
 
+  /** The first step goes to the place nearest the piece, whichever way it is taken. */
   function mark(by: 1 | -1): void {
-    if (clear.length === 0) return;
-    const at = clear.findIndex(({ at: p }) => marked !== null && samePlace(p, marked));
-    marked = clear[(at + by + clear.length) % clear.length]!.at;
     note = null;
+    const at = clear.findIndex(isMarked), stands = held && standsAt(room.company().current, held);
+    marked = (at < 0 && stands ? nearest(middle(stands)) : clear[(Math.max(at, 0) + (at < 0 ? 0 : by) + clear.length) % clear.length])?.at ?? null;
+  }
+
+  /** Sets the piece at the marked place. If that was taken a moment ago it stays in hand, and the nearest other is marked. */
+  function place(): void {
+    if (!marked) return;
+    const was = marked;
+    refresh();
+    const offer = clear.find(isMarked);
+    if (offer && samePlace(offer.at, was)) return setDown(offer);
+    note = 'elsewhere';
   }
 
   /** Bought pieces, then any original that has somewhere else to stand today. */
@@ -192,10 +211,14 @@ export function createArranging(room: Room) {
     get open() { return open; },
     close,
     refresh,
+    /** The room was changed from elsewhere. The piece in hand stays in hand, wherever it now is. */
+    follow(): void {
+      if (open && held) hold({ ...held, turns: spotOf(held)?.turns ?? held.turns });
+    },
     step(step: ArrangeStep): void {
       if (step.kind === 'open') {
+        if (!open) hold(null);
         open = true;
-        hold(null);
         if (step.bring) bringOut(step.bring);
         return;
       }
@@ -204,34 +227,43 @@ export function createArranging(room: Room) {
         case 'bring-out': return bringOut(step.item);
         case 'pick': return pick(step);
         case 'mark': return mark(step.by);
-        case 'place': {
-          refresh();
-          const at = clear.find((offer) => marked !== null && samePlace(offer.at, marked));
-          if (at) setDown(at);
-          return;
-        }
+        case 'place': return place();
         case 'turn': return turn();
         case 'put-away': return putAway();
         case 'let-be': return hold(null);
         case 'done': return close();
       }
     },
-    /** A tap on the room. A piece with some height comes first, then a place, then a rug or mat lying flat. */
+    /**
+     * A tap on the room. A piece with some height comes first, then a place, then a rug or mat lying flat.
+     * The piece in hand stays where it is for a tap on it, or nearer to it than to any square. With a piece
+     * in hand the furniture that was always here counts as floor, unless it has somewhere else to stand.
+     */
     tap({ piece, at }: { readonly piece: PieceCopy | null; readonly at: Vec2 | null }): void {
       if (!open) return;
       refresh();
-      const other = piece && !(held && same(piece, held)) ? piece : null;
+      if (held && piece && same(piece, held)) return;
+      const other = piece && (!held || isItemId(piece.piece) || toChoose().some((ref) => same(ref, piece))) ? piece : null;
       if (other && PIECES[other.piece].blocksWalking) return pick(other);
-      const place = held && at ? nearest(at, 0) ?? nearest(at, SNAP_M) : null;
-      if (place) return setDown(place);
+      if (held && at) {
+        const stands = standsAt(room.company().current, held), beside = stands ? outside(stands, at) : Infinity;
+        if (beside === 0) return;
+        const under = nearest(at, 0);
+        if (under) return setDown(under);
+        // A mat right under the finger was meant before a square next to it.
+        if (other && isItemId(other.piece)) return pick(other);
+        const near = nearest(at, SNAP_M);
+        if (near && outside(boundsOf(room.base, near.at), at) < beside) return setDown(near);
+        if (beside <= SNAP_M) return;
+      }
       if (other) return pick(other);
-      if (held && !piece && clear.length > 0) note = 'elsewhere';
+      if (held && clear.length > 0) note = 'elsewhere';
     },
     view(): ArrangingView | null {
       if (!open) return null;
       const { owned, current } = room.company();
       const placed = placedNow(), at = held && spotOf(held);
-      const index = clear.findIndex((offer) => marked !== null && samePlace(offer.at, marked));
+      const index = clear.findIndex(isMarked);
       const waits = held && clear.length === 0
         ? found.length === 0 ? 'noSpace' : clearNow(room.base, found[0]!, room.company()) === 'in-use' ? 'inUse' : 'elsewhere'
         : null;

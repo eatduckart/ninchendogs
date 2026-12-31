@@ -20,7 +20,7 @@ const nameOf = (piece: PieceId): string => (piece in en.items ? en.items[piece a
 
 export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
   const { actions, announce, hud } = useUi();
-  const { held, stored, room } = view;
+  const { held, note, stored, room } = view;
   const tray = useRef<HTMLDivElement>(null), done = useRef<HTMLButtonElement>(null);
   const choice = held ? `${held.piece}:${held.copy}` : '';
   const line = lineOf(view);
@@ -28,7 +28,7 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
 
   // The first button of each half takes focus as it appears, so the keys carry on from there.
   useLayoutEffect(() => {
-    const first = tray.current?.querySelector<HTMLElement>('.nd-arrange-place, .nd-arrange-pieces button') ?? done.current;
+    const first = tray.current?.querySelector<HTMLElement>(held && !place ? '.nd-arrange-next' : '.nd-arrange-place, .nd-arrange-pieces button') ?? done.current;
     first?.focus({ preventScroll: true });
   }, [choice]);
   const said = held ? `${nameOf(held.piece)}. ${line}` : line;
@@ -46,12 +46,13 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
     stepped.current = false;
   }, [place?.number]);
 
+  // One place alone has no next. After a set-down none is marked yet, and either step leads to the nearest.
+  const single = place?.of === 1 || (!place && (note === 'noSpace' || note === 'inUse' || note === 'elsewhere')) ? 'true' : undefined;
   const mark = (by: 1 | -1) => {
-    if (!place || place.of < 2) return;
+    if (single) return;
     stepped.current = true;
     act({ kind: 'mark', by });
   };
-  const single = !place || place.of < 2 ? 'true' : undefined;
 
   return (
     <div
@@ -61,6 +62,8 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
       aria-label={s.title}
       data-testid="arrange-tray"
       onKeyDown={(event) => {
+        // A key held down is one press, also when the hold began before the tray came up.
+        if (event.repeat && ['Enter', ' ', 'Escape'].includes(event.key)) return event.preventDefault();
         if (event.key !== 'Escape') return;
         event.preventDefault();
         event.stopPropagation();
@@ -88,7 +91,7 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
             >
               <span>{s.place}</span>
             </button>
-            <button type="button" class="nd-care" data-testid="arrange-next" aria-disabled={single} onClick={() => mark(1)}>
+            <button type="button" class="nd-care nd-arrange-next" data-testid="arrange-next" aria-disabled={single} onClick={() => mark(1)}>
               <span>{s.next}</span><ChevronRight aria-hidden="true" />
             </button>
           </div>

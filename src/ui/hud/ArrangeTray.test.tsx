@@ -93,6 +93,57 @@ describe('the tray', () => {
     expect(m.actions.arrange).not.toHaveBeenCalled();
   });
 
+  test('a key held down takes one step, and none where the tray has just appeared', () => {
+    const m = mount({ arranging: holding });
+    for (const id of ['arrange-place', 'arrange-turn', 'arrange-next', 'arrange-put-away', 'arrange-back', 'arrange-done']) {
+      byTestId(m.host, id).focus();
+      for (const name of ['Enter', ' ']) {
+        const press = (repeat: boolean) => {
+          const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, repeat });
+          act(() => { document.activeElement!.dispatchEvent(event); });
+          return event.defaultPrevented;
+        };
+        // The browser turns a key press into a click unless it is prevented.
+        expect([press(false), press(true), press(true)], id).toEqual([false, true, true]);
+      }
+    }
+    m.actions.arrange.mockClear();
+    byTestId(m.host, 'arrange-turn').focus();
+    act(() => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, repeat: true })); });
+    expect(m.actions.arrange).not.toHaveBeenCalled();
+  });
+
+  test('after a set-down nothing is marked, and Previous and Next still lead on', () => {
+    const m = mount({ arranging: holding });
+    click(byTestId(m.host, 'arrange-place'));
+    const set: ArrangingView = { ...holding, held: { ...holding.held!, place: null }, note: 'placed' };
+    show(set);
+    m.actions.arrange.mockClear();
+    const place = byTestId(m.host, 'arrange-place');
+    expect(document.activeElement).toBe(place);
+    expect(place.getAttribute('aria-disabled')).toBe('true');
+    click(place);
+    expect(m.actions.arrange).not.toHaveBeenCalled();
+    for (const [id, by] of [['arrange-next', 1], ['arrange-previous', -1]] as const) {
+      expect(byTestId(m.host, id).getAttribute('aria-disabled')).toBeNull();
+      click(byTestId(m.host, id));
+      expect(m.actions.arrange).toHaveBeenLastCalledWith({ kind: 'mark', by });
+    }
+    // Chosen from the list, a piece in the room has no marked place either: the keys start on Next.
+    show(choosing);
+    show({ ...set, note: null });
+    expect(document.activeElement).toBe(byTestId(m.host, 'arrange-next'));
+  });
+
+  test('leaves the keys where they are when it closes behind Settings', () => {
+    const m = mount({ arranging: holding });
+    click(byTestId(m.host, 'open-settings'));
+    const inside = m.host.querySelector<HTMLElement>('dialog button')!;
+    inside.focus();
+    show(null);
+    expect(document.activeElement).toBe(inside);
+  });
+
   test('Escape lets the piece be first, then finishes', () => {
     const m = mount({ arranging: holding });
     byTestId(m.host, 'arrange-turn').focus();

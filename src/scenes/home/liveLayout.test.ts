@@ -144,6 +144,8 @@ describe('a room that changes while it is on screen', () => {
     expect(down(-1.05, 0.8).piece).toEqual({ piece: 'striped-runner', copy: 1 });
     expect(down(0.95, -0.85).piece).toEqual({ piece: 'bed-1', copy: 1 });
     expect(down(-0.55, 0.1).piece).toEqual({ piece: 'rug', copy: 1 });
+    // Most of the open floor is the rug (the shell's tests take this answer from here).
+    expect(down(0, -0.6)).toEqual({ piece: { piece: 'rug', copy: 1 }, at: { x: 0, z: -0.6 } });
     expect(down(0, 0.8)).toEqual({ piece: null, at: { x: 0, z: 0.8 } });
     expect(down(-1.2, -0.5).piece).toBeNull();
     expect(down(9, 0)).toEqual({ piece: null, at: null });

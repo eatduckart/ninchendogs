@@ -54,7 +54,7 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
   // Keep the same invitation pending while another control needs the space. The original
   // timer, announcement and Later choice belong to the offer, independent of its visibility.
   const showOffer = offer.showing && !covered && !tossing.value;
-  const overlay = useHudInsets(actions, careOpen, tossing.value, showOffer);
+  const overlay = useHudInsets(actions, careOpen || arranging.value, tossing.value, showOffer);
   const deleteStep = useDeleteCard(account.view.value, settingsOpen);
   const cardUp = offer.showing || deleteStep;
   useEffect(() => setAccountCardUp(cardUp), [cardUp]);
