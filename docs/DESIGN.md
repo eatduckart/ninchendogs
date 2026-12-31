@@ -267,8 +267,8 @@ Rules:
   at the bowl for up to 1.5 seconds. Let naps and drinks continue.
 - **Arranging the room** (G15, `home.arrange`, off until the owner's answer). The way in is
   Room in the Care drawer, before Shop, shown once the player owns a piece. Screen readers
-  hear "Arrange the room". A piece just bought opens it too. A tray takes Care's place and keeps one height, so the room keeps still under a finger. Tap a piece,
-  then a square. Previous, Next and Place here do the same without a pointer. Turn, Put
+  hear "Arrange the room". A piece just bought opens it too. A tray takes Care's place and
+  keeps one height, so the room keeps still under a finger. Tap a piece, then a square. Previous, Next and Place here do the same without a pointer. Turn, Put
   away, Back and Done are words with their icons. On the floor, paper squares with an ink
   line show the cells a piece can cover, a heavy frame marks one place and corner marks
   surround the piece in hand: shape tells them apart. Only places that fit are offered,

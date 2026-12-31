@@ -612,6 +612,21 @@ describe('the running game', () => {
       expect(sentIntents().some((i) => i.kind === 'tap-floor')).toBe(true);
     });
 
+    it('asks for the whole floor for as long as the tray is open, and for the usual view after it', async () => {
+      const h = await arranging();
+      h.game.dev.tryPieces();
+      const ask = vi.mocked(created[0]!.view.askTossView);
+      const asks = () => { ask.mockClear(); h.play(1); return [...new Set(ask.mock.calls.flat())]; };
+      expect(asks()).toEqual(['follow']);
+      h.game.actions.arrange({ kind: 'open', bring: 'linen-box' });
+      expect(asks()).toEqual(['widen']);
+      h.game.actions.arrange({ kind: 'place' });
+      h.game.actions.arrange({ kind: 'let-be' });
+      expect(asks()).toEqual(['widen']);
+      h.game.actions.arrange({ kind: 'done' });
+      expect(asks()).toEqual(['follow']);
+    });
+
     it('keeps touches on a dog for the dog, and calls over only those free to come', async () => {
       const h = await arranging();
       h.game.dev.tryPieces();
