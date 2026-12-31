@@ -10,13 +10,17 @@
  * To measure again after a correction, play for a while from any seed and read the table it prints:
  *   ROBOT_SEED=1 ROBOT_SWITCHES=today,dec24,all,each ROBOT_MINUTES=20 npx vitest run src/sim/robot.test.ts --reporter=verbose
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DogId } from '../dogs/types';
 import type { Save } from '../save/types';
 import { emptySave } from '../save/schema';
 import { applyEvents } from '../save/apply';
-import { report, RULES, robotHome, robotRun, SINGLES, startRobot, switchesFor, type Rule, type Step } from './robot';
+import * as camera from '../scenes/home/camera';
+import { report, RULES, robotHome, robotPlayer, robotRun, SINGLES, startRobot, switchesFor, type Rule, type Step } from './robot';
+import { ROOM_CASES, roomSwitches } from './robotFixtures';
 import type { Mind, Routine, SimDog, SimWorld } from './state';
+import { runFor } from './testing';
+import { VIEW_ASPECT } from './tossPath';
 import { SIM_HZ, WANT_CAP, type Intent, type SimEvent } from './types';
 import { createWorld, stepWorld } from './world';
 
@@ -38,6 +42,27 @@ describe.skipIf(ROBOT_SEED !== undefined)('a short run keeps the rules', () => {
     const lines = SINGLES.flatMap((_, seed) => report(robotRun({ seed, switches: 'each', seconds: 60 })));
     expect(lines).toEqual([]);
   }, 60_000);
+
+  it.each(ROOM_CASES)('fits the view to the selected plan with $name', (choice) => {
+    const homes = [1, 2, 3].map((seed) => robotHome(seed, roomSwitches(choice, seed).values));
+    for (const { ctx } of homes) expect(ctx.layout.roomHalfWidth).toBe(choice.halfWidth);
+    if (choice.name === 'all') expect(homes.some(({ ctx }) => ctx.layout.placed?.length)).toBe(true);
+
+    const follow = vi.spyOn(camera, 'followFraming');
+    try {
+      const { ctx, roster } = homes[0]!;
+      const play = robotPlayer(1, ctx, roster);
+      runFor(createWorld(ctx, { seed: 1, roster }), ctx, 180, play);
+      expect(follow.mock.calls.some(([, , aspect]) => aspect !== VIEW_ASPECT)).toBe(true);
+      for (const [near, far, aspect, layout] of follow.mock.calls) {
+        expect(layout).toBe(ctx.layout);
+        expect(near).toEqual(camera.fitNearFraming(aspect, layout));
+        expect(far).toEqual(camera.fitFarFraming(aspect, layout));
+      }
+    } finally {
+      follow.mockRestore();
+    }
+  });
 
   it('and the same seed gives the same run twice', () => {
     const play = () => {

@@ -32,6 +32,7 @@
  */
 import type { HudInsets } from '../../game/hudInsets';
 import type { HomeLayout } from './layout';
+import { isWiderRoom } from './roomSize';
 
 export interface Vec3 {
   readonly x: number;
@@ -146,6 +147,15 @@ export function fitFarFraming(aspect: number, layout: HomeLayout, options: FarOp
 
   // Fit the width first; step back while the far end of the room would crowd the top.
   let depth = halfWidth / (options.widthFill * t * a);
+  if (isWiderRoom(layout)) {
+    // In the wider room a front corner can be in view at floor level while
+    // the top of the same box is nearer the lens. Include that depth too.
+    const corner = { x: halfWidth - options.margin, z: layout.floor.maxZ, y: 0, height: options.dogHeight };
+    for (const p of subjectPoints(corner)) {
+      const along = forward.y * p.y + forward.z * (p.z - front.z);
+      depth = Math.max(depth, Math.abs(p.x) / (t * a) - along);
+    }
+  }
   let fit = place(depth);
   for (let i = 0; i < 80 && projectToScreen(fit, a, back).y < options.topClear; i++) {
     depth *= 1.04;
@@ -1059,7 +1069,10 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
           offCentreFor = Math.abs(needed.pan - goal.pan) > options.recentreBy ? offCentreFor + dt : 0;
           // Near the edge the view only ever widens, slides or comes down; it comes nearer or rises
           // only once the dogs have settled.
-          const differs = needed.zoom - goal.zoom > options.reaimZoom
+          // In a wider room each zoom step covers more ground. Let the follow start widening
+          // one step sooner near an edge, keeping the same ease and the same calm pace.
+          const reaimZoom = isWiderRoom(frame.layout) ? options.reaimZoom / 2 : options.reaimZoom;
+          const differs = needed.zoom - goal.zoom > reaimZoom
             || Math.abs(needed.pan - goal.pan) > options.reaimPan
             || goal.lift - needed.lift > options.reaimLift;
           const nearEdge = !inside(held, a, framed.flatMap((s) => subjectPoints(s, options.comfortRoom)), safe) && differs;

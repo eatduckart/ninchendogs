@@ -20,7 +20,8 @@ import { emptySave } from '../save/schema';
 import type { Save } from '../save/types';
 import { buildLayout, destinations } from '../scenes/home/arrangement';
 import { fitFarFraming, fitNearFraming, followFraming } from '../scenes/home/camera';
-import { HOME, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
+import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
+import { homeFor } from '../scenes/home/roomSize';
 import { clearance, footprint, FOOTPRINT_GAP_M, HEAD_DOWN, headSpace, passingSpace, spine, type Footprint, type Placed } from './footprint';
 import { angleDelta, distance, headingTo } from './math';
 import { mealPoint, propExit, standOff } from './navigation';
@@ -66,19 +67,19 @@ export function draws(seed: number, key: string) {
 }
 
 /** One to three pieces from the shop or the room, each somewhere it may stand. */
-function arranged(seed: number, packs: readonly DogPack[], features: SimContext['features']): HomeLayout {
+function arranged(seed: number, packs: readonly DogPack[], features: SimContext['features'], base: HomeLayout): HomeLayout {
   const { between, pick } = draws(seed, 'robot:room');
   const owned = Object.fromEntries(ITEM_IDS.map((id) => [id, { count: 1 }]));
   const company = { owned, radii: packs.map((p) => p.radius) };
-  let layout: HomeLayout = HOME;
+  let layout = base;
   let placed: Arrangement = [];
   for (let n = Math.floor(between(1, 4)); n > 0; n--) {
     const piece = pick([...ITEM_IDS, 'bed-1', 'bed-2', 'rug', 'toy-basket'] as const);
     if (placed.some((p) => p.piece === piece)) continue;
-    const spots = destinations(HOME, { piece, copy: 1, turns: pick([0, 1] as const) }, { ...company, current: layout });
+    const spots = destinations(base, { piece, copy: 1, turns: pick([0, 1] as const) }, { ...company, current: layout });
     if (spots.length === 0) continue;
     placed = [...placed, pick(spots)];
-    layout = buildLayout(HOME, placed, company, features);
+    layout = buildLayout(base, placed, company, features);
   }
   return layout;
 }
@@ -92,10 +93,11 @@ export function robotHome(seed: number, switches: Switches): { readonly ctx: Sim
     ...rest,
     ...(switches['play.fetchPractice'] === 'practice' ? { practice: Object.fromEntries(packs.map((p) => [p.id, draw()])) } : {}),
   };
+  const base = homeFor(features);
   return {
     ctx: {
       packs: new Map(packs.map((p) => [p.id, p])), features, newMoods: newMoods === 'proposed',
-      layout: switches['home.arrange'] === 'on' ? arranged(seed, packs, features) : HOME,
+      layout: switches['home.arrange'] === 'on' ? arranged(seed, packs, features, base) : base,
     },
     roster: packs.map((p) => p.id),
   };
@@ -108,7 +110,7 @@ export type Play = (world: World) => readonly Intent[];
 
 const REGIONS: readonly PetRegion[] = ['head', 'chin', 'back', 'back', 'belly', 'paws'];
 /** The cover and open screens of a folding phone, an ordinary phone, and a desktop window. */
-const SCREENS = [0.39, 0.46, 0.8, 1.6].map((aspect) => ({ aspect, near: fitNearFraming(aspect, HOME), far: fitFarFraming(aspect, HOME) }));
+const SCREENS = [0.39, 0.46, 0.8, 1.6] as const;
 
 /**
  * One person at the phone: a hello to everyone, then something every 4 to 14 seconds, now and then a
@@ -118,16 +120,16 @@ const SCREENS = [0.39, 0.46, 0.8, 1.6].map((aspect) => ({ aspect, near: fitNearF
  */
 export function robotPlayer(seed: number, ctx: SimContext, roster: readonly DogId[]): Play {
   const { draw, between, pick } = draws(seed, 'robot:player');
-  const screen = pick(SCREENS);
+  const aspect = pick(SCREENS);
+  const near = fitNearFraming(aspect, ctx.layout), far = fitFarFraming(aspect, ctx.layout);
   const { floor } = ctx.layout;
   const waiting: { readonly tick: number; readonly intent: Intent }[] = roster.map((dog) => ({ tick: 0, intent: { kind: 'call', dog } }));
   let next = Math.round(between(1, 8) * SIM_HZ), flurry = 0;
 
   const camera = (w: World): TossCamera => {
-    const { aspect, near, far } = screen;
     const wide: TossCamera = { aspect, zoom: 1, pan: 0, lift: 0, goal: null };
     if (draw() < 0.7) return wide;
-    const f = followFraming(near, far, aspect, HOME, w.order.map((id) => {
+    const f = followFraming(near, far, aspect, ctx.layout, w.order.map((id) => {
       const { pos } = w.dogs[id]!;
       return { x: pos.x, z: pos.z, y: perchHeightAt(ctx.layout, pos), height: (ctx.packs.get(id) as DogPack).model.heightM };
     }));

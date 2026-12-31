@@ -27,8 +27,9 @@ import { FOOD_IDS, type FoodId, type ItemId, type ToyId } from '../game/ids';
 import { attachGestures, type PetEnd } from '../input/gestures';
 import { arrangeRoom, chooseOutfit, earn, outfitChoice, roomStamp } from '../save/apply';
 import { withWallet } from '../save/wallet';
-import { HOME, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
+import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { arrange, buildLayout, validate, type Company } from '../scenes/home/arrangement';
+import { homeFor } from '../scenes/home/roomSize';
 import { ITEM_IDS, MAX_OWNED, type Arrangement } from '../game/items';
 import { createWorld, occupants, relayout, SIM_HZ, stepWorld } from '../sim';
 import { mindReadout } from '../sim/readout';
@@ -116,7 +117,7 @@ interface Loaded {
 const sameRoom = (a: Arrangement, b: Arrangement): boolean => a.length === b.length && a.every((p) => b.some((q) =>
   p.piece === q.piece && p.copy === q.copy && p.turns === q.turns && p.cell.x === q.cell.x && p.cell.z === q.cell.z));
 
-const emptyContext = (): SimContext => ({ packs: new Map(), layout: HOME });
+const emptyContext = (): SimContext => ({ packs: new Map(), layout: homeFor() });
 
 export function createGame(deps: GameDeps): Game {
   const { hud, settings, audio } = deps;
@@ -175,6 +176,8 @@ export function createGame(deps: GameDeps): Game {
 
   // --- Arranging the room (G15, home.arrange) ---
 
+  /** The plan of this visit's room size with nothing moved. Every arrangement starts from it. */
+  const roomBase = () => homeFor(loaded?.features);
   const roomOwned = () => (saves ? savedRoom(saves.active().current()).owned : {});
   /** Every dog this view has loaded. One who is out today can come home again without another load. */
   const radiiLoaded = () => (loaded?.packs ?? []).map((p) => p.radius);
@@ -186,7 +189,7 @@ export function createGame(deps: GameDeps): Game {
   function arrangeFor(layout: HomeLayout): readonly number[] {
     if (arrangedFor?.layout !== layout) {
       const radii = deps.packs().map((p) => p.radius);
-      const fits = validate(HOME, layout.placed ?? [], { owned: roomOwned(), radii }).ok;
+      const fits = validate(roomBase(), layout.placed ?? [], { owned: roomOwned(), radii }).ok;
       arrangedFor = { layout, radii: fits ? radii : radiiLoaded() };
     }
     return arrangedFor.radii;
@@ -194,7 +197,7 @@ export function createGame(deps: GameDeps): Game {
   const company: Room['company'] = () => ({
     owned: roomOwned(), radii: arrangeFor(ctx.layout), current: ctx.layout, ...occupants(curr, ctx.packs),
   });
-  const arranging = createArranging({ base: HOME, company, put: putRoom });
+  const arranging = createArranging({ get base() { return roomBase(); }, company, put: putRoom });
   /** What the last press during arranging was on. The tap that follows reads it. */
   let touched: ReturnType<NonNullable<GameView['pickPiece']>> | null = null;
   /** Whose record the room on screen was read from: a player, a guest or the sandbox. */
@@ -249,7 +252,7 @@ export function createGame(deps: GameDeps): Game {
     if (!store || roomWaits) return 'notReady';
     // Only for a moment: a toy on its way could cross the piece.
     if (toyOnItsWay()) return 'in-use';
-    const check = arrange(HOME, placed, company());
+    const check = arrange(roomBase(), placed, company());
     if (!check.ok) return check.reason;
     const list = check.layout.placed ?? [];
     const stamp = roomStamp(store.current(), Date.now());
@@ -287,7 +290,7 @@ export function createGame(deps: GameDeps): Game {
     roomSeen = placement;
     roomWaits = false;
     const rosters = [deps.packs().map((p) => p.radius), radiiLoaded()];
-    const fitting = (list: Arrangement) => rosters.find((all) => validate(HOME, list, { owned: roomOwned(), radii: all }).ok);
+    const fitting = (list: Arrangement) => rosters.find((all) => validate(roomBase(), list, { owned: roomOwned(), radii: all }).ok);
     let placed: Arrangement = placement?.placed ?? [], radii = fitting(placed);
     if (!radii) {
       // It stays in the save. A room of this record's own that is already on screen stays as well.
@@ -300,9 +303,9 @@ export function createGame(deps: GameDeps): Game {
       return;
     }
     const now = { ...company(), radii };
-    const check = toyOnItsWay() ? null : arrange(HOME, placed, now);
+    const check = toyOnItsWay() ? null : arrange(roomBase(), placed, now);
     // A toy can lie in its way for a while. An arriving record has the usual room until then, if that is clear.
-    const usual = check && !check.ok && !roomIsOurs ? arrange(HOME, [], now) : check;
+    const usual = check && !check.ok && !roomIsOurs ? arrange(roomBase(), [], now) : check;
     if (usual?.ok) {
       useLayout(usual.layout);
       roomIsOurs = true;
@@ -524,7 +527,7 @@ export function createGame(deps: GameDeps): Game {
     roomSeen = room && saves ? withWallet(saves.active().current()).placement : undefined;
     roomWaits = false;
     roomIsOurs = true;
-    const layout = buildLayout(HOME, room?.placed ?? [], { owned: room?.owned, radii: packs.map((p) => p.radius) }, features);
+    const layout = buildLayout(homeFor(features), room?.placed ?? [], { owned: room?.owned, radii: packs.map((p) => p.radius) }, features);
     const quality = deps.quality();
     const reducedMotion = prefersReducedMotion(settings.peek().reducedMotion);
     const search = typeof location === 'undefined' ? '' : location.search;

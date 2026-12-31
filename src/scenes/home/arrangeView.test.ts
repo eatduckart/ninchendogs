@@ -14,7 +14,7 @@ import { ITEM_IDS } from '../../game/ids';
 import { offers } from './arrangement';
 import { boundsOf } from './grid';
 import { createHomeScene } from './homeScene';
-import { HOME } from './layout';
+import { homeFor } from './roomSize';
 import { silentCanvas } from './silentCanvas';
 
 /** The phones and the unfolded screen, with the top bar and the open tray as measured on the built game. */
@@ -22,7 +22,8 @@ const SCREENS = [[320, 568, 231], [360, 780, 213], [390, 844, 213], [884, 1104, 
 /** Both dogs by the rug, where a call brings them. */
 const subjects = [{ x: 0.1, z: 0.5, y: 0, height: 0.5 }, { x: -0.3, z: 0.4, y: 0, height: 0.375 }];
 
-describe('the whole floor while the room is arranged', () => {
+describe.each(['today', 'wider'] as const)('the whole floor while the %s room is arranged', (size) => {
+  const layout = homeFor({ 'home.room': size });
   let engine: NullEngine | null = null;
   afterEach(() => {
     engine?.dispose();
@@ -36,14 +37,14 @@ describe('the whole floor while the room is arranged', () => {
     engine = new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 4 });
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    const home = createHomeScene(scene, HOME, 'low', { 'home.arrange': 'on' });
+    const home = createHomeScene(scene, layout, 'low', { 'home.arrange': 'on' });
     home.fit(width / height);
     for (let i = 0; i < 6 * 60; i++) home.frameCamera(subjects, 1 / 60, false, tossFrame({ toys: {} }, ask), { heightPx: height, topPx: 52, bottomPx });
     const view = home.camera.getViewMatrix(true).multiply(home.camera.getProjectionMatrix(true));
     const owned = Object.fromEntries(ITEM_IDS.map((id) => [id, { count: 1 }]));
-    const company = { owned, radii: [0.22, 0.2], current: HOME };
-    return ITEM_IDS.flatMap((piece) => ([0, 1] as const).flatMap((turns) => offers(HOME, { piece, copy: 1, turns }, company))).flatMap(({ at }) => {
-      const b = boundsOf(HOME, at);
+    const company = { owned, radii: [0.22, 0.2], current: layout };
+    return ITEM_IDS.flatMap((piece) => ([0, 1] as const).flatMap((turns) => offers(layout, { piece, copy: 1, turns }, company))).flatMap(({ at }) => {
+      const b = boundsOf(layout, at);
       return [[b.minX, b.minZ], [b.minX, b.maxZ], [b.maxX, b.minZ], [b.maxX, b.maxZ]].map(([x, z]) => {
         const p = Vector3.TransformCoordinates(new Vector3(x, 0, z), view);
         return { x: (p.x + 1) / 2 * width, y: (1 - p.y) / 2 * height };
@@ -65,7 +66,7 @@ describe('the whole floor while the room is arranged', () => {
       engine = new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 4 });
       const scene = new Scene(engine);
       scene.useRightHandedSystem = true;
-      const home = createHomeScene(scene, HOME, 'low', { 'home.arrange': 'on' });
+      const home = createHomeScene(scene, layout, 'low', { 'home.arrange': 'on' });
       home.fit(width / height);
       const run = (seconds: number, ask: TossViewAsk, hold = false) => {
         for (let i = 0; i < seconds * 60; i++) home.frameCamera(subjects, 1 / 60, false, { ...tossFrame({ toys: {} }, ask), hold }, hud);
@@ -73,7 +74,7 @@ describe('the whole floor while the room is arranged', () => {
       run(6, 'follow');
       run(after, 'widen');
       // Judged where the camera is and where it comes to rest, which is where the toy then flies.
-      const { fit, slack: [rest = fit] } = tossView(HOME, [], home.tossCamera()), judged = rest.position;
+      const { fit, slack: [rest = fit] } = tossView(layout, [], home.tossCamera()), judged = rest.position;
       run(0.9, 'widen', true);
       const drawn = home.camera.position;
       expect(Math.hypot(drawn.x - judged.x, drawn.y - judged.y, drawn.z - judged.z), `${after} s`).toBeLessThan(0.02);

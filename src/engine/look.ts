@@ -89,6 +89,8 @@ export interface LookOptions {
    * so the head is never dropped or raised at once.
    */
   readonly floorWeight?: number;
+  /** Let the slow level follow changes of aim while leaving the gait's own nod free. */
+  readonly separateAim?: boolean;
   /**
    * The most the face may point up from neutral this frame, in place of the profile's own limit (absent:
    * the profile's). The dog actor widens it while the dog looks at the player (faceLevel.ts EYE_CONTACT_UP_RAD).
@@ -181,6 +183,7 @@ export function createLook(parts: {
         : Math.min(upLimit, options.minPitch - neutralPitch);
       const desiredYaw = hasTarget ? clamp(aimYaw, -profile.maxYawRadians, profile.maxYawRadians) - baseYaw : 0;
       const desiredPitch = hasTarget ? clamp(aimPitch, -profile.maxPitchDownRadians, upLimit) - basePitch : 0;
+      const previousPitch = pitch;
       if (options.snap) {
         yaw = desiredYaw;
         pitch = desiredPitch;
@@ -224,6 +227,10 @@ export function createLook(parts: {
       // shows around it (at most FACE_DIP_RAD below, FACE_OVER_RAD above). It gives way at once as the
       // clip or the aim comes up by itself (so it never carries the face past that), and grows no faster
       // than FACE_RAISE_RAD_S.
+      // Approaching a low target, the gaze keeps turning down even after the toy comes to rest.
+      // Move the previous level with this step's gaze so only the clip's motion lags behind.
+      // Using the change in pitch keeps the same level on entry and exit without a reset.
+      if (options.separateAim && hasTarget && headLevel !== null) headLevel += pitch - previousPitch;
       const level = follow(aimedHead);
       const weight = floor === null ? 0 : clamp(options.floorWeight ?? 1, 0, 1);
       const wanted = floor === null ? 0 : weight * Math.max(0, clamp(floor - level, floor - FACE_DIP_RAD - aimedHead, floor + FACE_OVER_RAD - aimedHead));

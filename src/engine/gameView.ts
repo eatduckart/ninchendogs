@@ -16,7 +16,8 @@ import { Viewport } from '@babylonjs/core/Maths/math.viewport';
 import { Scene } from '@babylonjs/core/scene';
 import type { DogId, DogPack } from '../dogs/types';
 import type { CameraHud } from '../scenes/home/camera';
-import { HOME, perchHeightAt } from '../scenes/home/layout';
+import { perchHeightAt } from '../scenes/home/layout';
+import { homeFor, isWiderRoom } from '../scenes/home/roomSize';
 import { createHomeScene } from '../scenes/home/homeScene';
 import { SOFA_MODEL } from '../scenes/home/sofa';
 import { headReach } from '../sim/footprint';
@@ -182,7 +183,9 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     scene.useRightHandedSystem = true;
     // Input is ours (src/input/gestures.ts). The scene does not need browser controls.
     scene.detachControl();
-    let layout = options.layout ?? HOME;
+    let layout = options.layout ?? homeFor(options.features);
+    // Arranging changes the plan during a visit, never the size of the room.
+    const widerRoom = isWiderRoom(layout);
     const home = createHomeScene(scene, layout, quality, options.features, options.lightingTime, packs);
     engine.resize();
     home.fit(engine.getRenderWidth() / Math.max(1, engine.getRenderHeight()));
@@ -319,7 +322,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
           const ms = roomWag ? roomLifts?.get(actor.id) : undefined;
           const standingEye = elevation + EYE_SHARE * (heightOf.get(actor.id) ?? 0.5);
           actor.update({
-            pose, state, simTime, simDt, wallDt, reducedMotion, elevation,
+            pose, state, simTime, simDt, wallDt, reducedMotion, elevation, widerRoom,
             ...roomWag && { roomLiftMs: ms !== undefined && Number.isFinite(ms) && ms > 0 ? ms : null },
             lookTarget: lookTargetFor(state, pose, home.camera.position, curr.toys, simTime, standingEye, actor.eyeHeight, layout),
             camera: home.camera.position,

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ITEM_IDS, PIECES, type PieceId, type Placement } from '../../game/items';
 import { SPOT_IDS } from '../../game/ids';
 import { en } from '../../strings/en';
-import { distance } from '../../sim/math';
+import { distance, headingTo } from '../../sim/math';
 import { devPacks, DOG_PACKS } from '../../dogs/registry';
 import { FOOTPRINT_GAP_M, headSpace } from '../../sim/footprint';
 import { clearLine, isFree, perchEntry, standOff } from '../../sim/navigation';
@@ -45,6 +45,8 @@ describe('room to walk by behind a dog at its bowl (G15)', () => {
   // to the room, for up to a minute and a half (2026-12-31). The width is measured from every pack, so a dog added
   // later that needs more shows up here.
   it('asks for enough of it for every pair of packs', () => {
+    // The rule sets its line for a dog of this radius. A wider one would stand further out.
+    for (const { radius } of devPacks()) expect(radius).toBeLessThanOrEqual(0.22);
     for (const eats of devPacks()) for (const by of devPacks()) {
       if (eats === by) continue;
       const body = headSpace(eats, false, true), passing = headSpace(by, true, false);
@@ -53,15 +55,27 @@ describe('room to walk by behind a dog at its bowl (G15)', () => {
     }
   });
 
-  it('keeps it with a piece on any square on offer, with the places where a dog waits its turn clear of it', () => {
+  /** WALK_BY_M behind the middle of a dog at each bowl, straight back from the bowl, and 25 cm on past both. */
+  function wayBehind(plan: HomeLayout): readonly [Vec2, Vec2] {
+    const [a, b] = (['food-bowl', 'water-bowl'] as const).map((id) => {
+      const bowl = plan.spots[id], at = standOff(plan, bowl, 0.22, plan.player), way = headingTo(bowl, at);
+      return { x: at.x + Math.sin(way) * WALK_BY_M, z: at.z + Math.cos(way) * WALK_BY_M };
+    }) as [Vec2, Vec2];
+    const on = headingTo(a, b), x = Math.sin(on) * 0.25, z = Math.cos(on) * 0.25;
+    return [{ x: a.x - x, z: a.z - z }, { x: b.x + x, z: b.z + z }];
+  }
+
+  // With two dogs, the one waiting its turn is the one that would walk by. A third would have to go round it.
+  it('keeps it with a piece on any square on offer, and a dog waits its turn further than that from the one at the bowl', () => {
     const world = createWorld(fakeContext(DOG_PACKS), { seed: 1, roster: DOG_PACKS.map((p) => p.id) });
     for (const plan of plans.flat()) {
-      const [food, water] = (['food-bowl', 'water-bowl'] as const).map((id) => standOff(plan, plan.spots[id], 0.22, plan.player)) as [Vec2, Vec2];
+      expect(clearLine(...wayBehind(plan), 0.22, plan)).toBe(true);
       for (const pack of DOG_PACKS) {
-        expect(clearLine({ x: water.x + WALK_BY_M, z: water.z - 0.2 }, { x: food.x + WALK_BY_M, z: food.z + 0.2 }, pack.radius, plan)).toBe(true);
         const env = { pack, layout: plan, dog: world.dogs[pack.id], others: [pack], radiusOf: () => 0.22 } as unknown as PlanEnv;
-        // Never pushed into that way itself by a piece on its place.
-        for (const [id, at] of [['food-bowl', food], ['water-bowl', water]] as const) expect(distance(at, bowlPlaces(env, id).wait)).toBeGreaterThan(WALK_BY_M);
+        // A piece on its place pushes it aside, never that near.
+        for (const id of ['food-bowl', 'water-bowl'] as const) {
+          expect(distance(standOff(plan, plan.spots[id], 0.22, plan.player), bowlPlaces(env, id).wait)).toBeGreaterThan(WALK_BY_M);
+        }
       }
     }
   });

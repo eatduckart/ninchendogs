@@ -8,6 +8,7 @@ import { WATCH_YAW_RAD } from './plan';
 import { nextRandom } from './rng';
 import type { Routine, SimDog } from './state';
 import { fakeContext } from './testing';
+import { inPlainView, tossBody, tossView } from './tossPath';
 import type { Intent, LookTarget, Vec2, World } from './types';
 import { createWorld, stepWorld } from './world';
 
@@ -65,8 +66,8 @@ describe('a dog watching a toss', () => {
     expect(watching).toBeGreaterThan(500);
   });
 
-  it('turns to face a toy thrown behind it when it stands at ease, and watches it with interest, its head up', () => {
-    const ctx = fakeContext(DOG_PACKS);
+  it.each(['default', 'today', 'wider'] as const)('turns at ease to watch a toss behind it in the %s room, head up', (size) => {
+    const ctx = size === 'default' ? fakeContext(DOG_PACKS) : fakeContext(DOG_PACKS, { features: { 'home.room': size } });
     const roster = DOG_PACKS.map((p) => p.id);
     const me = focused().id;
     let cases = 0;
@@ -75,6 +76,7 @@ describe('a dog watching a toss', () => {
       // Standing at ease, facing the window (its back to the room), the other dog well away to the side.
       w = set(w, me, { pos: { x: 0.25, z: -0.35 }, heading: Math.PI, speed: 0 }, { kind: 'idle', until: 100 });
       w = set(w, other().id, { pos: { x: -0.25, z: 0.45 }, heading: 0, speed: 0 }, { kind: 'idle', until: 100 });
+      const bodies = DOG_PACKS.map((pack) => tossBody(pack, w.dogs[pack.id] as SimDog, ctx.layout));
       const toss: Vec2 = { x: 0.3, z: 0.25 };
       w = stepWorld(w, [{ kind: 'toss-toy', toy: 'ball', to: toss }], ctx);
       const flight = w.toys.ball?.inFlight;
@@ -94,6 +96,7 @@ describe('a dog watching a toss', () => {
       }
       expect(watched).toBeGreaterThan(10);
       expect(facing).toBeLessThan(WATCH_YAW_RAD / 2);
+      expect(inPlainView(landing, tossView(ctx.layout, bodies), bodies)).toBe(true);
     }
     expect(cases).toBeGreaterThan(5);
   });
