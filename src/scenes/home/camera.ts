@@ -24,10 +24,9 @@
  * until the toy is down. Then it follows the dogs again as usual. It never stops dead: a hold that
  * finds it moving brakes within its calm bound. A hold gives way when a dog reaches the edge of the
  * picture, and on a screen wider than tall a little before it at the bottom (WIDE_FLOOR): the follow
- * goes on at its calm pace until every dog is well inside again. A fold or rotation while a toy flies
- * cuts to the whole floor of the new shape, so wherever the toy was going stays in view. (It can also
- * ease out to the whole floor, CameraFrame.widen: the toss view until 2026-12-31. The game no longer
- * asks for it.)
+ * goes on at its calm pace until every dog is well inside again. A fold or rotation while a toy flies cuts to the
+ * whole floor of the new shape, so wherever the toy was going stays in view. (It can also ease out to
+ * the whole floor, CameraFrame.widen: the toss view until 2026-12-31. The game no longer asks for it.)
  *
  * Pure: the same numbers drive the Babylon camera and the tests.
  */
