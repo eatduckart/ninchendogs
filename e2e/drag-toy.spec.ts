@@ -16,7 +16,8 @@ async function restingToy(page: Page) {
   await page.setViewportSize({ width, height });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
-    localStorage.setItem('ninchendogs.gates.v1', JSON.stringify({ 'play.dragToss': 'drag' }));
+    // The lane above is one of the usual room, without pieces, whatever is decided about either.
+    localStorage.setItem('ninchendogs.gates.v1', JSON.stringify({ 'play.dragToss': 'drag', 'home.arrange': 'off', 'home.room': 'today' }));
     localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios']));
   });
   await page.goto('/?dev=1&seed=11');

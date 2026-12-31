@@ -117,6 +117,13 @@ test('one tap brings the January set, and Back to today keeps the piece for the 
   await press('arrange-done');
 
   await choose('Back to today');
+  expect(await page.evaluate(() => localStorage.getItem('ninchendogs.gates.v1'))).toBe('{}');
+  // Today's game may have the set in it one day; this visit is without it either way.
+  await page.evaluate(() => localStorage.setItem('ninchendogs.gates.v1', JSON.stringify({
+    'economy.wallet': 'off', 'economy.shop': 'off', 'home.arrange': 'off', 'home.room': 'today',
+  })));
+  await page.reload();
+  await ready(page);
   await press('care-open');
   await expect(page.locator('.nd-tray button')).toHaveCount(4);
   await press('care-open');

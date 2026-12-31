@@ -1,4 +1,4 @@
-/** The shop on the built bundle (gate G14), with both of its switches turned on for this device. */
+/** The shop on the built bundle (gate G14), with both of its switches turned on for this device, and arranging off. */
 import { expect, test, type Page } from '@playwright/test';
 import { ITEM_IDS } from '../src/game/ids';
 import { PIECES } from '../src/game/items';
@@ -14,7 +14,7 @@ const NAME = en.items[PIECE];
 async function home(page: Page, switches: Record<string, string>): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript((choices) => {
-    localStorage.setItem('ninchendogs.gates.v1', JSON.stringify(choices));
+    localStorage.setItem('ninchendogs.gates.v1', JSON.stringify({ 'home.arrange': 'off', ...choices }));
     localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios']));
   }, switches);
   await page.goto('/?dev=1&seed=3');

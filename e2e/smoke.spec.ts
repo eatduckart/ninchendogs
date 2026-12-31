@@ -160,6 +160,7 @@ async function expectGateChoices(page: Page, target: 'set' | 'today'): Promise<v
   const today = Object.fromEntries(GATE_SWITCHES.map((sw) => [sw.key, sw.decided ?? sw.provisional]));
   const wanted: Record<string, string> = target === 'set' ? { ...today, ...RELEASE_SET } : today;
   const same = Object.entries(today).every(([key, value]) => wanted[key] === value);
+  // The whole line: nothing in it says that the game on screen plays other choices.
   await expect(page.getByTestId('dev-release-state')).toHaveText(
     same ? "This device is set to today's game." : 'This device is set to the January set.',
   );
@@ -226,6 +227,77 @@ for (const address of ['/', '/?dev=0']) {
     expect(errors).toEqual([]);
   });
 }
+
+/** The shop as today's game does not have it: its button in Care tells the two games apart. */
+function shopTheOtherWay() {
+  const parts = GATE_SWITCHES.filter((sw) => sw.key === 'economy.wallet' || sw.key === 'economy.shop');
+  const shopToday = parts.every((sw) => (sw.decided ?? sw.provisional) === 'on');
+  return { shopToday, chosen: Object.fromEntries(parts.map((sw) => [sw.key, shopToday ? 'off' : 'on'])) };
+}
+
+test('seven taps on the version load the choices this device made before, once', async ({ page, hasTouch }, info) => {
+  test.skip(info.project.name !== 'phone', 'One phone covers the taps.');
+  const { shopToday, chosen } = shopTheOtherWay();
+  await page.addInitScript((choices) => {
+    localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios']));
+    // Written once, so a later load shows what the game itself kept.
+    localStorage.setItem('ninchendogs.gates.v1', localStorage.getItem('ninchendogs.gates.v1') ?? JSON.stringify(choices));
+  }, chosen);
+  const expectShop = async (shown: boolean) => {
+    await expectHome(page);
+    await press(page.getByTestId('care-open'), hasTouch);
+    await expect(page.locator('.nd-tray')).toBeVisible();
+    await expect(page.getByTestId('care-shop')).toHaveCount(shown ? 1 : 0);
+    await press(page.getByTestId('care-open'), hasTouch);
+  };
+  await page.goto('/');
+  await expectShop(shopToday);
+  let loads = 0;
+  page.on('load', () => { loads += 1; });
+  await press(page.getByTestId('open-settings'), hasTouch);
+  const version = page.getByTestId('version-label');
+  await version.scrollIntoViewIfNeeded();
+  const reloaded = page.waitForEvent('load');
+  await version.evaluate((label: HTMLElement) => { for (let tap = 0; tap < 7; tap += 1) label.click(); });
+  await reloaded;
+  await expectShop(!shopToday);
+  await press(page.getByTestId('dev-toggle'), hasTouch);
+  await expect(page.getByTestId('dev-tab-gates')).toBeVisible();
+  expect(loads).toBe(1);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ninchendogs.gates.v1')!))).toEqual(chosen);
+});
+
+test('seven taps on the version stay on the page while this visit is not being saved', async ({ page, hasTouch }, info) => {
+  test.skip(info.project.name !== 'phone', 'One phone covers the taps.');
+  await page.addInitScript((choices) => {
+    localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios']));
+    localStorage.setItem('ninchendogs.gates.v1', JSON.stringify(choices));
+    Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
+  }, shopTheOtherWay().chosen);
+  await page.goto('/');
+  await expectHome(page);
+  // A moment of care that only this visit holds.
+  const pet = page.locator('[data-testid^="dog-pet-"]').first();
+  const name = ((await pet.textContent()) ?? '').trim().slice(en.dogKeys.pet('').length);
+  await pet.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.nd-sr-only[role="status"]')).toContainText(en.captions.petted.back(name));
+  let loads = 0;
+  page.on('load', () => { loads += 1; });
+  await press(page.getByTestId('open-settings'), hasTouch);
+  const version = page.getByTestId('version-label');
+  await version.scrollIntoViewIfNeeded();
+  await version.evaluate((label: HTMLElement) => { for (let tap = 0; tap < 7; tap += 1) label.click(); });
+  await expect(page.getByTestId('dev-toggle')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator(PANEL)).toHaveCount(0);
+  await press(page.getByTestId('dev-toggle'), hasTouch);
+  await press(page.getByTestId('dev-tab-gates'), hasTouch);
+  await expect(page.getByTestId('dev-release-state')).toContainText('The game on screen plays other choices until it is reloaded.');
+  await press(page.getByRole('button', { name: 'Try the January set' }), hasTouch);
+  await expect(page.locator('#dev-tabpanel [role="status"]')).toContainText('This visit is not being saved on this device');
+  expect(loads).toBe(0);
+});
 
 test("a tap on a dog in the scene opens nothing over it, and the camera keeps every dog in view", async ({ page, hasTouch }) => {
   const errors = collectErrors(page);

@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
-      # Each home is worth its own answer. The January set is a wider room with a piece or more in it.
+      # Each home is worth its own answer. The January set is a wider room, most often with pieces in it.
       fail-fast: false
       matrix:
         include:

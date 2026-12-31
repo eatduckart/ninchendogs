@@ -6,6 +6,7 @@
 import { signal, type Signal } from '@preact/signals';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../config/settings';
+import { useSetDefaults } from '../dev/setFixtures';
 import type { DogPack } from '../dogs/types';
 import type { GameView, GameViewOptions } from '../engine/types';
 import { emptySave } from '../save/schema';
@@ -90,6 +91,8 @@ const phase = (h: Harness, expected: HudModel['phase']): Promise<void> =>
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
 
 beforeEach(() => {
+  // Without arranging the view is made before the save has opened; that order is what these are about.
+  useSetDefaults({});
   created.length = 0;
   holdNext = null;
   hidden = false;

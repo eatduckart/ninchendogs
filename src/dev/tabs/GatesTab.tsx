@@ -3,7 +3,7 @@
  * gateValue() as it boots, so a change applies on the next load. Beside the home camera (G2), a
  * line reads how tall each dog stands on screen right now.
  */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { GATE_SWITCHES, gateValue, setGateOverride, type GateSwitch } from '../../config/gates';
 import type { DogFraming } from '../../engine/types';
 import { note } from '../log';
@@ -50,6 +50,15 @@ export function stateOfDevice(): 'today' | 'set' | 'mix' {
   return deviceMatches(RELEASE_SET) ? 'set' : 'mix';
 }
 
+/** What the tab says while a tap of the two buttons is worked on. */
+const TAP_TEXT = {
+  refused: 'This device could not keep that change, so the game was not reloaded.',
+  waiting: 'Waiting for the save. Then the game reloads.',
+  write: 'The choice is kept, but the latest change is not on this device yet. A reload now would leave it out. This line changes once it is there.',
+  visit: 'The choice is kept. This visit is not being saved on this device, so a reload would leave its latest changes out. Save a copy, in Settings, keeps them.',
+  saved: 'The latest change is on this device now. Tap Reload now to apply the choice.',
+} as const;
+
 const STATE_TEXT = {
   today: "This device is set to today's game.",
   set: 'This device is set to the January set.',
@@ -81,7 +90,9 @@ export function applyChoices(choices: Choices): boolean {
 export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
   // Overrides live in localStorage, so a counter re-reads them after each change.
   const [, setVersion] = useState(0);
-  const [refused, setRefused] = useState(false);
+  const [tap, setTap] = useState<'refused' | 'waiting' | 'unsaved' | null>(null);
+  /** Counts the taps and choices, so only the latest one can reload the game. */
+  const latest = useRef(0);
 
   const choose = (sw: GateSwitch, option: string | null): void => {
     const chosen = option ?? defaultOption(sw);
@@ -89,7 +100,8 @@ export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
     setGateOverride(sw.key, chosen === defaultOption(sw) ? null : chosen);
     changedGates.value = new Set([...changedGates.value, sw.key]);
     note(`Gate ${sw.key} set to ${chosen} (dev panel; applies on reload)`);
-    setRefused(false);
+    latest.current += 1;
+    setTap(null);
     setVersion((v) => v + 1);
   };
 
@@ -99,10 +111,18 @@ export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
     const kept = applyChoices(choices);
     const changed = GATE_SWITCHES.filter((sw, i) => gateValue(sw.key, true) !== before[i]);
     changedGates.value = new Set([...changedGates.value, ...changed.map((sw) => sw.key)]);
-    note(kept ? `Gates set to ${name} (dev panel; reloading)` : `Gates not set to ${name}: this device did not keep the change`);
-    setRefused(!kept);
+    note(kept ? `Gates set to ${name} (dev panel)` : `Gates not set to ${name}: this device did not keep the change`);
+    const turn = latest.current += 1;
+    setTap(kept ? 'waiting' : 'refused');
     setVersion((v) => v + 1);
-    if (kept) location.reload();
+    if (!kept) return;
+    // The second before a tap can still be on its way to the device.
+    void (hooks?.saveKept() ?? Promise.resolve(true)).then((saved) => {
+      if (turn !== latest.current) return;
+      note(saved ? 'Reloading for the choices in Gates' : 'The game was not reloaded: the latest change to the save is not on this device');
+      if (saved) location.reload();
+      else setTap('unsaved');
+    });
   };
 
   const overridden = GATE_SWITCHES.filter((sw) => gateValue(sw.key, true) !== defaultOption(sw));
@@ -113,8 +133,9 @@ export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
         <Note>The shop with its wallet, arranging the room, and the wider room, all at once.</Note>
         <p class="dev-note" data-testid="dev-release-state">
           {STATE_TEXT[stateOfDevice()]}
+          {hooks && !hooks.playsChoices() && ' The game on screen plays other choices until it is reloaded.'}
         </p>
-        <Status text={refused ? 'This device could not keep that change, so the game was not reloaded.' : ''} />
+        <Status text={tap === null ? '' : TAP_TEXT[tap === 'unsaved' ? hooks?.saveWaits() ?? 'saved' : tap]} />
         <div class="dev-actions">
           <button type="button" class="dev-btn" onClick={() => chooseAll(RELEASE_SET, 'the January set')}>
             Try the January set
@@ -125,7 +146,8 @@ export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
         </div>
         <Note>
           Each button clears every choice below, then the game reloads by itself to apply it. What you have earned,
-          bought and placed is in your save. Back to today keeps all of it, and the set shows it again.
+          bought and placed is in your save. Back to today keeps all of it, and the set shows it again. The sandbox is not kept: a reload always starts
+          without it.
         </Note>
       </Section>
       <Section title="Gate switches">
