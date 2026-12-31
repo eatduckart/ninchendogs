@@ -62,13 +62,19 @@ function changed(p: Placement, list: Arrangement): boolean {
     p.cell.x === q.cell.x && p.cell.z === q.cell.z && p.turns === q.turns);
 }
 
-function authored(base: HomeLayout, p: Placement): Bounds | null {
+function authored(base: HomeLayout, p: Pick<Placement, 'piece'>): Bounds | null {
   if (isItemId(p.piece)) return null;
   const at = base.spots[p.piece];
   if (!at) return null;
   const w = p.piece === 'rug' ? base.rug.width / 2 : p.piece === 'toy-basket' ? 0.18 : 0.4;
   const h = p.piece === 'rug' ? base.rug.depth / 2 : w;
   return { minX: at.x - w, maxX: at.x + w, minZ: at.z - h, maxZ: at.z + h };
+}
+
+/** The floor a piece takes up in this plan, or null when it is not in the room. */
+export function standsAt(layout: HomeLayout, ref: Pick<Placement, 'piece' | 'copy'>): Bounds | null {
+  const p = layout.placed?.find(({ piece, copy }) => piece === ref.piece && copy === ref.copy);
+  return p ? boundsOf(layout, p) : authored(layout, ref);
 }
 
 /** Moving or returning a piece clears both footprints, even when returning to its original spot. */

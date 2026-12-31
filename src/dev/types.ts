@@ -47,6 +47,8 @@ export interface DevHooks {
   sandboxWallet(): { readonly earned: number; readonly available: number } | null;
   /** False if the sample is no longer available or the total is already full. */
   tryWalletMeal(): boolean;
+  /** G15. Adds one of each piece to the sandbox, for trying the room. False outside it or with arranging off. */
+  tryPieces(): boolean;
   /** Starts the sandbox save over; the real save is never touched. */
   resetSandbox(): void;
 }

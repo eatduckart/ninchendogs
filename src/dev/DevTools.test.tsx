@@ -133,6 +133,7 @@ function fakeHooks() {
     saveJson: () => '{"schema":1,"rev":3}',
     sandboxWallet: () => null,
     tryWalletMeal: () => { calls.push('sample meal'); return true; },
+    tryPieces: () => { calls.push('sample pieces'); return true; },
     resetSandbox: () => calls.push('reset sandbox'),
   };
   const dev = fakeAccountDev();

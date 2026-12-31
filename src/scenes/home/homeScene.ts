@@ -16,11 +16,12 @@ import type { Scene } from '@babylonjs/core/scene';
 import { usesLocalClock, type GameFeatures } from '../../config/gates';
 import type { DogId, DogPack } from '../../dogs/types';
 import { TOY_IDS, type ToyId } from '../../game/ids';
+import { isItemId, PIECES, type Placement } from '../../game/items';
 import { lerpVec2, safeAlpha } from '../../engine/interpolate';
 import { freshWorldMatrix } from '../../engine/nodes';
 import { pointAt, rayBox, rayCylinder, rayPlaneY, type Ray } from '../../engine/pickGeometry';
 import type { TossFrame } from '../../engine/tossFrame';
-import type { GameViewOptions, Quality } from '../../engine/types';
+import type { ArrangeMarks, GameViewOptions, Quality } from '../../engine/types';
 import { flightPoint } from '../../sim/tossArc';
 import { TOY_SIZE_M } from '../../sim/tossPath';
 import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
@@ -29,6 +30,8 @@ import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type 
 import { BIRD_PERCH_Z, birdPerchVisible, clearForBird, createBirdSchedule } from './birdSchedule';
 import { closeUpFit, createCloseUpCamera, type CloseUpSubject } from './closeUp';
 import { buildGardenBird } from './gardenBird';
+import { standsAt } from './arrangement';
+import { buildArrangeMarks } from './arrangeMarks';
 import { perchHeightAt, type HomeLayout } from './layout';
 import { createHomeLighting, type HomeLighting } from './lighting';
 import { createHomeMaterials } from './materials';
@@ -111,6 +114,9 @@ export interface HomeScene {
   setQuality(quality: Quality): void;
   /** G15. The furniture, what is under a ray, and the camera's room follow this plan from the next frame. */
   setLayout(next: HomeLayout): void;
+  markPlaces(marks: ArrangeMarks | null): void;
+  /** The movable piece a ray meets first, a rug or mat only where nothing stands on it, and the open floor there. */
+  pickPiece(ray: Ray): { readonly piece: Pick<Placement, 'piece' | 'copy'> | null; readonly at: Vec2 | null };
 }
 
 /** A toy's soft shadow disc, at rest: this wide each side of its middle. */
@@ -204,6 +210,7 @@ export function createHomeScene(scene: Scene, opening: HomeLayout, quality: Qual
   for (const mesh of standing) lighting.add(mesh);
   // The room's own floor meshes stay. Woven pieces share none of their materials.
   const roomFloor: readonly (Material | null)[] = [materials.floor, materials.baseboard, materials.rug];
+  let marks: ReturnType<typeof buildArrangeMarks> | null = null;
   const rug = floors.find((mesh) => mesh.material === materials.rug);
   let woven = floors.filter((mesh) => !roomFloor.includes(mesh.material));
   for (const decal of room.decals) {
@@ -473,6 +480,30 @@ export function createHomeScene(scene: Scene, opening: HomeLayout, quality: Qual
         layRug(rug, layout);
         rug.freezeWorldMatrix();
       }
+    },
+    markPlaces(next) {
+      // Made the first time they are wanted, so a home that is never arranged has nothing more in it.
+      if (next) marks ??= buildArrangeMarks(scene);
+      marks?.(next, layout);
+    },
+    pickPiece(ray) {
+      const t = rayPlaneY(ray, 0);
+      const point = t === null ? null : pointAt(ray, t);
+      const at = point && Math.abs(point.x) < layout.roomHalfWidth && point.z > layout.wallZ && point.z < ROOM.front
+        ? { x: point.x, z: point.z } : null;
+      const originals = (Object.keys(PIECES) as Placement['piece'][]).filter((piece) => !PIECES[piece].fixed && !isItemId(piece));
+      const refs = [...(layout.placed ?? []).filter(({ piece }) => isItemId(piece)), ...originals.map((piece) => ({ piece, copy: 1 }))];
+      let best: { readonly piece: Pick<Placement, 'piece' | 'copy'>; readonly t: number } | null = null;
+      for (const { piece, copy } of refs) {
+        const b = standsAt(layout, { piece, copy });
+        if (!b) continue;
+        const hit = rayBox(ray, { x: b.minX, y: 0, z: b.minZ }, { x: b.maxX, y: Math.max(0.01, PIECES[piece].height), z: b.maxZ });
+        if (hit === null) continue;
+        // Flat pieces come after anything standing on them.
+        const depth = PIECES[piece].blocksWalking ? hit : 1000 + hit;
+        if (!best || depth < best.t) best = { piece: { piece, copy }, t: depth };
+      }
+      return { piece: best?.piece ?? null, at };
     },
   };
 }

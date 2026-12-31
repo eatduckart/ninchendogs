@@ -16,9 +16,12 @@ import { openMemoryStore } from '../save/store';
 import * as sim from '../sim';
 import { fakePack } from '../sim/testing';
 import { usableCamera } from '../sim/tossPath';
-import type { Intent, SimContext, World } from '../sim/types';
+import type { Intent, SimContext, ToyState, World } from '../sim/types';
 import { en } from '../strings/en';
 import type { HudModel } from '../ui/types';
+import { arrangeRoom } from '../save/apply';
+import { withWallet } from '../save/wallet';
+import { savedRoom } from './arranging';
 import { createGame, type Game, type GameDeps } from './game';
 import { BOOTING_HUD } from './hudModel';
 import { createSaveSession, type SaveSession } from './saveSession';
@@ -60,6 +63,9 @@ vi.mock('../engine/gameView', () => ({
       askTossView: vi.fn(),
       setHudInsets: vi.fn(),
       tossViewReady: vi.fn(() => true),
+      setLayout: vi.fn(),
+      markPlaces: vi.fn(),
+      pickPiece: vi.fn<NonNullable<GameView['pickPiece']>>(() => ({ piece: null, at: null })),
       resize: vi.fn(),
       stats: vi.fn(),
       debug: { play: vi.fn(), mood: vi.fn(), resume: vi.fn(), framing: vi.fn(), probe: vi.fn() },
@@ -469,6 +475,161 @@ describe('the running game', () => {
     expect(plan?.placed).toBeUndefined();
     expect(vi.mocked(sim.stepWorld).mock.calls.at(-1)?.[2].layout).toBe(plan);
     expect(saved.placed).toEqual([bed]);
+  });
+
+  describe('arranging the room (home.arrange)', () => {
+    const box = { piece: 'linen-box', copy: 1, cell: { x: 4, z: 3 }, turns: 0 } as const;
+    const HERE = { x: 1.2, z: 0.8 };
+    const lastCtx = () => vi.mocked(sim.stepWorld).mock.calls.at(-1)![2];
+    const active = (h: Harness) => savedRoom(h.session.active().current());
+    async function arranging(on = true) {
+      if (on) setGateOverride('home.arrange', 'on');
+      const h = await harness({ devMode: true });
+      await h.session.selectPlayer('main', 'player-a');
+      h.game.dev.enterSandbox();
+      h.play(0.2);
+      return h;
+    }
+    /** A tap on the scene: the press asks what is there, the lift sends the tap. */
+    function tap(h: Harness, on: ReturnType<NonNullable<GameView['pickPiece']>>) {
+      vi.mocked(created.at(-1)!.view.pickPiece!).mockReturnValueOnce(on);
+      const target = vi.mocked(attachGestures).mock.calls.at(-1)![1];
+      const under = target.pick(100, 600);
+      if (under.kind === 'floor') gestureSink!({ kind: 'tap-floor', at: under.at });
+      h.play(0.2);
+    }
+
+    it('adds nothing while it is switched off, even for a save with pieces', async () => {
+      const h = await arranging(false);
+      expect(h.game.dev.tryPieces()).toBe(false);
+      h.session.active().update((s) => ({ ...withWallet(s), owned: { 'linen-box': { count: 1, paid: 4 } } }));
+      h.session.active().update((s) => arrangeRoom(s, [box], 2_000));
+      h.play(0.3);
+      h.game.actions.arrange({ kind: 'open' });
+      h.play(0.3);
+      expect(h.hud.value.canArrange).toBeUndefined();
+      expect(h.hud.value.arranging).toBeUndefined();
+      const { view } = created[0]!;
+      expect(vi.mocked(attachGestures).mock.calls.at(-1)![1]).toBe(view);
+      expect(view.markPlaces).not.toHaveBeenCalled();
+      expect(view.setLayout).not.toHaveBeenCalled();
+      expect(lastCtx().layout.placed).toBeUndefined();
+    });
+
+    it('waits for a piece to arrange, and sample pieces stay in the sandbox', async () => {
+      setGateOverride('home.arrange', 'on');
+      const h = await harness({ devMode: true });
+      await h.session.selectPlayer('main', 'player-a');
+      h.play(0.2);
+      expect(h.hud.value.canArrange).toBe(false);
+      h.game.actions.arrange({ kind: 'open' });
+      expect(h.hud.value.arranging ?? null).toBeNull();
+      expect(h.game.dev.tryPieces()).toBe(false);
+      h.game.dev.enterSandbox();
+      expect(h.game.dev.tryPieces()).toBe(true);
+      expect(h.hud.value.canArrange).toBe(true);
+      expect(savedRoom(h.session.real.current()).owned).toEqual({});
+    });
+
+    it('sets a piece down in the running game: the same world, one new floor plan everywhere, and the save', async () => {
+      const h = await arranging();
+      h.game.dev.tryPieces();
+      const tick = h.game.dev.world().tick, { view } = created[0]!;
+      h.game.actions.arrange({ kind: 'open', bring: 'linen-box' });
+      expect(h.hud.value.arranging?.held).toMatchObject({ piece: 'linen-box', inRoom: false });
+      h.play(0.1);
+      expect(vi.mocked(view.askTossView).mock.lastCall).toEqual(['widen']);
+      expect(view.markPlaces).toHaveBeenLastCalledWith(expect.objectContaining({ held: null }));
+      vi.mocked(sim.stepWorld).mockClear();
+      tap(h, { piece: null, at: HERE });
+      expect(active(h).placed).toEqual([box]);
+      expect(lastCtx().layout.placed).toEqual([box]);
+      expect(view.setLayout).toHaveBeenLastCalledWith(lastCtx().layout);
+      expect(h.hud.value.arranging).toMatchObject({ held: { inRoom: true, canPutAway: true }, note: 'placed' });
+      expect(created).toHaveLength(1);
+      expect(h.game.dev.world().tick).toBeGreaterThan(tick);
+      // The tap was for the room. Nothing about it reached the dogs.
+      expect(sentIntents()).toEqual([]);
+      expect(savedRoom(h.session.real.current()).placed).toEqual([]);
+      h.game.actions.arrange({ kind: 'put-away' });
+      h.play(0.1);
+      expect(lastCtx().layout.placed ?? []).toEqual([]);
+      expect(active(h)).toMatchObject({ placed: [], owned: { 'linen-box': { count: 1 } } });
+      h.game.actions.arrange({ kind: 'done' });
+      expect(h.hud.value.arranging).toBeNull();
+      expect(view.markPlaces).toHaveBeenLastCalledWith(null);
+      // Afterwards the floor invites the dogs over as usual.
+      vi.spyOn(view, 'pick').mockReturnValue({ kind: 'floor', at: HERE });
+      tap(h, { piece: null, at: HERE });
+      expect(sentIntents().some((i) => i.kind === 'tap-floor')).toBe(true);
+    });
+
+    it('keeps touches on a dog for the dog, and calls over only those free to come', async () => {
+      const h = await arranging();
+      h.game.dev.tryPieces();
+      const [first, second] = h.game.dev.world().order as [string, string];
+      h.game.dev.patchDog(second, { posture: 'nap' } as object);
+      vi.mocked(sim.stepWorld).mockClear();
+      h.game.actions.arrange({ kind: 'open' });
+      h.play(0.05);
+      expect(sentIntents()).toEqual([{ kind: 'call', dog: first }]);
+      const { view } = created[0]!;
+      const dog = { kind: 'dog', dog: first, region: 'back', at: HERE } as const;
+      vi.spyOn(view, 'pick').mockReturnValue(dog);
+      expect(vi.mocked(attachGestures).mock.calls.at(-1)![1].pick(1, 1)).toBe(dog);
+      gestureSink!({ kind: 'pet', dog: first, region: 'back', phase: 'start', strokeSpeed: 80 });
+      h.play(0.05);
+      expect(sentIntents()).toContainEqual(expect.objectContaining({ kind: 'pet', phase: 'start' }));
+      expect(h.hud.value.arranging).not.toBeNull();
+    });
+
+    it('waits for a toy on its way, and for the record while it is held', async () => {
+      const h = await arranging();
+      h.game.dev.tryPieces();
+      h.game.actions.arrange({ kind: 'open', bring: 'linen-box' });
+      const store = h.session.active();
+      const balance = vi.spyOn(store, 'walletBalance').mockReturnValue(null);
+      tap(h, { piece: null, at: HERE });
+      expect(h.hud.value.arranging).toMatchObject({ held: { inRoom: false }, note: 'notReady' });
+      expect(h.hud.value.canArrange).toBe(false);
+      balance.mockRestore();
+      const toys = h.game.dev.world().toys as Record<string, ToyState>;
+      const [id, toy] = Object.entries(toys)[0]!;
+      toys[id] = { ...toy, inFlight: { from: toy.pos, to: toy.pos, startedAt: 0, duration: 9, height: 0, arc: 0 } };
+      h.game.actions.arrange({ kind: 'place' });
+      toys[id] = toy;
+      expect(h.hud.value.arranging?.note).toBe('inUse');
+      expect(active(h).placed).toEqual([]);
+      h.game.actions.arrange({ kind: 'place' });
+      expect(active(h).placed).toHaveLength(1);
+    });
+
+    it('opens again with the kept room, and follows one that arrives while playing', async () => {
+      setGateOverride('home.arrange', 'on');
+      const kept: { session?: SaveSession } = {};
+      const h = await harness({ devMode: true }, { arrangement: () => kept.session && savedRoom(kept.session.active().current()) });
+      kept.session = h.session;
+      await h.session.selectPlayer('main', 'player-a');
+      h.game.dev.enterSandbox();
+      h.play(0.2);
+      h.game.dev.tryPieces();
+      const joined = arrangeRoom(h.session.active().current(), [box], 5_000);
+      h.session.active().joinCopy(joined);
+      const { view } = created[0]!;
+      h.play(0.3);
+      expect(view.setLayout).toHaveBeenCalledTimes(1);
+      expect(lastCtx().layout.placed).toEqual([box]);
+      h.play(0.5);
+      expect(view.setLayout).toHaveBeenCalledTimes(1);
+      h.game.actions.arrange({ kind: 'open' });
+      h.game.actions.setWhoIsHome(['dog-b']);
+      h.play(0.1);
+      expect(h.hud.value.arranging).toBeNull();
+      expect(lastCtx().layout.placed).toEqual([box]);
+      h.game.actions.retryLoad();
+      await vi.waitFor(() => expect(created).toHaveLength(2));
+      expect(created[1]!.layout?.placed).toEqual([box]);
+    });
   });
 
   it.each([false, true])('shares one set of release options across each view and its worlds, dev mode %s', async (devMode) => {

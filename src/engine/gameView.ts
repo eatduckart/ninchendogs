@@ -395,6 +395,15 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         home.setLayout(next);
         tossReady = false;
       },
+      markPlaces(marks) {
+        if (!disposed) home.markPlaces(marks);
+      },
+      pickPiece(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        if (disposed || rect.width === 0) return { piece: null, at: null };
+        const { origin, direction } = CreatePickingRay(readyScene, clientX - rect.left, clientY - rect.top, Matrix.Identity(), home.camera, false);
+        return home.pickPiece({ origin, direction: direction.normalizeToNew() });
+      },
       resize: rescale,
       stats: () => probe.read(),
       debug: {

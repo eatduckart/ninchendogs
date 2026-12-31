@@ -91,6 +91,47 @@ describe('a room that changes while it is on screen', () => {
     }
   });
 
+  it('marks the places on the floor only while arranging, in flat shapes that take no taps', () => {
+    const { scene, home } = build(shelf);
+    const marks = () => scene.meshes.filter((m) => m.name.startsWith('arranging') && m.isEnabled());
+    const before = scene.meshes.length;
+    home.markPlaces(null);
+    expect(scene.meshes).toHaveLength(before);
+    const places = [place('linen-box', 4, 3), place('linen-box', -4, 3)];
+    home.markPlaces({ places, marked: places[0]!, held: { piece: 'low-shelf', copy: 1 } });
+    expect(marks().map((m) => m.name).sort()).toEqual(['arranging frame ink', 'arranging frame paper', 'arranging lines', 'arranging squares']);
+    for (const mesh of marks()) {
+      mesh.computeWorldMatrix(true);
+      const { minimumWorld: a, maximumWorld: b } = mesh.getBoundingInfo().boundingBox;
+      expect(b.y - a.y).toBeCloseTo(0);
+      expect(a.y).toBeGreaterThan(0.012);
+      expect(b.y).toBeLessThan(0.02);
+      expect(mesh.isPickable).toBe(false);
+    }
+    // Two squares, each on its own cell.
+    expect(scene.getMeshByName('arranging squares')!.getTotalVertices()).toBe(8);
+    const made = scene.meshes.length;
+    home.markPlaces({ places: [], marked: null, held: { piece: 'bed-1', copy: 1 } });
+    expect(marks().map((m) => m.name).sort()).toEqual(['arranging frame ink', 'arranging frame paper']);
+    home.markPlaces(null);
+    expect(marks()).toEqual([]);
+    expect(scene.meshes).toHaveLength(made);
+  });
+
+  it('finds the piece under a finger, a standing one before a mat and the floor behind either', () => {
+    const { home } = build(shelf);
+    const down = (x: number, z: number) => home.pickPiece({ origin: { x, y: 3, z }, direction: { x: 0, y: -1, z: 0 } });
+    expect(down(1.05, 0.8)).toMatchObject({ piece: { piece: 'low-shelf', copy: 1 }, at: { x: 1.05, z: 0.8 } });
+    expect(down(-1.05, 0.8).piece).toEqual({ piece: 'striped-runner', copy: 1 });
+    expect(down(0.95, -0.85).piece).toEqual({ piece: 'bed-1', copy: 1 });
+    expect(down(-0.55, 0.1).piece).toEqual({ piece: 'rug', copy: 1 });
+    expect(down(0, 0.8)).toEqual({ piece: null, at: { x: 0, z: 0.8 } });
+    expect(down(-1.2, -0.5).piece).toBeNull();
+    expect(down(9, 0)).toEqual({ piece: null, at: null });
+    home.setLayout(HOME);
+    expect(down(1.05, 0.8).piece).toBeNull();
+  });
+
   it('stays as it is for the same plan', () => {
     const { scene, home } = build(shelf);
     const before = [...scene.meshes];

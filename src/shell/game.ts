@@ -25,16 +25,18 @@ import type { GameView, Quality } from '../engine/types';
 import type { HudInsets } from '../game/hudInsets';
 import { FOOD_IDS, type FoodId, type ToyId } from '../game/ids';
 import { attachGestures, type PetEnd } from '../input/gestures';
-import { chooseOutfit, earn, outfitChoice } from '../save/apply';
+import { arrangeRoom, chooseOutfit, earn, outfitChoice, roomStamp } from '../save/apply';
+import { withWallet } from '../save/wallet';
 import { HOME, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
-import { buildLayout, type Company } from '../scenes/home/arrangement';
-import type { Arrangement } from '../game/items';
-import { createWorld, SIM_HZ, stepWorld } from '../sim';
+import { arrange, buildLayout, type Company } from '../scenes/home/arrangement';
+import { ITEM_IDS, MAX_OWNED, type Arrangement } from '../game/items';
+import { createWorld, occupants, relayout, SIM_HZ, stepWorld } from '../sim';
 import { mindReadout } from '../sim/readout';
 import { usableCamera } from '../sim/tossPath';
 import type { Intent, SimContext, TossCamera, Vec2, World } from '../sim/types';
 import { createCaptionReader, stepCaption, type CaptionOptions, type StepCaption } from '../strings/captions';
 import type { GameActions, HudModel } from '../ui/types';
+import { createArranging, savedRoom, type Room } from './arranging';
 import { MAX_FRAME_MS, tickClock } from './clock';
 import { chipsFor, patchHud, pendingToysFor } from './hudModel';
 import { lightingTime } from './lightingTime';
@@ -73,8 +75,8 @@ export interface GameDeps {
   readonly audio: GameAudio;
   /** Resolves once the save is open (it never rejects). */
   readonly saves: Promise<SaveSession>;
-  /** G15. No list until the shop and the placement record are available. */
-  readonly arrangement?: () => { readonly placed: Arrangement; readonly owned: Company['owned'] };
+  /** G15. The saved room for a home that is loading, read once the save is open. None while its record is not complete. */
+  readonly arrangement?: () => { readonly placed: Arrangement; readonly owned: Company['owned'] } | undefined;
   /** Every pack this session may show (the roster, plus dev-only packs when asked for). */
   readonly packs: () => readonly DogPack[];
   readonly quality: () => Quality;
@@ -106,6 +108,9 @@ interface Loaded {
   readonly layout: HomeLayout;
   readonly detach: () => void;
 }
+
+const sameRoom = (a: Arrangement, b: Arrangement): boolean => a.length === b.length && a.every((p) => b.some((q) =>
+  p.piece === q.piece && p.copy === q.copy && p.turns === q.turns && p.cell.x === q.cell.x && p.cell.z === q.cell.z));
 
 const emptyContext = (): SimContext => ({ packs: new Map(), layout: HOME });
 
@@ -163,6 +168,106 @@ export function createGame(deps: GameDeps): Game {
     saves = session;
   });
 
+  // --- Arranging the room (G15, home.arrange) ---
+
+  const company: Room['company'] = () => ({
+    owned: saves ? savedRoom(saves.active().current()).owned : {},
+    radii: (loaded?.packs ?? []).map((p) => p.radius),
+    current: ctx.layout,
+    ...occupants(curr, ctx.packs),
+  });
+  const arranging = createArranging({ base: HOME, company, put: putRoom });
+  /** What the last press during arranging was on. The tap that follows reads it. */
+  let touched: ReturnType<NonNullable<GameView['pickPiece']>> | null = null;
+  /** The saved room last looked at, and whether it still waits for someone to step aside. */
+  let roomSeen: unknown;
+  let roomWaits = false;
+
+  /** Where the room is kept, once its whole record is here. A hold on purchases holds this too. */
+  function roomStore() {
+    if (!saves || loaded?.features['home.arrange'] !== 'on') return null;
+    const store = saves.active();
+    return store.walletBalance() === null ? null : store;
+  }
+
+  /** The dogs, toys and everything under way carry on in the new plan. */
+  function useLayout(next: HomeLayout): void {
+    if (!loaded || next === ctx.layout) return;
+    const from = ctx.layout;
+    ctx = { ...ctx, layout: next };
+    loaded = { ...loaded, layout: next };
+    curr = relayout(curr, from, ctx);
+    loaded.view.setLayout?.(next);
+  }
+
+  /** The whole list or none of it: checked against everyone in the room now, kept, then shown. */
+  function putRoom(placed: Arrangement): ReturnType<Room['put']> {
+    const store = roomStore();
+    if (!store) return 'notReady';
+    // Only for a moment: a toy on its way could cross the piece.
+    if (Object.values(curr.toys).some((toy) => toy?.inFlight)) return 'toy';
+    const check = arrange(HOME, placed, company());
+    if (!check.ok) return check.reason;
+    const list = check.layout.placed ?? [];
+    const stamp = roomStamp(store.current(), Date.now());
+    store.update((s) => arrangeRoom(s, list, stamp));
+    if (!sameRoom(savedRoom(store.current()).placed, list)) return 'notReady';
+    useLayout(check.layout);
+    return null;
+  }
+
+  /** A room that arrives later (another device, a loaded copy, another player) is shown once nobody is in its way. */
+  function followSavedRoom(): void {
+    const save = roomStore()?.current();
+    if (!save || arranging.open) return;
+    const { placement } = withWallet(save);
+    if (placement === roomSeen && !roomWaits) return;
+    roomSeen = placement;
+    roomWaits = false;
+    const { placed } = savedRoom(save);
+    if (sameRoom(placed, ctx.layout.placed ?? [])) return;
+    const check = Object.values(curr.toys).some((toy) => toy?.inFlight) ? null : arrange(HOME, placed, company());
+    if (check?.ok) useLayout(check.layout);
+    // One that does not fit this home stays in the save, and the room stays as it is.
+    else roomWaits = !check || check.reason === 'in-use' || check.reason === 'company' || check.reason === 'toy';
+  }
+
+  function arrangingHud(): Partial<HudModel> {
+    if (loaded?.features['home.arrange'] !== 'on') return {};
+    followSavedRoom();
+    const store = roomStore();
+    const mine = store && savedRoom(store.current());
+    if (arranging.open) arranging.refresh();
+    loaded.view.markPlaces?.(arranging.marks());
+    return { canArrange: !!mine && (mine.placed.length > 0 || ITEM_IDS.some((id) => mine.owned[id])), arranging: arranging.view() };
+  }
+
+  function stopArranging(): void {
+    if (!arranging.open) return;
+    arranging.close();
+    loaded?.view.markPlaces?.(null);
+    setHud({ arranging: null });
+  }
+
+  const actionsForRoom: Pick<GameActions, 'arrange'> = {
+    arrange(step) {
+      if (!loaded || hud.peek().phase !== 'ready') return;
+      if (step.kind === 'open') {
+        const store = roomStore(), mine = store && savedRoom(store.current());
+        if (!mine || !(mine.placed.length > 0 || ITEM_IDS.some((id) => mine.owned[id]))) return;
+        if (hud.peek().closeUp) actions.leaveCloseUp();
+        aiming = null;
+        // Everyone free to come is called over. A nap, a meal or a drink goes on.
+        for (const id of curr.order) {
+          const dog = curr.dogs[id]!;
+          if (dog.posture !== 'nap' && dog.action !== 'eat' && dog.action !== 'drink') intents.push({ kind: 'call', dog: id });
+        }
+      }
+      arranging.step(step);
+      refreshHud(frameTime);
+    },
+  };
+
   const setHud = (patch: Partial<HudModel>): void => {
     const next = patchHud(hud.peek(), patch);
     if (next !== hud.peek()) hud.value = next;
@@ -180,6 +285,7 @@ export function createGame(deps: GameDeps): Game {
     const text = readCaption(caption);
     const pendingToys = pendingToysFor(curr, tosses.pending);
     setHud({
+      ...arrangingHud(),
       dogs: chipsFor(curr, ctx.packs, outfitOf), caption: text, careMoments, pendingToys,
       tossViewActive: aiming !== null || pendingToys.length > 0 || tossHolds(curr),
     });
@@ -221,6 +327,7 @@ export function createGame(deps: GameDeps): Game {
 
   /** A fresh session for these dogs: calm, content, and each comes over to say hello. */
   function startWorld(packs: readonly DogPack[], features: GameFeatures, layout: HomeLayout): void {
+    stopArranging();
     if (hudInsets) loaded?.view.setHudInsets?.(hudInsets);
     const devMode = settings.peek().devMode;
     // G1 habit lines wait on the owner's read. Each world checks that choice again.
@@ -255,6 +362,7 @@ export function createGame(deps: GameDeps): Game {
 
   function teardown(): void {
     if (!loaded) return;
+    stopArranging();
     loaded.detach();
     loaded.view.dispose();
     loaded = null;
@@ -274,7 +382,15 @@ export function createGame(deps: GameDeps): Game {
     freshCanvasNext = false;
     // The view is built with these, and they are recorded as applied: anything that changes
     // while the home loads is applied once it is ready.
+    // An arranged room opens as it was left, so its record is read first.
+    if (features['home.arrange'] === 'on') {
+      await deps.saves;
+      if (token !== generation) return;
+    }
     const room = features['home.arrange'] === 'on' ? deps.arrangement?.() : undefined;
+    // The one this home opens with. A later one is followed in play.
+    roomSeen = room && saves ? withWallet(saves.active().current()).placement : undefined;
+    roomWaits = false;
     const layout = buildLayout(HOME, room?.placed ?? [], { owned: room?.owned, radii: packs.map((p) => p.radius) }, features);
     const quality = deps.quality();
     const reducedMotion = prefersReducedMotion(settings.peek().reducedMotion);
@@ -314,7 +430,18 @@ export function createGame(deps: GameDeps): Game {
       return;
     }
     saves = session;
-    const detach = attachGestures(canvas, view, gesture, features['play.dragToss'] === 'drag' ? {
+    // While arranging, the floor and everything on it answers for the room. The dogs still feel every touch.
+    const target: Pick<GameView, 'pick'> = features['home.arrange'] === 'on' ? {
+      pick(x, y) {
+        const under = view.pick(x, y);
+        if (!arranging.open || under.kind === 'dog') return under;
+        touched = view.pickPiece?.(x, y) ?? null;
+        // The bowls and the sofa stay put. The rug under them was not meant.
+        if (touched && under.kind === 'prop' && under.prop !== 'toy-basket') touched = { ...touched, piece: null };
+        return { kind: 'floor', at: touched?.at ?? ctx.layout.player };
+      },
+    } : view;
+    const detach = attachGestures(canvas, target, gesture, features['play.dragToss'] === 'drag' ? {
       aiming(toy) {
         aiming = toy && canAim(toy) ? toy : null;
         refreshHud(frameTime);
@@ -380,6 +507,12 @@ export function createGame(deps: GameDeps): Game {
       if (intent.aim && intent.toy === aiming && canAim(aiming, true)) askForToss(aiming, intent.aim);
       return;
     }
+    if (arranging.open && intent.kind === 'tap-floor') {
+      if (touched) arranging.tap(touched);
+      touched = null;
+      refreshHud(frameTime);
+      return;
+    }
     // The camera wait already measures active milliseconds independently of dev speed.
     if (intent.kind === 'pet') roomStrokes?.pet(intent, tossTime, end, curr.tick + 1, source);
     intents.push(intent);
@@ -400,7 +533,7 @@ export function createGame(deps: GameDeps): Game {
     paceState = paced.state;
     if (!paced.draw) return;
     // Readiness describes the last draw. A skipped frame must never count as a wider view.
-    view.askTossView(tosses.cameraAsk(tossTime, aiming !== null));
+    view.askTossView(arranging.open ? 'widen' : tosses.cameraAsk(tossTime, aiming !== null));
     const subject = hud.peek().closeUp;
     const lifts = roomStrokes?.takeLifts(to.tick);
     if (lifts && subject === null) view.render(from, to, alpha, subject, null, lifts);
@@ -561,7 +694,7 @@ export function createGame(deps: GameDeps): Game {
     },
     enterCloseUp(dog) {
       const mode = ctx.features?.['home.closeUp'];
-      if (!mode || mode === 'room' || hud.peek().phase !== 'ready' || !ctx.packs.has(dog)) return;
+      if (arranging.open || !mode || mode === 'room' || hud.peek().phase !== 'ready' || !ctx.packs.has(dog)) return;
       roomStrokes?.setCloseUp(true);
       setHud({ closeUp: dog });
     },
@@ -583,7 +716,7 @@ export function createGame(deps: GameDeps): Game {
     },
     // Until the shop is connected there is no offer to accept.
     buyPiece: () => false,
-    arrange: () => undefined,
+    ...actionsForRoom,
     setWhoIsHome,
     careOpened() {
       intents.push({ kind: 'care-open' });
@@ -692,6 +825,19 @@ export function createGame(deps: GameDeps): Game {
       store.update((save) => earn(save, ['meal'], now));
       const after = store.current();
       return after.schema === 2 && after.earned > (before.schema === 2 ? before.earned : 0);
+    },
+    tryPieces() {
+      const store = settings.value.devMode && saves?.inSandbox() ? roomStore() : null;
+      if (!store) return false;
+      const count = () => ITEM_IDS.reduce((sum, id) => sum + (savedRoom(store.current()).owned[id]?.count ?? 0), 0);
+      const before = count();
+      store.update((save) => {
+        const wallet = withWallet(save);
+        const more = ITEM_IDS.map((id) => [id, { ...(wallet.owned[id] ?? { paid: 0 }), count: Math.min(MAX_OWNED, (wallet.owned[id]?.count ?? 0) + 1) }]);
+        return { ...wallet, owned: { ...wallet.owned, ...Object.fromEntries(more) } };
+      });
+      refreshHud(frameTime);
+      return count() > before;
     },
     resetSandbox: () => saves?.resetSandbox(),
   };
