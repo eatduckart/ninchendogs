@@ -243,6 +243,8 @@ export function createGame(deps: GameDeps): Game {
     const stamp = roomStamp(store.current(), Date.now());
     store.update((s) => arrangeRoom(s, list, stamp));
     if (!sameRoom(savedRoom(store.current()).placed, list)) return 'notReady';
+    // Ask for the write now, in case the page closes soon. A waiting retry keeps its own delay.
+    if (!store.unavailableReason.peek() && !store.writeFailed.peek()) void store.flush();
     useLayout(check.layout);
     return null;
   }

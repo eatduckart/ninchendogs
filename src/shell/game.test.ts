@@ -612,6 +612,23 @@ describe('the running game', () => {
       expect(sentIntents().some((i) => i.kind === 'tap-floor')).toBe(true);
     });
 
+    it('asks for each change to be written at once, in case the page closes soon, and leaves a waiting retry its delay', async () => {
+      const h = await arranging();
+      h.game.dev.tryPieces();
+      h.game.actions.arrange({ kind: 'open', bring: 'linen-box' });
+      const store = h.session.active(), flush = vi.spyOn(store, 'flush');
+      const reason = vi.spyOn(store.unavailableReason, 'peek').mockReturnValue(null);
+      h.game.actions.arrange({ kind: 'mark', by: 1 });
+      expect(flush).not.toHaveBeenCalled();
+      h.game.actions.arrange({ kind: 'place' });
+      expect(flush).toHaveBeenCalledOnce();
+      vi.spyOn(store.writeFailed, 'peek').mockReturnValue(true);
+      h.game.actions.arrange({ kind: 'put-away' });
+      expect(active(h).placed).toEqual([]);
+      expect(flush).toHaveBeenCalledOnce();
+      reason.mockRestore();
+    });
+
     it('asks for the whole floor for as long as the tray is open, and for the usual view after it', async () => {
       const h = await arranging();
       h.game.dev.tryPieces();
