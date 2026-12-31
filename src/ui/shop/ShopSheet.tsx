@@ -129,6 +129,7 @@ export function ShopSheet({ visit, rows, balance: amount, onBuy, onClose, return
               <button
                 type="button"
                 class="nd-button"
+                data-variant="outline"
                 aria-label={text.buyPiece(row.name)}
                 aria-describedby={details}
                 aria-disabled={!available || undefined}

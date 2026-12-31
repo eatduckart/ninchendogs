@@ -262,7 +262,7 @@ export const en = {
     buyPiece: (name: string) => `Buy ${name}`,
     aboveBalance: 'The price is above the current balance.',
     atLimit: (limit: number) => `This home already has ${limit} of this piece.`,
-    ask: (name: string, amount: number) => `Buy ${name} for ${amount}?`,
+    ask: (name: string, amount: number) => `Buy the ${name.toLowerCase()} for ${amount}?`,
     cancel: 'Not now',
     confirm: 'Confirm purchase',
     changed: 'Nothing was bought, because the shop has just been updated. Please choose again.',

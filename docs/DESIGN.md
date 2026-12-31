@@ -251,6 +251,11 @@ Rules:
 - **The Care drawer** uses one row at ordinary text size and wraps for larger text.
   Back comes first. Back or Escape brings the four buttons back. Keep both dogs clear of
   the drawer and any caption.
+- **The shop** (G14, provisional and off by default). With `economy.wallet` and
+  `economy.shop` both on, Shop comes last in the Care drawer and opens a sheet. The balance
+  shows only in the sheet. Nothing prompts, marks or counts down to a purchase. Buy asks once,
+  and an accepted piece closes the sheet with one caption. Selectors: `care-shop`,
+  `shop-<item id>` and `shop-confirm`.
 - **Everyday care** (G4, 2026-12-19) keeps individual ways of asking, a warm response to
   touch and a brighter look after care. The picker keeps kibble, salmon, chicken and
   biscuit together. Each dog keeps its own meal routine. A pour into a full bowl adds
