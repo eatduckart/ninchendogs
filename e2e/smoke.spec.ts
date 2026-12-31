@@ -227,6 +227,32 @@ for (const address of ['/', '/?dev=0']) {
   });
 }
 
+test('seven taps on the version load the choices this device made before, once', async ({ page, hasTouch }, info) => {
+  test.skip(info.project.name !== 'phone', 'One phone covers the taps.');
+  // Another room size than today's, chosen in an earlier dev session.
+  const size = GATE_SWITCHES.find((sw) => sw.key === 'home.room')!;
+  const chosen = { [size.key]: size.options.find((option) => option.id !== (size.decided ?? size.provisional))!.id };
+  await page.addInitScript((choices) => {
+    localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios']));
+    localStorage.setItem('ninchendogs.gates.v1', JSON.stringify(choices));
+  }, chosen);
+  await page.goto('/');
+  await expectHome(page);
+  let loads = 0;
+  page.on('load', () => { loads += 1; });
+  await press(page.getByTestId('open-settings'), hasTouch);
+  const version = page.getByTestId('version-label');
+  await version.scrollIntoViewIfNeeded();
+  const reloaded = page.waitForEvent('load');
+  await version.evaluate((label: HTMLElement) => { for (let tap = 0; tap < 7; tap += 1) label.click(); });
+  await reloaded;
+  await expectHome(page);
+  await press(page.getByTestId('dev-toggle'), hasTouch);
+  await expect(page.getByTestId('dev-tab-gates')).toBeVisible();
+  expect(loads).toBe(1);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ninchendogs.gates.v1')!))).toEqual(chosen);
+});
+
 test("a tap on a dog in the scene opens nothing over it, and the camera keeps every dog in view", async ({ page, hasTouch }) => {
   const errors = collectErrors(page);
   // First-run hints already seen, so only the home shows (the storage key the UI reads).

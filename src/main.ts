@@ -14,7 +14,7 @@ import { BUILD, VERSION_LABEL } from './config/build';
 import { loadSettings, saveSettings, type Settings } from './config/settings';
 import { devTestPackRequested, sessionRandomness } from './dev/flags';
 import { installLogger } from './dev/log';
-import { startWithReleaseSet } from './dev/releaseSet';
+import { choicesWait, startWithReleaseSet } from './dev/releaseSet';
 import { DOG_PACKS, devPacks } from './dogs/registry';
 import { isStandalone, keepForOffline, registerServiceWorker, requestPersistentStorage, setBeforeUpdate } from './pwa';
 import { deviceId } from './save/device';
@@ -186,10 +186,11 @@ async function boot(): Promise<void> {
     const entered = devMode.value && !wasOn;
     wasOn = devMode.value;
     if (!devMode.value) return;
-    // Entered by the version taps: the set applies as the game loads, so load it again, once.
-    if (entered && startWithReleaseSet(location.hostname)) {
+    // Entered by the version taps: the set, or what this device chose before, applies as the game
+    // loads. Load it again, once, after giving the save a moment to be on the device.
+    if (entered && (startWithReleaseSet(location.hostname) || choicesWait())) {
       forgetDevFlag();
-      location.reload();
+      void game.dev.saveKept().then(() => location.reload());
       return;
     }
     void import('./dev').then(({ openDevTools }) => openDevTools({ hooks: game.dev, settings, version: VERSION_LABEL, account: account.dev }));

@@ -82,6 +82,7 @@ export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
   // Overrides live in localStorage, so a counter re-reads them after each change.
   const [, setVersion] = useState(0);
   const [refused, setRefused] = useState(false);
+  const [saveWaits, setSaveWaits] = useState(false);
 
   const choose = (sw: GateSwitch, option: string | null): void => {
     const chosen = option ?? defaultOption(sw);
@@ -102,7 +103,13 @@ export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
     note(kept ? `Gates set to ${name} (dev panel; reloading)` : `Gates not set to ${name}: this device did not keep the change`);
     setRefused(!kept);
     setVersion((v) => v + 1);
-    if (kept) location.reload();
+    setSaveWaits(false);
+    if (!kept) return;
+    // The second before a tap can still be on its way to the device.
+    void (hooks?.saveKept() ?? Promise.resolve(true)).then((saved) => {
+      if (saved) location.reload();
+      else setSaveWaits(true);
+    });
   };
 
   const overridden = GATE_SWITCHES.filter((sw) => gateValue(sw.key, true) !== defaultOption(sw));
@@ -114,7 +121,8 @@ export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
         <p class="dev-note" data-testid="dev-release-state">
           {STATE_TEXT[stateOfDevice()]}
         </p>
-        <Status text={refused ? 'This device could not keep that change, so the game was not reloaded.' : ''} />
+        <Status text={refused ? 'This device could not keep that change, so the game was not reloaded.'
+          : saveWaits ? 'The choice is kept, but the latest change to the save is not on this device yet. When you are ready, tap Reload now.' : ''} />
         <div class="dev-actions">
           <button type="button" class="dev-btn" onClick={() => chooseAll(RELEASE_SET, 'the January set')}>
             Try the January set
@@ -125,7 +133,8 @@ export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
         </div>
         <Note>
           Each button clears every choice below, then the game reloads by itself to apply it. What you have earned,
-          bought and placed is in your save. Back to today keeps all of it, and the set shows it again.
+          bought and placed is in your save. Back to today keeps all of it, and the set shows it again. The sandbox is not kept: a reload always starts
+          without it.
         </Note>
       </Section>
       <Section title="Gate switches">

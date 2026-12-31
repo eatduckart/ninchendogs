@@ -41,6 +41,8 @@ export interface DevHooks {
   /** Moves this session to the sandbox save slot. Must be idempotent. */
   enterSandbox(): void;
   inSandbox(): boolean;
+  /** Waits a moment for the latest change to be on this device. False when it is not there yet. Never rejects. */
+  saveKept(): Promise<boolean>;
   /** The save this session currently writes, as JSON. */
   saveJson(): string;
   /** G14. The sample and its totals are available only inside the sandbox with the wallet on. */

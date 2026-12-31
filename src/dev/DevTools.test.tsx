@@ -133,6 +133,7 @@ function fakeHooks() {
     saveJson: () => '{"schema":1,"rev":3}',
     sandboxWallet: () => null,
     tryWalletMeal: () => { calls.push('sample meal'); return true; },
+    saveKept: async () => true,
     canTryPieces: () => false,
     tryPieces: () => { calls.push('sample pieces'); return true; },
     resetSandbox: () => calls.push('reset sandbox'),
@@ -350,6 +351,24 @@ describe('dev tools', () => {
     expect(fake.accountCalls).toContain('flow automatic');
   });
 
+  it('reloads for a set only once the save is on the device, and otherwise says how to', async () => {
+    useSetDefaults({});
+    const reload = vi.spyOn(location, 'reload').mockImplementation(() => {});
+    const fake = await openPanel();
+    let settle!: (kept: boolean) => void;
+    fake.hooks.saveKept = () => new Promise((resolve) => { settle = resolve; });
+    await showTab('gates');
+    await act(() => button('Try the January set').click());
+    expect(gateValue('economy.shop', true)).toBe('on');
+    expect(reload).not.toHaveBeenCalled();
+    await act(async () => settle(true));
+    expect(reload).toHaveBeenCalledOnce();
+    await act(() => button('Back to today').click());
+    await act(async () => settle(false));
+    expect(reload).toHaveBeenCalledOnce();
+    expect(document.querySelector('#dev-tabpanel [role="status"]')?.textContent).toContain('tap Reload now');
+  });
+
   it.each(setCases)('tries the $name set and returns to today with one reload per tap', async ({ defaults, status }) => {
     useSetDefaults(defaults);
     const inForce = () => Object.fromEntries(GATE_SWITCHES.map((sw) => [sw.key, gateValue(sw.key, true)]));
@@ -362,6 +381,7 @@ describe('dev tools', () => {
     const line = () => byTestId('dev-release-state')?.textContent;
     expect(document.getElementById('dev-tabpanel')?.textContent).toContain('then the game reloads by itself');
     expect(document.getElementById('dev-tabpanel')?.textContent).toContain('Back to today keeps all of it');
+    expect(document.getElementById('dev-tabpanel')?.textContent).toContain('The sandbox is not kept');
     expect(line()).toBe("This device is set to today's game.");
 
     const unrelated = GATE_SWITCHES.find((sw) => !(sw.key in RELEASE_SET) && sw.options.length > 1)!;

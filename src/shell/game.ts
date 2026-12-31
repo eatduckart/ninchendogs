@@ -979,6 +979,7 @@ export function createGame(deps: GameDeps): Game {
       const after = store.current();
       return after.schema === 2 && after.earned > (before.schema === 2 ? before.earned : 0);
     },
+    saveKept: async () => (await (saves ?? await deps.saves).flushDurable()).ok,
     canTryPieces: () => sandboxRoom() !== null,
     tryPieces() {
       const store = sandboxRoom();
