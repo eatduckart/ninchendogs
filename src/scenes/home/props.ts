@@ -111,6 +111,20 @@ function foodHeap(scene: Scene, m: HomeMaterials): Mesh {
   return heap;
 }
 
+/** Everything that stands on the floor, bowls included. Built again as a whole when the floor plan changes. */
+export function buildFurniture(scene: Scene, layout: HomeLayout, m: HomeMaterials): Mesh[] {
+  const spots = layout.spots;
+  return [
+    ...bowl(scene, 'food bowl', spots['food-bowl'], 1, m.foodBowl, m.bowlInside),
+    ...bowl(scene, 'water bowl', spots['water-bowl'], 0.93, m.waterBowl, m.bowlInside),
+    ...(spots['bed-1'] ? bed(scene, 'bed 1', spots['bed-1'], -0.35 + turnOf(layout, 'bed-1'), m.linen, m.chambray, m.cushion) : []),
+    // Along the right wall, turned a little toward the room.
+    ...(spots['bed-2'] ? bed(scene, 'bed 2', spots['bed-2'], 1.25 + turnOf(layout, 'bed-2'), m.sage, m.cushion, m.sageDark) : []),
+    ...basket(scene, spots['toy-basket'], m),
+    ...furniture(scene, layout, m, 'caster'),
+  ];
+}
+
 export function buildProps(scene: Scene, layout: HomeLayout, m: HomeMaterials, foodLook: 'heap' | 'pieces' = 'heap'): PropMeshes {
   const spots = layout.spots;
   const water = CreateCylinder('water', { diameter: 1, height: 0.003, tessellation: 36 }, scene);
@@ -123,15 +137,7 @@ export function buildProps(scene: Scene, layout: HomeLayout, m: HomeMaterials, f
   }
   const foodAt = spots['food-bowl'];
   for (const { pieces } of portions) pieces.mesh.position.set(foodAt.x, BOWL_INSIDE.floorY, foodAt.z);
-  const casters = [
-    ...bowl(scene, 'food bowl', spots['food-bowl'], 1, m.foodBowl, m.bowlInside),
-    ...bowl(scene, 'water bowl', spots['water-bowl'], 0.93, m.waterBowl, m.bowlInside),
-    ...(spots['bed-1'] ? bed(scene, 'bed 1', spots['bed-1'], -0.35 + turnOf(layout, 'bed-1'), m.linen, m.chambray, m.cushion) : []),
-    // Along the right wall, turned a little toward the room.
-    ...(spots['bed-2'] ? bed(scene, 'bed 2', spots['bed-2'], 1.25 + turnOf(layout, 'bed-2'), m.sage, m.cushion, m.sageDark) : []),
-    ...basket(scene, spots['toy-basket'], m),
-    ...furniture(scene, layout, m, 'caster'),
-  ];
+  const casters = buildFurniture(scene, layout, m);
   const lastFood: { food: FoodId | null } = { food: null };
   return {
     casters,

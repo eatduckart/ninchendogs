@@ -31,6 +31,9 @@ export const HOME_PALETTE = {
   ropeBlue: '#7F9DB0',
   sunbeam: '#FFF3D9',
   blob: '#3B3128',
+  /** Marks on the floor while arranging: the ink and paper of the controls on the room. */
+  markInk: '#222233',
+  markPaper: '#FFFDF8',
 } as const;
 
 /** Food shown in the bowl, by food id. Muted so the dogs stay the brightest thing in the room. */

@@ -25,17 +25,19 @@ import type { GameView, Quality } from '../engine/types';
 import type { HudInsets } from '../game/hudInsets';
 import { FOOD_IDS, type FoodId, type ItemId, type ToyId } from '../game/ids';
 import { attachGestures, type PetEnd } from '../input/gestures';
-import { chooseOutfit, earn, outfitChoice } from '../save/apply';
+import { arrangeRoom, chooseOutfit, earn, outfitChoice, roomStamp } from '../save/apply';
+import { withWallet } from '../save/wallet';
 import { HOME, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
-import { buildLayout, type Company } from '../scenes/home/arrangement';
-import type { Arrangement } from '../game/items';
-import { createWorld, SIM_HZ, stepWorld } from '../sim';
+import { arrange, buildLayout, validate, type Company } from '../scenes/home/arrangement';
+import { ITEM_IDS, MAX_OWNED, type Arrangement } from '../game/items';
+import { createWorld, occupants, relayout, SIM_HZ, stepWorld } from '../sim';
 import { mindReadout } from '../sim/readout';
 import { usableCamera } from '../sim/tossPath';
 import type { Intent, SimContext, TossCamera, Vec2, World } from '../sim/types';
 import { createCaptionReader, stepCaption, type CaptionOptions, type StepCaption } from '../strings/captions';
 import { en } from '../strings/en';
 import type { GameActions, HudModel } from '../ui/types';
+import { createArranging, ownsPiece, savedRoom, type Room } from './arranging';
 import { MAX_FRAME_MS, tickClock } from './clock';
 import { chipsFor, patchHud, pendingToysFor } from './hudModel';
 import { lightingTime } from './lightingTime';
@@ -60,6 +62,8 @@ const MAX_SKIP_SECONDS = 3600;
 const SELF_RETRY_GAP_MS = 60_000;
 /** ...and at most this often while the page stays open: past that the calm retry stays for the player. */
 const SELF_RETRIES = 3;
+/** A room that waits for a dog to step aside looks again this often. The dog can be napping. */
+const ROOM_LOOK_MS = 500;
 const DEFAULT_TOY: ToyId = 'ball';
 /** A pet from a button (keyboard, switch access) is one slow stroke along the back this long. */
 const BUTTON_PET_MS = 1500;
@@ -75,10 +79,8 @@ export interface GameDeps {
   readonly audio: GameAudio;
   /** Resolves once the save is open (it never rejects). */
   readonly saves: Promise<SaveSession>;
-  /** G15. No list until the shop and the placement record are available. */
-  readonly arrangement?: () => { readonly placed: Arrangement; readonly owned: Company['owned'] };
-  /** G14, for G15. Once per accepted purchase, as the sheet closes. Arranging can open here with the piece in hand. */
-  readonly onPieceBought?: (id: ItemId) => void;
+  /** G15. The saved room for a home that is loading, read once the save is open. None while its record is not complete. */
+  readonly arrangement?: () => { readonly placed: Arrangement; readonly owned: Company['owned'] } | undefined;
   /** Every pack this session may show (the roster, plus dev-only packs when asked for). */
   readonly packs: () => readonly DogPack[];
   readonly quality: () => Quality;
@@ -110,6 +112,9 @@ interface Loaded {
   readonly layout: HomeLayout;
   readonly detach: () => void;
 }
+
+const sameRoom = (a: Arrangement, b: Arrangement): boolean => a.length === b.length && a.every((p) => b.some((q) =>
+  p.piece === q.piece && p.copy === q.copy && p.turns === q.turns && p.cell.x === q.cell.x && p.cell.z === q.cell.z));
 
 const emptyContext = (): SimContext => ({ packs: new Map(), layout: HOME });
 
@@ -151,6 +156,8 @@ export function createGame(deps: GameDeps): Game {
   let caption: ShownCaption | null = null;
   /** The line about a bought piece, for its own visit alone. `shown` is set by the first frame that can show it. */
   let storageLine: { readonly visit: number; readonly text: string; shown?: ShownCaption } | null = null;
+  /** The piece just bought, until the next frame brings it to hand (home.arrange). */
+  let bought: { readonly visit: number; readonly id: ItemId; inHand: boolean } | null = null;
   let captionOptions: CaptionOptions = {};
   let readCaption = createCaptionReader();
   /** Care moments finished this visit (never saved); the HUD carries it for first-run cards. */
@@ -165,6 +172,205 @@ export function createGame(deps: GameDeps): Game {
   void deps.saves.then((session) => {
     saves = session;
   });
+
+  // --- Arranging the room (G15, home.arrange) ---
+
+  const roomOwned = () => (saves ? savedRoom(saves.active().current()).owned : {});
+  /** Every dog this view has loaded. One who is out today can come home again without another load. */
+  const radiiLoaded = () => (loaded?.packs ?? []).map((p) => p.radius);
+  /**
+   * A room is arranged for every dog who lives here, so it still fits when the others are home again.
+   * One that already leaves no room for them all is arranged for the dogs this view has loaded.
+   */
+  let arrangedFor: { readonly layout: HomeLayout; readonly radii: readonly number[] } | null = null;
+  function arrangeFor(layout: HomeLayout): readonly number[] {
+    if (arrangedFor?.layout !== layout) {
+      const radii = deps.packs().map((p) => p.radius);
+      const fits = validate(HOME, layout.placed ?? [], { owned: roomOwned(), radii }).ok;
+      arrangedFor = { layout, radii: fits ? radii : radiiLoaded() };
+    }
+    return arrangedFor.radii;
+  }
+  const company: Room['company'] = () => ({
+    owned: roomOwned(), radii: arrangeFor(ctx.layout), current: ctx.layout, ...occupants(curr, ctx.packs),
+  });
+  const arranging = createArranging({ base: HOME, company, put: putRoom });
+  /** What the last press during arranging was on. The tap that follows reads it. */
+  let touched: ReturnType<NonNullable<GameView['pickPiece']>> | null = null;
+  /** Whose record the room on screen was read from: a player, a guest or the sandbox. */
+  let roomOf: readonly unknown[] = [];
+  /** The saved room last looked at in that record, and whether it still waits for someone to step aside. */
+  let roomSeen: unknown;
+  let roomWaits = false;
+  /** The room on screen is this record's: its own, or the usual one in place of a room it cannot show. */
+  let roomIsOurs = false;
+  let roomLookAt = 0;
+  const recordNow = () => [saves?.active(), saves?.revision];
+
+  /** Where the room is kept, once its whole record is here. A hold on purchases holds this too. */
+  function roomStore() {
+    if (!saves || loaded?.features['home.arrange'] !== 'on') return null;
+    const store = saves.active();
+    return store.walletBalance() === null ? null : store;
+  }
+
+  /** The sandbox of dev mode, for its sample pieces. */
+  const sandboxRoom = () => (settings.value.devMode && saves?.inSandbox() ? roomStore() : null);
+
+  /**
+   * Reading has ended without the whole record: a newer version saved it, or this device could not open it.
+   * A sandbox over such a record is held as well. False while a record is still on its way.
+   */
+  function recordHeldBack(): boolean {
+    if (!saves || loaded?.features['home.arrange'] !== 'on') return false;
+    const { real } = saves;
+    const ended = real.walletBalance() !== null || !!real.unavailableReason.peek() || real.writeFailed.peek();
+    return ended && saves.active().walletBalance() === null;
+  }
+
+  /** The dogs, toys and everything under way carry on in the new plan. */
+  function useLayout(next: HomeLayout): void {
+    if (!loaded || next === ctx.layout) return;
+    const from = ctx.layout;
+    ctx = { ...ctx, layout: next };
+    loaded = { ...loaded, layout: next };
+    curr = relayout(curr, from, ctx);
+    loaded.view.setLayout?.(next);
+  }
+
+  const toyOnItsWay = () => Object.values(curr.toys).some((toy) => toy?.inFlight);
+
+  /**
+   * The whole list or none of it: checked against everyone in the room now, kept, then shown. Only ever a
+   * change to the room this record holds: keepUp runs before each step, and one still waiting to be shown holds it.
+   */
+  function putRoom(placed: Arrangement): ReturnType<Room['put']> {
+    const store = roomStore();
+    if (!store || roomWaits) return 'notReady';
+    // Only for a moment: a toy on its way could cross the piece.
+    if (toyOnItsWay()) return 'in-use';
+    const check = arrange(HOME, placed, company());
+    if (!check.ok) return check.reason;
+    const list = check.layout.placed ?? [];
+    const stamp = roomStamp(store.current(), Date.now());
+    store.update((s) => arrangeRoom(s, list, stamp));
+    if (!sameRoom(savedRoom(store.current()).placed, list)) return 'notReady';
+    // Ask for the write now, in case the page closes soon. A waiting retry keeps its own delay.
+    if (!store.unavailableReason.peek() && !store.writeFailed.peek()) void store.flush();
+    useLayout(check.layout);
+    return null;
+  }
+
+  /**
+   * The room follows the record, before every step and refresh. Another record (a player, the guest, the
+   * sandbox) closes the tray first, so nothing arranged for one is ever kept for the other. Within a
+   * record, a room that arrives from another device or tab, or a loaded copy, is shown once nobody is in
+   * its way. With the tray open it stays open, and the next step builds on the room that arrived.
+   *
+   * Nobody sees the room of the record before theirs. One held back, or whose room does not fit this home or
+   * has to wait, shows the usual room as a load does, and is followed once it can be. While a record is only
+   * still opening, the room stays as it is.
+   */
+  function keepUp(): void {
+    const record = recordNow();
+    if (record.some((part, i) => part !== roomOf[i])) {
+      roomOf = record;
+      roomSeen = undefined;
+      roomWaits = false;
+      roomIsOurs = false;
+      stopArranging();
+    }
+    const save = roomStore()?.current();
+    if (!save && (roomIsOurs || !recordHeldBack())) return;
+    const placement = save ? withWallet(save).placement : null;
+    if (placement === roomSeen && (!roomWaits || frameTime < roomLookAt)) return;
+    roomSeen = placement;
+    roomWaits = false;
+    const rosters = [deps.packs().map((p) => p.radius), radiiLoaded()];
+    const fitting = (list: Arrangement) => rosters.find((all) => validate(HOME, list, { owned: roomOwned(), radii: all }).ok);
+    let placed: Arrangement = placement?.placed ?? [], radii = fitting(placed);
+    if (!radii) {
+      // It stays in the save. A room of this record's own that is already on screen stays as well.
+      if (roomIsOurs) return;
+      placed = [];
+      radii = rosters[0];
+    }
+    if (sameRoom(placed, ctx.layout.placed ?? [])) {
+      roomIsOurs = true;
+      return;
+    }
+    const now = { ...company(), radii };
+    const check = toyOnItsWay() ? null : arrange(HOME, placed, now);
+    // A toy can lie in its way for a while. An arriving record has the usual room until then, if that is clear.
+    const usual = check && !check.ok && !roomIsOurs ? arrange(HOME, [], now) : check;
+    if (usual?.ok) {
+      useLayout(usual.layout);
+      roomIsOurs = true;
+      arranging.follow();
+    }
+    if (!check?.ok) {
+      roomWaits = true;
+      roomLookAt = frameTime + ROOM_LOOK_MS;
+    }
+  }
+
+  const mayArrange = (): boolean => {
+    const store = roomStore();
+    return !!store && !roomWaits && ownsPiece(savedRoom(store.current()));
+  };
+
+  function arrangingHud(): Partial<HudModel> {
+    if (loaded?.features['home.arrange'] !== 'on') return {};
+    keepUp();
+    if (arranging.open) arranging.refresh();
+    loaded.view.markPlaces?.(arranging.marks());
+    return { canArrange: mayArrange(), arranging: arranging.view() };
+  }
+
+  /**
+   * A piece just bought comes to hand on the first frame after the shop has closed, so focus and the live
+   * region are the home's again, and only in the visit it was bought in. The tray then says where it is in
+   * place of the storage line, which stays for a piece that cannot come out.
+   */
+  function bringBought(): void {
+    const piece = bought, session = shopSession();
+    bought = null;
+    if (!piece || !session || shop.read(session).visit !== piece.visit) return;
+    actions.arrange({ kind: 'open', bring: piece.id });
+    if (hud.peek().arranging?.held?.piece !== piece.id) return;
+    piece.inHand = true;
+    storageLine = null;
+  }
+
+  /** A home that loads again, or with someone else in it, starts without it. The next refresh offers it afresh. */
+  function stopArranging(): void {
+    if (arranging.open) loaded?.view.markPlaces?.(null);
+    arranging.close();
+    touched = null;
+    // It depends on who lives here and on what the record owns, as well as on the plan.
+    arrangedFor = null;
+    setHud({ canArrange: false, arranging: null });
+  }
+
+  const actionsForRoom: Pick<GameActions, 'arrange'> = {
+    arrange(step) {
+      if (loaded?.features['home.arrange'] !== 'on' || hud.peek().phase !== 'ready') return;
+      keepUp();
+      if (step.kind === 'open' && !arranging.open) {
+        if (!mayArrange()) return;
+        if (hud.peek().closeUp) actions.leaveCloseUp();
+        aiming = null;
+        touched = null;
+        // Everyone free to come is called over. A nap, a meal or a drink goes on.
+        for (const id of curr.order) {
+          const dog = curr.dogs[id]!;
+          if (dog.posture !== 'nap' && dog.action !== 'eat' && dog.action !== 'drink') intents.push({ kind: 'call', dog: id });
+        }
+      }
+      arranging.step(step);
+      refreshHud(frameTime);
+    },
+  };
 
   const setHud = (patch: Partial<HudModel>): void => {
     const next = patchHud(hud.peek(), patch);
@@ -203,6 +409,7 @@ export function createGame(deps: GameDeps): Game {
     const text = readCaption(caption);
     const pendingToys = pendingToysFor(curr, tosses.pending);
     setHud({
+      ...arrangingHud(),
       ...(reading && { shop: reading }),
       dogs: chipsFor(curr, ctx.packs, outfitOf), caption: text, careMoments, pendingToys,
       tossViewActive: aiming !== null || pendingToys.length > 0 || tossHolds(curr),
@@ -245,6 +452,7 @@ export function createGame(deps: GameDeps): Game {
 
   /** A fresh session for these dogs: calm, content, and each comes over to say hello. */
   function startWorld(packs: readonly DogPack[], features: GameFeatures, layout: HomeLayout): void {
+    stopArranging();
     if (hudInsets) loaded?.view.setHudInsets?.(hudInsets);
     const devMode = settings.peek().devMode;
     // G1 habit lines wait on the owner's read. Each world checks that choice again.
@@ -279,6 +487,7 @@ export function createGame(deps: GameDeps): Game {
 
   function teardown(): void {
     if (!loaded) return;
+    stopArranging();
     loaded.detach();
     loaded.view.dispose();
     loaded = null;
@@ -289,6 +498,7 @@ export function createGame(deps: GameDeps): Game {
     teardown();
     applied = null;
     storageLine = null;
+    bought = null;
     const devMode = settings.peek().devMode;
     // Read once per view. A change in Gates applies on reload, including after a roster change.
     const features: GameFeatures = Object.freeze(Object.fromEntries(
@@ -303,7 +513,17 @@ export function createGame(deps: GameDeps): Game {
     freshCanvasNext = false;
     // The view is built with these, and they are recorded as applied: anything that changes
     // while the home loads is applied once it is ready.
+    // An arranged room opens as it was left, so its record is read first.
+    if (features['home.arrange'] === 'on') {
+      await deps.saves;
+      if (token !== generation) return;
+    }
     const room = features['home.arrange'] === 'on' ? deps.arrangement?.() : undefined;
+    // The one this home opens with. A later one, or another record, is followed in play.
+    roomOf = recordNow();
+    roomSeen = room && saves ? withWallet(saves.active().current()).placement : undefined;
+    roomWaits = false;
+    roomIsOurs = true;
     const layout = buildLayout(HOME, room?.placed ?? [], { owned: room?.owned, radii: packs.map((p) => p.radius) }, features);
     const quality = deps.quality();
     const reducedMotion = prefersReducedMotion(settings.peek().reducedMotion);
@@ -343,7 +563,18 @@ export function createGame(deps: GameDeps): Game {
       return;
     }
     saves = session;
-    const detach = attachGestures(canvas, view, gesture, features['play.dragToss'] === 'drag' ? {
+    // While arranging, the floor and everything on it answers for the room. The dogs still feel every touch.
+    const target: Pick<GameView, 'pick'> = features['home.arrange'] === 'on' ? {
+      pick(x, y) {
+        const under = view.pick(x, y);
+        if (!arranging.open || under.kind === 'dog') return under;
+        touched = view.pickPiece?.(x, y) ?? null;
+        // The bowls and the sofa stay put. The rug under them was not meant.
+        if (touched && under.kind === 'prop' && under.prop !== 'toy-basket') touched = { ...touched, piece: null };
+        return { kind: 'floor', at: touched?.at ?? ctx.layout.player };
+      },
+    } : view;
+    const detach = attachGestures(canvas, target, gesture, features['play.dragToss'] === 'drag' ? {
       aiming(toy) {
         aiming = toy && canAim(toy) ? toy : null;
         refreshHud(frameTime);
@@ -394,7 +625,8 @@ export function createGame(deps: GameDeps): Game {
   // and let the queue wait for it to settle. A throw already in sight keeps its turn.
   function canAim(toy: ToyId, lifting = false): boolean {
     const state = curr.toys[toy];
-    return ctx.features?.['play.dragToss'] === 'drag' && hud.peek().phase === 'ready' && !hud.peek().closeUp &&
+    // While the room is arranged a finger on the floor is for the room.
+    return ctx.features?.['play.dragToss'] === 'drag' && hud.peek().phase === 'ready' && !hud.peek().closeUp && !arranging.open &&
       !!state && !state.heldBy && (!state.inFlight || (lifting && !state.sight)) && !state.then && !state.asked && !tosses.pending(toy) &&
       perchHeightAt(ctx.layout, state.pos) === 0;
   }
@@ -407,6 +639,14 @@ export function createGame(deps: GameDeps): Game {
   function gesture(intent: Intent, end?: PetEnd, source: 'hand' | 'key' = 'hand'): void {
     if (intent.kind === 'toss-toy') {
       if (intent.aim && intent.toy === aiming && canAim(aiming, true)) askForToss(aiming, intent.aim);
+      return;
+    }
+    if (arranging.open && intent.kind === 'tap-floor') {
+      // A tap read in a room that has just been closed goes nowhere.
+      keepUp();
+      if (touched) arranging.tap(touched);
+      touched = null;
+      refreshHud(frameTime);
       return;
     }
     // The camera wait already measures active milliseconds independently of dev speed.
@@ -429,7 +669,8 @@ export function createGame(deps: GameDeps): Game {
     paceState = paced.state;
     if (!paced.draw) return;
     // Readiness describes the last draw. A skipped frame must never count as a camera at rest.
-    view.askTossView(tosses.cameraAsk());
+    // While the room is arranged the view shows the whole floor. A toss never asks for that.
+    view.askTossView(arranging.open ? 'widen' : tosses.cameraAsk());
     const subject = hud.peek().closeUp;
     const lifts = roomStrokes?.takeLifts(to.tick);
     if (lifts && subject === null) view.render(from, to, alpha, subject, null, lifts);
@@ -454,6 +695,7 @@ export function createGame(deps: GameDeps): Game {
     for (let i = 0; i < tick.steps; i++) step();
     // Drawn even when no step ran: breathing and blinking never stop.
     draw(view, prev, curr, tick.alpha, now);
+    if (bought) bringBought();
     // Let the picker offer a toy again as soon as the last waiting choice has an answer.
     if (now - lastHud >= HUD_INTERVAL_MS
       || hud.peek().pendingToys?.some((toy) => !tosses.pending(toy) && !curr.toys[toy]?.asked)) refreshHud(now, true);
@@ -587,7 +829,7 @@ export function createGame(deps: GameDeps): Game {
     },
     enterCloseUp(dog) {
       const mode = ctx.features?.['home.closeUp'];
-      if (!mode || mode === 'room' || hud.peek().phase !== 'ready' || !ctx.packs.has(dog)) return;
+      if (arranging.open || !mode || mode === 'room' || hud.peek().phase !== 'ready' || !ctx.packs.has(dog)) return;
       roomStrokes?.setCloseUp(true);
       setHud({ closeUp: dog });
     },
@@ -610,9 +852,9 @@ export function createGame(deps: GameDeps): Game {
     buyPiece(offer) {
       const session = hud.peek().phase === 'ready' ? shopSession() : null;
       if (!session) return false;
-      const home = generation;
+      const home = generation, piece = { visit: offer.visit, id: offer.id, inHand: false };
       const accepted = shop.buy(session, offer, () => {
-        if (home !== generation || shop.read(session).visit !== offer.visit) return;
+        if (home !== generation || piece.inHand || shop.read(session).visit !== offer.visit) return;
         // The next frame shows the line, once the sheet has closed and its live region with it.
         storageLine = { visit: offer.visit, text: en.shop.inStorage(en.items[offer.id]) };
         lastHud = -Infinity;
@@ -621,10 +863,10 @@ export function createGame(deps: GameDeps): Game {
         refreshHud(frameTime);
         return false;
       }
-      deps.onPieceBought?.(offer.id);
+      if (loaded?.features['home.arrange'] === 'on') bought = piece;
       return true;
     },
-    arrange: () => undefined,
+    ...actionsForRoom,
     setWhoIsHome,
     careOpened() {
       intents.push({ kind: 'care-open' });
@@ -733,6 +975,20 @@ export function createGame(deps: GameDeps): Game {
       store.update((save) => earn(save, ['meal'], now));
       const after = store.current();
       return after.schema === 2 && after.earned > (before.schema === 2 ? before.earned : 0);
+    },
+    canTryPieces: () => sandboxRoom() !== null,
+    tryPieces() {
+      const store = sandboxRoom();
+      if (!store) return false;
+      const count = () => ITEM_IDS.reduce((sum, id) => sum + (savedRoom(store.current()).owned[id]?.count ?? 0), 0);
+      const before = count();
+      store.update((save) => {
+        const wallet = withWallet(save);
+        const more = ITEM_IDS.map((id) => [id, { ...(wallet.owned[id] ?? { paid: 0 }), count: Math.min(MAX_OWNED, (wallet.owned[id]?.count ?? 0) + 1) }]);
+        return { ...wallet, owned: { ...wallet.owned, ...Object.fromEntries(more) } };
+      });
+      refreshHud(frameTime);
+      return count() > before;
     },
     resetSandbox: () => saves?.resetSandbox(),
   };

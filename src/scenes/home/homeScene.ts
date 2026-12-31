@@ -9,6 +9,7 @@ import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import type { Material } from '@babylonjs/core/Materials/material';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -16,25 +17,29 @@ import type { Scene } from '@babylonjs/core/scene';
 import { usesLocalClock, type GameFeatures } from '../../config/gates';
 import type { DogId, DogPack } from '../../dogs/types';
 import { TOY_IDS, type ToyId } from '../../game/ids';
+import { isItemId, PIECES, type PieceCopy, type Placement } from '../../game/items';
 import { lerpVec2, safeAlpha } from '../../engine/interpolate';
 import { freshWorldMatrix } from '../../engine/nodes';
 import { pointAt, rayBox, rayCylinder, rayPlaneY, type Ray } from '../../engine/pickGeometry';
 import type { TossFrame } from '../../engine/tossFrame';
-import type { GameViewOptions, Quality } from '../../engine/types';
+import type { ArrangeMarks, GameViewOptions, Quality } from '../../engine/types';
 import { flightPoint } from '../../sim/tossArc';
 import { TOY_SIZE_M } from '../../sim/tossPath';
 import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
+import { furniture } from './furniture';
 import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type CameraHud, type FramingSubject, type Vec3 } from './camera';
 import { BIRD_PERCH_Z, birdPerchVisible, clearForBird, createBirdSchedule } from './birdSchedule';
 import { closeUpFit, createCloseUpCamera, type CloseUpSubject } from './closeUp';
 import { buildGardenBird } from './gardenBird';
+import { standsAt } from './arrangement';
+import { buildArrangeMarks } from './arrangeMarks';
 import { perchHeightAt, type HomeLayout } from './layout';
 import { createHomeLighting, type HomeLighting } from './lighting';
 import { createHomeMaterials } from './materials';
 import { buildOutside } from './outside';
 import { HOME_PALETTE } from './palette';
-import { buildProps, PROP_SHAPES } from './props';
-import { buildRoom, ROOM } from './room';
+import { buildFurniture, buildProps, PROP_SHAPES } from './props';
+import { buildRoom, layRug, ROOM } from './room';
 import { buildSideLamps } from './sideLamps';
 import { placeSofa, type Sofa } from './sofa';
 import { buildServePour, clearForPour, createPourSequence, pourReach } from './servePour';
@@ -89,8 +94,8 @@ export interface HomeScene {
   /**
    * Moves the camera for this frame. Call before the dogs are posed, so they look at where it is. The
    * toss flags (engine/tossFrame.ts): `hold` (a toss in the air, or waiting to go) holds the framing
-   * the toss was judged in; `widen` eases out to the whole floor at its usual calm pace (no longer
-   * asked for in play, gate G2 'home.tossView'); `still` comes to rest where it is. A hold comes first.
+   * the toss was judged in; `widen` eases out to the whole floor at its usual calm pace (while the
+   * room is arranged, gate G15, and never for a toss); `still` comes to rest where it is. A hold comes first.
    */
   frameCamera(subjects: readonly HomeSubject[], dt: number, reducedMotion: boolean, toss?: TossFrame, hud?: CameraHud, closeUp?: DogId | null): void;
   /** The last room view drawn. It can be used for a toss only once tossViewReady is true. */
@@ -108,6 +113,11 @@ export interface HomeScene {
   /** Props, open floor or a settled toy. The optional scale is metres per CSS pixel at one metre. */
   pick(ray: Ray, perPixel?: number): HomePick | null;
   setQuality(quality: Quality): void;
+  /** G15. The furniture, what is under a ray, and the camera's room follow this plan from the next frame. */
+  setLayout(next: HomeLayout): void;
+  markPlaces(marks: ArrangeMarks | null): void;
+  /** The movable piece a ray meets first, a rug or mat only where nothing stands on it, and the open floor there. */
+  pickPiece(ray: Ray): { readonly piece: PieceCopy | null; readonly at: Vec2 | null };
 }
 
 /** A toy's soft shadow disc, at rest: this wide each side of its middle. */
@@ -161,8 +171,9 @@ function mergeByMaterial(meshes: readonly Mesh[], role: string, receive: boolean
 /** No toss under way and nothing asked: the camera follows the dogs. */
 const NO_TOSS: TossFrame = { hold: false, widen: false, still: false };
 
-export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality, features: GameFeatures = {},
+export function createHomeScene(scene: Scene, opening: HomeLayout, quality: Quality, features: GameFeatures = {},
   lightingTime?: () => Date | null, packs: readonly DogPack[] = []): HomeScene {
+  let layout = opening;
   scene.clearColor = Color4.FromHexString(`${HOME_PALETTE.clear}FF`);
   const camera = new TargetCamera('home camera', new Vector3(0, 4, 8), scene);
   camera.minZ = 0.1;
@@ -196,7 +207,13 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   // Only these two surfaces catch both pairs of lamps as well as daylight.
   if (lamps) materials.floor.maxSimultaneousLights = materials.rug.maxSimultaneousLights = 6;
   const lighting = createHomeLighting(scene, materials, quality, localClock ? lightingTime ?? (() => new Date()) : undefined, outside, lamps);
-  for (const mesh of mergeByMaterial(props.casters, 'furniture', true)) lighting.add(mesh);
+  let standing = mergeByMaterial(props.casters, 'furniture', true);
+  for (const mesh of standing) lighting.add(mesh);
+  // The room's own floor meshes stay. Woven pieces share none of their materials.
+  const roomFloor: readonly (Material | null)[] = [materials.floor, materials.baseboard, materials.rug];
+  let marks: ReturnType<typeof buildArrangeMarks> | null = null;
+  const rug = floors.find((mesh) => mesh.material === materials.rug);
+  let woven = floors.filter((mesh) => !roomFloor.includes(mesh.material));
   for (const decal of room.decals) {
     decal.isPickable = false;
     // Let contact shadows sit over the light on the floor.
@@ -447,6 +464,57 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     },
     setQuality(next) {
       lighting.setQuality(next);
+    },
+    setLayout(next) {
+      if (next === layout) return;
+      layout = next;
+      // The new pieces are in place before the earlier ones go, within one frame.
+      const [before, flat] = [standing, woven];
+      standing = mergeByMaterial(buildFurniture(scene, layout, materials), 'furniture', true);
+      woven = mergeByMaterial(furniture(scene, layout, materials, 'floor'), 'floor', true);
+      for (const mesh of standing) lighting.add(mesh);
+      for (const mesh of before) lighting.remove(mesh);
+      // A mesh first asked at the shadow map answers one draw late, and every shadow under the furniture would blink.
+      for (const mesh of [...standing, ...woven]) mesh.isReady(true);
+      // The materials are the room's own and stay.
+      for (const mesh of [...before, ...flat]) mesh.dispose(false, false);
+      if (rug) {
+        rug.unfreezeWorldMatrix();
+        layRug(rug, layout);
+        rug.freezeWorldMatrix();
+      }
+    },
+    markPlaces(next) {
+      // Made the first time they are wanted, so a home that is never arranged has nothing more in it.
+      if (next && !marks) {
+        marks = buildArrangeMarks(scene);
+        // The oak of a shelf first meets shadows as it is set down. Get that ready now, without holding a frame.
+        const sample = CreateBox('arranging sample', { size: 0.01 }, scene);
+        sample.receiveShadows = true;
+        sample.setEnabled(false);
+        const done = () => sample.dispose(false, false);
+        void materials.frame.forceCompilationAsync(sample).then(done, done);
+      }
+      marks?.(next, layout);
+    },
+    pickPiece(ray) {
+      const t = rayPlaneY(ray, 0);
+      const point = t === null ? null : pointAt(ray, t);
+      const at = point && Math.abs(point.x) < layout.roomHalfWidth && point.z > layout.wallZ && point.z < ROOM.front
+        ? { x: point.x, z: point.z } : null;
+      const originals = (Object.keys(PIECES) as Placement['piece'][]).filter((piece) => !PIECES[piece].fixed && !isItemId(piece));
+      const refs = [...(layout.placed ?? []).filter(({ piece }) => isItemId(piece)), ...originals.map((piece) => ({ piece, copy: 1 }))];
+      let best: { readonly piece: PieceCopy; readonly t: number } | null = null;
+      for (const { piece, copy } of refs) {
+        const b = standsAt(layout, { piece, copy });
+        if (!b) continue;
+        const hit = rayBox(ray, { x: b.minX, y: 0, z: b.minZ }, { x: b.maxX, y: Math.max(0.01, PIECES[piece].height), z: b.maxZ });
+        if (hit === null) continue;
+        // Flat pieces come after anything standing on them.
+        const depth = PIECES[piece].blocksWalking ? hit : 1000 + hit;
+        if (!best || depth < best.t) best = { piece: { piece, copy }, t: depth };
+      }
+      return { piece: best?.piece ?? null, at };
     },
   };
 }

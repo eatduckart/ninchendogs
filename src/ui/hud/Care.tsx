@@ -5,7 +5,7 @@
  * enlarged. Every food is welcome. A toy a dog has in its mouth shows as with that dog
  * and stays there.
  * While the shop is switched on (gate G14), Shop comes last and opens its sheet. It never shows a
- * figure, a mark or a prompt.
+ * figure, a mark or a prompt. Room comes before it once there is a piece to arrange (gate G15).
  * Water serves at once; Call calls every dog at home. Each choice closes the drawer again, so the
  * dogs have the screen.
  *
@@ -22,6 +22,7 @@ import { en as s } from '../../strings/en';
 import { useUi } from '../context';
 import { CARE_ICONS, CARE_OPEN_ICON } from '../icons';
 import type { DogChip } from '../types';
+import { ArrangeTray } from './ArrangeTray';
 import { ChoicePicker, type PickerOption } from './ChoicePicker';
 import { SceneGlyphButton } from './SceneGlyphButton';
 
@@ -45,6 +46,7 @@ export function Care({ open, onOpenChange, onOpenShop, careButton, iconsOnly }: 
   const foodButton = useRef<HTMLButtonElement>(null);
   const toyButton = useRef<HTMLButtonElement>(null);
   const hasShop = useComputed(() => !!hud.value.shop).value;
+  const canArrange = useComputed(() => !!hud.value.canArrange).value;
   /** The button a closed picker hands focus back to, once the four buttons are back. */
   const returnTo = useRef<Picker | null>(null);
 
@@ -73,6 +75,16 @@ export function Care({ open, onOpenChange, onOpenShop, careButton, iconsOnly }: 
     returnTo.current = null;
   }, [picker]);
 
+  // Arranging takes Care's place at the bottom of the home (G15). Focus comes back here after it.
+  const arranging = useComputed(() => hud.value.arranging ?? null).value;
+  const arrangingNow = arranging !== null, wasArranging = useRef(false);
+  useLayoutEffect(() => {
+    if (arrangingNow) onOpenChange(false);
+    // Behind an open sheet the keys stay in the sheet.
+    else if (wasArranging.current && document.activeElement === document.body) careButton.current?.focus();
+    wasArranging.current = arrangingNow;
+  }, [arrangingNow]);
+
   /** A choice was made, or the drawer was put away: close it and hand focus back to Care. */
   const finish = () => {
     onOpenChange(false);
@@ -92,6 +104,7 @@ export function Care({ open, onOpenChange, onOpenShop, careButton, iconsOnly }: 
     onClick: () => onOpenChange(!open),
   };
 
+  if (arranging) return <div class="nd-care-area"><ArrangeTray view={arranging} /></div>;
   return (
     <div
       class="nd-care-area"
@@ -132,7 +145,7 @@ export function Care({ open, onOpenChange, onOpenShop, careButton, iconsOnly }: 
               onClose={closePicker}
             />
           ) : (
-            <div class="nd-tray" data-choices={hasShop ? 5 : undefined}>
+            <div class="nd-tray" data-choices={hasShop && canArrange ? 6 : hasShop || canArrange ? 5 : undefined}>
               <CareChoiceButton choice="food" label={s.care.food} buttonRef={foodButton} onClick={() => openPicker('food')} />
               <CareChoiceButton
                 choice="water"
@@ -151,6 +164,9 @@ export function Care({ open, onOpenChange, onOpenShop, careButton, iconsOnly }: 
                   finish();
                 }}
               />
+              {canArrange && (
+                <CareChoiceButton choice="arrange" label={s.care.arrange} name={s.arrange.title} onClick={() => actions.arrange({ kind: 'open' })} />
+              )}
               {hasShop && (
                 <CareChoiceButton
                   choice="shop"
@@ -198,15 +214,17 @@ export function toyOptions(dogs: readonly DogChip[], pending: readonly ToyId[] =
   });
 }
 
-function CareChoiceButton({ choice, label, onClick, buttonRef }: {
+function CareChoiceButton({ choice, label, name, onClick, buttonRef }: {
   readonly choice: CareChoice;
   readonly label: string;
+  /** Said in place of a label too short to stand alone. */
+  readonly name?: string;
   readonly onClick: () => void;
   readonly buttonRef?: RefObject<HTMLButtonElement>;
 }) {
   const Icon = CARE_ICONS[choice];
   return (
-    <button ref={buttonRef} type="button" class="nd-care" data-testid={`care-${choice}`} onClick={onClick}>
+    <button ref={buttonRef} type="button" class="nd-care" data-testid={`care-${choice}`} aria-label={name} onClick={onClick}>
       <Icon aria-hidden="true" />
       <span>{label}</span>
     </button>

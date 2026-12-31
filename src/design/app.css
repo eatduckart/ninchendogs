@@ -731,7 +731,7 @@ svg { flex: none; }
   .nd-picker > .nd-picker-sized { padding-inline: 1px; }
 }
 
-/* With the shop there are five. Slightly smaller labels keep them on one row on a narrow phone. */
+/* With the room to arrange or the shop there are five. Slightly smaller labels keep them on one row on a narrow phone. */
 .nd-tray[data-choices="5"] {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
@@ -740,12 +740,87 @@ svg { flex: none; }
 @container (width < 20rem) {
   .nd-tray[data-choices="5"] .nd-care { font-size: 0.875rem; }
 }
-/* Five 3rem choices and four gaps. Enlarged text takes pairs, with the shop on its own row. */
+/* Five 3rem choices and four gaps. Enlarged text takes pairs, with the last on its own row. */
 @container (width < calc(15rem + 24px)) {
   .nd-tray[data-choices="5"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .nd-tray[data-choices="5"] .nd-care { flex-direction: row; gap: 3px; min-height: 48px; font-size: 1rem; }
   .nd-tray[data-choices="5"] .nd-care svg { width: 22px; height: 22px; }
   .nd-tray[data-choices="5"] > :last-child { grid-column: 1 / -1; }
+}
+
+/* With both there are six, still on one row down to 320px, so the drawer covers no more of the room. */
+.nd-tray[data-choices="6"] {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+.nd-tray[data-choices="6"] .nd-care { padding-inline: 0; }
+@container (width < 22rem) {
+  .nd-tray[data-choices="6"] .nd-care { font-size: 0.875rem; }
+}
+/* Six 44px choices need nearly all of a 320px phone. 5px stay clear for the focus ring. */
+@container (width < 17.75rem) {
+  .nd-tray[data-choices="6"] { gap: 2px; margin-inline: -1px; }
+}
+/* The longest of six labels, just clear of its border. Enlarged text takes three pairs, as tall as five choices. */
+@container (width < calc(16.25rem + 13px)) {
+  .nd-tray[data-choices="6"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-inline: 0; }
+  .nd-tray[data-choices="6"] .nd-care { flex-direction: row; gap: 3px; min-height: 48px; font-size: 1rem; }
+  .nd-tray[data-choices="6"] .nd-care svg { width: 22px; height: 22px; }
+}
+
+/* ---------- Arranging the room (gate G15): the tray in Care's place ---------- */
+
+.nd-arrange { gap: 8px; }
+.nd-arrange-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.nd-arrange-top p { display: flex; flex-direction: column; min-width: 0; padding-inline-start: 4px; }
+.nd-arrange-top .nd-button { flex: none; }
+.nd-arrange-name { font-size: 1rem; font-weight: 650; line-height: 1.25; }
+/* Two lines of help fit without moving the buttons or the room. */
+.nd-arrange-line {
+  display: flex;
+  align-items: center;
+  min-height: 2.5em;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: var(--type-status-helper-weight);
+  line-height: 1.25;
+}
+
+/* Two rows of buttons, or as much of the list: the tray keeps one height, so the room keeps still.
+   A longer list shows the top of its next row, so it reads as one that scrolls. */
+.nd-arrange-body { display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
+.nd-arrange-row { display: flex; gap: 8px; }
+.nd-arrange .nd-care { flex: 1 1 0; flex-direction: row; gap: 4px; min-height: 56px; padding: 4px; font-size: 0.9375rem; overflow-wrap: normal; }
+.nd-arrange .nd-care svg { width: 20px; height: 20px; }
+.nd-arrange .nd-care[aria-disabled="true"] { cursor: default; color: var(--muted-foreground); border-style: dashed; }
+.nd-arrange .nd-arrange-place { border-color: var(--primary); border-width: 2px; }
+.nd-arrange-pieces {
+  flex-flow: row wrap;
+  align-content: flex-start;
+  gap: 6px;
+  max-height: 120px;
+  /* Room for the focus ring inside the scrolling edge. */
+  margin: -5px;
+  padding: 5px;
+  box-sizing: content-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nd-arrange-pieces li { display: flex; flex: 1 0 auto; min-width: calc(33% - 8px); max-width: 100%; }
+.nd-arrange-pieces .nd-care { flex-direction: column; gap: 0; min-height: 46px; padding-block: 2px; }
+/* The longest answer takes three lines on a narrow phone. */
+@container (width < 21rem) {
+  .nd-arrange-line { min-height: 3.75em; }
+}
+@container (width < 20rem) {
+  .nd-arrange .nd-care { gap: 2px; font-size: 0.8125rem; }
+  .nd-arrange .nd-care svg { width: 16px; height: 16px; }
+}
+/* With enlarged text the buttons wrap whole, and the drawer itself scrolls. */
+@container (width < 17rem) {
+  .nd-arrange-row { flex-wrap: wrap; }
+  .nd-arrange .nd-arrange-row .nd-care { flex-basis: auto; }
+  .nd-arrange-pieces { max-height: none; }
 }
 
 /* ---------- Marks ---------- */

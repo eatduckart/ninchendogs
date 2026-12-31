@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { IDBFactory, forceCloseDatabase } from 'fake-indexeddb';
 import { unwrap } from 'idb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyEvents, chooseOutfit, markSeen } from './apply';
+import { applyEvents, arrangeRoom, chooseOutfit, markSeen, roomStamp } from './apply';
 import * as deviceDb from './db';
 import { DB_NAME, STORE_NAME, connectSaveDb, lastGoodKey, type SaveDb } from './db';
 import { exportText, parseExportText } from './exportFile';
@@ -464,6 +464,64 @@ describe('wallet compatibility on the device', () => {
     expect((await openSaveStore('main', options())).current()).toMatchObject({
       schema: 2, earned: 6, owned: { 'linen-box': { count: 2, paid: 5 } },
     });
+  });
+});
+
+describe('the arranged room on the device', () => {
+  const box = { piece: 'linen-box', copy: 1, cell: { x: 4, z: 3 }, turns: 0 } as const;
+  const shelf = { ...box, cell: { x: -4, z: 3 } };
+  const owning = (s: Save): Save => ({ ...withWallet(s), owned: { 'linen-box': { count: 1, paid: 4 } } });
+  const roomOf = (save: Save) => withWallet(save).placement?.placed;
+  const choose = (store: SaveStore, placed: Parameters<typeof arrangeRoom>[1]) => {
+    const stamp = roomStamp(store.current(), clockMs);
+    store.update((s) => arrangeRoom(s, placed, stamp));
+  };
+
+  it('comes back after a reload, in storage as well as in the room', async () => {
+    const store = await openSaveStore('main', options());
+    store.update(owning);
+    choose(store, [box]);
+    await store.flush();
+    expect(roomOf((await openSaveStore('main', options())).current())).toEqual([box]);
+    choose(store, []);
+    await store.flush();
+    const later = (await openSaveStore('main', options())).current();
+    expect(later).toMatchObject({ owned: { 'linen-box': { count: 1, paid: 4 } }, placement: { placed: [] } });
+  });
+
+  it('keeps the latest of two tabs, whichever writes last', async () => {
+    const a = await openSaveStore('main', options());
+    a.update(owning);
+    await a.flush();
+    const b = await openSaveStore('main', options({ device: 'device-b' }));
+    const slow = options({ writeDelayMs: 60_000 });
+    const early = await openSaveStore('main', slow);
+    clockMs = 2_000;
+    choose(early, [box]);
+    clockMs = 3_000;
+    choose(b, [shelf]);
+    await b.flush();
+    await early.flush();
+    expect(roomOf((await openSaveStore('main', options())).current())).toEqual([shelf]);
+    expect(roomOf(early.current())).toEqual([shelf]);
+  });
+
+  it('waits for the whole record, as a purchase does, and leaves the stored room alone', async () => {
+    const first = await openSaveStore('main', options());
+    first.update(owning);
+    choose(first, [box]);
+    await first.flush();
+    const held = deferred<SaveDb | null>();
+    const opening = beginSaveStore('main', options({ connect: () => held.promise }));
+    expect(opening.store.walletBalance()).toBeNull();
+    clockMs = 9_000;
+    opening.store.update((s) => ({ ...withWallet(s), placement: { chosenAt: 9_000, placed: [] } }));
+    opening.store.update(feed());
+    expect(roomOf(opening.store.current())).toBeUndefined();
+    held.resolve(await connectSaveDb(() => undefined));
+    await opening.ready;
+    await opening.store.flush();
+    expect(opening.store.current()).toMatchObject({ placement: { placed: [box] }, dogs: { 'dog-a': { meals: 1 } } });
   });
 });
 

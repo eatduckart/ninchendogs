@@ -68,7 +68,8 @@ export function patchHud(hud: HudModel, patch: Partial<HudModel>): HudModel {
     phase: patch.phase ?? hud.phase,
     features: patch.features ?? hud.features,
     shop: patch.shop === undefined || sameShop(patch.shop, hud.shop) ? hud.shop : patch.shop,
-    canArrange: patch.canArrange ?? hud.canArrange,
+    // Absent reads as false, and an absent view as none.
+    canArrange: patch.canArrange === undefined || patch.canArrange === (hud.canArrange ?? false) ? hud.canArrange : patch.canArrange,
     arranging: patch.arranging === undefined || sameArranging(patch.arranging, hud.arranging) ? hud.arranging : patch.arranging,
     closeUp: patch.closeUp === undefined ? hud.closeUp : patch.closeUp,
     waterLevel: patch.waterLevel === undefined ? hud.waterLevel : patch.waterLevel,
@@ -96,7 +97,7 @@ function sameShop(a: HudModel['shop'], b: HudModel['shop']): boolean {
 
 /** Plain data in a fixed order, so equal text is an equal view. */
 function sameArranging(a: HudModel['arranging'], b: HudModel['arranging']): boolean {
-  return a === b || (!!a && !!b && JSON.stringify(a) === JSON.stringify(b));
+  return (a ?? null) === (b ?? null) || (!!a && !!b && JSON.stringify(a) === JSON.stringify(b));
 }
 
 function sameRoster(a: HudModel['roster'], b: HudModel['roster']): boolean {

@@ -248,7 +248,8 @@ Rules:
 - **Nothing opens over the scene** when a dog is tapped (2026-12-17): no card, menu or
   bubble. The tap reaches the dog, who notices; a tap on the floor or a prop invites the dogs
   over, as it always did.
-- **The Care drawer** uses one row at ordinary text size and wraps for larger text.
+- **The Care drawer** uses one row at ordinary text size, with up to six choices from 320 px
+  wide, and wraps for larger text.
   Back comes first. Back or Escape brings the four buttons back. Keep both dogs clear of
   the drawer and any caption.
 - **The shop** (G14, provisional and off by default). With `economy.wallet` and
@@ -257,12 +258,23 @@ Rules:
   and an accepted piece closes the sheet. One caption says it is in storage once the device
   holds it, and only in the visit it was bought in. While this visit is not reaching the
   device, or a retry is already in line, the caption comes at once. The storage notice speaks
-  for that. Selectors: `care-shop`, `shop-<item id>` and `shop-confirm`.
+  for that. With `home.arrange` on as well, the piece comes to hand in the arranging tray as
+  the sheet closes, and the caption is kept for a piece that cannot come out. Selectors: `care-shop`, `shop-<item id>` and `shop-confirm`.
 - **Everyday care** (G4, 2026-12-19) keeps individual ways of asking, a warm response to
   touch and a brighter look after care. The picker keeps kibble, salmon, chicken and
   biscuit together. Each dog keeps its own meal routine. A pour into a full bowl adds
   “Fresh water is in the bowl.” even with sound off. An awake dog free to look can glance
   at the bowl for up to 1.5 seconds. Let naps and drinks continue.
+- **Arranging the room** (G15, `home.arrange`, off until the owner's answer). The way in is
+  Room in the Care drawer, before Shop, shown once the player owns a piece. Screen readers
+  hear "Arrange the room". A piece just bought opens it too. A tray takes Care's place and
+  keeps one height, so the room keeps still under a finger. Tap a piece, then a square. Previous, Next and Place here do the same without a pointer. Turn, Put
+  away and Back are words with their icons, and Done is the word alone. On the floor, paper squares with an ink
+  line show the cells a piece can cover, a heavy frame marks one place and corner marks
+  surround the piece in hand: shape tells them apart. Only places that fit are offered,
+  and a tap up to 38 cm away counts. A piece that stands in the room has no marked place
+  until the player steps to one, so a second tap or press leaves it be. Two of the same
+  piece in the room are numbered. The view shows the whole floor. The dogs carry on and still answer touch.
 - **Keyboard, switch and screen-reader players** have focus-only "Pet <name>" (one slow
   stroke) and "Call <name>" buttons for each dog, visually hidden until one has focus, then
   shown near the top at full 44 px size. The room leaves space for these buttons.
@@ -278,7 +290,10 @@ Rules:
 - **Shared selectors** (all `data-testid` unless noted): `#app` carries `data-phase` (the
   HudModel phase); the Care button `care-open`; inside the open drawer `care-food`,
   `care-water`, `care-toy`, `care-call`, and in their place the choices `food-<id>` and
-  `toy-<id>` with `care-back`;
+  `toy-<id>` with `care-back`; `care-arrange` while the room can be arranged, and then the
+  tray `arrange-tray` with `arrange-line`, `arrange-done`, `arrange-bring-<item>`,
+  `arrange-pick-<piece>-<copy>`, `arrange-previous`, `arrange-place`, `arrange-next`,
+  `arrange-back`, `arrange-turn` and `arrange-put-away`;
   the focus-only buttons `dog-pet-<id>` and `dog-call-<id>`, and the Pet button's
   screen-reader description `dog-about-<id>`; settings `open-settings`, its
   Wardrobe section `settings-wardrobe`; version label `version-label`.
