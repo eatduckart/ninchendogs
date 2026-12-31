@@ -503,7 +503,7 @@ test('an offer that is not taken says so calmly and keeps the sheet for a new ch
   expect(host.textContent).not.toContain(en.shop.changed);
 });
 
-test('says plainly where each piece is, with nothing waiting beside the dogs', () => {
+test('the line after a purchase names the piece and where it is, in plain words', () => {
   expect(ITEM_IDS.map((id) => en.shop.inStorage(en.items[id]))).toEqual([
     'The linen box is in storage.', 'The stack of books is in storage.', 'The low shelf is in storage.',
     'The striped runner is in storage.', 'The round woven mat is in storage.',

@@ -255,8 +255,9 @@ Rules:
   `economy.shop` both on, Shop comes last in the Care drawer and opens a sheet. The balance
   shows only in the sheet. Nothing prompts, marks or counts down to a purchase. Buy asks once,
   and an accepted piece closes the sheet. One caption says it is in storage once the device
-  holds it. Selectors: `care-shop`,
-  `shop-<item id>` and `shop-confirm`.
+  holds it, and only in the visit it was bought in. While this visit is not reaching the
+  device, or a retry is already in line, the caption comes at once. The storage notice speaks
+  for that. Selectors: `care-shop`, `shop-<item id>` and `shop-confirm`.
 - **Everyday care** (G4, 2026-12-19) keeps individual ways of asking, a warm response to
   touch and a brighter look after care. The picker keeps kibble, salmon, chicken and
   biscuit together. Each dog keeps its own meal routine. A pour into a full bowl adds

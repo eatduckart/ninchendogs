@@ -829,6 +829,133 @@ describe('the running game', () => {
       expect(h.hud.peek().shop).toMatchObject({ owned: { 'linen-box': 1 } });
     });
 
+    describe('the storage line belongs to the visit the piece was bought in', () => {
+      const line = en.shop.inStorage(en.items['linen-box']);
+      /** Every write is taken back until this is let go, as an interrupted device would. */
+      function interruptWrites(record = '') {
+        const original = IDBObjectStore.prototype.put;
+        return vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, at) {
+          const request = original.call(this, value, at);
+          if (String(at).startsWith(record)) {
+            request.addEventListener('success', () => { try { this.transaction.abort(); } catch { /* Already over. */ } });
+          }
+          return request;
+        });
+      }
+      const changes = {
+        'another player': (h: Harness) => h.session.selectPlayer('main', 'one'),
+        'the same player again': async (h: Harness) => {
+          const away = h.session.selectPlayer('main', 'one');
+          await Promise.all([away, h.session.selectPlayer('main', null)]);
+        },
+        'a sandbox': async (h: Harness) => h.session.enterSandbox(),
+      };
+
+      it.each(['under way', 'waiting for its retry'].flatMap((write) => Object.keys(changes).map((change) => [write, change] as const)))(
+        'stays quiet with the write %s after a change to %s', async (write, change) => {
+          vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+          const store = await openSaveStore('main', writer);
+          const h = await harness({ devMode: true }, { store });
+          const put = write === 'under way' ? null : interruptWrites();
+          expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+          if (put) {
+            await vi.waitFor(() => expect(store.writeFailed.peek()).toBe(true));
+            h.play(0.2);
+            expect(h.hud.peek().caption).not.toBe(line);
+            put.mockRestore();
+          }
+          const changed = changes[change as keyof typeof changes](h);
+          const lines: (string | null)[] = [];
+          for (let i = 0; i < 40 && (i < 5 || store.hasUnsavedChanges.peek()); i++) {
+            h.play(0.1);
+            lines.push(h.hud.peek().caption);
+            await new Promise((resolve) => setTimeout(resolve, 0));
+          }
+          await changed;
+          expect((await store.flushDurable()).ok).toBe(true);
+          h.play(0.3);
+          expect([...lines, h.hud.peek().caption]).not.toContain(line);
+          // The piece itself is safe in the record it was bought for.
+          expect(store.current()).toMatchObject({ owned: { 'linen-box': { count: 1, paid: 4 } } });
+        },
+      );
+
+      it('keeps the line of the player at home when an earlier write ends just then', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const store = await openSaveStore('main', writer);
+        const h = await harness({ devMode: true }, { store });
+        const put = interruptWrites('main:guest:');
+        expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+        await vi.waitFor(() => expect(store.writeFailed.peek()).toBe(true));
+        await h.session.selectPlayer('main', 'one');
+        h.play(0.2);
+        expect(h.game.actions.buyPiece(offerNow(h, 'low-shelf'))).toBe(true);
+        expect((await h.session.real.flushDurable()).ok).toBe(true);
+        put.mockRestore();
+        expect(await store.retryStorage()).toBe(true);
+        h.play(0.2);
+        expect(h.hud.peek().caption).toBe(en.shop.inStorage(en.items['low-shelf']));
+        expect(h.hud.peek().shop).toMatchObject({ balance: 2, owned: { 'linen-box': 0, 'low-shelf': 1 } });
+      });
+
+      it('goes when the player changes while it is on screen', async () => {
+        const store = await openSaveStore('main', writer);
+        const h = await harness({ devMode: true }, { store });
+        expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+        expect((await store.flushDurable()).ok).toBe(true);
+        h.play(0.2);
+        expect(h.hud.peek().caption).toBe(line);
+        await h.session.selectPlayer('main', 'one');
+        h.play(0.2);
+        expect(h.hud.peek().caption).not.toBe(line);
+        expect(h.hud.peek().shop).toMatchObject({ balance: 10, owned: { 'linen-box': 0 } });
+      });
+
+      it('comes at once with a retry in line, and not again when the retry stores the piece', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const store = await openSaveStore('main', writer);
+        const h = await harness({ devMode: true }, { store });
+        const put = interruptWrites();
+        store.update((save) => applyEvents(save, [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 1_000));
+        await vi.waitFor(() => expect(store.writeFailed.peek()).toBe(true));
+        expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+        h.play(0.2);
+        expect(h.hud.peek().caption).toBe(line);
+        h.play(6);
+        expect(h.hud.peek().caption).not.toBe(line);
+        put.mockRestore();
+        expect(await store.retryStorage()).toBe(true);
+        h.play(0.2);
+        expect(h.hud.peek().caption).not.toBe(line);
+      });
+
+      it.each(['held sideways', 'hidden'])('keeps its full time for a player whose page was %s', async (how) => {
+        const store = await openSaveStore('main', writer);
+        const h = await harness({ devMode: true }, { store });
+        const away = (on: boolean) => {
+          if (how === 'hidden') Object.defineProperty(document, 'hidden', { configurable: true, get: () => on });
+          else h.game.setPaused(on);
+        };
+        try {
+          expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+          away(true);
+          expect((await store.flushDurable()).ok).toBe(true);
+          h.game.progressArrived();
+          h.play(10);
+          expect(h.hud.peek().caption).not.toBe(line);
+          away(false);
+          h.play(0.3);
+          expect(h.hud.peek().caption).toBe(line);
+          h.play(2);
+          expect(h.hud.peek().caption).toBe(line);
+          h.play(4);
+          expect(h.hud.peek().caption).not.toBe(line);
+        } finally {
+          Reflect.deleteProperty(document, 'hidden');
+        }
+      });
+    });
+
     it('reads the figures again at once after an offer from an earlier visit', async () => {
       const h = await harness({ devMode: true });
       const offer = offerNow(h);

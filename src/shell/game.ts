@@ -147,7 +147,10 @@ export function createGame(deps: GameDeps): Game {
   const petEnds = new Map<DogId, number>();
   let roomStrokes: ReturnType<typeof createRoomStrokes> | undefined;
   let musicStarted = false;
-  let caption: (StepCaption & { readonly until: number; readonly holdUntil: number }) | null = null;
+  type ShownCaption = StepCaption & { readonly until: number; readonly holdUntil: number };
+  let caption: ShownCaption | null = null;
+  /** The line about a bought piece, for its own visit alone. `shown` is set by the first frame that can show it. */
+  let storageLine: { readonly visit: number; readonly text: string; shown?: ShownCaption } | null = null;
   let captionOptions: CaptionOptions = {};
   let readCaption = createCaptionReader();
   /** Care moments finished this visit (never saved); the HUD carries it for first-run cards. */
@@ -183,14 +186,29 @@ export function createGame(deps: GameDeps): Game {
   const shopSession = (): SaveSession | null =>
     loaded?.features['economy.wallet'] === 'on' && loaded.features['economy.shop'] === 'on' ? saves : null;
 
-  function refreshHud(now: number): void {
+  /** A write can end in another visit, on a hidden page or behind the rotate note. Only a frame starts the line's time. */
+  function tellStorage(now: number, visit: number | undefined, onFrame: boolean): void {
+    if (!storageLine) return;
+    if (storageLine.visit !== visit) {
+      if (storageLine.shown && caption === storageLine.shown) caption = null;
+      storageLine = null;
+    } else if (onFrame && !storageLine.shown) {
+      caption = storageLine.shown = {
+        text: storageLine.text, kind: 'answer', until: now + CAPTION_MS, holdUntil: now + ANSWER_HOLD_MS,
+      };
+    }
+  }
+
+  function refreshHud(now: number, onFrame = false): void {
     lastHud = now;
+    const session = shopSession();
+    const reading = session && shop.read(session);
+    tellStorage(now, reading?.visit, onFrame);
     if (caption && now >= caption.until) caption = null;
     const text = readCaption(caption);
     const pendingToys = pendingToysFor(curr, tosses.pending);
-    const session = shopSession();
     setHud({
-      ...(session && { shop: shop.read(session) }),
+      ...(reading && { shop: reading }),
       dogs: chipsFor(curr, ctx.packs, outfitOf), caption: text, careMoments, pendingToys,
       tossViewActive: aiming !== null || pendingToys.length > 0 || tossHolds(curr),
     });
@@ -275,6 +293,7 @@ export function createGame(deps: GameDeps): Game {
     const token = ++generation;
     teardown();
     applied = null;
+    storageLine = null;
     const devMode = settings.peek().devMode;
     // Read once per view. A change in Gates applies on reload, including after a roster change.
     const features: GameFeatures = Object.freeze(Object.fromEntries(
@@ -442,7 +461,7 @@ export function createGame(deps: GameDeps): Game {
     draw(view, prev, curr, tick.alpha, now);
     // Let the picker offer a toy again as soon as the last waiting choice has an answer.
     if (now - lastHud >= HUD_INTERVAL_MS
-      || hud.peek().pendingToys?.some((toy) => !tosses.pending(toy) && !curr.toys[toy]?.asked)) refreshHud(now);
+      || hud.peek().pendingToys?.some((toy) => !tosses.pending(toy) && !curr.toys[toy]?.asked)) refreshHud(now, true);
   }
 
   /**
@@ -601,12 +620,9 @@ export function createGame(deps: GameDeps): Game {
       if (!session) return false;
       const home = generation;
       const accepted = shop.buy(session, offer, () => {
-        if (home !== generation) return;
-        caption = {
-          text: en.shop.inStorage(en.items[offer.id]), kind: 'answer',
-          until: frameTime + CAPTION_MS, holdUntil: frameTime + ANSWER_HOLD_MS,
-        };
+        if (home !== generation || shop.read(session).visit !== offer.visit) return;
         // The next frame shows the line, once the sheet has closed and its live region with it.
+        storageLine = { visit: offer.visit, text: en.shop.inStorage(en.items[offer.id]) };
         lastHud = -Infinity;
       });
       if (!accepted) {

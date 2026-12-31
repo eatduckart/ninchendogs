@@ -251,9 +251,13 @@ describe('purchases on a shared or interrupted device', () => {
     expect(v.shop.read(v.session)).toMatchObject({ balance: 6, owned: { 'linen-box': 1 } });
     // A second piece joins the same retry instead of bypassing its delay.
     const flush = vi.spyOn(v.session.real, 'flush');
-    expect(buy(v, book)).toBe(true);
+    const kept = vi.fn();
+    expect(buy(v, book, kept)).toBe(true);
     expect(flush).not.toHaveBeenCalled();
+    // With a retry already in line it answers at once, and not again when the retry stores the piece.
+    expect(kept).toHaveBeenCalledOnce();
     expect(await v.session.real.retryStorage()).toBe(true);
+    expect(kept).toHaveBeenCalledOnce();
     expect((await stored()).owned).toEqual({ 'linen-box': { count: 1, paid: 4 }, 'book-stack': { count: 1, paid: 3 } });
   });
 
@@ -336,6 +340,21 @@ describe('when a piece counts as kept', () => {
     v.session.enterSandbox();
     expect(buy(v, book, kept)).toBe(true);
     expect(kept).toHaveBeenCalledTimes(2);
+  });
+
+  it('says nothing once another guest is current before the write', async () => {
+    await keep(record(0));
+    const v = await visit();
+    await db.put(STORE_NAME, 'main:guest:def', 'main:current-guest');
+    await keep(record(0), 'main:guest:def');
+    const before = await records();
+    const kept = vi.fn();
+    expect(buy(v, box, kept)).toBe(true);
+    await vi.waitFor(() => expect(v.session.real.unavailableReason.peek()).toBe('separate'));
+    await v.session.real.flush();
+    expect(kept).not.toHaveBeenCalled();
+    expect(owned(v.session)).toEqual({ 'linen-box': { count: 1, paid: 4 } });
+    expect(await records()).toBe(before);
   });
 
   it('says nothing for an offer that is not taken', async () => {
