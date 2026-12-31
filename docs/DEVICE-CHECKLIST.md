@@ -269,6 +269,50 @@ Copied from the "Checklist rows" of each merged pull request, newest first. A ro
 gate applies once that gate's choice is accepted; until then the switch stays at today's
 behaviour.
 
+### Try the January set with one tap in dev mode ([#179](https://github.com/eatduckart/ninchendogs/pull/179), `38ab0a4`)
+
+At the test address, with dev mode on:
+- [ ] Dev, Gates, "Try the January set". The game reloads by itself, the room is wider and Care has Shop.
+- [ ] Buy a piece and set it down. Tap "Back to today": the usual room, no Shop. Tap the set again: the piece stands where it was and the balance is the same.
+- [ ] Do not tap the set at ninchendogs.com before the release that can read the new save is live.
+
+### Offer the home 30 cm wider on each side, switched off ([#178](https://github.com/eatduckart/ninchendogs/pull/178), `f1dd14f`)
+
+With `home.room` on `wider` in dev mode, both dogs home:
+- [ ] The dogs still read well at arm's length in the everyday view, and while the room is arranged.
+- [ ] With arranging on too: set a piece beside the rug, switch the room to the usual size, reload, and switch back. The piece is where it was.
+- [ ] Throw a toy to each front corner. Both dogs stay in the picture.
+- [ ] Give food and water. Both dogs reach the bowls round the front.
+- [ ] The room is steady while the view slides along the wider wall, also after folding and unfolding.
+
+### Keep a dog's feet above the caption line on wide screens ([#176](https://github.com/eatduckart/ninchendogs/pull/176), `9683175`)
+
+- [ ] In a desktop window wider than tall and at least 800 px high, throw a few toys and watch a dog come to the front edge: its feet stay clear of the Care button, and the view moves calmly.
+
+### Offer a place for a piece only where a dog can still walk by ([#177](https://github.com/eatduckart/ninchendogs/pull/177), `d7322d1`)
+
+No new step: it takes a square away and draws nothing. The rows for arranging (#173) and the wider room (#178) cover it.
+
+### Arrange the room in the running game, behind its switch ([#173](https://github.com/eatduckart/ninchendogs/pull/173), `1db1417`)
+
+With `home.arrange` on in dev mode, in the sandbox, after "Add one of each piece" on the Save tab:
+- [ ] Care, Room: bring out the shelf and tap a square with a thumb. It lands where meant.
+- [ ] Turn, then Put away, then bring it out again.
+- [ ] Stroke each dog while arranging. Both answer as usual.
+- [ ] The view and the tray keep still while pieces change.
+- [ ] Setting the first shelf down does not hold the picture for long.
+- [ ] With the shop on too: the six choices in the Care drawer are easy to hit with a thumb. Buy a piece, set it down, close and open the game: it stands there.
+
+### Keep the ordinary view for a toss, and throw a dragged toy at once ([#172](https://github.com/eatduckart/ninchendogs/pull/172), `e0baf32`)
+
+- [ ] Drag a toy up into the room and let go: the view does not pull back to the whole floor, and the toy flies at once. Try it slowly and as a quick flick.
+- [ ] Choose a toy with Care then Toy: the view stays, and the toy goes within half a second.
+- [ ] Aim at a dog, and just after the hello aim past both dogs: the toy lands somewhere clear in view, never on or behind a dog. Is it near enough to where you aimed?
+- [ ] Throw several toys quickly: if there is no clear spot, the caption says so and the toy is back where it lay.
+- [ ] Throw while a dog is walking off to one side: both dogs stay in the picture, and the view moves calmly.
+- [ ] Fold or unfold while a toy is in the air: the toy stays in view and lands.
+- These replace the rows about the camera widening for a toy choice ("Folding or unfolding while the camera is widening", the `widen` part of the tuned Follow row, and the row about a quick lift while the view starts to widen).
+
 ### Leave a Pet key behind with the home it was pressed in ([#170](https://github.com/eatduckart/ninchendogs/pull/170), `9d720a7`)
 
 - [ ] Press the Pet key for a dog, change "Who's home today" at once so that this dog stays, then stroke the same dog slowly: one stroke, one pat sound, and the dog stays with the hand until it lifts.

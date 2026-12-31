@@ -17,6 +17,63 @@ entry of that date records the change.
 
 ## Entries
 
+### 2026-12-31 · Try the January set with one tap in dev mode ([#179](https://github.com/eatduckart/ninchendogs/pull/179), `38ab0a4`)
+
+**One tap for the January set (G14, G15).** Dev mode's Gates tab turns the wallet, the shop, arranging and the wider room on together, and "Back to today" off again, with everything earned, bought and placed kept. The robot player and the night play the same set as `jan3`.
+- Automated: typecheck, lint, 3,982 tests, Playwright on the built bundle.
+- Real device: none. Hold A116, point 3, stands.
+
+Log note: the hold stood when this entry was written. The clip of the named run passed the pre-screen before the merge, and the condition of A116, point 3, is recorded as met in `docs/DECISIONS.md` (G15).
+
+### 2026-12-31 · Offer the home 30 cm wider on each side, switched off ([#178](https://github.com/eatduckart/ninchendogs/pull/178), `f1dd14f`)
+
+**The wider room (A7, G15), switched off.** The home can be 30 cm wider on each side behind `home.room`; with `today` every step and camera number is as before.
+- Automated: typecheck, lint and 3,978 tests; 600 robot sessions in the wider room, and 600 more with everything on and pieces placed, keep every rule.
+- Emulated: pairs of stills and clips at 390 x 844 and 884 x 1104, day and evening.
+- Real device: none.
+- Not settled: on a 1280 x 800 screen, 2 of 120 runs of nothing but corner tosses take a dog's feet up to 3.5 px past the line kept for them (seeds 61 and 112).
+- Not checked: phones, reduced motion in a browser.
+
+### 2026-12-31 · Keep a dog's feet above the caption line on wide screens ([#176](https://github.com/eatduckart/ninchendogs/pull/176), `9683175`)
+
+When a dog heads for the front edge on a screen wider than tall, the follow view starts back sooner and keeps a little more floor below the dogs (a correction to the follow camera, on at merge). Phones and the unfolded screen keep the same view.
+
+- Automated: 0 of 280 corner-toss runs over the line on three wide sizes, where 104 were. A wide screen joins the flying-toy checks.
+- Emulated: five before and after pairs in headless Chrome.
+- Real device: not yet.
+- Left open: in the wider room 2 of 120 runs still pass the line by up to 0.004; a dog's feet can still come into the caption line for a moment, more so in windows lower than about 770 px; on phones a dog can graze a side edge for 0.1 to 0.2 s after corner tosses, in about 1 run in 20.
+
+### 2026-12-31 · Offer a place for a piece only where a dog can still walk by ([#177](https://github.com/eatduckart/ninchendogs/pull/177), `d7322d1`)
+
+With `home.arrange` on, a place for a piece is offered only if one dog can still walk by behind another that stands at a bowl. With it off, nothing changes. On `main` no square goes away in the usual room; in the wider room one square beside the second bed is no longer offered.
+
+- Automated: three new tests in `src/scenes/home/arrangement.test.ts`; typecheck, lint on the two changed files, and 3,884 tests passed with 2 skipped. Robot readings on the wider room's branch, stands facing away over 6 s in 60 sessions a square: 33 with a box on that square, 2 to 6 on the others; after the rule, 500 fresh pairs read 43 in the usual room and 44 in the wider one.
+- Emulated: nothing for this change; it takes a square away and draws nothing.
+- Real device: nothing.
+- Not checked: the usual room's long stands are as before; what a dog does between two pieces away from the bowls was read only through those sessions.
+
+Log note: this pull request has no "State entry" heading, so the entry is put together from its description.
+
+### 2026-12-31 · Arrange the room in the running game, behind its switch ([#173](https://github.com/eatduckart/ninchendogs/pull/173), `1db1417`)
+
+**Arranging the room (D2, G15), switched off.** A piece can be placed, turned, put away and brought out in the running game behind `home.arrange`, and the save keeps the arrangement.
+- A piece just bought comes to hand as the shop closes. The Care drawer keeps one row with Room and Shop.
+- Automated: typecheck, lint, 3,881 tests, Playwright on the built bundle; robot rules hold across live changes of the floor plan.
+- Emulated: buy, place and reload at three sizes; every step at six sizes from 320 x 568 to 1280 x 800, night and enlarged text in headless Chrome, with touch and with the keyboard alone.
+- Real device: none.
+- Emulated too: clips of opening, placing, turning, a piece in use, putting away and play around two pieces, passed by the pre-screen at `3cc6aeb`. One of the eight no longer matches and is kept off any page.
+- Not checked: phones, screen readers, forced colours. Hold A116, point 3, stands.
+
+### 2026-12-31 · Keep the ordinary view for a toss, and throw a dragged toy at once ([#172](https://github.com/eatduckart/ninchendogs/pull/172), `e0baf32`)
+
+The camera no longer eases out to the whole floor while a toy is chosen, dragged or thrown (the owner, on at merge). A released drag goes with the next step, where it took 42 to 149 frames in the middle and 207 at most; the Toy button waits for the camera to rest, 0.47 s at most. The held view gives way when a dog reaches the edge, so both dogs stay in the picture.
+
+- Automated: a delay pin at 60 and 120 Hz, button and drag runs in the follow view; the tests that described the wider view changed with it.
+- Emulated: the game itself in headless Chrome, before and after pairs at 390 x 844 and 884 x 1104.
+- Real device: not yet.
+- Known cost: throws land farther from the aim, and a drag finds no clear way in up to 7% of throws and the button in 15 to 21%. The rule for a throw with no clear spot is with the owner.
+- Left open: taking out the unused easing in the camera and the two contract files.
+
 ### 2026-12-31 · Builder questions Claude answered (6:40 pm on Dec 26 to 11:23 pm on Dec 29 Eastern)
 
 Copied from the inbox issue: each `ANSWER ... by=claude` posted since the previous log pull
