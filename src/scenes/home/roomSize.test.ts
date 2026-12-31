@@ -14,7 +14,7 @@ import { emptySave } from '../../save/schema';
 import { ITEM_IDS, type Arrangement, type PieceId, type Placement } from '../../game/items';
 import { footprint } from '../../sim/footprint';
 import { occupants } from '../../sim/relayout';
-import { buildLayout, clearNow, destinations, offers, validate, type Company } from './arrangement';
+import { buildLayout, clearNow, destinations, offers, validate, WALK_BY_M, type Company } from './arrangement';
 import { boundsOf, centreOf } from './grid';
 import { createCameraDirector, fitNearFraming, projectToScreen } from './camera';
 import { HOME, perchHeightAt, type HomeLayout } from './layout';
@@ -150,7 +150,7 @@ describe('arranging in the wider room', () => {
   it('has these places for each piece with both dogs home, and room for one of each at once', () => {
     const counts = (base: HomeLayout) => Object.fromEntries(ITEM_IDS.map((piece) => [piece, places(base, piece).map((list) => list.length)]));
     expect(counts(today)).toEqual({ 'linen-box': [4, 4], 'book-stack': [4, 4], 'low-shelf': [2, 0], 'striped-runner': [2, 0], 'round-weave': [4, 4] });
-    expect(counts(wide)).toEqual({ 'linen-box': [9, 9], 'book-stack': [9, 9], 'low-shelf': [4, 1], 'striped-runner': [4, 0], 'round-weave': [6, 6] });
+    expect(counts(wide)).toEqual({ 'linen-box': [8, 8], 'book-stack': [8, 8], 'low-shelf': [4, 1], 'striped-runner': [4, 0], 'round-weave': [6, 6] });
     expect(validate(wide, oneOfEach, company).ok).toBe(true);
     expect(lists(today).some((placed) => new Set(placed.map((p) => p.piece)).size === ITEM_IDS.length)).toBe(false);
   });
@@ -181,6 +181,16 @@ describe('arranging in the wider room', () => {
         for (let z = -0.4; z < 0.2; z += 0.02) for (let x = front; x < bowl.x - 0.1; x += 0.02) expect(isFree({ x, z }, radius, plan)).toBe(false);
         for (const at of [bowl, plan.spots['water-bowl']]) expectApproach(plan, radius, standOff(plan, at, radius, plan.player), 'bowl');
       }
+    }
+  });
+
+  // A box there left 5 cm too little for a dog to walk by behind one at the bowls, and a blind corner by the bed.
+  it('leaves the way by behind the bowls open: nothing that stands goes between the rug and the second bed', () => {
+    const box = { piece: 'linen-box', copy: 1, cell: { x: 2, z: 1 }, turns: 0 } as const;
+    for (const piece of ['linen-box', 'book-stack'] as const) expect(validate(wide, [{ ...box, piece }], company).ok).toBe(false);
+    for (const plan of [wide, ...ITEM_IDS.flatMap((piece) => places(wide, piece).flat().map((offer) => offer.layout))]) {
+      const at = standOff(plan, plan.spots['food-bowl'], 0.22, plan.player).x + WALK_BY_M;
+      expect(clearLine({ x: at, z: -0.4 }, { x: at, z: 0.3 }, 0.22, plan)).toBe(true);
     }
   });
 
