@@ -180,6 +180,31 @@ export const en = {
     inUse: 'This spot is in use for a moment.',
     noSpace: 'There’s no clear spot for this piece right now. It can stay where it is.',
     elsewhere: 'A little more room here would be lovely.',
+    placed: 'In place.',
+    turned: 'Turned round.',
+    stored: 'Put away. Bring it out whenever you’d like.',
+    notReady: 'The room stays as it is for now. Try again in a moment.',
+    title: 'Arrange the room',
+    choose: 'Tap a piece in the room, or choose one here.',
+    tapSquare: 'Tap a square on the floor, or step through them here.',
+    placeOf: (place: number | string, of: number | string) => `Place ${place} of ${of}`,
+    previous: 'Previous',
+    next: 'Next',
+    place: 'Place here',
+    turn: 'Turn',
+    putAway: 'Put away',
+    bringOut: 'Bring out',
+    /** More than one of the same piece is in storage. */
+    bringOutOne: (count: number | string) => `Bring out 1 of ${count}`,
+    inRoom: 'In the room',
+    done: 'Done',
+    /** The pieces that were here from the start. */
+    originals: {
+      'bed-1': 'Linen bed',
+      'bed-2': 'Green bed',
+      rug: 'Blue rug',
+      'toy-basket': 'Toy basket',
+    },
   },
 
   loading: {

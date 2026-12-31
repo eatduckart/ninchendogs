@@ -2,7 +2,7 @@
 import { signal } from '@preact/signals';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { GATE_SWITCHES, gateValue } from '../config/gates';
+import { GATE_SWITCHES, gateValue, setGateOverride } from '../config/gates';
 import { DEFAULT_SETTINGS, type Settings } from '../config/settings';
 import { MOOD_IDS, type DogPack, type MoodId, type MoodPose } from '../dogs/types';
 import { WANT_IDS, type WantId } from '../game/ids';
@@ -279,6 +279,21 @@ describe('dev tools', () => {
       settings.value = { ...settings.value, devMode: false };
     });
     expect(document.getElementById('dev-tools')).toBeNull();
+  });
+
+  it('adds sample pieces on the Save tab only inside the sandbox with arranging on', async () => {
+    const fake = await openPanel();
+    await showTab('save');
+    await act(() => button('Move to the sandbox').click());
+    expect(byTestId('dev-pieces')).toBeNull();
+    setGateOverride('home.arrange', 'on');
+    try {
+      await act(() => button('Refresh').click());
+      await act(() => byTestId('dev-pieces')!.click());
+      expect(fake.calls).toEqual(['enter sandbox', 'sample pieces']);
+    } finally {
+      setGateOverride('home.arrange', null);
+    }
   });
 
   it('offers a sample meal on the Save tab only inside the sandbox with the wallet on', async () => {

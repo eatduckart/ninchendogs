@@ -1,0 +1,123 @@
+/**
+ * Arranging the room (G15): the tray that takes the place of Care while it lasts. Without a piece in
+ * hand it lists what is in storage and in the room. With one, it offers the places on the floor one
+ * after another, Turn and Put away. A tap on a piece or a square in the room does the same (the shell
+ * reads those), so every step has a button and a touch.
+ *
+ * Both halves take the same height, so the room does not shift under a finger as a piece is chosen.
+ */
+import { ChevronLeft, ChevronRight } from 'lucide-preact';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import type { PieceId } from '../../game/items';
+import { en } from '../../strings/en';
+import { useUi } from '../context';
+import { ARRANGE_ICONS } from '../icons';
+import type { ArrangingView } from '../types';
+
+const s = en.arrange;
+const nameOf = (piece: PieceId): string => (piece in en.items ? en.items[piece as keyof typeof en.items] : s.originals[piece as keyof typeof s.originals]);
+
+export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
+  const { actions, announce } = useUi();
+  const { held, note, stored, room } = view;
+  const tray = useRef<HTMLDivElement>(null), done = useRef<HTMLButtonElement>(null);
+  const choice = held ? `${held.piece}:${held.copy}` : '';
+  const line = note ? s[note] : held ? s.tapSquare : s.choose;
+  const place = held?.place ?? null;
+
+  // The first button of each half takes focus as it appears, so the keys carry on from there.
+  useLayoutEffect(() => {
+    const first = tray.current?.querySelector<HTMLElement>('.nd-arrange-place, .nd-arrange-pieces button') ?? done.current;
+    first?.focus({ preventScroll: true });
+  }, [choice]);
+  useEffect(() => announce(held ? `${nameOf(held.piece)}. ${line}` : line), [choice, line]);
+  // Places come and go as the dogs move. Only a step the player took is read out.
+  const stepped = useRef(false);
+  useEffect(() => {
+    if (stepped.current && place) announce(s.placeOf(place.number, place.of));
+    stepped.current = false;
+  }, [place?.number]);
+
+  const mark = (by: 1 | -1) => {
+    if (!place || place.of < 2) return;
+    stepped.current = true;
+    actions.arrange({ kind: 'mark', by });
+  };
+  const single = !place || place.of < 2 ? 'true' : undefined;
+
+  return (
+    <div
+      ref={tray}
+      class="nd-care-drawer nd-arrange"
+      role="group"
+      aria-label={s.title}
+      data-testid="arrange-tray"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        actions.arrange({ kind: held ? 'let-be' : 'done' });
+      }}
+    >
+      <div class="nd-arrange-top">
+        <p>
+          <span class="nd-arrange-name">{held ? nameOf(held.piece) : s.title}</span>
+          <span class="nd-arrange-line" data-testid="arrange-line">{line}</span>
+        </p>
+        <button ref={done} type="button" class="nd-button" data-testid="arrange-done" onClick={() => actions.arrange({ kind: 'done' })}>
+          {s.done}
+        </button>
+      </div>
+      {held ? (
+        <div class="nd-arrange-body" key="held">
+          <div class="nd-arrange-row">
+            <button type="button" class="nd-care" data-testid="arrange-previous" aria-disabled={single} onClick={() => mark(-1)}>
+              <ChevronLeft aria-hidden="true" /><span>{s.previous}</span>
+            </button>
+            <button
+              type="button" class="nd-care nd-arrange-place" data-testid="arrange-place" aria-disabled={place ? undefined : 'true'}
+              onClick={() => { if (place) actions.arrange({ kind: 'place' }); }}
+            >
+              <span>{s.place}</span>
+            </button>
+            <button type="button" class="nd-care" data-testid="arrange-next" aria-disabled={single} onClick={() => mark(1)}>
+              <span>{s.next}</span><ChevronRight aria-hidden="true" />
+            </button>
+          </div>
+          <div class="nd-arrange-row">
+            <button type="button" class="nd-care" data-testid="arrange-back" onClick={() => actions.arrange({ kind: 'let-be' })}>
+              <ARRANGE_ICONS.back aria-hidden="true" /><span>{en.care.back}</span>
+            </button>
+            <button type="button" class="nd-care" data-testid="arrange-turn" onClick={() => actions.arrange({ kind: 'turn' })}>
+              <ARRANGE_ICONS.turn aria-hidden="true" /><span>{s.turn}</span>
+            </button>
+            {held.canPutAway && (
+              <button type="button" class="nd-care" data-testid="arrange-put-away" onClick={() => actions.arrange({ kind: 'put-away' })}>
+                <ARRANGE_ICONS.putAway aria-hidden="true" /><span>{s.putAway}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <ul class="nd-arrange-body nd-arrange-pieces" key="pieces">
+          {stored.map(({ item, count }) => (
+            <li key={item}>
+              <button type="button" class="nd-care" data-testid={`arrange-bring-${item}`} onClick={() => actions.arrange({ kind: 'bring-out', item })}>
+                <span>{nameOf(item)}</span>{' '}
+                <span class="nd-picker-note">{count > 1 ? s.bringOutOne(count) : s.bringOut}</span>
+              </button>
+            </li>
+          ))}
+          {room.map(({ piece, copy }) => (
+            <li key={`${piece}:${copy}`}>
+              <button type="button" class="nd-care" data-testid={`arrange-pick-${piece}-${copy}`} onClick={() => actions.arrange({ kind: 'pick', piece, copy })}>
+                <span>{nameOf(piece)}</span>{' '}
+                <span class="nd-picker-note">{s.inRoom}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

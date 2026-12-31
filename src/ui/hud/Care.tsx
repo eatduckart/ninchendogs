@@ -17,8 +17,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { FOOD_IDS, TOY_IDS, type ToyId } from '../../game/ids';
 import { en as s } from '../../strings/en';
 import { useUi } from '../context';
-import { CARE_ICONS, CARE_OPEN_ICON } from '../icons';
+import { ARRANGE_ICONS, CARE_ICONS, CARE_OPEN_ICON } from '../icons';
 import type { DogChip } from '../types';
+import { ArrangeTray } from './ArrangeTray';
 import { ChoicePicker, type PickerOption } from './ChoicePicker';
 import { SceneGlyphButton } from './SceneGlyphButton';
 
@@ -67,6 +68,15 @@ export function Care({ open, onOpenChange, iconsOnly }: {
     returnTo.current = null;
   }, [picker]);
 
+  // Arranging takes Care's place at the bottom of the home (G15). Focus comes back here after it.
+  const arranging = hud.value.arranging ?? null;
+  const arrangingNow = arranging !== null, wasArranging = useRef(false);
+  useLayoutEffect(() => {
+    if (arrangingNow) onOpenChange(false);
+    else if (wasArranging.current) careButton.current?.focus();
+    wasArranging.current = arrangingNow;
+  }, [arrangingNow]);
+
   /** A choice was made, or the drawer was put away: close it and hand focus back to Care. */
   const finish = () => {
     onOpenChange(false);
@@ -86,6 +96,7 @@ export function Care({ open, onOpenChange, iconsOnly }: {
     onClick: () => onOpenChange(!open),
   };
 
+  if (arranging) return <div class="nd-care-area"><ArrangeTray view={arranging} /></div>;
   return (
     <div
       class="nd-care-area"
@@ -145,6 +156,12 @@ export function Care({ open, onOpenChange, iconsOnly }: {
                   finish();
                 }}
               />
+              {hud.value.canArrange && (
+                <button type="button" class="nd-care nd-arrange-open" data-testid="care-arrange" onClick={() => actions.arrange({ kind: 'open' })}>
+                  <ARRANGE_ICONS.open aria-hidden="true" />
+                  <span>{s.arrange.title}</span>
+                </button>
+              )}
             </div>
           )}
         </div>

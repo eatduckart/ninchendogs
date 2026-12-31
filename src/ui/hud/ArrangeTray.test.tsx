@@ -1,0 +1,125 @@
+// @vitest-environment happy-dom
+import { act } from 'preact/test-utils';
+import { afterEach, describe, expect, test } from 'vitest';
+import { en } from '../../strings/en';
+import { collectStrings, lintText } from '../../strings/lint';
+import { byTestId, click, dogChip, mountApp, readyHud } from '../test-harness';
+import type { ArrangingView, HudModel } from '../types';
+
+const dogs = [dogChip('a', 'Nova'), dogChip('b', 'Juniper')];
+const choosing: ArrangingView = {
+  stored: [{ item: 'linen-box', count: 1 }, { item: 'round-weave', count: 3 }], room: [{ piece: 'low-shelf', copy: 1 }], held: null, note: null,
+};
+const holding: ArrangingView = {
+  ...choosing, held: { piece: 'low-shelf', copy: 1, inRoom: true, canPutAway: true, place: { number: 1, of: 2 } },
+};
+
+let app: ReturnType<typeof mountApp> | null = null;
+afterEach(() => {
+  app?.unmount();
+  app = null;
+});
+const mount = (extra: Partial<HudModel>) => (app = mountApp({ hud: readyHud(dogs, extra) }));
+const show = (arranging: ArrangingView | null) => act(() => { app!.hud.value = { ...app!.hud.value, arranging }; });
+const key = (name: string) => act(() => {
+  document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+});
+
+describe('the way in', () => {
+  test('is the last choice in the Care drawer, only while there is something to arrange', () => {
+    const m = mount({});
+    click(byTestId(m.host, 'care-open'));
+    expect(m.host.querySelector('[data-testid="care-arrange"]')).toBeNull();
+    act(() => { m.hud.value = { ...m.hud.value, canArrange: true }; });
+    const choices = [...m.host.querySelectorAll('.nd-tray button')];
+    expect(choices.at(-1)).toBe(byTestId(m.host, 'care-arrange'));
+    expect(choices).toHaveLength(5);
+    click(byTestId(m.host, 'care-arrange'));
+    expect(m.actions.arrange).toHaveBeenCalledExactlyOnceWith({ kind: 'open' });
+  });
+
+  test('takes the place of Care in the same measured space, and gives it back with focus', () => {
+    const m = mount({ canArrange: true });
+    const area = m.host.querySelector('.nd-care-area');
+    click(byTestId(m.host, 'care-open'));
+    show(choosing);
+    expect(m.host.querySelector('.nd-care-area')).toBe(area);
+    expect(m.host.querySelector('[data-testid="care-open"]')).toBeNull();
+    expect(document.activeElement).toBe(byTestId(m.host, 'arrange-bring-linen-box'));
+    click(byTestId(m.host, 'arrange-done'));
+    expect(m.actions.arrange).toHaveBeenLastCalledWith({ kind: 'done' });
+    show(null);
+    expect(m.host.querySelector('.nd-care-area')).toBe(area);
+    const care = byTestId(m.host, 'care-open');
+    expect(care.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(care);
+  });
+});
+
+describe('the tray', () => {
+  test('lists storage and the room, each in words', () => {
+    const m = mount({ arranging: choosing });
+    const texts = [...m.host.querySelectorAll('.nd-arrange-pieces button')].map((b) => b.textContent);
+    expect(texts).toEqual(['Linen box Bring out', 'Round woven mat Bring out 1 of 3', 'Low shelf In the room']);
+    click(byTestId(m.host, 'arrange-bring-round-weave'));
+    expect(m.actions.arrange).toHaveBeenLastCalledWith({ kind: 'bring-out', item: 'round-weave' });
+    click(byTestId(m.host, 'arrange-pick-low-shelf-1'));
+    expect(m.actions.arrange).toHaveBeenLastCalledWith({ kind: 'pick', piece: 'low-shelf', copy: 1 });
+  });
+
+  test('has a button for every step with a piece in hand', () => {
+    const m = mount({ arranging: choosing });
+    show(holding);
+    expect(document.activeElement).toBe(byTestId(m.host, 'arrange-place'));
+    const steps = [['previous', { kind: 'mark', by: -1 }], ['next', { kind: 'mark', by: 1 }], ['place', { kind: 'place' }],
+      ['turn', { kind: 'turn' }], ['put-away', { kind: 'put-away' }], ['back', { kind: 'let-be' }], ['done', { kind: 'done' }]] as const;
+    for (const [id, step] of steps) {
+      click(byTestId(m.host, `arrange-${id}`));
+      expect(m.actions.arrange).toHaveBeenLastCalledWith(step);
+    }
+  });
+
+  test('offers Put away for a bought piece in the room only, and keeps blocked steps in focus reach', () => {
+    const bed = { piece: 'bed-1', copy: 1, inRoom: true, canPutAway: false, place: null } as const;
+    const m = mount({ arranging: { ...choosing, held: bed, note: 'noSpace' } });
+    expect(m.host.querySelector('[data-testid="arrange-put-away"]')).toBeNull();
+    expect(byTestId(m.host, 'arrange-tray').textContent).toContain('Linen bed');
+    expect(byTestId(m.host, 'arrange-line').textContent).toBe(en.arrange.noSpace);
+    for (const id of ['arrange-place', 'arrange-next', 'arrange-previous']) {
+      const button = byTestId(m.host, id);
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      click(button);
+    }
+    expect(m.actions.arrange).not.toHaveBeenCalled();
+  });
+
+  test('Escape lets the piece be first, then finishes', () => {
+    const m = mount({ arranging: holding });
+    byTestId(m.host, 'arrange-turn').focus();
+    key('Escape');
+    expect(m.actions.arrange).toHaveBeenLastCalledWith({ kind: 'let-be' });
+    show(choosing);
+    key('Escape');
+    expect(m.actions.arrange).toHaveBeenLastCalledWith({ kind: 'done' });
+  });
+
+  test('reads out each answer, and a place only when the player stepped to it', async () => {
+    const m = mount({ arranging: holding });
+    const live = async () => {
+      await Promise.resolve();
+      return m.host.querySelector('.nd-sr-only[role="status"]')!.textContent;
+    };
+    show({ ...holding, note: 'placed' });
+    expect(await live()).toContain('Low shelf. In place.');
+    // A dog walks off a square: more places, nothing said.
+    show({ ...holding, note: 'placed', held: { ...holding.held!, place: { number: 2, of: 3 } } });
+    expect(await live()).not.toContain('Place 2');
+    click(byTestId(m.host, 'arrange-next'));
+    show({ ...holding, note: 'placed', held: { ...holding.held!, place: { number: 3, of: 3 } } });
+    expect(await live()).toContain('Place 3 of 3');
+  });
+
+  test('every line reads gently', () => {
+    for (const { path, text } of collectStrings(en.arrange)) expect(lintText(text), path).toEqual([]);
+  });
+});

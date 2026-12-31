@@ -4,7 +4,7 @@
  * and no sky, star or time symbols near a dog (the red-flag checklist, section 8.1).
  */
 import type { LucideIcon } from 'lucide-preact';
-import { Droplet, Hand, HandHeart, HandHelping, Soup, Volleyball } from 'lucide-preact';
+import { Armchair, ChevronLeft, Droplet, Hand, HandHeart, HandHelping, Package, RotateCw, Soup, Volleyball } from 'lucide-preact';
 import { h } from 'preact';
 
 /** Beside the focus-only Pet button for each dog. */
@@ -23,4 +23,12 @@ export const CARE_ICONS = {
   water: Droplet,
   toy: Volleyball,
   call: Hand,
+} as const satisfies Record<string, LucideIcon>;
+
+/** Arranging the room: its entry in the Care drawer, then the steps in its tray. */
+export const ARRANGE_ICONS = {
+  open: Armchair,
+  back: ChevronLeft,
+  turn: RotateCw,
+  putAway: Package,
 } as const satisfies Record<string, LucideIcon>;

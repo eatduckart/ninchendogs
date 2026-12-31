@@ -731,6 +731,55 @@ svg { flex: none; }
   .nd-picker > .nd-picker-sized { padding-inline: 1px; }
 }
 
+/* ---------- Arranging the room (gate G15): the tray in Care's place ---------- */
+
+/* The last choice in the Care drawer, on a row of its own. */
+.nd-tray .nd-arrange-open { grid-column: 1 / -1; flex-direction: row; gap: 8px; min-height: 48px; }
+.nd-tray .nd-arrange-open svg { width: 22px; height: 22px; }
+
+.nd-arrange { gap: 8px; }
+.nd-arrange-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.nd-arrange-top p { display: flex; flex-direction: column; min-width: 0; padding-inline-start: 4px; }
+.nd-arrange-top .nd-button { flex: none; }
+.nd-arrange-name { font-weight: 650; line-height: 1.25; }
+/* Two lines of help fit without moving the buttons or the room. */
+.nd-arrange-line {
+  display: flex;
+  align-items: center;
+  min-height: 2.5em;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: var(--type-status-helper-weight);
+  line-height: 1.25;
+}
+
+/* Two rows of buttons, or as much of the list: the tray keeps one height, so the room keeps still. */
+.nd-arrange-body { display: flex; flex-direction: column; gap: 8px; min-height: 104px; }
+.nd-arrange-row { display: flex; gap: 8px; }
+.nd-arrange .nd-care { flex: 1 1 0; flex-direction: row; gap: 4px; min-height: 48px; padding: 4px 6px; font-size: 0.9375rem; }
+.nd-arrange .nd-care svg { width: 20px; height: 20px; }
+.nd-arrange .nd-care[aria-disabled="true"] { cursor: default; color: var(--muted-foreground); border-style: dashed; }
+.nd-arrange .nd-arrange-place { flex-grow: 1.4; border-color: var(--primary); border-width: 2px; }
+.nd-arrange-pieces {
+  flex-flow: row wrap;
+  align-content: flex-start;
+  max-height: 104px;
+  /* Room for the focus ring inside the scrolling edge. */
+  margin: -5px;
+  padding: 5px;
+  box-sizing: content-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nd-arrange-pieces li { display: flex; flex: 1 0 auto; min-width: calc(33% - 8px); max-width: 100%; }
+.nd-arrange-pieces .nd-care { flex-direction: column; gap: 0; }
+/* With enlarged text the buttons wrap whole, and the drawer itself scrolls. */
+@container (width < 17rem) {
+  .nd-arrange-row { flex-wrap: wrap; }
+  .nd-arrange .nd-arrange-row .nd-care { flex-basis: auto; }
+  .nd-arrange-pieces { max-height: none; }
+}
+
 /* ---------- Marks ---------- */
 
 /* Every dog's mark sits on the same cool, muted plate, so a white coat still reads on cream

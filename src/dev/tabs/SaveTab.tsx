@@ -5,6 +5,7 @@
  * so a sandbox save can never be imported into the real one by mistake.
  */
 import { useState } from 'preact/hooks';
+import { gateValue } from '../../config/gates';
 import { saveSlotFor } from '../../save/slot';
 import { en } from '../../strings/en';
 import { readSandbox } from '../cheats';
@@ -67,6 +68,16 @@ export function SaveTab({ hooks, account }: { readonly hooks: DevHooks; readonly
           ) : (
             <button type="button" class="dev-btn" onClick={() => act('Moved to the sandbox save.', () => hooks.enterSandbox())}>
               Move to the sandbox
+            </button>
+          )}
+          {inSandbox && gateValue('home.arrange', true) === 'on' && (
+            <button
+              type="button"
+              class="dev-btn"
+              data-testid="dev-pieces"
+              onClick={() => act('One more of each piece is in the sandbox.', () => hooks.tryPieces())}
+            >
+              Add one of each piece
             </button>
           )}
           <button type="button" class="dev-btn" onClick={refresh}>
