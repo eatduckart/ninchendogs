@@ -805,13 +805,15 @@ describe('the camera while a toss is in the air', () => {
     expect(director.framing).toEqual(at);
   });
 
-  it.each([[1280, 800], [1600, 900], [1024, 768]])('on a wide screen (%i x %i) keeps the feet of a dog trotting to the front above the caption line, a toss holding the view or not', (w, h) => {
+  it.each([[1280, 800], [1600, 900], [1024, 768]])('on a wide screen (%i x %i) keeps the feet of a dog trotting to the front above 0.87 of the height, a toss holding the view or not, also with the Pet and Call keys on top', (w, h) => {
     const wide = w / h;
-    for (const from of [0.2, 0.45, 0.6]) for (const heldFor of [0, 0.3, 0.6, 0.9, 1.2]) {
+    const lows = new Map<number, number>();
+    for (const topPx of [52, 104]) for (const from of [0.2, 0.45, 0.6]) for (const heldFor of [0, 0.3, 0.6, 0.9, 1.2]) {
+      const hud = { heightPx: h, topPx, bottomPx: 108 };
       const director = createCameraDirector();
       let runner = { x: -0.35, z: from, y: 0, height: 0.5, radius: 0.22 };
       const other = { x: 0.35, z: 0.1, y: 0, height: 0.375, radius: 0.207 };
-      const step = (hold: boolean) => director.step({ aspect: wide, layout: HOME, subjects: [runner, other], dt: 1 / 60, reducedMotion: false, hold });
+      const step = (hold: boolean) => director.step({ aspect: wide, layout: HOME, subjects: [runner, other], dt: 1 / 60, reducedMotion: false, hold, hud });
       for (let i = 0; i < 900; i++) step(false);
       expect(director.framing.zoom, 'near enough for the front edge to come quickly').toBeLessThan(0.3);
       let last = step(heldFor > 0), velocity = { x: 0, y: 0, z: 0 }, lowest = 0, jolt = 0;
@@ -828,7 +830,10 @@ describe('the camera while a toss is in the air', () => {
       }
       expect(lowest, `from ${from}, held for ${heldFor} s`).toBeLessThan(FOLLOW.safe.bottom + 0.01);
       expect(jolt, `from ${from}, held for ${heldFor} s`).toBeLessThan(0.25);
+      lows.set(topPx, Math.max(lows.get(topPx) ?? 0, lowest));
     }
+    // Controls along the top take none of the floor kept clear at the bottom.
+    expect(lows.get(104)! - lows.get(52)!).toBeLessThan(0.002);
   });
 
   it('does not give way for the controls: a line or a tray that grows during a flight leaves the held picture alone', () => {

@@ -23,9 +23,11 @@
  * drags a toy; once a toss is asked for the camera comes to rest where it is, and it holds that view
  * until the toy is down. Then it follows the dogs again as usual. It never stops dead: a hold that
  * finds it moving brakes within its calm bound. A hold gives way when a dog reaches the edge of the
- * picture: the follow goes on at its calm pace until every dog is well inside again. A fold or rotation while a toy flies cuts to the
- * whole floor of the new shape, so wherever the toy was going stays in view. (It can also ease out to
- * the whole floor, CameraFrame.widen: the toss view until 2026-12-31. The game no longer asks for it.)
+ * picture, and on a screen wider than tall a little before it at the bottom (WIDE_FLOOR): the follow
+ * goes on at its calm pace until every dog is well inside again. A fold or rotation while a toy flies
+ * cuts to the whole floor of the new shape, so wherever the toy was going stays in view. (It can also
+ * ease out to the whole floor, CameraFrame.widen: the toss view until 2026-12-31. The game no longer
+ * asks for it.)
  *
  * Pure: the same numbers drive the Babylon camera and the tests.
  */
@@ -643,10 +645,14 @@ export function roomFraming(near: CameraFit, far: CameraFit, aspect: number, lay
 /**
  * On a screen wider than tall the nearest view stands low and close: a dog trotting to the front edge
  * goes down the picture by about a fifth of its height a second, sooner than the view can start back.
- * There the follow keeps this much more floor below the dogs (a share of the height), goes by a dog's
- * pace of the last moment, and looks ahead for them while a toss holds the view too.
+ * Two things answer that there. The follow keeps this much more floor below the dogs (a share of the
+ * height) wherever the controls at the bottom leave its usual edge, whatever grows along the top; taller
+ * ones already keep more. And, whatever the controls, it goes by a dog's pace averaged once, not twice.
+ * A held view gives way at that same line, but for a dog as it stands. Were it to look ahead as the
+ * follow does, it would move in more flights and more often draw the toy across a dog. (The frame a toss
+ * is judged in, sim/tossPath FRAME, and the robot player's own view keep FOLLOW's edge.)
  */
-const WIDE_FLOOR = 0.02;
+export const WIDE_FLOOR = 0.02;
 
 /** Closer to the goal than this (and slower), an eased value has arrived. */
 const SETTLED_EPS = 1e-4;
@@ -772,9 +778,11 @@ export interface CameraFrame {
    * was judged with that resting place in view, see tossCameraOf). A new screen shape cuts to the
    * whole-floor framing of the new shape, so wherever the toy was going stays in view.
    *
-   * The dogs come first: once one of them reaches the follow's own safe edge (FOLLOW.safe; controls
-   * that grow do not count), the hold gives way. The view follows on within the usual calm bounds, with
-   * every dog and the `landing` places in it and never nearer, until it rests; then it holds there.
+   * The dogs come first: once one of them reaches the follow's own safe edge, the hold gives way. That
+   * is FOLLOW.safe (controls that grow do not count), and on a screen wider than tall WIDE_FLOOR sooner
+   * at the bottom while the controls there have their usual size. The view follows on within the usual
+   * calm bounds, with every dog and the `landing` places in it and never nearer, until it rests; then
+   * it holds there.
    */
   readonly hold?: boolean;
   /** Where the tossed toys in the air come down: kept in the picture when a hold gives way. */
@@ -954,16 +962,20 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
       }
       const { near, far, room, reach } = fitsFor(a, frame.layout);
       const wide = a > 1;
-      // Controls taller than usual already keep more floor clear.
-      const follows = wide && bounds === options ? onWide : options;
-      const safe = bounds === options ? follows.safe : bounds.safe;
+      // Measured at the bottom alone: a notice or the Pet and Call keys along the top leave this floor
+      // be, and controls taller than usual at the bottom already keep more of it clear.
+      const follows = wide && bounds.safe.bottom > onWide.safe.bottom ? onWide : options;
+      const edges = follows === options ? bounds : bounds === options ? onWide
+        : { ...bounds, safe: { ...bounds.safe, bottom: onWide.safe.bottom }, lowLine: onWide.lowLine };
+      const { safe } = edges;
       const dt = Math.min(0.1, Math.max(0, frame.dt));
       const reduced = frame.reducedMotion;
       // Leaving reduced motion, the camera aims afresh from where the camera stands.
       if (wasReduced === true && !reduced) goal = null;
       wasReduced = reduced;
       // Each dog's pace, averaged twice over a moment (a back-and-forth shuffle cancels out, a
-      // steady walk comes through), and where it is heading: kept on the floor.
+      // steady walk comes through; on a wide screen once, which tells a trot sooner), and where it is
+      // heading: kept on the floor.
       const same = !snapNext && paces.length === frame.subjects.length;
       const blend = 1 - Math.exp(-dt / options.paceTime);
       paces = frame.subjects.map((s, i) => {
@@ -987,7 +999,7 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
       const points = framed.flatMap((s) => subjectPoints(s));
       wideAsked = reduced || !!frame.widen;
       if (!frame.hold || snapNext || reduced || !goal) givingWay = false;
-      else if (!inside(blendFit(near, far, zoom.value, slide.value, rise.value), a, wide ? points : frame.subjects.flatMap((s) => subjectPoints(s)), follows.safe)) givingWay = true;
+      else if (!inside(blendFit(near, far, zoom.value, slide.value, rise.value), a, frame.subjects.flatMap((s) => subjectPoints(s)), follows.safe)) givingWay = true;
       else if (zoom.velocity === 0 && slide.velocity === 0 && rise.velocity === 0
         && zoom.value === goal.zoom && slide.value === goal.pan && rise.value === goal.lift) givingWay = false;
       if ((frame.hold || frame.still) && !givingWay && !snapNext && !reduced && goal) {
@@ -1035,7 +1047,7 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         // Giving way under a toy in the air, the places it comes down count too, and the view never comes nearer.
         const kept = givingWay ? [...framed, ...(frame.landing ?? []).map(landingSubject)] : framed;
         const follow = followFraming(near, far, a, frame.layout, kept, follows);
-        const nearest = bounds === options ? follow : aboveHud(follow, near, far, a, frame.layout, kept.flatMap((s) => subjectPoints(s)), bounds);
+        const nearest = bounds === options ? follow : aboveHud(follow, near, far, a, frame.layout, kept.flatMap((s) => subjectPoints(s)), edges);
         const needed = givingWay && nearest.zoom < zoom.value ? { ...nearest, zoom: zoom.value } : nearest;
         if (givingWay) closerFor = offCentreFor = 0;
         if (!goal || snapNext) {
@@ -1135,7 +1147,7 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
         // the view is still wide. Ease toward the clear height at the zoom we have reached.
         const returning = !forToss && bounds !== options && zoom.value > goal.zoom;
         const liftGoal = returning
-          ? aboveHud({ ...goal, zoom: zoom.value }, near, far, a, frame.layout, points, bounds).lift
+          ? aboveHud({ ...goal, zoom: zoom.value }, near, far, a, frame.layout, points, edges).lift
           : from && share < 1 ? lerp(from.lift, goal.lift, share) : goal.lift;
         // The slide, in metres, toward the goal's slide, but never asked past what the framing here
         // may show; should the view widen faster than the slide comes in, the frame's edge holds at

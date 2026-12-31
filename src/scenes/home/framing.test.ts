@@ -177,7 +177,7 @@ describe('the follow camera', () => {
       const label = `seed ${seed}, ${kind}`;
       if (kind === 'sleepy') expect(napped, `${label}: the dogs nap in their spots`).toBeGreaterThan(5);
       expect(off, `${label}: ${what.join('; ')}`).toBe(0);
-      // Held for a toss: 0 s in 34 of these 35 runs and 0.2 s in one, with toys thrown every few seconds (2026-12-31).
+      // Held for a toss: 0 s in 45 of these 46 runs and 0.2 s in one, with toys thrown every few seconds (2026-12-31).
       expect(heldOff, `${label}, while a toss holds the view`).toBeLessThan(0.3);
       // The dogs' feet stay clear of the Care button (a hair of give while the view catches up).
       expect(lowest, label).toBeLessThan(FOLLOW.safe.bottom + 0.01);
@@ -188,7 +188,7 @@ describe('the follow camera', () => {
       expect(fastest, label).toBeLessThan(3.6);
       expect(jolt, label).toBeLessThan(0.25);
     }
-    // (Seven stretches of 150 s of the whole sim: given time when the machine runs every suite at once.)
+    // (Seven stretches of 150 s of the whole sim, eighteen on the wide screen: given time when the machine runs every suite at once.)
   }, 120_000);
 
   it.each(SCREENS)('keeps both dogs on screen with reduced motion on, without moving by itself, on %i x %i', (w, h) => {
