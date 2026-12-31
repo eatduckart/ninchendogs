@@ -38,7 +38,7 @@ export function useHudInsets(actions: GameActions, careOpen: boolean, tossing: b
     const care = root.querySelector('.nd-care-area');
     if (!app || !column || !bar || !caption || !care) return;
 
-    // Keep the height of the open tray while the camera widens and the toy flies.
+    // Keep the height of the open tray while a toss is on its way and the toy flies.
     let trayHeight = 0;
     let tray: { copy: HTMLElement; width: number; base: number } | undefined;
     let last: HudInsets | undefined;
