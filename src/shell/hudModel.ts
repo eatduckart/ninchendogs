@@ -68,6 +68,8 @@ export function patchHud(hud: HudModel, patch: Partial<HudModel>): HudModel {
     phase: patch.phase ?? hud.phase,
     features: patch.features ?? hud.features,
     shop: patch.shop === undefined || sameShop(patch.shop, hud.shop) ? hud.shop : patch.shop,
+    canArrange: patch.canArrange ?? hud.canArrange,
+    arranging: patch.arranging === undefined || sameArranging(patch.arranging, hud.arranging) ? hud.arranging : patch.arranging,
     closeUp: patch.closeUp === undefined ? hud.closeUp : patch.closeUp,
     waterLevel: patch.waterLevel === undefined ? hud.waterLevel : patch.waterLevel,
     progress: patch.progress ?? hud.progress,
@@ -80,6 +82,7 @@ export function patchHud(hud: HudModel, patch: Partial<HudModel>): HudModel {
   };
   const same = next.phase === hud.phase && next.progress === hud.progress && next.caption === hud.caption
     && next.features === hud.features && next.shop === hud.shop
+    && next.canArrange === hud.canArrange && next.arranging === hud.arranging
     && next.closeUp === hud.closeUp && next.waterLevel === hud.waterLevel
     && next.dogs === hud.dogs && next.roster === hud.roster && next.careMoments === hud.careMoments
     && next.pendingToys === hud.pendingToys && next.tossViewActive === hud.tossViewActive;
@@ -89,6 +92,11 @@ export function patchHud(hud: HudModel, patch: Partial<HudModel>): HudModel {
 function sameShop(a: HudModel['shop'], b: HudModel['shop']): boolean {
   return a === b || (!!a && !!b && a.visit === b.visit && a.balance === b.balance
     && ITEM_IDS.every((id) => a.owned[id] === b.owned[id]));
+}
+
+/** Plain data in a fixed order, so equal text is an equal view. */
+function sameArranging(a: HudModel['arranging'], b: HudModel['arranging']): boolean {
+  return a === b || (!!a && !!b && JSON.stringify(a) === JSON.stringify(b));
 }
 
 function sameRoster(a: HudModel['roster'], b: HudModel['roster']): boolean {

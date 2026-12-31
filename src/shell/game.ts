@@ -583,6 +583,7 @@ export function createGame(deps: GameDeps): Game {
     },
     // Until the shop is connected there is no offer to accept.
     buyPiece: () => false,
+    arrange: () => undefined,
     setWhoIsHome,
     careOpened() {
       intents.push({ kind: 'care-open' });
