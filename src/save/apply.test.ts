@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SimEvent } from '../sim/types';
-import { applyEvents, chooseOutfit, earn, markSeen, outfitChoice } from './apply';
+import { MAX_OWNED } from '../game/items';
+import { addPiece, applyEvents, chooseOutfit, earn, markSeen, outfitChoice } from './apply';
 import { COUNTER_KEYS, randomEvents, randomSave, seeded, upTo } from './fixtures';
 import { canonicalJson, dogEntry, emptySave, parseSave } from './schema';
 import type { Save } from './types';
@@ -34,6 +35,28 @@ describe('earning from completed player actions', () => {
       expect(parseSave(next)).not.toBeNull();
       if (saved.earned === Number.MAX_SAFE_INTEGER) expect(next).toBe(saved);
     }
+  });
+});
+
+describe('one accepted piece', () => {
+  it('adds one copy and its payment to whatever record it is given', () => {
+    const fresh = start();
+    const first = addPiece(fresh, 'linen-box', 4, 2_000);
+    expect(first).toEqual({ ...withWallet(fresh), owned: { 'linen-box': { count: 1, paid: 4 } }, updatedAt: 2_000 });
+    expect(parseSave(first)).toEqual(first);
+    expect(fresh.schema).toBe(1);
+    const owned = { 'linen-box': { count: 6, paid: 17 }, 'later-piece': { count: 2, paid: 9 } };
+    const held = { ...first, earned: 40, owned, placement: { chosenAt: 12, placed: [] } };
+    expect(addPiece(held, 'linen-box', 4, 1_000)).toEqual({
+      ...held, owned: { ...owned, 'linen-box': { count: 7, paid: 21 } },
+    });
+  });
+
+  it('returns the very same record at the limit, with no payment', () => {
+    const full = { ...withWallet(start()), owned: { 'book-stack': { count: MAX_OWNED, paid: 297 } } };
+    expect(addPiece(full, 'book-stack', 3, 2_000)).toBe(full);
+    const room = { ...full, owned: { 'book-stack': { count: MAX_OWNED - 1, paid: 294 } } };
+    expect(addPiece(room, 'book-stack', 3, 1_000)).toEqual(full);
   });
 });
 

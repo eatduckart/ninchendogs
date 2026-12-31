@@ -412,7 +412,10 @@ describe('the player\'s view, as a toss is sent with it', () => {
     expect(worstChange).toBeLessThan(3 * 6);
     expect(Math.hypot(last.x - resting.x, last.y - resting.y, last.z - resting.z)).toBeLessThan(0.03);
     const at = drawn(home);
-    for (let i = 0; i < 30; i++) home.frameCamera(apart, 1 / 60, false, toss(true));
+    for (let i = 0; i < 30; i++) home.frameCamera(subjects, 1 / 60, false, toss(true));
+    expect(drawn(home)).toEqual(at);
+    // Standing still for a toss to be judged, it stays wherever the dogs go.
+    for (let i = 0; i < 30; i++) home.frameCamera(apart, 1 / 60, false, toss(false, false, true));
     expect(drawn(home)).toEqual(at);
     // Under reduced motion it holds one framing: nothing to ease to.
     home.frameCamera(subjects, 1 / 60, true);

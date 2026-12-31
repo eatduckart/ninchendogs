@@ -9,12 +9,14 @@ import { DEFAULT_SETTINGS, type Settings } from '../config/settings';
 import type { DogPack } from '../dogs/types';
 import type { GameView, GameViewOptions } from '../engine/types';
 import { attachGestures } from '../input/gestures';
-import { applyEvents } from '../save/apply';
+import { addPiece, applyEvents } from '../save/apply';
+import { connectSaveDb } from '../save/db';
 import { exportText, parseExportText } from '../save/exportFile';
 import { emptySave } from '../save/schema';
-import { openMemoryStore } from '../save/store';
+import { openMemoryStore, openSaveStore, type SaveStore } from '../save/store';
 import * as sim from '../sim';
 import { fakePack } from '../sim/testing';
+import { PIECES } from '../game/items';
 import { usableCamera } from '../sim/tossPath';
 import type { Intent, SimContext, World } from '../sim/types';
 import { en } from '../strings/en';
@@ -22,7 +24,7 @@ import type { HudModel } from '../ui/types';
 import { createGame, type Game, type GameDeps } from './game';
 import { BOOTING_HUD } from './hudModel';
 import { createSaveSession, type SaveSession } from './saveSession';
-import { TOSS_STILL_WAIT_MS, TOSS_VIEW_WAIT_MS } from './tossQueue';
+import { TOSS_STILL_WAIT_MS } from './tossQueue';
 
 const created: {
   view: GameView;
@@ -104,14 +106,16 @@ interface Harness {
 let frameCallback: FrameRequestCallback | null = null;
 let clock = 0;
 
-async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, arrangement, packs = PACKS }: {
+async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, arrangement, onPieceBought, store, packs = PACKS }: {
   waitForPhase?: boolean;
   arrangement?: GameDeps['arrangement'];
+  onPieceBought?: GameDeps['onPieceBought'];
+  store?: SaveStore;
   packs?: readonly DogPack[];
 } = {}): Promise<Harness> {
   const hud = signal<HudModel>(BOOTING_HUD);
   const settings = signal({ ...DEFAULT_SETTINGS, ...initial });
-  const session = createSaveSession(openMemoryStore(emptySave('device-a', 'build-1', 0), writer), writer);
+  const session = createSaveSession(store ?? openMemoryStore(emptySave('device-a', 'build-1', 0), writer), writer);
   const audio = { unlock: vi.fn(), applySettings: vi.fn(), play: vi.fn(), startMusic: vi.fn(), stopMusic: vi.fn(), suspend: vi.fn(), resume: vi.fn() };
   const canvas = document.createElement('canvas');
   const fresh = vi.fn(() => document.createElement('canvas'));
@@ -123,6 +127,7 @@ async function harness(initial: Partial<Settings> = {}, { waitForPhase = true, a
     audio,
     saves: Promise.resolve(session),
     arrangement,
+    onPieceBought,
     packs: () => packs,
     quality: () => {
       const chosen = settings.peek().quality;
@@ -314,13 +319,12 @@ describe('hand lifts in the ordinary room', () => {
     expect(ends[0]).toEqual(ends[1]);
   });
 
-  // Same-view roster changes can keep a previous key timer (2026-12-26).
-  // Check the intent sequence again when that timer changes on main.
+  // A key's timer stays behind with the home it was pressed in (issue 55, S36).
   it.each([
-    { keyAt: 30, extend: false, endAt: 120 }, // 400 ms into the hand stroke.
-    { keyAt: 80, extend: false, endAt: 170 }, // More than 1.2 s into it.
-    { keyAt: 30, extend: true, endAt: 182 },
-  ])('keeps a pending key out of a new hand stroke through frame $endAt', async ({ keyAt, extend, endAt }) => {
+    { keyAt: 30, again: false }, // Its end would have come 400 ms into the hand stroke.
+    { keyAt: 80, again: false }, // Or more than 1.2 s into it.
+    { keyAt: 30, again: true },
+  ])('a key from the earlier home leaves the next clear stroke alone (key at frame $keyAt, pressed again here $again)', async ({ keyAt, again }) => {
     const r = await room();
     r.hand(b, 'start');
     r.frames(1, keyAt);
@@ -329,30 +333,32 @@ describe('hand lifts in the ordinary room', () => {
     r.hand(b, 'end', 'lift');
     r.game.actions.setWhoIsHome([a]);
     r.frames(91, 92);
-    if (extend) r.game.actions.pet(a);
+    if (again) r.game.actions.pet(a);
     r.frames(93, 96);
     expect(r.lifts()).toEqual([]);
     r.hand(a, 'start');
-    r.frames(97, endAt - 1);
+    r.frames(97, 181);
     const ends = () => sentIntents().filter(i => i.kind === 'pet' && i.phase === 'end');
     expect(ends()).toHaveLength(0);
-    r.frames(endAt, endAt + 1);
-    expect(ends()).toHaveLength(1);
+    r.frames(182, 183);
+    expect(ends()).toHaveLength(again ? 1 : 0);
     r.hand(a, 'move');
-    r.frames(endAt + 2, 186);
+    r.frames(184, 186);
     r.hand(a, 'end', 'lift');
     r.frames(187, 192);
-    expect(r.lifts()).toEqual([]);
+    // A key pressed in this home still overlaps the hand, so that stroke stays quiet.
+    const first = again ? [] : [[a, 1500]];
+    expect(r.lifts()).toEqual(first);
 
     // Both endpoints of this next stroke fall on whole milliseconds.
     r.hand(a, 'start');
     r.frames(193, 282);
     r.hand(a, 'end', 'lift');
     r.frames(283, 286);
-    expect(r.lifts()).toEqual([[a, 1500]]);
+    expect(r.lifts()).toEqual([...first, [a, 1500]]);
   });
 
-  it('keeps the guest input sequence when an old key ends under a new hand', async () => {
+  it('keeps the guest input sequence to the new hand alone after an earlier key', async () => {
     const r = await room(false);
     r.game.actions.pet(a);
     r.frames(1, 6);
@@ -366,11 +372,11 @@ describe('hand lifts in the ordinary room', () => {
     r.frames(103, 110);
     expect(r.calls.every(args => args.length === 4)).toBe(true);
     expect(sentIntents().filter(i => i.kind === 'pet').map(i => [i.phase, i.strokeSpeed])).toEqual([
-      ['start', 120], ['start', 80], ['end', 120], ['move', 80], ['end', 80],
+      ['start', 120], ['start', 80], ['move', 80], ['end', 80],
     ]);
   });
 
-  it('keeps an earlier key separate even if a hand from that home lifts first', async () => {
+  it('lets an earlier key go with its home once a hand from there lifts', async () => {
     const r = await room();
     r.hand(a, 'start');
     r.frames(1, 80);
@@ -383,11 +389,11 @@ describe('hand lifts in the ordinary room', () => {
     r.frames(97, 186);
     r.hand(a, 'end', 'lift');
     r.frames(187, 192);
-    expect(r.lifts()).toEqual([]);
+    expect(r.lifts()).toEqual([[a, 1500]]);
 
     r.game.actions.pet(a);
     r.frames(193, 286);
-    expect(r.lifts()).toEqual([[a, 1500]]);
+    expect(r.lifts()).toEqual([[a, 1500], [a, 1500]]);
   });
 
   it.each([
@@ -431,6 +437,72 @@ describe('hand lifts in the ordinary room', () => {
     r.hand(b, 'end', 'lift');
     r.frames(91, 96);
     expect(r.lifts()).toEqual([[a, 1200]]);
+  });
+});
+
+describe('a Pet key still counting when who is home changes', () => {
+  const dog = PACKS[1].id;
+  const CHANGE = 90;
+  const HAND = 96;
+  const LIFT = HAND + 90;
+
+  /** The key at one frame, the group at another, then one hand stroke of 1.5 s, at 60 frames a second. */
+  async function stroke({ key, change = true, devMode = false }: { key: number | null; change?: boolean; devMode?: boolean }) {
+    const { game } = await harness({ devMode });
+    const under: { contact: boolean; pats: number; care: number }[] = [];
+    for (let f = 0; f <= LIFT + 6; f++) {
+      if (f === key) game.actions.pet(dog);
+      if (f === CHANGE && change) game.actions.setWhoIsHome([dog]);
+      const at = f - HAND;
+      const send = (phase: 'start' | 'move' | 'end') => gestureSink!({ kind: 'pet', dog, phase, region: 'back', strokeSpeed: 80 });
+      if (at === 0) send('start');
+      else if (f === LIFT) send('end');
+      else if (at > 0 && f < LIFT && at % 6 === 0) send('move');
+      const before = vi.mocked(sim.stepWorld).mock.results.length;
+      frameCallback?.(f * 1000 / 60);
+      if (at < 0 || f >= LIFT) continue;
+      for (const { value } of vi.mocked(sim.stepWorld).mock.results.slice(before)) {
+        const world = value as World;
+        under.push({
+          contact: world.dogs[dog]!.petting !== null,
+          pats: world.events.filter(e => e.kind === 'cue' && e.cue === 'pat').length,
+          care: world.playerCare ?? 0,
+        });
+      }
+    }
+    expect(created).toHaveLength(1);
+    const touched = under.slice(under.findIndex(s => s.contact));
+    const sum = (of: 'pats' | 'care') => under.reduce((total, s) => total + s[of], 0);
+    return { without: touched.filter(s => !s.contact).length, pats: sum('pats'), care: sum('care') };
+  }
+
+  it.each([
+    { name: 'no key', key: null },
+    { name: 'a key 1 s before', key: 30 },
+    { name: 'a key 0.17 s before', key: 80 },
+  ])('one hand stroke is one stroke from touch to lift · $name', async ({ key }) => {
+    expect(await stroke({ key })).toEqual({ without: 0, pats: 1, care: 1 });
+  });
+
+  it('with the group unchanged, a key and a hand on one dog still count as the two strokes they are', async () => {
+    expect(await stroke({ key: 30, change: false })).toMatchObject({ care: 1, pats: 1 });
+  });
+
+  it('a key pressed after the change starts and ends as usual', async () => {
+    const { game } = await harness();
+    const frames = (first: number, through: number) => {
+      for (let f = first; f <= through; f++) frameCallback?.(f * 1000 / 60);
+    };
+    const phases = () => sentIntents().flatMap(i => i.kind === 'pet' ? [i.phase] : []);
+    game.actions.pet(dog);
+    frames(0, 10);
+    game.actions.setWhoIsHome([dog]);
+    frames(11, 20);
+    game.actions.pet(dog);
+    frames(21, 109);
+    expect(phases()).toEqual(['start', 'start']);
+    frames(110, 112);
+    expect(phases()).toEqual(['start', 'start', 'end']);
   });
 });
 
@@ -743,10 +815,13 @@ describe('the running game', () => {
     expect(h.hud.value.caption).toBe(`${PACKS[1].name} picks up the rope toy.`);
   });
 
-  it.each(['off', 'on'] as const)('declines a purchase without a shop reading when both switches are %s', async (value) => {
-    setGateOverride('economy.wallet', value);
+  it.each([
+    ['off', 'off'], ['on', 'off'], ['off', 'on'],
+  ] as const)('has no shop reading and declines a purchase with the wallet %s and the shop %s', async (wallet, value) => {
+    setGateOverride('economy.wallet', wallet);
     setGateOverride('economy.shop', value);
-    const { game, hud, session } = await harness({ devMode: true });
+    const { game, hud, session, play } = await harness({ devMode: true });
+    play(0.5);
     const before = hud.peek();
     const store = session.active();
     const saved = store.current();
@@ -756,6 +831,235 @@ describe('the running game', () => {
     expect(update).not.toHaveBeenCalled();
     expect(store.current()).toBe(saved);
     expect(hud.peek()).toBe(before);
+    expect('shop' in hud.peek() && hud.peek().shop !== undefined).toBe(false);
+  });
+
+  describe('with the wallet and the shop on', () => {
+    beforeEach(() => {
+      setGateOverride('economy.wallet', 'on');
+      setGateOverride('economy.shop', 'on');
+    });
+    const offerNow = (h: Harness, id: 'linen-box' | 'low-shelf' = 'linen-box') => {
+      const { visit, owned } = h.hud.peek().shop!;
+      return { visit, id, price: PIECES[id].price, owned: owned[id] };
+    };
+
+    it('shows the figure, takes one piece and says where it is, telling arranging once', async () => {
+      const onPieceBought = vi.fn();
+      const h = await harness({ devMode: true }, { onPieceBought });
+      expect(h.hud.peek().shop).toMatchObject({ balance: 10, owned: { 'linen-box': 0 } });
+      const offer = offerNow(h);
+      expect(h.game.actions.buyPiece(offer)).toBe(true);
+      expect(onPieceBought.mock.calls).toEqual([['linen-box']]);
+      // The sheet closes first. The line follows on the next frame.
+      expect(h.hud.peek().caption).toBeNull();
+      expect(h.game.actions.buyPiece(offer)).toBe(false);
+      h.play(0.1);
+      expect(h.hud.peek().caption).toBe(en.shop.inStorage(en.items['linen-box']));
+      expect(h.hud.peek().shop).toMatchObject({ balance: 6, owned: { 'linen-box': 1 } });
+      expect(h.game.actions.buyPiece(offerNow(h, 'low-shelf'))).toBe(false);
+      expect(onPieceBought).toHaveBeenCalledOnce();
+      expect(h.session.active().current()).toMatchObject({ owned: { 'linen-box': { count: 1, paid: 4 } } });
+      expect(h.hud.peek().careMoments).toBe(0);
+    });
+
+    it('says the piece is in storage only once the device holds it', async () => {
+      const store = await openSaveStore('main', writer);
+      const h = await harness({ devMode: true }, { store });
+      const line = en.shop.inStorage(en.items['linen-box']);
+      expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+      // Frames go on while the write is under way. A page closed here could still open without the piece.
+      h.play(1);
+      expect(store.hasUnsavedChanges.peek()).toBe(true);
+      expect(h.hud.peek().caption).not.toBe(line);
+      expect(h.hud.peek().shop).toMatchObject({ balance: 6, owned: { 'linen-box': 1 } });
+      expect((await store.flushDurable()).ok).toBe(true);
+      h.play(0.1);
+      expect(h.hud.peek().caption).toBe(line);
+      expect((await openSaveStore('main', writer)).current()).toMatchObject({ owned: { 'linen-box': { count: 1, paid: 4 } } });
+    });
+
+    it('fills in the figures by itself when the first read of the device ends late', async () => {
+      const earlier = await openSaveStore('main', writer);
+      earlier.update((save) => addPiece(save, 'linen-box', 4, 1_000));
+      expect((await earlier.flushDurable()).ok).toBe(true);
+      let open!: () => void;
+      const late = new Promise<void>((resolve) => { open = resolve; });
+      const store = await openSaveStore('main', {
+        ...writer, openTimeoutMs: 1, connect: (closed) => late.then(() => connectSaveDb(closed)),
+      });
+      const h = await harness({ devMode: true }, { store });
+      h.play(0.3);
+      // No figure yet, so the sheet says so and sells nothing.
+      expect(h.hud.peek().shop!.balance).toBeNull();
+      expect(h.game.actions.buyPiece(offerNow(h))).toBe(false);
+      open();
+      await vi.waitFor(() => expect(store.status.peek()).toBe('saved'));
+      h.play(0.2);
+      expect(h.hud.peek().shop).toMatchObject({ balance: 6, owned: { 'linen-box': 1 } });
+    });
+
+    it('leaves the line out when the home has started again before the write ends', async () => {
+      const store = await openSaveStore('main', writer);
+      const h = await harness({ devMode: true }, { store });
+      expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+      h.game.actions.retryLoad();
+      await store.flushDurable();
+      await vi.waitFor(() => expect(h.hud.peek().phase).toBe('ready'));
+      h.play(0.1);
+      expect(h.hud.peek().caption).not.toBe(en.shop.inStorage(en.items['linen-box']));
+      expect(h.hud.peek().shop).toMatchObject({ owned: { 'linen-box': 1 } });
+    });
+
+    describe('the storage line belongs to the visit the piece was bought in', () => {
+      const line = en.shop.inStorage(en.items['linen-box']);
+      /** Every write is taken back until this is let go, as an interrupted device would. */
+      function interruptWrites(record = '') {
+        const original = IDBObjectStore.prototype.put;
+        return vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, at) {
+          const request = original.call(this, value, at);
+          if (String(at).startsWith(record)) {
+            request.addEventListener('success', () => { try { this.transaction.abort(); } catch { /* Already over. */ } });
+          }
+          return request;
+        });
+      }
+      const changes = {
+        'another player': (h: Harness) => h.session.selectPlayer('main', 'one'),
+        'the same player again': async (h: Harness) => {
+          const away = h.session.selectPlayer('main', 'one');
+          await Promise.all([away, h.session.selectPlayer('main', null)]);
+        },
+        'a sandbox': async (h: Harness) => h.session.enterSandbox(),
+      };
+
+      it.each(['under way', 'waiting for its retry'].flatMap((write) => Object.keys(changes).map((change) => [write, change] as const)))(
+        'stays quiet with the write %s after a change to %s', async (write, change) => {
+          vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+          const store = await openSaveStore('main', writer);
+          const h = await harness({ devMode: true }, { store });
+          const put = write === 'under way' ? null : interruptWrites();
+          expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+          if (put) {
+            await vi.waitFor(() => expect(store.writeFailed.peek()).toBe(true));
+            h.play(0.2);
+            expect(h.hud.peek().caption).not.toBe(line);
+            put.mockRestore();
+          }
+          const changed = changes[change as keyof typeof changes](h);
+          const lines: (string | null)[] = [];
+          for (let i = 0; i < 40 && (i < 5 || store.hasUnsavedChanges.peek()); i++) {
+            h.play(0.1);
+            lines.push(h.hud.peek().caption);
+            await new Promise((resolve) => setTimeout(resolve, 0));
+          }
+          await changed;
+          expect((await store.flushDurable()).ok).toBe(true);
+          h.play(0.3);
+          expect([...lines, h.hud.peek().caption]).not.toContain(line);
+          // The piece itself is safe in the record it was bought for.
+          expect(store.current()).toMatchObject({ owned: { 'linen-box': { count: 1, paid: 4 } } });
+        },
+      );
+
+      it('keeps the line of the player at home when an earlier write ends just then', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const store = await openSaveStore('main', writer);
+        const h = await harness({ devMode: true }, { store });
+        const put = interruptWrites('main:guest:');
+        expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+        await vi.waitFor(() => expect(store.writeFailed.peek()).toBe(true));
+        await h.session.selectPlayer('main', 'one');
+        h.play(0.2);
+        expect(h.game.actions.buyPiece(offerNow(h, 'low-shelf'))).toBe(true);
+        expect((await h.session.real.flushDurable()).ok).toBe(true);
+        put.mockRestore();
+        expect(await store.retryStorage()).toBe(true);
+        h.play(0.2);
+        expect(h.hud.peek().caption).toBe(en.shop.inStorage(en.items['low-shelf']));
+        expect(h.hud.peek().shop).toMatchObject({ balance: 2, owned: { 'linen-box': 0, 'low-shelf': 1 } });
+      });
+
+      it('goes when the player changes while it is on screen', async () => {
+        const store = await openSaveStore('main', writer);
+        const h = await harness({ devMode: true }, { store });
+        expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+        expect((await store.flushDurable()).ok).toBe(true);
+        h.play(0.2);
+        expect(h.hud.peek().caption).toBe(line);
+        await h.session.selectPlayer('main', 'one');
+        h.play(0.2);
+        expect(h.hud.peek().caption).not.toBe(line);
+        expect(h.hud.peek().shop).toMatchObject({ balance: 10, owned: { 'linen-box': 0 } });
+      });
+
+      it('comes at once with a retry in line, and not again when the retry stores the piece', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const store = await openSaveStore('main', writer);
+        const h = await harness({ devMode: true }, { store });
+        const put = interruptWrites();
+        store.update((save) => applyEvents(save, [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 1_000));
+        await vi.waitFor(() => expect(store.writeFailed.peek()).toBe(true));
+        expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+        h.play(0.2);
+        expect(h.hud.peek().caption).toBe(line);
+        h.play(6);
+        expect(h.hud.peek().caption).not.toBe(line);
+        put.mockRestore();
+        expect(await store.retryStorage()).toBe(true);
+        h.play(0.2);
+        expect(h.hud.peek().caption).not.toBe(line);
+      });
+
+      it.each(['held sideways', 'hidden'])('keeps its full time for a player whose page was %s', async (how) => {
+        const store = await openSaveStore('main', writer);
+        const h = await harness({ devMode: true }, { store });
+        const away = (on: boolean) => {
+          if (how === 'hidden') Object.defineProperty(document, 'hidden', { configurable: true, get: () => on });
+          else h.game.setPaused(on);
+        };
+        try {
+          expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+          away(true);
+          expect((await store.flushDurable()).ok).toBe(true);
+          h.game.progressArrived();
+          h.play(10);
+          expect(h.hud.peek().caption).not.toBe(line);
+          away(false);
+          h.play(0.3);
+          expect(h.hud.peek().caption).toBe(line);
+          h.play(2);
+          expect(h.hud.peek().caption).toBe(line);
+          h.play(4);
+          expect(h.hud.peek().caption).not.toBe(line);
+        } finally {
+          Reflect.deleteProperty(document, 'hidden');
+        }
+      });
+    });
+
+    it('reads the figures again at once after an offer from an earlier visit', async () => {
+      const h = await harness({ devMode: true });
+      const offer = offerNow(h);
+      await h.session.selectPlayer('main', 'one');
+      expect(h.game.actions.buyPiece(offer)).toBe(false);
+      expect(h.hud.peek().shop!.visit).not.toBe(offer.visit);
+      expect(h.game.actions.buyPiece(offerNow(h))).toBe(true);
+    });
+
+    it('takes nothing while the home is not on screen, and clears the reading if a switch goes off', async () => {
+      const h = await harness({ devMode: true });
+      const offer = offerNow(h);
+      setGateOverride('economy.shop', 'off');
+      h.game.actions.retryLoad();
+      expect(h.hud.peek()).toMatchObject({ phase: 'loading', shop: null });
+      expect(h.game.actions.buyPiece(offer)).toBe(false);
+      await vi.waitFor(() => expect(h.hud.peek().phase).toBe('ready'));
+      h.play(0.3);
+      expect(h.hud.peek().shop).toBeNull();
+      expect(h.game.actions.buyPiece(offer)).toBe(false);
+      expect(h.session.active().current().schema).toBe(1);
+    });
   });
 
   it('keeps the first shape when earning is off and still records progress', async () => {
@@ -1110,24 +1414,49 @@ describe('the running game', () => {
         return h;
       };
 
-      it('lets a guest drag a toy even with the button option stored', async () => {
+      it('lets a guest drag a toy even with the button option stored, and throws it on the next step', async () => {
         setGateOverride('play.dragToss', 'button');
         const h = await harness();
         h.play(0.1);
         const { view, toyInHand } = created[0];
+        // The camera is still easing after the dogs.
         vi.mocked(view.tossViewReady).mockReturnValue(false);
         expect(drag()).toBeDefined();
         drag()!.aiming('ball');
         expect(toyInHand!('ball')).toBe(true);
+        h.play(0.2);
+        expect(asked(view)).toBe('follow');
         gestureSink?.(lift);
         drag()!.aiming(null);
-        h.play(0.2);
-        expect(asked(view)).toBe('widen');
         expect(tosses()).toEqual([]);
-        vi.mocked(view.tossViewReady).mockReturnValue(true);
-        h.play(0.3);
+        h.play(1 / 60);
         expect(tosses()).toEqual([{ ...lift, camera: view.tossCamera() }]);
         expect(toyInHand!('ball')).toBe(false);
+      });
+
+      it.each([[60, 1], [120, 2]])('has a released toy leave the hand within one sim step at %i Hz, with the camera still moving', async (hz, most) => {
+        const h = await start();
+        const { view, toyInHand } = created[0];
+        vi.mocked(view.tossViewReady).mockReturnValue(false);
+        vi.mocked(view.tossCamera).mockReturnValue({ aspect: 0.5, zoom: 0.96, pan: 0.02, goal: { zoom: 1, pan: 0 } });
+        const frame = () => h.play(1 / hz, 1000 / hz);
+        drag()!.aiming('ball');
+        for (let i = 0; i < 20; i++) frame();
+        const from = h.game.dev.world().tick;
+        gestureSink?.(lift);
+        drag()!.aiming(null);
+        // Before 2026-12-31 this waited for the whole-floor view: 40 to 180 frames, 7 s at most.
+        let frames = 0;
+        while (!h.game.dev.world().toys.ball?.inFlight && frames < 8 * hz) {
+          frame();
+          frames++;
+        }
+        expect(frames).toBeLessThanOrEqual(most);
+        const world = h.game.dev.world();
+        expect(world.tick - from).toBe(1);
+        expect(world.toys.ball!.inFlight!.startedAt).toBeCloseTo(world.t, 9);
+        expect(toyInHand!('ball')).toBe(false);
+        expect(vi.mocked(view.askTossView).mock.calls.some(([ask]) => ask === 'widen')).toBe(false);
       });
 
       it('keeps the button path alone when chosen in dev mode', async () => {
@@ -1141,22 +1470,19 @@ describe('the running game', () => {
         expect(asked(created[0].view)).toBe('follow');
       });
 
-      it('keeps the flick aim through widening and a fold without adding distance again', async () => {
+      it('keeps the flick aim through a fold without adding distance again', async () => {
         const h = await start();
         const { view, canvas } = created[0];
         vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 780));
-        vi.mocked(view.tossViewReady).mockReturnValue(false);
         drag()!.aiming('ball');
         h.play(0.2);
         const target = drag()!.floorAt(195, 420, { dx: 55, dy: 0, metres: 0.4 })!;
         expect(target.x).toBeCloseTo(0.4);
         expect(target.z).toBe(drag()!.floorAt(195, 420)!.z);
+        vi.mocked(view.tossCamera).mockReturnValue({ aspect: 0, zoom: 1, pan: 0, goal: null });
         gestureSink?.({ ...lift, to: target, aim: target });
         drag()!.aiming(null);
-        h.play(0.2);
-        vi.mocked(view.tossCamera).mockReturnValue({ aspect: 0, zoom: 1, pan: 0, goal: null });
-        vi.mocked(view.tossViewReady).mockReturnValue(true);
-        h.play(0.15);
+        h.play(0.35);
         expect(tosses()).toEqual([]);
         const camera = { aspect: 0.8, zoom: 0, pan: 0.08, goal: null };
         vi.mocked(view.tossCamera).mockReturnValue(camera);
@@ -1164,7 +1490,7 @@ describe('the running game', () => {
         expect(tosses()).toEqual([{ ...lift, to: target, aim: target, camera }]);
       });
 
-      it('keeps aiming as Care closes and sends one target once the wide view is ready', async () => {
+      it('keeps aiming in the follow view as Care closes, and hands over one target at the lift', async () => {
         const h = await start();
         const { view, canvas, toyInHand } = created[0];
         vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 780));
@@ -1176,47 +1502,41 @@ describe('the running game', () => {
         expect(toyInHand!('rope')).toBe(false);
         h.game.actions.choosingToy(false);
         h.play(0.2);
-        expect(asked(view)).toBe('widen');
+        expect(asked(view)).toBe('follow');
         expect(h.hud.value.tossViewActive).toBe(true);
         expect(h.hud.value.pendingToys).toEqual([]);
         expect(drag()!.floorAt(195, 10)).toMatchObject({ x: 0, z: -0.9 });
-        gestureSink?.(lift);
-        drag()!.aiming(null);
-        expect(toyInHand!('ball')).toBe(true);
-        h.play(0.2);
-        expect(tosses()).toEqual([]);
-        expect(h.hud.value.pendingToys).toEqual(['ball']);
-        expect(asked(view)).toBe('widen');
-        expect(toyInHand!('ball')).toBe(true);
+        // No sim step runs for a moment: the toy stays in the hand and the view rests for it.
         h.game.dev.setTimeScale(0);
         vi.mocked(view.tossCamera).mockClear();
-        vi.mocked(view.tossViewReady).mockReturnValue(true);
+        gestureSink?.(lift);
+        drag()!.aiming(null);
+        expect(view.tossCamera).toHaveBeenCalledTimes(1);
         h.play(0.05);
         expect(view.tossCamera).toHaveBeenCalledTimes(1);
+        expect(tosses()).toEqual([]);
+        expect(h.hud.value.pendingToys).toEqual(['ball']);
+        expect(asked(view)).toBe('still');
         expect(toyInHand!('ball')).toBe(true);
         h.game.dev.setTimeScale(1);
-        h.play(0.2);
+        h.play(1 / 60);
         expect(tosses()).toEqual([{ ...lift, camera: view.tossCamera() }]);
         expect(toyInHand!('ball')).toBe(false);
+        h.play(0.2);
+        expect(tosses()).toHaveLength(1);
       });
 
-      it.each(['stay', 'partway', 'braking'] as const)('sends a usable view with the lift when the camera is at %s', async mode => {
-        if (mode === 'stay') setGateOverride('home.tossView', 'stay');
+      it.each([['at rest', null], ['still moving', { zoom: 0.7, pan: 0.09, lift: 0.05 }]] as const)('judges the throw in the view of the lift, the camera %s', async (_, goal) => {
         const h = await start();
         const { view } = created[0];
-        const duration = mode === 'braking' ? TOSS_VIEW_WAIT_MS + TOSS_STILL_WAIT_MS : TOSS_VIEW_WAIT_MS;
-        const goal = mode === 'braking' ? { zoom: 0.7, pan: 0.09, lift: 0.05 } : null;
         const camera = { aspect: 390 / 844, zoom: 0.65, pan: 0.1, lift: 0.1, goal };
-        vi.mocked(view.tossViewReady).mockReturnValue(false);
+        vi.mocked(view.tossViewReady).mockReturnValue(goal === null);
+        vi.mocked(view.tossCamera).mockReturnValue(camera);
         drag()!.aiming('ball');
         h.play(0.1);
         gestureSink?.(lift);
         drag()!.aiming(null);
-        h.play(mode === 'stay' ? 0.1 : duration / 1000 - 0.1);
-        expect(tosses()).toEqual([]);
-        vi.mocked(view.tossCamera).mockReturnValue(camera);
-        vi.mocked(view.tossViewReady).mockImplementation(() => mode !== 'braking' && asked(view) === 'still');
-        h.play(0.3);
+        h.play(1 / 60);
         expect(tosses()).toEqual([{ ...lift, camera }]);
         expect(usableCamera(camera)).toBe(true);
       });
@@ -1226,17 +1546,15 @@ describe('the running game', () => {
         const { view, toyInHand } = created[0];
         drag()!.aiming('ball');
         h.play(0.1);
-        vi.mocked(view.tossViewReady).mockReturnValue(false);
+        vi.mocked(view.tossCamera).mockReturnValue({ aspect: 0, zoom: 1, pan: 0, goal: null });
         gestureSink?.(lift);
         drag()!.aiming(null);
-        vi.mocked(view.tossCamera).mockReturnValue({ aspect: 0, zoom: 1, pan: 0, goal: null });
-        vi.mocked(view.tossViewReady).mockReturnValue(true);
         h.game.actions.tossToy('rope');
         h.play(0.2);
         expect(tosses()).toEqual([expect.objectContaining({ toy: 'rope' })]);
         expect(toyInHand!('ball')).toBe(true);
         vi.mocked(view.tossViewReady).mockReturnValue(false);
-        if (length === 'long') h.play((TOSS_VIEW_WAIT_MS + TOSS_STILL_WAIT_MS) / 1000);
+        if (length === 'long') h.play(7);
         expect(tosses()).toHaveLength(1);
         expect(toyInHand!('ball')).toBe(true);
         const camera = { aspect: 884 / 1104, zoom: 0.85, pan: 0.05, goal: { zoom: 0.9, pan: 0 } };
@@ -1254,10 +1572,10 @@ describe('the running game', () => {
         vi.mocked(view.tossViewReady).mockReturnValue(false);
         gestureSink?.(lift);
         drag()!.aiming(null);
-        h.play((TOSS_VIEW_WAIT_MS + TOSS_STILL_WAIT_MS) / 1000 + 0.2);
+        h.play(7);
         h.game.actions.choosingToy(true);
         h.play(0.1);
-        expect(asked(view)).toBe('widen');
+        expect(asked(view)).toBe('still');
         expect(tosses()).toEqual([]);
         const camera = { aspect: 0.6, zoom: 0.8, pan: 0, goal: { zoom: 1, pan: 0 } };
         vi.mocked(view.tossCamera).mockReturnValue(camera);
@@ -1268,24 +1586,20 @@ describe('the running game', () => {
         expect(tosses()).toHaveLength(1);
       });
 
-      it('gives a later button choice its usual view even while a fold keeps a drag in hand', async () => {
+      it('lets a later button choice wait for the camera to rest beside a drag kept through a fold', async () => {
         const h = await start();
         const { view, toyInHand } = created[0];
         drag()!.aiming('ball');
         h.play(0.1);
         vi.mocked(view.tossViewReady).mockReturnValue(false);
+        vi.mocked(view.tossCamera).mockReturnValue({ aspect: 0.1, zoom: 1, pan: 0, goal: null });
         gestureSink?.(lift);
         drag()!.aiming(null);
-        vi.mocked(view.tossCamera).mockReturnValue({ aspect: 0.1, zoom: 1, pan: 0, goal: null });
-        h.play((TOSS_VIEW_WAIT_MS + TOSS_STILL_WAIT_MS) / 1000 + 0.2);
+        h.play(7);
         expect(asked(view)).toBe('still');
-        h.game.actions.choosingToy(true);
-        h.play(0.1);
-        expect(asked(view)).toBe('widen');
-        h.game.actions.choosingToy(false);
         h.game.actions.tossToy('rope');
         h.play(0.1);
-        expect(asked(view)).toBe('widen');
+        expect(asked(view)).toBe('still');
         expect(tosses()).toEqual([]);
         vi.mocked(view.tossViewReady).mockReturnValue(true);
         h.play(0.1);
@@ -1346,25 +1660,28 @@ describe('the running game', () => {
         }
       });
 
-      it.each(['before lift', 'while waiting for the camera'] as const)('keeps one release through a nudge %s', async when => {
+      it.each(['before lift', 'while a fold keeps it in hand'] as const)('keeps one release through a nudge %s', async when => {
         const h = await start();
         const { view, toyInHand } = created[0];
-        vi.mocked(view.tossViewReady).mockReturnValue(false);
+        const view0 = view.tossCamera();
         const release = () => {
           gestureSink?.(lift);
           drag()!.aiming(null);
         };
         drag()!.aiming('ball');
         h.play(0.05);
-        if (when === 'while waiting for the camera') release();
+        if (when !== 'before lift') {
+          vi.mocked(view.tossCamera).mockReturnValue({ aspect: 0.1, zoom: 1, pan: 0, goal: null });
+          release();
+        }
         vi.mocked(sim.stepWorld).mockImplementationOnce(w => {
           const ball = w.toys.ball!;
           const inFlight = { from: ball.pos, to: { x: 0.4, z: -0.7 }, motion: 'roll' as const, startedAt: w.t, duration: 0.4, height: 0, arc: 0 };
           return { ...w, toys: { ...w.toys, ball: { ...ball, inFlight, sight: null } } };
         });
         h.play(0.05);
+        vi.mocked(view.tossCamera).mockReturnValue(view0);
         if (when === 'before lift') release();
-        vi.mocked(view.tossViewReady).mockReturnValue(true);
         h.play(0.15);
         expect(toyInHand!('ball')).toBe(true);
         expect(tosses()).toHaveLength(0);
@@ -1372,11 +1689,11 @@ describe('the running game', () => {
         expect(tosses()).toEqual([{ ...lift, camera: view.tossCamera() }]);
       });
 
-      it('returns to Follow on cancel, ignores a later lift and still offers Toy', async () => {
+      it('stays in Follow through a cancelled drag, ignores a later lift and still offers Toy', async () => {
         const h = await start();
         drag()!.aiming('ball');
         h.play(0.1);
-        expect(asked(created[0].view)).toBe('widen');
+        expect(asked(created[0].view)).toBe('follow');
         drag()!.aiming(null);
         expect(created[0].toyInHand!('ball')).toBe(false);
         gestureSink?.(lift);
@@ -1420,7 +1737,7 @@ describe('the running game', () => {
         drag()!.aiming('rope');
         h.play(0.05);
         expect(created[0].toyInHand!('rope')).toBe(true);
-        expect(asked(created[0].view)).toBe('widen');
+        expect(asked(created[0].view)).toBe('follow');
         nextRopeContact(true);
         nextRopeContact(false);
         h.play(0.1);
@@ -1433,45 +1750,34 @@ describe('the running game', () => {
       });
     });
 
-    it('widens while the toy picker is open, and a toss waits until the camera stands in that view, then goes judged in it', async () => {
+    it('keeps the follow view while the toy picker is open, and a button toss waits until the camera rests, then goes judged there', async () => {
       const h = await harness();
       const view = created[0]!.view;
       let ready = false;
-      const wide = { aspect: 0.46, zoom: 1, pan: 0, lift: 0, goal: null };
+      const rest = { aspect: 0.46, zoom: 0.5, pan: 0.1, lift: 0.1, goal: null };
       vi.mocked(view.tossViewReady).mockImplementation(() => ready);
-      vi.mocked(view.tossCamera).mockImplementation(() => (ready ? wide : { aspect: 0.46, zoom: 0.4, pan: 0.2, lift: 0.1, goal: { zoom: 0.5, pan: 0.1, lift: 0.1 } }));
+      vi.mocked(view.tossCamera).mockImplementation(() => (ready ? rest : { ...rest, zoom: 0.4, pan: 0.2, goal: { zoom: 0.5, pan: 0.1, lift: 0.1 } }));
       h.play(0.1);
       expect(asked(view)).toBe('follow');
       h.game.actions.choosingToy(true);
       h.play(0.1);
-      expect(asked(view)).toBe('widen');
+      expect(asked(view)).toBe('follow');
       h.game.actions.tossToy('rope');
       h.game.actions.choosingToy(false);
       h.play(0.5);
-      // Still on its way: the toss waits, and the view keeps widening for it.
+      // Still coming to rest: the toss waits for it.
       expect(tosses()).toEqual([]);
-      expect(asked(view)).toBe('widen');
+      expect(asked(view)).toBe('still');
       ready = true;
       // A quick frame with no sim step: the toss is handed over, and the view stays as it was judged in.
       h.play(0.004, 4);
       expect(tosses()).toEqual([]);
-      expect(asked(view)).toBe('widen');
+      expect(asked(view)).toBe('still');
       h.play(0.1);
-      expect(tosses()).toEqual([expect.objectContaining({ kind: 'toss-toy', toy: 'rope', camera: wide })]);
-      // The sim has it: the toy waiting to go or in the air holds the view from here, and nothing asks it wider.
+      expect(tosses()).toEqual([expect.objectContaining({ kind: 'toss-toy', toy: 'rope', camera: rest })]);
+      // The sim has it: the toy waiting to go or in the air holds the view from here.
       expect(asked(view)).toBe('follow');
-    });
-
-    it('waits for the wider view itself: a camera standing still in the follow view does not serve', async () => {
-      const h = await harness();
-      const view = created[0]!.view;
-      // Standing still as last asked ('follow'), but not yet asked to widen.
-      vi.mocked(view.tossViewReady).mockImplementation(() => vi.mocked(view.askTossView).mock.calls.at(-1)?.[0] === 'follow');
-      h.play(0.1);
-      h.game.actions.tossToy('ball');
-      h.play(0.5);
-      expect(asked(view)).toBe('widen');
-      expect(tosses()).toEqual([]);
+      expect(vi.mocked(view.askTossView).mock.calls.some(([ask]) => ask === 'widen')).toBe(false);
     });
 
     it.each(['paused', 'hidden', 'suspended'])('keeps the camera wait while play is %s', async (away) => {
@@ -1498,7 +1804,7 @@ describe('the running game', () => {
       }
       h.play(0.1);
       expect(tosses()).toEqual([]);
-      expect(asked(view)).toBe('widen');
+      expect(asked(view)).toBe('still');
       expect(h.hud.value.pendingToys).toEqual(['rope']);
       vi.mocked(view.tossViewReady).mockReturnValue(true);
       h.play(0.1);
@@ -1517,8 +1823,7 @@ describe('the running game', () => {
     });
 
     it.each([180, 8000])('leaves a %i ms gap out of a nearly complete wait when play is away', async (gap) => {
-      setGateOverride('home.tossView', 'stay');
-      const h = await harness({ devMode: true });
+      const h = await harness();
       vi.mocked(created[0].view.tossViewReady).mockReturnValue(false);
       h.play(0.1);
       h.game.actions.tossToy('rope');
@@ -1533,24 +1838,24 @@ describe('the running game', () => {
       expect(tosses()).toHaveLength(1);
     });
 
-    it('at 120 Hz a skipped draw cannot count as the wider view', async () => {
+    it('at 120 Hz a skipped draw cannot count as a camera at rest', async () => {
       const h = await harness();
       const view = created[0].view;
-      let pending = 'follow', drawn = 'follow', wideReady = false;
+      let pending = 'follow', drawn = 'follow', rested = false;
       vi.mocked(view.askTossView).mockImplementation((ask) => { pending = ask; });
       vi.mocked(view.render).mockImplementation(() => { drawn = pending; });
-      vi.mocked(view.tossViewReady).mockImplementation(() => drawn === 'follow' || wideReady);
+      vi.mocked(view.tossViewReady).mockImplementation(() => drawn === 'still' && rested);
       h.play(0.001, 16.7);
       expect(drawn).toBe('follow');
       h.game.actions.choosingToy(true);
       h.game.actions.tossToy('ball');
       h.game.actions.choosingToy(false);
+      rested = true;
       h.play(0.001, 8.35);
       expect(drawn).toBe('follow');
       h.play(0.001, 8.35);
       expect(tosses()).toEqual([]);
-      expect(drawn).toBe('widen');
-      wideReady = true;
+      expect(drawn).toBe('still');
       h.play(0.001, 8.35);
       expect(h.hud.value.pendingToys).toEqual(['ball']);
       h.play(0.001, 8.35);
@@ -1669,51 +1974,17 @@ describe('the running game', () => {
       expect(tosses()).toEqual([]);
     });
 
-    it('uses the wider view for the nearer toss option while the camera is unchanged', async () => {
-      setGateOverride('home.tossView', 'nearer');
-      expect(gateValue('home.tossView', true)).toBe('nearer');
+    it.each(['widen', 'nearer'])('leaves the view alone while a toy is chosen, even with %s saved earlier in dev mode', async (choice) => {
+      setGateOverride('home.tossView', choice);
+      expect(gateValue('home.tossView', true)).toBe('stay');
       const h = await harness({ devMode: true });
       const view = created[0]!.view;
-      vi.mocked(view.tossViewReady).mockReturnValue(false);
       h.game.actions.choosingToy(true);
       h.play(0.1);
-      expect(asked(view)).toBe('widen');
-      h.game.actions.tossToy('ball');
       h.game.actions.choosingToy(false);
       h.play(0.1);
-      expect(asked(view)).toBe('widen');
+      expect(vi.mocked(view.askTossView).mock.calls.every(([ask]) => ask === 'follow')).toBe(true);
       expect(tosses()).toEqual([]);
-    });
-
-    it('lets the picker be put away without a toss: the view is no longer asked to widen', async () => {
-      const h = await harness();
-      const view = created[0]!.view;
-      h.game.actions.choosingToy(true);
-      h.play(0.1);
-      expect(asked(view)).toBe('widen');
-      h.game.actions.choosingToy(false);
-      h.play(0.1);
-      expect(asked(view)).toBe('follow');
-      expect(tosses()).toEqual([]);
-    });
-
-    it('a wider view slow to come: past TOSS_VIEW_WAIT_MS the camera comes to rest where it is, and the toss goes once it stands still', async () => {
-      const h = await harness();
-      const view = created[0]!.view;
-      let still = false;
-      vi.mocked(view.tossViewReady).mockImplementation(() => still && asked(view) === 'still');
-      h.play(0.1);
-      h.game.actions.tossToy('ball');
-      h.play(TOSS_VIEW_WAIT_MS / 1000 - 0.2);
-      expect(tosses()).toEqual([]);
-      expect(asked(view)).toBe('widen');
-      h.play(0.4);
-      // Never sent into a moving view: it asks the camera to come to rest, and waits for that.
-      expect(asked(view)).toBe('still');
-      expect(tosses()).toEqual([]);
-      still = true;
-      h.play(0.1);
-      expect(tosses()).toHaveLength(1);
     });
 
     it('never keeps a toss waiting past its longest: it goes as things are (the hold then brings the camera to rest calmly)', async () => {
@@ -1722,35 +1993,14 @@ describe('the running game', () => {
       vi.mocked(view.tossViewReady).mockImplementation(() => false);
       h.play(0.1);
       h.game.actions.tossToy('ball');
-      h.play((TOSS_VIEW_WAIT_MS + TOSS_STILL_WAIT_MS) / 1000 - 0.2);
+      h.play(TOSS_STILL_WAIT_MS / 1000 - 0.2);
       expect(tosses()).toEqual([]);
       h.play(0.4);
       expect(tosses()).toHaveLength(1);
     });
 
-    it('with the switch at stay, never asks it to widen: a toss waits only for the camera to come to rest where it is', async () => {
-      setGateOverride('home.tossView', 'stay');
-      const h = await harness({ devMode: true });
-      const view = created[0]!.view;
-      let still = false;
-      vi.mocked(view.tossViewReady).mockImplementation(() => still);
-      h.play(0.1);
-      h.game.actions.choosingToy(true);
-      h.play(0.1);
-      expect(asked(view)).toBe('follow');
-      h.game.actions.tossToy('rope');
-      h.play(0.3);
-      expect(asked(view)).toBe('still');
-      expect(tosses()).toEqual([]);
-      still = true;
-      h.play(0.1);
-      expect(tosses()).toEqual([expect.objectContaining({ toy: 'rope', camera: { aspect: 0.5, zoom: 1, pan: 0, goal: null } })]);
-      expect(vi.mocked(view.askTossView).mock.calls.every(([ask]) => ask !== 'widen')).toBe(true);
-    });
-
-    it('with the switch at stay and the camera standing still, tosses at once', async () => {
-      setGateOverride('home.tossView', 'stay');
-      const h = await harness({ devMode: true });
+    it('with the camera standing still, tosses from the button at once', async () => {
+      const h = await harness();
       h.play(0.1);
       h.game.actions.tossToy('rope');
       expect(tosses()).toEqual([]);

@@ -239,21 +239,16 @@ export const GATE_SWITCHES: readonly GateSwitch[] = [
     decided: 'follow',
   },
   {
-    // The G2 follow-up (2026-12-18): the follow view shows little open floor, so about one toss in
-    // four to five found no clear spot. Widen: while the player chooses a toy and while it flies,
-    // the camera eases out to the whole floor at its calm pace, the toss is judged in that view
-    // (waiting a moment for the camera if it is still on its way), and the follow resumes once the
-    // toy is down. Stay: the camera holds the follow view it has as the toy is tossed.
-    // Decided 2026-12-19 (the owner's pick): Widen. Stay is kept on purpose: the review page told
-    // the owner they could flip between the two later in dev mode, under Gates.
+    // Decided 2026-12-31 (the owner's words: "I want to remove the zoomed out view completely",
+    // issue 55, comment 8248216566): the follow view stays while a toy is chosen, dragged and
+    // thrown, and rests while it flies. A dragged toy flies when it is let go. This replaces Widen
+    // (2026-12-19), which eased out to the whole floor for each toss. Widen and Nearer are gone.
     gate: 'G2', key: 'home.tossView', label: 'View while a toy is tossed',
     options: [
-      { id: 'widen', label: 'Widen: the camera eases out to the whole floor for a toss' },
-      { id: 'stay', label: 'Stay: the camera holds the follow view it has' },
-      { id: 'nearer', label: 'Nearer view (same as Widen for now)' },
+      { id: 'stay', label: 'Stay: the camera keeps the follow view it has' },
     ],
-    provisional: 'widen',
-    decided: 'widen',
+    provisional: 'stay',
+    decided: 'stay',
   },
   {
     // Decided 2026-12-15 (the owner's pick): nothing on screen; the dogs show what they would

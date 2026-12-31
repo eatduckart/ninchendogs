@@ -4,6 +4,8 @@
  * four, with Back first. The choices share a row at ordinary text size and can wrap when
  * enlarged. Every food is welcome. A toy a dog has in its mouth shows as with that dog
  * and stays there.
+ * While the shop is switched on (gate G14), Shop comes last and opens its sheet. It never shows a
+ * figure, a mark or a prompt.
  * Water serves at once; Call calls every dog at home. Each choice closes the drawer again, so the
  * dogs have the screen.
  *
@@ -12,6 +14,7 @@
  * belongs to the home (Hud).
  */
 import { ChevronUp } from 'lucide-preact';
+import { useComputed } from '@preact/signals';
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { FOOD_IDS, TOY_IDS, type ToyId } from '../../game/ids';
@@ -29,16 +32,19 @@ const DRAWER = 'nd-care-drawer';
 const FOOD_PICKER = 'nd-food-picker';
 const TOY_PICKER = 'nd-toy-picker';
 
-export function Care({ open, onOpenChange, iconsOnly }: {
+export function Care({ open, onOpenChange, onOpenShop, careButton, iconsOnly }: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
+  readonly onOpenShop: () => void;
+  /** The shop hands focus back here too. */
+  readonly careButton: RefObject<HTMLButtonElement>;
   readonly iconsOnly: boolean;
 }) {
   const { actions, hud } = useUi();
   const [picker, setPicker] = useState<Picker | null>(null);
-  const careButton = useRef<HTMLButtonElement>(null);
   const foodButton = useRef<HTMLButtonElement>(null);
   const toyButton = useRef<HTMLButtonElement>(null);
+  const hasShop = useComputed(() => !!hud.value.shop).value;
   /** The button a closed picker hands focus back to, once the four buttons are back. */
   const returnTo = useRef<Picker | null>(null);
 
@@ -52,7 +58,7 @@ export function Care({ open, onOpenChange, iconsOnly }: {
     foodButton.current?.focus();
   }, [open, actions]);
 
-  // While the toy picker is open the shell may widen the view, so a toss has open floor to land on (gate G2).
+  // The shell hears while the toy picker is open. The view stays as it is meanwhile (gate G2 'home.tossView').
   const choosingToy = open && picker === 'toy';
   useEffect(() => {
     if (!choosingToy) return;
@@ -126,7 +132,7 @@ export function Care({ open, onOpenChange, iconsOnly }: {
               onClose={closePicker}
             />
           ) : (
-            <div class="nd-tray">
+            <div class="nd-tray" data-choices={hasShop ? 5 : undefined}>
               <CareChoiceButton choice="food" label={s.care.food} buttonRef={foodButton} onClick={() => openPicker('food')} />
               <CareChoiceButton
                 choice="water"
@@ -145,6 +151,16 @@ export function Care({ open, onOpenChange, iconsOnly }: {
                   finish();
                 }}
               />
+              {hasShop && (
+                <CareChoiceButton
+                  choice="shop"
+                  label={s.care.shop}
+                  onClick={() => {
+                    finish();
+                    onOpenShop();
+                  }}
+                />
+              )}
             </div>
           )}
         </div>

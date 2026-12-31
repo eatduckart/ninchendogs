@@ -28,4 +28,13 @@ describe('what the home camera is told about a toss each frame', () => {
     expect(tossFrame(world(), 'still')).toEqual({ hold: false, widen: false, still: true });
     expect(tossFrame(world(toy({ asked })), 'widen')).toEqual({ hold: true, widen: true, still: false });
   });
+
+  it('says where each tossed toy in the air comes down, the toss after a roll back included', () => {
+    const to = { x: 0.4, z: -0.6 };
+    expect(tossFrame(world(toy({ sight, inFlight: { ...flight, to } })), 'follow').landing).toEqual([to]);
+    expect(tossFrame(world(toy({ sight, inFlight: flight, then: { ...flight, to } })), 'follow').landing).toEqual([to]);
+    // A toy a dog noses aside holds nothing, and one still waiting for a way has nowhere yet.
+    expect(tossFrame(world(toy({ inFlight: flight })), 'follow').landing).toBeUndefined();
+    expect(tossFrame(world(toy({ asked })), 'follow').landing).toBeUndefined();
+  });
 });

@@ -1,4 +1,4 @@
-/** Read the floor as drawn when the hand lifts. A toss can wait for the wider view afterwards. */
+/** Read the floor as drawn when the hand lifts. The throw is judged in that same view. */
 import { GESTURE, type Flick } from '../input/gestureMachine';
 import type { HomeLayout } from '../scenes/home/layout';
 import { tossView, usableCamera } from '../sim/tossPath';

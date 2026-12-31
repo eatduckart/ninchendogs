@@ -60,6 +60,9 @@ export interface Placement {
   readonly turns: 0 | 1 | 2 | 3;
 }
 
+/** One piece in the room or in storage, wherever it stands. */
+export type PieceCopy = Pick<Placement, 'piece' | 'copy'>;
+
 /** An omitted original stays as authored. A bought copy without a placement is in storage. */
 export type Arrangement = readonly Placement[];
 

@@ -10,12 +10,13 @@
  * are no tabs yet: they arrive once a second place exists.
  */
 import { useComputed } from '@preact/signals';
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { useUi } from '../context';
 import { HintSlot, useFirstRunHints } from '../hints/FirstRunHints';
 import { DeleteStepCard, SignInCard, useDeleteCard, useSignInOffer } from '../hints/SignInCard';
 import { usePageHidden, useStageTouch } from '../hooks';
 import { SettingsSheet } from '../settings/SettingsSheet';
+import { Shop } from '../shop/Shop';
 import { CaptionLine } from './CaptionLine';
 import { Care } from './Care';
 import { DogKeys } from './DogKeys';
@@ -26,13 +27,15 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
   const { hud, actions, account, settingsButton } = useUi();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [careOpen, setCareOpen] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
+  const careButton = useRef<HTMLButtonElement>(null);
   const pageHidden = usePageHidden(document);
   // An account card (the sign-in offer, or a deletion waiting on the player) holds the hint slot;
   // the first-run hints wait meanwhile.
   const [accountCardUp, setAccountCardUp] = useState(false);
   const dragView = useComputed(() => hud.value.features?.['play.dragToss'] === 'drag' && hud.value.tossViewActive);
   // Don't spend a hint while its space is taken, especially the one-time Home Screen card.
-  const covered = careOpen || settingsOpen || noticeOpen || !!dragView.value;
+  const covered = careOpen || settingsOpen || shopOpen || noticeOpen || !!dragView.value;
   const waiting = paused || pageHidden || covered;
   const hints = useFirstRunHints(waiting || accountCardUp);
   const { done } = hints;
@@ -85,7 +88,10 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
           if (open) done('care');
           setCareOpen(open);
         }}
+        careButton={careButton}
+        onOpenShop={() => setShopOpen(true)}
       />
+      {shopOpen && <Shop onClose={() => setShopOpen(false)} returnFocus={careButton} />}
       {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} returnFocus={settingsButton} />}
     </div>
   );

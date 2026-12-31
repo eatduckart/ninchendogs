@@ -731,6 +731,23 @@ svg { flex: none; }
   .nd-picker > .nd-picker-sized { padding-inline: 1px; }
 }
 
+/* With the shop there are five. Slightly smaller labels keep them on one row on a narrow phone. */
+.nd-tray[data-choices="5"] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.nd-tray[data-choices="5"] .nd-care { padding-inline: 2px; }
+@container (width < 20rem) {
+  .nd-tray[data-choices="5"] .nd-care { font-size: 0.875rem; }
+}
+/* Five 3rem choices and four gaps. Enlarged text takes pairs, with the shop on its own row. */
+@container (width < calc(15rem + 24px)) {
+  .nd-tray[data-choices="5"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nd-tray[data-choices="5"] .nd-care { flex-direction: row; gap: 3px; min-height: 48px; font-size: 1rem; }
+  .nd-tray[data-choices="5"] .nd-care svg { width: 22px; height: 22px; }
+  .nd-tray[data-choices="5"] > :last-child { grid-column: 1 / -1; }
+}
+
 /* ---------- Marks ---------- */
 
 /* Every dog's mark sits on the same cool, muted plate, so a white coat still reads on cream
@@ -952,6 +969,38 @@ svg { flex: none; }
 }
 
 .nd-actions > .nd-button { flex: 1 1 10rem; }
+
+/* Shop prices line up with their actions. At larger text sizes the actions take a row. */
+.nd-shop-balance, .nd-shop {
+  flex: none;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.nd-shop { container-type: inline-size; }
+.nd-shop > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.nd-shop-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.nd-shop-details > .nd-status { flex-basis: 100%; }
+.nd-shop [role="group"] { grid-column: 1 / -1; }
+
+@container (width < 15rem) {
+  .nd-shop > li { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* A question in place of the account buttons (Delete the online copy?), outlined as a group. */
 .nd-account-confirm {

@@ -224,7 +224,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     const hands = new Map<DogId, { point: Vector3; at: number }>();
     const probe = createStatsProbe(readyEngine, readyScene);
     let reducedMotion = options.reducedMotion;
-    /** Gate G2 'home.tossView': what the shell asks of the camera for a toss (widen while a toy is chosen, stand still for a toss). */
+    /** Gate G2 'home.tossView': what the shell asks of the camera for a toss (to rest while one is on its way). */
     let tossAsk: TossViewAsk = 'follow';
     /** A new ask or a refit needs a complete draw before the player can see that view. */
     let tossReady = false;
