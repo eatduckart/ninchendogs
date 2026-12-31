@@ -23,7 +23,7 @@ import { tossHolds } from '../engine/tossFrame';
 import { createTossQueue } from './tossQueue';
 import type { GameView, Quality } from '../engine/types';
 import type { HudInsets } from '../game/hudInsets';
-import { FOOD_IDS, type FoodId, type ToyId } from '../game/ids';
+import { FOOD_IDS, type FoodId, type ItemId, type ToyId } from '../game/ids';
 import { attachGestures, type PetEnd } from '../input/gestures';
 import { arrangeRoom, chooseOutfit, earn, outfitChoice, roomStamp } from '../save/apply';
 import { withWallet } from '../save/wallet';
@@ -35,6 +35,7 @@ import { mindReadout } from '../sim/readout';
 import { usableCamera } from '../sim/tossPath';
 import type { Intent, SimContext, TossCamera, Vec2, World } from '../sim/types';
 import { createCaptionReader, stepCaption, type CaptionOptions, type StepCaption } from '../strings/captions';
+import { en } from '../strings/en';
 import type { GameActions, HudModel } from '../ui/types';
 import { createArranging, ownsPiece, savedRoom, type Room } from './arranging';
 import { MAX_FRAME_MS, tickClock } from './clock';
@@ -46,6 +47,7 @@ import { withPractice } from './practice';
 import { createCareWriter } from './saveCare';
 import { createRoomStrokes } from './roomStrokes';
 import type { SaveSession } from './saveSession';
+import { createShop } from './shop';
 
 /** The HUD follows the simulation about ten times a second. */
 const HUD_INTERVAL_MS = 100;
@@ -79,6 +81,8 @@ export interface GameDeps {
   readonly saves: Promise<SaveSession>;
   /** G15. The saved room for a home that is loading, read once the save is open. None while its record is not complete. */
   readonly arrangement?: () => { readonly placed: Arrangement; readonly owned: Company['owned'] } | undefined;
+  /** G14, for G15. Once per accepted purchase, as the sheet closes. Arranging can open here with the piece in hand. */
+  readonly onPieceBought?: (id: ItemId) => void;
   /** Every pack this session may show (the roster, plus dev-only packs when asked for). */
   readonly packs: () => readonly DogPack[];
   readonly quality: () => Quality;
@@ -122,6 +126,7 @@ export function createGame(deps: GameDeps): Game {
   let loaded: Loaded | null = null;
   let saves: SaveSession | null = null;
   const saveCare = createCareWriter();
+  const shop = createShop();
   let ctx = emptyContext();
   let curr: World = createWorld(ctx, { seed: 0, roster: [] });
   let prev = curr;
@@ -149,7 +154,10 @@ export function createGame(deps: GameDeps): Game {
   const petEnds = new Map<DogId, number>();
   let roomStrokes: ReturnType<typeof createRoomStrokes> | undefined;
   let musicStarted = false;
-  let caption: (StepCaption & { readonly until: number; readonly holdUntil: number }) | null = null;
+  type ShownCaption = StepCaption & { readonly until: number; readonly holdUntil: number };
+  let caption: ShownCaption | null = null;
+  /** The line about a bought piece, for its own visit alone. `shown` is set by the first frame that can show it. */
+  let storageLine: { readonly visit: number; readonly text: string; shown?: ShownCaption } | null = null;
   let captionOptions: CaptionOptions = {};
   let readCaption = createCaptionReader();
   /** Care moments finished this visit (never saved); the HUD carries it for first-run cards. */
@@ -324,13 +332,34 @@ export function createGame(deps: GameDeps): Game {
   const outfitOf = (pack: DogPack): OutfitChoice =>
     saves ? outfitChoice(saves.active().current(), pack.id, pack.defaultOutfit) : pack.defaultOutfit;
 
-  function refreshHud(now: number): void {
+  /** G14. Both switches, read as the home loads. With either off there is no reading and nothing to buy. */
+  const shopSession = (): SaveSession | null =>
+    loaded?.features['economy.wallet'] === 'on' && loaded.features['economy.shop'] === 'on' ? saves : null;
+
+  /** A write can end in another visit, on a hidden page or behind the rotate note. Only a frame starts the line's time. */
+  function tellStorage(now: number, visit: number | undefined, onFrame: boolean): void {
+    if (!storageLine) return;
+    if (storageLine.visit !== visit) {
+      if (storageLine.shown && caption === storageLine.shown) caption = null;
+      storageLine = null;
+    } else if (onFrame && !storageLine.shown) {
+      caption = storageLine.shown = {
+        text: storageLine.text, kind: 'answer', until: now + CAPTION_MS, holdUntil: now + ANSWER_HOLD_MS,
+      };
+    }
+  }
+
+  function refreshHud(now: number, onFrame = false): void {
     lastHud = now;
+    const session = shopSession();
+    const reading = session && shop.read(session);
+    tellStorage(now, reading?.visit, onFrame);
     if (caption && now >= caption.until) caption = null;
     const text = readCaption(caption);
     const pendingToys = pendingToysFor(curr, tosses.pending);
     setHud({
       ...arrangingHud(),
+      ...(reading && { shop: reading }),
       dogs: chipsFor(curr, ctx.packs, outfitOf), caption: text, careMoments, pendingToys,
       tossViewActive: aiming !== null || pendingToys.length > 0 || tossHolds(curr),
     });
@@ -417,12 +446,17 @@ export function createGame(deps: GameDeps): Game {
     const token = ++generation;
     teardown();
     applied = null;
+    storageLine = null;
     const devMode = settings.peek().devMode;
     // Read once per view. A change in Gates applies on reload, including after a roster change.
     const features: GameFeatures = Object.freeze(Object.fromEntries(
       RELEASE_SWITCHES.map(({ key }) => [key, gateValue(key, devMode)]),
     ));
-    setHud({ phase: 'loading', progress: 0, dogs: [], caption: null, roster: rosterLabels(), features, closeUp: null });
+    setHud({
+      phase: 'loading', progress: 0, dogs: [], caption: null, roster: rosterLabels(), features, closeUp: null,
+      // The next refresh reads the shop again if both switches are still on.
+      ...(hud.peek().shop && { shop: null }),
+    });
     const canvas = freshCanvasNext ? deps.freshCanvas() : deps.canvas();
     freshCanvasNext = false;
     // The view is built with these, and they are recorded as applied: anything that changes
@@ -611,7 +645,7 @@ export function createGame(deps: GameDeps): Game {
     draw(view, prev, curr, tick.alpha, now);
     // Let the picker offer a toy again as soon as the last waiting choice has an answer.
     if (now - lastHud >= HUD_INTERVAL_MS
-      || hud.peek().pendingToys?.some((toy) => !tosses.pending(toy) && !curr.toys[toy]?.asked)) refreshHud(now);
+      || hud.peek().pendingToys?.some((toy) => !tosses.pending(toy) && !curr.toys[toy]?.asked)) refreshHud(now, true);
   }
 
   /**
@@ -765,8 +799,23 @@ export function createGame(deps: GameDeps): Game {
       loaded?.view.setOutfit(dog, choice, new Date(now));
       refreshHud(frameTime);
     },
-    // Until the shop is connected there is no offer to accept.
-    buyPiece: () => false,
+    buyPiece(offer) {
+      const session = hud.peek().phase === 'ready' ? shopSession() : null;
+      if (!session) return false;
+      const home = generation;
+      const accepted = shop.buy(session, offer, () => {
+        if (home !== generation || shop.read(session).visit !== offer.visit) return;
+        // The next frame shows the line, once the sheet has closed and its live region with it.
+        storageLine = { visit: offer.visit, text: en.shop.inStorage(en.items[offer.id]) };
+        lastHud = -Infinity;
+      });
+      if (!accepted) {
+        refreshHud(frameTime);
+        return false;
+      }
+      deps.onPieceBought?.(offer.id);
+      return true;
+    },
     ...actionsForRoom,
     setWhoIsHome,
     careOpened() {
