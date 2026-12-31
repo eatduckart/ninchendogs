@@ -662,6 +662,11 @@ export function roomFraming(near: CameraFit, far: CameraFit, aspect: number, lay
  * is judged in, sim/tossPath FRAME, and the robot player's own view keep FOLLOW's edge.)
  */
 export const WIDE_FLOOR = 0.02;
+/**
+ * The same in the wider room, where a dog can trot further before the view has started back. With WIDE_FLOOR, 10 of
+ * 720 runs of corner tosses there took a dog's feet past 0.87 of the height, 0.881 at most; with this none (2026-12-31).
+ */
+export const WIDER_ROOM_FLOOR = 0.03;
 
 /** Closer to the goal than this (and slower), an eased value has arrived. */
 const SETTLED_EPS = 1e-4;
@@ -883,9 +888,10 @@ function zoomRates(near: CameraFit, far: CameraFit, aspect: number, layout: Home
  */
 export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDirector {
   /** The same follow on a wide screen (WIDE_FLOOR). */
-  const onWide: FollowOptions = {
-    ...options, safe: { ...options.safe, bottom: options.safe.bottom - WIDE_FLOOR }, lowLine: options.lowLine - WIDE_FLOOR,
-  };
+  const withFloor = (more: number): FollowOptions => ({
+    ...options, safe: { ...options.safe, bottom: options.safe.bottom - more }, lowLine: options.lowLine - more,
+  });
+  const onWideToday = withFloor(WIDE_FLOOR), onWideWider = withFloor(WIDER_ROOM_FLOOR);
   let snapNext = true;
   let zoom: Eased = { value: 1, velocity: 0 };
   let slide: Eased = { value: 0, velocity: 0 };
@@ -971,6 +977,7 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
       }
       const { near, far, room, reach } = fitsFor(a, frame.layout);
       const wide = a > 1;
+      const onWide = isWiderRoom(frame.layout) ? onWideWider : onWideToday;
       // Measured at the bottom alone: a notice or the Pet and Call keys along the top leave this floor
       // be, and controls taller than usual at the bottom already keep more of it clear.
       const follows = wide && bounds.safe.bottom > onWide.safe.bottom ? onWide : options;
