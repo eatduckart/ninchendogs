@@ -1,14 +1,15 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto';
-import { signal, type Signal } from '@preact/signals';
+import { effect, signal, type Signal } from '@preact/signals';
 import { IDBFactory } from 'fake-indexeddb';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { GameAudio } from '../audio';
 import { gateValue, RELEASE_SWITCHES, setGateOverride } from '../config/gates';
 import { DEFAULT_SETTINGS, type Settings } from '../config/settings';
 import type { DogPack } from '../dogs/types';
 import type { GameView, GameViewOptions } from '../engine/types';
 import { attachGestures } from '../input/gestures';
+import { useSetDefaults } from '../dev/setFixtures';
 import { applyChoices } from '../dev/tabs/GatesTab';
 import { RELEASE_SET } from '../dev/releaseSet';
 import { addPiece, applyEvents, earn } from '../save/apply';
@@ -162,6 +163,8 @@ const bond = (s: SaveSession, which: 'real' | 'active'): number =>
   Object.values((which === 'real' ? s.real : s.active()).current().dogs).reduce((sum, dog) => sum + dog.bond, 0);
 
 beforeEach(() => {
+  // A test that wants one of the January set turns it on, so these hold whatever is decided about it.
+  useSetDefaults({});
   vi.stubGlobal('indexedDB', new IDBFactory());
   created.length = 0;
   gestureSink = null;
@@ -658,6 +661,53 @@ describe('the running game', () => {
       expect(h.hud.value.canArrange).toBe(true);
       h.game.actions.arrange({ kind: 'open' });
       expect(h.hud.value.arranging).toMatchObject({ stored: [], held: null });
+    });
+
+    it('tells the dev panel when the save is on the device', async () => {
+      const store = await openSaveStore('main', writer), h = await harness({ devMode: true }, { store });
+      store.update((save) => applyEvents(save, [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 1_000));
+      expect(store.hasUnsavedChanges.peek()).toBe(true);
+      expect(await h.game.dev.saveKept()).toBe(true);
+      expect(store.hasUnsavedChanges.peek()).toBe(false);
+      vi.spyOn(h.session, 'flushDurable').mockResolvedValue({ ok: false, reason: 'timeout' });
+      expect(await h.game.dev.saveKept()).toBe(false);
+    });
+
+    it('lets the dev panel follow a change that is not on the device yet', async () => {
+      const store = await openSaveStore('main', writer), h = await harness({ devMode: true }, { store });
+      const seen: unknown[] = [];
+      onTestFinished(effect(() => void seen.push(h.game.dev.saveWaits())));
+      store.update((save) => applyEvents(save, [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 1_000));
+      expect(h.game.dev.saveWaits()).toBe('write');
+      expect(await h.game.dev.saveKept()).toBe(true);
+      expect(seen).toEqual([null, 'write', null]);
+    });
+
+    it('tells it apart from a visit this device is not saving, and answers when the save cannot be asked', async () => {
+      const store = await openSaveStore('main', { ...writer, connect: async () => null }), h = await harness({ devMode: true }, { store });
+      expect(h.game.dev.saveWaits()).toBeNull();
+      store.update((save) => applyEvents(save, [{ kind: 'care', dog: 'dog-a', what: 'meal' }], 1_000));
+      expect(h.game.dev.saveWaits()).toBe('visit');
+      expect(await h.game.dev.saveKept()).toBe(false);
+      vi.spyOn(h.session, 'flushDurable').mockRejectedValue(new Error('no answer'));
+      expect(await h.game.dev.saveKept()).toBe(false);
+    });
+
+    it('knows whether the home on screen plays this device’s choices, through dev mode off and on', async () => {
+      setGateOverride('home.room', 'wider');
+      const h = await harness({ devMode: false });
+      const turn = (devMode: boolean): void => { h.settings.value = { ...h.settings.value, devMode }; h.game.applySettings(h.settings.value); };
+      // Loaded as everyone's game, so the earlier choice waits for the next load.
+      expect(h.game.dev.playsChoices()).toBe(false);
+      turn(true);
+      h.game.actions.retryLoad();
+      await vi.waitFor(() => expect(h.hud.peek().phase).toBe('ready'));
+      expect(h.game.dev.playsChoices()).toBe(true);
+      turn(false);
+      turn(true);
+      expect(h.game.dev.playsChoices()).toBe(true);
+      setGateOverride('home.room', null);
+      expect(h.game.dev.playsChoices()).toBe(false);
     });
 
     it('offers sample pieces with the switch as the home loaded it', async () => {
@@ -2031,7 +2081,7 @@ describe('the running game', () => {
       });
     });
 
-    it('keeps what is earned, bought and placed through a visit with today’s game, for the January set to show again', async () => {
+    it('keeps what is earned, bought and placed through a visit without it, for the January set to show again', async () => {
       const at = async (set: boolean) => {
         expect(applyChoices(set ? RELEASE_SET : {})).toBe(true);
         const store = await openSaveStore('main', writer);

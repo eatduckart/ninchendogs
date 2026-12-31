@@ -242,7 +242,8 @@ describe.each(['today', 'wider'] as const)('the %s room', (size) => {
   });
 
   it('is walked at an easy pace all over, with every trip to the water ending in a sip', () => {
-    const values = { ...switchesFor('today', 0).values, 'home.room': size };
+    // The bare room, whatever is decided about arranging: a robot home places pieces of its own.
+    const values = { ...switchesFor('today', 0).values, 'home.arrange': 'off', 'home.room': size };
     for (const [seed, seconds] of [[2000, 120], [2130, 480]] as const) {
       const { ctx, roster } = robotHome(seed, values);
       const play = robotPlayer(seed, ctx, roster), watch = watchRules();

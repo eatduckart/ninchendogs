@@ -3,7 +3,8 @@
  * what it is there for, and a long run read from the environment.
  *
  *   ROBOT_SEED      the first seed; setting it plays the long run instead of the short one
- *   ROBOT_SWITCHES  today, jan3, all, each or key=option, several with commas (today)
+ *   ROBOT_SWITCHES  today, jan3, all, each or key=option, several with commas (today). A line from before
+ *                   2026-12-31 may say dec24: that is today's game now, so play it again with today
  *   ROBOT_MINUTES   real minutes to go on for, a new seed each session (0: one session)
  *   ROBOT_SESSION   seconds of play in a session (600)
  *
@@ -39,7 +40,7 @@ describe.skipIf(ROBOT_SEED !== undefined)('a short run keeps the rules', () => {
     expect(lines).toEqual([]);
   }, 60_000);
 
-  it('plays the January set in its own home: the wider room, with a piece or more in it', () => {
+  it('plays the January set in its own home: the wider room, most often with pieces in it', () => {
     expect(switchesFor('jan3', 1).values).toEqual({ ...switchesFor('today', 1).values, ...RELEASE_SET });
     const homes = [1, 2, 3].map((seed) => robotHome(seed, switchesFor('jan3', seed).values).ctx.layout);
     expect(homes.every((home) => home.roomHalfWidth === 2)).toBe(true);
