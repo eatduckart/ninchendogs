@@ -9,7 +9,9 @@ import { DEFAULT_SETTINGS, type Settings } from '../config/settings';
 import type { DogPack } from '../dogs/types';
 import type { GameView, GameViewOptions } from '../engine/types';
 import { attachGestures } from '../input/gestures';
-import { addPiece, applyEvents } from '../save/apply';
+import { applyChoices } from '../dev/tabs/GatesTab';
+import { RELEASE_SET } from '../dev/releaseSet';
+import { addPiece, applyEvents, earn } from '../save/apply';
 import { connectSaveDb, lastGoodKey, STORE_NAME, type SaveCloseReason } from '../save/db';
 import { exportText, parseExportText } from '../save/exportFile';
 import { emptySave } from '../save/schema';
@@ -2027,6 +2029,45 @@ describe('the running game', () => {
         expect(await lines(h, 0.3)).not.toContain(line);
         expect(room(h).arranging?.held).toMatchObject(inHand);
       });
+    });
+
+    it('keeps what is earned, bought and placed through a visit with today’s game, for the January set to show again', async () => {
+      const at = async (set: boolean) => {
+        expect(applyChoices(set ? RELEASE_SET : {})).toBe(true);
+        const store = await openSaveStore('main', writer);
+        const h = await harness({ devMode: true }, { store, arrangement: () => savedRoom(store.current()) });
+        h.play(0.2);
+        return { h, store };
+      };
+      const care = (count: number) => (save: Save) => applyEvents(save, Array(count).fill({ kind: 'care', dog: 'dog-a', what: 'meal' }), 1_000);
+      const first = await at(true);
+      first.store.update((save) => earn(care(3)(save), ['meal', 'meal', 'meal'], 1_000));
+      first.h.play(0.2);
+      expect(first.h.game.actions.buyPiece(offerNow(first.h, 'low-shelf'))).toBe(true);
+      first.h.play(0.2);
+      first.h.game.actions.arrange({ kind: 'place' });
+      const { shop } = first.h.hud.peek(), room = vi.mocked(sim.stepWorld).mock.calls.at(-1)![2].layout;
+      expect(room.roomHalfWidth).toBe(2);
+      const { placed } = savedRoom(first.store.current());
+      expect(placed).toHaveLength(1);
+      expect((await first.store.flushDurable()).ok).toBe(true);
+
+      // Back to today: no shop, no tray, the usual room, and care still counts.
+      const today = await at(false);
+      expect(today.h.hud.peek().shop).toBeUndefined();
+      expect(today.h.hud.peek().canArrange).toBeUndefined();
+      today.h.play(0.1);
+      const { layout } = vi.mocked(sim.stepWorld).mock.calls.at(-1)![2];
+      expect([layout.roomHalfWidth, layout.placed]).toEqual([1.7, undefined]);
+      today.store.update(care(2));
+      expect((await today.store.flushDurable()).ok).toBe(true);
+      expect(savedRoom(today.store.current())).toEqual({ placed, owned: { 'low-shelf': { count: 1, paid: PIECES['low-shelf'].price } } });
+
+      const again = await at(true);
+      expect(again.h.hud.peek().shop).toMatchObject({ balance: shop!.balance, owned: { 'low-shelf': 1 } });
+      expect(again.store.current().dogs['dog-a']!.meals).toBe(5);
+      again.h.play(0.1);
+      expect(vi.mocked(sim.stepWorld).mock.calls.at(-1)![2].layout.placed).toEqual(placed);
     });
 
     it('reads the figures again at once after an offer from an earlier visit', async () => {
