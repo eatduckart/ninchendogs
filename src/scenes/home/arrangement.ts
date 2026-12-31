@@ -1,6 +1,7 @@
 /** G15. Check the complete proposed floor before changing the room. */
 import type { GameFeatures } from '../../config/gates';
 import { CELL_M, MAX_OWNED, MAX_PLACED, PIECES, isArrangement, isItemId, type Arrangement, type ItemId, type PieceCopy, type Placement } from '../../game/items';
+import { distance } from '../../sim/math';
 import { clearLine, isFree, perchEntry, reachablePoint, standOff } from '../../sim/navigation';
 import { besidePlayer, inFrontOfPlayer } from '../../sim/plan';
 import { lyingToys } from '../../sim/tossPath';
@@ -10,6 +11,13 @@ import { boundsOf, gridCell, overlap, touches, within, type Bounds } from './gri
 import type { HomeLayout } from './layout';
 
 const RADIUS = 0.22;
+/**
+ * From the middle of a dog at a bowl to the middle of another walking by behind it: its hind end, the gap two dogs
+ * keep and half the width of the other with its ears. Measured from every pack (arrangement.test.ts).
+ */
+export const WALK_BY_M = 0.42;
+/** The way behind the bowls goes on this far past each of them. */
+const WALK_ON_M = 0.25;
 
 export interface Company {
   readonly owned?: Readonly<Partial<Record<ItemId, { readonly count: number }>>>;
@@ -107,10 +115,23 @@ function movement(base: HomeLayout, proposed: Arrangement, company: Company): Re
   return null;
 }
 
+/**
+ * One dog can walk by behind another at either bowl. With a piece a few centimetres too near, both are held there:
+ * the one between its companion and the piece cannot go on, and the other cannot step back from its bowl.
+ */
+function walkBy(layout: HomeLayout): boolean {
+  const [a, b] = ([layout.spots['food-bowl'], layout.spots['water-bowl']] as const).map((bowl) => {
+    const at = standOff(layout, bowl, RADIUS, layout.player), far = 1 + WALK_BY_M / distance(bowl, at);
+    return { x: bowl.x + (at.x - bowl.x) * far, z: bowl.z + (at.z - bowl.z) * far };
+  }) as [Vec2, Vec2];
+  const on = WALK_ON_M / distance(a, b), dx = (b.x - a.x) * on, dz = (b.z - a.z) * on;
+  return clearLine({ x: a.x - dx, z: a.z - dz }, { x: b.x + dx, z: b.z + dz }, RADIUS, layout);
+}
+
 function reachable(layout: HomeLayout, reserved: readonly Vec2[]): boolean {
   // Check the last leg to each destination too, including the strip narrower than one grid cell.
   const free = (at: Vec2) => isFree(at, RADIUS, layout) && clearLine(reachablePoint(at, RADIUS, layout), at, RADIUS, layout);
-  if (!reserved.every(free)) return false;
+  if (!reserved.every(free) || !walkBy(layout)) return false;
   for (const perch of layout.perches ?? []) {
     if (!layout.spots[perch.spot]) continue;
     const at = perchEntry(layout, perch, RADIUS);
