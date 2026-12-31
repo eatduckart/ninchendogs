@@ -22,8 +22,8 @@ export interface Company {
   readonly current?: HomeLayout;
 }
 
-type Reason = 'limit' | 'shape' | 'owned' | 'floor' | 'overlap' | 'space' | 'toy' | 'in-use' | 'company' | 'reach';
-type Check = { readonly ok: true; readonly layout: HomeLayout } | { readonly ok: false; readonly reason: Reason };
+export type Reason = 'limit' | 'shape' | 'owned' | 'floor' | 'overlap' | 'space' | 'toy' | 'in-use' | 'company' | 'reach';
+export type Check = { readonly ok: true; readonly layout: HomeLayout } | { readonly ok: false; readonly reason: Reason };
 const no = (reason: Reason): Check => ({ ok: false, reason });
 
 function playerPlaces(layout: HomeLayout, company: Company) {
@@ -148,22 +148,64 @@ function checkPlan(base: HomeLayout, proposal: unknown, company: Company, mode: 
   return layout ? { ok: true, layout } : no('reach');
 }
 
+/** A place that fits, with the whole list and the floor plan it would make. */
+export interface Offer {
+  readonly at: Placement;
+  readonly placed: Arrangement;
+  readonly layout: HomeLayout;
+}
+
 /**
  * Legal moves for a single copy at its selected turn. An empty list leaves the piece in place.
  * Check the complete plan again at set-down, as the dogs and toys can move during the edit.
  */
 export function destinations(base: HomeLayout, pick: Omit<Placement, 'cell'>, company: Company): readonly Placement[] {
+  return offers(base, pick, company).map(({ at }) => at);
+}
+
+/** Leave the dogs and toys out of `company` to look once, then ask clearNow as they move. */
+export function offers(base: HomeLayout, pick: Omit<Placement, 'cell'>, company: Company): readonly Offer[] {
   const before = company.current?.placed ?? [];
   const others = before.filter((p) => p.piece !== pick.piece || p.copy !== pick.copy);
   const { minX, maxX, minZ, maxZ } = base.floor;
   const first = gridCell(base, { x: minX + CELL_M / 2, z: minZ + CELL_M / 2 });
   const last = gridCell(base, { x: maxX - CELL_M / 2, z: maxZ - CELL_M / 2 });
-  const available: Placement[] = [];
+  const available: Offer[] = [];
   for (let z = first.z; z <= last.z; z++) for (let x = first.x; x <= last.x; x++) {
     const p = { ...pick, cell: { x, z } };
-    if (changed(p, before) && validate(base, [...others, p], company).ok) available.push(p);
+    if (!changed(p, before)) continue;
+    const placed = [...others, p];
+    const check = validate(base, placed, company);
+    if (check.ok) available.push({ at: p, placed, layout: check.layout });
   }
   return available;
+}
+
+/** From the side of a toy on the floor, a dog can pick it up. */
+const TOY_SIDE_M = 0.32;
+
+/**
+ * Whether a plan that fits the room also suits everyone in it at this moment: nothing goes on or
+ * through a dog or a toy, and afterwards each dog can walk on from where it stands and to each toy.
+ */
+export function clearNow(base: HomeLayout, { placed, layout }: Pick<Offer, 'placed' | 'layout'>, company: Company): Reason | null {
+  const reason = movement(base, placed, company);
+  if (reason) return reason;
+  const before = company.current ?? base;
+  const walkable = (at: Vec2, plan: HomeLayout) => isFree(at, RADIUS, plan) && clearLine(reachablePoint(at, RADIUS, plan), at, RADIUS, plan);
+  const closedIn = (at: Vec2) => walkable(at, before) && !walkable(at, layout);
+  if (company.dogs?.some(({ pos }) => closedIn(pos))) return 'company';
+  const beside = (at: Vec2, plan: HomeLayout) => [0, 1, 2, 3, 4, 5, 6, 7].some((i) =>
+    walkable({ x: at.x + TOY_SIDE_M * Math.sin(i * Math.PI / 4), z: at.z + TOY_SIDE_M * Math.cos(i * Math.PI / 4) }, plan));
+  return lyingToys(company.toys ?? {}, null).some(({ pos }) => beside(pos, before) && !beside(pos, layout)) ? 'toy' : null;
+}
+
+/** The whole room in one change, or the reason it waits. The plan is the same object for an equal list. */
+export function arrange(base: HomeLayout, placed: Arrangement, company: Company): Check {
+  const check = checkPlan(base, placed, company, 'apply');
+  if (!check.ok) return check;
+  const reason = clearNow(base, { placed, layout: check.layout }, company);
+  return reason ? no(reason) : check;
 }
 
 /** A room always opens as a whole. Keep its authored plan if a stored list does not fit. */

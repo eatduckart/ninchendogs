@@ -182,7 +182,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     scene.useRightHandedSystem = true;
     // Input is ours (src/input/gestures.ts). The scene does not need browser controls.
     scene.detachControl();
-    const layout = options.layout ?? HOME;
+    let layout = options.layout ?? HOME;
     const home = createHomeScene(scene, layout, quality, options.features, options.lightingTime, packs);
     engine.resize();
     home.fit(engine.getRenderWidth() / Math.max(1, engine.getRenderHeight()));
@@ -387,6 +387,12 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         const heightPx = canvas.getBoundingClientRect().height;
         if (hud && hud.heightPx === heightPx && hud.topPx === insets.topPx && hud.bottomPx === insets.bottomPx) return;
         hud = { ...insets, heightPx };
+        tossReady = false;
+      },
+      setLayout(next) {
+        if (disposed || next === layout) return;
+        layout = next;
+        home.setLayout(next);
         tossReady = false;
       },
       resize: rescale,

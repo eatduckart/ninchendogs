@@ -24,6 +24,7 @@ import type { GameViewOptions, Quality } from '../../engine/types';
 import { flightPoint } from '../../sim/tossArc';
 import { TOY_SIZE_M } from '../../sim/tossPath';
 import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
+import { furniture } from './furniture';
 import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type CameraHud, type FramingSubject, type Vec3 } from './camera';
 import { BIRD_PERCH_Z, birdPerchVisible, clearForBird, createBirdSchedule } from './birdSchedule';
 import { closeUpFit, createCloseUpCamera, type CloseUpSubject } from './closeUp';
@@ -33,8 +34,8 @@ import { createHomeLighting, type HomeLighting } from './lighting';
 import { createHomeMaterials } from './materials';
 import { buildOutside } from './outside';
 import { HOME_PALETTE } from './palette';
-import { buildProps, PROP_SHAPES } from './props';
-import { buildRoom, ROOM } from './room';
+import { buildFurniture, buildProps, PROP_SHAPES } from './props';
+import { buildRoom, layRug, ROOM } from './room';
 import { buildSideLamps } from './sideLamps';
 import { placeSofa, type Sofa } from './sofa';
 import { buildServePour, clearForPour, createPourSequence, pourReach } from './servePour';
@@ -108,6 +109,8 @@ export interface HomeScene {
   /** Props, open floor or a settled toy. The optional scale is metres per CSS pixel at one metre. */
   pick(ray: Ray, perPixel?: number): HomePick | null;
   setQuality(quality: Quality): void;
+  /** G15. The furniture, what is under a ray, and the camera's room follow this plan from the next frame. */
+  setLayout(next: HomeLayout): void;
 }
 
 /** A toy's soft shadow disc, at rest: this wide each side of its middle. */
@@ -161,8 +164,9 @@ function mergeByMaterial(meshes: readonly Mesh[], role: string, receive: boolean
 /** No toss under way and nothing asked: the camera follows the dogs. */
 const NO_TOSS: TossFrame = { hold: false, widen: false, still: false };
 
-export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quality, features: GameFeatures = {},
+export function createHomeScene(scene: Scene, opening: HomeLayout, quality: Quality, features: GameFeatures = {},
   lightingTime?: () => Date | null, packs: readonly DogPack[] = []): HomeScene {
+  let layout = opening;
   scene.clearColor = Color4.FromHexString(`${HOME_PALETTE.clear}FF`);
   const camera = new TargetCamera('home camera', new Vector3(0, 4, 8), scene);
   camera.minZ = 0.1;
@@ -196,7 +200,12 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
   // Only these two surfaces catch both pairs of lamps as well as daylight.
   if (lamps) materials.floor.maxSimultaneousLights = materials.rug.maxSimultaneousLights = 6;
   const lighting = createHomeLighting(scene, materials, quality, localClock ? lightingTime ?? (() => new Date()) : undefined, outside, lamps);
-  for (const mesh of mergeByMaterial(props.casters, 'furniture', true)) lighting.add(mesh);
+  let standing = mergeByMaterial(props.casters, 'furniture', true);
+  for (const mesh of standing) lighting.add(mesh);
+  // The room's own floor meshes stay. Woven pieces share none of their materials.
+  const roomFloor: readonly (Material | null)[] = [materials.floor, materials.baseboard, materials.rug];
+  const rug = floors.find((mesh) => mesh.material === materials.rug);
+  let woven = floors.filter((mesh) => !roomFloor.includes(mesh.material));
   for (const decal of room.decals) {
     decal.isPickable = false;
     // Let contact shadows sit over the light on the floor.
@@ -447,6 +456,23 @@ export function createHomeScene(scene: Scene, layout: HomeLayout, quality: Quali
     },
     setQuality(next) {
       lighting.setQuality(next);
+    },
+    setLayout(next) {
+      if (next === layout) return;
+      layout = next;
+      // The new pieces are in place before the earlier ones go, within one frame.
+      const [before, flat] = [standing, woven];
+      standing = mergeByMaterial(buildFurniture(scene, layout, materials), 'furniture', true);
+      woven = mergeByMaterial(furniture(scene, layout, materials, 'floor'), 'floor', true);
+      for (const mesh of standing) lighting.add(mesh);
+      for (const mesh of before) lighting.remove(mesh);
+      // The materials are the room's own and stay.
+      for (const mesh of [...before, ...flat]) mesh.dispose(false, false);
+      if (rug) {
+        rug.unfreezeWorldMatrix();
+        layRug(rug, layout);
+        rug.freezeWorldMatrix();
+      }
     },
   };
 }
