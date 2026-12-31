@@ -934,8 +934,8 @@ describe('one whole device copy when a join needs more room', () => {
       const commit = deviceDb.commitSave;
       vi.spyOn(deviceDb, 'commitSave').mockImplementationOnce((connection, request) => commit(connection, {
         ...request,
-        openingChanges: () => {
-          const batch = request.openingChanges!();
+        openingChanges: (known) => {
+          const batch = request.openingChanges!(known);
           opening.store.update((s) => markSeen(meal(s), 'hint.call'));
           return batch;
         },

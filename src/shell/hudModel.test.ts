@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ITEM_IDS } from '../game/ids';
 import { createWorld } from '../sim/world';
 import { fakeContext, fakePack } from '../sim/testing';
 import type { World } from '../sim/types';
@@ -45,6 +46,34 @@ it('shows waiting toy choices once in picker order, with a pickup taking precede
 describe('patchHud', () => {
   const chips = chipsFor(world, ctx.packs, () => 'none');
   const ready = patchHud(BOOTING_HUD, { phase: 'ready', dogs: chips });
+  const owned = { 'linen-box': 1, 'book-stack': 0, 'low-shelf': 2, 'striped-runner': 0, 'round-weave': 3 };
+
+  it('keeps a shop reading across other updates and lets the caller clear it', () => {
+    const shop = { visit: 7, balance: 0, owned };
+    const open = patchHud(ready, { shop });
+    expect(open.shop).toEqual(shop);
+    expect(patchHud(open, { careMoments: 1 }).shop).toBe(open.shop);
+    const waiting = patchHud(open, { shop: { ...shop, balance: null } });
+    expect(waiting.shop?.balance).toBeNull();
+    expect(patchHud(waiting, { shop }).shop?.balance).toBe(0);
+    const cleared = patchHud(waiting, { shop: null });
+    expect(cleared.shop).toBeNull();
+    expect(patchHud(cleared, { shop: null })).toBe(cleared);
+  });
+
+  it('reuses a shop reading only for the same visit, balance and counts', () => {
+    const shop = { visit: 7, balance: 12, owned };
+    const open = patchHud(ready, { shop });
+    const copy = { ...shop, owned: { ...owned } };
+    expect(patchHud(open, { shop: copy })).toBe(open);
+    expect(patchHud(open, { shop: copy, caption: 'A line.' }).shop).toBe(open.shop);
+    expect(patchHud(open, { shop: { ...copy, visit: 8 } }).shop?.visit).toBe(8);
+    expect(patchHud(open, { shop: { ...copy, balance: 9 } }).shop?.balance).toBe(9);
+    for (const id of ITEM_IDS) {
+      const changed = { ...owned, [id]: 4 };
+      expect(patchHud(open, { shop: { ...copy, owned: changed } }).shop?.owned).toEqual(changed);
+    }
+  });
 
   it('carries room choices and can clear a close-up without changing the roster', () => {
     expect(ready.closeUp).toBeNull();

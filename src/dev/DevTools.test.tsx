@@ -131,6 +131,8 @@ function fakeHooks() {
     },
     inSandbox: () => sandbox,
     saveJson: () => '{"schema":1,"rev":3}',
+    sandboxWallet: () => null,
+    tryWalletMeal: () => { calls.push('sample meal'); return true; },
     resetSandbox: () => calls.push('reset sandbox'),
   };
   const dev = fakeAccountDev();
@@ -276,6 +278,39 @@ describe('dev tools', () => {
       settings.value = { ...settings.value, devMode: false };
     });
     expect(document.getElementById('dev-tools')).toBeNull();
+  });
+
+  it('offers a sample meal on the Save tab only inside the sandbox with the wallet on', async () => {
+    const fake = await openPanel();
+    await showTab('save');
+    expect(byTestId('dev-wallet-meal')).toBeNull();
+    await act(() => button('Move to the sandbox').click());
+    expect(byTestId('dev-wallet-meal')).toBeNull();
+    let earned = 2;
+    fake.hooks.sandboxWallet = () => ({ earned, available: earned + 10 });
+    fake.hooks.tryWalletMeal = () => { earned++; return true; };
+    await act(() => button('Refresh').click());
+    expect(byTestId('dev-wallet-meal')).not.toBeNull();
+    await act(() => byTestId('dev-wallet-meal')!.click());
+    expect(earned).toBe(3);
+    expect(byTestId('dev-wallet')?.textContent).toContain('13');
+    expect(fake.calls).toEqual(['enter sandbox']);
+  });
+
+  it('refreshes a held sandbox without confirming a sample', async () => {
+    const fake = await openPanel();
+    await showTab('save');
+    fake.hooks.sandboxWallet = () => ({ earned: 2, available: 12 });
+    await act(() => button('Move to the sandbox').click());
+    const sample = byTestId('dev-wallet-meal')!;
+    fake.hooks.tryWalletMeal = () => {
+      fake.hooks.sandboxWallet = () => null;
+      return false;
+    };
+    await act(() => sample.click());
+    expect(byTestId('dev-wallet-meal')).toBeNull();
+    expect(document.getElementById('dev-tabpanel')?.textContent).not.toContain('Meal credit added');
+    expect(document.getElementById('dev-tabpanel')?.textContent).toContain('The sandbox total stayed the same.');
   });
 
   it('shows sign-in and sync on the Save tab, with Sync now and the flow choice', async () => {

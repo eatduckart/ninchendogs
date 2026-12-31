@@ -24,7 +24,20 @@ interface SaveDbSchema extends DBSchema {
 }
 
 export type SaveDb = IDBPDatabase<SaveDbSchema>;
-export type SaveChange = (save: Save) => Save;
+/** Every change in one write sees the same two records, before its own batch. */
+export interface DeviceRead {
+  readonly base: Save | null;
+  readonly stored: Save;
+}
+
+export interface DeviceWrite extends DeviceRead {
+  /** The previous read, only for changes queued before its confirmation. */
+  readonly earlier?: DeviceRead;
+}
+
+/** Only a device write can settle pending credits. A replay can withhold a
+ * provisional credit already covered by the read, but cannot grant one. */
+export type SaveChange = (save: Save, write?: DeviceWrite, replay?: DeviceWrite) => Save;
 type SavesStore = IDBPObjectStore<SaveDbSchema, ['saves'], 'saves', 'readwrite'>;
 
 /** Why the browser closed the database connection. */
@@ -98,14 +111,14 @@ export interface CommitRequest {
   /** The progress play already saw from these changes, before any newer device record arrived. */
   readonly accepted: Save | null;
   /** On first open, include every change queued by the time both stored copies have been read. */
-  readonly openingChanges?: () => Pick<CommitRequest, 'changes' | 'accepted'>;
+  readonly openingChanges?: (known: Save) => Pick<CommitRequest, 'changes' | 'accepted'>;
   readonly device: string;
   readonly build: string;
   readonly now: number;
 }
 
 type ReadResult =
-  | { readonly kind: 'stored'; readonly save: Save; readonly key: SaveKey }
+  | { readonly kind: 'stored'; readonly save: Save; readonly key: SaveKey; readonly read: DeviceRead }
   /** A whole copy for this visit while the device cannot hold the join. */
   | { readonly kind: 'capacity'; readonly readable: Save }
   /** A newer build wrote this slot; nothing was written. `readable` is whatever this build could still read. */
@@ -122,10 +135,10 @@ export type CommitResult =
  * longer fit alongside another visit. Some changes even return their input at a schema limit.
  * Join the accepted progress back in *after* replaying increments, then check the whole result.
  */
-export function replayChanges(known: Save, changes: readonly SaveChange[], accepted: Save | null): Save | null {
+export function replayChanges(known: Save, changes: readonly SaveChange[], accepted: Save | null, write?: DeviceWrite): Save | null {
   let next = known;
   for (const change of changes) {
-    const joined = joinChange(next, change);
+    const joined = joinChange(next, (save) => change(save, write));
     if (!joined) return null;
     next = joined;
   }
@@ -215,8 +228,9 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Rea
   if (isFutureSave(rawMain) || isFutureSave(rawLastGood)) return { kind: 'newer', readable: joinAll([main, lastGood]) };
 
   const known = joinAll([main, lastGood, request.base]) ?? emptySave(request.device, request.build, now);
-  const { changes, accepted } = request.openingChanges?.() ?? request;
-  const joined = replayChanges(known, changes, accepted);
+  const { changes, accepted } = request.openingChanges?.(known) ?? request;
+  const read = { base: request.base, stored: known };
+  const joined = replayChanges(known, changes, accepted, read);
   if (!joined) {
     // As in the earlier reader, prefer shape 1, then main, then backup.
     // A single shape 2 copy also stays separate when the visit cannot fit.
@@ -233,13 +247,13 @@ async function reconcile(store: SavesStore, request: CommitRequest): Promise<Rea
   const next = wireSave(joined);
   if (main && canonicalJson(next) === canonicalJson(main)) {
     if (!lastGood) await store.put(wireSave(main), lastGoodKey(slot));
-    return { kind: 'stored', save: main, key: slot };
+    return { kind: 'stored', save: main, key: slot, read };
   }
   const written = stampSave(next, request, now);
   // Never write anything that would not read back: a merge that falls outside the schema is a bug, not a save.
   if (!parseSave(written)) throw new Error('save: the merged save did not validate, so nothing was written');
   await Promise.all([store.put(written, slot), store.put(wireSave(main ?? written), lastGoodKey(slot))]);
-  return { kind: 'stored', save: written, key: slot };
+  return { kind: 'stored', save: written, key: slot, read };
 }
 
 function joinAll(saves: readonly (Save | null)[]): Save | null {

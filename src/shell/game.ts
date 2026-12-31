@@ -25,7 +25,7 @@ import type { GameView, Quality } from '../engine/types';
 import type { HudInsets } from '../game/hudInsets';
 import { FOOD_IDS, type FoodId, type ToyId } from '../game/ids';
 import { attachGestures, type PetEnd } from '../input/gestures';
-import { applyEvents, chooseOutfit, outfitChoice } from '../save/apply';
+import { chooseOutfit, earn, outfitChoice } from '../save/apply';
 import { HOME, perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { buildLayout, type Company } from '../scenes/home/arrangement';
 import type { Arrangement } from '../game/items';
@@ -41,6 +41,7 @@ import { lightingTime } from './lightingTime';
 import { floorAim } from './toyAim';
 import { FRESH_PACE, pace, type PaceState } from './pacing';
 import { withPractice } from './practice';
+import { createCareWriter } from './saveCare';
 import { createRoomStrokes } from './roomStrokes';
 import type { SaveSession } from './saveSession';
 
@@ -113,6 +114,7 @@ export function createGame(deps: GameDeps): Game {
   let generation = 0;
   let loaded: Loaded | null = null;
   let saves: SaveSession | null = null;
+  const saveCare = createCareWriter();
   let ctx = emptyContext();
   let curr: World = createWorld(ctx, { seed: 0, roster: [] });
   let prev = curr;
@@ -184,12 +186,9 @@ export function createGame(deps: GameDeps): Game {
   }
 
   /** Every step's events: progress for the save, sounds, and a caption for moments worth one. */
-  function consume({ events, playerCare }: World, quiet: boolean): void {
-    const care = events.filter((e) => e.kind === 'care');
-    if (care.length > 0 && saves) {
-      const now = Date.now();
-      saves.active().update((s) => applyEvents(s, care, now));
-    }
+  function consume(world: World, quiet: boolean): void {
+    const { events, playerCare } = world;
+    if (saves && (world.playerCareKinds || events.length)) saveCare(saves.active(), world);
     // A pickup can come and go between draws, including while skipping ahead.
     for (const event of events) if (event.kind === 'pickup') {
       if (aiming === event.toy) aiming = null;
@@ -582,6 +581,8 @@ export function createGame(deps: GameDeps): Game {
       loaded?.view.setOutfit(dog, choice, new Date(now));
       refreshHud(frameTime);
     },
+    // Until the shop is connected there is no offer to accept.
+    buyPiece: () => false,
     setWhoIsHome,
     careOpened() {
       intents.push({ kind: 'care-open' });
@@ -642,6 +643,17 @@ export function createGame(deps: GameDeps): Game {
     chunk();
   }
 
+  // Only the in-memory copy offers a sample credit. It never records a care event.
+  const walletSandbox = () => {
+    if (!settings.value.devMode || loaded?.features['economy.wallet'] !== 'on' || !saves?.inSandbox()) return null;
+    // Follow the source while the Save tab is open, including a hold between two visits to the tab.
+    const real = saves.real;
+    if (real.status.value === 'opening' || real.unavailableReason.value === 'separate') return null;
+    const store = saves.active();
+    const available = store.walletBalance();
+    return available === null ? null : { store, available };
+  };
+
   const dev: DevHooks = {
     world: () => curr,
     packs: () => loaded?.packs ?? [],
@@ -665,6 +677,21 @@ export function createGame(deps: GameDeps): Game {
     enterSandbox: () => saves?.enterSandbox(),
     inSandbox: () => saves?.inSandbox() ?? false,
     saveJson: () => JSON.stringify(saves?.active().current() ?? null, null, 2),
+    sandboxWallet() {
+      const sample = walletSandbox();
+      if (!sample) return null;
+      const save = sample.store.current();
+      return { earned: save.schema === 2 ? save.earned : 0, available: sample.available };
+    },
+    tryWalletMeal() {
+      const store = walletSandbox()?.store;
+      if (!store) return false;
+      const before = store.current();
+      const now = Date.now();
+      store.update((save) => earn(save, ['meal'], now));
+      const after = store.current();
+      return after.schema === 2 && after.earned > (before.schema === 2 ? before.earned : 0);
+    },
     resetSandbox: () => saves?.resetSandbox(),
   };
 
