@@ -123,7 +123,7 @@ export function createGame(deps: GameDeps): Game {
   let lastFrame: number | null = null;
   /** The latest frame's timestamp: captions and the HUD follow frame time. */
   let frameTime = 0;
-  /** The camera wait runs in real milliseconds of active play, independent of dev speed or skips. */
+  /** A button toss waits for the camera in real milliseconds of active play, independent of dev speed or skips. */
   let tossTime = 0;
   let previousFrameWasSlow = false;
   let lastHud = -Infinity;
@@ -148,16 +148,11 @@ export function createGame(deps: GameDeps): Game {
   /** Care moments finished this visit (never saved); the HUD carries it for first-run cards. */
   let careMoments = 0;
   let applied: { quality: Quality; reducedMotion: boolean } | null = null;
-  /** The player has the toy picker open. */
-  let pickingToy = false;
   /** A scene drag continues independently when the Care drawer closes. */
   let aiming: ToyId | null = null;
   type TossRequest = Pick<Extract<Intent, { kind: 'toss-toy' }>, 'toy' | 'to' | 'aim'>;
-  /**
-   * Tosses on their way to the sim, each waiting for the camera to stand still in the view it is judged
-   * in (gate G2 'home.tossView', read as each home loads: widen to the whole floor, or stay).
-   */
-  let tosses = createTossQueue<TossRequest>('widen');
+  /** Tosses on their way to the sim, all in the ordinary follow view (gate G2 'home.tossView', shell/tossQueue.ts). */
+  const tosses = createTossQueue<TossRequest>();
 
   void deps.saves.then((session) => {
     saves = session;
@@ -229,10 +224,8 @@ export function createGame(deps: GameDeps): Game {
       newHabitLines: gateValue('captions.newHabits', devMode) === 'shown',
       varied: features['captions.variety'] === 'varied',
     };
-    // Gate G2: whether the camera widens to the whole floor for a toss, or holds the follow view it has.
-    tosses = createTossQueue(gateValue('home.tossView', devMode) === 'stay' ? 'stay' : 'widen');
+    tosses.clear();
     aiming = null;
-    tosses.choosing(pickingToy);
     tossTime = 0;
     previousFrameWasSlow = false;
     // A reused view can still send earlier pointer and Pet key ends.
@@ -399,8 +392,8 @@ export function createGame(deps: GameDeps): Game {
     const paced = pace(paceState, now);
     paceState = paced.state;
     if (!paced.draw) return;
-    // Readiness describes the last draw. A skipped frame must never count as a wider view.
-    view.askTossView(tosses.cameraAsk(tossTime, aiming !== null));
+    // Readiness describes the last draw. A skipped frame must never count as a camera at rest.
+    view.askTossView(tosses.cameraAsk());
     const subject = hud.peek().closeUp;
     const lifts = roomStrokes?.takeLifts(to.tick);
     if (lifts && subject === null) view.render(from, to, alpha, subject, null, lifts);
@@ -517,16 +510,15 @@ export function createGame(deps: GameDeps): Game {
   }
 
   /**
-   * Gate G2: tosses go once the camera stands still in the view each needs (so each is judged in the
-   * view drawn while it flies), or once each has waited its longest (shell/tossQueue.ts).
-   * A released drag still waits for the first usable view, however long that takes.
+   * Gate G2: a released drag goes with the next step in any usable view. A button toss waits for the
+   * camera to rest, or until it has waited its longest (shell/tossQueue.ts).
    */
   function sendWaitingTosses(view: GameView): void {
-    // A fold after release can briefly leave no usable view. Only a drag needs to
-    // wait for it. Judge the throw in the very view that passed the check.
+    // A fold after release can briefly leave no usable view. Only a drag waits for the
+    // next one, however long that takes. Judge the throw in the very view that passed the check.
     let sampled: TossCamera | undefined;
     const camera = () => hud.peek().phase === 'ready' ? (sampled ??= view.tossCamera()) : undefined;
-    const due = tosses.due(tossTime, view.tossViewReady(), curr.toys, toss => !toss.aim || usableCamera(camera()));
+    const due = tosses.due(tossTime, view.tossViewReady(), curr.toys, () => usableCamera(camera()));
     for (const toss of due) sendToss(toss, camera());
   }
 
@@ -552,10 +544,8 @@ export function createGame(deps: GameDeps): Game {
     tossToy(toy: ToyId = DEFAULT_TOY) {
       askForToss(toy);
     },
-    choosingToy(choosing) {
-      pickingToy = choosing;
-      tosses.choosing(choosing);
-    },
+    // The view no longer changes while a toy is chosen (gate G2 'home.tossView').
+    choosingToy() {},
     call(dog) {
       intents.push({ kind: 'call', dog });
     },
