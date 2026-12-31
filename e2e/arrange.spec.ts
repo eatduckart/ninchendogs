@@ -1,5 +1,6 @@
-/** Arranging the room on the built bundle (gate G15), with the shop (G14), all turned on for this device. */
+/** Arranging the room on the built bundle (gate G15), with the shop (G14) and the wider room: the January set. */
 import { expect, test, type Page } from '@playwright/test';
+import { RELEASE_SET } from '../src/dev/releaseSet';
 import { ITEM_IDS } from '../src/game/ids';
 import { en } from '../src/strings/en';
 
@@ -37,10 +38,10 @@ test('a piece bought in the shop comes to hand, and stands where it was set down
   page.on('pageerror', (error) => errors.push(error.message));
   const press = (id: string) => hasTouch ? page.getByTestId(id).tap() : page.getByTestId(id).click();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(() => {
-    localStorage.setItem('ninchendogs.gates.v1', JSON.stringify({ 'economy.wallet': 'on', 'economy.shop': 'on', 'home.arrange': 'on' }));
+  await page.addInitScript((set) => {
+    localStorage.setItem('ninchendogs.gates.v1', JSON.stringify(set));
     localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios']));
-  });
+  }, RELEASE_SET);
   await page.goto('/?dev=1&seed=3');
   await ready(page);
   const tray = page.getByTestId('arrange-tray');
