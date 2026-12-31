@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { devPacks } from '../../dogs/registry';
+import { devPacks, DOG_PACKS } from '../../dogs/registry';
 import { SPOT_IDS } from '../../game/ids';
 import { distance } from '../../sim/math';
 import { clearLine, isFree, perchEntry, perchRoute, reachablePoint, standOff } from '../../sim/navigation';
@@ -11,7 +11,11 @@ import { propVolumes } from '../../sim/tossPath';
 import { SIM_HZ, type Vec2 } from '../../sim/types';
 import { createWorld, stepWorld } from '../../sim/world';
 import { emptySave } from '../../save/schema';
-import { buildLayout, destinations } from './arrangement';
+import { ITEM_IDS, type Arrangement, type PieceId, type Placement } from '../../game/items';
+import { footprint } from '../../sim/footprint';
+import { occupants } from '../../sim/relayout';
+import { buildLayout, clearNow, destinations, offers, validate, type Company } from './arrangement';
+import { boundsOf, centreOf } from './grid';
 import { createCameraDirector, fitNearFraming, projectToScreen } from './camera';
 import { HOME, perchHeightAt, type HomeLayout } from './layout';
 import { isWiderRoom } from './roomSize';
@@ -113,6 +117,104 @@ function expectApproach(layout: HomeLayout, radius: number, goal: Vec2, label: s
   expect(isFree(goal, radius, layout), label).toBe(true);
   expect(clearLine(near, goal, radius, layout), label).toBe(true);
 }
+
+describe('arranging in the wider room', () => {
+  const today = room('today'), wide = room('wider');
+  const radii = DOG_PACKS.map((p) => p.radius);
+  const company: Company = { owned: Object.fromEntries(ITEM_IDS.map((id) => [id, { count: 9 }])), radii };
+  const on = { 'home.arrange': 'on' } as const;
+  const places = (base: HomeLayout, piece: PieceId, now: Company = company) => ([0, 1] as const).map((turns) => offers(base, { piece, copy: 1, turns }, now));
+  /** Every list of up to four boxes, or of up to one of each piece, that fits this room. */
+  function lists(base: HomeLayout): readonly Arrangement[] {
+    const found = new Map<string, Arrangement>();
+    const add = (placed: Arrangement, left: readonly { piece: PieceId; copy: number }[]): void => {
+      const now = { ...company, current: placed.length ? buildLayout(base, placed, company, on) : base };
+      left.forEach((ref, i) => ([0, 1] as const).forEach((turns) => offers(base, { ...ref, turns }, now).forEach((offer) => {
+        const key = JSON.stringify([...offer.placed].sort((a, b) => a.piece.localeCompare(b.piece) || a.cell.x - b.cell.x || a.cell.z - b.cell.z));
+        if (found.has(key)) return;
+        found.set(key, offer.placed);
+        add(offer.placed, left.slice(i + 1));
+      })));
+    };
+    add([], [1, 2, 3, 4].map((copy) => ({ piece: 'linen-box', copy })));
+    add([], ITEM_IDS.map((piece) => ({ piece, copy: 1 })));
+    return [...found.values()];
+  }
+  /** One of each of the five, as they fit together with both dogs home. */
+  const oneOfEach: Arrangement = [
+    { piece: 'low-shelf', copy: 1, cell: { x: -5, z: 3 }, turns: 0 }, { piece: 'striped-runner', copy: 1, cell: { x: 3, z: 3 }, turns: 0 },
+    { piece: 'linen-box', copy: 1, cell: { x: 3, z: -1 }, turns: 0 }, { piece: 'book-stack', copy: 1, cell: { x: -3, z: 2 }, turns: 0 },
+    { piece: 'round-weave', copy: 1, cell: { x: -3, z: 3 }, turns: 0 },
+  ];
+
+  it('has these places for each piece with both dogs home, and room for one of each at once', () => {
+    const counts = (base: HomeLayout) => Object.fromEntries(ITEM_IDS.map((piece) => [piece, places(base, piece).map((list) => list.length)]));
+    expect(counts(today)).toEqual({ 'linen-box': [4, 4], 'book-stack': [4, 4], 'low-shelf': [2, 0], 'striped-runner': [2, 0], 'round-weave': [4, 4] });
+    expect(counts(wide)).toEqual({ 'linen-box': [9, 9], 'book-stack': [9, 9], 'low-shelf': [4, 1], 'striped-runner': [4, 0], 'round-weave': [6, 6] });
+    expect(validate(wide, oneOfEach, company).ok).toBe(true);
+    expect(lists(today).some((placed) => new Set(placed.map((p) => p.piece)).size === ITEM_IDS.length)).toBe(false);
+  });
+
+  it('shows every room arranged in the usual size as it was left', () => {
+    const kept = lists(today);
+    expect(kept.length).toBeGreaterThan(100);
+    for (const placed of kept) expect(buildLayout(wide, placed, company, on).placed, JSON.stringify(placed)).toHaveLength(placed.length);
+  });
+
+  it('shows the usual room, whole and as authored, for a list only the wider one can hold, and leaves the list alone', () => {
+    const before = structuredClone(oneOfEach);
+    expect(buildLayout(today, oneOfEach, company, on)).toBe(today);
+    // One piece on a square of the wider room is enough. The others are not shown without it.
+    const [shelf, , box] = oneOfEach as [Placement, Placement, Placement];
+    const corner = { ...shelf, cell: { x: -4, z: 3 } };
+    expect(buildLayout(today, [corner], company, on).placed).toEqual([corner]);
+    expect(buildLayout(today, [corner, box], company, on)).toBe(today);
+    expect(oneOfEach).toEqual(before);
+    expect(buildLayout(wide, oneOfEach, company, on).placed).toHaveLength(5);
+  });
+
+  it('keeps the way behind the bowls closed, and the way round their front open, wherever a piece stands', () => {
+    const plans = [...ITEM_IDS, 'bed-2' as const].flatMap((piece) => places(wide, piece).flat().map((offer) => offer.layout));
+    for (const plan of [...plans, buildLayout(wide, oneOfEach, company, on)]) {
+      const front = plan.sofa.centre.x + plan.sofa.depth / 2, bowl = plan.spots['food-bowl'];
+      for (const radius of radii) {
+        for (let z = -0.4; z < 0.2; z += 0.02) for (let x = front; x < bowl.x - 0.1; x += 0.02) expect(isFree({ x, z }, radius, plan)).toBe(false);
+        for (const at of [bowl, plan.spots['water-bowl']]) expectApproach(plan, radius, standOff(plan, at, radius, plan.player), 'bowl');
+      }
+    }
+  });
+
+  it('sets nothing on or through a dog, where it stands or as it walks about', () => {
+    const packsHome = new Map(DOG_PACKS.map((p) => [p.id, p]));
+    const all = ITEM_IDS.flatMap((piece) => places(wide, piece).flat());
+    for (const offer of all) {
+      const [p] = offer.placed;
+      expect(clearNow(wide, offer, { ...company, dogs: [{ pos: centreOf(wide, p!), radius: 0.1 }] }), JSON.stringify(p)).toBe('company');
+    }
+    const ctx = fakeContext(DOG_PACKS, { features: { 'home.room': 'wider' } }), roster = DOG_PACKS.map((p) => p.id);
+    let world = createWorld(ctx, { seed: 6, roster }), offered = 0, held = 0;
+    for (let i = 0; i < 240 * SIM_HZ; i++) {
+      world = stepWorld(world, i === 0 ? roster.map((dog) => ({ kind: 'call', dog })) : [], ctx);
+      if (i % 30) continue;
+      const now = { ...company, current: wide, ...occupants(world, packsHome) };
+      for (const offer of all) {
+        if (clearNow(wide, offer, now) !== null) { held++; continue; }
+        offered++;
+        const b = boundsOf(wide, offer.placed[0]!);
+        for (const id of roster) {
+          const { pos, heading } = world.dogs[id]!, { front, rear, halfWidth } = footprint(packsHome.get(id)!, false);
+          for (let along = -rear; along <= front; along += 0.02) {
+            const x = pos.x + Math.sin(heading) * along, z = pos.z + Math.cos(heading) * along;
+            const gap = Math.hypot(Math.max(b.minX - x, 0, x - b.maxX), Math.max(b.minZ - z, 0, z - b.maxZ));
+            expect(gap, `${JSON.stringify(offer.at)} at ${world.t.toFixed(1)} s`).toBeGreaterThanOrEqual(halfWidth - 1e-6);
+          }
+        }
+      }
+    }
+    expect(offered).toBeGreaterThan(1000);
+    expect(held).toBeGreaterThan(10);
+  });
+});
 
 describe.each(['today', 'wider'] as const)('the %s room', (size) => {
   const layout = room(size);

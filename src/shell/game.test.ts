@@ -16,7 +16,7 @@ import { emptySave } from '../save/schema';
 import { openMemoryStore, openSaveStore, type SaveStore, type SaveStoreOptions } from '../save/store';
 import * as sim from '../sim';
 import { fakePack } from '../sim/testing';
-import { PIECES } from '../game/items';
+import { PIECES, type Arrangement } from '../game/items';
 import { usableCamera } from '../sim/tossPath';
 import type { DogState, Intent, SimContext, ToyState, World } from '../sim/types';
 import { en } from '../strings/en';
@@ -1299,6 +1299,106 @@ describe('the running game', () => {
       expect(active(h).placed).toEqual([]);
       h.game.actions.arrange({ kind: 'place' });
       expect(active(h).placed).toHaveLength(1);
+    });
+
+    describe('and the room has two sizes (home.room)', () => {
+      /** Beside the rug: a square only the wider room has. And one that both have. */
+      const wideBox = { ...box, cell: { x: 3, z: -1 } };
+      const owned = { 'linen-box': { count: 2, paid: 8 } };
+      /** A visit in this size, on a record that is on the device already. */
+      async function visit(size: 'today' | 'wider', store: SaveStore) {
+        setGateOverride('home.arrange', 'on');
+        setGateOverride('home.room', size);
+        const h = await harness({ devMode: true }, { store, arrangement: () => savedRoom(store.current()) });
+        h.play(0.3);
+        return h;
+      }
+      const shown = () => lastCtx().layout;
+      const memory = (placed: Arrangement) => {
+        const store = openMemoryStore(emptySave('device-a', 'build-1', 0), writer);
+        store.update((s) => arrangeRoom({ ...withWallet(s), owned }, placed, 5_000));
+        return store;
+      };
+
+      it('keeps a list from the wider room through a whole visit to the usual one, and shows it again after', async () => {
+        const store = memory([wideBox]), kept = () => withWallet(store.current()).placement;
+        const before = structuredClone(kept());
+        const usual = await visit('today', store);
+        expect(shown().roomHalfWidth).toBe(1.7);
+        expect(shown().placed ?? []).toEqual([]);
+        // Looking round with the tray open, and even a piece in hand, writes nothing down.
+        usual.game.actions.arrange({ kind: 'open' });
+        expect(usual.hud.value.arranging).toMatchObject({ stored: [{ item: 'linen-box', count: 2 }], held: null });
+        for (const step of [{ kind: 'bring-out', item: 'linen-box' }, { kind: 'mark', by: 1 }, { kind: 'turn' }, { kind: 'put-away' }, { kind: 'let-be' }, { kind: 'done' }] as const) {
+          usual.game.actions.arrange(step);
+          usual.play(0.2);
+        }
+        usual.game.actions.setWhoIsHome(['dog-b']);
+        usual.play(1);
+        expect(kept()).toEqual(before);
+        const wider = await visit('wider', store);
+        expect(shown().roomHalfWidth).toBe(2);
+        expect(shown().placed).toEqual([wideBox]);
+        wider.play(0.5);
+        expect(kept()).toEqual(before);
+      });
+
+      it('shows a list from the usual room as it is in the wider one', async () => {
+        const store = memory([box]);
+        const h = await visit('wider', store);
+        expect(shown().placed).toEqual([box]);
+        h.game.actions.arrange({ kind: 'open' });
+        h.game.actions.arrange({ kind: 'done' });
+        expect(savedRoom(store.current()).placed).toEqual([box]);
+      });
+
+      it('starts a new list from the usual room only once the player sets a piece down there', async () => {
+        const store = memory([wideBox]);
+        const h = await visit('today', store);
+        h.game.actions.arrange({ kind: 'open', bring: 'linen-box' });
+        expect(savedRoom(store.current()).placed).toEqual([wideBox]);
+        h.game.actions.arrange({ kind: 'place' });
+        expect(h.hud.value.arranging?.note).toBe('placed');
+        const [placed, ...rest] = savedRoom(store.current()).placed;
+        expect(rest).toEqual([]);
+        expect(Math.abs(placed!.cell.x)).toBeGreaterThanOrEqual(3);
+        expect(placed!.cell.z).toBe(3);
+        // Nothing owned is gone: both boxes are still the player's.
+        expect(savedRoom(store.current()).owned['linen-box']?.count).toBe(2);
+      });
+
+      it('offers and keeps places by the plan of the visit, also after the size changes on a reload', async () => {
+        const store = memory([]);
+        const h = await visit('wider', store);
+        h.game.actions.arrange({ kind: 'open', bring: 'linen-box' });
+        expect(h.hud.value.arranging?.held?.place?.of).toBeGreaterThan(4);
+        tap(h, { piece: null, at: { x: 0.9, z: -0.4 } });
+        expect(shown().placed).toEqual([wideBox]);
+        expect(shown().roomHalfWidth).toBe(2);
+        expect(savedRoom(store.current()).placed).toEqual([wideBox]);
+        // Another size takes effect on the next load, never under the dogs' feet.
+        setGateOverride('home.room', 'today');
+        h.play(0.5);
+        expect(shown().roomHalfWidth).toBe(2);
+        h.game.actions.retryLoad();
+        await vi.waitFor(() => expect(created).toHaveLength(2));
+        await vi.waitFor(() => expect(h.hud.value.phase).toBe('ready'));
+        h.play(0.3);
+        expect(shown().roomHalfWidth).toBe(1.7);
+        expect(savedRoom(store.current()).placed).toEqual([wideBox]);
+        h.game.actions.arrange({ kind: 'open', bring: 'linen-box' });
+        expect(h.hud.value.arranging?.held?.place?.of).toBeLessThanOrEqual(4);
+      });
+
+      it('keeps the wider list on this device when another device in the usual size only looks at it', async () => {
+        const store = memory([wideBox]);
+        const h = await visit('today', store);
+        const joined = arrangeRoom(store.current(), [{ ...wideBox, copy: 2 }], 9_000);
+        store.joinCopy(joined);
+        h.play(1.5);
+        expect(shown().placed ?? []).toEqual([]);
+        expect(savedRoom(store.current()).placed).toEqual([{ ...wideBox, copy: 2 }]);
+      });
     });
 
     it('opens again with the kept room, and follows one that arrives while playing', async () => {
