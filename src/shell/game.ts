@@ -625,7 +625,8 @@ export function createGame(deps: GameDeps): Game {
   // and let the queue wait for it to settle. A throw already in sight keeps its turn.
   function canAim(toy: ToyId, lifting = false): boolean {
     const state = curr.toys[toy];
-    return ctx.features?.['play.dragToss'] === 'drag' && hud.peek().phase === 'ready' && !hud.peek().closeUp &&
+    // While the room is arranged a finger on the floor is for the room.
+    return ctx.features?.['play.dragToss'] === 'drag' && hud.peek().phase === 'ready' && !hud.peek().closeUp && !arranging.open &&
       !!state && !state.heldBy && (!state.inFlight || (lifting && !state.sight)) && !state.then && !state.asked && !tosses.pending(toy) &&
       perchHeightAt(ctx.layout, state.pos) === 0;
   }

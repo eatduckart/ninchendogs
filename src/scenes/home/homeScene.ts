@@ -94,8 +94,8 @@ export interface HomeScene {
   /**
    * Moves the camera for this frame. Call before the dogs are posed, so they look at where it is. The
    * toss flags (engine/tossFrame.ts): `hold` (a toss in the air, or waiting to go) holds the framing
-   * the toss was judged in; `widen` eases out to the whole floor at its usual calm pace (no longer
-   * asked for in play, gate G2 'home.tossView'); `still` comes to rest where it is. A hold comes first.
+   * the toss was judged in; `widen` eases out to the whole floor at its usual calm pace (while the
+   * room is arranged, gate G15, and never for a toss); `still` comes to rest where it is. A hold comes first.
    */
   frameCamera(subjects: readonly HomeSubject[], dt: number, reducedMotion: boolean, toss?: TossFrame, hud?: CameraHud, closeUp?: DogId | null): void;
   /** The last room view drawn. It can be used for a toss only once tossViewReady is true. */

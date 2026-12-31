@@ -269,7 +269,7 @@ Rules:
   Room in the Care drawer, before Shop, shown once the player owns a piece. Screen readers
   hear "Arrange the room". A piece just bought opens it too. A tray takes Care's place and
   keeps one height, so the room keeps still under a finger. Tap a piece, then a square. Previous, Next and Place here do the same without a pointer. Turn, Put
-  away, Back and Done are words with their icons. On the floor, paper squares with an ink
+  away and Back are words with their icons, and Done is the word alone. On the floor, paper squares with an ink
   line show the cells a piece can cover, a heavy frame marks one place and corner marks
   surround the piece in hand: shape tells them apart. Only places that fit are offered,
   and a tap up to 38 cm away counts. A piece that stands in the room has no marked place

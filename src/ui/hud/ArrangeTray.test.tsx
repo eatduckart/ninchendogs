@@ -225,9 +225,40 @@ describe('the tray', () => {
     // A dog walks off a square: more places, nothing said.
     show({ ...holding, note: 'placed', held: { ...holding.held!, place: { number: 2, of: 3 } } });
     expect(await live()).not.toContain('Place 2');
+    m.actions.arrange.mockImplementation(() => show({ ...holding, note: 'placed', held: { ...holding.held!, place: { number: 3, of: 3 } } }));
     click(byTestId(m.host, 'arrange-next'));
-    show({ ...holding, note: 'placed', held: { ...holding.held!, place: { number: 3, of: 3 } } });
     expect(await live()).toContain('Place 3 of 3');
+  });
+
+  test('keeps the next place quiet after a step that marked none', async () => {
+    const none: ArrangingView = { ...holding, held: { ...holding.held!, place: null }, note: 'elsewhere' };
+    const m = mount({ arranging: none });
+    const live = () => m.host.querySelector('.nd-sr-only[role="status"]')!.textContent;
+    for (const id of ['arrange-next', 'arrange-previous']) {
+      // Every place is taken, so the reason is read out again and nothing is marked.
+      await settle(() => byTestId(m.host, id).click());
+      expect(live()).toContain(en.arrange.elsewhere);
+      // Another piece comes to hand, with a place of its own.
+      await settle(() => show({ ...choosing, held: { piece: 'linen-box', copy: 1, inRoom: false, canPutAway: false, place: { number: 1, of: 4 } } }));
+      expect(live()).toBe(`Linen box. ${en.arrange.tapSquare}`);
+      await settle(() => show(none));
+    }
+  });
+
+  test('starts the keys on the first button that answers', () => {
+    mount({ arranging: choosing });
+    const start = (view: Partial<NonNullable<ArrangingView['held']>>, room = choosing.room) => {
+      show(choosing);
+      show({ ...choosing, room, held: { ...holding.held!, ...view } });
+      return document.activeElement?.getAttribute('data-testid');
+    };
+    expect(start({})).toBe('arrange-place');
+    expect(start({ place: { number: 1, of: 1 } })).toBe('arrange-place');
+    expect(start({ place: null })).toBe('arrange-next');
+    // From storage with nothing offered, and an original with nowhere else to stand: Next is off.
+    expect(start({ inRoom: false, canPutAway: false, place: null })).toBe('arrange-back');
+    expect(start({ piece: 'rug', canPutAway: false, place: null })).toBe('arrange-back');
+    expect(start({ piece: 'rug', canPutAway: false, place: null }, [{ piece: 'rug', copy: 1 }])).toBe('arrange-next');
   });
 
   test('reads an answer again when the same step is taken again', async () => {

@@ -1159,6 +1159,89 @@ describe('the running game', () => {
       });
     });
 
+    describe('with a toy or a dog in hand as the tray opens', () => {
+      const [other] = PACKS.map((pack) => pack.id).slice(1) as [string];
+      const drag = () => vi.mocked(attachGestures).mock.calls.at(-1)![3]!;
+      const aim = { x: 0.32, z: -0.41 };
+      const lift = () => { gestureSink!({ kind: 'toss-toy', toy: 'ball', to: aim, aim }); drag().aiming(null); };
+      const thrown = () => sentIntents().filter((i) => i.kind === 'toss-toy');
+      async function home() {
+        setGateOverride('play.dragToss', 'drag');
+        const h = await arranging();
+        h.game.dev.tryPieces();
+        return h;
+      }
+
+      it('puts a toy in hand back, and its lift throws nothing', async () => {
+        const h = await home();
+        drag().aiming('ball');
+        h.play(0.1);
+        expect(created[0]!.toyInHand!('ball')).toBe(true);
+        h.game.actions.arrange({ kind: 'open', bring: 'linen-box' });
+        expect(created[0]!.toyInHand!('ball')).toBe(false);
+        expect(h.hud.value.tossViewActive).toBe(false);
+        lift();
+        h.play(0.3);
+        expect(thrown()).toEqual([]);
+        expect(h.game.dev.world().toys.ball!.inFlight).toBeNull();
+      });
+
+      it('leaves a toy lying when the finger on it first moves with the tray open, and gives it back after', async () => {
+        const h = await home();
+        h.game.actions.arrange({ kind: 'open', bring: 'linen-box' });
+        drag().aiming('ball');
+        expect(created[0]!.toyInHand!('ball')).toBe(false);
+        lift();
+        h.play(0.3);
+        expect(thrown()).toEqual([]);
+        h.game.actions.arrange({ kind: 'done' });
+        drag().aiming('ball');
+        expect(created[0]!.toyInHand!('ball')).toBe(true);
+        lift();
+        h.play(0.1);
+        expect(thrown()).toHaveLength(1);
+      });
+
+      it('lets a toss already asked for go by its own limit while the view draws back, and the piece waits for it to land', async () => {
+        const h = await home();
+        vi.mocked(created[0]!.view.tossViewReady).mockReturnValue(false);
+        h.game.actions.tossToy('ball');
+        h.game.actions.arrange({ kind: 'open', bring: 'linen-box' });
+        h.play(TOSS_STILL_WAIT_MS / 1000 - 0.2);
+        expect(thrown()).toEqual([]);
+        h.play(0.3);
+        expect(thrown()).toHaveLength(1);
+        expect(h.game.dev.world().toys.ball!.inFlight).not.toBeNull();
+        h.game.actions.arrange({ kind: 'place' });
+        expect(h.hud.value.arranging?.note).toBe('inUse');
+        expect(active(h).placed).toEqual([]);
+        for (let i = 0; i < 40 && h.game.dev.world().toys.ball!.inFlight; i++) h.play(0.1);
+        h.play(0.2);
+        expect(h.hud.value.arranging?.note).toBeNull();
+      });
+
+      it.each(['key', 'hand'] as const)('ends a stroke of the %s begun before it just once, and leaves the other dog to come', async (by) => {
+        const h = await home();
+        h.play(0.5);
+        vi.mocked(sim.stepWorld).mockClear();
+        const send = (phase: 'start' | 'move' | 'end') => gestureSink!({ kind: 'pet', dog: other, region: 'back', phase, strokeSpeed: 80 });
+        if (by === 'key') h.game.actions.pet(other); else send('start');
+        h.play(0.3);
+        h.game.actions.arrange({ kind: 'open', bring: 'linen-box' });
+        h.game.actions.arrange({ kind: 'place' });
+        expect(h.game.dev.world().dogs[other]!.petting).not.toBeNull();
+        for (let i = 0; i < 6; i++) { if (by === 'hand') send('move'); h.play(0.15); }
+        expect(h.game.dev.world().dogs[other]!.petting).not.toBeNull();
+        if (by === 'hand') send('end');
+        h.play(1);
+        expect(h.game.dev.world().dogs[other]!.petting).toBeNull();
+        const phases = sentIntents().flatMap((i) => (i.kind === 'pet' ? [i.phase] : []));
+        expect([phases.filter((p) => p === 'start'), phases.filter((p) => p === 'end')]).toEqual([['start'], ['end']]);
+        expect(active(h).placed).toHaveLength(1);
+        expect(h.hud.value.arranging).not.toBeNull();
+      });
+    });
+
     it('lets a toss chosen just before it go in the wide view, as any other', async () => {
       const h = await arranging();
       h.game.dev.tryPieces();

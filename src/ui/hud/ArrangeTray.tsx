@@ -29,9 +29,17 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
   const line = lineOf(view);
   const place = held?.place ?? null;
 
-  // The first button of each half takes focus as it appears, so the keys carry on from there.
+  // One place alone has no next, and with none offered there is nowhere to step to. The answer to the last step
+  // never decides this. A piece from storage has a place marked whenever one is offered, and an original that is
+  // not listed has nowhere else to stand. Any other piece in the room has none marked until a step asks: that
+  // step marks the nearest, or says why there is none.
+  const nowhere = !!held && !place && (!held.inRoom || !room.some(({ piece, copy }) => piece === held.piece && copy === held.copy));
+  const still = place?.of === 1 || nowhere ? 'true' : undefined;
+
+  // The first button of each half that answers takes focus as it appears, so the keys carry on from there.
   useLayoutEffect(() => {
-    const first = tray.current?.querySelector<HTMLElement>(held && !place ? '.nd-arrange-next' : '.nd-arrange-place, .nd-arrange-pieces button') ?? done.current;
+    const start = !held ? '.nd-arrange-pieces button' : place ? '.nd-arrange-place' : nowhere ? '.nd-arrange-back' : '.nd-arrange-next';
+    const first = tray.current?.querySelector<HTMLElement>(start) ?? done.current;
     first?.focus({ preventScroll: true });
   }, [choice]);
   const said = held ? `${called(held)}. ${line}` : line;
@@ -49,16 +57,11 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
     stepped.current = false;
   }, [place?.number]);
 
-  // One place alone has no next, and with none offered there is nowhere to step to. The answer to the last step
-  // never decides this. A piece from storage has a place marked whenever one is offered, and an original that is
-  // not listed has nowhere else to stand. Any other piece in the room has none marked until a step asks: that
-  // step marks the nearest, or says why there is none.
-  const nowhere = !!held && !place && (!held.inRoom || !room.some(({ piece, copy }) => piece === held.piece && copy === held.copy));
-  const still = place?.of === 1 || nowhere ? 'true' : undefined;
   const mark = (by: 1 | -1) => {
     if (still) return;
-    stepped.current = true;
     act({ kind: 'mark', by });
+    // One that marks nothing has said why. The next place to come up is not its answer.
+    stepped.current = hud.peek().arranging?.held?.place?.number !== place?.number;
   };
 
   return (
@@ -103,7 +106,7 @@ export function ArrangeTray({ view }: { readonly view: ArrangingView }) {
             </button>
           </div>
           <div class="nd-arrange-row">
-            <button type="button" class="nd-care" data-testid="arrange-back" onClick={() => act({ kind: 'let-be' })}>
+            <button type="button" class="nd-care nd-arrange-back" data-testid="arrange-back" onClick={() => act({ kind: 'let-be' })}>
               <ARRANGE_ICONS.back aria-hidden="true" /><span>{en.care.back}</span>
             </button>
             <button type="button" class="nd-care" data-testid="arrange-turn" onClick={() => act({ kind: 'turn' })}>

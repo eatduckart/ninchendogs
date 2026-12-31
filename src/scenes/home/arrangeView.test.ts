@@ -8,6 +8,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
 import { afterEach, describe, expect, it } from 'vitest';
 import { tossFrame } from '../../engine/tossFrame';
+import { tossView } from '../../sim/tossPath';
 import type { TossViewAsk } from '../../engine/types';
 import { ITEM_IDS } from '../../game/ids';
 import { offers } from './arrangement';
@@ -54,6 +55,31 @@ describe('the whole floor while the room is arranged', () => {
     const seen = corners(width, height, bottomPx, 'widen');
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.filter(({ x, y }) => x < 0 || x > width || y < 52 || y > height - bottomPx)).toEqual([]);
+  });
+
+  it.each(SCREENS)('holds a toss that goes part-way there in the view it was judged in, then goes on, at %i × %i', (width, height, bottomPx) => {
+    const hud = { heightPx: height, topPx: 52, bottomPx };
+    for (const after of [0.3, 1, 2]) {
+      silentCanvas();
+      engine?.dispose();
+      engine = new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 4 });
+      const scene = new Scene(engine);
+      scene.useRightHandedSystem = true;
+      const home = createHomeScene(scene, HOME, 'low', { 'home.arrange': 'on' });
+      home.fit(width / height);
+      const run = (seconds: number, ask: TossViewAsk, hold = false) => {
+        for (let i = 0; i < seconds * 60; i++) home.frameCamera(subjects, 1 / 60, false, { ...tossFrame({ toys: {} }, ask), hold }, hud);
+      };
+      run(6, 'follow');
+      run(after, 'widen');
+      // Judged where the camera is and where it comes to rest, which is where the toy then flies.
+      const { fit, slack: [rest = fit] } = tossView(HOME, [], home.tossCamera()), judged = rest.position;
+      run(0.9, 'widen', true);
+      const drawn = home.camera.position;
+      expect(Math.hypot(drawn.x - judged.x, drawn.y - judged.y, drawn.z - judged.z), `${after} s`).toBeLessThan(0.02);
+      run(6, 'widen');
+      expect(home.tossViewReady()).toBe(true);
+    }
   });
 
   it.each(SCREENS)('which the ordinary view would not, at %i × %i', (width, height, bottomPx) => {
