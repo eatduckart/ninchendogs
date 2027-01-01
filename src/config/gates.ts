@@ -271,10 +271,9 @@ export const GATE_SWITCHES: readonly GateSwitch[] = [
     decided: 'none',
   },
   {
-    // Decided 2026-12-15 (the owner's pick): one Care button opening Food, Water, Toy and Call. Shop, and Room
-    // once there is a piece to move, follow them since the January set (2026-12-31).
+    // Decided 2026-12-15 (the owner's pick): one Care button opening Food, Water, Toy and Call.
     gate: 'G3', key: 'hud.care', label: 'Care controls',
-    options: [{ id: 'drawer', label: 'One Care button that opens Food, Water, Toy, Call and the shop' }],
+    options: [{ id: 'drawer', label: 'One Care button that opens Food, Water, Toy and Call' }],
     provisional: 'drawer',
     decided: 'drawer',
   },
