@@ -56,23 +56,30 @@ export function useFirstRunHints(paused: boolean, closeEnabled: boolean): FirstR
   return { current, done: sequence.done };
 }
 
-/** The first close visit on this device says once, in a few words, how to get back. Nobody reads it with the page hidden or the phone sideways. */
+/**
+ * The first close visits on this device say in a few words how to get back, until the line has been there for its time
+ * once. That time waits with the page hidden or the phone sideways. It is read out once per page load.
+ */
 export function ReturnHint({ paused }: { readonly paused: boolean }) {
-  const { env, announce } = useUi();
+  const { env, announce, wayBackSaid: said } = useUi();
   const [store] = useState(() => createOnceStore(env.storage));
   const [shown, setShown] = useState(() => !store.has(RETURN_HINT));
-  const said = useRef(false);
+  const left = useRef(HINT_SHOWN_MS);
   useEffect(() => {
     if (!shown || paused) return;
     if (!said.current) announce(s.hud.closeUpReturn);
     said.current = true;
+    const from = env.now();
     // Only once it has been there for its time has it been seen.
     const timer = env.setTimeout(() => {
       store.add(RETURN_HINT);
       setShown(false);
-    }, HINT_SHOWN_MS);
-    return () => env.clearTimeout(timer);
-  }, [shown, paused, store, env, announce]);
+    }, left.current);
+    return () => {
+      env.clearTimeout(timer);
+      left.current = Math.max(0, left.current - (env.now() - from));
+    };
+  }, [shown, paused, store, env, announce, said]);
   if (!shown) return null;
   return <div class="nd-hint-slot"><p class="nd-hint" aria-hidden="true">{s.hud.closeUpReturn}</p></div>;
 }

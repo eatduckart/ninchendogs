@@ -46,7 +46,7 @@ export function App(props: AppProps) {
   );
   // The shell's dependencies are fixed for the life of the page.
   const [ui] = useState<Ui>(() => ({
-    ...props, announce, sheetLive, settingsButton, closeBack,
+    ...props, announce, sheetLive, settingsButton, closeBack, wayBackSaid: { current: false },
     noticeRef(node) {
       const previous = notice.peek();
       if (!node && previous?.contains(previous.ownerDocument.activeElement)) (settingsButton.current ?? closeBack.current)?.focus();

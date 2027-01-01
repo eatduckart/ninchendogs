@@ -86,6 +86,14 @@ describe('phases', () => {
 describe('a closer look', () => {
   const room = readyHud([dogChip('a', 'Nova'), dogChip('b', 'Juniper')], { features: { 'home.closeUp': 'close-up' } });
   const close = { ...room, closeUp: 'b' };
+  /** The page out of sight while `run` goes on. */
+  const hiddenFor = (run: () => void) => {
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    run();
+    hidden.mockRestore();
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  };
 
   test('Back replaces room controls, with the selected Pet key and captions still available', () => {
     const m = mount({ hud: { ...close, caption: 'A soft sound.' } });
@@ -215,6 +223,32 @@ describe('a closer look', () => {
     app?.unmount();
     const again = mount({ hud: close, storage });
     expect(again.host.querySelector('.nd-hint')).toBeNull();
+  });
+
+  test('the line about the way back is read out once, and a pause keeps the time it has had', async () => {
+    const m = mount({ hud: close, storage: new MemoryStorage() });
+    const line = () => m.host.querySelector('.nd-hint')?.textContent, live = m.host.querySelector('.nd-sr-only[role="status"]')!;
+    const readOut = async () => { await Promise.resolve(); const text = live.textContent; live.textContent = ''; return text; };
+    expect(await readOut()).toBe(en.hud.closeUpReturn);
+    // Hidden for a while, half-way through.
+    m.advance(HINT_SHOWN_MS / 2);
+    hiddenFor(() => {
+      m.advance(HINT_SHOWN_MS * 2);
+      expect(line()).toBe(en.hud.closeUpReturn);
+    });
+    m.advance(HINT_SHOWN_MS / 2 - 100);
+    expect(line()).toBe(en.hud.closeUpReturn);
+    // Another short visit shows it again, in silence.
+    act(() => { m.hud.value = room; });
+    act(() => { m.hud.value = close; });
+    expect(line()).toBe(en.hud.closeUpReturn);
+    expect(await readOut()).toBe('');
+    act(() => { m.hud.value = room; });
+    act(() => { m.hud.value = close; });
+    m.advance(HINT_SHOWN_MS / 2);
+    hiddenFor(() => { m.advance(HINT_SHOWN_MS); });
+    m.advance(HINT_SHOWN_MS / 2);
+    expect(line()).toBeUndefined();
   });
 
   describe("the phone's own way back", () => {
