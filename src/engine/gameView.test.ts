@@ -154,6 +154,8 @@ it.each([undefined, 'today'] as const)('keeps the whole room and close-up draw u
       else view.render(world, world, 1);
       const before = draw();
       expect(before.actors.map(frame => frame?.state.id)).toEqual(roster);
+      // Said of both dogs while the camera is close to one, and of neither in the room (dogActor keeps a begun wag by it).
+      expect(before.actors.map(frame => frame?.near)).toEqual(roster.map(id => subject ? id === subject : undefined));
       for (const lifts of [undefined, null, new Map<DogId, number>(), both]) {
         const count = homeCamera.frames.length;
         view.render(world, world, 1, subject, stroke, lifts);
@@ -367,6 +369,20 @@ describe('getting the room ready', () => {
     expect(engines[0].dispose).toHaveBeenCalledTimes(1);
     expect(startDecoder).not.toHaveBeenCalled();
   });
+});
+
+it('gives up in time when the close view\'s own file never arrives, so the calm retry can show', async () => {
+  vi.doMock('../scenes/home/closeUp', () => new Promise(() => undefined));
+  try {
+    const loading = createGameView(document.createElement('canvas'), PACKS, { ...options, timeoutMs: 200, features: { 'home.closeUp': 'close-up' } });
+    await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
+    finishDownloads();
+    const answer = await Promise.race([loading.catch((error: unknown) => error), new Promise((done) => { setTimeout(done, 3_000, 'still getting ready'); })]);
+    expect(answer).toMatchObject({ name: 'GameViewError', kind: 'timeout' });
+    expect(engines[0].dispose).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.doUnmock('../scenes/home/closeUp');
+  }
 });
 
 describe('getting ready when the GPU context goes away', () => {

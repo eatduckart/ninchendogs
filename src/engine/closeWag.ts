@@ -19,7 +19,7 @@ const GO_RATE = 3.5;
 /** The answer as the hand lifts: one bounce. */
 const LIFT_S = 1 / MOOD_RANGE.bounceHz;
 const TAIL = 0.35;
-const BOUNCE = 0.8;
+const HOP = 0.8;
 const EARS = 0.5;
 const HEAD = 0.35;
 /** The sway at its fullest, two degrees: about 1.5 cm at the head, under 3 mm at the feet. */
@@ -29,11 +29,13 @@ const SWAY_HZ = MOOD_RANGE.wagHz / 2;
 
 export interface CloseWag {
   readonly channels: MoodChannels;
+  /** One small hop as the hand lifts, 0..1 of the spring of an excited mood (MOOD_RANGE.bounce): up once and down once. */
+  readonly hop: number;
   /** A roll of the body about the floor under it, radians. */
   readonly sway: number;
 }
 
-/** How full the wag is just now, 0.25..1: three slow waves that never line up, so a long stroke is not a loop. */
+/** How full the wag is just now, 0.25..1: two slow waves that do not line up, so a long stroke is not a loop. */
 const mood = (t: number): number => 0.625 + 0.375 * Math.sin(0.83 * t) * Math.sin(0.31 * t + 1.1);
 
 export function createCloseWag() {
@@ -44,6 +46,7 @@ export function createCloseWag() {
   let wagging = 0;
   let phase = 0;
   let liftAge = LIFT_S;
+  let hops = false;
   return {
     step({ state, pose, stroke, simDt, wallDt, reducedMotion, near }: Pick<ActorFrame, 'state' | 'pose' | 'stroke' | 'simDt' | 'wallDt' | 'reducedMotion' | 'near'>, base: MoodChannels): CloseWag {
       const upright = state.posture === 'stand' || state.posture === 'sit';
@@ -56,7 +59,10 @@ export function createCloseWag() {
         quickSeconds = stroke && stroke.strokeSpeed > SLOW_PX_S ? quickSeconds + spent : 0;
         slowSeconds = quickSeconds > QUICK_S ? 0 : slowSeconds + spent;
       } else {
-        if (since !== null && ready && slowSeconds >= LONG_S && simDt > 0) liftAge = 0;
+        if (since !== null && ready && slowSeconds >= LONG_S && simDt > 0) {
+          liftAge = 0;
+          hops = state.posture === 'stand';
+        }
         since = null;
         slowSeconds = 0;
       }
@@ -67,19 +73,21 @@ export function createCloseWag() {
         wagging = 0;
       } else if (simDt > 0) wagging += wallDt;
       phase = (phase + wallDt * 2 * Math.PI * SWAY_HZ) % (2 * Math.PI);
-      const answering = liftAge < LIFT_S && ready ? Math.sin(Math.PI * liftAge / LIFT_S) ** 2 : 0;
-      if (simDt > 0) liftAge += wallDt;
-      if (weight === 0 && answering === 0) return { channels: base, sway: 0 };
+      // The camera leaves, or the dog sets off: it is over from where it is, down the far side of the same rise.
+      if (!ready) liftAge = Math.max(liftAge, LIFT_S - liftAge);
+      const answering = liftAge < LIFT_S ? Math.sin(Math.PI * liftAge / LIFT_S) ** 2 : 0;
+      // (It ends in a pause too, so that nobody is left part-way up.)
+      liftAge += wallDt;
+      if (weight === 0 && answering === 0) return { channels: base, sway: 0, hop: 0 };
       const full = weight * mood(wagging);
-      const standing = state.posture === 'stand';
       return {
         channels: {
           ...base,
           tailWag: Math.min(1, base.tailWag + TAIL * Math.max(full, answering)),
           earLift: Math.min(1, base.earLift + EARS * answering),
           headPitch: Math.min(1, base.headPitch + HEAD * answering),
-          bounce: Math.min(1, base.bounce + (standing && !reducedMotion ? BOUNCE * answering : 0)),
         },
+        hop: hops && !reducedMotion ? HOP * answering : 0,
         sway: reducedMotion ? 0 : SWAY_RAD * full * Math.sin(phase),
       };
     },

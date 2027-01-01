@@ -34,7 +34,7 @@ describe('enjoying a long slow stroke, seen from near', () => {
     const steps = after.map((f, i) => Math.abs(tail(f) - (i ? tail(after[i - 1]!) : 0)));
     expect(Math.max(...steps)).toBeLessThan(0.02);
     // It never bounces or moves the head under the hand.
-    expect(after.every((f) => f.channels.bounce === 0 && f.channels.headPitch === 0 && f.channels.earLift === 0)).toBe(true);
+    expect(after.every((f) => f.hop === 0 && f.channels.headPitch === 0 && f.channels.earLift === 0)).toBe(true);
   });
 
   it('a stroke of twenty seconds is not a loop: no two seconds of it are alike', () => {
@@ -49,13 +49,16 @@ describe('enjoying a long slow stroke, seen from near', () => {
     }
   });
 
-  it('answers once as the hand lifts, with one small bounce, and is done within a second', () => {
+  it('answers once as the hand lifts, with one small hop up and down, and is done within a second', () => {
     const wag = createCloseWag();
     play(wag, 4, input(80));
     const lifted = play(wag, 4, input(null));
-    expect(most(lifted, (f) => f.channels.bounce)).toBeGreaterThan(0.7);
-    expect(most(lifted.slice(60), (f) => f.channels.bounce)).toBe(0);
-    expect(lifted.at(-1)).toEqual({ channels: NEUTRAL_MOOD, sway: 0 });
+    const hops = lifted.map((f) => f.hop), top = hops.indexOf(Math.max(...hops));
+    expect(hops[top]).toBeGreaterThan(0.7);
+    // Up once and down once.
+    expect(hops.every((v, i) => i === 0 || (i <= top ? v >= hops[i - 1]! : v <= hops[i - 1]!))).toBe(true);
+    expect(Math.max(...hops.slice(60))).toBe(0);
+    expect(lifted.at(-1)).toEqual({ channels: NEUTRAL_MOOD, sway: 0, hop: 0 });
   });
 
   it('is there for a sitting dog too, who does not bounce', () => {
@@ -63,7 +66,32 @@ describe('enjoying a long slow stroke, seen from near', () => {
     expect(most(play(wag, 6, input(80, {}, sitting)), tail)).toBeGreaterThan(0.2);
     const lifted = play(wag, 2, input(null, {}, { ...sitting, petting: null }));
     expect(most(lifted, (f) => f.channels.earLift)).toBeGreaterThan(0.3);
-    expect(most(lifted, (f) => f.channels.bounce)).toBe(0);
+    expect(most(lifted, (f) => f.hop)).toBe(0);
+  });
+
+  it.each([
+    ['the camera leaves, or moves over to the other dog', input(null, { near: false })],
+    ['the dog takes its first step', input(null, { pose: { x: 0, z: 0, heading: 0, speed: 0.3 } })],
+    ['it begins to sit', input(null, {}, { posture: 'sit', posturePhase: 'enter' })],
+    ['it begins to lie down', input(null, {}, { posture: 'lie', posturePhase: 'enter' })],
+    ['it takes up a toy', input(null, {}, { holding: 'ball' })],
+    ['a new stroke begins', input(80, {}, { petting: { region: 'back', since: 99 } })],
+    ['the game is paused', input(null, { simDt: 0 })],
+  ] as const)('eases its answer to the lifted hand out from where it is when %s', (_, next) => {
+    for (const after of [0.02, 0.1, 0.2, 0.3, 0.4, 0.5]) {
+      const wag = createCloseWag();
+      play(wag, 4, input(80));
+      const shown = play(wag, after, input(null)).at(-1)!, out = play(wag, 1, next);
+      const all = [shown, ...out].map((f) => ({ ...f.channels, hop: f.hop, sway: f.sway * 10 }));
+      for (let i = 1; i < all.length; i++) for (const key of Object.keys(all[0]!) as (keyof (typeof all)[0])[]) {
+        expect(Math.abs(all[i]![key] - all[i - 1]![key]), `${key}, ${after} s after the lift, frame ${i}`).toBeLessThan(0.1);
+      }
+      // No second answer, and all quiet again within the second.
+      const tops = all.map((f) => f.earLift);
+      expect(Math.max(...tops.slice(30))).toBeLessThan(0.3);
+      expect(out.at(-1)!.hop).toBe(0);
+      expect(out.at(-1)!.channels.earLift).toBe(0);
+    }
   });
 
   it('says nothing to a short or a quick stroke, and one hasty report does not end a slow one', () => {
@@ -92,7 +120,7 @@ describe('enjoying a long slow stroke, seen from near', () => {
   it('keeps the body still with reduced motion, and waits while the game is paused', () => {
     const calm = createCloseWag();
     const frames = [...play(calm, 5, input(80, { reducedMotion: true })), ...play(calm, 1, input(null, { reducedMotion: true }))];
-    expect(frames.every((f) => f.sway === 0 && f.channels.bounce === 0)).toBe(true);
+    expect(frames.every((f) => f.sway === 0 && f.hop === 0)).toBe(true);
     const paused = createCloseWag();
     expect(most(play(paused, 5, input(80, { simDt: 0 })), tail)).toBe(0);
   });

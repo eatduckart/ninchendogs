@@ -79,7 +79,7 @@ export interface ActorFrame {
    * pointing below level (FACE_LEVEL_MIN_RAD).
    */
   readonly camera?: Vector3 | null;
-  /** The camera has come close to this dog (G20): under a hand its eyes stay open (moodLayer withLean). */
+  /** The camera has come close to this dog (G20): under a hand its eyes stay open (moodLayer withLean). False: to the other one. Absent in the room. */
   readonly near?: boolean;
   /** The hand on this dog while the camera is close to it: how fast it strokes. */
   readonly stroke?: CloseUpStroke | null;
@@ -621,9 +621,11 @@ function build(
       near = placed ? near + ((frame.near ? 1 : 0) - near) * (1 - Math.exp(-NEAR_RATE * frame.wallDt)) : frame.near ? 1 : 0;
       const channels = withLean(mood, leanState, near);
       const close = closeWag.step(frame, channels);
-      if (frame.roomLiftMs === undefined || debugPlay || debugMood) roomWag = undefined;
-      else roomWag ??= createRoomWag();
-      const tail = roomWag ? roomWag.step(frame, channels) : close.channels;
+      if (debugPlay || debugMood) roomWag = undefined;
+      else if (frame.roomLiftMs !== undefined) roomWag ??= createRoomWag();
+      // While the camera is close to a dog the room has no new lifts, but a wag already begun runs on to its end.
+      else if (frame.near === undefined) roomWag = undefined;
+      const tail = roomWag ? roomWag.step(frame, close.channels) : close.channels;
       // While sitting, a pack may soften the added tail height and wag (seatedTailGain); the authored
       // tail and every sign of life carry on. The action, not the sim posture, so Dog lab previews match.
       const seatedNow = timing.action === 'sit';
@@ -633,8 +635,9 @@ function build(
       lean.rotation.z = -leanState.side * LEAN_ROLL * (1 + NEAR_LEAN * near) * leanState.amount * (frame.reducedMotion ? 0.5 : 1) + close.sway;
       // A springy mood bobs the standing body a little; it settles while the dog sits or rests.
       bouncePhase = (bouncePhase + frame.wallDt * MOOD_RANGE.bounceHz) % 1;
-      const bob = posture === 'stand' ? close.channels.bounce * MOOD_RANGE.bounce * pack.model.heightM : 0;
-      lean.position.y = bob * Math.abs(Math.sin(bouncePhase * Math.PI)) * (frame.reducedMotion ? 0.4 : 1);
+      const spring = MOOD_RANGE.bounce * pack.model.heightM;
+      const bob = posture === 'stand' ? channels.bounce * spring : 0;
+      lean.position.y = bob * Math.abs(Math.sin(bouncePhase * Math.PI)) * (frame.reducedMotion ? 0.4 : 1) + close.hop * spring;
       moodRig.apply(tailChannels, wagPhase, frame.reducedMotion);
       eyeHeight = freshPosition(head).y;
       // How fast the face as drawn swings (its gaze and its clip together), so a blink waits for it to settle.
