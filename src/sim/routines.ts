@@ -42,7 +42,9 @@ export function liftHand(dog: SimDog, now: number): Partial<Mind> {
 export function settleWithPlayer(dog: SimDog, now: number): Partial<Mind> {
   const r = dog.mind.routine;
   const closeUntil = now + CLOSE_STAY_S;
-  if (r.kind === 'food' || r.kind === 'water' || (r.kind === 'toy' && r.tossed && r.stage === 'chase')) return { closeUntil };
+  if (r.kind === 'food' || r.kind === 'water') return { closeUntil };
+  // It picks the thrown toy up, then comes round to the player with it instead of going off to play.
+  if (r.kind === 'toy' && r.tossed && r.stage === 'chase') return { closeUntil, routine: { ...r, attend: true } };
   // Keep the contact cue and reach of a pickup already in motion. The toy
   // comes round with the dog and is set down after the turn, right here.
   if (r.kind === 'toy' && r.stage === 'pickup' && dog.mind.body.gesture === 'pickup') {
@@ -159,13 +161,13 @@ export function restPlace(pos: Vec2, posture: Posture, radius: number, layout: H
   return null;
 }
 
-/** Somewhere about 1.2 m away from a dog that has stayed too close, clear of props and walls. */
-export function spaceGoal(self: Vec2, other: Vec2, radius: number, layout: HomeLayout): Vec2 | null {
+/** Somewhere about 1.2 m away from a dog that has stayed too close, clear of props and walls, and where `suits` says so. */
+export function spaceGoal(self: Vec2, other: Vec2, radius: number, layout: HomeLayout, suits: (goal: Vec2) => boolean = () => true): Vec2 | null {
   const away = headingTo(other, self);
   for (const turn of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8]) {
     const dir = forwardOf(away + (turn * Math.PI) / 8);
     const goal = reachablePoint({ x: self.x + dir.x * 1.2, z: self.z + dir.z * 1.2 }, radius, layout);
-    if (distance(goal, other) > 0.65 && distance(goal, self) > 0.35 && !layout.bedUnder(goal, radius)) return goal;
+    if (distance(goal, other) > 0.65 && distance(goal, self) > 0.35 && !layout.bedUnder(goal, radius) && suits(goal)) return goal;
   }
   return null;
 }

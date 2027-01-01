@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import { clearance, FOOTPRINT_GAP_M, HEAD_DOWN, headSpace, wholeBody } from './footprint';
+import { angleDelta, headingTo } from './math';
+import { viewerPoint } from './plan';
 import type { SimDog } from './state';
 import { fakeContext } from './testing';
 import { SIM_HZ, type DogState, type Intent, type World } from './types';
@@ -68,6 +70,37 @@ describe('coming closer to a dog with something already on its mind', () => {
       expect(met, `${name}: met on the way`).toBeGreaterThan(0);
     }
   }, 60_000);
+
+  it('comes round to the player past a toy lying right beside it', () => {
+    let w = createWorld(ctx, { seed: 27, roster });
+    const dog = roster[0]!;
+    w = { ...w, toys: { macaron: { pos: { x: -0.05, z: -0.01 }, heldBy: null, inFlight: null } }, dogs: { ...w.dogs,
+      [dog]: { ...w.dogs[dog]!, pos: { x: -0.2, z: 0.01 }, heading: -165 * Math.PI / 180 }, [roster[1]!]: { ...w.dogs[roster[1]!]!, pos: { x: 0.9, z: -0.3 } } } };
+    w = stepWorld(w, [{ kind: 'tap-dog', dog }, { kind: 'attend', dog }], ctx);
+    for (let t = 0; t < 4.5 * SIM_HZ; t++) w = stepWorld(w, [], ctx);
+    const d = w.dogs[dog]!;
+    expect(mindOf(w, dog).routine.kind).toBe('attend');
+    expect(Math.abs(angleDelta(headingTo(d.pos, viewerPoint(ctx.layout)), d.heading))).toBeLessThan(Math.PI / 4);
+  });
+
+  it('the other dog does not settle between the player and the dog they are with', () => {
+    const [dog, other] = [roster[1]!, roster[0]!];
+    let w = createWorld(ctx, { seed: 42, roster });
+    w = { ...w, toys: {}, dogs: { ...w.dogs,
+      [dog]: { ...w.dogs[dog]!, pos: { x: 0.45, z: -0.5 }, heading: -0.4 },
+      [other]: { ...(w.dogs[other] as SimDog), pos: { x: 0.38, z: 0.25 }, heading: 1.3, mind: { ...mindOf(w, other), routine: { kind: 'rest', posture: 'lie', goal: null, facing: 1.3, hold: 30, settledAt: null, until: 60 } } } as SimDog } };
+    let between = 0, longest = 0;
+    // It may walk past later, on its way elsewhere.
+    for (let t = 0; t < 8 * SIM_HZ; t++) {
+      w = stepWorld(w, t === 0 ? [{ kind: 'tap-dog', dog }, { kind: 'attend', dog }] : [], ctx);
+      const a = w.dogs[dog]!.pos, v = viewerPoint(ctx.layout), p = w.dogs[other]!.pos;
+      const long = Math.hypot(v.x - a.x, v.z - a.z), along = ((p.x - a.x) * (v.x - a.x) + (p.z - a.z) * (v.z - a.z)) / long;
+      const off = Math.abs((p.x - a.x) * (v.z - a.z) - (p.z - a.z) * (v.x - a.x)) / long;
+      between = along > 0 && along < long && off < 0.35 ? between + 1 : 0;
+      longest = Math.max(longest, between);
+    }
+    expect(longest / SIM_HZ).toBeLessThan(6);
+  });
 
   it('keeps room for both whole bodies through sixty visits, from the moment they are clear of each other', () => {
     const packs = new Map(DOG_PACKS.map((p) => [p.id, wholeBody(p)]));
