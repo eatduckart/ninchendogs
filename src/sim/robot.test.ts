@@ -3,18 +3,20 @@
  * what it is there for, and a long run read from the environment.
  *
  *   ROBOT_SEED      the first seed; setting it plays the long run instead of the short one
- *   ROBOT_SWITCHES  today, jan3, all, each or key=option, one on top of another with +, several with commas (today).
- *                   A line from before 2026-12-31 may say dec24: that is today's game now, so play it again with today
+ *   ROBOT_SWITCHES  today, december, jan3, all, each or key=option, one on top of another with +, several with commas (today).
+ *                   The January set is today's game since 2026-12-31. A line from before that plays again with
+ *                   december where it says today or dec24
  *   ROBOT_MINUTES   real minutes to go on for, a new seed each session (0: one session)
  *   ROBOT_SESSION   seconds of play in a session (600)
  *
  * To measure again after a correction, play for a while from any seed and read the table it prints:
- *   ROBOT_SEED=1 ROBOT_SWITCHES=today,jan3,all,each ROBOT_MINUTES=20 npx vitest run src/sim/robot.test.ts --reporter=verbose
+ *   ROBOT_SEED=1 ROBOT_SWITCHES=today,december,all,each ROBOT_MINUTES=20 npx vitest run src/sim/robot.test.ts --reporter=verbose
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { DogId } from '../dogs/types';
 import type { Save } from '../save/types';
 import { emptySave } from '../save/schema';
+import { RELEASE_SWITCHES } from '../config/gates';
 import { RELEASE_SET } from '../dev/releaseSet';
 import { applyEvents } from '../save/apply';
 import * as camera from '../scenes/home/camera';
@@ -35,7 +37,7 @@ const number = (name: string, text: string): number => {
 };
 
 describe.skipIf(ROBOT_SEED !== undefined)('a short run keeps the rules', () => {
-  it.each(['today', 'jan3', 'all'])('with the switches at %s', (switches) => {
+  it.each(['today', 'december', 'all'])('with the switches at %s', (switches) => {
     const lines = [1, 2, 3].flatMap((seed) => report(robotRun({ seed, switches, seconds: 420 })));
     expect(lines).toEqual([]);
   }, 60_000);
@@ -45,6 +47,15 @@ describe.skipIf(ROBOT_SEED !== undefined)('a short run keeps the rules', () => {
     const homes = [1, 2, 3].map((seed) => robotHome(seed, switchesFor('jan3', seed).values).ctx.layout);
     expect(homes.every((home) => home.roomHalfWidth === 2)).toBe(true);
     expect(homes.some((home) => home.placed?.length)).toBe(true);
+  });
+
+  it('plays the home from before the January set under a name of its own', () => {
+    const { values } = switchesFor('december', 1);
+    expect(values).toEqual({ ...switchesFor('today', 1).values, ...Object.fromEntries(
+      RELEASE_SWITCHES.filter((sw) => sw.key in RELEASE_SET).map((sw) => [sw.key, sw.provisional]),
+    ) });
+    const homes = [1, 2, 3].map((seed) => robotHome(seed, values).ctx.layout);
+    expect(homes.map((home) => [home.roomHalfWidth, home.placed?.length ?? 0])).toEqual([[1.7, 0], [1.7, 0], [1.7, 0]]);
   });
 
   it('with each switch on its own, a new one each seed', () => {

@@ -510,6 +510,27 @@ describe('the Dec 24 guest choices', () => {
   });
 });
 
+const JANUARY_3_GUEST = {
+  ...DEC_24_GUEST, 'economy.wallet': 'on', 'economy.shop': 'on', 'home.arrange': 'on', 'home.room': 'wider',
+} as const;
+
+// 2026-12-31, the January set decided on: the wider room, with a linen box in it. The Dec 24 visits above stay as they are.
+const JANUARY_3_VISITS: Record<string, string> = {
+  'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: fngbg3tosq',
+  'a picky dog sniffs and eats, seed 7': '840 steps, 1 meals, 0 drinks: 5zdfb1pmjw',
+  'two food lovers take turns, seed 11': '1200 steps, 1 meals, 0 drinks: 17etn7a4bwu',
+  'fresh water for a dog not yet thirsty, seed 29': '840 steps, 0 meals, 0 drinks: 22smyev5v4',
+  'a thirsty dog drinks, seed 29': '840 steps, 0 meals, 1 drinks: 1e8qgu65l38',
+  'two thirsty dogs take turns, seed 13': '1200 steps, 0 meals, 2 drinks: sqc01cxkcj',
+  'three dogs in random play, seed 5': '3600 steps, 0 meals, 0 drinks: khmos7l4kt',
+  'three dogs in random play, seed 2': '3600 steps, 1 meals, 0 drinks: 1i19avzrj1e',
+};
+describe('the January 3 guest choices', () => {
+  it.each(Object.keys(RUNS))('%s', (name) => {
+    expect(runs(JANUARY_3_GUEST)[name]!(), name).toBe(JANUARY_3_VISITS[name]);
+  });
+});
+
 /** 2026-12-26, G14. On dddc291, each step with a player action had exactly that many care
  * events. Keep the steps, dogs and actions separate from the movement fingerprint. */
 const PLAYER_CARE: Record<string, readonly string[]> = {
