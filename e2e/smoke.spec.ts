@@ -435,3 +435,37 @@ test("each dressed dog's outfit is chosen in the Wardrobe in Settings", async ({
   await expect(page.locator('#app')).toHaveAttribute('data-phase', 'ready');
   expect(errors).toEqual([]);
 });
+
+/** How many pixels of a drawn control are as dark as its ink. */
+async function darkPixels(page: Page, control: Locator): Promise<number> {
+  const png = (await control.screenshot()).toString('base64');
+  const blank = await page.context().newPage();
+  const count = await blank.evaluate(async (data) => {
+    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const { data: px } = context.getImageData(0, 0, image.width, image.height);
+    let dark = 0;
+    for (let i = 0; i < px.length; i += 4) if (px[i]! < 70 && px[i + 1]! < 70 && px[i + 2]! < 90) dark += 1;
+    return dark;
+  }, png);
+  await blank.close();
+  return count;
+}
+
+test('the title and the room controls keep their dark ink in a browser that darkens pages by itself', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium can be told to darken pages');
+  test.setTimeout(LOAD_TIMEOUT * 2);
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  const browser = await page.context().newCDPSession(page);
+  await browser.send('Emulation.setAutoDarkModeOverride', { enabled: true });
+  await page.goto('/');
+  await expect(page.locator('[data-phase="ready"]')).toBeAttached({ timeout: LOAD_TIMEOUT });
+  for (const control of [page.locator('.nd-wordmark'), page.locator('.nd-topbar > .nd-scene-button'), page.locator('.nd-care-area > .nd-scene-button')]) {
+    expect(await darkPixels(page, control)).toBeGreaterThan(60);
+  }
+});
