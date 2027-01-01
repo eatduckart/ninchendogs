@@ -2,16 +2,21 @@
  * Closes one small opening in both coats, on the cheek below the eye. The source model has it: a ring of
  * ten open edges along a fold, through which a dark sweater could show as the head rises.
  *
- * Eight small triangles lie along the bottom of the fold, between the ring's own ten points. Eight of
- * those points already share one piece of the coat picture, so the patch uses them as they are, with
- * their shading, weights and shapes. The other two sit in another piece; each gets a copy that differs
- * only in where it reads the picture, next to the rest. Nothing that was there before changes.
- * Called by build-lids.mjs, the finishing step in this pack's recipe.
+ * Three of the ring's ten points are tips: each is the far corner of a single coat triangle that reaches
+ * over the opening. The other seven go round it, and five small triangles between them close it. The
+ * tips keep the triangles they have; a second one in the same place would add nothing.
+ *
+ * The patch uses the coat's own points, with their shading, weights and shapes, wherever they belong to
+ * the piece of the coat picture that the cheek is painted in. A point that only belongs to another piece
+ * gets a copy, which differs from it only in where it reads the picture. Nothing that was there before
+ * changes. Called by build-lids.mjs, the finishing step in this pack's recipe.
  */
 import assert from 'node:assert/strict';
 
 const COATS = ['Loki20_Coat', 'Loki_NaturalCoat'];
 const RING = 10;
+/** The ring's points that are the far corner of a single coat triangle. */
+const TIPS = 3;
 /** The piece of the coat picture that the cheek around the fold is painted in, in fractions of the atlas. */
 const PIECE = { u: [0.93, 0.95], v: [0.42, 0.445] };
 
@@ -25,34 +30,38 @@ function weld(position) {
   });
 }
 
-/** Walks the one open ring of ten, in the order of the coat's own triangles. */
+/**
+ * Walks the one open ring of ten, in the order of the coat's own triangles. Each step gives the place, the
+ * coat's own point there on the triangle beside the opening, and whether that place is a tip.
+ */
 function findRing(primitive, point) {
   const index = primitive.getIndices();
-  const edges = new Map();
+  const edges = new Map(), uses = new Map();
   for (let i = 0; i < index.getCount(); i += 3) {
-    const t = [0, 1, 2].map((k) => point[index.getScalar(i + k)]);
+    const own = [0, 1, 2].map((k) => index.getScalar(i + k)), t = own.map((p) => point[p]);
     if (new Set(t).size < 3) continue;
+    for (const p of t) uses.set(p, (uses.get(p) ?? 0) + 1);
     for (let k = 0; k < 3; k++) {
       const a = t[k], b = t[(k + 1) % 3];
       const key = `${Math.min(a, b)} ${Math.max(a, b)}`;
-      edges.set(key, [...(edges.get(key) ?? []), [a, b]]);
+      edges.set(key, [...(edges.get(key) ?? []), [a, b, own[k]]]);
     }
   }
   const next = new Map();
   for (const sides of edges.values()) {
     if (sides.length !== 1) continue;
-    const [[a, b]] = sides;
-    next.set(a, [...(next.get(a) ?? []), b]);
+    const [[a, b, own]] = sides;
+    next.set(a, [...(next.get(a) ?? []), { b, own }]);
   }
   const rings = [];
   const seen = new Set();
   for (const start of next.keys()) {
     const ring = [];
-    for (let at = start; !seen.has(at) && next.get(at)?.length === 1; at = next.get(at)[0]) {
+    for (let at = start; !seen.has(at) && next.get(at)?.length === 1; at = next.get(at)[0].b) {
       seen.add(at);
-      ring.push(at);
+      ring.push({ place: at, own: next.get(at)[0].own, tip: uses.get(at) === 1 });
     }
-    if (ring.length === RING && next.get(ring.at(-1))[0] === start) rings.push(ring);
+    if (ring.length === RING && next.get(ring.at(-1).place)[0].b === start) rings.push(ring);
   }
   assert.equal(rings.length, 1, 'Check the opening: the coat has changed.');
   return rings[0];
@@ -131,21 +140,24 @@ export function closeCheek(doc) {
     const [primitive] = doc.getRoot().listNodes().find((node) => node.getName() === name).getMesh().listPrimitives();
     const position = primitive.getAttribute('POSITION'), picture = primitive.getAttribute('TEXCOORD_0'), index = primitive.getIndices();
     const point = weld(position);
-    const ring = findRing(primitive, point);
+    const ring = findRing(primitive, point).filter((step) => !step.tip);
+    assert.equal(ring.length, RING - TIPS, 'Check the opening: the coat has changed.');
     const count = position.getCount();
     const inPiece = (i) => {
       const [u, v] = picture.getElement(i, []);
       return u > PIECE.u[0] && u < PIECE.u[1] && v > PIECE.v[0] && v < PIECE.v[1];
     };
-    const copies = ring.map((p) => point.flatMap((q, i) => (q === p ? [i] : [])));
-    const chosen = copies.map((all) => all.find(inPiece));
+    // Several of the coat's points can lie in one place. The one on the triangle beside the opening goes
+    // first, both for use as it is and as the one a copy is taken from.
+    const beside = ring.map(({ place, own }) => [own, ...point.flatMap((q, i) => (q === place && i !== own ? [i] : []))]);
+    const chosen = beside.map((all) => all.find(inPiece));
     const outside = ring.flatMap((_, n) => (chosen[n] === undefined ? [n] : []));
-    assert.equal(outside.length, 2, 'Check the coat picture around the opening.');
+    assert.equal(outside.length, 1, 'Check the coat picture around the opening.');
 
-    const places = copies.map(([i]) => position.getElement(i, []));
+    const places = beside.map(([i]) => position.getElement(i, []));
     const inside = chosen.flatMap((i, n) => (i === undefined ? [] : [n]));
     const [u, v] = [0, 1].map((axis) => fitLinear(inside.map((n) => places[n]), inside.map((n) => picture.getElement(chosen[n], [])[axis])));
-    copyPoints(primitive, outside.map((n) => copies[n][0]));
+    copyPoints(primitive, outside.map((n) => beside[n][0]));
     outside.forEach((n, k) => {
       chosen[n] = count + k;
       picture.setElement(count + k, [u(places[n]), v(places[n])]);

@@ -7,12 +7,16 @@ import { pack } from './pack';
 /** Both coats as they were approved, before the small opening on the cheek was closed (close-cheek.mjs). */
 const APPROVED = { Loki20_Coat: { vertices: 24235, triangles: 18739 }, Loki_NaturalCoat: { vertices: 28476, triangles: 23739 } } as const;
 const COATS = Object.keys(APPROVED) as (keyof typeof APPROVED)[];
-/** Everything in the approved model but the patch: every point, weight, shape, clip, bone, picture and name. */
+/**
+ * Everything in the approved model but the patch: every point, weight, shape, clip, bone, picture and name.
+ * Taken from the file on main at 71fe53d (model b5bdd6199068), read by the same lines as below.
+ */
 const APPROVED_SHA256 = '336c2bf6d4a2bfcd880cbce941e67221aee157fcd30335364bcc801e4a189ae3';
 /** The points along the coat's other open edges, which stay as they are. */
 const OTHER_OPEN_POINTS = 50;
 /** Where the opening was, in millimetres in the bind pose: on the cheek below the eye. */
 const OPENING = [-95, 276, -205] as const;
+const PATCH = { triangles: 5, points: 1, tips: 3 } as const;
 
 let document: Document;
 beforeAll(async () => {
@@ -32,8 +36,9 @@ function place(name: string): (i: number) => number[] {
   return (i) => by(bone, by(inverse, position.getElement(i, []))).map((v) => v * 1000);
 }
 
-/** The open rings of a coat: edges with a triangle on one side only. Points that lie in one place are one point. */
-function openRings(name: string): number[][][] {
+type Triple = readonly [number, number, number];
+/** A coat's triangles and edges by place: points that lie in one place are one. Of the first `count` triangles, or all. */
+function surface(name: string, count?: number) {
   const coat = primitive(name), position = coat.getAttribute('POSITION')!, index = coat.getIndices()!, at = place(name);
   const welded = new Map<string, number>(), first: number[] = [], point: number[] = [];
   for (let i = 0; i < position.getCount(); i++) {
@@ -41,44 +46,48 @@ function openRings(name: string): number[][][] {
     if (!welded.has(key)) { welded.set(key, welded.size); first.push(i); }
     point.push(welded.get(key)!);
   }
-  const edges = new Map<string, number>();
-  for (let i = 0; i < index.getCount(); i += 3) {
-    const [a, b, c] = [0, 1, 2].map((k) => point[index.getScalar(i + k)]!) as [number, number, number];
-    if (a === b || b === c || c === a) continue;
-    for (const [from, to] of [[a, b], [b, c], [c, a]] as const) {
-      const key = `${Math.min(from, to)} ${Math.max(from, to)}`;
-      edges.set(key, (edges.get(key) ?? 0) + 1);
+  const edgeKey = (a: number, b: number) => `${Math.min(a, b)} ${Math.max(a, b)}`;
+  const triangles: { own: Triple; places: Triple }[] = [], sides = new Map<string, number>(), uses = new Map<number, number[]>();
+  for (let t = 0; t < (count ?? index.getCount() / 3); t++) {
+    const own = [0, 1, 2].map((k) => index.getScalar(3 * t + k)) as unknown as Triple, places = own.map((i) => point[i]!) as unknown as Triple;
+    triangles.push({ own, places });
+    if (new Set(places).size < 3) continue;
+    for (let k = 0; k < 3; k++) {
+      const key = edgeKey(places[k]!, places[(k + 1) % 3]!);
+      sides.set(key, (sides.get(key) ?? 0) + 1);
+      uses.set(places[k]!, [...uses.get(places[k]!) ?? [], t]);
     }
   }
-  const next = new Map<number, number[]>();
-  for (const [key, count] of edges) if (count === 1) {
-    const [a, b] = key.split(' ').map(Number) as [number, number];
-    next.set(a, [...next.get(a) ?? [], b]);
-    next.set(b, [...next.get(b) ?? [], a]);
-  }
-  const seen = new Set<number>(), rings: number[][][] = [];
-  for (const start of next.keys()) {
-    if (seen.has(start)) continue;
-    const ring = [start];
-    seen.add(start);
-    for (const p of ring) for (const q of next.get(p)!) if (!seen.has(q)) { seen.add(q); ring.push(q); }
-    rings.push(ring.map((p) => at(first[p]!)));
-  }
-  return rings;
+  const open = [...sides].filter(([, n]) => n === 1).map(([key]) => key.split(' ').map(Number) as [number, number]);
+  const near = (p: number) => Math.hypot(...at(first[p]!).map((v, k) => v - OPENING[k]!)) < 15;
+  return { point, triangles, sides, uses, open, near, edgeKey };
 }
 
 describe('the cheek below the eye', () => {
   it.each(COATS)('has no opening to see the clothes through in %s, and every other edge is as it was', (name) => {
-    const rings = openRings(name);
-    const near = rings.filter((ring) => ring.some((p) => Math.hypot(...p.map((v, i) => v - OPENING[i]!)) < 15));
-    expect(near).toEqual([]);
-    expect(rings.reduce((sum, ring) => sum + ring.length, 0)).toBe(OTHER_OPEN_POINTS);
+    const { triangles, sides, uses, open, near, edgeKey } = surface(name);
+    const here = open.filter(([a, b]) => near(a) && near(b)), others = open.filter((edge) => !here.includes(edge));
+    // A tip is the far corner of one triangle that reaches over the patch. Its own two edges stay free, and
+    // nothing shows there, because the patch meets the coat along the edge across from it.
+    const covered = (p: number) => {
+      const own = uses.get(p)!;
+      if (own.length !== 1) return false;
+      const [a, b] = triangles[own[0]!]!.places.filter((q) => q !== p) as [number, number];
+      return sides.get(edgeKey(a, b)) === 3;
+    };
+    expect(here.filter((edge) => !edge.some(covered))).toEqual([]);
+    expect(new Set(here.flat().filter(covered)).size).toBe(PATCH.tips);
+    expect(new Set(others.flat()).size).toBe(OTHER_OPEN_POINTS);
   });
 
-  it.each(COATS)('is closed in %s with a few small triangles that move with the head and lie in the fold', (name) => {
-    const coat = primitive(name), index = coat.getIndices()!, approved = APPROVED[name], at = place(name);
-    expect(index.getCount() / 3 - approved.triangles).toBe(8);
-    const added = Array.from({ length: 24 }, (_, i) => index.getScalar(3 * approved.triangles + i));
+  it.each(COATS)('is closed in %s with a few small triangles that move with the head, each in a place of its own', (name) => {
+    const coat = primitive(name), approved = APPROVED[name], at = place(name), { triangles } = surface(name);
+    expect(triangles.length - approved.triangles).toBe(PATCH.triangles);
+    const sorted = (t: { places: Triple }) => [...t.places].sort((a, b) => a - b).join();
+    const earlier = new Set(triangles.slice(0, approved.triangles).map(sorted)), patch = triangles.slice(approved.triangles);
+    expect(patch.filter((t) => earlier.has(sorted(t)))).toEqual([]);
+    expect(new Set(patch.map(sorted)).size).toBe(PATCH.triangles);
+    const added = patch.flatMap((t) => [...t.own]);
     const joints = nodeOf(name).getSkin()!.listJoints();
     for (const i of added) {
       expect(Math.hypot(...at(i).map((v, k) => v - OPENING[k]!))).toBeLessThan(12);
@@ -88,6 +97,24 @@ describe('the cheek below the eye', () => {
     // One piece of the coat picture, so that nothing dark is stretched across.
     const uv = added.map((i) => coat.getAttribute('TEXCOORD_0')!.getElement(i, []));
     for (const axis of [0, 1]) expect(Math.max(...uv.map((p) => p[axis]!)) - Math.min(...uv.map((p) => p[axis]!))).toBeLessThan(0.02);
+  });
+
+  it.each(COATS)('copies a point of %s from one beside the opening, and changes only where it reads the picture', (name) => {
+    const coat = primitive(name), approved = APPROVED[name], before = surface(name, approved.triangles);
+    const count = coat.getAttribute('POSITION')!.getCount();
+    expect(count - approved.vertices).toBe(PATCH.points);
+    const open = new Set(before.open.map(([a, b]) => before.edgeKey(a, b)));
+    for (let i = approved.vertices; i < count; i++) {
+      // The coat's own points in that place, on a triangle with an open edge there.
+      const beside = new Set(before.uses.get(before.point[i]!)!.flatMap((t) => {
+        const { own, places } = before.triangles[t]!, k = places.indexOf(before.point[i]!);
+        return [1, 2].some((step) => open.has(before.edgeKey(places[k]!, places[(k + step) % 3]!))) ? [own[k]!] : [];
+      }));
+      const lists = [coat, ...coat.listTargets()].flatMap((part) => part.listSemantics().map((semantic) => [semantic, part.getAttribute(semantic)!] as const));
+      expect(lists.length).toBeGreaterThan(5);
+      const say = (p: number) => lists.filter(([semantic]) => semantic !== 'TEXCOORD_0').map(([semantic, list]) => `${semantic} ${list.getElement(p, []).join()}`);
+      expect([...beside].map(say)).toContainEqual(say(i));
+    }
   });
 
   it('leaves everything else exactly as approved', async () => {

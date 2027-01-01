@@ -163,7 +163,8 @@ function fit(doc, eye, lash, coat, { head, shift, pack }) {
 
 /**
  * Applies the approved coat-coloured eyelids and shaded lash line on top of the
- * base quantized model, then closes the small opening on the cheek (close-cheek.mjs), purely in memory, returning the finished bytes.
+ * base quantized model, then closes the small opening on the cheek (close-cheek.mjs).
+ * Purely in memory; returns the finished bytes.
  * Called by scripts/assets/optimize-glb.mjs (via recipe.json "finish") and by the CLI below.
  */
 export async function finishModel(io, base, { sourceBytes }) {

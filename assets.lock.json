@@ -33,8 +33,8 @@
     },
     {
       "path": "public/dogs/loki/model.glb",
-      "bytes": 2257672,
-      "sha256": "cad8c438bab405eba3478e648576c9a1060657aabcf8c7b46c813385c57158c4"
+      "bytes": 2257652,
+      "sha256": "3d963ee4d7deb49a3d29a144bd04bf8e84434387da7d50a3c3a931a48a91046b"
     },
     {
       "path": "public/dogs/remy/mark.webp",
