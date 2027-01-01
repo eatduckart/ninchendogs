@@ -747,7 +747,7 @@ export function createGame(deps: GameDeps): Game {
     if (lifts && subject === null) view.render(from, to, alpha, subject, null, lifts);
     else if (subject !== null && closeStroke) view.render(from, to, alpha, subject, closeStroke);
     else view.render(from, to, alpha, subject);
-    if (easingBack && view.tossViewReady()) easingBack = false;
+    if (easingBack && (view.closeViewDone?.() ?? view.tossViewReady())) easingBack = false;
   }
 
   function advance(view: GameView, elapsed: number, now: number): void {

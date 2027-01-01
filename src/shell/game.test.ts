@@ -1582,6 +1582,7 @@ describe('the running game', () => {
       const h = await harness({ devMode: true });
       const { view } = created[0];
       view.tossViewReady = vi.fn(ready);
+      view.closeViewDone = vi.fn(ready);
       const [, target, sink] = vi.mocked(attachGestures).mock.calls.at(-1)!;
       const subject = () => h.hud.value.closeUp;
       const tap = (dog: string) => sink({ kind: 'tap-dog', dog });
@@ -1734,6 +1735,24 @@ describe('the running game', () => {
       ready = true;
       h.play(0.1);
       expect(sentIntents().filter((i) => i.kind === 'toss-toy')).toHaveLength(1);
+    });
+
+    it('a toy can be lifted as soon as the close view has gone, while the room camera still follows the dogs', async () => {
+      const h = await close(() => false);
+      const done = vi.mocked(h.view.closeViewDone!);
+      h.tap('dog-a');
+      h.play(1);
+      done.mockReturnValue(false);
+      h.beside();
+      h.play(0.5);
+      const lift = vi.mocked(attachGestures).mock.calls.at(-1)![3]!.aiming!;
+      const inHand = () => created[0]!.toyInHand!('ball');
+      lift('ball');
+      expect(inHand()).toBe(false);
+      done.mockReturnValue(true);
+      h.play(0.05);
+      lift('ball');
+      expect(inHand()).toBe(true);
     });
 
     it('waits with the phone held sideways or the page hidden, and is still there afterwards', async () => {
