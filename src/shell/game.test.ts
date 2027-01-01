@@ -1691,6 +1691,41 @@ describe('the running game', () => {
       expect(stays()).toEqual(['dog-b']);
     });
 
+    it('a tap on the dog in view begins its stay again, and a stroke later still finds it there', async () => {
+      const h = await close();
+      const stay = () => ((h.game.dev.world().dogs['dog-a'] as SimDog).mind.closeUntil ?? 0) - h.game.dev.world().t;
+      h.tap('dog-a');
+      h.play(25);
+      expect(stay()).toBeLessThan(0);
+      h.tap('dog-a');
+      h.play(0.1);
+      expect(stay()).toBeGreaterThan(19);
+      // Within a stay as well: what counts is the last touch.
+      h.play(10);
+      h.tap('dog-a');
+      h.play(0.1);
+      expect(stay()).toBeGreaterThan(19);
+      h.play(15);
+      h.stroke('dog-a', 'start');
+      h.play(0.1);
+      expect(stay()).toBeGreaterThan(19);
+      expect(h.subject()).toBe('dog-a');
+    });
+
+    it('a second quick tap that lands on the other dog is no wish to move over', async () => {
+      const h = await close();
+      h.tap('dog-a');
+      h.play(0.3);
+      vi.mocked(sim.stepWorld).mockClear();
+      h.tap('dog-b');
+      h.play(0.1);
+      expect(h.subject()).toBe('dog-a');
+      expect(sentIntents()).toEqual([]);
+      h.play(0.5);
+      h.tap('dog-b');
+      expect(h.subject()).toBe('dog-b');
+    });
+
     it('asks for the stay again when a stroke begins there after the dog has gone on with its day', async () => {
       const h = await close();
       h.tap('dog-a');
