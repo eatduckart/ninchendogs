@@ -66,18 +66,23 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
       returnTo.current = null;
     }
   }, [close, done, settingsButton]);
+  // Back goes with the view. Whoever pressed it, or left from it, goes on from Settings, or from the Pet key as before.
+  const leave = useCallback(() => {
+    if (back.current && back.current === document.activeElement) returnTo.current ??= back.current;
+    actions.leaveCloseUp();
+  }, [actions, back]);
   // Listening before the view is close: Escape can follow Pet before the effects of coming closer run.
   useEffect(() => {
     if (!closeEnabled.value || paused) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || subject.peek() === null) return;
       event.preventDefault();
-      actions.leaveCloseUp();
+      leave();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [closeEnabled.value, paused, actions, subject]);
-  useBackGesture(window, close, actions.leaveCloseUp);
+  }, [closeEnabled.value, paused, leave, subject]);
+  useBackGesture(window, close, leave);
 
   const tossing = useComputed(() => hud.value.tossViewActive === true);
   const dogs = useComputed(() => subject.value === null ? hud.value.dogs : hud.value.dogs.filter((dog) => dog.id === subject.value));
@@ -117,7 +122,7 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
         <HintSlot current={covered ? null : hints.current} onDone={done} returnFocus={settingsButton} iconsOnly={iconsOnly} closeEnabled={closeEnabled.value} />
       )}
       <CaptionLine text={caption.value} />
-      {close ? <CloseUpBar back={back} /> : (
+      {close ? <CloseUpBar back={back} onBack={leave} /> : (
         <Care
           iconsOnly={iconsOnly}
           open={careOpen}

@@ -141,6 +141,23 @@ describe('a closer look', () => {
     expect(document.activeElement === pet).toBe(true);
   });
 
+  test('Back pressed from the keyboard after coming closer with a tap hands the focus on, and a tap beside the dog leaves it alone', () => {
+    const m = mount({ hud: close });
+    m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
+    byTestId(m.host, 'close-up-back').focus();
+    click(byTestId(m.host, 'close-up-back'));
+    expect(document.activeElement).toBe(byTestId(m.host, 'open-settings'));
+    byTestId(m.host, 'open-settings').blur();
+    act(() => { m.hud.value = close; });
+    act(() => { m.hud.value = room; });
+    expect(document.activeElement).toBe(document.body);
+    // Escape with the focus on Back is the same way out.
+    act(() => { m.hud.value = close; });
+    byTestId(m.host, 'close-up-back').focus();
+    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
+    expect(document.activeElement).toBe(byTestId(m.host, 'open-settings'));
+  });
+
   test('a floor touch leaves the new hint up, entry completes it and the next hint waits for Back', () => {
     const m = mount({ hud: room });
     m.advance(HINT_FIRST_MS);
@@ -174,6 +191,11 @@ describe('a closer look', () => {
     const storage = new MemoryStorage();
     const m = mount({ hud: close, storage });
     const line = () => m.host.querySelector('.nd-hint')?.textContent;
+    expect(line()).toBe(en.hud.closeUpReturn);
+    // A first visit too short to read it: it is there the next time.
+    m.advance(HINT_SHOWN_MS / 2);
+    act(() => { m.hud.value = room; });
+    act(() => { m.hud.value = close; });
     expect(line()).toBe(en.hud.closeUpReturn);
     m.advance(HINT_SHOWN_MS);
     expect(line()).toBeUndefined();

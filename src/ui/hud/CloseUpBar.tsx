@@ -1,11 +1,9 @@
 import { ChevronLeft } from 'lucide-preact';
 import type { Ref } from 'preact';
 import { en } from '../../strings/en';
-import { useUi } from '../context';
 import { SceneGlyphButton } from './SceneGlyphButton';
 
-export function CloseUpBar({ back }: { readonly back: Ref<HTMLButtonElement> }) {
-  const { actions } = useUi();
+export function CloseUpBar({ back, onBack }: { readonly back: Ref<HTMLButtonElement>; readonly onBack: () => void }) {
   return (
     <div class="nd-close-bar">
       <SceneGlyphButton
@@ -13,7 +11,7 @@ export function CloseUpBar({ back }: { readonly back: Ref<HTMLButtonElement> }) 
         label={en.care.back}
         testId="close-up-back"
         buttonRef={back}
-        onClick={() => actions.leaveCloseUp()}
+        onClick={onBack}
       />
     </div>
   );
