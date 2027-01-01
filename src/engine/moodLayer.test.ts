@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MOOD_IDS, type MoodPose } from '../dogs/types';
-import { dampChannels, easeSeat, LID_OPEN_RATE, moodChannels, NEUTRAL_MOOD, NO_LEAN, SEATED_TAIL_RATE, seatedTail, TAIL_FLOOR, withLean } from './moodLayer';
+import { dampChannels, EARS_BACK, easeSeat, LID_OPEN_RATE, moodChannels, NEUTRAL_MOOD, NO_LEAN, SEATED_TAIL_RATE, seatedTail, TAIL_FLOOR, withLean } from './moodLayer';
 
 describe('mood channels', () => {
   it('never lets a tail tuck, whatever a pack asks for', () => {
@@ -59,10 +59,20 @@ describe('mood channels', () => {
       const lean = { amount: 1, side: 1, region }, room = withLean(base, lean), close = withLean(base, lean, 1);
       expect(close.lidClose).toBe(base.lidClose);
       expect(close.headTilt - base.headTilt).toBeGreaterThan(2 * (room.headTilt - base.headTilt));
-      expect(close.earLift - base.earLift).toBeCloseTo(2 * (room.earLift - base.earLift), 10);
+      expect(close.earLift).toBeCloseTo(Math.max(base.earLift + 2 * (room.earLift - base.earLift), Math.min(room.earLift, EARS_BACK)), 10);
       expect({ ...close, lidClose: 0, headTilt: 0, earLift: 0 }).toEqual({ ...room, lidClose: 0, headTilt: 0, earLift: 0 });
       expect(withLean(base, lean, 0.5).lidClose).toBeCloseTo((room.lidClose + base.lidClose) / 2, 10);
     }
+  });
+
+  it('leaves a sleepy dog\'s ears room under a hand seen from near, never at the end of their range', () => {
+    for (const earLift of [-0.3, -0.25, -0.2, -0.1, 0, 0.2]) for (const near of [0.25, 0.5, 1]) {
+      const base = moodChannels({ earLift }), lean = { amount: 1, side: 0, region: 'head' as const };
+      const room = withLean(base, lean).earLift, close = withLean(base, lean, near).earLift;
+      expect(close).toBeGreaterThanOrEqual(Math.min(room, EARS_BACK));
+      expect(close).toBeLessThanOrEqual(room);
+    }
+    expect(EARS_BACK).toBeGreaterThan(-0.85);
   });
 
   it('meets a touch on the back paws gently: the tail keeps wagging and nothing tenses', () => {

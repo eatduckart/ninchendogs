@@ -46,6 +46,13 @@ function surface(dog: DogActor): Vector3[] {
 const CELL_M = 0.04;
 const cell = (x: number, y: number, z: number): string => `${x},${y},${z}`;
 
+/** The lowest drawn point on either side of a dog standing at the middle of the room, facing out. */
+function paws(dog: DogActor): { left: number; right: number } {
+  let left = Infinity, right = Infinity;
+  for (const p of surface(dog)) if (p.x < 0) left = Math.min(left, p.y); else right = Math.min(right, p.y);
+  return { left, right };
+}
+
 /** The distance between the nearest points of two surfaces, or CELL_M when they are further apart. */
 function gapBetween(a: readonly Vector3[], b: readonly Vector3[]): number {
   const grid = new Map<string, Vector3[]>();
@@ -106,4 +113,29 @@ describe('two dogs during a close visit', () => {
     // Further apart than this check looks, at every moment.
     expect(nearest).toBe(CELL_M);
   }, 120_000);
+
+  it.each(DOG_PACKS.map((_, i) => i))('the paws stay on the floor as pack %i leans into the hand', async (index) => {
+    const pack = DOG_PACKS[index]!, engine = new NullEngine(), scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const actor = await createDogActor(scene, pack, new Uint8Array(await shippedModel(pack)), { shadows: { add() {}, remove() {} }, signal: new AbortController().signal });
+    const start = createWorld(fakeContext(DOG_PACKS), { seed: 1, roster: DOG_PACKS.map((p) => p.id) }).dogs[pack.id]!;
+    const lookTarget = new Vector3(0, 0.6, 1.6), pose = { x: 0, z: 0, heading: 0, speed: 0 };
+    for (const posture of ['stand', 'sit', 'lie'] as const) {
+      const at = (hand: number) => {
+        actor.hide();
+        const state: DogState = { ...start, pos: { x: 0, z: 0 }, heading: 0, speed: 0, posture, posturePhase: posture === 'stand' ? null : 'hold', action: posture === 'stand' ? 'idle' : posture,
+          actionStartedAt: 0, lookAt: 'player', holding: null, petting: hand ? { region: 'head', since: 0 } : null };
+        for (let i = 1; i <= 2 * SIM_HZ; i++) actor.update({ state, pose, simDt: SIM_DT, wallDt: SIM_DT, simTime: i * SIM_DT, reducedMotion: false, lookTarget, camera: lookTarget, near: true, stroke: null, hand: hand ? new Vector3(hand, 0.4, 0.1) : null });
+        return paws(actor);
+      };
+      const still = at(0);
+      for (const hand of [-0.3, 0.3]) {
+        const { left, right } = at(hand);
+        // (A few millimetres for the lower coat as the head comes round.)
+        expect(Math.min(left, right), `${posture}, hand at ${hand}`).toBeGreaterThan(Math.min(still.left, still.right) - 0.003);
+      }
+    }
+    actor.dispose();
+    engine.dispose();
+  }, 60_000);
 });
