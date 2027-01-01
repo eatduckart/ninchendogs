@@ -400,13 +400,18 @@ describe('the player\'s view, as a toss is sent with it', () => {
         draw(0, 'a');
         expect(home.closeViewDone()).toBe(false);
       }
+      const before = home.tossCamera();
       let done = -1, moving = 0;
       for (let i = 0; i < 240; i++) {
         draw(i * 0.35 / 60);
         if (done < 0 && home.closeViewDone()) done = i;
         // Once the room's own it stays so, at rest or not.
         if (done >= 0) expect(home.closeViewDone()).toBe(true);
-        if (done >= 0 && !home.tossViewReady()) moving++;
+        if (done >= 0 && !home.tossViewReady()) {
+          moving++;
+          // A throw is aimed through the room as it is now, still moving, and not through the one before the visit.
+          expect(home.tossCamera()).not.toEqual(before);
+        }
       }
       expect(done).toBeGreaterThanOrEqual(0);
       expect(done).toBeLessThan(2 * 60);

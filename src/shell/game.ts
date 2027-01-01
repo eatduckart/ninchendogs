@@ -743,13 +743,16 @@ export function createGame(deps: GameDeps): Game {
     if (!paced.draw) return;
     // Readiness describes the last draw. A skipped frame must never count as a camera at rest.
     // While the room is arranged the view shows the whole floor. A toss never asks for that.
-    view.askTossView(arranging.open ? 'widen' : tosses.cameraAsk());
+    const ask = arranging.open ? 'widen' : tosses.cameraAsk();
+    view.askTossView(ask);
     const subject = hud.peek().closeUp;
     const lifts = roomStrokes?.takeLifts(to.tick);
     if (lifts && subject === null) view.render(from, to, alpha, subject, null, lifts);
     else if (subject !== null && closeStroke) view.render(from, to, alpha, subject, closeStroke);
     else view.render(from, to, alpha, subject);
-    if (easingBack && (view.closeViewDone?.() ?? view.tossViewReady())) easingBack = false;
+    // The way back is over once the close view has gone. With a throw on its way the room is still aimed through as it
+    // was before the visit until its camera rests, so a hand waits for that too.
+    if (easingBack && (view.tossViewReady() || (ask === 'follow' && view.closeViewDone?.()))) easingBack = false;
   }
 
   function advance(view: GameView, elapsed: number, now: number): void {
