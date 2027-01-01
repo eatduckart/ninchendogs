@@ -107,8 +107,8 @@ describe('coming closer to a dog with something already on its mind', () => {
   }, 120_000);
 
   /** Both dogs called over, a throw after fifteen seconds to a place that changes with the seed, until a dog has the toy. */
-  function fetchedBy(seed: number, view: 'room' | 'close-up', stop: (w: World, dog: string) => boolean = (w, dog) => w.dogs[dog]!.holding === 'ball'): { w: World; dog: string; on: ReturnType<typeof fakeContext> } | null {
-    const on = fakeContext(DOG_PACKS, { features: { 'home.closeUp': view, 'play.dragToss': 'drag', 'economy.wallet': 'on' } });
+  function fetchedBy(seed: number, view: 'room' | 'close-up', stop: (w: World, dog: string) => boolean = (w, dog) => w.dogs[dog]!.holding === 'ball', room: 'usual' | 'wider' = 'usual'): { w: World; dog: string; on: ReturnType<typeof fakeContext> } | null {
+    const on = fakeContext(DOG_PACKS, { features: { 'home.closeUp': view, 'play.dragToss': 'drag', 'economy.wallet': 'on', 'home.room': room === 'wider' ? 'wider' : 'today' } });
     const part = (a: number, b: number): number => { const v = Math.sin(a) * b; return v - Math.floor(v); };
     const to = { x: -0.9 + 1.8 * part(seed * 12.9898, 43758.5453), z: -0.8 + 1.4 * part(seed * 78.233, 12345.678) };
     let w = createWorld(on, { seed, roster });
@@ -168,7 +168,7 @@ describe('coming closer to a dog with something already on its mind', () => {
       for (const then of [w, endVisit(w)]) {
         const { w: after, ...count } = countOn(then, dog, on, []);
         expect(count, `seed ${seed}`).toEqual({ moments: 1, players: 1, drops: 1 });
-        expect(mindOf(after, dog).heldGame).toBeUndefined();
+        expect(mindOf(after, dog).metGame).toBeUndefined();
       }
       met++;
     }
@@ -182,6 +182,24 @@ describe('coming closer to a dog with something already on its mind', () => {
     // The view moves on to the other dog with the toy still held.
     expect(countOn(endVisit(stepWorld(start.w, near(dog), on)), dog, on, near(roster.find((id) => id !== dog)!))).toMatchObject({ moments: 1, players: 1, drops: 1 });
   });
+
+  it.each([['moves over to the other dog', 460], ['moves over to the other dog', 469], ['moves over to the other dog', 746], ['goes back, and the dog is called over with the toy in its mouth', 21]] as const)(
+    'counts a throw taken up only after the view %s (seed %i)', (how, seed) => {
+      for (const room of ['usual', 'wider'] as const) {
+        const start = fetchedBy(seed, 'close-up', (w, id) => { const r = mindOf(w, id).routine; return r.kind === 'toy' && r.stage === 'pickup'; }, room);
+        if (!start) continue;
+        const { dog, on } = start, other = roster.find((id) => id !== dog)!;
+        let w = stepWorld(start.w, near(dog), on), players = 0;
+        for (let i = 1; i < 35 * SIM_HZ; i++) {
+          if (i === 5) w = endVisit(w);
+          const holds = w.dogs[dog]!.holding === 'ball';
+          const inputs: Intent[] = i === 5 && how.startsWith('moves') ? near(other) : i === 120 && !how.startsWith('moves') && holds ? [{ kind: 'call', dog }] : [];
+          w = stepWorld(w, inputs, on);
+          players += w.playerCareKinds?.filter((k) => k.dog === dog && k.what === 'play').length ?? 0;
+        }
+        expect(players, room).toBe(1);
+      }
+    }, 60_000);
 
   it('a toy the dog took up by itself is its own game, on a visit too', () => {
     let met = 0;
@@ -232,7 +250,7 @@ describe('coming closer to a dog with something already on its mind', () => {
       let { w } = start;
       for (let i = 0; i < 20 * SIM_HZ; i++) {
         w = stepWorld(w, i === 0 ? [{ kind: 'tap-dog', dog: start.dog }] : [], start.on);
-        for (const id of roster) expect(mindOf(w, id)).not.toHaveProperty('heldGame');
+        for (const id of roster) expect(mindOf(w, id)).not.toHaveProperty('metGame');
       }
     }
   }, 60_000);

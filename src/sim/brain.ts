@@ -627,7 +627,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     wagUntil: m.wagUntil,
     ateServing: m.ateServing,
     holding: dog.holding,
-    heldGame: m.heldGame,
+    metGame: m.metGame,
   };
 
   const petting = dog.petting && now - m.petInputAt <= PET_TIMEOUT_S ? dog.petting : null;
@@ -1185,7 +1185,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       moodHold: d.moodHold && d.moodHold.until > now ? d.moodHold : null,
       wagUntil: d.wagUntil,
       ateServing: d.ateServing,
-      ...(d.heldGame !== m.heldGame && { heldGame: d.heldGame }),
+      ...(d.metGame !== m.metGame && { metGame: d.metGame }),
       startedMovingAt: dog.speed < MOVING_MPS && res.speed >= MOVING_MPS ? now : m.startedMovingAt,
       shownWant,
       askedAt,

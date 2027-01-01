@@ -353,15 +353,14 @@ export function toyContact(env: PlanEnv, d: Draft, gesture: 'pickup' | 'drop', p
     // The pickup answers every waiting request right at contact, even between retries.
     scratch.toys[r.toy] = { ...toy, heldBy: dog.id, pos: mouth, ...(toy.asked ? { asked: null } : {}) };
     d.holding = r.toy;
+    // A visit has met this dog on its way to a toy: the game it takes up now is the one that counts at the set-down.
+    if (d.metGame !== undefined) d.metGame = r.tossed === true;
     const { attend, ...game } = r, until = dog.mind.closeUntil ?? 0;
-    if (attend && until > now) {
-      d.routine = { kind: 'attend', until };
-      d.heldGame = r.tossed === true;
-    } else {
-      d.routine = r.toPlayer
+    d.routine = attend && until > now
+      ? { kind: 'attend', until }
+      : r.toPlayer
         ? { ...game, stage: 'carry', stageUntil: 0 }
         : { ...game, stage: 'slip', points: [slipPoint(env, pos)], leg: 0, stageUntil: 0 };
-    }
     emit(env, { kind: 'pickup', dog: dog.id, toy: r.toy });
     return;
   }
@@ -371,9 +370,9 @@ export function toyContact(env: PlanEnv, d: Draft, gesture: 'pickup' | 'drop', p
   if (toy) scratch.toys[held] = { ...toy, heldBy: null, inFlight: null, pos: setDownSpot(pos, heading, pack, held, env) };
   d.holding = null;
   emit(env, { kind: 'drop', dog: dog.id, toy: held });
-  // The game with this toy, whatever the dog has turned to since a visit met it (Mind.heldGame).
-  const game = r.kind === 'toy' && r.toy === held ? r.tossed === true : d.heldGame;
-  d.heldGame = undefined;
+  // The game with this toy, whatever the dog has turned to since a visit met it (Mind.metGame).
+  const game = r.kind === 'toy' && r.toy === held ? r.tossed === true : d.metGame;
+  d.metGame = undefined;
   if (game === undefined) return;
   recordCare(scratch, dog.id, 'play', game);
   d.wants = easeWant(d.wants, 'play', DROP_PLAY_EASE);
