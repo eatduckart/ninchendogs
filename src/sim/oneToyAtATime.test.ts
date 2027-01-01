@@ -36,14 +36,14 @@ describe('a dog that goes after another toy with one still in its mouth', () => 
     expect(world.toys.ball?.heldBy === null || (world.dogs[id] as SimDog).holding === 'ball').toBe(true);
   });
 
-  // Sessions of the robot player on today's switches, where a toy was still marked as with the dog after 21.6 and 42.8 s.
+  // Sessions of the robot player in the home from before January, where a toy was still marked as with the dog after 21.6 and 42.8 s.
   it.each([[1381, 30], [1749, 50]])('keeps every toy within reach in a played session (seed %i)', (seed, seconds) => {
-    expect(report(robotRun({ seed, switches: 'today', seconds }))).toEqual([]);
+    expect(report(robotRun({ seed, switches: 'december', seconds }))).toEqual([]);
   });
 
   // A close-up visit, then the ball: the toss is answered after the visit, and another toy takes the dog's fancy 11 s later.
   it.each(['close-up', 'close-up-expressions'])('sets the ball down after a close-up visit too (%s)', (option) => {
-    const close = { ...ctx, features: { ...switchesFor('today', 139).values, 'home.closeUp': option } as SimContext['features'] };
+    const close = { ...ctx, features: { ...switchesFor('december', 139).values, 'home.closeUp': option } as SimContext['features'] };
     const roster = DOG_PACKS.map((p) => p.id), dog = roster[0]!;
     const stroke = { kind: 'pet', dog, region: 'head', strokeSpeed: 0 } as const;
     const at: Readonly<Record<number, readonly Intent[]>> = {
