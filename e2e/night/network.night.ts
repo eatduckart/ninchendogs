@@ -150,6 +150,8 @@ for (const during of ['with a connection', 'with the connection gone at the tap'
       await site.goOffline();
       if (browserName === 'chromium') await context.setOffline(true);
     }
+    const waits = await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting);
+    report(`first visit, ${during}: at the tap the new version ${waits ? 'still waits' : 'is in place already'}`);
     await afterReload(page, () => offer.tap(), 60_000);
     await expectHome(page);
     expect(await versionLabel(page)).toContain(NEXT_LABEL);

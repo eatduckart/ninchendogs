@@ -146,7 +146,8 @@ export function startUpdates(
     if (!switched) {
       // On a first visit no page uses the earlier worker, so the browser usually moves the new one into place
       // by itself and it is the active one by now. While it still waits, the earlier one is active beside it:
-      // look for the waiting one first, and before the message, which ends its wait.
+      // look for the waiting one first, and before the message, which ends its wait. A version still
+      // installing at the tap is not waited for: it is offered by itself once the page is back.
       const next = registered?.waiting ?? registered?.active;
       if (next && !globalThis.navigator?.serviceWorker?.controller) whenActive(next, inPlace);
       // In place already, by the browser or another tab. Then there is nothing left to ask for.

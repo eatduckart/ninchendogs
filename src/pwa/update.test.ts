@@ -220,7 +220,7 @@ describe('the update flow', () => {
     });
 
     it('a version that comes into place after the wait never reloads by itself', async () => {
-      const { applyUpdate, ACTIVATION_TIMEOUT_MS, reload, registration, worker } = await firstVisit();
+      const { applyUpdate, ACTIVATION_TIMEOUT_MS, activate, reload, registration, worker } = await firstVisit();
       vi.useFakeTimers();
       const pending = applyUpdate();
       await vi.advanceTimersByTimeAsync(ACTIVATION_TIMEOUT_MS);
@@ -231,6 +231,7 @@ describe('the update flow', () => {
       await vi.advanceTimersByTimeAsync(1);
       expect(reload).not.toHaveBeenCalled();
       expect(await applyUpdate()).toEqual({ status: 'applied' });
+      expect(activate).toHaveBeenCalledOnce();
       expect(reload).toHaveBeenCalledOnce();
     });
   });
