@@ -23,14 +23,14 @@ const most = (frames: ReturnType<typeof play>, of: (f: ReturnType<typeof play>[n
 const tail = (f: ReturnType<typeof play>[number]) => f.channels.tailWag;
 
 describe('enjoying a long slow stroke, seen from near', () => {
-  it('begins after two seconds, grows softly, and sways the body less than a centimetre at the head', () => {
+  it('begins after two seconds, grows softly, and sways the body by two degrees at most', () => {
     const wag = createCloseWag();
     const before = play(wag, 1.95, input(80));
     expect(most(before, tail)).toBe(0);
     const after = play(wag, 6, input(80));
     expect(most(after, tail)).toBeGreaterThan(0.2);
-    expect(most(after, (f) => Math.abs(f.sway))).toBeGreaterThan(0.008);
-    expect(most(after, (f) => Math.abs(f.sway))).toBeLessThanOrEqual(0.02);
+    expect(most(after, (f) => Math.abs(f.sway))).toBeGreaterThan(0.015);
+    expect(most(after, (f) => Math.abs(f.sway))).toBeLessThanOrEqual(0.035);
     const steps = after.map((f, i) => Math.abs(tail(f) - (i ? tail(after[i - 1]!) : 0)));
     expect(Math.max(...steps)).toBeLessThan(0.02);
     // It never bounces or moves the head under the hand.
@@ -53,9 +53,17 @@ describe('enjoying a long slow stroke, seen from near', () => {
     const wag = createCloseWag();
     play(wag, 4, input(80));
     const lifted = play(wag, 4, input(null));
-    expect(most(lifted, (f) => f.channels.bounce)).toBeGreaterThan(0.25);
+    expect(most(lifted, (f) => f.channels.bounce)).toBeGreaterThan(0.7);
     expect(most(lifted.slice(60), (f) => f.channels.bounce)).toBe(0);
     expect(lifted.at(-1)).toEqual({ channels: NEUTRAL_MOOD, sway: 0 });
+  });
+
+  it('is there for a sitting dog too, who does not bounce', () => {
+    const wag = createCloseWag(), sitting = { posture: 'sit', posturePhase: 'hold' } as const;
+    expect(most(play(wag, 6, input(80, {}, sitting)), tail)).toBeGreaterThan(0.2);
+    const lifted = play(wag, 2, input(null, {}, { ...sitting, petting: null }));
+    expect(most(lifted, (f) => f.channels.earLift)).toBeGreaterThan(0.3);
+    expect(most(lifted, (f) => f.channels.bounce)).toBe(0);
   });
 
   it('says nothing to a short or a quick stroke, and one hasty report does not end a slow one', () => {

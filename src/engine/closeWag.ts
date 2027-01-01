@@ -19,10 +19,11 @@ const GO_RATE = 3.5;
 /** The answer as the hand lifts: one bounce. */
 const LIFT_S = 1 / MOOD_RANGE.bounceHz;
 const TAIL = 0.35;
-const BOUNCE = 0.3;
-const EARS = 0.35;
-/** The sway at its fullest, in radians: under 1 cm at the head, under 2 mm at the feet. */
-const SWAY_RAD = 0.02;
+const BOUNCE = 0.8;
+const EARS = 0.5;
+const HEAD = 0.35;
+/** The sway at its fullest, two degrees: about 1.5 cm at the head, under 3 mm at the feet. */
+const SWAY_RAD = 0.035;
 /** One sway to and fro for every two of the tail. */
 const SWAY_HZ = MOOD_RANGE.wagHz / 2;
 
@@ -46,7 +47,7 @@ export function createCloseWag() {
   return {
     step({ state, pose, stroke, simDt, wallDt, reducedMotion, near }: Pick<ActorFrame, 'state' | 'pose' | 'stroke' | 'simDt' | 'wallDt' | 'reducedMotion' | 'near'>, base: MoodChannels): CloseWag {
       const upright = state.posture === 'stand' || state.posture === 'sit';
-      const ready = !!near && upright && !state.posturePhase && !state.holding && pose.speed === 0;
+      const ready = !!near && upright && (!state.posturePhase || state.posturePhase === 'hold') && !state.holding && pose.speed === 0;
       if (state.petting) {
         if (state.petting.since !== since) slowSeconds = quickSeconds = 0;
         since = state.petting.since;
@@ -76,6 +77,7 @@ export function createCloseWag() {
           ...base,
           tailWag: Math.min(1, base.tailWag + TAIL * Math.max(full, answering)),
           earLift: Math.min(1, base.earLift + EARS * answering),
+          headPitch: Math.min(1, base.headPitch + HEAD * answering),
           bounce: Math.min(1, base.bounce + (standing && !reducedMotion ? BOUNCE * answering : 0)),
         },
         sway: reducedMotion ? 0 : SWAY_RAD * full * Math.sin(phase),

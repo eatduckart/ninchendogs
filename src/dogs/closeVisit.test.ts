@@ -92,7 +92,9 @@ describe('two dogs during a close visit', () => {
         }
         for (const at of recent.splice(0)) actors.forEach((actor, i) => {
           const d = at.dogs[roster[i]!]!;
-          actor.update({ pose: { x: d.pos.x, z: d.pos.z, heading: d.heading, speed: d.speed }, state: d, simTime: at.t, simDt: SIM_DT, wallDt: SIM_DT, reducedMotion: false, lookTarget, hand: null });
+          actor.update({ pose: { x: d.pos.x, z: d.pos.z, heading: d.heading, speed: d.speed }, state: d, simTime: at.t, simDt: SIM_DT, wallDt: SIM_DT, reducedMotion: false, lookTarget, hand: null,
+            // The dog in view sways a little as it is stroked (engine/closeWag.ts).
+            near: d.id === dog, stroke: d.id === dog && d.petting ? { strokeSpeed: 80, source: 'pointer' } : null });
         });
         measured++;
         nearest = Math.min(nearest, gapBetween(surface(actors[0]!), surface(actors[1]!)));
