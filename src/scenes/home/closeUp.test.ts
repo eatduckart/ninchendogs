@@ -266,6 +266,25 @@ describe('coming closer in the room', () => {
     expect(widest).toBeGreaterThan(0.8);
   });
 
+  it('takes the clear side when the way it had begun ends behind a companion standing side-on', () => {
+    const pack = DOG_PACKS.find(p => p.model.heightM === 0.375)!, near = DOG_PACKS.find(p => p !== pack)!;
+    const dog = { x: -0.33, z: -0.51, y: 0, heading: 0.2, height: pack.model.heightM, radius: pack.radius, reach: headReach(pack), id: pack.id };
+    const hud = { heightPx: 844, topPx: 12, bottomPx: 104 }, dt = 1 / 60;
+    const turn = faceHeading('player', dog, HOME.player)!;
+    const camera = createCloseUpCamera();
+    const aside = (x: number, z: number, heading: number) => {
+      const other = { x, z, y: 0, heading, height: near.model.heightM, radius: near.radius, reach: headReach(near) };
+      const p = camera.step(closeUpFit(dog, HOME, hud), camera.visit(dog, HOME, hud, [dog, other], dt), dt, false, dog.id).position;
+      return Math.atan2(p.x - dog.x, p.z - dog.z) - turn;
+    };
+    // It comes from the left and walks across in front, then looks round there (seed 8, 2026-12-31).
+    for (let i = 0; i < 240; i++) aside(-0.5 + i * 0.63 / 240, -0.05, 1.5);
+    let angle = 0;
+    for (let i = 0; i < 180; i++) angle = aside(0.13, -0.12, -1.43);
+    expect(angle).toBeLessThan(0);
+    expect(angle).toBeGreaterThan(-50 * Math.PI / 180);
+  });
+
   it('keeps a free player line and stays inside the room near either wall', () => {
     for (const sign of [-1, 1]) for (const pack of DOG_PACKS) {
       const near = DOG_PACKS.find(p => p !== pack)!;

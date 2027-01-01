@@ -48,6 +48,12 @@ function playerDirection(dog: FramingSubject, layout: HomeLayout): number {
   return Math.atan2(viewer.x - dog.x, viewer.z - dog.z);
 }
 
+/**
+ * The furthest round the camera goes for a companion. Any further and it shows the side of the head the
+ * player is stroking; from here it looks over the companion's back instead (closeUpFit).
+ */
+const MOST_ASIDE = 50 * DEG;
+
 // At each end of a head capsule (including the low muzzle itself), find
 // the two lines tangent to it and the nearer dog's outline. Across a small
 // gap the head can project well past the line joining the centres.
@@ -107,6 +113,10 @@ function clearWay(
   const front = Math.acos(0.01 / DISTANCE);
   const low = Math.max(-front, -front - turn, Math.asin(Math.max(-1, (-wall - dog.x) / DISTANCE)) - turn);
   const high = Math.min(front, front - turn, Math.asin(Math.min(1, (wall - dog.x) / DISTANCE)) - turn);
+  // A way round further than the camera goes ends behind the companion. With a clear one on the other side, take that.
+  const over = previous ? 1.1 * MOST_ASIDE : MOST_ASIDE;
+  if (right > over && -left <= MOST_ASIDE && left >= low) return left;
+  if (-left > over && right <= MOST_ASIDE && right <= high) return right;
   // Once on an arc, follow the same side along the wall instead of flipping.
   if (previous < 0) return Math.max(left, -front, -front - turn);
   if (previous > 0) return Math.min(right, front, front - turn);
@@ -115,12 +125,6 @@ function clearWay(
   if (right <= high) return right;
   return left - low >= high - right ? low : high;
 }
-
-/**
- * The furthest round the camera goes for a companion. Any further and it shows the side of the head the
- * player is stroking; from here it looks over the companion's back instead (closeUpFit).
- */
-const MOST_ASIDE = 50 * DEG;
 
 const stepAside = (...at: Parameters<typeof clearWay>): number => Math.max(-MOST_ASIDE, Math.min(MOST_ASIDE, clearWay(...at)));
 
