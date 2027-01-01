@@ -169,6 +169,10 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         report();
       },
     });
+    const closeMode = options.features?.['home.closeUp'];
+    const near = closeMode && closeMode !== 'room' ? import('../scenes/home/closeUp') : undefined;
+    // Awaited below, with the models: until then a download that stops short is theirs to report.
+    near?.catch(() => undefined);
     const [startDecoder, sofa, ...models] = await loadTogether(controller, [
       stageModelDecoder(controller.signal),
       download('sofa', SOFA_MODEL),
@@ -178,6 +182,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     ]);
 
     await startDecoder();
+    const closeUp = await near;
     controller.signal.throwIfAborted();
     scene = new Scene(engine);
     scene.useRightHandedSystem = true;
@@ -186,7 +191,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     let layout = options.layout ?? homeFor(options.features);
     // Arranging changes the plan during a visit, never the size of the room.
     const widerRoom = isWiderRoom(layout);
-    const home = createHomeScene(scene, layout, quality, options.features, options.lightingTime, packs);
+    const home = createHomeScene(scene, layout, quality, options.features, options.lightingTime, packs, closeUp);
     engine.resize();
     home.fit(engine.getRenderWidth() / Math.max(1, engine.getRenderHeight()));
     const activeScene = scene;

@@ -65,7 +65,7 @@ function gapBetween(a: readonly Vector3[], b: readonly Vector3[]): number {
 
 describe('two dogs during a close visit', () => {
   // Of sixty visits, those whose outlines came nearest (2026-12-31). Before the whole body counted, 3/3 touched as the dog turned.
-  it.each([[3, 3], [6, 2], [9, 1], [10, 2]])('keep their coats apart as drawn, seed %i, visit %i', async (seed, visit) => {
+  it.each([[3, 3], [5, 1], [9, 1], [10, 2], [12, 5]])('keep their coats apart as drawn, seed %i, visit %i', async (seed, visit) => {
     const roster = DOG_PACKS.map((p) => p.id);
     const ctx = fakeContext(DOG_PACKS, { features: { 'home.closeUp': 'close-up', 'play.dragToss': 'drag' } });
     const engine = new NullEngine(), scene = new Scene(engine);
@@ -86,7 +86,7 @@ describe('two dogs during a close visit', () => {
         w = stepWorld(w, inputs, ctx);
         if (index < visit - 1) continue;
         recent.push(w);
-        if (t % 6 || clearance(outline(DOG_PACKS[0]!, w.dogs[roster[0]!]!), outline(DOG_PACKS[1]!, w.dogs[roster[1]!]!)) > 0.015) {
+        if (t % 6 || clearance(outline(DOG_PACKS[0]!, w.dogs[roster[0]!]!), outline(DOG_PACKS[1]!, w.dogs[roster[1]!]!)) > 0.05) {
           if (recent.length > 40) recent.shift();
           continue;
         }

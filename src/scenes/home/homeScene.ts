@@ -29,7 +29,8 @@ import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
 import { furniture } from './furniture';
 import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type CameraHud, type Vec3 } from './camera';
 import { BIRD_PERCH_Z, birdPerchVisible, clearForBird, createBirdSchedule } from './birdSchedule';
-import { closeUpFit, createCloseUpCamera, type CloseUpSubject } from './closeUp';
+import type * as closeUpFile from './closeUp';
+import type { CloseUpSubject } from './closeUp';
 import { buildGardenBird } from './gardenBird';
 import { standsAt } from './arrangement';
 import { buildArrangeMarks } from './arrangeMarks';
@@ -79,6 +80,9 @@ export interface HomeFrame {
   /** The selected head in this frame's pose, after looking at the camera. */
   readonly closeHead?: Vec3;
 }
+
+/** The close view (G20), a small file of its own: loaded with the home only while its switch is on. */
+export type CloseUpModule = Pick<typeof closeUpFile, 'closeUpFit' | 'createCloseUpCamera'>;
 
 type HomeSubject = CloseUpSubject & { readonly id?: DogId };
 
@@ -172,7 +176,7 @@ function mergeByMaterial(meshes: readonly Mesh[], role: string, receive: boolean
 const NO_TOSS: TossFrame = { hold: false, widen: false, still: false };
 
 export function createHomeScene(scene: Scene, opening: HomeLayout, quality: Quality, features: GameFeatures = {},
-  lightingTime?: () => Date | null, packs: readonly DogPack[] = []): HomeScene {
+  lightingTime?: () => Date | null, packs: readonly DogPack[] = [], near?: CloseUpModule): HomeScene {
   let layout = opening;
   scene.clearColor = Color4.FromHexString(`${HOME_PALETTE.clear}FF`);
   const camera = new TargetCamera('home camera', new Vector3(0, 4, 8), scene);
@@ -241,7 +245,7 @@ export function createHomeScene(scene: Scene, opening: HomeLayout, quality: Qual
   const blended = { pos: new Vector3(), rot: new Quaternion() };
   const director = createCameraDirector();
   const mode = features['home.closeUp'];
-  const closer = mode && mode !== 'room' ? createCloseUpCamera() : null;
+  const closer = near && mode && mode !== 'room' ? near.createCloseUpCamera() : null;
   let selected: HomeSubject | undefined;
   let lastRoom: TossCamera | undefined;
   let aspect = 0.5;
@@ -313,8 +317,8 @@ export function createHomeScene(scene: Scene, opening: HomeLayout, quality: Qual
     update(frame) {
       const { prev, curr, simTime } = frame;
       const alpha = safeAlpha(frame.alpha);
-      if (closer && selected && frame.closeHead) {
-        const fit = closer.followHead(closeUpFit(selected, layout, hud, frame.closeHead, subjects, closer.sideStep));
+      if (near && closer && selected && frame.closeHead) {
+        const fit = closer.followHead(near.closeUpFit(selected, layout, hud, frame.closeHead, subjects, closer.sideStep));
         if (fit) apply(fit);
       }
       if (serving) {

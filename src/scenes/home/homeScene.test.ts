@@ -9,6 +9,7 @@ import { tossView } from '../../sim/tossPath';
 import type { ToyFlight, ToyState, World } from '../../sim/types';
 import { blendFit, fitFarFraming, fitNearFraming, projectToScreen, roomFraming } from './camera';
 import { closeUpFit } from './closeUp';
+import * as closeUp from './closeUp';
 import { createHomeScene, type HomeScene } from './homeScene';
 import { HOME } from './layout';
 import { silentCanvas } from './silentCanvas';
@@ -29,7 +30,7 @@ describe('a tossed toy as the home scene draws it', () => {
     engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    return { scene, home: createHomeScene(scene, HOME, 'low', features) };
+    return { scene, home: createHomeScene(scene, HOME, 'low', features, undefined, [], closeUp) };
   };
 
   it('keeps the options chosen for this scene', () => {
@@ -234,7 +235,7 @@ describe('the player\'s view, as a toss is sent with it', () => {
       engine = new NullEngine();
       const scene = new Scene(engine);
       scene.useRightHandedSystem = true;
-      const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': mode });
+      const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': mode }, undefined, [], closeUp);
       const hud = { topPx: 52, bottomPx: 108, heightPx: 844 };
       const subjects = [{ id: 'a', x: -0.25, z: 0.4, y: 0, height: 0.5 }, { id: 'b', x: 0.55, z: -0.3, y: 0, height: 0.375 }];
       const selected = subjects[1];
@@ -270,7 +271,7 @@ describe('the player\'s view, as a toss is sent with it', () => {
     engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' });
+    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' }, undefined, [], closeUp);
     const hud = { heightPx: 844, topPx: 8, bottomPx: 108 };
     const subject = { id: 'a', ...HOME.spots.sunbeam, y: 0, height: 0.375, radius: 0.207 };
     const clear = closeUpFit(subject, HOME, hud);
@@ -305,7 +306,7 @@ describe('the player\'s view, as a toss is sent with it', () => {
     engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' });
+    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' }, undefined, [], closeUp);
     const hud = { heightPx: 844, topPx: 8, bottomPx: 108 };
     const dog = { id: 'a', ...HOME.spots.sunbeam, y: 0, height: 0.375, radius: 0.207, heading: HOME.spots.sunbeam.facing,
       reach: { reachM: 0.255, lowReachM: 0.3, halfWidthM: 0.13 } };
@@ -359,7 +360,7 @@ describe('the player\'s view, as a toss is sent with it', () => {
     engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' });
+    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' }, undefined, [], closeUp);
     const hud = { heightPx: 844, topPx: 8, bottomPx: 108 };
     const dog = { id: 'a', x: 0.00895014, z: -0.3411721, y: 0, height: 0.5, heading: -1.42753327,
       reach: { reachM: 0.33, lowReachM: 0.385, halfWidthM: 0.17 } };
@@ -384,7 +385,7 @@ describe('the player\'s view, as a toss is sent with it', () => {
     engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' });
+    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' }, undefined, [], closeUp);
     const hud = { heightPx: 844, topPx: 8, bottomPx: 108 };
     const subject = { id: 'a', x: 0.291, y: 0, z: 0.535, height: 0.375, heading: -0.674 };
     const head = { x: 0.371, y: 0.527, z: 0.4 };
@@ -419,7 +420,7 @@ describe('the player\'s view, as a toss is sent with it', () => {
       engine = new NullEngine();
       const scene = new Scene(engine);
       scene.useRightHandedSystem = true;
-      const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' });
+      const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' }, undefined, [], closeUp);
       const subjects = [{ id: 'a', x: 0.25, z: 0.3, y: 0, height: 0.5 }];
       home.fit(390 / 844);
       for (let i = 0; i < 300; i++) home.frameCamera(subjects, 1 / 60, false);
