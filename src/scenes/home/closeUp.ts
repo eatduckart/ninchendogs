@@ -126,6 +126,9 @@ function clearWay(
   return left - low >= high - right ? low : high;
 }
 
+/** Crossing over, the camera turns back for a way this short on the side it comes from, never for a degree or two at the limit. */
+const TURN_BACK = 0.96 * MOST_ASIDE;
+
 const stepAside = (...at: Parameters<typeof clearWay>): number => Math.max(-MOST_ASIDE, Math.min(MOST_ASIDE, clearWay(...at)));
 
 /** How far from the middle of the picture a low head may be, so both its ears fit the narrowest screen. */
@@ -270,7 +273,7 @@ export function createCloseUpCamera() {
   let settled = false;
   let aimWeight = 0;
   let aside = 0, turnRate = 0;
-  /** The way last chosen past a companion, kept until it is over there or nobody is in the way. */
+  /** The way last chosen past a companion. */
   let chosen = 0;
   return {
     get busy() { return busy; },
@@ -280,7 +283,12 @@ export function createCloseUpCamera() {
     visit(dog: CloseUpSubject & { readonly id?: DogId }, layout: HomeLayout, hud: CameraHud | undefined,
       subjects: readonly CloseUpSubject[], dt: number): CameraFit {
       const entering = !lastClose || lastSubject !== dog.id;
-      const goal = stepAside(dog, layout, subjects, entering ? 0 : chosen || aside);
+      let goal = stepAside(dog, layout, subjects, entering ? 0 : chosen || aside);
+      if (!entering && chosen * aside < 0) {
+        // On its way over to the other side it goes on, unless the side it comes from has become clearly the better one.
+        const back = stepAside(dog, layout, subjects, aside);
+        if (back * aside >= 0 && Math.abs(back) < TURN_BACK) goal = back;
+      }
       chosen = goal;
       if (entering || (Math.abs(goal - aside) < 0.0001 && Math.abs(turnRate) < 0.001)) {
         aside = goal;
