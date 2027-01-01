@@ -8,7 +8,7 @@ import type { ToyId } from '../game/ids';
 import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { TOY_UNDER_ESCAPE_S } from './body';
 import { stepDog } from './brain';
-import { clearance, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headSpace, type Placed } from './footprint';
+import { clearance, footprint, FOOTPRINT_GAP_M, gripReach, HEAD_DOWN, headSpace, wholeBody, type Placed } from './footprint';
 import { applyIntent, movementStimuli, noticeStimuli, resumeServings, tryToss, type IntentEnv } from './intents';
 import { distance, headingTo } from './math';
 import { ALIGN_M, arrived, isFree, mealPoint, settlePoint, standOff, type Neighbour } from './navigation';
@@ -263,6 +263,15 @@ function justSetDown(dog: SimDog, now: number): ToyId | null {
   return s && s.until > now && distance(dog.pos, s.at) < SET_DOWN_CLEAR_M ? s.toy : null;
 }
 
+/** Whether every two dogs are clear of each other, whole bodies, tail and all (footprint.ts wholeBody). */
+function wholeBodiesClear(dogs: readonly SimDog[], ctx: SimContext): boolean {
+  const placed = dogs.map((d): Placed => ({
+    pos: d.pos, heading: d.heading,
+    footprint: headSpace(wholeBody(ctx.packs.get(d.id) as DogPack), d.holding !== null, HEAD_DOWN.has(d.action) || (d.mind.body.roomWait ?? 0) > 0),
+  }));
+  return placed.every((a, i) => placed.slice(i + 1).every((b) => clearance(a, b) >= FOOTPRINT_GAP_M / 2));
+}
+
 /** Advances exactly SIM_DT. `events` on the result hold only this step's events. */
 export function stepWorld(world: World, intents: readonly Intent[], ctx: SimContext): World {
   const tick = world.tick + 1;
@@ -301,6 +310,11 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
   noticeStimuli(e);
   resumeServings(e);
 
+  // A close visit is on, with any dog: each keeps clear of the other's whole body (footprint.ts wholeBody).
+  // The dog visited does so at once. The others do from the moment they are clear: one lying right beside it
+  // gets up and makes room as it always does.
+  const visited = (id: DogId): boolean => (dogs[id].mind.closeUntil ?? 0) > now;
+  const allClear = order.some(visited) && wholeBodiesClear(order.map((id) => dogs[id]), ctx);
   const widest = Math.max(0.05, ...order.map((id) => (ctx.packs.get(id) as DogPack).radius));
   order.forEach((id, index) => {
     const others: SimDog[] = [];
@@ -310,7 +324,9 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
     if (self.mind.turnHeldFor > 0 && self.mind.routine.kind === 'attend' && (world.dogs[id] as SimDog).mind.routine.kind !== 'attend') {
       self = { ...self, mind: { ...self.mind, turnHeldFor: 0 } };
     }
-    const pack = ctx.packs.get(id) as DogPack;
+    const whole = allClear || visited(id);
+    const packFor = (who: DogId): DogPack => { const of = ctx.packs.get(who) as DogPack; return whole ? wholeBody(of) : of; };
+    const pack = packFor(id);
     const r = self.mind.routine;
     const fetching = r.kind === 'toy' ? r.toy : null;
     const placedSelf: Placed = { pos: self.pos, heading: self.heading, footprint: footprint(pack, self.holding !== null) };
@@ -318,7 +334,7 @@ export function stepWorld(world: World, intents: readonly Intent[], ctx: SimCont
     // as drawn, up or down as it shows it (footprint.ts headSpace), so two heads never meet as drawn; down
     // too while it waits for room to put its head down (body.ts waitForRoom): the room it needs is kept clear.
     const otherBodies = others.map((o) => {
-      const p = ctx.packs.get(o.id) as DogPack;
+      const p = packFor(o.id);
       return { pos: o.pos, radius: p.radius, heading: o.heading, footprint: headSpace(p, o.holding !== null, HEAD_DOWN.has(o.action) || (o.mind.body.roomWait ?? 0) > 0), dog: true };
     });
     // Held up beside a toy: it sets out to nose the toy aside (brain.ts) and goes on afresh (its hold is over).

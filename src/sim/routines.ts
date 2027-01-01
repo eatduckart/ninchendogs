@@ -35,18 +35,20 @@ export function liftHand(dog: SimDog, now: number): Partial<Mind> {
   return dog.mind.routine.kind === 'attend' ? settleWithPlayer(dog, now) : { closeUntil: now + CLOSE_STAY_S };
 }
 
-/** A touch starts a stay here. Finish a sip, a mouthful, a call or a step for room first. */
+/**
+ * A touch starts a stay here. What the dog is already on its way to comes first: its meal, its water, the
+ * toy just thrown, a call, a step for room. The stay then begins where that ends.
+ */
 export function settleWithPlayer(dog: SimDog, now: number): Partial<Mind> {
   const r = dog.mind.routine;
   const closeUntil = now + CLOSE_STAY_S;
+  if (r.kind === 'food' || r.kind === 'water' || (r.kind === 'toy' && r.tossed && r.stage === 'chase')) return { closeUntil };
   // Keep the contact cue and reach of a pickup already in motion. The toy
   // comes round with the dog and is set down after the turn, right here.
   if (r.kind === 'toy' && r.stage === 'pickup' && dog.mind.body.gesture === 'pickup') {
     return { closeUntil, routine: { ...r, attend: true } };
   }
-  if ((r.kind === 'space' && r.facing !== undefined) || (r.kind === 'player' && r.called && r.stage === 'go') ||
-      (r.kind === 'food' && (r.stage === 'sniff' || r.stage === 'eat')) ||
-      (r.kind === 'water' && r.stage === 'drink')) return { closeUntil };
+  if ((r.kind === 'space' && r.facing !== undefined) || (r.kind === 'player' && r.called && r.stage === 'go')) return { closeUntil };
   return { closeUntil, routine: { kind: 'attend', until: closeUntil } };
 }
 
