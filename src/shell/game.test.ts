@@ -1657,6 +1657,29 @@ describe('the running game', () => {
       expect(h.subject()).toBe('dog-b');
     });
 
+    it('asks for the stay again when a stroke begins there after the dog has gone on with its day', async () => {
+      const h = await close();
+      h.tap('dog-a');
+      h.play(3);
+      h.stroke('dog-a', 'start');
+      h.stroke('dog-a', 'end');
+      h.play(0.1);
+      // Well within the stay: the touch itself keeps it going.
+      expect(sentIntents().filter((i) => i.kind === 'attend')).toHaveLength(1);
+      h.play(21);
+      h.stroke('dog-a', 'start');
+      h.play(0.1);
+      expect(sentIntents().filter((i) => i.kind === 'attend')).toHaveLength(2);
+      expect(sentIntents().slice(-2).map((i) => i.kind)).toEqual(['attend', 'pet']);
+      // In the room a stroke never does.
+      h.stroke('dog-a', 'end');
+      h.beside();
+      h.play(25);
+      h.stroke('dog-a', 'start');
+      h.play(0.1);
+      expect(sentIntents().filter((i) => i.kind === 'attend')).toHaveLength(2);
+    });
+
     it('the Pet key comes closer and gives its one slow stroke there', async () => {
       const h = await close();
       h.game.actions.pet('dog-b');

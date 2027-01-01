@@ -14,6 +14,8 @@ export interface Ui extends UiDeps {
   /** Only a mounted notice takes space above home, even when an update is still ready. */
   readonly noticeRef: RefCallback<HTMLElement>;
   readonly settingsButton: RefObject<HTMLButtonElement>;
+  /** Back in a close view (G20), there in place of Settings. */
+  readonly closeBack: RefObject<HTMLButtonElement>;
 }
 
 export const UiContext = createContext<Ui | null>(null);

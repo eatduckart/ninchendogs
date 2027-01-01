@@ -30,6 +30,7 @@ export function App(props: AppProps) {
   const live = useRef<HTMLDivElement>(null);
   const sheetLive = useRef<HTMLDivElement>(null);
   const settingsButton = useRef<HTMLButtonElement>(null);
+  const closeBack = useRef<HTMLButtonElement>(null);
   const notice = useSignal<HTMLElement | null>(null);
   const [announce] = useState(() =>
     createLiveAnnouncer({
@@ -45,10 +46,10 @@ export function App(props: AppProps) {
   );
   // The shell's dependencies are fixed for the life of the page.
   const [ui] = useState<Ui>(() => ({
-    ...props, announce, sheetLive, settingsButton,
+    ...props, announce, sheetLive, settingsButton, closeBack,
     noticeRef(node) {
       const previous = notice.peek();
-      if (!node && previous?.contains(previous.ownerDocument.activeElement)) settingsButton.current?.focus();
+      if (!node && previous?.contains(previous.ownerDocument.activeElement)) (settingsButton.current ?? closeBack.current)?.focus();
       notice.value = node;
     },
   }));

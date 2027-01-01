@@ -33,6 +33,7 @@ import { homeFor } from '../scenes/home/roomSize';
 import { ITEM_IDS, MAX_OWNED, type Arrangement } from '../game/items';
 import { createWorld, occupants, relayout, SIM_HZ, stepWorld } from '../sim';
 import { mindReadout } from '../sim/readout';
+import { CLOSE_STAY_S } from '../sim/routines';
 import { usableCamera } from '../sim/tossPath';
 import type { Intent, SimContext, TossCamera, Vec2, World } from '../sim/types';
 import { createCaptionReader, stepCaption, type CaptionOptions, type StepCaption } from '../strings/captions';
@@ -164,6 +165,8 @@ export function createGame(deps: GameDeps): Game {
   let cameCloserAt = -Infinity;
   /** Back from a close view: the room is not drawn as its own again yet, so no toss is judged in it. */
   let easingBack = false;
+  /** The last touch of the visit, in sim time: the stay lasts CLOSE_STAY_S from there. */
+  let closeTouchAt = -Infinity;
   let musicStarted = false;
   type ShownCaption = StepCaption & { readonly until: number; readonly holdUntil: number };
   let caption: ShownCaption | null = null;
@@ -683,12 +686,16 @@ export function createGame(deps: GameDeps): Game {
     // Strokes are for the dog in view. Only the end of one begun in the room still goes to the other dog.
     if (subject && intent.kind === 'pet' && intent.dog !== subject && intent.phase !== 'end') return;
     if (subject && intent.kind === 'pet' && intent.dog === subject) {
+      // The dog has gone on with its own plans meanwhile: the stay begins again with this hand.
+      if (intent.phase !== 'end' && curr.t - closeTouchAt >= CLOSE_STAY_S - 1) intents.push({ kind: 'attend', dog: subject });
+      closeTouchAt = curr.t;
       closeStroke = intent.phase === 'end' ? null : { strokeSpeed: intent.strokeSpeed, source: source === 'key' ? 'key' : 'pointer' };
     }
     // The camera wait already measures active milliseconds independently of dev speed.
     if (intent.kind === 'pet') roomStrokes?.pet(intent, tossTime, end, curr.tick + 1, source);
     intents.push(intent);
-    // Only a tap comes closer. A stroke in the room stays one (the owner's choice of 2026-12-31).
+    // Only a tap comes closer, so nobody is pulled in by accident. (The answer of 2026-12-20 had the start of a stroke do
+    // so too; the owner's words of 2026-12-31 speak of tapping. G20's card asks.)
     if (intent.kind === 'tap-dog') enterCloseUp(intent.dog);
   }
 
@@ -699,6 +706,7 @@ export function createGame(deps: GameDeps): Game {
     roomStrokes?.setCloseUp(true);
     easingBack = false;
     cameCloserAt = frameTime;
+    closeTouchAt = curr.t;
     closeStroke = null;
     setHud({ closeUp: dog });
     intents.push({ kind: 'attend', dog });

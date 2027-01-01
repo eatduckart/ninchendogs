@@ -56,18 +56,18 @@ export function useFirstRunHints(paused: boolean, closeEnabled: boolean): FirstR
   return { current, done: sequence.done };
 }
 
-/** The first close visit on this device says once, in a few words, how to get back. */
-export function ReturnHint() {
+/** The first close visit on this device says once, in a few words, how to get back. Nobody reads it with the page hidden or the phone sideways. */
+export function ReturnHint({ paused }: { readonly paused: boolean }) {
   const { env, announce } = useUi();
   const [store] = useState(() => createOnceStore(env.storage));
   const [shown, setShown] = useState(() => !store.has(RETURN_HINT));
   useEffect(() => {
-    if (!shown) return;
+    if (!shown || paused) return;
     store.add(RETURN_HINT);
     announce(s.hud.closeUpReturn);
     const timer = env.setTimeout(() => setShown(false), HINT_SHOWN_MS);
     return () => env.clearTimeout(timer);
-  }, [shown, store, env, announce]);
+  }, [shown, paused, store, env, announce]);
   if (!shown) return null;
   return <div class="nd-hint-slot"><p class="nd-hint" aria-hidden="true">{s.hud.closeUpReturn}</p></div>;
 }

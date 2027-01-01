@@ -160,9 +160,14 @@ describe('a closer look', () => {
     const m = mount({ hud: close, saveStorage: { status: 'unavailable', unavailableReason: 'unavailable' } });
     expect(byTestId(m.host, 'storage-notice')).toBeTruthy();
     act(() => { m.pwa.updateReady.value = true; });
+    byTestId(m.host, 'update-dismiss').focus();
     click(byTestId(m.host, 'update-dismiss'));
     expect(byTestId(m.host, 'storage-notice')).toBeTruthy();
     expect(m.hud.value.closeUp).toBe('b');
+    byTestId(m.host, 'storage-dismiss').focus();
+    click(byTestId(m.host, 'storage-dismiss'));
+    expect(m.host.querySelector('.nd-update')).toBeNull();
+    expect(document.activeElement).toBe(byTestId(m.host, 'close-up-back'));
   });
 
   test('the first close visit says once how to get back', () => {
@@ -175,6 +180,16 @@ describe('a closer look', () => {
     act(() => { m.hud.value = room; });
     act(() => { m.hud.value = close; });
     expect(line()).toBeUndefined();
+    app?.unmount();
+    // Nobody reads it while the page is hidden: it keeps its full time for afterwards.
+    const unread = new MemoryStorage(), hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const away = mount({ hud: close, storage: unread });
+    away.advance(HINT_SHOWN_MS * 3);
+    hidden.mockRestore();
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(away.host.querySelector('.nd-hint')?.textContent).toBe(en.hud.closeUpReturn);
+    away.advance(HINT_SHOWN_MS);
+    expect(away.host.querySelector('.nd-hint')).toBeNull();
     app?.unmount();
     const again = mount({ hud: close, storage });
     expect(again.host.querySelector('.nd-hint')).toBeNull();

@@ -26,7 +26,7 @@ import { TopBar } from './TopBar';
 import { useHudInsets } from './useHudInsets';
 
 export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly noticeOpen: boolean }) {
-  const { hud, actions, account, settingsButton } = useUi();
+  const { hud, actions, account, settingsButton, closeBack: back } = useUi();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [careOpen, setCareOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
@@ -34,7 +34,6 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
   const subject = useComputed(() => hud.value.closeUp);
   const close = subject.value !== null;
   const closeEnabled = useComputed(() => (hud.value.features?.['home.closeUp'] ?? 'room') !== 'room');
-  const back = useRef<HTMLButtonElement>(null);
   /** The Pet key that came closer: focus goes back to it. */
   const returnTo = useRef<HTMLButtonElement | null>(null);
   const pageHidden = usePageHidden(document);
@@ -113,7 +112,7 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
       ) : showOffer ? (
         <div class="nd-hint-slot nd-offer"><SignInCard onLater={offer.dismiss} returnFocus={settingsButton} /></div>
       ) : close ? (
-        <ReturnHint />
+        <ReturnHint paused={paused || pageHidden} />
       ) : (
         <HintSlot current={covered ? null : hints.current} onDone={done} returnFocus={settingsButton} iconsOnly={iconsOnly} closeEnabled={closeEnabled.value} />
       )}
