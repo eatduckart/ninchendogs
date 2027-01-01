@@ -292,7 +292,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     };
 
     const view: GameView = {
-      render(prev, curr, alpha, closeUp = null, _stroke = null, roomLifts = null) {
+      render(prev, curr, alpha, closeUp = null, stroke = null, roomLifts = null) {
         if (disposed) return;
         const now = performance.now();
         const wallDt = Math.min(0.1, Math.max(0, (now - lastWall) / 1000));
@@ -330,7 +330,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
             pose, state, simTime, simDt, wallDt, reducedMotion, elevation, widerRoom,
             ...roomWag && { roomLiftMs: ms !== undefined && Number.isFinite(ms) && ms > 0 ? ms : null },
             lookTarget: lookTargetFor(state, pose, home.camera.position, curr.toys, simTime, standingEye, actor.eyeHeight, layout),
-            camera: home.camera.position, near: actor.id === closeUp,
+            camera: home.camera.position, near: actor.id === closeUp, stroke: actor.id === closeUp ? stroke : null,
             hand: state.petting && hand && now - hand.at < HAND_MEMORY_MS ? hand.point : null,
           });
         }

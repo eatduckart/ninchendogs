@@ -54,11 +54,14 @@ describe('mood channels', () => {
     expect(petted.headTilt).toBeGreaterThan(0);
     expect(withLean(base, { amount: 1, side: -1, region: 'head' }).headTilt).toBeLessThan(0);
     expect(withLean(base, NO_LEAN)).toBe(base);
-    // Seen from near its eyes stay as open as its mood has them. Everything else answers as in the room.
+    // Seen from near its eyes stay as open as its mood has them, and the rest of the answer is plainer.
     for (const region of ['head', 'chin', 'back', 'belly', 'paws'] as const) {
-      const room = withLean(base, { amount: 1, side: 1, region }), close = withLean(base, { amount: 1, side: 1, region }, 1);
-      expect(close).toEqual({ ...room, lidClose: base.lidClose });
-      expect(withLean(base, { amount: 1, side: 1, region }, 0.5).lidClose).toBeCloseTo((room.lidClose + base.lidClose) / 2, 10);
+      const lean = { amount: 1, side: 1, region }, room = withLean(base, lean), close = withLean(base, lean, 1);
+      expect(close.lidClose).toBe(base.lidClose);
+      expect(close.headTilt - base.headTilt).toBeGreaterThan(2 * (room.headTilt - base.headTilt));
+      expect(close.earLift - base.earLift).toBeCloseTo(2 * (room.earLift - base.earLift), 10);
+      expect({ ...close, lidClose: 0, headTilt: 0, earLift: 0 }).toEqual({ ...room, lidClose: 0, headTilt: 0, earLift: 0 });
+      expect(withLean(base, lean, 0.5).lidClose).toBeCloseTo((room.lidClose + base.lidClose) / 2, 10);
     }
   });
 

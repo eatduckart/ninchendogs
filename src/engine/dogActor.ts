@@ -40,10 +40,11 @@ import { createMoodRig, dampChannels, easeSeat, MOOD_RANGE, moodChannels, NEUTRA
 import { freshPosition, freshWorldMatrix } from './nodes';
 import { classifyPetRegion, hitDogParts, type Ray, type Vec3 } from './pickGeometry';
 import { createPoseSampler } from './poseSampler';
+import { createCloseWag } from './closeWag';
 import { createRoomWag } from './roomWag';
 import { companionsOf, eyeLayout, poseClosure, shownEyes, stepPose } from './eyelids';
 import { BREATH_HZ, blinkClosure, blinkProgress, breathValue, openMaxSeconds, seedFrom, startBlink, stepBlink, stepBreath, type BlinkState } from './vitals';
-import type { DogProbe } from './types';
+import type { CloseUpStroke, DogProbe } from './types';
 import { createWardrobe, garmentNames, resolveOutfit } from './wardrobe';
 
 /** Where the dog's meshes register to cast the sun's shadow (and leave it on disposal). */
@@ -80,6 +81,8 @@ export interface ActorFrame {
   readonly camera?: Vector3 | null;
   /** The camera has come close to this dog (G20): under a hand its eyes stay open (moodLayer withLean). */
   readonly near?: boolean;
+  /** The hand on this dog while the camera is close to it: how fast it strokes. */
+  readonly stroke?: CloseUpStroke | null;
 }
 
 export interface ActorHit {
@@ -180,8 +183,9 @@ const DEFAULT_BREATH = { base: 0, depth: 0.18 } as const;
 const CHEST_SWELL = 0.014;
 /** How quickly the eyes open as the camera comes close during a stroke, per second. */
 const NEAR_RATE = 4;
-/** A body lean of this many radians at full petting, toward the hand. */
+/** A body lean of this many radians at full petting, toward the hand, and about twice that seen from near. */
 const LEAN_ROLL = 0.05;
+const NEAR_LEAN = 1.2;
 /** How quickly the floor under the face takes hold and lets go as clips change (per second). */
 const FLOOR_EASE_HZ = 10;
 /** How quickly a face looking at the player eases into its wider reach up (per second). */
@@ -412,6 +416,7 @@ function build(
   let wagPhase = 0;
   let roomWag: ReturnType<typeof createRoomWag> | undefined;
   let seat = 0;
+  const closeWag = createCloseWag();
   /** 0 in the room .. 1 once the camera is close to this dog (ActorFrame.near), eased. */
   let near = 0;
   let bouncePhase = (seed % 997) / 997;
@@ -615,19 +620,20 @@ function build(
       updateLean(state, frame.hand, frame.wallDt);
       near = placed ? near + ((frame.near ? 1 : 0) - near) * (1 - Math.exp(-NEAR_RATE * frame.wallDt)) : frame.near ? 1 : 0;
       const channels = withLean(mood, leanState, near);
+      const close = closeWag.step(frame, channels);
       if (frame.roomLiftMs === undefined || debugPlay || debugMood) roomWag = undefined;
       else roomWag ??= createRoomWag();
-      const tail = roomWag ? roomWag.step(frame, channels) : channels;
+      const tail = roomWag ? roomWag.step(frame, channels) : close.channels;
       // While sitting, a pack may soften the added tail height and wag (seatedTailGain); the authored
       // tail and every sign of life carry on. The action, not the sim posture, so Dog lab previews match.
       const seatedNow = timing.action === 'sit';
       seat = placed ? easeSeat(seat, seatedNow, frame.wallDt) : seatedNow ? 1 : 0;
       const tailChannels = seatedTail(tail, seat, pack.seatedTailGain);
       wagPhase = (wagPhase + frame.wallDt * 2 * Math.PI * MOOD_RANGE.wagHz * (frame.reducedMotion ? 0.6 : 1)) % (2 * Math.PI * 1000);
-      lean.rotation.z = -leanState.side * LEAN_ROLL * leanState.amount * (frame.reducedMotion ? 0.5 : 1);
+      lean.rotation.z = -leanState.side * LEAN_ROLL * (1 + NEAR_LEAN * near) * leanState.amount * (frame.reducedMotion ? 0.5 : 1) + close.sway;
       // A springy mood bobs the standing body a little; it settles while the dog sits or rests.
       bouncePhase = (bouncePhase + frame.wallDt * MOOD_RANGE.bounceHz) % 1;
-      const bob = posture === 'stand' ? channels.bounce * MOOD_RANGE.bounce * pack.model.heightM : 0;
+      const bob = posture === 'stand' ? close.channels.bounce * MOOD_RANGE.bounce * pack.model.heightM : 0;
       lean.position.y = bob * Math.abs(Math.sin(bouncePhase * Math.PI)) * (frame.reducedMotion ? 0.4 : 1);
       moodRig.apply(tailChannels, wagPhase, frame.reducedMotion);
       eyeHeight = freshPosition(head).y;

@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import type { DogState } from '../sim/types';
+import { createCloseWag } from './closeWag';
+import { NEUTRAL_MOOD } from './moodLayer';
+
+type Input = Parameters<ReturnType<typeof createCloseWag>['step']>[0];
+const DT = 1 / 60;
+
+/** A dog standing by the player. `hand` strokes at that speed, or is away when null. */
+function input(hand: number | null, patch: Partial<Input> = {}, state: Partial<DogState> = {}): Input {
+  return {
+    state: { posture: 'stand', posturePhase: null, holding: null, lookAt: 'player', petting: hand === null ? null : { region: 'head', since: 1 }, ...state } as DogState,
+    pose: { x: 0, z: 0, heading: 0, speed: 0 }, stroke: hand === null ? null : { strokeSpeed: hand, source: 'pointer' },
+    simDt: DT, wallDt: DT, reducedMotion: false, near: true, ...patch,
+  };
+}
+
+/** Plays the seconds and returns each frame's answer. */
+function play(wag: ReturnType<typeof createCloseWag>, seconds: number, at: Input) {
+  return Array.from({ length: Math.round(seconds / DT) }, () => wag.step(at, NEUTRAL_MOOD));
+}
+const most = (frames: ReturnType<typeof play>, of: (f: ReturnType<typeof play>[number]) => number) => Math.max(...frames.map(of));
+const tail = (f: ReturnType<typeof play>[number]) => f.channels.tailWag;
+
+describe('enjoying a long slow stroke, seen from near', () => {
+  it('begins after two seconds, grows softly, and sways the body less than a centimetre at the head', () => {
+    const wag = createCloseWag();
+    const before = play(wag, 1.95, input(80));
+    expect(most(before, tail)).toBe(0);
+    const after = play(wag, 6, input(80));
+    expect(most(after, tail)).toBeGreaterThan(0.2);
+    expect(most(after, (f) => Math.abs(f.sway))).toBeGreaterThan(0.008);
+    expect(most(after, (f) => Math.abs(f.sway))).toBeLessThanOrEqual(0.02);
+    const steps = after.map((f, i) => Math.abs(tail(f) - (i ? tail(after[i - 1]!) : 0)));
+    expect(Math.max(...steps)).toBeLessThan(0.02);
+    // It never bounces or moves the head under the hand.
+    expect(after.every((f) => f.channels.bounce === 0 && f.channels.headPitch === 0 && f.channels.earLift === 0)).toBe(true);
+  });
+
+  it('a stroke of twenty seconds is not a loop: no two seconds of it are alike', () => {
+    const wag = createCloseWag();
+    play(wag, 4, input(80));
+    const full = play(wag, 20, input(80)).map(tail);
+    const seconds = Array.from({ length: 20 }, (_, i) => full[i * 60]!);
+    expect(Math.max(...seconds) - Math.min(...seconds)).toBeGreaterThan(0.1);
+    for (let lag = 2; lag <= 10; lag++) {
+      const apart = seconds.slice(lag).reduce((sum, v, i) => sum + Math.abs(v - seconds[i]!), 0) / (20 - lag);
+      expect(apart, `${lag} s later`).toBeGreaterThan(0.01);
+    }
+  });
+
+  it('answers once as the hand lifts, with one small bounce, and is done within a second', () => {
+    const wag = createCloseWag();
+    play(wag, 4, input(80));
+    const lifted = play(wag, 4, input(null));
+    expect(most(lifted, (f) => f.channels.bounce)).toBeGreaterThan(0.25);
+    expect(most(lifted.slice(60), (f) => f.channels.bounce)).toBe(0);
+    expect(lifted.at(-1)).toEqual({ channels: NEUTRAL_MOOD, sway: 0 });
+  });
+
+  it('says nothing to a short or a quick stroke, and one hasty report does not end a slow one', () => {
+    const short = createCloseWag();
+    expect(most([...play(short, 1.5, input(80)), ...play(short, 2, input(null))], tail)).toBe(0);
+    const quick = createCloseWag();
+    expect(most([...play(quick, 6, input(500)), ...play(quick, 2, input(null))], tail)).toBe(0);
+    const hasty = createCloseWag();
+    play(hasty, 1.5, input(80));
+    play(hasty, 0.1, input(500));
+    expect(most(play(hasty, 2, input(80)), tail)).toBeGreaterThan(0.1);
+  });
+
+  it('eases out when the hand turns quick, the dog walks on or the camera leaves, and stays away from a toy in the mouth', () => {
+    for (const next of [input(500), input(80, { pose: { x: 0, z: 0, heading: 0, speed: 0.3 } }), input(80, { near: false })]) {
+      const wag = createCloseWag();
+      const was = tail(play(wag, 5, input(80)).at(-1)!);
+      const out = play(wag, 3, next);
+      expect(tail(out[0]!)).toBeGreaterThan(0.8 * was);
+      expect(tail(out.at(-1)!)).toBe(0);
+    }
+    const carrying = createCloseWag();
+    expect(most(play(carrying, 6, input(80, {}, { holding: 'ball' })), tail)).toBe(0);
+  });
+
+  it('keeps the body still with reduced motion, and waits while the game is paused', () => {
+    const calm = createCloseWag();
+    const frames = [...play(calm, 5, input(80, { reducedMotion: true })), ...play(calm, 1, input(null, { reducedMotion: true }))];
+    expect(frames.every((f) => f.sway === 0 && f.channels.bounce === 0)).toBe(true);
+    const paused = createCloseWag();
+    expect(most(play(paused, 5, input(80, { simDt: 0 })), tail)).toBe(0);
+  });
+
+  it('leaves the dogs in the room exactly as they are', () => {
+    const wag = createCloseWag();
+    for (const f of play(wag, 5, input(80, { near: false, stroke: null }))) expect(f.channels).toBe(NEUTRAL_MOOD);
+  });
+});

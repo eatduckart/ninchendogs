@@ -21,7 +21,7 @@ import type { DogId, DogPack, OutfitChoice } from '../dogs/types';
 import { createGameView } from '../engine/gameView';
 import { tossHolds } from '../engine/tossFrame';
 import { createTossQueue } from './tossQueue';
-import type { GameView, Quality } from '../engine/types';
+import type { CloseUpStroke, GameView, Quality } from '../engine/types';
 import type { HudInsets } from '../game/hudInsets';
 import { FOOD_IDS, type FoodId, type ItemId, type ToyId } from '../game/ids';
 import { attachGestures, type PetEnd } from '../input/gestures';
@@ -158,6 +158,8 @@ export function createGame(deps: GameDeps): Game {
   /** When each button pet ends, in frame time. */
   const petEnds = new Map<DogId, number>();
   let roomStrokes: ReturnType<typeof createRoomStrokes> | undefined;
+  /** The hand on the dog in view, for how plainly it enjoys it (engine closeWag). */
+  let closeStroke: CloseUpStroke | null = null;
   /** When the camera last set out for a dog, in frame time (G20). */
   let cameCloserAt = -Infinity;
   /** Back from a close view: the room is not drawn as its own again yet, so no toss is judged in it. */
@@ -680,6 +682,9 @@ export function createGame(deps: GameDeps): Game {
     }
     // Strokes are for the dog in view. Only the end of one begun in the room still goes to the other dog.
     if (subject && intent.kind === 'pet' && intent.dog !== subject && intent.phase !== 'end') return;
+    if (subject && intent.kind === 'pet' && intent.dog === subject) {
+      closeStroke = intent.phase === 'end' ? null : { strokeSpeed: intent.strokeSpeed, source: source === 'key' ? 'key' : 'pointer' };
+    }
     // The camera wait already measures active milliseconds independently of dev speed.
     if (intent.kind === 'pet') roomStrokes?.pet(intent, tossTime, end, curr.tick + 1, source);
     intents.push(intent);
@@ -694,6 +699,7 @@ export function createGame(deps: GameDeps): Game {
     roomStrokes?.setCloseUp(true);
     easingBack = false;
     cameCloserAt = frameTime;
+    closeStroke = null;
     setHud({ closeUp: dog });
     intents.push({ kind: 'attend', dog });
   }
@@ -725,6 +731,7 @@ export function createGame(deps: GameDeps): Game {
     const subject = hud.peek().closeUp;
     const lifts = roomStrokes?.takeLifts(to.tick);
     if (lifts && subject === null) view.render(from, to, alpha, subject, null, lifts);
+    else if (subject !== null && closeStroke) view.render(from, to, alpha, subject, closeStroke);
     else view.render(from, to, alpha, subject);
     if (easingBack && view.tossViewReady()) easingBack = false;
   }
