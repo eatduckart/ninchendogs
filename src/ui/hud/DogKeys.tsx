@@ -22,8 +22,8 @@ const CallIcon = CARE_ICONS.call;
 
 export function DogKeys({ dogs, onPet, onCall }: {
   readonly dogs: readonly DogChip[];
-  readonly onPet: (dog: DogId) => void;
-  readonly onCall: (dog: DogId) => void;
+  readonly onPet: (dog: DogId, key: HTMLButtonElement) => void;
+  readonly onCall?: (dog: DogId) => void;
 }) {
   if (dogs.length === 0) return null;
   return (
@@ -36,21 +36,23 @@ export function DogKeys({ dogs, onPet, onCall }: {
             data-variant="outline"
             data-testid={`dog-pet-${dog.id}`}
             aria-describedby={`dog-about-${dog.id}`}
-            onClick={() => onPet(dog.id)}
+            onClick={event => onPet(dog.id, event.currentTarget)}
           >
             <PET_ICON aria-hidden="true" />
             {s.dogKeys.pet(dog.name)}
           </button>
-          <button
-            type="button"
-            class="nd-button"
-            data-variant="outline"
-            data-testid={`dog-call-${dog.id}`}
-            onClick={() => onCall(dog.id)}
-          >
-            <CallIcon aria-hidden="true" />
-            {s.dogKeys.call(dog.name)}
-          </button>
+          {onCall && (
+            <button
+              type="button"
+              class="nd-button"
+              data-variant="outline"
+              data-testid={`dog-call-${dog.id}`}
+              onClick={() => onCall(dog.id)}
+            >
+              <CallIcon aria-hidden="true" />
+              {s.dogKeys.call(dog.name)}
+            </button>
+          )}
           <span id={`dog-about-${dog.id}`} class="nd-sr-only" data-testid={`dog-about-${dog.id}`}>
             {aboutLine(dog)}
           </span>

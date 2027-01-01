@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act } from 'preact/test-utils';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { FOOD_IDS, TOY_IDS } from '../game/ids';
 import { en } from '../strings/en';
 import { HINT_FIRST_MS, HINT_GAP_MS, HINT_SHOWN_MS } from './hints/sequence';
@@ -80,6 +80,259 @@ describe('phases', () => {
       m.unmount();
       app = null;
     }
+  });
+});
+
+describe('a closer look', () => {
+  const room = readyHud([dogChip('a', 'Nova'), dogChip('b', 'Juniper')], { features: { 'home.closeUp': 'close-up' } });
+  const close = { ...room, closeUp: 'b' };
+  /** The page out of sight while `run` goes on. */
+  const hiddenFor = (run: () => void) => {
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+      run();
+    } finally {
+      hidden.mockRestore();
+    }
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  };
+
+  test('Back replaces room controls, with the selected Pet key and captions still available', () => {
+    const m = mount({ hud: { ...close, caption: 'A soft sound.' } });
+    expect(m.host.querySelector('.nd-topbar, .nd-care-area')).toBeNull();
+    expect(m.host.querySelector('.nd-caption')?.textContent).toBe('A soft sound.');
+    expect(Array.from(m.host.querySelectorAll('.nd-hud button'), el => el.getAttribute('data-testid')))
+      .toEqual(['dog-pet-b', 'close-up-back']);
+    const back = byTestId(m.host, 'close-up-back');
+    expect(back.textContent).toBe('');
+    expect(back.getAttribute('aria-label')).toBe(en.care.back);
+    expect(back.querySelectorAll('svg[aria-hidden=true]')).toHaveLength(2);
+    click(byTestId(m.host, 'dog-pet-b'));
+    expect(m.actions.pet).toHaveBeenCalledExactlyOnceWith('b');
+    click(back);
+    expect(m.actions.leaveCloseUp).toHaveBeenCalledOnce();
+  });
+
+  test('the keyboard goes from Pet to Back and returns to that same dog after Escape', () => {
+    const m = mount({ hud: room });
+    const pet = byTestId(m.host, 'dog-pet-b');
+    pet.focus();
+    m.actions.pet.mockImplementation(() => { m.hud.value = close; });
+    m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
+    click(pet);
+    const back = byTestId(m.host, 'close-up-back');
+    expect(document.activeElement).toBe(back);
+    const escape = () => new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    const handled = escape();
+    handled.preventDefault();
+    act(() => { back.dispatchEvent(handled); });
+    expect(m.actions.leaveCloseUp).not.toHaveBeenCalled();
+    act(() => { back.dispatchEvent(escape()); });
+    expect(m.actions.leaveCloseUp).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(byTestId(m.host, 'dog-pet-b'));
+    expect(byTestId(m.host, 'care-open')).toBeTruthy();
+  });
+
+  test('an immediate Escape as Back receives focus returns to the same Pet key', () => {
+    const m = mount({ hud: room });
+    const pet = byTestId(m.host, 'dog-pet-b');
+    pet.focus();
+    m.actions.pet.mockImplementation(() => { m.hud.value = close; });
+    m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
+    // A second key can arrive before the passive effects of entry run.
+    m.host.addEventListener('focusin', (event) => {
+      const button = event.target as HTMLElement;
+      if (button.dataset.testid === 'close-up-back') {
+        button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      }
+    }, { once: true });
+    click(pet);
+    expect(m.actions.leaveCloseUp).toHaveBeenCalledOnce();
+    expect(document.activeElement === pet).toBe(true);
+  });
+
+  test('Back pressed from the keyboard after coming closer with a tap hands the focus on, and a tap beside the dog leaves it alone', () => {
+    const m = mount({ hud: close });
+    m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
+    byTestId(m.host, 'close-up-back').focus();
+    click(byTestId(m.host, 'close-up-back'));
+    expect(document.activeElement).toBe(byTestId(m.host, 'open-settings'));
+    byTestId(m.host, 'open-settings').blur();
+    act(() => { m.hud.value = close; });
+    act(() => { m.hud.value = room; });
+    expect(document.activeElement).toBe(document.body);
+    // Escape with the focus on Back is the same way out.
+    act(() => { m.hud.value = close; });
+    byTestId(m.host, 'close-up-back').focus();
+    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
+    expect(document.activeElement).toBe(byTestId(m.host, 'open-settings'));
+  });
+
+  test('a floor touch leaves the new hint up, entry completes it and the next hint waits for Back', () => {
+    const m = mount({ hud: room });
+    m.advance(HINT_FIRST_MS);
+    const line = () => m.host.querySelector('.nd-hint')?.textContent;
+    expect(line()).toMatch(/^Tap a dog .*stroke slowly/);
+    touchStage();
+    expect(line()).toBe(en.hud.closeUpHint);
+    act(() => { m.hud.value = close; });
+    m.advance(HINT_SHOWN_MS * 4);
+    expect(line()).toBeUndefined();
+    act(() => { m.hud.value = room; });
+    m.advance(HINT_GAP_MS);
+    expect(line()).toBe(en.hints.care);
+  });
+
+  test('an update and the storage line still show there, and can be answered', () => {
+    const m = mount({ hud: close, saveStorage: { status: 'unavailable', unavailableReason: 'unavailable' } });
+    expect(byTestId(m.host, 'storage-notice')).toBeTruthy();
+    act(() => { m.pwa.updateReady.value = true; });
+    byTestId(m.host, 'update-dismiss').focus();
+    click(byTestId(m.host, 'update-dismiss'));
+    expect(byTestId(m.host, 'storage-notice')).toBeTruthy();
+    expect(m.hud.value.closeUp).toBe('b');
+    byTestId(m.host, 'storage-dismiss').focus();
+    click(byTestId(m.host, 'storage-dismiss'));
+    expect(m.host.querySelector('.nd-update')).toBeNull();
+    expect(document.activeElement).toBe(byTestId(m.host, 'close-up-back'));
+  });
+
+  test('the first close visit says once how to get back', () => {
+    const storage = new MemoryStorage();
+    const m = mount({ hud: close, storage });
+    const line = () => m.host.querySelector('.nd-hint')?.textContent;
+    expect(line()).toBe(en.hud.closeUpReturn);
+    // A first visit too short to read it: it is there the next time.
+    m.advance(HINT_SHOWN_MS / 2);
+    act(() => { m.hud.value = room; });
+    act(() => { m.hud.value = close; });
+    expect(line()).toBe(en.hud.closeUpReturn);
+    m.advance(HINT_SHOWN_MS);
+    expect(line()).toBeUndefined();
+    act(() => { m.hud.value = room; });
+    act(() => { m.hud.value = close; });
+    expect(line()).toBeUndefined();
+    app?.unmount();
+    // Nobody reads it while the page is hidden: it keeps its full time for afterwards.
+    const unread = new MemoryStorage(), hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const away = mount({ hud: close, storage: unread });
+    away.advance(HINT_SHOWN_MS * 3);
+    hidden.mockRestore();
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(away.host.querySelector('.nd-hint')?.textContent).toBe(en.hud.closeUpReturn);
+    away.advance(HINT_SHOWN_MS);
+    expect(away.host.querySelector('.nd-hint')).toBeNull();
+    app?.unmount();
+    const again = mount({ hud: close, storage });
+    expect(again.host.querySelector('.nd-hint')).toBeNull();
+  });
+
+  test('the line about the way back is read out once, and a pause keeps the time it has had', async () => {
+    const m = mount({ hud: close, storage: new MemoryStorage() });
+    const line = () => m.host.querySelector('.nd-hint')?.textContent, live = m.host.querySelector('.nd-sr-only[role="status"]')!;
+    const readOut = async () => { await Promise.resolve(); const text = live.textContent; live.textContent = ''; return text; };
+    expect(await readOut()).toBe(en.hud.closeUpReturn);
+    // Hidden for a while, half-way through.
+    m.advance(HINT_SHOWN_MS / 2);
+    hiddenFor(() => {
+      m.advance(HINT_SHOWN_MS * 2);
+      expect(line()).toBe(en.hud.closeUpReturn);
+    });
+    m.advance(HINT_SHOWN_MS / 2 - 100);
+    expect(line()).toBe(en.hud.closeUpReturn);
+    // Another short visit shows it again, in silence.
+    act(() => { m.hud.value = room; });
+    act(() => { m.hud.value = close; });
+    expect(line()).toBe(en.hud.closeUpReturn);
+    expect(await readOut()).toBe('');
+    act(() => { m.hud.value = room; });
+    act(() => { m.hud.value = close; });
+    m.advance(HINT_SHOWN_MS / 2);
+    hiddenFor(() => { m.advance(HINT_SHOWN_MS); });
+    m.advance(HINT_SHOWN_MS / 2);
+    expect(line()).toBeUndefined();
+  });
+
+  test('the line about the way back stops its time as the page hides, before the page can come to rest', async () => {
+    const m = mount({ hud: close });
+    const line = () => m.host.querySelector('.nd-hint')?.textContent;
+    m.advance(1000);
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      // As a browser does it: the page is drawn again at once, and there is no next frame to run anything after it.
+      document.dispatchEvent(new Event('visibilitychange'));
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      m.advance(HINT_SHOWN_MS * 2);
+      expect(line()).toBe(en.hud.closeUpReturn);
+    } finally {
+      hidden.mockRestore();
+    }
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    m.advance(HINT_SHOWN_MS - 1100);
+    expect(line()).toBe(en.hud.closeUpReturn);
+    m.advance(200);
+    expect(line()).toBeUndefined();
+  });
+
+  describe("the phone's own way back", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      history.replaceState(null, '');
+    });
+    afterEach(() => { vi.useRealTimers(); });
+    /** A step back, as the browser makes it: the step before is the page's own. */
+    const stepBack = () => act(() => {
+      history.replaceState(null, '');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+
+    test('returns to the room, and a quiet moment after Back no step is left behind', () => {
+      const m = mount({ hud: room });
+      m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
+      const back = vi.spyOn(history, 'back').mockImplementation(() => undefined);
+      act(() => { m.hud.value = close; });
+      expect(history.state?.ndLayer).toBe(true);
+      stepBack();
+      expect(m.hud.value.closeUp).toBeNull();
+      vi.advanceTimersByTime(5000);
+      expect(back).not.toHaveBeenCalled();
+      act(() => { m.hud.value = close; });
+      click(byTestId(m.host, 'close-up-back'));
+      expect(back).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(5000);
+      expect(back).toHaveBeenCalledOnce();
+      stepBack();
+      expect(m.actions.leaveCloseUp).toHaveBeenCalledTimes(2);
+    });
+
+    test('coming closer again soon keeps the one step there is', () => {
+      const m = mount({ hud: close });
+      m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
+      const push = vi.spyOn(history, 'pushState'), back = vi.spyOn(history, 'back').mockImplementation(() => undefined);
+      act(() => { m.hud.value = room; });
+      vi.advanceTimersByTime(300);
+      act(() => { m.hud.value = close; });
+      vi.advanceTimersByTime(5000);
+      expect(push).not.toHaveBeenCalled();
+      expect(back).not.toHaveBeenCalled();
+      stepBack();
+      expect(m.hud.value.closeUp).toBeNull();
+    });
+
+    test('coming closer while the old step is on its way out stays close and gets its own', () => {
+      const m = mount({ hud: close });
+      m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
+      vi.spyOn(history, 'back').mockImplementation(() => undefined);
+      act(() => { m.hud.value = room; });
+      vi.advanceTimersByTime(5000);
+      act(() => { m.hud.value = close; });
+      stepBack();
+      expect(m.hud.value.closeUp).toBe('b');
+      expect(history.state?.ndLayer).toBe(true);
+      stepBack();
+      expect(m.hud.value.closeUp).toBeNull();
+    });
   });
 });
 

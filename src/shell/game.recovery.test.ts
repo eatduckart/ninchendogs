@@ -35,6 +35,7 @@ vi.mock('../engine/gameView', () => ({
       tossCamera: vi.fn(() => ({ aspect: 0.5, zoom: 1, pan: 0, goal: null })),
       askTossView: vi.fn(),
       tossViewReady: vi.fn(() => true),
+      closeViewDone: vi.fn(() => true),
       resize: vi.fn(),
       stats: vi.fn(),
       debug: { play: vi.fn(), mood: vi.fn(), resume: vi.fn(), framing: vi.fn(), probe: vi.fn() },

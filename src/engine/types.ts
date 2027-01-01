@@ -187,6 +187,12 @@ export interface GameView {
    * or anywhere for 'still' and 'follow'. A toss is judged in the view drawn while it flies.
    */
   tossViewReady(): boolean;
+  /**
+   * G20. Whether the last frame drawn was the room's own view: the camera close to a dog has gone all the way back, or
+   * there was none. The room's camera may still be moving with the dogs, which a throw by hand does not wait for
+   * (tossViewReady asks for rest as well).
+   */
+  closeViewDone?(): boolean;
   /** Space occupied by the overlay at each edge of the stage, in CSS pixels. */
   setHudInsets?(insets: HudInsets): void;
   /**

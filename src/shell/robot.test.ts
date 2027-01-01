@@ -49,7 +49,7 @@ vi.mock('../sim', async (original) => {
 });
 
 /** What the stand-in view does next, and what the shell asked of it. */
-const stage = { notYet: false, trip: false, still: true, drawn: 0, stop: () => undefined as void };
+const stage = { notYet: false, trip: false, still: true, drawn: 0, goingBack: 0, stop: () => undefined as void };
 vi.mock('../engine/gameView', () => ({
   createGameView: async (_canvas: unknown, packs: readonly { id: string }[], options: GameViewOptions) => {
     if (stage.notYet) {
@@ -58,9 +58,12 @@ vi.mock('../engine/gameView', () => ({
     }
     if (packs.length === 0) throw new Error('a home with nobody in it');
     stage.stop = () => options.onContextLost?.();
+    stage.goingBack = 0;
     const none = (): void => undefined;
     return {
-      render: (_from: World, _to: World, alpha: number) => {
+      render: (_from: World, _to: World, alpha: number, subject?: string | null) => {
+        // After a close view the camera takes about a second and a half to go back.
+        stage.goingBack = subject ? 90 : Math.max(0, stage.goingBack - 1);
         if (stage.trip) {
           stage.trip = false;
           throw new Error('a frame that does not finish');
@@ -69,7 +72,8 @@ vi.mock('../engine/gameView', () => ({
         stage.drawn++;
       },
       pick: () => ({ kind: 'none' }), setQuality: none, setReducedMotion: none, setOutfit: none, setHudInsets: none,
-      tossCamera: () => ({ aspect: 0.46, zoom: 1, pan: 0, goal: null }), askTossView: none, tossViewReady: () => stage.still,
+      tossCamera: () => ({ aspect: 0.46, zoom: 1, pan: 0, goal: null }), askTossView: none, tossViewReady: () => stage.still && stage.goingBack === 0,
+      closeViewDone: () => stage.goingBack === 0,
       resize: none, stats: none, debug: {}, dispose: none,
     } as unknown as GameView;
   },

@@ -134,6 +134,8 @@ const TURN_STEP_MAX_S = 5;
  * After the toy could have been nosed aside (toyBodies TOY_NUDGE_S), so that still comes first; and looked for again every TURN_STEP_S.
  */
 const TURN_OVER_S = 0.8;
+/** In a close visit, held this long: a dog never spends the visit with its back to the player for a toy beside it. */
+const VISIT_OVER_S = 1.8;
 /** A turn shorter than this is not begun for it: well over TURNED_RAD, where it would be over at once. */
 const TURN_OVER_MIN_RAD = 0.35;
 /** Held part-way through it, or round with no way off yet, the dog looks this often for a step off the toy from there (offToys). */
@@ -277,6 +279,28 @@ function spaceDuringVisit(dog: SimDog, other: SimDog, c: BrainContext, until: nu
   return best;
 }
 
+/** It moves on from there this soon. */
+const BETWEEN_S = 1.5;
+/** This near the line from a visited dog to the player, another dog stands between them. */
+const IN_THE_WAY_M = 0.35;
+/** A place this far from that line is well out of the way. */
+const OUT_OF_THE_WAY_M = 0.55;
+
+/** How far `at` is from the line between a visited dog and the player, or Infinity when it is not between the two. */
+function fromSightline(at: Vec2, visited: Vec2, layout: HomeLayout): number {
+  const viewer = viewerPoint(layout), dx = viewer.x - visited.x, dz = viewer.z - visited.z, long = Math.hypot(dx, dz);
+  const ax = at.x - visited.x, az = at.z - visited.z, along = (ax * dx + az * dz) / Math.max(1e-6, long);
+  return along <= 0 || along >= long ? Infinity : Math.abs(ax * dz - az * dx) / long;
+}
+
+/** The dog a close visit is with, when `at` is between it and the player. */
+const betweenThem = (at: Vec2, c: BrainContext): SimDog | null =>
+  c.others.find((o) => (o.mind.closeUntil ?? 0) > c.now && visiting(o, c.now) && fromSightline(at, o.pos, c.layout) < IN_THE_WAY_M) ?? null;
+
+/** Somewhere that leaves the player and the dog they are with to each other. */
+const asideOf = (dog: SimDog, visited: SimDog, c: BrainContext): Vec2 | null =>
+  spaceGoal(dog.pos, visited.pos, c.pack.radius, c.layout, (at) => fromSightline(at, visited.pos, c.layout) > OUT_OF_THE_WAY_M);
+
 /** Moving about, a dog has got somewhere once it is HOLD_M from where it was held up and this much nearer its goal than it was then. */
 const PROGRESS_M = 0.05;
 
@@ -354,6 +378,10 @@ const LET_BE_LOOK_S = 4;
 const BACK_TO_VIEWER_RAD = (110 * Math.PI) / 180;
 const SIDE_ON_RAD = (80 * Math.PI) / 180;
 
+/**
+ * Staying by the player after a close visit began, also while the rest of its stay runs out after the view has gone
+ * back: the others still leave it its place. Only `betweenThem` asks whether the visit itself goes on.
+ */
 function visiting(dog: SimDog, now: number): boolean {
   const r = dog.mind.routine;
   return (r.kind === 'attend' && r.until > now) || sitsDuringVisit(dog, now);
@@ -603,6 +631,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     wagUntil: m.wagUntil,
     ateServing: m.ateServing,
     holding: dog.holding,
+    metGame: m.metGame,
   };
 
   const petting = dog.petting && now - m.petInputAt <= PET_TIMEOUT_S ? dog.petting : null;
@@ -622,15 +651,18 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     d.routine = startLook(now, 'player', TURN_BACK_S);
   }
   const close = m.closeUntil !== undefined && m.closeUntil > now;
-  const crowded = !crowdExempt(d, petting !== null && !close) && other !== null && distance(other.pos, dog.pos) < comfortRadius(pack);
-  let crowdedFor = crowded ? m.crowdedFor + SIM_DT : 0;
+  const exempt = crowdExempt(d, petting !== null && !close);
+  const crowded = !exempt && other !== null && distance(other.pos, dog.pos) < comfortRadius(pack);
+  // The player is with the other dog: this one does not settle between them.
+  const between = close || exempt || petting || dog.speed >= MOVING_MPS ? null : betweenThem(dog.pos, c);
+  let crowdedFor = crowded || between ? m.crowdedFor + SIM_DT : 0;
   // Stepping away for room waits while it watches a toss.
-  if (crowdedFor >= CROWD_S && other && !tossWatch) {
+  if (crowdedFor >= (between ? BETWEEN_S : CROWD_S) && other && !tossWatch) {
     if (m.closeUntil !== undefined && now < m.closeUntil) {
       const until = Math.min(m.closeUntil, now + CROWD_S + GIVE_STEP_S);
       d.routine = spaceDuringVisit(dog, other, c, until) ?? d.routine;
     } else {
-      const goal = spaceGoal(dog.pos, other.pos, pack.radius, c.layout);
+      const goal = (between && asideOf(dog, between, c)) ?? spaceGoal(dog.pos, other.pos, pack.radius, c.layout);
       if (goal) d.routine = { kind: 'space', goal, until: now + GIVE_SPACE_S };
     }
     crowdedFor = 0;
@@ -979,10 +1011,11 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
   const lateSteps = heldSteps - Math.round(TURN_OVER_S / SIM_DT), lateLook = lateSteps >= 0 && lateSteps % Math.round(TURN_STEP_S / SIM_DT) === 0;
   // Still held with its back to the viewer. It looks once more for room (the regular look waits while a toy is in the air);
   // with none, it turns past the toys where it stands. (Not at a bowl, where the turn onto its food keeps off the toy, body.ts,
-  // and a dog waits its turn; nor in a close visit, which has its own ways round.)
-  if (!turnStep && !letBe && free && !atCare && lateLook && (m.backTurnedFor ?? 0) > 0 && desire.goal === null && desire.face !== null &&
-    d.routine.kind !== 'attend' && (!nudge || nudge.stage === 'done')) {
-    const begun = { stay: goal, until: now + TURN_STEP_MAX_S, late: true }, spot = turnRoom(dog, desire.face, c);
+  // and a dog waits its turn. A close visit tries its own ways round first, for VISIT_OVER_S.)
+  const inVisit = d.routine.kind === 'attend';
+  if (!turnStep && !letBe && free && !atCare && lateLook && (inVisit || (m.backTurnedFor ?? 0) > 0) && desire.goal === null && desire.face !== null &&
+    (!inVisit || heldSteps >= Math.round(VISIT_OVER_S / SIM_DT)) && (!nudge || nudge.stage === 'done')) {
+    const begun = { stay: goal, until: now + TURN_STEP_MAX_S, late: !inVisit }, spot = turnRoom(dog, desire.face, c);
     const past = spot ? null : turnPastToys(dog, desire.face, d.holding !== null, c);
     if (spot) turnStep = { ...spot, face: desire.face, ...begun };
     else if (past) {
@@ -1065,6 +1098,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     nudge = { ...nudge, stage: 'done', until: now + NUDGE_AGAIN_S };
     if (d.routine.kind === 'toy' && d.routine.stage === 'pickup') toyContact(env, d, 'pickup', res.pos, res.heading);
   } else if (res.contact === 'pickup' || res.contact === 'drop') toyContact(env, d, res.contact, res.pos, res.heading);
+  // On its way to a toy and not going after it any more: the game a visit met there is over (Mind.metGame).
+  if (d.metGame && d.holding !== d.metGame.toy && (d.routine.kind !== 'toy' || d.routine.toy !== d.metGame.toy)) d.metGame = undefined;
   // A toy it has just set down is left where it is for a moment (world.ts): it never noses aside what it has just let go of.
   const setDown = carried !== null && d.holding === null ? { toy: carried, at: res.pos, until: now + SET_DOWN_S } : m.setDown && m.setDown.until > now ? m.setDown : null;
   if (d.holding !== null) {
@@ -1156,6 +1191,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       moodHold: d.moodHold && d.moodHold.until > now ? d.moodHold : null,
       wagUntil: d.wagUntil,
       ateServing: d.ateServing,
+      ...(d.metGame !== m.metGame && { metGame: d.metGame }),
       startedMovingAt: dog.speed < MOVING_MPS && res.speed >= MOVING_MPS ? now : m.startedMovingAt,
       shownWant,
       askedAt,

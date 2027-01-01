@@ -296,7 +296,7 @@ Rules:
   `arrange-pick-<piece>-<copy>`, `arrange-previous`, `arrange-place`, `arrange-next`,
   `arrange-back`, `arrange-turn` and `arrange-put-away`;
   the focus-only buttons `dog-pet-<id>` and `dog-call-<id>`, and the Pet button's
-  screen-reader description `dog-about-<id>`; settings `open-settings`, its
+  screen-reader description `dog-about-<id>`; `close-up-back` in a close view; settings `open-settings`, its
   Wardrobe section `settings-wardrobe`; version label `version-label`.
   Guest play or Sign-in and sync in Settings uses `account-section` (with `data-status`), with
   `account-guest` for guest play. Other account states use

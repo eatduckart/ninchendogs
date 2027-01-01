@@ -269,6 +269,32 @@ Copied from the "Checklist rows" of each merged pull request, newest first. A ro
 gate applies once that gate's choice is accepted; until then the switch stays at today's
 behaviour.
 
+### Small notes on the close view settled, behind `home.closeUp` (G20) ([#189](https://github.com/eatduckart/ninchendogs/pull/189), `2bd0985`)
+
+- [ ] With "Close-up view" at "Come closer": stay close for half a minute without touching, then tap the dog in view. It turns to you again.
+- [ ] Tap a dog and, at once, the other one: the view stays with the first. A moment later the same tap moves over.
+
+### A tap on a dog brings the camera close, behind `home.closeUp` (G20) ([#186](https://github.com/eatduckart/ninchendogs/pull/186), `25e1459`)
+
+- [ ] With "Close-up view" at "Come closer": tap a dog. The camera comes close, and the dog has noticed you.
+- [ ] Stroke slowly for five seconds and lift: the dog leans in, wags softly and answers once. Nothing looks nervous or repeated.
+- [ ] Go back each way: a tap beside the dog, Back, and the phone's own back gesture. The page stays open.
+- [ ] Lift your hand and go back at once: the ears, the tail and the small hop settle softly, with no jump.
+- [ ] Serve food and tap a dog on its way to the bowl: it eats.
+- [ ] Stay until the other dog comes past: a moment in front is fine, and you never end up behind the head you are stroking.
+
+### Call the shop's balance dollars ([#182](https://github.com/eatduckart/ninchendogs/pull/182), `c72e4d6`)
+
+- [ ] In dev mode turn on the wallet and the shop and reload. Open Care, then Shop. The balance and each price say dollars, and one line says where they come from.
+- [ ] Buy a piece. The question names the piece and its price in dollars, and the balance is lower by that much afterwards.
+
+### Keep the January set steady on release day, and wait for the save before a reload ([#181](https://github.com/eatduckart/ninchendogs/pull/181), `83751bc`)
+
+At the test address, with dev mode on:
+- [ ] Give a meal, and once a dog has begun to eat tap "Try the January set": the meal is still counted after the reload.
+
+Log note, from the pull request's own words for the shared log: two earlier rows of this file (its lines 385 and 387 when that was written) and the rows from #105 still describe the Dec 24 start and its button. Since #181 the dev link at the family site opens on today's game, which changes the Dec 22 request (inbox A114, #137). Those rows are left as written.
+
 ### Try the January set with one tap in dev mode ([#179](https://github.com/eatduckart/ninchendogs/pull/179), `38ab0a4`)
 
 At the test address, with dev mode on:
