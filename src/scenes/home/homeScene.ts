@@ -81,6 +81,9 @@ export interface HomeFrame {
   readonly closeHead?: Vec3;
 }
 
+/** How far from a side wall the close camera stays as drawn. */
+const WALL_KEEP_M = 0.005;
+
 /** The close view (G20), a small file of its own: loaded with the home only while its switch is on. */
 export type CloseUpModule = Pick<typeof closeUpFile, 'closeUpFit' | 'createCloseUpCamera'>;
 
@@ -264,7 +267,9 @@ export function createHomeScene(scene: Scene, opening: HomeLayout, quality: Qual
   const apply = (fit: CameraFit): void => {
     currentFit = fit;
     camera.fov = fit.fov;
-    camera.position.set(fit.position.x, fit.position.y, fit.position.z);
+    // Easing past a companion by a side wall, the close camera can glide a few millimetres on: never into the wall.
+    const inside = layout.roomHalfWidth - WALL_KEEP_M, x = closer?.busy ? Math.max(-inside, Math.min(inside, fit.position.x)) : fit.position.x;
+    camera.position.set(x, fit.position.y, fit.position.z);
     camera.setTarget(new Vector3(fit.target.x, fit.target.y, fit.target.z));
   };
   const roomReady = () => toss.widen ? director.widened : director.resting;
