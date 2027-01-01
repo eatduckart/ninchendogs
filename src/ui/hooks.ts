@@ -27,12 +27,15 @@ export function usePageHidden(doc: Document): boolean {
   return hidden;
 }
 
-/** A step back this page asked for itself is on its way. What opens meanwhile waits for it here. */
-let stepBack: { next: (() => void) | null } | null = null;
+/** How long the extra history step waits after closing, for the player to come back. */
+const KEEP_STEP_MS = 1500;
+/** The step that is there already, or on its way out, shared by everything that opens. */
+const extraStep = { tidy: undefined as number | undefined, leaving: false, next: null as (() => void) | null };
 
 /**
  * While `open`, the browser's own way back (a phone's back gesture or button, a mouse's back key) calls
- * `onBack` instead of leaving the page. Closing by any other way takes the extra history step away again.
+ * `onBack` instead of leaving the page. Closing by any other way takes the extra history step away again
+ * a moment later: taken away at once, a way back right after coming in again could leave the page.
  */
 export function useBackGesture(win: Window, open: boolean, onBack: () => void): void {
   const back = useRef(onBack);
@@ -46,22 +49,27 @@ export function useBackGesture(win: Window, open: boolean, onBack: () => void): 
       back.current();
     };
     const start = () => {
-      history.pushState({ ...history.state, ndLayer: true }, '');
+      win.clearTimeout(extraStep.tidy);
+      if (!history.state?.ndLayer) history.pushState({ ...history.state, ndLayer: true }, '');
       here = true;
-      win.addEventListener('popstate', stepped);
+      win.addEventListener('popstate', stepped, { once: true });
     };
-    if (stepBack) stepBack.next = start;
+    if (extraStep.leaving) extraStep.next = start;
     else start();
     return () => {
       win.removeEventListener('popstate', stepped);
-      if (stepBack?.next === start) stepBack.next = null;
+      if (extraStep.next === start) extraStep.next = null;
       if (!here) return;
-      const own = stepBack = { next: null as (() => void) | null };
-      win.addEventListener('popstate', () => {
-        stepBack = null;
-        own.next?.();
-      }, { once: true });
-      history.back();
+      extraStep.tidy = win.setTimeout(() => {
+        if (!history.state?.ndLayer) return;
+        extraStep.leaving = true;
+        win.addEventListener('popstate', () => {
+          extraStep.leaving = false;
+          extraStep.next?.();
+          extraStep.next = null;
+        }, { once: true });
+        history.back();
+      }, KEEP_STEP_MS);
     };
   }, [win, open]);
 }

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act } from 'preact/test-utils';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { FOOD_IDS, TOY_IDS } from '../game/ids';
 import { en } from '../strings/en';
 import { HINT_FIRST_MS, HINT_GAP_MS, HINT_SHOWN_MS } from './hints/sequence';
@@ -180,36 +180,64 @@ describe('a closer look', () => {
     expect(again.host.querySelector('.nd-hint')).toBeNull();
   });
 
-  test('the phone\'s own way back returns to the room, and leaves no step behind after Back', async () => {
-    const m = mount({ hud: room });
-    m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
-    const stepped = () => new Promise((done) => { window.addEventListener('popstate', done, { once: true }); });
-    act(() => { m.hud.value = close; });
-    expect(history.state?.ndLayer).toBe(true);
-    act(() => { window.dispatchEvent(new PopStateEvent('popstate')); });
-    expect(m.actions.leaveCloseUp).toHaveBeenCalledOnce();
-    act(() => { m.hud.value = close; });
-    const back = vi.spyOn(history, 'back').mockImplementation(() => { queueMicrotask(() => window.dispatchEvent(new PopStateEvent('popstate'))); });
-    const gone = stepped();
-    click(byTestId(m.host, 'close-up-back'));
-    expect(back).toHaveBeenCalledOnce();
-    await gone;
-    expect(m.actions.leaveCloseUp).toHaveBeenCalledTimes(2);
-  });
+  describe("the phone's own way back", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      history.replaceState(null, '');
+    });
+    afterEach(() => { vi.useRealTimers(); });
+    /** A step back, as the browser makes it: the step before is the page's own. */
+    const stepBack = () => act(() => {
+      history.replaceState(null, '');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
 
-  test('coming closer again before the page has stepped back keeps the view and its own way back', async () => {
-    const m = mount({ hud: room });
-    m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
-    vi.spyOn(history, 'back').mockImplementation(() => undefined);
-    act(() => { m.hud.value = close; });
-    act(() => { m.hud.value = room; });
-    act(() => { m.hud.value = close; });
-    const push = vi.spyOn(history, 'pushState');
-    act(() => { window.dispatchEvent(new PopStateEvent('popstate')); });
-    expect(m.hud.value.closeUp).toBe('b');
-    expect(push).toHaveBeenCalledOnce();
-    act(() => { window.dispatchEvent(new PopStateEvent('popstate')); });
-    expect(m.hud.value.closeUp).toBeNull();
+    test('returns to the room, and a quiet moment after Back no step is left behind', () => {
+      const m = mount({ hud: room });
+      m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
+      const back = vi.spyOn(history, 'back').mockImplementation(() => undefined);
+      act(() => { m.hud.value = close; });
+      expect(history.state?.ndLayer).toBe(true);
+      stepBack();
+      expect(m.hud.value.closeUp).toBeNull();
+      vi.advanceTimersByTime(5000);
+      expect(back).not.toHaveBeenCalled();
+      act(() => { m.hud.value = close; });
+      click(byTestId(m.host, 'close-up-back'));
+      expect(back).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(5000);
+      expect(back).toHaveBeenCalledOnce();
+      stepBack();
+      expect(m.actions.leaveCloseUp).toHaveBeenCalledTimes(2);
+    });
+
+    test('coming closer again soon keeps the one step there is', () => {
+      const m = mount({ hud: close });
+      m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
+      const push = vi.spyOn(history, 'pushState'), back = vi.spyOn(history, 'back').mockImplementation(() => undefined);
+      act(() => { m.hud.value = room; });
+      vi.advanceTimersByTime(300);
+      act(() => { m.hud.value = close; });
+      vi.advanceTimersByTime(5000);
+      expect(push).not.toHaveBeenCalled();
+      expect(back).not.toHaveBeenCalled();
+      stepBack();
+      expect(m.hud.value.closeUp).toBeNull();
+    });
+
+    test('coming closer while the old step is on its way out stays close and gets its own', () => {
+      const m = mount({ hud: close });
+      m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
+      vi.spyOn(history, 'back').mockImplementation(() => undefined);
+      act(() => { m.hud.value = room; });
+      vi.advanceTimersByTime(5000);
+      act(() => { m.hud.value = close; });
+      stepBack();
+      expect(m.hud.value.closeUp).toBe('b');
+      expect(history.state?.ndLayer).toBe(true);
+      stepBack();
+      expect(m.hud.value.closeUp).toBeNull();
+    });
   });
 });
 

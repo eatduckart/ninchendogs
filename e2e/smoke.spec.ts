@@ -327,9 +327,11 @@ test('with the close view on, a tap comes closer to that dog, and a tap beside i
   await expect(page.getByTestId('care-open')).toHaveCount(0);
   await expect.poll(async () => Math.max(...(await readFraming(page)).map((dog) => dog.heightPx)), { timeout: 20_000 })
     .toBeGreaterThan(1.5 * before!.heightPx);
-  // High on the wall, beside the dog.
-  await tap(stage.x + 12, stage.y + 60);
-  await expect(page.getByTestId('care-open')).toBeVisible();
+  // High on the wall, beside the dog. (Right after coming closer it still counts as a double tap.)
+  await expect(async () => {
+    await tap(stage.x + 12, stage.y + 60);
+    await expect(page.getByTestId('care-open')).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
   await expect(back).toHaveCount(0);
 
   await comeCloser();
