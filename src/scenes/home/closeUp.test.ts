@@ -106,6 +106,318 @@ describe('coming closer in the room', () => {
     }
   });
 
+  it.each(SCREENS)('brings the taller standing pose nearer at %i × %i without changing the smaller view', (width, heightPx) => {
+    const hud = { heightPx, topPx: 52, bottomPx: 108 };
+    for (const pack of DOG_PACKS) {
+      const base = subject(HOME.spots.sunbeam, pack.model.heightM);
+      const dog = { ...base, heading: faceHeading('player', base, HOME.player)!, radius: pack.radius, reach: headReach(pack) };
+      const fit = closeUpFit(dog, HOME, hud);
+      const { head, feet } = onScreen(fit, width / heightPx, dog);
+      const share = (feet.y - head.y) * heightPx / (heightPx - hud.topPx - hud.bottomPx);
+      if (dog.height === 0.375) {
+        expect(share).toBeCloseTo(0.555, 2);
+        expect(Math.hypot(fit.position.x - dog.x, fit.position.z - dog.z)).toBeCloseTo(1.65);
+      } else {
+        expect(share).toBeGreaterThan(0.6);
+      }
+      expect(head.y * heightPx).toBeGreaterThan(hud.topPx);
+      expect(feet.y * heightPx).toBeLessThan(heightPx - hud.bottomPx);
+    }
+  });
+
+  it('keeps the angle down through a forward sniff with a companion nearby', () => {
+    const sun = HOME.spots.sunbeam;
+    const heading = faceHeading('player', sun, HOME.player)!;
+    const forward = (d: number) => ({ x: sun.x + d * Math.sin(heading), z: sun.z + d * Math.cos(heading) });
+    // Lowest forward rays of the two shipped sniff clips, measured at 60 Hz.
+    for (const [height, distance, y, reach] of [
+      [0.375, 0.67, 0.117097869515419, 0.20563500590501743],
+      [0.5, 0.66, 0.13100890815258026, 0.22596178129084],
+    ]) {
+      const pack = DOG_PACKS.find(p => p.model.heightM === height)!;
+      const companion = DOG_PACKS.find(p => p !== pack)!;
+      const dog = { ...subject(sun, height), heading, radius: pack.radius, reach: headReach(pack) };
+      const other = { ...subject(forward(distance), companion.model.heightM),
+        heading, radius: companion.radius, reach: headReach(companion) };
+      const { position } = closeUpFit(dog, HOME, undefined, undefined, [dog, other]);
+      expect(cameraUpFrom({ ...forward(reach), y }, position)).toBeLessThanOrEqual(Math.PI / 6);
+    }
+  });
+
+  it.each(SCREENS)('leaves room for both heads at the player and at close quarters at %i × %i', (width, heightPx) => {
+    const sun = HOME.spots.sunbeam;
+    const turn = faceHeading('player', sun, HOME.player)!;
+    const hud = { heightPx, topPx: 8, bottomPx: 108 };
+    const along = (d: number) => ({ x: sun.x + d * Math.sin(turn), z: sun.z + d * Math.cos(turn) });
+    for (const pack of DOG_PACKS) {
+      const near = DOG_PACKS.find(other => other !== pack)!;
+      const dog = { ...subject(sun, pack.model.heightM), heading: sun.facing, radius: pack.radius, reach: headReach(pack) };
+      const front = inFrontOfPlayer(HOME, near.radius, 1, 2);
+      const line = along((front.z - sun.z) / Math.cos(turn));
+      // Same three places as the straight approach above, this time with room
+      // for a greeting. The last two come from the two closest clear footprints.
+      const close = along(dog.height === 0.5 ? 0.66 : 0.67);
+      for (const place of [front, line, besidePlayer(HOME, near, 1, 2), close, along(0.5)]) {
+        const across = Math.hypot(place.x - sun.x, place.z - sun.z) < 0.6;
+        const heading = across ? turn + Math.PI / 2 : faceHeading('player', place, HOME.player)!;
+        const other = { ...subject(place, near.model.heightM), heading, radius: near.radius, reach: headReach(near) };
+        const fit = closeUpFit(dog, HOME, hud, undefined, [dog, other]);
+        const { x, y, z } = fit.position;
+        const bearing = Math.atan2(x - dog.x, z - dog.z);
+        // A greeting rises through the ray above the back. At that height the
+        // two head widths must fit beside each other across the sightline.
+        const gap = Math.abs((other.x - dog.x) * Math.cos(bearing) - (other.z - dog.z) * Math.sin(bearing));
+        expect(gap).toBeGreaterThan(dog.reach.halfWidthM + other.reach.halfWidthM);
+        expect(Math.abs(bearing - turn)).toBeLessThan(Math.PI / 2);
+        expect(Math.abs(x)).toBeLessThan(HOME.roomHalfWidth);
+        expect(z).toBeGreaterThan(dog.z);
+        expect(Math.atan2(y - dog.y, Math.hypot(x - dog.x, z - dog.z))).toBeLessThanOrEqual(Math.PI / 6);
+        expect(closeUpFit(dog, HOME, hud, undefined, [other, dog])).toEqual(fit);
+        const { head, feet, at } = onScreen(fit, width / heightPx, dog);
+        const share = (feet.y - head.y) * heightPx / (heightPx - hud.topPx - hud.bottomPx);
+        expect(share).toBeGreaterThanOrEqual(0.55);
+        expect(share).toBeLessThanOrEqual(0.65);
+        for (const elevation of [dog.height * 0.2, dog.height * 0.85]) {
+          const muzzle = at(elevation, dog.reach.lowReachM, dog.heading);
+          expect(muzzle.x).toBeGreaterThan(0);
+          expect(muzzle.x).toBeLessThan(1);
+          expect(muzzle.y * heightPx).toBeGreaterThan(hud.topPx);
+          expect(muzzle.y * heightPx).toBeLessThan(heightPx - hud.bottomPx);
+        }
+        expect(head.y * heightPx).toBeGreaterThan(hud.topPx);
+        expect(feet.y * heightPx).toBeLessThan(heightPx - hud.bottomPx);
+        expect(Math.min(head.x, feet.x)).toBeGreaterThan(0);
+        expect(Math.max(head.x, feet.x)).toBeLessThan(1);
+      }
+    }
+  });
+
+  it('keeps the ordinary face angle at the two closer views beside the player', () => {
+    const sun = HOME.spots.sunbeam;
+    const pack = DOG_PACKS.find(p => p.model.heightM === 0.375)!;
+    const other = DOG_PACKS.find(p => p !== pack)!;
+    const viewer = faceHeading('player', sun, HOME.player)!;
+    // The standing and resting head positions at the same moments on the live clock.
+    for (const [place, heading, head] of [
+      [{ x: 0.35, z: 0.669 }, viewer, { x: 0.42448, y: 0.31105, z: -0.38424 }],
+      [{ x: 0.33775281, z: 0.56 }, sun.facing, { x: 0.37911, y: 0.17962, z: -0.38541 }],
+    ] as const) {
+      const dog = { ...subject(sun, pack.model.heightM), heading, radius: pack.radius, reach: headReach(pack) };
+      const near = { ...subject(place, other.model.heightM), heading: faceHeading('player', place, HOME.player)!,
+        radius: other.radius, reach: headReach(other) };
+      const clear = closeUpFit(dog, HOME);
+      const fit = closeUpFit(dog, HOME, undefined, undefined, [dog, near]);
+      expect(cameraUpFrom(head, fit.position)).toBeLessThanOrEqual(cameraUpFrom(head, clear.position)!);
+    }
+  });
+
+  it('stays on one side as the companion approaches the wall on visit two of seed 10', () => {
+    const pack = DOG_PACKS.find(p => p.model.heightM === 0.375)!;
+    const near = DOG_PACKS.find(p => p !== pack)!;
+    const dog = { x: 0.409738, z: -0.525407, y: 0, heading: -0.43643,
+      height: pack.model.heightM, radius: pack.radius, reach: headReach(pack), id: pack.id };
+    const hud = { heightPx: 1011, topPx: 8, bottomPx: 108 };
+    const turn = faceHeading('player', dog, HOME.player)!;
+    const dt = 1 / 60;
+    const camera = createCloseUpCamera();
+    const straight = closeUpFit(dog, HOME, hud);
+    // Knots of the walk toward the resting subject, then the turn into a sniff.
+    const knots = [
+      [748, -0.130549, -0.221281, 0.603803], [762, -0.084167, -0.163154, 0.736488],
+      [782, -0.004688, -0.092928, 0.951545], [795, 0.054567, -0.057616, 1.105073],
+      [815, 0.154686, -0.023133, 1.362129], [821, 0.186108, -0.017919, 1.437517],
+      [830, 0.233762, -0.014362, 1.540826], [840, 0.286923, -0.015352, 1.62082],
+      [847, 0.317372, -0.017175, 1.633077], [862, 0.314577, -0.01701, 0.958077],
+      [900, 0.30745, -0.016992, -0.091923], [950, 0.299831, 0.03347, -0.091923],
+      [1030, 0.299831, 0.03347, -0.091923], [1060, 0.299831, 0.03347, -0.091923],
+      [1073, 0.280468, 0.031636, -0.691923], [1074, 0.280468, 0.031636, -0.691923],
+    ];
+    let previous = straight.position;
+    let velocity = Vector3.Zero();
+    let widest = 0;
+    for (let i = 1; i < knots.length; i++) {
+      const a = knots[i - 1]!, b = knots[i]!;
+      for (let tick = a[0]!; tick < b[0]!; tick++) {
+        const progress = (tick - a[0]!) / (b[0]! - a[0]!);
+        const between = (j: number) => a[j]! + progress * (b[j]! - a[j]!);
+        const other = { x: between(1), z: between(2), y: 0, heading: between(3),
+          height: near.model.heightM, radius: near.radius, reach: headReach(near) };
+        const goal = camera.visit(dog, HOME, hud, [dog, other], dt);
+        const frame = camera.step(straight, goal, dt, true, dog.id);
+        const p = frame.position;
+        const pace = new Vector3(p.x - previous.x, p.y - previous.y, p.z - previous.z).scale(1 / dt);
+        if (tick > 748) expect(pace.subtract(velocity).length()).toBeLessThan(0.25);
+        velocity = tick === 748 ? Vector3.Zero() : pace;
+        previous = p;
+        const angle = Math.atan2(p.x - dog.x, p.z - dog.z) - turn;
+        widest = Math.max(widest, angle);
+        expect(angle).toBeGreaterThan(-0.001);
+        expect(angle).toBeLessThan(Math.PI / 2);
+        expect(p.z).toBeGreaterThan(dog.z);
+        if (tick === 840) {
+          // On a fixed 1.65 m arc the two outlines meet at this wall.
+          // Compare the inner rays at the resting face and the approaching head.
+          const edge = (body: typeof other, forward: number) => {
+            const dx = body.x + forward * Math.sin(body.heading) - p.x;
+            const dz = body.z + forward * Math.cos(body.heading) - p.z;
+            return { angle: Math.atan2(dx, -dz), half: Math.asin(body.reach.halfWidthM / Math.hypot(dx, dz)) };
+          };
+          const face = edge(dog, 0.15);
+          const companion = edge(other, other.reach.reachM - other.reach.halfWidthM);
+          expect(Math.abs(face.angle - companion.angle)).toBeGreaterThan(face.half + companion.half);
+          expect(Math.hypot(p.x - dog.x, p.z - dog.z)).toBeLessThan(1.65);
+        }
+        expect(Math.abs(p.x)).toBeLessThan(HOME.roomHalfWidth);
+        const { head, feet } = onScreen(frame, 412 / hud.heightPx, dog);
+        const share = (feet.y - head.y) * hud.heightPx / (hud.heightPx - hud.topPx - hud.bottomPx);
+        expect(share).toBeGreaterThanOrEqual(0.55);
+        expect(share).toBeLessThanOrEqual(0.65);
+      }
+    }
+    expect(widest).toBeGreaterThan(0.1);
+  });
+
+  it('keeps a free player line and stays inside the room near either wall', () => {
+    for (const sign of [-1, 1]) for (const pack of DOG_PACKS) {
+      const near = DOG_PACKS.find(p => p !== pack)!;
+      const place = { x: sign * 1.04, z: -0.8 };
+      const turn = faceHeading('player', place, HOME.player)!;
+      const dog = { ...subject(place, pack.model.heightM), heading: turn, radius: pack.radius, reach: headReach(pack) };
+      const companion = (depth: number, across: number) => ({
+        ...subject({ x: place.x + depth * Math.sin(turn) + across * Math.cos(turn),
+          z: place.z + depth * Math.cos(turn) - across * Math.sin(turn) }, near.model.heightM),
+        radius: near.radius, reach: headReach(near), heading: turn + sign * Math.PI / 2,
+      });
+      for (const other of [companion(-0.6, 0), companion(0.65, -0.8 * sign)]) {
+        expect(closeUpFit(dog, HOME, undefined, undefined, [dog, other])).toEqual(closeUpFit(dog, HOME));
+      }
+      for (const side of [-0.08, 0, 0.08]) {
+        const other = companion(0.5, side);
+        const { position } = closeUpFit(dog, HOME, undefined, undefined, [dog, other]);
+        const bearing = Math.atan2(position.x - dog.x, position.z - dog.z);
+        expect(Math.abs(position.x)).toBeLessThan(HOME.roomHalfWidth);
+        expect(position.z).toBeGreaterThan(dog.z);
+        expect(Math.abs(bearing - turn)).toBeLessThan(Math.PI / 2);
+        expect((position.x - dog.x) * sign).toBeLessThan(0);
+      }
+    }
+  });
+
+  it('separates the head and low muzzle from the nearer back on the third visit in seed 3', () => {
+    // The companion already overlaps the room view when the visit starts.
+    // Check the close view at entry, while setting the toy down and after the turn.
+    const pack = DOG_PACKS.find(p => p.model.heightM === 0.375)!;
+    const near = DOG_PACKS.find(p => p !== pack)!;
+    const other = { x: 0.040063, z: 0.224764, y: 0, heading: -0.0109,
+      height: near.model.heightM, radius: near.radius, reach: headReach(near) };
+    const hud = { heightPx: 844, topPx: 8, bottomPx: 108 };
+    for (const heading of [0.191876, 0.041876, -0.038244]) {
+      const dog = { x: 0.161654, z: -0.324911, y: 0, heading,
+        height: pack.model.heightM, radius: pack.radius, reach: headReach(pack) };
+      const fit = closeUpFit(dog, HOME, hud, undefined, [other, dog]);
+      const { position } = fit;
+      const edge = (body: typeof dog, distance: number, radius: number) => {
+        const dx = body.x + distance * Math.sin(body.heading) - position.x;
+        const dz = body.z + distance * Math.cos(body.heading) - position.z;
+        return { angle: Math.atan2(dx, -dz), half: Math.asin(radius / Math.hypot(dx, dz)) };
+      };
+      const back = edge(other, other.reach.halfWidthM - other.height / 2, other.reach.halfWidthM);
+      const { halfWidthM, reachM, lowReachM } = dog.reach;
+      for (const part of [edge(dog, 0, halfWidthM), edge(dog, reachM - halfWidthM, halfWidthM), edge(dog, lowReachM, 0)]) {
+        expect(Math.abs(part.angle - back.angle)).toBeGreaterThan(part.half + back.half);
+      }
+      const nose = onScreen(fit, 390 / 844, dog).at(0.2 * dog.height, lowReachM, heading);
+      expect(nose.x).toBeGreaterThan(0);
+      expect(nose.x).toBeLessThan(1);
+      expect(nose.y * hud.heightPx).toBeLessThan(hud.heightPx - hud.bottomPx);
+    }
+  });
+
+  it('takes the shorter clear way past the broadside companion on the third visit in seed 9', () => {
+    // The measured head and coat first separate at 16.9° on the right
+    // and 21.2° on the left. The companion walks on across the line.
+    const pack = DOG_PACKS.find(p => p.model.heightM === 0.375)!;
+    const near = DOG_PACKS.find(p => p !== pack)!;
+    const dog = { x: 0.407375, z: -0.525339, y: 0, heading: -0.167004,
+      height: pack.model.heightM, radius: pack.radius, reach: headReach(pack) };
+    const other = { x: 0.291061, z: 0.506738, y: 0, heading: 1.307192,
+      height: near.model.heightM, radius: near.radius, reach: headReach(near) };
+    const { position } = closeUpFit(dog, HOME, undefined, undefined, [other, dog]);
+    const turn = faceHeading('player', dog, HOME.player)!;
+    const angle = Math.atan2(position.x - dog.x, position.z - dog.z) - turn;
+    expect(angle).toBeGreaterThanOrEqual(16.9 * Math.PI / 180);
+    expect(angle).toBeLessThan(Math.PI / 2);
+  });
+
+  it('keeps the resting face clear during the fourth visit in seed 12', () => {
+    // The two peaks of the foreground crossing during the stay, steps 652 and 687.
+    const pack = DOG_PACKS.find(p => p.model.heightM === 0.375)!;
+    const near = DOG_PACKS.find(p => p !== pack)!;
+    const dog = { x: -0.280057, z: -0.598685, y: 0, heading: -1.063725,
+      height: pack.model.heightM, radius: pack.radius, reach: headReach(pack) };
+    for (const [x, z, heading] of [[-0.298603, 0.357683, -3.103662], [-0.270953, 0.32745, 3.093995]]) {
+      const other = { x, z, y: 0, heading, height: near.model.heightM, radius: near.radius, reach: headReach(near) };
+      const hud = { heightPx: 844, topPx: 8, bottomPx: 108 };
+      const { position } = closeUpFit(dog, HOME, hud, undefined, [other, dog]);
+      // Compare the inward edges of the two projected head capsules. The
+      // foreground dog is facing back toward the subject here.
+      const edge = (p: typeof dog, distance: number) => {
+        const dx = p.x + distance * Math.sin(p.heading) - position.x;
+        const dz = p.z + distance * Math.cos(p.heading) - position.z;
+        return { angle: Math.atan2(dx, -dz), half: Math.asin(p.reach.halfWidthM / Math.hypot(dx, dz)) };
+      };
+      for (const d of [0, dog.reach.reachM - dog.reach.halfWidthM]) {
+        const a = edge(dog, d);
+        const b = edge(other, other.reach.reachM - other.reach.halfWidthM);
+        expect(Math.abs(a.angle - b.angle)).toBeGreaterThan(a.half + b.half);
+      }
+    }
+  });
+
+  // The head can be back above the feet while the body is still turned.
+  // Head bone and outer vertices of the posed head triangles, in world metres.
+  it.each([
+    { visit: '4/4 at 422', height: 0.375, x: -1.30434745, z: 0.73604314, heading: 1.07589915, angle: 0,
+      bone: [-1.247082, 0.31374812, 0.79143411],
+      edges: [[-1.36088075, 0.26844835, 0.83072986], [-1.16134225, 0.2849074, 0.7060811]] },
+    { visit: '6/5 at 536', height: 0.5, x: -0.32528507, z: -0.52140784, heading: 1.42801952, angle: 0,
+      bone: [-0.2852501, 0.30760103, -0.4981401],
+      edges: [[-0.43049719, 0.22164247, -0.4985909], [-0.1613172, 0.24497242, -0.54533392]] },
+    { visit: '8/4 at 1069', height: 0.375, x: 0.451087, z: -0.50052061, heading: -0.22491251, angle: 1.18045343,
+      bone: [0.42998347, 0.31203076, -0.41685852],
+      edges: [[0.34215389, 0.27792307, -0.36203344], [0.49101605, 0.29594025, -0.52613746]] },
+    { visit: '10/5 at 769', height: 0.5, x: 0.31914387, z: -0.41961833, heading: 1.30899694, angle: 0,
+      bone: [0.35610127, 0.30759636, -0.39170226],
+      edges: [[0.21196871, 0.22162679, -0.40961331], [0.4847823, 0.24511246, -0.42404303]] },
+    { visit: '12/3 at 588', height: 0.5, x: 0.00895014, z: -0.3411721, heading: -1.42753327, angle: 0,
+      bone: [-0.02244595, 0.30906215, -0.31440803],
+      edges: [[-0.15100776, 0.25385594, -0.36338718], [0.11706131, 0.22673032, -0.3261818]] },
+  ] as const)('keeps both sides of the resting head in view on $visit', ({ height, x, z, heading, angle, bone, edges }) => {
+    const reach = headReach(DOG_PACKS.find(pack => pack.model.heightM === height)!);
+    const dog = { x, z, y: 0, height, heading, reach };
+    const headAt = { x: bone[0], y: bone[1], z: bone[2] };
+    for (const [width, heightPx] of SCREENS) {
+      const hud = { heightPx, topPx: 8, bottomPx: 108 };
+      const step = { angle, rate: 0 };
+      const fit = closeUpFit(dog, HOME, hud, headAt, [], step);
+      const before = closeUpFit(dog, HOME, hud, undefined, [], step);
+      expect(fit.position).toEqual(before.position);
+      expect(fit.fov).toBe(before.fov);
+      expect(cameraUpFrom(headAt, fit.position)).toBeLessThanOrEqual(Math.PI / 6);
+      const { at, head, feet } = onScreen(fit, width / heightPx, dog);
+      const share = (feet.y - head.y) * heightPx / (heightPx - hud.topPx - hud.bottomPx);
+      expect(share).toBeGreaterThanOrEqual(0.55);
+      expect(share).toBeLessThanOrEqual(0.65);
+      for (const [px, y, pz] of edges) {
+        const point = at(y, Math.hypot(px - x, pz - z), Math.atan2(px - x, pz - z));
+        expect(point.x).toBeGreaterThan(0);
+        expect(point.x).toBeLessThan(1);
+        expect(point.y * heightPx).toBeGreaterThan(hud.topPx);
+        expect(point.y * heightPx).toBeLessThan(heightPx - hud.bottomPx);
+      }
+    }
+  });
+
   it.each(SCREENS)('keeps the muzzle in frame through a turn at %i × %i', (width, heightPx) => {
     const aspect = width / heightPx;
     const hud = { heightPx, topPx: 8, bottomPx: 108 };

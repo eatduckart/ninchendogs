@@ -27,7 +27,7 @@ import { flightPoint } from '../../sim/tossArc';
 import { TOY_SIZE_M } from '../../sim/tossPath';
 import type { TossCamera, ToyFlight, Vec2, World } from '../../sim/types';
 import { furniture } from './furniture';
-import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type CameraHud, type FramingSubject, type Vec3 } from './camera';
+import { createCameraDirector, shapeChanged, tossCameraOf, type CameraFit, type CameraHud, type Vec3 } from './camera';
 import { BIRD_PERCH_Z, birdPerchVisible, clearForBird, createBirdSchedule } from './birdSchedule';
 import { closeUpFit, createCloseUpCamera, type CloseUpSubject } from './closeUp';
 import { buildGardenBird } from './gardenBird';
@@ -250,7 +250,7 @@ export function createHomeScene(scene: Scene, opening: HomeLayout, quality: Qual
   let wallDt = 0;
   let birdOrder: readonly DogId[] | null = null;
   let currentFit: CameraFit | null = null;
-  let subjects: readonly FramingSubject[] = [];
+  let subjects: readonly HomeSubject[] = [];
   /** The last frame's toss flags (kept for a refit between frames: a fold while a toss flies cuts to the whole floor). */
   let toss: TossFrame = NO_TOSS;
   let hud: CameraHud | undefined;
@@ -267,7 +267,7 @@ export function createHomeScene(scene: Scene, opening: HomeLayout, quality: Qual
   const step = (dt: number, reducedMotion: boolean): void => {
     if (selected && !closer?.busy) lastRoom = tossCameraOf(director, aspect);
     const follow = director.step({ aspect, layout, subjects, dt, reducedMotion, hud, ...toss });
-    const goal = selected ? closeUpFit(selected, layout, hud, undefined, subjects) : null;
+    const goal = closer && selected ? closer.visit(selected, layout, hud, subjects, dt) : null;
     apply(closer ? closer.step(follow, goal, dt, reducedMotion, selected?.id) : follow);
     // Follow can take over while moving. If a toss asked for the return, keep
     // the previous room reference until its requested framing is ready too.
@@ -313,8 +313,8 @@ export function createHomeScene(scene: Scene, opening: HomeLayout, quality: Qual
     update(frame) {
       const { prev, curr, simTime } = frame;
       const alpha = safeAlpha(frame.alpha);
-      if (closer && selected && frame.closeHead && frame.closeHead.y > selected.y + selected.height) {
-        const fit = closer.followHead(closeUpFit(selected, layout, hud, frame.closeHead, subjects));
+      if (closer && selected && frame.closeHead) {
+        const fit = closer.followHead(closeUpFit(selected, layout, hud, frame.closeHead, subjects, closer.sideStep));
         if (fit) apply(fit);
       }
       if (serving) {
