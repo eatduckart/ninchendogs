@@ -769,7 +769,7 @@ describe('coming closer in the room', () => {
         // Picture heights a second. Once it slows down, no picture goes faster again by more than a hair.
         const now = previous ? Math.hypot((head.x - previous.x) * 390 / 844, head.y - previous.y) / dt : 0;
         fastest = Math.max(fastest, now);
-        if (i > 0.55 * rate) expect(now - speed).toBeLessThan(0.05);
+        if (i > (dog === a ? 0.55 : 0.3) * rate) expect(now - speed).toBeLessThan(0.05);
         speed = now;
         previous = head;
       }
