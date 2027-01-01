@@ -46,6 +46,9 @@
 }
 
 :root[data-theme="light"] {
+  /* "only": a browser that darkens pages by itself leaves these colours alone. It would turn the
+     dark letters and lines of the room controls white on their white edge (2026-12-31). */
+  color-scheme: only light;
   --lift-edge: #E9DCC8;
   --room-ink: var(--foreground);
   --room-paper: var(--card);
