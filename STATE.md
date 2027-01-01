@@ -17,6 +17,77 @@ entry of that date records the change.
 
 ## Entries
 
+### 2027-01-01 · Small notes on the close view settled, behind `home.closeUp` (G20) ([#189](https://github.com/eatduckart/ninchendogs/pull/189), `2bd0985`)
+
+A tap on the dog in view begins its stay again; the other dog stops making way once the visit is over; a second quick tap never moves over; the line about the way back stops its time while the page is hidden and is read out once per page load. Off: today's game.
+
+- Automated: 4,147 tests; 25 sessions match `main` with the switch off; RECORDED unchanged.
+- Real device: not yet.
+
+### 2027-01-01 · A toy can be lifted as soon as the close view has gone (G20) ([#188](https://github.com/eatduckart/ninchendogs/pull/188), `5e74a57`)
+
+After a close view (`home.closeUp`, still switched off) a toy can be lifted as soon as the close camera has gone, also while the room camera is still following the dogs. Before, a drag waited until the room camera was at rest. With a button throw on its way, the lift still waits until the room camera rests. The close camera takes about 1.3 s to go back (1.9 s at most in 60 made-up starts; a review's brisker walks gave up to about 2.3 s), and a toy cannot be lifted in that time.
+
+- Automated: typecheck, lint and 4,144 tests; RECORDED unchanged.
+- Emulated, real device: not yet.
+
+Log note: the pull request carried no "State entry"; this one is written from its description.
+
+### 2027-01-01 · A tap on a dog brings the camera close, behind `home.closeUp` (G20) ([#186](https://github.com/eatduckart/ninchendogs/pull/186), `25e1459`)
+
+A tap comes closer to one dog for petting; a tap beside it, Back, Escape or the phone's way back returns. The dog keeps its eyes open under the hand, leans into it and wags softly after a while. Meals, water and throws come first, and the two dogs keep clear of each other. Off: `room` is today's game.
+
+- Automated: 4,139 tests and the browser smoke test; 25 sessions match `main` with the switch off; RECORDED unchanged.
+- Emulated: a walk through the built page on five screens; twelve clips and eight stills.
+- Real device: not yet.
+- Left open: the other dog can be in front for a moment (0.5 s or more in 25 of 480 visits, 0.9 s at most); a drag right after Back can wait for the room camera (its own small contract step comes next); Wardrobe beside Back and the new expressions come later.
+
+Log note: the drag right after Back was settled the same day by #187 and #188, above and below.
+
+### 2027-01-01 · Let the view say when the close camera has finished ([#187](https://github.com/eatduckart/ninchendogs/pull/187), `90c52fc`)
+
+One optional line in the `GameView` contract (`src/engine/types.ts`): `closeViewDone?(): boolean`. It says whether the last frame drawn was the room's own view. Nothing read it at its merge, so play was the same; #188 uses it. Implementers and test fakes updated in the same pull request.
+
+- Automated: typecheck, lint and the full suite; RECORDED unchanged.
+- Emulated, real device: nothing to see.
+
+Log note: the pull request carried no "State entry"; this one is written from its description.
+
+### 2026-12-31 · Keep the title and the room controls dark when a browser darkens pages ([#183](https://github.com/eatduckart/ninchendogs/pull/183), `a45b52d`)
+
+The title, Settings and Care keep their dark ink in a phone browser that darkens pages by itself. The page is always drawn in its light colours and now says so in a way such a browser respects (`color-scheme: only light`, in the style sheet and in a `meta` line for the first paint). The colours themselves do not change. A correction, on at merge, approved by the owner on 2026-12-31 (https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8270085219, point 2). It changes nothing about a dog.
+
+- Automated: typecheck and lint; 381 tests of `src/design`, `src/ui` and `src/config`; the new case on the built bundle in installed Chrome at the phone, iPhone and desktop sizes.
+- Emulated: the test address and the family site with automatic darkening on, before and with the rule added.
+- Real device: the owner saw the pull request's preview on the phone and browser where the title had been white: "Yes, they look right" (https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8270548092).
+
+Log note: the pull request carried no "State entry"; this one is written from its description and the inbox.
+
+### 2026-12-31 · Call the shop's balance dollars ([#182](https://github.com/eatduckart/ninchendogs/pull/182), `c72e4d6`)
+
+Item D1, G14. The balance, prices and question say dollars in words, and one line says they come from caring for the dogs. Both switches stay off.
+
+- **Automated** — Type check, lint and the full suite passed (4,000 passed, 2 skipped).
+- **Emulated** — The shop and arranging checks passed on the built bundle in Chrome at phone and desktop size.
+- **Real device** — Not yet.
+- **Not checked** — Physical phones, Safari and a screen reader.
+
+### 2026-12-31 · Settle the review notes on the wider room, switched off ([#180](https://github.com/eatduckart/ninchendogs/pull/180), `fb999c7`)
+
+**The wider room (A7, G15), notes from its reviews.** Still switched off.
+- A dragged toy lands where the player let go: a low lob into view is taken only when it lands at most 30 cm further off than the clear flight.
+- On screens wider than tall the wider room keeps 3% more floor below the dogs. 1,200 runs of corner tosses keep their feet above the line.
+- Automated: typecheck, lint, 3,988 tests; 25 sessions of today's room as on `main`; 1,000 pairs of robot sessions with everything on.
+- Not settled: two readings just over one robot rule's limit in the wider room (seeds 70249 and 70773, a gesture waiting its turn), and one long wait of both dogs by the water (seed 70178).
+- Emulated: none. Real device: none.
+- For January: the room's answers as layout fields, in a contract pull request of its own.
+
+### 2026-12-31 · Keep the January set steady on release day, and wait for the save before a reload ([#181](https://github.com/eatduckart/ninchendogs/pull/181), `83751bc`)
+
+**Notes of the January set (G14, G15).** Trying the set, going back to today and entering dev mode wait for the save before the game loads again, and the tests hold on the day the four switches are decided.
+- Automated: typecheck, lint, 3,995 tests, Playwright on the built bundle.
+- Real device: none.
+
 ### 2026-12-31 · Try the January set with one tap in dev mode ([#179](https://github.com/eatduckart/ninchendogs/pull/179), `38ab0a4`)
 
 **One tap for the January set (G14, G15).** Dev mode's Gates tab turns the wallet, the shop, arranging and the wider room on together, and "Back to today" off again, with everything earned, bought and placed kept. The robot player and the night play the same set as `jan3`.
