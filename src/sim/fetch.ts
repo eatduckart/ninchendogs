@@ -353,11 +353,15 @@ export function toyContact(env: PlanEnv, d: Draft, gesture: 'pickup' | 'drop', p
     // The pickup answers every waiting request right at contact, even between retries.
     scratch.toys[r.toy] = { ...toy, heldBy: dog.id, pos: mouth, ...(toy.asked ? { asked: null } : {}) };
     d.holding = r.toy;
-    d.routine = r.attend && dog.mind.closeUntil !== undefined
-      ? { kind: 'attend', until: dog.mind.closeUntil, game: r.tossed === true }
-      : r.toPlayer
-        ? { ...r, stage: 'carry', stageUntil: 0 }
-        : { ...r, stage: 'slip', points: [slipPoint(env, pos)], leg: 0, stageUntil: 0 };
+    const { attend, ...game } = r, until = dog.mind.closeUntil ?? 0;
+    if (attend && until > now) {
+      d.routine = { kind: 'attend', until };
+      d.heldGame = r.tossed === true;
+    } else {
+      d.routine = r.toPlayer
+        ? { ...game, stage: 'carry', stageUntil: 0 }
+        : { ...game, stage: 'slip', points: [slipPoint(env, pos)], leg: 0, stageUntil: 0 };
+    }
     emit(env, { kind: 'pickup', dog: dog.id, toy: r.toy });
     return;
   }
@@ -367,15 +371,13 @@ export function toyContact(env: PlanEnv, d: Draft, gesture: 'pickup' | 'drop', p
   if (toy) scratch.toys[held] = { ...toy, heldBy: null, inFlight: null, pos: setDownSpot(pos, heading, pack, held, env) };
   d.holding = null;
   emit(env, { kind: 'drop', dog: dog.id, toy: held });
-  const game = r.kind === 'toy' && r.toy === held ? r.tossed === true : r.kind === 'attend' ? r.game : undefined;
+  // The game with this toy, whatever the dog has turned to since a visit met it (Mind.heldGame).
+  const game = r.kind === 'toy' && r.toy === held ? r.tossed === true : d.heldGame;
+  d.heldGame = undefined;
   if (game === undefined) return;
   recordCare(scratch, dog.id, 'play', game);
   d.wants = easeWant(d.wants, 'play', DROP_PLAY_EASE);
-  if (r.kind !== 'toy') {
-    // The visit goes on. This game is over.
-    if (r.kind === 'attend') d.routine = { kind: 'attend', until: r.until };
-    return;
-  }
+  if (r.kind !== 'toy' || r.toy !== held) return;
   if (r.toPlayer) {
     d.attentive = Math.min(1, d.attentive + FETCH_BOOST);
     d.moodHold = { mood: 'proud', until: now + 3 };

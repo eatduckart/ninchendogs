@@ -703,6 +703,8 @@ export function createGame(deps: GameDeps): Game {
     const now = hud.peek();
     if (arranging.open || !closeUpOn(ctx.features) || now.phase !== 'ready' || now.tossViewActive || now.closeUp === dog || !ctx.packs.has(dog)) return;
     roomStrokes?.setCloseUp(true);
+    // Moving over from the other dog ends that visit, as Back does.
+    if (now.closeUp) visitOver();
     easingBack = false;
     cameCloserAt = frameTime;
     closeTouchAt = curr.t;

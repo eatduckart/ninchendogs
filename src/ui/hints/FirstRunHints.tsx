@@ -1,5 +1,5 @@
 import type { RefObject } from 'preact';
-import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { en as s } from '../../strings/en';
 import { useUi } from '../context';
 import { CARE_OPEN_ICON } from '../icons';
@@ -61,11 +61,16 @@ export function ReturnHint({ paused }: { readonly paused: boolean }) {
   const { env, announce } = useUi();
   const [store] = useState(() => createOnceStore(env.storage));
   const [shown, setShown] = useState(() => !store.has(RETURN_HINT));
+  const said = useRef(false);
   useEffect(() => {
     if (!shown || paused) return;
-    store.add(RETURN_HINT);
-    announce(s.hud.closeUpReturn);
-    const timer = env.setTimeout(() => setShown(false), HINT_SHOWN_MS);
+    if (!said.current) announce(s.hud.closeUpReturn);
+    said.current = true;
+    // Only once it has been there for its time has it been seen.
+    const timer = env.setTimeout(() => {
+      store.add(RETURN_HINT);
+      setShown(false);
+    }, HINT_SHOWN_MS);
     return () => env.clearTimeout(timer);
   }, [shown, paused, store, env, announce]);
   if (!shown) return null;

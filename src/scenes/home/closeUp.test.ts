@@ -285,6 +285,30 @@ describe('coming closer in the room', () => {
     expect(angle).toBeGreaterThan(-50 * Math.PI / 180);
   });
 
+  it.each([
+    [0.5, -0.5, -0.5, -1, 0.45, 0.24], [0.5, 0, -0.2, 1, 0.35, 0.23], [0.375, -0.33, -0.2, 1, 0.45, 0.27], [0.375, 0, -0.5, -1, 0.45, 0.25],
+  ])('goes over to the side it has chosen, without turning back part-way as the companion shifts a little (%f m, %f, %f)', (heightM, x, z, side, ahead, across) => {
+    const pack = DOG_PACKS.find(p => p.model.heightM === heightM)!, near = DOG_PACKS.find(p => p !== pack)!;
+    const dog = { x, z, y: 0, heading: 0, height: heightM, radius: pack.radius, reach: headReach(pack), id: pack.id };
+    const hud = { heightPx: 844, topPx: 12, bottomPx: 104 }, dt = 1 / 60;
+    const camera = createCloseUpCamera();
+    const draw = (over: number) => {
+      const other = { x: x + side * over, z: z + ahead, y: 0, heading: -side * 1.5, height: near.model.heightM, radius: near.radius, reach: headReach(near) };
+      camera.step(closeUpFit(dog, HOME, hud), camera.visit(dog, HOME, hud, [dog, other], dt), dt, false, dog.id);
+      return camera.sideStep.angle;
+    };
+    for (let i = 0; i < 120; i++) draw(-0.5 + i * (across + 0.5) / 120);
+    const first = draw(across);
+    let last = first, travelled = 0;
+    for (let i = 0; i < 240; i++) {
+      const now = draw(across + 0.012 * Math.sin(3 * Math.PI * i * dt));
+      travelled += Math.abs(now - last);
+      last = now;
+    }
+    // It may follow that small shift, or change over once. Turning back on the way took twice the travel.
+    expect((travelled - Math.abs(last - first)) * 180 / Math.PI).toBeLessThan(60);
+  });
+
   it('keeps a free player line and stays inside the room near either wall', () => {
     for (const sign of [-1, 1]) for (const pack of DOG_PACKS) {
       const near = DOG_PACKS.find(p => p !== pack)!;

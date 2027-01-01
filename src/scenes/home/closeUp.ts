@@ -270,6 +270,8 @@ export function createCloseUpCamera() {
   let settled = false;
   let aimWeight = 0;
   let aside = 0, turnRate = 0;
+  /** The way last chosen past a companion, kept until it is over there or nobody is in the way. */
+  let chosen = 0;
   return {
     get busy() { return busy; },
     get sideStep(): SideStep { return { angle: aside, rate: turnRate }; },
@@ -278,7 +280,8 @@ export function createCloseUpCamera() {
     visit(dog: CloseUpSubject & { readonly id?: DogId }, layout: HomeLayout, hud: CameraHud | undefined,
       subjects: readonly CloseUpSubject[], dt: number): CameraFit {
       const entering = !lastClose || lastSubject !== dog.id;
-      const goal = stepAside(dog, layout, subjects, entering ? 0 : aside);
+      const goal = stepAside(dog, layout, subjects, entering ? 0 : chosen || aside);
+      chosen = goal;
       if (entering || (Math.abs(goal - aside) < 0.0001 && Math.abs(turnRate) < 0.001)) {
         aside = goal;
         turnRate = 0;

@@ -416,9 +416,11 @@ function build(
   let wagPhase = 0;
   let roomWag: ReturnType<typeof createRoomWag> | undefined;
   let seat = 0;
-  const closeWag = createCloseWag();
+  let closeWag = createCloseWag();
   /** 0 in the room .. 1 once the camera is close to this dog (ActorFrame.near), eased. */
   let near = 0;
+  /** How far the body goes over to the side by its height just now, seen from near. */
+  let leanOver = 0;
   let bouncePhase = (seed % 997) / 997;
   let placed = false;
   /** Where the gaze was last aimed (a direction on the floor plane from the dog), and how long since it turned to something new. */
@@ -619,6 +621,7 @@ function build(
       mood = placed ? dampChannels(mood, target, frame.wallDt) : target;
       updateLean(state, frame.hand, frame.wallDt);
       near = placed ? near + ((frame.near ? 1 : 0) - near) * (1 - Math.exp(-NEAR_RATE * frame.wallDt)) : frame.near ? 1 : 0;
+      if (!frame.near && near < 1e-3) near = 0;
       const channels = withLean(mood, leanState, near);
       const close = closeWag.step(frame, channels);
       if (debugPlay || debugMood) roomWag = undefined;
@@ -632,7 +635,15 @@ function build(
       seat = placed ? easeSeat(seat, seatedNow, frame.wallDt) : seatedNow ? 1 : 0;
       const tailChannels = seatedTail(tail, seat, pack.seatedTailGain);
       wagPhase = (wagPhase + frame.wallDt * 2 * Math.PI * MOOD_RANGE.wagHz * (frame.reducedMotion ? 0.6 : 1)) % (2 * Math.PI * 1000);
-      lean.rotation.z = -leanState.side * LEAN_ROLL * (1 + NEAR_LEAN * near) * leanState.amount * (frame.reducedMotion ? 0.5 : 1) + close.sway;
+      const roll = -leanState.side * LEAN_ROLL * (1 + NEAR_LEAN * near) * leanState.amount * (frame.reducedMotion ? 0.5 : 1) + close.sway;
+      // Across the room the whole dog turns a little about the floor. From near that would take the outer paws a
+      // centimetre under it, so there the body goes over by its height instead, and what is on the floor stays there.
+      lean.rotation.z = roll * (1 - near);
+      const over = Math.tan(roll * near);
+      if (over !== leanOver) {
+        leanOver = over;
+        lean.setPreTransformMatrix(Matrix.FromValues(1, 0, 0, 0, -over, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1));
+      }
       // A springy mood bobs the standing body a little; it settles while the dog sits or rests.
       bouncePhase = (bouncePhase + frame.wallDt * MOOD_RANGE.bounceHz) % 1;
       const spring = MOOD_RANGE.bounce * pack.model.heightM;
@@ -661,6 +672,7 @@ function build(
     hide() {
       root.setEnabled(false);
       roomWag = undefined;
+      closeWag = createCloseWag();
       placed = false;
       lastFace = null;
       lastYaw = null;

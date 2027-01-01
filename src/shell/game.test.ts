@@ -1680,6 +1680,18 @@ describe('the running game', () => {
       }
     });
 
+    it('moves the stay over with the view', async () => {
+      const h = await close();
+      const stays = () => ['dog-a', 'dog-b'].filter((id) => (h.game.dev.world().dogs[id] as SimDog).mind.closeUntil !== undefined);
+      h.tap('dog-a');
+      h.play(1);
+      expect(stays()).toEqual(['dog-a']);
+      h.tap('dog-b');
+      h.play(0.1);
+      expect(h.subject()).toBe('dog-b');
+      expect(stays()).toEqual(['dog-b']);
+    });
+
     it('asks for the stay again when a stroke begins there after the dog has gone on with its day', async () => {
       const h = await close();
       h.tap('dog-a');

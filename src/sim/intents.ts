@@ -337,7 +337,7 @@ function pawGrumble(e: IntentEnv, dog: SimDog, strokeCounted: boolean, close: bo
   const r = visit.routine ?? dog.mind.routine;
   const atEase = r.kind === 'idle' || r.kind === 'sniff' || r.kind === 'look' || r.kind === 'watch' ||
     // (With the toy of a game still in its mouth it sets that down first, as in the room.)
-    (r.kind === 'attend' && r.game === undefined) || (r.kind === 'player' && r.stage === 'stay');
+    (r.kind === 'attend' && dog.holding === null) || (r.kind === 'player' && r.stage === 'stay');
   const tuck: Partial<Mind> = atEase && stablePosture(dog) === 'stand'
     ? { routine: { kind: 'rest', posture: 'sit', goal: null, facing: headingTo(dog.pos, viewerFrom(ctx.layout.player)), hold: 4, settledAt: null, until: now + 8 } satisfies Routine }
     : {};

@@ -120,6 +120,26 @@ for (const [i, pack] of DOG_PACKS.entries()) {
     });
   });
 
+  it(`brings nothing of an earlier wag along when it comes home again · pack ${i + 1}`, async () => {
+    const camera = new Vector3(0, 0.667, 1.65), pose = { x: 0, z: 0, heading: 0, speed: 0 };
+    const stroked: DogState = {
+      ...home.dogs[pack.id], pos: pose, heading: 0, speed: 0, posture: 'stand', action: 'idle',
+      posturePhase: null, actionStartedAt: 0, lookAt: 'player', holding: null, petting: { region: 'back', since: 1 },
+    };
+    await withRig(pack, (_, actor, draw) => {
+      let time = 1;
+      const at = (near: boolean) => {
+        time += SIM_DT;
+        return draw({ state: near ? stroked : { ...stroked, petting: null }, simDt: SIM_DT, wallDt: SIM_DT, simTime: time, camera, lookTarget: camera, pose, hand: null,
+          reducedMotion: false, ...(near && { near, stroke: { strokeSpeed: 80, source: 'pointer' as const } }) }, false, !near);
+      };
+      for (let k = 0; k < 6 * SIM_HZ; k++) at(true);
+      actor.hide();
+      const back = at(false);
+      expect(back.total).toBe(back.base);
+    });
+  });
+
   it.each([['this dog', true], ['the other dog', false]] as const)(`carries the wag of the room on as the camera comes close to %s · pack ${i + 1}`, async (_, near) => {
     const camera = new Vector3(0, 0.667, 1.65), pose = { x: 0, z: 0, heading: 0, speed: 0 };
     const stand: DogState = {
