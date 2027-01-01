@@ -181,7 +181,7 @@ Mixed case only. No all-caps, no letter-spaced capitals, no handwriting face.
   skull, heart-crack, thermometer, bandage, warning triangles, or hearts that drain.
 - Neutral verbs that fit: utensils (food), droplets (water), hand-heart (pet), mic (voice),
   shower-head or bath (washing, January), disc-3 (disc), trophy, medal or ribbon (contests),
-  shopping-bag or store (shop), coins (currency, named at G14), gift, map or route (walks),
+  shopping-bag or store (shop), coins (dollars, the owner's name at G14), gift, map or route (walks),
   settings.
 - On the room use `SceneGlyphButton` with a 26 px Settings gear and a 34 px helping
   hand for Care. Give each button an accessible name and matching title from
@@ -254,8 +254,9 @@ Rules:
   the drawer and any caption.
 - **The shop** (G14, provisional and off by default). With `economy.wallet` and
   `economy.shop` both on, Shop comes last in the Care drawer and opens a sheet. The balance
-  shows only in the sheet. Nothing prompts, marks or counts down to a purchase. Buy asks once,
-  and an accepted piece closes the sheet. One caption says it is in storage once the device
+  shows only in the sheet. It is called dollars, in words and with no sign ("You have 10
+  dollars", "1 dollar"), and one line says they come from caring for the dogs.
+  Nothing prompts, marks or counts down to a purchase. Buy asks once, and an accepted piece closes the sheet. One caption says it is in storage once the device
   holds it, and only in the visit it was bought in. While this visit is not reaching the
   device, or a retry is already in line, the caption comes at once. The storage notice speaks
   for that. With `home.arrange` on as well, the piece comes to hand in the arranging tray as

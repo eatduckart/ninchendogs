@@ -97,9 +97,12 @@ export function ShopSheet({ visit, rows, balance: amount, onBuy, onClose, return
 
   return (
     <BottomSheet title={text.title} closeLabel={text.close} onClose={onClose} returnFocus={returnFocus}>
-      {balance === null
-        ? <p class="nd-status">{text.balanceNotReady}</p>
-        : <p class="nd-shop-balance nd-minor">{text.balance(balance)}</p>}
+      <div class="nd-shop-top">
+        {balance === null
+          ? <p class="nd-status">{text.balanceNotReady}</p>
+          : <p class="nd-shop-balance nd-minor">{text.balance(balance)}</p>}
+        <p class="nd-helper">{text.source}</p>
+      </div>
       {declined.value && <p class="nd-status">{text.changed}</p>}
       <ul ref={list} class="nd-shop" role="list"
         onKeyDown={event => {

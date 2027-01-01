@@ -1052,6 +1052,7 @@ svg { flex: none; }
   font-variant-numeric: tabular-nums;
 }
 
+.nd-shop-top { display: flex; flex: none; flex-direction: column; gap: 0.25rem; }
 .nd-shop { container-type: inline-size; }
 .nd-shop > li {
   display: grid;
