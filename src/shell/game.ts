@@ -68,7 +68,7 @@ const ROOM_LOOK_MS = 500;
 const DEFAULT_TOY: ToyId = 'ball';
 /** A pet from a button (keyboard, switch access) is one slow stroke along the back this long. */
 const BUTTON_PET_MS = 1500;
-/** How soon after coming closer a tap beside the dog counts as the way back. */
+/** How soon after coming closer a tap beside the dog counts as the way back, and one on the other dog as moving over. */
 const CAME_CLOSER_MS = 600;
 /** G20: both of its options bring the camera closer. */
 const closeUpOn = (features: GameFeatures | undefined): boolean => (features?.['home.closeUp'] ?? 'room') !== 'room';

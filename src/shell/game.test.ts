@@ -1706,9 +1706,12 @@ describe('the running game', () => {
       h.play(0.1);
       expect(stay()).toBeGreaterThan(19);
       h.play(15);
+      vi.mocked(sim.stepWorld).mockClear();
       h.stroke('dog-a', 'start');
       h.play(0.1);
       expect(stay()).toBeGreaterThan(19);
+      // The stay the tap began is still on, so the stroke alone renews it.
+      expect(sentIntents().map((i) => i.kind)).toEqual(['pet']);
       expect(h.subject()).toBe('dog-a');
     });
 

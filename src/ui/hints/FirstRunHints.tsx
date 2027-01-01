@@ -66,9 +66,13 @@ export function ReturnHint({ paused }: { readonly paused: boolean }) {
   const [shown, setShown] = useState(() => !store.has(RETURN_HINT));
   const left = useRef(HINT_SHOWN_MS);
   useEffect(() => {
-    if (!shown || paused) return;
-    if (!said.current) announce(s.hud.closeUpReturn);
+    if (!shown || paused || said.current) return;
     said.current = true;
+    announce(s.hud.closeUpReturn);
+  }, [shown, paused, announce, said]);
+  // A hidden page can come to rest before an ordinary effect is undone. So its time stops as the page is drawn hidden.
+  useLayoutEffect(() => {
+    if (!shown || paused) return;
     const from = env.now();
     // Only once it has been there for its time has it been seen.
     const timer = env.setTimeout(() => {
@@ -79,7 +83,7 @@ export function ReturnHint({ paused }: { readonly paused: boolean }) {
       env.clearTimeout(timer);
       left.current = Math.max(0, left.current - (env.now() - from));
     };
-  }, [shown, paused, store, env, announce, said]);
+  }, [shown, paused, store, env]);
   if (!shown) return null;
   return <div class="nd-hint-slot"><p class="nd-hint" aria-hidden="true">{s.hud.closeUpReturn}</p></div>;
 }

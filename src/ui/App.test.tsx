@@ -89,9 +89,12 @@ describe('a closer look', () => {
   /** The page out of sight while `run` goes on. */
   const hiddenFor = (run: () => void) => {
     const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
-    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
-    run();
-    hidden.mockRestore();
+    try {
+      act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+      run();
+    } finally {
+      hidden.mockRestore();
+    }
     act(() => { document.dispatchEvent(new Event('visibilitychange')); });
   };
 
@@ -248,6 +251,27 @@ describe('a closer look', () => {
     m.advance(HINT_SHOWN_MS / 2);
     hiddenFor(() => { m.advance(HINT_SHOWN_MS); });
     m.advance(HINT_SHOWN_MS / 2);
+    expect(line()).toBeUndefined();
+  });
+
+  test('the line about the way back stops its time as the page hides, before the page can come to rest', async () => {
+    const m = mount({ hud: close });
+    const line = () => m.host.querySelector('.nd-hint')?.textContent;
+    m.advance(1000);
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      // As a browser does it: the page is drawn again at once, and there is no next frame to run anything after it.
+      document.dispatchEvent(new Event('visibilitychange'));
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      m.advance(HINT_SHOWN_MS * 2);
+      expect(line()).toBe(en.hud.closeUpReturn);
+    } finally {
+      hidden.mockRestore();
+    }
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    m.advance(HINT_SHOWN_MS - 1100);
+    expect(line()).toBe(en.hud.closeUpReturn);
+    m.advance(200);
     expect(line()).toBeUndefined();
   });
 

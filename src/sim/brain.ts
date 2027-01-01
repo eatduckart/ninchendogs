@@ -378,6 +378,10 @@ const LET_BE_LOOK_S = 4;
 const BACK_TO_VIEWER_RAD = (110 * Math.PI) / 180;
 const SIDE_ON_RAD = (80 * Math.PI) / 180;
 
+/**
+ * Staying by the player after a close visit began, also while the rest of its stay runs out after the view has gone
+ * back: the others still leave it its place. Only `betweenThem` asks whether the visit itself goes on.
+ */
 function visiting(dog: SimDog, now: number): boolean {
   const r = dog.mind.routine;
   return (r.kind === 'attend' && r.until > now) || sitsDuringVisit(dog, now);
