@@ -6,6 +6,7 @@ import { viewerPoint } from './plan';
 import type { SimDog } from './state';
 import { fakeContext } from './testing';
 import { SIM_HZ, type DogState, type Intent, type World } from './types';
+import { endVisit } from './routines';
 import { createWorld, stepWorld } from './world';
 
 /**
@@ -116,6 +117,25 @@ describe('coming closer to a dog with something already on its mind', () => {
         expect(mindOf(w, dog).routine.kind, `seed ${seed}`).not.toBe('attend');
         expect(mindOf(w, dog).closeUntil ?? 0, `seed ${seed}`).toBeLessThanOrEqual(w.t);
       }
+    }
+  }, 60_000);
+
+  it('meets a stroke in the room as the room does, straight after the visit too', () => {
+    for (const dog of roster) for (const gap of [0.1, 5, 15]) for (let seed = 1; seed <= 10; seed++) {
+      let w = createWorld(ctx, { seed, roster });
+      for (let i = 0; i < 12.1 * SIM_HZ; i++) w = stepWorld(w, i === 0 ? hello(w) : visit(dog, i - 10 * SIM_HZ), ctx);
+      const stay = mindOf(w, dog).routine;
+      w = endVisit(w);
+      // What is left of its stay runs out by itself.
+      expect(mindOf(w, dog).routine).toBe(stay);
+      for (let i = 0; i < gap * SIM_HZ; i++) w = stepWorld(w, [], ctx);
+      for (let i = 0; i <= 2 * SIM_HZ; i++) {
+        w = stepWorld(w, visit(dog, i).filter((intent) => intent.kind === 'pet'), ctx);
+        const { routine, closeUntil } = mindOf(w, dog);
+        expect(closeUntil, `seed ${seed}`).toBeUndefined();
+        if (routine.kind === 'attend' && stay.kind === 'attend') expect(routine.until, `seed ${seed}`).toBe(stay.until);
+      }
+      expect(endVisit(w)).toBe(w);
     }
   }, 60_000);
 

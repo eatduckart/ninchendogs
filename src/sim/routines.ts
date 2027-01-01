@@ -13,7 +13,7 @@ import { reachablePoint, settlePoint } from './navigation';
 import { besidePlayer, settledAtWater, startFood, startLook, startPlayer, startToy, startWater, TRAVEL_S } from './plan';
 import { nextRandom, pickWeighted, randomRange } from './rng';
 import type { Mind, Routine, SimDog } from './state';
-import type { BowlState, Posture, ToyState, Vec2 } from './types';
+import type { BowlState, Posture, ToyState, Vec2, World } from './types';
 import { SLEEPY_AT } from './mood';
 import { NOTICE_AT } from './wants';
 
@@ -54,6 +54,22 @@ export function settleWithPlayer(dog: SimDog, now: number): Partial<Mind> {
   // The game with a toy already in its mouth ends with the visit, and still counts.
   const game = dog.holding === null ? undefined : r.kind === 'toy' && r.toy === dog.holding ? r.tossed === true : r.kind === 'attend' ? r.game : undefined;
   return { closeUntil, routine: { kind: 'attend', until: closeUntil, ...(game !== undefined && { game }) } };
+}
+
+/**
+ * The camera has gone back to the room. What is left of a stay runs out by itself; a later hand is met as in the room,
+ * and no longer begins or carries on a stay.
+ */
+export function endVisit(world: World): World {
+  const dogs = Object.values(world.dogs) as SimDog[];
+  if (dogs.every((dog) => dog.mind.closeUntil === undefined)) return world;
+  return {
+    ...world,
+    dogs: Object.fromEntries(dogs.map((dog) => {
+      const { closeUntil, tuckedTouch: _, ...mind } = dog.mind;
+      return [dog.id, closeUntil === undefined ? dog : { ...dog, mind }];
+    })),
+  };
 }
 
 export interface RoutineEnv {

@@ -31,9 +31,8 @@ import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { arrange, buildLayout, validate, type Company } from '../scenes/home/arrangement';
 import { homeFor } from '../scenes/home/roomSize';
 import { ITEM_IDS, MAX_OWNED, type Arrangement } from '../game/items';
-import { createWorld, occupants, relayout, SIM_HZ, stepWorld } from '../sim';
+import { CLOSE_STAY_S, createWorld, endVisit, occupants, relayout, SIM_HZ, stepWorld } from '../sim';
 import { mindReadout } from '../sim/readout';
-import { CLOSE_STAY_S } from '../sim/routines';
 import { usableCamera } from '../sim/tossPath';
 import type { Intent, SimContext, TossCamera, Vec2, World } from '../sim/types';
 import { createCaptionReader, stepCaption, type CaptionOptions, type StepCaption } from '../strings/captions';
@@ -712,10 +711,17 @@ export function createGame(deps: GameDeps): Game {
     intents.push({ kind: 'attend', dog });
   }
 
+  /** The visit is over for the dogs too, also one that would only begin with the next step. */
+  function visitOver(): void {
+    intents = intents.filter((intent) => intent.kind !== 'attend');
+    curr = endVisit(curr);
+  }
+
   function leaveCloseUp(): void {
     if (!hud.peek().closeUp) return;
     roomStrokes?.setCloseUp(false);
     easingBack = true;
+    visitOver();
     setHud({ closeUp: null });
   }
 
@@ -781,6 +787,7 @@ export function createGame(deps: GameDeps): Game {
     } catch {
       loaded = null;
     }
+    visitOver();
     setHud({ phase: 'retry', closeUp: null });
   }
 

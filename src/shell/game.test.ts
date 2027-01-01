@@ -21,6 +21,7 @@ import * as sim from '../sim';
 import { fakePack } from '../sim/testing';
 import { PIECES, type Arrangement } from '../game/items';
 import { usableCamera } from '../sim/tossPath';
+import type { SimDog } from '../sim/state';
 import type { DogState, Intent, SimContext, ToyState, World } from '../sim/types';
 import { en } from '../strings/en';
 import type { ArrangeStep, HudModel } from '../ui/types';
@@ -1655,6 +1656,26 @@ describe('the running game', () => {
       h.play(1);
       h.tap('dog-b');
       expect(h.subject()).toBe('dog-b');
+    });
+
+    it('ends the visit for the dog too, whichever way the camera leaves', async () => {
+      const h = await close();
+      const visited = () => Object.values(h.game.dev.world().dogs).some((d) => (d as SimDog).mind.closeUntil !== undefined);
+      for (const leave of [h.beside, () => h.game.actions.leaveCloseUp(), () => h.game.actions.tossToy('ball')]) {
+        h.tap('dog-a');
+        h.play(1);
+        expect(visited()).toBe(true);
+        leave();
+        h.play(0.1);
+        expect(h.subject()).toBeNull();
+        expect(visited()).toBe(false);
+        // Nor does a tap answered in the very same instant begin one.
+        h.tap('dog-a');
+        h.game.actions.leaveCloseUp();
+        h.play(0.1);
+        expect(visited()).toBe(false);
+        h.play(12);
+      }
     });
 
     it('asks for the stay again when a stroke begins there after the dog has gone on with its day', async () => {
