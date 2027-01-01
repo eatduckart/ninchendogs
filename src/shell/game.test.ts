@@ -585,6 +585,30 @@ describe('the running game', () => {
       h.play(0.2);
       return h;
     }
+
+    it('opening it goes back from a close view first, and a tap on a dog meanwhile stays in the room', async () => {
+      setGateOverride('home.closeUp', 'close-up');
+      const h = await arranging();
+      h.session.active().update((save) => addPiece(save, 'linen-box', 4, 1_000));
+      h.play(0.2);
+      const [, target, sink] = vi.mocked(attachGestures).mock.calls.at(-1)!;
+      sink({ kind: 'tap-dog', dog: 'dog-a' });
+      expect(h.hud.value.closeUp).toBe('dog-a');
+      // Beside the dog no piece of the room answers, only the way back.
+      created[0].view.pick = () => ({ kind: 'prop', prop: 'toy-basket', at: HERE });
+      expect(target.pick(1, 1)).toEqual({ kind: 'floor', at: lastCtx().layout.player });
+      expect(created[0].view.pickPiece).not.toHaveBeenCalled();
+      h.game.actions.arrange!({ kind: 'open' });
+      expect(h.hud.value.arranging).toBeTruthy();
+      expect(h.hud.value.closeUp).toBeNull();
+      sink({ kind: 'tap-dog', dog: 'dog-a' });
+      h.game.actions.pet('dog-b');
+      h.play(0.1);
+      expect(h.hud.value.closeUp).toBeNull();
+      h.game.actions.arrange!({ kind: 'done' });
+      sink({ kind: 'tap-dog', dog: 'dog-a' });
+      expect(h.hud.value.closeUp).toBe('dog-a');
+    });
     /** A tap on the scene: the press asks what is there, the lift sends the tap. */
     function tap(h: Harness, on: ReturnType<NonNullable<GameView['pickPiece']>>) {
       vi.mocked(created.at(-1)!.view.pickPiece!).mockReturnValueOnce(on);
@@ -1665,6 +1689,37 @@ describe('the running game', () => {
       ready = true;
       h.play(0.1);
       expect(sentIntents().filter((i) => i.kind === 'toss-toy')).toHaveLength(1);
+    });
+
+    it('waits with the phone held sideways or the page hidden, and is still there afterwards', async () => {
+      const h = await close();
+      h.tap('dog-a');
+      h.play(1);
+      const { t } = h.game.dev.world();
+      h.game.setPaused(true);
+      h.play(3);
+      h.game.setPaused(false);
+      expect(h.game.dev.world().t).toBe(t);
+      h.play(0.1);
+      expect(h.subject()).toBe('dog-a');
+      expect(vi.mocked(h.view.render).mock.calls.at(-1)?.[3]).toBe('dog-a');
+    });
+
+    it('tells the view how the hand strokes, only while it is down', async () => {
+      const h = await close();
+      const seen = () => vi.mocked(h.view.render).mock.calls.at(-1)?.[4];
+      h.tap('dog-a');
+      h.play(0.1);
+      expect(seen()).toBeUndefined();
+      h.stroke('dog-a', 'start');
+      h.play(0.1);
+      expect(seen()).toEqual({ strokeSpeed: 80, source: 'pointer' });
+      h.stroke('dog-a', 'end');
+      h.play(0.1);
+      expect(seen()).toBeUndefined();
+      h.game.actions.pet('dog-a');
+      h.play(0.1);
+      expect(seen()?.source).toBe('key');
     });
 
     it('goes back when who is home changes, and when the graphics go away', async () => {
