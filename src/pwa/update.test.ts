@@ -15,6 +15,7 @@ class FakePage extends EventTarget {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -31,7 +32,8 @@ async function waitingUpdate() {
   const check = vi.fn<Parameters<typeof flow.setBeforeUpdate>[0]>(async () => ({ ok: true }));
   flow.setBeforeUpdate(check);
   options.onNeedRefresh?.();
-  return { ...flow, activate, check, reload, switched: () => options.onNeedReload?.() };
+  return { ...flow, activate, check, reload, switched: () => options.onNeedReload?.(),
+    registered: (registration: ServiceWorkerRegistration) => options.onRegisteredSW?.('/sw.js', registration) };
 }
 
 describe('the update flow', () => {
@@ -151,6 +153,98 @@ describe('the update flow', () => {
     expect(reload).not.toHaveBeenCalled();
     expect(await applyUpdate()).toEqual({ status: 'applied' });
     expect(activate).toHaveBeenCalledOnce();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  describe('on a page no worker looks after, as on a very first visit', () => {
+    /** The worker that waits. The page has no worker to change, so no change is ever announced. */
+    class FakeWorker extends EventTarget {
+      state: ServiceWorkerState = 'installed';
+      to(state: ServiceWorkerState) {
+        this.state = state;
+        this.dispatchEvent(new Event('statechange'));
+      }
+    }
+    async function firstVisit() {
+      const flow = await waitingUpdate();
+      const worker = new FakeWorker();
+      const registration = { waiting: worker as FakeWorker | null, active: null as FakeWorker | null, update: async () => {} };
+      flow.registered(registration as unknown as ServiceWorkerRegistration);
+      return { ...flow, worker, registration };
+    }
+
+    it('reloads once the new version is in place, after the save is confirmed again', async () => {
+      const { applyUpdate, activate, check, reload, updateReady, worker } = await firstVisit();
+      const pending = applyUpdate();
+      await vi.waitFor(() => expect(activate).toHaveBeenCalledOnce());
+      worker.to('activating');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(reload).not.toHaveBeenCalled();
+      worker.to('activated');
+      expect(await pending).toEqual({ status: 'applied' });
+      expect(check).toHaveBeenCalledTimes(2);
+      expect(reload).toHaveBeenCalledOnce();
+      expect(updateReady.value).toBe(false);
+      expect(await applyUpdate()).toEqual({ status: 'idle' });
+      expect(reload).toHaveBeenCalledOnce();
+    });
+
+    it('stays while the visit is not saved, then goes at the next tap without activating twice', async () => {
+      const { applyUpdate, activate, check, reload, worker } = await firstVisit();
+      check.mockResolvedValueOnce({ ok: false, reason: 'unavailable' });
+      expect(await applyUpdate()).toEqual({ status: 'blocked', reason: 'unavailable' });
+      expect(activate).not.toHaveBeenCalled();
+      const pending = applyUpdate();
+      await vi.waitFor(() => expect(activate).toHaveBeenCalledOnce());
+      check.mockResolvedValueOnce({ ok: false, reason: 'failed' });
+      worker.to('activated');
+      expect(await pending).toEqual({ status: 'blocked', reason: 'failed' });
+      expect(reload).not.toHaveBeenCalled();
+      expect(await applyUpdate()).toEqual({ status: 'applied' });
+      expect(activate).toHaveBeenCalledOnce();
+      expect(reload).toHaveBeenCalledOnce();
+    });
+
+    it('reloads at the tap when another tab has already put the new version in place', async () => {
+      const { applyUpdate, reload, registration, worker } = await firstVisit();
+      registration.active = worker;
+      registration.waiting = null;
+      worker.to('activated');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(reload).not.toHaveBeenCalled();
+      expect(await applyUpdate()).toEqual({ status: 'applied' });
+      expect(reload).toHaveBeenCalledOnce();
+    });
+
+    it('a version that comes into place after the wait never reloads by itself', async () => {
+      const { applyUpdate, ACTIVATION_TIMEOUT_MS, reload, registration, worker } = await firstVisit();
+      vi.useFakeTimers();
+      const pending = applyUpdate();
+      await vi.advanceTimersByTimeAsync(ACTIVATION_TIMEOUT_MS);
+      expect(await pending).toEqual({ status: 'blocked', reason: 'update' });
+      registration.active = worker;
+      registration.waiting = null;
+      worker.to('activated');
+      await vi.advanceTimersByTimeAsync(1);
+      expect(reload).not.toHaveBeenCalled();
+      expect(await applyUpdate()).toEqual({ status: 'applied' });
+      expect(reload).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('a page with a worker still waits for the change of worker itself', async () => {
+    vi.stubGlobal('navigator', { serviceWorker: { controller: {} } });
+    const { applyUpdate, activate, registered, reload, switched } = await waitingUpdate();
+    const worker = Object.assign(new EventTarget(), { state: 'installed' });
+    registered({ waiting: worker, active: null, update: async () => {} } as unknown as ServiceWorkerRegistration);
+    const pending = applyUpdate();
+    await vi.waitFor(() => expect(activate).toHaveBeenCalledOnce());
+    worker.state = 'activated';
+    worker.dispatchEvent(new Event('statechange'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(reload).not.toHaveBeenCalled();
+    switched();
+    expect(await pending).toEqual({ status: 'applied' });
     expect(reload).toHaveBeenCalledOnce();
   });
 
