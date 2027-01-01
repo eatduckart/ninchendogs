@@ -22,9 +22,9 @@ import { createWorld, stepWorld } from './world';
 const on = { 'home.arrange': 'on' } as const;
 const owned = Object.fromEntries(ITEM_IDS.map((id) => [id, { count: 3 }]));
 
-/** Plays the robot's session while pieces come out, move, turn and go back into storage. */
+/** In the usual room, which every plan below is built on: plays the robot's session while pieces come out, move, turn and go back into storage. */
 function rearranged(seed: number, seconds: number, every: number) {
-  const home = robotHome(seed, { ...switchesFor('today', seed).values, 'home.arrange': 'off' });
+  const home = robotHome(seed, { ...switchesFor('today', seed).values, 'home.arrange': 'off', 'home.room': 'today' });
   let ctx: SimContext = { ...home.ctx, features: { ...home.ctx.features, ...on } };
   const play = robotPlayer(seed, ctx, home.roster), watch = watchRules();
   const { draw, pick } = draws(seed, 'robot:rearranging');
@@ -56,7 +56,7 @@ function rearranged(seed: number, seconds: number, every: number) {
     world = next;
     save = after;
   }
-  return { changes, waits, findings: watch.findings, world, lines: report({ seed, switches: 'today', seconds, findings: watch.findings, world }) };
+  return { changes, waits, findings: watch.findings, world, lines: report({ seed, switches: 'december', seconds, findings: watch.findings, world }) };
 }
 
 describe('changing the floor plan while play goes on', () => {

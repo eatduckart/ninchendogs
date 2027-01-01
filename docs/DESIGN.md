@@ -234,7 +234,7 @@ styles to devices with hover. The place for Wardrobe is a separate choice in G20
 |---|---|
 | How wants show | **Nothing on screen.** No chips, name pills or Pet buttons on the home: the dogs show what they would like through how they behave, with an occasional soft caption. Tapping a dog opens nothing; the dog notices the player in the world (since 2026-12-17) |
 | Where outfits live | **Wardrobe in Settings.** Each dog at home with outfits has its mark, name and the choices "Follow the seasons", "No outfit" and its own outfits. |
-| Care controls | **One Care button** opens Food, Water, Toy and Call. Food and Toy replace the four buttons with Back and the choices. Choosing one closes the drawer. |
+| Care controls | **One Care button** opens Food, Water, Toy and Call, then Shop, with Room before it once the player owns a piece. Food and Toy replace these buttons with Back and the choices. Choosing one closes the drawer. |
 | Navigation | **Labelled bottom tabs, only once other places exist.** None exist yet, so there is no tab bar |
 
 On the home screen: the wordmark and Settings at the top, an occasional first-run hint, the
@@ -250,7 +250,7 @@ Rules:
   over, as it always did.
 - **The Care drawer** uses one row at ordinary text size, with up to six choices from 320 px
   wide, and wraps for larger text.
-  Back comes first. Back or Escape brings the four buttons back. Keep both dogs clear of
+  Back comes first. Back or Escape brings the drawer's buttons back. Keep both dogs clear of
   the drawer and any caption.
 - **The shop** (G14, decided on 2026-12-31 for January 3). With `economy.wallet` and
   `economy.shop` both on, Shop comes last in the Care drawer and opens a sheet. The balance

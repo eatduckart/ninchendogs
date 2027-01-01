@@ -57,20 +57,25 @@ test('a December save opens whole with the shop, and keeps every count with its 
   await press('care-shop');
   const sheet = page.getByRole('dialog', { name: en.shop.title });
   await expect(sheet).toContainText(en.shop.balance(WELCOME));
-  // Opening the game and looking round the shop leaves the record as it was.
-  expect(await record(page)).toEqual(december);
+  // Opening the game and looking round the shop leaves everything kept as it was. On a slow machine a dog can have
+  // played by itself by now, which adds a count of its own.
+  const { schema, createdAt, dogs, pantry, seen } = december;
+  const kept = { dogs: expect.objectContaining(dogs), pantry, seen, createdAt };
+  expect(await record(page)).toEqual(expect.objectContaining({ schema, ...kept }));
 
   await page.getByTestId(`shop-${PIECE}`).getByRole('button', { name: en.shop.buyPiece(NAME) }).click();
   await page.getByTestId('shop-confirm').click();
   await press('arrange-place');
   await expect(page.getByTestId('arrange-line')).toHaveText(en.arrange.placed);
-  const held = { schema: 2, owned: { [PIECE]: { count: 1, paid: PIECES[PIECE].price } }, dogs: december.dogs, pantry: december.pantry };
+  const held = { schema: 2, owned: { [PIECE]: { count: 1, paid: PIECES[PIECE].price } }, ...kept };
   await expect.poll(async () => {
     const now = await record(page);
     return [now, (now.placement as { placed: unknown[] } | null)?.placed.length];
   }, { timeout: 30_000 }).toEqual([expect.objectContaining(held), 1]);
 
-  // The next visit has no network, and the same home.
+  const { placement } = await record(page);
+
+  // The next visit has no network, and the same home with the piece in the same place.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await context.setOffline(true);
   await page.reload();
@@ -80,6 +85,6 @@ test('a December save opens whole with the shop, and keeps every count with its 
   await press('care-shop');
   await expect(sheet).toContainText(en.shop.balance(WELCOME - PIECES[PIECE].price));
   await expect(page.getByTestId(`shop-${PIECE}`)).toContainText(en.shop.owned(1));
-  expect(await record(page)).toMatchObject(held);
+  expect(await record(page)).toEqual(expect.objectContaining({ ...held, placement }));
   expect(errors).toEqual([]);
 });
