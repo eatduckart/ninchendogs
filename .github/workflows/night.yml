@@ -31,16 +31,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
-      # Each home is worth its own answer. The January set is a wider room, most often with pieces in it.
+      # Each home is worth its own answer. Today's is the January one: a wider room, most often with pieces in it.
       fail-fast: false
       matrix:
         include:
           - { lane: 0, name: today, switches: today, session: 600, file: src/sim/robot.test.ts }
-          - { lane: 1, name: the January set, switches: jan3, session: 600, file: src/sim/robot.test.ts }
+          - { lane: 1, name: the home before January, switches: december, session: 600, file: src/sim/robot.test.ts }
           - { lane: 2, name: every release switch, switches: all, session: 600, file: src/sim/robot.test.ts }
           - { lane: 3, name: one switch at a time, switches: each, session: 600, file: src/sim/robot.test.ts }
-          - { lane: 4, name: four hours at a time, switches: 'today,jan3,all', session: 14400, file: src/sim/robot.test.ts }
-          - { lane: 5, name: through the shell, switches: 'today,jan3,all,each', session: 600, file: src/shell/robot.test.ts }
+          - { lane: 4, name: four hours at a time, switches: 'today,december,all', session: 14400, file: src/sim/robot.test.ts }
+          - { lane: 5, name: through the shell, switches: 'today,december,all,each', session: 600, file: src/shell/robot.test.ts }
     defaults:
       run:
         shell: bash

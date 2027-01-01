@@ -2400,6 +2400,39 @@ describe('the running game', () => {
       });
     });
 
+    it('opens everyone up awake in the wider room, whoever slept in a bed of the usual one, with the welcome dollars', async () => {
+      const visit = async (defaults: Parameters<typeof useSetDefaults>[0]) => {
+        useSetDefaults(defaults);
+        const store = await openSaveStore('main', writer);
+        const h = await harness({}, { store, arrangement: () => savedRoom(store.current()) });
+        h.play(0.1);
+        return { h, store, layout: vi.mocked(sim.stepWorld).mock.calls.at(-1)![2].layout };
+      };
+      // December's home, left with a dog asleep in the far bed.
+      const before = await visit({});
+      before.store.update((save) => applyEvents(save, [{ kind: 'care', dog: 'dog-a', what: 'pet' }], 1_000));
+      expect((await before.store.flushDurable()).ok).toBe(true);
+      const bed = before.layout.spots['bed-2']!;
+      const real = vi.mocked(sim.stepWorld).getMockImplementation() as typeof sim.stepWorld;
+      vi.mocked(sim.stepWorld).mockImplementationOnce((w, intents, ctx) => {
+        const next = real(w, intents, ctx), dog = next.dogs['dog-a']!;
+        return { ...next, dogs: { ...next.dogs, 'dog-a': { ...dog, pos: { x: bed.x, z: bed.z }, posture: 'lie', mood: 'sleepy' } } };
+      });
+      before.h.play(0.05);
+
+      // The update loads the page again. Only the save comes along, and it knows nothing of a pose or a place.
+      const after = await visit(RELEASE_SET);
+      expect(after.h.hud.peek().shop).toMatchObject({ balance: 10 });
+      expect(after.layout.roomHalfWidth).toBe(2);
+      expect(after.store.current()).toMatchObject({ schema: 1, dogs: { 'dog-a': { pets: 1 } } });
+      for (const dog of Object.values(after.h.game.dev.world().dogs)) {
+        expect(dog!.posture).toBe('stand');
+        expect(Math.abs(dog!.pos.x)).toBeLessThan(after.layout.roomHalfWidth);
+      }
+      after.h.play(3);
+      for (const dog of Object.values(after.h.game.dev.world().dogs)) expect(dog!.posture).not.toBe('lie');
+    });
+
     it('keeps what is earned, bought and placed through a visit without it, for the January set to show again', async () => {
       const at = async (set: boolean) => {
         expect(applyChoices(set ? RELEASE_SET : {})).toBe(true);

@@ -37,6 +37,10 @@ export type Switches = Readonly<Record<string, string>>;
 
 const settled = GATE_SWITCHES.map(({ key }) => [key, gateValue(key, false)] as const);
 const TODAY: Switches = Object.fromEntries(settled);
+/** The home before the January set was decided on (2026-12-31): the usual room, no shop and nothing to arrange. */
+const DECEMBER: Switches = {
+  ...TODAY, 'economy.wallet': 'off', 'economy.shop': 'off', 'home.arrange': 'off', 'home.room': 'today',
+};
 
 /** Every option of every open switch that is not today's, as `key=option`. */
 export const SINGLES: readonly string[] = GATE_SWITCHES.filter((s) => !s.decided)
@@ -46,13 +50,13 @@ export const SINGLES: readonly string[] = GATE_SWITCHES.filter((s) => !s.decided
 function choice(name: string): Switches {
   const [key, option] = name.split('=') as [string, string | undefined];
   if (option === undefined || !GATE_SWITCHES.some((s) => s.key === key && s.options.some((o) => o.id === option))) {
-    throw new Error(`Unknown switch set: ${name}. Use today, jan3, all, each or key=option, joined with + to add to a set.`);
+    throw new Error(`Unknown switch set: ${name}. Use today, december, jan3, all, each or key=option, joined with + to add to a set.`);
   }
   return { [key]: option };
 }
 
 /**
- * `today`, `jan3` (the January set), `all` (every release switch on), `each` (one switch, a new one each seed) or
+ * `today`, `december` (today's game before the January set), `jan3` (the January set), `all` (every release switch on), `each` (one switch, a new one each seed) or
  * `key=option`. A choice joined on with + goes on top of the set before it, as in `all+home.room=today`.
  */
 export function switchesFor(name: string, seed: number): { readonly name: string; readonly values: Switches } {
@@ -60,6 +64,7 @@ export function switchesFor(name: string, seed: number): { readonly name: string
   if (plus > 0) return { name, values: { ...switchesFor(name.slice(0, plus), seed).values, ...choice(name.slice(plus + 1)) } };
   if (name === 'each') return switchesFor(SINGLES[seed % SINGLES.length] as string, seed);
   if (name === 'today') return { name, values: TODAY };
+  if (name === 'december') return { name, values: DECEMBER };
   if (name === 'jan3') return { name, values: { ...TODAY, ...RELEASE_SET } };
   if (name === 'all') return { name, values: { ...TODAY, ...Object.fromEntries(RELEASE_SWITCHES.map((s) => [s.key, s.recommended])) } };
   return { name, values: { ...TODAY, ...choice(name) } };

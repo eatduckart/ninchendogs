@@ -351,7 +351,7 @@ async function playSeed(seed: number, switches: string | RoomCase, seconds: numb
 }
 
 describe.skipIf(ROBOT_SEED !== undefined)('a short run through the shell', () => {
-  it.each([[1, 'today'], [2, 'jan3'], [3, 'all'], [4, 'each'], [5, 'today'], [6, 'jan3'], [7, 'all'], [8, 'each']] as const)('keeps the rules from seed %i with switches %s', async (seed, switches) => {
+  it.each([[1, 'today'], [2, 'december'], [3, 'all'], [4, 'each'], [5, 'today'], [6, 'december'], [7, 'all'], [8, 'each']] as const)('keeps the rules from seed %i with switches %s', async (seed, switches) => {
     stage.drawn = 0;
     expect((await playSeed(seed, switches, 180)).lines).toEqual([]);
     expect(stage.drawn).toBeGreaterThan(5000);

@@ -428,6 +428,7 @@ describe('dev tools', () => {
     expect(document.getElementById('dev-tabpanel')?.textContent).toContain('Back to today keeps all of it');
     expect(document.getElementById('dev-tabpanel')?.textContent).toContain('The sandbox is not kept');
     expect(line()).toBe("This device is set to today's game.");
+    expect(document.getElementById('dev-tabpanel')?.textContent?.includes("All of it is part of today's game now")).toBe(status === 'today');
 
     const unrelated = GATE_SWITCHES.find((sw) => !(sw.key in RELEASE_SET) && sw.options.length > 1)!;
     const other = unrelated.options.find((o) => o.id !== today[unrelated.key])!;

@@ -252,7 +252,7 @@ Rules:
   wide, and wraps for larger text.
   Back comes first. Back or Escape brings the four buttons back. Keep both dogs clear of
   the drawer and any caption.
-- **The shop** (G14, provisional and off by default). With `economy.wallet` and
+- **The shop** (G14, decided on 2026-12-31 for January 3). With `economy.wallet` and
   `economy.shop` both on, Shop comes last in the Care drawer and opens a sheet. The balance
   shows only in the sheet. It is called dollars, in words and with no sign ("You have 10
   dollars", "1 dollar"), and one line says they come from caring for the dogs.
@@ -266,7 +266,7 @@ Rules:
   biscuit together. Each dog keeps its own meal routine. A pour into a full bowl adds
   “Fresh water is in the bowl.” even with sound off. An awake dog free to look can glance
   at the bowl for up to 1.5 seconds. Let naps and drinks continue.
-- **Arranging the room** (G15, `home.arrange`, off until the owner's answer). The way in is
+- **Arranging the room** (G15, `home.arrange`, decided on 2026-12-31 for January 3). The way in is
   Room in the Care drawer, before Shop, shown once the player owns a piece. Screen readers
   hear "Arrange the room". A piece just bought opens it too. A tray takes Care's place and
   keeps one height, so the room keeps still under a finger. Tap a piece, then a square. Previous, Next and Place here do the same without a pointer. Turn, Put
