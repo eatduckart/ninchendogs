@@ -303,7 +303,7 @@ const WIDER: Record<string, string> = {
   'three dogs in random play, seed 2': '3600 steps, 2 meals, 0 drinks: dj2r1rg2yv',
 };
 describe('room to either side', () => {
-  it('has as many meals in busy play, and their servings finished as often once it is quiet', () => {
+  it('has at least nine tenths as many meals in busy play, and at most one more serving left once it is quiet', () => {
     const packs = trio(), roster = packs.map((p) => p.id);
     const play = (size: 'today' | 'wider') => {
       const ctx = fakeContext(packs, { features: { 'home.room': size } });

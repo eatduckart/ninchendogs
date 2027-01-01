@@ -23,8 +23,8 @@
  * drags a toy; once a toss is asked for the camera comes to rest where it is, and it holds that view
  * until the toy is down. Then it follows the dogs again as usual. It never stops dead: a hold that
  * finds it moving brakes within its calm bound. A hold gives way when a dog reaches the edge of the
- * picture, and on a screen wider than tall a little before it at the bottom (WIDE_FLOOR): the follow
- * goes on at its calm pace until every dog is well inside again. A fold or rotation while a toy flies cuts to the
+ * picture, and on a screen wider than tall a little before it at the bottom (WIDE_FLOOR, or in the
+ * wider room WIDER_ROOM_FLOOR): the follow goes on at its calm pace until every dog is well inside again. A fold or rotation while a toy flies cuts to the
  * whole floor of the new shape, so wherever the toy was going stays in view. (It can also ease out to
  * the whole floor, CameraFrame.widen: the toss view until 2026-12-31, and since then for arranging the room.)
  *
@@ -662,6 +662,11 @@ export function roomFraming(near: CameraFit, far: CameraFit, aspect: number, lay
  * is judged in, sim/tossPath FRAME, and the robot player's own view keep FOLLOW's edge.)
  */
 export const WIDE_FLOOR = 0.02;
+/**
+ * The same in the wider room, where a dog can trot further before the view has started back. With WIDE_FLOOR, 10 of
+ * 720 runs of corner tosses there took a dog's feet past 0.87 of the height, 0.881 at most; with this none (2026-12-31).
+ */
+export const WIDER_ROOM_FLOOR = 0.03;
 
 /** Closer to the goal than this (and slower), an eased value has arrived. */
 const SETTLED_EPS = 1e-4;
@@ -788,8 +793,8 @@ export interface CameraFrame {
    * whole-floor framing of the new shape, so wherever the toy was going stays in view.
    *
    * The dogs come first: once one of them reaches the follow's own safe edge, the hold gives way. That
-   * is FOLLOW.safe (controls that grow do not count), and on a screen wider than tall WIDE_FLOOR sooner
-   * at the bottom while the controls there have their usual size. The view follows on within the usual
+   * is FOLLOW.safe (controls that grow do not count), and on a screen wider than tall WIDE_FLOOR
+   * (in the wider room WIDER_ROOM_FLOOR) sooner at the bottom while the controls there have their usual size. The view follows on within the usual
    * calm bounds, with every dog and the `landing` places in it and never nearer, until it rests; then
    * it holds there.
    */
@@ -882,10 +887,11 @@ function zoomRates(near: CameraFit, far: CameraFit, aspect: number, layout: Home
  * change (a new screen shape) is a cut.
  */
 export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDirector {
-  /** The same follow on a wide screen (WIDE_FLOOR). */
-  const onWide: FollowOptions = {
-    ...options, safe: { ...options.safe, bottom: options.safe.bottom - WIDE_FLOOR }, lowLine: options.lowLine - WIDE_FLOOR,
-  };
+  /** The same follow on a wide screen, in the usual room and in the wider one. */
+  const withFloor = (more: number): FollowOptions => ({
+    ...options, safe: { ...options.safe, bottom: options.safe.bottom - more }, lowLine: options.lowLine - more,
+  });
+  const onWideToday = withFloor(WIDE_FLOOR), onWideWider = withFloor(WIDER_ROOM_FLOOR);
   let snapNext = true;
   let zoom: Eased = { value: 1, velocity: 0 };
   let slide: Eased = { value: 0, velocity: 0 };
@@ -971,6 +977,7 @@ export function createCameraDirector(options: FollowOptions = FOLLOW): CameraDir
       }
       const { near, far, room, reach } = fitsFor(a, frame.layout);
       const wide = a > 1;
+      const onWide = isWiderRoom(frame.layout) ? onWideWider : onWideToday;
       // Measured at the bottom alone: a notice or the Pet and Call keys along the top leave this floor
       // be, and controls taller than usual at the bottom already keep more of it clear.
       const follows = wide && bounds.safe.bottom > onWide.safe.bottom ? onWide : options;

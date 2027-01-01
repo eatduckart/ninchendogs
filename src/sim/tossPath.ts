@@ -1024,7 +1024,8 @@ export function rollBack(from: Vec2, to: Vec2, scene: TossScene): number | null 
  * clear, nor one outside the frame while one inside is clear; among the rest, the landing nearest the
  * asked-for spot, preferring floor in front of the dogs, floor no dog turns its back to watch, a lower
  * arc and the middle of the bottom edge. In the wider room, a turn to watch a toss from the hand
- * favours a path into plain view. The button can use a low lob or a roll along the floor.
+ * favours a path into plain view, for a drag only while that lands about as near (LOB_FURTHER_M).
+ * The button can use a low lob or a roll along the floor.
  * For a drag, keep looking for a lob even if a nearer spot allows a roll or slide.
  * Null when no way is clear.
  */
@@ -1058,10 +1059,20 @@ export function tossPath(requested: Vec2, radius: number, layout: HomeLayout, bo
   if (!flight || (isWiderRoom(layout) && !plain(flight) &&
     bodies.some((b) => b.watches && Math.abs(angleDelta(b.heading, headingTo(b.pos, flight.to))) > WATCH_YAW_RAD))) {
     const rises = options.dragged ? FLOOR_LOBS_M : undefined;
-    return floorRoll(requested, radius, scene, undefined, rises) ?? flight;
+    const lower = floorRoll(requested, radius, scene, undefined, rises);
+    // A dragged toy goes where the player let go of it: never much further off for the sake of the view.
+    if (lower && flight && options.dragged && distance(lower.to, requested) > distance(flight.to, requested) + LOB_FURTHER_M) return flight;
+    return lower ?? flight;
   }
   return flight;
 }
+
+/**
+ * A dragged toy's low lob into view may land this much further from where the player let go than its clear flight,
+ * one square of the floor. In play on a phone (200 seeds, 2026-12-31) 193 of 243 lobs did. The other 50 landed 1.3 m
+ * off on average where the flight landed 0.6 m off, and dogs turned in time for the flight at least as often.
+ */
+const LOB_FURTHER_M = 0.3;
 
 /** How far a toy lying in view may first roll along the floor before it hops from there (rollAside), nearest first. */
 const ASIDE_ROLLS_M = [0.25, 0.45] as const;

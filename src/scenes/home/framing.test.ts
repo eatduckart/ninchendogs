@@ -173,14 +173,19 @@ describe.each(['today', 'wider'] as const)('the follow camera in the %s room', (
 
   it.each(SCREENS)('keeps both dogs on screen and above the Care button, calmly, through long, busy and quiet stretches on %i x %i', (w, h) => {
     const runs: [number, Kind][] = [[3, 'quiet'], [4, 'sleepy'], [5, 'play'], [7, 'sleepy'], [12, 'play'], [21, 'corners'], [26, 'corners']];
-    // Of seeds 1 to 40, those that took a dog's feet past the line below on a wide screen (2026-12-31).
-    if (w > h) for (const seed of [1, 3, 5, 7, 8, 12, 16, 24, 29, 31, 35]) runs.push([seed, 'corners']);
+    // Of seeds 1 to 40, those that took a dog's feet past the line below on a wide screen, and of 1 to 240 the
+    // three that did in the wider room until it kept a floor of its own (camera.ts WIDER_ROOM_FLOOR, 2026-12-31).
+    if (w > h) for (const seed of [1, 3, 5, 7, 8, 12, 16, 24, 29, 31, 35, 61, 112, 162]) runs.push([seed, 'corners']);
+    // A quiet stretch in which a dog's body went past the side edge for 0.1 to 0.2 s on narrow phones, while the view
+    // of the wider room began to widen no sooner than in the usual one (camera.ts reaimZoom, 2026-12-31).
+    if (size === 'wider') runs.push([15, 'quiet']);
     for (const [seed, kind] of runs) {
       const { off, heldOff, what, napped, fastest, jolt, lowest, heldLowest } = run(ctx, w, h, seed, kind, false, 150);
       const label = `seed ${seed}, ${kind}`;
       if (kind === 'sleepy') expect(napped, `${label}: the dogs nap in their spots`).toBeGreaterThan(5);
       expect(off, `${label}: ${what.join('; ')}`).toBe(0);
-      // Held for a toss: 0 s in 45 of these 46 runs and 0.2 s in one, with toys thrown every few seconds (2026-12-31).
+      // Held for a toss: 0 s in 49 of the 52 corner runs in the two rooms and 0.2 to 0.3 s in three, with toys
+      // thrown every few seconds (2026-12-31).
       expect(heldOff, `${label}, while a toss holds the view`).toBeLessThan(0.3);
       // The dogs' feet stay clear of the Care button (a hair of give while the view catches up).
       expect(lowest, label).toBeLessThan(FOLLOW.safe.bottom + 0.01);
@@ -191,7 +196,7 @@ describe.each(['today', 'wider'] as const)('the follow camera in the %s room', (
       expect(fastest, label).toBeLessThan(3.6);
       expect(jolt, label).toBeLessThan(0.25);
     }
-    // (Seven stretches of 150 s of the whole sim, eighteen on the wide screen: given time when the machine runs every suite at once.)
+    // (Seven or eight stretches of 150 s of the whole sim, up to twenty-two on the wide screen: given time when the machine runs every suite at once.)
   }, 120_000);
 
   it.each(SCREENS)('keeps both dogs on screen with reduced motion on, without moving by itself, on %i x %i', (w, h) => {

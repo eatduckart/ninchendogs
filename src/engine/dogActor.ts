@@ -64,7 +64,7 @@ export interface ActorFrame {
   readonly reducedMotion: boolean;
   /** World point the dog attends to, or null to relax the gaze. */
   readonly lookTarget: Vector3 | null;
-  /** The wider plan gives a dog longer to approach a toy after it lands. */
+  /** The wider plan. There a dog walking along with its eyes on a toy keeps the level of its face with its gaze (look.ts separateAim). */
   readonly widerRoom?: boolean;
   /** Last touch point on this dog while it is being petted. */
   readonly hand: Vector3 | null;
