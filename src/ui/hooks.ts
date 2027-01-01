@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { UiEnv } from './env';
 
 /** Phones held sideways: a coarse pointer and a short screen. An unfolded Fold is never short. */
@@ -40,7 +40,8 @@ const extraStep = { tidy: undefined as number | undefined, leaving: false, next:
 export function useBackGesture(win: Window, open: boolean, onBack: () => void): void {
   const back = useRef(onBack);
   back.current = onBack;
-  useEffect(() => {
+  // In the very draw that opens it: a frame later, a way back in between would leave the page.
+  useLayoutEffect(() => {
     if (!open) return;
     const { history } = win;
     let here = false;

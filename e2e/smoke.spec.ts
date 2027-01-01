@@ -333,8 +333,7 @@ test('with the close view on, a tap comes closer to that dog, and a tap beside i
     await expect(page.getByTestId('care-open')).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
   await expect(back).toHaveCount(0);
-  // The extra history step is tidied away a moment later. (Coming closer at that very instant and stepping back at once
-  // can take two steps back, never one out of the page: src/ui/hooks.ts.)
+  // The extra history step is tidied away a moment later (src/ui/hooks.ts).
   await expect.poll(() => page.evaluate(() => !!(history.state as { ndLayer?: boolean } | null)?.ndLayer), { timeout: 10_000 }).toBe(false);
 
   await comeCloser();
