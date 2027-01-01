@@ -243,6 +243,34 @@ describe('coming closer to a dog with something already on its mind', () => {
     expect(mindOf(endVisit(w), start.dog).routine).not.toHaveProperty('attend');
   });
 
+  it('the mark of a game ends with the errand when the toy is not taken up', () => {
+    const onItsWay = (w: World, id: string) => { const r = mindOf(w, id).routine; return r.kind === 'toy' && r.stage === 'chase' && !w.toys.ball?.inFlight; };
+    const start = fetchedBy(21, 'close-up', onItsWay)!, { dog, on } = start, other = roster.find((id) => id !== dog)!;
+    const met = stepWorld(start.w, near(dog), on);
+    expect(mindOf(met, dog).metGame).toEqual({ toy: 'ball', tossed: true });
+    // The other dog takes the toy.
+    const taken: World = { ...met, toys: { ...met.toys, ball: { ...met.toys.ball!, heldBy: other } }, dogs: { ...met.dogs, [other]: { ...met.dogs[other]!, holding: 'ball' } } };
+    // It is called over.
+    for (const [w, first] of [[taken, []], [met, [{ kind: 'call', dog }]]] as [World, Intent[]][]) {
+      const after = stepWorld(w, first, on);
+      expect(mindOf(after, dog).routine.kind).not.toBe('toy');
+      expect(mindOf(after, dog).metGame).toBeUndefined();
+    }
+  });
+
+  it('a throw waiting for the dog does not count with another toy it sets down first', () => {
+    const start = fetchedBy(21, 'close-up', (w, id) => { const r = mindOf(w, id).routine; return r.kind === 'toy' && r.stage === 'chase' && !w.toys.ball?.inFlight; })!;
+    const { dog, on } = start, d = start.w.dogs[dog]!;
+    let w: World = { ...start.w, dogs: { ...start.w.dogs, [dog]: { ...d, holding: 'rope' } }, toys: { ...start.w.toys, rope: { pos: d.pos, heldBy: dog, inFlight: null } } };
+    const plays: string[] = [];
+    for (let i = 0; i < 25 * SIM_HZ && !plays.includes('ball'); i++) {
+      w = stepWorld(w, i === 0 ? near(dog) : [], on);
+      const down = w.events.find((e) => e.kind === 'drop' && e.dog === dog);
+      if (w.playerCareKinds?.some((k) => k.dog === dog && k.what === 'play')) plays.push(down?.kind === 'drop' ? down.toy : 'none');
+    }
+    expect(plays).toEqual(['ball']);
+  });
+
   it('keeps no mark of a game in the room', () => {
     for (let seed = 21; seed <= 24; seed++) {
       const start = fetchedBy(seed, 'room');
@@ -317,6 +345,27 @@ describe('coming closer to a dog with something already on its mind', () => {
       longest = Math.max(longest, between);
     }
     expect(longest / SIM_HZ).toBeLessThan(6);
+  });
+
+  it('the other dog stays where it is once the visit is over, though the dog visited still rests there', () => {
+    const [dog, other] = [roster[1]!, roster[0]!];
+    const play = (over: boolean) => {
+      let w = createWorld(ctx, { seed: 42, roster });
+      w = { ...w, toys: {}, dogs: { ...w.dogs,
+        [dog]: { ...w.dogs[dog]!, pos: { x: 0.45, z: -0.55 }, heading: -0.4 },
+        [other]: { ...(w.dogs[other] as SimDog), pos: { x: 0.38, z: 0.3 }, heading: 0, mind: { ...mindOf(w, other), routine: { kind: 'idle', until: 60 } } } as SimDog } };
+      w = stepWorld(w, [{ kind: 'tap-dog', dog }, { kind: 'attend', dog }], ctx);
+      if (over) w = endVisit(w);
+      let asked = false;
+      for (let t = 0; t < 4 * SIM_HZ; t++) {
+        w = stepWorld(w, [], ctx);
+        asked ||= mindOf(w, other).routine.kind === 'space';
+      }
+      expect(mindOf(w, dog).routine.kind).toBe('attend');
+      return asked;
+    };
+    expect(play(false)).toBe(true);
+    expect(play(true)).toBe(false);
   });
 
   it('keeps room for both whole bodies through sixty visits, from the moment they are clear of each other', () => {

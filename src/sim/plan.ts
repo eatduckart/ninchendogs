@@ -27,7 +27,7 @@ export interface Draft {
   ateServing: boolean;
   holding: ToyId | null;
   /** Mind.metGame, as it will be. */
-  metGame?: boolean | undefined;
+  metGame?: Mind['metGame'];
 }
 
 /** World-level state shared by every dog during one step. */
