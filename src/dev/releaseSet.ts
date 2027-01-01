@@ -2,9 +2,9 @@ import { isLiveHost } from '../config/firebase';
 import { gatesEverChosen, gateValue, setGateOverride, type GameFeatures } from '../config/gates';
 
 /**
- * The switches that are candidates for the January release (gates G14 and G15): one tap in the Gates
- * tab, or a first entry into dev mode away from the family site, turns on exactly these. It is a way
- * to try them together on a phone and decides nothing.
+ * The switches of the January release (gates G14 and G15): one tap in the Gates tab, or a first entry
+ * into dev mode away from the family site, turns on exactly these. They are decided on since
+ * 2026-12-31, so the set and today's game are the same until the next candidates take their place.
  *
  * With the wallet and the shop on, a device's save takes its second shape once something is earned,
  * bought or placed. Going back to today keeps all of that in the save.
@@ -12,7 +12,8 @@ import { gatesEverChosen, gateValue, setGateOverride, type GameFeatures } from '
  * When a feature that changes something behind its switch reaches main, add its key here with the
  * option to try, in the same pull request. The type accepts only keys and options that
  * RELEASE_SWITCHES holds. A feature that is held back is simply not listed, and once an answer is
- * recorded as decided its line can go.
+ * recorded as decided its line can go. These lines stay through the January clean-up, as their other
+ * options do: the tests and the robot player read the set from here.
  */
 export const RELEASE_SET = {
   'economy.wallet': 'on',

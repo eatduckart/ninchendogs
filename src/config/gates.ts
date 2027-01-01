@@ -148,36 +148,47 @@ export const RELEASE_SWITCHES = [
     decided: 'local-clock',
   },
   {
+    // Decided 2026-12-31, after the owner played the January set on a phone ("Throw and january set
+    // is good"): https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8270085219
+    // Off stays listed, so that dev mode can show the home without the shop.
     gate: 'G14', key: 'economy.wallet', label: 'Wallet',
     options: [
       { id: 'off', label: 'Off' },
       { id: 'on', label: 'On' },
     ],
     provisional: 'off', recommended: 'on',
+    decided: 'on',
   },
   {
+    // Decided 2026-12-31 with the January set (see economy.wallet): https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8270085219
     gate: 'G14', key: 'economy.shop', label: 'Shop',
     options: [
       { id: 'off', label: 'Off' },
       { id: 'on', label: 'On' },
     ],
     provisional: 'off', recommended: 'on',
+    decided: 'on',
   },
   {
+    // Decided 2026-12-31 with the January set: 30 cm more on each side. https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8270085219
+    // The usual room stays listed, so that dev mode can show it.
     gate: 'G15', key: 'home.room', label: 'Room size',
     options: [
       { id: 'today', label: 'Usual room' },
       { id: 'wider', label: 'Wider room' },
     ],
     provisional: 'today', recommended: 'wider',
+    decided: 'wider',
   },
   {
+    // Decided 2026-12-31 with the January set: pieces move once one has been bought. https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8270085219
     gate: 'G15', key: 'home.arrange', label: 'Arranging the room',
     options: [
       { id: 'off', label: 'Off' },
       { id: 'on', label: 'On' },
     ],
     provisional: 'off', recommended: 'on',
+    decided: 'on',
   },
   {
     gate: 'G29', key: 'captions.variety', label: 'Caption wording',

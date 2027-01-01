@@ -50,6 +50,12 @@ export function stateOfDevice(): 'today' | 'set' | 'mix' {
   return deviceMatches(RELEASE_SET) ? 'set' : 'mix';
 }
 
+/** Once every part of the set is decided, both buttons lead to the same game. */
+const setIsToday = (): boolean => GATE_SWITCHES.every((sw) => {
+  const part = (RELEASE_SET as Choices)[sw.key];
+  return part === undefined || part === defaultOption(sw);
+});
+
 /** What the tab says while a tap of the two buttons is worked on. */
 const TAP_TEXT = {
   refused: 'This device could not keep that change, so the game was not reloaded.',
@@ -131,6 +137,9 @@ export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
     <>
       <Section title="January set">
         <Note>The shop with its wallet, arranging the room, and the wider room, all at once.</Note>
+        {setIsToday() && (
+          <Note>All of it is part of today's game now. To see the home without the shop, or the usual room, choose Off or Usual room below.</Note>
+        )}
         <p class="dev-note" data-testid="dev-release-state">
           {STATE_TEXT[stateOfDevice()]}
           {hooks && !hooks.playsChoices() && ' The game on screen plays other choices until it is reloaded.'}

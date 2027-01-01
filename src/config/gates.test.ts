@@ -25,6 +25,10 @@ describe('stored gate choices', () => {
     ['home.outside', 'pocket-park', 'painted'],   // G26, 7971646463
     ['care.pour', 'pour', 'instant'],             // G25, 7971646812
     ['play.dragToss', 'drag', 'button'],          // G24, 7995262055
+    ['economy.wallet', 'on', 'off'],              // G14, 8270085219
+    ['economy.shop', 'on', 'off'],                // G14, 8270085219
+    ['home.arrange', 'on', 'off'],                // G15, 8270085219
+    ['home.room', 'wider', 'today'],              // G15, 8270085219
   ] as const)('%s keeps %s in ordinary play and allows %s in dev mode', (key, approved, earlier) => {
     const stored = JSON.stringify({ [key]: earlier });
     vi.stubGlobal('localStorage', { getItem: (name: string) => name === 'ninchendogs.gates.v1' ? stored : null });
