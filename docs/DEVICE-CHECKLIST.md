@@ -269,6 +269,16 @@ Copied from the "Checklist rows" of each merged pull request, newest first. A ro
 gate applies once that gate's choice is accepted; until then the switch stays at today's
 behaviour.
 
+### Open the shop, arranging and the wider room for January 3 ([#184](https://github.com/eatduckart/ninchendogs/pull/184), `71fe53d`)
+
+- [ ] On a phone that has the first family release, open the game and tap Refresh when it offers the new version. Shop is in the Care drawer and the balance is 10 dollars. A copy saved before and one saved after show the same care counts.
+- [ ] Buy a piece and set it down, close the game and open it again with no connection. The piece stands where it was.
+- [ ] Right after the update both dogs come over awake, and the room is the wider one.
+
+### The close camera slows gently to a stop, behind `home.closeUp` (G20) ([#191](https://github.com/eatduckart/ninchendogs/pull/191), `12a7a84`)
+
+- [ ] With "Close-up view" at "Come closer": tap a dog, then tap the other one. The camera comes to rest both times without a small jump at the end.
+
 ### Small notes on the close view settled, behind `home.closeUp` (G20) ([#189](https://github.com/eatduckart/ninchendogs/pull/189), `2bd0985`)
 
 - [ ] With "Close-up view" at "Come closer": stay close for half a minute without touching, then tap the dog in view. It turns to you again.
