@@ -124,3 +124,67 @@ test('an update waits for the player, then shows the new label with the same cou
   await expectLively(later);
   expect(errors).toEqual([]);
 });
+
+/** Resolves once the browser has the next version waiting and the game offers it. */
+async function offered(page: Page) {
+  await page.evaluate(() => navigator.serviceWorker.ready.then((registration) => registration.update()));
+  const offer = page.getByTestId('apply-update');
+  await expect(offer).toBeVisible({ timeout: 60_000 });
+  return offer;
+}
+
+for (const during of ['with a connection', 'with the connection gone at the tap', 'with a second tab open'] as const) {
+  test(`an update during the very first visit loads at one tap, ${during}`, async ({ page, context, site, browserName }) => {
+    const errors = pageErrors(page);
+    await openHome(page, site);
+    await keptForOffline(page);
+    expect(await page.evaluate(() => navigator.serviceWorker.controller), 'no worker looks after a first visit').toBeNull();
+    const other = during === 'with a second tab open' ? await context.newPage() : null;
+    if (other) await openHome(other, site);
+    site.serve(NEXT);
+    const offer = await offered(page);
+    const counted = await careCounted(page, STROKE);
+    let loads = 0;
+    page.on('load', () => { loads += 1; });
+    if (during === 'with the connection gone at the tap') {
+      await site.goOffline();
+      if (browserName === 'chromium') await context.setOffline(true);
+    }
+    const waits = await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting);
+    report(`first visit, ${during}: at the tap the new version ${waits ? 'still waits' : 'is in place already'}`);
+    await afterReload(page, () => offer.tap(), 60_000);
+    await expectHome(page);
+    expect(await versionLabel(page)).toContain(NEXT_LABEL);
+    expectKept(await tally(page), counted);
+    await expect(page.getByTestId('apply-update')).toHaveCount(0);
+    await page.waitForTimeout(3000);
+    expect(loads, 'one tap, one reload').toBe(1);
+    // A second tab plays on until its own player says so.
+    if (other) expect(await versionLabel(other)).not.toContain(NEXT_LABEL);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('Later during the very first visit keeps the page, and the next opening has the new version', async ({ page, site }) => {
+  const errors = pageErrors(page);
+  await openHome(page, site);
+  await keptForOffline(page);
+  site.serve(NEXT);
+  await offered(page);
+  await page.getByTestId('update-dismiss').tap();
+  await expect(page.getByTestId('apply-update')).toHaveCount(0);
+  const counted = await careCounted(page, STROKE);
+  expect(await versionLabel(page)).not.toContain(NEXT_LABEL);
+  await afterReload(page, () => page.reload(), 60_000);
+  await expectHome(page);
+  // The worker may still be waiting for the earlier page. Then the offer is there again, and one tap takes it.
+  if (!(await versionLabel(page)).includes(NEXT_LABEL)) {
+    const offer = page.getByTestId('apply-update');
+    await expect(offer).toBeVisible({ timeout: 60_000 });
+    await afterReload(page, () => offer.tap(), 60_000);
+    await expectHome(page);
+  }
+  expect(await versionLabel(page)).toContain(NEXT_LABEL);
+  expectKept(await tally(page), counted);
+  expect(errors).toEqual([]);
+});
