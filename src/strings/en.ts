@@ -226,7 +226,7 @@ export const en = {
   hud: {
     openSettings: 'Settings',
     closeUpHint: 'Tap a dog for a closer look, or stroke slowly to pet them.',
-    /** Once per device, on the first close visit. */
+    /** On the first close visits of a device, until it has been there for its time once. Read out once per page load. */
     closeUpReturn: 'Tap beside the dog to go back to the room.',
     /** The focus-only Pet and Call buttons for each dog, for players not using touch. */
     dogs: 'Dogs at home',

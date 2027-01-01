@@ -295,7 +295,7 @@ function fromSightline(at: Vec2, visited: Vec2, layout: HomeLayout): number {
 
 /** The dog a close visit is with, when `at` is between it and the player. */
 const betweenThem = (at: Vec2, c: BrainContext): SimDog | null =>
-  c.others.find((o) => visiting(o, c.now) && fromSightline(at, o.pos, c.layout) < IN_THE_WAY_M) ?? null;
+  c.others.find((o) => (o.mind.closeUntil ?? 0) > c.now && visiting(o, c.now) && fromSightline(at, o.pos, c.layout) < IN_THE_WAY_M) ?? null;
 
 /** Somewhere that leaves the player and the dog they are with to each other. */
 const asideOf = (dog: SimDog, visited: SimDog, c: BrainContext): Vec2 | null =>
@@ -378,6 +378,10 @@ const LET_BE_LOOK_S = 4;
 const BACK_TO_VIEWER_RAD = (110 * Math.PI) / 180;
 const SIDE_ON_RAD = (80 * Math.PI) / 180;
 
+/**
+ * Staying by the player after a close visit began, also while the rest of its stay runs out after the view has gone
+ * back: the others still leave it its place. Only `betweenThem` asks whether the visit itself goes on.
+ */
 function visiting(dog: SimDog, now: number): boolean {
   const r = dog.mind.routine;
   return (r.kind === 'attend' && r.until > now) || sitsDuringVisit(dog, now);
@@ -1094,6 +1098,8 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
     nudge = { ...nudge, stage: 'done', until: now + NUDGE_AGAIN_S };
     if (d.routine.kind === 'toy' && d.routine.stage === 'pickup') toyContact(env, d, 'pickup', res.pos, res.heading);
   } else if (res.contact === 'pickup' || res.contact === 'drop') toyContact(env, d, res.contact, res.pos, res.heading);
+  // On its way to a toy and not going after it any more: the game a visit met there is over (Mind.metGame).
+  if (d.metGame && d.holding !== d.metGame.toy && (d.routine.kind !== 'toy' || d.routine.toy !== d.metGame.toy)) d.metGame = undefined;
   // A toy it has just set down is left where it is for a moment (world.ts): it never noses aside what it has just let go of.
   const setDown = carried !== null && d.holding === null ? { toy: carried, at: res.pos, until: now + SET_DOWN_S } : m.setDown && m.setDown.until > now ? m.setDown : null;
   if (d.holding !== null) {

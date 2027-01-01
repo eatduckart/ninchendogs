@@ -126,7 +126,7 @@ function clearWay(
   return left - low >= high - right ? low : high;
 }
 
-/** Crossing over, the camera turns back for a way this short on the side it comes from, never for a degree or two at the limit. */
+/** Changing sides, the camera turns back for a way this short on the side it comes from, never for a degree or two at the limit. */
 const TURN_BACK = 0.96 * MOST_ASIDE;
 
 const stepAside = (...at: Parameters<typeof clearWay>): number => Math.max(-MOST_ASIDE, Math.min(MOST_ASIDE, clearWay(...at)));

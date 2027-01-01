@@ -86,6 +86,17 @@ describe('phases', () => {
 describe('a closer look', () => {
   const room = readyHud([dogChip('a', 'Nova'), dogChip('b', 'Juniper')], { features: { 'home.closeUp': 'close-up' } });
   const close = { ...room, closeUp: 'b' };
+  /** The page out of sight while `run` goes on. */
+  const hiddenFor = (run: () => void) => {
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+      run();
+    } finally {
+      hidden.mockRestore();
+    }
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  };
 
   test('Back replaces room controls, with the selected Pet key and captions still available', () => {
     const m = mount({ hud: { ...close, caption: 'A soft sound.' } });
@@ -215,6 +226,53 @@ describe('a closer look', () => {
     app?.unmount();
     const again = mount({ hud: close, storage });
     expect(again.host.querySelector('.nd-hint')).toBeNull();
+  });
+
+  test('the line about the way back is read out once, and a pause keeps the time it has had', async () => {
+    const m = mount({ hud: close, storage: new MemoryStorage() });
+    const line = () => m.host.querySelector('.nd-hint')?.textContent, live = m.host.querySelector('.nd-sr-only[role="status"]')!;
+    const readOut = async () => { await Promise.resolve(); const text = live.textContent; live.textContent = ''; return text; };
+    expect(await readOut()).toBe(en.hud.closeUpReturn);
+    // Hidden for a while, half-way through.
+    m.advance(HINT_SHOWN_MS / 2);
+    hiddenFor(() => {
+      m.advance(HINT_SHOWN_MS * 2);
+      expect(line()).toBe(en.hud.closeUpReturn);
+    });
+    m.advance(HINT_SHOWN_MS / 2 - 100);
+    expect(line()).toBe(en.hud.closeUpReturn);
+    // Another short visit shows it again, in silence.
+    act(() => { m.hud.value = room; });
+    act(() => { m.hud.value = close; });
+    expect(line()).toBe(en.hud.closeUpReturn);
+    expect(await readOut()).toBe('');
+    act(() => { m.hud.value = room; });
+    act(() => { m.hud.value = close; });
+    m.advance(HINT_SHOWN_MS / 2);
+    hiddenFor(() => { m.advance(HINT_SHOWN_MS); });
+    m.advance(HINT_SHOWN_MS / 2);
+    expect(line()).toBeUndefined();
+  });
+
+  test('the line about the way back stops its time as the page hides, before the page can come to rest', async () => {
+    const m = mount({ hud: close });
+    const line = () => m.host.querySelector('.nd-hint')?.textContent;
+    m.advance(1000);
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      // As a browser does it: the page is drawn again at once, and there is no next frame to run anything after it.
+      document.dispatchEvent(new Event('visibilitychange'));
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      m.advance(HINT_SHOWN_MS * 2);
+      expect(line()).toBe(en.hud.closeUpReturn);
+    } finally {
+      hidden.mockRestore();
+    }
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    m.advance(HINT_SHOWN_MS - 1100);
+    expect(line()).toBe(en.hud.closeUpReturn);
+    m.advance(200);
+    expect(line()).toBeUndefined();
   });
 
   describe("the phone's own way back", () => {

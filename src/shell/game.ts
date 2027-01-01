@@ -68,7 +68,7 @@ const ROOM_LOOK_MS = 500;
 const DEFAULT_TOY: ToyId = 'ball';
 /** A pet from a button (keyboard, switch access) is one slow stroke along the back this long. */
 const BUTTON_PET_MS = 1500;
-/** How soon after coming closer a tap beside the dog counts as the way back. */
+/** How soon after coming closer a tap beside the dog counts as the way back, and one on the other dog as moving over. */
 const CAME_CLOSER_MS = 600;
 /** G20: both of its options bring the camera closer. */
 const closeUpOn = (features: GameFeatures | undefined): boolean => (features?.['home.closeUp'] ?? 'room') !== 'room';
@@ -676,11 +676,14 @@ export function createGame(deps: GameDeps): Game {
       return;
     }
     const subject = hud.peek().closeUp;
-    if (subject && intent.kind === 'tap-floor') {
-      // A tap beside the dog is the way back. A second quick tap of the one that came closer is not: the
-      // dog has moved from under the finger meanwhile.
-      if (frameTime - cameCloserAt >= CAME_CLOSER_MS) leaveCloseUp();
-      return;
+    if (subject && (intent.kind === 'tap-floor' || (intent.kind === 'tap-dog' && intent.dog !== subject))) {
+      // A tap beside the dog is the way back, and one on the other dog moves over. A second quick tap of the one that
+      // came closer is neither: the dog has moved from under the finger meanwhile.
+      if (frameTime - cameCloserAt < CAME_CLOSER_MS) return;
+      if (intent.kind === 'tap-floor') {
+        leaveCloseUp();
+        return;
+      }
     }
     // Strokes are for the dog in view. Only the end of one begun in the room still goes to the other dog.
     if (subject && intent.kind === 'pet' && intent.dog !== subject && intent.phase !== 'end') return;
@@ -695,7 +698,11 @@ export function createGame(deps: GameDeps): Game {
     intents.push(intent);
     // Only a tap comes closer, so nobody is pulled in by accident. (The answer of 2026-12-20 had the start of a stroke do
     // so too; the owner's words of 2026-12-31 speak of tapping. G20's card asks.)
-    if (intent.kind === 'tap-dog') enterCloseUp(intent.dog);
+    if (intent.kind === 'tap-dog' && intent.dog === subject) {
+      // A tap on the dog in view begins its stay again, as a stroke does.
+      intents.push({ kind: 'attend', dog: subject });
+      closeTouchAt = curr.t;
+    } else if (intent.kind === 'tap-dog') enterCloseUp(intent.dog);
   }
 
   /** G20 home.closeUp: the camera comes close to one dog. What the dog is on its way to, it finishes first (sim settleWithPlayer). */

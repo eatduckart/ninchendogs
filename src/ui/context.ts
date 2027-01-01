@@ -16,6 +16,8 @@ export interface Ui extends UiDeps {
   readonly settingsButton: RefObject<HTMLButtonElement>;
   /** Back in a close view (G20), there in place of Settings. */
   readonly closeBack: RefObject<HTMLButtonElement>;
+  /** Whether the way back from a close view has been read out since the page loaded. */
+  readonly wayBackSaid: { current: boolean };
 }
 
 export const UiContext = createContext<Ui | null>(null);

@@ -44,7 +44,7 @@ export function settleWithPlayer(dog: SimDog, now: number): Partial<Mind> {
   const closeUntil = now + CLOSE_STAY_S;
   if (r.kind === 'food' || r.kind === 'water') return { closeUntil };
   // A game counts as its toy is set down, whatever the dog turns to from here on.
-  const met = r.kind === 'toy' ? { metGame: r.tossed === true } : {};
+  const met = r.kind === 'toy' ? { metGame: { toy: r.toy, tossed: r.tossed === true } } : {};
   // It picks the thrown toy up, then comes round to the player with it instead of going off to play.
   if (r.kind === 'toy' && r.tossed && (r.stage === 'chase' || r.stage === 'pickup')) return { closeUntil, ...met, routine: { ...r, attend: true } };
   // Keep the contact cue and reach of a pickup already in motion. The toy
@@ -53,7 +53,7 @@ export function settleWithPlayer(dog: SimDog, now: number): Partial<Mind> {
     return { closeUntil, ...met, routine: { ...r, attend: true } };
   }
   if ((r.kind === 'space' && r.facing !== undefined) || (r.kind === 'player' && r.called && r.stage === 'go')) return { closeUntil };
-  return { closeUntil, ...(dog.holding !== null && met), routine: { kind: 'attend', until: closeUntil } };
+  return { closeUntil, ...(r.kind === 'toy' && dog.holding === r.toy && met), routine: { kind: 'attend', until: closeUntil } };
 }
 
 /**
