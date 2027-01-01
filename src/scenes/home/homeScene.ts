@@ -112,6 +112,8 @@ export interface HomeScene {
    * anywhere otherwise (see frameCamera).
    */
   tossViewReady(): boolean;
+  /** The camera is the room's own: no close view is shown or on its way back. */
+  closeViewDone(): boolean;
   /** Stands the sofa in the room from its model's bytes (part of getting ready). */
   furnish(sofaBytes: ArrayBufferView, signal: AbortSignal): Promise<void>;
   update(frame: HomeFrame): void;
@@ -315,6 +317,7 @@ export function createHomeScene(scene: Scene, opening: HomeLayout, quality: Qual
       step(dt, reduced);
     },
     tossViewReady: () => !closer?.busy && roomReady(),
+    closeViewDone: () => !closer?.busy,
     tossCamera: () => lastRoom ?? tossCameraOf(director, aspect),
     async furnish(sofaBytes, signal) {
       sofa = await placeSofa(scene, sofaBytes, signal, lighting, layout.sofa);

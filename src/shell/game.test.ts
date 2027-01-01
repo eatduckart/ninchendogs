@@ -70,6 +70,7 @@ vi.mock('../engine/gameView', () => ({
       askTossView: vi.fn(),
       setHudInsets: vi.fn(),
       tossViewReady: vi.fn(() => true),
+      closeViewDone: vi.fn(() => true),
       setLayout: vi.fn(),
       markPlaces: vi.fn(),
       pickPiece: vi.fn<NonNullable<GameView['pickPiece']>>(() => ({ piece: null, at: null })),

@@ -380,6 +380,43 @@ describe('the player\'s view, as a toss is sent with it', () => {
     expect(Math.abs(Vector3.TransformCoordinates(edge, view).x)).toBeLessThan(1);
   });
 
+  it.each([true, false])('is done with a close view before the room camera rests, as the dogs walk on (reduced %s)', (reduced) => {
+    silentCanvas();
+    engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' }, undefined, [], closeUp);
+    home.fit(390 / 844);
+    let later = 0;
+    for (let k = 0; k < 12; k++) {
+      const a = { id: 'a', x: -0.8 + (k % 8) * 0.2, y: 0, z: -0.2 + (k % 5) * 0.2, height: 0.4 };
+      const b = { id: 'b', x: 0.9 - (k % 7) * 0.25, y: 0, z: 0.5 - (k % 6) * 0.2, height: 0.5 };
+      /** From the way back on both walk, past each other. */
+      const draw = (walked: number, id?: string) => home.frameCamera(
+        [{ ...a, x: Math.min(1, a.x + walked) }, { ...b, x: Math.max(-1, b.x - walked) }], 1 / 60, reduced, undefined, undefined, id);
+      for (let i = 0; i < 240; i++) draw(0);
+      expect(home.closeViewDone()).toBe(true);
+      for (let i = 0; i < 180; i++) {
+        draw(0, 'a');
+        expect(home.closeViewDone()).toBe(false);
+      }
+      let done = -1, moving = 0;
+      for (let i = 0; i < 240; i++) {
+        draw(i * 0.35 / 60);
+        if (done < 0 && home.closeViewDone()) done = i;
+        // Once the room's own it stays so, at rest or not.
+        if (done >= 0) expect(home.closeViewDone()).toBe(true);
+        if (done >= 0 && !home.tossViewReady()) moving++;
+      }
+      expect(done).toBeGreaterThanOrEqual(0);
+      expect(done).toBeLessThan(2 * 60);
+      if (moving > 60) later++;
+    }
+    // (With reduced motion the room's camera cuts, so it is always at rest.)
+    if (reduced) expect(later).toBe(0);
+    else expect(later).toBeGreaterThan(3);
+  });
+
   it.each([true, false])('frames the pose just drawn through a greeting and Back (reduced %s)', (reduced) => {
     silentCanvas();
     engine = new NullEngine();

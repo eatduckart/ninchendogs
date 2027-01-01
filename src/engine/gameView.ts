@@ -241,6 +241,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     let tossAsk: TossViewAsk = 'follow';
     /** A new ask or a refit needs a complete draw before the player can see that view. */
     let tossReady = false;
+    let closeDone = true;
     let hud: CameraHud | undefined;
     let contextLost = false;
     let disposed = false;
@@ -354,6 +355,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         readyScene.render();
         readyEngine.endFrame();
         tossReady = home.tossViewReady();
+        closeDone = home.closeViewDone();
       },
       pick(clientX, clientY): PickResult {
         if (disposed) return { kind: 'none' };
@@ -398,6 +400,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         tossAsk = ask;
       },
       tossViewReady: () => tossReady,
+      closeViewDone: () => closeDone,
       setHudInsets(insets) {
         const heightPx = canvas.getBoundingClientRect().height;
         if (hud && hud.heightPx === heightPx && hud.topPx === insets.topPx && hud.bottomPx === insets.bottomPx) return;
