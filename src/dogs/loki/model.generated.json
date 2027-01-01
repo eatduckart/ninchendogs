@@ -1,8 +1,8 @@
 {
-  "url": "/dogs/loki/model.glb?v=b5bdd6199068",
-  "sha256": "b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559",
-  "bytes": 2257592,
-  "triangles": 48677,
+  "url": "/dogs/loki/model.glb?v=cad8c438bab4",
+  "sha256": "cad8c438bab405eba3478e648576c9a1060657aabcf8c7b46c813385c57158c4",
+  "bytes": 2257672,
+  "triangles": 48693,
   "extensionsUsed": [
     "EXT_meshopt_compression",
     "EXT_texture_webp",

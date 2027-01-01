@@ -2,8 +2,8 @@
   "source": "source/combined-plume-r7.glb",
   "finish": {
     "module": "src/dogs/loki/build-lids.mjs",
-    "sha256": "b5bdd61990681ab0d59e2dd26c95cbdfb445a9de1d0aaf9f3a093dac00f59559",
-    "description": "Fit approved coat-coloured lids and shaded lashes after base quantisation"
+    "sha256": "cad8c438bab405eba3478e648576c9a1060657aabcf8c7b46c813385c57158c4",
+    "description": "Fit approved coat-coloured lids and shaded lashes after base quantisation, and close the small opening on the cheek"
   },
   "clips": [
     "retarget_idle",
