@@ -69,7 +69,7 @@ vi.mock('../engine/gameView', () => ({
         stage.drawn++;
       },
       pick: () => ({ kind: 'none' }), setQuality: none, setReducedMotion: none, setOutfit: none, setHudInsets: none,
-      tossCamera: () => ({ aspect: 0.46, zoom: 1, pan: 0, goal: null }), askTossView: none, tossViewReady: () => stage.still,
+      tossCamera: () => ({ aspect: 0.46, zoom: 1, pan: 0, goal: null }), askTossView: none, tossViewReady: () => stage.still, closeViewDone: () => true,
       resize: none, stats: none, debug: {}, dispose: none,
     } as unknown as GameView;
   },
