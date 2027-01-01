@@ -17,6 +17,133 @@ entry of that date records the change.
 
 ## Entries
 
+### 2026-12-31 · Try the January set with one tap in dev mode ([#179](https://github.com/eatduckart/ninchendogs/pull/179), `38ab0a4`)
+
+**One tap for the January set (G14, G15).** Dev mode's Gates tab turns the wallet, the shop, arranging and the wider room on together, and "Back to today" off again, with everything earned, bought and placed kept. The robot player and the night play the same set as `jan3`.
+- Automated: typecheck, lint, 3,982 tests, Playwright on the built bundle.
+- Real device: none. Hold A116, point 3, stands.
+
+Log note: the hold stood when this entry was written. The clip of the named run passed the pre-screen before the merge, and the condition of A116, point 3, is recorded as met in `docs/DECISIONS.md` (G15).
+
+### 2026-12-31 · Offer the home 30 cm wider on each side, switched off ([#178](https://github.com/eatduckart/ninchendogs/pull/178), `f1dd14f`)
+
+**The wider room (A7, G15), switched off.** The home can be 30 cm wider on each side behind `home.room`; with `today` every step and camera number is as before.
+- Automated: typecheck, lint and 3,978 tests; 600 robot sessions in the wider room, and 600 more with everything on and pieces placed, keep every rule.
+- Emulated: pairs of stills and clips at 390 x 844 and 884 x 1104, day and evening.
+- Real device: none.
+- Not settled: on a 1280 x 800 screen, 2 of 120 runs of nothing but corner tosses take a dog's feet up to 3.5 px past the line kept for them (seeds 61 and 112).
+- Not checked: phones, reduced motion in a browser.
+
+### 2026-12-31 · Keep a dog's feet above the caption line on wide screens ([#176](https://github.com/eatduckart/ninchendogs/pull/176), `9683175`)
+
+When a dog heads for the front edge on a screen wider than tall, the follow view starts back sooner and keeps a little more floor below the dogs (a correction to the follow camera, on at merge). Phones and the unfolded screen keep the same view.
+
+- Automated: 0 of 280 corner-toss runs over the line on three wide sizes, where 104 were. A wide screen joins the flying-toy checks.
+- Emulated: five before and after pairs in headless Chrome.
+- Real device: not yet.
+- Left open: in the wider room 2 of 120 runs still pass the line by up to 0.004; a dog's feet can still come into the caption line for a moment, more so in windows lower than about 770 px; on phones a dog can graze a side edge for 0.1 to 0.2 s after corner tosses, in about 1 run in 20.
+
+### 2026-12-31 · Offer a place for a piece only where a dog can still walk by ([#177](https://github.com/eatduckart/ninchendogs/pull/177), `d7322d1`)
+
+With `home.arrange` on, a place for a piece is offered only if one dog can still walk by behind another that stands at a bowl. With it off, nothing changes. On `main` no square goes away in the usual room; in the wider room one square beside the second bed is no longer offered.
+
+- Automated: three new tests in `src/scenes/home/arrangement.test.ts`; typecheck, lint on the two changed files, and 3,884 tests passed with 2 skipped. Robot readings on the wider room's branch, stands facing away over 6 s in 60 sessions a square: 33 with a box on that square, 2 to 6 on the others; after the rule, 500 fresh pairs read 43 in the usual room and 44 in the wider one.
+- Emulated: nothing for this change; it takes a square away and draws nothing.
+- Real device: nothing.
+- Not checked: the usual room's long stands are as before; what a dog does between two pieces away from the bowls was read only through those sessions.
+
+Log note: this pull request has no "State entry" heading, so the entry is put together from its description.
+
+### 2026-12-31 · Arrange the room in the running game, behind its switch ([#173](https://github.com/eatduckart/ninchendogs/pull/173), `1db1417`)
+
+**Arranging the room (D2, G15), switched off.** A piece can be placed, turned, put away and brought out in the running game behind `home.arrange`, and the save keeps the arrangement.
+- A piece just bought comes to hand as the shop closes. The Care drawer keeps one row with Room and Shop.
+- Automated: typecheck, lint, 3,881 tests, Playwright on the built bundle; robot rules hold across live changes of the floor plan.
+- Emulated: buy, place and reload at three sizes; every step at six sizes from 320 x 568 to 1280 x 800, night and enlarged text in headless Chrome, with touch and with the keyboard alone.
+- Real device: none.
+- Emulated too: clips of opening, placing, turning, a piece in use, putting away and play around two pieces, passed by the pre-screen at `3cc6aeb`. One of the eight no longer matches and is kept off any page.
+- Not checked: phones, screen readers, forced colours. Hold A116, point 3, stands.
+
+### 2026-12-31 · Keep the ordinary view for a toss, and throw a dragged toy at once ([#172](https://github.com/eatduckart/ninchendogs/pull/172), `e0baf32`)
+
+The camera no longer eases out to the whole floor while a toy is chosen, dragged or thrown (the owner, on at merge). A released drag goes with the next step, where it took 42 to 149 frames in the middle and 207 at most; the Toy button waits for the camera to rest, 0.47 s at most. The held view gives way when a dog reaches the edge, so both dogs stay in the picture.
+
+- Automated: a delay pin at 60 and 120 Hz, button and drag runs in the follow view; the tests that described the wider view changed with it.
+- Emulated: the game itself in headless Chrome, before and after pairs at 390 x 844 and 884 x 1104.
+- Real device: not yet.
+- Known cost: throws land farther from the aim, and a drag finds no clear way in up to 7% of throws and the button in 15 to 21%. The rule for a throw with no clear spot is with the owner.
+- Left open: taking out the unused easing in the camera and the two contract files.
+
+### 2026-12-31 · Builder questions Claude answered (6:40 pm on Dec 26 to 11:23 pm on Dec 29 Eastern)
+
+Copied from the inbox issue: each `ANSWER ... by=claude` posted since the previous log pull
+request (#167) was put together, from 6:40 pm Eastern on Dec 26 through 11:23 pm Eastern on Dec 29 (12 answers).
+Passed on to the owner (`to=owner`): none. Carried `correction=approved`: none. Carried `after=3h`: none. Three owner notes were posted in this time: `lane-A-night-1`, `usage-2026-12-30` and `second-pr160-rule-58dc4bd`; the owner answered the third on 2026-12-31 (`docs/DECISIONS.md`). The owner's pause of 2026-12-29 and the line that ended it for Claude on 2026-12-31 are in `docs/DECISIONS.md` too. No builder question has been asked since the pause.
+
+- Lane C · C79 (follows january-local-start) · whether two short browser checks of the approved caption wording may run on the shared PC beside two long measurements · option 1: run them now, one browser at a time, as a disposable guest, only while the two scripts count steps and the load stays under about 60% with 4 GB free; reported as emulated; `captions.variety` stays undecided · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8106580009)
+- Lane A · A230 (follows A229) · a first section 8 reading in ordinary play on unchanged dddc291: just after a meal one dog's head is outside its head space for 10 to 11 steps and crosses the other dog's leg, in two scripted sessions · option 1: the ordinary-play cases go to Lane S (A230-S) and A2 keeps its A15 hold; the cause first, then a test; no correction is approved, no try and no captures · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8111774393)
+- Lane S · A230-S (follows A230) · the same, for Lane S · find the cause of the two crossings by reading and a local test only, after #160 and S36; a lead about the kept head space as the meal ends is to be confirmed or ruled out; ask on the inbox before any change · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8111774623)
+- Lane A · A231 (follows A204) · four readings over their ceilings in one scheduled night run on 38b6187 · option 1: Lane S takes the readings (A231-S) and Lane A keeps the two water cases for the A207 comparison after #160; a stopped night run is not a deploy run and does not hold merges; no rerun, and no change to limits or switches · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8207943374)
+- Lane S · A231-S (follows A231) · the same, for Lane S · add the night readings of four runs to A204-S, reading only: waits against 3.6 s, stands turned away against 135 s, a toy held against 65 s and a toy in the air against 7 s; a test and a question first if one shows on `today`; no ceiling, game change or rerun · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8207943703)
+- Lane A · A232 (follows A203) · the two Chromium drink-reload cases ran out of time again on b9632b7 · no local check is needed: the next scheduled run on the same commit passed all 24 and kept 1 of 1 for both drinks; the 20 min limit, waits and checks stay; a lower count comes to the inbox at once · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8207944024)
+- Lane C · C80 (follows C79) · whether the review page of 2026-12-26 pm holds a saved G29 phone answer · option 1, done: the page was read and holds none; the card stays open and `captions.variety` stays undecided; a later answer is picked up by the page run · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8207944340)
+- Lane B · B91 (follows B89) · whether the G30 look card has an answer, and whether its phone step needs S36 first · option 1: the usual order, and the phone step does not wait for S36; the page holds no saved G30 answer, so nothing starts; `home.roomWag` stays undecided on `today` · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8207944615)
+- Lane B · B92 (follows B90) · the first step of D1 after #166 merged · option 1: a small contract pull request first, on its own: an optional shop reading on the HUD and one action that declines without touching a save; both reviews, no PRESCREEN line; ask again before wiring · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8209202129)
+- Lane A · A233 (follows B92) · which lane builds the B92 contract · option 2: it stays with Lane B; Lane A keeps the contract queue clear and opens no contract that shares a file with it · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8209243535)
+- Lane A · A234 (follows A224) · a note of the primary review of #166, not blocking: with earning on, a copy joined while the save opens can start a stroke interval late · option 1: one private, read-only check on unchanged c6bb381 in disposable guests, earning on and off; no fix is approved; `economy.wallet` stays off · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8209326885)
+- Lane B · B93 (follows B92) · what may go into the next D1 step once #168 merges · neither option starts: the owner's pause of 2026-12-29 came just after the question and names B93 as waiting; only #168 is finished; the question comes back under a new id once the owner says continue · [answer](https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8209778805)
+
+### 2026-12-31 · Leave a Pet key behind with the home it was pressed in ([#170](https://github.com/eatduckart/ninchendogs/pull/170), `9d720a7`)
+
+A Pet key pressed just before a change of who is home no longer ends a hand's stroke in the new home (S36, on at merge). Before, the contact was cut for 1 to 4 steps with a moving hand, and the stroke counted twice.
+
+- Automated: five new shell tests, two key times among them; three earlier expectations of #161 updated.
+- Emulated: the game itself in headless Chrome at 390 x 844, one before and after pair for each dog. A dog under a resting hand walked 41 to 44 cm on before; now it stays until the hand lifts.
+- Real device: not yet.
+- Not checked: a real touch, sound, the preview, how often it happens in play.
+
+### 2026-12-31 · Turn past a close toy rather than stand with its back turned ([#160](https://github.com/eatduckart/ninchendogs/pull/160), `1157c99`)
+
+**Turning past a close toy.** A dog standing with its back to the viewer, its turn held by a toy close by, turns round past it and ends clear of it. Automated: over 120 sessions, stands over 3.5 s 180 to 97, over 6 s 52 to 10; time over any toy 2,680 to 2,477 s. Emulated: fourteen clips screened by their maker; the independent pre-screen is on the inbox. Real device: not yet.
+
+### 2026-12-31 · Share one name for a piece and its copy ([#174](https://github.com/eatduckart/ninchendogs/pull/174), `8f308ce`)
+
+None needed: the feature's own entry in #173 covers it.
+
+### 2026-12-31 · Open the shop from Care and keep each piece bought, behind its switches ([#169](https://github.com/eatduckart/ninchendogs/pull/169), `7d87742`)
+
+Item D1. With `economy.wallet` and `economy.shop` on, Shop comes last in the Care drawer. Each confirmed purchase adds one piece and its price to the save. A change of visit needs a fresh question and press. The storage line waits until the device holds the piece and shows only in the visit it was bought in. Both switches stay off.
+
+- **Automated** — Type check, lint and the full suite passed (3,619 passed, 2 skipped).
+- **Emulated** — The new shop checks passed on the built bundle in Chrome at phone and desktop size, with the layout measured from 320 to 884 wide at ordinary and double text size.
+- **Real device** — Not yet.
+- **Not checked** — Physical phones, Safari, a screen reader and signed-in sync between two devices.
+
+### 2026-12-31 · Describe arranging the room in the shared types ([#171](https://github.com/eatduckart/ninchendogs/pull/171), `83cb2e8`)
+
+**The shared shapes for arranging the room.** `HudModel.canArrange` and `arranging`, `GameActions.arrange` and three optional view calls. Nothing answers yet; `home.arrange` stays off. Automated: typecheck, lint and 382 related tests.
+
+### 2026-12-29 · Add a shop visit and a single offer to the UI contract ([#168](https://github.com/eatduckart/ninchendogs/pull/168), `2859b09`)
+
+Lane B · D1 shop contract · `c9c791b`. The HUD can keep or clear a visit's shop reading. The offer describes one piece at the price and count shown. Both action implementations decline it without changing a save. The shop is still disconnected and both G14 switches are off.
+
+**Automated.** Typecheck, lint, the production build and git diff --check passed. All 178 focused tests passed. The complete local suite passed 3,522 tests across 201 files, with three skips. [CI](https://github.com/eatduckart/ninchendogs/actions/runs/52677725604) passed on `c9c791b`, including the rules emulator, phone, iPhone-sized and desktop smoke tests, `verify` and `preview`.
+
+**Emulated.** In Chrome 159, walked the hosted preview `710e520` and local production build `c9c791b` at 390 × 844, 340 × 780, 360 × 780 with reduced motion, 884 × 1104 and 1280 × 800. The preview merge of `c6bb381` and `c9c791b` has the same git tree as this head. Settings showed each build label, Guest play on the preview and the local sign-in notice on localhost. No Google sign-in button. Checked return focus through Settings, Care and Toy, all four toy buttons, both keyboard Pet actions, 44 px targets, horizontal fit and reload. The shop stayed absent. No console or page errors.
+
+**Real device.** Not yet.
+
+**Not checked.** Purchases, arranging, installed apps and phones. The sheet waits under B93.
+
+### 2026-12-29 · Count player care in the shared wallet behind its switch ([#166](https://github.com/eatduckart/ninchendogs/pull/166), `c6bb381`)
+
+A10 for G14. A home earns one provisional credit per completed player action, with a 20-second active-play interval for each dog's strokes. `economy.wallet` stays off. The sample is confined to the sandbox. A complete read is needed for a balance or purchase. A requested import brings its payments. The reader must reach the family first by owner approval.
+
+- **Automated** — CI verify, preview, typecheck, lint, build, 3,517 unit tests and 102 emulator checks passed. Three opt-in skips. The two review cases now give 8 and 2 in both slots. The different-dog controls give 9.
+- **Emulated** — Preview `f857a5f` in Chrome at 390, 340, 360, 884 and 1280 wide and in WebKit at 390. Both engines agreed after two-tab reload and sandbox reset. The 1,008 storage cases and 18 offline round trips passed. The earlier WebKit observation in A225 remains unexplained.
+- **Real device** — No new result.
+- **Not checked** — Owner phones, installed apps, hosted rules or sign-in, shop integration, final amounts and family release.
+
 ### 2026-12-26 · Builder questions Claude answered (8:48 am to 5:18 pm Eastern)
 
 Copied from the inbox issue: each `ANSWER ... by=claude` posted since the previous log pull
