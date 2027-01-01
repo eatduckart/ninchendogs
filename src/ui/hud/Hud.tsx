@@ -13,7 +13,7 @@
 import { useComputed } from '@preact/signals';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useUi } from '../context';
-import { HintSlot, useFirstRunHints } from '../hints/FirstRunHints';
+import { HintSlot, ReturnHint, useFirstRunHints } from '../hints/FirstRunHints';
 import { DeleteStepCard, SignInCard, useDeleteCard, useSignInOffer } from '../hints/SignInCard';
 import { useBackGesture, usePageHidden, useStageTouch } from '../hooks';
 import { SettingsSheet } from '../settings/SettingsSheet';
@@ -112,6 +112,8 @@ export function Hud({ paused, noticeOpen }: { readonly paused: boolean; readonly
         <div class="nd-hint-slot"><DeleteStepCard returnFocus={settingsButton} /></div>
       ) : showOffer ? (
         <div class="nd-hint-slot nd-offer"><SignInCard onLater={offer.dismiss} returnFocus={settingsButton} /></div>
+      ) : close ? (
+        <ReturnHint />
       ) : (
         <HintSlot current={covered ? null : hints.current} onDone={done} returnFocus={settingsButton} iconsOnly={iconsOnly} closeEnabled={closeEnabled.value} />
       )}

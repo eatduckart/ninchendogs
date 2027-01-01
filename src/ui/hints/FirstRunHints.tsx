@@ -6,9 +6,10 @@ import { CARE_OPEN_ICON } from '../icons';
 import type { PwaApi } from '../pwa';
 import { createOnceStore } from '../storage';
 import { InstallHelp } from './InstallHelp';
-import { createHintSequence } from './sequence';
+import { createHintSequence, HINT_SHOWN_MS } from './sequence';
 
 export const INSTALL_CARD = 'install-ios';
+const RETURN_HINT = 'close-return';
 export type HintId = keyof typeof s.hints | typeof INSTALL_CARD;
 
 /**
@@ -53,6 +54,22 @@ export function useFirstRunHints(paused: boolean, closeEnabled: boolean): FirstR
     if (current) announce(current === INSTALL_CARD ? s.installHelp.title : hintLine(current, closeEnabled));
   }, [current, announce, closeEnabled]);
   return { current, done: sequence.done };
+}
+
+/** The first close visit on this device says once, in a few words, how to get back. */
+export function ReturnHint() {
+  const { env, announce } = useUi();
+  const [store] = useState(() => createOnceStore(env.storage));
+  const [shown, setShown] = useState(() => !store.has(RETURN_HINT));
+  useEffect(() => {
+    if (!shown) return;
+    store.add(RETURN_HINT);
+    announce(s.hud.closeUpReturn);
+    const timer = env.setTimeout(() => setShown(false), HINT_SHOWN_MS);
+    return () => env.clearTimeout(timer);
+  }, [shown, store, env, announce]);
+  if (!shown) return null;
+  return <div class="nd-hint-slot"><p class="nd-hint" aria-hidden="true">{s.hud.closeUpReturn}</p></div>;
 }
 
 export function HintSlot({ current, onDone, returnFocus, iconsOnly, closeEnabled }: {

@@ -108,11 +108,16 @@ export interface Lean {
 
 export const NO_LEAN: Lean = { amount: 0, side: 0, region: null };
 
-export function withLean(base: MoodChannels, lean: Lean): MoodChannels {
+/**
+ * `near` 0..1: how far the camera has come close to this dog (G20). Lids a third down read as settling in
+ * from across the room and as tired from near, so there its eyes stay open and it blinks as ever. The
+ * ears, the head, the tail and the lean still answer the hand.
+ */
+export function withLean(base: MoodChannels, lean: Lean, near = 0): MoodChannels {
   if (lean.amount <= 0 || !lean.region) return base;
   const response = PET_RESPONSE[lean.region];
   const out = { ...base } as Record<keyof MoodChannels, number>;
-  for (const key of Object.keys(response) as (keyof MoodChannels)[]) out[key] += (response[key] ?? 0) * lean.amount;
+  for (const key of Object.keys(response) as (keyof MoodChannels)[]) out[key] += (response[key] ?? 0) * lean.amount * (key === 'lidClose' ? 1 - near : 1);
   out.headTilt += lean.side * 0.4 * lean.amount;
   return moodChannels(out);
 }

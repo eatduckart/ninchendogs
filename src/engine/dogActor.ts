@@ -78,6 +78,8 @@ export interface ActorFrame {
    * pointing below level (FACE_LEVEL_MIN_RAD).
    */
   readonly camera?: Vector3 | null;
+  /** The camera has come close to this dog (G20): under a hand its eyes stay open (moodLayer withLean). */
+  readonly near?: boolean;
 }
 
 export interface ActorHit {
@@ -176,6 +178,8 @@ function keyRange(group: AnimationGroup, morph: string): { lo: number; hi: numbe
 const DEFAULT_BREATH = { base: 0, depth: 0.18 } as const;
 /** How much the chest bone swells at the top of a breath when the model has no breath shape. */
 const CHEST_SWELL = 0.014;
+/** How quickly the eyes open as the camera comes close during a stroke, per second. */
+const NEAR_RATE = 4;
 /** A body lean of this many radians at full petting, toward the hand. */
 const LEAN_ROLL = 0.05;
 /** How quickly the floor under the face takes hold and lets go as clips change (per second). */
@@ -408,6 +412,8 @@ function build(
   let wagPhase = 0;
   let roomWag: ReturnType<typeof createRoomWag> | undefined;
   let seat = 0;
+  /** 0 in the room .. 1 once the camera is close to this dog (ActorFrame.near), eased. */
+  let near = 0;
   let bouncePhase = (seed % 997) / 997;
   let placed = false;
   /** Where the gaze was last aimed (a direction on the floor plane from the dog), and how long since it turned to something new. */
@@ -607,7 +613,8 @@ function build(
       const target = moodChannels(pack.moods[debugMood ?? state.mood] ?? {});
       mood = placed ? dampChannels(mood, target, frame.wallDt) : target;
       updateLean(state, frame.hand, frame.wallDt);
-      const channels = withLean(mood, leanState);
+      near = placed ? near + ((frame.near ? 1 : 0) - near) * (1 - Math.exp(-NEAR_RATE * frame.wallDt)) : frame.near ? 1 : 0;
+      const channels = withLean(mood, leanState, near);
       if (frame.roomLiftMs === undefined || debugPlay || debugMood) roomWag = undefined;
       else roomWag ??= createRoomWag();
       const tail = roomWag ? roomWag.step(frame, channels) : channels;

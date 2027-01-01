@@ -325,7 +325,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
             pose, state, simTime, simDt, wallDt, reducedMotion, elevation, widerRoom,
             ...roomWag && { roomLiftMs: ms !== undefined && Number.isFinite(ms) && ms > 0 ? ms : null },
             lookTarget: lookTargetFor(state, pose, home.camera.position, curr.toys, simTime, standingEye, actor.eyeHeight, layout),
-            camera: home.camera.position,
+            camera: home.camera.position, near: actor.id === closeUp,
             hand: state.petting && hand && now - hand.at < HAND_MEMORY_MS ? hand.point : null,
           });
         }

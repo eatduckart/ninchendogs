@@ -89,7 +89,7 @@ describe('a closer look', () => {
 
   test('Back replaces room controls, with the selected Pet key and captions still available', () => {
     const m = mount({ hud: { ...close, caption: 'A soft sound.' } });
-    expect(m.host.querySelector('.nd-topbar, .nd-care-area, .nd-hint-slot')).toBeNull();
+    expect(m.host.querySelector('.nd-topbar, .nd-care-area')).toBeNull();
     expect(m.host.querySelector('.nd-caption')?.textContent).toBe('A soft sound.');
     expect(Array.from(m.host.querySelectorAll('.nd-hud button'), el => el.getAttribute('data-testid')))
       .toEqual(['dog-pet-b', 'close-up-back']);
@@ -156,19 +156,28 @@ describe('a closer look', () => {
     expect(line()).toBe(en.hints.care);
   });
 
-  test('an update and storage reminder wait for Back and remember Later', () => {
+  test('an update and the storage line still show there, and can be answered', () => {
     const m = mount({ hud: close, saveStorage: { status: 'unavailable', unavailableReason: 'unavailable' } });
-    expect(m.host.querySelector('.nd-update')).toBeNull();
+    expect(byTestId(m.host, 'storage-notice')).toBeTruthy();
     act(() => { m.pwa.updateReady.value = true; });
-    expect(m.host.querySelector('.nd-update')).toBeNull();
-    act(() => { m.hud.value = room; });
     click(byTestId(m.host, 'update-dismiss'));
     expect(byTestId(m.host, 'storage-notice')).toBeTruthy();
-    act(() => { m.hud.value = close; });
-    expect(m.host.querySelector('.nd-update')).toBeNull();
+    expect(m.hud.value.closeUp).toBe('b');
+  });
+
+  test('the first close visit says once how to get back', () => {
+    const storage = new MemoryStorage();
+    const m = mount({ hud: close, storage });
+    const line = () => m.host.querySelector('.nd-hint')?.textContent;
+    expect(line()).toBe(en.hud.closeUpReturn);
+    m.advance(HINT_SHOWN_MS);
+    expect(line()).toBeUndefined();
     act(() => { m.hud.value = room; });
-    expect(byTestId(m.host, 'storage-notice')).toBeTruthy();
-    expect(m.host.querySelector('[data-testid="update-notice"]')).toBeNull();
+    act(() => { m.hud.value = close; });
+    expect(line()).toBeUndefined();
+    app?.unmount();
+    const again = mount({ hud: close, storage });
+    expect(again.host.querySelector('.nd-hint')).toBeNull();
   });
 
   test('the phone\'s own way back returns to the room, and leaves no step behind after Back', async () => {
