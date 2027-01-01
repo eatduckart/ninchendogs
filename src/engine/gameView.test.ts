@@ -18,7 +18,7 @@ import { GameViewError } from './errors';
 
 const engines: FakeEngine[] = [];
 /** The home scene stand-in's camera calls, and whether it reports the toss view ready. */
-const homeCamera = vi.hoisted(() => ({ frames: [] as unknown[][], ready: false, update: vi.fn() }));
+const homeCamera = vi.hoisted(() => ({ frames: [] as unknown[][], ready: false, closeDone: true, update: vi.fn() }));
 let sceneReady: (() => void) | null = null;
 
 class FakeEngine {
@@ -69,6 +69,7 @@ vi.mock('../scenes/home/homeScene', () => ({
       homeCamera.frames.push(args);
     },
     tossViewReady: () => homeCamera.ready,
+    closeViewDone: () => homeCamera.closeDone,
     furnish: async () => undefined,
     update: homeCamera.update,
     setQuality: () => undefined,
@@ -111,6 +112,7 @@ beforeEach(() => {
   homeCamera.frames.length = 0;
   homeCamera.update.mockClear();
   homeCamera.ready = false;
+  homeCamera.closeDone = true;
   engines.length = 0;
   sceneReady = null;
   downloads.length = 0;
@@ -496,6 +498,25 @@ describe('the camera for a toss (gate G2 home.tossView)', () => {
     view.render(calm, calm, 1);
     expect(flagsOfLastFrame()).toMatchObject({ hold: false, widen: false });
     view.dispose();
+  });
+
+  it('says of the last frame drawn whether the close view has gone, also while the room\'s camera is moving', async () => {
+    const ready = createGameView(document.createElement('canvas'), PACKS, options);
+    await vi.waitFor(() => expect(downloads).toHaveLength(MODELS));
+    finishDownloads();
+    await vi.waitFor(() => expect(sceneReady).not.toBeNull());
+    sceneReady?.();
+    const view = await ready, calm = worldWith({});
+    expect(view.closeViewDone?.()).toBe(true);
+    homeCamera.closeDone = false;
+    expect(view.closeViewDone?.()).toBe(true);
+    view.render(calm, calm, 1);
+    expect(view.closeViewDone?.()).toBe(false);
+    homeCamera.closeDone = true;
+    expect(view.closeViewDone?.()).toBe(false);
+    view.render(calm, calm, 1);
+    expect(view.closeViewDone?.()).toBe(true);
+    expect(view.tossViewReady()).toBe(false);
   });
 
   it('passes the shell\'s ask and the toss hold to the home camera every frame, and its readiness back', async () => {
