@@ -749,6 +749,36 @@ describe('coming closer in the room', () => {
     expect(previous).toEqual(close);
   });
 
+  it.each([30, 60, 120])('slows gently to a stop on coming close and on moving over, at %i pictures a second', (rate) => {
+    const dt = 1 / rate;
+    const hud = { heightPx: 844, topPx: 52, bottomPx: 108 };
+    const [a, b] = DOG_PACKS.map((pack, i) => {
+      const at = subject({ x: i ? 0.5 : -0.3, z: 0.3 }, pack.model.heightM);
+      return { ...at, id: pack.id, heading: faceHeading('player', at, HOME.player)!, radius: pack.radius, reach: headReach(pack) };
+    });
+    const room = createCameraDirector().step({
+      layout: HOME, aspect: 390 / 844, subjects: [a, b], dt, reducedMotion: false, hud,
+    });
+    const camera = createCloseUpCamera();
+    for (const dog of [a, b]) {
+      let previous: { x: number; y: number } | undefined;
+      let speed = 0, fastest = 0;
+      for (let i = 0; i < 3 * rate; i++) {
+        const close = camera.visit(dog, HOME, hud, [a, b], dt);
+        const { head } = onScreen(camera.step(room, close, dt, false, dog.id), 390 / 844, dog);
+        // Picture heights a second. Once it slows down, no picture goes faster again by more than a hair.
+        const now = previous ? Math.hypot((head.x - previous.x) * 390 / 844, head.y - previous.y) / dt : 0;
+        fastest = Math.max(fastest, now);
+        if (i > 0.55 * rate) expect(now - speed).toBeLessThan(0.05);
+        speed = now;
+        previous = head;
+      }
+      expect(fastest).toBeGreaterThan(0.5);
+      expect(speed).toBeLessThan(0.001);
+      expect(camera.step(room, closeUpFit(dog, HOME, hud, undefined, [a, b]), dt, false, dog.id)).toEqual(closeUpFit(dog, HOME, hud, undefined, [a, b]));
+    }
+  });
+
   it('hands Back to Follow even while the room camera keeps panning', () => {
     const camera = createCloseUpCamera();
     const dt = 1 / 60;
