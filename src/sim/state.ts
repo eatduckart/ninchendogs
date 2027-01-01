@@ -12,8 +12,11 @@ export type RestPosture = 'sit' | 'lie' | 'nap';
 /** What a dog is busy with. Every routine has an overall deadline (`until`) so none can stall. */
 export type Routine =
   | { readonly kind: 'idle'; readonly until: number }
-  /** Close-up: a quiet moment here, facing the player. */
-  | { readonly kind: 'attend'; readonly until: number }
+  /**
+   * Close-up: a quiet moment here, facing the player. `game`: it came with a toy in its mouth, from a game the player's
+   * throw began (true) or its own (false). The game counts as the toy is set down.
+   */
+  | { readonly kind: 'attend'; readonly until: number; readonly game?: boolean }
   | {
       readonly kind: 'wander';
       readonly goal: Vec2;

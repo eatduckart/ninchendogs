@@ -22,9 +22,9 @@ const mindOf = (w: World, id: string) => (w.dogs[id] as SimDog).mind;
 const SERVE = 15 * SIM_HZ;
 
 /** A tap, then a slow stroke for two seconds, from `at` on. */
-function visit(dog: string, t: number): Intent[] {
+function visit(dog: string, t: number, region: 'back' | 'paws' = 'back'): Intent[] {
   if (t < 0 || t > 2 * SIM_HZ) return [];
-  const stroke: Intent = { kind: 'pet', dog, region: 'back', strokeSpeed: 120, phase: t === 0 ? 'start' : t === 2 * SIM_HZ ? 'end' : 'move' };
+  const stroke: Intent = { kind: 'pet', dog, region, strokeSpeed: 120, phase: t === 0 ? 'start' : t === 2 * SIM_HZ ? 'end' : 'move' };
   return t === 0 ? [{ kind: 'tap-dog', dog }, { kind: 'attend', dog }, stroke] : [stroke];
 }
 
@@ -68,6 +68,54 @@ describe('coming closer to a dog with something already on its mind', () => {
         expect(result.secs, `${name}, seed ${seed}`).toBeLessThan(20);
       }
       expect(met, `${name}: met on the way`).toBeGreaterThan(0);
+    }
+  }, 60_000);
+
+  it.each([['chase', 'back'], ['pickup', 'back'], ['carry', 'back'], ['carry', 'paws']] as const)('counts a throw as play, once, as in the room, when the visit begins in its %s with a hand at the %s', (stage, region) => {
+    let fetched = 0, letBe = 0;
+    for (const dog of roster) for (let seed = 1; seed <= 30; seed++) {
+      const counted = (['room', 'close-up'] as const).map((view) => {
+        const on = fakeContext(DOG_PACKS, { features: { 'home.closeUp': view, 'play.dragToss': 'drag', 'economy.wallet': 'on' } });
+        let w = createWorld(on, { seed, roster }), from = -1, plays = 0, wallet = 0, picked = stage === 'carry';
+        for (let i = 0; i < 60 * SIM_HZ && (from < 0 || i - from <= 20 * SIM_HZ); i++) {
+          const inputs: Intent[] = i === 0 ? hello(w) : i === SERVE ? [{ kind: 'toss-toy', toy: 'ball', to: { x: 0.3, z: -0.3 } }] : [];
+          const r = mindOf(w, dog).routine;
+          if (from < 0 && i > SERVE && r.kind === 'toy' && r.tossed && r.stage === stage && !w.toys[r.toy]?.inFlight) from = i;
+          // Only the touch: in the room a long stroke can hold the dog up on its way.
+          w = stepWorld(w, from < 0 ? inputs : [...inputs, ...visit(dog, i - from, region).filter((v) => view === 'close-up' || v.kind !== 'pet')], on);
+          if (from < 0) continue;
+          picked ||= w.events.some((e) => e.kind === 'pickup' && e.dog === dog);
+          plays += w.events.filter((e) => e.kind === 'care' && e.dog === dog && e.what === 'play').length;
+          wallet += w.playerCareKinds?.filter((k) => k.dog === dog && k.what === 'play').length ?? 0;
+        }
+        return from < 0 ? null : { plays, wallet, picked };
+      });
+      // (A game the dog began by itself meanwhile would count as its own.)
+      if (counted[0]?.wallet !== 1) continue;
+      // (With the other dog right by the toy it may let it be, as in the room. Then there is nothing to count.)
+      if (!counted[1]!.picked) {
+        letBe++;
+        continue;
+      }
+      fetched++;
+      expect(counted[1]?.wallet, `seed ${seed}`).toBe(1);
+      expect(counted[1]!.plays, `seed ${seed}`).toBeGreaterThan(0);
+    }
+    expect(fetched).toBeGreaterThan(5);
+    expect(letBe).toBeLessThanOrEqual(1);
+  }, 120_000);
+
+  it('leaves no trace on a stroke in the room long after the visit', () => {
+    for (const dog of roster) for (let seed = 1; seed <= 30; seed++) {
+      let w = createWorld(ctx, { seed, roster });
+      const end = (10 + 2 + 90) * SIM_HZ;
+      for (let i = 0; i < end; i++) w = stepWorld(w, i === 0 ? hello(w) : visit(dog, i - 10 * SIM_HZ), ctx);
+      // The same two seconds of stroking, without coming closer first.
+      for (let i = 0; i <= 2 * SIM_HZ; i++) {
+        w = stepWorld(w, visit(dog, i).filter((intent) => intent.kind === 'pet'), ctx);
+        expect(mindOf(w, dog).routine.kind, `seed ${seed}`).not.toBe('attend');
+        expect(mindOf(w, dog).closeUntil ?? 0, `seed ${seed}`).toBeLessThanOrEqual(w.t);
+      }
     }
   }, 60_000);
 

@@ -354,7 +354,7 @@ export function toyContact(env: PlanEnv, d: Draft, gesture: 'pickup' | 'drop', p
     scratch.toys[r.toy] = { ...toy, heldBy: dog.id, pos: mouth, ...(toy.asked ? { asked: null } : {}) };
     d.holding = r.toy;
     d.routine = r.attend && dog.mind.closeUntil !== undefined
-      ? { kind: 'attend', until: dog.mind.closeUntil }
+      ? { kind: 'attend', until: dog.mind.closeUntil, game: r.tossed === true }
       : r.toPlayer
         ? { ...r, stage: 'carry', stageUntil: 0 }
         : { ...r, stage: 'slip', points: [slipPoint(env, pos)], leg: 0, stageUntil: 0 };
@@ -367,9 +367,15 @@ export function toyContact(env: PlanEnv, d: Draft, gesture: 'pickup' | 'drop', p
   if (toy) scratch.toys[held] = { ...toy, heldBy: null, inFlight: null, pos: setDownSpot(pos, heading, pack, held, env) };
   d.holding = null;
   emit(env, { kind: 'drop', dog: dog.id, toy: held });
-  if (r.kind !== 'toy' || r.toy !== held) return;
-  recordCare(scratch, dog.id, 'play', r.tossed === true);
+  const game = r.kind === 'toy' && r.toy === held ? r.tossed === true : r.kind === 'attend' ? r.game : undefined;
+  if (game === undefined) return;
+  recordCare(scratch, dog.id, 'play', game);
   d.wants = easeWant(d.wants, 'play', DROP_PLAY_EASE);
+  if (r.kind !== 'toy') {
+    // The visit goes on. This game is over.
+    if (r.kind === 'attend') d.routine = { kind: 'attend', until: r.until };
+    return;
+  }
   if (r.toPlayer) {
     d.attentive = Math.min(1, d.attentive + FETCH_BOOST);
     d.moodHold = { mood: 'proud', until: now + 3 };

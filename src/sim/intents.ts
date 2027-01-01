@@ -39,6 +39,8 @@ export interface IntentEnv {
   readonly stimuli: Stimulus[];
 }
 
+/** A hand that comes just as a close visit ends carries it on. */
+const STAY_GRACE_S = 0.5;
 const TAP_BOOST = 0.03;
 /** The game opens by calling every dog over in its first step (shell/game.ts startWorld). */
 const OPENING_STEP_S = 1 / SIM_HZ;
@@ -223,7 +225,9 @@ export function applyIntent(e: IntentEnv, intent: Intent): void {
     case 'pet': {
       const dog = e.dogs[intent.dog];
       if (!dog) return;
-      const close = dog.mind.closeUntil !== undefined && closeUp(ctx);
+      // Only while its stay lasts, or just as it ends: long after a visit a stroke in the room is one like any other.
+      // (Later in the close view the shell asks for the stay again, shell/game.ts.)
+      const close = (dog.mind.closeUntil ?? -Infinity) + STAY_GRACE_S > now && closeUp(ctx);
       const tucked = tuckedDuringVisit(dog, now);
       const clearTuck = dog.mind.tuckedTouch ? { tuckedTouch: false } : {};
       if (intent.phase === 'end') {
@@ -332,7 +336,8 @@ function pawGrumble(e: IntentEnv, dog: SimDog, strokeCounted: boolean, close: bo
   const visit: Partial<Mind> = close ? { ...settleWithPlayer(dog, now), tuckedTouch: true } : {};
   const r = visit.routine ?? dog.mind.routine;
   const atEase = r.kind === 'idle' || r.kind === 'sniff' || r.kind === 'look' || r.kind === 'watch' ||
-    r.kind === 'attend' || (r.kind === 'player' && r.stage === 'stay');
+    // (With the toy of a game still in its mouth it sets that down first, as in the room.)
+    (r.kind === 'attend' && r.game === undefined) || (r.kind === 'player' && r.stage === 'stay');
   const tuck: Partial<Mind> = atEase && stablePosture(dog) === 'stand'
     ? { routine: { kind: 'rest', posture: 'sit', goal: null, facing: headingTo(dog.pos, viewerFrom(ctx.layout.player)), hold: 4, settledAt: null, until: now + 8 } satisfies Routine }
     : {};

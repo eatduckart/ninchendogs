@@ -657,7 +657,7 @@ export function stepDog(dog: SimDog, c: BrainContext): SimDog {
       const until = Math.min(m.closeUntil, now + CROWD_S + GIVE_STEP_S);
       d.routine = spaceDuringVisit(dog, other, c, until) ?? d.routine;
     } else {
-      const goal = between ? asideOf(dog, between, c) : spaceGoal(dog.pos, other.pos, pack.radius, c.layout);
+      const goal = (between && asideOf(dog, between, c)) ?? spaceGoal(dog.pos, other.pos, pack.radius, c.layout);
       if (goal) d.routine = { kind: 'space', goal, until: now + GIVE_SPACE_S };
     }
     crowdedFor = 0;

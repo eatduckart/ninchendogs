@@ -17,7 +17,7 @@ import type { BowlState, Posture, ToyState, Vec2 } from './types';
 import { SLEEPY_AT } from './mood';
 import { NOTICE_AT } from './wants';
 
-const CLOSE_STAY_S = 20;
+export const CLOSE_STAY_S = 20;
 
 /** A hand at the tucked paw is still part of the visit while the dog sits. */
 export function tuckedDuringVisit({ mind }: SimDog, now: number): boolean {
@@ -44,14 +44,16 @@ export function settleWithPlayer(dog: SimDog, now: number): Partial<Mind> {
   const closeUntil = now + CLOSE_STAY_S;
   if (r.kind === 'food' || r.kind === 'water') return { closeUntil };
   // It picks the thrown toy up, then comes round to the player with it instead of going off to play.
-  if (r.kind === 'toy' && r.tossed && r.stage === 'chase') return { closeUntil, routine: { ...r, attend: true } };
+  if (r.kind === 'toy' && r.tossed && (r.stage === 'chase' || r.stage === 'pickup')) return { closeUntil, routine: { ...r, attend: true } };
   // Keep the contact cue and reach of a pickup already in motion. The toy
   // comes round with the dog and is set down after the turn, right here.
   if (r.kind === 'toy' && r.stage === 'pickup' && dog.mind.body.gesture === 'pickup') {
     return { closeUntil, routine: { ...r, attend: true } };
   }
   if ((r.kind === 'space' && r.facing !== undefined) || (r.kind === 'player' && r.called && r.stage === 'go')) return { closeUntil };
-  return { closeUntil, routine: { kind: 'attend', until: closeUntil } };
+  // The game with a toy already in its mouth ends with the visit, and still counts.
+  const game = dog.holding === null ? undefined : r.kind === 'toy' && r.toy === dog.holding ? r.tossed === true : r.kind === 'attend' ? r.game : undefined;
+  return { closeUntil, routine: { kind: 'attend', until: closeUntil, ...(game !== undefined && { game }) } };
 }
 
 export interface RoutineEnv {
