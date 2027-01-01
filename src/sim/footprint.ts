@@ -68,7 +68,25 @@ export function headSpace(pack: DogPack, holding: boolean, low: boolean): Footpr
   if (known) return known;
   const body = footprint(pack, holding), head = headReach(pack);
   const front = Math.max(0, (low ? head.lowReachM : head.reachM) - head.halfWidthM);
-  return (kept[at] = { ...body, head: { back: 0, front, halfWidth: head.halfWidthM } });
+  const rear = WHOLE.has(pack) ? Math.max(body.rear, pack.body.rearM - body.halfWidth) : body.rear;
+  return (kept[at] = { ...body, rear, head: { back: 0, front, halfWidth: head.halfWidthM } });
+}
+
+/** The packs of wholeBody. */
+const WHOLE = new WeakSet<DogPack>();
+const WHOLE_OF = new WeakMap<DogPack, DogPack>();
+/**
+ * The pack as it is read while a close visit is on (G20): the same dog in every way, but the room kept
+ * between two dogs reaches to the end of the body as drawn, tail and all (DogPack.body rearM). Seen from near,
+ * a hind leg or a tail brushing the other dog shows; across the room it does not.
+ */
+export function wholeBody(pack: DogPack): DogPack {
+  const known = WHOLE_OF.get(pack);
+  if (known) return known;
+  const whole = { ...pack };
+  WHOLE.add(whole);
+  WHOLE_OF.set(pack, whole);
+  return whole;
 }
 
 /** G22. Give the flanks and tail their measured room, keeping the head as it is. */

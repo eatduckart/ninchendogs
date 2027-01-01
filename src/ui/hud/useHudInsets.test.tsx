@@ -14,6 +14,41 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+test('measures the close bar, focused Pet and captions, then watches the room controls again on Back', () => {
+  let resize!: () => void;
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { resize = callback; }
+    observe() {}
+    disconnect() {}
+  });
+  let key = 1;
+  let caption = 752;
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this.id === 'app') return new DOMRect(0, 0, 390, 844);
+    if (this.matches('.nd-hud')) return new DOMRect(0, 20, 390, 804);
+    if (this.matches('.nd-topbar')) return new DOMRect(0, 20, 390, 44);
+    if (this.matches('.nd-dog-keys')) return new DOMRect(0, 20, 390, key);
+    if (this.matches('.nd-care-area')) return new DOMRect(0, 756, 390, 56);
+    if (this.matches('.nd-close-bar')) return new DOMRect(0, 740, 390, 72);
+    if (this.matches('.nd-caption')) return new DOMRect(0, caption, 390, 28);
+    return new DOMRect();
+  });
+  const m = app = mountApp();
+  const setHudInsets = vi.fn();
+  Object.assign(m.actions, { setHudInsets });
+  const room = m.hud.value;
+  act(() => { m.hud.value = { ...room, closeUp: 'a' }; });
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 20, bottomPx: 104 });
+  key = 52;
+  caption = 680;
+  resize();
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 72, bottomPx: 164 });
+  key = 1;
+  caption = 716;
+  act(() => { m.hud.value = room; });
+  expect(setHudInsets).toHaveBeenLastCalledWith({ topPx: 64, bottomPx: 128 });
+});
+
 test('measures the live top bar, caption and Care area from the viewport edges', () => {
   let resize!: () => void;
   const observe = vi.fn();

@@ -96,6 +96,14 @@ async function loadTogether<const Tasks extends readonly Promise<unknown>[]>(con
   }
 }
 
+/** Never resolves. Rejects once the loading is called off. */
+function stopped(signal: AbortSignal): Promise<never> {
+  return new Promise((_, reject) => {
+    if (signal.aborted) reject(signal.reason);
+    else signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+  });
+}
+
 /** Resolves when every material and texture in the scene is ready to draw, or rejects on abort. */
 function whenReady(scene: Scene, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -169,8 +177,12 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
         report();
       },
     });
-    const [startDecoder, sofa, ...models] = await loadTogether(controller, [
+    const closeMode = options.features?.['home.closeUp'];
+    const near = closeMode && closeMode !== 'room' ? import('../scenes/home/closeUp') : undefined;
+    const [startDecoder, closeUp, sofa, ...models] = await loadTogether(controller, [
       stageModelDecoder(controller.signal),
+      // Nothing can call this download off, so its wait gives way to the loading limits instead.
+      Promise.race([near, stopped(controller.signal)]),
       download('sofa', SOFA_MODEL),
       ...packs.map((pack) => download(pack.id, pack.model).catch((error: unknown) => {
         throw asGameViewError(error, 'load-failed', pack.id);
@@ -186,7 +198,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     let layout = options.layout ?? homeFor(options.features);
     // Arranging changes the plan during a visit, never the size of the room.
     const widerRoom = isWiderRoom(layout);
-    const home = createHomeScene(scene, layout, quality, options.features, options.lightingTime, packs);
+    const home = createHomeScene(scene, layout, quality, options.features, options.lightingTime, packs, closeUp);
     engine.resize();
     home.fit(engine.getRenderWidth() / Math.max(1, engine.getRenderHeight()));
     const activeScene = scene;
@@ -288,7 +300,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
     };
 
     const view: GameView = {
-      render(prev, curr, alpha, closeUp = null, _stroke = null, roomLifts = null) {
+      render(prev, curr, alpha, closeUp = null, stroke = null, roomLifts = null) {
         if (disposed) return;
         const now = performance.now();
         const wallDt = Math.min(0.1, Math.max(0, (now - lastWall) / 1000));
@@ -326,7 +338,7 @@ export const createGameView = (async (canvas: HTMLCanvasElement, packs: readonly
             pose, state, simTime, simDt, wallDt, reducedMotion, elevation, widerRoom,
             ...roomWag && { roomLiftMs: ms !== undefined && Number.isFinite(ms) && ms > 0 ? ms : null },
             lookTarget: lookTargetFor(state, pose, home.camera.position, curr.toys, simTime, standingEye, actor.eyeHeight, layout),
-            camera: home.camera.position,
+            camera: home.camera.position, ...closeUp !== null && { near: actor.id === closeUp }, stroke: actor.id === closeUp ? stroke : null,
             hand: state.petting && hand && now - hand.at < HAND_MEMORY_MS ? hand.point : null,
           });
         }

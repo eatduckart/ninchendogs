@@ -299,6 +299,50 @@ test('seven taps on the version stay on the page while this visit is not being s
   expect(loads).toBe(0);
 });
 
+test('with the close view on, a tap comes closer to that dog, and a tap beside it or the way back returns', async ({ page, hasTouch }) => {
+  const errors = collectErrors(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios']));
+    localStorage.setItem('ninchendogs.gates.v1', JSON.stringify({ 'home.closeUp': 'close-up' }));
+  });
+  await page.goto('/?dev=1');
+  await expectHome(page);
+  await press(page.getByTestId('dev-toggle'), hasTouch);
+  await press(page.getByTestId('dev-tab-gates'), hasTouch);
+  await expect(page.getByTestId('dev-dog-framing')).toHaveAttribute('data-framing', /heightPx/, { timeout: 15_000 });
+  await page.addStyleTag({ content: '#dev-tools, .dev-panel, .dev-toggle { visibility: hidden !important; }' });
+  const stage = (await page.locator('canvas#stage').boundingBox())!;
+  const tap = (x: number, y: number) => hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+  const back = page.getByTestId('close-up-back');
+  const comeCloser = async () => {
+    // It may walk on between the reading and the tap: read again and tap where it is now.
+    await expect(async () => {
+      const [dog] = await readFraming(page);
+      await tap(stage.x + (dog!.box.left + dog!.box.right) / 2, stage.y + dog!.box.top * 0.4 + dog!.box.bottom * 0.6);
+      await expect(back).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 30_000 });
+  };
+  const [before] = await readFraming(page);
+  await comeCloser();
+  await expect(page.getByTestId('care-open')).toHaveCount(0);
+  await expect.poll(async () => Math.max(...(await readFraming(page)).map((dog) => dog.heightPx)), { timeout: 20_000 })
+    .toBeGreaterThan(1.5 * before!.heightPx);
+  // High on the wall, beside the dog. (Right after coming closer it still counts as a double tap.)
+  await expect(async () => {
+    await tap(stage.x + 12, stage.y + 60);
+    await expect(page.getByTestId('care-open')).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(back).toHaveCount(0);
+  // The extra history step is tidied away a moment later (src/ui/hooks.ts).
+  await expect.poll(() => page.evaluate(() => !!(history.state as { ndLayer?: boolean } | null)?.ndLayer), { timeout: 10_000 }).toBe(false);
+
+  await comeCloser();
+  await page.evaluate(() => history.back());
+  await expect(page.getByTestId('care-open')).toBeVisible();
+  await expect(page.locator('#app')).toHaveAttribute('data-phase', 'ready');
+  expect(errors).toEqual([]);
+});
+
 test("a tap on a dog in the scene opens nothing over it, and the camera keeps every dog in view", async ({ page, hasTouch }) => {
   const errors = collectErrors(page);
   // First-run hints already seen, so only the home shows (the storage key the UI reads).

@@ -108,12 +108,23 @@ export interface Lean {
 
 export const NO_LEAN: Lean = { amount: 0, side: 0, region: null };
 
-export function withLean(base: MoodChannels, lean: Lean): MoodChannels {
+/** From near a hand eases the ears back this far at most (about 16 degrees), so that a sleepy dog's hang softly too. */
+export const EARS_BACK = -0.8;
+
+/**
+ * `near` 0..1: how far the camera has come close to this dog (G20). Lids a third down read as settling in
+ * from across the room and as tired from near, so there its eyes stay open and it blinks as ever. The
+ * rest of the answer is made plainer instead: the ears ease back twice as far and the head tips about
+ * twice as far toward the hand.
+ */
+export function withLean(base: MoodChannels, lean: Lean, near = 0): MoodChannels {
   if (lean.amount <= 0 || !lean.region) return base;
   const response = PET_RESPONSE[lean.region];
   const out = { ...base } as Record<keyof MoodChannels, number>;
-  for (const key of Object.keys(response) as (keyof MoodChannels)[]) out[key] += (response[key] ?? 0) * lean.amount;
-  out.headTilt += lean.side * 0.4 * lean.amount;
+  for (const key of Object.keys(response) as (keyof MoodChannels)[]) out[key] += (response[key] ?? 0) * lean.amount * (key === 'lidClose' ? 1 - near : 1);
+  const further = (response.earLift ?? 0) * lean.amount * near;
+  out.earLift = Math.max(out.earLift + further, Math.min(out.earLift, EARS_BACK));
+  out.headTilt += lean.side * (0.4 + 0.5 * near) * lean.amount;
   return moodChannels(out);
 }
 

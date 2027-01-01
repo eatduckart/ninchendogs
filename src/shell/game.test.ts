@@ -21,6 +21,7 @@ import * as sim from '../sim';
 import { fakePack } from '../sim/testing';
 import { PIECES, type Arrangement } from '../game/items';
 import { usableCamera } from '../sim/tossPath';
+import type { SimDog } from '../sim/state';
 import type { DogState, Intent, SimContext, ToyState, World } from '../sim/types';
 import { en } from '../strings/en';
 import type { ArrangeStep, HudModel } from '../ui/types';
@@ -188,9 +189,9 @@ afterEach(() => {
 
 describe('hand lifts in the ordinary room', () => {
   const [a, b] = PACKS.map(pack => pack.id);
-  async function room(devMode = true) {
+  async function room(devMode = true, view: 'room' | 'close-up' = 'room') {
     setGateOverride('home.roomWag', 'wag');
-    setGateOverride('home.closeUp', 'close-up');
+    setGateOverride('home.closeUp', view);
     const { game } = await harness({ devMode });
     const sink = vi.mocked(attachGestures).mock.calls.at(-1)![2];
     const calls = vi.mocked(created[0].view.render).mock.calls;
@@ -273,7 +274,7 @@ describe('hand lifts in the ordinary room', () => {
   });
 
   it.each(['pause', 'hidden', 'hidden frame', 'zero speed', 'skip', 'close-up', 'new home'])('interrupts both kinds of contact · %s', async change => {
-    const r = await room();
+    const r = await room(true, change === 'close-up' ? 'close-up' : 'room');
     r.game.actions.pet(b);
     r.hand(a, 'start');
     r.frames(1, 84);
@@ -586,6 +587,30 @@ describe('the running game', () => {
       h.play(0.2);
       return h;
     }
+
+    it('opening it goes back from a close view first, and a tap on a dog meanwhile stays in the room', async () => {
+      setGateOverride('home.closeUp', 'close-up');
+      const h = await arranging();
+      h.session.active().update((save) => addPiece(save, 'linen-box', 4, 1_000));
+      h.play(0.2);
+      const [, target, sink] = vi.mocked(attachGestures).mock.calls.at(-1)!;
+      sink({ kind: 'tap-dog', dog: 'dog-a' });
+      expect(h.hud.value.closeUp).toBe('dog-a');
+      // Beside the dog no piece of the room answers, only the way back.
+      created[0].view.pick = () => ({ kind: 'prop', prop: 'toy-basket', at: HERE });
+      expect(target.pick(1, 1)).toEqual({ kind: 'floor', at: lastCtx().layout.player });
+      expect(created[0].view.pickPiece).not.toHaveBeenCalled();
+      h.game.actions.arrange!({ kind: 'open' });
+      expect(h.hud.value.arranging).toBeTruthy();
+      expect(h.hud.value.closeUp).toBeNull();
+      sink({ kind: 'tap-dog', dog: 'dog-a' });
+      h.game.actions.pet('dog-b');
+      h.play(0.1);
+      expect(h.hud.value.closeUp).toBeNull();
+      h.game.actions.arrange!({ kind: 'done' });
+      sink({ kind: 'tap-dog', dog: 'dog-a' });
+      expect(h.hud.value.closeUp).toBe('dog-a');
+    });
     /** A tap on the scene: the press asks what is there, the lift sends the tap. */
     function tap(h: Harness, on: ReturnType<NonNullable<GameView['pickPiece']>>) {
       vi.mocked(created.at(-1)!.view.pickPiece!).mockReturnValueOnce(on);
@@ -1548,6 +1573,223 @@ describe('the running game', () => {
     h.game.actions.enterCloseUp('dog-a');
     h.game.actions.setWhoIsHome(['dog-b']);
     expect(h.hud.value.closeUp).toBeNull();
+  });
+
+  describe('coming closer to a dog (G20 home.closeUp)', () => {
+    /** The scene as the gesture layer sees it, and a hand on it. */
+    async function close(ready = () => true) {
+      setGateOverride('home.closeUp', 'close-up');
+      const h = await harness({ devMode: true });
+      const { view } = created[0];
+      view.tossViewReady = vi.fn(ready);
+      const [, target, sink] = vi.mocked(attachGestures).mock.calls.at(-1)!;
+      const subject = () => h.hud.value.closeUp;
+      const tap = (dog: string) => sink({ kind: 'tap-dog', dog });
+      const beside = () => sink({ kind: 'tap-floor', at: { x: 0.3, z: 0.2 } });
+      const stroke = (dog: string, phase: 'start' | 'move' | 'end') =>
+        sink({ kind: 'pet', dog, phase, region: 'back', strokeSpeed: 80 }, phase === 'end' ? 'lift' : undefined);
+      h.play(0.1);
+      vi.mocked(sim.stepWorld).mockClear();
+      return { ...h, view, target, subject, tap, beside, stroke };
+    }
+
+    it('a tap comes closer and already counts as noticing the dog, and the stay begins with it', async () => {
+      const h = await close();
+      h.tap('dog-a');
+      expect(h.subject()).toBe('dog-a');
+      h.play(0.1);
+      expect(sentIntents()).toEqual([{ kind: 'tap-dog', dog: 'dog-a' }, { kind: 'attend', dog: 'dog-a' }]);
+      expect(vi.mocked(h.view.render).mock.calls.at(-1)?.[3]).toBe('dog-a');
+    });
+
+    it('a stroke begun in the room stays one: it pets, and the camera stays', async () => {
+      const h = await close();
+      h.stroke('dog-a', 'start');
+      h.play(0.5);
+      h.stroke('dog-a', 'end');
+      h.play(0.1);
+      expect(h.subject()).toBeNull();
+      expect(sentIntents().map((i) => i.kind)).toEqual(['pet', 'pet']);
+    });
+
+    it('strokes go to the dog in view, and the end of one begun in the room still ends it', async () => {
+      const h = await close();
+      h.stroke('dog-b', 'start');
+      h.tap('dog-a');
+      h.stroke('dog-b', 'move');
+      h.stroke('dog-b', 'end');
+      h.stroke('dog-a', 'start');
+      h.stroke('dog-a', 'end');
+      h.play(0.1);
+      expect(sentIntents().filter((i) => i.kind === 'pet').map((i) => [i.dog, i.phase]))
+        .toEqual([['dog-b', 'start'], ['dog-b', 'end'], ['dog-a', 'start'], ['dog-a', 'end']]);
+    });
+
+    it('everything beside the dog is the way back, and sends the dogs nowhere', async () => {
+      const h = await close();
+      h.view.pick = () => ({ kind: 'toy', toy: 'ball', at: { x: 0, z: 0 } });
+      expect(h.target.pick(1, 1).kind).toBe('toy');
+      h.tap('dog-a');
+      // The wall and the window too: in the room a tap there says nothing at all.
+      for (const under of [{ kind: 'none' }, { kind: 'toy', toy: 'ball', at: { x: 0, z: 0 } }, { kind: 'floor', at: { x: 0, z: 0 } }] as const) {
+        h.view.pick = () => under;
+        expect(h.target.pick(1, 1).kind).toBe('floor');
+      }
+      h.view.pick = () => ({ kind: 'dog', dog: 'dog-b', region: 'back', at: { x: 0, z: 0 } });
+      expect(h.target.pick(1, 1)).toEqual({ kind: 'dog', dog: 'dog-b', region: 'back', at: { x: 0, z: 0 } });
+      // A double tap on the way in is not a way out.
+      h.play(0.2);
+      h.beside();
+      expect(h.subject()).toBe('dog-a');
+      h.play(0.6);
+      h.beside();
+      expect(h.subject()).toBeNull();
+      h.play(0.1);
+      expect(sentIntents().some((i) => i.kind === 'tap-floor')).toBe(false);
+      h.beside();
+      h.play(0.1);
+      expect(sentIntents().some((i) => i.kind === 'tap-floor')).toBe(true);
+    });
+
+    it('a tap on the other dog moves over to that one', async () => {
+      const h = await close();
+      h.tap('dog-a');
+      h.play(1);
+      h.tap('dog-b');
+      expect(h.subject()).toBe('dog-b');
+    });
+
+    it('ends the visit for the dog too, whichever way the camera leaves', async () => {
+      const h = await close();
+      const visited = () => Object.values(h.game.dev.world().dogs).some((d) => (d as SimDog).mind.closeUntil !== undefined);
+      for (const leave of [h.beside, () => h.game.actions.leaveCloseUp(), () => h.game.actions.tossToy('ball')]) {
+        h.tap('dog-a');
+        h.play(1);
+        expect(visited()).toBe(true);
+        leave();
+        h.play(0.1);
+        expect(h.subject()).toBeNull();
+        expect(visited()).toBe(false);
+        // Nor does a tap answered in the very same instant begin one.
+        h.tap('dog-a');
+        h.game.actions.leaveCloseUp();
+        h.play(0.1);
+        expect(visited()).toBe(false);
+        h.play(12);
+      }
+    });
+
+    it('moves the stay over with the view', async () => {
+      const h = await close();
+      const stays = () => ['dog-a', 'dog-b'].filter((id) => (h.game.dev.world().dogs[id] as SimDog).mind.closeUntil !== undefined);
+      h.tap('dog-a');
+      h.play(1);
+      expect(stays()).toEqual(['dog-a']);
+      h.tap('dog-b');
+      h.play(0.1);
+      expect(h.subject()).toBe('dog-b');
+      expect(stays()).toEqual(['dog-b']);
+    });
+
+    it('asks for the stay again when a stroke begins there after the dog has gone on with its day', async () => {
+      const h = await close();
+      h.tap('dog-a');
+      h.play(3);
+      h.stroke('dog-a', 'start');
+      h.stroke('dog-a', 'end');
+      h.play(0.1);
+      // Well within the stay: the touch itself keeps it going.
+      expect(sentIntents().filter((i) => i.kind === 'attend')).toHaveLength(1);
+      h.play(21);
+      h.stroke('dog-a', 'start');
+      h.play(0.1);
+      expect(sentIntents().filter((i) => i.kind === 'attend')).toHaveLength(2);
+      expect(sentIntents().slice(-2).map((i) => i.kind)).toEqual(['attend', 'pet']);
+      // In the room a stroke never does.
+      h.stroke('dog-a', 'end');
+      h.beside();
+      h.play(25);
+      h.stroke('dog-a', 'start');
+      h.play(0.1);
+      expect(sentIntents().filter((i) => i.kind === 'attend')).toHaveLength(2);
+    });
+
+    it('the Pet key comes closer and gives its one slow stroke there', async () => {
+      const h = await close();
+      h.game.actions.pet('dog-b');
+      expect(h.subject()).toBe('dog-b');
+      h.play(1.6);
+      expect(sentIntents().map((i) => 'phase' in i ? i.phase : i.kind)).toEqual(['attend', 'start', 'end']);
+      expect(h.subject()).toBe('dog-b');
+    });
+
+    it('during a throw a tap is noticed and the camera stays with the toy', async () => {
+      const h = await close(() => false);
+      h.game.actions.tossToy('ball');
+      expect(h.hud.value.tossViewActive).toBe(true);
+      h.tap('dog-a');
+      expect(h.subject()).toBeNull();
+      h.play(0.05);
+      expect(sentIntents().some((i) => i.kind === 'tap-dog')).toBe(true);
+    });
+
+    it('a throw asked for while close goes back first, and waits for the room to be drawn', async () => {
+      let ready = false;
+      const h = await close(() => ready);
+      h.tap('dog-a');
+      h.play(1);
+      h.game.actions.tossToy('ball');
+      expect(h.subject()).toBeNull();
+      // Longer than a button toss waits for a resting camera in the room.
+      h.play(TOSS_STILL_WAIT_MS / 1000 + 1);
+      expect(sentIntents().some((i) => i.kind === 'toss-toy')).toBe(false);
+      ready = true;
+      h.play(0.1);
+      expect(sentIntents().filter((i) => i.kind === 'toss-toy')).toHaveLength(1);
+    });
+
+    it('waits with the phone held sideways or the page hidden, and is still there afterwards', async () => {
+      const h = await close();
+      h.tap('dog-a');
+      h.play(1);
+      const { t } = h.game.dev.world();
+      h.game.setPaused(true);
+      h.play(3);
+      h.game.setPaused(false);
+      expect(h.game.dev.world().t).toBe(t);
+      h.play(0.1);
+      expect(h.subject()).toBe('dog-a');
+      expect(vi.mocked(h.view.render).mock.calls.at(-1)?.[3]).toBe('dog-a');
+    });
+
+    it('tells the view how the hand strokes, only while it is down', async () => {
+      const h = await close();
+      const seen = () => vi.mocked(h.view.render).mock.calls.at(-1)?.[4];
+      h.tap('dog-a');
+      h.play(0.1);
+      expect(seen()).toBeUndefined();
+      h.stroke('dog-a', 'start');
+      h.play(0.1);
+      expect(seen()).toEqual({ strokeSpeed: 80, source: 'pointer' });
+      h.stroke('dog-a', 'end');
+      h.play(0.1);
+      expect(seen()).toBeUndefined();
+      h.game.actions.pet('dog-a');
+      h.play(0.1);
+      expect(seen()?.source).toBe('key');
+    });
+
+    it('goes back when who is home changes, and when the graphics go away', async () => {
+      const h = await close();
+      h.tap('dog-a');
+      h.game.actions.setWhoIsHome(['dog-b']);
+      expect(h.subject()).toBeNull();
+      h.tap('dog-b');
+      expect(h.subject()).toBe('dog-b');
+      created[0].contextLost?.();
+      expect(h.subject()).toBeNull();
+      expect(h.hud.value.phase).not.toBe('ready');
+    });
   });
 
   it('keeps the room view and the Pet key with the room choice', async () => {

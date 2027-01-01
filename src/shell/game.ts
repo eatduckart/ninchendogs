@@ -21,7 +21,7 @@ import type { DogId, DogPack, OutfitChoice } from '../dogs/types';
 import { createGameView } from '../engine/gameView';
 import { tossHolds } from '../engine/tossFrame';
 import { createTossQueue } from './tossQueue';
-import type { GameView, Quality } from '../engine/types';
+import type { CloseUpStroke, GameView, Quality } from '../engine/types';
 import type { HudInsets } from '../game/hudInsets';
 import { FOOD_IDS, type FoodId, type ItemId, type ToyId } from '../game/ids';
 import { attachGestures, type PetEnd } from '../input/gestures';
@@ -31,7 +31,7 @@ import { perchHeightAt, type HomeLayout } from '../scenes/home/layout';
 import { arrange, buildLayout, validate, type Company } from '../scenes/home/arrangement';
 import { homeFor } from '../scenes/home/roomSize';
 import { ITEM_IDS, MAX_OWNED, type Arrangement } from '../game/items';
-import { createWorld, occupants, relayout, SIM_HZ, stepWorld } from '../sim';
+import { CLOSE_STAY_S, createWorld, endVisit, occupants, relayout, SIM_HZ, stepWorld } from '../sim';
 import { mindReadout } from '../sim/readout';
 import { usableCamera } from '../sim/tossPath';
 import type { Intent, SimContext, TossCamera, Vec2, World } from '../sim/types';
@@ -68,6 +68,10 @@ const ROOM_LOOK_MS = 500;
 const DEFAULT_TOY: ToyId = 'ball';
 /** A pet from a button (keyboard, switch access) is one slow stroke along the back this long. */
 const BUTTON_PET_MS = 1500;
+/** How soon after coming closer a tap beside the dog counts as the way back. */
+const CAME_CLOSER_MS = 600;
+/** G20: both of its options bring the camera closer. */
+const closeUpOn = (features: GameFeatures | undefined): boolean => (features?.['home.closeUp'] ?? 'room') !== 'room';
 const BUTTON_PET_STROKE = { region: 'back', strokeSpeed: 120 } as const;
 
 export interface GameDeps {
@@ -154,6 +158,14 @@ export function createGame(deps: GameDeps): Game {
   /** When each button pet ends, in frame time. */
   const petEnds = new Map<DogId, number>();
   let roomStrokes: ReturnType<typeof createRoomStrokes> | undefined;
+  /** The hand on the dog in view, for how plainly it enjoys it (engine closeWag). */
+  let closeStroke: CloseUpStroke | null = null;
+  /** When the camera last set out for a dog, in frame time (G20). */
+  let cameCloserAt = -Infinity;
+  /** Back from a close view: the room is not drawn as its own again yet, so no toss is judged in it. */
+  let easingBack = false;
+  /** The last touch of the visit, in sim time: the stay lasts CLOSE_STAY_S from there. */
+  let closeTouchAt = -Infinity;
   let musicStarted = false;
   type ShownCaption = StepCaption & { readonly until: number; readonly holdUntil: number };
   let caption: ShownCaption | null = null;
@@ -476,6 +488,7 @@ export function createGame(deps: GameDeps): Game {
     previousFrameWasSlow = false;
     // A Pet key belongs to the home it was pressed in: its end must not reach a hand's stroke here.
     petEnds.clear();
+    easingBack = false;
     // A reused view can still send earlier pointer ends.
     roomStrokes?.changeHome(petEnds.keys());
     syncStrokePause();
@@ -553,7 +566,7 @@ export function createGame(deps: GameDeps): Game {
         onContextLost: () => {
           if (token !== generation) return;
           freshCanvasNext = true;
-          setHud({ phase: 'retry' });
+          setHud({ phase: 'retry', closeUp: null });
           selfRetryFor = token;
           // A moment later: the engine is still telling its listeners about the context.
           queueMicrotask(retryOnceIfSeen);
@@ -574,10 +587,13 @@ export function createGame(deps: GameDeps): Game {
     }
     saves = session;
     // While arranging, the floor and everything on it answers for the room. The dogs still feel every touch.
-    const target: Pick<GameView, 'pick'> = features['home.arrange'] === 'on' ? {
+    // Close to a dog, everything that is not a dog is the way back (G20).
+    const target: Pick<GameView, 'pick'> = features['home.arrange'] === 'on' || closeUpOn(features) ? {
       pick(x, y) {
         const under = view.pick(x, y);
-        if (!arranging.open || under.kind === 'dog') return under;
+        if (under.kind === 'dog') return under;
+        if (hud.peek().closeUp) return { kind: 'floor', at: ctx.layout.player };
+        if (!arranging.open) return under;
         touched = view.pickPiece?.(x, y) ?? null;
         // The bowls and the sofa stay put. The rug under them was not meant.
         if (touched && under.kind === 'prop' && under.prop !== 'toy-basket') touched = { ...touched, piece: null };
@@ -636,7 +652,7 @@ export function createGame(deps: GameDeps): Game {
   function canAim(toy: ToyId, lifting = false): boolean {
     const state = curr.toys[toy];
     // While the room is arranged a finger on the floor is for the room.
-    return ctx.features?.['play.dragToss'] === 'drag' && hud.peek().phase === 'ready' && !hud.peek().closeUp && !arranging.open &&
+    return ctx.features?.['play.dragToss'] === 'drag' && hud.peek().phase === 'ready' && !hud.peek().closeUp && !easingBack && !arranging.open &&
       !!state && !state.heldBy && (!state.inFlight || (lifting && !state.sight)) && !state.then && !state.asked && !tosses.pending(toy) &&
       perchHeightAt(ctx.layout, state.pos) === 0;
   }
@@ -659,9 +675,56 @@ export function createGame(deps: GameDeps): Game {
       refreshHud(frameTime);
       return;
     }
+    const subject = hud.peek().closeUp;
+    if (subject && intent.kind === 'tap-floor') {
+      // A tap beside the dog is the way back. A second quick tap of the one that came closer is not: the
+      // dog has moved from under the finger meanwhile.
+      if (frameTime - cameCloserAt >= CAME_CLOSER_MS) leaveCloseUp();
+      return;
+    }
+    // Strokes are for the dog in view. Only the end of one begun in the room still goes to the other dog.
+    if (subject && intent.kind === 'pet' && intent.dog !== subject && intent.phase !== 'end') return;
+    if (subject && intent.kind === 'pet' && intent.dog === subject) {
+      // The dog has gone on with its own plans meanwhile: the stay begins again with this hand.
+      if (intent.phase !== 'end' && curr.t - closeTouchAt >= CLOSE_STAY_S - 1) intents.push({ kind: 'attend', dog: subject });
+      closeTouchAt = curr.t;
+      closeStroke = intent.phase === 'end' ? null : { strokeSpeed: intent.strokeSpeed, source: source === 'key' ? 'key' : 'pointer' };
+    }
     // The camera wait already measures active milliseconds independently of dev speed.
     if (intent.kind === 'pet') roomStrokes?.pet(intent, tossTime, end, curr.tick + 1, source);
     intents.push(intent);
+    // Only a tap comes closer, so nobody is pulled in by accident. (The answer of 2026-12-20 had the start of a stroke do
+    // so too; the owner's words of 2026-12-31 speak of tapping. G20's card asks.)
+    if (intent.kind === 'tap-dog') enterCloseUp(intent.dog);
+  }
+
+  /** G20 home.closeUp: the camera comes close to one dog. What the dog is on its way to, it finishes first (sim settleWithPlayer). */
+  function enterCloseUp(dog: DogId): void {
+    const now = hud.peek();
+    if (arranging.open || !closeUpOn(ctx.features) || now.phase !== 'ready' || now.tossViewActive || now.closeUp === dog || !ctx.packs.has(dog)) return;
+    roomStrokes?.setCloseUp(true);
+    // Moving over from the other dog ends that visit, as Back does.
+    if (now.closeUp) visitOver();
+    easingBack = false;
+    cameCloserAt = frameTime;
+    closeTouchAt = curr.t;
+    closeStroke = null;
+    setHud({ closeUp: dog });
+    intents.push({ kind: 'attend', dog });
+  }
+
+  /** The visit is over for the dogs too, also one that would only begin with the next step. */
+  function visitOver(): void {
+    intents = intents.filter((intent) => intent.kind !== 'attend');
+    curr = endVisit(curr);
+  }
+
+  function leaveCloseUp(): void {
+    if (!hud.peek().closeUp) return;
+    roomStrokes?.setCloseUp(false);
+    easingBack = true;
+    visitOver();
+    setHud({ closeUp: null });
   }
 
   /** Ends button pets whose stroke is done. */
@@ -684,7 +747,9 @@ export function createGame(deps: GameDeps): Game {
     const subject = hud.peek().closeUp;
     const lifts = roomStrokes?.takeLifts(to.tick);
     if (lifts && subject === null) view.render(from, to, alpha, subject, null, lifts);
+    else if (subject !== null && closeStroke) view.render(from, to, alpha, subject, closeStroke);
     else view.render(from, to, alpha, subject);
+    if (easingBack && view.tossViewReady()) easingBack = false;
   }
 
   function advance(view: GameView, elapsed: number, now: number): void {
@@ -724,7 +789,8 @@ export function createGame(deps: GameDeps): Game {
     } catch {
       loaded = null;
     }
-    setHud({ phase: 'retry' });
+    visitOver();
+    setHud({ phase: 'retry', closeUp: null });
   }
 
   function frame(now: number): void {
@@ -761,7 +827,7 @@ export function createGame(deps: GameDeps): Game {
     const ids = next.map((p) => p.id);
     if (loaded && ids.length === curr.order.length && ids.every((id, i) => curr.order[i] === id)) return;
     if (loaded && hud.peek().phase === 'ready' && next.every((p) => loaded?.packs.includes(p))) {
-      setHud({ closeUp: null });
+      leaveCloseUp();
       startWorld(next, loaded.features, loaded.layout);
       refreshHud(frameTime);
       return;
@@ -779,6 +845,7 @@ export function createGame(deps: GameDeps): Game {
 
   function askForToss(toy: ToyId, aim?: Vec2): void {
     if (curr.toys[toy]?.heldBy) return;
+    leaveCloseUp();
     // A keyboard choice can arrive while the pointer is still down on this toy.
     if (!aim && aiming === toy) aiming = null;
     // Keep the new moment clear for its own caption. Both paths use the same clearance check.
@@ -802,6 +869,7 @@ export function createGame(deps: GameDeps): Game {
    * camera to rest, or until it has waited its longest (shell/tossQueue.ts).
    */
   function sendWaitingTosses(view: GameView): void {
+    if (easingBack) return;
     // A fold after release can briefly leave no usable view. Only a drag waits for the
     // next one, however long that takes. Judge the throw in the very view that passed the check.
     let sampled: TossCamera | undefined;
@@ -837,18 +905,11 @@ export function createGame(deps: GameDeps): Game {
     call(dog) {
       intents.push({ kind: 'call', dog });
     },
-    enterCloseUp(dog) {
-      const mode = ctx.features?.['home.closeUp'];
-      if (arranging.open || !mode || mode === 'room' || hud.peek().phase !== 'ready' || !ctx.packs.has(dog)) return;
-      roomStrokes?.setCloseUp(true);
-      setHud({ closeUp: dog });
-    },
-    leaveCloseUp() {
-      roomStrokes?.setCloseUp(false);
-      setHud({ closeUp: null });
-    },
+    enterCloseUp,
+    leaveCloseUp,
     pet(dog) {
       if (!ctx.packs.has(dog)) return;
+      enterCloseUp(dog);
       gesture({ kind: 'pet', dog, phase: petEnds.has(dog) ? 'move' : 'start', ...BUTTON_PET_STROKE }, undefined, 'key');
       petEnds.set(dog, frameTime + BUTTON_PET_MS);
     },

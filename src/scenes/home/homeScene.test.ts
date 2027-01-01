@@ -1,5 +1,5 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Scene } from '@babylonjs/core/scene';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -9,6 +9,7 @@ import { tossView } from '../../sim/tossPath';
 import type { ToyFlight, ToyState, World } from '../../sim/types';
 import { blendFit, fitFarFraming, fitNearFraming, projectToScreen, roomFraming } from './camera';
 import { closeUpFit } from './closeUp';
+import * as closeUp from './closeUp';
 import { createHomeScene, type HomeScene } from './homeScene';
 import { HOME } from './layout';
 import { silentCanvas } from './silentCanvas';
@@ -29,7 +30,7 @@ describe('a tossed toy as the home scene draws it', () => {
     engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    return { scene, home: createHomeScene(scene, HOME, 'low', features) };
+    return { scene, home: createHomeScene(scene, HOME, 'low', features, undefined, [], closeUp) };
   };
 
   it('keeps the options chosen for this scene', () => {
@@ -234,7 +235,7 @@ describe('the player\'s view, as a toss is sent with it', () => {
       engine = new NullEngine();
       const scene = new Scene(engine);
       scene.useRightHandedSystem = true;
-      const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': mode });
+      const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': mode }, undefined, [], closeUp);
       const hud = { topPx: 52, bottomPx: 108, heightPx: 844 };
       const subjects = [{ id: 'a', x: -0.25, z: 0.4, y: 0, height: 0.5 }, { id: 'b', x: 0.55, z: -0.3, y: 0, height: 0.375 }];
       const selected = subjects[1];
@@ -270,7 +271,7 @@ describe('the player\'s view, as a toss is sent with it', () => {
     engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' });
+    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' }, undefined, [], closeUp);
     const hud = { heightPx: 844, topPx: 8, bottomPx: 108 };
     const subject = { id: 'a', ...HOME.spots.sunbeam, y: 0, height: 0.375, radius: 0.207 };
     const clear = closeUpFit(subject, HOME, hud);
@@ -300,12 +301,91 @@ describe('the player\'s view, as a toss is sent with it', () => {
     }
   });
 
+  it.each([false, true])('passes both headings and reaches through the crossing (reduced %s)', (reduced) => {
+    silentCanvas();
+    engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' }, undefined, [], closeUp);
+    const hud = { heightPx: 844, topPx: 8, bottomPx: 108 };
+    const dog = { id: 'a', ...HOME.spots.sunbeam, y: 0, height: 0.375, radius: 0.207, heading: HOME.spots.sunbeam.facing,
+      reach: { reachM: 0.255, lowReachM: 0.3, halfWidthM: 0.13 } };
+    const other = { id: 'b', x: 0, z: 0.56, y: 0, height: 0.5, radius: 0.22, heading: Math.PI / 2,
+      reach: { reachM: 0.33, lowReachM: 0.385, halfWidthM: 0.17 } };
+    const straight = closeUpFit(dog, HOME, hud);
+    const bearing = (p: { x: number; z: number }) => Math.atan2(p.x - dog.x, p.z - dog.z);
+    const axis = bearing(straight.position);
+    const dt = 1 / 60;
+    home.fit(390 / 844);
+    let previous: Vector3 | undefined;
+    let velocity = Vector3.Zero();
+    let left = 0, right = 0;
+    for (let i = 0; i <= 540; i++) {
+      other.x = Math.min(1.15, Math.max(-0.46, 0.34 + (i - 270) * dt * 0.6));
+      home.frameCamera([other, dog], dt, reduced, undefined, hud, dog.id);
+      const position = home.camera.position.clone();
+      if (i > 130 && previous) {
+        const speed = position.subtract(previous).scale(1 / dt);
+        expect(speed.subtract(velocity).length()).toBeLessThan(0.25);
+        velocity = speed;
+        const angle = bearing(position) - axis;
+        left = Math.min(left, angle);
+        right = Math.max(right, angle);
+        expect(Math.abs(position.x)).toBeLessThan(HOME.roomHalfWidth);
+        expect(Math.abs(angle)).toBeLessThan(Math.PI / 2);
+        const view = home.camera.getViewMatrix(true).multiply(home.camera.getProjectionMatrix(true));
+        const edge = (y: number) => Vector3.TransformCoordinates(new Vector3(dog.x, y, dog.z), view).y;
+        const share = (edge(dog.height) - edge(0)) * hud.heightPx / (2 * (hud.heightPx - hud.topPx - hud.bottomPx));
+        expect(share).toBeGreaterThanOrEqual(0.55);
+        expect(share).toBeLessThanOrEqual(0.65);
+      }
+      previous = position;
+    }
+    // One continuous move to one side of the line, then back to the player.
+    expect(Math.max(-left, right)).toBeGreaterThan(0.1);
+    expect(Math.min(-left, right)).toBeLessThan(0.01);
+    expect(home.camera.position).toMatchObject(straight.position);
+    // A stationary approach, with the two subjects supplied in either order.
+    other.x = 0.34;
+    for (const pair of [[other, dog], [dog, other]]) {
+      const goal = closeUpFit(dog, HOME, hud, undefined, pair);
+      for (let i = 0; i < 240; i++) home.frameCamera(pair, dt, reduced, undefined, hud, dog.id);
+      expect(home.camera.position).toMatchObject(goal.position);
+      expect(Math.abs(bearing(goal.position) - axis)).toBeGreaterThan(0.1);
+    }
+  });
+
+  it.each([false, true])('aims at the resting pose on the same draw (reduced %s)', (reduced) => {
+    silentCanvas();
+    engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' }, undefined, [], closeUp);
+    const hud = { heightPx: 844, topPx: 8, bottomPx: 108 };
+    const dog = { id: 'a', x: 0.00895014, z: -0.3411721, y: 0, height: 0.5, heading: -1.42753327,
+      reach: { reachM: 0.33, lowReachM: 0.385, halfWidthM: 0.17 } };
+    const closeHead = { x: -0.02244595, y: 0.30906215, z: -0.31440803 };
+    const state = world(3.8, { pos: { x: 0, z: 0 }, heldBy: null, inFlight: null });
+    home.fit(390 / hud.heightPx);
+    home.frameCamera([dog], 1 / 60, reduced, undefined, hud);
+    for (let i = 0; i < (reduced ? 1 : 180); i++) {
+      home.frameCamera([dog], 1 / 60, reduced, undefined, hud, dog.id);
+      const eye = home.camera.position.clone();
+      home.update({ prev: state, curr: state, alpha: 1, simTime: state.t, gripOf: () => null, closeHead });
+      expect(home.camera.position).toEqual(eye);
+    }
+    const projection = Matrix.PerspectiveFovRH(home.camera.fov, 390 / hud.heightPx, 0.1, 60);
+    const view = home.camera.getViewMatrix(true).multiply(projection);
+    const edge = new Vector3(0.11706131, 0.22673032, -0.3261818);
+    expect(Math.abs(Vector3.TransformCoordinates(edge, view).x)).toBeLessThan(1);
+  });
+
   it.each([true, false])('frames the pose just drawn through a greeting and Back (reduced %s)', (reduced) => {
     silentCanvas();
     engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' });
+    const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' }, undefined, [], closeUp);
     const hud = { heightPx: 844, topPx: 8, bottomPx: 108 };
     const subject = { id: 'a', x: 0.291, y: 0, z: 0.535, height: 0.375, heading: -0.674 };
     const head = { x: 0.371, y: 0.527, z: 0.4 };
@@ -340,7 +420,7 @@ describe('the player\'s view, as a toss is sent with it', () => {
       engine = new NullEngine();
       const scene = new Scene(engine);
       scene.useRightHandedSystem = true;
-      const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' });
+      const home = createHomeScene(scene, HOME, 'low', { 'home.closeUp': 'close-up' }, undefined, [], closeUp);
       const subjects = [{ id: 'a', x: 0.25, z: 0.3, y: 0, height: 0.5 }];
       home.fit(390 / 844);
       for (let i = 0; i < 300; i++) home.frameCamera(subjects, 1 / 60, false);

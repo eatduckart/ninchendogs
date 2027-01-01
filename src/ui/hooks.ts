@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { UiEnv } from './env';
 
 /** Phones held sideways: a coarse pointer and a short screen. An unfolded Fold is never short. */
@@ -25,6 +25,54 @@ export function usePageHidden(doc: Document): boolean {
     return () => doc.removeEventListener('visibilitychange', update);
   }, [doc]);
   return hidden;
+}
+
+/** How long the extra history step waits after closing, for the player to come back. */
+const KEEP_STEP_MS = 1500;
+/** The step that is there already, or on its way out, shared by everything that opens. */
+const extraStep = { tidy: undefined as number | undefined, leaving: false, next: null as (() => void) | null };
+
+/**
+ * While `open`, the browser's own way back (a phone's back gesture or button, a mouse's back key) calls
+ * `onBack` instead of leaving the page. Closing by any other way takes the extra history step away again
+ * a moment later: taken away at once, a way back right after coming in again could leave the page.
+ */
+export function useBackGesture(win: Window, open: boolean, onBack: () => void): void {
+  const back = useRef(onBack);
+  back.current = onBack;
+  // In the very draw that opens it: a frame later, a way back in between would leave the page.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const { history } = win;
+    let here = false;
+    const stepped = () => {
+      here = false;
+      back.current();
+    };
+    const start = () => {
+      win.clearTimeout(extraStep.tidy);
+      if (!history.state?.ndLayer) history.pushState({ ...history.state, ndLayer: true }, '');
+      here = true;
+      win.addEventListener('popstate', stepped, { once: true });
+    };
+    if (extraStep.leaving) extraStep.next = start;
+    else start();
+    return () => {
+      win.removeEventListener('popstate', stepped);
+      if (extraStep.next === start) extraStep.next = null;
+      if (!here) return;
+      extraStep.tidy = win.setTimeout(() => {
+        if (!history.state?.ndLayer) return;
+        extraStep.leaving = true;
+        win.addEventListener('popstate', () => {
+          extraStep.leaving = false;
+          extraStep.next?.();
+          extraStep.next = null;
+        }, { once: true });
+        history.back();
+      }, KEEP_STEP_MS);
+    };
+  }, [win, open]);
 }
 
 /** Calls `onTouch` whenever a pointer goes down on the 3D stage (a canvas), not on the UI. */

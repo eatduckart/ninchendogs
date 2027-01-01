@@ -13,11 +13,11 @@ import { reachablePoint, settlePoint } from './navigation';
 import { besidePlayer, settledAtWater, startFood, startLook, startPlayer, startToy, startWater, TRAVEL_S } from './plan';
 import { nextRandom, pickWeighted, randomRange } from './rng';
 import type { Mind, Routine, SimDog } from './state';
-import type { BowlState, Posture, ToyState, Vec2 } from './types';
+import type { BowlState, Posture, ToyState, Vec2, World } from './types';
 import { SLEEPY_AT } from './mood';
 import { NOTICE_AT } from './wants';
 
-const CLOSE_STAY_S = 20;
+export const CLOSE_STAY_S = 20;
 
 /** A hand at the tucked paw is still part of the visit while the dog sits. */
 export function tuckedDuringVisit({ mind }: SimDog, now: number): boolean {
@@ -35,19 +35,45 @@ export function liftHand(dog: SimDog, now: number): Partial<Mind> {
   return dog.mind.routine.kind === 'attend' ? settleWithPlayer(dog, now) : { closeUntil: now + CLOSE_STAY_S };
 }
 
-/** A touch starts a stay here. Finish a sip, a mouthful, a call or a step for room first. */
+/**
+ * A touch starts a stay here. What the dog is already on its way to comes first: its meal, its water, the
+ * toy just thrown, a call, a step for room. The stay then begins where that ends.
+ */
 export function settleWithPlayer(dog: SimDog, now: number): Partial<Mind> {
   const r = dog.mind.routine;
   const closeUntil = now + CLOSE_STAY_S;
+  if (r.kind === 'food' || r.kind === 'water') return { closeUntil };
+  // A game counts as its toy is set down, whatever the dog turns to from here on.
+  const met = r.kind === 'toy' ? { metGame: r.tossed === true } : {};
+  // It picks the thrown toy up, then comes round to the player with it instead of going off to play.
+  if (r.kind === 'toy' && r.tossed && (r.stage === 'chase' || r.stage === 'pickup')) return { closeUntil, ...met, routine: { ...r, attend: true } };
   // Keep the contact cue and reach of a pickup already in motion. The toy
   // comes round with the dog and is set down after the turn, right here.
   if (r.kind === 'toy' && r.stage === 'pickup' && dog.mind.body.gesture === 'pickup') {
-    return { closeUntil, routine: { ...r, attend: true } };
+    return { closeUntil, ...met, routine: { ...r, attend: true } };
   }
-  if ((r.kind === 'space' && r.facing !== undefined) || (r.kind === 'player' && r.called && r.stage === 'go') ||
-      (r.kind === 'food' && (r.stage === 'sniff' || r.stage === 'eat')) ||
-      (r.kind === 'water' && r.stage === 'drink')) return { closeUntil };
-  return { closeUntil, routine: { kind: 'attend', until: closeUntil } };
+  if ((r.kind === 'space' && r.facing !== undefined) || (r.kind === 'player' && r.called && r.stage === 'go')) return { closeUntil };
+  return { closeUntil, ...(dog.holding !== null && met), routine: { kind: 'attend', until: closeUntil } };
+}
+
+/**
+ * The camera has gone back to the room. What is left of a stay runs out by itself; a later hand is met as in the room,
+ * and no longer begins or carries on a stay.
+ */
+export function endVisit(world: World): World {
+  const dogs = Object.values(world.dogs) as SimDog[];
+  if (dogs.every((dog) => dog.mind.closeUntil === undefined)) return world;
+  return {
+    ...world,
+    dogs: Object.fromEntries(dogs.map((dog) => {
+      const { closeUntil, tuckedTouch: _, ...mind } = dog.mind;
+      if (closeUntil === undefined) return [dog.id, dog];
+      if (mind.routine.kind !== 'toy') return [dog.id, { ...dog, mind }];
+      // On its way to a toy it goes on as in the room, where a hand has it stop.
+      const { attend: __, ...routine } = mind.routine;
+      return [dog.id, { ...dog, mind: { ...mind, routine } }];
+    })),
+  };
 }
 
 export interface RoutineEnv {
@@ -157,13 +183,13 @@ export function restPlace(pos: Vec2, posture: Posture, radius: number, layout: H
   return null;
 }
 
-/** Somewhere about 1.2 m away from a dog that has stayed too close, clear of props and walls. */
-export function spaceGoal(self: Vec2, other: Vec2, radius: number, layout: HomeLayout): Vec2 | null {
+/** Somewhere about 1.2 m away from a dog that has stayed too close, clear of props and walls, and where `suits` says so. */
+export function spaceGoal(self: Vec2, other: Vec2, radius: number, layout: HomeLayout, suits: (goal: Vec2) => boolean = () => true): Vec2 | null {
   const away = headingTo(other, self);
   for (const turn of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8]) {
     const dir = forwardOf(away + (turn * Math.PI) / 8);
     const goal = reachablePoint({ x: self.x + dir.x * 1.2, z: self.z + dir.z * 1.2 }, radius, layout);
-    if (distance(goal, other) > 0.65 && distance(goal, self) > 0.35 && !layout.bedUnder(goal, radius)) return goal;
+    if (distance(goal, other) > 0.65 && distance(goal, self) > 0.35 && !layout.bedUnder(goal, radius) && suits(goal)) return goal;
   }
   return null;
 }

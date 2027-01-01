@@ -95,6 +95,83 @@ async function withRig(pack: DogPack, run: (scene: Scene, actor: DogActor, draw:
 }
 
 for (const [i, pack] of DOG_PACKS.entries()) {
+  it(`eases the wag of a close view out on the way back to the room · pack ${i + 1}`, async () => {
+    const camera = new Vector3(0, 0.667, 1.65), pose = { x: 0, z: 0, heading: 0, speed: 0 };
+    const stroked: DogState = {
+      ...home.dogs[pack.id], pos: pose, heading: 0, speed: 0, posture: 'stand', action: 'idle',
+      posturePhase: null, actionStartedAt: 0, lookAt: 'player', holding: null, petting: { region: 'back', since: 1 },
+    };
+    await withRig(pack, (_, _actor, draw) => {
+      let time = 1;
+      const at = (near: boolean) => {
+        time += SIM_DT;
+        return draw({ state: stroked, simDt: SIM_DT, wallDt: SIM_DT, simTime: time, camera, lookTarget: camera, pose, hand: null,
+          reducedMotion: false, near, stroke: near ? { strokeSpeed: 80, source: 'pointer' } : null }, false, !near);
+      };
+      let last = at(true);
+      for (let k = 0; k < 6 * SIM_HZ; k++) last = at(true);
+      expect(last.total - last.base).toBeGreaterThan(0.1);
+      for (let k = 0; k < 2 * SIM_HZ; k++) {
+        const next = at(false);
+        expect(Math.abs((next.total - next.base) - (last.total - last.base)), `frame ${k}`).toBeLessThan(0.05);
+        last = next;
+      }
+      expect(last.total - last.base).toBeLessThan(0.01);
+    });
+  });
+
+  it(`brings nothing of an earlier wag along when it comes home again · pack ${i + 1}`, async () => {
+    const camera = new Vector3(0, 0.667, 1.65), pose = { x: 0, z: 0, heading: 0, speed: 0 };
+    const stroked: DogState = {
+      ...home.dogs[pack.id], pos: pose, heading: 0, speed: 0, posture: 'stand', action: 'idle',
+      posturePhase: null, actionStartedAt: 0, lookAt: 'player', holding: null, petting: { region: 'back', since: 1 },
+    };
+    await withRig(pack, (_, actor, draw) => {
+      let time = 1;
+      const at = (near: boolean) => {
+        time += SIM_DT;
+        return draw({ state: near ? stroked : { ...stroked, petting: null }, simDt: SIM_DT, wallDt: SIM_DT, simTime: time, camera, lookTarget: camera, pose, hand: null,
+          reducedMotion: false, ...(near && { near, stroke: { strokeSpeed: 80, source: 'pointer' as const } }) }, false, !near);
+      };
+      for (let k = 0; k < 6 * SIM_HZ; k++) at(true);
+      actor.hide();
+      const back = at(false);
+      expect(back.total).toBe(back.base);
+    });
+  });
+
+  it.each([['this dog', true], ['the other dog', false]] as const)(`carries the wag of the room on as the camera comes close to %s · pack ${i + 1}`, async (_, near) => {
+    const camera = new Vector3(0, 0.667, 1.65), pose = { x: 0, z: 0, heading: 0, speed: 0 };
+    const stand: DogState = {
+      ...home.dogs[pack.id], pos: pose, heading: 0, speed: 0, posture: 'stand', action: 'idle',
+      posturePhase: null, actionStartedAt: 0, lookAt: 'player', holding: null, petting: null,
+    };
+    await withRig(pack, (_scene, actor, draw) => {
+      let time = 0;
+      for (const after of [4, 10, 16, 22]) {
+        // A new room each time: nothing is left of the last one.
+        actor.hide();
+        const at = (state: DogState, lifted: boolean, close?: boolean) => {
+          time += SIM_DT;
+          const { total, base } = draw({ state, simDt: SIM_DT, wallDt: SIM_DT, simTime: time, camera, lookTarget: camera, pose, hand: null,
+            reducedMotion: false, ...(close !== undefined && { near: close }) }, lifted, close === undefined);
+          return total - base;
+        };
+        const held = { ...stand, petting: { since: time, region: 'back' as const } };
+        for (let k = 0; k < 90; k++) at(held, false);
+        let last = at(stand, true);
+        for (let k = 0; k < after; k++) last = at(stand, false);
+        expect(last).toBeGreaterThan(0);
+        for (let k = 0; k < 2 * SIM_HZ; k++) {
+          const next = at(stand, false, near);
+          expect(Math.abs(next - last), `${after} frames in, frame ${k}`).toBeLessThan(0.05);
+          last = next;
+        }
+        expect(last).toBe(0);
+      }
+    });
+  });
+
   it(`keeps a standing wag in the room where the hand lifted · pack ${i + 1}`, async () => {
     const camera = new Vector3(0, 0.667, 1.65);
     const pose = { x: 0, z: 0, heading: 0, speed: 0 };
