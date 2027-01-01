@@ -193,11 +193,11 @@ export interface Mind {
   /** Set by a close-up entry. Later strokes renew the stay even after the dog has set off. */
   readonly closeUntil?: number;
   /**
-   * A visit met this dog with a toy in its mouth: whether a throw of the player's began that game (true) or the dog
-   * itself (false). It goes with the toy, not with what the dog does meanwhile (a step for room, a meal, the end of the
-   * stay), and the game counts as the toy is set down. Absent at any other time.
+   * The game with a toy that a close visit has met, on the way to the toy or with it in its mouth: whether a throw of the
+   * player's began it (true) or the dog itself (false). It goes with the toy to the set-down, where it counts, and not
+   * with what the dog does meanwhile (a stay, a step for room, a meal, a call). Absent in play no visit has met.
    */
-  readonly heldGame?: boolean | undefined;
+  readonly metGame?: boolean | undefined;
   /** During a visit the hand can still be resting by a tucked paw, without another pet. */
   readonly tuckedTouch?: boolean;
   /** The current stroke has counted toward the offer, even if the dog tucks a paw. */

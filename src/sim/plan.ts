@@ -26,8 +26,8 @@ export interface Draft {
   wagUntil: number;
   ateServing: boolean;
   holding: ToyId | null;
-  /** Mind.heldGame, as it will be. */
-  heldGame?: boolean | undefined;
+  /** Mind.metGame, as it will be. */
+  metGame?: boolean | undefined;
 }
 
 /** World-level state shared by every dog during one step. */
