@@ -26,7 +26,11 @@ export interface FirstRunHints {
   readonly done: (id: HintId) => void;
 }
 
-export function useFirstRunHints(paused: boolean): FirstRunHints {
+function hintLine(id: keyof typeof s.hints, closeEnabled: boolean): string {
+  return id === 'pet' && closeEnabled ? s.hud.closeUpHint : s.hints[id];
+}
+
+export function useFirstRunHints(paused: boolean, closeEnabled: boolean): FirstRunHints {
   const { env, pwa, announce } = useUi();
   const [current, setCurrent] = useState<HintId | null>(null);
   const [sequence] = useState(() =>
@@ -46,16 +50,17 @@ export function useFirstRunHints(paused: boolean): FirstRunHints {
   useLayoutEffect(() => sequence.setPaused(paused), [sequence, paused]);
   // The short hints are read once. The install card has accessible steps, so announce only its title.
   useEffect(() => {
-    if (current) announce(current === INSTALL_CARD ? s.installHelp.title : s.hints[current]);
-  }, [current, announce]);
+    if (current) announce(current === INSTALL_CARD ? s.installHelp.title : hintLine(current, closeEnabled));
+  }, [current, announce, closeEnabled]);
   return { current, done: sequence.done };
 }
 
-export function HintSlot({ current, onDone, returnFocus, iconsOnly }: {
+export function HintSlot({ current, onDone, returnFocus, iconsOnly, closeEnabled }: {
   readonly current: HintId | null;
   readonly onDone: (id: HintId) => void;
   readonly returnFocus: RefObject<HTMLElement>;
   readonly iconsOnly: boolean;
+  readonly closeEnabled: boolean;
 }) {
   // An empty slot would still reserve a row gap above Care at large text sizes.
   if (current === null) return null;
@@ -66,7 +71,7 @@ export function HintSlot({ current, onDone, returnFocus, iconsOnly }: {
       ) : (
         <p class="nd-hint" aria-hidden="true">
           {iconsOnly && current === 'care' && <CARE_OPEN_ICON aria-hidden="true" />}
-          {s.hints[current]}
+          {hintLine(current, closeEnabled)}
         </p>
       )}
     </div>

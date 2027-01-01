@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act } from 'preact/test-utils';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { FOOD_IDS, TOY_IDS } from '../game/ids';
 import { en } from '../strings/en';
 import { HINT_FIRST_MS, HINT_GAP_MS, HINT_SHOWN_MS } from './hints/sequence';
@@ -80,6 +80,127 @@ describe('phases', () => {
       m.unmount();
       app = null;
     }
+  });
+});
+
+describe('a closer look', () => {
+  const room = readyHud([dogChip('a', 'Nova'), dogChip('b', 'Juniper')], { features: { 'home.closeUp': 'close-up' } });
+  const close = { ...room, closeUp: 'b' };
+
+  test('Back replaces room controls, with the selected Pet key and captions still available', () => {
+    const m = mount({ hud: { ...close, caption: 'A soft sound.' } });
+    expect(m.host.querySelector('.nd-topbar, .nd-care-area, .nd-hint-slot')).toBeNull();
+    expect(m.host.querySelector('.nd-caption')?.textContent).toBe('A soft sound.');
+    expect(Array.from(m.host.querySelectorAll('.nd-hud button'), el => el.getAttribute('data-testid')))
+      .toEqual(['dog-pet-b', 'close-up-back']);
+    const back = byTestId(m.host, 'close-up-back');
+    expect(back.textContent).toBe('');
+    expect(back.getAttribute('aria-label')).toBe(en.care.back);
+    expect(back.querySelectorAll('svg[aria-hidden=true]')).toHaveLength(2);
+    click(byTestId(m.host, 'dog-pet-b'));
+    expect(m.actions.pet).toHaveBeenCalledExactlyOnceWith('b');
+    click(back);
+    expect(m.actions.leaveCloseUp).toHaveBeenCalledOnce();
+  });
+
+  test('the keyboard goes from Pet to Back and returns to that same dog after Escape', () => {
+    const m = mount({ hud: room });
+    const pet = byTestId(m.host, 'dog-pet-b');
+    pet.focus();
+    m.actions.pet.mockImplementation(() => { m.hud.value = close; });
+    m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
+    click(pet);
+    const back = byTestId(m.host, 'close-up-back');
+    expect(document.activeElement).toBe(back);
+    const escape = () => new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    const handled = escape();
+    handled.preventDefault();
+    act(() => { back.dispatchEvent(handled); });
+    expect(m.actions.leaveCloseUp).not.toHaveBeenCalled();
+    act(() => { back.dispatchEvent(escape()); });
+    expect(m.actions.leaveCloseUp).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(byTestId(m.host, 'dog-pet-b'));
+    expect(byTestId(m.host, 'care-open')).toBeTruthy();
+  });
+
+  test('an immediate Escape as Back receives focus returns to the same Pet key', () => {
+    const m = mount({ hud: room });
+    const pet = byTestId(m.host, 'dog-pet-b');
+    pet.focus();
+    m.actions.pet.mockImplementation(() => { m.hud.value = close; });
+    m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
+    // A second key can arrive before the passive effects of entry run.
+    m.host.addEventListener('focusin', (event) => {
+      const button = event.target as HTMLElement;
+      if (button.dataset.testid === 'close-up-back') {
+        button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      }
+    }, { once: true });
+    click(pet);
+    expect(m.actions.leaveCloseUp).toHaveBeenCalledOnce();
+    expect(document.activeElement === pet).toBe(true);
+  });
+
+  test('a floor touch leaves the new hint up, entry completes it and the next hint waits for Back', () => {
+    const m = mount({ hud: room });
+    m.advance(HINT_FIRST_MS);
+    const line = () => m.host.querySelector('.nd-hint')?.textContent;
+    expect(line()).toMatch(/^Tap a dog .*stroke slowly/);
+    touchStage();
+    expect(line()).toBe(en.hud.closeUpHint);
+    act(() => { m.hud.value = close; });
+    m.advance(HINT_SHOWN_MS * 4);
+    expect(line()).toBeUndefined();
+    act(() => { m.hud.value = room; });
+    m.advance(HINT_GAP_MS);
+    expect(line()).toBe(en.hints.care);
+  });
+
+  test('an update and storage reminder wait for Back and remember Later', () => {
+    const m = mount({ hud: close, saveStorage: { status: 'unavailable', unavailableReason: 'unavailable' } });
+    expect(m.host.querySelector('.nd-update')).toBeNull();
+    act(() => { m.pwa.updateReady.value = true; });
+    expect(m.host.querySelector('.nd-update')).toBeNull();
+    act(() => { m.hud.value = room; });
+    click(byTestId(m.host, 'update-dismiss'));
+    expect(byTestId(m.host, 'storage-notice')).toBeTruthy();
+    act(() => { m.hud.value = close; });
+    expect(m.host.querySelector('.nd-update')).toBeNull();
+    act(() => { m.hud.value = room; });
+    expect(byTestId(m.host, 'storage-notice')).toBeTruthy();
+    expect(m.host.querySelector('[data-testid="update-notice"]')).toBeNull();
+  });
+
+  test('the phone\'s own way back returns to the room, and leaves no step behind after Back', async () => {
+    const m = mount({ hud: room });
+    m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
+    const stepped = () => new Promise((done) => { window.addEventListener('popstate', done, { once: true }); });
+    act(() => { m.hud.value = close; });
+    expect(history.state?.ndLayer).toBe(true);
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate')); });
+    expect(m.actions.leaveCloseUp).toHaveBeenCalledOnce();
+    act(() => { m.hud.value = close; });
+    const back = vi.spyOn(history, 'back').mockImplementation(() => { queueMicrotask(() => window.dispatchEvent(new PopStateEvent('popstate'))); });
+    const gone = stepped();
+    click(byTestId(m.host, 'close-up-back'));
+    expect(back).toHaveBeenCalledOnce();
+    await gone;
+    expect(m.actions.leaveCloseUp).toHaveBeenCalledTimes(2);
+  });
+
+  test('coming closer again before the page has stepped back keeps the view and its own way back', async () => {
+    const m = mount({ hud: room });
+    m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
+    vi.spyOn(history, 'back').mockImplementation(() => undefined);
+    act(() => { m.hud.value = close; });
+    act(() => { m.hud.value = room; });
+    act(() => { m.hud.value = close; });
+    const push = vi.spyOn(history, 'pushState');
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate')); });
+    expect(m.hud.value.closeUp).toBe('b');
+    expect(push).toHaveBeenCalledOnce();
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate')); });
+    expect(m.hud.value.closeUp).toBeNull();
   });
 });
 
