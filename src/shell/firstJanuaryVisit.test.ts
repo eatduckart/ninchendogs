@@ -5,7 +5,7 @@
  */
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { PIECES } from '../game/items';
 import { arrangeRoom } from '../save/apply';
 import { connectSaveDb, lastGoodKey, STORE_NAME } from '../save/db';
@@ -176,16 +176,21 @@ describe('one player on two devices, one of them still on the release before', (
   /** One record, with what firestore.rules asks of an update. */
   function online() {
     let doc: Save | undefined;
+    // A sync keeps what goes wrong in it to itself, so these are noted here and looked at after each test.
+    const refused: string[] = [];
+    const ask = (ok: boolean, what: string) => { if (!ok) refused.push(what); };
+    onTestFinished(() => expect(refused).toEqual([]));
     const cloud: CloudSaves = {
       async exchange(_slot, decide) {
         const next = decide(doc && structuredClone(doc));
         if (!next) return;
-        expect(parseSave(next)).not.toBeNull();
+        ask(parseSave(next) !== null, 'a save the game can read');
         if (doc) {
-          expect(next.rev).toBeGreaterThan(doc.rev);
-          expect(next.schema).toBeGreaterThanOrEqual(doc.schema);
-          expect(withWallet(next).earned).toBeGreaterThanOrEqual(withWallet(doc).earned);
-          expect(Object.keys(withWallet(next).owned)).toEqual(expect.arrayContaining(Object.keys(withWallet(doc).owned)));
+          const now = withWallet(next), before = withWallet(doc);
+          ask(next.rev > doc.rev, 'a higher rev');
+          ask(next.schema >= doc.schema, 'no earlier shape');
+          ask(now.earned >= before.earned, 'nothing earned goes down');
+          ask(Object.keys(before.owned).every((id) => id in now.owned), 'every piece is still there');
         }
         doc = structuredClone(next);
       },
@@ -193,8 +198,8 @@ describe('one player on two devices, one of them still on the release before', (
     };
     return { cloud, doc: () => doc, start: (save: Save) => { doc = save; } };
   }
-  async function signedIn(name: string, release: 'january' | 'before', cloud: CloudSaves) {
-    return onDevice(new IDBFactory(), async () => {
+  async function signedIn(name: string, release: 'january' | 'before', cloud: CloudSaves, device = new IDBFactory()) {
+    return onDevice(device, async () => {
       const { session, care } = await visit(name, release);
       await session.selectPlayer('main', 'one');
       const sync = createCloudSync({
@@ -209,7 +214,8 @@ describe('one player on two devices, one of them still on the release before', (
     const { cloud, doc, start } = online();
     start(LONG);
     const phone = await signedIn('phone', 'january', cloud);
-    const tablet = await signedIn('tablet', 'before', cloud);
+    const tabletItself = new IDBFactory();
+    const tablet = await signedIn('tablet', 'before', cloud, tabletItself);
     await phone.sync();
     await tablet.sync();
     expect(phone.session.real.walletBalance()).toBe(WELCOME);
@@ -233,9 +239,12 @@ describe('one player on two devices, one of them still on the release before', (
     expect(settled.dogs['dog-a']).toEqual({ ...LONG.dogs['dog-a'], bond: 4_105, meals: 613, drinks: 541, plays: 601 });
     expect(phone.session.real.walletBalance()).toBe(WELCOME + 3 - PRICE);
 
-    // Once the tablet has the January game too, it shows the same dollars and the same piece.
-    const updated = await signedIn('tablet-later', 'january', cloud);
+    // Once the tablet has the January game too, its own record shows the same dollars and piece, before any sync.
+    expect((await tablet.session.real.flushDurable()).ok).toBe(true);
+    const updated = await signedIn('tablet', 'january', cloud, tabletItself);
+    expect(createShop().read(updated.session)).toMatchObject({ balance: WELCOME + 3 - PRICE, owned: { [PIECE]: 1 } });
     await updated.sync();
+    expect(doc()).toEqual(settled);
     expect(createShop().read(updated.session)).toMatchObject({ balance: WELCOME + 3 - PRICE, owned: { [PIECE]: 1 } });
   });
 

@@ -2408,7 +2408,7 @@ describe('the running game', () => {
         h.play(0.1);
         return { h, store, layout: vi.mocked(sim.stepWorld).mock.calls.at(-1)![2].layout };
       };
-      // December's home, left with a dog asleep in the far bed.
+      // December's home as the player closed it: a dog asleep in the far bed.
       const before = await visit({});
       before.store.update((save) => applyEvents(save, [{ kind: 'care', dog: 'dog-a', what: 'pet' }], 1_000));
       expect((await before.store.flushDurable()).ok).toBe(true);

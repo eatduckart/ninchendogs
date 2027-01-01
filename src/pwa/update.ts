@@ -122,28 +122,54 @@ export function startUpdates(
   reload: () => void = () => location.reload(),
 ): void {
   let switched = false;
+  let registered: ServiceWorkerRegistration | undefined;
   let finish!: () => void;
   const controlled = new Promise<void>((resolve) => { finish = resolve; });
+  const inPlace = () => {
+    switched = true;
+    finish();
+  };
   const update = registerSW({
     onNeedRefresh: () => {
       updateReady.value = true;
     },
     // Override the plugin's automatic reload: even a different tab may have activated it.
     // Only an active Refresh in this tab may proceed, and a later retry can use it directly.
-    onNeedReload: () => {
-      switched = true;
-      finish();
-    },
+    onNeedReload: inPlace,
     onRegisteredSW: (_url, registration) => {
+      registered = registration;
       if (registration && page) checkWhenVisible(registration, page);
     },
     onRegisterError: (error: unknown) => console.warn('Offline support did not start this time.', error),
   });
   activateWaiting = async () => {
-    if (!switched) await update();
+    if (!switched) {
+      // On a first visit no page uses the earlier worker, so the browser usually moves the new one into place
+      // by itself and it is the active one by now. While it still waits, the earlier one is active beside it:
+      // look for the waiting one first, and before the message, which ends its wait. A version still
+      // installing at the tap is not waited for: it is offered by itself once the page is back.
+      const next = registered?.waiting ?? registered?.active;
+      if (next && !globalThis.navigator?.serviceWorker?.controller) whenActive(next, inPlace);
+      // In place already, by the browser or another tab. Then there is nothing left to ask for.
+      if (!switched) await update();
+    }
     await controlled;
     return reload;
   };
+}
+
+/**
+ * A page opened before there was any worker, as on a very first visit, has none that could change, so the
+ * browser never announces a change to it. There the new worker itself says when it is in place.
+ */
+function whenActive(worker: ServiceWorker, then: () => void): void {
+  const look = () => {
+    if (worker.state !== 'activated') return;
+    worker.removeEventListener('statechange', look);
+    then();
+  };
+  worker.addEventListener('statechange', look);
+  look();
 }
 
 /** Asks the server for a new version each time the page becomes visible, at most hourly. */

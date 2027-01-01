@@ -5,7 +5,7 @@
  *   ROBOT_SEED      the first seed; setting it plays the long run instead of the short one
  *   ROBOT_SWITCHES  today, december, jan3, all, each or key=option, one on top of another with +, several with commas (today).
  *                   The January set is today's game since 2026-12-31. A line from before that plays again with
- *                   december where it says today or dec24
+ *                   december where it says today or dec24, and with december+key=option where it names one switch
  *   ROBOT_MINUTES   real minutes to go on for, a new seed each session (0: one session)
  *   ROBOT_SESSION   seconds of play in a session (600)
  *

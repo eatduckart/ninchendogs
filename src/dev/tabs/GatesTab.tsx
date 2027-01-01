@@ -155,7 +155,7 @@ export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
         </div>
         <Note>
           Each button clears every choice below, then the game reloads by itself to apply it. What you have earned,
-          bought and placed is in your save. Back to today keeps all of it, and the set shows it again. The sandbox is not kept: a reload always starts
+          bought and placed is in your save. Back to today keeps all of it{setIsToday() ? '' : ', and the set shows it again'}. The sandbox is not kept: a reload always starts
           without it.
         </Note>
       </Section>
