@@ -252,21 +252,10 @@ describe('coming closer in the room', () => {
         const angle = Math.atan2(p.x - dog.x, p.z - dog.z) - turn;
         widest = Math.max(widest, angle);
         expect(angle).toBeGreaterThan(-0.001);
-        expect(angle).toBeLessThan(Math.PI / 2);
         expect(p.z).toBeGreaterThan(dog.z);
-        if (tick === 840) {
-          // On a fixed 1.65 m arc the two outlines meet at this wall.
-          // Compare the inner rays at the resting face and the approaching head.
-          const edge = (body: typeof other, forward: number) => {
-            const dx = body.x + forward * Math.sin(body.heading) - p.x;
-            const dz = body.z + forward * Math.cos(body.heading) - p.z;
-            return { angle: Math.atan2(dx, -dz), half: Math.asin(body.reach.halfWidthM / Math.hypot(dx, dz)) };
-          };
-          const face = edge(dog, 0.15);
-          const companion = edge(other, other.reach.reachM - other.reach.halfWidthM);
-          expect(Math.abs(face.angle - companion.angle)).toBeGreaterThan(face.half + companion.half);
-          expect(Math.hypot(p.x - dog.x, p.z - dog.z)).toBeLessThan(1.65);
-        }
+        // Until 2027-01 it swung on round to the wall, up to 90 degrees, and showed the side of the head under the
+        // hand. Now the companion may stand in front of it for a moment instead.
+        expect(angle).toBeLessThan(50 * Math.PI / 180 + 0.01);
         expect(Math.abs(p.x)).toBeLessThan(HOME.roomHalfWidth);
         const { head, feet } = onScreen(frame, 412 / hud.heightPx, dog);
         const share = (feet.y - head.y) * hud.heightPx / (hud.heightPx - hud.topPx - hud.bottomPx);
@@ -274,7 +263,7 @@ describe('coming closer in the room', () => {
         expect(share).toBeLessThanOrEqual(0.65);
       }
     }
-    expect(widest).toBeGreaterThan(0.1);
+    expect(widest).toBeGreaterThan(0.8);
   });
 
   it('keeps a free player line and stays inside the room near either wall', () => {

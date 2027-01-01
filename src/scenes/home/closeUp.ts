@@ -51,7 +51,7 @@ function playerDirection(dog: FramingSubject, layout: HomeLayout): number {
 // At each end of a head capsule (including the low muzzle itself), find
 // the two lines tangent to it and the nearer dog's outline. Across a small
 // gap the head can project well past the line joining the centres.
-function stepAside(
+function clearWay(
   dog: CloseUpSubject, layout: HomeLayout, subjects: readonly CloseUpSubject[], previous = 0,
 ): number {
   if (!dog.reach || dog.heading === undefined) return 0;
@@ -116,6 +116,14 @@ function stepAside(
   return left - low >= high - right ? low : high;
 }
 
+/**
+ * The furthest round the camera goes for a companion. Any further and it shows the side of the head the
+ * player is stroking; from here it looks over the companion's back instead (closeUpFit).
+ */
+const MOST_ASIDE = 50 * DEG;
+
+const stepAside = (...at: Parameters<typeof clearWay>): number => Math.max(-MOST_ASIDE, Math.min(MOST_ASIDE, clearWay(...at)));
+
 /** How far from the middle of the picture a low head may be, so both its ears fit the narrowest screen. */
 const HEAD_SLACK_M = 0.02;
 
@@ -149,8 +157,11 @@ export function closeUpFit(
   // A clear side view need not look down over a back. Come to face level
   // gradually, keeping the ordinary distance and standing scale.
   const lower = Math.min(1, Math.abs(aside) / (15 * DEG));
-  const feet = aside ? USUAL_ANGLE - 5 * DEG * lower * lower * (3 - 2 * lower) : angleToFeet(dog, turn, subjects);
-  const base = aside ? feet : USUAL_ANGLE;
+  const level = USUAL_ANGLE - 5 * DEG * lower * lower * (3 - 2 * lower);
+  // As far round as it goes, it rises to look over a companion still in the way.
+  const over = Math.max(0, Math.min(1, Math.abs(aside) / (0.2 * MOST_ASIDE) - 4));
+  const feet = aside ? level + Math.max(0, angleToFeet(dog, turn, subjects) - USUAL_ANGLE) * over * over * (3 - 2 * over) : angleToFeet(dog, turn, subjects);
+  const base = aside ? level : USUAL_ANGLE;
   const range = aside ? roomForArc(dog.x, layout, turn, step?.rate ?? 0) : DISTANCE;
   const span = base - Math.atan2(range * Math.tan(base) - dog.height, range);
   const head = feet - span;
