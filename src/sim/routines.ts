@@ -51,9 +51,9 @@ export function settleWithPlayer(dog: SimDog, now: number): Partial<Mind> {
     return { closeUntil, routine: { ...r, attend: true } };
   }
   if ((r.kind === 'space' && r.facing !== undefined) || (r.kind === 'player' && r.called && r.stage === 'go')) return { closeUntil };
-  // The game with a toy already in its mouth ends with the visit, and still counts.
-  const game = dog.holding === null ? undefined : r.kind === 'toy' && r.toy === dog.holding ? r.tossed === true : r.kind === 'attend' ? r.game : undefined;
-  return { closeUntil, routine: { kind: 'attend', until: closeUntil, ...(game !== undefined && { game }) } };
+  // The game with a toy already in its mouth ends here, and still counts as it sets the toy down.
+  const held = r.kind === 'toy' && dog.holding === r.toy ? { heldGame: r.tossed === true } : {};
+  return { closeUntil, ...held, routine: { kind: 'attend', until: closeUntil } };
 }
 
 /**
@@ -67,7 +67,11 @@ export function endVisit(world: World): World {
     ...world,
     dogs: Object.fromEntries(dogs.map((dog) => {
       const { closeUntil, tuckedTouch: _, ...mind } = dog.mind;
-      return [dog.id, closeUntil === undefined ? dog : { ...dog, mind }];
+      if (closeUntil === undefined) return [dog.id, dog];
+      if (mind.routine.kind !== 'toy') return [dog.id, { ...dog, mind }];
+      // On its way to a toy it goes on as in the room, where a hand has it stop.
+      const { attend: __, ...routine } = mind.routine;
+      return [dog.id, { ...dog, mind: { ...mind, routine } }];
     })),
   };
 }

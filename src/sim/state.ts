@@ -12,11 +12,8 @@ export type RestPosture = 'sit' | 'lie' | 'nap';
 /** What a dog is busy with. Every routine has an overall deadline (`until`) so none can stall. */
 export type Routine =
   | { readonly kind: 'idle'; readonly until: number }
-  /**
-   * Close-up: a quiet moment here, facing the player. `game`: it came with a toy in its mouth, from a game the player's
-   * throw began (true) or its own (false). The game counts as the toy is set down.
-   */
-  | { readonly kind: 'attend'; readonly until: number; readonly game?: boolean }
+  /** Close-up: a quiet moment here, facing the player. */
+  | { readonly kind: 'attend'; readonly until: number }
   | {
       readonly kind: 'wander';
       readonly goal: Vec2;
@@ -195,6 +192,12 @@ export interface Mind {
   readonly petInputAt: number;
   /** Set by a close-up entry. Later strokes renew the stay even after the dog has set off. */
   readonly closeUntil?: number;
+  /**
+   * A visit met this dog with a toy in its mouth: whether a throw of the player's began that game (true) or the dog
+   * itself (false). It goes with the toy, not with what the dog does meanwhile (a step for room, a meal, the end of the
+   * stay), and the game counts as the toy is set down. Absent at any other time.
+   */
+  readonly heldGame?: boolean | undefined;
   /** During a visit the hand can still be resting by a tucked paw, without another pet. */
   readonly tuckedTouch?: boolean;
   /** The current stroke has counted toward the offer, even if the dog tucks a paw. */

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DOG_PACKS } from '../dogs/registry';
 import { clearance, FOOTPRINT_GAP_M, HEAD_DOWN, headSpace, wholeBody } from './footprint';
 import { angleDelta, headingTo } from './math';
-import { viewerPoint } from './plan';
-import type { SimDog } from './state';
+import { startFood, startLook, startToy, startWater, viewerPoint } from './plan';
+import type { Routine, SimDog } from './state';
 import { fakeContext } from './testing';
 import { SIM_HZ, type DogState, type Intent, type World } from './types';
 import { endVisit } from './routines';
@@ -105,6 +105,137 @@ describe('coming closer to a dog with something already on its mind', () => {
     expect(fetched).toBeGreaterThan(5);
     expect(letBe).toBeLessThanOrEqual(1);
   }, 120_000);
+
+  /** Both dogs called over, a throw after fifteen seconds to a place that changes with the seed, until a dog has the toy. */
+  function fetchedBy(seed: number, view: 'room' | 'close-up', stop: (w: World, dog: string) => boolean = (w, dog) => w.dogs[dog]!.holding === 'ball'): { w: World; dog: string; on: ReturnType<typeof fakeContext> } | null {
+    const on = fakeContext(DOG_PACKS, { features: { 'home.closeUp': view, 'play.dragToss': 'drag', 'economy.wallet': 'on' } });
+    const part = (a: number, b: number): number => { const v = Math.sin(a) * b; return v - Math.floor(v); };
+    const to = { x: -0.9 + 1.8 * part(seed * 12.9898, 43758.5453), z: -0.8 + 1.4 * part(seed * 78.233, 12345.678) };
+    let w = createWorld(on, { seed, roster });
+    for (let i = 0; i < 45 * SIM_HZ; i++) {
+      w = stepWorld(w, i === 0 ? hello(w) : i === SERVE ? [{ kind: 'toss-toy', toy: 'ball', to }] : [], on);
+      const dog = i > SERVE ? roster.find((id) => { const r = mindOf(w, id).routine; return r.kind === 'toy' && r.toy === 'ball' && r.tossed && stop(w, id); }) : undefined;
+      if (dog) return { w, dog, on };
+    }
+    return null;
+  }
+  /** Plays on for `secs`, and how often the dog's play counted: as a moment, and as the player's own. */
+  function countOn(start: World, dog: string, on: ReturnType<typeof fakeContext>, first: readonly Intent[], secs = 25) {
+    let w = start, moments = 0, players = 0, drops = 0;
+    for (let i = 0; i < secs * SIM_HZ && drops < 1; i++) {
+      w = stepWorld(w, i === 0 ? first : [], on);
+      moments += w.events.filter((e) => e.kind === 'care' && e.dog === dog && e.what === 'play').length;
+      players += w.playerCareKinds?.filter((k) => k.dog === dog && k.what === 'play').length ?? 0;
+      drops += w.events.filter((e) => e.kind === 'drop' && e.dog === dog).length;
+    }
+    // A moment more: nothing counts a second time.
+    for (let i = 0; i < 2 * SIM_HZ; i++) {
+      w = stepWorld(w, [], on);
+      players += w.playerCareKinds?.filter((k) => k.dog === dog && k.what === 'play').length ?? 0;
+    }
+    return { w, moments, players, drops };
+  }
+  const near = (dog: string): Intent[] => [{ kind: 'tap-dog', dog }, { kind: 'attend', dog }];
+  const withMind = (w: World, dog: string, change: Partial<SimDog['mind']>): World => {
+    const d = w.dogs[dog] as SimDog;
+    return { ...w, dogs: { ...w.dogs, [dog]: { ...d, mind: { ...d.mind, ...change } } as SimDog } };
+  };
+
+  const doing: [string, (now: number, other: string) => Routine][] = [
+    ['attend', (now) => ({ kind: 'attend', until: now + 20 })],
+    ['attend, its stay just over', (now) => ({ kind: 'attend', until: now })],
+    ['space', (now) => ({ kind: 'space', goal: { x: 0, z: 0.1 }, until: now + 6 })],
+    ['space, turned to the player', (now) => ({ kind: 'space', goal: { x: 0, z: 0.1 }, until: now + 6, facing: 0 })],
+    ['idle', (now) => ({ kind: 'idle', until: now + 6 })],
+    ['look', (now) => startLook(now, 'player', 6)],
+    ['rest', (now) => ({ kind: 'rest', posture: 'sit', goal: null, facing: null, hold: 4, settledAt: null, until: now + 8 })],
+    ['wander', (now) => ({ kind: 'wander', goal: { x: 0.4, z: 0.2 }, then: 'look', until: now + 8 })],
+    ['food', (now) => startFood(now)],
+    ['water', (now) => startWater(now)],
+    ['player', (now) => ({ kind: 'player', stage: 'stay', called: false, stageUntil: now + 4, until: now + 6 })],
+    ['watch', (now, other) => ({ kind: 'watch', target: other, until: now + 6 })],
+    ['ask', (now) => ({ kind: 'ask', stage: 'wait', stageUntil: now + 4, until: now + 6 })],
+    ['beg', (now) => ({ kind: 'beg', until: now + 6 })],
+    ['another toy', (now) => startToy(now, 'rope', false, null, 'self')],
+  ];
+  it.each(doing)('counts a fetched throw once as the toy is set down, whatever the dog does by then: %s', (_, routine) => {
+    let met = 0;
+    for (let seed = 21; seed <= 32; seed++) {
+      const start = fetchedBy(seed, 'close-up');
+      if (!start) continue;
+      const { dog, on } = start, other = roster.find((id) => id !== dog)!;
+      const w = withMind(stepWorld(start.w, near(dog), on), dog, { routine: routine(start.w.t, other) });
+      for (const then of [w, endVisit(w)]) {
+        const { w: after, ...count } = countOn(then, dog, on, []);
+        expect(count, `seed ${seed}`).toEqual({ moments: 1, players: 1, drops: 1 });
+        expect(mindOf(after, dog).heldGame).toBeUndefined();
+      }
+      met++;
+    }
+    expect(met).toBeGreaterThan(5);
+  }, 60_000);
+
+  it.each([123, 437, 1084, 1117, 1193, 1195, 1201])('counts it through a step for room with the toy in its mouth (seed %i)', (seed) => {
+    const start = fetchedBy(seed, 'close-up')!;
+    const { dog, on } = start;
+    expect(countOn(start.w, dog, on, near(dog))).toMatchObject({ moments: 1, players: 1, drops: 1 });
+    // The view moves on to the other dog with the toy still held.
+    expect(countOn(endVisit(stepWorld(start.w, near(dog), on)), dog, on, near(roster.find((id) => id !== dog)!))).toMatchObject({ moments: 1, players: 1, drops: 1 });
+  });
+
+  it('a toy the dog took up by itself is its own game, on a visit too', () => {
+    let met = 0;
+    for (const dog of roster) for (let seed = 1; seed <= 12; seed++) {
+      let w = createWorld(ctx, { seed, roster });
+      const on = fakeContext(DOG_PACKS, { features: { ...ctx.features, 'economy.wallet': 'on' } });
+      for (let i = 0; i < SERVE; i++) w = stepWorld(w, i === 0 ? hello(w) : [], on);
+      if (w.dogs[dog]!.holding !== null) continue;
+      w = withMind(w, dog, { routine: startToy(w.t, 'rope', false, null, 'self') });
+      for (let i = 0; i < 15 * SIM_HZ && w.dogs[dog]!.holding === null; i++) w = stepWorld(w, [], on);
+      if (w.dogs[dog]!.holding === null) continue;
+      met++;
+      expect(countOn(w, dog, on, near(dog)), `seed ${seed}`).toMatchObject({ moments: 1, players: 0, drops: 1 });
+    }
+    expect(met).toBeGreaterThan(5);
+  }, 60_000);
+
+  it('a pickup after the stay has run out is one as in the room, and still counts once', () => {
+    let met = 0;
+    for (let seed = 21; seed <= 32; seed++) {
+      const start = fetchedBy(seed, 'close-up', (w, id) => { const r = mindOf(w, id).routine; return r.kind === 'toy' && r.stage === 'pickup'; });
+      if (!start) continue;
+      const { dog, on } = start;
+      let w = stepWorld(start.w, near(dog), on);
+      w = withMind(w, dog, { closeUntil: w.t });
+      for (let i = 0; i < 5 * SIM_HZ && w.dogs[dog]!.holding === null; i++) w = stepWorld(w, [], on);
+      if (w.dogs[dog]!.holding === null) continue;
+      met++;
+      const { routine } = mindOf(w, dog);
+      expect(routine.kind, `seed ${seed}`).toBe('toy');
+      expect(routine, `seed ${seed}`).not.toHaveProperty('attend');
+      expect(countOn(w, dog, on, [], 40), `seed ${seed}`).toMatchObject({ players: 1, drops: 1 });
+    }
+    expect(met).toBeGreaterThan(5);
+  }, 60_000);
+
+  it('a dog still on its way to the toy stops under a hand in the room, once the visit is over', () => {
+    const start = fetchedBy(21, 'close-up', (w, id) => { const r = mindOf(w, id).routine; return r.kind === 'toy' && r.stage === 'chase' && !w.toys.ball?.inFlight; })!;
+    const w = stepWorld(start.w, near(start.dog), start.on);
+    expect(mindOf(w, start.dog).routine).toMatchObject({ kind: 'toy', attend: true });
+    expect(mindOf(endVisit(w), start.dog).routine).not.toHaveProperty('attend');
+  });
+
+  it('keeps no mark of a game in the room', () => {
+    for (let seed = 21; seed <= 24; seed++) {
+      const start = fetchedBy(seed, 'room');
+      if (!start) continue;
+      let { w } = start;
+      for (let i = 0; i < 20 * SIM_HZ; i++) {
+        w = stepWorld(w, i === 0 ? [{ kind: 'tap-dog', dog: start.dog }] : [], start.on);
+        for (const id of roster) expect(mindOf(w, id)).not.toHaveProperty('heldGame');
+      }
+    }
+  }, 60_000);
 
   it('leaves no trace on a stroke in the room long after the visit', () => {
     for (const dog of roster) for (let seed = 1; seed <= 30; seed++) {
