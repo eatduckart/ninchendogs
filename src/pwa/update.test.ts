@@ -167,8 +167,10 @@ describe('the update flow', () => {
     }
     async function firstVisit() {
       const flow = await waitingUpdate();
-      const worker = new FakeWorker();
-      const registration = { waiting: worker as FakeWorker | null, active: null as FakeWorker | null, update: async () => {} };
+      const worker = new FakeWorker(), earlier = new FakeWorker();
+      // The version this page came with is active while the newer one waits.
+      earlier.state = 'activated';
+      const registration = { waiting: worker as FakeWorker | null, active: earlier, update: async () => {} };
       flow.registered(registration as unknown as ServiceWorkerRegistration);
       return { ...flow, worker, registration };
     }
@@ -205,14 +207,15 @@ describe('the update flow', () => {
       expect(reload).toHaveBeenCalledOnce();
     });
 
-    it('reloads at the tap when another tab has already put the new version in place', async () => {
-      const { applyUpdate, reload, registration, worker } = await firstVisit();
+    it('reloads at the tap when the browser or another tab has already put the new version in place', async () => {
+      const { applyUpdate, activate, reload, registration, worker } = await firstVisit();
       registration.active = worker;
       registration.waiting = null;
       worker.to('activated');
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(reload).not.toHaveBeenCalled();
       expect(await applyUpdate()).toEqual({ status: 'applied' });
+      expect(activate).not.toHaveBeenCalled();
       expect(reload).toHaveBeenCalledOnce();
     });
 

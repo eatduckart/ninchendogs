@@ -144,10 +144,12 @@ export function startUpdates(
   });
   activateWaiting = async () => {
     if (!switched) {
-      // Before the message: afterwards the same worker is no longer the waiting one.
+      // On a first visit no page uses the earlier worker, so the browser usually moves the new one into place
+      // by itself and it is the active one by now. While it still waits, the earlier one is active beside it:
+      // look for the waiting one first, and before the message, which ends its wait.
       const next = registered?.waiting ?? registered?.active;
       if (next && !globalThis.navigator?.serviceWorker?.controller) whenActive(next, inPlace);
-      // Another tab may have put it in place already. Then there is nothing left to ask for.
+      // In place already, by the browser or another tab. Then there is nothing left to ask for.
       if (!switched) await update();
     }
     await controlled;
