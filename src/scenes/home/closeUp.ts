@@ -11,6 +11,8 @@ const DISTANCE = 1.65;
 // Leave horizontal room for a sideways stroll even on the tallest cover screen.
 const HEIGHT_SHARE = 0.555;
 const MAX_SPEED = 4.8; // metres per second, including Follow's motion
+// How long the aim takes to close most of what is left, on the way and once alongside.
+const AIM_TRAVEL_S = 0.1, AIM_CLOSE_S = 0.008;
 
 export interface CloseUpSubject extends FramingSubject {
   readonly heading?: number;
@@ -272,6 +274,7 @@ export function createCloseUpCamera() {
   let busy = false;
   let settled = false;
   let aimWeight = 0;
+  let aimTime = AIM_TRAVEL_S;
   let aside = 0, turnRate = 0;
   /** The way last chosen past a companion. */
   let chosen = 0;
@@ -328,6 +331,7 @@ export function createCloseUpCamera() {
         velocity = !reducedMotion && length(difference(pace, velocity)) < 0.25 ? pace : zero;
         busy = !!close;
         settled = !!close;
+        aimTime = close ? AIM_CLOSE_S : AIM_TRAVEL_S;
         return shown = goal;
       }
       shown ??= room;
@@ -367,11 +371,14 @@ export function createCloseUpCamera() {
       const target = close?.target ?? roomTarget(room, shown.target.z);
       const priorTarget = close?.target ?? roomTarget(from, shown.target.z);
       const travel = distance < 0.001 ? 1 : relativeSpeed * dt / distance;
-      const remaining = Math.max(1 - travel, Math.exp(-dt / 0.1));
+      const remaining = Math.max(1 - travel, Math.exp(-dt / AIM_TRAVEL_S));
       // Once in close, follow a turn promptly enough to keep the muzzle on screen.
       // A changing lens during that turn must not send us back to the entry ease.
       const tracking = close && distance < 0.15 && (settled || Math.abs(shown.fov - goal.fov) < 0.01);
-      const retain = tracking ? Math.exp(-dt / 0.008) : remaining;
+      // Shortening the time by half of each step slows the last of the turn evenly to a stop,
+      // where a switch straight to the quick ease would finish it in one picture.
+      aimTime = tracking ? Math.max(AIM_CLOSE_S, aimTime - dt / 2) : AIM_TRAVEL_S;
+      const retain = tracking ? Math.exp(-dt / aimTime) : remaining;
       aimWeight = 1 - retain;
       const aim = advance(target, difference(shown.target, priorTarget), retain);
       let fov = goal.fov + remaining * (shown.fov - (close ? goal.fov : from.fov));
