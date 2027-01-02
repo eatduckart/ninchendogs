@@ -17,6 +17,35 @@ entry of that date records the change.
 
 ## Entries
 
+### 2027-01-01 · Refresh works during a very first visit ([#185](https://github.com/eatduckart/ninchendogs/pull/185), `ca34793`)
+
+Correction S41, approved by the owner. A page opened before there was a worker now loads the new version at one tap, after the save is confirmed. Other pages are unchanged.
+
+- **Automated** — Type check, lint, the full suite.
+- **Emulated** — Four first-visit cases passed in Chrome on the built bundles; the earlier update and offline cases before the last notes.
+- **Real device** — Not yet.
+- **Not checked** — Phones and Safari's engine.
+
+### 2027-01-01 · Open the shop, arranging and the wider room for January 3 ([#184](https://github.com/eatduckart/ninchendogs/pull/184), `71fe53d`)
+
+Items A7 to A10, D1 and D2. The four switches of the January set are decided on after the owner's phone answer. Earlier options stay in dev mode. A December save keeps every count and starts with 10 dollars. Going back to the first family release loses nothing.
+
+- **Automated** — Type check, lint and the full suite passed (4,030 passed, 2 skipped).
+- **Emulated** — The browser specs passed on three profiles in Chrome, and one save went through the three real builds, forward and back.
+- **Real device** — The owner played the set in dev mode before this change.
+- **Not checked** — This build on phones, Safari and hosted sign-in.
+
+Log note: the pull request dated its own entry 2026-12-31, the day it was written; it merged on 2027-01-01, once the first family release (`a45b52d`) was on the family site. [#193](https://github.com/eatduckart/ninchendogs/pull/193) (`e2e0e01`), merged the same day, settles the small notes of both reviews of this change: the tests written for December's home name it as their room, the browser case for January allows for a dog playing by itself while the machine takes longer and looks for the placed piece on a visit without a network, and a few words in comments, the dev note and `docs/DESIGN.md` are brought up to date. Nothing changes for a player. It carried no entry of its own ("it belongs with the entry of pull request 184").
+
+### 2027-01-01 · The close camera slows gently to a stop, behind `home.closeUp` (G20) ([#191](https://github.com/eatduckart/ninchendogs/pull/191), `12a7a84`)
+
+The last of the camera's turn no longer finishes in one picture as it comes close or moves over to the other dog. Off: today's game.
+
+- Automated: 4,154 tests; RECORDED unchanged.
+- Real device: not yet.
+
+Log note: [#192](https://github.com/eatduckart/ninchendogs/pull/192) (`8fd0679`), merged the same day, changes one line of this change's test, so that it also watches moving over to the other dog; no game code changes. It carried no entry of its own ("it belongs with the entry of pull request 191"). Its package, nine clips filmed at `12a7a84`, passed the pre-screen that day (https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8284596214).
+
 ### 2027-01-01 · Small notes on the close view settled, behind `home.closeUp` (G20) ([#189](https://github.com/eatduckart/ninchendogs/pull/189), `2bd0985`)
 
 A tap on the dog in view begins its stay again; the other dog stops making way once the visit is over; a second quick tap never moves over; the line about the way back stops its time while the page is hidden and is read out once per page load. Off: today's game.
