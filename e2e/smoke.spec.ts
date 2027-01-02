@@ -8,7 +8,7 @@ import { GATE_SWITCHES } from '../src/config/gates';
 import { RELEASE_SET } from '../src/dev/releaseSet';
 import { FOOD_IDS, TOY_IDS } from '../src/game/ids';
 import { en } from '../src/strings/en';
-import { petAndReturn } from './petFromKeys';
+import { listen, petAndReturn } from './petFromKeys';
 
 /** First load downloads every dog's model, and CI renders WebGL in software. */
 const LOAD_TIMEOUT = 150_000;
@@ -119,20 +119,14 @@ test('pets and calls a dog from the keyboard through focus-only buttons, and not
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   await expect(pet).toHaveAccessibleDescription(new RegExp(`^${escaped} seems [^.]+\\. ${escaped} [^.]+\\.$`));
   expect((await size(page.locator('[data-testid^="dog-about-"]').first())).width).toBeLessThanOrEqual(1);
-  // Every line the polite live region is given, from here on.
-  await page.locator('.nd-sr-only[role="status"]').evaluate((region) => {
-    const heard: string[] = [];
-    (window as unknown as { heard: string[] }).heard = heard;
-    new MutationObserver(() => heard.push(region.textContent ?? '')).observe(region, { childList: true, characterData: true, subtree: true });
-  });
+  const heard = await listen(page);
   // Pet comes closer to that dog. Only its own key is left then, and Back has the focus.
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('close-up-back')).toBeFocused();
   await expect(page.locator('[data-testid^="dog-pet-"]')).toHaveCount(1);
   await expect(page.locator(PANEL)).toHaveCount(0);
   // The pet reaches the dog, and its line reaches screen readers.
-  await expect.poll(() => page.evaluate(() => (window as unknown as { heard: string[] }).heard.join(' | ')))
-    .toContain(en.captions.petted.back(name));
+  await expect.poll(heard).toContain(en.captions.petted.back(name));
   await page.keyboard.press('Escape');
   await expect(pet).toBeFocused();
   await expect(page.getByTestId('care-open')).toBeVisible();
@@ -286,8 +280,9 @@ test('seven taps on the version stay on the page while this visit is not being s
   // A moment of care that only this visit holds.
   const pet = page.locator('[data-testid^="dog-pet-"]').first();
   const name = ((await pet.textContent()) ?? '').trim().slice(en.dogKeys.pet('').length);
+  const heard = await listen(page);
   await petAndReturn(pet);
-  await expect(page.locator('.nd-sr-only[role="status"]')).toContainText(en.captions.petted.back(name));
+  await expect.poll(heard).toContain(en.captions.petted.back(name));
   let loads = 0;
   page.on('load', () => { loads += 1; });
   await press(page.getByTestId('open-settings'), hasTouch);

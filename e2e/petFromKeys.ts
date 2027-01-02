@@ -1,4 +1,17 @@
-import { expect, type Locator } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+
+/**
+ * Every line the polite live region is given from here on, joined. One line soon takes the place of another
+ * (on a first close visit the way back is read out as well), so a look at the newest alone can miss one.
+ */
+export async function listen(page: Page): Promise<() => Promise<string>> {
+  await page.locator('.nd-sr-only[role="status"]').evaluate((region) => {
+    const heard: string[] = [];
+    (window as unknown as { heard: string[] }).heard = heard;
+    new MutationObserver(() => heard.push(region.textContent ?? '')).observe(region, { childList: true, characterData: true, subtree: true });
+  });
+  return () => page.evaluate(() => (window as unknown as { heard: string[] }).heard.join(' | '));
+}
 
 /**
  * Pet from the keyboard, as a player does: the Pet key comes closer to that dog (G20), where only Back is
