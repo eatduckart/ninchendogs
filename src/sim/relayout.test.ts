@@ -24,7 +24,7 @@ const owned = Object.fromEntries(ITEM_IDS.map((id) => [id, { count: 3 }]));
 
 /** In the usual room, which every plan below is built on: plays the robot's session while pieces come out, move, turn and go back into storage. */
 function rearranged(seed: number, seconds: number, every: number) {
-  const home = robotHome(seed, { ...switchesFor('today', seed).values, 'home.arrange': 'off', 'home.room': 'today' });
+  const home = robotHome(seed, switchesFor('december', seed).values);
   let ctx: SimContext = { ...home.ctx, features: { ...home.ctx.features, ...on } };
   const play = robotPlayer(seed, ctx, home.roster), watch = watchRules();
   const { draw, pick } = draws(seed, 'robot:rearranging');

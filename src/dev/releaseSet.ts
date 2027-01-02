@@ -3,8 +3,8 @@ import { gatesEverChosen, gateValue, setGateOverride, type GameFeatures } from '
 
 /**
  * The switches of the January release (gates G14, G15 and G20): one tap in the Gates tab, or a first entry
- * into dev mode away from the family site, turns on exactly these. They are decided on since
- * 2027-01-02, so the set and today's game are the same until the next candidates take their place.
+ * into dev mode away from the family site, turns on exactly these. The shop, arranging and
+ * the room are decided on since 2026-12-31 and the close view since 2027-01-02, so the set and today's game are the same until the next candidates take their place.
  *
  * With the wallet and the shop on, a device's save takes its second shape once something is earned,
  * bought or placed. Going back to today keeps all of that in the save.
