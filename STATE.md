@@ -17,6 +17,27 @@ entry of that date records the change.
 
 ## Entries
 
+### 2027-01-02 · The small opening on the cheek is closed (G8) ([#194](https://github.com/eatduckart/ninchendogs/pull/194), `a7038e2`)
+
+Both coats of the smaller dog are whole below the eye, so the sweater no longer shows through as a speck. One locked entry changes, with the owner's yes.
+
+- Automated: the pack contract, a fingerprint over everything earlier, `verify`.
+- Emulated: no speck in 8,989 pictures of play that had it in 408 before.
+- Real device: not yet.
+
+Log note: this is the entry from the description comment for head `fe6e271` (https://github.com/eatduckart/ninchendogs/pull/194#issuecomment-8300025054); the text at the top of the pull request was written for an earlier head. The owner's yes is on the inbox (https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8300015678). The package's six stills passed the pre-screen on 2027-01-02 (https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8308146701), and the merge followed half a minute later.
+
+### 2027-01-02 · Come closer to a dog at a tap (G20) ([#196](https://github.com/eatduckart/ninchendogs/pull/196), `adf168f`)
+
+`home.closeUp` is decided as `close-up`, for the January 3 release. Petting in the room stays in dev mode, and a stroke in the room works as before.
+
+- **Automated** — Type check, lint, the full suite (4,184 passed, 2 skipped), and about 41 hours of robot play.
+- **Emulated** — The browser specs in Chrome on three profiles, eleven night cases, and a visit at three screen sizes.
+- **Real device** — Not recorded for this build.
+- **Not checked** — Safari, and a long stay in the close view on a phone.
+
+Log note: the entry is the one at the top of the pull request. Its last head, `7a765af`, brought one browser test up to date and changed no game code. [#197](https://github.com/eatduckart/ninchendogs/pull/197), open when this was logged, holds the review notes of this change.
+
 ### 2027-01-01 · Refresh works during a very first visit ([#185](https://github.com/eatduckart/ninchendogs/pull/185), `ca34793`)
 
 Correction S41, approved by the owner. A page opened before there was a worker now loads the new version at one tap, after the save is confirmed. Other pages are unchanged.
