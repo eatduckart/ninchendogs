@@ -269,6 +269,18 @@ Copied from the "Checklist rows" of each merged pull request, newest first. A ro
 gate applies once that gate's choice is accepted; until then the switch stays at today's
 behaviour.
 
+### The small opening on the cheek is closed (G8) ([#194](https://github.com/eatduckart/ninchendogs/pull/194), `a7038e2`)
+
+- [ ] Pet the smaller dog in the room and, with the close view on, up close: no dark speck below an eye.
+
+### Come closer to a dog at a tap (G20) ([#196](https://github.com/eatduckart/ninchendogs/pull/196), `adf168f`)
+
+- [ ] Tap a dog: the camera comes closer and Back is at the bottom. Pet slowly there, then tap beside the dog: the room is back, with Care and Settings.
+- [ ] On an Android phone, the phone's own back gesture leaves the close view and stays in the game.
+- [ ] Stroke a dog in the room: it is petted there and the camera does not come closer.
+
+Log note: with the close view decided, some earlier rows read differently and are left as they were written. Under Touch, "Tapping a dog opens nothing over the scene" still holds for what opens, but a tap on a dog now comes closer. Rows that use the Pet key (#170, #161) meet the close view first, since the key comes closer too and Escape returns to it. The rows that begin 'With "Close-up view" at "Come closer"' (#186, #189, #191) now describe the game as it is, with nothing to choose in dev mode.
+
 ### Open the shop, arranging and the wider room for January 3 ([#184](https://github.com/eatduckart/ninchendogs/pull/184), `71fe53d`)
 
 - [ ] On a phone that has the first family release, open the game and tap Refresh when it offers the new version. Shop is in the Care drawer and the balance is 10 dollars. A copy saved before and one saved after show the same care counts.
