@@ -136,9 +136,9 @@ export function GatesTab({ hooks }: { readonly hooks?: DevHooks }) {
   return (
     <>
       <Section title="January set">
-        <Note>The shop with its wallet, arranging the room, and the wider room, all at once.</Note>
+        <Note>The shop with its wallet, arranging the room, the wider room, and coming closer to a dog, all at once.</Note>
         {setIsToday() && (
-          <Note>All of it is part of today's game now. To see the home without the shop, or the usual room, choose Off or Usual room below.</Note>
+          <Note>All of it is part of today's game now. To see the home without the shop, the usual room, or petting in the room, choose Off, Usual room or Stay in the room below.</Note>
         )}
         <p class="dev-note" data-testid="dev-release-state">
           {STATE_TEXT[stateOfDevice()]}

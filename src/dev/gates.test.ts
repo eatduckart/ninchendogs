@@ -133,8 +133,8 @@ describe('the January set', () => {
     }
   });
 
-  it('is the shop with its wallet, arranging and the wider room, and nothing else', () => {
-    expect(RELEASE_SET).toEqual({ 'economy.wallet': 'on', 'economy.shop': 'on', 'home.arrange': 'on', 'home.room': 'wider' });
+  it('is the shop with its wallet, arranging, the wider room and the close view, and nothing else', () => {
+    expect(RELEASE_SET).toEqual({ 'economy.wallet': 'on', 'economy.shop': 'on', 'home.arrange': 'on', 'home.room': 'wider', 'home.closeUp': 'close-up' });
   });
 
   it('waits for a tap on the family site: entering dev mode there changes nothing and stores nothing', () => {

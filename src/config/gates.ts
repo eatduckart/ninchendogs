@@ -24,6 +24,9 @@ export interface GateSwitch {
 /** D32. Keep today's option first. Only an answer in the builder inbox sets decided. */
 export const RELEASE_SWITCHES = [
   {
+    // Decided 2027-01-02, for the January 3 release: a tap on a dog comes closer for petting, and a stroke
+    // stays in the room. https://github.com/eatduckart/ninchendogs/issues/55#issuecomment-8301335923
+    // The room stays listed, so that dev mode can show it. The expressions are a later gate of their own.
     gate: 'G20', key: 'home.closeUp', label: 'Close-up view',
     options: [
       { id: 'room', label: 'Stay in the room' },
@@ -31,6 +34,7 @@ export const RELEASE_SWITCHES = [
       { id: 'close-up-expressions', label: 'Come closer with new expressions' },
     ],
     provisional: 'room', recommended: 'close-up',
+    decided: 'close-up',
   },
   {
     gate: 'G21', key: 'hud.sceneControls', label: 'Controls in the room',

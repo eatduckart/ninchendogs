@@ -236,10 +236,14 @@ export function expectKept(now: Tally, before: Tally): void {
   expect(lower, 'every count is kept').toEqual([]);
 }
 
-/** One slow stroke from the focus-only Pet button, the way a keyboard or a switch gives it. */
+/**
+ * One slow stroke from the focus-only Pet button, the way a keyboard or a switch gives it, and back to the
+ * room: Pet comes closer to that dog (G20). A page that reloads in between has nothing to go back from.
+ */
 export async function stroke(page: Page, dog = 0): Promise<void> {
   await petButtons(page).nth(dog).focus();
   await page.keyboard.press('Enter');
+  await page.getByTestId('close-up-back').press('Escape', { timeout: 5000 }).catch(() => undefined);
 }
 
 async function careChoice(page: Page, choice: 'food' | 'water' | 'toy' | 'call', timeout?: number): Promise<void> {

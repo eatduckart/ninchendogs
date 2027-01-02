@@ -512,8 +512,10 @@ describe('the Dec 24 guest choices', () => {
 
 const JANUARY_3_GUEST = {
   ...DEC_24_GUEST, 'economy.wallet': 'on', 'economy.shop': 'on', 'home.arrange': 'on', 'home.room': 'wider',
+  'home.closeUp': 'close-up',
 } as const;
 
+// 2027-01-02, the close view is on as well. Nobody taps for it in these visits, and not one of them moves.
 // 2026-12-31, the January set decided on: the wider room, with a linen box in it. The Dec 24 visits above stay as they are.
 const JANUARY_3_VISITS: Record<string, string> = {
   'a food lover at the bowl, seed 3': '960 steps, 1 meals, 0 drinks: fngbg3tosq',
