@@ -13,6 +13,7 @@ import { pathToFileURL, URL } from 'node:url';
 import { EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { createIO, sha256 } from '../../../scripts/assets/glb-io.mjs';
 import { buildDog } from '../../../scripts/assets/optimize-glb.mjs';
+import { closeCheek } from './close-cheek.mjs';
 
 const EXPECTED_SOURCE_SHA256 = '5108508ae6e1c2074662d6e3a02aa512ef0ecdfdb33a09a3ca9212f0fa358631';
 const EXPECTED_BASE_SHA256 = '7bb1e1d3d6b3a97542301a2a212ebc3666504aebaae1cefa75137acdbef74c97';
@@ -162,7 +163,8 @@ function fit(doc, eye, lash, coat, { head, shift, pack }) {
 
 /**
  * Applies the approved coat-coloured eyelids and shaded lash line on top of the
- * base quantized model, purely in memory, returning the finished bytes.
+ * base quantized model, then closes the small opening on the cheek (close-cheek.mjs).
+ * Purely in memory; returns the finished bytes.
  * Called by scripts/assets/optimize-glb.mjs (via recipe.json "finish") and by the CLI below.
  */
 export async function finishModel(io, base, { sourceBytes }) {
@@ -176,6 +178,7 @@ export async function finishModel(io, base, { sourceBytes }) {
     fit(doc, eye, false, coat, bind);
     fit(doc, eye, true, coat, bind);
   }
+  closeCheek(doc);
 
   doc.createExtension(EXTMeshoptCompression).setRequired(true)
     .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
