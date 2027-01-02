@@ -31,11 +31,13 @@ export function usePageHidden(doc: Document): boolean {
 const KEEP_STEP_MS = 1500;
 /** The step that is there already, or on its way out, shared by everything that opens. */
 const extraStep = { tidy: undefined as number | undefined, leaving: false, next: null as (() => void) | null };
+const keepStep = () => window.clearTimeout(extraStep.tidy);
 
 /**
  * While `open`, the browser's own way back (a phone's back gesture or button, a mouse's back key) calls
  * `onBack` instead of leaving the page. Closing by any other way takes the extra history step away again
- * a moment later: taken away at once, a way back right after coming in again could leave the page.
+ * a moment later: taken away at once, a way back right after coming in again could leave the page. A page that
+ * begins to load again within that moment (Refresh) keeps the step: taking it away would call the load off.
  */
 export function useBackGesture(win: Window, open: boolean, onBack: () => void): void {
   const back = useRef(onBack);
@@ -50,7 +52,7 @@ export function useBackGesture(win: Window, open: boolean, onBack: () => void): 
       back.current();
     };
     const start = () => {
-      win.clearTimeout(extraStep.tidy);
+      keepStep();
       if (!history.state?.ndLayer) history.pushState({ ...history.state, ndLayer: true }, '');
       here = true;
       win.addEventListener('popstate', stepped, { once: true });
@@ -61,7 +63,9 @@ export function useBackGesture(win: Window, open: boolean, onBack: () => void): 
       win.removeEventListener('popstate', stepped);
       if (extraStep.next === start) extraStep.next = null;
       if (!here) return;
+      win.addEventListener('beforeunload', keepStep, { once: true });
       extraStep.tidy = win.setTimeout(() => {
+        win.removeEventListener('beforeunload', keepStep);
         if (!history.state?.ndLayer) return;
         extraStep.leaving = true;
         win.addEventListener('popstate', () => {

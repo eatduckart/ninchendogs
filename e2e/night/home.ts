@@ -37,6 +37,8 @@ declare global {
     night: NightPage;
     /** Set on a page about to reload. */
     nightLeaving?: boolean;
+    /** Set on a page that gives a stroke: one that has reloaded since does not have it. */
+    nightStroke?: boolean;
     /** How far the date has moved on, in ms (network.night.ts). */
     nightAway?: number;
     /** Frame lengths in ms since they were last read (stay.night.ts). */
@@ -242,8 +244,11 @@ export function expectKept(now: Tally, before: Tally): void {
  */
 export async function stroke(page: Page, dog = 0): Promise<void> {
   await petButtons(page).nth(dog).focus();
+  await page.evaluate(() => { window.nightStroke = true; });
   await page.keyboard.press('Enter');
-  await page.getByTestId('close-up-back').press('Escape', { timeout: 5000 }).catch(() => undefined);
+  await page.getByTestId('close-up-back').press('Escape', { timeout: 5000 }).catch(async (error: unknown) => {
+    if (await page.evaluate(() => window.nightStroke === true).catch(() => false)) throw error;
+  });
 }
 
 async function careChoice(page: Page, choice: 'food' | 'water' | 'toy' | 'call', timeout?: number): Promise<void> {
