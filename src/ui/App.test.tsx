@@ -320,6 +320,23 @@ describe('a closer look', () => {
       expect(m.hud.value.closeUp).toBeNull();
     });
 
+    test('a page that begins to load again soon after Back is left to it, and a later visit tidies up as before', () => {
+      const m = mount({ hud: close });
+      m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });
+      const back = vi.spyOn(history, 'back').mockImplementation(() => undefined);
+      click(byTestId(m.host, 'close-up-back'));
+      vi.advanceTimersByTime(1400);
+      window.dispatchEvent(new Event('beforeunload'));
+      vi.advanceTimersByTime(5000);
+      // A step back now would call the new load off.
+      expect(back).not.toHaveBeenCalled();
+      act(() => { m.hud.value = close; });
+      click(byTestId(m.host, 'close-up-back'));
+      vi.advanceTimersByTime(5000);
+      expect(back).toHaveBeenCalledOnce();
+      stepBack();
+    });
+
     test('coming closer while the old step is on its way out stays close and gets its own', () => {
       const m = mount({ hud: close });
       m.actions.leaveCloseUp.mockImplementation(() => { m.hud.value = room; });

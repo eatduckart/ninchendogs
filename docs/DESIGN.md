@@ -221,8 +221,8 @@ Mixed case only. No all-caps, no letter-spaced capitals, no handwriting face.
 
 The owner's own picks (`docs/DECISIONS.md`); switches `hud.status` and `hud.care` in
 `src/config/gates.ts` are decided. On 2026-12-17 the owner removed the dog's card ("it breaks
-immersion"). A tap on a dog keeps the room in view. The owner confirmed Wardrobe in
-Settings on 2026-12-19.
+immersion"). A tap on a dog opens nothing over the room; since 2027-01-02 the camera comes
+closer to that dog. The owner confirmed Wardrobe in Settings on 2026-12-19.
 
 The G21 comparison uses `hud.sceneControls`. The provisional `plates` keeps today's
 labels and fills. The three alternatives are `plain`, `outline` and `outline-scrim`
@@ -248,8 +248,9 @@ Rules:
 - **Nothing opens over the scene** when a dog is tapped (2026-12-17): no card, menu or
   bubble. The tap reaches the dog, who notices, and the camera comes closer to that dog (see
   the close view). A tap on the floor or a prop invites the dogs over, as it always did.
-- **The close view** (G20, `home.closeUp`, decided on 2027-01-02 for January 3). Only a tap on
-  a dog comes closer; a stroke in the room pets there. The wordmark, Settings and Care make way for Back.
+- **The close view** (G20, `home.closeUp`, decided on 2027-01-02 for January 3). A tap on
+  a dog comes closer, and so does its focus-only Pet button; a stroke in the room pets there.
+  The wordmark, Settings and Care make way for Back.
   Back, Escape, the phone's own way back or a tap beside the dog returns to the room. On a
   device's first close visits one line says so.
 - **The Care drawer** uses one row at ordinary text size, with up to six choices from 320 px
@@ -281,7 +282,7 @@ Rules:
   until the player steps to one, so a second tap or press leaves it be. Two of the same
   piece in the room are numbered. The view shows the whole floor. The dogs carry on and still answer touch.
 - **Keyboard, switch and screen-reader players** have focus-only "Pet <name>" (one slow
-  stroke) and "Call <name>" buttons for each dog, visually hidden until one has focus, then
+  stroke, seen from near; Escape goes back to the same button) and "Call <name>" buttons for each dog, visually hidden until one has focus, then
   shown near the top at full 44 px size. The room leaves space for these buttons.
   On a narrow screen with enlarged text, the focused pair stays visible and the next
   pair appears in its place as focus moves. Nothing on screen reads a mood or want. Each Pet

@@ -115,7 +115,7 @@ async function waitUntilSettled(page) {
 async function openHome(context, option) {
   const page = await context.newPage();
   await page.addInitScript(({ gatesKey, hintsKey, camera, hints }) => {
-    localStorage.setItem(gatesKey, JSON.stringify(camera ? { 'home.camera': camera } : {}));
+    localStorage.setItem(gatesKey, JSON.stringify({ 'home.closeUp': 'room', ...(camera ? { 'home.camera': camera } : {}) }));
     localStorage.setItem(hintsKey, JSON.stringify(hints));
   }, { gatesKey: GATES_KEY, hintsKey: HINTS_KEY, camera: CAMERA.decided ? null : option, hints: SEEN_HINTS });
   await page.goto(`${BASE}/?dev=1`);
