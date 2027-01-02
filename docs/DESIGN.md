@@ -232,7 +232,7 @@ styles to devices with hover. The place for Wardrobe is a separate choice in G20
 
 | Question | Decided |
 |---|---|
-| How wants show | **Nothing on screen.** No chips, name pills or Pet buttons on the home: the dogs show what they would like through how they behave, with an occasional soft caption. Tapping a dog opens nothing; the dog notices the player in the world (since 2026-12-17) |
+| How wants show | **Nothing on screen.** No chips, name pills or Pet buttons on the home: the dogs show what they would like through how they behave, with an occasional soft caption. Tapping a dog opens nothing over it; the dog notices the player in the world (since 2026-12-17), and the camera comes closer (since 2027-01-02) |
 | Where outfits live | **Wardrobe in Settings.** Each dog at home with outfits has its mark, name and the choices "Follow the seasons", "No outfit" and its own outfits. |
 | Care controls | **One Care button** opens Food, Water, Toy and Call, then Shop, with Room before it once the player owns a piece. Food and Toy replace these buttons with Back and the choices. Choosing one closes the drawer. |
 | Navigation | **Labelled bottom tabs, only once other places exist.** None exist yet, so there is no tab bar |
@@ -246,8 +246,12 @@ Rules:
   never a countdown, never "last fed" or days-since stamps. Nothing on the home names a want
   or a mood: the dogs show both in how they move.
 - **Nothing opens over the scene** when a dog is tapped (2026-12-17): no card, menu or
-  bubble. The tap reaches the dog, who notices; a tap on the floor or a prop invites the dogs
-  over, as it always did.
+  bubble. The tap reaches the dog, who notices, and the camera comes closer to that dog (see
+  the close view). A tap on the floor or a prop invites the dogs over, as it always did.
+- **The close view** (G20, `home.closeUp`, decided on 2027-01-02 for January 3). Only a tap on
+  a dog comes closer; a stroke in the room pets there. The wordmark, Settings and Care make way for Back.
+  Back, Escape, the phone's own way back or a tap beside the dog returns to the room. On a
+  device's first close visits one line says so.
 - **The Care drawer** uses one row at ordinary text size, with up to six choices from 320 px
   wide, and wraps for larger text.
   Back comes first. Back or Escape brings the drawer's buttons back. Keep both dogs clear of

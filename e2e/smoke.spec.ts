@@ -8,6 +8,7 @@ import { GATE_SWITCHES } from '../src/config/gates';
 import { RELEASE_SET } from '../src/dev/releaseSet';
 import { FOOD_IDS, TOY_IDS } from '../src/game/ids';
 import { en } from '../src/strings/en';
+import { listen, petAndReturn } from './petFromKeys';
 
 /** First load downloads every dog's model, and CI renders WebGL in software. */
 const LOAD_TIMEOUT = 150_000;
@@ -118,17 +119,17 @@ test('pets and calls a dog from the keyboard through focus-only buttons, and not
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   await expect(pet).toHaveAccessibleDescription(new RegExp(`^${escaped} seems [^.]+\\. ${escaped} [^.]+\\.$`));
   expect((await size(page.locator('[data-testid^="dog-about-"]').first())).width).toBeLessThanOrEqual(1);
-  // Every line the polite live region is given, from here on.
-  await page.locator('.nd-sr-only[role="status"]').evaluate((region) => {
-    const heard: string[] = [];
-    (window as unknown as { heard: string[] }).heard = heard;
-    new MutationObserver(() => heard.push(region.textContent ?? '')).observe(region, { childList: true, characterData: true, subtree: true });
-  });
+  const heard = await listen(page);
+  // Pet comes closer to that dog. Only its own key is left then, and Back has the focus.
   await page.keyboard.press('Enter');
-  await expect(pet).toBeFocused();
+  await expect(page.getByTestId('close-up-back')).toBeFocused();
+  await expect(page.locator('[data-testid^="dog-pet-"]')).toHaveCount(1);
+  await expect(page.locator(PANEL)).toHaveCount(0);
   // The pet reaches the dog, and its line reaches screen readers.
-  await expect.poll(() => page.evaluate(() => (window as unknown as { heard: string[] }).heard.join(' | ')))
-    .toContain(en.captions.petted.back(name));
+  await expect.poll(heard).toContain(en.captions.petted.back(name));
+  await page.keyboard.press('Escape');
+  await expect(pet).toBeFocused();
+  await expect(page.getByTestId('care-open')).toBeVisible();
   await call.focus();
   await page.keyboard.press('Enter');
   await expect(page.locator(PANEL)).toHaveCount(0);
@@ -279,9 +280,9 @@ test('seven taps on the version stay on the page while this visit is not being s
   // A moment of care that only this visit holds.
   const pet = page.locator('[data-testid^="dog-pet-"]').first();
   const name = ((await pet.textContent()) ?? '').trim().slice(en.dogKeys.pet('').length);
-  await pet.focus();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.nd-sr-only[role="status"]')).toContainText(en.captions.petted.back(name));
+  const heard = await listen(page);
+  await petAndReturn(pet);
+  await expect.poll(heard).toContain(en.captions.petted.back(name));
   let loads = 0;
   page.on('load', () => { loads += 1; });
   await press(page.getByTestId('open-settings'), hasTouch);
@@ -299,11 +300,12 @@ test('seven taps on the version stay on the page while this visit is not being s
   expect(loads).toBe(0);
 });
 
-test('with the close view on, a tap comes closer to that dog, and a tap beside it or the way back returns', async ({ page, hasTouch }) => {
+test('a tap comes closer to that dog, and a tap beside it or the way back returns', async ({ page, hasTouch }) => {
   const errors = collectErrors(page);
   await page.addInitScript(() => {
     localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios']));
-    localStorage.setItem('ninchendogs.gates.v1', JSON.stringify({ 'home.closeUp': 'close-up' }));
+    // Today's switches, as everyone plays: dev mode otherwise starts on the January set.
+    localStorage.setItem('ninchendogs.gates.v1', '{}');
   });
   await page.goto('/?dev=1');
   await expectHome(page);
@@ -343,12 +345,12 @@ test('with the close view on, a tap comes closer to that dog, and a tap beside i
   expect(errors).toEqual([]);
 });
 
-test("a tap on a dog in the scene opens nothing over it, and the camera keeps every dog in view", async ({ page, hasTouch }) => {
+test("with petting in the room, a tap on a dog opens nothing over it, and the camera keeps every dog in view", async ({ page, hasTouch }) => {
   const errors = collectErrors(page);
   // First-run hints already seen, so only the home shows (the storage key the UI reads).
   await page.addInitScript(() => localStorage.setItem('ninchendogs.hints.v1', JSON.stringify(['pet', 'care', 'install-ios'])));
-  // Today's switches: dev mode otherwise starts on the January set.
-  await page.addInitScript(() => localStorage.setItem('ninchendogs.gates.v1', '{}'));
+  // Today's switches, but for the close view: dev mode can still show the home as it was without it.
+  await page.addInitScript(() => localStorage.setItem('ninchendogs.gates.v1', JSON.stringify({ 'home.closeUp': 'room' })));
   await page.goto('/?dev=1');
   await expectHome(page);
   await press(page.getByTestId('dev-toggle'), hasTouch);

@@ -37,9 +37,9 @@ export type Switches = Readonly<Record<string, string>>;
 
 const settled = GATE_SWITCHES.map(({ key }) => [key, gateValue(key, false)] as const);
 const TODAY: Switches = Object.fromEntries(settled);
-/** The home before the January set was decided on (2026-12-31): the usual room, no shop and nothing to arrange. */
+/** The home before the January release: the usual room, no shop, nothing to arrange, and petting in the room. */
 const DECEMBER: Switches = {
-  ...TODAY, 'economy.wallet': 'off', 'economy.shop': 'off', 'home.arrange': 'off', 'home.room': 'today',
+  ...TODAY, 'economy.wallet': 'off', 'economy.shop': 'off', 'home.arrange': 'off', 'home.room': 'today', 'home.closeUp': 'room',
 };
 
 /** Every option of every open switch that is not today's, as `key=option`. */
